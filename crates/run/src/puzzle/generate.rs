@@ -23,12 +23,13 @@ use super::seed::tier_name;
 use super::{Goal, Puzzle, PuzzleSolution, SolveReport, Tier, budget_for, judge, solve};
 use crate::config::{
     EASY_DISTRACTORS, EASY_GOAL_SLACK, EASY_SOLUTION_CARDS, GENERATOR_MAX_CANDIDATES, HARD_DISTRACTORS,
-    HARD_ORDER_SHARE_MAX, HARD_SOLUTION_ACTIONS, HARD_SOLUTION_CARDS, MEDIUM_DISTRACTORS,
-    MEDIUM_ORDER_SHARE_MAX, MEDIUM_SOLUTION_CARDS, PUZZLE_ANSWERS, PUZZLE_DEAL_HEALTH, PUZZLE_DEAL_TURN,
-    PUZZLE_DEAL_WEIGHT_BASE, PUZZLE_DEAL_WEIGHT_SHARED, PUZZLE_DRAW_WORD, PUZZLE_ENEMY_UNITS,
-    PUZZLE_FIELD_PERCENT, PUZZLE_GENERATOR_VERSION, PUZZLE_HEALTH_MAX, PUZZLE_LIBRARY_CARDS,
-    PUZZLE_LOG_MAX_ACTIONS, PUZZLE_MANA_MAX, PUZZLE_NICHE_CARDS, PUZZLE_NICHE_KEYWORDS, PUZZLE_NICHE_TAGS,
-    PUZZLE_POOL_EXCLUDED_WORDS, PUZZLE_RNG_WORDS, PUZZLE_SURVIVE_ENEMY_UNITS, PUZZLE_SYNERGY_VERBS,
+    HARD_HAND_CARDS, HARD_ORDER_SHARE_MAX, HARD_SOLUTION_ACTIONS, HARD_SOLUTION_CARDS, MEDIUM_DISTRACTORS,
+    MEDIUM_HAND_CARDS, MEDIUM_ORDER_SHARE_MAX, MEDIUM_SOLUTION_CARDS, PUZZLE_ANSWERS, PUZZLE_DEAL_HEALTH,
+    PUZZLE_DEAL_TURN, PUZZLE_DEAL_WEIGHT_BASE, PUZZLE_DEAL_WEIGHT_SHARED, PUZZLE_DRAW_WORD,
+    PUZZLE_ENEMY_UNITS, PUZZLE_FIELD_PERCENT, PUZZLE_GENERATOR_VERSION, PUZZLE_HEAL_WORD, PUZZLE_HEALTH_MAX,
+    PUZZLE_LIBRARY_CARDS, PUZZLE_LOG_MAX_ACTIONS, PUZZLE_MANA_MAX, PUZZLE_NICHE_CARDS, PUZZLE_NICHE_KEYWORDS,
+    PUZZLE_NICHE_TAGS, PUZZLE_POOL_EXCLUDED_WORDS, PUZZLE_RNG_WORDS, PUZZLE_SURVIVE_ENEMY_UNITS,
+    PUZZLE_SYNERGY_VERBS, PUZZLE_WIN_ON_DEATH_WORD, PUZZLE_WIN_SPELL_EXCLUDED_WORDS, PUZZLE_WIN_SPELL_WORD,
     PUZZLE_WIN_WORDS, SOLVER_SOLUTION_CAP,
 };
 
@@ -111,8 +112,10 @@ struct Profile {
     rng_free: bool,
     niche: bool,
     actions_min: usize,
-    used_min: usize,
     budget: u64,
+    hand_max: usize,
+    field_percent: i32,
+    win: bool,
 }
 
 fn profile(tier: Tier) -> Option<Profile> {
@@ -124,16 +127,21 @@ fn profile(tier: Tier) -> Option<Profile> {
         rng_free: true,
         niche: false,
         actions_min: 0,
-        used_min: usize::MAX,
         budget: budget_for(tier),
+        hand_max: HAND_CAP as usize,
+        field_percent: PERCENT,
+        win: false,
     };
     match tier {
         Tier::Easy => Some(Profile {
             unique: false,
+            field_percent: PUZZLE_FIELD_PERCENT,
+            win: true,
             ..base(EASY_SOLUTION_CARDS, EASY_DISTRACTORS)
         }),
         Tier::Medium => Some(Profile {
             order_share_max: Some(MEDIUM_ORDER_SHARE_MAX),
+            hand_max: MEDIUM_HAND_CARDS,
             ..base(MEDIUM_SOLUTION_CARDS, MEDIUM_DISTRACTORS)
         }),
         Tier::Hard => Some(Profile {
@@ -141,6 +149,7 @@ fn profile(tier: Tier) -> Option<Profile> {
             rng_free: false,
             niche: true,
             actions_min: HARD_SOLUTION_ACTIONS,
+            hand_max: HARD_HAND_CARDS,
             ..base(HARD_SOLUTION_CARDS, HARD_DISTRACTORS)
         }),
         Tier::HallOfFame => None,
@@ -252,6 +261,11 @@ pub fn generate(seed: &str, tier: Tier, family: GoalFamily, version: &str) -> Re
             "the Hall of Fame's puzzles are chosen, not generated".to_string(),
         ));
     };
+    if family == GoalFamily::Win && !profile.win {
+        return Err(refuse(format!(
+            "a {tier_word} puzzle has no Win goal: no card in the pool wins in one turn with one answer"
+        )));
+    }
     let shipped = catalog_at(version).map_err(refuse)?;
     with_shipped(shipped, || {
         // `registered_catalog` ignores the fold.
@@ -355,54 +369,93 @@ fn candidate(
     let dealt = deal(pool, profile, family, rng, seed)?;
     let (goal, position) = set_goal(dealt.position, family, tier, rng, profile.budget, spent)?;
     let report = spent.solve(&position, Some(goal), profile.budget)?;
-    let goal_report = report.goal.as_ref().ok_or("the solver reported no goal")?;
-    let line = goal_report.line.clone().ok_or("no line reaches the goal")?;
+    let checked = check(tier, &position, goal, &report).map_err(|failed| failed[0])?;
+    let features = RatingFeatures {
+        distractors: dealt.distractors,
+        niche_cards: dealt.niche,
+        ..checked.features
+    };
+    Ok((goal, position, report, checked.line, features))
+}
+
+/// R8354000: what a candidate that passed its tier's checks keeps: the stored line and the rating's features
+/// read from the solve (the deal's distractors and niche cards left at 0).
+#[derive(Debug)]
+pub(super) struct Checked {
+    pub(super) line: Vec<Action>,
+    pub(super) features: RatingFeatures,
+}
+
+/// R8354000: a tier's checks on a candidate solved for its goal, or every one that failed, in this order.
+pub(super) fn check(
+    tier: Tier,
+    position: &GamePosition,
+    goal: Goal,
+    report: &SolveReport,
+) -> Result<Checked, Vec<&'static str>> {
+    let profile = profile(tier).ok_or(vec!["the Hall of Fame's puzzles are chosen, not generated"])?;
+    let unfinished = (!report.finished).then_some("the search did not finish");
+    let goal_report = report.goal.as_ref().ok_or(vec!["the solver reported no goal"])?;
+    let Some(line) = goal_report.line.clone() else {
+        return Err(unfinished
+            .into_iter()
+            .chain(["no line reaches the goal"])
+            .collect());
+    };
+    let used = line_use(position, goal, &line).map_err(|why| vec![why])?;
     let solutions = goal_report.solutions.len() + usize::from(goal_report.more);
-    if profile.unique && solutions != 1 {
-        return Err("more than one winning end state");
-    }
-    if profile.rng_free && goal_report.drew_rng {
-        return Err("a winning line draws from the Rng");
-    }
-    let share = goal_report.order_share.map_or(0, |share| {
-        if share.tried == 0 {
-            0
-        } else {
-            share.won * PERCENT.unsigned_abs() / share.tried
-        }
-    });
-    if let (Some(max), Some(order)) = (profile.order_share_max, goal_report.order_share)
-        && order.won * PERCENT.unsigned_abs() > max * order.tried
-    {
-        return Err("the line's order share is over its tier's cap");
-    }
-    let used = line_use(&position, goal, &line)?;
+    let order = goal_report.order_share;
     let actions = line
         .iter()
         .filter(|action| !matches!(action.body, ActionBody::EndTurn))
         .count();
-    if actions < profile.actions_min {
-        return Err("the line takes too few actions");
-    }
-    if used.cards < profile.cards.0.min(profile.used_min) {
-        return Err("the line uses too few of the solution's cards");
-    }
-    if profile.niche && used.niche == 0 {
-        return Err("the line plays no niche card");
+    let failed: Vec<&'static str> = [
+        (unfinished.is_some(), "the search did not finish"),
+        (
+            profile.unique && solutions != 1,
+            "more than one winning end state",
+        ),
+        (
+            profile.rng_free && goal_report.drew_rng,
+            "a winning line draws from the Rng",
+        ),
+        (
+            profile
+                .order_share_max
+                .zip(order)
+                .is_some_and(|(max, order)| order.won * PERCENT.unsigned_abs() > max * order.tried),
+            "the line's order share is over its tier's cap",
+        ),
+        (
+            used.cards < profile.cards.0,
+            "the line uses too few of the solution's cards",
+        ),
+        (actions < profile.actions_min, "the line takes too few actions"),
+        (profile.niche && used.niche == 0, "the line plays no niche card"),
+    ]
+    .into_iter()
+    .filter_map(|(fails, why)| fails.then_some(why))
+    .collect();
+    if !failed.is_empty() {
+        return Err(failed);
     }
     let features = RatingFeatures {
         solution_actions: actions as u32,
         tree_states: report.tree.states,
-        distractors: dealt.distractors,
-        niche_cards: dealt.niche,
-        order_share_percent: share,
+        distractors: 0,
+        niche_cards: 0,
+        order_share_percent: order.map_or(0, |order| {
+            (order.won * PERCENT.unsigned_abs())
+                .checked_div(order.tried)
+                .unwrap_or(0)
+        }),
         solutions: if goal_report.more {
             SOLVER_SOLUTION_CAP as u32 + 1
         } else {
             goal_report.solutions.len() as u32
         },
     };
-    Ok((goal, position, report, line, features))
+    Ok(Checked { line, features })
 }
 
 struct Placed<'p, 'c> {
@@ -410,6 +463,7 @@ struct Placed<'p, 'c> {
     field: Vec<&'p Card<'c>>,
     cost: i32,
     hand_room: usize,
+    field_percent: i32,
 }
 
 impl<'p, 'c> Placed<'p, 'c> {
@@ -417,8 +471,12 @@ impl<'p, 'c> Placed<'p, 'c> {
         self.field.len() < UNIT_ZONES as usize
     }
 
+    /// A hand Unit needs a free lane to be played into.
     fn hand_takes(&self, card: &Card) -> bool {
-        self.hand.len() < self.hand_room && self.cost + card.cost <= PUZZLE_MANA_MAX
+        let lanes = self.field.len() + self.hand.iter().filter(|held| held.unit).count();
+        self.hand.len() < self.hand_room
+            && self.cost + card.cost <= PUZZLE_MANA_MAX
+            && (!card.unit || lanes < UNIT_ZONES as usize)
     }
 
     fn fits(&self, card: &Card) -> bool {
@@ -426,7 +484,7 @@ impl<'p, 'c> Placed<'p, 'c> {
     }
 
     fn place(&mut self, card: &'p Card<'c>, rng: &mut Rng) -> bool {
-        if card.unit && self.field_room() && rng.int(PERCENT) < PUZZLE_FIELD_PERCENT {
+        if card.unit && self.field_room() && rng.int(PERCENT) < self.field_percent {
             self.field.push(card);
         } else if self.hand_takes(card) {
             self.cost += card.cost;
@@ -496,31 +554,38 @@ fn deal(
         .iter()
         .filter(|card| !profile.rng_free || card.rng_free)
         .collect();
-    let count = between(rng, profile.cards);
+    if family == GoalFamily::Win {
+        return deal_win(&fair, profile, rng, seed);
+    }
+    let count = between(rng, profile.cards).min(UNIT_ZONES as usize + profile.hand_max);
     let distractors = between(rng, profile.distractors);
-    let hand_room = (HAND_CAP as usize).saturating_sub(distractors);
+    let hand_room = (HAND_CAP as usize)
+        .saturating_sub(distractors)
+        .min(profile.hand_max);
     let mut dealt = Placed {
         hand: Vec::new(),
         field: Vec::new(),
         cost: 0,
         hand_room,
+        field_percent: profile.field_percent,
     };
     let mut marks: BTreeSet<String> = BTreeSet::new();
-    let first: Option<&Card> = match family {
-        GoalFamily::Win => {
-            let winners: Vec<&Card> = fair.iter().copied().filter(|card| card.wins).collect();
-            Some(
-                *rng.pick(&winners)
-                    .ok_or("the pool holds no card that wins another way")?,
-            )
-        }
-        _ if profile.niche => {
-            let niche: Vec<&Card> = fair.iter().copied().filter(|card| card.niche).collect();
-            Some(*rng.pick(&niche).ok_or("the pool holds no niche card")?)
-        }
-        _ => None,
-    };
-    if let Some(card) = first {
+    let mut firsts: Vec<(&'static str, Vec<&Card>)> = Vec::new();
+    if profile.niche {
+        let niche = fair.iter().copied().filter(|card| card.niche).collect();
+        firsts.push(("the pool holds no niche card", niche));
+    }
+    if family == GoalFamily::ReachHealth {
+        let healers = fair
+            .iter()
+            .copied()
+            .filter(|card| card.words.contains(PUZZLE_HEAL_WORD))
+            .collect();
+        firsts.push(("the pool holds no card that heals", healers));
+    }
+    for (none, cards) in firsts {
+        let fits: Vec<&Card> = cards.into_iter().filter(|card| dealt.fits(card)).collect();
+        let card = *rng.pick(&fits).ok_or(none)?;
         if !dealt.place(card, rng) {
             return Err("the first card does not fit");
         }
@@ -632,6 +697,94 @@ fn deal(
         position,
         distractors: extra.len() as u32,
         niche: solution.iter().filter(|card| card.niche).count() as u32,
+    })
+}
+
+/// R8354000: Win's deal. A Unit that wins on its death once its side holds nothing else (Coda Aeterna) stands
+/// alone on the field, ready; the hand holds the rest of the tier's fewest solution cards, damage spells that
+/// draw and summon nothing, all to be cast; the mana pays for all of them; the enemy holds a Unit whose Attack
+/// kills it.
+fn deal_win(fair: &[&Card], profile: Profile, rng: &mut Rng, seed: &str) -> Result<Dealt, &'static str> {
+    let winners: Vec<&Card> = fair
+        .iter()
+        .copied()
+        .filter(|card| card.unit && card.wins && card.words.contains(PUZZLE_WIN_ON_DEATH_WORD))
+        .collect();
+    let winner = *rng
+        .pick(&winners)
+        .ok_or("the pool holds no Unit that wins on its death")?;
+    let toughness = winner.def.base.health.unwrap_or(0);
+    let spells: Vec<&Card> = fair
+        .iter()
+        .copied()
+        .filter(|card| {
+            !card.unit
+                && card.cost > 0
+                && card.words.contains(PUZZLE_WIN_SPELL_WORD)
+                && !PUZZLE_WIN_SPELL_EXCLUDED_WORDS
+                    .iter()
+                    .any(|word| card.words.contains(word))
+        })
+        .collect();
+    let mut hand: Vec<&Card> = Vec::new();
+    let mut cost = 0;
+    let mut marks = winner.marks.clone();
+    for _ in 1..profile.cards.0 {
+        let fits: Vec<&Card> = spells
+            .iter()
+            .copied()
+            .filter(|card| cost + card.cost <= PUZZLE_MANA_MAX)
+            .collect();
+        let card = pick_weighted(rng, &fits, &marks).ok_or("no spell fits the solution")?;
+        cost += card.cost;
+        marks.extend(card.marks.iter().cloned());
+        hand.push(card);
+    }
+    let killers: Vec<&Card> = fair
+        .iter()
+        .copied()
+        .filter(|card| card.unit && card.def.base.attack.unwrap_or(0) >= toughness)
+        .collect();
+    let units: Vec<&Card> = fair.iter().copied().filter(|card| card.unit).collect();
+    let mut enemy = vec![
+        *rng.pick(&killers)
+            .ok_or("the pool holds no Unit to kill the winner")?,
+    ];
+    for _ in 1..between(rng, PUZZLE_ENEMY_UNITS) {
+        enemy.push(*rng.pick(&units).ok_or("the pool holds no unit")?);
+    }
+    let lanes: Vec<i32> = (1..=UNIT_ZONES).collect();
+    let own_lane = *rng.pick(&lanes).ok_or("no lane")?;
+    let enemy_lanes = rng.shuffle(&lanes);
+    let position = GamePosition {
+        seed: seed.to_string(),
+        rng_cursor: None,
+        turn: PUZZLE_DEAL_TURN,
+        active: SOLVER,
+        p1: SideSetup {
+            hand: Some(hand.iter().map(|card| name(card)).collect()),
+            field: Some(vec![field_entry(&winner.def.id, own_lane)]),
+            library: Some(Vec::new()),
+            health: Some(PUZZLE_DEAL_HEALTH),
+            mana: Some(cost),
+            ..SideSetup::default()
+        },
+        p2: SideSetup {
+            field: Some(
+                enemy
+                    .iter()
+                    .zip(enemy_lanes.iter())
+                    .map(|(card, lane)| field_entry(&card.def.id, *lane))
+                    .collect(),
+            ),
+            health: Some(PUZZLE_DEAL_HEALTH),
+            ..SideSetup::default()
+        },
+    };
+    Ok(Dealt {
+        position,
+        distractors: 0,
+        niche: u32::from(winner.niche),
     })
 }
 

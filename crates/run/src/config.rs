@@ -478,6 +478,19 @@ pub const MEDIUM_ORDER_SHARE_MAX: u32 = 90;
 pub const HARD_ORDER_SHARE_MAX: u32 = 75;
 /// R8354001, a strawman: how far short of the optimum an Easy number may be.
 pub const EASY_GOAL_SLACK: i32 = 2;
+/// R8354000, a strawman: the most solution cards a Medium deal puts in the hand; the rest stand ready on the
+/// field, whose attacks in any order reach one state.
+pub const MEDIUM_HAND_CARDS: usize = 3;
+/// R8354000, a strawman: the most solution cards a Hard deal puts in the hand.
+pub const HARD_HAND_CARDS: usize = 4;
+/// R8354000: text that heals, one card of which a Reach health deal deals first.
+pub const PUZZLE_HEAL_WORD: &str = "heal";
+/// R8354000: text that wins on a Unit's death, the shape Win's deal knows.
+pub const PUZZLE_WIN_ON_DEATH_WORD: &str = "death:";
+/// R8354000: the word a Win deal's spells carry: each deals damage, so it can always be cast at a hero.
+pub const PUZZLE_WIN_SPELL_WORD: &str = "damage";
+/// R8354000: words that keep a spell out of a Win deal: it would fill the board or the deck back up.
+pub const PUZZLE_WIN_SPELL_EXCLUDED_WORDS: [&str; 3] = ["draw", "summon", "shuffle"];
 /// R8354000: Hard's niche cards by id: M #40 Feng Shui, VG #169 Meta Plays (a Linked pair).
 pub const PUZZLE_NICHE_CARDS: [&str; 2] = ["meditative-040", "vainglorious-169"];
 /// R8354000: niche by tag.

@@ -92,6 +92,9 @@ opt-level = 2
 [profile.test.package.indexmap]
 opt-level = 2
 
+[profile.test.package.jackioh-run]
+opt-level = 2
+
 # The practice AI at opt-level 1 (#2384), its debug assertions and overflow checks kept, as the
 # engine's are: the AI's tests spend their time in its search, which ran unoptimized. On four cores,
 # with the AI and every crate built on it compiled afresh, ci.yml's `ai` group took 328 s at 0
