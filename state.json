@@ -36446,6 +36446,22 @@
       "action": "plan",
       "asks": [],
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8457,
+          8450,
+          8091
+        ],
+        "building": [],
+        "ends": "2026-12-20T06:21:19Z",
+        "paths": [
+          "crates/ai/README.md",
+          "crates/ai/src/config.rs",
+          "crates/ai/src/simulate.rs",
+          "spec/09-architecture/9.9-practice-ai.md"
+        ],
+        "since": "2026-12-20T04:21:19Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-20T04:13:35Z",
