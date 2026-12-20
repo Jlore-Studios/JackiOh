@@ -78301,7 +78301,8 @@
     ],
     "runs": [
       "2026-12-20T00:16:39Z,50553204985,claude-8,sonnet+opus,build,8414,medium,built,,20.3,42,11404,1024769,0.4144,30,37,,,35.6,claude-3,fresh,other,1,,,",
-      "2026-12-20T00:18:21Z,50558248070,claude-3,sonnet+opus,review,8432,medium,approved,,1.4,20,4589,426910,0.4964,60,60,,,1.2,,none,,1,,,"
+      "2026-12-20T00:18:21Z,50558248070,claude-3,sonnet+opus,review,8432,medium,approved,,1.4,20,4589,426910,0.4964,60,60,,,1.2,,none,,1,,,",
+      "2026-12-20T00:22:52Z,50557862664,claude-6,sonnet+opus,review,8431,medium,approved,,10.3,24,5250,654255,0.6844,16,18,,,1.1,,none,,1,,,"
     ]
   },
   "version": 1
