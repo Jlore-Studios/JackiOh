@@ -53131,10 +53131,12 @@
           "provider": "claude-8",
           "tier": "strong"
         },
-        "at": "2026-12-20T13:43:48Z",
+        "at": "2026-12-20T16:20:09Z",
         "built_by": "claude-8",
         "by": "`claude` (strong)",
-        "sha": "12fc33023689385946c68cefccc2c2cb3b4b66ea"
+        "carried_from": "12fc33023689385946c68cefccc2c2cb3b4b66ea",
+        "resolved_by": "`claude` (strong)",
+        "sha": "ee97755f8ac2b57135630f333b3888fd09effd00"
       },
       "died": 0,
       "difficulty": "hard",
