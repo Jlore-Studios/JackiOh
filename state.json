@@ -51135,15 +51135,6 @@
       "failures": 0,
       "feedback_since": "2026-12-20T07:00:45Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-20T07:51:19Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "",
-        "provider": "claude-7",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8457; git status --short | head; cargo run -q --release -p jackioh-tools -- comments check 2>&1 | tail -3\", \"timeout\": 1800000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8457; git diff origin/main -U0 crates/tools/src/sweep.rs | grep '^+' | grep -E '^\\\\+\\\\s*//' | cut -c1-220\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8457; python3 -I - <<'E'\\np='crates/tools/src/sweep.rs'\\ns=open(p).read()\\ndef rep(old,new):\\n global s\\n assert old in s, old[:50]\\n s=s.replace(old\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8457; cargo fmt --check && cargo clippy -p jackioh-tools --all-targets -- -D warnings 2>&1 | tail -3; cargo test -p jackioh-tools --bin jackioh sweep\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a sweep report's second-pass failing game can be replayed from the report alone\"} --> CI's one failure was `comments_density_stays_under_each_ceiling`, and it was a real failure on this branch. With `main` merged in, `crates/tools` was about 180 bytes o\u2026"
-      },
       "interruptions": 0,
       "issue": 8418,
       "kind": "review",
