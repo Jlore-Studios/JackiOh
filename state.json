@@ -52620,6 +52620,8 @@
       }
     },
     "8480": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-20T09:01:39Z",
@@ -52633,8 +52635,11 @@
         "trail": "t -c1-300\"}\n- Bash: {\"command\": \"sleep 119; sleep 119; date; cd /tmp/sw; grep -h \\\"pass 2\\\" p2-*.log | tail -12 | cut -c1-120; grep -h \\\"still slow\\\" *.log | head; ls report*md 2>/dev/null\", \"timeout\": 300000}\n- Bash: {\"command\": \"cd /tmp/sw; grep -n \\\"^| vainglorious-039\\\" report-vainglorious-039.md | cut -c1-300; grep -n -A3 \\\"SHADOW_BAN entries\\\\|SHADOW_WATCH entries\\\\|Cleared ids\\\" report-vainglorious-039.md |\u2026\n- Bash: {\"command\": \"grep -n \\\"hand_card\\\\b\\\\|w.hand_card\\\\|hand_cap\\\\|HAND_LIMIT\\\\|overdraw\\\\|burn\\\" crates/ai/src/evaluate.rs | head -30\"}\n- Bash: {\"command\": \"grep -n \\\"pub const AI_DIFFICULTY\\\" -A40 crates/ai/src/config.rs | head -60\"}\n- Bash: {\"command\": \"grep -rn \\\"AI_DIFFICULTY\\\\b.*=\\\" crates/*/src | head -3\"}\n- Bash: {\"command\": \"sed -n 440,530p crates/engine/src/config.rs\"}\n- Bash: {\"command\": \"grep -n \\\"pub const .*HAND\\\" crates/engine/src/config.rs | head\"}\n- Bash: {\"command\": \"cp crates/ai/tests/ai/vg_wave2_13_40.rs /tmp/vg_keep.rs && cat >> crates/ai/tests/ai/vg_wave2_13_40.rs <<'EOF'\\n\\n#[test]\\nfn probe_joracle2() {\\n let big = \\\"stand-in (6) 6/6\\\";\\n for (\u2026\n- Bash: {\"command\": \"(nice -n 19 cargo test -p jackioh-ai > /tmp/aitest.log 2>&1; echo \\\"EXIT $?\\\" >> /tmp/aitest.log) > /dev/null 2>&1 &\\necho started; date\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\na=s.index('## State'); b=s.index('## Log')\\ns=s[:a]+'''## State\\n\\n(run 2, builder, 2026-12-20) Plan below. Findings: Hard ALREADY\u2026\n- Bash: {\"command\": \"sleep 20; cd /tmp/sw; tail -2 report-vainglorious-036.log; grep -n \\\"^| vainglorious-036\\\" report-vainglorious-036.md | cut -c1-300; grep -A3 \\\"SHADOW_BAN entries\\\\|SHADOW_WATCH entries\\\u2026\n- Bash: {\"command\": \"sleep 115; tail -5 /tmp/aitest.log | cut -c1-200; grep -h \\\"pass 2\\\" /tmp/sw/p2-*03[34]*.log 2>/dev/null| cut -c1-130\"}\n- Bash: {\"command\": \"for id in 013 016 018 035 037 038 040; do echo \\\"$id: $(grep -c \\\"^| vainglorious-$id |\\\" training/history/sweep-2026-12-19.md) rows; $(grep -n \\\"\\\\\\\"vainglorious-$id\\\\\\\"\\\" training/hist\u2026\n- Bash: {\"command\": \"grep -n \\\"vainglorious-0\\\\(13\\\\|16\\\\|17\\\\|18\\\\|33\\\\|34\\\\|35\\\\|36\\\\|37\\\\|38\\\\|39\\\\|40\\\\)\\\\(-1\\\\)\\\\?\\\\\\\"\\\" crates/ai/src/config.rs | cut -c1-200; grep -n \\\"\\\\\\\"vainglorious-0\\\\(13\\\\|16\\\\|1\u2026\n- Bash: {\"command\": \"sed -n 1020,1050p crates/ai/src/config.rs | cut -c1-220\"}\n- Bash: {\"command\": \"sleep 118; sleep 100; date; grep -E \\\"test result|EXIT|FAILED|panicked\\\" /tmp/aitest.log | head; grep -h \\\"pass 2\\\" /tmp/sw/p2-*03[34]*.log 2>/dev/null| cut -c1-130\", \"timeout\": 300000}\n- Bash: {\"command\": \"grep -n \\\"jackioh gate\\\" crates/ai/README.md crates/tools/README.md | head\"}\n- Bash: {\"command\": \"sleep 118; sleep 118; date; grep -E \\\"test result|EXIT|FAILED|panicked\\\" /tmp/aitest.log | tail -4; grep -h \\\"pass 2\\\" /tmp/sw/p2-*03[34]*.log 2>/dev/null| cut -c1-130\", \"timeout\": 30000\u2026\n- Bash: {\"command\": \"timeout 1700 nice -n 10 cargo jackioh fuzz --seeds 200 2>&1 | tail -6\", \"timeout\": 1760000}\n- Bash: {\"command\": \"timeout 1700 nice -n 10 cargo jackioh fuzz --seeds 200 2>&1 | grep -iE \\\"fail|pass|ok|error|games\\\" | head -8\", \"timeout\": 1760000}\n- Bash: {\"command\": \"timeout 1200 nice cargo jackioh classify --base origin/main --claims 2>&1 | tail -15\", \"timeout\": 1260000}\n- Bash: {\"command\": \"timeout 600 cargo jackioh patches check 2>&1 | tail -2; timeout 600 cargo jackioh catalog check 2>&1 | tail -2; date\", \"timeout\": 1260000}\n- Bash: {\"command\": \"for i in $(seq 1 9); do [ -s /tmp/sw/report-vainglorious-033.md ] && [ -s /tmp/sw/report-vainglorious-034.md ] && grep -q finished /tmp/sw/report-vainglorious-034.log 2>/dev/null && grep\u2026\n- Bash: {\"command\": \"cd /tmp/sw; for id in 033 034; do f=report-vainglorious-$id.md; tail -1 report-vainglorious-$id.log; grep -n \\\"^| vainglorious-$id\\\" $f | cut -c1-200; grep -A3 \\\"SHADOW_BAN entries\\\\|SHA\u2026\n- Bash: {\"command\": \"cp crates/ai/tests/ai/vg_wave2_13_40.rs /tmp/vg_keep.rs && cat >> crates/ai/tests/ai/vg_wave2_13_40.rs <<'EOF'\\n\\n#[test]\\nfn probe_taka() {\\n const TAKA: &str = \\\"vainglorious-034\\\";\\n \u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/ai/tests/ai/vg_wave2_13_40.rs'\\ns=open(p).read()\\nold_head=s[:s.index('\\\\nuse jackioh_ai')]\\nnew_head='''//! Vainglorious wave 2, the heroes of #13 to #40 th\u2026\n- Bash: {\"command\": \"git status --short && ps aux | grep \\\"jackioh-base sweep\\\" | grep -v grep | wc -l && timeout 1500 cargo clippy -p jackioh-ai --all-targets -- -D warnings 2>&1 | tail -2\", \"timeout\": 1560\u2026\n- Bash: {\"command\": \"echo \\\"- run 2: sweeps done (0 banned; 034/036/039 watched; 0 still-slow); ai tests, fuzz 200, spec/comments/patches/catalog checks, classify (Internal) green. Running gate smoke.\\\" >> .\u2026\n- Bash: {\"command\": \"uptime; ps aux --sort=-%cpu | head -5 | cut -c1-150; grep -n \\\"gate.*failed\\\\|wins.*needed\\\\|^gate\\\" /tmp/gate.log | cut -c1-200 | head -20\"}\n- Bash: {\"command\": \"grep -n \\\"perf\\\\b\\\\|--perf\\\\|pinned\\\" crates/tools/README.md | head; grep -rn \\\"improve-dev-200\\\" crates/ai/src crates/tools/src | head -3\"}\n- Bash: {\"command\": \"timeout 2400 cargo jackioh gate > /tmp/gate2.log 2>&1; echo EXIT $?; grep -n \\\"wins needed\\\\|gate failed\\\\|not under\\\\|\\\\[gate pinned\\\\]\\\\|\\\\[gate perf\\\\]\\\" /tmp/gate2.log | cut -c1-260;\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7984/crates/ai/tests/ai/vg_wave2_13_40.rs\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/ai/tests/ai/vg_wave2_13_40.rs'\\ns=open(p).read()\\ns=s.replace(\\\"//! cost.\\\\nuse jackioh_ai\\\",\\\"//! cost.\\\\n\\\\nuse jackioh_ai\\\")\\ns=s.replace(''' assert!(grum\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\na=s.index('## State'); b=s.index('## Log')\\ns=s[:a]+'''## State\\n\\n(run 2, builder, 2026-12-20) DONE, report written. No reading, \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Vainglorious wave 2, the AI on the heroes of #13 to #40\"} --> ## Summary This pull request adds no AI reading and no ruling. This branch's sweep bans none of the 12 cards: it clears 2 of the 5 cards the record banned or watched and watches the other 3, \u2026"
       },
       "issue": 7984,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-20T10:39:17Z",
         "from_run": "50605040013",
         "gates": [
           {
@@ -52763,7 +52768,11 @@
         "source": "build",
         "until": "2026-12-20T11:07:38Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-20T10:37:38Z",
+      "run_id": "pending:4b7ab00d-1797763112",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17360573961,
@@ -52781,6 +52790,9 @@
         "provider": "claude-4",
         "run": "50605040013"
       },
+      "started_at": "2026-12-20T10:39:17Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -52794,9 +52806,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-20T10:32:17Z",
+    "at": "2026-12-20T10:39:17Z",
     "url": "",
-    "what": "review #8479 on claude-7"
+    "what": "review #8480 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-20T10:36:12Z",
