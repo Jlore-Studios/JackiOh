@@ -48193,6 +48193,13 @@
     "8412": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-20T00:09:41Z",
+        "difficulty": "medium",
+        "provider": "claude-6",
+        "tier": "medium",
+        "why": "the planner gave no rating line"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
