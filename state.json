@@ -48447,6 +48447,7 @@
     "8402": {
       "action": "revise",
       "asks": [],
+      "audit_tier": "",
       "cleared": {
         "approver": {
           "family": "claude",
@@ -48463,7 +48464,7 @@
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-19T16:28:05Z",
+      "feedback_since": "2026-12-20T07:33:42Z",
       "forced": false,
       "handoff": {
         "at": "2026-12-20T06:26:06Z",
@@ -48482,6 +48483,7 @@
       "merge_owner": "claude-1",
       "pending_request": false,
       "provider": "claude-1",
+      "question": "",
       "queued_at": "2026-12-20T02:30:59Z",
       "review_floor": "",
       "review_notes": "",
@@ -48505,11 +48507,11 @@
         "provider": "claude-1",
         "run": "50573300666"
       },
-      "source": "conflict",
+      "source": "",
       "started_at": "2026-12-20T07:33:42Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 1,
+      "verdict_rounds": 3,
       "votes": {
         "approvals": [
           "claude"
