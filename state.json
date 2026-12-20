@@ -53212,6 +53212,8 @@
       }
     },
     "8496": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-20T13:34:15Z",
@@ -53225,8 +53227,11 @@
         "trail": "- Bash: {\"command\": \"grep -rn \\\"4429\\\\|1011\\\\|WS_CLOSE_\\\" apps/web/src/wire/serverConfig.ts apps/web/src/game/net.ts | head -20; sed -n 85,105p apps/web/src/game/net.ts; grep -n \\\"signIn\\\" apps/web/src/toget\u2026\n- Bash: {\"command\": \"grep -n \\\"WATCH_RECONNECT\\\" -B3 -A2 apps/web/src/together/config.ts; grep -rn \\\"4429\\\\|RATE_LIMIT\\\\|TOO_MANY\\\" crates/server/src/config.rs crates/server/src/actor/ws_server.rs | head; gr\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/web/src/together/config.ts'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\"export const WATCH_RECONNECT_ATTEMPTS = 5;\\n\\\"\\\"\\\",\\\"\\\"\\\"export const WATCH_RECONNECT_ATTEMPTS\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/web/src/together/WatchRoute.tsx'\\ns=open(p).read()\\ndef rep(a,b):\\n global s\\n assert s.count(a)==1,a\\n s=s.replace(a,b)\\nrep('import { createWakeProbe, parseS\u2026\n- Bash: {\"command\": \"sed -i '/^const IGNORE_TOKEN/d; s/useRef<(next: string) => void>(IGNORE_TOKEN)/useRef<(next: string) => void>(IGNORE)/' apps/web/src/together/WatchRoute.tsx && grep -n \\\"tokenGivenRef\\\" \u2026\n- Bash: {\"command\": \"ls spec | head -30; grep -ln \\\"ws/watch\\\" spec/*.md | head; grep -n \\\"R7241000\\\" spec/rulings/R7241000.md | head -2; sed -n 1,12p spec/rulings/R7241000.md\"}\n- Bash: {\"command\": \"grep -rn \\\"can't watch\\\\|cannot watch\\\\|forbidden\\\" spec/09-architecture/*.md spec/09-architecture.md 2>/dev/null | grep -i \\\"watch\\\\|spectat\\\" | head; sed -n 12,30p spec/rulings/R724100\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='spec/09-architecture/9.5-matchmaking-lifecycle.md'\\ns=open(p).read()\\na=\\\"one blocks the other. A watcher's frames never reach the reducer\\\"\\nassert s.count(a)==1\\n\u2026\n- said: Now the tests.\n- Bash: {\"command\": \"sed -n 255,262p apps/web/src/together/WatchRoute.test.tsx; sed -n 415,452p apps/web/src/together/WatchRoute.test.tsx; grep -n \\\"render(<WatchRoute\\\" apps/web/src/together/WatchRoute.test\u2026\n- Bash: {\"command\": \"grep -n \\\"forbidden\\\" apps/web/src/together/WatchRoute.test.tsx; sed -n 1,28p apps/web/src/together/WatchRoute.test.tsx | grep -n \\\"import\\\"\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/web/src/together/WatchRoute.test.tsx'\\ns=open(p).read()\\ndef rep(a,b,n=1):\\n global s\\n assert s.count(a)==n,(s.count(a),a)\\n s=s.replace(a,b)\\nrep('import { S\u2026\n- Bash: {\"command\": \"sed -i '/^import { E2E_SESSION_STORAGE_KEY }/d' apps/web/src/together/WatchRoute.test.tsx && (pnpm --dir apps/web test src/together/WatchRoute.test.tsx 2>&1 | tail -40)\", \"timeout\": 6000\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/web/src/together/WatchRoute.test.tsx'\\ns=open(p).read()\\na=''' watch();\\n for (let attempt = 0; attempt < WATCH_RECONNECT_ATTEMPTS; attempt += 1) {\\n const soc\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='spec/rulings/R8491000.md'\\ns=open(p).read()\\ns=s.replace(\\\"was the last without the fix. The 1v1 client also reads 1011 and 4429 as drops.\\\\n\\\\n**Rejected.** Readin\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## State\\nBuilt per plan: WatchRoute token prop/ref, close-code decision, WATCH_RETRY_CLOSE_CODES in together/config.ts, main.tsx passes account.token, R8\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a watch refused for an expired sign-in or a server fault tries again, as the match sockets already do\"} --> The watch screen now decides on the close code that follows a `forbidden` frame, not on the frame alone. The watch's own tests, the web typecheck\u2026"
       },
       "issue": 8491,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-20T14:17:42Z",
         "from_run": "50631910242",
         "gates": [
           {
@@ -53351,7 +53356,11 @@
         "source": "build",
         "until": "2026-12-20T14:45:56Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-20T14:15:56Z",
+      "run_id": "pending:40f35033-1797776208",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17369653511,
@@ -53369,6 +53378,9 @@
         "provider": "claude-3",
         "run": "50631910242"
       },
+      "started_at": "2026-12-20T14:17:42Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -53382,9 +53394,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-20T14:13:31Z",
+    "at": "2026-12-20T14:17:42Z",
     "url": "",
-    "what": "revise #8402 on claude-7"
+    "what": "review #8496 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-20T14:08:40Z",
