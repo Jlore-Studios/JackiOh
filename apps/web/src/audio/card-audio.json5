@@ -3915,11 +3915,11 @@
     "traininggrounds-012": { // Fortify
       cast: { voice: "guard", effect: ["surgeWind", "armorRelease"] },
     },
-    "traininggrounds-013": { // Explosive Runes
+    "traininggrounds-013": { // Explosive Trap
       cast: { voice: "sapi-wizard", effect: "fireWind" },
       hit: { effect: "fireRelease" },
     },
-    "traininggrounds-014": { // Explosive Trap
+    "traininggrounds-014": { // Explosive Runes
       cast: { voice: "goof", effect: "alarm" },
       hit: { effect: "explosion" },
     },

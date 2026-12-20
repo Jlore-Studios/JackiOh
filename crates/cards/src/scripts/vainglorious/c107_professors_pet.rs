@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #107 Professor's Pet (R5865100, R7758000, R7760010, R7760011, R7782007; §6.3, R70, R453,
+//! SPEC §8.16 VG #107 Professor's Pet (R5865100, R7758000, R7760010, R7760011, R7782007, R8341008; §6.3, R70, R453,
 //! E39).
 //! Disciple of #106 Lyra. Cry: while its controller has a Mighty Lyra (`heroic_mighty`), a Cast of C+ #40
 //! Appropriations (Radiant: Radiant) choosing Culture with X 4 (`CastHow`'s `modes` and `x`). Else Lyra through

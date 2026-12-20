@@ -11,7 +11,8 @@
 //! placement, so a C #27 Pestilent Slime's multiplier applies. It is not a play.
 //! R8341001: since Stinkyscape++ Balance Changes VI the count is a uniform draw from
 //! `param(ctx, "fewestTokens")` to `param(ctx, "tokens")` at each Activate, 1~2 on the base face; the
-//! Radiant face's 2~2 draws nothing. No count is better than another, so Lucky does not touch it (R32).
+//! Radiant face places on `tokens` (2) as before and reads no `fewestTokens`, which is `tunedOn` the base.
+//! No count is better than another, so Lucky does not touch it (R32).
 
 use jackioh_engine::prelude::*;
 use jackioh_engine::effects::place_plague_random;
@@ -50,8 +51,9 @@ fn tokens_rolled(ctx: &mut EffectContext<'_>) -> i32 {
     if fewest == most { most } else { fewest + ctx.sink.rng.int(most - fewest + 1) }
 }
 
-fn toxins(rolls: bool) -> CardScripts {
-    let toxins = Script {
+/// `rolls`: R8341001's draw of the count, the base face's alone.
+fn face(rolls: bool) -> Script {
+    Script {
         aura: Some(aura_hook(aura)),
         activations: vec![ActivationDecl {
             id: "transmutable-toxins".into(),
@@ -72,11 +74,13 @@ fn toxins(rolls: bool) -> CardScripts {
             }),
         }],
         ..Script::default()
-    };
+    }
+}
 
-    let base = toxins.clone();
-
-    let radiant = toxins;
+fn toxins(rolls: bool) -> CardScripts {
+    let base = face(rolls);
+    // "Each of {tokens}": the Radiant face draws no count, its `fewestTokens` the base face's alone.
+    let radiant = face(false);
 
     CardScripts { base, radiant }
 }
@@ -130,7 +134,7 @@ mod tests {
                 js(&crate::card_def(ID).params),
                 json!([
                     { "key": "tokens", "base": 2, "radiant": 2, "better": "up", "step": 1, "min": 1 },
-                    { "key": "fewestTokens", "base": 1, "radiant": 2, "better": "up", "step": 1, "min": 1 },
+                    { "key": "fewestTokens", "base": 1, "radiant": 2, "better": "up", "step": 1, "min": 1, "tunedOn": "base" },
                     { "key": "stats", "base": 1, "radiant": 2, "better": "up", "step": 1, "min": 1 },
                 ]),
             );
@@ -314,6 +318,19 @@ mod tests {
                 let mut s = with_toxins(false, json!([VANILLA]), json!([MENACE]));
                 s.activate(TOXINS, json!({}));
                 assert!(!s.events().iter().map(js).any(|event| event["type"] == "cardPlayed"));
+            }
+
+            #[test]
+            fn r8341001_a_radiant_face_buffed_to_3_places_on_3_units_with_no_draw() {
+                // A base face rolling 2~3 would leave a Unit bare at some seeds; the Radiant face draws no count.
+                crate::register_all();
+                let mut s = with_toxins(true, json!([VANILLA, TIMMY]), json!([MENACE]));
+                step_param(s.card_mut(TOXINS), "tokens", 1);
+                s.activate(TOXINS, json!({}));
+                assert_eq!(
+                    [tokens_on(&s, PlayerId::P1, 1), tokens_on(&s, PlayerId::P1, 2), tokens_on(&s, PlayerId::P2, 1)],
+                    [1, 1, 1]
+                );
             }
 
             #[test]

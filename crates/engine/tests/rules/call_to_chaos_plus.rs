@@ -6,7 +6,9 @@ use jackioh_engine::subsystems::call_to_chaos::{
     CHAOS_CHAIN_KEY, CallToChaosArgs, ChaosEffectDef, call_to_chaos, cast_random_call_to_chaos,
     chaos_chain_of, roll_chaos_effects,
 };
-use jackioh_engine::subsystems::call_to_chaos_plus::{CHAOS_PLUS_EFFECTS, CHAOS_PLUS_EFFECTS_BEFORE_BALANCE_VI};
+use jackioh_engine::subsystems::call_to_chaos_plus::{
+    CHAOS_PLUS_EFFECTS, CHAOS_PLUS_EFFECTS_BEFORE_BALANCE_VI,
+};
 use jackioh_engine::testkit::*;
 use jackioh_engine::wire::PlayerId::{P1, P2};
 
@@ -248,13 +250,20 @@ mod r423_c_plus_73s_table {
     #[test]
     fn r767000_before_balance_vi_entry_3_destroyed_every_enemy_permanent_the_top_of_each_pile_face_down_cards_too_indestructible_ones_staying()
      {
-        assert_eq!(labels_of(CHAOS_PLUS_EFFECTS_BEFORE_BALANCE_VI)[2], "Destroy all enemy permanents");
+        assert_eq!(
+            labels_of(CHAOS_PLUS_EFFECTS_BEFORE_BALANCE_VI)[2],
+            "Destroy all enemy permanents"
+        );
         let mut state = game("destroy", None, None);
         let unit = put_at(&mut state, "fx-2", slot(P2, Row::Units, 1));
         let face_down = put_at(&mut state, &trap.id, slot(P2, Row::Backrow, 1));
         let hard = put_at(&mut state, &hard_field.id, slot(P2, Row::Backrow, 2));
         let mine = put_at(&mut state, "fx-3", slot(P1, Row::Units, 1));
-        run(&mut state, entry_in(CHAOS_PLUS_EFFECTS_BEFORE_BALANCE_VI, "destroy"), None);
+        run(
+            &mut state,
+            entry_in(CHAOS_PLUS_EFFECTS_BEFORE_BALANCE_VI, "destroy"),
+            None,
+        );
         assert!(live(&state, &face_down.id).face_up != Some(true));
         assert_eq!(
             [&unit, &face_down, &hard, &mine].map(|each| live(&state, &each.id).zone.z()),

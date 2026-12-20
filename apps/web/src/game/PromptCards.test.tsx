@@ -509,7 +509,7 @@ describe("#492 one card picker, front and center, for every short choice", () =>
     expect(onAction).toHaveBeenCalledWith({ type: "play", instanceId: "h1", x: 3 });
   });
 
-  it("R3135002 R4666000 R8341008 Appropriations' four options read their reach and numbers on both faces: field and hand at ⌊X/2⌋+1, X Books, (9X+5)% and 2X, then ⌊9X/4⌋, 3X−1, (20X+10)% and 5X+1", () => {
+  it("R3135002 R4154105 R4666000 R5700000 R8341008 Appropriations' four options read their reach and numbers on both faces: field and hand at ⌊X/2⌋+1, X Books, (9X+5)% and 2X, then ⌊9X/4⌋, 3X−1, (20X+10)% and 5X+1", () => {
     const detail = (option: string, radiant: boolean): string | undefined => modeText(APPROPRIATIONS, option, radiant).detail;
     const where = "Your Units on the field and in your hand get";
     expect(detail("Military", false)).toBe(`${where} +(⌊X/2⌋+1) Attack and Rush.`);

@@ -1,4 +1,4 @@
-//! C+ #34 Memory Leak (SPEC §8.7 row 34).
+//! C+ #34 Memory Leak (SPEC §8.7 row 34; R60, R129, R175, R688, R783005, R2476000, R8341005).
 //! It prints no Crater since #4285; before, from #2521 through v0.6.7k, Crater (§6.1) Locked the backrow
 //! zone it entered (R1850006), catalog data a replay folds under (R767000). The mode is declared with
 //! the play (R81) and remembered on the instance (`memory.mode`). Since issue #8341 (Stinkyscape++ Balance

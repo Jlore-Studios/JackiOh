@@ -1,4 +1,4 @@
-//! SPEC §8.14 FvH #29 Book of Legends (R60, R8341006).
+//! SPEC §8.14 FvH #29 Book of Legends (R60, R5382004, R8341006).
 //! S #124's add of `cards` (R386) from the Acclaimed tag: any type, tokens left out (§5.1, so M #49.1 is not
 //! in it), from the sets that ship (R380), one cast's draws different while `UNIQUE_RANDOM_DRAWS` holds
 //! (R3563000). Both faces add Radiant cards. A full hand burns the rest (§2.4).

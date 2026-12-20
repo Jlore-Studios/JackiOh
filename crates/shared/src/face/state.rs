@@ -149,7 +149,9 @@ pub fn enchantment_words(words: Words, enchantment: &Enchantment, radiant: bool)
             "Disenchant: The others cost ({amount}) less",
             &[("amount", amount.to_string())],
         ),
-        Enchantment::Overload { amount } => words.say_with("Overload ({amount})", &[("amount", amount.to_string())]),
+        Enchantment::Overload { amount } => {
+            words.say_with("Overload ({amount})", &[("amount", amount.to_string())])
+        }
     }
 }
 

@@ -26,8 +26,8 @@
   "traininggrounds-010": { cast: { motif: "volley" } }, // Fan of Knives
   "traininggrounds-011": { cast: { motif: "bolt" } }, // Thwomp
   "traininggrounds-012": { cast: { motif: "bless", palette: "Physical/steel" } }, // Fortify
-  "traininggrounds-013": { cast: { motif: "volley" } }, // Explosive Runes
-  "traininggrounds-014": { cast: { motif: "bolt" } }, // Explosive Trap
+  "traininggrounds-013": { cast: { motif: "volley" } }, // Explosive Trap
+  "traininggrounds-014": { cast: { motif: "bolt" } }, // Explosive Runes
   "traininggrounds-015": { cast: { motif: "conjure", palette: "Physical/wind" } }, // In a hurry
   "traininggrounds-016": { bespoke: "celestialCall" }, // Celestial Caller
   "traininggrounds-017": { cry: { motif: "nova" } }, // Flaming Felinor

@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #66 Plastanium Wall (R1420, R3535000, R3555001, R5700009, R1878001, R3546002, R3935000).
+//! SPEC §8.12 S+ #66 Plastanium Wall (R1420, R3535000, R3555001, R5700009, R1878001, R3546002, R3935000, R8341000).
 //! The Walls' shared embiggened text plus S+ #13's end of turn (R62): `grant_keyword` Divine Shield on
 //! itself, which restores a spent shield and does nothing to a standing one (§6.1); embiggened, also
 //! when it survives an attack (S #38's, R1026).
@@ -155,7 +155,7 @@ mod tests {
         }
 
         #[test]
-        fn r8341000_embiggened_it_is_giga_at_0_20() {
+        fn r3555001_r8341000_embiggened_it_is_giga_at_0_20() {
             let mut s = weapon_board(
                 "s66-embiggened",
                 json!({ "hand": [ID], "mana": 10 }),
@@ -179,7 +179,7 @@ mod tests {
         }
 
         #[test]
-        fn r8341000_embiggened_it_is_giga_at_0_40() {
+        fn r3555001_r8341000_embiggened_it_is_giga_at_0_40() {
             let mut s = weapon_board(
                 "s66-radiant-embiggened",
                 json!({ "hand": [card_spec(ID, true)], "mana": 10 }),

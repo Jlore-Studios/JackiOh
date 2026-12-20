@@ -281,8 +281,9 @@ pub fn draw_priced(args: DrawPricedArgs) -> Effect {
             });
             (price.apply)(ctx);
         }
-        let cost_mod_of =
-            |ctx: &EffectContext<'_>| crate::state::find_instance(ctx.state, &card.id).map_or(0, |live| live.cost_mod);
+        let cost_mod_of = |ctx: &EffectContext<'_>| {
+            crate::state::find_instance(ctx.state, &card.id).map_or(0, |live| live.cost_mod)
+        };
         let before = cost_mod_of(ctx);
         if let Some(times) = args.upgrades.filter(|times| *times > 0) {
             let buffed = crate::effects::tune::upgrade(crate::effects::tune::TuneArgs {
