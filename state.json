@@ -53603,6 +53603,8 @@
       }
     },
     "8498": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-20T12:52:04Z",
@@ -53616,8 +53618,11 @@
         "trail": "rep -rn \\\"DiscardRandomArgs {\\\" crates --include=*.rs | grep -v \\\"pub struct\\\"\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/engine/src/effects/delay.rs'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\" player: Some(PlayerSpec::SelfSide),\\n }),\\n None => discard_hand\\\"\\\"\\\",\\\"\\\"\\\" player: Some\u2026\n- Bash: {\"command\": \"cat spec/pending/7996.md; cat spec/rulings/R7996000.md; grep -n \\\"Adding a ruling\\\" -A30 spec/README.md | head -50\"}\n- Bash: {\"command\": \"cat > spec/rulings/R8487000.md <<'EOF'\\n---\\nid: R8487000\\ntitle: \\\"VG #197 Tempo Discard's turn-start discard reads its Lucky and keeps a card that casts when discarded (issue #8487)\\\"\\\u2026\n- Bash: {\"command\": \"head -8 spec/rulings/R0032.md | cut -c1-300; python3 - <<'EOF'\\np='spec/08-catalog/8.16-vainglorious.md'\\ns=open(p).read()\\nold=\\\"at their turn end a chosen hand card takes the `castOnDi\u2026\n- Bash: {\"command\": \"grep -rn \\\"discardRandom\\\\|DiscardRandomArgs\\\" --include=*.md --include=*.ts . 2>/dev/null | grep -v node_modules | grep -v \\\"^./spec/history\\\\|target/\\\" | head\"}\n- Bash: {\"command\": \"sleep 200; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8487/*/tasks/bizu9dovp.output | tail\", \"timeout\": 260000}\n- Bash: {\"command\": \"sleep 280; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8487/*/tasks/bizu9dovp.output | tail; ps aux | grep -c \\\"[c]argo\\\"\", \"timeout\": 300000}\n- Bash: {\"command\": \"cat crates/cards/patches/pending/*.json; git show HEAD~1 --stat | head -3; git log --all --oneline -3 -- 'crates/cards/patches/pending/*.json' | head; \"}\n- Bash: {\"command\": \"git show 26557b54e --stat | grep pending; git show 26557b54e -- 'crates/cards/patches/pending/*.json' | grep -A25 '\\\"player\\\"' | head -40\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport json\\np='crates/cards/patches/pending/radiant-tempo-discard-s-lucky-2-rerolls-its-random-discard.json'\\nd=json.load(open(p))\\nd['player']['title']=\\\"Tempo Disca\u2026\n- Bash: {\"command\": \"sed -n 1,70p crates/engine/tests/rules/luck_cancel.rs; grep -n \\\"Unlucky\\\" crates/engine/tests/rules/mb22.rs | head -5; sed -n 376,400p crates/engine/tests/rules/mb22.rs\"}\n- Bash: {\"command\": \"grep -n \\\"grant_keyword\\\" -B2 -A8 crates/engine/tests/rules/luck_cancel.rs | sed -n 1,40p\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/engine/tests/rules/lucky_discard.rs'\\ns=open(p).read()\\nold=s[s.index(' let kind = if lucky < 0'):s.index(' Rig { state, source, cast }')]\\nnew=''' let kind \u2026\n- Bash: {\"command\": \"cargo test -p jackioh-cards c197_tempo_discard 2>&1 | tail -30\", \"timeout\": 900000}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/cards/src/scripts/vainglorious/c197_tempo_discard.rs'\\ns=open(p).read()\\ns=s.replace(''' fn discarded(s: &Scenario, id: &str) -> bool {\\n s.card(id).zone.z()\u2026\n- Bash: {\"command\": \"cargo fmt --check 2>&1 | head -40; cargo jackioh spec check 2>&1 | tail -8; cargo jackioh patches check 2>&1 | tail -8; cargo jackioh comments check 2>&1 | tail -5\", \"timeout\": 900000}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='spec/rulings/R8487000.md'\\ns=open(p).read()\\ns=s.replace(\\\"**Rejected.** Keeping the cheapest card:\\\",\\\"**Leaves alone.** Every other `discardRandom`. Rejected: kee\u2026\n- Bash: {\"command\": \"cargo clippy -p jackioh-engine -p jackioh-cards --all-targets --features jackioh-engine/testkit -- -D warnings 2>&1 | tail -20\", \"timeout\": 900000}\n- said: Clippy is clean. Next I'm regenerating the wire types and running the engine's `discard` tests under the `ts` feature.\n- Bash: {\"command\": \"cargo test -p jackioh-engine --features testkit,ts 2>&1 | grep -E \\\"test result|FAILED|failed|panicked\\\" | head -20; git status --short apps/web\", \"timeout\": 1800000}\n- Bash: {\"command\": \"sleep 420; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8487/*/tasks/be08ii1l4.output | tail; cd /home/runner/work/_temp/work/item-8487 && git status --short apps/web\", \"timeou\u2026\n- Bash: {\"command\": \"ls apps/web/src/wire/generated | grep -i \\\"discard\\\\|Lucky\\\"; git check-ignore -v apps/web/src/wire/generated/DiscardRandomArgs.ts; git ls-files apps/web/src/wire | head -3; grep -rn \\\"e\u2026\n- Bash: {\"command\": \"git fetch -q origin main 2>&1 | tail -1; git rev-parse origin/main 2>&1 | head -1; timeout 580 cargo jackioh classify --base origin/main --claims 2>&1 | tail -20\", \"timeout\": 600000}\n- Bash: {\"command\": \"cargo jackioh classify --base fb11773b885e3cf9f8689386bd56c8233425fd0d --claims 2>&1 | tail -20; echo exit $?\", \"timeout\": 600000}\n- Bash: {\"command\": \"grep -n \\\"parent-bin\\\" crates/tools/README.md | head; grep -n \\\"R4844000\\\" -r crates/tools/README.md spec/rulings/R4844000.md | head -5; sed -n 1,25p spec/rulings/R4844000.md | cut -c1-6\u2026\n- Bash: {\"command\": \"git worktree add --detach ../jackioh-base-8487 fb11773b885e3cf9f8689386bd56c8233425fd0d 2>&1 | tail -1 && cd ../jackioh-base-8487 && (CARGO_TARGET_DIR=/tmp/base8487-target cargo build --\u2026\n- said: While that builds, I'm writing the notes file.\n- Bash: {\"command\": \"cat > .bot-notes.md <<'EOF'\\n## State\\nBuilt (sonnet): `luckyPrefers` on `discardRandom` (move_.rs, `LuckyPrefers::CastsOnDiscard`, `discard_random_lucky`), c197 script on both faces + `\u2026\n- Bash: {\"command\": \"timeout 590 cargo jackioh classify --base fb11773b885e3cf9f8689386bd56c8233425fd0d --parent-bin /tmp/base8487-target/release/jackioh --claims > /tmp/classify8487.log 2>&1; echo exit $?; \u2026\n- Bash: {\"command\": \"cargo jackioh classify --base fb11773b885e3cf9f8689386bd56c8233425fd0d --parent-bin /tmp/base8487-target/release/jackioh --claims --json 2>&1 | tail -30\", \"timeout\": 600000}\n- Bash: {\"command\": \"git worktree remove --force ../jackioh-base-8487 && rm -rf /tmp/base8487-target && git worktree list; timeout 500 cargo jackioh fuzz --seeds 40 --cards vainglorious-197 2>&1 | tail -5; g\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Radiant Tempo Discard's Lucky 2 rerolls its random discard, keeping a card that casts when discarded\"} --> Tempo Discard's turn-start discard now reads Lucky. The Radiant face's printed Lucky 2 rolls each discard three times and keeps a card that casts \u2026"
       },
       "issue": 8487,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-20T14:55:27Z",
         "from_run": "50627579078",
         "gates": [
           {
@@ -53748,7 +53753,11 @@
         "source": "build",
         "until": "2026-12-20T15:23:48Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-20T14:53:48Z",
+      "run_id": "pending:2b83c3c2-1797778477",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17371024703,
@@ -53766,6 +53775,9 @@
         "provider": "claude-8",
         "run": "50627579078"
       },
+      "started_at": "2026-12-20T14:55:27Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -53779,9 +53791,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-20T14:50:37Z",
+    "at": "2026-12-20T14:55:27Z",
     "url": "",
-    "what": "review #8485 on claude-4"
+    "what": "review #8498 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-20T14:46:19Z",
