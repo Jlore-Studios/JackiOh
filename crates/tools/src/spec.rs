@@ -2813,8 +2813,7 @@ mod tests {
         let _ = fs::remove_dir_all(&root);
     }
 
-    /// A tree `problems` passes: one R3 note proved by one Rust test; `name` is per test (parallel),
-    /// and the folder carries the process id so two test runs never share one.
+    /// A tree `problems` passes: one R3 note proved by one Rust test; `name` is per test (parallel).
     fn passing_tree(name: &str) -> PathBuf {
         let root = std::env::temp_dir().join(format!("{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
@@ -3738,10 +3737,7 @@ mod tests {
         assert!(found.is_empty(), "{found:?}");
     }
 
-    /// A scratch tree on a branch that is never `main`, with no `origin` remote (the base commit is
-    /// local, so `ensure_commit` finds it and never fetches): a base commit with one unrelated file,
-    /// and a side branch adding one card script whose header names its card but cites no `R64` for
-    /// its `r64_` test. Returns the repo and the script's path relative to the root.
+    /// A scratch tree on `trunk`, no `origin`: a side branch adds a card script citing no `R64`.
     fn scratch_tree_with_side_script(label: &str) -> (ScratchRepo, String) {
         let repo = ScratchRepo::on_branch(&format!("jackioh-spec-scratch-{label}"), "trunk");
         repo.write("notes.txt", "base\n");

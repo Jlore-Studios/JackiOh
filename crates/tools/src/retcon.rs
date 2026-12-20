@@ -1934,9 +1934,8 @@ mod tests {
         assert!(at("update public.card_thin_tallies set patch") < at("update app.settings s"));
     }
 
-    // R3631001: a third run carries each older marked scheme's names on to today's and adds the renames
-    // of the scheme it was run over under that number; its migration is the v0.5.13 retcon's, and a tree
-    // of any other scheme names none.
+    // R3631001: a third run carries each older marked scheme's names on to today's and adds its own
+    // renames; a tree of any other scheme names none.
     #[test]
     fn r3631001_a_third_run_composes_every_older_scheme() {
         let pairs = |rows: &[(&str, &str)]| -> IndexMap<String, String> {
@@ -1984,10 +1983,8 @@ mod tests {
         assert_eq!((V05_RETCON.marker, V0513_RETCON.marker), (3, VERSIONS_SCHEME));
     }
 
-    // R2532000: migration 0068 is what the generator writes from the map its own header lists, so a fix
-    // to the generator reaches the file (this run rewrites it when they differ: commit it). It renames a
-    // text in one pass per name, and only a renamed version's rows: a call per version ran for minutes
-    // over a season of totals and timed Render's release out.
+    // R2532000: migration 0068 is what the generator writes from its header's map (this run rewrites it
+    // when they differ: commit it). It renames in one pass per name, and only a renamed version's rows.
     #[test]
     fn r2532000_migration_0068_is_what_the_generator_writes() {
         let path = repo_root().join(MIGRATIONS_REL).join("0068_v0_5_retcon.sql");
@@ -2025,10 +2022,9 @@ mod tests {
         );
     }
 
-    // R3631001: migration 0087 is what the generator writes from the map its own header lists, as 0068
-    // is (this run rewrites it when they differ: commit it). It renames the v0.5.13 line's eight micros
-    // by R3631000's letters, longest name first, so v0.5.13 is never read inside v0.5.13b, and its
-    // records take scheme 4; v0.5 stays v0.5, so no season moves.
+    // R3631001: migration 0087 is what the generator writes from its header's map, as 0068 is. It renames
+    // the v0.5.13 line's eight micros by R3631000's letters, longest first, and its records take scheme 4;
+    // v0.5 stays v0.5, so no season moves.
     #[test]
     fn r3631001_migration_0087_is_what_the_generator_writes() {
         let path = repo_root().join(MIGRATIONS_REL).join("0087_v0_5_13_retcon.sql");

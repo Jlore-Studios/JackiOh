@@ -5556,7 +5556,7 @@ mod tests {
 
             // R5558000: `patches backfill-simple` counts a version's simple cards at the commit its ship
             // read, as the ship's commit message names it, not at that commit nor the working tree; a
-            // second run writes nothing, and a commit whose scripts do not make the kept lists stops it.
+            // second run writes nothing, and a commit whose scripts miss the kept lists stops it.
             #[test]
             fn r5558000_backfill_simple_counts_each_version_from_its_ship_commit() {
                 use crate::card_lists::tests::script;

@@ -380,7 +380,6 @@ mod tests {
     use super::*;
     use crate::scratch::ScratchRepo;
 
-    /// A scratch repository whose `git` trims its output, as these tests read it.
     struct Repo(ScratchRepo);
 
     impl Repo {
