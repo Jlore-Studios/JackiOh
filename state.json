@@ -52773,6 +52773,8 @@
       }
     },
     "8484": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-20T11:49:31Z",
@@ -52786,8 +52788,11 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8424; head -c 1500 .bot-notes.md; git status --short | head; sed -n 830,910p apps/web/src/game/drag/DragLayer.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8424/apps/web/src; sed -n 180,275p game/drag/drag.css; grep -n \\\"7dff9a\\\\|ff7a7a\\\\|c80000\\\\|fff4d0\\\\|7a2a2a\\\\|--rarity\\\" cards/cards.css | head -40; \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8424/apps/web/src; sed -n 14,30p cards/cards.css; sed -n 385,415p cards/cards.css; sed -n 1678,1692p cards/cards.css; sed -n 2410,2455p cards/cards.c\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8424/apps/web/src; python3 - <<'E'\\np='cards/cards.css'\\ns=open(p).read()\\ns=s.replace(\\\" --rarity-token: #8a90a6;\\\\n\\\",\\\"\\\"\\\" --rarity-token: #8a90a\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8424/apps/web/src; sed -i 's/--tone-up\\\\b/--tone-green/g; s/--tone-down\\\\b/--tone-cost-red/g' cards/cards.css; grep -n \\\"tone-green\\\\|tone-cost-red\\\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8424/apps/web/src; grep -rn -- \\\"--type-\\\\(md\\\\|lg\\\\|sm\\\\|base\\\\):\\\" --include=*.css . | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8424/apps/web/src; python3 - <<'E'\\np='game/drag/drag.css'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\"/* The rules text, in a darker box across the lower c\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8424/apps/web/src/game/drag; sed -n 1,120p DragLayer.test.tsx; grep -n \\\"^describe\\\\|^ it(\\\\|7125\\\\|3347\\\" DragLayer.test.tsx | head -60; grep -c \\\"\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8424/apps/web/src/game/drag; sed -n 120,186p DragLayer.test.tsx; sed -n 305,325p DragLayer.test.tsx; grep -n \\\"export function card\\\\b\\\" -A25 ../../t\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8424; grep -o '\\\"core-008\\\": {[^}]*' crates/cards/catalog.json | head -c 400; echo; grep -o '\\\"core-004\\\": {\\\"id[^}]*\\\"cost\\\":[^,]*' crates/cards/cat\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8424/apps/web/src/game/drag; cat >> DragLayer.test.tsx <<'E'\\n\\ndescribe(\\\"#8424 the ghost shows the card's cost and stats as the hand's face does\\\",\u2026\n- Bash: {\"command\": \"sleep 240; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8424/58b2a23e-1e8a-4807-8d28-cd13f9c9ba28/tasks/bu4fhhbz0.output | tail -40\"}\n- Bash: {\"command\": \"tail -40 /tmp/claude-1001/-home-runner-work--temp-work-item-8424/58b2a23e-1e8a-4807-8d28-cd13f9c9ba28/tasks/bu4fhhbz0.output; ls /tmp/claude-1001/-home-runner-work--temp-work-item-8424/5\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8424/apps/web/src; python3 - <<'E'\\np='game/drag/DragLayer.test.tsx'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\"function Board(props: { onAction?: (body: A\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8424; sed -n 395,440p crates/shared/src/face/live.rs; grep -n \\\"attack\\\\|health\\\" apps/web/src/wire/generated/CardView.ts | cut -c1-250\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8424; grep -n \\\"let unit\\\\|unit =\\\" crates/shared/src/face/live.rs | head; grep -n \\\"attack_tone\\\\|AttackTone\\\" -r crates/shared/src/face/*.rs | head\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8424; sed -n 1000,1060p crates/shared/src/face/model.rs; grep -n \\\"fn is_unit\\\" -A8 crates/shared/src/face/*.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8424; sed -n 40,60p apps/web/src/wire/generated/CardView.ts | cut -c1-400; grep -n \\\"maxHealth\\\\|max_health\\\" apps/web/src/wire/generated/CardView.ts\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8424/apps/web/src; grep -n \\\"attack\\\\|health\\\\|tone\\\" game/faces.ts | head -20; grep -rn \\\"attackTone\\\\|healthTone\\\" --include=*.ts --include=*.tsx .\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8424/apps/web/src; python3 - <<'E'\\np='game/drag/DragLayer.test.tsx'\\ns=open(p).read()\\na=s.index(' it(\\\"#8424 a buffed unit')\\nb=s.index(' it(\\\"#842\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8424; (timeout 500 pnpm --dir apps/web typecheck 2>&1 | tail -8; timeout 200 pnpm exec eslint apps/web/src/game/drag 2>&1 | tail -15; git status --sh\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the card you drag shows its cost and stats as the hand does, so an X card reads X and a discount stays green\"} --> The drag ghost's cost now reads `face.cost.text`, so an X card shows \"X\" instead of \"0\". It also carries the cost tone and the three-digit\u2026"
       },
       "issue": 8424,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-20T12:24:02Z",
         "from_run": "50621244310",
         "gates": [
           {
@@ -52912,7 +52917,11 @@
         "source": "build",
         "until": "2026-12-20T12:52:30Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-20T12:22:30Z",
+      "run_id": "pending:9e726260-1797769385",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17365237112,
@@ -52930,6 +52939,9 @@
         "provider": "claude-7",
         "run": "50621244310"
       },
+      "started_at": "2026-12-20T12:24:02Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -52943,9 +52955,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-20T12:18:48Z",
+    "at": "2026-12-20T12:24:02Z",
     "url": "",
-    "what": "spot-check #8480 on claude-6"
+    "what": "review #8484 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-20T12:07:56Z",
