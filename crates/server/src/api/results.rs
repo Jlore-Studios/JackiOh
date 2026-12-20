@@ -551,7 +551,7 @@ fn quests_game<'a>(
 }
 
 pub async fn record_result(app: &Arc<App>, input: RecordResultInput) -> Result<ResultRow, ApiError> {
-    Ok(record_result_with_economy(app, input).await?.row)
+    Ok(Box::pin(record_result_with_economy(app, input)).await?.row)
 }
 
 /// What [`record_result_with_economy`] answers: the row, and what its write paid each seat, keyed by the
@@ -565,7 +565,7 @@ pub async fn record_result_with_economy(
     app: &Arc<App>,
     input: RecordResultInput,
 ) -> Result<Recorded, ApiError> {
-    let (written, finished) = write_result(app, &input, RatingPolicy::Rated).await?;
+    let (written, finished) = Box::pin(write_result(app, &input, RatingPolicy::Rated)).await?;
     // After the commit: a series whose next game began (R332) gets its match; a failure to start it is
     // the sweeper's to heal (R263), never this result's.
     resume_series(app, written.series.as_ref()).await;
@@ -581,7 +581,7 @@ pub async fn record_result_with_economy(
 /// R1253000: `ceiling_draw_input`'s draw, written as the reaper writes it (ratings unchanged, no game
 /// record), then the series' next game (R332, R334).
 pub async fn record_ceiling_draw(app: &Arc<App>, input: RecordResultInput) -> Result<ResultRow, ApiError> {
-    let (written, _) = write_result(app, &input, RatingPolicy::Unchanged).await?;
+    let (written, _) = Box::pin(write_result(app, &input, RatingPolicy::Unchanged)).await?;
     resume_series(app, written.series.as_ref()).await;
     Ok(written.row)
 }
@@ -689,7 +689,7 @@ struct ReapReport {
 /// ends (R1437) records its real result; any other is a `match-ceiling` draw with `turns = 0` and both
 /// ratings unchanged (R112). Safe beside a live actor: both go through the same idempotent write.
 pub async fn reap_stuck_matches(app: &Arc<App>) -> Result<Vec<String>, ApiError> {
-    Ok(reap_pass(app).await?.resolved)
+    Ok(Box::pin(reap_pass(app)).await?.resolved)
 }
 
 async fn reap_pass(app: &Arc<App>) -> Result<ReapReport, ApiError> {
@@ -705,7 +705,7 @@ async fn reap_pass(app: &Arc<App>) -> Result<ReapReport, ApiError> {
 
     for match_row in due {
         if let Some(recovered) = fold_terminal_input(app, &match_row, now).await {
-            match record_result(app, recovered).await {
+            match Box::pin(record_result(app, recovered)).await {
                 Ok(_) => {
                     resolved.push(match_row.id.clone());
                     if app.matches.has(&match_row.id) {
@@ -720,7 +720,7 @@ async fn reap_pass(app: &Arc<App>) -> Result<ReapReport, ApiError> {
             }
         }
         let input = ceiling_draw_input(&match_row, now);
-        let advanced = match write_result(app, &input, RatingPolicy::Unchanged).await {
+        let advanced = match Box::pin(write_result(app, &input, RatingPolicy::Unchanged)).await {
             Ok((written, _)) => written.series,
             Err(error) => {
                 tracing::error!(event = "reaper.failed", matchId = %match_row.id, message = %error.message);
@@ -855,7 +855,7 @@ pub async fn run_reaper(app: Arc<App>) {
     let mut opening = FailingStreak::new("matches.open_reaper");
     loop {
         tokio::time::sleep(Duration::from_secs(MATCH_REAPER_INTERVAL_SECONDS as u64)).await;
-        match reap_pass(&app).await {
+        match Box::pin(reap_pass(&app)).await {
             Ok(report) => {
                 if !report.resolved.is_empty() {
                     tracing::warn!(event = "matches.reaped", ids = %json_list(&report.resolved));

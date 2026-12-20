@@ -22,6 +22,8 @@
 //! - `notifications`: the in-game feed, pushed over `/ws/social` (SPEC §9.4, §9.13; R4039000).
 //! - `bot_api`: bot tokens and the `/api/bot/v1` facade (SPEC §9.14, R7858000 to R7858006).
 
+#![warn(clippy::large_futures)]
+
 pub mod actor;
 pub mod admin;
 pub mod api;
