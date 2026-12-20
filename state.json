@@ -48513,24 +48513,13 @@
       "taken_asks": [],
       "verdict_rounds": 3,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
-        "built_by": "claude-6",
+        "built_by": "claude-1",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-1",
-            "run": "50542471031",
-            "tier": "medium"
-          }
-        ],
-        "sha": "3c24336214c69e4f4a2296510af371b45ffbf4b5",
-        "tiers": {
-          "claude": "medium"
-        }
+        "reviews": [],
+        "sha": "54b4068b3d88a3375f9f88b44b3aafe3895dfa54",
+        "tiers": {}
       },
       "waiting_comment": 7881917199
     },
