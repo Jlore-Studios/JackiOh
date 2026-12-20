@@ -19,7 +19,7 @@ use crate::api::collection::caller_profile;
 use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, bad_request, ok, whole_number};
 use crate::api::queue::forget_e2e_holds;
 use crate::api::ranked::{
-    RankedGameInput, RankedPlan, RankedSideInput, commit_ranked_game, plan_ranked_game,
+    RankedGameInput, RankedPlan, RankedSideInput, RankedToken, commit_ranked_game, plan_ranked_game,
 };
 use crate::app::{App, now_ms};
 use crate::config::{
@@ -221,6 +221,10 @@ async fn run_series_game(app: &Arc<App>, series: &SeriesRow) -> Result<bool, Ser
         return Ok(false);
     }
 
+    // R7862009: a side a token drives is an automated seat in every game.
+    let bound = one_tx!(app.db, |t| t.bot_people_seats_of_series(&series.id).await?)?;
+    let driven = |profile_id: &str| bound.iter().any(|row| row.profile_id == profile_id);
+    let automated = (driven(&seats.0.profile_id), driven(&seats.1.profile_id));
     let started = app
         .matches
         .start(
@@ -236,7 +240,7 @@ async fn run_series_game(app: &Arc<App>, series: &SeriesRow) -> Result<bool, Ser
                 win_rates: Some(win_rates),
                 // R6370000: a Conquest game plays the decks the trio brings.
                 format: None,
-                automated: (false, false),
+                automated,
             },
         )
         .await;
@@ -376,8 +380,23 @@ async fn plan_series_rating(
         .filter(|profile| profile.kind == ProfileKind::Bot)
         .map(|profile| profile.id)
         .collect();
+    // R7862004: a side a token drove is rated as the token, on its own ladder rows.
+    let tokens: Vec<RankedToken> = t
+        .bot_people_seats_of_series(&series.id)
+        .await?
+        .into_iter()
+        .filter(|row| row.kind == crate::bot_api::people_store::PeopleSeatKind::Ranked)
+        .map(|row| RankedToken {
+            token_id: row.token_id,
+            owner_id: row.profile_id,
+        })
+        .collect();
     let side_of = |profile_id: &str| {
-        if bots.iter().any(|bot| bot == profile_id) {
+        if let Some(token) = tokens.iter().find(|token| token.owner_id == profile_id) {
+            RankedSideInput::Player {
+                profile_id: token.token_id.clone(),
+            }
+        } else if bots.iter().any(|bot| bot == profile_id) {
             RankedSideInput::Bot {
                 bot_id: profile_id.to_string(),
             }
@@ -404,6 +423,7 @@ async fn plan_series_rating(
         stake: None,
         // R2778000: a Conquest series moves the Constructed ladder.
         ladder: Ladder::Constructed,
+        tokens,
     };
     plan_ranked_game(t, app, &input).await.map(Some).map_err(other)
 }

@@ -7,6 +7,7 @@ pub mod auth;
 pub mod bot_arena;
 pub mod bot_conduct;
 pub mod bot_facade;
+pub mod bot_people;
 pub mod bot_tokens;
 pub mod bots;
 pub mod card_picks;

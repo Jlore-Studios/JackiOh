@@ -23,6 +23,7 @@ use crate::api::decks::{
 use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, caller_of, json as json_response};
 use crate::api::queue::{new_seed, new_uuid, seat_coin_p1_first, seat_override_of, seed_override_of};
 use crate::api::series::start_series;
+use crate::bot_api::people_store::{PeopleSeatKind, PeopleSeatRow};
 use jackioh_shared::series::{NewSeriesInput, NewSeriesSide};
 // The server's one clock (SURFACE §11.3), via tokio's, so a paused test moves every "now" together.
 use crate::app::{App, now_ms};
@@ -568,6 +569,20 @@ pub(crate) async fn claim_and_start(
     let mut tx = app.db.begin(None).await?;
     tx.seats_fence(app.seats.epoch()).await?;
     let claimed = tx.rooms_claim(&room.code, &profile_id, &match_id, now).await?;
+    // R7862008: the token a challenge came from, read before it is accepted; read only while the Bot API is.
+    let challenger_token = if claimed.is_some() && app.bot_api_live {
+        match tx.challenges_open_for_room(&room.code, now).await? {
+            Some(challenge) => tx
+                .bot_challenges_of(std::slice::from_ref(&challenge.id))
+                .await?
+                .into_iter()
+                .next()
+                .map(|row| row.token_id),
+            None => None,
+        }
+    } else {
+        None
+    };
     // B49: accept challenge in same transaction.
     let accepted = claimed.is_some() && tx.challenges_accept_room(&room.code, &profile_id, now).await?;
     tx.commit().await?;
@@ -697,6 +712,18 @@ pub(crate) async fn claim_and_start(
                 .await?;
         let guest_seated = host_seated && tx.profiles_set_in_match(&profile_id, Some(&match_id)).await?;
         if host_seated && guest_seated {
+            // R7862008, R7862009: a token's challenge seats the token on its account's side.
+            if let Some(token_id) = &challenger_token {
+                tx.bot_people_seats_insert(&PeopleSeatRow {
+                    match_id: Some(match_id.clone()),
+                    series_id: None,
+                    profile_id: claimed.host_profile_id.clone(),
+                    token_id: token_id.clone(),
+                    kind: PeopleSeatKind::Challenge,
+                    created_at: now,
+                })
+                .await?;
+            }
             tx.commit().await?;
         } else {
             // Discard the claim and free the room code; `tx` drops first, as it holds the fake store's lock.
@@ -729,7 +756,11 @@ pub(crate) async fn claim_and_start(
                 stake: None,
                 win_rates,
                 format,
-                automated: (false, false),
+                // R7862008: the host's side is automated when a token's challenge opened the room.
+                automated: (
+                    challenger_token.is_some() && host_is_p1,
+                    challenger_token.is_some() && !host_is_p1,
+                ),
             },
         )
         .await

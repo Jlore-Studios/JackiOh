@@ -15,6 +15,7 @@ use jackioh_server::actor::match_actor::MatchActor;
 use jackioh_server::actor::registry::stored_fold_args;
 use jackioh_server::actor::ws_server::{MatchCredential, WS_CLOSE, handle_match_socket};
 use jackioh_server::app::App;
+use jackioh_server::bot_api::people_store::{PeopleSeatKind, PeopleSeatRow};
 use jackioh_server::config::{BOT_MIN_ACTION_GAP_MS, MATCH_ACTIONS_PER_SECOND, PersonaName, TURN_CLOCK_MS};
 use jackioh_shared::bot_conduct::{BotStanding, GameEnding};
 
@@ -87,6 +88,25 @@ async fn token_match(automated: (bool, bool), ranked: bool, scopes: &[&str]) -> 
     }))
     .expect("a StartMatchInput");
     app.matches.start(&app, input).await.expect("the registry starts the match");
+    // R7862009: as the ranked queue does, each automated seat of a ranked match is bound to its account's
+    // token; an unranked match here binds none.
+    if ranked {
+        let seats = [(&owner.id, automated.0), (&rival.id, automated.1)];
+        for (profile_id, _) in seats.into_iter().filter(|(_, seat_automated)| *seat_automated) {
+            let token = q!(app, bot_tokens_list(profile_id)).into_iter().next().expect("the account's token");
+            q!(
+                app,
+                bot_people_seats_insert(&PeopleSeatRow {
+                    match_id: Some(MATCH_ID.to_string()),
+                    series_id: None,
+                    profile_id: profile_id.clone(),
+                    token_id: token.id,
+                    kind: PeopleSeatKind::Ranked,
+                    created_at: 0,
+                })
+            );
+        }
+    }
     for profile_id in [&owner.id, &rival.id] {
         let mut tx = app.db.begin(None).await.expect("a store transaction");
         tx.profiles_set_in_match(profile_id, Some(MATCH_ID)).await.expect("profiles.setInMatch");
@@ -371,7 +391,7 @@ async fn r7859004_a_token_without_the_modes_scope_is_refused_at_the_upgrade() {
     assert_eq!(error[0]["code"], "forbidden");
     assert!(error[0]["message"].as_str().is_some_and(|message| message.contains("play:ranked")), "{error:?}");
 
-    // No play scope names an unranked match, so a token takes no seat of one.
+    // An unranked match no queue or challenge bound a token to takes none (R7862009).
     let unranked = token_match((true, false), false, PLAY).await;
     assert_eq!(connect(&unranked, bot(&unranked.owner_token)).await.close_code(), Some(WS_CLOSE.forbidden));
 

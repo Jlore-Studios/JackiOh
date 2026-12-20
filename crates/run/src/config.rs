@@ -407,6 +407,16 @@ pub const ASSAULT_UPGRADES: [(AssaultUpgradeKind, i32, i32, u8, i32); 9] = [
     (AssaultUpgradeKind::ExtraDraw, 1, 1, 12, 1),
 ];
 
+// ---- Puzzles (§17, issue #8352) ----
+
+/// R8352000, R8352002: the puzzle's rules numbers, the engine's (a position's bounds, the enemy policy's
+/// guard), named here so §17's constants table holds every puzzle number in one place.
+pub use jackioh_engine::config::{PUZZLE_HEALTH_MAX, PUZZLE_MANA_MAX, PUZZLE_POLICY_MAX_ACTIONS};
+
+/// R8352004, a strawman: the most actions a log the judge folds may hold, a guard against a client's log
+/// far longer than any turn takes.
+pub const PUZZLE_LOG_MAX_ACTIONS: usize = 200;
+
 /// Tests only (here and below): the whole-run walks' tuning (`walk_tests`). Each is `#[cfg(test)]`, so the
 /// shipped crate and the spec's constants table (B33's check reads only the lines before the first
 /// `#[cfg(test)]`, as the engine's `config.rs` does) hold dungeon rules only. Seeded runs each content

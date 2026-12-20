@@ -10,6 +10,8 @@ mod board;
 mod bot_arena;
 #[path = "bot_conduct.rs"]
 mod bot_conduct;
+#[path = "bot_people.rs"]
+mod bot_people;
 #[path = "bots_boundary.rs"]
 mod bots_boundary;
 #[path = "bots_cosmetics.rs"]
