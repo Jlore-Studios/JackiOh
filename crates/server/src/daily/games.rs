@@ -47,11 +47,14 @@ use crate::notifications::store::NotificationKind;
 use crate::social::live::push_social;
 use crate::social::{PlayerRef, not_found, param, profiles_by_id};
 
+/// A daily step's future, boxed: opt-level 0 (the e2e server) gives each inline await a stack slot (#8506).
+pub(crate) type Boxed<'a, T> = std::pin::Pin<Box<dyn Future<Output = T> + Send + 'a>>;
+
 pub(crate) struct Loaded {
     pub match_row: MatchRow,
     pub daily: DailyGameRow,
     pub log: Vec<MatchActionRow>,
-    pub state: EngineState,
+    pub state: Box<EngineState>,
     pub pinned: Pinned,
 }
 
@@ -117,7 +120,11 @@ impl Stored {
     }
 }
 
-pub(crate) async fn load(app: &Arc<App>, match_id: &str) -> Result<Option<Loaded>, ApiError> {
+pub(crate) fn load<'a>(app: &'a Arc<App>, match_id: &'a str) -> Boxed<'a, Result<Option<Loaded>, ApiError>> {
+    Box::pin(load_unboxed(app, match_id))
+}
+
+async fn load_unboxed(app: &Arc<App>, match_id: &str) -> Result<Option<Loaded>, ApiError> {
     match read_stored(app, match_id).await? {
         Some(stored) => Ok(Some(Box::pin(fold_stored(app, stored)).await?)),
         None => Ok(None),
@@ -146,7 +153,11 @@ async fn read_stored(app: &Arc<App>, match_id: &str) -> Result<Option<Stored>, A
     }))
 }
 
-async fn fold_stored(app: &Arc<App>, stored: Stored) -> Result<Loaded, ApiError> {
+fn fold_stored<'a>(app: &'a Arc<App>, stored: Stored) -> Boxed<'a, Result<Loaded, ApiError>> {
+    Box::pin(fold_stored_unboxed(app, stored))
+}
+
+async fn fold_stored_unboxed(app: &Arc<App>, stored: Stored) -> Result<Loaded, ApiError> {
     let Stored {
         match_row,
         daily,
@@ -215,7 +226,7 @@ async fn fold_stored(app: &Arc<App>, stored: Stored) -> Result<Loaded, ApiError>
         match_row,
         daily,
         log,
-        state: folded.state,
+        state: Box::new(folded.state),
         pinned,
     };
     // R8433000: the state as played, stored again under this build's rules at the log's head, so the next
@@ -235,7 +246,16 @@ pub(crate) enum Applied {
 
 /// Reduces `action` at `now`, then appends it and stores the clock it leaves in one transaction, so a
 /// game's log and its clock never disagree; records the result when the game ended.
-pub(crate) async fn apply(
+pub(crate) fn apply<'a>(
+    app: &'a Arc<App>,
+    loaded: &'a mut Loaded,
+    action: Action,
+    now: i64,
+) -> Boxed<'a, Result<Applied, ApiError>> {
+    Box::pin(apply_unboxed(app, loaded, action, now))
+}
+
+async fn apply_unboxed(
     app: &Arc<App>,
     loaded: &mut Loaded,
     action: Action,
@@ -293,7 +313,7 @@ pub(crate) async fn apply(
     tx.commit().await?;
 
     loaded.log.push(row);
-    loaded.state = state;
+    *loaded.state = state;
     loaded.daily.next_deadline_at = clock.next_deadline();
     loaded.daily.seq = after + 1;
     let before = std::mem::replace(&mut loaded.daily.clock, clock);
@@ -375,13 +395,17 @@ async fn checkpoint_if_due(app: &Arc<App>, loaded: &Loaded, now: i64) {
 
 /// The state after the log's newest row, stored under this build's rules. No play telemetry (§9.13): the
 /// recorder is empty. A failure is only logged: the next read folds from the last one stored.
-async fn store_checkpoint(app: &Arc<App>, loaded: &Loaded, now: i64) {
+fn store_checkpoint<'a>(app: &'a Arc<App>, loaded: &'a Loaded, now: i64) -> Boxed<'a, ()> {
+    Box::pin(store_checkpoint_unboxed(app, loaded, now))
+}
+
+async fn store_checkpoint_unboxed(app: &Arc<App>, loaded: &Loaded, now: i64) {
     let seq = loaded.last_seq();
     let Some(last) = loaded.log.last() else {
         return;
     };
     let body = CheckpointBody {
-        state: loaded.state.clone(),
+        state: (*loaded.state).clone(),
         telemetry: Recorder::new(
             loaded.pinned,
             &loaded.match_row.id,
@@ -407,7 +431,11 @@ async fn store_checkpoint(app: &Arc<App>, loaded: &Loaded, now: i64) {
 
 /// §9.5: the result, written once, as a friend's room game's: unranked, paying and counting as one
 /// (§9.13). A failed write leaves the match `live`; the next read retries.
-async fn record(app: &Arc<App>, loaded: &Loaded, now: i64) {
+fn record<'a>(app: &'a Arc<App>, loaded: &'a Loaded, now: i64) -> Boxed<'a, ()> {
+    Box::pin(record_unboxed(app, loaded, now))
+}
+
+async fn record_unboxed(app: &Arc<App>, loaded: &Loaded, now: i64) {
     let snapshot = engine::snapshot(&loaded.state);
     let Some(outcome) = snapshot.result else {
         return;
@@ -453,7 +481,11 @@ async fn record(app: &Arc<App>, loaded: &Loaded, now: i64) {
 /// R3727000: a game whose move ran out by `now` is lost by its holder, logged as the server's own
 /// `disconnectExpired`. A clash is read again, up to `DAILY_SETTLE_ATTEMPTS` times. A game over whose
 /// result never landed is recorded again.
-pub(crate) async fn settle(app: &Arc<App>, mut loaded: Loaded, now: i64) -> Result<Loaded, ApiError> {
+pub(crate) fn settle<'a>(app: &'a Arc<App>, loaded: Loaded, now: i64) -> Boxed<'a, Result<Loaded, ApiError>> {
+    Box::pin(settle_unboxed(app, loaded, now))
+}
+
+async fn settle_unboxed(app: &Arc<App>, mut loaded: Loaded, now: i64) -> Result<Loaded, ApiError> {
     for _ in 0..DAILY_SETTLE_ATTEMPTS {
         if loaded.over() {
             if loaded.match_row.status == MatchStatus::Live {
@@ -587,7 +619,15 @@ pub(crate) async fn waiting_count(tx: &mut Tx<'_>, profile_id: &str, now: i64) -
 /// Every one of `profile_id`'s games past its deadline at `now`, settled (R3727000): the list's read,
 /// the cap's check and what holds an account from deletion (R3727004, R3727008) share it, so no screen
 /// shows a game past its time between sweeps. A game that fails to settle stays running.
-pub(crate) async fn settle_overdue(app: &Arc<App>, profile_id: &str, now: i64) -> Result<(), ApiError> {
+pub(crate) fn settle_overdue<'a>(
+    app: &'a Arc<App>,
+    profile_id: &'a str,
+    now: i64,
+) -> Boxed<'a, Result<(), ApiError>> {
+    Box::pin(settle_overdue_unboxed(app, profile_id, now))
+}
+
+async fn settle_overdue_unboxed(app: &Arc<App>, profile_id: &str, now: i64) -> Result<(), ApiError> {
     let mut tx = app.db.begin(Some(profile_id)).await?;
     let rows = tx.daily_games_of(profile_id, 0).await?;
     tx.commit().await?;
@@ -638,7 +678,21 @@ fn forecast_of(pinned: Pinned, state: &EngineState, seat: PlayerId, legal: &[Act
     forecast
 }
 
-async fn game_json(app: &Arc<App>, loaded: &Loaded, me: &str, seat: PlayerId) -> Result<Value, ApiError> {
+fn game_json<'a>(
+    app: &'a Arc<App>,
+    loaded: &'a Loaded,
+    me: &'a str,
+    seat: PlayerId,
+) -> Boxed<'a, Result<Value, ApiError>> {
+    Box::pin(game_json_unboxed(app, loaded, me, seat))
+}
+
+async fn game_json_unboxed(
+    app: &Arc<App>,
+    loaded: &Loaded,
+    me: &str,
+    seat: PlayerId,
+) -> Result<Value, ApiError> {
     let other = opponent_of(seat);
     let opponent_id = loaded.account_at(other);
     let mut tx = app.db.begin(Some(me)).await?;
@@ -734,7 +788,15 @@ impl Found {
 /// R3934000: the read of a finished game whose log the purge took: its list row from the stored board
 /// and `expired: true`, no view, legal actions or forecast (CLAUDE.md rule 7); an empty log would fold
 /// to a new game at the mulligan.
-async fn expired_json(app: &Arc<App>, stored: &Stored, me: &str) -> Result<Value, ApiError> {
+fn expired_json<'a>(
+    app: &'a Arc<App>,
+    stored: &'a Stored,
+    me: &'a str,
+) -> Boxed<'a, Result<Value, ApiError>> {
+    Box::pin(expired_json_unboxed(app, stored, me))
+}
+
+async fn expired_json_unboxed(app: &Arc<App>, stored: &Stored, me: &str) -> Result<Value, ApiError> {
     let home = home_of(&stored.daily, me).ok_or_else(|| not_found("no such daily game"))?;
     let opponent_id = if home == PlayerId::P1 {
         &stored.daily.players.1
