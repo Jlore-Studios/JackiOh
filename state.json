@@ -48636,13 +48636,13 @@
         "approver": {
           "family": "claude",
           "model": "sonnet",
-          "provider": "claude-1",
+          "provider": "claude-7",
           "tier": "medium"
         },
-        "at": "2026-12-19T21:38:25Z",
-        "built_by": "claude-6",
+        "at": "2026-12-20T12:58:06Z",
+        "built_by": "claude-1",
         "by": "`claude` (medium)",
-        "sha": "3c24336214c69e4f4a2296510af371b45ffbf4b5"
+        "sha": "30db928ad8cfcbfdb918e2a8ec4ef7ee6a654cc5"
       },
       "cross_rounds": 0,
       "died": 0,
@@ -48664,7 +48664,7 @@
       "kind": "review",
       "last_findings": [],
       "live": "reviewing",
-      "merge_owner": "claude-1",
+      "merge_owner": "claude-7",
       "pending_request": false,
       "provider": "claude-7",
       "question": "",
