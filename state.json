@@ -52569,16 +52569,24 @@
         ],
         "builder": "claude",
         "built_by": "claude-4",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "crates/ai/tests/ai/mod.rs"
+          ],
+          "from": "dc6b3258422f6f4ffbbd6fbd55daa1665307e896",
+          "main": "267d32e668ed8de48e8d7a4a92f38efe9b7007d3"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-4",
-            "run": "50639850619",
+            "run": "50667460295",
             "tier": "strong"
           }
         ],
-        "sha": "dc6b3258422f6f4ffbbd6fbd55daa1665307e896",
+        "sha": "caa644fc9d0ace6987225a1a6b46c1572a37c0a4",
         "tiers": {
           "claude": "strong"
         }
