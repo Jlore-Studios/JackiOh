@@ -7,7 +7,7 @@
 use jackioh_engine::config::{
     CN_TECH_MIN_GAMES, HAND_CAP_MAX, HERO_HEALTH, KY_COMPETITION_MAX, MARKETPLACE_CREDITS_PER_MANA,
 };
-use jackioh_engine::{KeywordKind, SetName};
+use jackioh_engine::{KeywordKind, Rarity, SetName};
 use serde::{Deserialize, Serialize};
 
 use crate::types::{AiStyle, SearchBudget};
@@ -1540,6 +1540,8 @@ pub struct EvalWeights {
     /// the stat and keyword weights above, none of the field's layers. On top of `radiant_in_hand`, which
     /// prices the Radiant text.
     pub radiant_face_share: f64,
+    /// R7993000: whether an own held Trace is priced at its rarity's `trace_cost`, not its X's 0.
+    pub trace_cost_read: bool,
     /// Per Plague Counter on a unit (§10.1, R454: Fed Fauci's stored mana engine, a Corpse
     /// Plantation's unspent price), on top of the body's worth and outside its Brittle share.
     pub plague_counter: f64,
@@ -1759,6 +1761,24 @@ pub struct EvalWeights {
 /// too (#2389).
 pub const AI_HAND_PER_COST: f64 = 0.3;
 
+/// R7993000: the mean cost of the cards a Common Trace may become, to the half crystal; test-pinned.
+pub const AI_TRACE_COST_COMMON: f64 = 1.5;
+pub const AI_TRACE_COST_RARE: f64 = 2.0;
+pub const AI_TRACE_COST_EPIC: f64 = 2.5;
+pub const AI_TRACE_COST_LEGENDARY: f64 = 3.0;
+pub const AI_TRACE_COST_MYTHIC: f64 = 4.0;
+
+/// R7993000: a held Trace's price by rarity, never computed per node.
+pub const fn trace_cost(rarity: Rarity) -> f64 {
+    match rarity {
+        Rarity::Common | Rarity::Token => AI_TRACE_COST_COMMON,
+        Rarity::Rare => AI_TRACE_COST_RARE,
+        Rarity::Epic => AI_TRACE_COST_EPIC,
+        Rarity::Legendary => AI_TRACE_COST_LEGENDARY,
+        Rarity::Mythic => AI_TRACE_COST_MYTHIC,
+    }
+}
+
 /// R7998004: the Disenchants an own Disenchant watch (VG #133) is priced at.
 pub const AI_DISENCHANT_WATCH_DISENCHANTS: f64 = 1.0;
 
@@ -1868,6 +1888,8 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     radiant_chaos_effect: 1.0,
     // #1143: an untuned start, as `animated_share` and `marked_share` are.
     radiant_face_share: 0.5,
+    // R7993000: by reasoning, unscreened.
+    trace_cost_read: true,
     plague_counter: 0.5,
     grade_counter: 1.5,
     // R7980000: by reasoning, unscreened (#7980): a hit survived keeps the Unit a turn longer, priced at half a
@@ -2285,7 +2307,7 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-178", DISCOUNT_OFF_PLAY),
     ("vainglorious-192", DISCOUNT_UNFOUND),
     ("vainglorious-193", DISCOUNT_UNFOUND),
-    ("vainglorious-218", VG_STUB_UNJUDGED),
+    ("vainglorious-218", DISCOUNT_OFF_PLAY),
 ];
 
 /// #7155: a clear that removes nothing.
@@ -2297,6 +2319,9 @@ const VG_STUB_UNJUDGED: &str = "unjudged: a held Vainglorious stub (#7758), whos
 
 const CLEAR_NO_REMOVAL: &str =
     "it takes no Unit off the board and damages none, so no clear is read one step in";
+const CLEAR_TRACE_BECOMES: &str = "a Trace, never played as itself (R7767000): its random card of its rarity \
+     is the card it becomes in its holder's hand at their turn end (R7767001), so it takes nothing off the board \
+     and no clear is read one step in; its worth in hand is R7993000's";
 /// #7155: a clear R5858000 leaves alone.
 const CLEAR_UNLISTED: &str = "a clear R5858000 leaves unlisted: its keep is Dark Skies' alone, on that card's \
      sweep and scene evidence";
@@ -2440,11 +2465,11 @@ pub const CLEAR_WAIVED: &[(&str, &str)] = &[
     // R7783002: the ARAMs' "random Vainglorious Units" are summoned, not taken off the board.
     ("vainglorious-129", CLEAR_NO_REMOVAL),
     ("vainglorious-130", CLEAR_NO_REMOVAL),
-    ("vainglorious-155", VG_STUB_UNJUDGED),
-    ("vainglorious-156", VG_STUB_UNJUDGED),
-    ("vainglorious-157", VG_STUB_UNJUDGED),
-    ("vainglorious-158", VG_STUB_UNJUDGED),
-    ("vainglorious-159", VG_STUB_UNJUDGED),
+    ("vainglorious-155", CLEAR_TRACE_BECOMES),
+    ("vainglorious-156", CLEAR_TRACE_BECOMES),
+    ("vainglorious-157", CLEAR_TRACE_BECOMES),
+    ("vainglorious-158", CLEAR_TRACE_BECOMES),
+    ("vainglorious-159", CLEAR_TRACE_BECOMES),
     ("vainglorious-168", CLEAR_NO_REMOVAL),
     ("vainglorious-169", CLEAR_NO_REMOVAL),
     ("vainglorious-176", CLEAR_UNLISTED),
@@ -2852,6 +2877,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     radiant_in_hand: 0.5,
     radiant_chaos_effect: 0.0,
     radiant_face_share: 0.0,
+    trace_cost_read: false,
     plague_counter: 0.0,
     grade_counter: 0.0,
     hit_cap_hit: 0.0,
@@ -3518,6 +3544,7 @@ mod tests {
             radiant_in_hand,
             radiant_chaos_effect,
             radiant_face_share,
+            trace_cost_read,
             plague_counter,
             grade_counter,
             hit_cap_hit,
@@ -3624,6 +3651,7 @@ mod tests {
         assert_eq!(radiant_in_hand, 0.5, "radiant_in_hand");
         assert_eq!(radiant_chaos_effect, 0.0, "radiant_chaos_effect");
         assert_eq!(radiant_face_share, 0.0, "radiant_face_share");
+        assert!(!trace_cost_read, "trace_cost_read");
         assert_eq!(plague_counter, 0.0, "plague_counter");
         assert_eq!(grade_counter, 0.0, "grade_counter");
         assert_eq!(hit_cap_hit, 0.0, "hit_cap_hit");
@@ -5119,5 +5147,39 @@ mod tests {
             judged >= 5,
             "the Activates of VG #180, #183 and #191 and the clears of #191's two tokens are waived"
         );
+    }
+
+    /// R7993000: half the half-crystal step the prices round to.
+    const TRACE_COST_PIN_SLACK: f64 = 0.25;
+
+    /// R7993000: each price stands near its pool's mean cost, the pool read as `trace_transform` reads it.
+    #[test]
+    fn r7993000_trace_costs_track_the_pool() {
+        jackioh_cards::register_all();
+        for rarity in [
+            Rarity::Common,
+            Rarity::Rare,
+            Rarity::Epic,
+            Rarity::Legendary,
+            Rarity::Mythic,
+        ] {
+            let pool: Vec<&CardDef> = jackioh_engine::query(&jackioh_engine::CatalogQueryArgs {
+                rarity: Some(jackioh_engine::OneOrMany::One(rarity)),
+                token: Some(false),
+                ..jackioh_engine::CatalogQueryArgs::default()
+            })
+            .into_iter()
+            .filter(|def| !jackioh_engine::never_played_def(&def.id))
+            .collect();
+            assert!(!pool.is_empty(), "no {rarity:?} card for a Trace to become");
+            let total: i32 = pool.iter().map(|def| jackioh_engine::query_cost(def)).sum();
+            let mean = f64::from(total) / pool.len() as f64;
+            assert!(
+                (mean - trace_cost(rarity)).abs() <= TRACE_COST_PIN_SLACK,
+                "a {rarity:?} Trace is priced at {} but its {} cards' mean cost is {mean:.3}",
+                trace_cost(rarity),
+                pool.len()
+            );
+        }
     }
 }
