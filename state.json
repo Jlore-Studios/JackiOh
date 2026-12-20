@@ -51982,12 +51982,10 @@
     "what": "plan #7995 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-20T07:00:07Z",
+    "at": "2026-12-20T07:11:14Z",
     "notes": [
       "#8403 is held for `claude-1` until 01:30 (it refused a call)",
       "#8402 is held for `claude-1` until 01:30 (it refused a call)",
-      "delivered build #7985 on claude-8 (run 50576567693): built",
-      "started review #8469 on claude-8 (run 50594402026)",
       "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` it refused a call; its limit resets at 2026-12-20T07:30:00Z; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-21T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-21T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-21T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-21T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #8402 held for `claude-1` until 01:30 (it refused a call); #8403 held for `claude-1` until 01:30 (it refused a call); not built yet, as work ahead of them edits the same files: #7986 behind #7980 (being built now), #7982 (being built now), #7983 (being built now), #8403, #8450, #8464, #8467, #8468 and #8469 (`crates/engine/src/damage.rs`, `crates/ai/tests/ai/mod.rs`, `crates/ai/src/simulate.rs`), until 01:55 at most; #7988 behind #7980 (being built now), #7982 (being built now), #7983 (being built now), #8091, #8403, #8450, #8457, #8464, #8467, #8468 and #8469 (`crates/engine/src/damage.rs`, `crates/ai/src/config.rs`, `crates/ai/tests/ai/mod.rs` and 2 more), until 01:55 at most; #7989 behind #7980 (being built now), #7982 (being built now), #7983 (being built now), #8403, #8450, #8464, #8467, #8468 and #8469 (`crates/engine/src/damage.rs`, `crates/ai/src/config.rs`, `crates/ai/tests/ai/mod.rs`), until 01:55 at most; #8459 behind #8403 (`crates/cards/src/patch_history.rs`, `crates/cards/tests/cross/mod.rs`, `crates/cards/README.md`), until 01:54 at most"
     ],
     "since": "2026-09-30T11:21:05Z"
@@ -52692,7 +52690,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-20T07:00:07Z",
+  "loop_tick": "2026-12-20T07:11:14Z",
   "machine_disk": {
     "issue": null,
     "reading": {
