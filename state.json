@@ -36299,13 +36299,16 @@
         ],
         "building": [],
         "ends": "2026-12-20T06:01:34Z",
+        "lifted": true,
+        "lifted_at": "2026-12-20T06:11:47Z",
         "paths": [
           "crates/ai/tests/ai/mod.rs",
           "crates/ai/src/config.rs",
           "crates/ai/README.md",
           "crates/cards/src/scripts/vainglorious/"
         ],
-        "since": "2026-12-20T04:01:34Z"
+        "since": "2026-12-20T04:01:34Z",
+        "why": "it waited 120 minutes behind #8091, #8400, #8450, #8457 and #8464, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "handoff": {
         "at": "2026-12-20T03:55:49Z",
