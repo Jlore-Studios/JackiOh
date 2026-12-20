@@ -253,7 +253,6 @@ mod tests {
 
     #[test]
     fn r767000_kept_before_balance_vi_radiant_draws_4_at_set_cost_without_making_radiant() {
-        // The params as they were: Radiant drew 2, Embiggened 4, at `setCost` 0 either way.
         let old = |def: &mut CardDef| {
             def.params = serde_json::from_value(json!([
                 { "key": "draw", "base": 1, "radiant": 2, "better": "up", "step": 1, "min": 1 },

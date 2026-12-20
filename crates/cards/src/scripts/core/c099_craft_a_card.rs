@@ -520,7 +520,6 @@ mod tests {
             crate::register_all();
             for radiant_face in [false, true] {
                 let (mut s, _) = craft(CraftOpts { radiant_face, ..CraftOpts::default() });
-                // p2 holds nothing, so its turn ends itself: p1's next turn is one end of turn away.
                 crate::next_turn_of(&mut s, P1);
                 let p1 = &s.state().players.p1;
                 assert_eq!(p1.mana.current, p1.mana.max - 2, "radiant {radiant_face}");

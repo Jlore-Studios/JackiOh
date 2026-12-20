@@ -9,8 +9,8 @@
 //! The Activate (B3.2, R384) places one token on each of `param(ctx, "tokens")` different random units
 //! on the field, either side (`placePlagueRandom`, R60: fewer units, fewer placements). Each is a
 //! placement, so a C #27 Pestilent Slime's multiplier applies. It is not a play.
-//! R8341001: since #8341 the base face draws the count from `fewestTokens` to `tokens` at each Activate,
-//! Lucky aside (R32); the Radiant face places on `tokens`. R767000 keeps the old faces.
+//! R8341001: the base face draws its count from `fewestTokens` to `tokens` at each Activate (Lucky
+//! aside, R32). R767000 keeps the old faces.
 
 use jackioh_engine::prelude::*;
 use jackioh_engine::effects::place_plague_random;
@@ -41,8 +41,7 @@ fn aura<'a>(a: HookArgs<'a>) -> Vec<AuraEntry<'a>> {
     entries
 }
 
-/// R8341001: how many Units this Activate reaches, `fewestTokens` to `tokens` with one draw when they
-/// differ.
+/// R8341001: how many Units this Activate reaches.
 fn tokens_rolled(ctx: &mut EffectContext<'_>) -> i32 {
     let most = param(&*ctx, "tokens");
     let fewest = param(&*ctx, "fewestTokens").min(most);

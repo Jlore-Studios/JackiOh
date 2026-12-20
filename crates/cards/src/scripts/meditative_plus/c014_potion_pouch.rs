@@ -42,8 +42,7 @@ mod tests {
 
     const POUCH: &str = "meditativeplus-014";
     /// The Potion pool of shipped sets (R1179003): M+ #11 to #13, FvH #85, #86 and, since Vainglorious
-    /// ships (R8144000), VG #74, #75 and #77; since #8341 the Potion tokens too,
-    /// VG #78.1 to #78.3 (R8341007).
+    /// ships (R8144000), VG #74, #75, #77 and #78.1 to #78.3 (R8341007).
     const POTIONS: [&str; 11] = [
         "meditativeplus-011",
         "meditativeplus-012",
@@ -130,9 +129,8 @@ mod tests {
     #[test]
     fn r8341007_once_the_set_ships_the_pool_is_the_eight_printed_potions_and_the_three_potion_tokens() {
         crate::register_all();
-        // Re-pinned: with no preview the pool is the Potion cards of shipped sets, tokens included (R1179003,
-        // R8341007), so the Pouch adds two of them rather than fizzling. Read as is, not as the pool probe
-        // rotates it.
+        // With no preview the pool is the shipped sets' Potions, tokens included (R1179003, R8341007), so
+        // the Pouch adds two of them rather than fizzling.
         let pool: Vec<String> = jackioh_engine::testkit::with_pool_shift(0, || {
             crate::query::query(&json_as(json!({ "tags": ["Potion"], "withTokens": true })))
         })

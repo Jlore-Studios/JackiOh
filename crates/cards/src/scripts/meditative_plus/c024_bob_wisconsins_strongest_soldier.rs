@@ -304,8 +304,7 @@ mod tests {
             }
         }
 
-        /// R8341004: over seeds the Buff takes a Cost row too, which no copy's rider carries (R1242), and every
-        /// copy still costs what the drawn card does.
+        /// R8341004: every copy costs what the drawn card does, a Buff's Cost row included (R1242).
         #[test]
         fn r8341004_a_buff_that_lowers_the_cost_lowers_each_copys_too() {
             let mut cheaper = 0;

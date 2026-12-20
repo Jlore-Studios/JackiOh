@@ -42,8 +42,6 @@ struct Face {
 /// Healthcare +2X Health and Armor X (+(5X+1), Armor 2X).
 const BASE: Face = Face { attack: (1, 2, -1), books: (1, 1, 0), percent: (9, 1, -5), health: (2, 1, 0), armor: (1, 1, 0) };
 const RADIANT: Face = Face { attack: (9, 4, 0), books: (3, 1, 1), percent: (20, 1, -10), health: (5, 1, -1), armor: (2, 1, 0) };
-/// R5700000, R767000: the numbers before #8341: Military X−1 (Radiant 3X−3), Culture
-/// 8X% (20X%).
 const BASE_BEFORE_BALANCE_VI: Face =
     Face { attack: (1, 1, 1), books: (5, 3, 2), percent: (8, 1, 0), health: (2, 1, 2), armor: (1, 1, 0) };
 const RADIANT_BEFORE_BALANCE_VI: Face =
@@ -464,7 +462,7 @@ mod tests {
             assert!(listed(&s).contains(&json!({ "defId": MENACE, "radiant": false, "count": 1 })));
         }
 
-        /// R8341008: ⌊9X/4⌋ at X = 2 is 4 (3X−3, 3, before #8341; 4X−3, 5, before #5700).
+        /// R8341008: ⌊9X/4⌋ at X = 2 is 4.
         #[test]
         fn r8341008_radiant_9x_over_4_attack_and_rush() {
             let mut s = appropriations(true, json!({}), json!({}));
@@ -714,8 +712,8 @@ mod tests {
             (turned, cards.len() - turned)
         }
 
-        /// R7372001: X stops at 10, where the base's 9X+5 is 95, the 8X before #8341 80 and the
-        /// kept 6X 60, so some card stays.
+        /// R7372001: X stops at 10, where the base's 9X+5 is 95 and the kept 6X 60, so some card
+        /// stays.
         #[test]
         fn r8341008_r7372001_base_9x_plus_5_is_95_at_x_10_so_some_card_stays_over_seeds_and_x_11_is_refused() {
             assert!((0..200).any(|n| culture(false, X_CEILING, n).1 > 0));
