@@ -48705,10 +48705,16 @@
       },
       "interruptions": 0,
       "kind": "build",
+      "last_findings": [],
       "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-12-20T00:33:40Z",
       "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
+      "paused": {
+        "at": "2026-12-20T01:48:07Z",
+        "interrupt": "usage",
+        "provider": "claude-8"
+      },
       "pending_request": false,
       "planned_at": "2026-12-19T23:33:29Z",
       "planned_by": "`claude-3` (claude, `sonnet`, medium)",
@@ -48718,12 +48724,14 @@
       "provider": "claude-8",
       "queued_at": "2026-12-19T22:52:53Z",
       "requested_by": "jgoetzmann-bot",
+      "round_tier": "medium",
       "run_id": "50559968208",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-20T00:33:40Z",
       "stop_requested": false,
       "suggestion": true,
-      "taken_asks": []
+      "taken_asks": [],
+      "verdict_rounds": 0
     },
     "8423": {
       "action": "plan",
