@@ -132,7 +132,8 @@ fn r5309000_a_hand_giga_field_spell_is_priced_with_a_card_in_its_way() {
                 price.is_some_and(|price| price > 0.0),
                 "radiant {radiant}, field {field}, backrow {backrow}: {price:?}"
             );
-            assert_eq!(used, 4, "radiant {radiant}, field {field}, backrow {backrow}");
+            // R7391001's two chained firings, the turn's draw between them (R7983002).
+            assert_eq!(used, 5, "radiant {radiant}, field {field}, backrow {backrow}");
         }
     }
 }
@@ -143,7 +144,10 @@ fn r5309000_a_hand_giga_field_spell_on_an_open_board_is_priced_as_before() {
     let state = board("r5309000-laser", json!([GIGA_FIELD_DRAWER]), json!([]), json!([]));
     let (prices, used) = priced(&state);
     assert!(price_of(&prices, GIGA_FIELD_DRAWER, false).is_some_and(|price| price > 0.0));
-    assert_eq!(used, 4, "R7391001: two chained firings that repeat");
+    assert_eq!(
+        used, 5,
+        "R7391001: two chained firings that repeat, R7983002: the turn's draw between them"
+    );
 }
 
 #[test]
@@ -175,7 +179,8 @@ fn r5309000_a_hand_airblast_drill_is_priced_by_clearing_the_unit_its_tribute_pay
             price.is_some_and(|price| price > 0.0),
             "radiant {radiant}: {price:?}"
         );
-        assert_eq!(used, 7, "radiant {radiant}");
+        // R7983002: the turn's draw between R7391001's two chained firings.
+        assert_eq!(used, 8, "radiant {radiant}");
         assert_eq!(active_units_of(&state, AI).len(), 1);
     }
 }
@@ -225,7 +230,10 @@ fn r5309000_a_hand_pneumatic_drill_is_priced_as_before() {
     );
     let (prices, used) = priced(&open);
     let base = price_of(&prices, PNEUMATIC_DRILL, false).expect("priced on an open board");
-    assert_eq!(used, 4, "R7391001: two chained firings that repeat");
+    assert_eq!(
+        used, 5,
+        "R7391001: two chained firings that repeat, R7983002: the turn's draw between them"
+    );
     for lanes in [[1], [5]] {
         let state = board(
             "r5309000-pneumatic",
@@ -235,7 +243,10 @@ fn r5309000_a_hand_pneumatic_drill_is_priced_as_before() {
         );
         let (prices, used) = priced(&state);
         close(price_of(&prices, PNEUMATIC_DRILL, false).expect("priced"), base);
-        assert_eq!(used, 4, "R7391001: two chained firings that repeat");
+        assert_eq!(
+            used, 5,
+            "R7391001: two chained firings that repeat, R7983002: the turn's draw between them"
+        );
     }
 }
 

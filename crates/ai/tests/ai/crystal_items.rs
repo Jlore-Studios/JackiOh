@@ -1,7 +1,8 @@
 //! Vainglorious wave 2's Crystal Items (#7983): a face-up backrow card's own Spell Damage counts for its
 //! controller, and Hard still spends Crystal Bit's last Durability where it wins (R7983000); the Hard AI
 //! plays the Items the sweep of record watched and spends their Activates, none listed in `AI_SEARCH`
-//! (R7983001).
+//! (R7983001); a staying card's later firings follow its controller's turn draw, so Radiant Clockwork's
+//! discounts meet a refilled hand (R7983002).
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -178,12 +179,77 @@ fn r7983001_hard_plays_alternating_current() {
     assert!(plays(&line, &state, ALTERNATING_CURRENT), "{line:?}");
 }
 
+/// Base Clockwork against a line that spends the same 4 crystals on two (2) Units: its discounts have a
+/// (6) to cheapen.
 #[test]
 fn r7983001_hard_plays_clockwork() {
     let seed = "crystal-clockwork";
     let state = scene(
         seed,
-        json!([CLOCKWORK, "stand-in (6) 6/6", "stand-in (5) 5/5"]),
+        json!([
+            CLOCKWORK,
+            "stand-in (2) 2/2",
+            "stand-in (2) 2/2",
+            "stand-in (6) 6/6"
+        ]),
+        json!([]),
+        json!(["stand-in (2) 2/2"]),
+        json!([STOCKPILE]),
+        4,
+        30,
+    );
+    let line = line(&state, seed);
+    assert!(plays(&line, &state, CLOCKWORK), "{line:?}");
+}
+
+/// Radiant Clockwork's 5 discounts empty a (3) and a (1) in one firing; the turn's draw refills the hand
+/// before the next, so no later firing reads as nothing.
+#[test]
+fn r7983002_radiant_clockworks_later_firings_meet_the_turns_draw() {
+    let state = scene(
+        "crystal-clockwork-chain",
+        json!([{ "def": CLOCKWORK, "radiant": true }, "stand-in (3) 3/3", "stand-in (1) 1/1"]),
+        json!([]),
+        json!(["stand-in (2) 2/2"]),
+        json!([STOCKPILE]),
+        4,
+        30,
+    );
+    let prices = decision_prices_at(&state, AI);
+    let entry = prices
+        .turn_hooks
+        .iter()
+        .find(|entry| entry.def_id == CLOCKWORK && entry.radiant)
+        .expect("Radiant Clockwork is priced from the hand");
+    assert!(entry.price > 0.0, "{entry:?}");
+    assert!(entry.later.iter().all(|gain| *gain > 0.0), "{entry:?}");
+}
+
+/// The case the sweep flagged: Radiant Clockwork against a (4) 4/5 the same crystals pay for.
+#[test]
+fn r7983002_hard_plays_radiant_clockwork_over_an_affordable_four_drop() {
+    let seed = "crystal-clockwork-four-drop";
+    let state = scene(
+        seed,
+        json!([{ "def": CLOCKWORK, "radiant": true }, "stand-in (4) 4/5"]),
+        json!([]),
+        json!(["stand-in (2) 2/2"]),
+        json!([STOCKPILE]),
+        4,
+        30,
+    );
+    let line = line(&state, seed);
+    assert!(plays(&line, &state, CLOCKWORK), "{line:?}");
+}
+
+/// Its hand of a (3) and a (1), which one firing empties, read as a Clockwork worth less than its base face
+/// before the turn's draw was counted.
+#[test]
+fn r7983002_hard_plays_radiant_clockwork_on_a_short_hand() {
+    let seed = "crystal-clockwork-short-hand";
+    let state = scene(
+        seed,
+        json!([{ "def": CLOCKWORK, "radiant": true }, "stand-in (3) 3/3", "stand-in (1) 1/1"]),
         json!([]),
         json!(["stand-in (2) 2/2"]),
         json!([STOCKPILE]),
