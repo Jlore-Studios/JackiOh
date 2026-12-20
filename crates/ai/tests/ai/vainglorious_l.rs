@@ -1,7 +1,5 @@
-//! Wave 2's group of VG-L's Utility Items, scouts and boots (#7989, R7989000): the Hard AI plays and activates
-//! them where it plainly should, though none is listed in `AI_SEARCH`, and it does so with no search panic
-//! against VG #103 Crystal Hoarder beside a face-down card (R7985001's guard), the panic behind the 2026-12-19
-//! sweep of record's bans of VG #114 Scout Trap and VG #134 Travel Boots.
+//! VG-L's Utility Items, scouts and boots (#7989, R7989000): Hard plays them unlisted, and with no panic
+//! against VG #103 Crystal Hoarder beside a face-down card (R7985001).
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -18,11 +16,10 @@ const TRAVEL_BOOTS: &str = "vainglorious-134";
 const JOURNEY_BOOTS: &str = "vainglorious-135";
 const LORELAI: &str = "vainglorious-152";
 const SUPERSCOUT: &str = "vainglorious-216";
-/// VG #103 Crystal Hoarder, whose aura reads its controller's Spell Damage, a face-down card's among them.
+/// Its aura reads its controller's Spell Damage, a face-down card's among them.
 const CRYSTAL_HOARDER: &str = "vainglorious-103";
-/// Core #41 Sheepish, a Trap: set face-down in the enemy's backrow.
 const SHEEPISH: &str = "core-041";
-/// Core #35 Lunar Eclipse: 1 mana, deal 3 damage.
+/// 1 mana, deal 3 damage.
 const LUNAR_ECLIPSE: &str = "core-035";
 const STOCKPILE: &str = "core-005";
 const VANILLA: &str = "core-008";
@@ -108,8 +105,7 @@ fn clean_line(state: &GameState, seed: &str) -> Vec<ActionBody> {
     decision.line
 }
 
-/// The human's side as the record's failing games had it: a Crystal Hoarder beside a face-down Trap, which the
-/// AI's redacted copy reads as the `ai:hidden` placeholder.
+/// A Crystal Hoarder beside a face-down Trap, which the AI's redacted copy reads as `ai:hidden`.
 fn hoarder_and_hidden(seed: &str, hand: Value) -> GameState {
     register_cards();
     scenario(json!({
