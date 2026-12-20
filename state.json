@@ -52679,7 +52679,8 @@
       "queued_at": "2026-12-20T14:48:43Z",
       "requested_by": "jgoetzmann-bot",
       "requeued": {
-        "8c315d2282ddfc0e90efdad2935508cbfc6cdad2": "77445be69411e6197083bba1e165b09e5c411252"
+        "8c315d2282ddfc0e90efdad2935508cbfc6cdad2": "77445be69411e6197083bba1e165b09e5c411252",
+        "dc6b3258422f6f4ffbbd6fbd55daa1665307e896": "7769fb3c7bd53cf1ebc4544bc41c56a1552fdde1"
       },
       "round_tier": "strong",
       "run_id": "50639850619",
