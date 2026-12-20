@@ -53019,6 +53019,9 @@
         "sha": "8c315d2282ddfc0e90efdad2935508cbfc6cdad2",
         "tiers": {}
       }
+    },
+    "8486": {
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -79440,13 +79443,6 @@
     ],
     "decided": [
       {
-        "at": "2026-10-23T02:42:21Z",
-        "number": 1693,
-        "title": "Patch: the fuzz starts games with dealt seats, last boards and Glitch boards in combination, as a live match does",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-10-23T02:44:16Z",
         "number": 1692,
         "title": "Patch: the phone's game-log toggle shows when new lines landed while it was closed",
@@ -80838,6 +80834,13 @@
         "title": "Patch: a card extracted in a dungeon run is never dealt back into that run by a pack, a shop or an event",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-20T12:43:55Z",
+        "number": 8486,
+        "title": "Patch: a Radiant The Last Hero summons and adds the plain cards its row names, not Radiant ones",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
