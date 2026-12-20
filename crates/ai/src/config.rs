@@ -1140,7 +1140,7 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-108", VG_L_ACTIVATE),
     (
         "vainglorious-109",
-        "unjudged: its Activate came in #7775 (2026-12-16), after the set's last sweep (sweep-2026-12-15.md); the AI's deck use waits for wave 2",
+        "Hard plays it: no flag in pass 1 of sweep-2026-12-19.md at either tier or face",
     ),
     ("vainglorious-116", VG_L_ACTIVATE),
     ("vainglorious-117", VG_L_ACTIVATE),
@@ -1158,7 +1158,7 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-170", VG_U_ACTIVATE),
     (
         "vainglorious-172",
-        "unjudged: its Activate Attack came in #7775 (2026-12-16), after the set's last sweep (sweep-2026-12-15.md); the AI's deck use waits for wave 2",
+        "an Activate Attack (R5865208), barred the turn it lands as an attack is, for it has no Rush: no line uses it the turn it lands, so a listing (R5679001) would mark none",
     ),
     (
         "vainglorious-180",
@@ -2197,7 +2197,11 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-128", VG_K_UNJUDGED),
     ("vainglorious-136", VG_STUB_UNJUDGED),
     ("vainglorious-139", VG_K_UNJUDGED),
-    ("vainglorious-145", VG_STUB_UNJUDGED),
+    (
+        "vainglorious-145",
+        "it prices only the Treant it adds, the base face's above that card's printed (1), and Hard plays it: no \
+         flag in pass 1 of sweep-2026-12-19.md at either tier or face",
+    ),
     ("vainglorious-173", DISCOUNT_UNFOUND),
     ("vainglorious-174", DISCOUNT_UNFOUND),
     ("vainglorious-178", DISCOUNT_OFF_PLAY),
