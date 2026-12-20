@@ -60399,10 +60399,6 @@
       "refused_until": "2026-12-20T06:20:00Z",
       "spent": [
         {
-          "at": "2026-12-17T10:25:32Z",
-          "minutes": 18.9
-        },
-        {
           "at": "2026-12-17T10:39:17Z",
           "minutes": 34.4
         },
@@ -61197,16 +61193,13 @@
         {
           "at": "2026-12-20T17:42:52Z",
           "minutes": 0.1
+        },
+        {
+          "at": "2026-12-20T17:46:17Z",
+          "minutes": 8.0
         }
       ],
       "tokens_spent": [
-        {
-          "at": "2026-12-17T10:42:36Z",
-          "cache": 135715,
-          "cost": 0.324,
-          "input": 8,
-          "output": 2836
-        },
         {
           "at": "2026-12-17T11:26:59Z",
           "cache": 4361171,
@@ -62599,14 +62592,21 @@
           "cost": 0.135,
           "input": 4,
           "output": 667
+        },
+        {
+          "at": "2026-12-20T17:46:17Z",
+          "cache": 1898568,
+          "cost": 1.5361,
+          "input": 56,
+          "output": 21846
         }
       ],
       "usage": {
         "five_hour": {
           "resets_at": "2026-12-20T21:20:00Z",
-          "utilization": 0.04
+          "utilization": 0.09
         },
-        "observed_at": "2026-12-20T17:42:52Z",
+        "observed_at": "2026-12-20T17:46:17Z",
         "status": "allowed"
       }
     },
@@ -83010,7 +83010,11 @@
   },
   "usage_spool": {
     "readings": [
-      "2026-12-20T16:40:59Z,claude-3,stream,call,50651555136,4,2026-12-20T21:20:00Z,,,allowed,,,"
+      "2026-12-20T16:40:59Z,claude-3,stream,call,50651555136,4,2026-12-20T21:20:00Z,,,allowed,,,",
+      "2026-12-20T17:36:44Z,claude-3,stream,call,50657531638,6,2026-12-20T21:20:00Z,,,allowed,,,",
+      "2026-12-20T17:37:29Z,claude-3,stream,call,50657531638,7,2026-12-20T21:20:00Z,,,allowed,,,",
+      "2026-12-20T17:38:14Z,claude-3,stream,call,50657531638,8,2026-12-20T21:20:00Z,,,allowed,,,",
+      "2026-12-20T17:43:29Z,claude-3,stream,call,50657531638,9,2026-12-20T21:20:00Z,,,allowed,,,"
     ],
     "runs": [
       "2026-12-20T17:41:00Z,50651555136,claude-3,sonnet+opus,revise,8402,medium,built,,0.1,4,667,81667,0.135,4,4,,,0.9,claude-7,fresh,other,1,,,"
