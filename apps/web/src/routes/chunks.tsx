@@ -20,6 +20,8 @@ export const routeChunks = {
   duosDev: DEV_ONLY ? routeChunk(() => import("../duos/DevDuosRoute.tsx")) : null,
   // R2784000: the card-animation motif gallery.
   fxGallery: DEV_ONLY ? routeChunk(() => import("./dev/fx.tsx")) : null,
+  // R8355000: a puzzle on the practice machine, for later parts and the e2e spec.
+  puzzleDev: DEV_ONLY ? routeChunk(() => import("./dev/puzzle.tsx")) : null,
   // #936 B61–B64: the networked co-op board.
   duos: routeChunk(() => import("../duos/DuosRoute.tsx")),
   /** R3730000: a private lobby. */
@@ -55,6 +57,10 @@ export const routeChunks = {
   // #4517: `/account` draws inside `EngineGate`, so its screen rides this chunk while the gate's
   // Sign out stays entry-static (`auth/signOut.ts`).
   account: routeChunk(() => import("./account.tsx")),
+  // #7863: the account's bot tokens and the Bot Arena's leaderboard; #7864: the Bot API's documentation.
+  accountBots: routeChunk(() => import("../bots/BotsPage.tsx")),
+  arena: routeChunk(() => import("../bots/ArenaPage.tsx")),
+  developers: routeChunk(() => import("../bots/DevelopersPage.tsx")),
   stats: routeChunk(() => import("./stats.tsx")),
   together: routeChunk(() => import("../together/TogetherRoute.tsx").then((module) => ({ default: module.TogetherRoute }))),
   watch: routeChunk(() => import("../together/WatchRoute.tsx").then((module) => ({ default: module.WatchRoute }))),

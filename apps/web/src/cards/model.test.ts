@@ -374,8 +374,8 @@ describe("B8: faceModel cost", () => {
   });
 
   it("B8 an embiggen card shows its base price, with alt set to the embiggen price", () => {
-    expect(face("core-059", false).cost).toEqual({ text: "2", value: "2", tone: "base", alt: "4" });
-    expect(face("core-059", false, { liveCost: 2 }).cost).toEqual({ text: "2", value: "2", tone: "base", alt: "4" });
+    expect(face("core-059", false).cost).toEqual({ text: "1", value: "1", tone: "base", alt: "4" });
+    expect(face("core-059", false, { liveCost: 1 }).cost).toEqual({ text: "1", value: "1", tone: "base", alt: "4" });
     expect(face("core-084", true).cost.alt).toBe("4");
   });
 
@@ -395,8 +395,8 @@ describe("B8: faceModel cost", () => {
   });
 
   it("B8 an embiggen card's gem shows the view's live number, toned against its base price, and drops the embiggen price the view does not give", () => {
-    // /fullsend's "your cards cost 1 less" makes one cost 1 in hand: the gem says 1, not 2.
-    expect(face("core-059", false, { liveCost: 1 }).cost).toEqual({ text: "1", value: "1", tone: "down", alt: null });
+    // /fullsend's "your cards cost 1 less" makes one cost 0 in hand: the gem says 0, not 1.
+    expect(face("core-059", false, { liveCost: 0 }).cost).toEqual({ text: "0", value: "0", tone: "down", alt: null });
     expect(face("core-059", false, { liveCost: 3 }).cost).toEqual({ text: "3", value: "3", tone: "up", alt: null });
     expect(face("core-084", false, { liveCost: 0 }).cost).toEqual({ text: "0", value: "0", tone: "down", alt: null });
   });

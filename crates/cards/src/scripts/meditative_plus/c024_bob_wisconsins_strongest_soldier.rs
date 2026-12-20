@@ -4,6 +4,8 @@
 //! (§6.3, R1174000). 2. take_to_hand, Coins to the opponent (R1185003, R78). 3. Discover a Unit (R380,
 //! R387). 4. Draw and fillWithCopies (R596, R1242).
 //! R1: a Cry. R747: the declared enemy Unit goes to your hand as yours. R11: a token taken ceases to exist.
+//! Since #8341 the Freeze lasts `FREEZE_TURNS` of each Unit's controller's turns (R8341003) and the drawn
+//! card is Buffed before its copies are made (R8341004); R767000 keeps the old faces.
 
 use jackioh_engine::prelude::*;
 
@@ -17,6 +19,10 @@ const COPIES: &str = "copies";
 const PICKED: &str = "picked";
 const OFFERED: i32 = 3;
 const COIN: &str = "core-t-coin";
+/// R8341003: "for two turns", a printed number (R1748003).
+const FREEZE_TURNS: i32 = 2;
+/// R8341004: "Buff it once".
+const DRAWN_BUFFS: i32 = 1;
 
 fn modes() -> Vec<ModeDecl> {
     vec![ModeDecl {
@@ -29,8 +35,11 @@ fn an_enemy_unit() -> TargetDecl {
     TargetDecl::target(1, 1, json!({ "side": "enemy", "of": ["unit"] }))
 }
 
-fn freeze_enemies() -> Vec<Effect> {
-    vec![freeze_all(json_as(json!({ "side": "enemy" })))]
+fn freeze_enemies(vi: bool) -> Vec<Effect> {
+    if !vi {
+        return vec![freeze_all(json_as(json!({ "side": "enemy" })))];
+    }
+    vec![freeze_all_for(json_as(json!({ "side": "enemy", "turns": FREEZE_TURNS })))]
 }
 
 fn take_and_pay(ctx: &EffectContext<'_>) -> Vec<Effect> {
@@ -57,8 +66,9 @@ fn discover_a_unit() -> Vec<Effect> {
     })))]
 }
 
-fn draw_and_copy() -> Vec<Effect> {
-    vec![draw_priced(json_as(json!({ "fillWithCopies": true })))]
+fn draw_and_copy(vi: bool) -> Vec<Effect> {
+    let upgrades = if vi { DRAWN_BUFFS } else { 0 };
+    vec![draw_priced(json_as(json!({ "fillWithCopies": true, "upgrades": upgrades })))]
 }
 
 fn add_the_pick() -> Hook {
@@ -71,6 +81,14 @@ fn add_the_pick() -> Hook {
 }
 
 pub fn script() -> CardScripts {
+    bob(true)
+}
+
+pub fn script_before_balance_vi() -> CardScripts {
+    bob(false)
+}
+
+fn bob(vi: bool) -> CardScripts {
     let base = Script {
         modes: modes(),
         targets: vec![TargetDecl {
@@ -78,11 +96,11 @@ pub fn script() -> CardScripts {
             required: Some(true),
             ..an_enemy_unit()
         }],
-        cry: Some(hook(|ctx| match chosen_options(ctx).into_iter().next().as_deref() {
-            Some(FREEZE) => freeze_enemies(),
+        cry: Some(hook(move |ctx| match chosen_options(ctx).into_iter().next().as_deref() {
+            Some(FREEZE) => freeze_enemies(vi),
             Some(TAKE) => take_and_pay(ctx),
             Some(DISCOVER) => discover_a_unit(),
-            Some(COPIES) => draw_and_copy(),
+            Some(COPIES) => draw_and_copy(vi),
             _ => vec![],
         })),
         resume: IndexMap::from([(PICKED, add_the_pick())]),
@@ -90,11 +108,11 @@ pub fn script() -> CardScripts {
     };
     let radiant = Script {
         targets: vec![an_enemy_unit()],
-        cry: Some(hook(|ctx| {
-            let mut out = freeze_enemies();
+        cry: Some(hook(move |ctx| {
+            let mut out = freeze_enemies(vi);
             out.extend(take_and_pay(ctx));
             out.extend(discover_a_unit());
-            out.extend(draw_and_copy());
+            out.extend(draw_and_copy(vi));
             out
         })),
         resume: IndexMap::from([(PICKED, add_the_pick())]),
@@ -230,6 +248,87 @@ mod tests {
             let hand = s.hand(P1);
             assert_eq!(hand.len() as i32, hand_cap_of(s.state(), P1));
             assert_eq!(hand.iter().filter(|card| card.def_id == VANILLA).count(), hand.len() - 1);
+        }
+
+        fn frozen_board(seed: &str) -> Scenario {
+            let mut s = bob(seed, false, json!([FILLER, FILLER, FILLER, FILLER]), json!([{ "def": VANILLA, "lane": 1 }]));
+            s.play(ID, json!({ "zone": 1, "modes": [FREEZE] }));
+            s
+        }
+
+        fn enemy_frozen(s: &Scenario) -> bool {
+            s.unit(P2, 1).expect("the enemy Unit").frozen.is_some()
+        }
+
+        #[test]
+        fn r8341003_the_freeze_lasts_two_of_the_enemys_turns() {
+            let mut s = frozen_board("bob-freeze-two");
+            s.end_turn().end_turn();
+            assert!(enemy_frozen(&s), "still Frozen after the first of its controller's turns");
+            s.end_turn().end_turn();
+            assert!(!enemy_frozen(&s), "thawed at the second one's cleanup");
+        }
+
+        #[test]
+        fn r767000_kept_before_balance_vi_the_freeze_lasts_one_turn() {
+            crate::under_kept(ID, script_before_balance_vi(), || {
+                let mut s = frozen_board("bob-freeze-kept");
+                s.end_turn().end_turn();
+                assert!(!enemy_frozen(&s));
+            });
+        }
+
+        /// Core #1 Big D-fender: a Buff has a row to take on it, where none lands on a Vanilla (B3.4).
+        const DEFENDER: &str = "core-001";
+
+        fn copied(s: &Scenario) -> Vec<CardInstance> {
+            s.hand(P1).into_iter().filter(|card| card.def_id == DEFENDER).collect()
+        }
+
+        #[test]
+        fn r8341004_the_drawn_card_is_buffed_once_and_its_copies_carry_it() {
+            let mut s = bob("bob-buffed-copies", false, json!([DEFENDER, FILLER, FILLER]), json!([]));
+            s.play(ID, json!({ "zone": 1, "modes": [COPIES] }));
+            let buffs = s
+                .last_events()
+                .iter()
+                .filter(|event| matches!(event, GameEvent::Upgraded { .. }))
+                .count();
+            assert_eq!(buffs, DRAWN_BUFFS as usize, "one Buff, on the drawn card alone");
+            let cards = copied(&s);
+            assert!(cards.len() > 1);
+            assert!(cards[0].tuning.is_some() || cards[0].cost_mod != 0, "the drawn card is Buffed");
+            for card in &cards {
+                assert_eq!(card.tuning, cards[0].tuning, "each copy carries it");
+                assert_eq!(card.cost_mod, cards[0].cost_mod, "a Cost row too");
+            }
+        }
+
+        /// R8341004: every copy costs what the drawn card does, a Buff's Cost row included (R1242).
+        #[test]
+        fn r8341004_a_buff_that_lowers_the_cost_lowers_each_copys_too() {
+            let mut cheaper = 0;
+            for n in 0..24 {
+                let mut s = bob(&format!("bob-buffed-cost-{n}"), false, json!([DEFENDER, FILLER, FILLER]), json!([]));
+                s.play(ID, json!({ "zone": 1, "modes": [COPIES] }));
+                let cards = copied(&s);
+                if cards[0].cost_mod < 0 {
+                    cheaper += 1;
+                }
+                assert!(cards.iter().all(|card| card.cost_mod == cards[0].cost_mod), "seed {n}");
+            }
+            assert!(cheaper > 0, "some seed's Buff took the Cost row");
+        }
+
+        #[test]
+        fn r767000_kept_before_balance_vi_the_copies_are_unbuffed() {
+            crate::under_kept(ID, script_before_balance_vi(), || {
+                let mut s = bob("bob-copies-kept", false, json!([DEFENDER, FILLER, FILLER]), json!([]));
+                s.play(ID, json!({ "zone": 1, "modes": [COPIES] }));
+                let cards = copied(&s);
+                assert!(cards.len() > 1);
+                assert!(cards.iter().all(|card| card.tuning.is_none()));
+            });
         }
 
         #[test]

@@ -103,5 +103,5 @@ export const chaosLever: CardRecipe = (event, p, play) => {
 
 /** The gallery's Call: it rolls a card-adding effect, a golem and a wipe. */
 export function chaosLeverFixture(_view: PlayerView, instanceId: string, player: PlayerId): GameEvent[] {
-  return [{ type: "chaosRolled", player, instanceId, defId: "classicplus-073", effects: ["Fill your hand with random Books, which cost (0)", "Summon a Classic Golem", "Destroy all enemy permanents"] }];
+  return [{ type: "chaosRolled", player, instanceId, defId: "classicplus-073", effects: ["Fill your hand with random Books, which cost (0)", "Summon a Classic Golem", "Destroy all enemy Units"] }];
 }

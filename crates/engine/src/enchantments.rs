@@ -1,7 +1,7 @@
 //! Enchantments riding a card (B5 E39): lasting instructions on the instance, kept in every zone and past
 //! R78's reset. Readers: `returnAfterResolve` (play step 7, the cost floor E15), `castOnDraw` (the draw,
-//! §2.4), `targetEnemies` (a random cast's targets, E12), `trace` (`trace.rs`, R7767001) and
-//! `castOnDiscard` (`discard_cast.rs`, R7767003).
+//! §2.4), `targetEnemies` (a random cast's targets, E12), `trace` (`trace.rs`, R7767001),
+//! `castOnDiscard` (`discard_cast.rs`, R7767003) and `overload` (R8341006).
 
 use std::borrow::Borrow;
 
@@ -27,6 +27,8 @@ pub enum EnchantmentKind {
     CastOnDiscard,
     #[serde(rename = "disenchantDiscount")]
     DisenchantDiscount,
+    #[serde(rename = "overload")]
+    Overload,
 }
 
 pub fn enchantment_kind(entry: &Enchantment) -> EnchantmentKind {
@@ -38,6 +40,7 @@ pub fn enchantment_kind(entry: &Enchantment) -> EnchantmentKind {
         Enchantment::Trace { .. } => EnchantmentKind::Trace,
         Enchantment::CastOnDiscard => EnchantmentKind::CastOnDiscard,
         Enchantment::DisenchantDiscount { .. } => EnchantmentKind::DisenchantDiscount,
+        Enchantment::Overload { .. } => EnchantmentKind::Overload,
     }
 }
 

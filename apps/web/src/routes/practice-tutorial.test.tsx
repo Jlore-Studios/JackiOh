@@ -132,6 +132,12 @@ function routeHost(options: HostOptions = {}): RouteHost {
           // R4582000: a lesson is no Infinite Assault fight, so it reports nothing to an attempt.
           response = { id: mine, type: "failed", message: "this practice game is not an Infinite Assault fight" };
           break;
+        case "undo":
+        case "reset":
+        case "puzzleReport":
+          // R8355001, R8355002: a lesson is no puzzle.
+          response = { id: mine, type: "failed", message: "only a puzzle is undone or reset" };
+          break;
         case "timerFired":
           // R1563006: a lesson sets no timer, so none comes due.
           response = { id: mine, type: "failed", message: "a lesson sets no timer" };

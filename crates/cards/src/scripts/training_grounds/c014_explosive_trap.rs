@@ -1,4 +1,5 @@
-//! SPEC §8.11 TG #14 Explosive Trap (§4.4, §10.5, R1, R61, R99, R174, R427, R1750000, R2199001).
+//! SPEC §8.11 TG #14 Explosive Runes, Explosive Trap until #8341 renamed it (§4.4,
+//! §10.5, R1, R61, R99, R174, R427, R1750000, R2199001).
 //! Trigger: §10.5 step 7 `cardResolved` (after Cry/Echo, R427; never token/Recruit/Reborn, R1, R61; R174, R99).
 //! The hit states Trample and Pierce (R2199001; §4.4 step 9, R1750000 excess to hero).
 //! R2199003: it answers a played Unit still on the field from its play, after the play resolves.

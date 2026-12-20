@@ -387,6 +387,7 @@ const RARE_CARDS: readonly (readonly [string, Archetype, ParticleKind])[] = [
   ["stinkyscapeplus-142", "spell", "ember"], // Call to Chaos (Mindustrial-Swarm Edition)
   ["stinkyscapeplus-145", "unit", "bubble"], // Fire Beam mk5
   ["stinkyscapeplus-148", "unit", "bubble"], // Scourge Mortar mk5
+  ["stinkyscapeplus-154", "unit", "ember"], // Chaos Accelerator
   ["stinkyscapeplus-155", "spell", "bubble"], // The Far Vagabond
   ["stinkyscapeplus-157", "unit", "bubble"], // Phantom Shipyard
   ["stinkyscapeplus-160", "unit", "bubble"], // Icarus

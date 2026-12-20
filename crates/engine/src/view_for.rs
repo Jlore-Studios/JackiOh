@@ -1518,7 +1518,8 @@ fn reserved_mask(state: &GameState, player: PlayerId) -> RowFlags {
     }
 }
 
-/// R1141: how many opposing hand cards carry a mark, while that hand is a count.
+/// R1141: how many opposing hand cards carry a mark, while that hand is a count; R7599000: a card revealed to the
+/// viewer shows its own marks, so the count leaves it out.
 fn hand_marked_view(state: &GameState, player: PlayerId, viewer: PlayerId) -> Option<i32> {
     if player == viewer
         || state.result.is_some()
@@ -1530,7 +1531,10 @@ fn hand_marked_view(state: &GameState, player: PlayerId, viewer: PlayerId) -> Op
     let marked = state.players[player]
         .hand
         .iter()
-        .filter(|card| !marks_on(state, &card.id).is_empty())
+        .filter(|card| {
+            !marks_on(state, &card.id).is_empty()
+                && !crate::revealed_hand::hand_card_revealed_to(state, card, viewer)
+        })
         .count() as i32;
     (marked > 0).then_some(marked)
 }

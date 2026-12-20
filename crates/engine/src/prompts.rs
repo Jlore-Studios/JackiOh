@@ -369,6 +369,8 @@ pub fn open_prompt(sink: &mut EngineSink<'_>, args: OpenPromptArgs) -> Option<Pe
 
     sink.state.next_id += 1;
     sink.state.pending = Some(pending.clone());
+    // R7599000: what it shows of the other seat's hand stays seen.
+    crate::revealed_hand::mark_offered(sink.state, &pending);
     sink.events.push(GameEvent::PromptOpened {
         player: args.player,
         choice_id: Some(pending.id.clone()),

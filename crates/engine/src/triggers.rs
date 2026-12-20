@@ -1858,6 +1858,12 @@ fn dispatch_new_events(sink: &mut SettleSink<'_>) {
 /// The resolution loop of §10.3, after any action or answer and in §2.2's windows. Re-entrant, even on a
 /// fresh sink mid-dispatch: the frontier copies no event twice; `state.dispatch` holds the rest.
 pub fn settle(sink: &mut SettleSink<'_>, options: SettleOptions) {
+    settle_queue(sink, options);
+    // R7599000: a hand revealed whole stays seen card by card.
+    crate::revealed_hand::mark_revealed_hands(sink.state);
+}
+
+fn settle_queue(sink: &mut SettleSink<'_>, options: SettleOptions) {
     // §4.5: the check follows a resolution; held, it waits for owed work or a queued trigger (a trap checks
     // itself, `traps::fire_trap`).
     let mut check_due = options.hold_check != Some(true);

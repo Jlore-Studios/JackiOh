@@ -39,7 +39,7 @@ const SIGNATURE_PENDING: readonly string[] = [
   "stinkyscapeplus-114", "stinkyscapeplus-119", "stinkyscapeplus-121", "stinkyscapeplus-121-1", "stinkyscapeplus-123",
   "stinkyscapeplus-125", "stinkyscapeplus-127", "stinkyscapeplus-131", "stinkyscapeplus-132", "stinkyscapeplus-133",
   "stinkyscapeplus-133-5", "stinkyscapeplus-139", "stinkyscapeplus-142", "stinkyscapeplus-142-1", "stinkyscapeplus-142-2",
-  "stinkyscapeplus-145", "stinkyscapeplus-148", "stinkyscapeplus-155", "stinkyscapeplus-156", "stinkyscapeplus-157",
+  "stinkyscapeplus-145", "stinkyscapeplus-148", "stinkyscapeplus-154", "stinkyscapeplus-155", "stinkyscapeplus-156", "stinkyscapeplus-157",
   "stinkyscapeplus-160",
   "stinkyscapeplus-t-tears-of-the-kwzki-tree", "stinkyscapeplus-t-supernova", "stinkyscapeplus-t-alnilam",
   "stinkyscapeplus-t-the-enigmata",

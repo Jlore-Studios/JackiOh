@@ -189,6 +189,48 @@ fn constants() -> Vec<(&'static str, Value)> {
         ("PACK_FLOOR_RARITY", json!(c::PACK_FLOOR_RARITY)),
         ("COSMETIC_PACK_FLOOR_RARITY", json!(c::COSMETIC_PACK_FLOOR_RARITY)),
         // The global cosmetic roll (R1661000, R1661001).
+        // The Bot API (§9.14, #7863, #7864): the bots page's switch and mint limits, and every number
+        // `/developers` states, the shared ones as the server re-exports them (CLAUDE.md rule 9).
+        ("BOT_API_LIVE", json!(c::BOT_API_LIVE)),
+        ("BOT_TOKENS_MAX", json!(c::BOT_TOKENS_MAX)),
+        ("BOT_TOKEN_MAX_DAYS", json!(c::BOT_TOKEN_MAX_DAYS)),
+        ("BOT_TOKEN_NAME_MAX_CHARS", json!(c::BOT_TOKEN_NAME_MAX_CHARS)),
+        ("BOT_ACCOUNT_MIN_AGE_DAYS", json!(c::BOT_ACCOUNT_MIN_AGE_DAYS)),
+        ("BOT_REQUESTS_PER_MINUTE", json!(c::BOT_REQUESTS_PER_MINUTE)),
+        ("API_REQUESTS_PER_MINUTE", json!(c::API_REQUESTS_PER_MINUTE)),
+        ("BOT_MIN_ACTION_GAP_MS", json!(c::BOT_MIN_ACTION_GAP_MS)),
+        ("BOT_API_DEPRECATION_DAYS", json!(c::BOT_API_DEPRECATION_DAYS)),
+        ("BOT_REPORTS_PER_HOUR", json!(c::BOT_REPORTS_PER_HOUR)),
+        ("BOT_CONDUCT_WINDOW_GAMES", json!(c::BOT_CONDUCT_WINDOW_GAMES)),
+        ("BOT_CONDUCT_MIN_GAMES", json!(c::BOT_CONDUCT_MIN_GAMES)),
+        ("BOT_CONDUCT_MIN_PERSON_GAMES", json!(c::BOT_CONDUCT_MIN_PERSON_GAMES)),
+        ("BOT_WATCH_OF_LIMIT_PERMILLE", json!(c::BOT_WATCH_OF_LIMIT_PERMILLE)),
+        ("BOT_REFUSED_BREACH_PERMILLE", json!(c::BOT_REFUSED_BREACH_PERMILLE)),
+        ("BOT_TOO_FAST_BREACH_PERMILLE", json!(c::BOT_TOO_FAST_BREACH_PERMILLE)),
+        ("BOT_CLOCK_TURNS_BREACH_PERMILLE", json!(c::BOT_CLOCK_TURNS_BREACH_PERMILLE)),
+        ("BOT_IDLE_TURNS_BREACH_PERMILLE", json!(c::BOT_IDLE_TURNS_BREACH_PERMILLE)),
+        ("BOT_ABANDON_BREACH_PERMILLE", json!(c::BOT_ABANDON_BREACH_PERMILLE)),
+        ("BOT_EARLY_CONCEDE_BREACH_PERMILLE", json!(c::BOT_EARLY_CONCEDE_BREACH_PERMILLE)),
+        ("BOT_EARLY_CONCEDE_TURN", json!(c::BOT_EARLY_CONCEDE_TURN)),
+        ("BOT_OBJECTION_BREACH_PERMILLE", json!(c::BOT_OBJECTION_BREACH_PERMILLE)),
+        ("BOT_GAME_REFUSED_MAX", json!(c::BOT_GAME_REFUSED_MAX)),
+        ("BOT_GAME_TOO_FAST_MAX", json!(c::BOT_GAME_TOO_FAST_MAX)),
+        ("BOT_GAME_MALFORMED_MAX", json!(c::BOT_GAME_MALFORMED_MAX)),
+        ("BOT_HOUR_REFUSALS_MAX", json!(c::BOT_HOUR_REFUSALS_MAX)),
+        ("BOT_HOUR_QUEUE_CHURN_MAX", json!(c::BOT_HOUR_QUEUE_CHURN_MAX)),
+        ("BOT_BREACHES_TO_SUSPEND", json!(c::BOT_BREACHES_TO_SUSPEND)),
+        ("BOT_THROTTLED_GAMES_PER_HOUR", json!(c::BOT_THROTTLED_GAMES_PER_HOUR)),
+        ("BOT_THROTTLE_CLEAN_GAMES", json!(c::BOT_THROTTLE_CLEAN_GAMES)),
+        ("BOT_SUSPENSION_BASE_MS", json!(c::BOT_SUSPENSION_BASE_MS)),
+        ("BOT_STRIKES_TO_REVIEW", json!(c::BOT_STRIKES_TO_REVIEW)),
+        ("BOT_QUALIFY_GAMES", json!(c::BOT_QUALIFY_GAMES)),
+        ("BOT_QUALIFY_MIN_WINS", json!(c::BOT_QUALIFY_MIN_WINS)),
+        ("BOT_ARENA_WAIT_MS", json!(c::BOT_ARENA_WAIT_MS)),
+        ("BOT_ARENA_CONCURRENT_MAX", json!(c::BOT_ARENA_CONCURRENT_MAX)),
+        ("BOT_ARENA_GAMES_PER_DAY", json!(c::BOT_ARENA_GAMES_PER_DAY)),
+        ("ARENA_LEADERBOARD_SIZE", json!(c::ARENA_LEADERBOARD_SIZE)),
+        ("BOT_HUMAN_QUEUE_MIN_ARENA_GAMES", json!(c::BOT_HUMAN_QUEUE_MIN_ARENA_GAMES)),
+        ("BOT_HUMAN_QUEUE_MIN_RATING", json!(c::BOT_HUMAN_QUEUE_MIN_RATING)),
     ]
 }
 
@@ -238,7 +280,7 @@ fn every_name_is_listed_once() {
             + 1
             + 1
             + 1
-            + 4
+            + 44
             - 69,
         "the 50 names the client imported from apps/server/src/config.ts, ROOM_CODE_FORMAT (R767), the \
          four USERNAME_* hints (R1432, R1435), the three WS_* heartbeat numbers (R1441), the play \
@@ -268,8 +310,9 @@ fn every_name_is_listed_once() {
          POST_GAME_FRAME_VERSION (R3213000), and #3694's MATCH_OVER_CLOSE_CODE (R3694000), and #3730's \
          LOBBY_START_COUNTDOWN_SECONDS (R3730002), and #3767's SEAT_TAKEN_CLOSE_CODE (R3767000), and #3619's CLIENT_ERROR_MESSAGE_MAX_CHARS and \
          CLIENT_ERROR_STACK_MAX_CHARS, and #4669's TOTP_CODE_FORMAT (R4669000), and #6026's \
-         ADMIN_DAILY_RANGES_DAYS (R6026000), and #8412's WS_CLOSE_UNAUTHORIZED, WS_CLOSE_FORBIDDEN and \
-         WS_CLOSE_NOT_FOUND (R148) and MATCH_VOIDED_CLOSE_CODE (R679), which the client no longer restates"
+         ADMIN_DAILY_RANGES_DAYS (R6026000), #8412's WS_CLOSE_UNAUTHORIZED, WS_CLOSE_FORBIDDEN and \
+         WS_CLOSE_NOT_FOUND (R148) and MATCH_VOIDED_CLOSE_CODE (R679), which the client no longer restates, \
+         and the Bot API's 40 (#7863's bots page and #7864's /developers)"
     );
 }
 

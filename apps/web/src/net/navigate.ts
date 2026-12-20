@@ -258,6 +258,12 @@ export const paths = {
   decks: "/decks",
   play: "/play",
   account: "/account",
+  /** #7863: the account's bot tokens; a 404 while the Bot API is off. */
+  accountBots: "/account/bots",
+  /** #7863, R7861009: the Bot Arena's public leaderboard; a 404 while the Bot API is off. */
+  arena: "/arena",
+  /** #7864: the Bot API's documentation, public and static. */
+  developers: "/developers",
   practice: "/practice",
   /** R8375000 */
   tutorial: "/tutorial",
@@ -316,6 +322,8 @@ export const paths = {
   duosDev: "/dev/duos",
   /** R2784000; a 404 in production. */
   fxGallery: "/dev/fx",
+  /** R8355000; a 404 in production. */
+  puzzleDev: "/dev/puzzle",
 } as const;
 
 function idUnder(path: string, first: string): string | null {
@@ -359,7 +367,8 @@ export function isBoardPath(path: string): boolean {
     path === paths.practice ||
     path === paths.tutorial ||
     path === paths.hotseat ||
-    path === paths.duosDev
+    path === paths.duosDev ||
+    path === paths.puzzleDev
   );
 }
 

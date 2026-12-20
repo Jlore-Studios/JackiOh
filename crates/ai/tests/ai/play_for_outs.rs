@@ -10,8 +10,10 @@ const L: f64 = -AI_EVAL.win + 6.0;
 
 /// IA #107 Recursive Call: (2) 1 damage to a random enemy.
 const CALL: &str = "infiniteassault-107";
-/// FvH #149 Plagiarized: Inevitable: (3) a Field Spell that buffs Units the AI lacks.
+/// FvH #149 Plagiarized: Inevitable: a Field Spell that buffs Units the AI lacks, (4) since #8341, here at (3)
+/// as R7066000 saw it.
 const INEVITABLE: &str = "felinorsvshumans-149";
+const INEVITABLE_COST_MOD: i32 = -1;
 const VANILLA: &str = "core-008";
 /// Core #1 Big D-fender: (2) 0/7, a wall.
 const D_FENDER: &str = "core-001";
@@ -35,8 +37,11 @@ const DEALT_SETS: [SetName; 10] = [
 /// AI on 8 health, 3 crystals; two 4/4s and a hero on 1: the Call wins one roll in three.
 fn lost_turn(extra_hand: &[&str]) -> GameState {
     jackioh_cards::register_all();
-    let mut hand = vec![CALL, INEVITABLE];
-    hand.extend_from_slice(extra_hand);
+    let mut hand = vec![
+        json!(CALL),
+        json!({ "def": INEVITABLE, "costMod": INEVITABLE_COST_MOD }),
+    ];
+    hand.extend(extra_hand.iter().map(|def| json!(def)));
     let mut state = scenario(json!({
         "seed": "r7066000", "turn": 5, "active": "p1",
         "p1": { "health": 8, "hand": hand, "mana": 3,
