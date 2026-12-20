@@ -363,6 +363,15 @@ pub fn spell_damage_before_auras(state: &GameState, player: PlayerId) -> i32 {
     })
 }
 
+/// R7996000: whether a Spell Damage read may ask `card`'s face: not the AI's placeholder (R185), whose
+/// definition no catalog holds. `redact` recomputes the layers after it hides a card, so an aura that sums
+/// Spell Damage (VG #103 Crystal Hoarder, R7773001) reads its side's face-down backrow there; a placeholder
+/// never sleeps (`preview::lasting_text_dormant`), and lends nothing. A unit zone's top is always shown, so
+/// only the backrow's acting texts can hold one, and a real game holds none.
+fn has_readable_face(state: &GameState, card: &CardInstance) -> bool {
+    crate::catalog::find_def(Some(state), &card.def_id).is_some()
+}
+
 /// `spell_damage_of`'s sum, each Unit's keywords read by `unit_keywords`.
 fn spell_damage_reading(
     state: &GameState,
@@ -379,7 +388,7 @@ fn spell_damage_reading(
         }
     }
     for card in acting_texts_of(state, player) {
-        if units.iter().any(|unit| unit.id == card.id) {
+        if units.iter().any(|unit| unit.id == card.id) || !has_readable_face(state, &card) {
             continue;
         }
         for keyword in crate::layers::card_keywords(state, &card) {
