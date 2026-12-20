@@ -49539,11 +49539,6 @@
       "owner": "claude-8",
       "owner_since": "2026-12-20T00:58:09Z",
       "owner_why": "it took it up",
-      "paused": {
-        "at": "2026-12-20T01:30:40Z",
-        "interrupt": "usage",
-        "provider": "claude-8"
-      },
       "pending_request": false,
       "planned_at": "2026-12-20T01:30:04Z",
       "planned_by": "`claude-8` (claude, `opus`, strong)",
