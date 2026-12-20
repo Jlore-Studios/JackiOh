@@ -36309,7 +36309,7 @@
       "started_at": "2026-12-20T04:01:51Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 1
     },
     "7982": {
       "action": "build",
