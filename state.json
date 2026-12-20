@@ -53787,8 +53787,7 @@
           8529,
           8528,
           8403,
-          8400,
-          8091
+          8400
         ],
         "building": [],
         "ends": "2026-12-20T22:19:22Z",
@@ -53802,14 +53801,7 @@
           "spec/10-engine-guide/10.8-viewfor.md",
           "crates/engine/src/script.rs",
           "crates/engine/src/testkit/golden.rs",
-          "crates/engine/tests/rules/meditative_riders.rs",
-          "crates/engine/src/state.rs",
-          "crates/engine/src/triggers.rs",
-          "crates/engine/src/prompts.rs",
-          "crates/engine/src/replacements.rs",
-          "crates/engine/src/draw.rs",
-          "crates/engine/src/testkit/invariants.rs",
-          "crates/engine/tests/rules/prompt_kinds.rs"
+          "crates/engine/tests/rules/meditative_riders.rs"
         ],
         "since": "2026-12-20T20:19:22Z"
       },
