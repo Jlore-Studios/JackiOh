@@ -52650,13 +52650,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "claude"
+        ],
         "builder": "claude",
         "built_by": "claude-4",
         "rejections": [],
-        "reviews": [],
-        "sha": "9d45b18db7f9de4a0c581a572d507726579433b7",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-4",
+            "run": "50614486873",
+            "tier": "strong"
+          }
+        ],
+        "sha": "c2942019123a5690afed3982964083ebd9059011",
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "8481": {
