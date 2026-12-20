@@ -321,6 +321,17 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:the-power-to-punish-s-radiant-doom-takes-only-the-units",
         c020_the_power_to_punish::script_before_8148,
     ),
+    // #8486 (R8486000): through v0.9.0b the Last Hero declared no `tokens`.
+    (
+        crate::scripts::vainglorious::c096_1_the_last_hero::ID,
+        "v0.9.0b",
+        crate::scripts::vainglorious::c096_1_the_last_hero::script_v0_9_0b,
+    ),
+    (
+        crate::scripts::vainglorious::c096_1_the_last_hero::ID,
+        "fragment:a-radiant-the-last-hero-summons-and-adds-the-plain-cards-its",
+        crate::scripts::vainglorious::c096_1_the_last_hero::script_before_8486,
+    ),
     // #7370 (R7370001).
     (
         c074_corpse_plantation::ID,
@@ -2892,6 +2903,11 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         crate::scripts::vainglorious::c191_vain_crystal::ID,
         "fragment:vainglorious-balance-changes-i",
         crate::scripts::vainglorious::c191_vain_crystal::script_before_balance_vg_i,
+    ), // #8487 (R8487000): Tempo Discard's discard reads its Lucky.
+    (
+        crate::scripts::vainglorious::c197_tempo_discard::ID,
+        "fragment:radiant-tempo-discard-s-lucky-2-rerolls-its-random-discard",
+        crate::scripts::vainglorious::c197_tempo_discard::script_before_lucky_discard,
     ),
 ];
 

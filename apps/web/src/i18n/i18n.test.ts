@@ -525,7 +525,9 @@ describe("R711000 internationalisation and reader language", () => {
   });
 
   it("R711000 every zh-CN.json dictionary entry has matching parameter tokens with its English key", () => {
-    const TOKEN = /\{(\w+)\}/g;
+    // A card's number is `{key}` or, with the words that agree with it, `{key|one|many}` (PARAM_PLACEHOLDER); a
+    // translation may write either form of the same key (#8460).
+    const TOKEN = /\{(\w+)(?:\|[^|{}]*\|[^|{}]*)?\}/g;
     for (const [key, value] of Object.entries(zhCN)) {
       const keyTokens = Array.from(key.matchAll(TOKEN), (m) => m[1]).sort();
       const stringValues: string[] = typeof value === "string" ? [value] : Object.values(value as Record<string, string>);

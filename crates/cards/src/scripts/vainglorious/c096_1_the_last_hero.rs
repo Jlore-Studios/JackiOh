@@ -1,5 +1,8 @@
 //! SPEC §8.16 VG #96.1 The Last Hero (R5865020, R5865403, R7760030, R7781010, R7781012, R7781013, R1842000,
-//! R1873003). The exiles come before `heroic_option_effects`; Mighty by `emptyDeck`, Radiant `always`.
+//! R1873003, R8486000). The exiles come before `heroic_option_effects`; Mighty by `emptyDeck`, Radiant `always`.
+//! Both faces summon and add base cards: the Radiant text names no Radiant card (R8486000). Through the version
+//! before #8486 the Radiant face made Radiant ones; `script_before_8486` keeps that for those versions' replays
+//! (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -26,21 +29,18 @@ fn toxopid_of(ctx: &EffectContext<'_>) -> Vec<String> {
         .collect()
 }
 
-fn option(option: &str, radiant: bool, lullaby_cards: i32) -> Vec<Effect> {
+fn option(option: &str, lullaby_cards: i32) -> Vec<Effect> {
     match option {
         VERDANT_ARIA => vec![summon(SummonArgs {
             def_id: Some(JADE_BEAUTY.to_string()),
-            radiant: Some(radiant),
             ..SummonArgs::default()
         })],
         STARLIGHT_SONATA => vec![summon_pile(json_as(json!({
             "defIds": [MELTDOWN, PROPAGATION, SHIELD],
-            "radiant": radiant,
         })))],
         IRON_REQUIEM => vec![
             summon(SummonArgs {
                 def_id: Some(TOXOPID.to_string()),
-                radiant: Some(radiant),
                 ..SummonArgs::default()
             }),
             for_each_card(ForEachCardArgs {
@@ -51,18 +51,13 @@ fn option(option: &str, radiant: bool, lullaby_cards: i32) -> Vec<Effect> {
             }),
         ],
         STATIC_LULLABY => (0..lullaby_cards)
-            .map(|_| {
-                add_random_from_catalog(json_as(json!({
-                    "query": crate::query::terminus_tokens(),
-                    "radiant": radiant,
-                })))
-            })
+            .map(|_| add_random_from_catalog(json_as(json!({ "query": crate::query::terminus_tokens() }))))
             .collect(),
         _ => vec![],
     }
 }
 
-fn cry(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
+fn cry(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     let mut effects = vec![
         exile_matching(json_as(json!({ "zones": ["hand", "library", "graveyard"] }))),
         exile_all_piles(json_as(
@@ -70,9 +65,7 @@ fn cry(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
         )),
     ];
     let lullaby_cards = param_or(&*ctx, "tokens", LULLABY_CARDS);
-    effects.extend(heroic_option_effects(ctx, &OPTIONS, |picked| {
-        option(picked, radiant, lullaby_cards)
-    }));
+    effects.extend(heroic_option_effects(ctx, &OPTIONS, |picked| option(picked, lullaby_cards)));
     effects
 }
 
@@ -85,7 +78,7 @@ fn face(radiant: bool) -> Script {
     Script {
         modes: vec![heroic_modes(&OPTIONS)],
         static_flags: Some(json_as(json!({ "mighty": terms }))),
-        cry: Some(hook(move |ctx| cry(ctx, radiant))),
+        cry: Some(hook(cry)),
         ..Script::default()
     }
 }
@@ -94,6 +87,90 @@ pub fn script() -> CardScripts {
     CardScripts {
         base: face(false),
         radiant: face(true),
+    }
+}
+
+/// R767000: through the version before #8486 the Radiant face summoned and added Radiant cards.
+mod before_8486 {
+    use super::*;
+
+    fn option(option: &str, radiant: bool, lullaby_cards: i32) -> Vec<Effect> {
+        match option {
+            VERDANT_ARIA => vec![summon(SummonArgs {
+                def_id: Some(JADE_BEAUTY.to_string()),
+                radiant: Some(radiant),
+                ..SummonArgs::default()
+            })],
+            STARLIGHT_SONATA => vec![summon_pile(json_as(json!({
+                "defIds": [MELTDOWN, PROPAGATION, SHIELD],
+                "radiant": radiant,
+            })))],
+            IRON_REQUIEM => vec![
+                summon(SummonArgs {
+                    def_id: Some(TOXOPID.to_string()),
+                    radiant: Some(radiant),
+                    ..SummonArgs::default()
+                }),
+                for_each_card(ForEachCardArgs {
+                    cards: Arc::new(|ctx: &mut EffectContext<'_>| toxopid_of(ctx)),
+                    each: Arc::new(|instance_id: &str| {
+                        trigger_cry(json_as(json!({ "instanceId": instance_id })))
+                    }),
+                }),
+            ],
+            STATIC_LULLABY => (0..lullaby_cards)
+                .map(|_| {
+                    add_random_from_catalog(json_as(json!({
+                        "query": crate::query::terminus_tokens(),
+                        "radiant": radiant,
+                    })))
+                })
+                .collect(),
+            _ => vec![],
+        }
+    }
+
+    fn cry(ctx: &mut EffectContext<'_>, radiant: bool, declared: bool) -> Vec<Effect> {
+        let mut effects = vec![
+            exile_matching(json_as(json!({ "zones": ["hand", "library", "graveyard"] }))),
+            exile_all_piles(json_as(
+                json!({ "side": "self", "rows": ["units", "backrow"], "excludeSelf": true }),
+            )),
+        ];
+        let lullaby_cards = if declared {
+            param_or(&*ctx, "tokens", LULLABY_CARDS)
+        } else {
+            LULLABY_CARDS
+        };
+        effects.extend(heroic_option_effects(ctx, &OPTIONS, |picked| {
+            option(picked, radiant, lullaby_cards)
+        }));
+        effects
+    }
+
+    /// `declared`: the version declares the `tokens` number (it does from v0.9.1; R767000, a kept script
+    /// reads only the numbers its version declares).
+    pub(super) fn face(radiant: bool, declared: bool) -> Script {
+        Script {
+            cry: Some(hook(move |ctx| cry(ctx, radiant, declared))),
+            ..super::face(radiant)
+        }
+    }
+}
+
+pub fn script_before_8486() -> CardScripts {
+    CardScripts {
+        base: before_8486::face(false, true),
+        radiant: before_8486::face(true, true),
+    }
+}
+
+/// R767000: `script_before_8486` for the versions before #8454 declared `tokens` (through v0.9.0b), which
+/// add the printed 3.
+pub fn script_v0_9_0b() -> CardScripts {
+    CardScripts {
+        base: before_8486::face(false, false),
+        radiant: before_8486::face(true, false),
     }
 }
 
@@ -217,13 +294,78 @@ mod tests {
         assert_eq!(s.hand(P1).len(), 3, "Static Lullaby's three");
     }
 
+    /// Every Radiant The Last Hero option played at once (Always Mighty), its controller's cards after it.
+    fn radiant_mighty() -> Scenario {
+        let mut s = scenario(json!({
+            "p1": { "hand": [{ "def": ID, "radiant": true }], "library": filler(2), "mana": 10 },
+            "p2": { "library": filler(4) },
+        }));
+        s.play(ID, json!({ "embiggen": true, "modes": [MIGHTY] }));
+        s
+    }
+
+    fn radiant_of(s: &Scenario, def_id: &str) -> Vec<bool> {
+        // A pile holds its covered cards too (the Drone Battleship's layers).
+        let cards: Vec<_> = s
+            .state()
+            .players
+            .p1
+            .units
+            .iter()
+            .flatten()
+            .flatten()
+            .filter(|card| card.def_id == def_id)
+            .map(|card| card.radiant)
+            .collect();
+        assert!(!cards.is_empty(), "{def_id} stands");
+        cards
+    }
+
     #[test]
-    fn r7781013_radiant_its_summons_are_radiant() {
-        let s = hero(true, VERDANT_ARIA);
-        let beauty = (1..=UNIT_ZONES)
-            .filter_map(|lane| s.unit(P1, lane))
-            .find(|card| card.def_id == JADE_BEAUTY)
-            .expect("the Jade Beauty");
-        assert!(beauty.radiant);
+    fn r8486000_a_radiant_last_hero_summons_and_adds_plain_cards() {
+        crate::register_all();
+        let s = radiant_mighty();
+        let hero = s.card(ID).clone();
+        assert!(hero.radiant, "it is the Radiant face");
+        assert!(is_mighty(s.state(), &hero));
+        let stats = jackioh_engine::layers::stats_with_buffs(s.state(), &hero);
+        assert_eq!((stats.attack, stats.max_health), (20, 20), "twice the plain card's 10/10");
+        for def_id in [JADE_BEAUTY, MELTDOWN, PROPAGATION, SHIELD, TOXOPID] {
+            assert!(
+                radiant_of(&s, def_id).iter().all(|radiant| !radiant),
+                "{def_id} is the base card"
+            );
+        }
+        let hand = s.hand(P1);
+        assert_eq!(hand.len(), 3, "Static Lullaby's three");
+        assert!(hand.iter().all(|card| !card.radiant), "its Terminus tokens are base");
+        let summoned = collect_events!(s.events(), GameEvent::Summoned { def_id, .. } => def_id.clone());
+        assert!(summoned.iter().any(|id| id == TOXOPID_LEG), "the Toxopid's Cry still ran: {summoned:?}");
+    }
+
+    /// R767000: through the version before #8486 the Radiant face's summons and cards were Radiant.
+    #[test]
+    fn r767000_a_game_on_the_version_before_8486_still_makes_radiant_cards() {
+        crate::under_kept(ID, script_before_8486(), || {
+            let s = radiant_mighty();
+            for def_id in [JADE_BEAUTY, MELTDOWN, PROPAGATION, SHIELD, TOXOPID] {
+                assert!(radiant_of(&s, def_id).iter().all(|radiant| *radiant), "{def_id} is Radiant");
+            }
+            let hand = s.hand(P1);
+            assert_eq!(hand.len(), 3);
+            assert!(hand.iter().all(|card| card.radiant));
+        });
+    }
+
+    /// R767000: through v0.9.0b, before `tokens` was declared, the same Radiant cards and the printed three.
+    #[test]
+    fn r767000_a_game_through_v0_9_0b_still_makes_three_radiant_cards() {
+        crate::under_kept(ID, script_v0_9_0b(), || {
+            let s = radiant_mighty();
+            assert!(radiant_of(&s, JADE_BEAUTY).iter().all(|radiant| *radiant));
+            let hand = s.hand(P1);
+            assert_eq!(hand.len(), LULLABY_CARDS as usize);
+            assert!(hand.iter().all(|card| card.radiant));
+        });
     }
 }
