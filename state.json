@@ -50275,6 +50275,13 @@
           "claude": "strong"
         }
       }
+    },
+    "8455": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-20T03:15:39Z",
+      "issue": 8423,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
