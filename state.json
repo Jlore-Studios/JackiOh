@@ -36662,12 +36662,9 @@
         "behind": [
           8464,
           8450,
-          8403,
-          7982
+          8403
         ],
-        "building": [
-          7982
-        ],
+        "building": [],
         "ends": "2026-12-20T07:55:05Z",
         "paths": [
           "crates/ai/src/config.rs",
