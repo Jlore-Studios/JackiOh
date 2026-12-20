@@ -52999,7 +52999,16 @@
       "failures": 0,
       "feedback_since": "2026-12-20T09:18:44Z",
       "issue": 7987,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-6",
+        "rejections": [],
+        "reviews": [],
+        "sha": "8b72a8899b09f25e61eed2b555d76e433b124a76",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
