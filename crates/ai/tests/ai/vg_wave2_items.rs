@@ -105,9 +105,7 @@ fn r7982000_hard_bounces_its_own_unit_with_teleport_beans_and_replays_it_radiant
         "the replayed 5/5 swings with Charge: {lethal:?}"
     );
 
-    // The base face: the 6/6 left at 1 health swings, comes back to the hand whole and Radiant with Rush, and
-    // its replay kills the 4/4; the Beans go on the AI's own Unit, never the 4/4, which R5865654 would hand
-    // back to its owner Radiant with Rush.
+    // The base face: never on the 4/4, which R5865654 would hand back to its owner Radiant with Rush.
     let seed = "vg-items-beans-base";
     let state = scene(
         seed,
