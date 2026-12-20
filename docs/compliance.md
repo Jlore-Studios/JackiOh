@@ -131,3 +131,29 @@ friend (#3110); the bots themselves did not change (R1452).
 - Whether this is enough under the EU AI Act's rule that people be told when they deal with an AI
   (Article 50, applying since 2 August 2026) is the lawyer's call; marking a bot's seat would be the
   change if it is not.
+
+## 9. What the Terms and the Privacy Policy say about the Bot API (#7865, SPEC §9.14)
+
+The Bot API lets a player's own program act for their account. The Terms' "Play fair" bans bots and
+other automation except through it, and their "Bots" section sets what a bot's player answers for. A
+player's bot is marked Automated wherever it plays; the ladder bots of section 8 are not, and their
+section did not change.
+
+What is kept for a bot token, and for how long (the Privacy Policy says it by category, as R3110000
+asks; the numbers are here):
+
+| What | Where | Kept |
+| --- | --- | --- |
+| The token's SHA-256 (never the token), name, scopes, times (made, expires, last used, revoked), last IP hash, standing, its reasons and strikes | `bot_tokens` | until the account is deleted, revoked or expired; a token lives at most `BOT_TOKEN_MAX_DAYS` (90) |
+| Its ratings, arena tickets, ranked rows, seats, challenges and the reports against it | `bot_arena_*`, `bot_people_*`, `bot_reports`, `bot_challenges`, `queue_ticket_terms` | with the token's row (`on delete cascade`) |
+| What it did in each game | `bot_conduct` | `BOT_CONDUCT_RETENTION_DAYS` (90), and at the next purge once its token's row is gone (R7865001) |
+| Its refused requests and queue churn per hour | `bot_hour_counts` | `BOT_HOUR_COUNTS_RETENTION_DAYS` (1), and at the next purge once its token's row is gone (R7865001) |
+| Each change of its standing, in the owner's feed | `notifications` | `NOTIFICATIONS_KEEP` (100) rows an account, at most `NOTIFICATIONS_KEEP_DAYS` (30) |
+
+All five constants are in `crates/server/src/config.rs`; the purge runs every
+`RETENTION_PURGE_INTERVAL_SECONDS` (`api::retention::purge_bot_records`). An arena match's own row
+(`bot_arena_matches`) names each seat's token and stays when an account goes, its owner set null, as
+a match's does.
+
+- Keep it true. A new table that names a token either cascades from `bot_tokens` or joins the purge,
+  and a change to what is kept changes the policy's words and `TERMS_VERSION` with them (section 4).
