@@ -39,8 +39,9 @@ const EASY_SEEDS: [(GoalFamily, &str); 6] = [
 /// `PUZZLE_GENERATOR_VERSION` and re-records this together: run the test and paste the value it prints.
 const EASY_SWEEP_GOLDEN: u64 = 0x4a00_43ce_c114_ce1a;
 
-/// R8354000: the daily sweep's seeds, each tried for every goal family.
-const DAILY_SWEEP_SEEDS: [&str; 4] = ["d0", "d1", "d2", "d3"];
+/// R8354000: the daily sweep's seeds, each tried for every goal family. Four seeds kept 23 of 24 puzzles over
+/// 1.46 million nodes in 19 minutes (issue #8354), too long beside the leg's other tests, so two.
+const DAILY_SWEEP_SEEDS: [&str; 2] = ["d0", "d1"];
 
 fn generated(family: GoalFamily, seed: &str) -> Generated {
     jackioh_cards::register_all();
