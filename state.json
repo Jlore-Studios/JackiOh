@@ -51874,7 +51874,7 @@
     "8474": {
       "action": "review",
       "asks": [],
-      "audit_tier": "",
+      "audit_tier": "strong",
       "ci_early": true,
       "ci_fixed_head": "ef6247eaf10cfccb153b473c19963bfd8312f940",
       "ci_fixes": 2,
@@ -51893,6 +51893,7 @@
         "by": "`claude` (strong)",
         "sha": "daa643f09bb23f6f9528cc13894b5d6b42b3f58a"
       },
+      "cross_rounds": 1,
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
@@ -51909,14 +51910,33 @@
       },
       "interruptions": 0,
       "issue": 7983,
-      "kind": "review",
-      "last_findings": [],
+      "kind": "revise",
+      "last_findings": [
+        {
+          "claim": "The issue allows at most 1 of the 9 cards banned by this branch's sweep. The PR reports 2 (#60 Broken Myth and #65 Clockwork), and #65 was never re-swept after the fix written for it (R7983002).",
+          "evidence": "The PR body's table lists #60 as 'banned: error' and #65 as 'banned: neverPlayed (Hard, Radiant)', and says 'Re-sweeping #65 after a fix ... is the next step'. R7983002, the chained-firing draw meant to fix Radiant Clockwork, came later, in commit 6325d3e33 ('fix pass 2'). No later sweep result appears anywhere. Fix: sweep vainglorious-060 and vainglorious-065 again at HEAD, one card per process as sweep.yml does (--json, then --pass2, then --report), output outside the tree, and report the verdicts. #60's one error was the greedy 'unknown defId \"ai:hidden\"' panic. R7985001's guard in crates/engine/src/damage.rs:382, which the base already has, may have fixed it, but only a re-sweep shows that.",
+          "severity": "blocking",
+          "where": "task"
+        },
+        {
+          "claim": "`cargo jackioh gate` (smoke) is an acceptance item and it is not green. The perf gate failed, was never re-run, and the code has changed since that run.",
+          "evidence": "The PR body says 'The perf gate failed on pinned improve-dev-200: 1135 ms against the 1000 ms limit (raw 7411 ms)' and 'I did not re-run the gate on a quiet machine'. ci.yml:58 says the AI gates do not run per pull request, so CI will not catch this. R7983002 then added a draw node to every chained firing (crates/ai/src/evaluate.rs:4193-4202). The quality-gate numbers (17/20 against greedy, 18/20 Hard against Easy) also come from before that change. Rule 12 does not allow calling this environmental without a matching failure on main. Fix: re-run the smoke gate at HEAD on a quiet host, or link the same perf failure on main.",
+          "severity": "blocking",
+          "where": "task"
+        },
+        {
+          "claim": "The PR body is out of date with the code. It says no R7983002 exists, counts 12 tests (there are 15), and its per-card table and test runs predate the chained-draw change, so the required table no longer describes HEAD.",
+          "evidence": "The body says 'No R7983002 (pricing the Second Jolt by its stamped cost)'. But spec/rulings/R7983002.md now exists as 'A staying card's later firings follow its controller's turn draw', with three r7983002_ tests in crates/ai/tests/ai/crystal_items.rs. The same change edits node-count assertions in giga_hand.rs and turn_hooks.rs, and the body mentions none of this. #65's row says only 'Spell Damage counts; DISCOUNT_WAIVED reason kept' and cites R7983001 alone. 'cargo test -p jackioh-ai: 179 + 1607 + 180 passed' was run before fix pass 2. Fix: rewrite the body to describe R7983002, its tests and the edited assertions, and refresh the table and test results from runs at HEAD.",
+          "severity": "blocking",
+          "where": "task"
+        }
+      ],
       "live": "reviewing",
       "merge_owner": "claude-3",
       "pending_request": false,
       "provider": "claude-4",
       "question": "",
-      "queued_at": "2026-12-20T20:41:06Z",
+      "queued_at": "2026-12-20T20:49:34Z",
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
@@ -51940,7 +51960,7 @@
         "provider": "claude-7",
         "run": "50673711141"
       },
-      "source": "",
+      "source": "cross-review",
       "started_at": "2026-12-20T20:42:17Z",
       "stop_requested": false,
       "taken_asks": [],
