@@ -36345,7 +36345,7 @@
       "planned_tier": "strong",
       "provider": "claude-3",
       "round_tier": "strong",
-      "run_id": "50589923825",
+      "run_id": "pending:c70add30-1797747726",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -36364,7 +36364,7 @@
         "provider": "claude-3",
         "run": "50589923825"
       },
-      "started_at": "2026-12-20T06:13:17Z",
+      "started_at": "2026-12-20T06:22:46Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0
@@ -51379,9 +51379,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-20T06:21:53Z",
+    "at": "2026-12-20T06:22:46Z",
     "url": "",
-    "what": "review #8464 on claude-3"
+    "what": "build #7982 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-20T06:10:03Z",
