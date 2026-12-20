@@ -44,13 +44,14 @@ export function commandMenuOn(path: string): boolean {
 }
 
 /**
- * R2118000: the common actions. Practice, Play and (#2705) the Dungeon run are not repeated as pages and
- * start no game.
+ * R2118000: the common actions. Practice, the Tutorial (R8375000), Play and (#2705) the Dungeon run are not
+ * repeated as pages and start no game.
  */
 export function commandActions(): CommandEntry[] {
   return [
     { id: "action-new-deck", kind: "action", label: t("New deck"), path: newDeckPath() },
     { id: "action-practice", kind: "action", label: t("Practice"), path: paths.practice },
+    { id: "action-tutorial", kind: "action", label: t("Tutorial"), path: paths.tutorial },
     { id: "action-play", kind: "action", label: t("Play"), path: paths.play },
     { id: "action-dungeon", kind: "action", label: t("Dungeon run"), path: paths.dungeon },
     ...(ASSAULT_OPEN
