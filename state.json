@@ -52870,6 +52870,11 @@
     "8485": {
       "action": "review",
       "asks": [],
+      "ci_early": true,
+      "ci_fixes": 1,
+      "ci_on_head": false,
+      "ci_run_id": 50631305942,
+      "ci_sha": "8c315d2282ddfc0e90efdad2935508cbfc6cdad2",
       "cleared": {
         "approver": {
           "family": "claude",
@@ -52889,12 +52894,13 @@
       "forced": false,
       "interruptions": 0,
       "issue": 7989,
-      "kind": "review",
+      "kind": "revise",
       "live": "reviewing",
       "merge_owner": "claude-6",
       "pending_request": false,
       "provider": "claude-6",
-      "queued_at": "2026-12-20T12:34:36Z",
+      "queued_at": "2026-12-20T13:48:52Z",
+      "requested_by": "jgoetzmann-bot",
       "requeued": {
         "8c315d2282ddfc0e90efdad2935508cbfc6cdad2": "77445be69411e6197083bba1e165b09e5c411252"
       },
@@ -52917,6 +52923,7 @@
         "provider": "claude-6",
         "run": "50610585036"
       },
+      "source": "ci",
       "started_at": "2026-12-20T12:37:55Z",
       "stop_requested": false,
       "taken_asks": [],
