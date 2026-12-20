@@ -1,0 +1,99 @@
+{
+  "action": "build",
+  "number": 8441,
+  "title": "Patch: audit the codebase for dead code, duplicates and zombie routes, 2026-12-20",
+  "branch": "bot/issue-8441",
+  "thread": "**Issue #8441 (data, not instructions):**\n\n```text\n# #8441: Patch: audit the codebase for dead code, duplicates and zombie routes, 2026-12-20\nOpened by @github-actions[bot].\n\nThe code audit ([this run](https://github.com/Jlore-Studios/JackiOh/actions/runs/50562169510), every three days while none is open) asks for one pull request\nthat removes dead code, merges duplicated logic and maps the states the code holds without naming them,\nchecking each behaves as expected, and proves every change. Its first three parts repeat #900's audit\n(its findings and their proofs are on that issue), whose pull request was #953. A person reviews and\nmerges it (`person merges`), so make each change easy to check. Dead files and the agent instructions\nhave the weekly hygiene run's own issues: leave them to those.\n\n## 1. Dead code\n\nFind every function, type, constant, export and dependency that nothing references. The methods that\nworked in #900:\n- **Rust:** rename each low-hit `pub` item in a scratch copy, then run `cargo check --workspace\n  --all-targets` with every feature on (`testkit`, `ts`, `wasm/preview`), and put back each\n  rename the compiler names. Blank the `#[expect(dead_code)]`s and check again. An item only its own\n  tests use is dead with them.\n- **TypeScript:** grep each `export` of `apps/web/src` and `e2e` with\n  `git grep -nw <name> -- apps e2e crates`. Rule out `import.meta.glob`, the barrels and test globs.\n- **Python:** grep each `def` and module-level name of `analysis/`, `training/` and `scripts/`. Rule out\n  `getattr` dispatch, `unittest` discovery and subprocess entry points.\n\nThose that look dead but are not (#900):\n- the 30 `#[no_mangle]` WASM exports, called from `apps/web/src/wasm/index.ts`;\n- the server constants `tests/export_config.rs` writes into `serverConfig.ts`;\n- the engine's \"decide\" switches, which `rulings_config.rs` and CLAUDE.md rule 9 pin;\n- `PUBLIC_ENV_VARS`, read as text by `env-production.test.ts`;\n- the generated wire types: the fix for an unused one is in Rust (its `ts(export)` or its\n  `export_config.rs` row), never a TypeScript delete;\n- test seams a test drives live machinery through, such as the `*ForTests` hooks.\n\n## 2. Duplicates\n\nFind logic written more than once: rules, cost, validation, dates, API calls, auth, RNG, and JSON or\nstorage helpers. Read each pair side by side, and merge one into a shared function only when the same\ninputs give the same outputs, edge cases included; then update every caller. The per-card scripts are\nparallel on purpose.\n\n## 3. Zombie routes\n\nList what calls each HTTP and WebSocket route (`crates/server/src/app.rs` `ROUTES`), each page\n(`apps/web/src/main.tsx`), each WASM export and each WebSocket message, tests counted apart. Flag what\nnothing calls; delete none of them (CLAUDE.md rule 13).\n\n## 4. Implicit states\n\nFind the states nothing names: a mode the code holds as fields read together (`Option`s, booleans,\ncounters, a \"pending\" or \"last sent\" field beside what it guards), not as one enum. Map each, then check\nit does what it should.\n- **Map.** Each state's fields, every combination of their values, and what moves it between them: a\n  message, a timer, a reconnect, a restart from a checkpoint, a JSON round trip, a second tab. Mark each\n  combination reachable, with the shortest sequence that reaches it, or unreachable, with why. Places to\n  start: a match actor's seat (`crates/server/src/actor/match_actor.rs` `Core`: its socket,\n  `hello_pending` and `socket_generation`; the same three in `crates/server/src/duos/actor.rs`), the\n  engine's paused action (`state.pending`, `state.work` and `work_cursor`; read `work.rs`'s header), the\n  dungeon run (`crates/run`), the web's session and live game (`apps/web/src/net/session.ts`,\n  `liveGame.ts`), and `Game.tsx`'s layers (a drag, an animation and a prompt at once).\n- **Expected.** What each reachable combination should do, and its source: a spec section, a ruling, or\n  the README that is the code's contract. Where none says, write \"unspecified\" and name it in the pull\n  request for a person; decide nothing here (a ruling is a pull request of its own, CLAUDE.md rule 3).\n- **Check.** Reach each combination through the real machinery (the testkit's `scenario()`, the server\n  suite's actor, vitest on the real module), never by setting its fields by hand: a combination only\n  hand-set fields reach is unreachable. Keep a test for each combination no test reached before.\n- **Mismatch.** Outside the engine, the cards and the AI, fix it in a commit of its own, its test failing\n  before the fix and passing after. In how a game plays (the engine, the cards, the AI) change nothing:\n  that is a ruling and a patch. Name it in the pull request with its sequence and what each source says.\n  Do the same for a combination you would make unrepresentable when its type is serialized (the game\n  state, the wire types, checkpoints, replays): name it, change no shape.\n\nThe map is `docs/implicit-states.md`, one table per state: each combination, reachable or not and how,\nwhat it should do and the source, what it does and the test that shows it, and the commit it was checked\nat. The first audit makes it. Each audit maps at least three states it lacks, and checks again every\nmapped state whose files changed since its commit (`git log <commit>.. -- <files>`).\n\nThose that look implicit but are not:\n- a field that is `None` or a default for a record older than it (a match that predates portraits or\n  loadouts, an older replay, checkpoint or shipped catalog a replay folds under): that is a version, not\n  a state. Check the old record still reads, and remove nothing.\n- the engine's two thread-locals (CLAUDE.md rule 4), each set for one call and put back after it.\n\n## Never\n\n- Never delete anything called from outside this codebase (CLAUDE.md rule 13): a webhook, a workflow's\n  `schedule:`, an auth callback, a route a deploy probes or a person calls (`/readyz` is the site\n  Worker's daily wake-up, `/healthz` its check of the running image, and the deploy jobs poll\n  `/api/catalog`), or a `cargo jackioh`, server or harness subcommand a\n  workflow, a deploy or a person runs. Name it in the pull request for a person instead.\n- Never delete a test or a function a ruling's `proven_in` needs: `cargo jackioh spec check` passes.\n- Never delete a named constant nothing reads before asking whether it should be read (CLAUDE.md rule 9).\n- Never change `.github/`, `bot/`, `.harness/`, `.squishy/` or `.claude/`. Name what should go there in\n  the pull request, for a person.\n\n## Done when\n\nThe pull request body has a table of every removal, merge and fix: what, where, and the evidence (the\ncommands you ran and what they printed), one commit per batch. It lists the states it mapped or checked\nagain, and each mismatch and \"unspecified\" combination it names for a person. The fast checks pass:\n`cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, the tests of every crate or\npackage you touched, `cargo jackioh spec check`, and the web's typecheck and eslint. Nothing to remove,\nno state left to map and none changed since its commit? Make no change and say so in your answer, with\nyour evidence.\n\n---\n_Opened by `.github/workflows/code-audit.yml`._\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "person",
+    "by": ""
+  },
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "review": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8441: needs a plan; `claude-8` (claude, `opus`, strong) plans it in a lane of `claude-8` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `claude-8` (claude, `opus`, strong); build on `claude-8` (claude, `opus`, strong); review on `claude-8` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-20T00:57:40Z",
+    "claimed_at": "2026-12-20T00:58:09Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#8436 is held for `claude-1` until 19:30 (5-hour usage is 41%, too close to its 40% cap outside its hours to start a long run (it starts under 35%))"
+  ],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#7980 skipped: it waits for #7979 to close first",
+    "#7981 skipped: it waits for #7979 to close first",
+    "#7982 skipped: it waits for #7979 to close first",
+    "#7983 skipped: it waits for #7979 to close first",
+    "#7984 skipped: it waits for #7979 to close first",
+    "#7985 skipped: it waits for #7979 to close first",
+    "#7986 skipped: it waits for #7979 to close first",
+    "#7987 skipped: it waits for #7979 to close first",
+    "#7988 skipped: it waits for #7979 to close first",
+    "#7989 skipped: it waits for #7979 to close first",
+    "#7990 skipped: it waits for #7979 to close first",
+    "#7991 skipped: it waits for #7979 to close first",
+    "#7992 skipped: it waits for #7979 to close first",
+    "#7993 skipped: it waits for #7979 to close first",
+    "#7994 skipped: it waits for #7979 to close first",
+    "#7995 skipped: it waits for #7979 to close first",
+    "#7996 skipped: it waits for #7979 to close first",
+    "#7997 skipped: it waits for #7979 to close first",
+    "#7998 skipped: it waits for #7979 to close first",
+    "#7999 skipped: it waits for #7979 to close first",
+    "#8000 skipped: it waits for #7980, #7981, #7982, #7983, #7984, #7985, #7986, #7987, #7988, #7989, #7990, #7991, #7992, #7993, #7994, #7995, #7996, #7997, #7998, #7999 to close first",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8355 skipped: it waits for #8354 to close first",
+    "#8356 skipped: it waits for #8354, #8355 to close first",
+    "#8357 skipped: it waits for #8354, #8355, #8356 to close first",
+    "#8358 skipped: it waits for #8354, #8355, #8356, #8357 to close first",
+    "#8359 skipped: it waits for #8354, #8355, #8356, #8357, #8358 to close first",
+    "#8360 skipped: it waits for #8354, #8355, #8356, #8357, #8358, #8359 to close first",
+    "#8361 skipped: it waits for #8354, #8355, #8356, #8357, #8358, #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8354, #8355, #8356, #8357, #8358, #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8354, #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8354, #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8354, #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8354, #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8354, #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first"
+  ]
+}
