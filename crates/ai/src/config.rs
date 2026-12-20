@@ -1110,7 +1110,7 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ),
     (
         "vainglorious-076",
-        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used once in 1 plays and 10 playable turns (Radiant 3 in 1 and 3)",
+        "Hard plays it: sweep-2026-12-19.md pass 2, its Activate used 11 times in 6 plays and 36 playable turns (Radiant 16 in 6 and 21) (R7987000)",
     ),
     (
         "vainglorious-081-1",
@@ -1165,15 +1165,15 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ),
     (
         "vainglorious-180",
-        "unjudged: its Activate came in #7776 (2026-12-16), after its last sweep (sweep-2026-12-15.md), so no sweep flag lists it yet",
+        "Hard plays it: sweep-2026-12-19.md cleared it in pass 1; its Activate is one step, a random Minion scored on the board as it lands, and vg_minions.rs's scenes play it and use it the same turn unlisted, on both faces (R7991000)",
     ),
     (
         "vainglorious-183",
-        "unjudged: its Activate came in #7776 (2026-12-16), after its last sweep (sweep-2026-12-15.md), so no sweep flag lists it yet",
+        "Hard plays it: sweep-2026-12-19.md cut it short; issue #7991's sweep of 2026-12-20, pass 2, used its Activate 22 times in 8 plays and 14 playable turns (Radiant 18 in 7 and 9), and vg_minions.rs's scenes set it and use it the same turn unlisted, on both faces (R7991000)",
     ),
     (
         "vainglorious-191",
-        "unjudged: its Activate came in #7776 (2026-12-16), after its last sweep (sweep-2026-12-15.md), so no sweep flag lists it yet",
+        "Hard plays it: sweep-2026-12-19.md pass 2, its Activate used 19 times in 6 plays and 19 playable turns (Radiant 19 in 9 and 11); each use casts a token Spell the walk scores in one step, and vg_minions.rs's scene casts its Cascade unlisted (R7991000)",
     ),
     (
         "vainglorious-199",
@@ -2245,9 +2245,9 @@ const CLEAR_NO_REMOVAL: &str =
 const CLEAR_UNLISTED: &str = "a clear R5858000 leaves unlisted: its keep is Dark Skies' alone, on that card's \
      sweep and scene evidence";
 
-/// #7776: a token Spell only VG #191 Vain Crystal casts, no sweep having dealt it.
-const CLEAR_UNJUDGED_VG_N: &str = "unjudged: a token Spell that only VG #191 Vain Crystal's Activate casts (#7776, \
-     2026-12-16); no sweep deals it, so no sweep flag can list it";
+/// R7991000: a token Spell only VG #191 Vain Crystal casts, never played from a hand.
+const CLEAR_CAST_BY_VG_191: &str = "a token Spell that only VG #191 Vain Crystal's Activate casts new (R7776004), \
+     never a Play from a hand, which is all a clear listing marks: vg_minions.rs's scene casts it unlisted (R7991000)";
 
 /// R5865662: a sure clear, scored as it lands.
 const VG_B_CLEAR: &str = "a sure clear, its board scored one step in: vainglorious_b.rs's scenes cast and hold it \
@@ -2388,8 +2388,8 @@ pub const CLEAR_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-168", CLEAR_NO_REMOVAL),
     ("vainglorious-169", CLEAR_NO_REMOVAL),
     ("vainglorious-176", CLEAR_UNLISTED),
-    ("vainglorious-191-1", CLEAR_UNJUDGED_VG_N),
-    ("vainglorious-191-2", CLEAR_UNJUDGED_VG_N),
+    ("vainglorious-191-1", CLEAR_CAST_BY_VG_191),
+    ("vainglorious-191-2", CLEAR_CAST_BY_VG_191),
     ("vainglorious-193", VG_STUB_UNJUDGED),
     ("vainglorious-215-3", CLEAR_NO_REMOVAL),
 ];
@@ -4999,6 +4999,56 @@ mod tests {
         assert_eq!(
             AI_KY_COMPETITION_RADIANT_EXPECTED_STREAK, streak,
             "AI_KY_COMPETITION_RADIANT_ACCURACY {AI_KY_COMPETITION_RADIANT_ACCURACY} gives {raw}"
+        );
+    }
+
+    /// R7991000: VG-N's eight cards and six tokens (#7991) leave no waiver "unjudged" in any table.
+    #[test]
+    fn r7991000_no_vg_n_waiver_reads_unjudged() {
+        const VG_N: [&str; 14] = [
+            "vainglorious-180",
+            "vainglorious-180-1",
+            "vainglorious-180-2",
+            "vainglorious-180-3",
+            "vainglorious-180-4",
+            "vainglorious-181",
+            "vainglorious-182",
+            "vainglorious-183",
+            "vainglorious-184",
+            "vainglorious-185",
+            "vainglorious-186",
+            "vainglorious-191",
+            "vainglorious-191-1",
+            "vainglorious-191-2",
+        ];
+        let tables: [(&str, &[(&str, &str)]); 13] = [
+            ("TURN_SCORER_WAIVED", TURN_SCORER_WAIVED),
+            ("ACTIVATION_LINE_WAIVED", ACTIVATION_LINE_WAIVED),
+            ("LAUNCH_DEATH_WAIVED", LAUNCH_DEATH_WAIVED),
+            ("PLAGUE_BOMB_WAIVED", PLAGUE_BOMB_WAIVED),
+            ("DISCOUNT_WAIVED", DISCOUNT_WAIVED),
+            ("CLEAR_WAIVED", CLEAR_WAIVED),
+            ("EXPENSIVE_WAIVED", EXPENSIVE_WAIVED),
+            ("ATTACK_TRAP_WAIVED", ATTACK_TRAP_WAIVED),
+            ("LAST_RESORT_WAIVED", LAST_RESORT_WAIVED),
+            ("LAST_RESORT_REFILLED_WAIVED", LAST_RESORT_REFILLED_WAIVED),
+            ("HELD_WHILE_DOOMED_WAIVED", HELD_WHILE_DOOMED_WAIVED),
+            ("HELD_UNSUPPORTED_WAIVED", HELD_UNSUPPORTED_WAIVED),
+            ("TRADED_UNFREED_WAIVED", TRADED_UNFREED_WAIVED),
+        ];
+        let mut judged = 0;
+        for (name, table) in tables {
+            for (id, reason) in table.iter().filter(|(id, _)| VG_N.contains(id)) {
+                assert!(
+                    !reason.starts_with("unjudged"),
+                    "{name} still leaves {id} unjudged: {reason}"
+                );
+                judged += 1;
+            }
+        }
+        assert!(
+            judged >= 5,
+            "the Activates of VG #180, #183 and #191 and the clears of #191's two tokens are waived"
         );
     }
 }
