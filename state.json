@@ -53047,6 +53047,13 @@
     "8494": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-20T13:56:40Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "No rule line holds: it is help text and tests in four files of crates/tools (about 4 files), with no engine, AI, cross-crate or migration change."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
