@@ -440,7 +440,10 @@ async fn record(app: &Arc<App>, loaded: &Loaded, now: i64) {
         final_hash: Some(engine::hash_state(&loaded.state)),
         conduct: Vec::new(),
     };
-    match record_result(app, input).await {
+    // Boxed (#8465): held inline, `record_result`'s future grew every future above it until an
+    // unoptimized build overflowed a 2 MiB worker stack settling a timed-out daily game
+    // (`POST /daily-sweep`, on the E2E server CI boots).
+    match Box::pin(record_result(app, input)).await {
         Ok(_) => {
             tracing::info!(event = "daily.recorded", matchId = %loaded.match_row.id, reason = ?outcome.reason)
         }
@@ -457,7 +460,7 @@ pub(crate) async fn settle(app: &Arc<App>, mut loaded: Loaded, now: i64) -> Resu
     for _ in 0..DAILY_SETTLE_ATTEMPTS {
         if loaded.over() {
             if loaded.match_row.status == MatchStatus::Live {
-                record(app, &loaded, now).await;
+                Box::pin(record(app, &loaded, now)).await;
             }
             return Ok(loaded);
         }
@@ -466,7 +469,9 @@ pub(crate) async fn settle(app: &Arc<App>, mut loaded: Loaded, now: i64) -> Resu
         };
         let nonce = format!("{SERVER_NONCE_PREFIX}daily-{}", loaded.last_seq() + 1);
         let action = Action::new(ActionBody::DisconnectExpired { player }, player, nonce);
-        match apply(app, &mut loaded, action, now).await? {
+        // Boxed (#8465): every daily path (a move, an accept, the sweep) settles first, so the expiry's
+        // apply held inline sat on each of their stacks.
+        match Box::pin(apply(app, &mut loaded, action, now)).await? {
             Applied::Done => {
                 tracing::info!(event = "daily.time_up", matchId = %loaded.match_row.id, player = %player);
                 let (a, b) = (loaded.daily.players.0.clone(), loaded.daily.players.1.clone());
@@ -596,12 +601,13 @@ pub(crate) async fn settle_overdue(app: &Arc<App>, profile_id: &str, now: i64) -
             continue;
         }
         let id = row.match_id.clone();
-        let settled = async {
+        // Boxed (#8465): one settle's future, off the sweep's own.
+        let settled = Box::pin(async {
             match load(app, &id).await? {
                 Some(loaded) => settle(app, loaded, now).await.map(|_| ()),
                 None => Ok(()),
             }
-        }
+        })
         .await;
         if let Err(error) = settled {
             tracing::warn!(event = "daily.settle_failed", matchId = %id, message = %error.message);

@@ -417,6 +417,13 @@ pub const SHUTDOWN_DRAIN_SECONDS: i64 = 20;
 /// How often the drain checks whether every match socket has finished.
 pub const SHUTDOWN_SOCKETS_POLL_MS: i64 = 50;
 
+// ---- The runtime (`main.rs`) ----
+
+/// The stack each of the runtime's worker threads gets, over tokio's 2 MiB. A future's poll takes stack for
+/// every future it holds, and the daily sweep settling a timed-out game (`POST /daily-sweep`) took more than
+/// 2 MiB in the server CI builds at opt-level 0 (#8465). Address space, not memory, until it is touched.
+pub const SERVER_WORKER_STACK_BYTES: usize = 8 * 1024 * 1024;
+
 // ---- The Postgres pool (`db/pg.rs`) ----
 
 /// A pooled connection idle this long is pinged before a request gets it (`pg::pool_options`'s

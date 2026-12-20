@@ -3821,3 +3821,32 @@ async fn r6370000_daily_seeks_pair_only_when_their_formats_pair() {
     let players = players_of(match_id).await;
     assert!([&players.0, &players.1].contains(&&left.id), "the {left_format} seek was the one taken");
 }
+
+/// How many times the stack the sweep takes in the test below the server's workers get (#8465).
+const DAILY_SWEEP_STACK_HEADROOM: usize = 4;
+
+/// #8465: settling a timed-out daily game through the sweep (`POST /daily-sweep`) overflowed tokio's 2 MiB
+/// worker stack in the server CI builds at opt-level 0 and killed the E2E server. Played here, in a test
+/// build at opt-level 0, on a thread with a `DAILY_SWEEP_STACK_HEADROOM`th of the server's worker stack, so
+/// a future under the sweep that grows into that headroom aborts this test rather than a server.
+#[test]
+fn a_timed_out_daily_game_settles_through_the_sweep_with_headroom_on_a_server_worker_stack() {
+    let worker = std::thread::Builder::new()
+        .stack_size(jackioh_server::config::SERVER_WORKER_STACK_BYTES / DAILY_SWEEP_STACK_HEADROOM)
+        .spawn(|| {
+            let runtime =
+                tokio::runtime::Builder::new_current_thread().enable_all().build().expect("a runtime");
+            runtime.block_on(async {
+                let (app, ada, bo) = two_friends().await;
+                let match_id = daily_game(&app, &ada, &bo, 1).await;
+                past_the_mulligan(&app, [&ada, &bo], &match_id).await;
+                let (_, waiting) = holder(&app, [&ada, &bo], &match_id).await;
+                app.daily.set_offset(MS_PER_DAY);
+                let (status, swept) = daily_sweep(&app).await;
+                assert_eq!((status, &swept["settled"]), (200, &json!(1)), "{swept}");
+                assert_eq!(read(&app, waiting, &match_id).await["lostOnTime"], true);
+            });
+        })
+        .expect("a thread");
+    worker.join().expect("the sweep settles the game");
+}
