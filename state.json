@@ -52381,10 +52381,13 @@
         ],
         "building": [],
         "ends": "2026-12-20T13:37:02Z",
+        "lifted": true,
+        "lifted_at": "2026-12-20T13:45:50Z",
         "paths": [
           "crates/cards/catalog.json"
         ],
-        "since": "2026-12-20T11:37:02Z"
+        "since": "2026-12-20T11:37:02Z",
+        "why": "it waited 120 minutes behind #8403, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "handoff": {
         "at": "2026-12-20T09:28:01Z",
