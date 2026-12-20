@@ -53200,6 +53200,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "8494": {
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -79622,13 +79625,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T09:15:27Z",
-        "number": 6193,
-        "title": "Patch: Cast on Discard shares the GIGA-aware room check",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T08:22:35Z",
         "number": 6185,
         "title": "Patch: deck and trio saves refuse a write based on a stale copy",
@@ -81018,6 +81014,13 @@
         "at": "2026-12-20T13:42:02Z",
         "number": 8493,
         "title": "Patch: the e2e and component specs import the helpers they copy from one another, each kept once under e2e/support",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-20T13:42:11Z",
+        "number": 8494,
+        "title": "Patch: jackioh --help names every command patches, spec, catalog and comments take, and patches prints one usage",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
