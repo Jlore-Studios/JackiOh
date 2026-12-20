@@ -579,10 +579,10 @@ impl Checker<'_> {
     fn check(&mut self, at: &str, old: &Value, new: &Value, way: Way) {
         let (old_resolved, old_name) = resolve(old, self.docs.old);
         let (new_resolved, new_name) = resolve(new, self.docs.new);
-        if let Some(name) = &old_name {
-            if !self.seen.insert((name.clone(), way == Way::ToBot)) {
-                return;
-            }
+        if let Some(name) = &old_name
+            && !self.seen.insert((name.clone(), way == Way::ToBot))
+        {
+            return;
         }
         if old_resolved.get("x-jackioh-opaque").is_some() {
             if old_name != new_name || new_resolved.get("x-jackioh-opaque").is_none() {

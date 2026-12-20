@@ -96,10 +96,10 @@ pub fn choose(legal: &[Value], view: &Value, acted_this_turn: u32) -> Option<Val
         .filter(|action| !NEVER_SENT.contains(&kind(action)))
         .collect();
     let end_turn = open.iter().copied().find(|action| kind(action) == "endTurn");
-    if acted_this_turn >= BOT_PLAY_TURN_ACTIONS_MAX {
-        if let Some(end) = end_turn {
-            return Some(end.clone());
-        }
+    if acted_this_turn >= BOT_PLAY_TURN_ACTIONS_MAX
+        && let Some(end) = end_turn
+    {
+        return Some(end.clone());
     }
     let best_rank = open.iter().map(|action| rank(action)).min()?;
     let same: Vec<&Value> = open
