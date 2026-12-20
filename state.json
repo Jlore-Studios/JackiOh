@@ -36229,13 +36229,16 @@
           7982
         ],
         "ends": "2026-12-20T06:14:43Z",
+        "lifted": true,
+        "lifted_at": "2026-12-20T06:16:25Z",
         "paths": [
           "crates/ai/src/config.rs",
           "crates/ai/tests/ai/mod.rs",
           "crates/ai/README.md",
           "crates/ai/src/evaluate.rs"
         ],
-        "since": "2026-12-20T04:14:43Z"
+        "since": "2026-12-20T04:14:43Z",
+        "why": "it waited 120 minutes behind #7982, #8091, #8450, #8457 and #8464, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
