@@ -49211,6 +49211,17 @@
       "action": "plan",
       "asks": [],
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8431
+        ],
+        "building": [],
+        "ends": "2026-12-20T02:41:44Z",
+        "paths": [
+          "crates/server/src/config.rs"
+        ],
+        "since": "2026-12-20T00:41:44Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-20T00:30:24Z",
