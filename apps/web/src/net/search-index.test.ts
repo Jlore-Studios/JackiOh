@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { PUBLIC_PAGES, sitemapXml } from "../../static-pages.ts";
+import { PUBLIC_PAGES, listedPages, sitemapXml } from "../../static-pages.ts";
 import { canonicalUrlFor } from "./head.ts";
 import { paths } from "./navigate.ts";
 
@@ -53,9 +53,9 @@ const locsOf = (sitemap: string): string[] =>
 describe("the indexed pages (#3485)", () => {
   it("every sitemap URL is https and its own canonical (sitemap-https-and-own-canonical)", () => {
     const origin = "https://jackioh.com";
-    const sitemap = sitemapXml(PUBLIC_PAGES, origin);
+    const sitemap = sitemapXml(listedPages(PUBLIC_PAGES), origin);
     const locs = locsOf(sitemap);
-    expect(locs).toEqual(PUBLIC_PAGES.map((page) => `${origin}${page.path}`));
+    expect(locs).toEqual(listedPages(PUBLIC_PAGES).map((page) => `${origin}${page.path}`));
     for (const page of PUBLIC_PAGES) {
       expect(canonicalUrlFor(page.path, origin), page.path).toBe(`${origin}${page.path}`);
     }
@@ -72,7 +72,7 @@ describe("the indexed pages (#3485)", () => {
   });
 
   it("no gated route is in the sitemap (gated-routes-not-in-sitemap)", () => {
-    const locs = locsOf(sitemapXml(PUBLIC_PAGES, "https://jackioh.com"));
+    const locs = locsOf(sitemapXml(listedPages(PUBLIC_PAGES), "https://jackioh.com"));
     for (const fixed of GATED_FIXED) {
       expect(PUBLIC_PAGES.map((page) => page.path), fixed).not.toContain(fixed);
     }

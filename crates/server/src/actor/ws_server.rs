@@ -436,6 +436,14 @@ async fn seats_finished_match(
     Ok(in_window && (match_row.players.0 == profile_id || match_row.players.1 == profile_id))
 }
 
+/// R7861010: whether `profile_id` holds a seat of the unfinished qualifier or arena match `match_id`.
+async fn holds_arena_seat(app: &Arc<App>, match_id: &str, profile_id: &str) -> Result<bool, UpgradeFailure> {
+    let mut tx = app.db.begin(None).await?;
+    let found = tx.bot_arena_matches_get(match_id).await?;
+    tx.commit().await?;
+    Ok(found.is_some_and(|row| row.finished_at.is_none() && row.holds(profile_id)))
+}
+
 /// The account behind an upgrade's token (R1379000): no token, one the auth refuses or no profile is 4401
 /// "sign in first", past the account's R109 budget 4429 (R2478000), §9.4's gate 4403 with its own words.
 /// `path` names the socket in the budget's log line; `/ws/duos`, `/ws/watch` and `/ws/social` use it too.
@@ -491,7 +499,10 @@ async fn upgrade_socket(
         ));
     };
     // §9.1, §9.5, R1285000: match membership or rematch eligibility.
+    // R7861010: a qualifier or arena match sets no in-match flag; its token finds its seat in the match's
+    // arena row, and `attach_as` takes only the token the row names.
     if profile.in_match_id.as_deref() != Some(match_id.as_str())
+        && !(driver.token_id().is_some() && holds_arena_seat(app, &match_id, &profile.id).await?)
         && !seats_finished_match(app, &match_id, &profile.id).await?
     {
         return Err(UpgradeFailure::refused(

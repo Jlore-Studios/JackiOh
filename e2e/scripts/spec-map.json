@@ -756,6 +756,11 @@
       "e2e/support/testids.ts",
       "e2e/support/types.ts"
     ],
+    "bots-screens.cy.tsx": [
+      "apps/web/src/bots/",
+      "apps/web/src/wire/",
+      "e2e/support/config.ts"
+    ],
     "card-cosmetics.cy.tsx": [
       "apps/web/src/cards/",
       "apps/web/src/settings/",

@@ -1,9 +1,10 @@
-//! `/api/account/bots`: a person mints, lists and revokes their account's bot tokens (R7858003). Each
-//! route is `AuthLevel::Active`, so a token is 403 `bot_forbidden` on all three (R7858002).
+//! `/api/account/bots`: a person mints, lists and revokes their account's bot tokens (R7858003), and reads
+//! one token's health (R7863000). Each route is `AuthLevel::Active`, so a token is 403 `bot_forbidden` on
+//! all four (R7858002).
 
 use std::sync::Arc;
 
-use jackioh_shared::bot_api::BotScope;
+use jackioh_shared::bot_api::{BotScope, BotTokenHealth};
 use jackioh_shared::bot_conduct::BotStanding;
 use serde_json::{Value, json};
 
@@ -139,4 +140,36 @@ pub async fn delete_bot(app: &Arc<App>, req: Req) -> ApiResult {
         return Err(ApiError::new(ApiErrorCode::NotFound, "no such bot token"));
     }
     ok_of(&json!({ "revoked": id }))
+}
+
+/// `GET /api/account/bots/:id/standing` (R7863000): one of the account's tokens' health, `BotTokenHealth`:
+/// its standing as `GET /api/bot/v1/standing` answers it, its qualifier progress and its arena rating. 404
+/// for a token the account lacks. An ended suspension reads as ended, as the token's own read does.
+pub async fn get_bot_standing(app: &Arc<App>, req: Req) -> ApiResult {
+    let profile_id = caller_of(&req)?.profile.id.clone();
+    let id = req.params.get("id").cloned().unwrap_or_default();
+    let not_found = || ApiError::new(ApiErrorCode::NotFound, "no such bot token");
+    let now = now_ms();
+    let held = {
+        let mut tx = app.db.begin(Some(&profile_id)).await?;
+        let tokens = tx.bot_tokens_list(&profile_id).await?;
+        tx.commit().await?;
+        tokens.into_iter().any(|token| token.id == id)
+    };
+    if !held {
+        return Err(not_found());
+    }
+    super::conduct::admission(app, &id, now).await?;
+    let (row, qualifier) = {
+        let mut tx = app.db.begin(None).await?;
+        let row = tx.bot_standing_get(&id).await?.ok_or_else(not_found)?;
+        let qualifier = super::arena::progress_since(&mut tx, &id, row.standing_since).await?;
+        tx.commit().await?;
+        (row, qualifier)
+    };
+    ok_of(&BotTokenHealth {
+        standing: super::conduct::standing_view(app, &row, now).await?,
+        qualifier,
+        arena: super::arena::rating_of(app, &id).await?,
+    })
 }

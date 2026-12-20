@@ -43,8 +43,9 @@ const DEFAULTS: Settings = {
   lowGraphics: false,
   muteOpponentEmotes: false,
   muteSpectatorEmotes: false,
+  matchPlayerBots: false,
 };
-const KEYS = ["attackOutcomes", "autoEndTurn", "confirmEndTurn", "dragToPlay", "hoverPreviews", "lethalHint", "lowGraphics", "muteOpponentEmotes", "muteSpectatorEmotes", "reduceMotion"];
+const KEYS = ["attackOutcomes", "autoEndTurn", "confirmEndTurn", "dragToPlay", "hoverPreviews", "lethalHint", "lowGraphics", "matchPlayerBots", "muteOpponentEmotes", "muteSpectatorEmotes", "reduceMotion"];
 
 afterEach(() => {
   cleanup();

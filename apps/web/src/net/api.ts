@@ -1489,11 +1489,20 @@ export type LeaderboardResponse = {
   season: string;
   /** R2778000: the ladder the board shows. */
   ladder: Ladder;
-  jlorious: { position: number; profileId: string; username: string; you: boolean }[];
+  /** R7862005: a bot token's row is `automated`, its `username` the token's name beside its owner's. */
+  jlorious: { position: number; profileId: string; username: string; you: boolean; automated?: boolean; ownerUsername?: string }[];
   tiers: {
     tier: GrapeTier;
     count: number;
-    players: { profileId: string; username: string; division: number; pips: number; you: boolean }[];
+    players: {
+      profileId: string;
+      username: string;
+      division: number;
+      pips: number;
+      you: boolean;
+      automated?: boolean;
+      ownerUsername?: string;
+    }[];
   }[];
   raisins: number;
   you: VisibleRank;
@@ -1561,6 +1570,8 @@ export type OnlineReplaySteps = {
   loadouts?: unknown;
   cardLoadouts?: unknown;
   portraits?: unknown;
+  /** R7859002: by seat, which seats a bot token drove; absent when neither did. */
+  automated?: unknown;
 };
 
 export function getReplays(token: string, before?: string | null): Promise<OnlineReplayList> {

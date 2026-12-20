@@ -1569,3 +1569,5 @@ pub const BOT_OBJECTION_WINDOW_MS: i64 = BOT_DAY_MS;
 pub const ADMIN_MODERATION_PAGE: i64 = 100;
 /// A day, in ms, as `BOT_TOKEN_MAX_DAYS` and `BOT_ACCOUNT_MIN_AGE_DAYS` count it.
 pub const BOT_DAY_MS: i64 = 86_400_000;
+/// R7864000: how long `/api/bot/v1` stays served, in days, once a `/v2` ships (§9.14, The v1 surface).
+pub const BOT_API_DEPRECATION_DAYS: i64 = 90;
