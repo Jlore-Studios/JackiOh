@@ -49446,7 +49446,7 @@
         "kind": "build",
         "model": "sonnet",
         "provider": "claude-1",
-        "round_tier": "medium",
+        "round_tier": "",
         "rounds_on": 8420,
         "rounds_used": 0,
         "since": "2026-12-20T00:31:45Z",
