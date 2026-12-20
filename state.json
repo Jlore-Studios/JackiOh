@@ -49155,12 +49155,13 @@
       "merge_owner": "claude-6",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-6",
+      "provider": "claude-4",
       "queued_at": "2026-12-20T00:10:04Z",
-      "run_id": "50557862664",
+      "run_id": "pending:2d98353b-1797730322",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1275,
-      "started_at": "2026-12-20T00:11:10Z",
+      "started_at": "2026-12-20T01:32:36Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -50082,9 +50083,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-20T01:31:50Z",
+    "at": "2026-12-20T01:32:36Z",
     "url": "",
-    "what": "review #8436 on claude-1"
+    "what": "spot-check #8431 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-20T01:22:25Z",
@@ -76485,7 +76486,15 @@
         "n": 1275,
         "pr": 8431,
         "queued_at": "2026-12-20T01:07:45Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "run_id": "pending:2d98353b-1797730322",
         "sha": "851395221dad624e74a28b705fa35911cabb14f1",
+        "started_at": "2026-12-20T01:32:36Z",
         "status": "queued",
         "title": "Patch: the client reads the socket refusal and voided-match close codes from the server's config",
         "tries": 0
