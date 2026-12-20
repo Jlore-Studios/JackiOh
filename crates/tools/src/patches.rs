@@ -3233,34 +3233,7 @@ pub fn run(args: Args) -> anyhow::Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use std::fs;
-    use std::path::{Path, PathBuf};
-    use std::sync::atomic::{AtomicU32, Ordering};
-
     use super::js::{Json, Object};
-
-    pub(super) struct TempDir(PathBuf);
-
-    impl TempDir {
-        pub(super) fn new(prefix: &str) -> TempDir {
-            static NEXT: AtomicU32 = AtomicU32::new(0);
-            let n = NEXT.fetch_add(1, Ordering::Relaxed);
-            let path = std::env::temp_dir().join(format!("{prefix}{}-{n}", std::process::id()));
-            let _ = fs::remove_dir_all(&path);
-            fs::create_dir_all(&path).expect("a temp dir");
-            TempDir(path)
-        }
-
-        pub(super) fn path(&self) -> &Path {
-            &self.0
-        }
-    }
-
-    impl Drop for TempDir {
-        fn drop(&mut self) {
-            let _ = fs::remove_dir_all(&self.0);
-        }
-    }
 
     pub(super) fn object(pairs: Vec<(&str, Json)>) -> Object {
         pairs
@@ -3824,11 +3797,11 @@ mod tests {
             use super::*;
             use crate::classify::Tier;
             use crate::patches::js;
-            use crate::patches::tests::TempDir;
             use crate::patches::{
                 FragmentArgs, ShipResult, backfill_simple, check_patches, read_commit, ship_patches,
                 simple_list_problem, write_fragment,
             };
+            use crate::scratch::ScratchDir;
 
             const IDENT: &[(&str, &str)] = &[
                 ("GIT_AUTHOR_NAME", "night bot"),
@@ -3981,7 +3954,7 @@ mod tests {
             // The reserved Boss set, which `SHIPPED_SETS` does not list, stands in for a held set.
             #[test]
             fn r1420_ships_the_catalog_without_the_cards_of_a_set_that_has_not_shipped() {
-                let temp = TempDir::new("jackioh-ship-unshipped-");
+                let temp = ScratchDir::new("jackioh-ship-unshipped-");
                 let root = temp.path();
                 let dir = root.join("crates/cards/patches");
                 let base = catalog_of(vec![
@@ -4160,7 +4133,7 @@ mod tests {
             // The issue's acceptance scenario: A's and B's fragments merge with no conflict, ship in order.
             #[test]
             fn r646_r1366000_ships_pending_fragments_oldest_merge_first_snapshotting_each_merges_catalog() {
-                let temp = TempDir::new("jackioh-ship-");
+                let temp = ScratchDir::new("jackioh-ship-");
                 let root = temp.path();
                 let dir = root.join("crates/cards/patches");
                 let base = catalog_of(vec![card("aaa", 1), card("bbb", 1), card("ccc", 1)]);
@@ -4415,7 +4388,7 @@ mod tests {
 
             #[test]
             fn r1366000_names_a_micro_after_the_then_newest_patch_when_it_ships() {
-                let temp = TempDir::new("jackioh-ship-micro-");
+                let temp = ScratchDir::new("jackioh-ship-micro-");
                 let root = temp.path();
                 let dir = root.join("crates/cards/patches");
                 let base = catalog_of(vec![card("aaa", 1), card("bbb", 1)]);
@@ -4517,7 +4490,7 @@ mod tests {
             // R3631000: the line has one letter left for two micros (R3471000): `z`, then `aa`.
             #[test]
             fn r3631000_ships_two_micros_past_z_as_z_then_aa() {
-                let temp = TempDir::new("jackioh-ship-micro-rollover-");
+                let temp = ScratchDir::new("jackioh-ship-micro-rollover-");
                 let root = temp.path();
                 let dir = root.join("crates/cards/patches");
                 let base = catalog_of(vec![card("aaa", 1), card("bbb", 1)]);
@@ -4582,7 +4555,7 @@ mod tests {
 
             #[test]
             fn r1366000_fails_check_when_the_newest_version_has_no_form_to_follow() {
-                let temp = TempDir::new("jackioh-check-unnamed-");
+                let temp = ScratchDir::new("jackioh-check-unnamed-");
                 let root = temp.path();
                 let base = catalog_of(vec![card("aaa", 1)]);
                 let mut patch = base_patch("n", Vec::new());
@@ -4608,8 +4581,8 @@ mod tests {
                 assert!(check_patches(root).unwrap().join("\n").contains("cannot ship"));
             }
 
-            fn shipped_repo(prefix: &str, base: &Catalog) -> TempDir {
-                let temp = TempDir::new(prefix);
+            fn shipped_repo(prefix: &str, base: &Catalog) -> ScratchDir {
+                let temp = ScratchDir::new(prefix);
                 let root = temp.path();
                 git(root, &["init", "-q", "-b", "main"], None);
                 let mut files = vec![
@@ -5754,7 +5727,7 @@ mod tests {
 
             #[test]
             fn r646_fails_check_on_the_wiring_not_only_on_fixtures_an_unclaimed_change_in_a_real_tree() {
-                let temp = TempDir::new("jackioh-check-");
+                let temp = ScratchDir::new("jackioh-check-");
                 let root = temp.path();
                 let base = catalog_of(vec![card("aaa", 1)]);
                 write_files(
@@ -6034,7 +6007,7 @@ mod tests {
 
             use super::*;
             use crate::patches::history_problems;
-            use crate::patches::tests::TempDir;
+            use crate::scratch::ScratchDir;
 
             fn card(id: &str, cost: i32) -> (String, Object) {
                 (
@@ -6084,7 +6057,7 @@ mod tests {
 
             #[test]
             fn r5268000_a_snapshot_is_the_fold_of_its_delta_and_every_one_before_it_its_new_cards_in_place() {
-                let temp = TempDir::new("jackioh-deltas-");
+                let temp = ScratchDir::new("jackioh-deltas-");
                 let dir = temp.path();
                 shipped_in(dir);
                 for (version, snapshot) in three() {
@@ -6120,7 +6093,7 @@ mod tests {
                     .collect();
                 let error = merge_order(&mut order, &moved).unwrap_err().to_string();
                 assert!(error.contains("never moves a shipped card"), "{error}");
-                let temp = TempDir::new("jackioh-deltas-moved-");
+                let temp = ScratchDir::new("jackioh-deltas-moved-");
                 fs::write(temp.path().join("patches.json"), list(&["v1", "v2"])).unwrap();
                 write_snapshot("v1", temp.path(), None, &v1).unwrap();
                 assert!(write_snapshot("v2", temp.path(), Some(&v1), &moved).is_err());
@@ -6128,7 +6101,7 @@ mod tests {
 
             #[test]
             fn r5268000_patches_encode_turns_each_snapshot_file_into_its_delta_once() {
-                let temp = TempDir::new("jackioh-deltas-encode-");
+                let temp = ScratchDir::new("jackioh-deltas-encode-");
                 let dir = temp.path();
                 fs::write(dir.join("patches.json"), list(&["v1", "v2", "v3"])).unwrap();
                 for (version, snapshot) in three() {
@@ -6179,7 +6152,7 @@ mod tests {
 
             #[test]
             fn r5268000_patches_check_names_a_snapshot_file_and_a_catalog_that_moves_a_shipped_card() {
-                let temp = TempDir::new("jackioh-deltas-check-");
+                let temp = ScratchDir::new("jackioh-deltas-check-");
                 let root = temp.path();
                 let dir = root.join("crates/cards/patches");
                 fs::create_dir_all(&dir).unwrap();
@@ -6211,11 +6184,11 @@ mod tests {
 
             use super::*;
             use crate::patches::table_problems;
-            use crate::patches::tests::TempDir;
+            use crate::scratch::ScratchDir;
 
             #[test]
             fn r5268001_a_table_that_did_not_change_is_kept_once_and_each_version_reads_its_own() {
-                let temp = TempDir::new("jackioh-tables-");
+                let temp = ScratchDir::new("jackioh-tables-");
                 let folder = temp.path().join("card_metrics");
                 write_table("v1", None, &folder, "A\n").unwrap();
                 write_table("v2", Some("v1"), &folder, "A\n").unwrap();
@@ -6239,7 +6212,7 @@ mod tests {
 
             #[test]
             fn r5268001_patches_encode_keeps_a_run_of_one_table_once_and_a_second_run_changes_nothing() {
-                let temp = TempDir::new("jackioh-tables-encode-");
+                let temp = ScratchDir::new("jackioh-tables-encode-");
                 let folder = temp.path().join("win_rates");
                 fs::create_dir_all(&folder).unwrap();
                 for (version, text) in [("v2", "A\n"), ("v3", "A\n"), ("v5", "A\n"), ("v6", "B\n")] {
@@ -6267,7 +6240,7 @@ mod tests {
 
             #[test]
             fn r5268001_patches_check_names_an_unmapped_a_missing_and_a_repeated_table() {
-                let temp = TempDir::new("jackioh-tables-check-");
+                let temp = ScratchDir::new("jackioh-tables-check-");
                 let folder = temp.path().join("card_metrics");
                 fs::create_dir_all(&folder).unwrap();
                 fs::write(folder.join("v1.json"), "A\n").unwrap();
@@ -6306,8 +6279,8 @@ mod tests {
 
             use super::*;
             use crate::patches::patch::versions_at_sites;
-            use crate::patches::tests::TempDir;
             use crate::patches::{is_iso_date, repo_root};
+            use crate::scratch::ScratchDir;
 
             #[test]
             fn r388_lists_every_patch_once_in_the_order_they_were_made_each_with_its_snapshot() {
@@ -6484,7 +6457,7 @@ mod tests {
                     jackioh_cards::CATALOG_VERSION
                 );
 
-                let temp = TempDir::new("catalog-version-");
+                let temp = ScratchDir::new("catalog-version-");
                 let empty = temp.path().join("patches.json");
                 fs::write(&empty, "[]").unwrap();
                 let refused = format!(
