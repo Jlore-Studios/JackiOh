@@ -54222,7 +54222,7 @@
         "kind": "build",
         "model": "opus",
         "provider": "claude-1",
-        "round_tier": "strong",
+        "round_tier": "",
         "rounds_on": 7997,
         "rounds_used": 0,
         "since": "2026-12-20T19:05:09Z",
