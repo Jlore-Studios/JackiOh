@@ -52776,6 +52776,7 @@
       "queued_at": "2026-12-20T12:22:30Z",
       "run_id": "50624718725",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1300,
       "started_at": "2026-12-20T12:24:02Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -80172,9 +80173,33 @@
         "title": "Patch: Vainglorious wave 2, the AI on the heroes of #13 to #40",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-7"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "bc63efeddcf8d105fa4fe6ad5907343716e0d349",
+        "issue": 8424,
+        "merged_at": "2026-12-20T15:23:40Z",
+        "n": 1300,
+        "pr": 8484,
+        "queued_at": "2026-12-20T15:23:40Z",
+        "sha": "a3aacc6ebc933db72c5b55c90fde4f53cec2e721",
+        "status": "queued",
+        "title": "Patch: the card you drag shows its cost and stats as the hand does, so an X card reads X and a discount stays green",
+        "tries": 0
       }
     ],
-    "count": 1299
+    "count": 1300
   },
   "statistics": {
     "at": "2026-12-20T15:23:25Z"
