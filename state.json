@@ -53800,6 +53800,8 @@
       }
     },
     "8500": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-20T13:46:00Z",
@@ -53813,8 +53815,11 @@
         "trail": "EOF'\\n- run2: R7991000 + spec/pending/7991.md written, spec check ok; waivers 180/191 reworded. Running: pass2 183, fuzz 200, cargo test -p jackioh-ai (bg). Left:\u2026\n- said: The smoke gate is timing-sensitive, so I'll run it after fuzz and the sweep finish. Waiting:\n- Bash: {\"command\": \"until grep -q \\\"^exit\\\" /tmp/sw7991/p2-183.err; do sleep 30; done; grep -h \\\"pass 2\\\\|^exit\\\" /tmp/sw7991/p2-183.err\", \"description\": \"Wait for Minion Cave pass 2\", \"timeout\": 600000}\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-7991/c8287f72-493a-4523-8d84-c5a2d11e1307/tasks/b8fq0to2f.output | tail -n 30; echo ======; cat /tmp/claude-1001/-home-runner-work-\u2026\n- said: Fuzz: 200 of 200 seeds passed. `cargo test -p jackioh-ai`: 1640 + 180 + 181 passed, 0 failed. Waiting on #183's pass 2.\n- Bash: {\"command\": \"until grep -q \\\"^exit\\\" /tmp/sw7991/p2-183.err; do sleep 20; done; grep -h \\\"pass 2\\\\|^exit\\\" /tmp/sw7991/p2-183.err\", \"description\": \"Wait for Minion Cave pass 2\", \"timeout\": 600000}\n- Bash: {\"command\": \"grep -h \\\"pass 2\\\" /tmp/sw7991/p2-183.err; pgrep -af \\\"sweep --pass2\\\" | grep -v pgrep | head -3\", \"description\": \"Check pass 2 progress for Cave\"}\n- said: Two Hard faces left (Hard ran about 3 to 5 minutes a face so far). The sweep uses one core, so I'm starting the smoke gate now.\n- Bash: {\"command\": \"/tmp/sw7991/jackioh gate > /tmp/sw7991/gate.out 2> /tmp/sw7991/gate.err; echo \\\"exit $?\\\"; tail -n 25 /tmp/sw7991/gate.out; grep -iE \\\"fail|verdict|pass\\\" /tmp/sw7991/gate.err | tail -n \u2026\n- said: Running the quick checks the harness runs (catalog, patches, comments) meanwhile:\n- Bash: {\"command\": \"for c in \\\"catalog check\\\" \\\"patches check\\\" \\\"comments check\\\"; do echo \\\"== $c\\\"; /tmp/sw7991/jackioh $c 2>&1 | tail -n 4; done\", \"description\": \"Run catalog, patches and comments chec\u2026\n- Bash: {\"command\": \"grep -n \\\"^ *//\\\" crates/ai/tests/ai/vg_minions.rs; grep -n \\\"^ *///\\\" crates/ai/src/config.rs | awk -F: '$1>4995'\", \"description\": \"List my added comment lines\"}\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='crates/ai/tests/ai/vg_minions.rs'\\ns=open(p).read()\\nreps=[\\n(\\\"\\\"\\\"//! #7991: the AI on Vainglorious wave 2's group VG-N, the Minions, the Armories and the Vain\u2026\n- said: `comments check` passes now: all 11 units are under their ceilings.\n- Bash: {\"command\": \"cargo fmt --check && echo fmt-ok; grep -h \\\"pass 2\\\\|^exit\\\" /tmp/sw7991/p2-183.err; tail -n 5 /tmp/sw7991/gate.out\", \"description\": \"Check fmt and progress\"}\n- Bash: {\"command\": \"until grep -q \\\"^exit\\\" /tmp/sw7991/p2-183.err; do sleep 20; done; grep -h \\\"pass 2\\\\|^exit\\\" /tmp/sw7991/p2-183.err\", \"description\": \"Wait for Cave pass 2\", \"timeout\": 590000}\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-7991/c8287f72-493a-4523-8d84-c5a2d11e1307/tasks/b53m0om45.output | cut -c1-400; grep -h \\\"pass 2\\\" /tmp/sw7991/p2-183.err\", \"descri\u2026\n- said: The smoke gate exited 1. Finding which verdict failed:\n- Bash: {\"command\": \"grep -v \\\"^\\\\[gate [a-z-]* game\\\\]\\\\|perf-slowest-position\\\\|slowest\\\\]\\\" /tmp/sw7991/gate.out | cut -c1-300 | tail -n 30; echo ===; grep -v \\\"slow decision\\\" /tmp/sw7991/gate.err | cut \u2026\n- Bash: {\"command\": \"until grep -q \\\"^exit\\\" /tmp/sw7991/p2-183.err; do sleep 15; done; grep -h \\\"pass 2\\\\|^exit\\\" /tmp/sw7991/p2-183.err\", \"description\": \"Wait for the last Cave face\", \"timeout\": 590000}\n- said: Rerunning the gate on a quiet machine, and building the final report with #183's pass 2:\n- Bash: {\"command\": \"/tmp/sw7991/jackioh gate > /tmp/sw7991/gate2.out 2> /tmp/sw7991/gate2.err; echo \\\"exit $?\\\"; grep -v \\\"game\\\\]\\\\|perf-slowest-position\\\\|slowest\\\\]\\\" /tmp/sw7991/gate2.out | cut -c1-250;\u2026\n- Bash: {\"command\": \"/tmp/sw7991/jackioh sweep --report /tmp/sw7991/p1-180.jsonl /tmp/sw7991/p1-183.jsonl /tmp/sw7991/p1-191.jsonl /tmp/sw7991/p2-180.jsonl /tmp/sw7991/p2-183.jsonl /tmp/sw7991/p2-191.jsonl >\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='crates/ai/src/config.rs'\\ns=open(p).read()\\no='\\\"Hard plays it: one step, a random Minion scored on the board where it lands, so a listing keeps no line; sweep-2\u2026\n- said: The ruling's **Why** says Hard plays each card and activates it the same turn, but I tested that only for the Miner and the Cave. Narrowing the claim:\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7991/spec/rulings/R7991000.md\", \"old_string\": \"The beam scores its result on the board as it lands, so Hard plays the card and u\u2026\n- Bash: {\"command\": \"/tmp/sw7991/jackioh spec check 2>&1 | tail -n 3; /tmp/sw7991/jackioh comments check 2>&1 | tail -n 2; cargo fmt --check && echo fmt-ok\", \"description\": \"Recheck spec, comments, fmt\"}\n- said: `spec check`, `comments check` and `cargo fmt --check` all pass. Waiting for the quiet gate rerun before the last test and clippy pass.\n- Bash: {\"command\": \"until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-7991/c8287f72-493a-4523-8d84-c5a2d11e1307/tasks/bv2ttmrve.output ]; do sleep 15; done; cat /tmp/claude-1001/-home-runner-wor\u2026\n- Bash: {\"command\": \"timeout 1500 cargo test -p jackioh-ai r7991000 2>&1 | grep -E \\\"^test |test result: ok. [1-9]|FAILED|panicked\\\" ; timeout 1200 cargo clippy -p jackioh-ai --all-targets -- -D warnings 2>&\u2026\n- Bash: {\"command\": \"timeout 1200 cargo test -p jackioh-ai --lib 2>&1 | grep -E \\\"test result|FAILED|panicked\\\"; git status --short; git diff --stat\", \"description\": \"Run AI lib tests and show diff summary\",\u2026\n- said: Updating the notes' State for whoever comes next:\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\nold=s[s.index('## State'):s.index('## Log')]\\nnew='''## State\\n\\n- DONE (run 2): config.rs waivers for VG #180/#183/#191 judged\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Vainglorious wave 2, the AI on VG-N's Minions, Armories and the Vain Crystal\"} --> The AI needed no new reading, listing or hold for any of this group's eight cards. No waiver for them reads \"unjudged\" any more. This branch's sweep bans none of the eigh\u2026"
       },
       "issue": 7991,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-20T15:35:39Z",
         "from_run": "50633108297",
         "gates": [
           {
@@ -53943,7 +53948,11 @@
         "source": "build",
         "until": "2026-12-20T16:04:04Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-20T15:34:04Z",
+      "run_id": "pending:67e6288f-1797780895",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17373004114,
@@ -53961,6 +53970,9 @@
         "provider": "claude-8",
         "run": "50633108297"
       },
+      "started_at": "2026-12-20T15:35:39Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -53974,9 +53986,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-20T15:30:26Z",
+    "at": "2026-12-20T15:35:39Z",
     "url": "",
-    "what": "revise #8498 on claude-8"
+    "what": "review #8500 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-20T15:24:20Z",
