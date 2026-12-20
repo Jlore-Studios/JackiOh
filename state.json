@@ -48168,7 +48168,7 @@
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
-      "feedback_since": "2026-12-19T18:44:24Z",
+      "feedback_since": "2026-12-20T11:37:11Z",
       "forced": false,
       "handoff": {
         "at": "2026-12-20T00:37:12Z",
@@ -48187,7 +48187,7 @@
       "merge_owner": "claude-3",
       "pending_request": false,
       "provider": "claude-4",
-      "question": "How should the Zephrys Zealotism slowdown that stalls seed 10313 be handled, given that it fails the same way on `main`?",
+      "question": "",
       "queued_at": "2026-12-20T05:04:22Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "strong",
@@ -48210,7 +48210,7 @@
         "provider": "claude-3",
         "run": "50547624145"
       },
-      "source": "decision",
+      "source": "",
       "started_at": "2026-12-20T11:37:11Z",
       "stop_requested": false,
       "taken_asks": [],
