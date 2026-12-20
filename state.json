@@ -52854,16 +52854,17 @@
       "merge_owner": "claude-7",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-7",
+      "provider": "claude-4",
       "question": "",
       "queued_at": "2026-12-20T18:59:01Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "medium",
-      "run_id": "50666698575",
+      "run_id": "pending:1f9d4d25-1797798552",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 1310,
-      "started_at": "2026-12-20T19:00:44Z",
+      "started_at": "2026-12-20T20:29:54Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 1,
@@ -54040,9 +54041,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-20T20:19:37Z",
+    "at": "2026-12-20T20:29:54Z",
     "url": "",
-    "what": "build #8493 on claude-7"
+    "what": "spot-check #8495 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-20T20:14:58Z",
@@ -80441,7 +80442,15 @@
         "n": 1310,
         "pr": 8495,
         "queued_at": "2026-12-20T20:13:16Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "run_id": "pending:1f9d4d25-1797798552",
         "sha": "2df228bed7fbc21790465706cffd3c362facfc6f",
+        "started_at": "2026-12-20T20:29:54Z",
         "status": "queued",
         "title": "Patch: a tab whose seat moved to another device, or whose match is gone, stops its turn clock, its warning beats and its Your turn title",
         "tries": 0
