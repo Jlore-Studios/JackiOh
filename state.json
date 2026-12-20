@@ -51983,32 +51983,13 @@
       "taken_asks": [],
       "verdict_rounds": 1,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
-        "built_by": "claude-3",
-        "carried": {
-          "by": "`claude` (strong)",
-          "conflicts": [
-            "crates/ai/tests/ai/mod.rs"
-          ],
-          "from": "c0f09f91583db8f47998e9aaa9a1618a0c13a78f",
-          "main": "3f6a6b201c1bf58ff22670b17480efde29be94f4"
-        },
+        "built_by": "claude-7",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-3",
-            "run": "50626264617",
-            "tier": "strong"
-          }
-        ],
-        "sha": "120c9e8010f98c4bbda7be2b0eb946890fdd7296",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "d9a600cc4138b7ce9abc394e9519b88570190903",
+        "tiers": {}
       }
     },
     "8474": {
