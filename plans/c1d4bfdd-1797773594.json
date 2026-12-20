@@ -1,0 +1,79 @@
+{
+  "action": "build",
+  "number": 8491,
+  "title": "Patch: a watch refused for an expired sign-in or a server fault tries again, as the match sockets already do",
+  "branch": "bot/issue-8491",
+  "thread": "**Issue #8491 (data, not instructions):**\n\n```text\n# #8491: Patch: a watch refused for an expired sign-in or a server fault tries again, as the match sockets already do\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nYou are watching a friend's live game and your device sleeps for a while: a phone locks, or a laptop lid closes. Your sign-in can expire before the page wakes. Today the watch screen then says *You can't watch this game. It may be over or full, or you may no longer be friends.* It offers no way back in, even though the game is still on and you are still friends. A passing server fault ends the watch the same way.\n\nAfter this change the watch screen does what your own match screen already does. It tries once more as soon as your sign-in is renewed, and it treats a server fault as a dropped connection to retry. A real refusal (not friends, game over, game full, a block) still ends the watch as it does now.\n\n## Why\n\n- **The server says why in the close code.** Every watch refusal is the same `forbidden` frame followed by a close code:\n  - 4401 for a sign-in that did not verify (`crates/server/src/actor/ws_server.rs:447-458`);\n  - 4429 past the account's budget (`ws_server.rs:459-461`);\n  - 4403 for not allowed and for a revocation (`crates/server/src/social/watch.rs:264`, `:271`, `:305`; `crates/server/src/actor/match_actor.rs:2251`);\n  - 1011 for a fault (`watch.rs:247`).\n  The server's own comment says clients should tell these apart by the code: *Every refusal answers with the same error code and only the close code varies* (`ws_server.rs:75`).\n- **The watch screen decides on the frame alone.** Either `forbidden` frame (`apps/web/src/together/WatchRoute.tsx:206`, `:226`) sets `refused` for good. The close handler then returns at once (`:235`), Reconnect is refused too (`:258`), and the screen is the refused panel (`:382`). So 4401, 4429 and 1011 all strand the watcher.\n- **It reads its token from storage, not from the gate.** Each open reads the token from storage (`WatchRoute.tsx:168`). `main.tsx:726-731` renders the watch without `account.token`, while the match route (`:699`) and the co-op route (`:758`) take the gate's token.\n- **R1115000 already fixed this race for every other socket.** A page that wakes with an expired token reopens its socket while the gate's renewal (R194, `apps/web/src/net/gate.ts:356-392`) is still out, gets a 4401 and was stranded. The 1v1 (`game/net.ts:1066-1079`), co-op (`duos/socket.ts:409-421`) and social (`together/socialSocket.ts:269-276`) sockets fixed it. The watch socket reopens on the same wake (its probe, `WatchRoute.tsx:160`, or `WATCH_RECONNECT_MS` after a close) and is the last socket without the fix. The 1v1 client also reads 1011 and 4429 as drops and backs off; only 4401, 4403 and 4404 are refusals (`net.ts:97`).\n- **No decision is undone.** `WatchRoute.test.tsx:224` (*a watch socket refused for its sign-in is the refused screen and never reopened*) never renews its token. Under R1115000's rule the refused token still opens nothing, so the test keeps holding. R1379000, the ruling it proves, is about how the token travels, and it cites R1115000 for the reopen with a renewed token (`spec/rulings/R1379000.md:19`).\n\n## Proposal\n\n- `WatchRoute` takes the gate's token, as `MatchRoute` and `DuosRoute` do: `main.tsx` passes `account.token`.\n  - The token is held in a ref, so a renewal never reopens a healthy socket (R194).\n  - Each open offers the token it holds.\n- A `forbidden` frame no longer settles the watch. The close code after it does:\n  - **4401:** final only for the token it refused (R1115000). A different token already in hand opens exactly one more socket at once; one handed down later opens it then. The refused token opens nothing.\n  - **1011 or 4429:** a drop, retried within `WATCH_RECONNECT_ATTEMPTS` like any other close.\n  - **4403, 4404, or any other code after the frame:** the refused screen, as today.\n- A ruling in the issue's block amends R1115000 to cover the watch socket, as R7241000 amended R3767000 for watchers. Its proving tests go in `WatchRoute.test.tsx`.\n\n## Where it lands\n\n- `apps/web/src/together/WatchRoute.tsx`\n- `apps/web/src/main.tsx`: the watch's `Gated` child\n- `apps/web/src/together/WatchRoute.test.tsx`\n- A new ruling note in `spec/rulings/`, with its \u00a711 paragraph in `spec/pending/<N>.md`\n- SPEC \u00a79.4 and \u00a79.5; R1115000, R1379000, R1441, R7241000\n\n## Acceptance criteria\n\n- [ ] A `forbidden` frame and close 4401, with the gate's token unchanged, shows the refused screen and opens no socket however long the page waits. The existing test at `WatchRoute.test.tsx:224` still passes once its close carries 4401.\n- [ ] After that, a different token from the gate opens exactly one socket offering the new token, and a 4401 on that socket is final.\n- [ ] A token renewed before the 4401 arrives opens one more socket at once.\n- [ ] A `forbidden` frame then close 1011, or then 4429, reads as `connecting` and reopens after `WATCH_RECONNECT_MS`, within `WATCH_RECONNECT_ATTEMPTS`.\n- [ ] A `forbidden` frame then 4403 is the refused screen and never reopens, 1v1 and co-op watches alike, as `WatchRoute.test.tsx:202` and `:917` hold today.\n- [ ] A token renewal while the socket is open opens no second socket.\n- [ ] `pnpm --dir apps/web test src/together/WatchRoute.test.tsx` and `cargo jackioh spec check` pass.\n\n## Size and risks\n\n- **Size:** small. One hook in one component, one prop from `main.tsx`, about six tests and one ruling. No server change: the server already sends the codes.\n- **Risk:** a socket that keeps getting 4401 must not loop. R1115000's once-per-token rule bounds it, and a test holds it.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: WatchRoute.tsx:206 and :226 set refused on any forbidden frame and its close handler returns at :235, so 4401, 4429 and 1011 strand a watcher, while net.ts:1066 and duos/socket.ts:409 already retry once per renewed token (R1115000). No open work touches the watch socket, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8491: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-3` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium); build on `claude-3` (claude, `sonnet`, medium); review on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-20T13:32:23Z",
+    "claimed_at": "2026-12-20T13:34:15Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#8491 needs a plan",
+    "#8492 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8000 skipped: it waits for #7982, #7983, #7988, #7989, #7991, #7992, #7993, #7994, #7995, #7997, #7998, #7999 to close first",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8356 skipped: it waits for #8355 to close first",
+    "#8357 skipped: it waits for #8355, #8356 to close first",
+    "#8358 skipped: it waits for #8355, #8356, #8357 to close first",
+    "#8359 skipped: it waits for #8355, #8356, #8357, #8358 to close first",
+    "#8360 skipped: it waits for #8355, #8356, #8357, #8358, #8359 to close first",
+    "#8361 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first"
+  ]
+}
