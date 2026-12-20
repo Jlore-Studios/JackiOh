@@ -81126,7 +81126,8 @@
       "2026-12-20T08:10:03Z,claude-7,ping,before,50600099360,20,2026-12-20T10:30:00Z,,,allowed,70,,"
     ],
     "runs": [
-      "2026-12-20T08:04:22Z,50598831465,claude-7,sonnet+opus,review,8457,medium,approved,,8,38,12432,1509840,1.2215,14,19,,,1.2,claude-7,none,,1,,,"
+      "2026-12-20T08:04:22Z,50598831465,claude-7,sonnet+opus,review,8457,medium,approved,,8,38,12432,1509840,1.2215,14,19,,,1.2,claude-7,none,,1,,,",
+      "2026-12-20T08:10:31Z,50600099360,claude-7,opus+sonnet,review,8444,medium,reviewed,,0.4,6,2787,115830,0.1931,20,20,,,36.2,claude-6,none,,1,,,"
     ]
   },
   "version": 1
