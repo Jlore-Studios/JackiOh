@@ -7,6 +7,8 @@ mod agent;
 mod arena;
 mod assault_sim;
 mod board;
+mod bot_api;
+mod bot_play;
 mod card_lists;
 mod carried;
 mod catalog;
@@ -121,6 +123,10 @@ enum Command {
     Selfplay(selfplay::Args),
     /// `winrates --refresh <report.json>`: the win rates of record from production's windowed card figures, once per patch (R3882000).
     Winrates(winrates::Args),
+    /// `bot-api openapi [--check]`: the Bot API's v1 `openapi.json`, from the server's v1 snapshot (#7864, R7864000).
+    BotApi(bot_api::Args),
+    /// The Bot API's reference bot: `bot-play --server <url> --mode qualify|arena|solo`, its token in `JACKIOH_BOT_TOKEN` (#7864, R7864001).
+    BotPlay(bot_play::Args),
     /// `puzzle solve <file>`: one turn of a puzzle position searched in full, and the solver's report (§17.4);
     /// `puzzle gen`: generated puzzles and their reports (§17.5).
     Puzzle(puzzle::Args),
@@ -158,6 +164,8 @@ fn main() -> ExitCode {
         Command::Agent(args) => agent::run(args),
         Command::Selfplay(args) => selfplay::run(args),
         Command::Winrates(args) => winrates::run(args),
+        Command::BotApi(args) => bot_api::run(args),
+        Command::BotPlay(args) => bot_play::run(args),
         Command::Puzzle(args) => puzzle::run(args),
     };
     // R3925000: the measurement behind `RESOLUTION_EVENT_CAP`, the most events one interaction emitted in

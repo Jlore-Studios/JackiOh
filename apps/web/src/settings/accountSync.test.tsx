@@ -577,6 +577,27 @@ describe("R634 after the load, each change is sent as it happens", () => {
     expect(readCosmetics()).toEqual({ ...DEFAULT_CARD_COSMETICS, foil: "foil-rainbow", border: "border-bone" });
   });
 
+  it("R7862003 Match me against player bots goes up in the gameplay group, under the key the server reads, and comes back on a new device", async () => {
+    const api = fakeApi();
+    start(api);
+    await settleSyncs();
+
+    await pass(1_000);
+    writeSettings({ matchPlayerBots: true });
+    await pass(SETTINGS_SYNC_DEBOUNCE_MS);
+
+    const sent = (api.save.mock.calls[0] as [string, Record<string, PlayerSettingsGroup>])[1];
+    expect(Object.keys(sent)).toEqual(["gameplay"]);
+    // `MATCH_PLAYER_BOTS_GROUP` and `MATCH_PLAYER_BOTS_KEY` in crates/shared/src/bot_people.rs.
+    expect(sent["gameplay"]?.values).toMatchObject({ matchPlayerBots: true });
+
+    newDevice();
+    expect(readSettings().matchPlayerBots).toBe(false);
+    start(fakeApi(api.account));
+    await settleSyncs();
+    expect(readSettings().matchPlayerBots).toBe(true);
+  });
+
   it("R1297000 the deck slots ride the cosmetics group", async () => {
     const api = fakeApi();
     start(api);
