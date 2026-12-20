@@ -49899,6 +49899,7 @@
       "queued_at": "2026-12-20T02:13:37Z",
       "run_id": "50569371746",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1280,
       "started_at": "2026-12-20T02:15:46Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -76657,9 +76658,33 @@
         "title": "Patch: the client reads the socket refusal and voided-match close codes from the server's config",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-4"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "a79decc340778f8334910d089abf8dbccf85af5d",
+        "issue": 8427,
+        "merged_at": "2026-12-20T03:37:50Z",
+        "n": 1280,
+        "pr": 8449,
+        "queued_at": "2026-12-20T03:37:50Z",
+        "sha": "dc07792539daa5d2fffaa18898c0208091711814",
+        "status": "queued",
+        "title": "Patch: the board's aura layer measures the zones only when an aura or the board moved, not on every render",
+        "tries": 0
       }
     ],
-    "count": 1279
+    "count": 1280
   },
   "statistics": {
     "at": "2026-12-20T03:34:13Z"
