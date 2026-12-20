@@ -1,0 +1,67 @@
+{
+  "action": "plan",
+  "number": 8481,
+  "title": "Patch: match 5e1214ba-37bf-4e3c-af54-afb7dfda6a30 (daily) does not rebuild from its log (DailyRebuild/e21eca1acef6414e7dcdc3bbcf91e772c0ac06d3/v0.6.5/play)",
+  "branch": "bot/issue-8481",
+  "thread": "**Issue #8481 (data, not instructions):**\n\n```text\n# #8481: Patch: match 5e1214ba-37bf-4e3c-af54-afb7dfda6a30 (daily) does not rebuild from its log (DailyRebuild/e21eca1acef6414e7dcdc3bbcf91e772c0ac06d3/v0.6.5/play)\nOpened by @jgoetzmann.\n\nThe server found a match its own log does not reproduce (SPEC \u00a79.3), in loading the daily game from its log (every read and move of one, \u00a79.13); the game went on from its checkpoint as played when one of another rules build passed every other check (R8433000), and otherwise from the folded state.\n\n- Signature: `DailyRebuild/e21eca1acef6414e7dcdc3bbcf91e772c0ac06d3/v0.6.5/play`\n- Build: `e21eca1acef6414e7dcdc3bbcf91e772c0ac06d3`, catalog `v0.6.5`\n- Matches: 1\n\n### Match `5e1214ba-37bf-4e3c-af54-afb7dfda6a30`\n\n- Log: 42 actions read; the fold refused 1\n\n| seq | seat | action |\n|---|---|---|\n| 39 | p1 | `play` |\n\nA refused action is one the engine accepted live and refuses on the fold: either the log was read or written out of order, or `reduce` is not deterministic. This report holds no hidden information; export the match with `jackioh-server match-export <match id>` as crates/server/README.md (\"A match its log does not reproduce\") says, and fold it with `cargo jackioh replay`: the file keeps the catalog version, the win-rate snapshot and an All Random deal the server folded with.\n\nFiled by the server (`crates/server/src/bug_reports.rs`), one issue per signature, listing each match a process saw with it up to 20; the server's `bug.found` log lines name every one.\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "person",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8481: needs a plan; `claude-3` (claude, `opus`, strong) writes it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-20T10:52:45Z",
+    "claimed_at": "2026-12-20T10:53:46Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#8481 needs a plan"
+  ],
+  "forced": false,
+  "priority": "high",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8000 skipped: it waits for #7982, #7983, #7984, #7986, #7987, #7988, #7989, #7991, #7992, #7993, #7994, #7995, #7997, #7998, #7999 to close first",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8356 skipped: it waits for #8355 to close first",
+    "#8357 skipped: it waits for #8355, #8356 to close first",
+    "#8358 skipped: it waits for #8355, #8356, #8357 to close first",
+    "#8359 skipped: it waits for #8355, #8356, #8357, #8358 to close first",
+    "#8360 skipped: it waits for #8355, #8356, #8357, #8358, #8359 to close first",
+    "#8361 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first"
+  ]
+}
