@@ -53988,11 +53988,10 @@
     "what": "review #8500 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-20T15:44:12Z",
+    "at": "2026-12-20T15:48:53Z",
     "notes": [
       "#8477 is held for `claude-6` until 10:20 (5-hour usage is 65%, too close to its 70% cap to start a long run (it starts under 65%))",
-      "#8495 is held for `claude-6` until 10:20 (5-hour usage is 65%, too close to its 70% cap to start a long run (it starts under 65%))",
-      "#8488: its turn came (it waited 120 minutes for #8485, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway)"
+      "#8495 is held for `claude-6` until 10:20 (5-hour usage is 65%, too close to its 70% cap to start a long run (it starts under 65%))"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
