@@ -36316,6 +36316,7 @@
     "7982": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "failures": 0,
       "file_wait": {
         "behind": [
@@ -36338,6 +36339,7 @@
         "since": "2026-12-20T04:01:34Z",
         "why": "it waited 120 minutes behind #8091, #8400, #8450, #8457 and #8464, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
+      "forced": false,
       "handoff": {
         "at": "2026-12-20T06:15:17Z",
         "family": "claude",
@@ -36347,7 +36349,7 @@
         "reason": "`claude-3` reached its usage limit",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -80; ls; git log --oneline -1\"}\n- Bash: {\"command\": \"ls target 2>/dev/null | head; nproc; free -g | head -2; ls crates/ai/tests/ai/ | head -80\"}\n- said: You've hit your 5-hour limit \u00b7 resets 6:20am (UTC)"
       },
-      "interruptions": 1,
+      "interruptions": 0,
       "kind": "build",
       "last_findings": [],
       "live": "building",
