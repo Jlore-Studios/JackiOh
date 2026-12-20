@@ -48480,11 +48480,6 @@
       "last_findings": [],
       "live": "resolving",
       "merge_owner": "claude-1",
-      "paused": {
-        "at": "2026-12-20T06:29:13Z",
-        "interrupt": "usage",
-        "provider": "claude-1"
-      },
       "pending_request": false,
       "provider": "claude-1",
       "queued_at": "2026-12-20T02:30:59Z",
