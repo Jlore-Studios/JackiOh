@@ -49315,7 +49315,7 @@
       "verdict_rounds": 1
     },
     "8417": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "audit_tier": "",
       "died": 0,
@@ -49369,7 +49369,7 @@
       "interruptions": 0,
       "kind": "build",
       "last_findings": [],
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-20T09:35:43Z",
       "owner_why": "its final audit of `de81dc54fe47` asked for changes, and the auditor fixes its own findings",
@@ -49387,9 +49387,9 @@
       "queued_at": "2026-12-20T12:21:35Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "",
-      "run_id": "50624915075",
+      "run_id": "pending:e51125c8-1797790637",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-20T12:25:57Z",
+      "started_at": "2026-12-20T18:18:01Z",
       "stop_requested": false,
       "strike_log": [],
       "strikes": 0,
@@ -53774,9 +53774,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-20T18:14:36Z",
+    "at": "2026-12-20T18:18:01Z",
     "url": "",
-    "what": "build #8510 on claude-4"
+    "what": "build #8417 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-20T18:10:12Z",
