@@ -36347,6 +36347,7 @@
         "paths": [
           "crates/ai/src/config.rs",
           "crates/ai/tests/ai/mod.rs",
+          "crates/ai/src/evaluate.rs",
           "spec/09-architecture/9.9-practice-ai.md"
         ],
         "since": "2026-12-20T04:01:44Z"
