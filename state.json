@@ -49267,7 +49267,7 @@
       "started_at": "2026-12-20T01:21:12Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 1
     },
     "8434": {
       "action": "review",
