@@ -48295,6 +48295,7 @@
           "claude": "medium"
         }
       },
+      "waiting_comment": 7881917199,
       "wip": {
         "at": "2026-12-20T06:29:09Z",
         "provider": "claude-1",
