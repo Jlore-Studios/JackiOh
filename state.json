@@ -37272,9 +37272,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-4",
-      "owner_since": "2026-12-20T21:21:55Z",
-      "owner_why": "its turn came (#8503, which it waited behind, closed), and the lane that approved it resolves it",
+      "owner": "claude-6",
+      "owner_since": "2026-12-20T21:22:50Z",
+      "owner_why": "handed off from `claude-4`: `claude-4` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-20T07:28:52Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
@@ -53962,7 +53962,7 @@
       }
     },
     "8523": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "",
       "cleared": {
@@ -53986,26 +53986,19 @@
       "issue": 7997,
       "kind": "revise",
       "last_findings": [],
-      "live": "reviewing",
+      "live": "resolving",
       "merge_owner": "claude-4",
       "pending_request": false,
-      "provider": "claude-4",
+      "provider": "claude-6",
       "question": "",
       "queued_at": "2026-12-20T21:21:55Z",
       "round_tier": "strong",
-      "run_id": "50674931198",
+      "run_id": "pending:5cf1e8d0-1797801722",
       "runs_on": "ubuntu-latest",
       "source": "conflict",
-      "started_at": "2026-12-20T20:18:29Z",
+      "started_at": "2026-12-20T21:22:50Z",
       "stop_requested": false,
       "taken_asks": [],
-      "turn": {
-        "model": "opus",
-        "provider": "claude-4",
-        "since": "2026-12-20T21:21:55Z",
-        "until": "2026-12-20T21:51:55Z",
-        "why": "#8503, which it waited behind, closed"
-      },
       "verdict_rounds": 1,
       "votes": {
         "approvals": [
@@ -54621,9 +54614,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-20T21:21:48Z",
+    "at": "2026-12-20T21:22:50Z",
     "url": "",
-    "what": "review #8403 on claude-6"
+    "what": "revise #8523 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-20T21:15:39Z",
