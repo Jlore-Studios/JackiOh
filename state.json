@@ -50468,6 +50468,8 @@
       }
     },
     "8456": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-20T03:08:46Z",
@@ -50481,8 +50483,11 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8435; head -c 1500 .bot-notes.md; grep -n -i \\\"confirm\\\\|owes\\\\|still owe\\\\|to revisit\\\\|until the designer\\\\|VG4 asks\\\\|designer\\\" docs/vainglorious\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8435; f=docs/vainglorious-set.md; sed -n 8,16p $f; echo ----; sed -n 98,110p $f; echo; sed -n 985,1000p $f; echo ---; sed -n 1030,1060p $f; for n in \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8435; cat spec/rulings/R5865659.md; cat spec/rulings/R7776004.md | head -20; ls spec/pending | head -3; cat spec/pending/$(ls spec/pending | head -1)\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8435; sed -n 40,140p crates/cards/src/scripts/vainglorious/c056_healing_flask.rs; sed -n 140,400p crates/cards/tests/cross/mod.rs | grep -n \\\"pub mod\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8435; sed -n 1,50p crates/cards/tests/cross/vg_generated.rs; grep -n \\\"fn card_def\\\\|fn hero_of\\\\|pub fn activate\\\\|pub fn answer\\\\|pub fn events\\\\|p\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8435; sed -n 655,700p crates/engine/src/testkit/scenario.rs; grep -n \\\"FILLER\\\\|pub fn filler\\\\|pub fn hero_of\\\\|pub fn card_def\\\\|pub const P1\\\" -r \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8435; grep -n \\\"Cast\\\\b\\\\|Cast {\\\" crates/engine/src/wire/events.rs | head; grep -n \\\"pub fn hero_of\\\\|pub fn card_def\\\\|pub fn expect_in_zone\\\\|pub \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8435; grep -n \\\"pub fn card_def\\\" -A6 crates/cards/src/lib.rs; grep -n \\\"Cast = \\\\|\\\\\\\"cast\\\\|Played = \\\\|SpellCast\\\" crates/engine/src/wire/events.r\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8435; grep -n \\\"CardPlayed {\\\" -B3 -A12 crates/engine/src/wire/events.rs | head -40; grep -n \\\"Cast\\\" crates/engine/src/wire/events.rs | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8435; cat > crates/cards/tests/cross/vainglorious_ratified.rs <<'EOF'\\n//! R8435000: the owner ratified every reading `docs/vainglorious-set.md` VG4 \u2026\n- said: Order: \"vainglorious\" < \"vanilla\" alphabetically; fix, and use the right target.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8435; sed -i '/^pub mod vainglorious_ratified;/d' crates/cards/tests/cross/mod.rs; sed -i 's/^pub mod vanilla_and_positions;/pub mod vainglorious_rat\u2026\n- said: Use the cross module's `scenario` (registers cards).\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8435; sed -i 's/use jackioh_engine::testkit::{json, scenario};/use jackioh_engine::testkit::json;/; s/^use jackioh_engine::{PlayerId, query};/use jac\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8435; ls spec/rulings | grep -E \\\"R1837000|R3828000|R7769025|R7769026|R7774010|R7776004\\\"; cat spec/rulings/R7769026.md; grep -n \\\"R7774010\\\" -r docs\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8435; cat > spec/rulings/R8435000.md <<'EOF'\\n---\\nid: R8435000\\ntitle: \\\"The owner ratifies every VG4 reading of Vainglorious as its ruling of recor\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8435; f=docs/vainglorious-set.md; for n in 547 553 570; do echo \\\"== $n\\\"; sed -n ${n}p $f | grep -o -i \\\".\\\\{0,120\\\\}\\\\(confirm\\\\|designer\\\\|VG4\\\\).\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8435; python3 - <<'EOF'\\np='docs/vainglorious-set.md'\\ns=open(p).read()\\ndef r(a,b,n=1):\\n global s\\n assert s.count(a)==n,(a,s.count(a))\\n s=s.repla\u2026\n- said: Simplify: replace \"(VG4 asks)\" everywhere, drop the conditional line.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8435; python3 - <<'EOF'\\np='docs/vainglorious-set.md'\\ns=open(p).read()\\ndef r(a,b,n=1):\\n global s\\n assert s.count(a)==n,(a,s.count(a))\\n s=s.repla\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8435; cargo fmt --check && echo fmt ok; (cargo run --release -p jackioh-tools -- spec check 2>&1 | tail -8) ; \", \"timeout\": 600000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8435; cargo fmt && cargo fmt --check && echo fmt ok; J=/home/runner/work/JackiOh/JackiOh/target/release/jackioh; $J catalog check 2>&1 | tail -2; $J \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the owner ratifies Vainglorious's readings of record, closing the designer's open questions\"} --> Every VG4 reading in `docs/vainglorious-set.md` now reads as ratified by the owner on 2026-12-20. The change adds ruling R8435000 and a test that proves He\u2026"
       },
       "issue": 8435,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-20T03:46:20Z",
         "from_run": "50574009721",
         "gates": [
           {
@@ -50617,7 +50622,11 @@
         "source": "build",
         "until": "2026-12-20T04:15:03Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-20T03:45:03Z",
+      "run_id": "pending:66f41ddc-1797738345",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17346151270,
@@ -50635,6 +50644,9 @@
         "provider": "claude-3",
         "run": "50574009721"
       },
+      "started_at": "2026-12-20T03:46:20Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -50648,9 +50660,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-20T03:43:27Z",
+    "at": "2026-12-20T03:46:20Z",
     "url": "",
-    "what": "plan #7980 on claude-3"
+    "what": "review #8456 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-20T03:29:16Z",
