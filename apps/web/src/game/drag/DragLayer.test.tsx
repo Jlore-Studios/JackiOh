@@ -468,14 +468,24 @@ describe("#8424 the ghost shows the card's cost and stats as the hand's face doe
     expect(part(ghostOf("core-008", { cost: 1 }), "cost").getAttribute("data-tone")).toBe("base");
   });
 
-  it("#8424 the ghost's attack and health carry the face's stat tone, base for a hand card", () => {
-    // A hand card's view has no `maxHealth`, so the face gives it its printed stats in the base tone (a
-    // buffed or wounded tone belongs to a unit on the field); the ghost passes the face's tone through.
-    const ghost = ghostOf("core-008", {});
-    expect(part(ghost, "attack").getAttribute("data-tone")).toBe("base");
-    expect(part(ghost, "attack").textContent).toBe("4");
-    expect(part(ghost, "health").getAttribute("data-tone")).toBe("base");
-    expect(part(ghost, "health").textContent).toBe("4");
+  it("#8424 a buffed unit's ghost attack carries data-tone buffed, a reduced one's reduced", () => {
+    // A hand unit's view carries its attack and health (printed plus what it gained in hand); the face compares
+    // them with the printed 4/4. Only `damaged` is out of reach: a hand card has no wounds.
+    const buffed = ghostOf("core-008", { attack: 6, health: 5 });
+    expect(part(buffed, "attack").getAttribute("data-tone")).toBe("buffed");
+    expect(part(buffed, "attack").textContent).toBe("6");
+    expect(part(buffed, "health").getAttribute("data-tone")).toBe("buffed");
+    expect(part(buffed, "health").textContent).toBe("5");
+    cleanup();
+    const reduced = ghostOf("core-008", { attack: 2, health: 3 });
+    expect(part(reduced, "attack").getAttribute("data-tone")).toBe("reduced");
+    expect(part(reduced, "attack").textContent).toBe("2");
+    expect(part(reduced, "health").getAttribute("data-tone")).toBe("reduced");
+    expect(part(reduced, "health").textContent).toBe("3");
+    cleanup();
+    const plain = ghostOf("core-008", {});
+    expect(part(plain, "attack").getAttribute("data-tone")).toBe("base");
+    expect(part(plain, "health").getAttribute("data-tone")).toBe("base");
   });
 
   it("#8424 a three-digit cost carries data-digits 3 on the ghost", () => {
