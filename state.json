@@ -75839,42 +75839,6 @@
           "provider": "claude-3"
         },
         "difficulty": "medium",
-        "done_at": "2026-12-13T06:34:56Z",
-        "every": 5,
-        "findings": 0,
-        "head": "61ddd00b6ab5c3659779773334965f52adccef93",
-        "issue": 6924,
-        "last_why": "interrupted: `claude-8` stops before it starts: 5-hour usage is 88%, at or over its 85% cap; it resets at 2026-12-13T07:20:00Z",
-        "merged_at": "2026-12-13T05:42:44Z",
-        "n": 795,
-        "pr": 6933,
-        "queued_at": "2026-12-13T05:42:44Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49077074218",
-        "sha": "d5c121db5486de57f0d82ab1d9843e7380a00076",
-        "started_at": "2026-12-13T06:31:23Z",
-        "status": "done",
-        "title": "Patch: the agent protocol test speaks the arena's verbose request",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-3",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-3"
-        },
-        "difficulty": "medium",
         "done_at": "2026-12-13T07:04:22Z",
         "every": 5,
         "findings": 0,
@@ -79351,7 +79315,9 @@
           "provider": "claude-4"
         },
         "difficulty": "hard",
+        "done_at": "2026-12-20T12:27:30Z",
         "every": 5,
+        "findings": 0,
         "head": "c2942019123a5690afed3982964083ebd9059011",
         "issue": 7984,
         "merged_at": "2026-12-20T12:15:31Z",
@@ -79364,12 +79330,13 @@
           "provider": "claude-6",
           "tier": "strong"
         },
-        "run_id": "pending:3ab6b79d-1797769088",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50624174027",
         "sha": "3f6a6b201c1bf58ff22670b17480efde29be94f4",
         "started_at": "2026-12-20T12:18:48Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: Vainglorious wave 2, the AI on the heroes of #13 to #40",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1295
