@@ -49468,11 +49468,11 @@
       "asks": [],
       "died": 0,
       "difficulty_by": {
-        "at": "2026-12-19T23:15:43Z",
-        "difficulty": "medium",
-        "provider": "claude-3",
-        "tier": "medium",
-        "why": "the planner gave no rating line"
+        "at": "2026-12-20T12:21:25Z",
+        "difficulty": "hard",
+        "provider": "step-up",
+        "tier": "",
+        "why": "failed 3 times at difficulty:medium"
       },
       "failures": 0,
       "forced": false,
