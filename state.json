@@ -52391,6 +52391,7 @@
     "8477": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "failures": 0,
       "file_wait": {
         "behind": [
@@ -52406,6 +52407,7 @@
         "since": "2026-12-20T11:37:02Z",
         "why": "it waited 120 minutes behind #8403, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
+      "forced": false,
       "handoff": {
         "at": "2026-12-20T09:28:01Z",
         "family": "claude",
@@ -52415,6 +52417,7 @@
         "reason": "planned on sonnet",
         "trail": "- Grep: {\"pattern\": \"ikwzki|iKwzki|IKWZKI\", \"-i\": true, \"output_mode\": \"count\", \"head_limit\": 0, \"glob\": \"!{target,node_modules,spec/history}/**\"}\n- Grep: {\"pattern\": \"^## 1\\\\.|^### 1\\\\.|\\\\| 10 \\\\|\", \"path\": \"/home/runner/work/_temp/work/item-8477/docs/ADDING_CARDS.md\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8477/docs/ADDING_CARDS.md\", \"limit\": 70}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8477; grep -rniE \\\"ikwzki\\\" --include=* -l . --exclude-dir=target --exclude-dir=node_modules --exclude-dir=.git | head -80; grep -n -i ikwzki spec/ru\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8477/apps/web; cat src/fx/cards/stinkyscape/ikwzki.ts; sed -n 1,80p src/fx/cards/stinkyscape/ikwzki.test.ts; cat src/cards/art/dioramas/stinkyscape/i\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8477; grep -n '\\\"stinkyscape-110\\\"' -A 40 crates/cards/catalog.json | grep -n flavor; sed -n 1,80p docs/polish/8-flavor.md | cut -c1-300; grep -n -B2\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8477; grep -n -i -A12 \\\"ikwzki\\\" crates/cards/card-text.yaml | cut -c1-250 | head -50; ls docs/polish/ | head; grep -n -i \\\"tech\\\\|nerd\\\" docs/polish\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8477; grep -rn \\\"8-flavor\\\\|flavor:\\\" docs/*.md | head -5; ls docs | head -50; grep -n -i \\\"ikwzki\\\" spec/08-catalog/8.10-stinkyscape.md docs/stinkys\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8477; sed -n 1,30p spec/rulings/R1437000.md | cut -c1-600; grep -rn \\\"Tech\\\" crates/cards/src/census.rs | head; grep -rln \\\"flavor\\\" apps/web/src --i\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8477/apps/web; sed -n 1,40p ../../docs/ADDING_CARDS.md >/dev/null; grep -n \\\"^## 7\\\" -A 25 ../../docs/ADDING_CARDS.md | cut -c1-500; ls src/audio | h\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8477/apps/web/src; grep -n \\\"IKWZKI\\\" cards/art/*.ts | head; awk '/IKWZKI[^_]/{f=1} f{print FILENAME\\\":\\\"NR\\\": \\\"substr($0,1,220)} /^};/{if(f)exit}' \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8477/apps/web/src/cards/art; grep -rlE \\\"\\\\\\\"(monitor|keyboard|controller|headset|gaming-chair|desk|screen|crt)\\\\\\\"\\\" . | head; grep -rnoE \\\"part: \\\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8477/apps/web/src/cards/art; grep -n \\\"\\\\\\\"controller\\\\\\\"\\\\|\\\\\\\"monitor\\\\\\\"\\\\|\\\\\\\"keyboard\\\\\\\"\\\\|\\\\\\\"headset\\\\\\\"\\\\|\\\\\\\"screen\\\\\\\"\\\\|\\\\\\\"crt\\\\\\\"\\\" fig\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8477; ls crates/cards/*.json; grep -c \\\"Everyone shines\\\" crates/cards/flavour.json apps/web/src/audio/voice-text.json; grep -n \\\"stinkyscape-110\\\" a\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8477/apps/web/src; grep -n -i \\\"nerd\\\\|tech\\\" fx/flavors.ts | head -12; grep -n '\\\"flavor\\\":\\\"Nerd\\\"' ../../../crates/cards/catalog.json | head -4 | \u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-8477/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Theme only, and the voice text lives in `card-text.yaml`.** `apps/web/src/audio/voice-text.json` a\u2026\n- said: Planned."
       },
+      "interruptions": 0,
       "kind": "build",
       "last_findings": [],
       "live": "building",
