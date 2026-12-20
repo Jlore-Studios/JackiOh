@@ -1167,7 +1167,7 @@ impl RowFlags {
     }
 }
 
-/// R5865300: one card of a hidden hand revealed to the viewer, at its place in that hand.
+/// R5865300, R7599000: one card of a hidden hand revealed to (or seen by) the viewer, at its place in that hand.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -1292,13 +1292,14 @@ pub struct SideView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub hand_cap: Option<i32>,
-    /// R1141: on the opponent's seat, how many of their hand cards carry a mark, never which. Absent when
-    /// none, on the viewer's own seat and after the game (hands revealed, R434).
+    /// R1141: on the opponent's seat, how many of their hand cards carry a mark, never which, a card in
+    /// `revealed_hand` left out (R7599000). Absent when none, on the viewer's own seat and after the game
+    /// (hands revealed, R434).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub hand_marked: Option<i32>,
     /// R5865300: on the opponent's seat while their hand is a count, the cards in it revealed one at a time,
-    /// each with its place in that hand. Absent when none.
+    /// each with its place in that hand; R7599000: each card the viewer saw there too. Absent when none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub revealed_hand: Option<Vec<RevealedHandCard>>,
@@ -1692,6 +1693,22 @@ pub struct BlackHoleView {
     pub lane: i32,
     pub swallowed: i32,
     pub capacity: i32,
+}
+
+impl SideView {
+    /// R434, R4592003, R5865300, R7599000: the hand cards this side shows face up: all of a hand sent in full,
+    /// else each card revealed one at a time.
+    pub fn face_up_hand(&self) -> Vec<&CardView> {
+        match &self.hand {
+            HandView::Cards(cards) => cards.iter().collect(),
+            HandView::Count { .. } => self
+                .revealed_hand
+                .iter()
+                .flatten()
+                .map(|shown| &shown.card)
+                .collect(),
+        }
+    }
 }
 
 impl BlackHoleView {
