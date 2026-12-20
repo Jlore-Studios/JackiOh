@@ -52007,7 +52007,7 @@
     "what": "plan #8355 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-20T07:11:14Z",
+    "at": "2026-12-20T07:20:15Z",
     "notes": [
       "#8403 is held for `claude-1` until 01:30 (it refused a call)",
       "#8402 is held for `claude-1` until 01:30 (it refused a call)",
@@ -52715,7 +52715,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-20T07:11:14Z",
+  "loop_tick": "2026-12-20T07:20:15Z",
   "machine_disk": {
     "issue": null,
     "reading": {
