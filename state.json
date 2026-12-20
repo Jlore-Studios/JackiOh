@@ -52613,6 +52613,7 @@
       "queued_at": "2026-12-20T10:37:38Z",
       "run_id": "50614486873",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1295,
       "started_at": "2026-12-20T10:39:17Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -79307,9 +79308,33 @@
         "title": "Patch: the 1v1 and Duos fuzz waves print their failing step from one step trace",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-4"
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "c2942019123a5690afed3982964083ebd9059011",
+        "issue": 7984,
+        "merged_at": "2026-12-20T12:15:31Z",
+        "n": 1295,
+        "pr": 8480,
+        "queued_at": "2026-12-20T12:15:31Z",
+        "sha": "3f6a6b201c1bf58ff22670b17480efde29be94f4",
+        "status": "queued",
+        "title": "Patch: Vainglorious wave 2, the AI on the heroes of #13 to #40",
+        "tries": 0
       }
     ],
-    "count": 1294
+    "count": 1295
   },
   "statistics": {
     "at": "2026-12-20T12:13:53Z"
