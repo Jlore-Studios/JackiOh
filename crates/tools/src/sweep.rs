@@ -1517,14 +1517,12 @@ fn run_due(base: &str) -> Result<()> {
 
 /* replay */
 
-/// A replayed game's pass, by its seed's prefix.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum ReplayPass {
     One,
     Two,
 }
 
-/// A game seed a report names, read back.
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct ReplaySeed {
     text: String,
@@ -1535,7 +1533,7 @@ struct ReplaySeed {
     n: i32,
 }
 
-/// A card id's shape, `<set>-<number>`: a report's ids are found by it, since a name may hold commas.
+/// A card id's shape, `<set>-<number>`.
 fn is_card_id(text: &str) -> bool {
     text.split_once('-').is_some_and(|(set, number)| {
         !set.is_empty()
@@ -1593,16 +1591,13 @@ fn parse_replay_seed(text: &str) -> Result<ReplaySeed> {
     })
 }
 
-/// What a replay reads of a report.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 struct ReportInputs {
-    /// The At risk section's ids: `at_risk_ids`'s output.
     at_risk: Vec<String>,
     /// The Pass 1 flags table's ids flagged `error` or `timeout`.
     pass1_bugs: Vec<String>,
     /// The seeds the report names: first failing games and suspects' games.
     named: Vec<String>,
-    /// The commit of the `Tree:` line the workflow adds.
     tree: Option<String>,
 }
 
@@ -1614,7 +1609,6 @@ fn section<'a>(text: &'a str, title: &str) -> Option<Vec<&'a str>> {
     Some(lines.take_while(|line| !is_heading(line)).collect())
 }
 
-/// A table row's cells, split at each `|` that `row` did not escape.
 fn table_cells(line: &str) -> Vec<String> {
     let mut cells: Vec<String> = Vec::new();
     let mut cell = String::new();
@@ -1639,7 +1633,6 @@ fn table_cells(line: &str) -> Vec<String> {
         .collect()
 }
 
-/// Whether `list`, a flags cell (`error, timeout`), names `flag`.
 fn has_flag(list: &str, flag: SweepFlag) -> bool {
     list.split(", ").any(|name| name == flag.as_str())
 }
@@ -1756,8 +1749,7 @@ fn short_commit(commit: &str) -> &str {
     commit.get(..7).unwrap_or(commit)
 }
 
-/// What to tell the person replaying: a warning naming both commits when they differ, a note when one is
-/// unknown, nothing when they match. Never a refusal: the replay is meant to run on the report's tree.
+/// A warning naming both commits when they differ, a note when one is unknown, else nothing.
 fn tree_notice(report_tree: Option<&str>, head: Option<&str>) -> Option<String> {
     match (report_tree, head) {
         (Some(tree), Some(head)) if head.starts_with(tree) || tree.starts_with(head) => None,
@@ -1791,7 +1783,6 @@ fn head_commit() -> Option<String> {
     (!head.is_empty()).then_some(head)
 }
 
-/// A replayed game's line, serialized as the sweep prints it.
 #[derive(serde::Serialize)]
 #[serde(untagged)]
 enum Replayed {
