@@ -36287,7 +36287,7 @@
       "taken_asks": []
     },
     "7982": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "file_wait": {
         "behind": [
@@ -36320,7 +36320,7 @@
         "trail": "{\"command\": \"git log --oneline -i --grep=\\\"sweep clears\\\\|the AI learns\\\\|teach the AI\\\" | head -10; git log --oneline -- crates/ai/tests/ai/miners.rs | tail -3\", \"description\": \"Find past teaching c\u2026\n- Bash: {\"command\": \"git show 2b90a7af6 --stat | head -30; git show 2b90a7af6 --format='%b' -s | head -60\", \"description\": \"Read a previous similar AI teaching PR\"}\n- Bash: {\"command\": \"head -15 training/history/screen-6956-miners.md | cut -c1-300; grep -rn \\\"screen-\\\" crates/tools/src/*.rs crates/ai/src/*.rs training/README.md 2>/dev/null | head -5\", \"description\": \"Re\u2026\n- Bash: {\"command\": \"grep -rn \\\"activation_line_def_ids\\\" crates/ai/src/*.rs | grep -v \\\"^crates/ai/src/config.rs:.*\\\\\\\"\\\" | head -20\", \"description\": \"Find where activation_line_def_ids is used\"}\n- Bash: {\"command\": \"sed -n 50,110p crates/ai/src/search.rs; sed -n 255,275p crates/ai/src/config.rs\", \"description\": \"Read activation line semantics\"}\n- Bash: {\"command\": \"sleep 90; for f in /tmp/sw/043.err /tmp/sw/041.err; do echo \\\"== $f\\\"; grep -v \\\"^\\\\s*$\\\" $f | tail -n 8 | cut -c1-400; done\", \"description\": \"Check sweep progress\"}\n- Bash: {\"command\": \"grep -rhoE \\\"\\\\\\\"vainglorious-(014|015|031|032|041|042|043|056|070|089)-[0-9a-z-]+\\\\\\\"\\\" crates/cards/ crates/ai/src | sort | uniq -c; grep -n \\\"Sheep\\\" crates/cards/src/scripts/vainglor\u2026\n- Bash: {\"command\": \"sleep 120; for f in /tmp/sw/043.err /tmp/sw/041.err; do echo \\\"== $f\\\"; grep \\\"\\\\[ai:sweep\\\\] pass\\\\|panic\\\" $f | tail -n 8 | cut -c1-300; done\", \"description\": \"Check sweep progress\"}\n- Bash: {\"command\": \"sleep 30; for f in /tmp/sw/043.err /tmp/sw/041.err; do echo \\\"== $f\\\"; grep \\\"\\\\[ai:sweep\\\\] pass\\\\|panic\\\" $f | tail -n 8 | cut -c1-300; done\", \"description\": \"Check sweep progress\"}\n- Bash: {\"command\": \"mkdir -p /tmp/rec && git archive a6bbce0 | tar -x -C /tmp/rec && cd /tmp/rec && (CARGO_TARGET_DIR=$CARGO_TARGET_DIR/../target-rec cargo build --release -p jackioh-tools > /tmp/rec-build.\u2026\n- Bash: {\"command\": \"grep -n \\\"radiant\\\" crates/ai/src/evaluate.rs | head -20; grep -n \\\"Teleport\\\\|vainglorious-014\\\\|bounce\\\" crates/ai/src/*.rs | head\", \"description\": \"Check evaluate's Radiant reads\"}\n- Bash: {\"command\": \"grep \\\"\\\\[ai:sweep\\\\] pass\\\" /tmp/sw/043.err | cut -c1-200; tail -n 2 /tmp/rec-build.log; head -c 600 /tmp/sw/041.json; echo; cat crates/ai/tests/ai/support.rs 2>/dev/null | head -5; ls \u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7982/.bot-plan.md\", \"content\": \"## Goal\\n\\nThe sweep of record is `training/history/sweep-2026-12-19.md` (written to `crates/ai/src/shadow_ban.rs` by \u2026\n- Bash: {\"command\": \"tail -n 2 /tmp/rec-build.log; grep \\\"\\\\[ai:sweep\\\\] pass\\\" /tmp/sw/043.err | cut -c1-200\", \"description\": \"Check rec build and 043 sweep\"}\n- Bash: {\"command\": \"pkill -f \\\"jackioh sweep --json vainglorious-043\\\"; sleep 100; tail -n 1 /tmp/rec-build.log\", \"description\": \"Free CPU and wait for rec build\"}\n- Bash: {\"command\": \"sleep 100; tail -n 1 /tmp/rec-build.log\", \"description\": \"Wait for rec build\"}\n- Bash: {\"command\": \"sleep 90; tail -n 1 /tmp/rec-build.log; ls $CARGO_TARGET_DIR/../target-rec/release/jackioh 2>/dev/null\", \"description\": \"Wait for rec build\"}\n- tool error: Exit code 2 \u001b[1m\u001b[92m Compiling\u001b[0m jackioh-tools v0.5.0 (/tmp/rec/crates/tools)\n- Bash: {\"command\": \"sleep 60; tail -n 1 /tmp/rec-build.log; ls $CARGO_TARGET_DIR/../target-rec/release/jackioh 2>/dev/null\", \"description\": \"Wait for rec build\"}\n- Bash: {\"command\": \"cd /tmp/sw && (RUST_BACKTRACE=1 timeout 900 $CARGO_TARGET_DIR/../target-rec/release/jackioh sweep --json vainglorious-043 > /tmp/sw/rec043.json 2> /tmp/sw/rec043.err &); sleep 110; grep \u2026\n- Bash: {\"command\": \"grep -n \\\"panicked\\\" -A45 /tmp/sw/rec043.err | grep -vE \\\"core::|std::|rust_begin|__rust|backtrace::|panicking\\\" | head -50 | cut -c1-200\", \"description\": \"Read panic backtrace\"}\n- Bash: {\"command\": \"git diff a6bbce0 HEAD --stat -- crates/cards/src/scripts/vainglorious/c103_crystal_hoarder.rs crates/engine/src/damage.rs crates/engine/src/layers.rs; grep -n \\\"spell_damage_before_auras\u2026\n- Bash: {\"command\": \"git diff a6bbce0 HEAD -- crates/engine/src/damage.rs | head -70; git log --oneline a6bbce0..HEAD -- crates/engine/src/damage.rs\", \"description\": \"See damage.rs changes since record tree\"}\n- Bash: {\"command\": \"grep -n \\\"pub fn spell_damage_before_auras\\\" -A25 crates/engine/src/damage.rs\", \"description\": \"Read spell_damage_before_auras\"}\n- Bash: {\"command\": \"sed -n 1712,1740p crates/engine/src/zones.rs; grep -rn \\\"fn acting_texts_of\\\" -A20 crates/engine/src/ | head -30\", \"description\": \"Read zones precedent and acting_texts_of\"}\n- Bash: {\"command\": \"pkill -f \\\"target-rec/release/jackioh sweep\\\"; rm -rf /tmp/rec; echo done\", \"description\": \"Stop record-tree sweep and clean scratch tree\"}\n- said: Now update decision 1 and the open question with the found culprit.\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7982/.bot-plan.md\", \"old_string\": \" - Reproduce the record's games on the record's tree, `a6bbce0` (`git archive a6bbce0` into a\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7982/.bot-plan.md\", \"old_string\": \"- Whether the `ai:hidden` panic is this group's to fix. R8388000 leaves it to \\\"a fix and a p\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7982/.bot-plan.md\", \"old_string\": \"R7982004 the two error bans (and the panic's fix, if decision 1 lands one in this group's rea\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7982/.bot-plan.md\", \"old_string\": \"and `r7982004_\\u2026` per decision 1: the panic's proving test where the fix lands (`cargo te\u2026\n- Bash: {\"command\": \"wc -w .bot-plan.md; grep -n \\\"backtrace names\\\" .bot-plan.md\", \"description\": \"Check plan length\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7982/.bot-plan.md\", \"old_string\": \"| the script or AI/engine file the backtrace names | change | only per decision 1, with its p\u2026\n- said: Planned."
       },
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-20T03:30:12Z",
       "owner_why": "it plans it",
@@ -36331,9 +36331,9 @@
       "planned_model": "opus",
       "planned_tier": "strong",
       "provider": "claude-3",
-      "run_id": "50575915374",
+      "run_id": "pending:c0b6e0b3-1797747152",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-20T03:30:12Z",
+      "started_at": "2026-12-20T06:13:17Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -51329,9 +51329,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-20T05:55:16Z",
+    "at": "2026-12-20T06:13:17Z",
     "url": "",
-    "what": "build #8461 on claude-3"
+    "what": "build #7982 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-20T06:03:12Z",
