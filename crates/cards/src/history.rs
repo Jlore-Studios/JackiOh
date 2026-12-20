@@ -3367,7 +3367,7 @@ struct History {
     /// shipped version.
     #[serde(skip)]
     kept_at: Vec<Option<usize>>,
-    /// Each version's place in `order`, and each id's `KEPT_SCRIPTS` rows, so `kept_row` scans neither.
+    /// `kept_row`'s indexes: each version's place in `order`, each id's `KEPT_SCRIPTS` rows.
     #[serde(skip)]
     order_at: IndexMap<String, usize>,
     #[serde(skip)]
@@ -3654,7 +3654,7 @@ fn covering_at<T>(
     covering_in(from, rows.map(|(at, _)| at), keys)
 }
 
-/// `covering_at`'s pick among `rows`, the rows of one id, from `from`, the version's place in `order`.
+/// `covering_at` over one id's `rows`.
 fn covering_in(from: usize, rows: impl Iterator<Item = usize>, keys: &[Option<usize>]) -> Option<usize> {
     rows.filter_map(|at| Some((keys[at]?, at)))
         .filter(|(key, _)| *key >= from)
@@ -3662,8 +3662,7 @@ fn covering_in(from: usize, rows: impl Iterator<Item = usize>, keys: &[Option<us
         .map(|(_, at)| at)
 }
 
-/// R767000, R4779000: by every row's key as `HISTORY` resolved it, through its indexes: a game with
-/// carried versions asks this for each card's script at every step (handicapped fuzz seed 10313).
+/// R767000, R4779000: by every row's key as `HISTORY` resolved it, through its indexes.
 fn kept_row(version: &str, id: &str) -> Option<usize> {
     let from = *HISTORY.order_at.get(version)?;
     let rows = HISTORY.kept_rows.get(id)?;
@@ -4010,8 +4009,7 @@ mod tests {
         assert!(wrong.is_empty(), "{wrong:#?}");
     }
 
-    /// R767000: the indexed `kept_row` picks the row the plain scan picks, for every kept id on every
-    /// version.
+    /// R767000: the indexed `kept_row` agrees with the scan.
     #[test]
     fn r767000_kept_row_agrees_with_the_scan_on_every_version() {
         let ids: IndexSet<&str> = KEPT_SCRIPTS.iter().map(|(id, _, _)| *id).collect();

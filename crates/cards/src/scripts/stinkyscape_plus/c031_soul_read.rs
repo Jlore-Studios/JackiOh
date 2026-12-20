@@ -1,8 +1,8 @@
 //! SPEC §8.12 S+ #31 Soul Read (R1420, R3535000; R3550008, R3806000, R7599000).
 //! E6's secret pick (R3550008): the Cry opens the opponent's hand to its owner alone, who secretly
-//! chooses a card; the pick and cards seen live in the Trap's instance memory, so no view or event
-//! names the pick, and each card seen stays revealed on its owner's view alone while it stays in
-//! that hand (R7599000). R3806000 words the Cry "When played face down:"; the hook `cry` runs it.
+//! chooses a card; the pick and cards seen live in the Trap's instance memory, so no view or event names the
+//! pick; each card seen stays face up for its owner (R7599000). R3806000 words the Cry "When played face
+//! down:"; the hook `cry` runs it.
 //! The chosen card played first is countered into its owner's hand; another seen card first tributes
 //! the base face. The Radiant face answers the chosen card alone and waits.
 
