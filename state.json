@@ -50182,7 +50182,16 @@
       "failures": 0,
       "feedback_since": "2026-12-20T02:01:46Z",
       "issue": 8441,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-8",
+        "rejections": [],
+        "reviews": [],
+        "sha": "df91255147eb04383f40921063bd0d444435523f",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
