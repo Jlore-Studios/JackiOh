@@ -53912,11 +53912,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-20T17:32:48Z",
+        "at": "2026-12-20T17:46:20Z",
         "difficulty": "hard",
-        "provider": "claude-8",
+        "provider": "claude-3",
         "tier": "strong",
-        "why": "the after-merge spot-check's follow-up of #8472, a hard change"
+        "why": "Rule line 2 (the AI): the change proves Hard's decisions in crates/ai, and a scene that fails would mean a change to crates/ai/src; the bot already rated it hard, and ratings never go lower"
       },
       "failures": 0,
       "forced": false,
