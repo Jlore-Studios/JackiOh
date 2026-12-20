@@ -7843,6 +7843,7 @@ mod i23 {
     fn r7619010_a_card_immutable_only_while_on_the_field_nerfed_then_exiled_is_judged_where_it_now_is() {
         use jackioh_engine::zones::{MoveToZoneOptions, OffFieldZone, move_to_zone};
         const WHILE: &str = "stand-in (2) 3/3";
+        let mut state = playing("r7619010");
         let mut scripts = registered_scripts().clone();
         scripts.insert(
             WHILE.to_string(),
@@ -7858,7 +7859,6 @@ mod i23 {
             }),
         );
         register_scripts(scripts);
-        let mut state = playing("r7619010");
         let lapsed = put_at(&mut state, WHILE, unit_slot(P2, 1)).id;
         let printed = put_at(&mut state, INDESTRUCTIBLE, unit_slot(P2, 2)).id;
         for (id, def_id, judged) in [(&lapsed, WHILE, false), (&printed, INDESTRUCTIBLE, true)] {
@@ -7881,6 +7881,70 @@ mod i23 {
                 assert_eq!(found, Vec::<String>::new(), "{def_id}");
             }
         }
+    }
+
+    /// R7619010 (handicapped fuzz seed 16724): a Unit Indestructible only "while" another card stands (VG #37
+    /// Ardan in The Gauntlet), transformed away in the step that first transformed that card away, is judged
+    /// on the end state, where the "while" does not hold: lawful. Judged still: the same card with its gate
+    /// standing at the end, and one printing Indestructible.
+    #[test]
+    fn r7619010_a_card_immutable_only_while_its_gate_stands_transformed_away_after_it_is_lawful() {
+        use jackioh_engine::zones::remove_from_any_zone;
+        const WHILE: &str = "stand-in (2) 3/3";
+        let mut state = playing("r7619010-gone");
+        let mut scripts = registered_scripts().clone();
+        scripts.insert(
+            WHILE.to_string(),
+            both(Script {
+                conditional_keywords: Some(read_hook(|args| {
+                    let gated = jackioh_engine::state::every_instance(args.state)
+                        .any(|card| card.def_id == PLAIN && card.zone.z() == ZoneName::Field);
+                    if gated {
+                        vec![Keyword::Indestructible]
+                    } else {
+                        Vec::new()
+                    }
+                })),
+                ..Script::default()
+            }),
+        );
+        register_scripts(scripts);
+        let gate = put_at(&mut state, PLAIN, unit_slot(P2, 3)).id;
+        let lapsed = put_at(&mut state, WHILE, unit_slot(P2, 1)).id;
+        let printed = put_at(&mut state, INDESTRUCTIBLE, unit_slot(P2, 2)).id;
+        let gone = |ids: &[&String]| {
+            let mut after = state.clone();
+            for id in ids {
+                let mut card = find_instance(&after, id).expect("the Unit").clone();
+                remove_from_any_zone(&mut after, &mut card);
+            }
+            after
+        };
+        let away = transformed(&gate, PLAIN, WHILE, "r7619010-new-gate", None);
+        let found = i23(
+            &state,
+            &[
+                away.clone(),
+                transformed(&lapsed, WHILE, PLAIN, "r7619010-new", None),
+            ],
+            &gone(&[&gate, &lapsed]),
+        );
+        assert_eq!(found, Vec::<String>::new(), "the gate went first");
+        let standing = i23(
+            &state,
+            &[transformed(&lapsed, WHILE, PLAIN, "r7619010-new", None)],
+            &gone(&[&lapsed]),
+        );
+        let printing = i23(
+            &state,
+            &[
+                away,
+                transformed(&printed, INDESTRUCTIBLE, PLAIN, "r7619010-new", None),
+            ],
+            &gone(&[&gate, &printed]),
+        );
+        only(&standing, &lapsed, &["I23", "transformed"]);
+        only(&printing, &printed, &["I23", "transformed"]);
     }
 
     /// R8245000 (handicapped fuzz seed 16724): a Unit Indestructible only "while" a Gauntlet acts on its lane

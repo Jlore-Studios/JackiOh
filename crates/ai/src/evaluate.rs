@@ -54,13 +54,14 @@ use crate::candidates::{Side, action_key, blow, cleaved_neighbours_with, side_of
 use crate::config::AI_TRAP_PROBE_OWN_PLAYS;
 use crate::config::{
     AI_ACTIVATION_PROBE_NODES, AI_AFFLICTION_TICKS, AI_ATTACK_HOOK_PROBE_NODES, AI_AWAKEN_PROBE_NODES,
-    AI_CLEAVE_BASE_SHARE, AI_CLEAVE_NEIGHBOUR_SHARE, AI_DEATH_PROBE_NODES, AI_EVAL, AI_EVOLVE_PROBE_NODES,
-    AI_FENG_SHUI_ROCK, AI_FRAGILE_KEPT_HEALTH, AI_HAND_ACTIVATION_PROBE_NODES, AI_INFINITE_MANA_MIN_FREED,
-    AI_LOCKED_PLAYS, AI_PIECE_GRANT_PROBE_NODES, AI_PLAGUE_BOMBS, AI_PLAY_TRIGGER_PROBE_NODES,
-    AI_PROMPT_ACTIVATION_PROBE_NODES, AI_SEARCH, AI_STAY_FIRING_PROBE_NODES, AI_STAY_FIRING_PROBES,
-    AI_STAY_FIRING_REPEAT, AI_TAXED_PLAYS, AI_TRADED_UNFREED, AI_TRAP_PROBE_ANSWERS, AI_TRAP_PROBE_NODES,
-    AI_TRIGGER_PROBE_DAMAGE, AI_TRIGGER_PROBE_NODES, AI_TRIGGER_PROBE_SPELL, AI_TRIGGER_PROBE_UNIT,
-    AI_TURN_HOOK_PROBE_NODES, AI_YARD_LAUNCH_PROBE_NODES, AI_YARD_PROBES, EvalWeights,
+    AI_CLEAVE_BASE_SHARE, AI_CLEAVE_NEIGHBOUR_SHARE, AI_DEATH_PROBE_NODES, AI_DISENCHANT_WATCH_CREDIT_KEYS,
+    AI_DISENCHANT_WATCH_DISENCHANTS, AI_EVAL, AI_EVOLVE_PROBE_NODES, AI_FENG_SHUI_ROCK,
+    AI_FRAGILE_KEPT_HEALTH, AI_HAND_ACTIVATION_PROBE_NODES, AI_INFINITE_MANA_MIN_FREED,
+    AI_LANE_HOOK_PROBE_NODES, AI_LANE_HOOKS, AI_LOCKED_PLAYS, AI_PIECE_GRANT_PROBE_NODES, AI_PLAGUE_BOMBS,
+    AI_PLAY_TRIGGER_PROBE_NODES, AI_PROMPT_ACTIVATION_PROBE_NODES, AI_SEARCH, AI_STAY_FIRING_PROBE_NODES,
+    AI_STAY_FIRING_PROBES, AI_STAY_FIRING_REPEAT, AI_TAXED_PLAYS, AI_TRADED_UNFREED, AI_TRAP_PROBE_ANSWERS,
+    AI_TRAP_PROBE_NODES, AI_TRIGGER_PROBE_DAMAGE, AI_TRIGGER_PROBE_NODES, AI_TRIGGER_PROBE_SPELL,
+    AI_TRIGGER_PROBE_UNIT, AI_TURN_HOOK_PROBE_NODES, AI_YARD_LAUNCH_PROBE_NODES, AI_YARD_PROBES, EvalWeights,
 };
 use crate::crits::{crit_expected_share, crit_odds, crit_strike, printed_crit_odds, strike_pierces};
 use crate::reply::{Known, answered_activation, hidden_card_ids};
@@ -377,6 +378,9 @@ pub struct TurnHookPrice {
     pub later: Vec<f64>,
     /// R7391001: the turn and the player on turn where it was priced, to count the firings since.
     pub priced_on: (i32, PlayerId),
+    /// R7981005: for a card whose turn hook reads the backrow zones beside it (`AI_LANE_HOOKS`), the backrow
+    /// lane it was priced in, so a copy in another lane reads none of it; `None` for every other card.
+    pub lane: Option<i32>,
 }
 
 impl TurnHookPrice {
@@ -390,6 +394,7 @@ impl TurnHookPrice {
             opponent_turn: 0.0,
             later: Vec::new(),
             priced_on: (0, card.controller),
+            lane: lane_hook_lane(card),
         }
     }
 
@@ -407,6 +412,25 @@ impl HullKeyed for TurnHookPrice {
         self.radiant == card.radiant
             && self.controller == card.controller
             && self.grants.iter().eq(end_of_turn_grants(card))
+            && self.lane.is_none_or(|lane| lane_hook_lane(card) == Some(lane))
+    }
+}
+
+/// R7981005: whether `def_id` is a card whose turn hook reads the backrow zones beside it (`AI_LANE_HOOKS`).
+fn is_lane_hook(def_id: &str) -> bool {
+    AI_LANE_HOOKS.contains(&def_id)
+}
+
+/// R7981005: the backrow lane `card` stands in when it is a lane-reading hook card (`AI_LANE_HOOKS`) in a
+/// backrow zone; `None` anywhere else and for every other card.
+fn lane_hook_lane(card: &CardInstance) -> Option<i32> {
+    match card.zone {
+        Zone::Field {
+            row: Row::Backrow,
+            lane,
+            ..
+        } if is_lane_hook(&card.def_id) => Some(lane),
+        _ => None,
     }
 }
 
@@ -1762,6 +1786,31 @@ fn start_of_turn_effects(side: &PlayerState) -> i32 {
         .count() as i32
 }
 
+/// R7998002 to R7998004: `side`'s `never` player modifiers: Spell Damage and Lucky a point each, and an own
+/// Disenchant watch (R1853002) its mean Credits.
+fn lasting_mods_worth(side: &PlayerState, own: bool, w: &EvalWeights) -> f64 {
+    side.mods
+        .iter()
+        .filter(|held| matches!(held.expiry, ModifierExpiry::Never))
+        .map(|held| match &held.kind {
+            ModifierKind::SpellDamage { amount } => w.spell_damage * f64::from((*amount).max(0)),
+            ModifierKind::PlayerLucky { amount } => w.keyword.lucky * f64::from(*amount),
+            ModifierKind::DisenchantWatch { resume, .. } if own => {
+                let credits: Vec<f64> = AI_DISENCHANT_WATCH_CREDIT_KEYS
+                    .iter()
+                    .filter_map(|key| resume.data.get(*key).and_then(serde_json::Value::as_f64))
+                    .collect();
+                if credits.is_empty() {
+                    return 0.0;
+                }
+                let mean = credits.iter().sum::<f64>() / credits.len() as f64;
+                w.market_credit * mean * AI_DISENCHANT_WATCH_DISENCHANTS
+            }
+            _ => 0.0,
+        })
+        .sum()
+}
+
 /// R848, R849: `player`'s progress toward a held alternative win in [0, 1]: `condition_met`'s measure (hero
 /// health, graveyard count, `board_totals`' lesser acting-Unit total) over the threshold (met at ≤ 0).
 fn alt_win_progress(state: &GameState, player: PlayerId, condition: AltWinCondition, threshold: i32) -> f64 {
@@ -2061,6 +2110,10 @@ fn material(state: &GameState, player: PlayerId, seat: PlayerId, w: &EvalWeights
         };
     }
     value += dormant_worth(state, player, seat, w, prices);
+    // R7980000: the hits its Units survive under its hit cap.
+    if w.hit_cap_hit != 0.0 {
+        value += w.hit_cap_hit * f64::from(crate::defense_items::capped_hits(state, player));
+    }
 
     // R1224: a debt is coming turns' mana spent early, so it counts against the side that owes it.
     value -= w.owed_mana * f64::from(owed_mana_of(state, player));
@@ -2086,6 +2139,9 @@ fn material(state: &GameState, player: PlayerId, seat: PlayerId, w: &EvalWeights
     // Its public player modifiers (R169): start-of-turn effects (R458) and closest alt win (R848).
     value += w.start_of_turn_effect * f64::from(start_of_turn_effects(side));
     value += alt_win_worth(state, player, w);
+    if w.lasting_player_mods_read {
+        value += lasting_mods_worth(side, player == seat, w);
+    }
     // R1225: on its controller's turn an unused base-face Jlarna is tributed at end of turn: worth nothing.
     let lapsing: Vec<String> = if state.active == player {
         credit_lapsing(state, player)
@@ -3788,6 +3844,60 @@ fn spawned_turn_hook_probe(
     Some(Some((price, chained_firings(&placed, seat, &spawned.id, chains))))
 }
 
+/// R7981005: whether hand card `card` is priced zone by zone (`lane_hook_probes`): a Field Spell of
+/// `AI_LANE_HOOKS` that does not enter GIGA (R3546002), whose zone its play names.
+fn probes_by_lane(world: &GameState, card: &CardInstance) -> bool {
+    is_lane_hook(&card.def_id)
+        && card_type_of_face(world, &card.def_id, card.radiant) == CardType::FieldSpell
+        && !giga::enters_giga(world, card)
+}
+
+/// R7981005: hand card `card` of `seat`'s whose turn hook reads the backrow zones beside it (`AI_LANE_HOOKS`,
+/// VG #30 Thieves Gloves), set in each open backrow zone of the seat's that has a card beside it and probed
+/// there as `spawned_turn_hook_probe` probes the first entry zone, each price keyed by its lane (`key` the
+/// card's own). A zone with no card beside it is left unpriced: the hook takes nothing there (R5865704), so
+/// the card reads no hook in it. No chain is fired (R7391001), so no zone's stay reads a chain the zones
+/// before it spent `AI_STAY_FIRING_PROBE_NODES` on. With whether the counter refused, which ends the walk.
+fn lane_hook_probes(
+    world: &GameState,
+    seat: PlayerId,
+    card: &CardInstance,
+    key: &TurnHookPrice,
+    counter: &dyn NodeCounter,
+) -> (Vec<TurnHookPrice>, bool) {
+    let backrow = slots_of(seat, Row::Backrow);
+    let beside_taken = |slot: &jackioh_engine::ZoneSlot| {
+        backrow
+            .iter()
+            .any(|other| (other.lane - slot.lane).abs() == 1 && card_at(world, *other).is_some())
+    };
+    let mut priced = Vec::new();
+    for slot in backrow
+        .iter()
+        .filter(|slot| is_open(world, **slot) && beside_taken(slot))
+    {
+        let Some(placed) = spawn_at(world, seat, card, *slot, counter) else {
+            return (priced, true);
+        };
+        let Some((placed, spawned)) = placed else {
+            continue;
+        };
+        let Some(price) = turn_and_yard_probe(&placed, seat, &spawned.id, counter) else {
+            return (priced, true);
+        };
+        if let Some((price, opponent_turn)) = price {
+            priced.push(TurnHookPrice {
+                price,
+                opponent_turn,
+                later: Vec::new(),
+                lane: Some(slot.lane),
+                ..key.clone()
+            });
+        }
+    }
+    (priced, false)
+}
+
 /// R3575402: whether `card` is a shipyard (`StaticFlags.starship_yard`, R3539004): a hull fusing in a random
 /// Starship Piece at each of its controller's turn starts while Dormant.
 pub(crate) fn is_shipyard(state: &GameState, card: &CardInstance) -> bool {
@@ -3921,13 +4031,31 @@ pub fn turn_hook_prices(world: &GameState, seat: PlayerId, counter: &dyn NodeCou
         .iter()
         .filter(|(_, _, card, _)| is_shipyard(world, card))
         .count();
+    // R7981005: each hand card whose hook reads the zones beside it is priced in each zone it can take.
+    let lane_hooks = candidates
+        .iter()
+        .filter(|(_, _, card, in_hand)| *in_hand && probes_by_lane(world, card))
+        .count();
     let probes = create_sub_counter(
         counter,
-        AI_TURN_HOOK_PROBE_NODES + yards * (AI_YARD_PROBES.max(1) - 1),
+        AI_TURN_HOOK_PROBE_NODES
+            + yards * (AI_YARD_PROBES.max(1) - 1)
+            + lane_hooks * AI_LANE_HOOK_PROBE_NODES,
     );
     let chains = create_sub_counter(counter, AI_STAY_FIRING_PROBE_NODES);
     let mut priced = Vec::new();
     for (key, owner, card, in_hand) in candidates {
+        if in_hand && probes_by_lane(world, card) {
+            let (lanes, refused) = lane_hook_probes(&sandbox, seat, card, &key, &probes);
+            priced.extend(lanes.into_iter().map(|entry| TurnHookPrice {
+                priced_on: (world.turn, world.active),
+                ..entry
+            }));
+            if refused {
+                break;
+            }
+            continue;
+        }
         let probed = if in_hand {
             spawned_turn_hook_probe(&sandbox, seat, card, &probes, &chains)
         } else {

@@ -170,8 +170,6 @@ fn listed(names: &[String]) -> String {
 
 #[cfg(test)]
 mod tests {
-    use std::sync::atomic::{AtomicU32, Ordering};
-
     use serde_json::{Value, json};
 
     use super::*;
@@ -179,25 +177,7 @@ mod tests {
         CheckFragmentsArgs, check_fragments, fragment_stem, player_note_problems,
     };
     use crate::patches::reused_fragment_problems;
-
-    struct TempDir(PathBuf);
-
-    impl TempDir {
-        fn new() -> TempDir {
-            static NEXT: AtomicU32 = AtomicU32::new(0);
-            let n = NEXT.fetch_add(1, Ordering::Relaxed);
-            let path = std::env::temp_dir().join(format!("jackioh-winrates-{}-{n}", std::process::id()));
-            let _ = fs::remove_dir_all(&path);
-            fs::create_dir_all(&path).expect("a temp dir");
-            TempDir(path)
-        }
-    }
-
-    impl Drop for TempDir {
-        fn drop(&mut self) {
-            let _ = fs::remove_dir_all(&self.0);
-        }
-    }
+    use crate::scratch::ScratchDir;
 
     fn write(root: &Path, rel: &str, text: &str) {
         let path = root.join(rel);
@@ -208,9 +188,9 @@ mod tests {
     const READER: &str = "pub const ID: &str = \"core-001\";\n\nfn pool() -> Value {\n    json!({ \"tier\": \"S\" })\n}\n\n#[cfg(test)]\nmod tests {}\n";
     const OTHER: &str = "pub const ID: &str = \"core-002\";\n\nfn pool() -> Value {\n    json!({ \"cost\": 1 })\n}\n\n#[cfg(test)]\nmod tests {\n    const POOL: &str = \"\\\"tier\\\"\";\n}\n";
 
-    fn tree() -> TempDir {
-        let temp = TempDir::new();
-        let root = &temp.0;
+    fn tree() -> ScratchDir {
+        let temp = ScratchDir::new("jackioh-winrates");
+        let root = temp.path();
         let catalog = json!({
             "core-001": { "id": "core-001", "name": "Reader" },
             "core-002": { "id": "core-002", "name": "Other" },
@@ -275,7 +255,7 @@ mod tests {
     #[test]
     fn r3882000_a_due_refresh_writes_the_record_and_claims_the_cards_that_read_it() {
         let temp = tree();
-        let root = &temp.0;
+        let root = temp.path();
         let thin = WIN_RATE_RECORD_MIN_GAMES - 1;
         let at = report(
             "v0.1.1",
@@ -326,7 +306,7 @@ mod tests {
     #[test]
     fn r3882000_r4779000_a_refresh_is_due_once_per_patch_window_under_a_title_of_its_own() {
         let temp = tree();
-        let root = &temp.0;
+        let root = temp.path();
         let pending = root.join("crates/cards/patches/pending");
         let patches_json = root.join("crates/cards/patches/patches.json");
         let rows = [("core-001", 30, 40)];

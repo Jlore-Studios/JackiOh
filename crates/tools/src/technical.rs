@@ -375,33 +375,16 @@ pub(crate) fn main(root: &Path, argv: &[String]) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use std::process::Command;
-    use std::sync::atomic::{AtomicU32, Ordering};
-
     use serde_json::json;
 
     use super::*;
+    use crate::scratch::ScratchRepo;
 
-    struct Repo(PathBuf);
-
-    impl Drop for Repo {
-        fn drop(&mut self) {
-            let _ = fs::remove_dir_all(&self.0);
-        }
-    }
+    struct Repo(ScratchRepo);
 
     impl Repo {
         fn new() -> Repo {
-            static NEXT: AtomicU32 = AtomicU32::new(0);
-            let dir = std::env::temp_dir().join(format!(
-                "jackioh-technical-{}-{}",
-                std::process::id(),
-                NEXT.fetch_add(1, Ordering::SeqCst)
-            ));
-            let _ = fs::remove_dir_all(&dir);
-            fs::create_dir_all(&dir).unwrap();
-            let repo = Repo(dir);
-            repo.git(&["init", "-q", "-b", "main"]);
+            let repo = Repo(ScratchRepo::new("jackioh-technical"));
             repo.write(
                 "crates/engine/src/wire/catalog_types.rs",
                 "pub const SHIPPED_SETS: [SetName; 1] = [SetName::Core];\n",
@@ -418,32 +401,16 @@ mod tests {
             repo
         }
 
+        fn path(&self) -> &Path {
+            self.0.path()
+        }
+
         fn write(&self, path: &str, text: &str) {
-            let path = self.0.join(path);
-            fs::create_dir_all(path.parent().unwrap()).unwrap();
-            fs::write(path, text).unwrap();
+            self.0.write(path, text);
         }
 
         fn git(&self, args: &[&str]) -> String {
-            let output = Command::new("git")
-                .args([
-                    "-c",
-                    "user.name=t",
-                    "-c",
-                    "user.email=t@t",
-                    "-c",
-                    "commit.gpgsign=false",
-                ])
-                .args(args)
-                .current_dir(&self.0)
-                .output()
-                .unwrap();
-            assert!(
-                output.status.success(),
-                "{}",
-                String::from_utf8_lossy(&output.stderr)
-            );
-            String::from_utf8(output.stdout).unwrap().trim().to_string()
+            self.0.git(args).trim().to_string()
         }
 
         fn commit(&self, subject: &str, body: &str) -> String {
@@ -460,7 +427,7 @@ mod tests {
         }
 
         fn technical(&self) -> Vec<Entry> {
-            read_technical(&self.0.join(TECHNICAL_PATH)).unwrap()
+            read_technical(&self.path().join(TECHNICAL_PATH)).unwrap()
         }
     }
 
@@ -508,7 +475,7 @@ mod tests {
             "12".to_string(),
             "### Player note\nThe practice AI guards its Taunts.".to_string(),
         )]);
-        let logged = log(&repo.0, &format!("{base}..HEAD"), &bodies).unwrap();
+        let logged = log(repo.path(), &format!("{base}..HEAD"), &bodies).unwrap();
         assert_eq!((logged.added.len(), logged.cards, logged.known), (3, 1, 0));
         let expected = vec![
             Entry {
@@ -543,9 +510,9 @@ mod tests {
     fn r1369000_a_card_commit_appends_nothing() {
         let repo = Repo::new();
         let (_, [.., cards]) = four_commits(&repo);
-        let logged = log(&repo.0, &format!("{cards}^..{cards}"), &BTreeMap::new()).unwrap();
+        let logged = log(repo.path(), &format!("{cards}^..{cards}"), &BTreeMap::new()).unwrap();
         assert_eq!((logged.added.len(), logged.cards), (0, 1));
-        assert!(!repo.0.join(TECHNICAL_PATH).exists());
+        assert!(!repo.path().join(TECHNICAL_PATH).exists());
     }
 
     #[test]
@@ -553,14 +520,17 @@ mod tests {
         let repo = Repo::new();
         let (base, _) = four_commits(&repo);
         let range = format!("{base}..HEAD");
-        log(&repo.0, &range, &BTreeMap::new()).unwrap();
-        let once = fs::read_to_string(repo.0.join(TECHNICAL_PATH)).unwrap();
-        let again = log(&repo.0, &range, &BTreeMap::new()).unwrap();
+        log(repo.path(), &range, &BTreeMap::new()).unwrap();
+        let once = fs::read_to_string(repo.path().join(TECHNICAL_PATH)).unwrap();
+        let again = log(repo.path(), &range, &BTreeMap::new()).unwrap();
         assert_eq!((again.added.len(), again.known), (0, 3));
-        assert_eq!(fs::read_to_string(repo.0.join(TECHNICAL_PATH)).unwrap(), once);
-        let wider = log(&repo.0, &format!("{base}^..HEAD"), &BTreeMap::new()).unwrap();
+        assert_eq!(
+            fs::read_to_string(repo.path().join(TECHNICAL_PATH)).unwrap(),
+            once
+        );
+        let wider = log(repo.path(), &format!("{base}^..HEAD"), &BTreeMap::new()).unwrap();
         assert_eq!(wider.added.len(), 1);
-        assert!(log(&repo.0, "HEAD", &BTreeMap::new()).is_err());
+        assert!(log(repo.path(), "HEAD", &BTreeMap::new()).is_err());
     }
 
     // R5289000: `patches log` writes technical.json a commit a line, never in the two-space form.
@@ -568,8 +538,8 @@ mod tests {
     fn r5289000_patches_log_writes_a_commit_a_line() {
         let repo = Repo::new();
         let (base, _) = four_commits(&repo);
-        log(&repo.0, &format!("{base}..HEAD"), &BTreeMap::new()).unwrap();
-        let text = fs::read_to_string(repo.0.join(TECHNICAL_PATH)).unwrap();
+        log(repo.path(), &format!("{base}..HEAD"), &BTreeMap::new()).unwrap();
+        let text = fs::read_to_string(repo.path().join(TECHNICAL_PATH)).unwrap();
         assert_eq!(
             crate::json_layout::layout(&text, crate::format_json::TECHNICAL_DEPTH),
             text
