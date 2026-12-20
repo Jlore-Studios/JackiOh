@@ -38,6 +38,8 @@ pub enum FoundIn {
     Rebuild,
     /// A co-op match rebuilt from its log (§13).
     DuosRebuild,
+    /// R8433002: a daily game loaded from its log, as every read and move of one is (§9.13).
+    DailyRebuild,
     /// The reaper's fold of a match past its ceiling (R833000).
     Reaper,
     /// A finished match's log, folded for its game record (R376).
@@ -52,6 +54,7 @@ impl FoundIn {
         match self {
             FoundIn::Rebuild => "does not rebuild from its log",
             FoundIn::DuosRebuild => "(co-op) does not rebuild from its log",
+            FoundIn::DailyRebuild => "(daily) does not rebuild from its log",
             FoundIn::Reaper => "does not fold from its log for the reaper",
             FoundIn::FinishedLog => "does not fold from its log to its result",
             FoundIn::Live => "panicked on a live action",
@@ -67,7 +70,13 @@ impl FoundIn {
         match self {
             FoundIn::Rebuild => {
                 "rebuilding the match's actor from its log (a restart, a deploy or an evicted actor); \
-                 the match went on from the folded state"
+                 the match went on from its checkpoint as played when one of another rules build passed \
+                 every other check (R8433000), and otherwise from the folded state"
+            }
+            FoundIn::DailyRebuild => {
+                "loading the daily game from its log (every read and move of one, §9.13); the game went \
+                 on from its checkpoint as played when one of another rules build passed every other check \
+                 (R8433000), and otherwise from the folded state"
             }
             FoundIn::DuosRebuild => {
                 "rebuilding the co-op match's actor from its log; the match went on from the state \
@@ -725,6 +734,7 @@ mod tests {
         for found_in in [
             FoundIn::Rebuild,
             FoundIn::DuosRebuild,
+            FoundIn::DailyRebuild,
             FoundIn::Reaper,
             FoundIn::FinishedLog,
             FoundIn::Live,
@@ -743,6 +753,43 @@ mod tests {
             assert!(!title.contains(&retired), "{title}");
             assert!(title.contains(&signature.text()), "{title}");
         }
+    }
+
+    #[test]
+    fn r8433002_a_daily_finding_has_its_own_signature_and_title() {
+        let daily = Finding {
+            found_in: FoundIn::DailyRebuild,
+            ..finding("m-daily")
+        };
+        let signature = Signature::of(Some("325bb54"), &daily);
+        assert_eq!(signature.text(), "DailyRebuild/325bb54/v0.3.1/endTurn");
+        assert_ne!(signature, Signature::of(Some("325bb54"), &finding("m-daily")));
+        let report = report_of(&signature, std::slice::from_ref(&daily));
+        assert_eq!(
+            report.title,
+            "Patch: match m-daily (daily) does not rebuild from its log (DailyRebuild/325bb54/v0.3.1/endTurn)"
+        );
+        assert!(
+            report.body.contains("loading the daily game from its log"),
+            "{}",
+            report.body
+        );
+        assert!(report.body.contains("| 10 | p1 | `endTurn` |"), "{}", report.body);
+
+        let reports = BugReports::recording();
+        reports.file(Some("325bb54"), finding("m-live"));
+        reports.file(
+            Some("325bb54"),
+            Finding {
+                match_id: "m-other".to_string(),
+                ..daily
+            },
+        );
+        assert_eq!(
+            reports.recorded().len(),
+            2,
+            "a daily finding never joins a rebuild's issue"
+        );
     }
 
     #[test]

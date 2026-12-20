@@ -44,7 +44,7 @@ import type {
   Side,
   ZoneRef,
 } from "./types.ts";
-import { isPicked } from "./ux.ts";
+import { ANY_PROMPT_OPTION, keepEveryCard } from "./ux.ts";
 import { DECK_DROP } from "../../apps/web/src/game/deckbuilder/testids.ts";
 import { testid as gameTestid } from "../../apps/web/src/game/contract.ts";
 
@@ -274,9 +274,6 @@ function clickPick(...selectors: string[]): void {
   });
 }
 
-/** Any `prompt-option-<key>`, so a picker can be answered without naming a key. */
-const ANY_PROMPT_OPTION = `[data-testid^="${promptOptionId("")}"]`;
-
 /** BUILD M5-T4: assert the animation this command just caused, and run `during`, before the drain. */
 function captureAnimating(options: ActOptions): void {
   const expected = options.expectAnimating;
@@ -471,14 +468,7 @@ Cypress.Commands.add("keepMulligans", () => {
     if (remaining === 0) return;
     exists(promptOf("mulligan")).then((open) => {
       if (!open) return;
-      cy.get(promptOf("mulligan")).within(() => {
-        // The mulligan is per-card toggles plus a confirm, whatever its max (BUILD M5-T2).
-        cy.get(ANY_PROMPT_OPTION).each(($option) => {
-          if (isPicked($option)) return;
-          cy.wrap($option, { log: false }).click();
-        });
-        cy.get(ts(PROMPT_SUBMIT)).click();
-      });
+      keepEveryCard();
       cy.settled();
       drain(remaining - 1);
     });

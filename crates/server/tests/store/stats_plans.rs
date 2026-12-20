@@ -112,7 +112,7 @@ fn reads() -> Vec<Read> {
             for beside in [Beside::Thin, Beside::Rollups] {
                 reads.push(Read {
                     name: format!("card totals {beside:?} drills={drills} {filters:?}"),
-                    sql: card_tallies_load_sql(drills, filters, beside),
+                    sql: card_tallies_load_sql(drills, true, filters, beside),
                     served: filters.patch || filters.patches,
                 });
             }

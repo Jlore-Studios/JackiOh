@@ -400,6 +400,75 @@ async fn r7861006_the_concurrency_and_daily_caps() {
     assert!(body["error"]["details"]["retryAfterMs"].as_i64().is_some_and(|wait| wait > 0), "{body}");
 }
 
+/// Another token of `o`'s account (not `o` or one of `known`), on the same deck, still to qualify.
+async fn sibling(app: &Arc<App>, o: &Owner, known: &[&Owner]) -> Owner {
+    let token = mint_bot(app, &o.account, ARENA).await;
+    let token_id = q!(app, bot_tokens_list(&o.account.id))
+        .into_iter()
+        .map(|token| token.id)
+        .find(|id| *id != o.token_id && known.iter().all(|k| *id != k.token_id))
+        .expect("the second token");
+    let account =
+        Account { id: o.account.id.clone(), name: o.account.name.clone(), token: o.account.token.clone() };
+    Owner { account, token, token_id, deck_id: o.deck_id.clone() }
+}
+
+/// Leaves `o`'s account with `started` finished games begun today and nothing held.
+async fn started_today(app: &Arc<App>, o: &Owner, started: i64) {
+    house(app, 0, 0).await;
+    let (status, body) = qualify(app, o).await;
+    assert_eq!(status, 200, "{body}");
+    let mut data = fake_lock(app).await;
+    for game in &mut data.tables.bot_arena_matches {
+        game.finished_at = Some(now_ms());
+    }
+    let today = data.tables.bot_arena_matches[0].clone();
+    let more = usize::try_from(started).expect("a count") - data.tables.bot_arena_matches.len();
+    for n in 0..more {
+        data.tables
+            .bot_arena_matches
+            .push(ArenaMatchRow { match_id: format!("earlier-{n}"), ..today.clone() });
+    }
+}
+
+#[tokio::test]
+async fn r7861006_an_open_ticket_counts_toward_the_daily_cap() {
+    let (app, first) = bench().await;
+    started_today(&app, &first, BOT_ARENA_GAMES_PER_DAY as i64 - 1).await;
+    set_standing(&app, &first.token_id, BotStanding::Good).await;
+    let (status, body) = enqueue(&app, &first).await;
+    assert_eq!(status, 200, "the 200th start: {body}");
+
+    // One ticket waits, so the account has begun 200 games for the day: its other token starts no more.
+    let second = sibling(&app, &first, &[]).await;
+    let unqualified = sibling(&app, &first, &[&second]).await;
+    set_standing(&app, &second.token_id, BotStanding::Good).await;
+    for (what, (status, body)) in
+        [("queue", enqueue(&app, &second).await), ("qualify", qualify(&app, &unqualified).await)]
+    {
+        assert_eq!(status, 429, "{what} beside an open ticket: {body}");
+        assert_eq!(body["error"]["code"], "rate_limited", "{what}: {body}");
+        assert!(body["error"]["details"]["retryAfterMs"].as_i64().is_some_and(|wait| wait > 0), "{body}");
+    }
+}
+
+#[tokio::test]
+async fn r7861006_one_place_under_the_daily_cap_still_passes_beside_an_open_ticket() {
+    let (app, first) = bench().await;
+    started_today(&app, &first, BOT_ARENA_GAMES_PER_DAY as i64 - 2).await;
+    set_standing(&app, &first.token_id, BotStanding::Good).await;
+    let (status, body) = enqueue(&app, &first).await;
+    assert_eq!(status, 200, "{body}");
+    let second = sibling(&app, &first, &[]).await;
+    set_standing(&app, &second.token_id, BotStanding::Good).await;
+    let (status, body) = enqueue(&app, &second).await;
+    assert_eq!(status, 200, "198 started and one ticket leave the 200th place: {body}");
+    let third = sibling(&app, &first, &[&second]).await;
+    set_standing(&app, &third.token_id, BotStanding::Good).await;
+    let (status, body) = enqueue(&app, &third).await;
+    assert_eq!(status, 429, "and now 200 are counted: {body}");
+}
+
 #[tokio::test]
 async fn r7861007_an_arena_result_moves_the_arena_ladder_and_no_human_rating_and_r7861008_pays_under_the_shared_cap()
  {
@@ -527,4 +596,26 @@ async fn r7861010_leaving_the_arena_queue_counts_as_churn() {
     let (status, _, _) =
         bot_call(&app, "POST", "/api/bot/v1/qualify", &reader, json!({ "deckId": o.deck_id }), None).await;
     assert_eq!(status, 403);
+}
+
+// #8441, docs/implicit-states.md state 39 (AR5): a ticket whose token is no longer live is cancelled by the
+// sweep (R7861005) before any pairing or house fill, no churn counted, its status `cancelled` with no match.
+#[tokio::test]
+async fn r7861005_the_sweep_cancels_a_ticket_whose_token_its_owner_revoked() {
+    let (app, o) = bench().await;
+    set_standing(&app, &o.token_id, BotStanding::Good).await;
+    house(&app, 1, 0).await;
+    let (status, body) = enqueue(&app, &o).await;
+    assert_eq!((status, body["status"].as_str()), (200, Some("open")), "{body}");
+    let enqueued = q!(app, bot_arena_tickets_open())[0].enqueued_at;
+    let path = format!("/api/account/bots/{}", o.token_id);
+    let (status, _, _) = call(&app, "DELETE", &path, Some(&o.account.token), json!({})).await;
+    assert_eq!(status, 200);
+    let report = sweep(&app, enqueued + BOT_ARENA_WAIT_MS).await.expect("a sweep");
+    assert!(report.started.is_empty(), "no house bot for a revoked token: {report:?}");
+    let ticket = q!(app, bot_arena_tickets_latest(&o.token_id)).expect("the ticket");
+    assert_eq!((ticket.status, ticket.match_id), (ArenaTicketStatus::Cancelled, None));
+    assert_eq!(report.cancelled, vec![ticket.id.clone()]);
+    assert!(q!(app, bot_arena_tickets_open()).is_empty());
+    assert!(app.bot_tally.take(&o.token_id).is_empty(), "the sweep's cancel is no churn");
 }

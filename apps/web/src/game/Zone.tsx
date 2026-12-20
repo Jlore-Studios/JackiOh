@@ -27,8 +27,8 @@ import {
   type Side,
 } from "./contract.ts";
 import { listedFace } from "./faces.ts";
-import { chainMarkOf } from "./geometry.ts";
-import { gigaCellOf } from "./giga.ts";
+import { chainLinkOf, chainMarkOf } from "./geometry.ts";
+import { gigaCellOf, wideCellOf } from "./giga.ts";
 import { countedTestids, glowAttr } from "./glow.ts";
 import { useHoveredHandCard } from "./hoveredHandCard.tsx";
 import LockIcon from "./LockIcon.tsx";
@@ -112,6 +112,7 @@ export default function Zone(props: ZoneProps): ReactElement {
       data-sigil={sigil ? "true" : undefined}
       data-bulwark={bulwark ? "true" : undefined}
       data-giga={gigaCellOf(view, side, row, lane) ?? undefined}
+      data-wide={wideCellOf(view, side, row, lane) ?? undefined}
       data-chain={chainMarkOf(view, side, row, lane) ?? undefined}
       data-legal={legalAttr(legal)}
       data-glow={glowAttr(props.highlight, testId)}
@@ -139,6 +140,8 @@ export default function Zone(props: ZoneProps): ReactElement {
       {locked && <LockIcon />}
       {wired && !locked && <span className="tripwire" title={t("Tripwire: a card played here Locks this zone")} aria-hidden="true" />}
       {sigil && <span className="lane-sigil" title={t("Sigil: hurts enemies and heals allies in this lane at each turn's end")} aria-hidden="true" />}
+      {/* R8389010: a link drawn back to the Unit in the zone before it, in the same chain. */}
+      {chainLinkOf(view, side, row, lane) && <span className="chain-link" data-testid={testid.chainLink(side, row, lane)} aria-hidden="true" />}
       {bulwark && <span className="bulwark" title={t("Bulwark: cards here are Vanilla until it fades")} aria-hidden="true" />}
       {reserved && !locked && <BadgeBubble note={heldFor(lookup, view, side, row, lane)} className="lock-icon reserved-icon" aria-label={t("Reserved zone")} title={heldFor(lookup, view, side, row, lane)} />}
       {/* R3340000: a replacement in this lane is a new face with a new motion age, even when no empty view renders between them. */}

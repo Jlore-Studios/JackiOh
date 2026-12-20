@@ -1,11 +1,14 @@
 // Spec 50, the busy-board frame probe (#3605; SPEC §2.4's caps, §3–§4's combat, §6's keywords; BUILD M5-T3, M5-T4)
 // over `support/busyBoard.ts`'s shared worst case. Idle samples the untouched board with the pointer over a minion;
-// combat samples a scripted turn of two attacks and a spell through FxLayer. The third `it` proves the gate bites:
+// combat samples a scripted turn of two attacks and a spell through FxLayer; input (#8397) times each of a run of the
+// board's legal moves from its dispatch to the frame after it, the wait a click is answered in. The last `it` proves the gate bites:
 // an injected busy loop must fail the p95 budget, and (R5390000) the effects director must have shed to its first
 // stage, as the page root's `data-fx-shed` shows.
 //
 // Headless approximations: the hover is dispatched mouse events, and `document.getAnimations()` is reported, never
 // judged. Only each phase's p95 and long-task count are, with 5× headroom for shared runners. Daily super run only.
+// #8397: the input phase dispatches through `window.__jackioh` rather than clicks, so Cypress's own command time is not
+// counted: it measures the engine's reduce, React's commit and the frame after, not the browser's event delivery.
 
 import { SHED_LOOPS } from "../../../apps/web/src/fx/shed.ts";
 import {
@@ -26,8 +29,10 @@ import {
 import {
   COMBAT_BUDGET,
   IDLE_BUDGET,
+  INPUT_BUDGET,
   formatProbeReport,
   hoverBoardMinion,
+  probeInputs,
   reportPhase,
   startProbe,
   waitForShedStage,
@@ -135,6 +140,20 @@ describe("Spec 50 — busy-board frame probe (issue #3605)", () => {
       // The verdict throw runs as its own command so the numbers above print first:
       // a throw inside this callback would skip the queued `log` task.
       cy.then(() => expectPass(report));
+    });
+  });
+
+  it("input: the busy board answers each of a run of moves within its p95 and long-task budgets (#8397)", () => {
+    setupBusyBoard();
+    cy.jackioh().then((handle) => {
+      cy.window({ log: false })
+        .then({ timeout: PROBE_TIMEOUT_MS }, (win) => probeInputs(win, handle))
+        .then((sample: FrameSample) => {
+          const report = reportPhase("input", sample, INPUT_BUDGET);
+          logReport({ seed: BUSY_BOARD_SEED, phases: [report], idleAnimations: null });
+          // The verdict throw runs as its own command so the numbers above print first.
+          cy.then(() => expectPass(report));
+        });
     });
   });
 

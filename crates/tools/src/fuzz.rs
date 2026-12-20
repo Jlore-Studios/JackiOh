@@ -531,12 +531,13 @@ pub const DAILY_DEALS_PER_CARD: u64 = 780;
 /// The daily Duos wave's seeds (§13, #936 B25), ten times `fuzz --duos`'s 200.
 pub const DAILY_DUOS_SEEDS: u32 = 2_000;
 
-/// One seed's plain and handicapped games on a four-core runner, in ms: run 49638390402's slowest
-/// shard, 961 ms, rounded up. An estimate; no game is held to it.
-pub const DAILY_PAIR_MS_A_SEED: u64 = 970;
+/// One seed's plain and handicapped games on a four-core runner, in ms: the slowest shard measured,
+/// run 50532960995's second `rust (fuzz, daily size 2/6)`, 1,260 ms, rounded up (#8389). An estimate;
+/// no game is held to it.
+pub const DAILY_PAIR_MS_A_SEED: u64 = 1_270;
 
-/// One Duos seed there, the same way.
-pub const DAILY_DUOS_MS_A_SEED: u64 = 1_350;
+/// One Duos seed there, the same way: run 50491612523's `fuzz (3/6)`, 1,692 ms.
+pub const DAILY_DUOS_MS_A_SEED: u64 = 1_700;
 
 /// A shard's job's time before its first seed.
 pub const DAILY_SHARD_SETUP_MS: u64 = 120_000;
@@ -1418,29 +1419,30 @@ impl FuzzFailure {
 /// The step a failing seed stopped at, printed under its `message:`: the action, those before it and one
 /// step's events, capped by `TRACE_EVENTS_SHOWN`. Built only on a failure, outside `signature_of`.
 #[derive(Clone, Debug, PartialEq, Eq)]
-struct StepTrace {
+pub(crate) struct StepTrace {
     /// Which step: `step 12`, `before step 12`, `step 12 (refused)`, `setup` or `I14 branch after step 12`.
-    label: String,
+    pub(crate) label: String,
     /// The action as logged, JSON with seat and nonce; `None` at setup.
-    action: Option<String>,
+    pub(crate) action: Option<String>,
     /// `step N <action>` of the steps before this one, oldest first.
-    earlier: Vec<String>,
+    pub(crate) earlier: Vec<String>,
     /// Whose events: `step 12`, `step 11 (the previous step)`, `setup` or `the branch`.
-    events_of: String,
-    total: usize,
+    pub(crate) events_of: String,
+    pub(crate) total: usize,
     /// The events counted by type, most first, ties by name.
-    by_type: Vec<(String, usize)>,
-    head: Vec<String>,
-    tail: Vec<String>,
+    pub(crate) by_type: Vec<(String, usize)>,
+    pub(crate) head: Vec<String>,
+    pub(crate) tail: Vec<String>,
 }
 
 impl StepTrace {
-    fn new(
+    pub(crate) fn new<A: Serialize, E: Serialize>(
         label: String,
-        acting: Option<&Action>,
-        log: &[Action],
+        acting: Option<&A>,
+        log: &[A],
         events_of: String,
-        events: &[GameEvent],
+        events: &[E],
+        event_type: impl Fn(&E) -> String,
     ) -> StepTrace {
         let first = log.len().saturating_sub(TRACE_EARLIER_ACTIONS);
         let earlier = log[first..]
@@ -1450,11 +1452,11 @@ impl StepTrace {
             .collect();
         let mut counts: IndexMap<String, usize> = IndexMap::new();
         for event in events {
-            *counts.entry(event.event_type().as_str().to_string()).or_default() += 1;
+            *counts.entry(event_type(event)).or_default() += 1;
         }
         let mut by_type: Vec<(String, usize)> = counts.into_iter().collect();
         by_type.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
-        let line = |event: &GameEvent| clip(json_of(event));
+        let line = |event: &E| clip(json_of(event));
         let (head, tail) = if events.len() > TRACE_EVENTS_SHOWN {
             (
                 events[..TRACE_EVENTS_HEAD].iter().map(line).collect(),
@@ -1479,7 +1481,14 @@ impl StepTrace {
     }
 
     fn setup(events: &[GameEvent]) -> StepTrace {
-        StepTrace::new("setup".to_string(), None, &[], "setup".to_string(), events)
+        StepTrace::new(
+            "setup".to_string(),
+            None,
+            &[] as &[Action],
+            "setup".to_string(),
+            events,
+            game_event_type,
+        )
     }
 
     fn after_step(log: &[Action], events: &[GameEvent]) -> StepTrace {
@@ -1490,6 +1499,7 @@ impl StepTrace {
             &log[..step.saturating_sub(1)],
             format!("step {step}"),
             events,
+            game_event_type,
         )
     }
 
@@ -1509,6 +1519,7 @@ impl StepTrace {
                 format!("step {} (the previous step)", log.len())
             },
             last_events,
+            game_event_type,
         )
     }
 
@@ -1519,14 +1530,15 @@ impl StepTrace {
             log,
             "the branch".to_string(),
             &finding.events,
+            game_event_type,
         )
     }
 
-    fn elided(&self) -> usize {
+    pub(crate) fn elided(&self) -> usize {
         self.total - self.head.len() - self.tail.len()
     }
 
-    fn lines(&self) -> Vec<String> {
+    pub(crate) fn lines(&self) -> Vec<String> {
         let mut lines = vec![format!("  trace: {}", self.label)];
         if let Some(action) = &self.action {
             lines.push(format!("    action: {action}"));
@@ -1556,7 +1568,7 @@ impl StepTrace {
         lines
     }
 
-    fn json(&self) -> Value {
+    pub(crate) fn json(&self) -> Value {
         json!({
             "label": self.label,
             "action": self.action,
@@ -1568,6 +1580,10 @@ impl StepTrace {
             "elided": self.elided(),
         })
     }
+}
+
+fn game_event_type(event: &GameEvent) -> String {
+    event.event_type().as_str().to_string()
 }
 
 pub(crate) fn json_of(value: &impl Serialize) -> String {
@@ -9846,7 +9862,7 @@ pub(crate) mod tests {
                 );
             }
             assert_eq!(
-                daily_plan(1_279, 2, 4, 94).expect("four shards fit").lines(),
+                daily_plan(1_279, 2, 4, 122).expect("four shards fit").lines(),
                 "from=4990\nseeds=4989\nduos_from=501\nduos_seeds=500\n"
             );
             assert_eq!(daily_shard("2/4").expect("k/K"), (2, 4));
@@ -9902,17 +9918,17 @@ pub(crate) mod tests {
         /// R6079000: passing the time limit asks for a shard.
         #[test]
         fn r6079000_a_shard_past_its_minutes_asks_for_the_shards_that_fit() {
-            // 4,989 seeds at 970 ms, 500 Duos seeds at 1,350 ms and the setup: 94 minutes.
-            assert_eq!(daily_shard_minutes(19_953, 4), 94);
-            assert!(daily_plan(1_279, 1, 4, 94).is_ok());
-            let message = daily_plan(1_279, 1, 4, 93).expect_err("93 minutes are one short");
+            // 4,989 seeds at 1,270 ms, 500 Duos seeds at 1,700 ms and the setup: 122 minutes.
+            assert_eq!(daily_shard_minutes(19_953, 4), 122);
+            assert!(daily_plan(1_279, 1, 4, 122).is_ok());
+            let message = daily_plan(1_279, 1, 4, 121).expect_err("121 minutes are one short");
             for part in [
                 "1279 cards",
                 "19953 seeds",
                 "one of 4 shards",
                 "4989 of them",
                 "500 Duos seeds",
-                "about 94 minutes of its job's 93",
+                "about 122 minutes of its job's 121",
                 "Raise `fuzz` under [shards] in scripts/super-limits.toml (5 shards fit)",
             ] {
                 assert!(message.contains(part), "{part}: {message}");

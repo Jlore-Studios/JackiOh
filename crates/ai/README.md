@@ -285,7 +285,10 @@ within `AI_STAY_FIRING_PROBE_NODES`; where the second firing's gain differs from
 `AI_STAY_FIRING_REPEAT`, `TurnHookPrice::later` keeps the later gains and `stay_hook_value` counts each
 turn's own firing from those already run since the root (`priced_on`). The Field Spells a hand card names
 in its `refs` are priced the same, set first (`summoned_field_spells`, R7391000): S+ #61 Jayaad's Shawarma
-Law.
+Law. A hand Field Spell whose hook reads the backrow zones beside it (`AI_LANE_HOOKS`, VG #30 Thieves Gloves)
+is set instead in each open backrow zone of the seat's beside a taken one, within `AI_LANE_HOOK_PROBE_NODES`
+more, and each price keyed by that lane (`TurnHookPrice::lane`), so a play reads the price of the zone it
+takes and a zone with nothing beside it reads none (R7981005).
 A unit holding an End of turn another card granted it (FvH #79's, R5237006) is priced the same, as the
 engine runs it as the unit's own, its price kept apart from a bare copy's of the same card (R5436000).
 A unit's Activate counts by one use (R2564000), and so does a face-up backrow card's, a Field Spell's
@@ -739,7 +742,7 @@ slice included), capped at `1 / AI_FINALIST_RESERVE_DIVISOR` of the nodes left (
 need 240 of 1,200 nodes, under the cap, so the cap is idle; it binds on a budget scaled down for a wide
 state (R2575000), where it decides how many nodes the beam gets and how many the replies get.
 
-## Decks and the shadow ban (R184, R186, R390, R1370, R4784000, R1390, R817000, R976000, R6368000)
+## Decks and the shadow ban (R184, R186, R390, R1370, R4784000, R1390, R817000, R976000, R6368000, R8416000)
 
 `build_ai_deck(rng, size, &AiDeckOptions)` deals `size` distinct non-token ids from every set by
 weighted sampling without replacement (`AI_DECK`), leaving out `SHADOW_BAN_IDS` unless `banned` says
@@ -769,13 +772,20 @@ on one outside it. The floors give way on a small pool as they do on a gated one
 removed (R4702001), so practice, the quality gates and both seats of an arena deal by one rule (R976000).
 A sweep timeout counts a decision re-timed over `AI_SWEEP.decision_ms` × `retime_margin` (1.25, 2,500 ms)
 and, apart in `capped_games`, a game past `max_actions` (R5248000); the reason prints the two apart.
+A face pass 2 never played on `ban_affordable_turns` (6) playable turns is banned `neverPlayed` only
+when no play was unlikely at the rate its other face was played at that tier, `(1 - p)^n` at or below
+`AI_SWEEP.never_played_odds` (0.05), and is watched otherwise, its reason giving the odds; with no such
+rate (the other face never played, or on fewer than 6 turns) it is banned as before (R8416000). Pass 2's
+filler deals only base faces, so a Radiant face has only its own 24 games to speak for it.
 `src/shadow_ban.rs` holds `SHADOW_BAN` (each card with the sweep flags that banned it) and
 `SHADOW_WATCH` (cards found at risk and cleared). Both are decided by the sweep, never by hand, and
 never copied in by hand either: `cargo jackioh sweep --write <report>…` rewrites the file's header block
 and both tables from the reports of record (`training/history/sweep-<date>.md`, the output of `--report`,
 oldest first), and `cargo jackioh sweep --check` and a `jackioh-tools` test fail on any difference.
 A card takes the row of the latest report that lists it, in either table (R1186000), and none when the
-latest report to sweep it cleared it (R1675000); `SHADOW_BAN` keeps the Meditative, Meditative+, Stinkyscape and Training Grounds rows,
+latest report to sweep it cleared it (R1675000); `SHADOW_BAN` keeps the rows of the sets with a shadow-ban share in the set table
+(`crates/engine/src/wire/catalog_types.rs`): Meditative, Meditative+, Stinkyscape, Training Grounds,
+Stinkyscape+, Felinors vs Humans, Stinkyscape++ and Vainglorious,
 less `SHADOW_UNBANNED`, the unban lane's removals (`--write` takes none out but those and the cleared).
 The ban governs AI deck
 building and nothing else: a banned card stays legal for every player. Since #732 the ban holds
@@ -793,7 +803,7 @@ the watched cards of the sets the ban may hold when the AI changed, every non-to
 ships now and did not. Its report goes under `training/history/`, `--write` reads it last, and a
 changed table arrives as a `Patch: the shadow ban swept again after …` pull request with auto-merge
 on, `generation.json`'s `shadowBan` and the practice-claim fixture with it. So the sweep after a
-promotion may ban a card of those four sets again when the new AI is slow with it, within each
+promotion may ban a card of those sets again when the new AI is slow with it, within each
 set's ceiling; a record `--write` refuses opens an issue for a person instead. A change that retires or replaces part of what the generation names (its evaluation or its search) moves the generation by hand, in lane `hand`, under an issue and a ruling of its own and with no gate numbers (generation 14, R4921000; `training/README.md`, Reading the history); an ordinary fix to the AI keeps the generation.
 
 `FIXTURE_BANNED_IDS` (issue #1113) is the frozen fixture pool: a copy of the table as it stood
@@ -869,7 +879,9 @@ the config's other keys) carries the setup inputs `create_game` takes beyond the
 `SweepOptions.face` (`SweepFace`, base when absent) picks the face the forced card is dealt on: the
 Radiant one sets a `deckMarks` entry for it on the AI's seat (R2702000), and `cargo jackioh sweep`
 plays both (#4466). A sweep line carries `firstFailure` (its first game that erred or timed out: the
-seed and the game's first error) and a suspect `firstError`, to replay that one game; triage only, read by no
+seed and the game's first error) and a suspect `firstError`, to replay that one game: `cargo jackioh sweep
+--replay <seed> --from-report <report>` plays it from the report alone, a pass-2 game too, since the report
+prints pass 2's at-risk list and its pass-1 error and timeout flags; triage only, read by no
 flag, threshold or ban. `cargo jackioh run-sim` sets `deckMarks` for a dungeon run's fight (#3065).
 
 ## AI competence (R6823000)
@@ -1056,7 +1068,9 @@ its text needs nothing; a card's own AI reading goes in one of these, each with 
   reading in `evaluate.rs`'s `unit_worth`, `face_worth` or the combat reads, as Crit's (R5865500,
   `crits.rs`).
 - A mechanic's reading of a card's static flags in `evaluate.rs` (Cast on Discard's in
-  `doomed_hand_card_value`, R5865502).
+  `doomed_hand_card_value`, R5865502), or in a module beside it with one call site there (a hit cap's,
+  `defense_items.rs`: the hits of the enemy's hardest hitter a side's Units survive under their cap, priced by
+  `EvalWeights::hit_cap_hit`, R7980000).
 A Heroic card's options and its Mighty play are moves `legal_actions` lists (R5865020), so the search
 weighs each with no list; a premium paid as the Mighty version resolves is the simulation's.
 
