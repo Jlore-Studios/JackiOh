@@ -50885,16 +50885,14 @@
       "asks": [],
       "file_wait": {
         "behind": [
-          8403,
-          8091
+          8403
         ],
         "building": [],
         "ends": "2026-12-20T07:54:54Z",
         "paths": [
           "crates/cards/src/patch_history.rs",
           "crates/cards/tests/cross/mod.rs",
-          "crates/cards/README.md",
-          "crates/cards/src/history.rs"
+          "crates/cards/README.md"
         ],
         "since": "2026-12-20T05:54:54Z"
       },
