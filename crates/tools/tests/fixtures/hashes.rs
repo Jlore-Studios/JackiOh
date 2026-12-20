@@ -42,4 +42,4 @@ pub const CLASSIC_HASH: &str = "bbc33b0e";
 pub const MEDITATIVE_HASH: &str = "56508b9c";
 
 /// The state hash the Stinkyscape-format record ends on.
-pub const STINKYSCAPE_HASH: &str = "6724939e";
+pub const STINKYSCAPE_HASH: &str = "dc620d32";

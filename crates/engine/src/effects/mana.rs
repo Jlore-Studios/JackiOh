@@ -186,6 +186,23 @@ pub fn pay_gained_overload(sink: &mut EngineSink<'_>, card: &CardInstance, playe
     add_next_turn_mana(sink, player, -amount);
 }
 
+/// R8341006: pay each Overload enchantment the card carries, once, as it resolves (R5382004).
+pub fn pay_enchanted_overload(sink: &mut EngineSink<'_>, card: &CardInstance, player: PlayerId) {
+    if crate::play_choices::overload_waived_on(card) {
+        return;
+    }
+    let amount: i32 = crate::enchantments::enchantments_of(card)
+        .iter()
+        .map(|entry| match entry {
+            crate::wire::Enchantment::Overload { amount } => *amount,
+            _ => 0,
+        })
+        .sum();
+    if amount > 0 {
+        add_next_turn_mana(sink, player, -amount);
+    }
+}
+
 /// `changeMaxMana`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]

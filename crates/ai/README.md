@@ -399,7 +399,10 @@ it could set now, set first (R923001), and on a sandbox copy within `AI_TRAP_PRO
 an attack by a Mr. Vanilla of the opponent's, a Mr. Vanilla and a Vanilla Rapid Replenish cast by the
 opponent, one of its own destroyed, the Trap's `chance` tuned to certain and the prompts its reveal opens
 answered by their first answer (at most `AI_TRAP_PROBE_ANSWERS`), each beside the same event with the Trap as
-its hookless twin; its price is the mean over the events that revealed it. After every Trap's other events it
+its hookless twin; its price is the mean over the events that revealed it. A Mr. Vanilla cast by the opponent
+that leaves the Trap armed is followed by another, at most `AI_TRAP_PROBE_ENEMY_UNIT_PLAYS` in a row, the twin
+staged with as many, so a Trap that reveals on the second Unit play of a turn (VG #195 Black Hands) is priced
+and one the first reveals keeps its price (R7992000). After every Trap's other events it
 stages the seat's own casts (R7470000): Mr. Vanillas, and apart Vanilla Rapid Replenishes, one at a time from
 a fresh turn log, up to as many of its hand's cards (a hand Trap's own aside) as its next refresh's crystals
 pay cheapest first, at most `AI_TRAP_PROBE_OWN_PLAYS`, the revealing cast priced against the twin's from the
@@ -1075,7 +1078,8 @@ its text needs nothing; a card's own AI reading goes in one of these, each with 
   reading in `evaluate.rs`'s `unit_worth`, `face_worth` or the combat reads, as Crit's (R5865500,
   `crits.rs`).
 - A mechanic's reading of a card's static flags in `evaluate.rs` (Cast on Discard's in
-  `doomed_hand_card_value`, R5865502), or in a module beside it with one call site there (a hit cap's,
+  `doomed_hand_card_value`, R5865502; a held Trace's, priced at its rarity's `trace_cost`, the mean cost of the
+  cards it may become, behind `EvalWeights::trace_cost_read`, R7993000), or in a module beside it with one call site there (a hit cap's,
   `defense_items.rs`: the hits of the enemy's hardest hitter a side's Units survive under their cap, priced by
   `EvalWeights::hit_cap_hit`, R7980000).
 - A player modifier's reading in `evaluate.rs`'s `lasting_mods_worth` (`AI_EVAL.lasting_player_mods_read`,

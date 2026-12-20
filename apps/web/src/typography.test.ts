@@ -368,6 +368,7 @@ const NO_ZOOM_FIELDS: Readonly<Record<string, readonly string[]>> = {
   "practice/practice.css": [".practice-select select"],
   "routes/lobby.css": [".lobby .lobby-select", ".tavern.play-screen .lobby-select"],
   "settings/changeEmail.css": [".settings-email__input"],
+  "bots/bots.css": [".bots-field"],
 };
 
 describe("#5748 #5759 the fields a touch screen focuses are 16 px, the size under which iOS zooms in", () => {
@@ -425,6 +426,7 @@ const FIELD_FILES: Readonly<Record<string, FieldEntry>> = {
   "auth/CodeField.tsx": { exempt: "`.code-field__input` is 16 px at its base (auth/code-field.css)" },
   "auth/ConsentFields.tsx": { exempt: "`.consent-birth select` is `max(16px, 1em)` at its base (auth/consent.css)" },
   "auth/UsernameField.tsx": { exempt: FORM_CARD },
+  "bots/BotsPage.tsx": { sizedBy: [".bots-field"] },
   "cards/inspect/VoicePreview.tsx": { sizedBy: [".voice-preview select"] },
   "collection/CosmeticsFilters.tsx": { sizedBy: [".db-search", ".db-sort-select"] },
   "daily/DailyFields.tsx": { sizedBy: [".dialog.daily-dialog .lobby-select"] },

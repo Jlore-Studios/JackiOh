@@ -217,6 +217,7 @@ while `BOT_API_LIVE` is false.
 | `POST` | `/api/account/bots` | active | `{ name, scopes, expiresInDays }`: mints a bot token, 201 `{ token, bot }`, the token's only showing; 409 while `BOT_API_LIVE` is false or at `BOT_TOKENS_MAX` live tokens, 403 `email_unverified` or `forbidden` (younger than `BOT_ACCOUNT_MIN_AGE_DAYS`), 400 for a bad name, scope or life (R7858003) |
 | `GET` | `/api/account/bots` | active | `{ bots }`: every token of the account, newest first, never its hash (R7858003) |
 | `DELETE` | `/api/account/bots/:id` | active | revokes a token, again harmlessly; 404 for one the account lacks (R7858003) |
+| `GET` | `/api/account/bots/:id/standing` | active | `BotTokenHealth`: one of the account's tokens' standing as `GET /api/bot/v1/standing` answers it, its qualifier progress and its arena rating, for the bots page; 404 for one the account lacks (R7863000) |
 | `GET` | `/api/bot/v1/me` | bot account:read | `BotApiMe`: the account, the token's name, scopes, standing and expiry (R7858000) |
 | `GET` | `/api/bot/v1/standing` | bot account:read | `BotApiStanding`: the token's standing (an ended suspension lapsed first), strikes, `suspendedUntil`, the reasons last set and every signal's reading over the games since the standing began (R7860020) |
 | `GET` | `/api/bot/v1/collection` | bot account:read | `BotApiCollection`: each card owned, by id |
@@ -1974,6 +1975,7 @@ the card and deck slot cosmetics, the full arts and the portraits, the registry 
 - A socket's address carries no secret in a log: no line holds a request's query (#4017), and the server
   reads no credential from it (R1379000, #7257).
 - Anything the spec does not decide is marked `// NOT IN SPEC:` where it is decided.
+- An awaited future larger than `clippy.toml`'s `future-size-threshold` (16 KiB) is boxed (`Box::pin(…).await`); `clippy::large_futures` (`src/lib.rs`) fails CI's clippy on one that isn't. CI's e2e server is built at opt-level 0 (`ci.yml`'s `rust (release build jackioh-server)`), where a handler's stack frame holds each future it awaits inline, and the daily sweep's chain of 60 KB futures overflowed a tokio thread's 2 MiB stack in `53-daily-time-up.cy.ts` (#8504).
 - Symmetric encryption is an AEAD (AES-GCM or ChaCha20-Poly1305, through `ring`), never CBC or another
   bare block mode, whose padding errors decrypt a ciphertext byte by byte; today Web Push's
   `aes128gcm` (`daily/webpush.rs`) is the only one. Nothing parses XML from a player or another

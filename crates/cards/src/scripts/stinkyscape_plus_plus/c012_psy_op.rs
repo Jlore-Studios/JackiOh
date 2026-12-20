@@ -1,4 +1,4 @@
-//! SPEC §8.15 S++ #12 Psy Op (R1175000, R5684003, R385, R81).
+//! SPEC §8.15 S++ #12 Psy Op (R1175000, R5684003, R385, R81, R767000).
 //! Brittle to every Unit, or enemy ones.
 
 use jackioh_engine::prelude::*;
@@ -34,8 +34,8 @@ mod tests {
     const UNIT: &str = "stand-in (1) 2/2";
     const HELD_UNIT: &str = "stand-in (2) 3/3";
     const FIELD_SPELL: &str = "stand-in (1) Field Spell";
-    const BRITTLE: i32 = 3;
-    const RADIANT_BRITTLE: i32 = 2;
+    const BRITTLE: i32 = 2;
+    const RADIANT_BRITTLE: i32 = 1;
     const COST: i32 = 1;
     const EMBIGGENED_COST: i32 = 2;
 
@@ -89,14 +89,14 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r385_gives_brittle_3_to_every_unit_on_the_field() {
+        fn r385_gives_brittle_2_to_every_unit_on_the_field() {
             let s = cast(false, false);
             assert_eq!(brittle_on(&s, P1), [Some(BRITTLE); 2]);
             assert_eq!(brittle_on(&s, P2), [Some(BRITTLE); 2]);
         }
 
         #[test]
-        fn r1175000_embiggened_it_gives_brittle_3_to_the_enemy_units() {
+        fn r1175000_embiggened_it_gives_brittle_2_to_the_enemy_units() {
             let s = cast(false, true);
             assert_eq!(brittle_on(&s, P2), [Some(BRITTLE); 2]);
         }
@@ -155,14 +155,14 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r385_gives_brittle_2_to_every_unit_on_the_field() {
+        fn r385_gives_brittle_1_to_every_unit_on_the_field() {
             let s = cast(true, false);
             assert_eq!(brittle_on(&s, P1), [Some(RADIANT_BRITTLE); 2]);
             assert_eq!(brittle_on(&s, P2), [Some(RADIANT_BRITTLE); 2]);
         }
 
         #[test]
-        fn r1175000_embiggened_only_the_enemy_units_take_brittle_2() {
+        fn r1175000_embiggened_only_the_enemy_units_take_brittle_1() {
             let s = cast(true, true);
             assert_eq!(brittle_on(&s, P2), [Some(RADIANT_BRITTLE); 2]);
             assert_eq!(brittle_on(&s, P1), [None::<i32>; 2]);

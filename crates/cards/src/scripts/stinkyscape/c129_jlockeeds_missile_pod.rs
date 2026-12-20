@@ -7,7 +7,8 @@
 //! host and reads the host's Attack. Kept for replays: through v0.6.7k (`script_v0_6_7k`) one hit of Attack /
 //! `divisor` rounded up (`damage_all`) to the hero and every enemy Unit, and Embiggened (2) a piece with
 //! Equip, as Core #56's, leaving no piece when equipped; through v0.5.11r (`script_v0_5_11o`) the quotient
-//! rounded down.
+//! rounded down. Since #8341 the Embiggened card has
+//! +`embiggenedAttack` Attack at layer 2 (§10.4, R8341010); R767000 keeps the piece alone.
 
 use jackioh_engine::effects::damage_all;
 use jackioh_engine::prelude::*;
@@ -41,18 +42,38 @@ fn split_barrage(ctx: &mut EffectContext<'_>, multiple: i32) -> Vec<Effect> {
     vec![damage_split(json_as(json!({ "amount": amount })))]
 }
 
-fn split_pod(multiple: i32) -> Script {
+/// R8341010: the Embiggened card's +`embiggenedAttack` Attack, none once a Set stats replaced its stat line
+/// (R3935000).
+fn embiggened_attack(args: HookArgs<'_>) -> SetStat {
+    if args.self_.embiggened != Some(true) || args.self_.stats_override.is_some() {
+        return SetStat::default();
+    }
+    SetStat {
+        attack: Some(param(&args, "embiggenedAttack")),
+        max_health: None,
+    }
+}
+
+fn split_pod(multiple: i32, attack: bool) -> Script {
     Script {
         end_of_turn: Some(hook(move |ctx| split_barrage(ctx, multiple))),
         conditional_keywords: Some(read_hook(embiggened_piece)),
+        set_stat: attack.then(|| read_hook(embiggened_attack)),
         ..Script::default()
     }
 }
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: split_pod(ATTACK_MULTIPLE),
-        radiant: split_pod(RADIANT_ATTACK_MULTIPLE),
+        base: split_pod(ATTACK_MULTIPLE, true),
+        radiant: split_pod(RADIANT_ATTACK_MULTIPLE, true),
+    }
+}
+
+pub fn script_before_balance_vi() -> CardScripts {
+    CardScripts {
+        base: split_pod(ATTACK_MULTIPLE, false),
+        radiant: split_pod(RADIANT_ATTACK_MULTIPLE, false),
     }
 }
 
@@ -104,7 +125,9 @@ pub fn script_v0_5_11o() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-    use super::{ATTACK_MULTIPLE, ID, RADIANT_ATTACK_MULTIPLE, script_v0_5_11o, script_v0_6_7k};
+    use super::{
+        ATTACK_MULTIPLE, ID, RADIANT_ATTACK_MULTIPLE, script_before_balance_vi, script_v0_5_11o, script_v0_6_7k,
+    };
 
     const POD: &str = "stinkyscape-129";
     const BIG: &str = "stand-in (1) 20/20 R40/40";
@@ -159,6 +182,44 @@ mod tests {
         let to_hero = hits.iter().filter(|hit| hit.0 == "hero-p2").count() as i32;
         s.expect_health(P2, 30 - to_hero);
         s.expect_health(P1, 30);
+    }
+
+    fn played_embiggened(radiant: bool) -> Scenario {
+        let mut s = scenario(json!({
+            "seed": "missile-pod-embiggened",
+            "p1": { "hand": [card_spec(POD, radiant), FILLER], "library": filler(6), "mana": 10 },
+            "p2": { "hand": [FILLER], "library": filler(6) },
+        }));
+        s.play(POD, json!({ "zone": 1, "embiggen": true }));
+        s
+    }
+
+    #[test]
+    fn r8341010_embiggened_it_has_2_more_attack_radiant_4() {
+        for (radiant, printed, more) in [(false, 2, 2), (true, 4, 4)] {
+            let s = played_embiggened(radiant);
+            let id = pod(&s);
+            assert_eq!(s.stats(id.as_str()).attack, printed + more, "radiant {radiant}");
+            assert!(s.stats(id.as_str()).keywords.contains(&Keyword::StarshipPiece));
+        }
+    }
+
+    #[test]
+    fn r8341010_played_plain_it_keeps_its_printed_attack() {
+        let mut s = scenario(json!({
+            "p1": { "hand": [POD, FILLER], "library": filler(6), "mana": 10 },
+            "p2": { "hand": [FILLER], "library": filler(6) },
+        }));
+        s.play(POD, json!({ "zone": 1 }));
+        assert_eq!(s.stats(pod(&s).as_str()).attack, 2);
+    }
+
+    #[test]
+    fn r767000_kept_before_balance_vi_embiggened_it_keeps_its_printed_attack() {
+        crate::under_kept(ID, script_before_balance_vi(), || {
+            let s = played_embiggened(false);
+            assert_eq!(s.stats(pod(&s).as_str()).attack, 2);
+        });
     }
 
     /// R1086: equipped by an Equip given it, its text runs on its host and reads the host's Attack.

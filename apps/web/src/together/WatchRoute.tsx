@@ -24,6 +24,8 @@ import { ModifierList } from "../game/ModifierList.tsx";
 import { CatalogContext } from "../game/catalog.ts";
 import { MS_PER_SECOND } from "../game/clockConstants.ts";
 import { createWakeProbe, parseServerFrame, UNAUTHORIZED_CLOSE_CODE } from "../game/net.ts";
+import type { AutomatedSeats } from "../bots/automated.ts";
+import { AutomatedSeatsLine } from "../bots/AutomatedBadge.tsx";
 import { DuosChromeContext } from "../duos/context.ts";
 import { DuosBoard } from "../duos/DuosBoard.tsx";
 import { parseDuosFrame } from "../duos/socket.ts";
@@ -87,6 +89,8 @@ function useWatch(
   view: PlayerView | null;
   coopView: DuosView | null;
   loadouts: SeatLoadouts | null;
+  /** R7859002: the seats a bot token drives, from the last `loadouts` frame. */
+  automated: AutomatedSeats | null;
   /** #2974: the newest frame's `clockMs`, stamped as it arrived; a new frame is a new reading. */
   clock: WatchClockReading | null;
   connection: WatchConnection;
@@ -102,6 +106,7 @@ function useWatch(
   const [view, setView] = useState<PlayerView | null>(null);
   const [coopView, setCoopView] = useState<DuosView | null>(null);
   const [loadouts, setLoadouts] = useState<SeatLoadouts | null>(null);
+  const [automated, setAutomated] = useState<AutomatedSeats | null>(null);
   const [clock, setClock] = useState<WatchClockReading | null>(null);
   const [connection, setConnection] = useState<WatchConnection>("connecting");
   /**
@@ -231,6 +236,7 @@ function useWatch(
           setClock(watchClockOf(frame.view.clockMs));
         } else if (frame.type === "loadouts") {
           setLoadouts(held.seats(frame.seats));
+          setAutomated(frame.automated);
         } else if (frame.type === "cardLoadouts") {
           setLoadouts(held.cards(frame.cards));
         } else if (frame.type === "spectatorHand") {
@@ -338,7 +344,7 @@ function useWatch(
     sendEmoteRef.current(emote);
   }, []);
 
-  return { view, coopView, loadouts, clock, connection, everDropped, reconnect, hand, relayed, sendEmote };
+  return { view, coopView, loadouts, automated, clock, connection, everDropped, reconnect, hand, relayed, sendEmote };
 }
 
 function BackToTogether(): ReactElement {
@@ -372,7 +378,7 @@ export function WatchRoute({
   coop?: boolean;
 }): ReactElement {
   useLocale();
-  const { view, coopView, loadouts, clock, connection, everDropped, reconnect, hand, relayed, sendEmote } = useWatch(matchId, friendId, coop, token);
+  const { view, coopView, loadouts, automated, clock, connection, everDropped, reconnect, hand, relayed, sendEmote } = useWatch(matchId, friendId, coop, token);
   // R2990000–R2990002, R2990004: the watcher's own picks while the socket is open, the others' by `seq`.
   const sideline = useSideline({
     hand: connection === "open" ? hand : NO_HAND,
@@ -500,6 +506,8 @@ export function WatchRoute({
                 <BackLink to={paths.together} label="Back to Play together" showSettings={false} />
                 {/* R169: the friend's seat's live modifiers, from the newest view. */}
                 <ModifierList view={view} opponentLabel={t("Opponent")} />
+                {/* #7863: each seat a bot token drives, as the server marked it. */}
+                <AutomatedSeatsLine automated={automated} viewer={view.viewer} own={{ label: t("Your friend") }} other={{ label: t("Opponent") }} />
               </>
             }
           />

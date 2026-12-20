@@ -2882,6 +2882,18 @@
       "loopEnd": null,
       "handoff": 6.605505
     },
+    "intro-stinkyscapeplus-154": {
+      "hash": "20bcf71e185bd85d",
+      "bytes": 71725,
+      "bpm": 156,
+      "beatsPerBar": 5,
+      "loop": false,
+      "intro": 5.769231,
+      "duration": 6.969231,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 5.769231
+    },
     "intro-stinkyscapeplus-155": {
       "hash": "06fd0f45e071cf65",
       "bytes": 112718,

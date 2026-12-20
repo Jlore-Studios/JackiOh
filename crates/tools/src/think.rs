@@ -908,11 +908,25 @@ mod tests {
 
         let b2 = first.seats.iter().find(|seat| seat.seat == DuosSeat::B2).unwrap();
         assert_eq!(b2.duel, 1);
-        assert_eq!(b2.passes, vec!["Plagiarized: Doppelganger Protocol".to_string()]);
-        assert!(matches!(b2.action, Some(DuosActionBody::Pass { .. })));
+        // #8341: Feng Shui at (1) outscores b2's pass.
+        assert!(b2.passes.is_empty());
+        assert!(matches!(b2.action, Some(DuosActionBody::Duel { .. })));
+        assert_eq!(b2.action_described.as_deref(), Some(r#"{"type":"endTurn"}"#));
+        let mut cut = input.clone();
+        cut.log.truncate(DUOS_PASS_AT);
+        let duel = &duos_fold(&cut).state.duels[DuosSeat::B2.duel()];
+        let view = redact(duel, DuosSeat::B2.player());
+        let protocol = view.players[DuosSeat::B2.player()]
+            .hand
+            .iter()
+            .find(|card| name_of(&view, &card.def_id) == "Plagiarized: Doppelganger Protocol")
+            .unwrap();
+        let pass = DuosActionBody::Pass {
+            instance_id: protocol.id.clone(),
+        };
         assert_eq!(
-            b2.action_described.as_deref(),
-            Some("pass Plagiarized: Doppelganger Protocol")
+            describe_duos_body(&view, DuosSeat::B2.player(), &pass),
+            "pass Plagiarized: Doppelganger Protocol"
         );
         assert_eq!(b2.reason, Some(DecisionReason::Search));
         let stats = b2.stats.expect("a search has stats");
@@ -937,12 +951,12 @@ mod tests {
             "--- b2 duel 1 turn 4 ---",
             "hand(b1): ",
             "hand(b2): ",
-            "legal 11 poolLoss 0 eval ",
+            "legal 16 poolLoss 0 eval ",
             "legal 12 poolLoss 0 eval ",
             "passes: Feng Shui",
-            "passes: Plagiarized: Doppelganger Protocol",
-            "decision search: play The Coin",
-            "decision search: pass Plagiarized: Doppelganger Protocol",
+            "passes: none",
+            "decision search: play Feng Shui",
+            r#"decision search: {"type":"endTurn"}"#,
             "   line: ",
             "stats nodes ",
             " simPanics ",

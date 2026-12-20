@@ -1,7 +1,8 @@
 //! SPEC §8.11 TG #25 Trigor (R1420, R2194000, R2197002, R2197004; §6.3, §10.4, §10.5, R57, R64, R78, R101,
-//! R391, R1181, R1828003, R2198000, R2198001, R2206000).
+//! R391, R1181, R1828003, R2198000, R2198001, R2206000, R2476000).
 //! Tribute 3 play cost (C #61). Death (§10.4 layer 1) summons a fresh Trigor in the leftmost zone. Chain
-//! mark (S #24) prevents a same-turn loop; TG #34.
+//! mark (S #24) prevents a same-turn loop; TG #34. Since #8341 its
+//! Cry gives it Rush (`grant_keyword`), so one its Death summons has none; R767000 keeps the old faces.
 
 use jackioh_engine::prelude::*;
 
@@ -44,8 +45,15 @@ fn preview() -> PreviewHook {
     })
 }
 
-fn trigor() -> Script {
+fn trigor(rushes: bool) -> Script {
     Script {
+        cry: rushes.then(|| {
+            hook(|_ctx| {
+                vec![grant_keyword(json_as(
+                    json!({ "target": { "of": "self" }, "keyword": { "kind": "Rush" } }),
+                ))]
+            })
+        }),
         static_flags: Some(StaticFlags {
             tribute: Some(TRIBUTE_COST),
             ..StaticFlags::default()
@@ -76,14 +84,21 @@ fn trigor() -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: trigor(),
-        radiant: trigor(),
+        base: trigor(true),
+        radiant: trigor(true),
+    }
+}
+
+pub fn script_before_balance_vi() -> CardScripts {
+    CardScripts {
+        base: trigor(false),
+        radiant: trigor(false),
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::ID;
+    use super::{ID, script_before_balance_vi};
     use crate::testing::*;
 
     const VANILLA: &str = "core-008";
@@ -159,6 +174,37 @@ mod tests {
             s.play(ID, json!({ "tributes": three, "zone": 1 }));
             assert_eq!(s.state().players[P1].graveyard.len(), 3, "the three Tributes");
             assert_eq!(trigors(&s), vec![(1, 3, 3, false)]);
+        }
+
+        #[test]
+        fn its_cry_gives_it_rush_on_both_faces() {
+            for radiant in [false, true] {
+                let mut s = game(json!([VANILLA, VANILLA, VANILLA]), json!([card_spec(ID, radiant), FILLER]));
+                let three: Vec<String> = (1..=3).map(|lane| s.unit_at(P1, lane).id).collect();
+                s.play(ID, json!({ "tributes": three, "zone": 1 }));
+                let trigor = s.unit_at(P1, 1);
+                assert!(keywords_of(s.state(), &trigor).contains(&Keyword::Rush), "radiant {radiant}");
+            }
+        }
+
+        #[test]
+        fn the_one_its_death_summons_fires_no_cry_so_has_no_rush() {
+            let mut s = game(json!([ID]), json!([HIT_JOB, FILLER]));
+            let first = trigor_id(&s);
+            hit(&mut s, &first);
+            let next = s.unit_at(P1, 1);
+            assert!(!keywords_of(s.state(), &next).contains(&Keyword::Rush));
+        }
+
+        #[test]
+        fn r767000_kept_before_balance_vi_it_has_no_rush() {
+            crate::under_kept(ID, script_before_balance_vi(), || {
+                let mut s = game(json!([VANILLA, VANILLA, VANILLA]), json!([ID, FILLER]));
+                let three: Vec<String> = (1..=3).map(|lane| s.unit_at(P1, lane).id).collect();
+                s.play(ID, json!({ "tributes": three, "zone": 1 }));
+                let trigor = s.unit_at(P1, 1);
+                assert!(!keywords_of(s.state(), &trigor).contains(&Keyword::Rush));
+            });
         }
 
         #[test]

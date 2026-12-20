@@ -40,13 +40,13 @@ use jackioh_engine::{
     hero_burn_of, hero_toxic_of, hull_def_of, in_hole, is_asleep, is_dormant_starship, is_extra_turn_card,
     is_giga, is_locked, is_open, is_sick, is_slumbering, is_standing_unit, is_starship_piece,
     is_temporary_card, is_tradable, is_trap_type, lasting_text_dormant, left_field_after, legal_actions,
-    lost_refreshes_left, luck_of, lucky_on, modifier_is_live, new_instance, outcome_for, override_of,
-    owed_mana_of, own_cost, param_value, params_of, pays_credits_like_a_resource, pile_at, plague_on,
-    playable_from_graveyard, printed_cost, query_cost, queue_hook, reborn_body_of, reset_instance, script_of,
-    scripts_for, settle, slots_of, starship_pieces_of, start_slumber_on_field, stats_with_buffs, stays_sick,
-    stolen_mana_crystals_of, subsystems, sync_fused_scripts, takes_move, takes_strike_back, toxic_on,
-    tribute_cost_of, trigger_holders_with_hook, unit_damage_cap, unit_has, unit_view, units_on_field_of,
-    why_sandbox_refused, with_pool_hold, yard_at_turn_start,
+    lost_refreshes_left, luck_of, lucky_on, modifier_is_live, never_played, new_instance, outcome_for,
+    override_of, owed_mana_of, own_cost, param_value, params_of, pays_credits_like_a_resource, pile_at,
+    plague_on, playable_from_graveyard, printed_cost, query_cost, queue_hook, reborn_body_of, reset_instance,
+    script_of, scripts_for, settle, slots_of, starship_pieces_of, start_slumber_on_field, stats_with_buffs,
+    stays_sick, stolen_mana_crystals_of, subsystems, sync_fused_scripts, takes_move, takes_strike_back,
+    toxic_on, tribute_cost_of, trigger_holders_with_hook, unit_damage_cap, unit_has, unit_view,
+    units_on_field_of, why_sandbox_refused, with_pool_hold, yard_at_turn_start,
 };
 use serde::{Deserialize, Serialize};
 
@@ -60,8 +60,9 @@ use crate::config::{
     AI_LANE_HOOK_PROBE_NODES, AI_LANE_HOOKS, AI_LOCKED_PLAYS, AI_PIECE_GRANT_PROBE_NODES, AI_PLAGUE_BOMBS,
     AI_PLAY_TRIGGER_PROBE_NODES, AI_PROMPT_ACTIVATION_PROBE_NODES, AI_SEARCH, AI_STAY_FIRING_PROBE_NODES,
     AI_STAY_FIRING_PROBES, AI_STAY_FIRING_REPEAT, AI_TAXED_PLAYS, AI_TRADED_UNFREED, AI_TRAP_PROBE_ANSWERS,
-    AI_TRAP_PROBE_NODES, AI_TRIGGER_PROBE_DAMAGE, AI_TRIGGER_PROBE_NODES, AI_TRIGGER_PROBE_SPELL,
-    AI_TRIGGER_PROBE_UNIT, AI_TURN_HOOK_PROBE_NODES, AI_YARD_LAUNCH_PROBE_NODES, AI_YARD_PROBES, EvalWeights,
+    AI_TRAP_PROBE_ENEMY_UNIT_PLAYS, AI_TRAP_PROBE_NODES, AI_TRIGGER_PROBE_DAMAGE, AI_TRIGGER_PROBE_NODES,
+    AI_TRIGGER_PROBE_SPELL, AI_TRIGGER_PROBE_UNIT, AI_TURN_HOOK_PROBE_NODES, AI_YARD_LAUNCH_PROBE_NODES,
+    AI_YARD_PROBES, EvalWeights, trace_cost,
 };
 use crate::crits::{crit_expected_share, crit_odds, crit_strike, printed_crit_odds, strike_pierces};
 use crate::reply::{Known, answered_activation, hidden_card_ids};
@@ -1248,6 +1249,17 @@ fn price_shift(state: &GameState, card: &CardInstance, cap: f64) -> f64 {
     }
 }
 
+/// R7993000, R7767000: a held Trace's price, `None` for any other card or with the reading off.
+fn held_trace_cost(state: &GameState, card: &CardInstance, def: &CardDef, w: &EvalWeights) -> Option<f64> {
+    (w.trace_cost_read && def.tags.contains(&Tag::Trace) && never_played(state, card))
+        .then(|| trace_cost(def.rarity))
+}
+
+/// R7993000, R7767002: `price_shift` for a Trace, its set cost read against `price`.
+fn trace_price_shift(card: &CardInstance, price: f64, cap: f64) -> f64 {
+    override_of(card).map_or(0.0, |set| f64::from(set.max(0)).min(cap) - price.min(cap))
+}
+
 /// R5246000, B3.4, R386: the open Nerfs on hand `card`, each a written step that made it worse for its
 /// holder: a crystal dearer (R65), each `TUNE_STAT_TOTAL` (or part) its attack plus health stands below its
 /// face, a non-harmful keyword lost or a harmful one gained (a Nerf's Crater, R2657005), and a numbered
@@ -1411,9 +1423,10 @@ pub(crate) fn hand_card_value(state: &GameState, card: &CardInstance, w: &EvalWe
 /// of Temporary's share and `doomed_hand_discount`'s. R5865502: a Cast on Discard card keeps its whole worth.
 fn doomed_hand_card_value(state: &GameState, card: &CardInstance, doomed: bool, w: &EvalWeights) -> f64 {
     let def = find_def(Some(state), &card.def_id);
+    let trace = def.and_then(|def| held_trace_cost(state, card, def, w));
     let cost = match def {
         None => w.opponent_hand_cost,
-        Some(def) => f64::from(query_cost(def)),
+        Some(def) => trace.unwrap_or_else(|| f64::from(query_cost(def))),
     };
     let radiant = match def {
         _ if !card.radiant => 0.0,
@@ -1427,10 +1440,10 @@ fn doomed_hand_card_value(state: &GameState, card: &CardInstance, doomed: bool, 
         _ => w.radiant_in_hand,
     };
     // R7320001: a `costOverride` counts as its `costMod` does.
-    let shift = if def.is_none() {
-        0.0
-    } else {
-        w.hand_cost_delta * price_shift(state, card, w.hand_cost_cap)
+    let shift = match (def, trace) {
+        (None, _) => 0.0,
+        (Some(_), Some(price)) => w.hand_cost_delta * trace_price_shift(card, price, w.hand_cost_cap),
+        (Some(_), None) => w.hand_cost_delta * price_shift(state, card, w.hand_cost_cap),
     };
     // No reading at a zero share.
     let uplift = match def {
@@ -5727,27 +5740,50 @@ fn trap_event_price(
             vec![(1.0, tuned)]
         }
     };
+    // R7992000: a second enemy Unit cast while the first left it armed; the twin takes as many.
+    let most = if event == TrapEvent::PlayedUnit {
+        AI_TRAP_PROBE_ENEMY_UNIT_PLAYS.max(1)
+    } else {
+        1
+    };
     let mut hooked = Vec::with_capacity(stagings.len());
     for (weight, tuned) in &stagings {
-        let Some(staged) = stage_trap_event(tuned, seat, event, probe.as_deref(), counter)? else {
-            return Some(None);
-        };
+        let mut staged = tuned.clone();
+        let mut casts = 0;
+        while casts < most {
+            let Some(next) = stage_trap_event(&staged, seat, event, probe.as_deref(), counter)? else {
+                return Some(None);
+            };
+            staged = next;
+            casts += 1;
+            if !armed(&staged, &trap.id) {
+                break;
+            }
+        }
         if armed(&staged, &trap.id) {
             return Some(None);
         }
-        hooked.push((*weight, staged));
+        hooked.push((*weight, staged, casts));
     }
     let (twin, granted) = hookless_twin(&base, &trap);
-    let Some(plain) = stage_trap_event(&twin, seat, event, probe.as_deref(), counter)? else {
-        return Some(None);
-    };
-    let plain = with_text_back(plain, &trap, &granted);
-    Some(Some(
-        hooked
-            .iter()
-            .map(|(weight, staged)| weight * gain_over(staged, &plain, seat))
-            .sum(),
-    ))
+    let mut plains: Vec<GameState> = Vec::new();
+    let mut lead = twin;
+    let needed = hooked.iter().map(|(_, _, casts)| *casts).max().unwrap_or(1);
+    for _ in 0..needed {
+        let Some(next) = stage_trap_event(&lead, seat, event, probe.as_deref(), counter)? else {
+            return Some(None);
+        };
+        plains.push(with_text_back(next.clone(), &trap, &granted));
+        lead = next;
+    }
+    let mut total = 0.0;
+    for (weight, staged, casts) in &hooked {
+        let Some(plain) = plains.get(casts - 1) else {
+            return Some(None);
+        };
+        total += weight * gain_over(staged, plain, seat);
+    }
+    Some(Some(total))
 }
 
 /// R7322000: a Trap's reveal prices so far, summed, and how many.

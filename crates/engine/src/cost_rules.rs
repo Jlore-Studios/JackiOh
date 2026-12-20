@@ -369,5 +369,6 @@ pub fn enchant_next_spell_label(enchantment: &Enchantment) -> String {
         Enchantment::DisenchantDiscount { amount, .. } => {
             format!("Your next Spell has \"Disenchant: The others cost ({amount}) less\"")
         }
+        Enchantment::Overload { amount } => format!("Your next Spell has Overload ({amount})"),
     }
 }

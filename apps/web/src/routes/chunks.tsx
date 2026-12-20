@@ -55,6 +55,10 @@ export const routeChunks = {
   // #4517: `/account` draws inside `EngineGate`, so its screen rides this chunk while the gate's
   // Sign out stays entry-static (`auth/signOut.ts`).
   account: routeChunk(() => import("./account.tsx")),
+  // #7863: the account's bot tokens and the Bot Arena's leaderboard; #7864: the Bot API's documentation.
+  accountBots: routeChunk(() => import("../bots/BotsPage.tsx")),
+  arena: routeChunk(() => import("../bots/ArenaPage.tsx")),
+  developers: routeChunk(() => import("../bots/DevelopersPage.tsx")),
   stats: routeChunk(() => import("./stats.tsx")),
   together: routeChunk(() => import("../together/TogetherRoute.tsx").then((module) => ({ default: module.TogetherRoute }))),
   watch: routeChunk(() => import("../together/WatchRoute.tsx").then((module) => ({ default: module.WatchRoute }))),

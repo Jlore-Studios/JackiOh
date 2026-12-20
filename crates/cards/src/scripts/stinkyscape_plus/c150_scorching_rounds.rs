@@ -2,15 +2,19 @@
 //! Equip fuses a piece into a Unit (R1086), which carries the rider. R3540002: each hit its target survives
 //! adds N Burn after the hit; none if it dealt nothing or killed. N is the declared `burns` (R386), per face.
 //! `declared_or` moves the flag only by what a tune moved, so `script_v0_6_13h` keeps the old 3 (6) for
-//! replays of those versions (R767000).
+//! replays of those versions (R767000). Since #8341 it
+//! Burns 5 (Radiant 10); `script_before_balance_vi` keeps the 4 (8).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-150";
 
-const BURNS: i32 = 4;
+const BURNS: i32 = 5;
 
-const RADIANT_BURNS: i32 = 8;
+const RADIANT_BURNS: i32 = 10;
+
+const BURNS_BEFORE_BALANCE_VI: i32 = 4;
+const RADIANT_BURNS_BEFORE_BALANCE_VI: i32 = 8;
 
 const BURNS_V0_6_13C: i32 = 3;
 const RADIANT_BURNS_V0_6_13C: i32 = 6;
@@ -32,6 +36,13 @@ pub fn script() -> CardScripts {
     }
 }
 
+pub fn script_before_balance_vi() -> CardScripts {
+    CardScripts {
+        base: rounds(BURNS_BEFORE_BALANCE_VI),
+        radiant: rounds(RADIANT_BURNS_BEFORE_BALANCE_VI),
+    }
+}
+
 /// R767000: Burns 3 (Radiant 6) through v0.6.13h.
 pub fn script_v0_6_13h() -> CardScripts {
     CardScripts {
@@ -50,8 +61,8 @@ mod tests {
     const DOOMED: &str = "stand-in (1) 0/1";
     const HOST: &str = "stand-in (1) 4/4 R12/12";
 
-    const ATTACK: i32 = 4;
-    const RADIANT_ATTACK: i32 = 8;
+    const ATTACK: i32 = 5;
+    const RADIANT_ATTACK: i32 = 10;
 
     fn rounds_on(radiant: bool, p2: Value) -> Scenario {
         weapon_board(
@@ -172,6 +183,34 @@ mod tests {
             });
         }
 
+        /// R767000: `run` under the script kept from before #8341 and its declared `burns`, 4
+        /// (Radiant 8).
+        fn before_balance_vi<T>(run: impl FnOnce() -> T) -> T {
+            crate::under_kept_as(
+                ID,
+                script_before_balance_vi(),
+                |def| {
+                    def.params = Some(vec![json_as(json!({
+                        "key": "burns",
+                        "base": BURNS_BEFORE_BALANCE_VI,
+                        "radiant": RADIANT_BURNS_BEFORE_BALANCE_VI,
+                        "better": "up",
+                        "step": 1,
+                        "min": 1,
+                    }))]);
+                },
+                run,
+            )
+        }
+
+        #[test]
+        fn r767000_the_script_kept_from_before_balance_vi_burns_4_and_8_on_the_radiant_face() {
+            before_balance_vi(|| {
+                strikes(false, ATTACK, BURNS_BEFORE_BALANCE_VI);
+                strikes(true, RADIANT_ATTACK, RADIANT_BURNS_BEFORE_BALANCE_VI);
+            });
+        }
+
         #[test]
         fn burns_reads_through_param() {
             let mut s = rounds_on(false, json!({ "field": [TARGET] }));
@@ -194,7 +233,7 @@ mod tests {
         fn its_stats_are_doubled() {
             let s = rounds_on(true, json!({}));
             let view = s.stats(ID);
-            assert_eq!((view.attack, view.health), (8, 2));
+            assert_eq!((view.attack, view.health), (10, 2));
         }
     }
 }
