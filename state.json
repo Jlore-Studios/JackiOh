@@ -57764,12 +57764,8 @@
       }
     },
     "claude-3": {
-      "refused_until": "2026-12-14T13:40:00Z",
+      "refused_until": "2026-12-20T06:20:00Z",
       "spent": [
-        {
-          "at": "2026-12-16T21:11:32Z",
-          "minutes": 1.1
-        },
         {
           "at": "2026-12-16T21:35:52Z",
           "minutes": 0.8
@@ -58565,16 +58561,13 @@
         {
           "at": "2026-12-20T06:10:12Z",
           "minutes": 5.4
+        },
+        {
+          "at": "2026-12-20T06:19:35Z",
+          "minutes": 0.1
         }
       ],
       "tokens_spent": [
-        {
-          "at": "2026-12-16T21:47:59Z",
-          "cache": 381549,
-          "cost": 0.5958,
-          "input": 18,
-          "output": 6970
-        },
         {
           "at": "2026-12-16T21:57:05Z",
           "cache": 242567,
@@ -59967,15 +59960,23 @@
           "cost": 0.125,
           "input": 14,
           "output": 2773
+        },
+        {
+          "at": "2026-12-20T06:19:35Z",
+          "cache": 66387,
+          "cost": 0.1971,
+          "input": 4,
+          "output": 265
         }
       ],
       "usage": {
         "five_hour": {
           "resets_at": "2026-12-20T06:20:00Z",
-          "utilization": 0.99
+          "utilization": 1.0
         },
-        "observed_at": "2026-12-20T06:10:12Z",
-        "status": "allowed_warning"
+        "observed_at": "2026-12-20T06:19:35Z",
+        "rejected_resets_at": "2026-12-20T06:20:00Z",
+        "status": "rejected"
       }
     },
     "claude-4": {
@@ -80374,7 +80375,8 @@
     "readings": [
       "2026-12-20T05:58:28Z,claude-3,stream,call,50588359589,99,2026-12-20T06:20:00Z,,,allowed_warning,,,",
       "2026-12-20T05:35:21Z,claude-6,ping,before,50586511309,12,2026-12-20T07:20:00Z,,,allowed,50,,",
-      "2026-12-20T05:40:46Z,claude-6,stream,call,50586511309,13,2026-12-20T07:20:00Z,,,allowed,50,,"
+      "2026-12-20T05:40:46Z,claude-6,stream,call,50586511309,13,2026-12-20T07:20:00Z,,,allowed,50,,",
+      "2026-12-20T06:15:17Z,claude-3,refusal,call,50589923825,100,2026-12-20T06:20:00Z,,,rejected,,,2026-12-20T06:20:00Z"
     ],
     "runs": [
       "2026-12-20T06:08:03Z,50588359589,claude-3,sonnet+opus,build,8461,medium,built,,5.4,14,2773,209507,0.125,99,99,,,51.6,claude-3,fresh,,1,,,",
