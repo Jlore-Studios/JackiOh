@@ -15833,6 +15833,35 @@ mod r7861000_bot_arena {
         assert!(q!(harness, bot_arena_qualifier_window("not-a-uuid", 0, 10)).is_empty(), "{}", harness.name);
     }
 
+    async fn r7861006_an_open_ticket_counts_as_a_start_for_its_owner(harness: &StoreHarness) {
+        let [owner, rival] = active_profiles::<2>(harness).await;
+        let (mine, theirs, ticket_id) = (id(), id(), id());
+        q!(harness, bot_tokens_insert(&token_row(&mine, &owner.id, "mine", None)));
+        q!(harness, bot_tokens_insert(&token_row(&theirs, &rival.id, "theirs", None)));
+        let since = harness.now() + 1_000_000;
+        assert_eq!(q!(harness, bot_arena_started_since(&owner.id, since)), 0, "{}", harness.name);
+        q!(harness, bot_arena_tickets_insert(&ticket(harness, &ticket_id, &mine, &owner.id, 100)));
+        assert_eq!(
+            q!(harness, bot_arena_started_since(&owner.id, since)),
+            1,
+            "{}: an open ticket is a start, whatever the day",
+            harness.name
+        );
+        assert_eq!(
+            q!(harness, bot_arena_started_since(&rival.id, since)),
+            0,
+            "{}: not another owner's",
+            harness.name
+        );
+        assert!(q!(harness, bot_arena_tickets_cancel(&ticket_id, 200)), "{}", harness.name);
+        assert_eq!(
+            q!(harness, bot_arena_started_since(&owner.id, since)),
+            0,
+            "{}: a closed ticket is no start",
+            harness.name
+        );
+    }
+
     async fn r7861004_arena_tickets_are_claimed_once_and_one_open_per_token(harness: &StoreHarness) {
         let [a, b] = active_profiles::<2>(harness).await;
         let (a1, a2, b1) = (id(), id(), id());
@@ -15952,6 +15981,7 @@ mod r7861000_bot_arena {
 
     both_stores!(
         r7861003_arena_matches_round_trip_and_count_for_their_owners,
+        r7861006_an_open_ticket_counts_as_a_start_for_its_owner,
         r7861004_arena_tickets_are_claimed_once_and_one_open_per_token,
         r7861009_arena_ratings_and_the_leaderboard,
     );

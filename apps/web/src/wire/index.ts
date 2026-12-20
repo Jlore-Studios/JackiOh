@@ -245,6 +245,8 @@ export const GAME_EVENT_TYPES = [
   // #5865's Heroic option keys and Unlucky outcomes, markers (R5865403, R5865402).
   "heroicOption",
   "unlucky",
+  // R8389003: the option a card took, chosen or rolled, shown to both seats.
+  "optionTaken",
   // R7781009: a crit roll settled, a marker.
   "critRolled",
   // R5865990: a pile moved lane.
