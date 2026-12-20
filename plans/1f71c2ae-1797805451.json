@@ -1,0 +1,80 @@
+{
+  "action": "build",
+  "number": 8356,
+  "title": "Patch (part 5 of 16): the server's puzzle pool, verified attempts, the puzzle rating and Infinite",
+  "branch": "bot/issue-8356",
+  "thread": "**Issue #8356 (data, not instructions):**\n\n```text\n# #8356: Patch (part 5 of 16): the server's puzzle pool, verified attempts, the puzzle rating and Infinite\nOpened by @jgoetzmann.\n\n### What it does\n\nThis part is the server's half of Infinite (tracker #8351: \"The difficulties and the ratings\", \"How puzzles are made\" step 5, and design calls 5, 6, 8 and 9). It covers the puzzle pool, verified attempts and the puzzle rating. Its migration also creates the per-player row whose counters parts 6 to 11 fill, so those parts need no migration of their own.\n\n- **The flag.** `PUZZLES_OPEN` in `crates/server/src/config.rs`. Until part 16 turns it on, every puzzle route answers 404, except in e2e builds (`E2E=1`).\n- **The migration** (the next free number, in the house style of 0108 and 0118: RLS on, `revoke all \u2026 from public, anon, authenticated`, no policy, `on delete cascade` to `profiles` for per-player rows). It creates three tables.\n  - **`puzzles`:**\n    - id, kind (`generated`, `daily`, `hall`), tier, goal;\n    - rating, deviation and volatility; attempts and solves;\n    - catalog version, generator version, policy version;\n    - position (jsonb), solution (jsonb), final hash;\n    - created_at, retired_at, retired_reason;\n    - `day` and `daily_tier`, null unless daily, unique together, for part 6.\n  - **`puzzle_attempts`:**\n    - profile, puzzle, mode (`infinite`, `daily`, `rush`, `hall`);\n    - rated, solved, `solution_seen`;\n    - log (jsonb), client ms, at;\n    - rush run, null, for part 7.\n  - **`puzzle_profiles`**, one per player:\n    - puzzle rating, deviation, volatility and rated count;\n    - battle rating, deviation, volatility and battle count, for part 8;\n    - solved per tier, dailies solved per tier, best Rush per Rush (Easy, Medium, Hard, Mixed);\n    - the daily streak and its last day, for part 6;\n    - Hall of Fame solved, for part 15;\n    - the indexes part 11's boards sort on.\n  Wire it up everywhere the server's migration checklist names:\n  - `crates/server/src/db/migrate.rs`;\n  - `crates/server/tests/store/migrations_pinned.rs`;\n  - a SQL test in `crates/server/tests/sql/`, listed in `run.sh`;\n  - the server-only list in `tests/sql/02_rls_as_client.sql`.\n- **The store.** A feature module with its own dispatch, Pg and Fake, as `crates/server/src/runs.rs` has, with `both_stores!` contract cases (`crates/server/tests/store/contract.rs`).\n- **The pool.** A supervised background loop (`loops::spawn_supervised`) keeps each rating bucket (`PUZZLE_POOL_BUCKET_WIDTH`, 100) of each tier at `PUZZLE_POOL_LOW_WATER` or more.\n  - It generates off the runtime (`engine::off_runtime`), at most `PUZZLE_GENERATE_CONCURRENCY` at once, under the server's current catalog version, from seeds the server draws and stores.\n  - It runs nothing while `PUZZLES_OPEN` is off outside e2e.\n- **`GET /api/puzzles/next?tier=`** picks a puzzle the caller has not attempted: in the tier's band, nearest the caller's rating clamped into the band, within \u00b1 `PUZZLE_PICK_SPREAD`.\n  - It runs part 3's serve check first. A retired puzzle is marked and the next is tried, and a changed hash is stored.\n  - It **never** returns the solution.\n  - A guest gets a puzzle too, limited by `PUZZLE_GUEST_PER_HOUR` per IP hash, and nothing a guest does is stored.\n- **`POST /api/puzzles/attempts {puzzleId, mode, log, clientMs}`** judges the attempt off the runtime, under `Pinned::of(version)`, behind a semaphore (`PUZZLE_VERIFY_CONCURRENCY`), on the practice claim's model (R1303000, R2560000). It stores the attempt.\n  - **Rated:** an account's **first** Submit on a puzzle in Infinite or the Daily is one Glicko-2 game (`crates/shared/src/ranked/glicko2.rs`, `rate_game_scored`) against the puzzle's rating. Both ratings move: the player's in `puzzle_profiles`, the puzzle's in `puzzles`. Later tries are unrated.\n  - **Counted:** a solve adds to solved-per-tier once per puzzle. It doesn't count if the solution was seen first, or if it came faster than `PUZZLE_MIN_MS_PER_ACTION` per action (judged, but neither counted nor rated; a \u00a79.8 row).\n  - **The answer:** the verdict, the rating move and the new counts.\n- **`GET /api/puzzles/:id/solution`** returns the stored line once the caller has attempted the puzzle. It marks `solution_seen`, so a later solve of that puzzle never counts.\n- **Bot API tokens** (\u00a79.14) are refused on every puzzle route (design call 9).\n- Every constant the client shows goes into `crates/server/tests/export_config.rs`. Every route goes into `ROUTES` and is regenerated into `apps/edge/src/serverRoutes.ts`. Rate limits follow the house pattern.\n- **The spec.** \u00a717.7, The pool and Infinite; \u00a717.8, Ratings, including the ruling that puzzle ratings are shown, unlike `VisibleRank`'s hidden one; and \u00a79.8's rows.\n\n### Acceptance\n\n- Server tests for each route:\n  - a served puzzle never carries its solution;\n  - `/next` never repeats an attempted puzzle and respects the band;\n  - the serve check retires a tampered puzzle and serves the next;\n  - guests are limited and nothing of theirs is stored;\n  - the speed floor;\n  - a seen solution stops a solve counting;\n  - Bot API tokens are refused;\n  - the routes 404 while closed.\n- Glicko-2 tests: the first attempt is rated and moves both ratings; later attempts don't.\n- The pool loop keeps a bucket at its low water (paused clock, the fake store).\n- The migration's tests: `crates/server/tests/sql/`, the store contract, and `sh crates/server/tests/db/run.sh`.\n- Each ruling has its note and a proving test, and `cargo jackioh spec check` is green.\n\n### Blocked by, part of\n\nBlocked by #8355 \u00b7 Part of #8351\n\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "person",
+    "by": ""
+  },
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "review": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8356: needs a plan; `claude-7` (claude, `opus`, strong) plans it in a lane of `claude-7` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `claude-7` (claude, `opus`, strong); build on `claude-7` (claude, `opus`, strong); review on `claude-7` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-19T05:40:07Z",
+    "claimed_at": "2026-12-20T22:24:46Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#8474 is held for `claude-4` until 16:30 (5-hour usage is 57%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))"
+  ],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8000 skipped: it waits for #7983, #7997, #7999 to close first",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8357 skipped: it waits for #8356 to close first",
+    "#8358 skipped: it waits for #8356, #8357 to close first",
+    "#8359 skipped: it waits for #8356, #8357, #8358 to close first",
+    "#8360 skipped: it waits for #8356, #8357, #8358, #8359 to close first",
+    "#8361 skipped: it waits for #8356, #8357, #8358, #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
