@@ -2903,6 +2903,11 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         crate::scripts::vainglorious::c191_vain_crystal::ID,
         "fragment:vainglorious-balance-changes-i",
         crate::scripts::vainglorious::c191_vain_crystal::script_before_balance_vg_i,
+    ), // #8487 (R8487000): Tempo Discard's discard reads its Lucky.
+    (
+        crate::scripts::vainglorious::c197_tempo_discard::ID,
+        "fragment:radiant-tempo-discard-s-lucky-2-rerolls-its-random-discard",
+        crate::scripts::vainglorious::c197_tempo_discard::script_before_lucky_discard,
     ),
 ];
 

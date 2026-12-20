@@ -809,6 +809,7 @@ pub fn run_engine_delayed(sink: &mut EngineSink<'_>, effect: &DelayedEffect) -> 
                 Some(count) => discard_random(DiscardRandomArgs {
                     count: Some(crate::capped_i32(count)),
                     player: Some(PlayerSpec::SelfSide),
+                    lucky_prefers: None,
                 }),
                 None => discard_hand(DiscardHandArgs {
                     player: Some(PlayerSpec::SelfSide),
