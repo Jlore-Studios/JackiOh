@@ -79531,7 +79531,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8491": {
+        "at": "2026-12-20T13:32:10Z",
+        "why": "Confirmed: WatchRoute.tsx:206 and :226 set refused on any forbidden frame and its close handler returns at :235, so 4401, 4429 and 1011 strand a watcher, while net.ts:1066 and duos/socket.ts:409 already retry once per renewed token (R1115000). No open work touches the watch socket."
+      }
+    },
     "auto_approved": [
       "2026-12-19T22:42:15Z",
       "2026-12-19T22:42:15Z",
