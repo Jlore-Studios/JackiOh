@@ -2326,12 +2326,6 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
 ];
 
 /// #7155: a clear that removes nothing.
-/// R7758000: a Vainglorious complete-list card (#7758's foundation), held with a stub script its slice
-/// (docs/vainglorious-set.md VG5) replaces; no sweep has judged it, so it is waived until its slice or the AI's
-/// pass over the set lists it or gives the reason it is not listed.
-const VG_STUB_UNJUDGED: &str = "unjudged: a held Vainglorious stub (#7758), whose script and AI judgment its slice \
-     owes (docs/vainglorious-set.md VG5)";
-
 const CLEAR_NO_REMOVAL: &str =
     "it takes no Unit off the board and damages none, so no clear is read one step in";
 const CLEAR_TRACE_BECOMES: &str = "a Trace, never played as itself (R7767000): its random card of its rarity \
