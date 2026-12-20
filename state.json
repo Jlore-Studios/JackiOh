@@ -51877,13 +51877,13 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-4",
+          "provider": "claude-3",
           "tier": "strong"
         },
-        "at": "2026-12-20T13:19:58Z",
-        "built_by": "claude-4",
+        "at": "2026-12-20T19:57:35Z",
+        "built_by": "claude-3",
         "by": "`claude` (strong)",
-        "sha": "55b31bc22ce9cbb29769f82e1135d43b1faaa3d3"
+        "sha": "daa643f09bb23f6f9528cc13894b5d6b42b3f58a"
       },
       "died": 0,
       "difficulty": "hard",
@@ -51904,7 +51904,7 @@
       "kind": "review",
       "last_findings": [],
       "live": "reviewing",
-      "merge_owner": "claude-4",
+      "merge_owner": "claude-3",
       "pending_request": false,
       "provider": "claude-3",
       "question": "",
