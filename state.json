@@ -49857,6 +49857,8 @@
       }
     },
     "8444": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-20T00:27:38Z",
@@ -49870,8 +49872,11 @@
         "trail": "- Bash: {\"command\": \"head -c 3000 .bot-notes.md; grep -n \\\"StepTrace\\\" crates/tools/src/fuzz.rs | head -60\"}\n- Bash: {\"command\": \"grep -n \\\"DuosStepTrace\\\\|duos_event_type\\\\|^use \\\\|TRACE_\\\\|clip(\\\\|json_of\\\\|IndexMap\\\" crates/tools/src/duos_fuzz.rs\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8421/crates/tools/src/fuzz.rs\", \"offset\": 1405, \"limit\": 175}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8421/crates/tools/src/duos_fuzz.rs\", \"offset\": 45, \"limit\": 20}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8421/crates/tools/src/duos_fuzz.rs\", \"offset\": 280, \"limit\": 215}\n- Bash: {\"command\": \"grep -n \\\"trace\\\\.\\\\|\\\\.trace\\\" crates/tools/src/duos_fuzz.rs | head -40; grep -n \\\"Value\\\\b\\\" crates/tools/src/fuzz.rs | head -3\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re\\np='crates/tools/src/fuzz.rs'\\ns=open(p).read()\\na=s.index(\\\"/// The step a failing seed stopped at\\\")\\nb=s.index(\\\"pub(crate) fn json_of\\\")\\nblk=s[a:b]\\nblk\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/tools/src/duos_fuzz.rs'\\ns=open(p).read()\\na=s.index(\\\"/// The step a failing Duos seed stopped at\\\")\\nb=s.index(\\\"/// Where a failed Duos seed stopped\\\")\\nn\u2026\n- Bash: {\"command\": \"grep -n \\\"mod tests\\\" -A8 crates/tools/src/duos_fuzz.rs | head -20\"}\n- said: Tests use `super::*`; I'll import the constants in the test module (an import change only).\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/tools/src/duos_fuzz.rs'\\ns=open(p).read()\\ns=s.replace(\\\"use crate::fuzz::{StepTrace, TRACE_EARLIER_ACTIONS, TRACE_EVENTS_SHOWN};\\\",\\\"use crate::fuzz::StepTr\u2026\n- Bash: {\"command\": \"(cargo test -p jackioh-tools --lib fuzz:: 2>&1 | tail -8; cargo test -p jackioh-tools --test fuzz_json 2>&1 | tail -5; cargo fmt --check && echo fmtok; git diff --stat)\", \"timeout\": 9000\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-tools --bin jackioh fuzz:: 2>&1 | tail -8\", \"timeout\": 900000}\n- Bash: {\"command\": \"cargo jackioh comments check 2>&1 | tail -5; cargo test -p jackioh-tools --bin jackioh duos_fuzz:: 2>&1 | grep \\\"test result\\\"\", \"timeout\": 900000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the 1v1 and Duos fuzz waves print their failing step from one step trace\"} --> The 1v1 and Duos fuzz waves now build their failing-step report from one `StepTrace` in `fuzz.rs`. The report text and JSON are meant to stay byte-identical, and the planted-\u2026"
       },
       "issue": 8421,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-20T01:26:26Z",
         "from_run": "50559379622",
         "gates": [
           {
@@ -49992,7 +49997,11 @@
         "source": "build",
         "until": "2026-12-20T01:54:35Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-20T01:24:35Z",
+      "run_id": "pending:501e28e4-1797729953",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17340816114,
@@ -50010,6 +50019,9 @@
         "provider": "claude-6",
         "run": "50559379622"
       },
+      "started_at": "2026-12-20T01:26:26Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -50023,9 +50035,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-20T01:25:42Z",
+    "at": "2026-12-20T01:26:26Z",
     "url": "",
-    "what": "review #8443 on claude-3"
+    "what": "review #8444 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-20T01:14:26Z",
