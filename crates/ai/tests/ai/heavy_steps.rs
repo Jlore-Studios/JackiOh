@@ -558,3 +558,60 @@ fn r8417001_an_end_turn_that_starts_no_blobs_turn_pays_its_one_node() {
         assert_eq!(counter.used(), 1, "{why}");
     }
 }
+
+/// R8417001: the AI's Punish (an Activate) and a Wardrum Blob in `blob_side`'s backrow (none for `""`).
+fn punish_beside_blob(blob_side: &str) -> GameState {
+    register_cards();
+    let blob = json!({ "def": BLOB, "faceUp": true });
+    let (own, enemy) = match blob_side {
+        "p1" => (json!(["classic-020", blob]), json!([])),
+        "p2" => (json!(["classic-020"]), json!([blob])),
+        _ => (json!(["classic-020"]), json!([])),
+    };
+    scenario(json!({
+        "seed": "r8417001-activate", "active": AI, "turn": 9,
+        "p1": { "hand": [VANILLA], "mana": 4, "backrow": own, "library": DECK },
+        "p2": { "field": ["core-020"], "hand": ["core-011"], "backrow": enemy, "library": DECK },
+    }))
+    .state()
+    .clone()
+}
+
+/// R8417001: the activation probes' turn ends are refused where they start a Blob's turn, and price nothing
+/// there: an enemy Blob drops every Activate price, the AI's own the seat's alone.
+#[test]
+fn r8417001_the_activation_probes_price_nothing_across_a_turn_start_that_ranks_every_card() {
+    let priced = |side: &str| {
+        let counter = budget_counter();
+        let prices = activation_prices(&punish_beside_blob(side), AI, &counter);
+        prices.iter().filter(|entry| entry.controller == AI).count()
+    };
+    assert!(priced("") > 0, "PREMISE: Punish is priced with no Blob");
+    assert_eq!(
+        priced("p2"),
+        0,
+        "the enemy's Blob starts the turn the first probe ends into"
+    );
+    assert_eq!(
+        priced("p1"),
+        0,
+        "the AI's own Blob starts the turn the seat's use is priced at"
+    );
+}
+
+/// R8417001: a line replayed on a counter that cannot pay an End turn's ranking is left unscored, as a spent
+/// counter leaves it, not scored as an open turn.
+#[test]
+fn r8417001_a_line_whose_closing_end_turn_cannot_pay_a_ranking_is_left_unscored() {
+    let state = under_blob("p2");
+    let expensive = AI_SEARCH.expensive_def_nodes as usize;
+    let replay = |nodes: usize| {
+        let counter = create_node_counter(nodes, None);
+        replay_line(&state, AI, &[], &counter, None, Prices::NONE, ReplayFill::OFF)
+    };
+    assert!(
+        replay(expensive).is_none(),
+        "the End turn is refused, so the world is left out"
+    );
+    assert!(replay(expensive + 1).is_some(), "paid, the line is scored");
+}

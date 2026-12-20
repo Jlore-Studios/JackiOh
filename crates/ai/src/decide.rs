@@ -47,8 +47,8 @@ use crate::observe::{HIDDEN_DEF_ID, ai_to_act, redact, unanswered_draw_offer};
 use crate::reply::{hidden_card_ids, reply_score};
 use crate::search::{Line, ReplayFill, beam_search, open_in_main, replay_line};
 use crate::simulate::{
-    CountingNodeCounter, LineStatus, create_beam_counter, create_node_counter, create_sub_counter,
-    line_status, note_sim_panic, simulate,
+    CountingNodeCounter, LineStatus, UNPAID_SURCHARGE, create_beam_counter, create_node_counter,
+    create_sub_counter, line_status, note_sim_panic, simulate,
 };
 use crate::types::{
     AiOptions, AiStyle, Decision, DecisionReason, NodeCounter, SearchBudget, SearchStats, StoppedBy,
@@ -809,6 +809,8 @@ fn plan(
                     closed = next;
                     &closed
                 }
+                // R8417001: a turn start the counter cannot pay ends the replies, as a spent counter does.
+                Some(Err(error)) if error == UNPAID_SURCHARGE => break,
                 Some(Err(_)) => &line.end,
             }
         } else {

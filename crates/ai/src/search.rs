@@ -720,6 +720,8 @@ pub fn replay_line(
     if open_in_main(&state, seat, root_turn) {
         match simulate(&state, seat, &ActionBody::EndTurn, counter, prices) {
             None => return None,
+            // R8417001: a turn start the counter cannot pay leaves this world unscored too.
+            Some(Err(error)) if error == UNPAID_SURCHARGE => return None,
             Some(Err(_)) => {
                 let score = evaluate_priced(&state, seat, NextSwing::Enemy, &AI_EVAL, prices);
                 return Some(LineReplay {
