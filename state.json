@@ -36364,7 +36364,7 @@
       "started_at": "2026-12-20T06:22:46Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 3
     },
     "7983": {
       "action": "build",
