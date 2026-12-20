@@ -25,6 +25,7 @@ pub mod commanders;
 pub mod competence;
 pub mod cost_hike;
 pub mod crit;
+pub mod crystal_items;
 pub mod dark_skies;
 pub mod deaths;
 pub mod decide;
