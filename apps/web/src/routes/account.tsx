@@ -67,12 +67,15 @@ import {
   type AccountSection,
 } from "./accountSections.ts";
 import { MODE_WORDS, RESULT_WORDS, opponentName, unavailableText } from "./replayWords.ts";
+import { botApiLive } from "../bots/api.ts";
 
 import "../auth/tavern.css";
 import "./account.css";
 
 export const accountTestid = {
   screen: "account-screen",
+  /** #7863: the link to the account's bot tokens. */
+  bots: "account-bots",
   email: "account-email",
   status: "account-status",
   /** R1435: the account's username, and when a change is next allowed during the cooldown. */
@@ -157,6 +160,8 @@ export type AccountRouteProps = {
   token: string;
   /** The gate's read of the account. A pending one is shown from it, since it has no record. */
   me?: MeResponse;
+  /** The server's `BOT_API_LIVE`; a test passes it. */
+  botApi?: boolean;
 };
 
 /** R2778000: one ladder's rank line and, at 1 game or more, its season record (R2255000), with the test ids it is drawn under. */
@@ -231,7 +236,7 @@ function sectionTitle(section: AccountSection): string {
   }
 }
 
-export default function AccountRoute({ token, me }: AccountRouteProps): ReactElement {
+export default function AccountRoute({ token, me, botApi = botApiLive }: AccountRouteProps): ReactElement {
   const pending = me !== undefined && me.profile.status === "pending";
   const username = me?.username;
   const leaving = useSigningOut();
@@ -409,6 +414,14 @@ export default function AccountRoute({ token, me }: AccountRouteProps): ReactEle
                     {/* R665: an authenticator app for this account. */}
                     <TwoStepSettings token={token} />
                     <LinkedAccounts token={token} />
+                    {/* #7863: the account's bot tokens, while the Bot API is live. */}
+                    {botApi && !pending ? (
+                      <p>
+                        <a href={paths.accountBots} data-testid={accountTestid.bots} onClick={followInApp(paths.accountBots)}>
+                          {t("Bot tokens")}
+                        </a>
+                      </p>
+                    ) : null}
                     {me?.profile.id !== undefined ? <AccountSecretId id={me.profile.id} /> : null}
                   </div>
                 ) : null}

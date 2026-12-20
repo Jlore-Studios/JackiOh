@@ -1,0 +1,79 @@
+/* The Bot API's screens and badge (#7863, #7864): palette, type, spacing and surface tokens only. */
+
+.automated-badge {
+  display: inline-block;
+  margin-inline-start: var(--space-3);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line-bright);
+  border-radius: var(--radius-sm);
+  color: var(--mana);
+  font-size: var(--type-sm);
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.bots-list,
+.arena-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bots-row,
+.arena-row {
+  padding: var(--space-5) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.bots-row__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.bots-row__meta,
+.bots-hint {
+  color: var(--text-dim);
+  font-size: var(--type-sm);
+}
+
+.bots-scopes {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.bots-token {
+  display: block;
+  padding: var(--space-4);
+  border: 1px solid var(--line-bright);
+  border-radius: var(--radius-sm);
+  background: var(--bg-sunken);
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.bots-signals {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--type-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.bots-signals [data-level="watch"],
+.bots-signals [data-level="breach"] {
+  color: var(--burn);
+}
+
+/* #5748: a field a touch screen focuses is 16 px, the size under which iOS zooms in. */
+@media (pointer: coarse) {
+  .bots-field {
+    font-size: var(--type-lg);
+  }
+}

@@ -14,7 +14,7 @@ import { BoardScopeContext } from "../audio/boardScope.ts";
 import { getAudioEngine, useTurnClockAlarm } from "../audio/index.ts";
 import type { AudioScope } from "../audio/types.ts";
 import { CatalogContext } from "../game/catalog.ts";
-import { useFrameFor, useReducedMotion } from "../game/Clock.tsx";
+import { holdsSeat, useFrameFor, useReducedMotion, useSeatFrame } from "../game/Clock.tsx";
 import { MS_PER_SECOND } from "../game/clockConstants.ts";
 import { urgencyLevelFor } from "../game/clockUrgency.ts";
 import ConfirmLeaveMatch from "../game/ConfirmLeaveMatch.tsx";
@@ -275,7 +275,13 @@ export function DuosRoute({ matchId, token }: { matchId: string; token: string }
   const view = match.view;
   const slot = view === null ? 0 : duelOf(view.seat);
   // R6224000: a clock frame older than the view's round is not read: the server pushes the view, then its clock.
-  const clock = useFrameFor(match.clock, view === null || view.result !== null ? null : String(view.round));
+  // R8492000: a tab that does not hold the seat (another device took it, the server refused or called off the
+  // match) reads no clock: no round clock, no alarm, no "Your turn".
+  const held = holdsSeat(match.connection);
+  const clock = useFrameFor(
+    useSeatFrame(match.clock, held),
+    view === null || view.result !== null ? null : String(view.round),
+  );
   // #1792: the tab says when the game waits on the seat: a prompt it holds (its mulligan's too), even after
   // its turn ended (§13.3); else its own turn once the round runs (round 0 is the mulligans, §13.2).
   const ownRound =
@@ -284,7 +290,7 @@ export function DuosRoute({ matchId, token }: { matchId: string; token: string }
     view.round > 0 &&
     view.own.active === view.own.viewer &&
     view.team.ended[slot] !== true;
-  const yourMove = view !== null && view.result === null && awaitsYou(view.own, ownRound);
+  const yourMove = held && view !== null && view.result === null && awaitsYou(view.own, ownRound);
   useEffect(() => {
     const title = (): string => `${t("Your turn")} · ${SITE_NAME}`;
     if (!yourMove) {
@@ -437,7 +443,7 @@ export function DuosRoute({ matchId, token }: { matchId: string; token: string }
 
   return (
     <div className="app-shell app-shell--wide">
-      <RoundAlarm clock={clock} waiting={yourMove} running={ownRound} />
+      {held ? <RoundAlarm clock={clock} waiting={yourMove} running={ownRound} /> : null}
       <CatalogContext.Provider value={lookup}>
         <DuosChromeContext.Provider value={chrome}>
           <DuosBoard

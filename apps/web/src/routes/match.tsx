@@ -16,7 +16,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElemen
 
 import type { ActionBody, PlayerId, PlayerView } from "@jackioh/shared";
 
-import Clock, { turnKeyOf, useFrameFor } from "../game/Clock.tsx";
+import Clock, { holdsSeat, turnKeyOf, useFrameFor, useSeatFrame } from "../game/Clock.tsx";
 import ConfirmLeaveMatch from "../game/ConfirmLeaveMatch.tsx";
 import ConnectionLine, { type ConnectionLineTestids } from "../game/ConnectionLine.tsx";
 import { connectionWords, watchersWords } from "../game/connectionWords.ts";
@@ -43,6 +43,8 @@ import {
 import { Loading, SITE_NAME, ShellPanel, documentTitleFor } from "../main.tsx";
 import { t, useLocale } from "../i18n/i18n.ts";
 import Username from "../auth/Username.tsx";
+import { AutomatedSeatsLine } from "../bots/AutomatedBadge.tsx";
+import { ReportBot } from "../bots/ReportBot.tsx";
 import { getMatchRanks, type MatchRanksResponse } from "../net/api.ts";
 import { BackLayer } from "../net/backLayers.ts";
 import { registerTitleOverride } from "../net/head.ts";
@@ -318,7 +320,13 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
   );
 
   // The clock frame of the view's turn: a view on the next turn never reads the last turn's deadline.
-  const clock = useFrameFor(match.clock, turnKeyOf(view));
+  // R8492000: a tab that does not hold the seat (another device took it, the server refused or called off the match)
+  // has no running clock to read: it draws none, beats none and says no "Your turn".
+  const held = holdsSeat(match.connection);
+  const seatClock = useSeatFrame(match.clock, held);
+  const clock = useFrameFor(seatClock, turnKeyOf(view));
+  // After Play here the old frame is still the socket's until the fresh one lands: nothing of it is drawn or beaten.
+  const awaitingClock = held && match.clock !== null && seatClock === null;
 
   // What the server said when it refused the socket is for a debugger, not the player (below).
   const refusedWith = match.connection === "refused" ? (match.error ?? "no reason given") : null;
@@ -340,7 +348,7 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
   }, [readOnly]);
 
   // #1792: the tab says when the game waits on the player, so a match in a background tab can be found.
-  const yourMove = view !== null && awaitsYou(view);
+  const yourMove = held && view !== null && awaitsYou(view);
   useEffect(() => {
     const title = (): string => `${t("Your turn")} · ${SITE_NAME}`;
     if (!yourMove) {
@@ -432,6 +440,7 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
   // when it has come and holds a name.
   const opponentSeat = ranks === null ? undefined : [ranks.seats.p1, ranks.seats.p2].find((seat) => !seat.you);
   const opponentName = opponentSeat === undefined || opponentSeat.username === "" ? undefined : opponentSeat.username;
+  const youRanked = ranks === null ? undefined : [ranks.seats.p1, ranks.seats.p2].find((seat) => seat.you);
 
   if (watching !== null && view.result !== null) {
     return (
@@ -537,6 +546,13 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
             />
           ) : null}
           <SeriesContinue series={series} matchId={matchId} />
+          {/* #7863, R7862007: a finished match against a seat the server marked automated. */}
+          <ReportBot
+            token={token}
+            matchId={matchId}
+            over={view.result !== null && !voided}
+            opponentAutomated={match.automated?.[opponent] === true}
+          />
           {voided ? null : (
             <>
               <button type="button" data-testid={matchTestid.watchReplay} onClick={() => setWatching({ share: false })}>
@@ -579,17 +595,23 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
         </>
       }
       turnClock={
-        <Clock
-          youMs={inMulligan ? mulliganMs : activeIsYou ? turnMs : null}
-          opponentMs={inMulligan ? mulliganMs : activeIsYou ? null : turnMs}
-          graceMs={graceMs}
-          mulligan={inMulligan}
-          mulliganAnswered={view.mulligan?.youReady === true}
-          frame={clock}
-          viewer={view.viewer}
-          activePlayer={view.result === null ? view.active : null}
-          promptHolder={view.result === null ? promptHolderOf(view.pending, view.viewer) : null}
-        />
+        (held && !awaitingClock) || view.result !== null ? (
+          <Clock
+            youMs={inMulligan ? mulliganMs : activeIsYou ? turnMs : null}
+            opponentMs={inMulligan ? mulliganMs : activeIsYou ? null : turnMs}
+            graceMs={graceMs}
+            mulligan={inMulligan}
+            mulliganAnswered={view.mulligan?.youReady === true}
+            frame={clock}
+            viewer={view.viewer}
+            activePlayer={view.result === null ? view.active : null}
+            promptHolder={view.result === null ? promptHolderOf(view.pending, view.viewer) : null}
+          />
+        ) : (
+          // `false`, not null: the board draws its own frozen `view.clockMs` reading in place of a null slot, and a
+          // view's reading with no frame is read as running (its alarm would beat on it).
+          false
+        )
       }
       matchStatus={
         <>
@@ -642,6 +664,13 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
               </span>
             </p>
           ) : null}
+          {/* #7863: each seat a bot token drives, as the server marked it. */}
+          <AutomatedSeatsLine
+            automated={match.automated}
+            viewer={view.viewer}
+            own={{ label: t("You"), username: youRanked?.username }}
+            other={{ label: t("Opponent"), username: opponentName }}
+          />
           {/* #936 B51: the server's `watchers {count}` frame, while anyone is watching. */}
           {match.watchers > 0 ? (
             <p className="match-watchers" data-testid={matchTestid.watchers} data-count={match.watchers} role="status">

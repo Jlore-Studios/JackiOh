@@ -163,6 +163,8 @@
 #    repo_root().join(MIGRATIONS_REL), #4157) tools, wasm as well as server; and
 #    packages/, apps/server/ and ladder/ (acceptance.rs's V28) tools, wasm; training/history/sweep-*.md
 #    (the tools' test that holds crates/ai/src/shadow_ban.rs to its reports of record) tools, wasm;
+#    crates/server/tests/bot_api_v1.schema.json and apps/web/public/bot-api/ (the Bot API's v1 snapshot,
+#    which the server's tests keep, and the openapi.json the tools write from it, R7864000) server and tools, wasm;
 #    training/history/hand.jsonl (the AI's test that holds generation.json to its history line, R4921000)
 #    ai;
 #    analysis/fixtures/'s sweep-verdict.jsonl and sweep-verdict.expected.json (the AI's r390_sweep_verdict test
@@ -479,6 +481,8 @@ for file in $files; do
     crates/engine/* | crates/cards/*) on $RUST ;;
     crates/ai/*) on rust_ai rust_ai_slow rust_server rust_tools_wasm ;;
     crates/server/migrations/*) on rust_server rust_tools_wasm ;;
+    # `bot-api openapi`'s staleness test reads the v1 snapshot and the document it writes (R7864000).
+    crates/server/tests/bot_api_v1.schema.json | apps/web/public/bot-api/*) on rust_server rust_tools_wasm ;;
     crates/server/*) on rust_server ;;
     # export_config.rs holds supabase.tf's password_min_length to AUTH_PASSWORD_MIN_LENGTH (#2629).
     infra/supabase.tf) on rust_server ;;

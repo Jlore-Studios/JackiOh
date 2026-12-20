@@ -1025,7 +1025,10 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
         "vainglorious-012",
         "sweep-2026-12-19.md cleared it (no flag on either face in pass 1): its Activate is one Freeze (Radiant: of a permanent), a step the walk reaches unlisted as vainglorious_b.rs's Activate scenes show (R5865662)",
     ),
-    ("vainglorious-015", VG_B_ACTIVATE),
+    (
+        "vainglorious-015",
+        "Hard plays it: no Hard flag in pass 1 of sweep-2026-12-19.md; its one-step Activate (Rush, Radiant Charge) is reached unlisted, as vainglorious_b.rs's Boots scene shows (R5865662)",
+    ),
     (
         "vainglorious-018",
         "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 2 times in 3 plays and 10 playable turns (Radiant 4 in 3 and 4)",
@@ -1066,7 +1069,10 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
         "vainglorious-055",
         "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 2 times in 2 plays and 4 playable turns (Radiant 0 in 0 and 7)",
     ),
-    ("vainglorious-056", VG_B_ACTIVATE),
+    (
+        "vainglorious-056",
+        "Hard plays it: sweep-2026-12-19.md's pass 2 (24 games a face), its Activate used 10 times in 6 plays (Radiant 16 in 9), past pass 1's watch (1 play in 5 playable turns); laid and poured the same turn unlisted, vg_wave2_items.rs (R7982002)",
+    ),
     (
         "vainglorious-057",
         "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 3 times in 3 plays and 14 playable turns (Radiant 2 in 2 and 3)",

@@ -11,7 +11,13 @@ import type { ActionBody, PlayerView } from "@jackioh/shared";
 
 import { DISCONNECT_GRACE_SECONDS, MATCH_OVER_CLOSE_CODE, MULLIGAN_CLOCK_MS, POST_GAME_FRAME_VERSION, RANK_STREAK_FLAME_LENGTH as N, SEAT_TAKEN_CLOSE_CODE, SERIES_MAX_GAMES, SERIES_POLL_SECONDS, SERIES_WINS_NEEDED, TURN_CLOCK_MS } from "@jackioh/server-config";
 
+import { setAudioEngineForTests } from "../audio/engine.ts";
+import { resetAudioSettingsForTests } from "../audio/settings.ts";
+import { fakeAudioEngine, type FakeAudioEngine } from "../audio/test/fakeAudio.ts";
 import { shellTestid } from "../auth/testids.ts";
+import { COARSE_POINTER_QUERY } from "../breakpoints.ts";
+import { HAPTIC_PATTERNS, resetSharedHapticsForTests } from "../haptics/haptics.ts";
+import { resetHapticsSettingsForTests } from "../haptics/settings.ts";
 import { MATCH_RANKS_READ_ATTEMPTS, MATCH_RANKS_RETRY_MS } from "../game/config.ts";
 import { resetProficiencySyncForTests, useProficiencyAccountSync, type ProficiencyAccountApi } from "../cards/proficiencySync.ts";
 import { __resetWalletForTests } from "../economy/wallet.ts";
@@ -1883,6 +1889,173 @@ describe("R3767000 a game another tab or device took the seat of", () => {
     fireEvent.click(screen.getByTestId("match-play-here"));
     expect(sockets).toHaveLength(2);
     expect(screen.getByTestId("match-status")).toHaveAttribute("data-connection", "connecting");
+  });
+});
+
+describe("R8492000 a tab that does not hold the seat has no turn clock, beats or Your turn title", () => {
+  const NOW = 1_000_000;
+  // A server view always carries `clockMs`: the board would draw it as a frozen clock where its slot is null.
+  const TURN = baseView({ viewer: "p1", active: "p1", turn: 3, clockMs: 20_000 });
+  let engine: FakeAudioEngine;
+  let vibrate: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "setTimeout", "clearTimeout", "performance", "Date"] });
+    engine = fakeAudioEngine();
+    setAudioEngineForTests(engine);
+    vibrate = vi.fn(() => true);
+    Object.defineProperty(navigator, "vibrate", { configurable: true, value: vibrate });
+    const noop = (): void => undefined;
+    vi.spyOn(window, "matchMedia").mockImplementation((query: string) => ({
+      media: query,
+      matches: query === COARSE_POINTER_QUERY,
+      onchange: null,
+      addListener: noop,
+      removeListener: noop,
+      addEventListener: noop,
+      removeEventListener: noop,
+      dispatchEvent: () => false,
+    }));
+    resetHapticsSettingsForTests();
+    resetSharedHapticsForTests();
+    resetAudioSettingsForTests();
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    setAudioEngineForTests(null);
+    Reflect.deleteProperty(navigator, "vibrate");
+    resetHapticsSettingsForTests();
+    resetSharedHapticsForTests();
+    resetAudioSettingsForTests();
+  });
+
+  /** The clock alarm's beats: `playSfx` calls marked `alarm: true`, on the engine or on any scope it made. */
+  function alarmBeats(): number {
+    const sinks = [engine, ...engine.scope.mock.results.map((result) => result.value as { playSfx: FakeAudioEngine["playSfx"] })];
+    return sinks.flatMap((sink) => sink.playSfx.mock.calls.filter((call) => call[3]?.alarm === true)).length;
+  }
+  function clockFrame(ms: number): void {
+    act(() => {
+      live().onmessage?.({
+        data: JSON.stringify({
+          type: "clock",
+          now: NOW,
+          clocks: {
+            turnDeadline: NOW + ms,
+            promptDeadline: null,
+            graceDeadline: { p1: null, p2: null },
+            ceilingAt: NOW + 3_600_000,
+          },
+        }),
+      });
+    });
+  }
+  /** One second at a time, so the alarm reads each reading as a player's page would. */
+  function run(ms: number): void {
+    for (let elapsed = 0; elapsed < ms; elapsed += 1000) {
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+    }
+  }
+  const turnClock = (): Element | null => document.querySelector(".turn-mechanism .clock");
+
+  /** The board is up on the viewer's own turn, 20 s on the turn deadline. */
+  function boardUp(): void {
+    render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
+    act(() => {
+      live().readyState = 1;
+      live().onopen?.({});
+      live().onmessage?.({ data: JSON.stringify({ type: "view", view: TURN, legal: [{ type: "endTurn" }] }) });
+    });
+    clockFrame(20_000);
+  }
+  function close(code: number): void {
+    act(() => {
+      live().onclose?.({ code, reason: "", wasClean: true });
+    });
+  }
+  /** Quiet as of the close: a beat booked a moment ahead before it may still sound, but no new one is booked. */
+  function expectQuiet(booked: number): void {
+    expect(turnClock()).toBeNull();
+    expect(document.title).toBe("Match · JackiOh");
+    run(25_000);
+    expect(turnClock()).toBeNull();
+    expect(alarmBeats()).toBe(booked);
+    expect(vibrate).not.toHaveBeenCalled();
+    expect(document.title).toBe("Match · JackiOh");
+  }
+
+  it("R8492000 holds the clock, its beats and the title while the seat is held, the control of the tests below", () => {
+    boardUp();
+    expect(turnClock()).not.toBeNull();
+    expect(document.title).toBe("Your turn · JackiOh");
+    run(25_000);
+    expect(alarmBeats()).toBeGreaterThan(0);
+    expect(vibrate).toHaveBeenCalledWith([...HAPTIC_PATTERNS.rope]);
+  });
+
+  it("R8492000 after a 4412 close the clock is gone, no beat sounds as the deadline passes, nothing buzzes and the title is plain", () => {
+    boardUp();
+    const booked = alarmBeats();
+    close(SEAT_TAKEN_CLOSE_CODE);
+    expect(screen.getByTestId("match-status")).toHaveAttribute("data-connection", "elsewhere");
+    expectQuiet(booked);
+  });
+
+  it("R8492000 Play here, then a new view and clock frame, brings the clock, its beats and the title back", () => {
+    boardUp();
+    const booked = alarmBeats();
+    close(SEAT_TAKEN_CLOSE_CODE);
+    run(5_000);
+    fireEvent.click(screen.getByTestId("match-play-here"));
+    act(() => {
+      live().readyState = 1;
+      live().onopen?.({});
+      live().onmessage?.({ data: JSON.stringify({ type: "view", view: TURN, legal: [{ type: "endTurn" }] }) });
+    });
+    // The old frame is the old deadline: no clock is drawn, none beats, while the fresh frame is awaited.
+    expect(screen.getByTestId("match-status")).toHaveAttribute("data-connection", "open");
+    expect(turnClock()).toBeNull();
+    run(25_000);
+    expect(turnClock()).toBeNull();
+    expect(alarmBeats()).toBe(booked);
+    expect(vibrate).not.toHaveBeenCalled();
+
+    clockFrame(20_000);
+    expect(turnClock()).toHaveAttribute("data-clock-side", "you");
+    expect(document.title).toBe("Your turn · JackiOh");
+    run(25_000);
+    expect(alarmBeats()).toBeGreaterThan(0);
+    expect(vibrate).toHaveBeenCalledWith([...HAPTIC_PATTERNS.rope]);
+  });
+
+  it("R8492000 a refusal after the board is up is quiet the same way", () => {
+    boardUp();
+    const booked = alarmBeats();
+    close(FORBIDDEN_CLOSE);
+    expect(screen.getByTestId("match-status")).toHaveAttribute("data-connection", "refused");
+    expectQuiet(booked);
+  });
+
+  it("R8492000 a match called off after the board is up (closed with no result) is quiet the same way", () => {
+    boardUp();
+    const booked = alarmBeats();
+    close(VOIDED_CLOSE_CODE);
+    expect(screen.getByTestId("match-status")).toHaveAttribute("data-connection", "closed");
+    expectQuiet(booked);
+  });
+
+  it("R8492000 a tab that is only reconnecting keeps its clock counting and its alarm armed", () => {
+    boardUp();
+    close(1006);
+    expect(screen.getByTestId("match-status")).toHaveAttribute("data-connection", "reconnecting");
+    expect(turnClock()).toHaveAttribute("data-clock-side", "you");
+    expect(document.title).toBe("Your turn · JackiOh");
+    run(25_000);
+    expect(alarmBeats()).toBeGreaterThan(0);
   });
 });
 

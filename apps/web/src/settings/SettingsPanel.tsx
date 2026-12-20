@@ -23,12 +23,15 @@ import { TryAgainButton } from "../auth/AccountError.tsx";
 import { Dialog } from "../game/Dialog.tsx";
 import { t, useLocale } from "../i18n/i18n.ts";
 import { Tabs } from "../tabs/index.ts";
+import { botApiLive } from "../bots/api.ts";
 import "./settings.css";
 
 export type SettingsPanelProps = {
   onClose: () => void;
   slots?: readonly SettingsSlot[];
   initialTab?: SettingsSectionId;
+  /** The server's `BOT_API_LIVE`; a test passes it. */
+  botApi?: boolean;
 };
 
 type SectionSpec = {
@@ -37,15 +40,20 @@ type SectionSpec = {
   controls: readonly SettingKey[];
 };
 
-const SECTIONS: readonly SectionSpec[] = [
-  {
-    id: "gameplay",
-    title: "Gameplay",
-    controls: ["dragToPlay", "confirmEndTurn", "autoEndTurn", "hoverPreviews", "lethalHint", "attackOutcomes"],
-  },
-  { id: "visuals", title: "Visuals", controls: ["reduceMotion", "lowGraphics"] },
-  { id: "audio", title: "Audio", controls: ["muteOpponentEmotes", "muteSpectatorEmotes"] },
-];
+const GAMEPLAY_CONTROLS: readonly SettingKey[] = ["dragToPlay", "confirmEndTurn", "autoEndTurn", "hoverPreviews", "lethalHint", "attackOutcomes"];
+
+/** The panel's sections; #7863: the bots opt-in only while the Bot API is live. */
+function sectionsFor(botApi: boolean): readonly SectionSpec[] {
+  return [
+    {
+      id: "gameplay",
+      title: "Gameplay",
+      controls: botApi ? [...GAMEPLAY_CONTROLS, "matchPlayerBots"] : GAMEPLAY_CONTROLS,
+    },
+    { id: "visuals", title: "Visuals", controls: ["reduceMotion", "lowGraphics"] },
+    { id: "audio", title: "Audio", controls: ["muteOpponentEmotes", "muteSpectatorEmotes"] },
+  ];
+}
 
 const CONTROLS: Readonly<Record<SettingKey, { label: string; hint: string }>> = {
   dragToPlay: {
@@ -91,6 +99,11 @@ const CONTROLS: Readonly<Record<SettingKey, { label: string; hint: string }>> = 
   muteSpectatorEmotes: {
     label: "Mute spectator emotes",
     hint: "Never show or hear spectators' emotes, in every match.",
+  },
+  // R7862003, #7863
+  matchPlayerBots: {
+    label: "Match me against player bots in unranked",
+    hint: "Unranked games may pair you with a program another player runs through the Bot API. It's always marked Automated. Ranked games can meet bots either way.",
   },
 };
 
@@ -145,7 +158,9 @@ export default function SettingsPanel({
   onClose,
   slots = SETTINGS_SLOTS,
   initialTab,
+  botApi = botApiLive,
 }: SettingsPanelProps): ReactElement {
+  const sectionSpecs = sectionsFor(botApi);
   useLocale();
   const settings = useSettings();
   const sync = useSettingsSyncState();
@@ -153,7 +168,7 @@ export default function SettingsPanel({
   const bodyRef = useRef<HTMLDivElement>(null);
   const base = useId();
 
-  const sections = SECTIONS.filter(
+  const sections = sectionSpecs.filter(
     (section) => section.controls.length > 0 || slots.some((slot) => slot.section === section.id),
   );
   const ids = sections.map((section) => section.id);

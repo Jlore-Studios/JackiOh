@@ -24,6 +24,12 @@ export function screenNameFor(path: string): string | null {
       return "Play";
     case paths.account:
       return "Account";
+    case paths.accountBots:
+      return "Bots";
+    case paths.arena:
+      return "Bot Arena";
+    case paths.developers:
+      return "Developers";
     case paths.practice:
       return "Practice";
     case paths.tutorial:

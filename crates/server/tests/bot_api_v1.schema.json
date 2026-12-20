@@ -1,0 +1,1946 @@
+{
+  "definitions": {
+    "ActionBody": {
+      "description": "The engine's action union (SPEC §10.2); a bot sends one of `legal` back as it came.",
+      "x-jackioh-opaque": true
+    },
+    "Aim": {
+      "description": "The engine's aim (R738).",
+      "x-jackioh-opaque": true
+    },
+    "ArenaLeaderboard": {
+      "properties": {
+        "entries": {
+          "items": {
+            "$ref": "#/definitions/ArenaLeaderboardEntry"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "entries"
+      ],
+      "type": "object"
+    },
+    "ArenaLeaderboardEntry": {
+      "properties": {
+        "botName": {
+          "type": "string"
+        },
+        "ownerUsername": {
+          "type": "string"
+        },
+        "rating": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "botName",
+        "ownerUsername",
+        "rating"
+      ],
+      "type": "object"
+    },
+    "ArenaTicketStatus": {
+      "enum": [
+        "none",
+        "open",
+        "matched",
+        "cancelled"
+      ]
+    },
+    "BarSettle": {
+      "properties": {
+        "after": {
+          "type": "number"
+        },
+        "before": {
+          "type": "number"
+        },
+        "pays": {
+          "type": "number"
+        },
+        "size": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "before",
+        "after",
+        "size",
+        "pays"
+      ],
+      "type": "object"
+    },
+    "BarsSettled": {
+      "properties": {
+        "card": {
+          "$ref": "#/definitions/BarSettle"
+        },
+        "cosmetic": {
+          "$ref": "#/definitions/BarSettle"
+        },
+        "cosmeticPaid": {
+          "items": {
+            "$ref": "#/definitions/CosmeticTokenStep"
+          },
+          "type": "array"
+        },
+        "cosmeticSizes": {
+          "items": {
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "slotPoints": {
+          "items": {
+            "type": "number"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "card",
+        "cosmetic",
+        "cosmeticPaid",
+        "cosmeticSizes",
+        "slotPoints"
+      ],
+      "type": "object"
+    },
+    "BotApiArenaRating": {
+      "properties": {
+        "deviation": {
+          "type": "number"
+        },
+        "draws": {
+          "type": "number"
+        },
+        "games": {
+          "type": "number"
+        },
+        "losses": {
+          "type": "number"
+        },
+        "rating": {
+          "type": "number"
+        },
+        "tokenId": {
+          "type": "string"
+        },
+        "wins": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "tokenId",
+        "rating",
+        "deviation",
+        "games",
+        "wins",
+        "losses",
+        "draws"
+      ],
+      "type": "object"
+    },
+    "BotApiArenaTicket": {
+      "properties": {
+        "matchId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "$ref": "#/definitions/ArenaTicketStatus"
+        },
+        "ticketId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "ticketId",
+        "status",
+        "matchId"
+      ],
+      "type": "object"
+    },
+    "BotApiCardCount": {
+      "properties": {
+        "cardId": {
+          "type": "string"
+        },
+        "quantity": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "cardId",
+        "quantity"
+      ],
+      "type": "object"
+    },
+    "BotApiCollection": {
+      "properties": {
+        "cards": {
+          "items": {
+            "$ref": "#/definitions/BotApiCardCount"
+          },
+          "type": "array"
+        },
+        "catalogVersion": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "catalogVersion",
+        "cards"
+      ],
+      "type": "object"
+    },
+    "BotApiDeck": {
+      "properties": {
+        "cardBackCosmetic": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cards": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "catalogVersion": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "number"
+        },
+        "fieldCosmetic": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "portrait": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tableCosmetic": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "updatedAt": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "cards",
+        "portrait",
+        "tableCosmetic",
+        "fieldCosmetic",
+        "cardBackCosmetic",
+        "catalogVersion",
+        "createdAt",
+        "updatedAt"
+      ],
+      "type": "object"
+    },
+    "BotApiDecks": {
+      "properties": {
+        "catalogVersion": {
+          "type": "string"
+        },
+        "decks": {
+          "items": {
+            "$ref": "#/definitions/BotApiDeck"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "catalogVersion",
+        "decks"
+      ],
+      "type": "object"
+    },
+    "BotApiMe": {
+      "properties": {
+        "expiresAt": {
+          "type": "number"
+        },
+        "profileId": {
+          "type": "string"
+        },
+        "scopes": {
+          "items": {
+            "$ref": "#/definitions/BotScope"
+          },
+          "type": "array"
+        },
+        "standing": {
+          "type": "string"
+        },
+        "tokenId": {
+          "type": "string"
+        },
+        "tokenName": {
+          "type": "string"
+        },
+        "username": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "profileId",
+        "username",
+        "tokenId",
+        "tokenName",
+        "scopes",
+        "standing",
+        "expiresAt"
+      ],
+      "type": "object"
+    },
+    "BotApiOpenedPack": {
+      "properties": {
+        "bars": {
+          "$ref": "#/definitions/BarsSettled"
+        },
+        "pack": {
+          "type": "string"
+        },
+        "pity": {
+          "$ref": "#/definitions/PityCounters"
+        },
+        "slots": {
+          "items": {
+            "$ref": "#/definitions/Slot"
+          },
+          "type": "array"
+        },
+        "unopened": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "pack",
+        "slots",
+        "pity",
+        "unopened",
+        "bars"
+      ],
+      "type": "object"
+    },
+    "BotApiPackCount": {
+      "properties": {
+        "count": {
+          "type": "number"
+        },
+        "pack": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "pack",
+        "count"
+      ],
+      "type": "object"
+    },
+    "BotApiPeopleTicket": {
+      "properties": {
+        "matchId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "queue": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/PeopleQueue"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "seriesId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "$ref": "#/definitions/ArenaTicketStatus"
+        },
+        "ticketId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "ticketId",
+        "queue",
+        "status",
+        "matchId",
+        "seriesId"
+      ],
+      "type": "object"
+    },
+    "BotApiQualifier": {
+      "properties": {
+        "progress": {
+          "$ref": "#/definitions/QualifierProgress"
+        },
+        "standing": {
+          "$ref": "#/definitions/BotStanding"
+        },
+        "tokenId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "tokenId",
+        "standing",
+        "progress"
+      ],
+      "type": "object"
+    },
+    "BotApiQualifierMatch": {
+      "properties": {
+        "matchId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "matchId"
+      ],
+      "type": "object"
+    },
+    "BotApiQuest": {
+      "properties": {
+        "arrivedAt": {
+          "type": "number"
+        },
+        "jlore": {
+          "type": "number"
+        },
+        "progress": {
+          "type": "number"
+        },
+        "questId": {
+          "type": "string"
+        },
+        "target": {
+          "type": "number"
+        },
+        "title": {
+          "type": "string"
+        },
+        "xp": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "questId",
+        "title",
+        "progress",
+        "target",
+        "jlore",
+        "xp",
+        "arrivedAt"
+      ],
+      "type": "object"
+    },
+    "BotApiQuests": {
+      "properties": {
+        "nextDueAt": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "quests": {
+          "items": {
+            "$ref": "#/definitions/BotApiQuest"
+          },
+          "type": "array"
+        },
+        "replacesLeft": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "quests",
+        "nextDueAt",
+        "replacesLeft"
+      ],
+      "type": "object"
+    },
+    "BotApiRank": {
+      "properties": {
+        "draws": {
+          "type": "number"
+        },
+        "floor": {
+          "type": "number"
+        },
+        "games": {
+          "type": "number"
+        },
+        "jlorious": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "ladder": {
+          "$ref": "#/definitions/Ladder"
+        },
+        "ladderSlot": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "losses": {
+          "type": "number"
+        },
+        "peakJlorious": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "peakLadder": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "season": {
+          "type": "string"
+        },
+        "tokenId": {
+          "type": "string"
+        },
+        "wins": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "tokenId",
+        "season",
+        "ladder",
+        "ladderSlot",
+        "floor",
+        "peakLadder",
+        "peakJlorious",
+        "jlorious",
+        "games",
+        "wins",
+        "losses",
+        "draws"
+      ],
+      "type": "object"
+    },
+    "BotApiStanding": {
+      "properties": {
+        "reasons": {
+          "items": {
+            "$ref": "#/definitions/ConductReading"
+          },
+          "type": "array"
+        },
+        "signals": {
+          "items": {
+            "$ref": "#/definitions/ConductReading"
+          },
+          "type": "array"
+        },
+        "standing": {
+          "$ref": "#/definitions/BotStanding"
+        },
+        "strikes": {
+          "type": "number"
+        },
+        "suspendedUntil": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tokenId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "tokenId",
+        "standing",
+        "strikes",
+        "suspendedUntil",
+        "reasons",
+        "signals"
+      ],
+      "type": "object"
+    },
+    "BotApiTrio": {
+      "properties": {
+        "createdAt": {
+          "type": "number"
+        },
+        "deckIds": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "type": "array"
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "deckIds",
+        "createdAt",
+        "updatedAt"
+      ],
+      "type": "object"
+    },
+    "BotApiTrios": {
+      "properties": {
+        "trios": {
+          "items": {
+            "$ref": "#/definitions/BotApiTrio"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "trios"
+      ],
+      "type": "object"
+    },
+    "BotApiWallet": {
+      "properties": {
+        "jlore": {
+          "type": "number"
+        },
+        "unopened": {
+          "items": {
+            "$ref": "#/definitions/BotApiPackCount"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "jlore",
+        "unopened"
+      ],
+      "type": "object"
+    },
+    "BotScope": {
+      "enum": [
+        "account:read",
+        "decks:write",
+        "economy:write",
+        "play:ranked",
+        "play:arena",
+        "play:casual"
+      ]
+    },
+    "BotStanding": {
+      "enum": [
+        "probation",
+        "good",
+        "watch",
+        "throttled",
+        "suspended",
+        "disabled"
+      ]
+    },
+    "CardPicks": {
+      "description": "One card's picks (R1834003), as a person's client reads them.",
+      "x-jackioh-opaque": true
+    },
+    "CardStamp": {
+      "description": "One card's stamp (R3013002), as a person's client reads it.",
+      "x-jackioh-opaque": true
+    },
+    "ChallengeAnswer": {
+      "description": "A challenge as the person's `POST /api/challenges` answers it (SPEC §9.5).",
+      "x-jackioh-opaque": true
+    },
+    "CombatForecast": {
+      "description": "The engine's combat forecast (R3477000).",
+      "x-jackioh-opaque": true
+    },
+    "ConductLevel": {
+      "enum": [
+        "clear",
+        "watch",
+        "breach"
+      ]
+    },
+    "ConductReading": {
+      "properties": {
+        "judged": {
+          "type": "boolean"
+        },
+        "level": {
+          "$ref": "#/definitions/ConductLevel"
+        },
+        "limit": {
+          "type": "number"
+        },
+        "of": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "signal": {
+          "$ref": "#/definitions/ConductSignal"
+        },
+        "value": {
+          "type": "number"
+        },
+        "watch": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "signal",
+        "value",
+        "of",
+        "watch",
+        "limit",
+        "judged",
+        "level"
+      ],
+      "type": "object"
+    },
+    "ConductSignal": {
+      "enum": [
+        "refused",
+        "tooFast",
+        "clockTurns",
+        "idleTurns",
+        "abandons",
+        "earlyConcedes",
+        "objections",
+        "gameRefused",
+        "gameTooFast",
+        "gameMalformed",
+        "hourRefusals",
+        "hourQueueChurn"
+      ]
+    },
+    "CosmeticRarity": {
+      "enum": [
+        "Common",
+        "Rare",
+        "Epic",
+        "Legendary",
+        "Mythic"
+      ]
+    },
+    "CosmeticTokenStep": {
+      "enum": [
+        "rare",
+        "epic",
+        "legendary",
+        "cosmeticPack"
+      ]
+    },
+    "DeckInput": {
+      "description": "The person's `PUT /api/decks/:id` body (SPEC §9.5), under the same deck rules.",
+      "x-jackioh-opaque": true
+    },
+    "EmoteId": {
+      "enum": [
+        "greetings",
+        "wellPlayed",
+        "oops",
+        "thanks",
+        "threaten",
+        "sob",
+        "yawn",
+        "laugh",
+        "angry",
+        "wahWah",
+        "wave",
+        "clap",
+        "thumbsUp",
+        "facepalm",
+        "shrug",
+        "thinking",
+        "heart",
+        "fire",
+        "skull",
+        "sweat",
+        "cool",
+        "gasp",
+        "salute",
+        "party"
+      ]
+    },
+    "Format": {
+      "enum": [
+        "core",
+        "classic",
+        "meditative",
+        "stinkyscape"
+      ]
+    },
+    "FormatPick": {
+      "anyOf": [
+        {
+          "const": "all"
+        },
+        {
+          "const": "random"
+        },
+        {
+          "$ref": "#/definitions/Format"
+        }
+      ]
+    },
+    "GameEconomy": {
+      "description": "What a result paid (#1657); never a bot's.",
+      "x-jackioh-opaque": true
+    },
+    "Ladder": {
+      "enum": [
+        "constructed",
+        "random"
+      ]
+    },
+    "MatchClocks": {
+      "description": "The match's clocks (SPEC §9.5), as a person's client reads them.",
+      "x-jackioh-opaque": true
+    },
+    "PeopleQueue": {
+      "enum": [
+        "ranked",
+        "casual"
+      ]
+    },
+    "PityCounters": {
+      "properties": {
+        "epic": {
+          "type": "number"
+        },
+        "legendary": {
+          "type": "number"
+        },
+        "mythic": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "epic",
+        "legendary",
+        "mythic"
+      ],
+      "type": "object"
+    },
+    "PlayerId": {
+      "enum": [
+        "p1",
+        "p2"
+      ]
+    },
+    "PlayerView": {
+      "description": "The engine's `PlayerView` (SPEC §10.8): the seat's view, its own contract (SURFACE).",
+      "x-jackioh-opaque": true
+    },
+    "PortraitId": {
+      "enum": [
+        "vanilla",
+        "gary",
+        "timmy",
+        "dfender",
+        "felinors",
+        "shredder"
+      ]
+    },
+    "PrintedRarity": {
+      "enum": [
+        "Common",
+        "Rare",
+        "Epic",
+        "Legendary",
+        "Mythic"
+      ]
+    },
+    "PromptKind": {
+      "enum": [
+        "discover",
+        "target",
+        "mode",
+        "mulligan",
+        "hand",
+        "zone",
+        "tribute",
+        "direction",
+        "x",
+        "embiggen",
+        "number",
+        "answer",
+        "cell",
+        "reward",
+        "pick",
+        "craft",
+        "market"
+      ]
+    },
+    "QualifierProgress": {
+      "properties": {
+        "breached": {
+          "type": "number"
+        },
+        "games": {
+          "type": "number"
+        },
+        "qualified": {
+          "type": "boolean"
+        },
+        "window": {
+          "type": "number"
+        },
+        "wins": {
+          "type": "number"
+        },
+        "winsNeeded": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "games",
+        "wins",
+        "breached",
+        "winsNeeded",
+        "window",
+        "qualified"
+      ],
+      "type": "object"
+    },
+    "QueueRequest": {
+      "description": "The person's `POST /api/queue` body (SPEC §9.5).",
+      "x-jackioh-opaque": true
+    },
+    "RematchMode": {
+      "enum": [
+        "bo1",
+        "random"
+      ]
+    },
+    "SeatLoadout": {
+      "description": "One seat's frozen loadout (R1834002), as a person's client reads it.",
+      "x-jackioh-opaque": true
+    },
+    "SeriesPick": {
+      "description": "The person's `POST /api/series/:id/pick` body (SPEC §9.5).",
+      "x-jackioh-opaque": true
+    },
+    "SeriesView": {
+      "description": "A Conquest series as the person's `GET /api/series/:id` answers it (SPEC §9.5).",
+      "x-jackioh-opaque": true
+    },
+    "Slot": {
+      "properties": {
+        "cardId": {
+          "type": "string"
+        },
+        "grant": {
+          "$ref": "#/definitions/SlotGrant"
+        },
+        "rarity": {
+          "$ref": "#/definitions/PrintedRarity"
+        }
+      },
+      "required": [
+        "rarity",
+        "cardId",
+        "grant"
+      ],
+      "type": "object"
+    },
+    "SlotGrant": {
+      "anyOf": [
+        {
+          "properties": {
+            "kind": {
+              "const": "card"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "below": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "cosmeticId": {
+              "type": "string"
+            },
+            "cosmeticRarity": {
+              "$ref": "#/definitions/CosmeticRarity"
+            },
+            "kind": {
+              "const": "cosmetic"
+            }
+          },
+          "required": [
+            "kind",
+            "cosmeticId",
+            "cosmeticRarity"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "cosmeticRarity": {
+              "$ref": "#/definitions/CosmeticRarity"
+            },
+            "kind": {
+              "const": "bars"
+            }
+          },
+          "required": [
+            "kind",
+            "cosmeticRarity"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "TrioInput": {
+      "description": "The person's `PUT /api/trios/:id` body (SPEC §9.5).",
+      "x-jackioh-opaque": true
+    }
+  },
+  "frames": {
+    "client": {
+      "action": {
+        "properties": {
+          "action": {
+            "allOf": [
+              {
+                "properties": {
+                  "nonce": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "nonce"
+                ],
+                "type": "object"
+              },
+              {
+                "$ref": "#/definitions/ActionBody"
+              }
+            ]
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "type": "object"
+      },
+      "emote": {
+        "properties": {
+          "emote": {
+            "$ref": "#/definitions/EmoteId"
+          }
+        },
+        "required": [
+          "emote"
+        ],
+        "type": "object"
+      },
+      "hello": {
+        "properties": {},
+        "required": [],
+        "type": "object"
+      }
+    },
+    "server": {
+      "ack": {
+        "properties": {
+          "nonce": {
+            "type": "string"
+          },
+          "seq": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "nonce",
+          "seq"
+        ],
+        "type": "object"
+      },
+      "aim": {
+        "properties": {
+          "aim": {
+            "anyOf": [
+              {
+                "$ref": "#/definitions/Aim"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "from": {
+            "$ref": "#/definitions/PlayerId"
+          }
+        },
+        "required": [
+          "from",
+          "aim"
+        ],
+        "type": "object"
+      },
+      "cardLoadouts": {
+        "properties": {
+          "cards": {
+            "items": {
+              "$ref": "#/definitions/CardPicks"
+            },
+            "type": "array"
+          },
+          "seat": {
+            "$ref": "#/definitions/PlayerId"
+          },
+          "stamps": {
+            "items": {
+              "$ref": "#/definitions/CardStamp"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "seat",
+          "cards"
+        ],
+        "type": "object"
+      },
+      "choiceHover": {
+        "properties": {
+          "from": {
+            "$ref": "#/definitions/PlayerId"
+          },
+          "index": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "from",
+          "index"
+        ],
+        "type": "object"
+      },
+      "clock": {
+        "properties": {
+          "clocks": {
+            "$ref": "#/definitions/MatchClocks"
+          },
+          "now": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "now",
+          "clocks"
+        ],
+        "type": "object"
+      },
+      "emote": {
+        "properties": {
+          "emote": {
+            "$ref": "#/definitions/EmoteId"
+          },
+          "from": {
+            "$ref": "#/definitions/PlayerId"
+          }
+        },
+        "required": [
+          "from",
+          "emote"
+        ],
+        "type": "object"
+      },
+      "error": {
+        "properties": {
+          "code": {
+            "enum": [
+              "malformed",
+              "illegal_action",
+              "forbidden",
+              "rate_limited",
+              "match_over",
+              "internal"
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "nonce": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object"
+      },
+      "legal": {
+        "properties": {
+          "actions": {
+            "items": {
+              "$ref": "#/definitions/ActionBody"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "actions"
+        ],
+        "type": "object"
+      },
+      "loadouts": {
+        "properties": {
+          "automated": {
+            "properties": {
+              "p1": {
+                "type": "boolean"
+              },
+              "p2": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "p1",
+              "p2"
+            ],
+            "type": "object"
+          },
+          "p1": {
+            "$ref": "#/definitions/SeatLoadout"
+          },
+          "p2": {
+            "$ref": "#/definitions/SeatLoadout"
+          }
+        },
+        "required": [
+          "p1",
+          "p2"
+        ],
+        "type": "object"
+      },
+      "portraits": {
+        "properties": {
+          "automated": {
+            "properties": {
+              "p1": {
+                "type": "boolean"
+              },
+              "p2": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "p1",
+              "p2"
+            ],
+            "type": "object"
+          },
+          "emotes": {
+            "items": {
+              "$ref": "#/definitions/EmoteId"
+            },
+            "type": "array"
+          },
+          "format": {
+            "$ref": "#/definitions/FormatPick"
+          },
+          "p1": {
+            "$ref": "#/definitions/PortraitId"
+          },
+          "p2": {
+            "$ref": "#/definitions/PortraitId"
+          }
+        },
+        "required": [
+          "p1",
+          "p2",
+          "emotes",
+          "format"
+        ],
+        "type": "object"
+      },
+      "prompt": {
+        "properties": {
+          "choiceId": {
+            "type": "string"
+          },
+          "deadline": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "forYou": {
+            "type": "boolean"
+          },
+          "kind": {
+            "$ref": "#/definitions/PromptKind"
+          },
+          "pendingFor": {
+            "$ref": "#/definitions/PlayerId"
+          }
+        },
+        "required": [
+          "forYou",
+          "pendingFor",
+          "deadline"
+        ],
+        "type": "object"
+      },
+      "rematch": {
+        "properties": {
+          "matchId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mode": {
+            "$ref": "#/definitions/RematchMode"
+          },
+          "opponentHere": {
+            "type": "boolean"
+          },
+          "opponentOffer": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "v": {
+            "type": "number"
+          },
+          "youOffered": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "v",
+          "youOffered",
+          "opponentOffer",
+          "opponentHere",
+          "matchId",
+          "mode"
+        ],
+        "type": "object"
+      },
+      "series": {
+        "properties": {
+          "series": {
+            "$ref": "#/definitions/SeriesView"
+          },
+          "v": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "v",
+          "series"
+        ],
+        "type": "object"
+      },
+      "spectatorEmote": {
+        "properties": {
+          "emote": {
+            "$ref": "#/definitions/EmoteId"
+          },
+          "watcher": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "watcher",
+          "emote"
+        ],
+        "type": "object"
+      },
+      "spectatorHand": {
+        "properties": {
+          "emotes": {
+            "items": {
+              "$ref": "#/definitions/EmoteId"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "emotes"
+        ],
+        "type": "object"
+      },
+      "view": {
+        "properties": {
+          "economy": {
+            "$ref": "#/definitions/GameEconomy"
+          },
+          "forecast": {
+            "$ref": "#/definitions/CombatForecast"
+          },
+          "jloreCapped": {
+            "type": "boolean"
+          },
+          "legal": {
+            "items": {
+              "$ref": "#/definitions/ActionBody"
+            },
+            "type": "array"
+          },
+          "view": {
+            "$ref": "#/definitions/PlayerView"
+          }
+        },
+        "required": [
+          "view",
+          "legal"
+        ],
+        "type": "object"
+      },
+      "watchers": {
+        "properties": {
+          "count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "count"
+        ],
+        "type": "object"
+      }
+    }
+  },
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/api/bot/v1/me",
+      "query": {},
+      "request": null,
+      "response": {
+        "$ref": "#/definitions/BotApiMe"
+      },
+      "scope": "account:read"
+    },
+    {
+      "method": "GET",
+      "path": "/api/bot/v1/standing",
+      "query": {},
+      "request": null,
+      "response": {
+        "$ref": "#/definitions/BotApiStanding"
+      },
+      "scope": "account:read"
+    },
+    {
+      "method": "GET",
+      "path": "/api/bot/v1/collection",
+      "query": {},
+      "request": null,
+      "response": {
+        "$ref": "#/definitions/BotApiCollection"
+      },
+      "scope": "account:read"
+    },
+    {
+      "method": "GET",
+      "path": "/api/bot/v1/wallet",
+      "query": {},
+      "request": null,
+      "response": {
+        "$ref": "#/definitions/BotApiWallet"
+      },
+      "scope": "account:read"
+    },
+    {
+      "method": "GET",
+      "path": "/api/bot/v1/quests",
+      "query": {},
+      "request": null,
+      "response": {
+        "$ref": "#/definitions/BotApiQuests"
+      },
+      "scope": "account:read"
+    },
+    {
+      "method": "POST",
+      "path": "/api/bot/v1/quests/:questId/replace",
+      "query": {},
+      "request": null,
+      "response": {
+        "$ref": "#/definitions/BotApiQuests"
+      },
+      "scope": "economy:write"
+    },
+    {
+      "method": "GET",
+      "path": "/api/bot/v1/decks",
+      "query": {},
+      "request": null,
+      "response": {
+        "$ref": "#/definitions/BotApiDecks"
+      },
+      "scope": "account:read"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/bot/v1/decks/:id",
+      "query": {},
+      "request": {
+        "$ref": "#/definitions/DeckInput"
+      },
+      "response": {
+        "$ref": "#/definitions/BotApiDeck"
+      },
+      "scope": "decks:write"
+    },
+    {
+      "method": "GET",
+      "path": "/api/bot/v1/trios",
+      "query": {},
+      "request": null,
+      "response": {
+        "$ref": "#/definitions/BotApiTrios"
+      },
+      "scope": "account:read"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/bot/v1/trios/:id",
+      "query": {},
+      "request": {
+        "$ref": "#/definitions/TrioInput"
+      },
+      "response": {
+        "$ref": "#/definitions/BotApiTrio"
+      },
+      "scope": "decks:write"
+    },
+    {
+      "method": "POST",
+      "path": "/api/bot/v1/packs/open",
+      "query": {},
+      "request": {
+        "properties": {
+          "pack": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "pack"
+        ],
+        "type": "object"
+      },
+      "response": {
+        "$ref": "#/definitions/BotApiOpenedPack"
+      },
+      "scope": "economy:write"
+    },
+    {
+      "method": "POST",
+      "path": "/api/bot/v1/qualify",
+      "query": {},
+      "request": {
+        "properties": {
+          "deckId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "deckId"
+        ],
+        "type": "object"
+      },
+      "response": {
+        "$ref": "#/definitions/BotApiQualifierMatch"
+      },
+      "scope": "play:arena"
+    },
+    {
+      "method": "GET",
+      "path": "/api/bot/v1/qualify",
+      "query": {},
+      "request": null,
+      "response": {
+        "$ref": "#/definitions/BotApiQualifier"
+      },
+      "scope": "account:read"
+    },
+    {
+      "method": "POST",
+      "path": "/api/bot/v1/arena/queue",
+      "query": {},
+      "request": {
+        "properties": {
+          "deckId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "deckId"
+        ],
+        "type": "object"
+      },
+      "response": {
+        "$ref": "#/definitions/BotApiArenaTicket"
+      },
+      "scope": "play:arena"
+    },
+    {
+      "method": "GET",
+      "path": "/api/bot/v1/arena/queue",
+      "query": {},
+      "request": null,
+      "response": {
+        "$ref": "#/definitions/BotApiArenaTicket"
+      },
+      "scope": "account:read"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/bot/v1/arena/queue",
+      "query": {},
+      "request": null,
+      "response": {
+        "$ref": "#/definitions/BotApiArenaTicket"
+      },
+      "scope": "play:arena"
+    },
+    {
+      "method": "GET",
+      "path": "/api/bot/v1/arena/rating",
+      "query": {},
+      "request": null,
+      "response": {
+        "$ref": "#/definitions/BotApiArenaRating"
+      },
+      "scope": "account:read"
+    },
+    {
+      "method": "POST",
+      "path": "/api/bot/v1/ranked/queue",
+      "query": {},
+      "request": {
+        "$ref": "#/definitions/QueueRequest"
+      },
+      "response": {
+        "$ref": "#/definitions/BotApiPeopleTicket"
+      },
+      "scope": "play:ranked"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/bot/v1/ranked/queue",
+      "query": {},
+      "request": null,
+      "response": {
+        "$ref": "#/definitions/BotApiPeopleTicket"
+      },
+      "scope": "play:ranked"
+    },
+    {
+      "method": "POST",
+      "path": "/api/bot/v1/casual/queue",
+      "query": {},
+      "request": {
+        "$ref": "#/definitions/QueueRequest"
+      },
+      "response": {
+        "$ref": "#/definitions/BotApiPeopleTicket"
+      },
+      "scope": "play:casual"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/bot/v1/casual/queue",
+      "query": {},
+      "request": null,
+      "response": {
+        "$ref": "#/definitions/BotApiPeopleTicket"
+      },
+      "scope": "play:casual"
+    },
+    {
+      "method": "GET",
+      "path": "/api/bot/v1/queue",
+      "query": {},
+      "request": null,
+      "response": {
+        "$ref": "#/definitions/BotApiPeopleTicket"
+      },
+      "scope": "account:read"
+    },
+    {
+      "method": "GET",
+      "path": "/api/bot/v1/match",
+      "query": {},
+      "request": null,
+      "response": {
+        "properties": {
+          "matchId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "seriesId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "matchId",
+          "seriesId"
+        ],
+        "type": "object"
+      },
+      "scope": "account:read"
+    },
+    {
+      "method": "GET",
+      "path": "/api/bot/v1/ranked",
+      "query": {
+        "ladder": {
+          "$ref": "#/definitions/Ladder"
+        }
+      },
+      "request": null,
+      "response": {
+        "$ref": "#/definitions/BotApiRank"
+      },
+      "scope": "account:read"
+    },
+    {
+      "method": "GET",
+      "path": "/api/bot/v1/series/:id",
+      "query": {},
+      "request": null,
+      "response": {
+        "$ref": "#/definitions/SeriesView"
+      },
+      "scope": "play:ranked"
+    },
+    {
+      "method": "POST",
+      "path": "/api/bot/v1/series/:id/pick",
+      "query": {},
+      "request": {
+        "$ref": "#/definitions/SeriesPick"
+      },
+      "response": {
+        "$ref": "#/definitions/SeriesView"
+      },
+      "scope": "play:ranked"
+    },
+    {
+      "method": "POST",
+      "path": "/api/bot/v1/challenges",
+      "query": {},
+      "request": {
+        "properties": {
+          "friendId": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "friendId",
+          "mode"
+        ],
+        "type": "object"
+      },
+      "response": {
+        "$ref": "#/definitions/ChallengeAnswer"
+      },
+      "scope": "play:casual"
+    },
+    {
+      "method": "GET",
+      "path": "/api/arena/leaderboard",
+      "query": {},
+      "request": null,
+      "response": {
+        "$ref": "#/definitions/ArenaLeaderboard"
+      },
+      "scope": null
+    }
+  ],
+  "socket": {
+    "path": "/ws/match?matchId=<id>",
+    "subprotocols": [
+      "jackioh.v1",
+      "jackioh.bot.v1.<the token in base64url>"
+    ]
+  },
+  "version": "v1"
+}
