@@ -153,7 +153,7 @@ async fn start_series_game(app: &Arc<App>, series: &SeriesRow) -> Result<bool, S
     }
     let (task_app, task_series) = (Arc::clone(app), series.clone());
     crate::app::spawn_start(app, async move {
-        let started = run_series_game(&task_app, &task_series).await;
+        let started = Box::pin(run_series_game(&task_app, &task_series)).await;
         if matches!(started, Ok(true)) {
             tell_series(&task_app, &task_series).await;
         }

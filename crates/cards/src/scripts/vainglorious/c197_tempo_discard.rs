@@ -1,7 +1,8 @@
-//! SPEC §8.16 VG #197 Tempo Discard (R7778005, R7767003, R16, R5865010).
-//! Start of its controller's turn: a random hand card discarded (R16). End of their turn: a hand card they
-//! choose (a `choose_from_hand` prompt) takes the `castOnDiscard` enchantment for good (R7767003). Lucky 2 is
-//! the Radiant face's catalog keyword.
+//! SPEC §8.16 VG #197 Tempo Discard (R7778005, R7767003, R16, R5865010, R8487000).
+//! Start of its controller's turn: a random hand card discarded (R16), each draw Lucky and keeping a card that
+//! casts when discarded (R8487000). End of their turn: a hand card they choose (a `choose_from_hand` prompt)
+//! takes the `castOnDiscard` enchantment for good (R7767003). Lucky 2 is the Radiant face's catalog keyword.
+//! `script_before_lucky_discard` keeps the draw that read no luck, for replays (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -9,9 +10,16 @@ pub const ID: &str = "vainglorious-197";
 
 const GRANT: &str = "grant";
 
-fn tempo() -> Script {
+fn tempo(lucky: bool) -> Script {
     Script {
-        start_of_turn: Some(hook(|_ctx| vec![discard_random(json_as(json!({ "count": 1 })))])),
+        start_of_turn: Some(hook(move |_ctx| {
+            let args = if lucky {
+                json!({ "count": 1, "luckyPrefers": "castsOnDiscard" })
+            } else {
+                json!({ "count": 1 })
+            };
+            vec![discard_random(json_as(args))]
+        })),
         end_of_turn: Some(hook(|_ctx| {
             vec![choose_from_hand(json_as(json!({
                 "step": GRANT,
@@ -34,8 +42,15 @@ fn tempo() -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: tempo(),
-        radiant: tempo(),
+        base: tempo(true),
+        radiant: tempo(true),
+    }
+}
+
+pub fn script_before_lucky_discard() -> CardScripts {
+    CardScripts {
+        base: tempo(false),
+        radiant: tempo(false),
     }
 }
 
@@ -76,6 +91,55 @@ mod tests {
                 .any(|event| matches!(event, GameEvent::CardPlayed { def_id, .. } if def_id == MANA_WELL));
             assert!(cast, "radiant {radiant}: discarded, Mana Well was cast");
         }
+    }
+
+    /// p1's hand holds a card to give Cast on Discard (Mana Well) and three blanks; p1 grants it at turn end,
+    /// then p1's next turn start runs the discard. Returns the game just after it, and the Mana Well's id.
+    fn at_turn_start(seed: &str, radiant: bool) -> (Scenario, String) {
+        let mut s = scenario(json!({
+            "seed": seed,
+            "p1": { "hand": [MANA_WELL, BLANK, BLANK, BLANK], "backrow": [card_spec(ID, radiant)], "library": filler(6), "mana": 10 },
+            "p2": idle(),
+        }));
+        let well = s.hand(P1)[0].id.clone();
+        s.end_turn();
+        s.answer(pick::id(&well));
+        s.end_turn();
+        (s, well)
+    }
+
+    /// Whether Mana Well was cast: discarded with Cast on Discard, it leaves the graveyard for the board.
+    fn well_cast(s: &Scenario) -> bool {
+        s.events_of("cardPlayed")
+            .into_iter()
+            .any(|event| matches!(event, GameEvent::CardPlayed { def_id, .. } if def_id == MANA_WELL))
+    }
+
+    #[test]
+    fn r8487000_a_radiant_discard_whose_first_draw_misses_keeps_the_card_that_casts_when_discarded() {
+        // The base face discards a blank at this seed (its one draw), so a later draw of the Radiant's three
+        // landed on Mana Well.
+        let seed = seed_where("tempo-lucky", |seed| {
+            !well_cast(&at_turn_start(seed, false).0) && well_cast(&at_turn_start(seed, true).0)
+        });
+        let (base, _) = at_turn_start(&seed, false);
+        let (radiant, well) = at_turn_start(&seed, true);
+        assert!(well_cast(&radiant), "discarded, Mana Well was cast (R5865010)");
+        assert_ne!(radiant.card(well.as_str()).zone.z(), ZoneName::Hand);
+        assert_eq!(base.pile(P1, "graveyard").len(), 1, "the base face's one draw was a blank");
+        assert_eq!(radiant.state().rng_cursor, base.state().rng_cursor + 2, "three picks, not one");
+    }
+
+    #[test]
+    fn r8487000_the_base_face_takes_one_pick_and_the_radiant_three() {
+        let seed = seed_where("tempo-picks", |seed| {
+            !well_cast(&at_turn_start(seed, false).0) && !well_cast(&at_turn_start(seed, true).0)
+        });
+        let (base, _) = at_turn_start(&seed, false);
+        let (radiant, _) = at_turn_start(&seed, true);
+        assert_eq!(radiant.state().rng_cursor, base.state().rng_cursor + 2);
+        assert_eq!(base.pile(P1, "graveyard").len(), 1);
+        assert_eq!(radiant.pile(P1, "graveyard").len(), 1);
     }
 
     #[test]

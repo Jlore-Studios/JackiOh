@@ -1154,7 +1154,7 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ),
     (
         "vainglorious-126",
-        "unjudged: its Activate came in #7777 (2026-12-16), after its set's last sweep (sweep-2026-12-15.md), so no sweep flag lists it yet",
+        "Hard plays it: pass 2 of sweep-2026-12-19.md, Hard's 7 plays over 24 games with its Activate used 1 time (Radiant 9 plays, 8 uses); its Activate only Tributes it, undoing its own Lock, which the walk reaches in one step",
     ),
     (
         "vainglorious-134",
@@ -1170,7 +1170,7 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ),
     (
         "vainglorious-162",
-        "unjudged: its Activate came in #7777 (2026-12-16), after its set's last sweep (sweep-2026-12-15.md), so no sweep flag lists it yet",
+        "Hard plays it: no flag in pass 1 of sweep-2026-12-19.md at either tier or face; its Activates are one step each (a Jump to a lane, a Pierce hit on its own lane), which the walk reaches unlisted",
     ),
     (
         "vainglorious-170",
@@ -2769,6 +2769,10 @@ pub const AI_TRAP_PROBE_OWN_PLAYS: usize = 3;
 
 /// R7322000: the most prompts one staged reveal answers by their first answer (`evaluate::answered_out`).
 pub const AI_TRAP_PROBE_ANSWERS: usize = 4;
+
+/// R7992000: the most probe Units a Trap probe casts for the opponent in a row, the next only while the Trap
+/// stays armed (VG #195 Black Hands reveals on the second).
+pub const AI_TRAP_PROBE_ENEMY_UNIT_PLAYS: usize = 2;
 
 /// The greedy baseline's own evaluation (baselines.rs): AI_EVAL exactly as it stood when the quality
 /// gates were fixed on the seed series `gate:v2`, frozen, so tuning AI_EVAL changes the AI and never its
