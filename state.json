@@ -53449,6 +53449,27 @@
     "8513": {
       "action": "plan",
       "asks": [],
+      "file_wait": {
+        "behind": [
+          8403,
+          8402,
+          8400,
+          8091,
+          8355
+        ],
+        "building": [
+          8355
+        ],
+        "ends": "2026-12-20T22:19:12Z",
+        "paths": [
+          "docs/v0.3.0/SURFACE.md",
+          "apps/web/src/game/Prompt.tsx",
+          "spec/06-keywords/6.3-actions-and-verbs.md",
+          "crates/cards/src/scripts/vainglorious/c177_malene.rs",
+          "crates/cards/src/history.rs"
+        ],
+        "since": "2026-12-20T20:19:12Z"
+      },
       "handoff": {
         "at": "2026-12-20T18:39:21Z",
         "family": "claude",
