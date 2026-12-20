@@ -52904,6 +52904,8 @@
       "suggestion": true
     },
     "8488": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-20T10:09:29Z",
@@ -52917,8 +52919,11 @@
         "trail": "ous-102\\\" /tmp/sw/report-partial.md | grep -v \\\"^1[1-9][0-9]:\\\\|At risk\\\" | cut -c1-250 | head -30; python3 -c \\\"\\nimport json\\nfor l in open('/tmp/\u2026\n- Bash: {\"command\": \"grep -n \\\"not judged\\\\|fn swept_ids\\\\|swept:\\\" crates/tools/src/sweep.rs | head; grep -rn \\\"not judged\\\" crates/ai/src/sweep*.rs | head -5\"}\n- Bash: {\"command\": \"sed -n 640,700p crates/tools/src/sweep.rs\"}\n- Bash: {\"command\": \"for i in 102 103 138; do /tmp/jackioh-7988 sweep --report /tmp/sw/p1-vainglorious-$i.jsonl /tmp/sw/p2-vainglorious-$i.jsonl 2>/dev/null > /tmp/sw/report-$i.md; echo \\\"== $i\\\"; sed -n 3p \u2026\n- Bash: {\"command\": \"echo \\\"- $(date -u +%H:%M) pass 2 done: 102 cleared (0 errors), 103 cleared (0 errors), 138 watched (pass1 hard base neverPlayed, pass2 cleared 8 plays). 128 hard base pass2: 6 plays/26 \u2026\n- Bash: {\"command\": \"sleep 480; cat /tmp/sw/done.txt | grep p2; date -u +%H:%M; for f in /tmp/sw/p2-*.jsonl; do echo \\\"$f $(wc -l < $f)\\\"; done\", \"timeout\": 600000}\n- Bash: {\"command\": \"i=128; /tmp/jackioh-7988 sweep --report /tmp/sw/p1-vainglorious-$i.jsonl /tmp/sw/p2-vainglorious-$i.jsonl 2>/dev/null > /tmp/sw/report-$i.md; sed -n 3p /tmp/sw/report-$i.md | grep -o \\\"[\u2026\n- Bash: {\"command\": \"sleep 540; date -u +%H:%M; for f in /tmp/sw/p2-*.jsonl; do echo \\\"$f $(wc -l < $f)\\\"; done\", \"timeout\": 600000}\n- Bash: {\"command\": \"sleep 5; cat /tmp/sw/done.txt; cd /home/runner/work/_temp/work/item-7988 && for i in 093 110 139; do /tmp/jackioh-7988 sweep --report /tmp/sw/p1-vainglorious-$i.jsonl /tmp/sw/p2-vainglor\u2026\n- Bash: {\"command\": \"/tmp/jackioh-7988 sweep --report /tmp/sw/p1-*.jsonl /tmp/sw/p2-*.jsonl 2>/dev/null > /tmp/sw/report-all.md; sed -n 3p /tmp/sw/report-all.md | grep -o \\\"[0-9]* banned.*\\\"; sed -n 3p /tmp/\u2026\n- Bash: {\"command\": \"grep -n \\\"Cleared ids\\\" crates/tools/src/sweep.rs | head -3\"}\n- Bash: {\"command\": \"grep -n \\\"CLEARED_LABEL\\\" crates/tools/src/sweep.rs | head; grep -n \\\"fn cleared_ids\\\\|cleared_ids\\\" crates/tools/src/sweep.rs crates/ai/src/*.rs | head\"}\n- Bash: {\"command\": \"sed -n 770,815p crates/tools/src/sweep.rs; grep -n \\\"pub fn cleared\\\\b\\\\|fn cleared(\\\" -A25 crates/ai/src/sweep.rs | head -40\"}\n- Bash: {\"command\": \"grep -n \\\"cleared:\\\" crates/tools/src/sweep.rs | head; grep -n \\\"cleared\\\" crates/tools/src/sweep.rs | sed -n 1,30p | grep -v \\\"\\\\\\\"cleared\\\\\\\"\\\" | head -20\"}\n- Bash: {\"command\": \"sed -n 560,600p crates/tools/src/sweep.rs; sed -n 755,770p crates/tools/src/sweep.rs; grep -n \\\"pub fn verdicts\\\\|fn verdicts\\\" crates/ai/src/*.rs crates/tools/src/*.rs\"}\n- Bash: {\"command\": \"grep -rn \\\"pub fn sweep_verdict\\\" -A40 crates/ai/src/ | head -60\"}\n- Bash: {\"command\": \"cat /tmp/sw/table.md; cd /home/runner/work/_temp/work/item-7988 && echo \\\"- $(date -u +%H:%M) all sweeps done: 0 banned, 138 watched (pass-1 hard base sample; pass 2 cleared), rest clear\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\nrows=open('/tmp/sw/table.md').read().strip().split('\\\\n')\\nrows=['| '+' | '.join(r.strip('| ').split(' | ')[:11])+' |' for r in rows]\\nhead='''# Screen record, #7988: \u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='spec/rulings/R7988000.md'\\ns=open(p).read()\\na=\\\"with it, it keeps one on either face.\\\"\\ns=s.replace(a, a+\\\" This branch's pass 2 cast it 6 times on 26 playable tu\u2026\n- Bash: {\"command\": \"grep -n \\\"training\\\" scripts/ci-scope.sh | head -5; (timeout 900 cargo jackioh fuzz --seeds 200 > /tmp/sw/fuzz.log 2>&1; echo \\\"exit $?\\\" >> /tmp/sw/fuzz.log) & sleep 1; echo started\"}\n- Bash: {\"command\": \"git status --short; python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ni=s.index('## State'); j=s.index('## Log')\\nnew='''## State\\n\\n- Run 2 (build pass 1, opus): DONE but for the \u2026\n- Bash: {\"command\": \"/home/runner/work/JackiOh/JackiOh/target/release/jackioh patches check 2>&1 | tail -2; /home/runner/work/JackiOh/JackiOh/target/release/jackioh catalog check 2>&1 | tail -2; cargo fmt --\u2026\n- Bash: {\"command\": \"sleep 240; tail -c 1500 /tmp/sw/fuzz.log; date -u +%H:%M\", \"timeout\": 400000}\n- Bash: {\"command\": \"grep -E \\\"passed|failed|seeds|changed cards\\\" /tmp/sw/fuzz.log | head -10 | cut -c1-300\"}\n- Bash: {\"command\": \"grep -o \\\"| \\\\`gate[^|]*|[^|]*|[^|]\\\\{0,600\\\\}\\\" crates/tools/README.md | head -2 | cut -c1-700\"}\n- Bash: {\"command\": \"echo \\\"- $(date -u +%H:%M) fuzz --seeds 200: 200 passed, 0 failed. patches/catalog check ok. Running gate (smoke) with a 20-min cap.\\\" >> .bot-notes.md; (timeout 1200 /home/runner/work/J\u2026\n- Bash: {\"command\": \"sleep 420; tail -n 15 /tmp/sw/gate.log | cut -c1-300; date -u +%H:%M\", \"timeout\": 500000}\n- Bash: {\"command\": \"sleep 500; grep -E \\\"^\\\\[gate [a-z-]+\\\\] |^gate |exit|PASS|FAIL|perf\\\" /tmp/sw/gate.log | cut -c1-250 | tail -12; date -u +%H:%M\", \"timeout\": 600000}\n- Bash: {\"command\": \"grep -rln \\\"improve-dev-200\\\" crates/ai crates/tools 2>/dev/null | head; (timeout 900 /tmp/jackioh-base gate > /tmp/sw/gate-base.log 2>&1; echo \\\"exit $?\\\" >> /tmp/sw/gate-base.log) & ec\u2026\n- Bash: {\"command\": \"grep -n \\\"improve-dev-200\\\" -B2 -A6 crates/tools/src/gate.rs | head -30\"}\n- Bash: {\"command\": \"grep -o \\\"vainglorious-[0-9]*\\\" crates/ai/tests/fixtures/pinned-improve-dev-200.json | sort -u | head; grep -c \\\"\\\" crates/ai/tests/fixtures/pinned-improve-dev-200.json\"}\n- Bash: {\"command\": \"sleep 450; grep -E \\\"^\\\\[gate [a-z-]+\\\\] [0-9]|pinned\\\\]|^perf|exit\\\" /tmp/sw/gate-base.log | cut -c1-250; date -u +%H:%M\", \"timeout\": 500000}\n- Bash: {\"command\": \"sleep 230; grep -E \\\"^\\\\[gate [a-z-]+\\\\] [0-9]|pinned\\\\]|^perf|exit\\\" /tmp/sw/gate-base.log | cut -c1-250; date -u +%H:%M\", \"timeout\": 300000}\n- Bash: {\"command\": \"echo \\\"- $(date -u +%H:%M) gate smoke: ai-vs-random 20/20, ai-vs-greedy 17/20, hard-vs-easy 18/20, perf FAILS pinned improve-dev-200 (1132.6 ms > 1000). Same gate on base binary (main 36\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Vainglorious wave 2, the AI on VG-K's plain Spells, Infusions and Units\"} --> ## Summary After this change none of the group's 16 cards is banned and one (#138 Big Haul) is watched; the limit is 3 banned. The AI itself changes in one place: VG #128 Ulti\u2026"
       },
       "issue": 7988,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-20T12:48:25Z",
         "from_run": "50611593210",
         "gates": [
           {
@@ -53047,7 +53052,11 @@
         "source": "build",
         "until": "2026-12-20T13:16:30Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-20T12:46:30Z",
+      "run_id": "pending:c1c35502-1797770834",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17366270892,
@@ -53065,6 +53074,9 @@
         "provider": "claude-8",
         "run": "50611593210"
       },
+      "started_at": "2026-12-20T12:48:25Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -53078,9 +53090,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-20T12:39:04Z",
+    "at": "2026-12-20T12:48:25Z",
     "url": "",
-    "what": "revise #8473 on claude-3"
+    "what": "review #8488 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-20T12:22:29Z",
