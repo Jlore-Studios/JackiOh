@@ -308,3 +308,8 @@
 {"kind":"part","day":"2026-12-20","run":"50587032311","number":254,"attempt":1,"part":3,"version":"v0.9.0","played":950,"kept":950,"discarded":0,"unrecorded":0,"files":19,"seconds":18653}
 {"kind":"part","day":"2026-12-20","run":"50587032311","number":254,"attempt":1,"part":4,"version":"v0.9.0","played":950,"kept":950,"discarded":0,"unrecorded":0,"files":19,"seconds":19024}
 {"kind":"part","day":"2026-12-20","run":"50587032311","number":254,"attempt":1,"part":5,"version":"v0.9.0","played":1200,"kept":1200,"discarded":0,"unrecorded":0,"files":24,"seconds":18797}
+{"kind":"part","day":"2026-12-20","run":"50627578638","number":255,"attempt":1,"part":1,"version":"v0.9.1","played":1400,"kept":1400,"discarded":0,"unrecorded":0,"files":28,"seconds":18499}
+{"kind":"part","day":"2026-12-20","run":"50627578638","number":255,"attempt":1,"part":2,"version":"v0.9.1","played":1600,"kept":1600,"discarded":0,"unrecorded":0,"files":32,"seconds":18356}
+{"kind":"part","day":"2026-12-20","run":"50627578638","number":255,"attempt":1,"part":3,"version":"v0.9.1","played":950,"kept":950,"discarded":0,"unrecorded":0,"files":19,"seconds":18738}
+{"kind":"part","day":"2026-12-20","run":"50627578638","number":255,"attempt":1,"part":4,"version":"v0.9.1","played":1650,"kept":1650,"discarded":0,"unrecorded":0,"files":33,"seconds":18118}
+{"kind":"part","day":"2026-12-20","run":"50627578638","number":255,"attempt":1,"part":5,"version":"v0.9.1","played":950,"kept":950,"discarded":0,"unrecorded":0,"files":19,"seconds":18171}
