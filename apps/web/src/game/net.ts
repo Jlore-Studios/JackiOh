@@ -5,7 +5,16 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
 import type { ActionBody, Aim, CombatForecast, EmojiEmoteId, EmoteId, FormatPick, PlayerId, PlayerView, PortraitId, PromptKind } from "@jackioh/shared";
 import { FORMAT_ALL, isEmoteId, isFormat, isPortraitId, parseAim } from "@jackioh/shared";
-import { MATCH_OVER_CLOSE_CODE, POST_GAME_FRAME_VERSION, SEAT_TAKEN_CLOSE_CODE, WS_PING_INTERVAL_SECONDS } from "@jackioh/server-config";
+import {
+  MATCH_OVER_CLOSE_CODE,
+  MATCH_VOIDED_CLOSE_CODE,
+  POST_GAME_FRAME_VERSION,
+  SEAT_TAKEN_CLOSE_CODE,
+  WS_CLOSE_FORBIDDEN,
+  WS_CLOSE_NOT_FOUND,
+  WS_CLOSE_UNAUTHORIZED,
+  WS_PING_INTERVAL_SECONDS,
+} from "@jackioh/server-config";
 
 import type { CardCosmetics } from "../cards/cosmetics.ts";
 import { createLoadoutsHolder, parseCardLoadouts, parseSeatPicks, type CardLoadouts, type SeatLoadouts } from "../cards/loadouts.ts";
@@ -85,13 +94,13 @@ export function browserSocket(url: string, protocols: string[]): SocketLike {
 }
 
 /** Refusal close codes; retrying one would loop against a settled server answer. */
-export const REFUSAL_CLOSE_CODES: readonly number[] = [4401, 4403, 4404];
+export const REFUSAL_CLOSE_CODES: readonly number[] = [WS_CLOSE_UNAUTHORIZED, WS_CLOSE_FORBIDDEN, WS_CLOSE_NOT_FOUND];
 
 /** R679: a voided match has no socket to reconnect to. */
-export const VOIDED_CLOSE_CODE = 4410;
+export const VOIDED_CLOSE_CODE = MATCH_VOIDED_CLOSE_CODE;
 
 /** R1115000: the refusal the server sends when the handshake's token does not verify (R148). */
-export const UNAUTHORIZED_CLOSE_CODE = 4401;
+export const UNAUTHORIZED_CLOSE_CODE = WS_CLOSE_UNAUTHORIZED;
 
 /** A short backoff; the last entry repeats. Spec 05 reloads the page, so a resume is a fresh boot. */
 export const RECONNECT_DELAYS_MS: readonly number[] = [250, 500, 1000, 2000, 5000];

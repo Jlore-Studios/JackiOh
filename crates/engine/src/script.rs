@@ -430,6 +430,8 @@ pub struct StaticFlags {
     /// R5865010: cast from its graveyard once it has been discarded (§6.2, `discard_cast.rs`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cast_on_discard: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub discard_cast_rolls_modes: Option<bool>,
     /// R7767009 (VG #150 Munion Seed): "Start of turn, even while in hand: gain +A/+H": at the start of its
     /// controller's turn a hand card gains this for good (`hand_growth.rs`, a hand trigger the engine grants);
     /// the field half is the script's own start-of-turn hook.
@@ -849,6 +851,8 @@ pub struct StaticFlags {
     /// R5865211: enemy Units are chained, the echo declared `chainEcho`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub chains_enemies: Option<i32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub spreads_enemies: Option<i32>,
     /// R5865212: friendly Units are chained: a hit on one is split among them, rounded down.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub chains_allies: Option<AllySplit>,

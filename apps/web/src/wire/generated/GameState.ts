@@ -225,6 +225,10 @@ bothHalves?: Array<PlayerId>,
  */
 chainsMade?: number, 
 /**
+ * R8389007: the chains that spread a hit, absent until the first.
+ */
+spreadChains?: Array<number>, 
+/**
  * R3558002: hand card pairs that become Radiant when they meet, in order made; absent until the first,
  * so a game without one hashes as before.
  */

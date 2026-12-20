@@ -2353,6 +2353,7 @@ pub const CLEAR_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-031", CLEAR_NO_REMOVAL),
     ("vainglorious-054-2", CLEAR_UNLISTED),
     ("vainglorious-078-2", CLEAR_UNLISTED),
+    ("vainglorious-087-1", CLEAR_NO_REMOVAL),
     ("vainglorious-091", CLEAR_NO_REMOVAL),
     ("vainglorious-110", VG_K_UNJUDGED),
     // R7783002: the ARAMs' "random Vainglorious Units" are summoned, not taken off the board.

@@ -3,4 +3,4 @@
 /**
  * R3554007 (S+ #7 Blood Bonder): a stamp's damage chain.
  */
-export type ChainKind = "shared" | "split";
+export type ChainKind = "shared" | "split" | "spread";
