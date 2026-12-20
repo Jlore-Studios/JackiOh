@@ -48336,7 +48336,7 @@
       "started_at": "2026-12-20T13:13:00Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 3,
+      "verdict_rounds": 4,
       "votes": {
         "approvals": [],
         "builder": "claude",
