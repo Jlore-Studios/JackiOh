@@ -12,7 +12,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { registeredCatalog } from "@jackioh/engine";
-import { SEAT_TAKEN_CLOSE_CODE, SPECTATE_DELAY_MS } from "@jackioh/server-config";
+import { SEAT_TAKEN_CLOSE_CODE, SPECTATE_DELAY_MS, WS_CLOSE_FORBIDDEN } from "@jackioh/server-config";
 
 import { setAudioEngineForTests } from "../audio/engine.ts";
 import { fakeAudioEngine, type FakeAudioEngine } from "../audio/test/fakeAudio.ts";
@@ -20,8 +20,7 @@ import { DEFAULT_CARD_COSMETICS, cosmeticsOf } from "../cards/cosmetics.ts";
 import { duosTestid } from "../duos/testids.ts";
 import { MS_PER_SECOND } from "../game/clockConstants.ts";
 import { modifierListTestid } from "../game/ModifierList.tsx";
-import { SILENT_SOCKET_MS, WAKE_PROBE_MS } from "../game/net.ts";
-import { E2E_SESSION_STORAGE_KEY } from "../net/session.ts";
+import { SILENT_SOCKET_MS, UNAUTHORIZED_CLOSE_CODE, WAKE_PROBE_MS } from "../game/net.ts";
 import { socketProtocols, tokenFromProtocols } from "../net/socketProtocols.ts";
 import type { Friend } from "../net/social.ts";
 import { sidelineTestid } from "../sideline/testids.ts";
@@ -122,8 +121,19 @@ function connection(testId: string): string | null {
   return screen.getByTestId(testId).getAttribute("data-connection");
 }
 
-function watch(): void {
-  render(<WatchRoute matchId="m-watch" friendId="f-ann" />);
+/** R8491000: the gate's token is a prop; the returned function hands the route a renewed one. */
+function watch(token = "tok-watch"): (next: string) => void {
+  const view = render(<WatchRoute matchId="m-watch" friendId="f-ann" token={token} />);
+  return (next) => view.rerender(<WatchRoute matchId="m-watch" friendId="f-ann" token={next} />);
+}
+
+/** R8491000: the budget's close code (`ws_server.rs`, `rate_limited`) and a server fault's. */
+const BUDGET_CLOSE_CODE = 4429;
+const FAULT_CLOSE_CODE = 1011;
+
+function forbidden(socket: FakeWatchSocket, message: string): void {
+  socket.emit("open");
+  socket.frame({ type: "error", code: "forbidden", message });
 }
 
 beforeEach(() => {
@@ -205,7 +215,7 @@ describe("B50 the watch screen", () => {
     const socket = latest();
     socket.emit("open");
     socket.frame({ type: "error", code: "forbidden", message: "you may not watch this match" });
-    socket.emit("close");
+    socket.emit("close", { code: WS_CLOSE_FORBIDDEN });
 
     expect(screen.getByTestId("watch-refused")).toBeInTheDocument();
     expect(connection("watch-screen")).toBe("refused");
@@ -227,7 +237,7 @@ describe("B50 the watch screen", () => {
     const socket = latest();
     socket.emit("open");
     socket.frame({ type: "error", code: "forbidden", message: "sign in first" });
-    socket.emit("close");
+    socket.emit("close", { code: UNAUTHORIZED_CLOSE_CODE });
 
     expect(screen.getByTestId("watch-refused")).toBeInTheDocument();
     expect(connection("watch-screen")).toBe("refused");
@@ -237,10 +247,10 @@ describe("B50 the watch screen", () => {
 
   it("R1379000 a reconnect after the session was renewed offers the renewed token", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    watch();
+    const renew = watch();
     const first = latest();
     first.emit("open");
-    window.localStorage.setItem(E2E_SESSION_STORAGE_KEY, JSON.stringify({ accessToken: "tok-renewed" }));
+    renew("tok-renewed");
     first.emit("close");
     await advance(WATCH_RECONNECT_MS);
     expect(sockets).toHaveLength(2);
@@ -252,9 +262,109 @@ describe("B50 the watch screen", () => {
     expect(connection("watch-screen")).toBe("open");
   });
 
-  it("B50 with no session it is refused and opens no socket", () => {
-    window.localStorage.clear();
+  it("R8491000 a forbidden frame then 4401, the token unchanged, is the refused screen and opens no socket however long it waits", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const renew = watch();
+    const socket = latest();
+    forbidden(socket, "sign in first");
+    socket.emit("close", { code: UNAUTHORIZED_CLOSE_CODE });
+    expect(connection("watch-screen")).toBe("refused");
+    await advance(WATCH_RECONNECT_MS * (WATCH_RECONNECT_ATTEMPTS + 1));
+    renew("tok-watch");
+    await advance(WATCH_RECONNECT_MS * (WATCH_RECONNECT_ATTEMPTS + 1));
+    expect(sockets).toHaveLength(1);
+  });
+
+  it("R8491000 a different token handed down after the 4401 opens exactly one socket offering it, and a 4401 on that socket is final", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const renew = watch();
+    const first = latest();
+    forbidden(first, "sign in first");
+    first.emit("close", { code: UNAUTHORIZED_CLOSE_CODE });
+    expect(connection("watch-screen")).toBe("refused");
+
+    renew("tok-renewed");
+    expect(sockets).toHaveLength(2);
+    const second = latest();
+    expect(tokenFromProtocols(second.protocols)).toBe("tok-renewed");
+    expect(connection("watch-screen")).toBe("connecting");
+
+    forbidden(second, "sign in first");
+    second.emit("close", { code: UNAUTHORIZED_CLOSE_CODE });
+    expect(connection("watch-screen")).toBe("refused");
+    await advance(WATCH_RECONNECT_MS * (WATCH_RECONNECT_ATTEMPTS + 1));
+    expect(sockets).toHaveLength(2);
+
+    renew("tok-renewed");
+    renew("tok-third");
+    expect(sockets).toHaveLength(3);
+    expect(tokenFromProtocols(latest().protocols)).toBe("tok-third");
+  });
+
+  it("R8491000 a token renewed before the 4401 arrives opens one more socket at once", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const renew = watch();
+    const first = latest();
+    forbidden(first, "sign in first");
+    renew("tok-renewed");
+    expect(sockets).toHaveLength(1);
+    first.emit("close", { code: UNAUTHORIZED_CLOSE_CODE });
+    expect(sockets).toHaveLength(2);
+    expect(tokenFromProtocols(latest().protocols)).toBe("tok-renewed");
+    await advance(WATCH_RECONNECT_MS * (WATCH_RECONNECT_ATTEMPTS + 1));
+    expect(sockets).toHaveLength(2);
+  });
+
+  it.each([
+    ["1011", FAULT_CLOSE_CODE],
+    ["4429", BUDGET_CLOSE_CODE],
+  ])("R8491000 a forbidden frame then %s reads as connecting and reopens after WATCH_RECONNECT_MS, within WATCH_RECONNECT_ATTEMPTS", async (_name, code) => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     watch();
+    // No `open` event: one would reset the tries, and the budget is what this holds.
+    const refuse = (socket: FakeWatchSocket, closeCode: number): void => {
+      socket.frame({ type: "error", code: "forbidden", message: "fault" });
+      socket.emit("close", { code: closeCode });
+    };
+    for (let attempt = 0; attempt < WATCH_RECONNECT_ATTEMPTS; attempt += 1) {
+      const socket = latest();
+      refuse(socket, code);
+      expect(connection("watch-screen")).toBe("connecting");
+      expect(sockets).toHaveLength(attempt + 1);
+      await advance(WATCH_RECONNECT_MS);
+      expect(sockets).toHaveLength(attempt + 2);
+    }
+    refuse(latest(), code);
+    expect(connection("watch-screen")).toBe("closed");
+    await advance(WATCH_RECONNECT_MS * (WATCH_RECONNECT_ATTEMPTS + 1));
+    expect(sockets).toHaveLength(WATCH_RECONNECT_ATTEMPTS + 1);
+  });
+
+  it("R8491000 a forbidden frame then 4403 is the refused screen and never reopens, whatever token follows", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const renew = watch();
+    const socket = latest();
+    forbidden(socket, "you may not watch this match");
+    socket.emit("close", { code: WS_CLOSE_FORBIDDEN });
+    expect(connection("watch-screen")).toBe("refused");
+    renew("tok-renewed");
+    await advance(WATCH_RECONNECT_MS * (WATCH_RECONNECT_ATTEMPTS + 1));
+    expect(sockets).toHaveLength(1);
+  });
+
+  it("R8491000 a token renewal while the socket is open opens no second socket", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const renew = watch();
+    const socket = latest();
+    socket.emit("open");
+    renew("tok-renewed");
+    await advance(WATCH_RECONNECT_MS * (WATCH_RECONNECT_ATTEMPTS + 1));
+    expect(sockets).toHaveLength(1);
+    expect(connection("watch-screen")).toBe("open");
+  });
+
+  it("B50 with no friend named it is refused and opens no socket", () => {
+    render(<WatchRoute matchId="m-watch" friendId="" token="tok-watch" />);
     expect(screen.getByTestId("watch-refused")).toBeInTheDocument();
     expect(connection("watch-screen")).toBe("refused");
     expect(sockets).toHaveLength(0);
@@ -442,7 +552,7 @@ describe("B50 the watch screen", () => {
     const refusedSocket = latest();
     refusedSocket.emit("open");
     refusedSocket.frame({ type: "error", code: "forbidden", message: "refused" });
-    refusedSocket.emit("close");
+    refusedSocket.emit("close", { code: WS_CLOSE_FORBIDDEN });
     expect(connection("watch-screen")).toBe("refused");
 
     await advance(SILENT_SOCKET_MS + 1);
@@ -864,7 +974,7 @@ describe("#2974 the watched turn clock and a finished game's status", () => {
 
   it("#2974 R2881000 a co-op watch shows the same ticking clock and a finished co-op game says Game over", async () => {
     fakeClockTimers();
-    render(<WatchRoute matchId="m-watch" friendId="f-ann" coop />);
+    render(<WatchRoute matchId="m-watch" friendId="f-ann" token="tok-watch" coop />);
     const socket = latest();
     socket.emit("open");
     socket.frame({ type: "view", view: { ...duosView(1), own: baseView({ clockMs: 60 * MS_PER_SECOND }) }, legal: [] });
@@ -888,7 +998,7 @@ describe("#2974 the watched turn clock and a finished game's status", () => {
 
 describe("R2881000 watching a friend's co-op game", () => {
   function watchCoop(): void {
-    render(<WatchRoute matchId="m-watch" friendId="f-ann" coop />);
+    render(<WatchRoute matchId="m-watch" friendId="f-ann" token="tok-watch" coop />);
   }
 
   it("R2881000 a co-op watch opens /ws/watch, says hello and draws the friend's seat on the co-op board, offered nothing", async () => {
@@ -920,7 +1030,7 @@ describe("R2881000 watching a friend's co-op game", () => {
     const socket = latest();
     socket.emit("open");
     socket.frame({ type: "error", code: "forbidden", message: "you may not watch this match" });
-    socket.emit("close");
+    socket.emit("close", { code: WS_CLOSE_FORBIDDEN });
 
     expect(screen.getByTestId("watch-refused")).toBeInTheDocument();
     expect(connection("watch-screen")).toBe("refused");
@@ -1025,7 +1135,7 @@ describe("R2990000 a watcher's emotes from the sidelines", () => {
   });
 
   it("R2990000 a co-op watch shows the strip: its pick goes out on the watch socket and the others' relays show by name", () => {
-    render(<WatchRoute matchId="m-watch" friendId="f-ann" coop />);
+    render(<WatchRoute matchId="m-watch" friendId="f-ann" token="tok-watch" coop />);
     const socket = latest();
     socket.emit("open");
     socket.frame({ type: "spectatorHand", emotes: HAND });
