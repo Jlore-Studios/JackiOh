@@ -363,9 +363,7 @@ pub fn spell_damage_before_auras(state: &GameState, player: PlayerId) -> i32 {
     })
 }
 
-/// `spell_damage_of`'s sum, each Unit's keywords read by `unit_keywords`. R7998000: a card with no definition,
-/// the AI's redacted placeholder (R185), whose lasting text never sleeps (`preview::lasting_text_dormant`),
-/// adds none: its text is hidden, and reading its face would ask the catalog for an id it never holds.
+/// `spell_damage_of`'s sum, each Unit's keywords read by `unit_keywords`.
 fn spell_damage_reading(
     state: &GameState,
     player: PlayerId,
@@ -373,8 +371,7 @@ fn spell_damage_reading(
 ) -> i32 {
     let mut total = 0;
     let units = crate::zones::active_units_of(state, player);
-    let defined = |card: &CardInstance| crate::catalog::find_def(Some(state), &card.def_id).is_some();
-    for card in units.iter().copied().filter(|card| defined(card)) {
+    for card in &units {
         for keyword in unit_keywords(card) {
             if let Keyword::SpellDamage { n } = keyword {
                 total += n;
@@ -383,7 +380,9 @@ fn spell_damage_reading(
     }
     for card in acting_texts_of(state, player) {
         // R7985001: a card with no definition (the AI's redacted hidden card) has no keyword to lend.
-        if units.iter().any(|unit| unit.id == card.id) || !defined(&card) {
+        if units.iter().any(|unit| unit.id == card.id)
+            || crate::catalog::find_def(Some(state), &card.def_id).is_none()
+        {
             continue;
         }
         for keyword in crate::layers::card_keywords(state, &card) {
