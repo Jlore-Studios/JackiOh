@@ -25,6 +25,7 @@ const NOT_STORAGE_READS: Readonly<Record<string, string>> = {
   "wasm/index.ts": "the engine bundle",
   "game/Card.tsx": "drag MIME decoding",
   "fx/aura/AuraLayer.tsx": "a dataset attribute, not storage",
+  "routes/dev/puzzle.tsx": "a puzzle pasted or loaded as a file on a dev route, not storage",
 };
 
 /** A `JSON.parse(` whose argument, up to the end of its statement, holds a read of storage. */

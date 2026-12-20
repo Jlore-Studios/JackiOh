@@ -296,6 +296,8 @@ describe("R2116000 prefetching a screen on intent", () => {
     expect(production.routeChunks.duosDev).toBeNull();
     // R2784000: the motif gallery too.
     expect(production.routeChunks.fxGallery).toBeNull();
+    // R8355000: the puzzle board too.
+    expect(production.routeChunks.puzzleDev).toBeNull();
     expect(() => production.prefetchRoute("/dev/hotseat")).not.toThrow();
   });
 });

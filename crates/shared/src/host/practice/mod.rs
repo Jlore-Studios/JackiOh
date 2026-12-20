@@ -7,6 +7,7 @@
 //!    what `create_game` takes.
 //!  - [`host`] is the machine: [`PracticeHost`], [`PracticeEvent`], [`PracticeOutput`] and [`step`].
 //!  - [`replays`] is the games a host keeps (R768): which fold, how one is opened and paged.
+//!  - `puzzle` is a puzzle on the machine (R8355000–R8355002): its catalog, its re-fold, its report.
 //!  - [`claim`] is the server's check of a claim, by stepping the machine over the claimed game.
 //!  - [`boundary`] is the one JSON call the browser and Roblox make.
 
@@ -14,6 +15,7 @@ pub mod boundary;
 pub mod claim;
 pub mod deal;
 pub mod host;
+mod puzzle;
 pub mod replays;
 pub mod types;
 
