@@ -36796,8 +36796,8 @@
       "last_findings": [],
       "live": "building",
       "owner": "claude-4",
-      "owner_since": "2026-12-20T13:59:32Z",
-      "owner_why": "handed off from `claude-6`: `claude-6` is busy: its lanes are all taken",
+      "owner_since": "2026-12-20T18:33:53Z",
+      "owner_why": "its turn came (#8509, which it waited behind, closed), and the lane that approved it resolves it",
       "pending_request": false,
       "planned_at": "2026-12-20T04:53:43Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
@@ -52548,14 +52548,14 @@
       "forced": false,
       "interruptions": 0,
       "issue": 7989,
-      "kind": "review",
+      "kind": "revise",
       "last_findings": [],
       "live": "reviewing",
       "merge_owner": "claude-4",
       "pending_request": false,
       "provider": "claude-4",
       "question": "",
-      "queued_at": "2026-12-20T14:48:43Z",
+      "queued_at": "2026-12-20T18:33:53Z",
       "requested_by": "jgoetzmann-bot",
       "requeued": {
         "8c315d2282ddfc0e90efdad2935508cbfc6cdad2": "77445be69411e6197083bba1e165b09e5c411252",
@@ -52581,10 +52581,17 @@
         "provider": "claude-4",
         "run": "50639850619"
       },
-      "source": "",
+      "source": "conflict",
       "started_at": "2026-12-20T14:50:37Z",
       "stop_requested": false,
       "taken_asks": [],
+      "turn": {
+        "model": "opus",
+        "provider": "claude-4",
+        "since": "2026-12-20T18:33:53Z",
+        "until": "2026-12-20T19:03:53Z",
+        "why": "#8509, which it waited behind, closed"
+      },
       "verdict_rounds": 3,
       "votes": {
         "approvals": [
@@ -52605,17 +52612,6 @@
         "tiers": {
           "claude": "strong"
         }
-      },
-      "waiting_turn": {
-        "behind": [
-          8509
-        ],
-        "ends": "2026-12-20T20:04:32Z",
-        "from_run": "50639850619",
-        "head": "dc6b3258422f6f4ffbbd6fbd55daa1665307e896",
-        "model": "opus",
-        "provider": "claude-4",
-        "since": "2026-12-20T18:04:32Z"
       }
     },
     "8486": {
