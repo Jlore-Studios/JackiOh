@@ -49993,6 +49993,8 @@
       }
     },
     "8448": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-20T01:45:59Z",
@@ -50006,8 +50008,11 @@
         "trail": "- Bash: {\"command\": \"head -40 .bot-notes.md; sed -n 470,500p apps/web/src/routes/stats.css; sed -n 70,95p apps/web/src/game/deckbuilder/deckbuilder.css; grep -n \\\"stats.css\\\\|deckbuilder.css\\\\|UNMIGRATED_MAX\u2026\n- Bash: {\"command\": \"cd apps/web/src && python3 - <<'E'\\nimport re\\np='routes/stats.css'; s=open(p).read()\\nfor r,t in [(\\\"Legendary\\\",\\\"pal-gold-300\\\"),(\\\"Mythic\\\",\\\"#f43f5e\\\"),(\\\"Epic\\\",\\\"pal-amethyst-300\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8426 && sed -n 40,50p apps/web/src/palette.test.ts; pnpm --dir apps/web test src/palette.test.ts 2>&1 | tail -20\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8426 && sed -n 52,70p apps/web/src/palette.test.ts; sed -n 150,260p apps/web/src/palette.test.ts\"}\n- Bash: {\"command\": \"python3 - <<'E'\\np='apps/web/src/palette.test.ts'; s=open(p).read()\\nanchor=''' it(\\\"#5012 the unmigrated sheets hold at most'''\\nnew=''' it(\\\"#8426 no sheet outside cards.css gives a ra\u2026\n- Bash: {\"command\": \"sleep 60; pgrep -fa vitest | head -3; ls /tmp/claude-1001/-home-runner-work--temp-work-item-8426/*/tasks/; tail -5 /tmp/claude-1001/-home-runner-work--temp-work-item-8426/*/tasks/b0mm1xp\u2026\n- Bash: {\"command\": \"(timeout 580 pnpm --dir apps/web test src/palette.test.ts > /tmp/pal.out 2>&1; echo EXIT $? >> /tmp/pal.out) ; tail -25 /tmp/pal.out | cut -c1-250\", \"timeout\": 600000}\n- said: Token also exists (`--rarity-token`); the check should cover it too.\n- Bash: {\"command\": \"grep -n \\\"rarity-\\\" apps/web/src/cards/cards.css | head; sed -i 's/\\\\[\\\"--rarity-epic\\\", \\\"--rarity-legendary\\\", \\\"--rarity-mythic\\\", \\\"--rarity-rare\\\"\\\\]/[\\\"--rarity-epic\\\", \\\"--rarity-\u2026\n- said: Common is a token too; include it in the expected list.\n- Bash: {\"command\": \"sed -i 's/\\\\[\\\"--rarity-epic\\\", /[\\\"--rarity-common\\\", \\\"--rarity-epic\\\", /' apps/web/src/palette.test.ts; timeout 580 pnpm --dir apps/web test src/palette.test.ts 2>&1 | tail -15 | cut \u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='apps/web/src/palette.test.ts'; s=open(p).read()\\ni=s.index(' for (const rule of css.matchAll(/([^{}]*\\\\\\\\[data-rarity')\\nj=s.index(' expect(wrong, \\\"read the --rarity\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the stats tables colour each rarity as the rest of the client does\"} --> The stats page's cost badges now take their rarity colours from the shared `--rarity-*` tokens, so a Mythic, Legendary, Epic or Rare looks the same there as in the collection and d\u2026"
       },
       "issue": 8426,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-20T02:11:26Z",
         "from_run": "50566666464",
         "gates": [
           {
@@ -50132,7 +50137,11 @@
         "source": "build",
         "until": "2026-12-20T02:40:16Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-20T02:10:16Z",
+      "run_id": "pending:99af2f21-1797732650",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17341973763,
@@ -50150,6 +50159,9 @@
         "provider": "claude-3",
         "run": "50566666464"
       },
+      "started_at": "2026-12-20T02:11:26Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -50163,9 +50175,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-20T02:05:20Z",
+    "at": "2026-12-20T02:11:26Z",
     "url": "",
-    "what": "review #8447 on claude-6"
+    "what": "review #8448 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-20T02:01:37Z",
