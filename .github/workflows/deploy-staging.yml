@@ -288,6 +288,19 @@ jobs:
           access-client-id: ${{ secrets.CF_ACCESS_CLIENT_ID }}
           access-client-secret: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
 
+      # R8150006: the server fetches its statistics files (DEV_TOTALS_URL) with no sign-in, so the deploy
+      # fetches their stamp the same way before it checks the statistics: a site whose server cannot read
+      # them fails here, by name. On 2026-12-19 Access sent staging's fetch to its sign-in page, and the
+      # Statistics page answered 500 while the check below passed against the old container.
+      - name: the statistics files answer without a sign-in
+        if: env.DEV_TOTALS_URL != ''
+        run: |
+          set -euo pipefail
+          if ! curl -sS --max-time 60 "${DEV_TOTALS_URL}stamp.json" | jq -e '.generation | numbers' > /dev/null; then
+            echo "::error::${DEV_TOTALS_URL}stamp.json did not answer with the files' stamp to a request with no sign-in, so the server cannot read its statistics files (R8150006). Behind Access, /stats/dev/ needs the bypass application of infra/cloudflare.tf."
+            exit 1
+          fi
+
       # #5174: the new server answers the /stats page's first read within the client's timeout. A commit
       # from before the check has no action to run.
       - name: the card statistics load

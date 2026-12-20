@@ -434,14 +434,57 @@ describe("view() and legal()", () => {
     fake.viewedBy.length = 0;
     fake.askedBy.length = 0;
 
-    live.view();
+    // #8397: the opening's prompt check already viewed p1.
+    expect(live.view().viewer).toBe("p1");
     live.legal();
     live.setSeat("p2");
-    live.view();
+    expect(live.view().viewer).toBe("p2");
     live.legal();
 
-    expect(fake.viewedBy).toEqual(["p1", "p2"]);
+    expect(fake.viewedBy).toEqual(["p2"]);
     expect(fake.askedBy).toEqual(["p1", "p2"]);
+  });
+
+  it("#8397 view and legal are computed once per state and seat", () => {
+    const fake = makeEngine();
+    const live = session(fake);
+    live.dispatch({ type: "endTurn" });
+    fake.calls.length = 0;
+
+    const view = live.view();
+    const legal = live.legal();
+    expect(live.view()).toBe(view);
+    expect(live.legal()).toBe(legal);
+    expect(fake.calls).toEqual(["legalActions"]);
+
+    live.dispatch({ type: "endTurn" });
+    fake.calls.length = 0;
+    const next = live.view();
+    expect(next).not.toBe(view);
+    expect(next.turn).toBe(view.turn + 1);
+    live.legal();
+    live.legal();
+    expect(fake.calls).toEqual(["legalActions"]);
+  });
+
+  it("#8397 a refused dispatch keeps the kept view, and a hand-over never reuses the other seat's", () => {
+    const fake = makeEngine();
+    const live = session(fake);
+    const mine = live.view();
+    fake.nextError = "no";
+    live.dispatch({ type: "endTurn" });
+    expect(live.view()).toBe(mine);
+
+    live.setSeat("p2");
+    fake.viewedBy.length = 0;
+    fake.askedBy.length = 0;
+    expect(live.view().viewer).toBe("p2");
+    live.legal();
+    live.setSeat("p1");
+    expect(live.view().viewer).toBe("p1");
+    live.legal();
+    expect(fake.viewedBy).toEqual(["p2", "p1"]);
+    expect(fake.askedBy).toEqual(["p2", "p1"]);
   });
 
   it("returns the port's own legality list unchanged", () => {

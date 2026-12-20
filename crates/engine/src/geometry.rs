@@ -118,6 +118,14 @@ impl BlackHole {
 pub enum ChainKind {
     Shared,
     Split,
+    Spread,
+}
+
+pub fn is_spread_chain(state: &GameState, id: u32) -> bool {
+    state
+        .spread_chains
+        .as_ref()
+        .is_some_and(|chains| chains.contains(&id))
 }
 
 /// R3554000: reads an `Option` only (perf budget).
@@ -204,7 +212,7 @@ pub fn chain_members(state: &GameState, id: u32, kind: ChainKind) -> Vec<CardIns
         .flat_map(|player| crate::zones::active_units_of(state, *player))
         .filter(|unit| !crate::slumber::is_slumbering(unit))
         .filter(|unit| match kind {
-            ChainKind::Shared => unit.shared_chain == Some(id),
+            ChainKind::Shared | ChainKind::Spread => unit.shared_chain == Some(id),
             ChainKind::Split => unit.split_chain == Some(id),
         })
         .cloned()

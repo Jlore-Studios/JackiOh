@@ -9,11 +9,10 @@ use jackioh_shared::bot_api::{
     BotApiQuests, BotApiTrio, BotApiTrios, BotApiWallet,
 };
 
-use super::Via;
 use crate::api::collection::caller_profile;
 use crate::api::crypto::SystemIds;
 use crate::api::decks::{DeckView, TrioView, deck_view, path_id_of, save_deck, save_trio, trio_view};
-use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, bad_request, caller_of, json, ok_of};
+use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, bad_request, json, ok_of};
 use crate::app::App;
 use crate::economy::idempotency::{RequestKey, Spent};
 use crate::economy::packs::{OpenedPack, open_pack_once, pack_of, unopened_counts};
@@ -50,18 +49,17 @@ fn bot_trio(trio: TrioView) -> BotApiTrio {
     }
 }
 
-/// `GET /api/bot/v1/me` (`account:read`): the account, the token's scopes and its standing.
+/// `GET /api/bot/v1/me` (`account:read`): the account, the token's scopes and its standing, an ended
+/// suspension lapsed first as `/standing` reads it (R7860012, R7860020).
 pub async fn get_me(app: &Arc<App>, req: Req) -> ApiResult {
-    let caller = caller_of(&req)?;
-    let Via::Bot { token_id, .. } = &caller.via else {
-        return Err(super::token_refused());
-    };
+    let (caller, token_id) = super::route_caller(&req)?;
+    super::conduct::admission(app, token_id, crate::app::now_ms()).await?;
     let mut tx = app.db.begin(Some(&caller.profile.id)).await?;
     let token = tx
         .bot_tokens_list(&caller.profile.id)
         .await?
         .into_iter()
-        .find(|token| &token.id == token_id);
+        .find(|token| token.id == token_id);
     tx.commit().await?;
     let token = token.ok_or_else(super::token_refused)?;
     ok_of(&BotApiMe {

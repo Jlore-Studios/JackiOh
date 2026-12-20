@@ -1478,6 +1478,38 @@ describe("R7681000 another tab's storage events", () => {
     }
   });
 
+  // #8441 (docs/implicit-states.md, LS14): another tab keeps the very language this tab could not, so
+  // storage and memory agree again and nothing refused is owed (R6984000: "a state-replacing storage
+  // event clears the flag, so ... other tabs' writes never show it").
+  it("R6984000 another tab keeping the language in force clears the unsaved flag", async () => {
+    const refused = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("storage setItem is unavailable");
+    });
+    const firstLoad = stalledLoad();
+    const first = setLocale("zh-CN");
+    firstLoad[0]?.resolve({});
+    await first;
+    refused.mockRestore();
+    expect(isLocaleUnsaved()).toBe(true);
+
+    const listener = vi.fn<() => void>();
+    const stop = subscribeLocale(listener);
+    try {
+      // Another tab picks the same language, and its storage keeps it.
+      window.localStorage.setItem(LOCALE_STORAGE_KEY, "zh-CN");
+      const setItem = vi.spyOn(Storage.prototype, "setItem");
+      storageEvent(LOCALE_STORAGE_KEY);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(getLocale()).toBe("zh-CN");
+      expect(getLocaleSwitch()).toEqual({ switching: null, failed: null });
+      expect(isLocaleUnsaved()).toBe(false);
+      expect(listener).toHaveBeenCalled();
+      expect(setItem).not.toHaveBeenCalled();
+    } finally {
+      stop();
+    }
+  });
+
   it("R1916000 adopting another tab's language leaves the settled visits count alone", async () => {
     const calls = stalledLoad();
     window.localStorage.setItem(LOCALE_VISITS_STORAGE_KEY, "2");

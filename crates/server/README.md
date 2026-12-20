@@ -532,6 +532,9 @@ What the actor holds, each with a test named after it:
   rows after it when it passes every check (`MATCH_CHECKPOINT_VERSION`, the build's rules
   fingerprint from `build.rs`, the catalog, its row's seq and nonce, its hash), or else logs
   `match.checkpoint.refused` with the reason and folds the whole log; finishing drops it (#1169, #4224).
+  When that whole fold refuses a row and the checkpoint failed for the rules fingerprint alone
+  (`checkpoint::verify_other_rules`), the rebuild resumes from it all the same, its telemetry and bot
+  turns too, logs `match.checkpoint.resumed` and files both folds' refusals (R8433000).
   A match is played, rebuilt, reaped and recorded under the catalog version it started on (R388,
   R767000): a start on a version this build neither is nor carries is refused, and a rebuild of such
   a match logs `match.catalog.unpinned` and plays on this build's catalog, as Duos's does.
@@ -734,7 +737,7 @@ target/release/jackioh-server stats-fold --dir stats/ --batch-name gather-day:20
 DEV_TOTALS_URL=stats/ target/release/jackioh-server stats-cards --source=dev # the development games read from the directory, the live ones from the database (R8150003)
 ```
 
-### The development lanes' statistics files (R8150000–R8150004, #8150)
+### The development lanes' statistics files (R8150000–R8150005, #8150)
 
 The databases move to AWS Amplify, billed while awake (#8149), so gather's games leave them. A site's
 development totals are a directory of gzipped JSON parts (`db::stats_files`, R8150000): `index.json` (the
@@ -748,7 +751,9 @@ Each site's directory is the one commit of `_stats-<site>`, which gather's filin
 serves at `/stats/dev/` (R8150004). With `DEV_TOTALS_URL` naming it, every totals read
 (`db::stats_files::TotalsSource`) reads the development games from the files a version at a time and the
 live ones from the database, and adds the two: no key holds both, so every route answers as one database
-holding both would (R8150003). The kept answers' generation is then the database's plus the files'.
+holding both would (R8150003). The kept answers' generation is then the database's plus the files'. Both sites read
+theirs since 2026-12-19, and migration 0122 deleted every development row and batch the databases held
+(R8150005), so a server with no `DEV_TOTALS_URL` reads live games alone.
 
 Every figure, `stats-cards`, `balance-watch`, the public routes and the ladder bots' decks, reads the
 totals each record is folded into as it is written (migration 0041: `record_totals`, `card_totals`,
@@ -775,7 +780,8 @@ total per card and key. Only the play versions' table and the Hall of Fame read 
 deck card's held as one total per play version cut at the newest major and the build's windows, and only
 when asked (R5174000, R7748000). That snapshot keeps the cards with play versions alone (`CardFolds::plays`),
 dropping the created tokens' rows that are most of the table, in a cell of its own beside the build's,
-kept on its own time, and never cut for the cards (R8340000). Each other patch's window is kept beside the snapshot with each card's
+kept on its own time, and never cut for the cards (R8340000), and reads the choices and made cards' turns only the
+Cards tab reads null (`CardRows::reads_cards_tab_parts`, R8340001). Each other patch's window is kept beside the snapshot with each card's
 Decisiveness worked out when it is cut and its turn rows let go, and those windows weigh at most
 `CARD_STATS_KEPT_WINDOWS_BYTES` together, by their JSON's bytes; past it the one kept longest ago goes, to be
 cut again when next read (R8053000). After each load of the totals the server hands what it let go back to
@@ -919,11 +925,13 @@ it. Neither takes an option.
 
 ## A match its log does not reproduce
 
-A match is its `(seed, decks, boards, log)` (§9.3), and the server checks that in four places: a
-1v1 rebuild (`actor::registry`), a co-op rebuild (`duos::registry`), the reaper's recovery fold
+A match is its `(seed, decks, boards, log)` (§9.3), and the server checks that in five places: a
+1v1 rebuild (`actor::registry`), a co-op rebuild (`duos::registry`), a daily game's load
+(`daily::games`, filed as `FoundIn::DailyRebuild`, R8433002), the reaper's recovery fold
 (`api::results`) and the fold of a finished match for its game record (`api::game_records`). When a
 fold refuses an action the log holds, the match goes on as before (a rebuild keeps the state it
-folded to, a finished match keeps the result it recorded), and `bug_reports.rs` logs it as the
+folded to, or a 1v1 rebuild and a daily load the checkpoint as played when one of another rules
+build passes every other check, R8433000; a finished match keeps the result it recorded), and `bug_reports.rs` logs it as the
 alert `bug.found` and, with `CREATE_ISSUES_TOKEN` set, files one GitHub issue for the night bot
 per failure signature (`bug_reports::Signature`: where it was found, the build, the catalog and
 the first refused action's type), titled `Patch: match <first id> … (<signature>)` and
@@ -1070,7 +1078,8 @@ slept through. A rebuild by hand keeps the stored peaks.
 A daily game is a 1v1 game of Best of 1 or All Random with 1, 3, 7 or 14 days per move
 (`DAILY_TIME_PER_MOVE_DAYS`), played over the routes [above](#http-surface). Nothing of it stays in memory:
 it is its `matches` row (unranked, its catalog version frozen, R3727005), its `match_actions` log, a
-`match_checkpoints` row every `MATCH_CHECKPOINT_MIN_ACTIONS`, and a `daily_games` row holding its clock
+`match_checkpoints` row stored after every action it logs while it runs (R8433001; resumed across a change
+of rules when the whole log's fold refuses a row, `daily.checkpoint.resumed`, R8433000), and a `daily_games` row holding its clock
 (`jackioh_shared::host::daily::DailyClock`: who holds the move and until when) and a board summary for the
 list. Each request loads and folds the game (`daily::games::load`, as a rebuild folds), and an action is
 reduced, appended and the clock stored in one transaction, the next `seq` the log's own key, so of two
@@ -1915,9 +1924,9 @@ heap included, to a budget, and the count would slow every other test in the bin
 cross threads: it seeds about 630,000 card totals into the fake store, reads what the bot's card-sets reader
 and a `/stats` reader read, and holds what the statistics hold and peak at above the store under
 `CARD_STATS_MEMORY_BUDGET_BYTES`. `tests/stats_memory_versions.rs` (#8340), one test likewise, seeds the
-same store and production's created tokens beside it, about 576,000 more card totals, and holds what the
-play versions' tables and the Hall of Fame hold and peak at under the same budget, their answers the same as
-with no token; both seed through `tests/support/stats_fixture.rs`, which holds the counting allocator. The
+same store and production's created tokens beside it, about 576,000 more card totals, gives the newest
+version's deck cards choices of production's weight (R8340001), and holds what the play versions' tables and
+the Hall of Fame hold and peak at under the same budget, their answers the same as with neither; both seed through `tests/support/stats_fixture.rs`, which holds the counting allocator. The
 fake store shares its statistics totals with a transaction's snapshot
 (`Arc`), and its load files each row as it reads it, as Postgres does, so neither copies the table. CI's four
 server groups split the suite by test name (.github/ci/rust-test.toml says how), so only

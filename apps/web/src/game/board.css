@@ -1443,6 +1443,26 @@ button.modifier-badge[data-open="true"] {
   background: transparent;
 }
 
+/* R8389009: a wide Unit's anchor spans its three zones, its lane painted over the next. */
+.lane:has(> .zone[data-wide="anchor"]) {
+  z-index: var(--z-raised);
+}
+
+.zone[data-wide="anchor"] > .card {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(300% + 2 * var(--gap));
+  height: 100%;
+  max-width: none;
+  aspect-ratio: auto;
+}
+
+.zone[data-wide="covered"] {
+  border-color: transparent;
+  background: transparent;
+}
+
 /* R5053000: a GIGA unit in Defense Position lies on its side across the same four zones. The quarter
    turn (Card.tsx) spins a card about its own centre, so the card's box is the footprint with its sides
    swapped (two rows and the gap wide, two lanes and the gap tall) and centred on the footprint's
@@ -1541,6 +1561,33 @@ button.modifier-badge[data-open="true"] {
 .zone[data-chain="both"] > .card {
   outline: 2px dashed var(--pal-amethyst-300);
   outline-offset: 2px;
+}
+
+/* R8389010: a link across the gap to the chained Unit before it. */
+.zone:has(> .chain-link) {
+  overflow: visible;
+}
+
+.chain-link {
+  position: absolute;
+  top: 50%;
+  right: 100%;
+  z-index: var(--z-raised);
+  width: var(--gap);
+  height: 8px;
+  transform: translateY(-50%);
+  border-radius: var(--radius-round);
+  background: repeating-linear-gradient(90deg, currentColor 0 6px, transparent 6px 9px);
+  color: var(--pal-ink-400);
+  pointer-events: none;
+}
+
+.zone[data-chain="split"] > .chain-link {
+  color: var(--pal-copper-400);
+}
+
+.zone[data-chain="both"] > .chain-link {
+  color: var(--pal-amethyst-300);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,7 +1,7 @@
 //! SPEC §8.16 VG #201 Learning to Spell (R5865100, R7758000, R7783007, R42, R1180001, R1859005, R384, R74).
 //! Aura: a `destroyed` trigger counts each Unit, of either side, whose killer (R42) is a Spell its controller
 //! controls, on the Field Spell's own memory (R78: a returned card starts again). Each `kills` (R386) counted
-//! gain a `SpellDamage` +`SPELL_DAMAGE` player modifier that never expires (R1180001), so it outlasts the
+//! gain a `SpellDamage` +`spellDamage` player modifier that never expires (R1180001), so it outlasts the
 //! Field Spell (R7783007). A Spell's "Destroy" names no killer (R42), so only its damage counts.
 //! Activate (once a turn, R384): `add_random_from_catalog` of a damaging Spell (`dealsDamage`, R1859005);
 //! Radiant, made Radiant (R74).
@@ -40,8 +40,9 @@ fn count() -> TriggerDef {
             value: json!(kills % needed),
         })];
         if kills >= needed {
+            let amount = param_or(&*ctx, "spellDamage", SPELL_DAMAGE);
             effects.push(add_player_modifier(json_as(json!({
-                "mod": { "expiry": { "until": "never" }, "kind": "spellDamage", "amount": SPELL_DAMAGE },
+                "mod": { "expiry": { "until": "never" }, "kind": "spellDamage", "amount": amount },
             }))));
         }
         effects

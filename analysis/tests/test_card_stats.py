@@ -812,6 +812,43 @@ def test_load_sweep_pass2_flags_at_the_sweeps_thresholds_and_names_the_status(tm
         assert table.loc[card, "status"] == status, card
 
 
+def test_load_sweep_pass2_bans_a_face_never_played_only_when_its_other_faces_rate_makes_that_unlikely(tmp_path):
+    """R8416000: a face never played on `ban_affordable_turns` playable turns is flagged only when no play has odds
+    at or below `never_played_odds` at its other face's rate at that tier; spared, it is watched. With no rate (the
+    other face never played, or on fewer than `ban_affordable_turns` turns) it is flagged as before."""
+    rules = ai_sweep()
+    ban_turns = int(rules["ban_affordable_turns"])
+    # One play on the other face's ban_turns turns, and the first turn count whose odds reach the bound.
+    bound = next(n for n in range(ban_turns, 1000) if (1 - 1 / ban_turns) ** n <= rules["never_played_odds"])
+    assert bound > ban_turns
+
+    def card(name, face, playable, plays):
+        return pass2_entry(name, face=face, affordableTurns=playable, playableTurns=playable, plays=plays,
+                           evalDeltaSum=0.0, evalDeltaCount=plays)
+
+    cases = {
+        # card: (base turns and plays, Radiant turns and plays, base row's (flags, status), Radiant row's)
+        "spared": ((ban_turns, 1), (bound - 1, 0), ([], "watched"), ([], "watched")),
+        "at-bound": ((ban_turns, 1), (bound, 0), ([], "watched"), (["neverPlayed"], "banned")),
+        "base-spared": ((bound - 1, 0), (ban_turns, 1), ([], "watched"), ([], "watched")),
+        "short": ((ban_turns - 1, 2), (ban_turns, 0), ([], "cleared"), (["neverPlayed"], "banned")),
+        "neither": ((ban_turns, 0), (ban_turns, 0), (["neverPlayed"], "banned"), (["neverPlayed"], "banned")),
+    }  # fmt: skip
+    lines = []
+    for name, ((base_turns, base_plays), (radiant_turns, radiant_plays), _base, _radiant) in cases.items():
+        lines.append(pass2_line(name, "hard", card(name, "base", base_turns, base_plays)))
+        lines.append(pass2_line(name, "hard", card(name, "radiant", radiant_turns, radiant_plays)))
+    table = load_sweep_pass2(write_records(tmp_path / "pass2.jsonl", lines)).set_index(["card", "face"])
+    for name, (_base_numbers, _radiant_numbers, base, radiant) in cases.items():
+        for face, (flags, status) in (("base", base), ("radiant", radiant)):
+            assert table.loc[(name, face), "flags"] == flags, (name, face)
+            assert table.loc[(name, face), "status"] == status, (name, face)
+    # A Radiant face on its own, with no base row, is judged as before.
+    alone = pass2_line("alone", "hard", card("alone", "radiant", ban_turns, 0))
+    row = load_sweep_pass2(write_records(tmp_path / "alone.jsonl", [alone])).iloc[0]
+    assert (row["flags"], row["status"]) == (["neverPlayed"], "banned")
+
+
 def test_load_sweep_pass2_reads_older_slices(tmp_path):
     entry = pass2_entry("a")
     del entry["playableTurns"], entry["losingPlays"]
@@ -1151,10 +1188,19 @@ def _function_body(text: str, name: str) -> str:
 
 
 # The functions that decide a card's verdict (`sweep_flags` and `half_flags` judge a stats row, `pass2_stats` folds
-# the games, `judge_card` and `face_flags` judge a face, `sweep_verdict` the card), and those among them that read a
+# the games, `no_play_odds` weighs a face never played against its other face's rate (R8416000), `judge_card` and
+# `face_flags` judge a face, `sweep_verdict` the card), and those among them that read a
 # threshold today. `flag_detail` and `numbers_of` only word the reason, and are left out.
-VERDICT_FUNCTIONS = ("sweep_flags", "half_flags", "pass2_stats", "judge_card", "face_flags", "sweep_verdict")
-VERDICT_FUNCTIONS_READING_A_THRESHOLD = ("sweep_flags", "half_flags", "judge_card")
+VERDICT_FUNCTIONS = (
+    "sweep_flags",
+    "half_flags",
+    "pass2_stats",
+    "no_play_odds",
+    "judge_card",
+    "face_flags",
+    "sweep_verdict",
+)
+VERDICT_FUNCTIONS_READING_A_THRESHOLD = ("sweep_flags", "half_flags", "no_play_odds", "judge_card")
 # Read only by `sweep_flags` for pass 1's strength: `judge_card` hands it `eval_delta_count` 0, so no pass-2
 # verdict reads it and the loader, which judges pass 2 alone, has no use for it.
 PASS_1_ONLY_THRESHOLDS = frozenset({"min_harm_plays"})

@@ -15,6 +15,7 @@ const ABILITY: &str = "reap";
 fn reap(enemy_only: bool) -> Hook {
     hook(move |ctx| {
         let controller = ctx.controller;
+        let reap_attack = param_or(&*ctx, "minAttack", REAP_ATTACK);
         let sides = if enemy_only {
             vec![opponent_of(controller)]
         } else {
@@ -23,7 +24,7 @@ fn reap(enemy_only: bool) -> Hook {
         let mut doomed: Vec<String> = Vec::new();
         for side in sides {
             for unit in active_units_of(ctx.state, side) {
-                if unit_view(ctx.state, unit).attack >= REAP_ATTACK {
+                if unit_view(ctx.state, unit).attack >= reap_attack {
                     doomed.push(unit.id.clone());
                 }
             }

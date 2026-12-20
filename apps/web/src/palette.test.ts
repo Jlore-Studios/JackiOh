@@ -92,7 +92,7 @@ const UNMIGRATED: Record<string, number> = {
   "economy/economy.css": 9,
   "emotes/emotes.css": 1,
   "fx/fx.css": 8,
-  "game/deckbuilder/deckbuilder.css": 14,
+  "game/deckbuilder/deckbuilder.css": 10,
   "game/deckbuilder/workshop.css": 3,
   "game/table.css": 176,
   "packs/pack-object.css": 15,
@@ -101,7 +101,7 @@ const UNMIGRATED: Record<string, number> = {
   "practice/sandbox.css": 2,
   "routes/landing.css": 12,
   "routes/lobby.css": 10,
-  "routes/stats.css": 7,
+  "routes/stats.css": 3,
 };
 
 const PALETTE = new Map(tokenLines(read("palette.css"), /^\s*(--pal-[a-z0-9-]+):\s*(#[0-9a-f]{6});$/));
@@ -211,6 +211,31 @@ describe("#2105 no one-off colors", () => {
       if (own > 0) counts[sheet] = own;
     }
     expect(counts, "take the color from palette.css; an art sheet raises its number in UNMIGRATED").toEqual(UNMIGRATED);
+  });
+
+  it("#8426 no sheet outside cards.css gives a rarity a literal that differs from its token", () => {
+    const tokens = new Map<string, string>();
+    for (const match of read("cards/cards.css").matchAll(/(--rarity-[a-z]+):\s*(#[0-9a-f]{3,8})\s*;/gi)) {
+      tokens.set(match[1] ?? "", (match[2] ?? "").toLowerCase());
+    }
+    expect([...tokens.keys()].sort()).toEqual(["--rarity-common", "--rarity-epic", "--rarity-legendary", "--rarity-mythic", "--rarity-rare", "--rarity-token"]);
+    const wrong: string[] = [];
+    for (const sheet of SHEETS) {
+      if (sheet === "cards/cards.css") continue;
+      const css = read(sheet).replace(/\/\*[\s\S]*?\*\//g, " ");
+      for (const match of css.matchAll(/var\((--rarity-[a-z]+),\s*(#[0-9a-f]{3,8})\s*\)/gi)) {
+        if (tokens.get(match[1] ?? "") !== (match[2] ?? "").toLowerCase()) wrong.push(`${sheet}: ${match[0]}`);
+      }
+      for (const chunk of css.split("}")) {
+        const [selector = "", body = ""] = chunk.split("{");
+        const rarity = /\[data-rarity=["']?(Rare|Epic|Legendary|Mythic)["']?\]/.exec(selector)?.[1] ?? "";
+        if (rarity === "") continue;
+        for (const literal of colorLiterals(body)) {
+          if (tokens.get(`--rarity-${rarity.toLowerCase()}`) !== literal.toLowerCase()) wrong.push(`${sheet}: ${selector.trim()} { ${literal} }`);
+        }
+      }
+    }
+    expect(wrong, "read the --rarity-* token (cards/cards.css) instead").toEqual([]);
   });
 
   it("#5012 the unmigrated sheets hold at most UNMIGRATED_MAX colours between them", () => {

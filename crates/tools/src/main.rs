@@ -30,6 +30,7 @@ mod json_layout;
 mod names;
 mod patches;
 mod perf;
+mod puzzle;
 mod replay;
 mod retcon;
 mod run_sim;
@@ -118,6 +119,9 @@ enum Command {
     Selfplay(selfplay::Args),
     /// `winrates --refresh <report.json>`: the win rates of record from production's windowed card figures, once per patch (R3882000).
     Winrates(winrates::Args),
+    /// `puzzle solve <file>`: one turn of a puzzle position searched in full, and the solver's report (§17.4);
+    /// `puzzle gen`: generated puzzles and their reports (§17.5).
+    Puzzle(puzzle::Args),
 }
 
 fn main() -> ExitCode {
@@ -152,6 +156,7 @@ fn main() -> ExitCode {
         Command::Agent(args) => agent::run(args),
         Command::Selfplay(args) => selfplay::run(args),
         Command::Winrates(args) => winrates::run(args),
+        Command::Puzzle(args) => puzzle::run(args),
     };
     // R3925000: the measurement behind `RESOLUTION_EVENT_CAP`, the most events one interaction emitted in
     // the run (crates/tools/README.md, `JACKIOH_LOOP_PEAK`).

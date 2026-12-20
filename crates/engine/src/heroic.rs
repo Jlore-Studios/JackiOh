@@ -154,6 +154,27 @@ pub fn option_cue(option: &str, mighty: bool) -> Effect {
     })
 }
 
+pub fn option_taken_cue(option: &str, random: bool) -> Effect {
+    let option = option.to_string();
+    Effect::new("optionTaken", move |ctx| {
+        let (instance_id, def_id) = match ctx.live_self() {
+            Some(card) => (card.id.clone(), card.def_id.clone()),
+            None => (String::new(), ctx.def_id.clone().unwrap_or_default()),
+        };
+        let player = ctx.controller;
+        push_cue(
+            &mut ctx.sink,
+            GameEvent::OptionTaken {
+                player,
+                instance_id,
+                def_id,
+                option: option.clone(),
+                random: random.then_some(true),
+            },
+        );
+    })
+}
+
 /// A client cue: withheld from the trigger loop and the loop cap's count (R2652001, R5189000).
 pub(crate) fn push_cue(sink: &mut EngineSink<'_>, event: GameEvent) {
     sink.events.push(event);
@@ -299,11 +320,12 @@ pub(crate) fn pay_mighty_discard(sink: &mut EngineSink<'_>, player: PlayerId, ke
     }
 }
 
-/// R5865401: leaving a hand ends what it counted there.
+/// R5865401: leaving a hand ends what it counted there, and R7782008's Mighty mark, a hand card's.
 pub(crate) fn end_hand_stay(card: &mut CardInstance) {
     if let Some(memory) = card.heroic.as_mut() {
         memory.unlucky = None;
         memory.spelled = None;
+        memory.mighty = None;
         if *memory == HeroicMemory::default() {
             card.heroic = None;
         }
