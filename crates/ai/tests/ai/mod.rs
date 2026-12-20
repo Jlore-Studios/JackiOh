@@ -160,6 +160,7 @@ pub mod vg_mechanics;
 pub mod vg_potions_grab_bags;
 pub mod vg_power_items;
 pub mod vg_quests;
+pub mod vg_roll_locks;
 pub mod vg_slice_c;
 pub mod vg_treants_miners;
 pub mod vg_wave2_13_40;
