@@ -53852,7 +53852,7 @@
     "what": "revise #8488 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-20T16:10:08Z",
+    "at": "2026-12-20T16:17:24Z",
     "notes": [
       "#8477 is held for `claude-6` until 10:20 (5-hour usage is 65%, too close to its 70% cap to start a long run (it starts under 65%))",
       "#8495 is held for `claude-6` until 10:20 (5-hour usage is 65%, too close to its 70% cap to start a long run (it starts under 65%))"
@@ -54561,7 +54561,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-20T16:10:08Z",
+  "loop_tick": "2026-12-20T16:17:24Z",
   "machine_disk": {
     "issue": null,
     "reading": {
