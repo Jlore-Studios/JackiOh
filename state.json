@@ -83515,7 +83515,7 @@
         "why": "closed unbuilt by a person (completed)"
       }
     ],
-    "idle_since": "2026-12-20T21:31:00Z",
+    "idle_since": null,
     "last_area": "server",
     "last_run": "2026-12-20T13:24:17Z",
     "provider": null,
