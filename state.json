@@ -49920,36 +49920,25 @@
     "8450": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "medium",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-20T00:00:46Z",
+      "feedback_since": "2026-12-20T02:45:02Z",
       "forced": false,
       "interruptions": 0,
       "issue": 8417,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "Three of the eight cards (S #22 Gatinsir, C+ #22 Blood Moon, M+ #22 Mountaintop Garden) were reached but their slow step was not found or charged, and the PR still says `Closes #8417`, so merging would close the issue with those three open.",
-          "evidence": "The PR table marks all three 'not isolated'. Blood Moon is 'still slow' at 2,867 ms, Gatinsir takes 2.5-3.8 s on the same 545 nodes before and after, and Mountaintop Garden takes 2.0-2.5 s on 65 nodes. The PR says 'The last three are unresolved' and 'I recorded no per-step charge figures for them'. The issue's acceptance criteria say each slow step found is charged with a ruling and test, and that each decision reached re-times under `AI_SWEEP.decision_ms` times `retime_margin`. Neither holds for these three. The issue allows splitting the work, but then the PR must not close the issue.",
-          "severity": "blocking",
-          "where": "task"
-        },
-        {
-          "claim": "`cargo jackioh gate` (smoke and perf gate) was not run, and the criterion that it pass is unmet, although this change raises the node price of every Zephrys and Wardrum Blob step.",
-          "evidence": "The PR says 'I did not run `cargo jackioh gate`'. The harness's own table lists `tools`, `tools fuzz`, `selfplay`, `server practice` and `wasm` as not run, and the AI quality-gate figures in \u00a79.9 come from this gate. A 2x price change on scorer runs can move win rates or timings in decks that hold these cards. The criterion needs the gate's output, or CI's result for it before merge.",
-          "severity": "blocking",
-          "where": "task"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-3",
+      "question": "",
       "queued_at": "2026-12-20T02:43:48Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "medium",
       "run_id": "50571968814",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -49969,10 +49958,11 @@
         "provider": "claude-4",
         "run": "50556864014"
       },
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-20T02:45:02Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [],
         "builder": "claude",
