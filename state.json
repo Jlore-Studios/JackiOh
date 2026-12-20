@@ -48646,7 +48646,7 @@
       }
     },
     "8402": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "",
       "ci_early": true,
@@ -48680,7 +48680,7 @@
       "issue": 8395,
       "kind": "revise",
       "last_findings": [],
-      "live": "reviewing",
+      "live": "resolving",
       "merge_owner": "claude-3",
       "pending_request": false,
       "provider": "claude-3",
@@ -48690,7 +48690,7 @@
       "review_floor": "",
       "review_notes": "",
       "round_tier": "medium",
-      "run_id": "50658564206",
+      "run_id": "pending:472daaf7-1797796698",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "revise",
@@ -48710,16 +48710,9 @@
         "run": "50651555136"
       },
       "source": "conflict",
-      "started_at": "2026-12-20T17:44:47Z",
+      "started_at": "2026-12-20T19:58:53Z",
       "stop_requested": false,
       "taken_asks": [],
-      "turn": {
-        "model": "sonnet",
-        "provider": "claude-3",
-        "since": "2026-12-20T18:35:02Z",
-        "until": "2026-12-20T19:05:02Z",
-        "why": "it conflicts with `main` now"
-      },
       "verdict_rounds": 1,
       "votes": {
         "approvals": [
@@ -53755,9 +53748,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-20T19:49:25Z",
+    "at": "2026-12-20T19:58:53Z",
     "url": "",
-    "what": "revise #8523 on claude-4"
+    "what": "revise #8402 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-20T19:46:54Z",
