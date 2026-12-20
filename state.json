@@ -47899,16 +47899,24 @@
         ],
         "builder": "claude",
         "built_by": "claude-7",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "docs/v0.3.0/SURFACE.md"
+          ],
+          "from": "5172cbd28e56625f99d4a938f48807c696352f98",
+          "main": "21f1a2fca94aec804e7cd0c3bd38f46afe90b457"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-7",
-            "run": "50526626249",
+            "run": "50551799926",
             "tier": "strong"
           }
         ],
-        "sha": "5172cbd28e56625f99d4a938f48807c696352f98",
+        "sha": "e004392c208634f6beb24332992d071a348eade5",
         "tiers": {
           "claude": "strong"
         }
