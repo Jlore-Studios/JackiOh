@@ -282,6 +282,32 @@ describe("R81 inline pickers submit a play with no PendingChoice at all", () => 
     expect(onAction).toHaveBeenCalledWith({ type: "play", instanceId: "h3", modes: ["board"] });
   });
 
+  it("#8460 a Heroic play's choice cards say what each option does, under its name", () => {
+    // Lyra (VG #106) before Mighty: the four options the play offers, of the five her script declares.
+    const options = ["arcanePassage", "principalArcanum", "imperialSigil", "brightBulwark"];
+    const view = viewWith({ you: emptySide("p1", { hand: [card({ instanceId: "h106", defId: "vainglorious-106" })] }) });
+    const interaction = playing(
+      options.map((mode): ActionBody => ({ type: "play", instanceId: "h106", modes: [mode] })),
+      "h106",
+    );
+
+    render(withCatalog(<Prompt view={view} interaction={interaction} onAction={vi.fn()} />));
+
+    expect(kindOfModal()).toBe("discover");
+    const words: Record<string, readonly [string, string]> = {
+      arcanePassage: ["Arcane Passage", "Move this to any zone."],
+      principalArcanum: ["Principal Arcanum", "Gain Windfury and “After this attacks, Freeze its target.”"],
+      imperialSigil: ["Imperial Sigil", "For 3 turns, at the end of each turn, deal 4 damage to the enemies in a lane and heal your Units there 4."],
+      brightBulwark: ["Bright Bulwark", "For 3 turns, the other cards in the zones around this are Vanilla."],
+    };
+    for (const option of options) {
+      const choice = screen.getByTestId(`prompt-option-${option}`);
+      const [label, detail] = words[option] ?? ["", ""];
+      expect(choice.querySelector(".choice-card-name")?.textContent).toBe(label);
+      expect(choice.querySelector(".choice-card-text")?.textContent).toBe(detail);
+    }
+  });
+
   it("#24 Efficiency Dividend's choices read printed and live params from the card (§8 #24)", () => {
     const def = CATALOG["core-024"];
     const damage = def?.params?.find((param) => param.key === "damage");

@@ -1,0 +1,5 @@
+# #8504: `clippy::large_futures` (src/lib.rs) flags an awaited future larger than this many bytes, which
+# is boxed instead. Clippy's default. CI's e2e server is built at opt-level 0, where a handler's stack
+# frame holds the futures it awaits inline, so the daily sweep's chain of 60 KB futures overflowed a
+# tokio thread's 2 MiB stack (`53-daily-time-up.cy.ts`).
+future-size-threshold = 16384
