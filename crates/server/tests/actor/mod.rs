@@ -1,6 +1,7 @@
 //! Match actor WebSocket tests (SURFACE §1, docs/v0.3.0/SURFACE.md §0, V14).
 
 pub mod aim;
+pub mod bot_reference;
 pub mod bot_seat;
 pub mod bot_token_seat;
 pub mod checkpoints;

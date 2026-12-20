@@ -153,6 +153,18 @@ pub const BOT_HUMAN_QUEUE_MIN_ARENA_GAMES: u32 = 20;
 /// R7862000: the arena rating a token holds before it may meet a person: the rating every token starts the
 /// arena at (`RATING_START`), so a token that has lost more than it won against the arena's field stays there.
 pub const BOT_HUMAN_QUEUE_MIN_RATING: f64 = RATING_START;
+// SPEC §9.14, The v1 surface (#7864): `bot_play`'s numbers, the reference bot's.
+/// R7864001: the most actions the reference bot sends in one turn before it ends it, so no loop of
+/// abilities outlasts the turn clock.
+pub const BOT_PLAY_TURN_ACTIONS_MAX: u32 = 40;
+/// R7864001: how long the reference bot waits before asking again after a 429 without `retryAfterMs`, or
+/// while its standing admits no game.
+pub const BOT_PLAY_RETRY_MS: i64 = 30 * MS_PER_SECOND;
+/// R7864001: the least time between two of the reference bot's actions, one at a time, each after the last's
+/// answer: under the match host's per-match rate limit, so it is never refused for going too fast.
+pub const BOT_PLAY_ACTION_GAP_MS: i64 = MS_PER_SECOND / 4;
+/// R7864001: how often the reference bot asks whether its arena ticket has met its match.
+pub const BOT_PLAY_POLL_MS: i64 = 2 * MS_PER_SECOND;
 
 /// SPEC §11 R738: the least time between two `aim` frames relayed for one seat. Faster aims are
 /// coalesced, never queued: the newest waits out the interval and goes alone, so the opponent's arrow ends

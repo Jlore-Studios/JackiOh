@@ -21,8 +21,8 @@ use jackioh_shared::bot_api::{
     BotApiQualifierMatch,
 };
 use jackioh_shared::bot_arena::{
-    ARENA_START, ArenaKind, ArenaTicket, ArenaTicketStatus, HouseBot, QualifierProgress, cap_refusal, choose_house, day_start,
-    house_glicko, plan_arena, qualifier_progress, rate_arena_game, shown,
+    ARENA_START, ArenaKind, ArenaTicket, ArenaTicketStatus, HouseBot, QualifierProgress, cap_refusal,
+    choose_house, day_start, house_glicko, plan_arena, qualifier_progress, rate_arena_game, shown,
 };
 use jackioh_shared::bot_conduct::{BotPlayMode, BotStanding, GameConduct, admits};
 use jackioh_shared::deck::FrozenDeck;

@@ -29,6 +29,13 @@ clap = { workspace = true }
 rayon = { workspace = true }
 # comments diff compares two Rust files' tokens with comments stripped (#5312).
 proc-macro2 = { workspace = true }
+# bot-play, the Bot API's reference bot (#7864): its HTTP calls and its match socket.
+tokio = { workspace = true }
+reqwest = { workspace = true }
+tokio-tungstenite = { workspace = true }
+rustls = { workspace = true }
+futures-util = { workspace = true, features = ["sink"] }
+base64 = { workspace = true }
 
 [dev-dependencies]
 # export_card_text.rs: crates/cards/card-text.yaml, parsed (#2498).

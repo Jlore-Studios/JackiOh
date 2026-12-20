@@ -1,0 +1,3638 @@
+{
+  "components": {
+    "schemas": {
+      "ActionBody": {
+        "description": "The engine's action union (SPEC §10.2); a bot sends one of `legal` back as it came.",
+        "x-jackioh-opaque": true
+      },
+      "Aim": {
+        "description": "The engine's aim (R738).",
+        "x-jackioh-opaque": true
+      },
+      "ArenaLeaderboard": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/ArenaLeaderboardEntry"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "entries"
+        ],
+        "type": "object"
+      },
+      "ArenaLeaderboardEntry": {
+        "properties": {
+          "botName": {
+            "type": "string"
+          },
+          "ownerUsername": {
+            "type": "string"
+          },
+          "rating": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "botName",
+          "ownerUsername",
+          "rating"
+        ],
+        "type": "object"
+      },
+      "ArenaTicketStatus": {
+        "enum": [
+          "none",
+          "open",
+          "matched",
+          "cancelled"
+        ]
+      },
+      "BarSettle": {
+        "properties": {
+          "after": {
+            "type": "number"
+          },
+          "before": {
+            "type": "number"
+          },
+          "pays": {
+            "type": "number"
+          },
+          "size": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "before",
+          "after",
+          "size",
+          "pays"
+        ],
+        "type": "object"
+      },
+      "BarsSettled": {
+        "properties": {
+          "card": {
+            "$ref": "#/components/schemas/BarSettle"
+          },
+          "cosmetic": {
+            "$ref": "#/components/schemas/BarSettle"
+          },
+          "cosmeticPaid": {
+            "items": {
+              "$ref": "#/components/schemas/CosmeticTokenStep"
+            },
+            "type": "array"
+          },
+          "cosmeticSizes": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "slotPoints": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "card",
+          "cosmetic",
+          "cosmeticPaid",
+          "cosmeticSizes",
+          "slotPoints"
+        ],
+        "type": "object"
+      },
+      "BotApiArenaRating": {
+        "properties": {
+          "deviation": {
+            "type": "number"
+          },
+          "draws": {
+            "type": "number"
+          },
+          "games": {
+            "type": "number"
+          },
+          "losses": {
+            "type": "number"
+          },
+          "rating": {
+            "type": "number"
+          },
+          "tokenId": {
+            "type": "string"
+          },
+          "wins": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "tokenId",
+          "rating",
+          "deviation",
+          "games",
+          "wins",
+          "losses",
+          "draws"
+        ],
+        "type": "object"
+      },
+      "BotApiArenaTicket": {
+        "properties": {
+          "matchId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/ArenaTicketStatus"
+          },
+          "ticketId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "ticketId",
+          "status",
+          "matchId"
+        ],
+        "type": "object"
+      },
+      "BotApiCardCount": {
+        "properties": {
+          "cardId": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "cardId",
+          "quantity"
+        ],
+        "type": "object"
+      },
+      "BotApiCollection": {
+        "properties": {
+          "cards": {
+            "items": {
+              "$ref": "#/components/schemas/BotApiCardCount"
+            },
+            "type": "array"
+          },
+          "catalogVersion": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "catalogVersion",
+          "cards"
+        ],
+        "type": "object"
+      },
+      "BotApiDeck": {
+        "properties": {
+          "cardBackCosmetic": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cards": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "catalogVersion": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "number"
+          },
+          "fieldCosmetic": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "portrait": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tableCosmetic": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "updatedAt": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "cards",
+          "portrait",
+          "tableCosmetic",
+          "fieldCosmetic",
+          "cardBackCosmetic",
+          "catalogVersion",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "BotApiDecks": {
+        "properties": {
+          "catalogVersion": {
+            "type": "string"
+          },
+          "decks": {
+            "items": {
+              "$ref": "#/components/schemas/BotApiDeck"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "catalogVersion",
+          "decks"
+        ],
+        "type": "object"
+      },
+      "BotApiMe": {
+        "properties": {
+          "expiresAt": {
+            "type": "number"
+          },
+          "profileId": {
+            "type": "string"
+          },
+          "scopes": {
+            "items": {
+              "$ref": "#/components/schemas/BotScope"
+            },
+            "type": "array"
+          },
+          "standing": {
+            "type": "string"
+          },
+          "tokenId": {
+            "type": "string"
+          },
+          "tokenName": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "profileId",
+          "username",
+          "tokenId",
+          "tokenName",
+          "scopes",
+          "standing",
+          "expiresAt"
+        ],
+        "type": "object"
+      },
+      "BotApiOpenedPack": {
+        "properties": {
+          "bars": {
+            "$ref": "#/components/schemas/BarsSettled"
+          },
+          "pack": {
+            "type": "string"
+          },
+          "pity": {
+            "$ref": "#/components/schemas/PityCounters"
+          },
+          "slots": {
+            "items": {
+              "$ref": "#/components/schemas/Slot"
+            },
+            "type": "array"
+          },
+          "unopened": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "pack",
+          "slots",
+          "pity",
+          "unopened",
+          "bars"
+        ],
+        "type": "object"
+      },
+      "BotApiPackCount": {
+        "properties": {
+          "count": {
+            "type": "number"
+          },
+          "pack": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "pack",
+          "count"
+        ],
+        "type": "object"
+      },
+      "BotApiPeopleTicket": {
+        "properties": {
+          "matchId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "queue": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PeopleQueue"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "seriesId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/ArenaTicketStatus"
+          },
+          "ticketId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "ticketId",
+          "queue",
+          "status",
+          "matchId",
+          "seriesId"
+        ],
+        "type": "object"
+      },
+      "BotApiQualifier": {
+        "properties": {
+          "progress": {
+            "$ref": "#/components/schemas/QualifierProgress"
+          },
+          "standing": {
+            "$ref": "#/components/schemas/BotStanding"
+          },
+          "tokenId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "tokenId",
+          "standing",
+          "progress"
+        ],
+        "type": "object"
+      },
+      "BotApiQualifierMatch": {
+        "properties": {
+          "matchId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "matchId"
+        ],
+        "type": "object"
+      },
+      "BotApiQuest": {
+        "properties": {
+          "arrivedAt": {
+            "type": "number"
+          },
+          "jlore": {
+            "type": "number"
+          },
+          "progress": {
+            "type": "number"
+          },
+          "questId": {
+            "type": "string"
+          },
+          "target": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          },
+          "xp": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "questId",
+          "title",
+          "progress",
+          "target",
+          "jlore",
+          "xp",
+          "arrivedAt"
+        ],
+        "type": "object"
+      },
+      "BotApiQuests": {
+        "properties": {
+          "nextDueAt": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "quests": {
+            "items": {
+              "$ref": "#/components/schemas/BotApiQuest"
+            },
+            "type": "array"
+          },
+          "replacesLeft": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "quests",
+          "nextDueAt",
+          "replacesLeft"
+        ],
+        "type": "object"
+      },
+      "BotApiRank": {
+        "properties": {
+          "draws": {
+            "type": "number"
+          },
+          "floor": {
+            "type": "number"
+          },
+          "games": {
+            "type": "number"
+          },
+          "jlorious": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ladder": {
+            "$ref": "#/components/schemas/Ladder"
+          },
+          "ladderSlot": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "losses": {
+            "type": "number"
+          },
+          "peakJlorious": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "peakLadder": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "season": {
+            "type": "string"
+          },
+          "tokenId": {
+            "type": "string"
+          },
+          "wins": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "tokenId",
+          "season",
+          "ladder",
+          "ladderSlot",
+          "floor",
+          "peakLadder",
+          "peakJlorious",
+          "jlorious",
+          "games",
+          "wins",
+          "losses",
+          "draws"
+        ],
+        "type": "object"
+      },
+      "BotApiStanding": {
+        "properties": {
+          "reasons": {
+            "items": {
+              "$ref": "#/components/schemas/ConductReading"
+            },
+            "type": "array"
+          },
+          "signals": {
+            "items": {
+              "$ref": "#/components/schemas/ConductReading"
+            },
+            "type": "array"
+          },
+          "standing": {
+            "$ref": "#/components/schemas/BotStanding"
+          },
+          "strikes": {
+            "type": "number"
+          },
+          "suspendedUntil": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tokenId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "tokenId",
+          "standing",
+          "strikes",
+          "suspendedUntil",
+          "reasons",
+          "signals"
+        ],
+        "type": "object"
+      },
+      "BotApiTrio": {
+        "properties": {
+          "createdAt": {
+            "type": "number"
+          },
+          "deckIds": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "deckIds",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "BotApiTrios": {
+        "properties": {
+          "trios": {
+            "items": {
+              "$ref": "#/components/schemas/BotApiTrio"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "trios"
+        ],
+        "type": "object"
+      },
+      "BotApiWallet": {
+        "properties": {
+          "jlore": {
+            "type": "number"
+          },
+          "unopened": {
+            "items": {
+              "$ref": "#/components/schemas/BotApiPackCount"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "jlore",
+          "unopened"
+        ],
+        "type": "object"
+      },
+      "BotScope": {
+        "enum": [
+          "account:read",
+          "decks:write",
+          "economy:write",
+          "play:ranked",
+          "play:arena",
+          "play:casual"
+        ]
+      },
+      "BotStanding": {
+        "enum": [
+          "probation",
+          "good",
+          "watch",
+          "throttled",
+          "suspended",
+          "disabled"
+        ]
+      },
+      "CardPicks": {
+        "description": "One card's picks (R1834003), as a person's client reads them.",
+        "x-jackioh-opaque": true
+      },
+      "CardStamp": {
+        "description": "One card's stamp (R3013002), as a person's client reads it.",
+        "x-jackioh-opaque": true
+      },
+      "ChallengeAnswer": {
+        "description": "A challenge as the person's `POST /api/challenges` answers it (SPEC §9.5).",
+        "x-jackioh-opaque": true
+      },
+      "CombatForecast": {
+        "description": "The engine's combat forecast (R3477000).",
+        "x-jackioh-opaque": true
+      },
+      "ConductLevel": {
+        "enum": [
+          "clear",
+          "watch",
+          "breach"
+        ]
+      },
+      "ConductReading": {
+        "properties": {
+          "judged": {
+            "type": "boolean"
+          },
+          "level": {
+            "$ref": "#/components/schemas/ConductLevel"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "of": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "signal": {
+            "$ref": "#/components/schemas/ConductSignal"
+          },
+          "value": {
+            "type": "number"
+          },
+          "watch": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "signal",
+          "value",
+          "of",
+          "watch",
+          "limit",
+          "judged",
+          "level"
+        ],
+        "type": "object"
+      },
+      "ConductSignal": {
+        "enum": [
+          "refused",
+          "tooFast",
+          "clockTurns",
+          "idleTurns",
+          "abandons",
+          "earlyConcedes",
+          "objections",
+          "gameRefused",
+          "gameTooFast",
+          "gameMalformed",
+          "hourRefusals",
+          "hourQueueChurn"
+        ]
+      },
+      "CosmeticRarity": {
+        "enum": [
+          "Common",
+          "Rare",
+          "Epic",
+          "Legendary",
+          "Mythic"
+        ]
+      },
+      "CosmeticTokenStep": {
+        "enum": [
+          "rare",
+          "epic",
+          "legendary",
+          "cosmeticPack"
+        ]
+      },
+      "DeckInput": {
+        "description": "The person's `PUT /api/decks/:id` body (SPEC §9.5), under the same deck rules.",
+        "x-jackioh-opaque": true
+      },
+      "EmoteId": {
+        "enum": [
+          "greetings",
+          "wellPlayed",
+          "oops",
+          "thanks",
+          "threaten",
+          "sob",
+          "yawn",
+          "laugh",
+          "angry",
+          "wahWah",
+          "wave",
+          "clap",
+          "thumbsUp",
+          "facepalm",
+          "shrug",
+          "thinking",
+          "heart",
+          "fire",
+          "skull",
+          "sweat",
+          "cool",
+          "gasp",
+          "salute",
+          "party"
+        ]
+      },
+      "Format": {
+        "enum": [
+          "core",
+          "classic",
+          "meditative",
+          "stinkyscape"
+        ]
+      },
+      "FormatPick": {
+        "anyOf": [
+          {
+            "const": "all"
+          },
+          {
+            "const": "random"
+          },
+          {
+            "$ref": "#/components/schemas/Format"
+          }
+        ]
+      },
+      "GameEconomy": {
+        "description": "What a result paid (#1657); never a bot's.",
+        "x-jackioh-opaque": true
+      },
+      "Ladder": {
+        "enum": [
+          "constructed",
+          "random"
+        ]
+      },
+      "MatchClocks": {
+        "description": "The match's clocks (SPEC §9.5), as a person's client reads them.",
+        "x-jackioh-opaque": true
+      },
+      "PeopleQueue": {
+        "enum": [
+          "ranked",
+          "casual"
+        ]
+      },
+      "PityCounters": {
+        "properties": {
+          "epic": {
+            "type": "number"
+          },
+          "legendary": {
+            "type": "number"
+          },
+          "mythic": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "epic",
+          "legendary",
+          "mythic"
+        ],
+        "type": "object"
+      },
+      "PlayerId": {
+        "enum": [
+          "p1",
+          "p2"
+        ]
+      },
+      "PlayerView": {
+        "description": "The engine's `PlayerView` (SPEC §10.8): the seat's view, its own contract (SURFACE).",
+        "x-jackioh-opaque": true
+      },
+      "PortraitId": {
+        "enum": [
+          "vanilla",
+          "gary",
+          "timmy",
+          "dfender",
+          "felinors",
+          "shredder"
+        ]
+      },
+      "PrintedRarity": {
+        "enum": [
+          "Common",
+          "Rare",
+          "Epic",
+          "Legendary",
+          "Mythic"
+        ]
+      },
+      "PromptKind": {
+        "enum": [
+          "discover",
+          "target",
+          "mode",
+          "mulligan",
+          "hand",
+          "zone",
+          "tribute",
+          "direction",
+          "x",
+          "embiggen",
+          "number",
+          "answer",
+          "cell",
+          "reward",
+          "pick",
+          "craft",
+          "market"
+        ]
+      },
+      "QualifierProgress": {
+        "properties": {
+          "breached": {
+            "type": "number"
+          },
+          "games": {
+            "type": "number"
+          },
+          "qualified": {
+            "type": "boolean"
+          },
+          "window": {
+            "type": "number"
+          },
+          "wins": {
+            "type": "number"
+          },
+          "winsNeeded": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "games",
+          "wins",
+          "breached",
+          "winsNeeded",
+          "window",
+          "qualified"
+        ],
+        "type": "object"
+      },
+      "QueueRequest": {
+        "description": "The person's `POST /api/queue` body (SPEC §9.5).",
+        "x-jackioh-opaque": true
+      },
+      "Refusal": {
+        "properties": {
+          "error": {
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "details": {
+                "properties": {
+                  "retryAfterMs": {
+                    "type": "number"
+                  }
+                },
+                "type": "object"
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "type": "object"
+      },
+      "RematchMode": {
+        "enum": [
+          "bo1",
+          "random"
+        ]
+      },
+      "SeatLoadout": {
+        "description": "One seat's frozen loadout (R1834002), as a person's client reads it.",
+        "x-jackioh-opaque": true
+      },
+      "SeriesPick": {
+        "description": "The person's `POST /api/series/:id/pick` body (SPEC §9.5).",
+        "x-jackioh-opaque": true
+      },
+      "SeriesView": {
+        "description": "A Conquest series as the person's `GET /api/series/:id` answers it (SPEC §9.5).",
+        "x-jackioh-opaque": true
+      },
+      "Slot": {
+        "properties": {
+          "cardId": {
+            "type": "string"
+          },
+          "grant": {
+            "$ref": "#/components/schemas/SlotGrant"
+          },
+          "rarity": {
+            "$ref": "#/components/schemas/PrintedRarity"
+          }
+        },
+        "required": [
+          "rarity",
+          "cardId",
+          "grant"
+        ],
+        "type": "object"
+      },
+      "SlotGrant": {
+        "anyOf": [
+          {
+            "properties": {
+              "kind": {
+                "const": "card"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "below": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "cosmeticId": {
+                "type": "string"
+              },
+              "cosmeticRarity": {
+                "$ref": "#/components/schemas/CosmeticRarity"
+              },
+              "kind": {
+                "const": "cosmetic"
+              }
+            },
+            "required": [
+              "kind",
+              "cosmeticId",
+              "cosmeticRarity"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "cosmeticRarity": {
+                "$ref": "#/components/schemas/CosmeticRarity"
+              },
+              "kind": {
+                "const": "bars"
+              }
+            },
+            "required": [
+              "kind",
+              "cosmeticRarity"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "TrioInput": {
+        "description": "The person's `PUT /api/trios/:id` body (SPEC §9.5).",
+        "x-jackioh-opaque": true
+      }
+    },
+    "securitySchemes": {
+      "bot": {
+        "description": "`Bot <token>`, a token its person minted. Each route names the one scope it needs.",
+        "in": "header",
+        "name": "Authorization",
+        "type": "apiKey",
+        "x-jackioh-scopes": {
+          "account:read": "Read the account: its collection, wallet, quests, decks, trios, standing, ratings and queues.",
+          "decks:write": "Save a deck or a trio, under the same deck rules as a person's.",
+          "economy:write": "Open a pack or replace a quest; each spend needs an Idempotency-Key.",
+          "play:arena": "The qualifier and the Bot Arena.",
+          "play:casual": "The unranked queue against players who opted in, and friends' challenges.",
+          "play:ranked": "The ranked queue and its Conquest series."
+        }
+      }
+    }
+  },
+  "info": {
+    "description": "A program of your own acting for your account (SPEC §9.14). Written by `cargo jackioh bot-api openapi` from the server's v1 snapshot; within v1 a change only adds. The match socket and its frames are under `x-jackioh-socket`.",
+    "title": "JackiOh Bot API",
+    "version": "v1"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/arena/leaderboard": {
+      "get": {
+        "operationId": "get /api/arena/leaderboard",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArenaLeaderboard"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "A body or query the route cannot read."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Past a request budget: wait `error.details.retryAfterMs` (also `Retry-After`)."
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/bot/v1/arena/queue": {
+      "delete": {
+        "operationId": "delete /api/bot/v1/arena/queue",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BotApiArenaTicket"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "A body or query the route cannot read."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "No live token: revoked, expired, unknown, or the Bot API is off."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "The token lacks the route's scope, or its standing or the entry bar refuses it."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Past a request budget: wait `error.details.retryAfterMs` (also `Retry-After`)."
+          }
+        },
+        "security": [
+          {
+            "bot": [
+              "play:arena"
+            ]
+          }
+        ],
+        "x-jackioh-scope": "play:arena"
+      },
+      "get": {
+        "operationId": "get /api/bot/v1/arena/queue",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BotApiArenaTicket"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "A body or query the route cannot read."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "No live token: revoked, expired, unknown, or the Bot API is off."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "The token lacks the route's scope, or its standing or the entry bar refuses it."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Past a request budget: wait `error.details.retryAfterMs` (also `Retry-After`)."
+          }
+        },
+        "security": [
+          {
+            "bot": [
+              "account:read"
+            ]
+          }
+        ],
+        "x-jackioh-scope": "account:read"
+      },
+      "post": {
+        "operationId": "post /api/bot/v1/arena/queue",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "deckId": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "deckId"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BotApiArenaTicket"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "A body or query the route cannot read."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "No live token: revoked, expired, unknown, or the Bot API is off."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "The token lacks the route's scope, or its standing or the entry bar refuses it."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Past a request budget: wait `error.details.retryAfterMs` (also `Retry-After`)."
+          }
+        },
+        "security": [
+          {
+            "bot": [
+              "play:arena"
+            ]
+          }
+        ],
+        "x-jackioh-scope": "play:arena"
+      }
+    },
+    "/api/bot/v1/arena/rating": {
+      "get": {
+        "operationId": "get /api/bot/v1/arena/rating",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BotApiArenaRating"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "A body or query the route cannot read."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "No live token: revoked, expired, unknown, or the Bot API is off."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "The token lacks the route's scope, or its standing or the entry bar refuses it."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Past a request budget: wait `error.details.retryAfterMs` (also `Retry-After`)."
+          }
+        },
+        "security": [
+          {
+            "bot": [
+              "account:read"
+            ]
+          }
+        ],
+        "x-jackioh-scope": "account:read"
+      }
+    },
+    "/api/bot/v1/casual/queue": {
+      "delete": {
+        "operationId": "delete /api/bot/v1/casual/queue",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BotApiPeopleTicket"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "A body or query the route cannot read."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "No live token: revoked, expired, unknown, or the Bot API is off."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "The token lacks the route's scope, or its standing or the entry bar refuses it."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Past a request budget: wait `error.details.retryAfterMs` (also `Retry-After`)."
+          }
+        },
+        "security": [
+          {
+            "bot": [
+              "play:casual"
+            ]
+          }
+        ],
+        "x-jackioh-scope": "play:casual"
+      },
+      "post": {
+        "operationId": "post /api/bot/v1/casual/queue",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QueueRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BotApiPeopleTicket"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "A body or query the route cannot read."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "No live token: revoked, expired, unknown, or the Bot API is off."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "The token lacks the route's scope, or its standing or the entry bar refuses it."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Past a request budget: wait `error.details.retryAfterMs` (also `Retry-After`)."
+          }
+        },
+        "security": [
+          {
+            "bot": [
+              "play:casual"
+            ]
+          }
+        ],
+        "x-jackioh-scope": "play:casual"
+      }
+    },
+    "/api/bot/v1/challenges": {
+      "post": {
+        "operationId": "post /api/bot/v1/challenges",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "friendId": {
+                    "type": "string"
+                  },
+                  "mode": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "friendId",
+                  "mode"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChallengeAnswer"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "A body or query the route cannot read."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "No live token: revoked, expired, unknown, or the Bot API is off."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "The token lacks the route's scope, or its standing or the entry bar refuses it."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Past a request budget: wait `error.details.retryAfterMs` (also `Retry-After`)."
+          }
+        },
+        "security": [
+          {
+            "bot": [
+              "play:casual"
+            ]
+          }
+        ],
+        "x-jackioh-scope": "play:casual"
+      }
+    },
+    "/api/bot/v1/collection": {
+      "get": {
+        "operationId": "get /api/bot/v1/collection",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BotApiCollection"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "A body or query the route cannot read."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "No live token: revoked, expired, unknown, or the Bot API is off."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "The token lacks the route's scope, or its standing or the entry bar refuses it."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Past a request budget: wait `error.details.retryAfterMs` (also `Retry-After`)."
+          }
+        },
+        "security": [
+          {
+            "bot": [
+              "account:read"
+            ]
+          }
+        ],
+        "x-jackioh-scope": "account:read"
+      }
+    },
+    "/api/bot/v1/decks": {
+      "get": {
+        "operationId": "get /api/bot/v1/decks",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BotApiDecks"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "A body or query the route cannot read."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "No live token: revoked, expired, unknown, or the Bot API is off."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "The token lacks the route's scope, or its standing or the entry bar refuses it."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Past a request budget: wait `error.details.retryAfterMs` (also `Retry-After`)."
+          }
+        },
+        "security": [
+          {
+            "bot": [
+              "account:read"
+            ]
+          }
+        ],
+        "x-jackioh-scope": "account:read"
+      }
+    },
+    "/api/bot/v1/decks/{id}": {
+      "put": {
+        "operationId": "put /api/bot/v1/decks/:id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeckInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BotApiDeck"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "A body or query the route cannot read."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "No live token: revoked, expired, unknown, or the Bot API is off."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "The token lacks the route's scope, or its standing or the entry bar refuses it."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Past a request budget: wait `error.details.retryAfterMs` (also `Retry-After`)."
+          }
+        },
+        "security": [
+          {
+            "bot": [
+              "decks:write"
+            ]
+          }
+        ],
+        "x-jackioh-scope": "decks:write"
+      }
+    },
+    "/api/bot/v1/match": {
+      "get": {
+        "operationId": "get /api/bot/v1/match",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "matchId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "seriesId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "matchId",
+                    "seriesId"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "A body or query the route cannot read."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "No live token: revoked, expired, unknown, or the Bot API is off."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "The token lacks the route's scope, or its standing or the entry bar refuses it."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Past a request budget: wait `error.details.retryAfterMs` (also `Retry-After`)."
+          }
+        },
+        "security": [
+          {
+            "bot": [
+              "account:read"
+            ]
+          }
+        ],
+        "x-jackioh-scope": "account:read"
+      }
+    },
+    "/api/bot/v1/me": {
+      "get": {
+        "operationId": "get /api/bot/v1/me",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BotApiMe"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "A body or query the route cannot read."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "No live token: revoked, expired, unknown, or the Bot API is off."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "The token lacks the route's scope, or its standing or the entry bar refuses it."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Past a request budget: wait `error.details.retryAfterMs` (also `Retry-After`)."
+          }
+        },
+        "security": [
+          {
+            "bot": [
+              "account:read"
+            ]
+          }
+        ],
+        "x-jackioh-scope": "account:read"
+      }
+    },
+    "/api/bot/v1/packs/open": {
+      "post": {
+        "operationId": "post /api/bot/v1/packs/open",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "pack": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "pack"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BotApiOpenedPack"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "A body or query the route cannot read."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "No live token: revoked, expired, unknown, or the Bot API is off."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "The token lacks the route's scope, or its standing or the entry bar refuses it."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Past a request budget: wait `error.details.retryAfterMs` (also `Retry-After`)."
+          }
+        },
+        "security": [
+          {
+            "bot": [
+              "economy:write"
+            ]
+          }
+        ],
+        "x-jackioh-scope": "economy:write"
+      }
+    },
+    "/api/bot/v1/qualify": {
+      "get": {
+        "operationId": "get /api/bot/v1/qualify",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BotApiQualifier"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "A body or query the route cannot read."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "No live token: revoked, expired, unknown, or the Bot API is off."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "The token lacks the route's scope, or its standing or the entry bar refuses it."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Past a request budget: wait `error.details.retryAfterMs` (also `Retry-After`)."
+          }
+        },
+        "security": [
+          {
+            "bot": [
+              "account:read"
+            ]
+          }
+        ],
+        "x-jackioh-scope": "account:read"
+      },
+      "post": {
+        "operationId": "post /api/bot/v1/qualify",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "deckId": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "deckId"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BotApiQualifierMatch"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "A body or query the route cannot read."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "No live token: revoked, expired, unknown, or the Bot API is off."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "The token lacks the route's scope, or its standing or the entry bar refuses it."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Past a request budget: wait `error.details.retryAfterMs` (also `Retry-After`)."
+          }
+        },
+        "security": [
+          {
+            "bot": [
+              "play:arena"
+            ]
+          }
+        ],
+        "x-jackioh-scope": "play:arena"
+      }
+    },
+    "/api/bot/v1/quests": {
+      "get": {
+        "operationId": "get /api/bot/v1/quests",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BotApiQuests"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "A body or query the route cannot read."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "No live token: revoked, expired, unknown, or the Bot API is off."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "The token lacks the route's scope, or its standing or the entry bar refuses it."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Past a request budget: wait `error.details.retryAfterMs` (also `Retry-After`)."
+          }
+        },
+        "security": [
+          {
+            "bot": [
+              "account:read"
+            ]
+          }
+        ],
+        "x-jackioh-scope": "account:read"
+      }
+    },
+    "/api/bot/v1/quests/{questId}/replace": {
+      "post": {
+        "operationId": "post /api/bot/v1/quests/:questId/replace",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "questId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BotApiQuests"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "A body or query the route cannot read."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "No live token: revoked, expired, unknown, or the Bot API is off."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "The token lacks the route's scope, or its standing or the entry bar refuses it."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Past a request budget: wait `error.details.retryAfterMs` (also `Retry-After`)."
+          }
+        },
+        "security": [
+          {
+            "bot": [
+              "economy:write"
+            ]
+          }
+        ],
+        "x-jackioh-scope": "economy:write"
+      }
+    },
+    "/api/bot/v1/queue": {
+      "get": {
+        "operationId": "get /api/bot/v1/queue",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BotApiPeopleTicket"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "A body or query the route cannot read."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "No live token: revoked, expired, unknown, or the Bot API is off."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "The token lacks the route's scope, or its standing or the entry bar refuses it."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Past a request budget: wait `error.details.retryAfterMs` (also `Retry-After`)."
+          }
+        },
+        "security": [
+          {
+            "bot": [
+              "account:read"
+            ]
+          }
+        ],
+        "x-jackioh-scope": "account:read"
+      }
+    },
+    "/api/bot/v1/ranked": {
+      "get": {
+        "operationId": "get /api/bot/v1/ranked",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "ladder",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Ladder"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BotApiRank"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "A body or query the route cannot read."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "No live token: revoked, expired, unknown, or the Bot API is off."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "The token lacks the route's scope, or its standing or the entry bar refuses it."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Past a request budget: wait `error.details.retryAfterMs` (also `Retry-After`)."
+          }
+        },
+        "security": [
+          {
+            "bot": [
+              "account:read"
+            ]
+          }
+        ],
+        "x-jackioh-scope": "account:read"
+      }
+    },
+    "/api/bot/v1/ranked/queue": {
+      "delete": {
+        "operationId": "delete /api/bot/v1/ranked/queue",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BotApiPeopleTicket"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "A body or query the route cannot read."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "No live token: revoked, expired, unknown, or the Bot API is off."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "The token lacks the route's scope, or its standing or the entry bar refuses it."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Past a request budget: wait `error.details.retryAfterMs` (also `Retry-After`)."
+          }
+        },
+        "security": [
+          {
+            "bot": [
+              "play:ranked"
+            ]
+          }
+        ],
+        "x-jackioh-scope": "play:ranked"
+      },
+      "post": {
+        "operationId": "post /api/bot/v1/ranked/queue",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QueueRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BotApiPeopleTicket"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "A body or query the route cannot read."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "No live token: revoked, expired, unknown, or the Bot API is off."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "The token lacks the route's scope, or its standing or the entry bar refuses it."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Past a request budget: wait `error.details.retryAfterMs` (also `Retry-After`)."
+          }
+        },
+        "security": [
+          {
+            "bot": [
+              "play:ranked"
+            ]
+          }
+        ],
+        "x-jackioh-scope": "play:ranked"
+      }
+    },
+    "/api/bot/v1/series/{id}": {
+      "get": {
+        "operationId": "get /api/bot/v1/series/:id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeriesView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "A body or query the route cannot read."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "No live token: revoked, expired, unknown, or the Bot API is off."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "The token lacks the route's scope, or its standing or the entry bar refuses it."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Past a request budget: wait `error.details.retryAfterMs` (also `Retry-After`)."
+          }
+        },
+        "security": [
+          {
+            "bot": [
+              "play:ranked"
+            ]
+          }
+        ],
+        "x-jackioh-scope": "play:ranked"
+      }
+    },
+    "/api/bot/v1/series/{id}/pick": {
+      "post": {
+        "operationId": "post /api/bot/v1/series/:id/pick",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeriesPick"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeriesView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "A body or query the route cannot read."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "No live token: revoked, expired, unknown, or the Bot API is off."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "The token lacks the route's scope, or its standing or the entry bar refuses it."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Past a request budget: wait `error.details.retryAfterMs` (also `Retry-After`)."
+          }
+        },
+        "security": [
+          {
+            "bot": [
+              "play:ranked"
+            ]
+          }
+        ],
+        "x-jackioh-scope": "play:ranked"
+      }
+    },
+    "/api/bot/v1/standing": {
+      "get": {
+        "operationId": "get /api/bot/v1/standing",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BotApiStanding"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "A body or query the route cannot read."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "No live token: revoked, expired, unknown, or the Bot API is off."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "The token lacks the route's scope, or its standing or the entry bar refuses it."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Past a request budget: wait `error.details.retryAfterMs` (also `Retry-After`)."
+          }
+        },
+        "security": [
+          {
+            "bot": [
+              "account:read"
+            ]
+          }
+        ],
+        "x-jackioh-scope": "account:read"
+      }
+    },
+    "/api/bot/v1/trios": {
+      "get": {
+        "operationId": "get /api/bot/v1/trios",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BotApiTrios"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "A body or query the route cannot read."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "No live token: revoked, expired, unknown, or the Bot API is off."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "The token lacks the route's scope, or its standing or the entry bar refuses it."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Past a request budget: wait `error.details.retryAfterMs` (also `Retry-After`)."
+          }
+        },
+        "security": [
+          {
+            "bot": [
+              "account:read"
+            ]
+          }
+        ],
+        "x-jackioh-scope": "account:read"
+      }
+    },
+    "/api/bot/v1/trios/{id}": {
+      "put": {
+        "operationId": "put /api/bot/v1/trios/:id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrioInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BotApiTrio"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "A body or query the route cannot read."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "No live token: revoked, expired, unknown, or the Bot API is off."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "The token lacks the route's scope, or its standing or the entry bar refuses it."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Past a request budget: wait `error.details.retryAfterMs` (also `Retry-After`)."
+          }
+        },
+        "security": [
+          {
+            "bot": [
+              "decks:write"
+            ]
+          }
+        ],
+        "x-jackioh-scope": "decks:write"
+      }
+    },
+    "/api/bot/v1/wallet": {
+      "get": {
+        "operationId": "get /api/bot/v1/wallet",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BotApiWallet"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "A body or query the route cannot read."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "No live token: revoked, expired, unknown, or the Bot API is off."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "The token lacks the route's scope, or its standing or the entry bar refuses it."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Past a request budget: wait `error.details.retryAfterMs` (also `Retry-After`)."
+          }
+        },
+        "security": [
+          {
+            "bot": [
+              "account:read"
+            ]
+          }
+        ],
+        "x-jackioh-scope": "account:read"
+      }
+    }
+  },
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
+  "x-jackioh-socket": {
+    "frames": {
+      "client": {
+        "action": {
+          "properties": {
+            "action": {
+              "allOf": [
+                {
+                  "properties": {
+                    "nonce": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "nonce"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "$ref": "#/components/schemas/ActionBody"
+                }
+              ]
+            }
+          },
+          "required": [
+            "action"
+          ],
+          "type": "object"
+        },
+        "emote": {
+          "properties": {
+            "emote": {
+              "$ref": "#/components/schemas/EmoteId"
+            }
+          },
+          "required": [
+            "emote"
+          ],
+          "type": "object"
+        },
+        "hello": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      },
+      "server": {
+        "ack": {
+          "properties": {
+            "nonce": {
+              "type": "string"
+            },
+            "seq": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "nonce",
+            "seq"
+          ],
+          "type": "object"
+        },
+        "aim": {
+          "properties": {
+            "aim": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Aim"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "from": {
+              "$ref": "#/components/schemas/PlayerId"
+            }
+          },
+          "required": [
+            "from",
+            "aim"
+          ],
+          "type": "object"
+        },
+        "cardLoadouts": {
+          "properties": {
+            "cards": {
+              "items": {
+                "$ref": "#/components/schemas/CardPicks"
+              },
+              "type": "array"
+            },
+            "seat": {
+              "$ref": "#/components/schemas/PlayerId"
+            },
+            "stamps": {
+              "items": {
+                "$ref": "#/components/schemas/CardStamp"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "seat",
+            "cards"
+          ],
+          "type": "object"
+        },
+        "choiceHover": {
+          "properties": {
+            "from": {
+              "$ref": "#/components/schemas/PlayerId"
+            },
+            "index": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "from",
+            "index"
+          ],
+          "type": "object"
+        },
+        "clock": {
+          "properties": {
+            "clocks": {
+              "$ref": "#/components/schemas/MatchClocks"
+            },
+            "now": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "now",
+            "clocks"
+          ],
+          "type": "object"
+        },
+        "emote": {
+          "properties": {
+            "emote": {
+              "$ref": "#/components/schemas/EmoteId"
+            },
+            "from": {
+              "$ref": "#/components/schemas/PlayerId"
+            }
+          },
+          "required": [
+            "from",
+            "emote"
+          ],
+          "type": "object"
+        },
+        "error": {
+          "properties": {
+            "code": {
+              "enum": [
+                "malformed",
+                "illegal_action",
+                "forbidden",
+                "rate_limited",
+                "match_over",
+                "internal"
+              ]
+            },
+            "message": {
+              "type": "string"
+            },
+            "nonce": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "code",
+            "message"
+          ],
+          "type": "object"
+        },
+        "legal": {
+          "properties": {
+            "actions": {
+              "items": {
+                "$ref": "#/components/schemas/ActionBody"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "actions"
+          ],
+          "type": "object"
+        },
+        "loadouts": {
+          "properties": {
+            "automated": {
+              "properties": {
+                "p1": {
+                  "type": "boolean"
+                },
+                "p2": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "p1",
+                "p2"
+              ],
+              "type": "object"
+            },
+            "p1": {
+              "$ref": "#/components/schemas/SeatLoadout"
+            },
+            "p2": {
+              "$ref": "#/components/schemas/SeatLoadout"
+            }
+          },
+          "required": [
+            "p1",
+            "p2"
+          ],
+          "type": "object"
+        },
+        "portraits": {
+          "properties": {
+            "automated": {
+              "properties": {
+                "p1": {
+                  "type": "boolean"
+                },
+                "p2": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "p1",
+                "p2"
+              ],
+              "type": "object"
+            },
+            "emotes": {
+              "items": {
+                "$ref": "#/components/schemas/EmoteId"
+              },
+              "type": "array"
+            },
+            "format": {
+              "$ref": "#/components/schemas/FormatPick"
+            },
+            "p1": {
+              "$ref": "#/components/schemas/PortraitId"
+            },
+            "p2": {
+              "$ref": "#/components/schemas/PortraitId"
+            }
+          },
+          "required": [
+            "p1",
+            "p2",
+            "emotes",
+            "format"
+          ],
+          "type": "object"
+        },
+        "prompt": {
+          "properties": {
+            "choiceId": {
+              "type": "string"
+            },
+            "deadline": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "forYou": {
+              "type": "boolean"
+            },
+            "kind": {
+              "$ref": "#/components/schemas/PromptKind"
+            },
+            "pendingFor": {
+              "$ref": "#/components/schemas/PlayerId"
+            }
+          },
+          "required": [
+            "forYou",
+            "pendingFor",
+            "deadline"
+          ],
+          "type": "object"
+        },
+        "rematch": {
+          "properties": {
+            "matchId": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "mode": {
+              "$ref": "#/components/schemas/RematchMode"
+            },
+            "opponentHere": {
+              "type": "boolean"
+            },
+            "opponentOffer": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "v": {
+              "type": "number"
+            },
+            "youOffered": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "v",
+            "youOffered",
+            "opponentOffer",
+            "opponentHere",
+            "matchId",
+            "mode"
+          ],
+          "type": "object"
+        },
+        "series": {
+          "properties": {
+            "series": {
+              "$ref": "#/components/schemas/SeriesView"
+            },
+            "v": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "v",
+            "series"
+          ],
+          "type": "object"
+        },
+        "spectatorEmote": {
+          "properties": {
+            "emote": {
+              "$ref": "#/components/schemas/EmoteId"
+            },
+            "watcher": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "watcher",
+            "emote"
+          ],
+          "type": "object"
+        },
+        "spectatorHand": {
+          "properties": {
+            "emotes": {
+              "items": {
+                "$ref": "#/components/schemas/EmoteId"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "emotes"
+          ],
+          "type": "object"
+        },
+        "view": {
+          "properties": {
+            "economy": {
+              "$ref": "#/components/schemas/GameEconomy"
+            },
+            "forecast": {
+              "$ref": "#/components/schemas/CombatForecast"
+            },
+            "jloreCapped": {
+              "type": "boolean"
+            },
+            "legal": {
+              "items": {
+                "$ref": "#/components/schemas/ActionBody"
+              },
+              "type": "array"
+            },
+            "view": {
+              "$ref": "#/components/schemas/PlayerView"
+            }
+          },
+          "required": [
+            "view",
+            "legal"
+          ],
+          "type": "object"
+        },
+        "watchers": {
+          "properties": {
+            "count": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "count"
+          ],
+          "type": "object"
+        }
+      }
+    },
+    "socket": {
+      "path": "/ws/match?matchId=<id>",
+      "subprotocols": [
+        "jackioh.v1",
+        "jackioh.bot.v1.<the token in base64url>"
+      ]
+    }
+  }
+}
