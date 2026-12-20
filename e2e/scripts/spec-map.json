@@ -1103,6 +1103,9 @@
       "e2e/support/testids.ts",
       "e2e/support/types.ts"
     ],
+    "no-fixed-wait.cy.tsx": [
+      "e2e/support/noFixedWait.ts"
+    ],
     "oauth-row.cy.tsx": [
       "apps/web/src/auth/",
       "apps/web/src/net/"
