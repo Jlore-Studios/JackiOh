@@ -48308,11 +48308,11 @@
       "action": "build",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-19T23:16:25Z",
+        "at": "2026-12-20T00:38:49Z",
         "difficulty": "hard",
-        "provider": "claude-3",
-        "tier": "medium",
-        "why": "Rule 2 and rule 3: the change edits `crates/ai/src/sweep.rs` (`judge_card`) and must keep the Rust verdict, the tools report and the Python loader's `_pass2_flags` in agreement. It changes no play decision, but I was torn, so I rate it hard."
+        "provider": "claude-8",
+        "tier": "strong",
+        "why": "Rules 2 and 3: it edits the AI's sweep verdict in crates/ai/src/sweep.rs (judge_card), and the Rust verdict, the analysis loader's _pass2_flags and the shared fixture must agree; the earlier run also rated it hard"
       },
       "failures": 0,
       "forced": false,
