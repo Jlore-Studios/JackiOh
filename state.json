@@ -48924,7 +48924,18 @@
           "claude": "strong"
         }
       },
-      "waiting_comment": 7878430899
+      "waiting_comment": 7878430899,
+      "waiting_turn": {
+        "behind": [
+          8402
+        ],
+        "ends": "2026-12-20T15:53:37Z",
+        "from_run": "50625327845",
+        "head": "d2f1762196b2e313b0e7b55a3fa7d53bf8afb3f3",
+        "model": "opus",
+        "provider": "claude-1",
+        "since": "2026-12-20T13:53:37Z"
+      }
     },
     "8404": {
       "action": "review",
