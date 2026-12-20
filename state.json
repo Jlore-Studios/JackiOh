@@ -54384,12 +54384,13 @@
       "merge_owner": "claude-8",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-8",
+      "provider": "claude-3",
       "queued_at": "2026-12-20T20:45:24Z",
-      "run_id": "50677905389",
+      "run_id": "pending:5cf54904-1797805393",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1315,
-      "started_at": "2026-12-20T20:46:52Z",
+      "started_at": "2026-12-20T22:23:59Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -54565,9 +54566,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-20T22:11:18Z",
+    "at": "2026-12-20T22:23:59Z",
     "url": "",
-    "what": "suggestions (client) on claude-8"
+    "what": "spot-check #8529 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-20T22:16:57Z",
@@ -80960,7 +80961,15 @@
         "n": 1315,
         "pr": 8529,
         "queued_at": "2026-12-20T22:21:28Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "run_id": "pending:5cf54904-1797805393",
         "sha": "cef60e927835a49358023d4705bcfd45414d0e19",
+        "started_at": "2026-12-20T22:23:59Z",
         "status": "queued",
         "title": "Patch (part 4 of 16): puzzles in the browser: the practice host's puzzle game and the WebAssembly bindings",
         "tries": 0
