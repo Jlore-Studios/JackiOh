@@ -22,6 +22,11 @@
 //! - `notifications`: the in-game feed, pushed over `/ws/social` (SPEC §9.4, §9.13; R4039000).
 //! - `bot_api`: bot tokens and the `/api/bot/v1` facade (SPEC §9.14, R7858000 to R7858006).
 
+// #8504: an awaited future over `future-size-threshold` (clippy.toml) is boxed. CI's e2e server is built
+// at opt-level 0, where a handler's frame holds each child future inline, and a daily sweep's chain of
+// them overflowed a tokio thread's 2 MiB stack.
+#![warn(clippy::large_futures)]
+
 pub mod actor;
 pub mod admin;
 pub mod api;
