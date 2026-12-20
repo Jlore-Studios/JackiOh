@@ -7,10 +7,7 @@ import { DECK_SIZE } from "@jackioh/engine/config";
 import type { AssaultDeckSource } from "@jackioh/run";
 
 import { TryAgainButton } from "../../auth/AccountError.tsx";
-import { readerName } from "../../cards/chinese.ts";
-import { printedPrice } from "../../game/deckbuilder/filters.ts";
 import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
-import { deckCardsWord } from "../../game/countWords.ts";
 import {
   PRACTICE_PRESETS,
   isPlayableSavedDeck,
@@ -18,8 +15,9 @@ import {
   savedDeckRefusal,
   type PracticeSavedDeck,
 } from "../../practice/decks.ts";
+import { DeckPreview } from "../../practice/DeckPreview.tsx";
 import type { SavedDecks } from "../../practice/PracticeSetup.tsx";
-import { aiConstants, assaultDayDeck, registeredCatalog } from "../../wasm/index.ts";
+import { assaultDayDeck, registeredCatalog } from "../../wasm/index.ts";
 import { assaultTestid } from "../testids.ts";
 
 export type AssaultDeckChoice = {
@@ -139,53 +137,14 @@ function SavedChoices({ saved, choice, onChange }: Omit<DeckPickerProps, "date">
   );
 }
 
-type Cost = keyof ReturnType<typeof aiConstants>["AI_DECK"]["curve"];
-
-function curveColumn(cost: number | "X"): Cost {
-  if (cost === "X" || cost >= 4) return "4+";
-  if (cost <= 1) return "0-1";
-  return String(cost) as Cost;
-}
-
-function DeckPreview({ choice, saved }: { choice: AssaultDeckChoice; saved: SavedDecks }): ReactElement {
-  const locale = useLocale();
-  const preview = useMemo(() => {
-    // A language switch rebuilds the names (R711000, #6312).
-    void locale;
-    const defs = registeredCatalog();
-    const columns = Object.keys(aiConstants().AI_DECK.curve) as Cost[];
-    const counts = Object.fromEntries(columns.map((column) => [column, 0])) as Record<Cost, number>;
-    const cards = choice.cards.map((id, index) => {
-      const def = defs[id];
-      const cost = def === undefined ? 0 : printedPrice(def.cost);
-      counts[curveColumn(cost)] += 1;
-      return { key: `${id}-${String(index)}`, name: def === undefined ? id : readerName(def), cost };
-    });
-    return { cards, columns, counts };
-  }, [choice, locale]);
-  const name = deckChoiceName(choice, saved);
-  return (
-    <section className="assault-block assault-deck-preview">
-      <h2>{name}</h2>
-      <div className="assault-curve" data-testid={assaultTestid.curve}>
-        {preview.columns.map((column) => (
-          <span key={column} data-cost={column} data-count={preview.counts[column]}>
-            {t("{cost}: {count}", { cost: column, count: formatNumber(preview.counts[column]) })}
-          </span>
-        ))}
-      </div>
-      <ol
-        className="assault-card-list"
-        aria-label={deckCardsWord(name, choice.cards.length)}
-      >
-        {preview.cards.map((card) => (
-          <li key={card.key}>
-            <span>{card.cost}</span> {card.name}
-          </li>
-        ))}
-      </ol>
-    </section>
-  );
+/** What the deck is, in a line: the day's deck, a preset's own words, or a saved deck. */
+function deckChoiceIdentity(choice: AssaultDeckChoice): string {
+  if (choice.source === "dayDeck") return t("The same deck for everyone today.");
+  if (choice.source === "preset") {
+    const preset = presetById(choice.key.slice(PRESET_KEY_PREFIX.length));
+    return preset === undefined ? "" : t(preset.identity);
+  }
+  return t("One of your saved decks, exactly as you saved it.");
 }
 
 export function DeckPicker({ date, saved, choice, onChange }: DeckPickerProps): ReactElement {
@@ -239,7 +198,13 @@ export function DeckPicker({ date, saved, choice, onChange }: DeckPickerProps): 
           </span>
         </label>
       </fieldset>
-      <DeckPreview choice={choice} saved={saved} />
+      <DeckPreview
+        title={deckChoiceName(choice, saved)}
+        identity={deckChoiceIdentity(choice)}
+        cards={choice.cards}
+        defs={registeredCatalog()}
+        defsFailed={false}
+      />
     </section>
   );
 }
