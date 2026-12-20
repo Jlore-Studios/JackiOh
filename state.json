@@ -39501,7 +39501,7 @@
       "question": "Should the two Vainglorious fuzz findings (handicap seeds 16724 and 4034) be fixed on main in a pull request of their own while this one waits, or fixed inside this pull request?",
       "queued_at": "2026-12-20T05:04:15Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "pending:fb967aac-1797743054",
+      "run_id": "50584060149",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "revise",
