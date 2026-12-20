@@ -52567,6 +52567,8 @@
     "8484": {
       "action": "review",
       "asks": [],
+      "ci_fixed_head": "bc63efeddcf8d105fa4fe6ad5907343716e0d349",
+      "ci_fixes": 1,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-20T11:49:31Z",
