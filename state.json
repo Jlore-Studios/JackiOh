@@ -48850,16 +48850,14 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          8400,
-          8426
+          8448,
+          8400
         ],
-        "building": [
-          8426
-        ],
+        "building": [],
         "ends": "2026-12-20T02:41:53Z",
         "paths": [
-          "apps/web/src/cards/cards.css",
-          "apps/web/src/palette.test.ts"
+          "apps/web/src/palette.test.ts",
+          "apps/web/src/cards/cards.css"
         ],
         "since": "2026-12-20T00:41:53Z"
       },
