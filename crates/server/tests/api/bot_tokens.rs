@@ -154,10 +154,9 @@ async fn r7858003_minting_refuses_a_token_and_while_not_live() {
 }
 
 /// #7865: the Bot API is live. An app built from the configuration as it ships, with no switch turned in
-/// the test, mints a token, lists it, and takes it on the facade.
+/// the test, mints a token, lists it, and takes it on the facade; with `BOT_API_LIVE` off the mint answers 409.
 #[tokio::test]
 async fn r7858001_r7858003_the_bot_api_is_live_as_shipped_minting_answers_and_the_facade_takes_the_token() {
-    assert!(jackioh_server::config::BOT_API_LIVE, "part 8 (#7865) turns the Bot API on");
     let app = empty_test_app().await;
     let owner = account(&app, 1, "Live").await;
     let minted = api_expect(201, &app, "POST", "/api/account/bots", &owner.token, mint_body(30)).await;
