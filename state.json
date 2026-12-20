@@ -48304,7 +48304,7 @@
       "taken_asks": []
     },
     "8415": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-19T23:09:25Z",
@@ -48326,7 +48326,7 @@
       },
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-19T23:03:53Z",
       "owner_why": "it plans it",
@@ -48339,9 +48339,9 @@
       "provider": "claude-3",
       "queued_at": "2026-12-19T22:46:16Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "50551423159",
+      "run_id": "pending:3c92544b-1797724767",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-19T23:03:53Z",
+      "started_at": "2026-12-19T23:59:59Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -49198,9 +49198,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-19T23:47:07Z",
+    "at": "2026-12-19T23:59:59Z",
     "url": "",
-    "what": "review #8430 on claude-4"
+    "what": "build #8415 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-19T23:53:38Z",
