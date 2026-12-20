@@ -109,10 +109,20 @@ export class Activity {
    * only the sweep caused reads false.
    */
   personSince(at: number): boolean {
-    if (this.waiting.size > 0) return true;
+    if (this.personArrivedSince(at)) return true;
     for (const { cause } of this.open.values()) {
       if (Activity.isPerson(cause)) return true;
     }
+    return false;
+  }
+
+  /**
+   * #8413: the arrivals half of `personSince`: whether a person's request or socket began, moved or ended at or
+   * after `at`, or one is waiting on the boot. An entry opened earlier and still open does not count, so an
+   * entry the library no longer counts cannot hold the server awake for good.
+   */
+  personArrivedSince(at: number): boolean {
+    if (this.waiting.size > 0) return true;
     return this.lastPersonAt !== null && this.lastPersonAt >= at;
   }
 
