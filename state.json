@@ -49798,6 +49798,13 @@
           "claude": "strong"
         }
       }
+    },
+    "8447": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-20T01:42:10Z",
+      "issue": 8410,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
