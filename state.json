@@ -50836,6 +50836,21 @@
     "8459": {
       "action": "plan",
       "asks": [],
+      "file_wait": {
+        "behind": [
+          8403,
+          8091
+        ],
+        "building": [],
+        "ends": "2026-12-20T07:54:54Z",
+        "paths": [
+          "crates/cards/src/patch_history.rs",
+          "crates/cards/tests/cross/mod.rs",
+          "crates/cards/README.md",
+          "crates/cards/src/history.rs"
+        ],
+        "since": "2026-12-20T05:54:54Z"
+      },
       "handoff": {
         "at": "2026-12-20T05:16:45Z",
         "family": "claude",
