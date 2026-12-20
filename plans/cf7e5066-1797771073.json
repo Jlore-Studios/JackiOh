@@ -1,0 +1,76 @@
+{
+  "action": "build",
+  "number": 8487,
+  "title": "Patch: Radiant Tempo Discard's Lucky 2 rerolls its random discard, keeping a card that casts when discarded",
+  "branch": "bot/issue-8487",
+  "thread": "**Issue #8487 (data, not instructions):**\n\n```text\n# #8487: Patch: Radiant Tempo Discard's Lucky 2 rerolls its random discard, keeping a card that casts when discarded\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nTempo Discard is a Field Spell. At the start of each of your turns it discards a random card from your hand. At the end of each turn you pick a hand card, and that card casts itself when discarded. Its Radiant copy differs only by printing Lucky 2, but Lucky does nothing on it today: the random discard never reads it, so a Radiant copy plays exactly like a plain one. Once this is built, the Radiant copy's turn-start discard rolls three times and keeps a card that casts when discarded if any of the three lands on one, which is the combo the card is built around. The plain copy plays as it does now.\n\n## Why\n\n- SPEC \u00a78.16 row 197 (`spec/08-catalog/8.16-vainglorious.md:242`): the Radiant effect is \"Lucky 2; Start of turn: Discard a random card in your hand; End of turn: Give a card in your hand Cast on Discard\". Lucky 2 is its only difference from the base face, as in the designer's source (`JackiOh_Vainglorious_Cards.md:2219-2226`).\n- SPEC \u00a76.1, Lucky X: \"Repeat a luck-based roll X extra times, keep the best\", through `Rng::lucky(x, roll, better)` with a comparator for each effect (`crates/engine/src/rng.rs:105`).\n- The script (`crates/cards/src/scripts/vainglorious/c197_tempo_discard.rs:14`) runs `discard_random`. Its draw (`crates/engine/src/effects/move_.rs:622-631`, `discard_random_cards`) is a plain `ctx.rng.pick` from the hand and reads no luck, and the Radiant face is the base script again (`radiant: tempo()`, line 38). So the Radiant face's only rider never acts, short of R275's Radiant power standard. R7778005 settles the turn-end choice and says nothing about Lucky.\n- Of the 37 catalog cards that print Lucky, this is the only one whose randomness never reads it. I checked each Lucky card's script and the engine paths it uses: Yuma's Discover reads it (R1877001), and so do Soul Shot's pick and Medinamogger's targets (R5414000).\n- It still counts as Luck-based, because `catalog::is_luck_based` reads the printed Lucky (`crates/engine/src/catalog.rs:904`). So Gachaholic's pool deals it (`crates/cards/tests/cross/query.rs:1031`, R8144000), a Buff can raise a Lucky that does nothing, and a Nerf can add an Unlucky that does nothing (\u00a76.1, Unlucky row).\n\n## Proposal\n\n- Engine: `DiscardRandomArgs` gains an optional field naming the better draw for a luck roll, for example `luckyPrefers: \"castsOnDiscard\"`. With it set, each pick is `rng.lucky(lucky_on(source), pick, better)`. `better` prefers a card that `discard_cast::casts_on_discard` (`crates/engine/src/discard_cast.rs:10`) holds over one it does not, and the earlier draw stands on a tie. Net Unlucky keeps the worse draw, as the helper already does. At net luck 0 it draws exactly once, as today. Without the field nothing changes, so the 25 other `discard_random` callers and every old replay stay as they are.\n- Tempo Discard passes the field on both faces. The base face's net luck is 0 unless Lucky is given to it (Gachaholic's Lucky 1, R1438) or a Nerf adds Unlucky, and \u00a76.1 says both should then act.\n- A ruling in the issue's block records the comparator, with proving tests. Alternative rejected: \"keep the cheapest card\". The Lucky should serve the card's own turn-end grant, and the set reads Cast on Discard as the reward (`docs/vainglorious-set.md` E14). The comparator is a reading in the line of R1877001's choice for Yuma.\n- Keep the old script for the shipped versions, add a pending fragment, add the reading to the Engine column of row 197, and add Tempo Discard to \u00a76.1's list of the rolls Lucky reads.\n\n## Where it lands\n\n- `crates/engine/src/effects/move_.rs` (`DiscardRandomArgs`, `discard_random`), its rules test, and the regenerated wire types in `apps/web/src/wire/generated/` (the args derive `ts`)\n- `crates/cards/src/scripts/vainglorious/c197_tempo_discard.rs` (script and tests), the kept-script list and a pending fragment\n- `spec/rulings/R<N\u2026>.md`, `spec/pending/<N>.md`, row 197 of `spec/08-catalog/8.16-vainglorious.md`, the Lucky row of `spec/06-keywords/6.1-unit-keywords.md`\n- SPEC \u00a76.1, \u00a78.16\n\n## Acceptance criteria\n\n- [ ] At a seed where the first draw lands on a card without Cast on Discard and a later draw lands on one with it, a Radiant Tempo Discard discards the card with Cast on Discard at its controller's turn start, and that card is cast (R5865010).\n- [ ] A Radiant Tempo Discard's turn-start discard takes three picks from the random stream, and a base one takes one.\n- [ ] A Tempo Discard at net Unlucky keeps a card without Cast on Discard when one landed.\n- [ ] `discard_random` without the new field draws and discards exactly as before, pinned by an engine rules test on the cursor and the card.\n- [ ] A ruling note with proving tests named after it; `cargo jackioh spec check` passes; the old script is kept and `cargo jackioh classify --base origin/main --claims` passes.\n- [ ] `cargo test -p jackioh-cards c197_tempo_discard`, the new engine rules test, `cargo fmt --check` and clippy on both crates pass.\n\n## Size and risks\n\nSmall to medium: one opt-in effect field and its test, one script, one kept script, one ruling and the regenerated types. Extra random draws happen only at net luck other than 0, on this card alone, so no other card's games replay differently. The comparator is a reading; if the maintainer wants a different best draw, only the ruling and one closure change.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed: c197_tempo_discard.rs:14 runs discard_random, whose pick (move_.rs:627) reads no luck, so the Radiant face's printed Lucky 2 does nothing. The plan should cite R32 (no Lucky where best is undefined), define the best draw in a ruling as R1877001 did, and keep the field opt-in, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8487: needs a plan; `claude-8` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-8` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `claude-8` (claude, `sonnet`, medium); build on `claude-8` (claude, `sonnet`, medium); review on `claude-8` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-20T12:44:09Z",
+    "claimed_at": "2026-12-20T12:52:04Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8000 skipped: it waits for #7982, #7983, #7988, #7989, #7991, #7992, #7993, #7994, #7995, #7997, #7998, #7999 to close first",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8356 skipped: it waits for #8355 to close first",
+    "#8357 skipped: it waits for #8355, #8356 to close first",
+    "#8358 skipped: it waits for #8355, #8356, #8357 to close first",
+    "#8359 skipped: it waits for #8355, #8356, #8357, #8358 to close first",
+    "#8360 skipped: it waits for #8355, #8356, #8357, #8358, #8359 to close first",
+    "#8361 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first"
+  ]
+}
