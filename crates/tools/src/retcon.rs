@@ -2023,8 +2023,7 @@ mod tests {
     }
 
     // R3631001: migration 0087 is what the generator writes from its header's map, as 0068 is. It renames
-    // the v0.5.13 line's eight micros by R3631000's letters, longest first, and its records take scheme 4;
-    // v0.5 stays v0.5, so no season moves.
+    // the v0.5.13 line's eight micros by R3631000's letters, and its records take scheme 4.
     #[test]
     fn r3631001_migration_0087_is_what_the_generator_writes() {
         let path = repo_root().join(MIGRATIONS_REL).join("0087_v0_5_13_retcon.sql");

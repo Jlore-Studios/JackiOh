@@ -5188,8 +5188,7 @@ mod tests {
             }
 
             // The queue that froze patch v0.3.8 to v0.3.15 (#1173): a later merge changes a card an earlier
-            // fragment claims while another lands between, and a claimed card is removed. Each patch ships
-            // the cards it claims as the catalog holds them now, dated by its own commit.
+            // fragment claims, and a claimed card is removed. Each patch ships its cards as the catalog holds them now.
             #[test]
             fn r646_r1280000_ships_each_fragment_s_claims_as_the_catalog_holds_them_now() {
                 let base = catalog_of(vec![card("aaa", 1), card("bbb", 1), card("ccc", 1)]);
@@ -5382,8 +5381,7 @@ mod tests {
             }
 
             // R3882000: a fragment that carries win rates of record and claims no card ships as a micro, its
-            // table frozen as `records/<version>.json` with its blob in shipped.json; one whose table holds
-            // no row is refused.
+            // table frozen as `records/<version>.json`; one whose table holds no row is refused.
             #[test]
             fn r3882000_a_fragment_of_records_ships_them_under_its_version() {
                 let base = catalog_of(vec![card("aaa", 1), card("bbb", 1)]);
@@ -5555,8 +5553,7 @@ mod tests {
             const LEVELS_CONFIG: &str = "pub const BUSTED_CODE_LINES: usize = 100;\npub const COMPLICATED_CODE_LINES: usize = 60;\npub const SIMPLE_CODE_LINES: usize = 10;\npub const SIMPLE_LEVEL_CODE_LINES: usize = 20;\npub const STANDARD_LEVEL_CODE_LINES: usize = 40;\n";
 
             // R5558000: `patches backfill-simple` counts a version's simple cards at the commit its ship
-            // read, as the ship's commit message names it, not at that commit nor the working tree; a
-            // second run writes nothing, and a commit whose scripts miss the kept lists stops it.
+            // read; a second run writes nothing, and a commit missing the kept lists stops it.
             #[test]
             fn r5558000_backfill_simple_counts_each_version_from_its_ship_commit() {
                 use crate::card_lists::tests::script;
@@ -6347,8 +6344,7 @@ mod tests {
                     assert!(is_hex40(&entry.commit), "{} commit", entry.version);
                     assert!(is_hex40(&entry.blob), "{} blob", entry.version);
                     // The blob is the snapshot's bytes, as its deltas rebuild them (R5268000) and git hashes
-                    // them, so a rewritten delta fails: with the final newline or without it; the three
-                    // snapshots formatted by hand keep the blob of their original file.
+                    // them; the three snapshots formatted by hand keep their original file's blob.
                     let (version, snapshot) = folded.unwrap();
                     assert_eq!(version, entry.version);
                     if !HAND_FORMATTED.contains(&version.as_str()) {
@@ -6838,9 +6834,7 @@ mod tests {
                         .iter()
                         .all(|id| fields_of(&changes, id) == strings(&["tags"]))
                 );
-                // The mechanics: Exile's threshold, Joro's Spell-only text, Blade Storm's Whirlwind cast and
-                // refs, Adaptive Growth's numbers, Chaos Machine's other-card text. A face counts as changed
-                // when its printed words move, even when only a param's value did.
+                // A face counts as changed when its printed words move, even when only a param's value did.
                 assert_eq!(
                     fields_of(&changes, "classic-010"),
                     strings(&["base.text", "params"])
