@@ -49119,6 +49119,8 @@
       }
     },
     "8431": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-19T22:48:14Z",
@@ -49132,8 +49134,11 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8412; python3 - <<'EOF'\\nimport re\\np='crates/server/src/config.rs'\\ns=open(p).read()\\nanchor=\\\"/// R679: the WebSocket close code a voided match's s\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8412; cargo fmt; git diff --stat | tail -1; echo \\\"## State\\nBuilt per plan; running export_config, tests, typecheck.\\\" > .bot-notes.md\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8412; sleep 100; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8412/*/tasks/buq1kr5va.output | tail -15\", \"timeout\": 200000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8412; for i in $(seq 1 55); do pgrep -f \\\"export_config\\\" >/dev/null || break; sleep 10; done; tail -8 /tmp/claude-1001/-home-runner-work--temp-work-\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8412; git diff apps/web/src/wire/serverConfig.ts | grep '^[+-]'; cargo test -p jackioh-server --test export_config 2>&1 | tail -8; cargo fmt --check \u2026\n- said: Export passes with the raised count. Now the remaining checks.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8412; (cargo clippy -p jackioh-server --all-targets -- -D warnings 2>&1 | tail -5; cargo jackioh spec check 2>&1 | tail -5; cargo jackioh comments ch\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8412; for i in $(seq 1 55); do pgrep -f \\\"vitest|build-wasm|wasm-pack|cargo\\\" >/dev/null || break; sleep 10; done; cat /tmp/rust-checks.txt; tail -15\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8412; for i in $(seq 1 50); do pgrep -f \\\"jackioh\\\" >/dev/null || break; sleep 10; done; cat /tmp/rust-checks.txt | tail -8; pnpm --dir apps/web type\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8412; timeout 580 cargo test -p jackioh-server --test server actor:: 2>&1 | tail -6\", \"timeout\": 595000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the client reads the socket refusal and voided-match close codes from the server's config\"} --> The web client now takes the four close codes (4401, 4403, 4404, 4410) from the server's exported config, so none is typed into `net.ts` any more. Behavior i\u2026"
       },
       "issue": 8412,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-20T00:11:10Z",
         "from_run": "50549901343",
         "gates": [
           {
@@ -49259,7 +49264,11 @@
         "source": "build",
         "until": "2026-12-20T00:40:04Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-20T00:10:04Z",
+      "run_id": "pending:ba7f6daa-1797725439",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17337428584,
@@ -49277,6 +49286,9 @@
         "provider": "claude-6",
         "run": "50549901343"
       },
+      "started_at": "2026-12-20T00:11:10Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -49290,9 +49302,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-20T00:08:27Z",
+    "at": "2026-12-20T00:11:10Z",
     "url": "",
-    "what": "build #8420 on claude-1"
+    "what": "review #8431 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-20T00:08:16Z",
