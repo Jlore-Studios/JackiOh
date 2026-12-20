@@ -51947,10 +51947,14 @@
         "approvals": [],
         "builder": "claude",
         "built_by": "claude-7",
-        "rejections": [],
+        "rejections": [
+          "claude"
+        ],
         "reviews": [],
         "sha": "ef6247eaf10cfccb153b473c19963bfd8312f940",
-        "tiers": {}
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "8476": {
