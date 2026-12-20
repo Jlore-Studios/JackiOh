@@ -48741,6 +48741,17 @@
         "why": "No rule in the hard list holds: the change is confined to apps/web (DragLayer.tsx, drag.css, cards.css, palette.test.ts and one test file), about 5 files, with no engine, AI, migration or cross-crate change."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8400
+        ],
+        "building": [],
+        "ends": "2026-12-20T02:41:53Z",
+        "paths": [
+          "apps/web/src/cards/cards.css"
+        ],
+        "since": "2026-12-20T00:41:53Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-19T23:36:55Z",
