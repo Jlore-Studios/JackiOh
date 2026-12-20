@@ -30,7 +30,7 @@ fn face(radiant: bool) -> Script {
     let tornado = ActivationDecl {
         id: "tornado-trigger".to_string(),
         label: if radiant {
-            "Give a Unit of yours First Strike until end of turn. It attacks 4 times, at random targets".to_string()
+            "Give a Unit of yours First Strike this turn. It attacks 4 times, at random targets".to_string()
         } else {
             "A Unit of yours attacks 3 times, at random targets".to_string()
         },

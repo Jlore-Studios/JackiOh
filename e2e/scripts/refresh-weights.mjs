@@ -15,7 +15,7 @@ import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { componentWeight, shardSpecs, specWeight } from "./shard-specs.mjs";
+import { componentWeight, option, shardSpecs, specWeight } from "./shard-specs.mjs";
 
 /** How many super runs are read. */
 export const RUNS = 10;
@@ -252,11 +252,6 @@ function gh(path, jq) {
 
 function minutes(seconds) {
   return `${String(Math.floor(seconds / 60))}m ${String(Math.round(seconds % 60)).padStart(2, "0")}s`;
-}
-
-function option(args, name, fallback) {
-  const at = args.indexOf(name);
-  return at === -1 ? fallback : args[at + 1];
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

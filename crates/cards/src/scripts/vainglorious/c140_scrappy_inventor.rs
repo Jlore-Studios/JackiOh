@@ -14,7 +14,8 @@ const BRITTLE: i32 = 2;
 
 fn inventor() -> Script {
     Script {
-        cry: Some(hook(|_ctx| {
+        cry: Some(hook(|ctx| {
+            let brittle = param_or(&*ctx, "brittle", BRITTLE);
             vec![
                 summon_random(json_as(json!({
                     "query": { "type": BACKROW_TYPES, "tags": [Tag::UtilityItem] },
@@ -22,8 +23,8 @@ fn inventor() -> Script {
                 }))),
                 for_each_card(ForEachCardArgs {
                     cards: Arc::new(|ctx| summoned_so_far(ctx)),
-                    each: Arc::new(|instance_id: &str| {
-                        give_brittle(json_as(json!({ "instanceId": instance_id, "n": BRITTLE })))
+                    each: Arc::new(move |instance_id: &str| {
+                        give_brittle(json_as(json!({ "instanceId": instance_id, "n": brittle })))
                     }),
                 }),
             ]

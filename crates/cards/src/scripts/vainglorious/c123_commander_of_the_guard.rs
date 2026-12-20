@@ -12,7 +12,7 @@ pub const ID: &str = "vainglorious-123";
 
 const CATHERINE: &str = "vainglorious-044";
 const SHEEP: &str = "core-t-sheep";
-const SHEEP_COUNT: usize = 2;
+const SHEEP_COUNT: i32 = 2;
 /// Memory: the gained line.
 const GUARD_KEY: &str = "guardsCatherine";
 
@@ -20,7 +20,8 @@ fn cry(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     if !heroic_mighty(ctx.state, ctx.controller, CATHERINE) {
         let mut effects =
             vec![add_wherever(AddWhereverArgs { def_id: CATHERINE.to_string(), radiant: radiant.then_some(true) })];
-        effects.extend((0..SHEEP_COUNT).map(|_| summon(json_as(json!({ "defId": SHEEP })))));
+        let sheep = param_or(&*ctx, "sheep", SHEEP_COUNT);
+        effects.extend((0..sheep).map(|_| summon(json_as(json!({ "defId": SHEEP })))));
         return effects;
     }
     let mut effects: Vec<Effect> = Vec::new();

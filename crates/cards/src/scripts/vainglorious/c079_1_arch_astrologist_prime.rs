@@ -11,7 +11,11 @@ const DISCOUNT: i32 = 2;
 fn prime(radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
-            let discount = if ctx.embiggened { DISCOUNT } else { 0 };
+            let discount = if ctx.embiggened {
+                param_or(&*ctx, "discount", DISCOUNT)
+            } else {
+                0
+            };
             vec![
                 discard_hand(json_as(json!({}))),
                 after_state_check(move |after| {

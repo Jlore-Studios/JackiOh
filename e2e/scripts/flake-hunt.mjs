@@ -17,6 +17,7 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { option } from "./shard-specs.mjs";
 
 /** How many times the spec runs: the count #6015's acceptance asks of a fixed flake. */
 export const RUNS = 50;
@@ -72,11 +73,6 @@ export function summary(spec, outcomes) {
   });
   for (const [title, runs] of runsOf) lines.push(`  failed in run ${runs.join(", ")}: ${title}`);
   return lines.join("\n");
-}
-
-function option(args, name, fallback) {
-  const at = args.indexOf(name);
-  return at === -1 ? fallback : args[at + 1];
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
