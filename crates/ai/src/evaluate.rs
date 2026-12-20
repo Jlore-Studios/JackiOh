@@ -2084,6 +2084,10 @@ fn material(state: &GameState, player: PlayerId, seat: PlayerId, w: &EvalWeights
         };
     }
     value += dormant_worth(state, player, seat, w, prices);
+    // R7980000: the hits its Units survive under its hit cap.
+    if w.hit_cap_hit != 0.0 {
+        value += w.hit_cap_hit * f64::from(crate::defense_items::capped_hits(state, player));
+    }
 
     // R1224: a debt is coming turns' mana spent early, so it counts against the side that owes it.
     value -= w.owed_mana * f64::from(owed_mana_of(state, player));

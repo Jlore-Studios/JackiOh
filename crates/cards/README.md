@@ -425,6 +425,12 @@ Every change to card data is a patch, and every patch is kept.
   the fragment and bumps the catalog version at every site that carries it
   (`crates/server/.env.example`, and `apps/web/.env.production` when it names one). The binaries take
   the version from `patches.json` at compile time; `cargo jackioh catalog-version` prints it.
+- Until the ship, the build's own version reads a pending change as shipped (R8459000), so the ship
+  deals no game differently. `past_ids` offers a changed card's definition as that version shipped,
+  as `<card>@<build version>`, when it plays differently from `catalog.json`'s. That past id itself
+  lists only earlier ones, against its own definition, as after the ship: the engine's `past_ids_of`
+  passes `past` to the provider. `text_or_number_changes`
+  counts the line the ship will write (`history::pending_moved`, a face's text compared as it prints).
 - A version is opaque (R105): nothing parses or orders one, and the order of patches is
   `patches.json`'s. A snapshot keeps a card's data, not its script.
 - `patch_history()` (`src/patch_history.rs`, R1367000) reads `patches.json` as a card's statistics

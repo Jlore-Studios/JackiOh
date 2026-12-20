@@ -1019,9 +1019,12 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ),
     (
         "vainglorious-011",
-        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 0 times in 0 plays and 2 playable turns (Radiant 2 in 2 and 5)",
+        "Hard plays it: sweep-2026-12-19.md pass 2, its Activate landed 5 times in 5 plays and 28 playable turns (Radiant 7 in 7 and 15); its End of turn is priced as a Field Spell's (R7980005)",
     ),
-    ("vainglorious-012", VG_B_ACTIVATE),
+    (
+        "vainglorious-012",
+        "sweep-2026-12-19.md cleared it (no flag on either face in pass 1): its Activate is one Freeze (Radiant: of a permanent), a step the walk reaches unlisted as vainglorious_b.rs's Activate scenes show (R5865662)",
+    ),
     ("vainglorious-015", VG_B_ACTIVATE),
     (
         "vainglorious-018",
@@ -1107,7 +1110,7 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ),
     (
         "vainglorious-076",
-        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used once in 1 plays and 10 playable turns (Radiant 3 in 1 and 3)",
+        "Hard plays it: sweep-2026-12-19.md pass 2, its Activate used 11 times in 6 plays and 36 playable turns (Radiant 16 in 6 and 21) (R7987000)",
     ),
     (
         "vainglorious-081-1",
@@ -1140,7 +1143,7 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-108", VG_L_ACTIVATE),
     (
         "vainglorious-109",
-        "unjudged: its Activate came in #7775 (2026-12-16), after the set's last sweep (sweep-2026-12-15.md); the AI's deck use waits for wave 2",
+        "Hard plays it: no flag in pass 1 of sweep-2026-12-19.md at either tier or face",
     ),
     ("vainglorious-116", VG_L_ACTIVATE),
     ("vainglorious-117", VG_L_ACTIVATE),
@@ -1158,30 +1161,31 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-170", VG_U_ACTIVATE),
     (
         "vainglorious-172",
-        "unjudged: its Activate Attack came in #7775 (2026-12-16), after the set's last sweep (sweep-2026-12-15.md); the AI's deck use waits for wave 2",
+        "an Activate Attack (R5865208), barred the turn it lands as an attack is, for it has no Rush: no line uses it the turn it lands, so a listing (R5679001) would mark none",
     ),
     (
         "vainglorious-180",
-        "unjudged: its Activate came in #7776 (2026-12-16), after its last sweep (sweep-2026-12-15.md), so no sweep flag lists it yet",
+        "Hard plays it: sweep-2026-12-19.md cleared it in pass 1; its Activate is one step, a random Minion scored on the board as it lands, and vg_minions.rs's scenes play it and use it the same turn unlisted, on both faces (R7991000)",
     ),
     (
         "vainglorious-183",
-        "unjudged: its Activate came in #7776 (2026-12-16), after its last sweep (sweep-2026-12-15.md), so no sweep flag lists it yet",
+        "Hard plays it: sweep-2026-12-19.md cut it short; issue #7991's sweep of 2026-12-20, pass 2, used its Activate 22 times in 8 plays and 14 playable turns (Radiant 18 in 7 and 9), and vg_minions.rs's scenes set it and use it the same turn unlisted, on both faces (R7991000)",
     ),
     (
         "vainglorious-191",
-        "unjudged: its Activate came in #7776 (2026-12-16), after its last sweep (sweep-2026-12-15.md), so no sweep flag lists it yet",
+        "Hard plays it: sweep-2026-12-19.md pass 2, its Activate used 19 times in 6 plays and 19 playable turns (Radiant 19 in 9 and 11); each use casts a token Spell the walk scores in one step, and vg_minions.rs's scene casts its Cascade unlisted (R7991000)",
     ),
     (
         "vainglorious-199",
-        "unjudged: its Activate came in #7781 (2026-12-16), after its last sweep (sweep-2026-12-15.md), so no sweep flag lists it yet",
+        "its one Activate tributes itself (R384), its way out of the damage each miss deals, which spends the \
+         card rather than earning on the turn it lands; Hard plays it: sweep-2026-12-19.md cleared it",
     ),
     ("vainglorious-200", VG_U_ACTIVATE),
     ("vainglorious-201", VG_U_ACTIVATE),
     ("vainglorious-202", VG_U_ACTIVATE),
     (
         "vainglorious-215-7",
-        "unjudged: its Activates came in #7781 (2026-12-16), after its last sweep (sweep-2026-12-15.md), so no sweep flag lists it yet",
+        "token summoned onto the field only (VG #215 Frozen Through Time's last reward), never played from a hand",
     ),
     ("vainglorious-216", VG_L_ACTIVATE),
 ];
@@ -1500,6 +1504,10 @@ pub struct EvalWeights {
     /// Per grade step a readable backrow card's counter has climbed past E (§10.1, R27/R62:
     /// Combo-Index's cascade), plus one for a rise this turn's plays already arm.
     pub grade_counter: f64,
+    /// R7980000: per hit of the enemy's hardest-hitting Unit that one of the side's Units survives under its
+    /// side's hit cap (VG #9 Slumbering Husk, R5865200) beyond those it survives without it
+    /// (`defense_items::capped_hits`, at most `AI_HIT_CAP_HITS_MAX` a Unit).
+    pub hit_cap_hit: f64,
     /// B3.4, R65: taken off an own hand card per crystal its `costMod` (a Degrade's +1, an Upgrade's −1)
     /// moves its cost; a cheaper card gains it.
     pub hand_cost_delta: f64,
@@ -1812,6 +1820,9 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     radiant_face_share: 0.5,
     plague_counter: 0.5,
     grade_counter: 1.5,
+    // R7980000: by reasoning, unscreened (#7980): a hit survived keeps the Unit a turn longer, priced at half a
+    // point of health so that the cap tips a Husk over a small Unit only against a board that hits past it.
+    hit_cap_hit: 0.5,
     hand_cost_delta: 0.5,
     // #1086: untuned starts: a Jade step as a grade step, a mark as `animated_share`, a Temporary card at
     // Brittle 1's half, an extra turn about a turn's mana at MAX_MANA (4 × unspent_mana) plus a draw.
@@ -1986,6 +1997,12 @@ pub const AI_INFINITE_MANA_MIN_FREED: f64 = 2.0;
 const _: () = assert!(AI_INFINITE_MANA_MIN_FREED >= 0.0);
 const _: () = assert!(AI_EVAL.infinite_mana >= 0.0);
 const _: () = assert!(AI_EVAL.library_marks >= 0.0 && AI_EVAL.library_marks < 1.0);
+
+/// R7980000: the most hits a Unit counts surviving under its side's hit cap (`defense_items::capped_hits`):
+/// the Radiant Husk's 40% gives a full Unit two, and a lower cap, or a cap of 0, counts at most one more.
+pub const AI_HIT_CAP_HITS_MAX: i32 = 3;
+const _: () = assert!(AI_HIT_CAP_HITS_MAX > 0);
+const _: () = assert!(AI_EVAL.hit_cap_hit >= 0.0);
 
 /// R5223001: the health a Fragile unit's worth keeps whole (`keyword.fragile` takes the rest): its first point,
 /// which takes the one hit that damages it, as a 1-health body's does.
@@ -2197,7 +2214,11 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-128", VG_K_UNJUDGED),
     ("vainglorious-136", VG_STUB_UNJUDGED),
     ("vainglorious-139", VG_K_UNJUDGED),
-    ("vainglorious-145", VG_STUB_UNJUDGED),
+    (
+        "vainglorious-145",
+        "it prices only the Treant it adds, the base face's above that card's printed (1), and Hard plays it: no \
+         flag in pass 1 of sweep-2026-12-19.md at either tier or face",
+    ),
     ("vainglorious-173", DISCOUNT_UNFOUND),
     ("vainglorious-174", DISCOUNT_UNFOUND),
     ("vainglorious-178", DISCOUNT_OFF_PLAY),
@@ -2224,9 +2245,9 @@ const CLEAR_NO_REMOVAL: &str =
 const CLEAR_UNLISTED: &str = "a clear R5858000 leaves unlisted: its keep is Dark Skies' alone, on that card's \
      sweep and scene evidence";
 
-/// #7776: a token Spell only VG #191 Vain Crystal casts, no sweep having dealt it.
-const CLEAR_UNJUDGED_VG_N: &str = "unjudged: a token Spell that only VG #191 Vain Crystal's Activate casts (#7776, \
-     2026-12-16); no sweep deals it, so no sweep flag can list it";
+/// R7991000: a token Spell only VG #191 Vain Crystal casts, never played from a hand.
+const CLEAR_CAST_BY_VG_191: &str = "a token Spell that only VG #191 Vain Crystal's Activate casts new (R7776004), \
+     never a Play from a hand, which is all a clear listing marks: vg_minions.rs's scene casts it unlisted (R7991000)";
 
 /// R5865662: a sure clear, scored as it lands.
 const VG_B_CLEAR: &str = "a sure clear, its board scored one step in: vainglorious_b.rs's scenes cast and hold it \
@@ -2367,8 +2388,8 @@ pub const CLEAR_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-168", CLEAR_NO_REMOVAL),
     ("vainglorious-169", CLEAR_NO_REMOVAL),
     ("vainglorious-176", CLEAR_UNLISTED),
-    ("vainglorious-191-1", CLEAR_UNJUDGED_VG_N),
-    ("vainglorious-191-2", CLEAR_UNJUDGED_VG_N),
+    ("vainglorious-191-1", CLEAR_CAST_BY_VG_191),
+    ("vainglorious-191-2", CLEAR_CAST_BY_VG_191),
     ("vainglorious-193", VG_STUB_UNJUDGED),
     ("vainglorious-215-3", CLEAR_NO_REMOVAL),
 ];
@@ -2474,12 +2495,13 @@ pub const LAST_RESORT_WAIVED: &[(&str, &str)] = &[
         "vainglorious-096-1",
         "listing candidate: its Cry exiles its controller's hand, deck, graveyard and board and the search counts \
          the fatigue after at nothing (AI_EVAL.fatigue_draw), but it is played for the Heroic option it summons or \
-         adds (#7781, unjudged), so whether to hold it is a ruling of its own",
+         adds, a play `legal_actions` lists and the search weighs with no list (R5865020), so whether to hold it \
+         is a ruling of its own",
     ),
     (
         "vainglorious-096-2",
         "listing candidate: its Cry exiles its controller's deck after taking The Last Hero from it, its only \
-         way to reach that card (#7781, unjudged), so whether to hold it is a ruling of its own",
+         way to reach that card (R7760011), so whether to hold it is a ruling of its own",
     ),
 ];
 
@@ -2767,6 +2789,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     radiant_face_share: 0.0,
     plague_counter: 0.0,
     grade_counter: 0.0,
+    hit_cap_hit: 0.0,
     hand_cost_delta: 0.0,
     temporary_discount: 0.0,
     dead_tradable_discount: 0.0,
@@ -3429,6 +3452,7 @@ mod tests {
             radiant_face_share,
             plague_counter,
             grade_counter,
+            hit_cap_hit,
             hand_cost_delta,
             temporary_discount,
             dead_tradable_discount,
@@ -3533,6 +3557,7 @@ mod tests {
         assert_eq!(radiant_face_share, 0.0, "radiant_face_share");
         assert_eq!(plague_counter, 0.0, "plague_counter");
         assert_eq!(grade_counter, 0.0, "grade_counter");
+        assert_eq!(hit_cap_hit, 0.0, "hit_cap_hit");
         assert_eq!(hand_cost_delta, 0.0, "hand_cost_delta");
         assert_eq!(temporary_discount, 0.0, "temporary_discount");
         assert_eq!(dead_tradable_discount, 0.0, "dead_tradable_discount");
@@ -4974,6 +4999,56 @@ mod tests {
         assert_eq!(
             AI_KY_COMPETITION_RADIANT_EXPECTED_STREAK, streak,
             "AI_KY_COMPETITION_RADIANT_ACCURACY {AI_KY_COMPETITION_RADIANT_ACCURACY} gives {raw}"
+        );
+    }
+
+    /// R7991000: VG-N's eight cards and six tokens (#7991) leave no waiver "unjudged" in any table.
+    #[test]
+    fn r7991000_no_vg_n_waiver_reads_unjudged() {
+        const VG_N: [&str; 14] = [
+            "vainglorious-180",
+            "vainglorious-180-1",
+            "vainglorious-180-2",
+            "vainglorious-180-3",
+            "vainglorious-180-4",
+            "vainglorious-181",
+            "vainglorious-182",
+            "vainglorious-183",
+            "vainglorious-184",
+            "vainglorious-185",
+            "vainglorious-186",
+            "vainglorious-191",
+            "vainglorious-191-1",
+            "vainglorious-191-2",
+        ];
+        let tables: [(&str, &[(&str, &str)]); 13] = [
+            ("TURN_SCORER_WAIVED", TURN_SCORER_WAIVED),
+            ("ACTIVATION_LINE_WAIVED", ACTIVATION_LINE_WAIVED),
+            ("LAUNCH_DEATH_WAIVED", LAUNCH_DEATH_WAIVED),
+            ("PLAGUE_BOMB_WAIVED", PLAGUE_BOMB_WAIVED),
+            ("DISCOUNT_WAIVED", DISCOUNT_WAIVED),
+            ("CLEAR_WAIVED", CLEAR_WAIVED),
+            ("EXPENSIVE_WAIVED", EXPENSIVE_WAIVED),
+            ("ATTACK_TRAP_WAIVED", ATTACK_TRAP_WAIVED),
+            ("LAST_RESORT_WAIVED", LAST_RESORT_WAIVED),
+            ("LAST_RESORT_REFILLED_WAIVED", LAST_RESORT_REFILLED_WAIVED),
+            ("HELD_WHILE_DOOMED_WAIVED", HELD_WHILE_DOOMED_WAIVED),
+            ("HELD_UNSUPPORTED_WAIVED", HELD_UNSUPPORTED_WAIVED),
+            ("TRADED_UNFREED_WAIVED", TRADED_UNFREED_WAIVED),
+        ];
+        let mut judged = 0;
+        for (name, table) in tables {
+            for (id, reason) in table.iter().filter(|(id, _)| VG_N.contains(id)) {
+                assert!(
+                    !reason.starts_with("unjudged"),
+                    "{name} still leaves {id} unjudged: {reason}"
+                );
+                judged += 1;
+            }
+        }
+        assert!(
+            judged >= 5,
+            "the Activates of VG #180, #183 and #191 and the clears of #191's two tokens are waived"
         );
     }
 }

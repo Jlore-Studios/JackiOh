@@ -35,6 +35,8 @@ mod replay;
 mod retcon;
 mod run_sim;
 mod sample_size;
+#[cfg(test)]
+mod scratch;
 mod seed_watch;
 mod selfplay;
 mod spec;
