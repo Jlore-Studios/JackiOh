@@ -53182,16 +53182,22 @@
         ],
         "builder": "claude",
         "built_by": "claude-8",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [],
+          "from": "12fc33023689385946c68cefccc2c2cb3b4b66ea",
+          "main": "28e4623a093e2956cf0e42cf688753ec362c6cdd"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-8",
-            "run": "50627212069",
+            "run": "50646710030",
             "tier": "strong"
           }
         ],
-        "sha": "12fc33023689385946c68cefccc2c2cb3b4b66ea",
+        "sha": "ee97755f8ac2b57135630f333b3888fd09effd00",
         "tiers": {
           "claude": "strong"
         }
