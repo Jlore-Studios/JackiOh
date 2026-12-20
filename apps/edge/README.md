@@ -106,6 +106,11 @@ custom domains and Access are `infra/cloudflare.tf`'s.
   all mean a sweep as before. #7765: a wake the sweep itself caused stops once the sweep answers,
   keeping the next due time first, instead of waiting out `SLEEP_AFTER`; a request or a socket in
   between, or one still waiting on the boot (#8166), keeps it up for `SLEEP_AFTER` as before.
+  R8413000 (#8413): the same holds for the ask before an ordinary sleep: the object takes the time
+  before the ask and, when a person's request or socket began, moved or ended since (or one waits
+  on the boot), it keeps the answer, renews the idle timeout (`renewActivityTimeout`) and does not stop
+  the container; it sleeps `SLEEP_AFTER` after that person. An entry opened earlier and still open is no
+  arrival (`Activity.personArrivedSince`).
 - **A shipped patch's catalog comes from the edge** (R4691002, #4713). A query-less
   `GET /api/catalog/<version>` (`isEdgeCachedRead`) is answered from the data centre's cache when it
   holds it (`edgeCachedRead`, the Worker's one Cache API call), and a 200 the server marked `public`

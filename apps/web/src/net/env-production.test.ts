@@ -284,6 +284,38 @@ describe("R1933001 the development lanes' games reach both projects' card statis
     }
   });
 
+  it("R8150006 staging's statistics files answer with no sign-in, and each deploy fetches their stamp so before it checks the statistics", () => {
+    // Access lets the server's fetch of the files through: an application of their own path whose one
+    // policy bypasses it for everyone.
+    const access = readFileSync(join(ROOT, "infra/cloudflare.tf"), "utf8");
+    const block = (kind: string, name: string): string => {
+      const at = access.indexOf(`resource "${kind}" "${name}" {`);
+      expect(at, `${kind}.${name}`).toBeGreaterThanOrEqual(0);
+      return access.slice(at, access.indexOf("\n}\n", at));
+    };
+    const policy = block("cloudflare_zero_trust_access_policy", "staging_stats_files");
+    expect(policy).toMatch(/decision\s+= "bypass"/u);
+    expect(policy).toContain("include    = [{ everyone = {} }]");
+    const files = block("cloudflare_zero_trust_access_application", "staging_stats_files");
+    expect(files).toMatch(/domain\s+= "staging\.jackioh\.com\/stats\/dev"/u);
+    expect(files).toContain("cloudflare_zero_trust_access_policy.staging_stats_files.id");
+    expect(files).not.toMatch(/staging_team|staging_service_tokens/u);
+    // The path the application opens is the one the deploys name to the server.
+    expect(workflowText("deploy-staging.yml")).toContain('echo "DEV_TOTALS_URL=$SITE/stats/dev/" >> "$GITHUB_ENV"');
+    expect(workflowText("deploy-staging.yml")).toContain("SITE: https://staging.jackioh.com");
+    for (const file of ["deploy-staging.yml", "promote-production.yml"]) {
+      const deploy = workflowText(file);
+      const probe = deploy.indexOf("- name: the statistics files answer without a sign-in");
+      expect(probe, file).toBeGreaterThan(deploy.indexOf("- name: deploy the site and its server"));
+      expect(probe, file).toBeLessThan(deploy.indexOf("- name: the card statistics load\n"));
+      const step = deploy.slice(probe, deploy.indexOf("\n\n", probe));
+      expect(step, file).toContain("if: env.DEV_TOTALS_URL != ''");
+      expect(step, file).toContain(`curl -sS --max-time 60 "\${DEV_TOTALS_URL}stamp.json" | jq -e '.generation | numbers'`);
+      // As the server asks: no Access token and no redirect followed.
+      expect(step, file).not.toMatch(/CF_ACCESS|cf-access|-L\b|--location/iu);
+    }
+  });
+
   it("R5335000 still files a gather run from before R5363000 into production's as one batch named for the run", () => {
     const script = readFileSync(FILING_PRODUCTION, "utf8");
     expect(script).toMatch(/^url=\$\{PRODUCTION_STATS_IMPORT_DATABASE_URL:\?/mu);

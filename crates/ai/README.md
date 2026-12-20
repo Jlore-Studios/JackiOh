@@ -743,7 +743,7 @@ slice included), capped at `1 / AI_FINALIST_RESERVE_DIVISOR` of the nodes left (
 need 240 of 1,200 nodes, under the cap, so the cap is idle; it binds on a budget scaled down for a wide
 state (R2575000), where it decides how many nodes the beam gets and how many the replies get.
 
-## Decks and the shadow ban (R184, R186, R390, R1370, R4784000, R1390, R817000, R976000, R6368000)
+## Decks and the shadow ban (R184, R186, R390, R1370, R4784000, R1390, R817000, R976000, R6368000, R8416000)
 
 `build_ai_deck(rng, size, &AiDeckOptions)` deals `size` distinct non-token ids from every set by
 weighted sampling without replacement (`AI_DECK`), leaving out `SHADOW_BAN_IDS` unless `banned` says
@@ -773,13 +773,20 @@ on one outside it. The floors give way on a small pool as they do on a gated one
 removed (R4702001), so practice, the quality gates and both seats of an arena deal by one rule (R976000).
 A sweep timeout counts a decision re-timed over `AI_SWEEP.decision_ms` × `retime_margin` (1.25, 2,500 ms)
 and, apart in `capped_games`, a game past `max_actions` (R5248000); the reason prints the two apart.
+A face pass 2 never played on `ban_affordable_turns` (6) playable turns is banned `neverPlayed` only
+when no play was unlikely at the rate its other face was played at that tier, `(1 - p)^n` at or below
+`AI_SWEEP.never_played_odds` (0.05), and is watched otherwise, its reason giving the odds; with no such
+rate (the other face never played, or on fewer than 6 turns) it is banned as before (R8416000). Pass 2's
+filler deals only base faces, so a Radiant face has only its own 24 games to speak for it.
 `src/shadow_ban.rs` holds `SHADOW_BAN` (each card with the sweep flags that banned it) and
 `SHADOW_WATCH` (cards found at risk and cleared). Both are decided by the sweep, never by hand, and
 never copied in by hand either: `cargo jackioh sweep --write <report>…` rewrites the file's header block
 and both tables from the reports of record (`training/history/sweep-<date>.md`, the output of `--report`,
 oldest first), and `cargo jackioh sweep --check` and a `jackioh-tools` test fail on any difference.
 A card takes the row of the latest report that lists it, in either table (R1186000), and none when the
-latest report to sweep it cleared it (R1675000); `SHADOW_BAN` keeps the Meditative, Meditative+, Stinkyscape and Training Grounds rows,
+latest report to sweep it cleared it (R1675000); `SHADOW_BAN` keeps the rows of the sets with a shadow-ban share in the set table
+(`crates/engine/src/wire/catalog_types.rs`): Meditative, Meditative+, Stinkyscape, Training Grounds,
+Stinkyscape+, Felinors vs Humans, Stinkyscape++ and Vainglorious,
 less `SHADOW_UNBANNED`, the unban lane's removals (`--write` takes none out but those and the cleared).
 The ban governs AI deck
 building and nothing else: a banned card stays legal for every player. Since #732 the ban holds
@@ -797,7 +804,7 @@ the watched cards of the sets the ban may hold when the AI changed, every non-to
 ships now and did not. Its report goes under `training/history/`, `--write` reads it last, and a
 changed table arrives as a `Patch: the shadow ban swept again after …` pull request with auto-merge
 on, `generation.json`'s `shadowBan` and the practice-claim fixture with it. So the sweep after a
-promotion may ban a card of those four sets again when the new AI is slow with it, within each
+promotion may ban a card of those sets again when the new AI is slow with it, within each
 set's ceiling; a record `--write` refuses opens an issue for a person instead. A change that retires or replaces part of what the generation names (its evaluation or its search) moves the generation by hand, in lane `hand`, under an issue and a ruling of its own and with no gate numbers (generation 14, R4921000; `training/README.md`, Reading the history); an ordinary fix to the AI keeps the generation.
 
 `FIXTURE_BANNED_IDS` (issue #1113) is the frozen fixture pool: a copy of the table as it stood
