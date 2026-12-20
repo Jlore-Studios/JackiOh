@@ -37,7 +37,7 @@ const UNTOKENED_SURFACES: Record<string, number> = {
   "auth/tavern.css": 14,
   "cards/art/art.css": 3,
   "cards/art/artLive.css": 3,
-  "cards/cards.css": 135,
+  "cards/cards.css": 133,
   "cards/cardstate.css": 16,
   "cards/cosmetics.css": 37,
   // R3344000: the glare's two radial gradients, over a card face's art and its frame.
