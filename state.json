@@ -37028,8 +37028,8 @@
       "last_findings": [],
       "live": "building",
       "owner": "claude-4",
-      "owner_since": "2026-12-20T13:47:08Z",
-      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
+      "owner_since": "2026-12-20T18:33:58Z",
+      "owner_why": "its turn came (#8509, which it waited behind, closed), and the lane that approved it resolves it",
       "pending_request": false,
       "planned_at": "2026-12-20T06:35:05Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
@@ -53386,12 +53386,12 @@
       "forced": false,
       "interruptions": 0,
       "issue": 7993,
-      "kind": "review",
+      "kind": "revise",
       "live": "reviewing",
       "merge_owner": "claude-4",
       "pending_request": false,
       "provider": "claude-4",
-      "queued_at": "2026-12-20T16:22:33Z",
+      "queued_at": "2026-12-20T18:33:58Z",
       "run_id": "50650040923",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -53411,9 +53411,17 @@
         "provider": "claude-4",
         "run": "50650040923"
       },
+      "source": "conflict",
       "started_at": "2026-12-20T16:25:08Z",
       "stop_requested": false,
       "taken_asks": [],
+      "turn": {
+        "model": "opus",
+        "provider": "claude-4",
+        "since": "2026-12-20T18:33:58Z",
+        "until": "2026-12-20T19:03:58Z",
+        "why": "#8509, which it waited behind, closed"
+      },
       "votes": {
         "approvals": [
           "claude"
@@ -53433,17 +53441,6 @@
         "tiers": {
           "claude": "strong"
         }
-      },
-      "waiting_turn": {
-        "behind": [
-          8509
-        ],
-        "ends": "2026-12-20T20:12:47Z",
-        "from_run": "50650040923",
-        "head": "910a2db6efce0b4cb32bd1f1ff98a0641515d6e0",
-        "model": "opus",
-        "provider": "claude-4",
-        "since": "2026-12-20T18:12:47Z"
       }
     },
     "8507": {
