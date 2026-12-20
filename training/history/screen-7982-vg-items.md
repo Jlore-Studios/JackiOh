@@ -15,7 +15,8 @@ This is the evidence behind #7982's pull request (R7982000 to R7982004).
 - **Verdicts**: #41 banned (`error` at Easy Radiant in `sweep2:easy:vainglorious-041:radiant:15`, the record's
   own failing game, with R8388000's `ai:hidden` panic; `neverPlayed` at Hard base, 0 plays in 32 playable
   turns); #14, #42 and #43 watched (each pass-1 at-risk mark cleared by pass 2 at its tier but #43's Easy
-  Radiant, 1 play in 42 playable turns); #56 and #89 cleared.
+  Radiant, 1 play in 42 playable turns); #56 and #89 cleared. On `main` with R7985001 (#8469) the error is
+  gone and #41 is banned for its `neverPlayed` alone (the last section below).
 
 ## The sweep's own report
 
@@ -703,3 +704,37 @@ Cleared ids:
     "vainglorious-056",
     "vainglorious-089",
 ```
+
+## #41 and #43 again, on `main` with R7985001
+
+`main` at `d780c7a07` carries R7985001 (#8469), which skips a card with no definition in the Spell Damage
+reading that VG #103 Crystal Hoarder's aura calls, so `redact` no longer panics on the `ai:hidden`
+placeholder. On that tree with this branch's changes applied, built `--release`:
+
+- `jackioh sweep --replay sweep2:easy:vainglorious-041:radiant:15 --from-report` this report played the
+  record's failing game with `errors: 0`. On `2d72b1a` the same game gave 2.
+- Each card was swept again, one per process in two lanes: pass 1 `jackioh sweep --json <id>`, pass 2
+  `jackioh sweep --pass2 <its pass-1 file> <id>` (424 at-risk cards, the same list as above), then
+  `jackioh sweep --report`. #41 ran from 10:11 to 10:34 UTC and #43 from 10:20 to 10:37 UTC.
+
+| id | tier | face | verdict | drawn/games | playable turns | plays | uses | errors | timeouts |
+|---|---|---|---|---|---|---|---|---|---|
+| vainglorious-041 | easy | base | cleared | 12/24 | 30 | 6 | 26 | 0 | 0 |
+| vainglorious-041 | easy | radiant | cleared | 16/24 | 36 | 11 | 32 | 0 | 0 |
+| vainglorious-041 | hard | base | neverPlayed | 11/24 | 32 | 0 | 0 | 0 | 0 |
+| vainglorious-041 | hard | radiant | cleared | 13/24 | 33 | 4 | 9 | 0 | 0 |
+| vainglorious-043 | easy | base | cleared | 12/24 | 53 | 3 | 0 | 0 | 0 |
+| vainglorious-043 | easy | radiant | cleared | 12/24 | 42 | 1 | 0 | 0 | 0 |
+| vainglorious-043 | hard | base | cleared | 10/24 | 30 | 2 | 0 | 0 | 0 |
+| vainglorious-043 | hard | radiant | cleared | 7/24 | 28 | 1 | 0 | 0 | 0 |
+
+The two runs' tables for `shadow_ban.rs`:
+
+- SHADOW_BAN: `("vainglorious-041", "neverPlayed: hard: affordable in hand on 34 turns and playable on 32 over
+  24 pass-2 games, never played")`. The Radiant face's rate at Hard, 4 plays in 33 turns, puts the chance
+  of 32 turns with no play near 0.016, under `AI_SWEEP.never_played_odds` (R8416000).
+- SHADOW_WATCH: #43, at risk at Easy on its Radiant face (pass 2: 1 play in 42 playable turns) and at Hard
+  in pass 1 (its Radiant face flagged `neverPlayed`, 0 plays in 7 turns), which pass 2 cleared.
+
+The Hard base row of #41 matches the first run's: the same 24 games, and Hard kept the base Gun back in all
+of them. R7985001 did not change that. R7982005 gives the reason.

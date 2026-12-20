@@ -1,7 +1,8 @@
 //! Vainglorious wave 2's Utility and Consumable Items group (#7982): the Hard AI plays VG #14 Teleport Beans,
 //! #42 Storm Crown, #56 Healing Flask and #89 Eternal Forge by their text, none of them listed in `AI_SEARCH`
-//! (R7982000 to R7982003), and VG #41 Flare Gun and #43 Shiversteel play through `decide`'s redaction of an
-//! enemy's hidden hand and face-down backrow without a panic (R7982004).
+//! (R7982000 to R7982003); VG #41 Flare Gun and #43 Shiversteel play through `decide`'s redaction of an
+//! enemy's hidden hand and face-down backrow without a panic (R7982004); and Hard lays Flare Gun from its hand
+//! and fires it the same turn (R7982005).
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -263,5 +264,40 @@ fn r7982004_flare_gun_and_shiversteel_play_clean_in_hard_scenes() {
             )),
             "radiant {radiant}: the 4/4s swing: {swung:?}"
         );
+    }
+}
+
+/// R7982005: Hard lays Flare Gun from its hand and fires it the same turn, on the base face when the Gun is its
+/// play and beside a Unit it can swing with, and on the Radiant face over a 3/3 that costs the same.
+#[test]
+fn r7982005_hard_lays_flare_gun_from_its_hand_and_fires_it_the_same_turn() {
+    let traps = json!([{ "def": TRAP, "faceUp": false }, { "def": TRAP, "faceUp": false }]);
+    let scenes = [
+        (
+            false,
+            json!({ "hand": [FLARE_GUN], "mana": 3 }),
+            json!({ "backrow": traps }),
+        ),
+        (
+            false,
+            json!({ "hand": [FLARE_GUN, STOCKPILE], "field": ["stand-in (3) 3/3"], "mana": 4 }),
+            json!({ "field": ["stand-in (2) 2/3"], "backrow": traps }),
+        ),
+        (
+            true,
+            json!({ "hand": [{ "def": FLARE_GUN, "radiant": true }, "stand-in (3) 3/3"], "mana": 3 }),
+            json!({ "backrow": traps }),
+        ),
+    ];
+    for (radiant, own, enemy) in scenes {
+        let seed = "vg-items-flare-gun-hand";
+        let state = scene(seed, own, enemy, (30, 30));
+        let gun = own_card(&state, FLARE_GUN);
+        let line = line(&state, seed);
+        let laid =
+            played_at(&line, &gun).unwrap_or_else(|| panic!("radiant {radiant}: the Gun is laid: {line:?}"));
+        let fired = activated_at(&line, &gun)
+            .unwrap_or_else(|| panic!("radiant {radiant}: the Gun fires the turn it lands: {line:?}"));
+        assert!(laid < fired, "radiant {radiant}: {line:?}");
     }
 }
