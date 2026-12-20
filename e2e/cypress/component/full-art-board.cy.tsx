@@ -20,8 +20,8 @@ import { CatalogContext, lookupFromDefs } from "../../../apps/web/src/game/catal
 import Game from "../../../apps/web/src/game/Game.tsx";
 import { __resetSettingsForTests } from "../../../apps/web/src/settings/index.ts";
 import { faceUpBackrow, fullBoardView, unit } from "../../../apps/web/src/test/fixtures.ts";
+import { defOf } from "../../support/artPages.tsx";
 
-type CardDef = (typeof CATALOG)[string];
 
 /** Gary the Gambler, a full-art Unit; Bread and Butter, a full-art Field Trap; the plain cards beside them. */
 const FULL_ART_UNIT = "core-004";
@@ -54,12 +54,6 @@ const EDGE_TOLERANCE_PX = 1.5;
 /** The nine finishes' ids; the band of one of them is enough to place it. */
 const FINISH = cosmeticsOf("finish").find((cosmetic) => !cosmetic.default)?.id;
 const BORDER = cosmeticsOf("border").find((cosmetic) => !cosmetic.default)?.id;
-
-function defOf(id: string): CardDef {
-  const def = CATALOG[id];
-  if (def === undefined) throw new Error(`no ${id}`);
-  return def;
-}
 
 function clearPicks(): void {
   for (const id of [FULL_ART_UNIT, FULL_ART_BACKROW, PLAIN_UNIT, PLAIN_BACKROW, LEGENDARY_UNIT, LEGENDARY_BACKROW]) {

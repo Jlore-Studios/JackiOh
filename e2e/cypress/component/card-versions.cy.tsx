@@ -21,7 +21,7 @@
 // each version with the normal frame as a lesson board draws it (`FullArtAllowed`, R1108000).
 
 import { CATALOG } from "@jackioh/cards";
-import { CardFace, FACE_ASPECT, faceModel } from "../../../apps/web/src/cards/index.ts";
+import { CardFace, faceModel } from "../../../apps/web/src/cards/index.ts";
 import { resetCosmeticsForTests, writeCardPick } from "../../../apps/web/src/cards/cosmetics.ts";
 import { FullArtAllowed, FullArtShown, OwnCopy } from "../../../apps/web/src/cards/fullArt.ts";
 import { IMMERSIVE_SHIFT_PCT } from "../../../apps/web/src/cards/constants.ts";
@@ -60,6 +60,10 @@ import {
 } from "../../../apps/web/src/cards/versions.ts";
 import { showcaseFamilyOf } from "../../../apps/web/src/cards/art/pictures.ts";
 import { __resetSettingsForTests, writeSettings } from "../../../apps/web/src/settings/index.ts";
+import { PIXEL_DELTA_MIN, SAMPLE_INSET_PX, SAMPLE_STEP_PX, differingShare, pixelAt, screenshot, windowOffsets } from "../../support/pixels.ts";
+import type { Point } from "../../support/pixels.ts";
+import { heightFor } from "../../support/artPages.tsx";
+import { boxes, overlaps } from "../../support/layout.ts";
 
 type CardDef = (typeof CATALOG)[string];
 
@@ -277,14 +281,6 @@ function versionOn(id: string, level: string | null): string | null {
   return lookOfLevel(level).version ?? defaultLookOf(id);
 }
 
-type Point = { x: number; y: number };
-type Shot = { width: number; height: number; data: Uint8ClampedArray; scale: number };
-
-/** The grid the art windows are sampled on, in CSS pixels, and the inset from their edges (animated-art.cy.tsx's). */
-const SAMPLE_STEP_PX = 6;
-const SAMPLE_INSET_PX = 3;
-/** A channel must differ this much for a point to count as different: more than compression noise. */
-const PIXEL_DELTA_MIN = 4;
 /** The share of an art window that must differ between two pictures apart (R2940001 and after). */
 const PICTURE_SHARE_MIN = 0.2;
 /**
@@ -306,15 +302,6 @@ const WIDTHS = [270, 170] as const;
 
 /** What a face's parts must keep apart from the signature: none of them may cover it, nor it them. */
 const PARTS = [".cost-gem", ".cf-gem", ".cf-set", ".cf-crest", ".card-name", ".card-type", ".card-text", ".cf-atk", ".cf-hp"] as const;
-
-function heightFor(width: number): number {
-  return Math.round(width / FACE_ASPECT);
-}
-
-function overlaps(a: DOMRect, b: DOMRect): boolean {
-  const SLACK = 0.5;
-  return a.left < b.right - SLACK && b.left < a.right - SLACK && a.top < b.bottom - SLACK && b.top < a.bottom - SLACK;
-}
 
 function Faces({ width, cards = CARDS, looks = LOOKS }: { width: number; cards?: readonly Card[]; looks?: readonly Look[] }) {
   return (
@@ -353,68 +340,6 @@ function faceIn(doc: Document, id: string, look: string, radiant: boolean): HTML
   const cf = doc.querySelector<HTMLElement>(`[data-face="${id}-${look}-${radiant ? "radiant" : "base"}"] > .cf`);
   if (cf === null) throw new Error(`no face for ${id} ${look}`);
   return cf;
-}
-
-/** The boxes of `cf`'s parts matching `selector` that draw. */
-function boxes(cf: HTMLElement, selector: string): DOMRect[] {
-  return [...cf.querySelectorAll<HTMLElement>(selector)]
-    .filter((element) => getComputedStyle(element).display !== "none" && element.getBoundingClientRect().width > 0)
-    .map((element) => element.getBoundingClientRect());
-}
-
-/** The viewport as Chrome painted it, decoded to RGBA, with the device pixels per CSS pixel (animated-art.cy.tsx's). */
-function screenshot(name: string): Cypress.Chainable<Shot> {
-  let path = "";
-  return cy
-    .screenshot(name, {
-      capture: "viewport",
-      overwrite: true,
-      disableTimersAndAnimations: false,
-      onAfterScreenshot: (_el, props) => {
-        path = props.path;
-      },
-    })
-    .then(() => cy.readFile(path, null))
-    .then((bytes: Uint8Array) => cy.window().then((win) => ({ bytes, innerWidth: win.innerWidth })))
-    .then(({ bytes, innerWidth }) =>
-      cy.wrap(
-        (async (): Promise<Shot> => {
-          const bitmap = await createImageBitmap(new Blob([new Uint8Array(bytes)], { type: "image/png" }));
-          const canvas = document.createElement("canvas");
-          canvas.width = bitmap.width;
-          canvas.height = bitmap.height;
-          const ctx = canvas.getContext("2d");
-          if (ctx === null) throw new Error("this browser has no 2D canvas");
-          ctx.drawImage(bitmap, 0, 0);
-          return { width: bitmap.width, height: bitmap.height, data: ctx.getImageData(0, 0, bitmap.width, bitmap.height).data, scale: bitmap.width / innerWidth };
-        })(),
-        { log: false },
-      ),
-    );
-}
-
-function pixelAt(shot: Shot, { x, y }: Point): [number, number, number] {
-  const at = (Math.round(y * shot.scale) * shot.width + Math.round(x * shot.scale)) * 4;
-  return [shot.data[at] ?? -1, shot.data[at + 1] ?? -1, shot.data[at + 2] ?? -1];
-}
-
-/** The offsets of the sampling grid over the whole of an art window `box`. */
-function windowOffsets(box: DOMRect): Point[] {
-  const points: Point[] = [];
-  for (let y = SAMPLE_INSET_PX; y < box.height - SAMPLE_INSET_PX; y += SAMPLE_STEP_PX) {
-    for (let x = SAMPLE_INSET_PX; x < box.width - SAMPLE_INSET_PX; x += SAMPLE_STEP_PX) points.push({ x, y });
-  }
-  return points;
-}
-
-/** The share of `offsets` at which the windows `a` and `b` of `shot` differ by `delta` or more in a channel. */
-function differingShare(shot: Shot, a: DOMRect, b: DOMRect, offsets: readonly Point[], delta: number = PIXEL_DELTA_MIN): number {
-  const differing = offsets.filter((offset) => {
-    const one = pixelAt(shot, { x: a.left + offset.x, y: a.top + offset.y });
-    const two = pixelAt(shot, { x: b.left + offset.x, y: b.top + offset.y });
-    return one.some((channel, i) => Math.abs(channel - (two[i] ?? -1)) >= delta);
-  });
-  return differing.length / offsets.length;
 }
 
 /** The offsets of the sampling grid over the upper half of an art window `box`, clear of the signature below its middle. */

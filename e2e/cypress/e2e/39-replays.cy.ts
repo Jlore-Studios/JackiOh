@@ -17,14 +17,9 @@ import {
   ts,
 } from "../../support/testids.ts";
 import type { ActionInput, PlayerId } from "../../support/types.ts";
+import { SEAT_TWO, deckOf } from "../../support/online.ts";
 
-const SEAT_TWO = "seat-two";
 const SEAT_TWO_ID: PlayerId = "p2";
-
-function deckOf(installed: InstalledLoadout | null): string {
-  expect(installed, "cy.installLoadout has answered").to.not.eq(null);
-  return installed?.deckIds[0] ?? "";
-}
 
 /** Seat 2 keeps its whole opening hand (R9). */
 function seatTwoKeepsMulligan(): void {

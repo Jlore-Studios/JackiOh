@@ -15,6 +15,7 @@ import { E2E_RESEED_PATH, accounts, apiUrl, bearerHeaders, inviteCodes, seedFor,
 import { EMOTE_MENU, GAME, emoteItemId, heroId, ts } from "../../support/testids.ts";
 import { sidelineTestid } from "../../../apps/web/src/sideline/testids.ts";
 import { togetherTestid, watchTestid } from "../../../apps/web/src/together/testids.ts";
+import { friendsOf, me } from "../../support/daily.ts";
 
 /** Mirrors `paths.together` in apps/web/src/net/navigate.ts. */
 const TOGETHER = "/together";
@@ -42,18 +43,7 @@ const JOINER_SEAT = "p2";
 
 // HTTP contract (SPEC S7), as far as this spec reads it
 
-type MeBody = { profile: { id: string }; username?: { name: string } };
 type JoinBody = { matchId: string; seat: string };
-type PlayerRef = { profileId: string; username: string };
-type FriendsBody = { friends: PlayerRef[]; incoming: { requestId: string; from: PlayerRef }[] };
-
-function me(account: E2EAccount): Cypress.Chainable<MeBody> {
-  return cy.request<MeBody>({ method: "GET", url: apiUrl("/api/auth/me"), headers: bearerHeaders(account.token) }).its("body");
-}
-
-function friendsOf(account: E2EAccount): Cypress.Chainable<FriendsBody> {
-  return cy.request<FriendsBody>({ method: "GET", url: apiUrl("/api/friends"), headers: bearerHeaders(account.token) }).its("body");
-}
 
 /** B43, B45: `asked` and `asker` friends, by a request and its accept, unless they already are. */
 function befriend(asker: E2EAccount, askerId: string, asked: E2EAccount, askedName: string): void {

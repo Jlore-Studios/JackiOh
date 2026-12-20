@@ -17,10 +17,8 @@ import {
   COSMETIC_TOKEN_CYCLE,
   GLOBAL_PACK_NAME,
   JLORE_LADDER_WIN,
-  MATCHMAKER_SWEEP_INTERVAL_SECONDS,
   PACK_PRICE_JLORE,
   PACK_SLOTS,
-  RATING_WINDOW_FULL_AFTER_SECONDS,
   SERIES_POLL_SECONDS,
   STARTER_CARDS,
   XP_WIN_BONUS,
@@ -87,17 +85,7 @@ import {
   shopTileId,
   ts,
 } from "../../support/testids.ts";
-
-const MS_PER_SECOND = 1000;
-
-/** Pairing waits out the rating window's widening to MAX_FAIR_GAP (R640001), a sweep, a poll and a render, as in spec 37. */
-const PAIRING_TIMEOUT_MS =
-  (RATING_WINDOW_FULL_AFTER_SECONDS + MATCHMAKER_SWEEP_INTERVAL_SECONDS + SERIES_POLL_SECONDS) *
-    MS_PER_SECOND +
-  timeouts.view;
-
-/** The Node second-player client, as in specs 06 and 37. */
-const SEAT_TWO = "seat-two";
+import { MS_PER_SECOND, PAIRING_TIMEOUT_MS, SEAT_TWO, read, seatTwoConcedes } from "../../support/online.ts";
 
 const MATCH_PATH = /^\/match\/([^/]+)$/;
 
@@ -176,15 +164,6 @@ function econ(): E2EAccount {
   return accounts.econ();
 }
 
-function read<T extends object>(account: E2EAccount, path: string): Cypress.Chainable<T> {
-  return cy
-    .request<T>({ method: "GET", url: apiUrl(path), headers: bearerHeaders(account.token) })
-    .then((response) => {
-      expect(response.status, `GET ${path}`).to.eq(200);
-    })
-    .its("body");
-}
-
 function ownedIds(collection: CollectionBody): Set<string> {
   return new Set(collection.entries.filter((entry) => entry.quantity > 0).map((entry) => entry.cardId));
 }
@@ -212,11 +191,6 @@ function heldOf(tokens: TokensBody, step: CosmeticStep): number {
     case "cosmeticPack":
       return tokens.tokens.cosmeticPack;
   }
-}
-
-/** Seat two concedes over its own socket (§2.5 stamps the socket's seat; `playerId` is only action-shape data). */
-function seatTwoConcedes(): void {
-  cy.wsPlayer({ action: "send", name: SEAT_TWO, body: { type: "concede", playerId: "p2" } });
 }
 
 /** R1310004: the full-art gate, asked for before the page's scripts run (fullArt.ts reads it at load). */

@@ -9,7 +9,6 @@
 // target as a subject does (artLive.css), the farthest staying behind.
 // Run: E2E_COMPONENT_PORT=5283 pnpm --dir e2e test:component --spec cypress/component/art-answers.cy.tsx
 
-import { CATALOG } from "@jackioh/cards";
 import type { UnitView } from "@jackioh/shared";
 import type { CSSProperties } from "react";
 
@@ -18,8 +17,8 @@ import { CARD_SLOT_KINDS, resetCosmeticsForTests, writeCardPick } from "../../..
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "../../../apps/web/src/cards/settings.ts";
 import { __resetSettingsForTests } from "../../../apps/web/src/settings/index.ts";
 import { unit } from "../../../apps/web/src/test/fixtures.ts";
+import { defOf } from "../../support/artPages.tsx";
 
-type CardDef = (typeof CATALOG)[string];
 
 /** The three painters' cards: a procedural one, a Stinkyscape one and a Training Grounds one. */
 const CARDS = [
@@ -50,12 +49,6 @@ const ATTACK_PEAK_PROGRESS = 0.45;
 const STAGE = '[data-which="stage"]';
 const FACE = `${STAGE} .cf--minion`;
 const ART = `${FACE} .cf-art`;
-
-function defOf(id: string): CardDef {
-  const def = CATALOG[id];
-  if (def === undefined) throw new Error(`no ${id}`);
-  return def;
-}
 
 function clearPicks(): void {
   for (const id of [...CARDS.map((card) => card.id), DIORAMA_MYTHIC]) for (const kind of CARD_SLOT_KINDS) writeCardPick(id, kind, null);

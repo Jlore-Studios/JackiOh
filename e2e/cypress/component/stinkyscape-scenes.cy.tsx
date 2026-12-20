@@ -12,6 +12,7 @@ import { STINKYSCAPE_RECIPES } from "../../../apps/web/src/cards/art/stinkyscape
 import { CardFace, faceModel } from "../../../apps/web/src/cards/index.ts";
 import { proceduralCardArtUri } from "../../../apps/web/src/patches/cardArt.ts";
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "../../../apps/web/src/cards/settings.ts";
+import { MIN_CHANGED_SHARE, changedShare, pixelsOf } from "../../support/pixels.ts";
 
 /** The pass's cards, by id. */
 const PASS: readonly string[] = Object.keys(STINKYSCAPE_RECIPES).sort();
@@ -38,12 +39,6 @@ const VIEWPORTS: readonly Viewport[] = [
 const FACE_RATIO = 7 / 5;
 /** How long the faces may take to settle before their art must be painted. */
 const SETTLE_TIMEOUT_MS = 30_000;
-/** Each picture is sampled down to this square before its pixels are compared (scene-proofs.cy.tsx's). */
-const SAMPLE_PX = 48;
-/** Two channel values within this distance count as the same. */
-const CHANNEL_SLACK = 24;
-/** At least this share of a Radiant picture's pixels differs from its base face's. */
-const MIN_CHANGED_SHARE = 0.25;
 
 function rarityOf(id: string): Rarity | undefined {
   return CATALOG[id]?.rarity;
@@ -89,41 +84,6 @@ function wholePicture(id: string, radiant: boolean): string {
   const card = CATALOG[id];
   if (card === undefined) throw new Error(`the catalog has no ${id}`);
   return proceduralCardArtUri(card, radiant);
-}
-
-/** A picture's pixels, sampled down to SAMPLE_PX square. */
-function pixelsOf(uri: string): Promise<Uint8ClampedArray> {
-  return new Promise((resolve, reject) => {
-    const image = new Image();
-    image.onload = (): void => {
-      const canvas = document.createElement("canvas");
-      canvas.width = SAMPLE_PX;
-      canvas.height = SAMPLE_PX;
-      const context = canvas.getContext("2d");
-      if (context === null) {
-        reject(new Error("no 2d context"));
-        return;
-      }
-      context.drawImage(image, 0, 0, SAMPLE_PX, SAMPLE_PX);
-      resolve(context.getImageData(0, 0, SAMPLE_PX, SAMPLE_PX).data);
-    };
-    image.onerror = (): void => {
-      reject(new Error("the art did not load"));
-    };
-    image.src = uri;
-  });
-}
-
-/** The share of pixels whose red, green or blue differ by more than CHANNEL_SLACK. */
-function changedShare(a: Uint8ClampedArray, b: Uint8ClampedArray): number {
-  let changed = 0;
-  const pixels = Math.floor(a.length / 4);
-  for (let i = 0; i < pixels; i += 1) {
-    const at = i * 4;
-    const far = [0, 1, 2].some((channel) => Math.abs((a[at + channel] ?? 0) - (b[at + channel] ?? 0)) > CHANNEL_SLACK);
-    if (far) changed += 1;
-  }
-  return pixels === 0 ? 0 : changed / pixels;
 }
 
 /** Mounts `ids`' faces and waits until each has painted its picture, its two faces apart. */

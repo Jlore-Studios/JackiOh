@@ -6,8 +6,6 @@
 
 import { SHIPPED_SETS } from "../../../apps/web/src/wire/engineConfig.ts";
 import {
-  MATCHMAKER_SWEEP_INTERVAL_SECONDS,
-  RATING_WINDOW_FULL_AFTER_SECONDS,
   SERIES_POLL_SECONDS,
   SERIES_WINS_NEEDED,
 } from "../../../apps/web/src/wire/serverConfig.ts";
@@ -47,7 +45,6 @@ import {
   SERIES_RESULT,
   SERIES_SCORE,
   SERIES_SCREEN,
-  handCardId,
   playModeId,
   seriesBannerOpponentDeckId,
   seriesBannerYourDeckId,
@@ -59,14 +56,8 @@ import {
   type QueueMode,
 } from "../../support/testids.ts";
 import { testid as gameTestid } from "../../../apps/web/src/game/contract.ts";
-
-const MS_PER_SECOND = 1000;
-
-/** Allow the §9.5/R108 window to reach MAX_FAIR_GAP (R640001), a sweep, poll, and render. */
-const PAIRING_TIMEOUT_MS =
-  (RATING_WINDOW_FULL_AFTER_SECONDS + MATCHMAKER_SWEEP_INTERVAL_SECONDS + SERIES_POLL_SECONDS) *
-    MS_PER_SECOND +
-  timeouts.view;
+import { MS_PER_SECOND, PAIRING_TIMEOUT_MS, SEAT_TWO, browserHand, currentOf, enqueue, installed, seatTwoConcedes } from "../../support/online.ts";
+import type { JoinBody } from "../../support/online.ts";
 
 const SERIES_POLL_TIMEOUT_MS = SERIES_POLL_SECONDS * MS_PER_SECOND + timeouts.view;
 
@@ -93,8 +84,6 @@ function dealtIds(): Cypress.Chainable<ReadonlySet<string>> {
 const MATCH_PATH = /^\/match\/([^/]+)$/;
 const SERIES_PATH = /^\/series\/([^/]+)$/;
 
-const SEAT_TWO = "seat-two";
-
 /** Best-of-1 selects fixture deck 2, not deck 1. */
 const CHOSEN_DECK_INDEX = 1;
 
@@ -106,25 +95,7 @@ const GAME_THREE_PICKS = { browser: 2, seatTwo: 0 } as const;
 
 // HTTP contract
 
-type EnqueueBody = {
-  ticketId: string;
-  status: "open" | "matched" | "cancelled";
-  matchId: string | null;
-  seriesId: string | null;
-  mode: QueueMode;
-};
-
 type ErrorBody = { error: { code: string; message: string; details?: unknown } };
-
-type JoinBody = {
-  matchId: string | null;
-  seriesId: string | null;
-  code: string;
-  seat: "p1" | "p2";
-  mode: QueueMode;
-};
-
-type MeBody = { currentMatchId: string | null; currentSeriesId?: string | null };
 
 /** R612: read season games, never hidden rating. */
 type ProfileBody = { record: { wins: number; losses: number; draws: number } };
@@ -163,10 +134,6 @@ type SeriesView = {
   } | null;
 };
 
-function enqueue(account: E2EAccount, body: Record<string, unknown>): Cypress.Chainable<Cypress.Response<EnqueueBody>> {
-  return cy.request<EnqueueBody>({ method: "POST", url: apiUrl("/api/queue"), headers: bearerHeaders(account.token), body });
-}
-
 function dequeue(account: E2EAccount): void {
   cy.request({ method: "DELETE", url: apiUrl("/api/queue"), headers: bearerHeaders(account.token) })
     .its("status")
@@ -180,12 +147,6 @@ function dequeue(account: E2EAccount): void {
  */
 function pollWhileQueued(account: E2EAccount): void {
   cy.stayQueued(account, SERIES_POLL_SECONDS * MS_PER_SECOND);
-}
-
-function me(account: E2EAccount): Cypress.Chainable<MeBody> {
-  return cy
-    .request<MeBody>({ method: "GET", url: apiUrl("/api/auth/me"), headers: bearerHeaders(account.token) })
-    .its("body");
 }
 
 function profile(account: E2EAccount): Cypress.Chainable<ProfileBody> {
@@ -225,15 +186,6 @@ function forfeitAs(account: E2EAccount, seriesId: string): Cypress.Chainable<Ser
 
 // Hand reading
 
-const HAND_CARD = `[data-testid^="${handCardId("")}"]`;
-
-function browserHand(): Cypress.Chainable<string[]> {
-  return cy
-    .get(HAND_CARD, { timeout: timeouts.view })
-    .should("have.length.at.least", constants.OPENING_DRAW[0])
-    .then(($cards) => $cards.map((_index, element) => element.getAttribute("data-def-id") ?? "").get());
-}
-
 function socketHand(view: Record<string, unknown> | null | undefined): string[] {
   const you = (view?.you ?? {}) as { hand?: unknown };
   expect(Array.isArray(you.hand), "the viewer's own hand arrives as cards, not a count (§10.8)").to.eq(true);
@@ -266,16 +218,6 @@ function openLobby(account: E2EAccount, mode: QueueMode): void {
 function findMatch(): void {
   cy.get(ts(PLAY_QUEUE), { timeout: timeouts.view }).should("not.be.disabled").click();
   cy.get(ts(PLAY_STATUS), { timeout: timeouts.view }).should("be.visible");
-}
-
-/** §2.5 stamps the socket's seat; `playerId` is only action-shape data (R335). */
-function seatTwoConcedes(): void {
-  cy.wsPlayer({ action: "send", name: SEAT_TWO, body: { type: "concede", playerId: "p2" } });
-}
-
-function installed(value: InstalledLoadout | null): InstalledLoadout {
-  expect(value, "cy.installLoadout has answered").to.not.eq(null);
-  return value as InstalledLoadout;
 }
 
 describe("19 queue modes and series — Best of 1, All random, Conquest and rooms", () => {
@@ -335,8 +277,8 @@ describe("19 queue modes and series — Best of 1, All random, Conquest and room
     cy.then(() => {
       cy.concedeAs(seatOne, matchId).its("ok").should("eq", true);
     });
-    me(seatOne).its("currentMatchId").should("eq", null);
-    me(seatTwo).its("currentMatchId").should("eq", null);
+    currentOf(seatOne).its("currentMatchId").should("eq", null);
+    currentOf(seatTwo).its("currentMatchId").should("eq", null);
   });
 
   it("All random needs no saved deck: both players are dealt one (R258); the queue takes the player to it from the main menu, whose banner rejoins it while it is live (R765) and abandons it (R5381000)", () => {
@@ -403,7 +345,7 @@ describe("19 queue modes and series — Best of 1, All random, Conquest and room
       const view: Record<string, unknown> = result.view ?? {};
       expect(view.result, "seat two won by the browser's concede").to.deep.eq({ winner: view.viewer, reason: "concede" });
     });
-    me(seatOne).its("currentMatchId").should("eq", null);
+    currentOf(seatOne).its("currentMatchId").should("eq", null);
     cy.reload();
     cy.get(`[data-testid="landing"][data-account="signed-in"]`, { timeout: timeouts.view }).should("exist");
     cy.get(ts(LIVE_GAME_BANNER)).should("not.exist");
@@ -618,7 +560,7 @@ describe("19 queue modes and series — Best of 1, All random, Conquest and room
 
     for (const account of [seatOne, seatTwo]) {
       cy.then(() => {
-        me(account).should((body) => {
+        currentOf(account).should((body) => {
           expect(body.currentMatchId).to.eq(null);
           expect(body.currentSeriesId ?? null, "a finished series holds nobody").to.eq(null);
         });
@@ -690,7 +632,7 @@ describe("19 queue modes and series — Best of 1, All random, Conquest and room
       });
     });
 
-    me(seatOne).its("currentSeriesId").should((id) => {
+    currentOf(seatOne).its("currentSeriesId").should((id) => {
       expect(id, "the host is in the series the join made").to.eq(seriesId);
     });
     cy.then(() => {
@@ -707,7 +649,7 @@ describe("19 queue modes and series — Best of 1, All random, Conquest and room
       });
       seriesAs(seatTwo, seriesId).its("result.outcome").should("eq", "win");
     });
-    me(seatOne).its("currentSeriesId").should("eq", null);
-    me(seatTwo).its("currentSeriesId").should("eq", null);
+    currentOf(seatOne).its("currentSeriesId").should("eq", null);
+    currentOf(seatTwo).its("currentSeriesId").should("eq", null);
   });
 });

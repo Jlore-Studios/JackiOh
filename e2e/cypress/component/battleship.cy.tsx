@@ -12,6 +12,7 @@ import { CATALOG } from "@jackioh/cards";
 import { CatalogContext, lookupFromDefs } from "../../../apps/web/src/game/catalog.ts";
 import Game from "../../../apps/web/src/game/Game.tsx";
 import { baseView, emptySide, fullBoardView, unit, withEvents } from "../../../apps/web/src/test/fixtures.ts";
+import { CANVAS, LAYER } from "../../support/fxLayer.tsx";
 
 type PlayerView = ReturnType<typeof fullBoardView>;
 type GameEvent = Parameters<typeof withEvents>[1][number];
@@ -29,8 +30,6 @@ const SIZES = [
   { width: 390, height: 844 },
 ] as const;
 
-const LAYER = '[data-testid="fx-layer"]';
-const CANVAS = '[data-testid="fx-canvas"]';
 /** The longest a beat is given to show: an entry, its hold and its tail, with room for a loaded runner. */
 const BEAT_MS = 4_000;
 
