@@ -57,6 +57,7 @@ fn fall(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
             let Some(star) = instance_of(ctx, &TargetSpec::Chosen { index: None }) else {
                 return Vec::new();
             };
+            let amount = param_or(&*ctx, "damage", DAMAGE);
             let mut effects = vec![sacrifice(SacrificeArgs {
                 target: TargetSpec::Instance {
                     instance_id: star.id.clone(),
@@ -66,7 +67,7 @@ fn fall(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
             for id in units_beside(&*ctx.state, &star) {
                 effects.push(damage(json_as(json!({
                     "to": { "of": "instance", "instanceId": id },
-                    "amount": DAMAGE,
+                    "amount": amount,
                 }))));
             }
             effects

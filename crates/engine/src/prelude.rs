@@ -40,7 +40,7 @@ pub use crate::grants::*;
 pub use crate::graveyard_play::*;
 pub use crate::heroic::{
     HeroicMemory, MIGHTY, MightyTerms, granted_by, has_option, heroic_modes, heroic_option_effects,
-    heroic_options, keywords_by_option, mighty, mighty_open, option_cue, spells,
+    heroic_options, keywords_by_option, mighty, mighty_open, option_cue, option_taken_cue, spells,
 };
 pub use crate::items::*;
 pub use crate::kill_credit::*;

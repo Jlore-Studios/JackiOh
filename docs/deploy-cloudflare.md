@@ -530,7 +530,7 @@ on which the win rates were not refreshed counts however its run ended, failed o
 refresh has stalled" for a person (`human`, assigned to `HUMAN_ALERT_ASSIGNEES`), once.
 `bot/go/tests/sitebuild_test.go` holds both.
 
-**The development games' statistics files** (#8150, R8150000 to R8150004). To take gather's games off a
+**The development games' statistics files** (#8150, R8150000 to R8150005). To take gather's games off a
 site's database, once that site's branch (`_staging`, or `_production` after a promotion) has #8150's
 build:
 
@@ -540,11 +540,15 @@ build:
    force-pushes `_stats-<site>`. From then on every filing folds that site's days into its files.
 2. Deploy the site (deploy-staging.yml, or promote-production.yml). The deploy copies `_stats-<site>`
    into the site's files at `/stats/dev/` and passes `DEV_TOTALS_URL` to its server, which then reads
-   the development games from them and the live games from its database. The files are as fresh as
+   the development games from them and the live games from its database, fetching them with no
+   sign-in: staging's Access lets `/stats/dev/` through (R8150006, `infra/cloudflare.tf`), and the
+   deploy fails by name when the files' stamp does not answer so. The files are as fresh as
    the site's last deploy; `wrangler.jsonc` keeps `DEV_TOTALS_URL` empty, which sends nothing, so a
    site with no branch reads its database whole.
-3. Once both sites read their files, a migration deletes the databases' development rows (#8150, a
-   person merges it: it deletes data).
+3. Once both sites read their files, migration 0122 deletes the databases' development rows and
+   batches (R8150005; a person merges it, since it deletes data). Staging seeded and served its files
+   on 2026-12-19 at 12:13 UTC, production at 17:58 UTC. After it, a seed finds nothing to write, so a
+   lost `_stats-<site>` starts that site's development statistics again from nothing.
 
 **Setting up JackiOh-Production** (done on 2026-11-03): Authentication as
 `docs/architecture.md` §10 steps 1 and 2 say (email confirmations, SMTP, the email templates, MFA,

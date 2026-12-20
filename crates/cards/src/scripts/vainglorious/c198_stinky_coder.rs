@@ -13,7 +13,7 @@ pub const ID: &str = "vainglorious-198";
 const CODED: &str = "coded";
 
 /// "Add 3 copies of it to your hand."
-const COPIES: usize = 3;
+const COPIES: i32 = 3;
 
 /// R7778001: the leftmost of the hand cards whose cost now (R396) is highest.
 fn highest(ctx: &EffectContext<'_>) -> Option<CardInstance> {
@@ -50,7 +50,7 @@ fn coder(radiant: bool) -> Script {
                 return Vec::new();
             };
             let copy_radiant = radiant || coded.get("radiant").and_then(Value::as_bool) == Some(true);
-            (0..COPIES)
+            (0..param_or(&*ctx, "copies", COPIES))
                 .map(|_| add_to_hand(json_as(json!({ "defId": def_id, "radiant": copy_radiant }))))
                 .collect()
         })),

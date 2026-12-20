@@ -25,6 +25,7 @@ import { byTestid } from "../../game/contract.ts";
 import { useSetting } from "../../settings/store.ts";
 import { FX_CARD_TABLE, type FxCardEntry } from "../cards/tables.ts";
 import { AURA_EDGE_REST_OPACITY, AURA_FADE_IN_MS, AURA_FADE_OUT_MS, FX_DEFAULT_SEED, FX_INTENSITY_SCALE } from "../constants.ts";
+import { BOARD_MOVED_EVENT } from "../anchors.ts";
 import { capacityFor } from "../director.ts";
 import { shedAuraScale, shedLevel, shedPointer, subscribeShed } from "../shed.ts";
 import { defaultNow, defaultVisibility } from "../FxLayer.tsx";
@@ -97,6 +98,10 @@ function nearAuras(boxes: ReadonlyMap<string, FxBox>): string {
   if (shedAuraScale(shedLevel()) === 1 || pointer === null) return NEAR_NONE;
   return JSON.stringify([...boxes].filter(([, box]) => holdsPointer(box, pointer)).map(([key]) => key));
 }
+
+/** #8427: joins the shown auras' keys and zones into the string the measuring effects key on. */
+const KEY_JOIN = "\u0000";
+const ZONE_JOIN = "|";
 
 /** The union of the zones' boxes, or null while one of them is not on the page or it is empty. */
 export function measureZones(testids: readonly string[]): FxBox | null {
@@ -199,12 +204,15 @@ export function AuraLayer({ view, latest, seams }: AuraLayerProps): ReactElement
     // `now` reads a ref only, so the plan depends on the view and the two switches alone.
   }, [view, still, off]);
 
-  // A fresh array each render, so the measuring effect below, keyed on it, runs after every render.
+  // A fresh array each render, so the measuring effects below key on `shownKey`, its value, instead.
   const shown = stackAuras(off ? [] : track.auras);
   const whole = auraBudget(shown.length, intensity, capacityFor((seams?.viewportWidth ?? (() => window.innerWidth))()));
 
-  // The board can move under the auras without this layer rendering (a resize, an orientation change, a
-  // scroll), so the boxes are measured after every render and on those events, and set only when one moved.
+  // The boxes are measured when the auras that show change (what `shownKey` joins), not after every render:
+  // each read of a zone's place forces a layout, and the match re-renders this layer on every socket
+  // frame (#8427). The board can move under the auras without that: a resize, a
+  // scroll, the fx layer's board shake and a size change of the board itself (its card height reads the
+  // board's own height, `board.css`), so those measure too. Boxes are set only when one moved.
   const [boxes, setBoxes] = useState<ReadonlyMap<string, FxBox>>(() => new Map());
   // R3351000: the shed stage's aura scale and the auras under the pointer it tells far auras by
   // (shed.ts). #3674: each snapshot is a value that holds still until it changes what this layer
@@ -214,12 +222,17 @@ export function AuraLayer({ view, latest, seams }: AuraLayerProps): ReactElement
   const auraScale = useSyncExternalStore(subscribeShed, () => shedAuraScale(shedLevel()), () => 1);
   const near = useSyncExternalStore(subscribeShed, () => nearAuras(boxes), () => NEAR_NONE);
   const underPointer: ReadonlySet<string> | null = near === NEAR_NONE ? null : new Set(JSON.parse(near) as string[]);
+  // What `measureAll` reads is each aura's key and zones, so a phase change alone measures nothing.
+  const shownKey = shown.map((aura) => [aura.spec.key, ...auraZones(aura.spec)].join(ZONE_JOIN)).join(KEY_JOIN);
   const shownRef = useRef(shown);
   useLayoutEffect(() => {
     shownRef.current = shown;
-    const next = shown.length === 0 ? new Map<string, FxBox>() : measureAll(shown, live.current.measure ?? measureZones);
+  });
+  useLayoutEffect(() => {
+    const auras = shownRef.current;
+    const next = auras.length === 0 ? new Map<string, FxBox>() : measureAll(auras, live.current.measure ?? measureZones);
     setBoxes((prev) => (sameBoxes(prev, next) ? prev : next));
-  }, [shown]);
+  }, [shownKey]);
   const measuring = shown.length > 0;
   useLayoutEffect(() => {
     if (!measuring) return undefined;
@@ -229,12 +242,21 @@ export function AuraLayer({ view, latest, seams }: AuraLayerProps): ReactElement
     };
     window.addEventListener("resize", update);
     window.addEventListener("scroll", update, true);
+    window.addEventListener(BOARD_MOVED_EVENT, update);
+    // The board's own size moves its zones with no window event (`--card-h` reads the board's `cqh`), so
+    // watch the board that holds the first aura's first zone. No ResizeObserver (jsdom): events alone.
+    const zone = shownRef.current.length === 0 ? null : byTestid(auraZones(shownRef.current[0]!.spec)[0] ?? "");
+    const board = zone?.closest(".board") ?? null;
+    const observer = board !== null && typeof ResizeObserver !== "undefined" ? new ResizeObserver(update) : null;
+    if (board !== null) observer?.observe(board);
     return () => {
       window.removeEventListener("resize", update);
       window.removeEventListener("scroll", update, true);
+      window.removeEventListener(BOARD_MOVED_EVENT, update);
+      observer?.disconnect();
     };
-    // `measure` reads a ref only.
-  }, [measuring]);
+    // `measure` reads a ref only; the board is looked up again when the auras that show change.
+  }, [measuring, shownKey]);
 
   // The motes and their loop live exactly as long as the canvas, which stands while an aura shows and
   // motion is on. Each frame steps and draws them, settles a begun or ended aura's phase, and writes

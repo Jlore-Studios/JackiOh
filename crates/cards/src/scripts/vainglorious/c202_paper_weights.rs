@@ -1,7 +1,7 @@
 //! SPEC §8.16 VG #202 Paper Weights (R5865100, R7758000, R7783008, R7783000, R7768001, R384, R74).
 //! Aura: a `destroyed` trigger counts each Unit that dies its controller's opponent's, by any cause
 //! (R7783008), on the Field Spell's own memory (R78: a returned card starts again). Each `kills` (R386)
-//! counted give its controller a `PlayerLucky` +`LUCKY` that never expires (R7783000), so it outlasts the
+//! counted give its controller a `PlayerLucky` +`lucky` that never expires (R7783000), so it outlasts the
 //! Field Spell. Activate (once a turn, R384): `add_random_from_catalog` of a luck-based card (E19,
 //! R7768001); Radiant, made Radiant (R74).
 
@@ -30,8 +30,9 @@ fn count() -> TriggerDef {
             value: json!(kills % needed),
         })];
         if kills >= needed {
+            let amount = param_or(&*ctx, "lucky", LUCKY);
             effects.push(add_player_modifier(json_as(json!({
-                "mod": { "expiry": { "until": "never" }, "kind": "playerLucky", "amount": LUCKY },
+                "mod": { "expiry": { "until": "never" }, "kind": "playerLucky", "amount": amount },
             }))));
         }
         effects

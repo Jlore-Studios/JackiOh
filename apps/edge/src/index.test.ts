@@ -50,6 +50,7 @@ const library = vi.hoisted(() => ({
   startAndWaitForPorts: vi.fn<(options: unknown) => Promise<void>>(),
   containerFetch: vi.fn<(...args: unknown[]) => Promise<Response>>(),
   stop: vi.fn<(...args: unknown[]) => Promise<void>>(),
+  renewActivityTimeout: vi.fn<() => void>(),
   destroy: vi.fn<() => Promise<void>>(),
   onActivityExpired: vi.fn<() => Promise<void>>(),
   onError: vi.fn<(error: unknown) => unknown>(),
@@ -77,6 +78,9 @@ vi.mock("@cloudflare/containers", () => ({
     }
     stop(...args: unknown[]): Promise<void> {
       return library.stop(...args);
+    }
+    renewActivityTimeout(): void {
+      library.renewActivityTimeout();
     }
     destroy(): Promise<void> {
       return library.destroy();
@@ -1709,6 +1713,42 @@ describe("R4691000 the hourly sweep wakes a sleeping server only once one is due
     expect(library.onActivityExpired.mock.invocationCallOrder[0]).toBeGreaterThan(
       library.containerFetch.mock.invocationCallOrder[0]!,
     );
+  });
+
+  it("R8413000 a person arriving during the next-due ask keeps the server up: answer kept, timeout renewed, no stop", async () => {
+    const storage = keeping();
+    const server = serverWith(true, storage);
+    library.containerFetch.mockImplementation(() => {
+      (server as unknown as { activity: { begin: (cause: "api") => number } }).activity.begin("api");
+      return Promise.resolve(Response.json({ nextDueAt: NOW + HOUR_MS }));
+    });
+
+    await expect(server.onActivityExpired()).resolves.toBeUndefined();
+
+    expect(storage.entries.get(DAILY_NEXT_DUE_KEY)).toEqual({ at: NOW + HOUR_MS });
+    expect(library.onActivityExpired).not.toHaveBeenCalled();
+    expect(library.stop).not.toHaveBeenCalled();
+    expect(library.renewActivityTimeout).toHaveBeenCalledOnce();
+  });
+
+  it("R8413000 a person who came and went before the ask began does not keep the server up", async () => {
+    vi.useFakeTimers({ now: NOW });
+    try {
+      const server = serverWith(true, keeping());
+      const activity = (
+        server as unknown as { activity: { begin: (cause: "api") => number; end: (id: number) => void } }
+      ).activity;
+      activity.end(activity.begin("api"));
+      vi.setSystemTime(NOW + 1);
+      library.containerFetch.mockImplementation(() => Promise.resolve(Response.json({ nextDueAt: NOW + HOUR_MS })));
+
+      await server.onActivityExpired();
+    } finally {
+      vi.useRealTimers();
+    }
+
+    expect(library.onActivityExpired).toHaveBeenCalledOnce();
+    expect(library.renewActivityTimeout).not.toHaveBeenCalled();
   });
 
   it("R4691000 nothing due until a request is kept as null", async () => {
