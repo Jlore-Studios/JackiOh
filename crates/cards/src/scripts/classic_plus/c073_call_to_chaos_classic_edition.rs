@@ -1,8 +1,8 @@
 //! C+ #73 Call to Chaos (Classic Edition) (SPEC §8.7 row 73, B7, R28, R87, R423, R436, R382, R380, R5700052, R767000, R386, R311, R387, R77, R102, R65, R64, R35, R70, R60, R1240, R1420, R46, R4, R13, R177, R470, R179, R97).
 //! Core #95's subsystem with this edition's table (`CHAOS_PLUS_EFFECTS`): the roll, the announcement both
 //! players read (R436), the chain cap counting casts of either edition (R28) and the order the Radiant's
-//! three resolve in (R423) are the one rule both editions share. Since Stinkyscape++ Balance Changes VI
-//! (issue #8341) its third entry destroys all enemy Units, not every enemy permanent.
+//! three resolve in (R423) are the one rule both editions share. Since #8341
+//! its third entry destroys all enemy Units, not every enemy permanent.
 
 use jackioh_engine::prelude::*;
 
@@ -30,7 +30,6 @@ pub fn script() -> CardScripts {
     rolling(subsystems::CHAOS_PLUS_EFFECTS)
 }
 
-/// R767000: before Stinkyscape++ Balance Changes VI, entry 3 destroyed every enemy permanent.
 pub fn script_before_balance_vi() -> CardScripts {
     rolling(subsystems::CHAOS_PLUS_EFFECTS_BEFORE_BALANCE_VI)
 }

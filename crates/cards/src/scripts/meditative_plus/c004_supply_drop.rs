@@ -1,14 +1,13 @@
 //! Meditative+ #4 Jlockeed's Supply Drop (SPEC §8.9 row 4, R1181000, R1181001, R81,
-//! R1431).
+//! R1431, R767000).
 //! Modes `combat` and `supplies` are declared in play (R81); arms a delayed "in N turns" (R1181000).
 //! Combat hits each enemy Unit and hero with Pierce and Lifesteal in one state check (R1181001, R59).
 //! Supplies adds random Radiant Jlockeed cards (R387, M #77); Radiant Embiggened fills the hand.
 //! R458: the delayed effect counts the caster's own turns started, an extra turn included, before the draw. R346, R85:
 //! each combat hit is Pierce and Lifesteal.
-//! R386: its damage, wait, supplies and costs read through `param`. Since issue #8341 (Stinkyscape++ Balance
-//! Changes VI) the supplies cost (0) and Embiggen is (+1) (card data), and on the Radiant face each card the
-//! supplies add is Buffed `SUPPLY_BUFFS` times as it arrives (R8341009); kept for replays (R767000):
-//! `script_before_balance_vi`.
+//! R386: its damage, wait, supplies and costs read through `param`. Since #8341 the
+//! Radiant face Buffs each card the supplies add `SUPPLY_BUFFS` times (R8341009); `script_before_balance_vi`
+//! keeps it without.
 
 use indexmap::IndexSet;
 use jackioh_engine::effects::{ForEachCardArgs, for_each_card, upgrade};
@@ -159,7 +158,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: before Stinkyscape++ Balance Changes VI, no Buffs.
 pub fn script_before_balance_vi() -> CardScripts {
     CardScripts {
         base: supply_drop(false, 0),
@@ -235,7 +233,6 @@ mod tests {
         s.state().players[player].hero.health
     }
 
-    /// The Buffs the last step gave `id`.
     fn buffed(s: &Scenario, id: &str) -> usize {
         s.last_events()
             .iter()

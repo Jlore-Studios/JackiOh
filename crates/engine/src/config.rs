@@ -858,8 +858,7 @@ pub const FROZEN_MARK: MarkSpec = MarkSpec {
 /// R1848000 (Stinkyscape #2): a forever freeze's thaw turn (`CardInstance.frozen`), past R2's
 /// `TURN_CAP_PLAYER_TURNS`, so only leaving the field or a Vanilla thaws it.
 pub const FROZEN_FOREVER: i32 = i32::MAX;
-/// R8341003: the player-turns between two of one seat's turns, a round of both seats, by which "Freeze for N
-/// turns" carries each turn past the first (`freeze::freeze_unit_for`).
+/// R8341003: the player-turns from one seat's turn to its next, "Freeze for N turns"'s step.
 pub const TURNS_PER_ROUND: i32 = 2;
 /// R1848005 (Stinkyscape #120): the most attacks one melee makes.
 pub const MELEE_MAX_ATTACKS: i32 = 20;

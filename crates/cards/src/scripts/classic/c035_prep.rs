@@ -5,9 +5,8 @@
 //! cast pays nothing and leaves the discount for the next Spell played (R70). The Embiggened version
 //! (§6.3 Embiggen, R81: `instance.embiggened`) then draws a Spell (not a Field Spell) by §6.3's
 //! `drawFromLibrary`, so it is a draw (R55's counter, the hand cap, cast on draw): the base face one
-//! uniform match-rng pick (R60) until issue #8341 (Stinkyscape++ Balance Changes VI), since it the highest
-//! current cost one as the Radiant face's, as #30 Archivist does (R24). `script_before_balance_vi`,
-//! `script_v0_5_9f` and `script_v0_5_2` keep the old faces for replays (R767000).
+//! uniform match-rng pick (R60) until #8341, the highest cost one since (R24). R767000 keeps the old
+//! faces.
 
 use jackioh_engine::effects::{add_player_modifier, draw_from_library};
 use jackioh_engine::prelude::*;
@@ -93,7 +92,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: before Stinkyscape++ Balance Changes VI, the base face drawing a random Spell.
 pub fn script_before_balance_vi() -> CardScripts {
     CardScripts {
         base: prep(Draws::Random),
@@ -352,7 +350,6 @@ mod tests {
             let flood = s.card(FLOOD).id.clone();
             s.play(PREP, json!({ "embiggen": true }));
             assert_eq!(drawn(&s), vec![flood.clone()]);
-            // The (4) Flood is the next Spell: (2) less.
             s.play(flood.as_str(), json!({}));
             assert_eq!(paid_for(&s, FLOOD), vec![2]);
         }

@@ -415,21 +415,19 @@ mod tests {
 
             s.start_turn().answer(json!(LOSE_THREE));
 
-            // The 4th (6th before issue #8341): every hand card, the three drawn since included; count back to 0.
+            // The 4th: every hand card, the three drawn since included; count back to 0.
             // The turn's own draw comes after (R62), so it is plain.
             assert_eq!(radiance(&s).len(), 2 + 4);
             assert!(held_before_the_draw(&s).iter().all(|&radiant| radiant), "{:?}", radiance(&s));
             assert_eq!(radiance(&s).iter().filter(|&&radiant| !radiant).count(), 1);
             assert_eq!(counted(&s), 0);
             s.expect_health(P1, 30 - 4 * 3);
-            // The count starts over.
             for n in 1..=2 {
                 s.start_turn().answer(json!(EXILE_BOTTOM));
                 assert_eq!(counted(&s), n);
             }
             assert_eq!(radiance(&s).len(), 8);
             assert_eq!(radiance(&s).iter().filter(|&&radiant| !radiant).count(), 1 + 2, "the cards drawn since are plain");
-            // It repeats every 4.
             s.start_turn().answer(json!(EXILE_BOTTOM));
             assert_eq!(counted(&s), 3);
             s.start_turn().answer(json!(SUMMON_PILLOW));

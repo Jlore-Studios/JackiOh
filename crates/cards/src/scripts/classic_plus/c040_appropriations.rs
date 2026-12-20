@@ -1,8 +1,7 @@
 //! C+ #40 Appropriations (SPEC §8.7 row 40, E38, E39, R58, R60, R80, R81, R177, R311, R348, R380, R581,
 //! R3135002, R3563000, R3996201, R4154105, R4666000, R5700000, R656, R767000, R70, R4453000, R13, R1081000, R97, R7372001).
-//! The mode is chosen with the play (R81); X is at least 1 (R348), no number below 1. R8341008: Stinkyscape++
-//! Balance Changes VI raised X = 1 and X = 2 and kept X = 3 and X = 4 for Military and Education, and raised
-//! Culture and Healthcare at every X; `script_before_balance_vi` keeps the numbers before it. `script_before_5700`,
+//! The mode is chosen with the play (R81); X is at least 1 (R348), no number below 1. R8341008's
+//! numbers since #8341; `script_before_balance_vi` keeps those before. `script_before_5700`,
 //! `script_v0_6_12b`, `script_v0_6_6h` and `script_v0_6_5b` keep the numbers before #5700 (R5700000), #4666
 //! (R4666000), #4154 (R4154105) and #3996 (R3996201) for replays.
 //! Military and Healthcare are E38's buffs and grants over your field (tops of piles) and hand, a hand
@@ -43,7 +42,7 @@ struct Face {
 /// Healthcare +2X Health and Armor X (+(5X+1), Armor 2X).
 const BASE: Face = Face { attack: (1, 2, -1), books: (1, 1, 0), percent: (9, 1, -5), health: (2, 1, 0), armor: (1, 1, 0) };
 const RADIANT: Face = Face { attack: (9, 4, 0), books: (3, 1, 1), percent: (20, 1, -10), health: (5, 1, -1), armor: (2, 1, 0) };
-/// R5700000, R767000: the numbers before Stinkyscape++ Balance Changes VI: Military X−1 (Radiant 3X−3), Culture
+/// R5700000, R767000: the numbers before #8341: Military X−1 (Radiant 3X−3), Culture
 /// 8X% (20X%).
 const BASE_BEFORE_BALANCE_VI: Face =
     Face { attack: (1, 1, 1), books: (5, 3, 2), percent: (8, 1, 0), health: (2, 1, 2), armor: (1, 1, 0) };
@@ -128,7 +127,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts before Stinkyscape++ Balance Changes VI (R8341008).
 pub fn script_before_balance_vi() -> CardScripts {
     CardScripts {
         base: appropriations(BASE_BEFORE_BALANCE_VI, REACH),
@@ -466,7 +464,7 @@ mod tests {
             assert!(listed(&s).contains(&json!({ "defId": MENACE, "radiant": false, "count": 1 })));
         }
 
-        /// R8341008: ⌊9X/4⌋ at X = 2 is 4 (3X−3, 3, before Balance Changes VI; 4X−3, 5, before #5700).
+        /// R8341008: ⌊9X/4⌋ at X = 2 is 4 (3X−3, 3, before #8341; 4X−3, 5, before #5700).
         #[test]
         fn r8341008_radiant_9x_over_4_attack_and_rush() {
             let mut s = appropriations(true, json!({}), json!({}));
@@ -650,7 +648,7 @@ mod tests {
             assert_eq!(events_json(&s).iter().filter(|event| event["type"] == "libraryOverflow").count(), 2);
         }
 
-        /// R8341008: 3X−1 at X = 2 is 5 (R4154105's ⌊17X/5⌋−2, 4, before Balance Changes VI; 5 through v0.6.6h).
+        /// R8341008: 3X−1 at X = 2 is 5.
         #[test]
         fn r8341008_r4154105_radiant_3x_less_1_books() {
             let mut s = appropriations(true, json!({ "library": [] }), json!({}));
@@ -716,7 +714,7 @@ mod tests {
             (turned, cards.len() - turned)
         }
 
-        /// R7372001: X stops at 10, where the base's 9X+5 is 95, the 8X before Balance Changes VI 80 and the
+        /// R7372001: X stops at 10, where the base's 9X+5 is 95, the 8X before #8341 80 and the
         /// kept 6X 60, so some card stays.
         #[test]
         fn r8341008_r7372001_base_9x_plus_5_is_95_at_x_10_so_some_card_stays_over_seeds_and_x_11_is_refused() {
@@ -900,8 +898,7 @@ mod tests {
             assert_eq!(s.stats(&vanilla).armor, 2);
         }
 
-        /// R8341008: 5X+1 at X = 2 is 11 (R4666000's 5X−1, 9, before Balance Changes VI; 6 through v0.6.12b); the
-        /// Armor 2X is kept.
+        /// R8341008: 5X+1 at X = 2 is 11, Armor 2X.
         #[test]
         fn r8341008_radiant_5x_plus_1_health_and_armor_2x() {
             let mut s = appropriations(true, json!({}), json!({}));
@@ -947,7 +944,7 @@ mod tests {
             (true, 4, 9, 11, 21, 8),
             (true, 6, 13, 17, 31, 12),
         ];
-        /// R767000: the same before Balance Changes VI (R8341008).
+        /// R767000: the same before #8341 (R8341008).
         const ROWS_BEFORE_BALANCE_VI: [(bool, i32, i32, usize, i32, i32); 6] = [
             (false, 1, 1, 1, 1, 1),
             (false, 4, 3, 4, 6, 4),
@@ -1037,7 +1034,7 @@ mod tests {
                 let face = if radiant { card::RADIANT } else { card::BASE };
                 assert_eq!(card::at(face.percent, x), percent, "radiant {radiant} X {x}");
             }
-            // R5700000: 8X% and 20X% before Balance Changes VI.
+            // R5700000: 8X% and 20X% before #8341.
             let (base, radiant) = (card::BASE_BEFORE_BALANCE_VI, card::RADIANT_BEFORE_BALANCE_VI);
             assert_eq!((card::at(base.percent, 4), card::at(radiant.percent, 4)), (32, 80));
             let (base, radiant) = (card::BASE_BEFORE_5700, card::RADIANT_BEFORE_5700);

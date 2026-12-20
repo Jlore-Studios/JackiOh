@@ -3,7 +3,7 @@
 //! surviving target's Toxic; `script_before_7203` keeps the conversion (R3540003). Cry (R1):
 //! `add_random_from_catalog` of one card of the Potion pool (R1179003: non-token Potions of the sets that
 //! ship, so FvH #85 and #86 join only once the set ships, R5235000), Radiant on Radiant; a full hand burns
-//! it (R4). R8341007: since Stinkyscape++ Balance Changes VI the pool takes the Potion tokens too
+//! it (R4). R8341007: since #8341 the pool takes the Potion tokens too
 //! (`withTokens`); `script_before_balance_vi` keeps the token-free pool (R767000).
 
 use jackioh_engine::prelude::*;
@@ -43,7 +43,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: before Stinkyscape++ Balance Changes VI, the non-token Potions only (R1179003).
 pub fn script_before_balance_vi() -> CardScripts {
     CardScripts {
         base: maomao(false, false, false),

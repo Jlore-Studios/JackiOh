@@ -186,8 +186,7 @@ pub fn pay_gained_overload(sink: &mut EngineSink<'_>, card: &CardInstance, playe
     add_next_turn_mana(sink, player, -amount);
 }
 
-/// R8341006: the Overload enchantments a card running carries (FvH #29's "Give it Overload (1)"), each
-/// once, as it resolves; a card added with no Overload pays none (R5382004).
+/// R8341006: pay each Overload enchantment the card carries, once, as it resolves (R5382004).
 pub fn pay_enchanted_overload(sink: &mut EngineSink<'_>, card: &CardInstance, player: PlayerId) {
     if crate::play_choices::overload_waived_on(card) {
         return;

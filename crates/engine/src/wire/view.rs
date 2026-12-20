@@ -412,8 +412,7 @@ pub enum Enchantment {
         group: String,
         amount: i32,
     },
-    /// R8341006 (FvH #29 Book of Legends): "Overload (`amount`)" given to a card, paid as it resolves
-    /// (`effects::mana::pay_enchanted_overload`).
+    /// R8341006: "Overload (`amount`)" given to a card, paid as it resolves.
     Overload {
         amount: i32,
     },

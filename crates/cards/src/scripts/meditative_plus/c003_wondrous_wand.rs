@@ -1,9 +1,8 @@
 //! Meditative+ #3 Wondrous Wand (SPEC §8.9 row 3, §6.3, §2.4, R58, R386, R1748003, R767000).
 //! C #79 Risky Die pattern: library noted in remember, draws run (R81, R58, §2.4), then drawn cards get
-//! costOverride (R766). Declared parameters via param (R386, R1748003). Since issue #8341 (Stinkyscape++
-//! Balance Changes VI) both faces draw `draw` at `setCost`, Embiggened (+3) `embiggenedDraw` at
-//! `embiggenedSetCost` instead, and the Radiant face makes each drawn card Radiant; kept for
-//! replays (R767000): `script_before_balance_vi`, and `script_v0_4_4b` before it.
+//! costOverride (R766). Declared parameters via param (R386, R1748003). Since
+//! #8341 Embiggened draws at `embiggenedSetCost` and the Radiant face makes each drawn card Radiant;
+//! `script_before_balance_vi` and `script_v0_4_4b` keep the old faces (R767000).
 
 use jackioh_engine::effects::{ForEachCardArgs, draw, for_each_card, remember, set_cost_override};
 use jackioh_engine::prelude::*;
@@ -23,7 +22,7 @@ enum Era {
     Printed,
     /// Until issue #8341: `setCost` whether Embiggened or not, nothing made Radiant.
     Declared,
-    /// Since issue #8341.
+    /// Since #8341.
     BalanceVi,
 }
 
@@ -94,7 +93,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: before Stinkyscape++ Balance Changes VI, the declared counts and `setCost` alone.
 pub fn script_before_balance_vi() -> CardScripts {
     CardScripts {
         base: face(Era::Declared, false),

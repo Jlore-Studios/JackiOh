@@ -32,7 +32,6 @@ plague?: boolean,
  */
 check?: string, 
 /**
- * R8341005: a zone pick may name a filled zone too, not only an open one (C+ #34 Memory Leak's Lock); a
- * zone in a hole is never offered (R3554000).
+ * R8341005: a zone pick may name a filled zone too, never one in a hole (R3554000).
  */
 anyZone?: boolean, };

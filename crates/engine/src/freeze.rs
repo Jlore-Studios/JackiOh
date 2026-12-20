@@ -44,8 +44,8 @@ pub fn freeze_unit_forever(sink: &mut EngineSink<'_>, instance_id: &str) {
     freeze_stamped(sink, instance_id, true);
 }
 
-/// R8341003: "Freeze for N turns": Frozen through `turns` of its controller's cleanups, `thaw_turn`'s first and
-/// each later one a round of both seats on (`TURNS_PER_ROUND`), keeping the later thaw. 1 is §6.3's Freeze.
+/// R8341003: "Freeze for N turns": through `turns` of its controller's cleanups (`TURNS_PER_ROUND` apart),
+/// the later thaw kept; 1 is §6.3's Freeze.
 pub fn freeze_unit_for(sink: &mut EngineSink<'_>, instance_id: &str, turns: i32) {
     let Some(unit) = find_instance(sink.state, instance_id) else {
         return;

@@ -141,8 +141,7 @@ fn build_destroy() -> Effect {
     })
 }
 
-/// 3. Since Stinkyscape++ Balance Changes VI (issue #8341), enemy Units only, marked together (R59);
-///    Indestructible ones stay (R46), and the backrow is untouched.
+/// 3. Since #8341, enemy Units only, marked together (R59); an Indestructible one stays (R46).
 fn build_destroy_units() -> Effect {
     entry("destroy", |_ctx| {
         vec![crate::effects::destroy::destroy_all(json_as(
@@ -264,8 +263,7 @@ pub const CHAOS_PLUS_EFFECTS: &[ChaosEffectDef] = &[
     },
 ];
 
-/// R767000: the entries before Stinkyscape++ Balance Changes VI, entry 3 destroying every enemy permanent,
-/// for `script_before_balance_vi`'s replays.
+/// R767000: the entries before #8341.
 pub const CHAOS_PLUS_EFFECTS_BEFORE_BALANCE_VI: &[ChaosEffectDef] = &[
     ChaosEffectDef {
         name: "fruits",

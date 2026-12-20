@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #78.3 Greater Healing Potion (R5865100, R19, R656, R386).
+//! SPEC §8.16 VG #78.3 Greater Healing Potion (R5865100, R19, R656, R386, R8341007, R767000).
 //! A declared target, any Unit or hero (R19), aimed to help (R656): `heal` it, then `draw` (R386's `heal`
 //! and `draw`).
 

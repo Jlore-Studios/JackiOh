@@ -1,10 +1,9 @@
-//! SPEC §8.11 TG #13 Explosive Trap, Explosive Runes before Stinkyscape++ Balance Changes VI (§4.2, §6.1, R44,
+//! SPEC §8.11 TG #13 Explosive Trap, Explosive Runes before #8341 (§4.2, §6.1, R44,
 //! R59, R121, R220, R2199001).
 //! Trigger: declared attack (forced opens no window, R121) on the hero in the §4.2 step 4 trap window after
 //! exertion (R44). `damage_all` before the state check (R59); a killing attacker resolves no combat (R220).
-//! R2199002: the trigger is an enemy Unit's declared attack on its controller's hero. Since Stinkyscape++
-//! Balance Changes VI (issue #8341) it hits every enemy Unit, no hero; `script_before_balance_vi` keeps "all
-//! enemies", the enemy hero and every enemy Unit (R767000).
+//! R2199002: the trigger is an enemy Unit's declared attack on its controller's hero. Since
+//! #8341 it hits every enemy Unit, no hero; R767000 keeps "all enemies".
 //! R33: it is set face down, and no identity shows until it fires. R386: its damage reads through `param`.
 
 use jackioh_engine::prelude::*;
@@ -47,7 +46,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: before Stinkyscape++ Balance Changes VI, all enemies, the enemy hero among them.
 pub fn script_before_balance_vi() -> CardScripts {
     CardScripts {
         base: explosive_runes(false, true),

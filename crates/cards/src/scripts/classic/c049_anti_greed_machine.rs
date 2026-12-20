@@ -1,4 +1,4 @@
-//! C #49 Anti-Greed Machine (SPEC §8.6 row 49; R13, R58, R97).
+//! C #49 Anti-Greed Machine (SPEC §8.6 row 49; R13, R58, R97, R767000).
 //! The aura is a draw limit (`Script.drawLimit`), asked of every card acting on the field before
 //! each draw, so it lifts the moment the Machine leaves; read against the per-turn draw count (§10.1),
 //! so earlier draws count, and the lowest limit holds. A draw beyond it does not happen at all (§2.4).

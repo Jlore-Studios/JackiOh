@@ -514,8 +514,8 @@ mod r35_the_transmogulate_pool_83_every_non_token_legendary_but_83_b2_6 {
     use super::*;
 
     // R35: "Pool: the Legendary-rarity cards except #83", reaching every set: Meditative's sixteen (§8.8), M+
-    // #24 (§8.9), Stinkyscape's 28 (§8.10; not the Dormant Starship, R1857001), Stinkyscape+'s 29 (§8.12; #61
-    // Jayaad since issue #5691, R5691005) and Felinors vs Humans' 28 (§8.14).
+    // #24 (§8.9), Stinkyscape's 28 (§8.10; not the Dormant Starship, R1857001), Stinkyscape+'s 30 (§8.12; #61
+    // Jayaad since issue #5691, R5691005, #154 since #8341) and Felinors vs Humans' 28 (§8.14).
     const R35_POOL: &[&str] = &[
         "core-052",
         "core-085",
@@ -625,6 +625,7 @@ mod r35_the_transmogulate_pool_83_every_non_token_legendary_but_83_b2_6 {
         "stinkyscapeplus-142",
         "stinkyscapeplus-145",
         "stinkyscapeplus-148",
+        "stinkyscapeplus-154",
         "stinkyscapeplus-157",
         "stinkyscapeplus-160",
         // Felinors vs Humans.
@@ -780,7 +781,10 @@ mod r65_pools_and_filters_read_a_definition_s_cost_out_of_play {
         assert_eq!(query_cost(def), 1);
         assert!(ids_of_defs(query(&q(json!({ "cost": 1 })))).contains(&"core-046".to_string()));
         assert!(!ids_of_defs(query(&q(json!({ "cost": 3 })))).contains(&"core-046".to_string()));
-        for id in ["core-059", "core-084", "classicplus-036"] {
+        let def = &CATALOG["core-059"];
+        assert_eq!(def.cost, CardCost::Embiggen { base: 1, embiggen: 4 });
+        assert_eq!(query_cost(def), 1);
+        for id in ["core-084", "classicplus-036"] {
             let def = &CATALOG[id];
             assert_eq!(def.cost, CardCost::Embiggen { base: 2, embiggen: 4 }, "{id}");
             assert_eq!(query_cost(def), 2, "{id}");

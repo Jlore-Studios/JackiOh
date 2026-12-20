@@ -137,19 +137,17 @@ pub fn freeze_all(args: BoardScope) -> Effect {
     })
 }
 
-/// `freezeAllFor`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct FreezeAllForArgs {
     #[serde(flatten)]
     pub scope: BoardScope,
-    /// R8341003: through this many of each Unit's controller's turns.
+    /// R8341003: of each Unit's controller's turns.
     pub turns: i32,
 }
 
-/// R8341003 (M+ #24): `freeze_all`, each Unit Frozen for `turns` of its controller's turns
-/// (`freeze::freeze_unit_for`).
+/// R8341003: `freeze_all` for `turns` turns.
 pub fn freeze_all_for(args: FreezeAllForArgs) -> Effect {
     Effect::new("freezeAllFor", move |ctx| {
         for unit in cards_in_scope_aimed(ctx, &args.scope, TargetAim::Harm) {

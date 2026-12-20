@@ -362,9 +362,7 @@ fn hard_casts(state: &GameState) -> String {
 }
 
 /// On mirrored boards a count above `BRITTLE_TICK` takes as much off the enemy as off the AI: the cast scores
-/// exactly the hand card spent, never the own side's weakening as a cost of its own. Since Stinkyscape++
-/// Balance Changes VI (#8341) the Radiant face gives Brittle 1, which crumbles the AI's own unit before its
-/// next attacks (R3793000), so that face's cast scores below the card spent.
+/// exactly the hand card spent. The Radiant face's Brittle 1 (#8341) crumbles the AI's unit first (R3793000).
 #[test]
 fn psy_ops_own_side_weakening_nets_against_the_enemys() {
     for radiant in [false, true] {

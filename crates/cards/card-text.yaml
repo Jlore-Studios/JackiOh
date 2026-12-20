@@ -2624,7 +2624,6 @@ classicplus-034: # Memory Leak
     radiant: "激活：锁定一个敌方区域。\n在你的对手打出一个单位或场地法术后，锁定其所在的区域。"
     previews:
       Choose one: 抉择
-      "End of turn: Lock a random enemy zone": 回合结束时：锁定你对手一侧的一个随机区域
       "Activate: Lock an enemy zone": 激活：锁定一个敌方区域
       After your opponent plays a Unit or Field Spell, Lock its zone: 在你的对手打出一个单位或场地法术后，锁定其所在的区域
 classicplus-035: # Rollback

@@ -411,8 +411,8 @@ mod r1430_r1431_the_numbers_a_change_reaches {
         });
         let (meditative, shipped): (Vec<String>, Vec<String>) =
             base_only.into_iter().partition(|entry| entry.starts_with("meditative-"));
-        // #2657's Bear Honeypot `tokens`, #3140's C+ #16 `tails`, and C #6's `discount`.
-        assert_eq!(shipped.len(), 19, "{shipped:#?}");
+        // #2657's Bear Honeypot `tokens`, #3140's C+ #16 `tails`, C #6's `discount`, and C #42's `fewestTokens` (R8341001).
+        assert_eq!(shipped.len(), 20, "{shipped:#?}");
         assert_eq!(
             meditative,
             vec![

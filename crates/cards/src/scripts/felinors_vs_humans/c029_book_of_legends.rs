@@ -2,9 +2,8 @@
 //! S #124's add of `cards` (R386) from the Acclaimed tag: any type, tokens left out (§5.1, so M #49.1 is not
 //! in it), from the sets that ship (R380), one cast's draws different while `UNIQUE_RANDOM_DRAWS` holds
 //! (R3563000). Both faces add Radiant cards. A full hand burns the rest (§2.4).
-//! R8341006: since Stinkyscape++ Balance Changes VI the base face gives each card it adds an `overload`
-//! enchantment of `param(ctx, "overload")`, paid as that card is played; the Radiant face adds 2, none
-//! Overloaded. `script_before_balance_vi` keeps one script on both faces with no Overload (R767000).
+//! R8341006: since #8341 the base face's cards carry an `overload` enchantment, paid as each is played;
+//! R767000 keeps them without.
 
 use jackioh_engine::prelude::*;
 use jackioh_engine::wire::Enchantment;
@@ -38,7 +37,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: before Stinkyscape++ Balance Changes VI, no Overload on either face.
 pub fn script_before_balance_vi() -> CardScripts {
     CardScripts {
         base: book(false),
@@ -55,7 +53,6 @@ mod tests {
 
     const OVERLOAD_1: Enchantment = Enchantment::Overload { amount: 1 };
 
-    /// The cards the last step added to p1's hand.
     fn added_cards(s: &Scenario) -> Vec<CardInstance> {
         s.last_events()
             .iter()

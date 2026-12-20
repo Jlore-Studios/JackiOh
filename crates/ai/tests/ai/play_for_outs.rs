@@ -10,11 +10,9 @@ const L: f64 = -AI_EVAL.win + 6.0;
 
 /// IA #107 Recursive Call: (2) 1 damage to a random enemy.
 const CALL: &str = "infiniteassault-107";
-/// FvH #149 Plagiarized: Inevitable: a Field Spell that buffs Units the AI lacks, (4) since Stinkyscape++ Balance
-/// Changes VI (#8341) and dealt here at (3), as R7066000 observed it, so the AI's 3 crystals pay one card or the
-/// other.
+/// FvH #149 Plagiarized: Inevitable: a Field Spell that buffs Units the AI lacks, (4) since #8341, here at (3)
+/// as R7066000 saw it.
 const INEVITABLE: &str = "felinorsvshumans-149";
-/// Inevitable's (4) less 1.
 const INEVITABLE_COST_MOD: i32 = -1;
 const VANILLA: &str = "core-008";
 /// Core #1 Big D-fender: (2) 0/7, a wall.

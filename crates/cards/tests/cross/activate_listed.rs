@@ -27,6 +27,7 @@ const POWER_TO_THRIVE: &str = "classic-081";
 const LOCKDOWN: &str = "classic-084";
 const THE_HOUSE: &str = "classicplus-007";
 const FUSION_LAB: &str = "classicplus-031";
+const MEMORY_LEAK: &str = "classicplus-034";
 const DOCTORS_ORDERS: &str = "classicplus-060";
 const KYS_GIFT: &str = "classicplus-042-1";
 const CLAUDES_DATACENTER: &str = "classicplus-078";
@@ -56,7 +57,7 @@ const CLONE_MACHINE: &str = "core-033";
 const LIVING_ARMOR_POTION: &str = "meditativeplus-012";
 const LIVING_HEALTH_POTION: &str = "meditativeplus-013";
 
-const ACTIVATE_CARDS: [&str; 192] = [
+const ACTIVATE_CARDS: [&str; 193] = [
     HEROIC_POWER,
     TWINSPELL,
     UNBIASED_IMMIGRATION,
@@ -75,6 +76,7 @@ const ACTIVATE_CARDS: [&str; 192] = [
     LOCKDOWN,
     THE_HOUSE,
     FUSION_LAB,
+    MEMORY_LEAK,
     DOCTORS_ORDERS,
     KYS_GIFT,
     CLAUDES_DATACENTER,
@@ -1067,6 +1069,37 @@ mod c_n31_fusion_lab {
     fn r384_radiant_fuses_a_random_radiant_card_into_it() {
         let specs = fuses_into_menace(true);
         assert_eq!(specs.first().and_then(|spec| spec.radiant), Some(true));
+    }
+}
+
+// R8341005: Lock an enemy zone not Locked yet, once a turn; the base face holds it in its first mode.
+mod c_plus_n34_memory_leak {
+    use super::*;
+
+    fn locks_the_zone_picked(s: &mut Scenario) {
+        let pick = vec![Selection::Zone { player: P2, row: Row::Units, lane: 1 }];
+        activate_listed(s, MEMORY_LEAK, |action| targets_of(action) == pick);
+        assert!(s.state().players.p2.locks.units[0]);
+        let id = s.card(MEMORY_LEAK).id.clone();
+        assert!(listed(s, &id).is_empty(), "once a turn");
+    }
+
+    #[test]
+    fn r384_radiant_locks_the_enemy_zone_picked() {
+        let mut s = scenario(json!({
+            "p1": { "backrow": [on(MEMORY_LEAK, true)], "hand": [STOCKPILE] },
+            "p2": { "hand": [FILLER] },
+        }));
+        locks_the_zone_picked(&mut s);
+    }
+
+    #[test]
+    fn r384_base_locks_it_in_its_first_mode() {
+        let mut s = scenario(
+            json!({ "p1": { "hand": [MEMORY_LEAK, STOCKPILE], "mana": 4 }, "p2": { "hand": [FILLER] } }),
+        );
+        s.play(MEMORY_LEAK, json!({ "modes": ["endOfTurn"] }));
+        locks_the_zone_picked(&mut s);
     }
 }
 
@@ -2558,11 +2591,17 @@ mod stinkyscape {
                     "p2": { "hand": [FILLER], "library": [X, X] },
                 })))
             };
-            let base = weaver(false);
-            assert!(
-                listed(&base, &base.card(PHASE_WEAVER).id).is_empty(),
-                "the base face prints no Activate"
+            // Since #8341 the base face Activates too, adding the Radiant Fabric at its own cost.
+            let mut base = weaver(false);
+            let id = base.card(PHASE_WEAVER).id.clone();
+            activate_listed(&mut base, PHASE_WEAVER, any);
+            let fabric = must(
+                base.hand(P1).into_iter().find(|card| card.def_id == PHASE_FABRIC),
+                "the Phase Fabric it added",
             );
+            assert!(fabric.radiant);
+            assert_eq!(fabric.cost_override, None);
+            uses_left(&base, &id, 1);
             let mut s = weaver(true);
             let id = s.card(PHASE_WEAVER).id.clone();
             activate_listed(&mut s, PHASE_WEAVER, any);

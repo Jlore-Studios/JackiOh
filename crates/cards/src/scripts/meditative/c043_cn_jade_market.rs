@@ -1,9 +1,8 @@
 //! Meditative #43 CN Jade Market (SPEC §8.8 row 43, §2.4, §6.3; R65, R348).
 //! X is chosen with the play, 1 to the caster's current mana (R348); cost modifiers never apply (R65). Then
 //! `add_to_hand` the Rock (M #39.1) X times, Radiant on the Radiant face; the hand cap burns extras (§2.4). A
-//! Nerf or Buff moves X by 1 at resolution (§6.3's X row). Since issue #8341 (Stinkyscape++ Balance Changes VI)
-//! it then draws `draw`, after the Rocks, so a hand they fill burns the draw (§2.4); kept for replays (R767000):
-//! `script_before_balance_vi`.
+//! Nerf or Buff moves X by 1 at resolution (§6.3's X row). Since #8341
+//! it then draws `draw`, which a hand the Rocks fill burns (§2.4); R767000 keeps the old faces.
 
 use jackioh_engine::prelude::*;
 
@@ -36,7 +35,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: before Stinkyscape++ Balance Changes VI, no draw.
 pub fn script_before_balance_vi() -> CardScripts {
     CardScripts {
         base: market(false, false),
@@ -51,7 +49,6 @@ mod tests {
     use super::ROCK;
 
     const FILLER: &str = "core-008";
-    /// The card the draw finds.
     const DRAWN: &str = "stand-in (2) 2/2";
 
     #[test]

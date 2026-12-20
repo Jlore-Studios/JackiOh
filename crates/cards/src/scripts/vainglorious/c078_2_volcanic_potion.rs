@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #78.2 Volcanic Potion (R5865100, R346, R59, R386).
+//! SPEC §8.16 VG #78.2 Volcanic Potion (R5865100, R346, R59, R386, R8341007, R767000).
 //! `damage_all` of `damage` to every Unit on both sides; its printed Pierce passes Armor (R346), every hit
 //! landing before one state check (R59).
 

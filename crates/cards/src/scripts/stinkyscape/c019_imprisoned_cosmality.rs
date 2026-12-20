@@ -1,4 +1,4 @@
-//! S #19 Imprisoned Cosmality (SPEC §8.10 row 19; R275, R2271000, R3039000).
+//! S #19 Imprisoned Cosmality (SPEC §8.10 row 19; R275, R2271000, R3039000, R767000).
 //! Pierce (R346) is catalog data. Dormant (R1839000), `StaticFlags.slumber { turns: 2 }`, awake at the
 //! start of its controller's second turn after arriving, sick that turn (R1839001, R2259000).
 //! `when_this_awakens` (R1839002): C+ #3's `damage_split`, {damage} hits of 1, each on an enemy drawn from

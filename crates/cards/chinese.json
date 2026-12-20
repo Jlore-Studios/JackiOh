@@ -251,7 +251,7 @@
   "classicplus-032-2": {"name":"绝命乱斗","base":"随机选择一个单位，消灭除该单位外的所有单位。","radiant":"选择一个单位，消灭除该单位外的所有单位。"},
   "classicplus-032-3": {"name":"剑刃风暴","base":"重复施放旋风斩，直到有单位死亡。","radiant":"对所有敌方单位造成{damage}点伤害。重复此效果，直到有单位死亡，最多{rounds}次。"},
   "classicplus-033": {"name":"象牙塔","base":"可交易，不可摧毁\n你堆叠到此牌上的第一个单位会被融合进此牌。\n光环：你的单位拥有飞行和堆叠。","radiant":"可交易，不可摧毁\n你堆叠到此牌上的第一个单位会变为光辉，并被融合进此牌。\n光环：你的单位拥有飞行和堆叠。"},
-  "classicplus-034": {"name":"内存泄漏","base":"抉择。\n激活：锁定一个敌方区域。\n在你的对手打出一个单位或场地法术后，锁定其所在的区域。","radiant":"激活：锁定一个敌方区域。\n在你的对手打出一个单位或场地法术后，锁定其所在的区域。","previews":{"Choose one":"抉择","End of turn: Lock a random enemy zone":"回合结束时：锁定你对手一侧的一个随机区域","Activate: Lock an enemy zone":"激活：锁定一个敌方区域","After your opponent plays a Unit or Field Spell, Lock its zone":"在你的对手打出一个单位或场地法术后，锁定其所在的区域"}},
+  "classicplus-034": {"name":"内存泄漏","base":"抉择。\n激活：锁定一个敌方区域。\n在你的对手打出一个单位或场地法术后，锁定其所在的区域。","radiant":"激活：锁定一个敌方区域。\n在你的对手打出一个单位或场地法术后，锁定其所在的区域。","previews":{"Choose one":"抉择","Activate: Lock an enemy zone":"激活：锁定一个敌方区域","After your opponent plays a Unit or Field Spell, Lock its zone":"在你的对手打出一个单位或场地法术后，锁定其所在的区域"}},
   "classicplus-035": {"name":"回滚","base":"可交易\n选择1、2或3。将场面还原至所选回合数之前的状态。","radiant":"可交易\n选择1、2或3，并选择你的一侧、你对手的一侧或双方。将场面的该部分还原至所选回合数之前的状态。"},
   "classicplus-036": {"name":"变出白骨","base":"将{count}张白骨风暴洗入你的牌库。\n加码(+2)：改为{paidCount}张。","radiant":"将{count}张光辉白骨风暴洗入你的牌库。\n加码(+2)：改为{paidCount}张。"},
   "classicplus-036-1": {"name":"白骨风暴","base":"抽到时施放：对每个敌人造成{damage}点伤害。","radiant":"回响1\n抽到时施放：对每个敌人造成{damage}点伤害。"},

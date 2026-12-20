@@ -1,8 +1,8 @@
 //! SPEC §8.12 S+ #65 Thorium Wall (R1420, R3535000; R3555001, R1878001, R3546002, R3935000, R115, R767000, §10.4).
-//! An embiggened Wall is GIGA at five times its printed face since issue #8341 (Stinkyscape++ Balance Changes VI,
-//! R8341000; four times before, which `script_before_balance_vi` keeps, R767000) (R3555001): `conditional_keywords` lends
-//! GIGA to the card stamped embiggened (R1878001, R3546002), and `set_stat` adds three times the
-//! printed face, four times before #8341 (§10.4 layer 2, read off the definition, never `face_of` or `unit_view`, or the layers
+//! An embiggened Wall is GIGA at five times its printed face (R3555001, R8341000; four before #8341, which
+//! `script_before_balance_vi` keeps): `conditional_keywords` lends
+//! GIGA to the card stamped embiggened (R1878001, R3546002), and `set_stat` adds four times the
+//! printed face (§10.4 layer 2, read off the definition, never `face_of` or `unit_view`, or the layers
 //! recurse), none once a Set stats replaced the stat line (R3935000): a set stands at its stats, a
 //! Buff or Nerf counts once, at layer 1. A Vanilla restores the printed stats (R115), the size stays
 //! (R3546002), and Thorium's Armor five times too (R5700008).
@@ -12,7 +12,7 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-065";
 
-/// R8341000: "quintuple" since issue #8341.
+/// R8341000: "quintuple" since #8341.
 pub const EMBIGGENED_SCALE: i32 = 5;
 /// R3555001: "quadruple" before it.
 pub const EMBIGGENED_SCALE_BEFORE_BALANCE_VI: i32 = 4;
@@ -22,7 +22,6 @@ pub fn embiggened_wall() -> Script {
     embiggened_wall_at(EMBIGGENED_SCALE)
 }
 
-/// R767000: before Stinkyscape++ Balance Changes VI, four times the printed face.
 pub fn embiggened_wall_before_balance_vi() -> Script {
     embiggened_wall_at(EMBIGGENED_SCALE_BEFORE_BALANCE_VI)
 }
@@ -90,7 +89,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: before Stinkyscape++ Balance Changes VI, four times its face and Armor.
 pub fn script_before_balance_vi() -> CardScripts {
     CardScripts {
         base: thorium(EMBIGGENED_SCALE_BEFORE_BALANCE_VI),

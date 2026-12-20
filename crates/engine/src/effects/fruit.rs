@@ -238,8 +238,7 @@ pub struct DrawPricedArgs {
     /// R1185004 (M+ #24): then copies of the drawn card fill the hand.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fill_with_copies: Option<bool>,
-    /// R8341004 (M+ #24): the drawn card is Buffed this many times before any copy is made, so each copy
-    /// carries its tuning (R1242).
+    /// R8341004: Buffs on the drawn card before its copies are made.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub upgrades: Option<i32>,
 }
@@ -294,7 +293,7 @@ pub fn draw_priced(args: DrawPricedArgs) -> Effect {
             (buffed.apply)(ctx);
         }
         if args.fill_with_copies == Some(true) {
-            // R8341004: a Buff's Cost row is a `cost_mod`, no copy's rider (R1242), so the copies take it here.
+            // R8341004: a Cost row is a `cost_mod`, which no copy carries (R1242).
             let bought = if args.upgrades.is_some_and(|times| times > 0) {
                 cost_mod_of(ctx) - before
             } else {
@@ -307,7 +306,7 @@ pub fn draw_priced(args: DrawPricedArgs) -> Effect {
 
 /// R1185004: copies of `source` (`addToHand`'s `copyOf`, R1242's riders, never a price) into `player`'s hand
 /// while it has room (§2.4, `room_in`), at most the starting room, none burned. A vanished source adds
-/// nothing. R8341004: `bought`, a Buff's cost change on `source`, rides each copy as its `costMod`.
+/// nothing. R8341004: `bought` rides each copy as its `costMod`.
 fn fill_hand_with_copies(ctx: &mut EffectContext<'_>, player: PlayerId, source: &str, bought: i32) {
     let room =
         |ctx: &EffectContext<'_>| crate::query::room_in(ctx.state, player, crate::zones::OffFieldZone::Hand);

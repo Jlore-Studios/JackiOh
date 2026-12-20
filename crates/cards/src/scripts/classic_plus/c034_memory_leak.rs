@@ -1,10 +1,9 @@
 //! C+ #34 Memory Leak (SPEC §8.7 row 34; R60, R129, R175, R688, R783005, R2476000, R8341005).
 //! It prints no Crater since #4285; before, from #2521 through v0.6.7k, Crater (§6.1) Locked the backrow
 //! zone it entered (R1850006), catalog data a replay folds under (R767000). The mode is declared with
-//! the play (R81) and remembered on the instance (`memory.mode`). Since issue #8341 (Stinkyscape++ Balance
-//! Changes VI) the first mode is an Activate, once a turn (R384), that Locks the enemy zone its controller
-//! picks among those not Locked yet (R8341005); through it "End of turn: Lock a random enemy zone"
-//! (`lockRandomZone`, nothing when all ten are), which `script_before_balance_vi` keeps. "Its zone" is where
+//! the play (R81) and remembered on the instance (`memory.mode`). Since #8341
+//! the first mode is an Activate once a turn (R384) Locking an enemy zone not Locked yet that its controller
+//! picks (R8341005); `script_before_balance_vi` keeps "End of turn: Lock a random enemy zone". "Its zone" is where
 //! the played card landed, Locked once it resolves (a cast counts, R70).
 
 use jackioh_engine::effects::{LockArgs, ZoneSpec, chosen_options, lock, lock_played_zone, lock_random_zone, remember};
@@ -16,7 +15,6 @@ pub const ID: &str = "classicplus-034";
 const MODE: &str = "mode";
 const END_OF_TURN: &str = "endOfTurn";
 const AFTER_PLAY: &str = "afterPlay";
-/// R8341005: the Activate's id.
 const LOCK: &str = "lock";
 /// R8341005: the pick's check: an enemy zone not Locked yet.
 const OPEN_ZONE: &str = "unlockedZone";
@@ -124,7 +122,6 @@ fn preview() -> PreviewHook {
     })
 }
 
-/// The base face's mode, remembered on the instance.
 fn remembers(ctx: &EffectContext<'_>, mode: &str) -> bool {
     recalled(ctx, MODE).is_some_and(|value| value.as_str() == Some(mode))
 }
@@ -143,7 +140,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-/// R767000: before Stinkyscape++ Balance Changes VI, a random enemy zone Locked at its end of turn.
 pub fn script_before_balance_vi() -> CardScripts {
     CardScripts {
         base: faces(false),

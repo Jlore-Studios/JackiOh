@@ -3,9 +3,8 @@
 //! card's own `resume` table (`prompts::hook_for`): no callback or closure in state (§9.3). The picks
 //! ride in `data`; `resume_self` merges it onward. FUSE (R77, `subsystems/fuse.rs`): cost 0 is on the
 //! instance (`CRAFTED_CARD_COST`), not the def.
-//! OVERLOAD: since Stinkyscape++ Balance Changes VI (issue #8341) it has Overload (`overload`, 2 on both
-//! faces), paid as `next_turn_mana` when the Cry opens the chain, as VG #207 Lightning Bolt pays it, and
-//! waived on a card added with no Overload (R5382004); `script_before_balance_vi` keeps it without (R767000).
+//! OVERLOAD: since #8341 `overload` is paid as `next_turn_mana` when the Cry opens the chain, as VG #207
+//! pays it (R5382004); R767000 keeps it without.
 
 use jackioh_engine::play_choices::overload_waived_on;
 
@@ -99,7 +98,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: before Stinkyscape++ Balance Changes VI, no Overload.
 pub fn script_before_balance_vi() -> CardScripts {
     CardScripts {
         base: craft_a_card(2, false),
@@ -531,7 +529,6 @@ mod tests {
 
         #[test]
         fn r5382004_added_with_no_overload_it_pays_none() {
-            crate::register_all();
             let mut s = craft_scenario(CraftOpts::default());
             let craft = s.hand(P1).into_iter().find(|card| card.def_id == CRAFT).map(|card| card.id).unwrap_or_default();
             s.card_mut(&craft).memory.insert(NO_OVERLOAD_KEY.to_string(), json!(true));

@@ -1,4 +1,4 @@
-//! SPEC §8.14 FvH #16 Travertine (R5235000, R1748000).
+//! SPEC §8.14 FvH #16 Travertine (R5235000, R1748000, R767000).
 //! Embiggen is the play's `embiggen`, read as `ctx.embiggened` (the label R1175000, the price R5109000).
 //! `add_to_hand` of #16.1 with `temporary_count` (R5238000); Embiggened, the k-th of `stacks` with Temporary
 //! k, so one is discarded, and pays out, at each of the caster's next ends of turn (R2179001, R5256002). A

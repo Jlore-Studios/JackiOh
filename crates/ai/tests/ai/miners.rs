@@ -26,7 +26,7 @@ const HARD_CRYSTALS: [i32; 2] = [5, AI_DIFFICULTY.hard.mana_cap];
 const CURSORS: u32 = 4;
 const HELD: &str = "- - - -";
 
-/// Each face with its Activate's uses in a turn: Strip's once since Stinkyscape++ Balance Changes VI (#8341),
+/// Each face with its Activate's uses in a turn: Strip's once since #8341,
 /// twice before.
 const FACES: [(&str, bool, usize); 4] = [
     (STRIP, false, 1),
@@ -237,7 +237,7 @@ fn either_miner_yields_to_a_seven_seven_its_evaluation_scores_higher() {
 
     // #7418: level, so each cursor's worlds decide it. Its line buys off a shelf of the one named lot, Warp
     // Disruptors and Scanning Probes together (R7580000), its Buffs drawn at the roll (R7580002), and every
-    // cursor mines out, with one use since Stinkyscape++ Balance Changes VI (#8341).
+    // cursor mines out, with one use since #8341.
     let s = bare_scene(STRIP, true, &[SEVEN], SMALL, EASY_FILLER);
     assert_eq!(ai_plays(&s, STRIP), every_cursor(1));
     let s = bare_scene(STRIP, true, &[SEVEN], SMALL, FULL_FILLER - 1);
@@ -290,9 +290,8 @@ fn hard_seat_on_seven_crystals_yields_either_miner_to_a_stronger_play_and_plays_
 
         let cheap = json!({ "def": SEVEN, "costMod": -1 });
         let s = hard_scene(miner, radiant, crystals, &[cheap], FULL_FILLER - 1);
-        // R7203011: base Strip's use may repeat a Resource; since its one use a turn (#8341) every cursor
-        // mines out, as it buys off the shelf its use opens, rolled from the Marketplace's lots (R7580000) and
-        // Buffs (R7580002), so the pools are held.
+        // R7203011: base Strip's use may repeat a Resource; every cursor mines out, buying off the shelf its use
+        // opens (R7580000, R7580002), so the pools are held.
         let plays = with_pool_shift(0, || ai_plays(&s, miner));
         assert_eq!(plays, every_cursor(uses), "{miner} radiant {radiant}");
     }

@@ -2205,8 +2205,7 @@ fn resolve_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
         let Some(card) = still_resolving(sink.state, run) else {
             return;
         };
-        // R8341006: an Overload enchantment, once, as the play's text step comes, whichever way it resolves
-        // (a face-down set and a Cry-less Flashback are plays too).
+        // R8341006: an Overload enchantment, once, at the play's text step.
         if matches!(part, ResolvePart::Script) {
             crate::effects::mana::pay_enchanted_overload(sink, &card, run.player);
         }

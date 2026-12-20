@@ -2,9 +2,8 @@
 //! The base face adds a Radiant S+ #46 Phase Fabric at its controller's end of turn (R62,
 //! `add_to_hand`); the Radiant face has no end-of-turn text, its Activate once a turn (R384) adds a
 //! Radiant one at (0) (`costOverride`). `script_before_5382` (R767000) kept: both faces added one at
-//! end of turn, plain, the Radiant at (0). Since Stinkyscape++ Balance Changes VI (issue #8341) the base
-//! face's end of turn is an Activate once a turn too, adding the Radiant one at its own cost, and both faces
-//! are Tradable (catalog keywords); `script_before_balance_vi` keeps the end-of-turn base face (R767000).
+//! end of turn, plain, the Radiant at (0). Since #8341 the base
+//! face's is an Activate once a turn too, at the card's own cost; R767000 keeps the end-of-turn base face.
 
 use jackioh_engine::prelude::*;
 
@@ -68,7 +67,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: before Stinkyscape++ Balance Changes VI, the base face added it at end of turn.
 pub fn script_before_balance_vi() -> CardScripts {
     CardScripts {
         base: at_end_of_turn(),

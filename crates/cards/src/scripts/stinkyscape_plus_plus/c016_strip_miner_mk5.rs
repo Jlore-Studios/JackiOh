@@ -1,14 +1,13 @@
 //! SPEC §8.15 S++ #16 Strip Miner mk5 (R1751000, R5236020, R5680002, R5382003, R5680001, R6510000, R7203003,
-//! R7203011, R767000). Gain `resources` Resources at its net luck. Since issue #8341 (Stinkyscape++ Balance
-//! Changes VI) an Activate once a turn of 6 Resources, which a full hand burns (R317); twice a turn of 3 before,
-//! which `script_before_balance_vi` keeps (R767000).
+//! R7203011, R767000). Gain `resources` Resources at its net luck. Since #8341 an
+//! Activate once a turn (twice before, which `script_before_balance_vi` keeps); a full hand burns (R317).
 
 use jackioh_engine::effects::{GainResourcesArgs, gain_lucky_resources};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplusplus-016";
 
-/// "Activate": once a turn since issue #8341.
+/// "Activate": once a turn since #8341.
 const USES: i32 = 1;
 /// "Activate 2" before it.
 const USES_BEFORE_BALANCE_VI: i32 = 2;
@@ -50,7 +49,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: before Stinkyscape++ Balance Changes VI, Activate 2.
 pub fn script_before_balance_vi() -> CardScripts {
     CardScripts {
         base: miner(false, true, USES_BEFORE_BALANCE_VI),

@@ -1,9 +1,8 @@
 //! SPEC §8.11 TG #25 Trigor (R1420, R2194000, R2197002, R2197004; §6.3, §10.4, §10.5, R57, R64, R78, R101,
 //! R391, R1181, R1828003, R2198000, R2198001, R2206000, R2476000).
 //! Tribute 3 play cost (C #61). Death (§10.4 layer 1) summons a fresh Trigor in the leftmost zone. Chain
-//! mark (S #24) prevents a same-turn loop; TG #34. Since issue #8341 (Stinkyscape++ Balance Changes VI) its
-//! Cry gives it Rush for good (`grant_keyword`), so a played Trigor attacks a Unit at once and one its Death
-//! summons, which fires no Cry, has none; kept for replays (R767000): `script_before_balance_vi`.
+//! mark (S #24) prevents a same-turn loop; TG #34. Since #8341 its
+//! Cry gives it Rush (`grant_keyword`), so one its Death summons has none; R767000 keeps the old faces.
 
 use jackioh_engine::prelude::*;
 
@@ -90,7 +89,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: before Stinkyscape++ Balance Changes VI, no Cry.
 pub fn script_before_balance_vi() -> CardScripts {
     CardScripts {
         base: trigor(false),

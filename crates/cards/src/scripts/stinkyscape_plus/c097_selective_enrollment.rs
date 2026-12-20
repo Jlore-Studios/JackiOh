@@ -78,7 +78,7 @@ mod tests {
 
     use crate::stinkyscape_family as fam;
 
-    /// (4) since issue #8341 (Stinkyscape++ Balance Changes VI), (3) before.
+    /// (4) since #8341, (3) before.
     const PRINTED: i32 = 4;
     const OVERLOAD: i32 = 2;
     const SPARE_MANA: i32 = 10;

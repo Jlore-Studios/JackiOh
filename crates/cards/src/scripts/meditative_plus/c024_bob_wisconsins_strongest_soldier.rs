@@ -4,9 +4,8 @@
 //! (§6.3, R1174000). 2. take_to_hand, Coins to the opponent (R1185003, R78). 3. Discover a Unit (R380,
 //! R387). 4. Draw and fillWithCopies (R596, R1242).
 //! R1: a Cry. R747: the declared enemy Unit goes to your hand as yours. R11: a token taken ceases to exist.
-//! Since issue #8341 (Stinkyscape++ Balance Changes VI) the Freeze lasts `FREEZE_TURNS` of each Unit's
-//! controller's turns (`freeze_all_for`, R8341003) and the drawn card is Buffed `DRAWN_BUFFS` times before
-//! its copies are made, so they carry it (R8341004); kept for replays (R767000): `script_before_balance_vi`.
+//! Since #8341 the Freeze lasts `FREEZE_TURNS` of each Unit's controller's turns (R8341003) and the drawn
+//! card is Buffed before its copies are made (R8341004); R767000 keeps the old faces.
 
 use jackioh_engine::prelude::*;
 
@@ -85,7 +84,6 @@ pub fn script() -> CardScripts {
     bob(true)
 }
 
-/// R767000: before Stinkyscape++ Balance Changes VI, one turn's Freeze and unbuffed copies.
 pub fn script_before_balance_vi() -> CardScripts {
     bob(false)
 }

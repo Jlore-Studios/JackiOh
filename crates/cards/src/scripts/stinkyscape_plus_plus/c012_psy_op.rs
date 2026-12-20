@@ -1,4 +1,4 @@
-//! SPEC §8.15 S++ #12 Psy Op (R1175000, R5684003, R385, R81).
+//! SPEC §8.15 S++ #12 Psy Op (R1175000, R5684003, R385, R81, R767000).
 //! Brittle to every Unit, or enemy ones.
 
 use jackioh_engine::prelude::*;

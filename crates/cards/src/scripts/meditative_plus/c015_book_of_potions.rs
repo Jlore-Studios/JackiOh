@@ -1,8 +1,7 @@
-//! Meditative+ #15 Book of Potions (SPEC §8.9 row 15, R380, R1179003).
+//! Meditative+ #15 Book of Potions (SPEC §8.9 row 15, R380, R1179003, R767000).
 //! As M+ #14 Potion Pouch, Radiant on both faces: `add_random_from_catalog { query: { tags: [Potion] },
-//! count, radiant: true }`; the count is read via `param` (R386). R8341007: since Stinkyscape++ Balance
-//! Changes VI the pool takes the Potion tokens too (`withTokens`); `script_before_balance_vi` keeps the
-//! token-free pool (R767000).
+//! count, radiant: true }`; the count is read via `param` (R386). R8341007: since #8341
+//! the pool takes the Potion tokens too; `script_before_balance_vi` keeps the token-free pool.
 
 use jackioh_engine::effects::add_random_from_catalog;
 use jackioh_engine::prelude::*;
@@ -31,7 +30,6 @@ pub fn script() -> CardScripts {
     book(true)
 }
 
-/// R767000: before Stinkyscape++ Balance Changes VI, the non-token Potions only (R1179003).
 pub fn script_before_balance_vi() -> CardScripts {
     book(false)
 }
@@ -42,7 +40,7 @@ mod tests {
 
     const BOOK: &str = "meditativeplus-015";
     /// The Potion pool of shipped sets (R1179003): M+ #11 to #13, FvH #85, #86 and, since Vainglorious
-    /// ships (R8144000), VG #74, #75 and #77; since Stinkyscape++ Balance Changes VI the Potion tokens too,
+    /// ships (R8144000), VG #74, #75 and #77; since #8341 the Potion tokens too,
     /// VG #78.1 to #78.3 (R8341007).
     const POTIONS: [&str; 11] = [
         "meditativeplus-011",

@@ -4,9 +4,8 @@
 //! R1748001, R380, R60, §2.4). Keeps script_v0_5_2 (R767000).
 //! R1175000: an embiggen card, its Embiggened Cry adding the random damage Spell. R5700001: its prices, (0) and
 //! Embiggened (2) since issue #5700, are catalog data.
-//! Since Stinkyscape++ Balance Changes VI (issue #8341) the Embiggened Cry adds two cards, a random Field Spell
-//! that deals damage and then a random Spell that deals damage (`script_before_balance_vi` keeps the one card
-//! from either pool, R767000); its Spell Damage, 3 and Radiant 6, is catalog data.
+//! Since #8341 the Embiggened Cry adds a damage Field Spell, then a damage Spell (one from either pool
+//! before).
 
 use jackioh_engine::prelude::*;
 
@@ -37,7 +36,7 @@ const CARDS: i32 = 1;
 enum Cry {
     /// Through v0.5.2: no Cry.
     None,
-    /// Before Balance Changes VI: one card, a Spell or a Field Spell.
+    /// Before #8341: one card, a Spell or a Field Spell.
     Either,
     /// Since: a Field Spell, then a Spell.
     Both,
@@ -91,7 +90,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: before Stinkyscape++ Balance Changes VI, the Embiggened Cry added one card from either pool.
 pub fn script_before_balance_vi() -> CardScripts {
     CardScripts {
         base: amplifier(false, Cry::Either),

@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #78.1 Blastcrystal Potion (R5865100, R703, R59, R3569008).
+//! SPEC §8.16 VG #78.1 Blastcrystal Potion (R5865100, R703, R59, R3569008, R8341007, R767000).
 //! Destroy a needed Unit target, either side (R703), and 1 of its caster's mana crystals for good (S+ #82's
 //! loss). Radiant's Cleave also destroys those beside it, all before one state check (R59).
 

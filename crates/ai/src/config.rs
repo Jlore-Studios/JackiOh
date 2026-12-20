@@ -713,7 +713,7 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ),
     (
         "classicplus-034",
-        "unjudged: its Activate came in #8341 (Stinkyscape++ Balance Changes VI), after its last sweep, so no sweep flag lists it yet",
+        "unjudged: its Activate came in #8341 (2026-12-20), after its last sweep (sweep-2026-12-15.md), so no sweep flag lists it yet",
     ),
     (
         "classicplus-042-1",
@@ -957,7 +957,7 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ("stinkyscapeplus-055", CLEARED_2026_11_13),
     (
         "stinkyscapeplus-057",
-        "unjudged: its base face's Activate came in #8341 (Stinkyscape++ Balance Changes VI), after its last sweep, so no sweep flag lists it yet",
+        "unjudged: its base face's Activate came in #8341 (2026-12-20), after its last sweep (sweep-2026-12-15.md), so no sweep flag lists it yet",
     ),
     ("stinkyscapeplus-059", CLEARED_2026_11_13),
     (

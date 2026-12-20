@@ -9,10 +9,8 @@
 //! The Activate (B3.2, R384) places one token on each of `param(ctx, "tokens")` different random units
 //! on the field, either side (`placePlagueRandom`, R60: fewer units, fewer placements). Each is a
 //! placement, so a C #27 Pestilent Slime's multiplier applies. It is not a play.
-//! R8341001: since Stinkyscape++ Balance Changes VI the count is a uniform draw from
-//! `param(ctx, "fewestTokens")` to `param(ctx, "tokens")` at each Activate, 1~2 on the base face; the
-//! Radiant face places on `tokens` (2) as before and reads no `fewestTokens`, which is `tunedOn` the base.
-//! No count is better than another, so Lucky does not touch it (R32).
+//! R8341001: since #8341 the base face draws the count from `fewestTokens` to `tokens` at each Activate,
+//! Lucky aside (R32); the Radiant face places on `tokens`. R767000 keeps the old faces.
 
 use jackioh_engine::prelude::*;
 use jackioh_engine::effects::place_plague_random;
@@ -89,7 +87,6 @@ pub fn script() -> CardScripts {
     toxins(true)
 }
 
-/// R767000: before Stinkyscape++ Balance Changes VI, `tokens` Units on both faces, no draw.
 pub fn script_before_balance_vi() -> CardScripts {
     toxins(false)
 }
@@ -247,7 +244,6 @@ mod tests {
                 s.expect_stats(MENACE, json!({ "attack": 7, "maxHealth": 7 }));
             }
 
-            /// The three units' tokens after one Activate at an RNG cursor `offset` further on.
             fn placed_at(offset: u32) -> [i32; 3] {
                 let mut s = with_toxins(false, json!([VANILLA, TIMMY]), json!([MENACE]));
                 s.state_mut().rng_cursor += offset;
@@ -322,7 +318,6 @@ mod tests {
 
             #[test]
             fn r8341001_a_radiant_face_buffed_to_3_places_on_3_units_with_no_draw() {
-                // A base face rolling 2~3 would leave a Unit bare at some seeds; the Radiant face draws no count.
                 crate::register_all();
                 let mut s = with_toxins(true, json!([VANILLA, TIMMY]), json!([MENACE]));
                 step_param(s.card_mut(TOXINS), "tokens", 1);

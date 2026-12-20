@@ -177,7 +177,7 @@ mod tests {
             mighty_casts_appropriations_as_culture_at_4(true);
         }
 
-        /// Radiant Culture at X 4 is 90% a card since issue #8341 (R8341008): X 3 would be 70%, X 5 every card.
+        /// R8341008: Radiant Culture at X 4 is 90% a card.
         #[test]
         fn r7782007_r8341008_mighty_radiant_culture_at_x_4_turns_about_90_percent_of_the_deck() {
             let (turned, stayed) = culture_share(true);

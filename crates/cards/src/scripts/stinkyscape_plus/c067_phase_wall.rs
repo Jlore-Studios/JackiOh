@@ -11,7 +11,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-/// R767000: before Stinkyscape++ Balance Changes VI, four times its face embiggened (R8341000).
 pub fn script_before_balance_vi() -> CardScripts {
     let base = super::c065_thorium_wall::embiggened_wall_before_balance_vi();
     let radiant = super::c065_thorium_wall::embiggened_wall_before_balance_vi();

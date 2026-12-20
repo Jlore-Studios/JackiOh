@@ -2,9 +2,8 @@
 //! R5235001, R346).
 //! A copy of IA #67 as of the set's founding (FV4), not a re-export. Core #6 Mana Well's shape with a price: at
 //! its controller's start of turn (§2.2, §6.2, R68) `damage` to its hero, then `mana` gained this turn
-//! (`gain_mana`, §2.3), in the text's order. Since issue #8341 (Stinkyscape++ Balance Changes VI) the damage is
-//! Pierce, so its hero's Armor takes none of it (R346); kept for replays (R767000):
-//! `script_before_balance_vi`.
+//! (`gain_mana`, §2.3), in the text's order. Since #8341 the damage is
+//! Pierce (R346); R767000 keeps the old faces.
 
 use jackioh_engine::prelude::*;
 
@@ -34,7 +33,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: before Stinkyscape++ Balance Changes VI, damage that Armor took.
 pub fn script_before_balance_vi() -> CardScripts {
     CardScripts {
         base: ambition(false),
@@ -48,7 +46,7 @@ mod tests {
     use super::{ID, script_before_balance_vi};
     use crate::testing::*;
 
-    /// The declared damage, 4 on both faces since issue #8341.
+    /// The declared damage, 4 on both faces since #8341.
     const DAMAGE: i32 = 4;
 
     fn turn_starts(radiant: bool) -> Scenario {

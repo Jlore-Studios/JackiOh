@@ -2,8 +2,8 @@
 //! Equip fuses a piece into a Unit (R1086), which carries the rider. R3540002: each hit its target survives
 //! adds N Burn after the hit; none if it dealt nothing or killed. N is the declared `burns` (R386), per face.
 //! `declared_or` moves the flag only by what a tune moved, so `script_v0_6_13h` keeps the old 3 (6) for
-//! replays of those versions (R767000). Since issue #8341 (Stinkyscape++ Balance Changes VI) a 5/1 (Radiant 10/2)
-//! that Burns 5 (Radiant 10); `script_before_balance_vi` keeps the 4 (8) for replays before it.
+//! replays of those versions (R767000). Since #8341 it
+//! Burns 5 (Radiant 10); `script_before_balance_vi` keeps the 4 (8).
 
 use jackioh_engine::prelude::*;
 
@@ -36,7 +36,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: Burns 4 (Radiant 8) before Stinkyscape++ Balance Changes VI.
 pub fn script_before_balance_vi() -> CardScripts {
     CardScripts {
         base: rounds(BURNS_BEFORE_BALANCE_VI),
@@ -184,7 +183,7 @@ mod tests {
             });
         }
 
-        /// R767000: `run` under the script kept from before Balance Changes VI and its declared `burns`, 4
+        /// R767000: `run` under the script kept from before #8341 and its declared `burns`, 4
         /// (Radiant 8).
         fn before_balance_vi<T>(run: impl FnOnce() -> T) -> T {
             crate::under_kept_as(
