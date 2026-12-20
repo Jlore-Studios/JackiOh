@@ -6,7 +6,7 @@
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
-use jackioh_server::{app, cli, config, db};
+use jackioh_server::{app, cli, db};
 
 #[derive(Parser)]
 #[command(
@@ -70,21 +70,8 @@ struct Rest {
     args: Vec<String>,
 }
 
-fn main() -> ExitCode {
-    let runtime = tokio::runtime::Builder::new_multi_thread()
-        .enable_all()
-        .thread_stack_size(config::SERVER_WORKER_STACK_BYTES)
-        .build();
-    match runtime {
-        Ok(runtime) => runtime.block_on(run()),
-        Err(error) => {
-            eprintln!("starting the runtime: {error}");
-            ExitCode::FAILURE
-        }
-    }
-}
-
-async fn run() -> ExitCode {
+#[tokio::main]
+async fn main() -> ExitCode {
     let parsed = Cli::parse();
     let result = match parsed.command.unwrap_or(Command::Serve) {
         Command::Serve => serve().await,

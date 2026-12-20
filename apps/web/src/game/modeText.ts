@@ -4,8 +4,8 @@
 // them). This map gives each a label and a line of detail from the card's §8 text. A declared number uses
 // its `{key}` placeholder, filled from the definition or a visible instance after these words read through
 // `t()`. The option string stays the key the answer sends; an unknown option prints capitalised with no
-// detail. #2646: modeText.test.ts holds this map to every option a card offers in a Choose one of
-// DISCOVER_OPTION_LIMIT options or fewer (cardModes.json, `ENGINE_MODES`). The words are English here; the
+// detail. #2646, #8460: modeText.test.ts holds this map to every option a card offers in a Choose one, at
+// any length (cardModes.json, `ENGINE_MODES`). The words are English here; the
 // Chinese card table has each card's text, not its options' words.
 
 import { SHIPPED_SETS, type CardDef } from "@jackioh/shared";
@@ -340,6 +340,71 @@ export const MODE_TEXT: Readonly<Record<string, Readonly<Record<string, ModeText
     mine: { label: "Scout Mine", detail: "Summon a Scout Mine." },
     trap: { label: "Scout Trap", detail: "Summon a Scout Trap." },
   },
+  // VG #38 Miho: Heroic (R5865020), each option's words as printed; Mighty takes MIGHTY_TEXT (#8460).
+  "vainglorious-038": {
+    reizan: { label: "Reizan", detail: "Gain Charge and Divine Shield." },
+    shingetsu: { label: "Shingetsu", detail: "Mark {steal|random card|random cards} in your opponent's hand; steal them at the start of your next turn." },
+    tsukuyomi: { label: "Tsukuyomi", detail: "Allure an enemy Unit and the Units beside it." },
+    unguarded: { label: "Unguarded", detail: "Everything set to happen on a later turn happens a turn sooner." },
+  },
+  // VG #44 Catherine: Heroic (R5865020), each option's words as printed; Mighty takes MIGHTY_TEXT (#8460).
+  "vainglorious-044": {
+    captainOfTheGuard: { label: "Captain of the Guard", detail: "Gain +{armor} Armor for each time this game you've Frozen or Vanilla'd an enemy." },
+    mercilessPursuit: { label: "Merciless Pursuit", detail: "Gain Rush, Windfury and First Strike." },
+    stormguard: { label: "Stormguard", detail: "Gain Immune to Spells and “Damage this takes is also dealt to its attacker.”" },
+    blastTremor: { label: "Blast Tremor", detail: "Vanilla all enemies, then deal {damage} damage to each of them." },
+  },
+  // VG #54 Viola: Heroic (R5865020), each option's words as printed; Mighty takes MIGHTY_TEXT (#8460).
+  "vainglorious-054": {
+    melodiousTune: { label: "Melodious Tune", detail: "Gain “After you cast a Spell, gain Spell Damage +{spellDamage}.”" },
+    harmony: { label: "Harmony", detail: "Gain “Activate: Cast a Harmony Note.”" },
+    discord: { label: "Discord", detail: "Gain “Activate: Cast a Discord Note.”" },
+    powerBallad: { label: "Power Ballad", detail: "Gain “Activate: Spend your last 3 Notes on the song their mix plays.”" },
+  },
+  // VG #69 Yates: Heroic (R5865020), each option's words as printed; Mighty takes MIGHTY_TEXT (#8460).
+  "vainglorious-069": {
+    devastationFlail: { label: "Devastation Flail", detail: "Gain “Can attack Units {attacks|time|times} a turn, each attack dealing {percent}% more than the last. Attacking a hero ends its attacks this turn.”" },
+    wolfsMaw: { label: "Wolf's Maw", detail: "Gain “Activate: Pull an enemy Unit into Defense Position in front of this. Its Attack is 0 this turn.”" },
+    overwhelm: { label: "Overwhelm", detail: "Freeze all enemy Units and deal {damage} damage to each, {laneDamage} in this lane." },
+    ironMandate: { label: "Iron Mandate", detail: "Stack this on a Unit of yours. This and the Units beneath gain “Activate: Rotate this pile. The new top gains Charge but can't attack a hero this turn.”" },
+  },
+  // VG #96.1 The Last Hero: Heroic (R5865020), each option's words as printed; Mighty takes MIGHTY_TEXT (#8460).
+  "vainglorious-096-1": {
+    verdantAria: { label: "Verdant Aria", detail: "Summon the Jade Beauty." },
+    starlightSonata: { label: "Starlight Sonata", detail: "Summon the Drone Battleship, every part." },
+    ironRequiem: { label: "Iron Requiem", detail: "Summon the Toxopid and trigger its Cry." },
+    staticLullaby: { label: "Static Lullaby", detail: "Add {tokens|random Terminus card that is a token|random Terminus cards that are tokens} to your hand." },
+  },
+  // VG #106 Lyra: Heroic (R5865020), each option's words as printed; Mighty takes MIGHTY_TEXT (#8460).
+  "vainglorious-106": {
+    arcanePassage: { label: "Arcane Passage", detail: "Move this to any zone." },
+    principalArcanum: { label: "Principal Arcanum", detail: "Gain Windfury and “After this attacks, Freeze its target.”" },
+    imperialSigil: { label: "Imperial Sigil", detail: "For {sigilTurns|turn|turns}, at the end of each turn, deal {damage} damage to the enemies in a lane and heal your Units there {heal}." },
+    brightBulwark: { label: "Bright Bulwark", detail: "For {bulwarkTurns|turn|turns}, the other cards in the zones around this are Vanilla." },
+  },
+  // VG #177 Malene: Heroic (R5865020), each option's words as printed; Mighty takes MIGHTY_TEXT (#8460).
+  "vainglorious-177": {
+    lightRibbons: { label: "Light Ribbons", detail: "Deal {damage} damage to {hits|random enemy Unit|random enemy Units} on the field or in their hand. Freeze survivors." },
+    shadowTendrils: { label: "Shadow Tendrils", detail: "Deal {damage} damage to {hits|random enemy Unit|random enemy Units} on the field or in their hand. Survivors gain Fragile." },
+    royalAmnesty: { label: "Royal Amnesty", detail: "Gain +{buff}/+{buff} and Divine Shield." },
+    wickedEscapade: { label: "Wicked Escapade", detail: "Gain Reborn, and Discover another of these to gain as a Death." },
+  },
+  // S #163 Swear Loyalities: the faction sworn to, by its Faction card (#8460).
+  "stinkyscape-163": {
+    "Vanguard Coalition": { label: "Faction: Vanguard Coalition", detail: "Add Faction: Vanguard Coalition to your hand, then exile every card in your hand and deck of another faction." },
+    "ETHICS": { label: "Faction: ETHICS", detail: "Add Faction: ETHICS to your hand, then exile every card in your hand and deck of another faction." },
+    "Golden Accord": { label: "Faction: Golden Accord", detail: "Add Faction: Golden Accord to your hand, then exile every card in your hand and deck of another faction." },
+    "Pegasus": { label: "Faction: Pegasus", detail: "Add Faction: Pegasus to your hand, then exile every card in your hand and deck of another faction." },
+    "Star-jumper Core": { label: "Faction: Star-Jumper Core", detail: "Add Faction: Star-Jumper Core to your hand, then exile every card in your hand and deck of another faction." },
+  },
+  // VG #171 Swear Roll: the Roll Lock sworn to (#8460).
+  "vainglorious-171": {
+    Top: { label: "Roll Lock: Top", detail: "Add Roll Lock: Top to your hand, then exile every card in your hand and deck of another Roll Lock." },
+    Jungle: { label: "Roll Lock: Jungle", detail: "Add Roll Lock: Jungle to your hand, then exile every card in your hand and deck of another Roll Lock." },
+    Mid: { label: "Roll Lock: Mid", detail: "Add Roll Lock: Mid to your hand, then exile every card in your hand and deck of another Roll Lock." },
+    Support: { label: "Roll Lock: Support", detail: "Add Roll Lock: Support to your hand, then exile every card in your hand and deck of another Roll Lock." },
+    Bot: { label: "Roll Lock: Bot", detail: "Add Roll Lock: Bot to your hand, then exile every card in your hand and deck of another Roll Lock." },
+  },
 };
 
 /** Showdown's five lanes, `lane-1` to `lane-5`, each named by where it sits on the board. */
@@ -493,6 +558,22 @@ export const RADIANT_MODE_TEXT: Readonly<Record<string, Readonly<Record<string, 
   "vainglorious-216": {
     mine: { label: "Scout Mine", detail: "Summon a Radiant Scout Mine." },
     trap: { label: "Scout Trap", detail: "Summon a Radiant Scout Trap." },
+  },
+  // S #163 Swear Loyalities, radiant: the Faction card is Radiant.
+  "stinkyscape-163": {
+    "Vanguard Coalition": { label: "Faction: Vanguard Coalition", detail: "Add a Radiant Faction: Vanguard Coalition to your hand, then exile every card in your hand and deck of another faction." },
+    "ETHICS": { label: "Faction: ETHICS", detail: "Add a Radiant Faction: ETHICS to your hand, then exile every card in your hand and deck of another faction." },
+    "Golden Accord": { label: "Faction: Golden Accord", detail: "Add a Radiant Faction: Golden Accord to your hand, then exile every card in your hand and deck of another faction." },
+    "Pegasus": { label: "Faction: Pegasus", detail: "Add a Radiant Faction: Pegasus to your hand, then exile every card in your hand and deck of another faction." },
+    "Star-jumper Core": { label: "Faction: Star-Jumper Core", detail: "Add a Radiant Faction: Star-Jumper Core to your hand, then exile every card in your hand and deck of another faction." },
+  },
+  // VG #171 Swear Roll, radiant: the Roll Lock is Radiant.
+  "vainglorious-171": {
+    Top: { label: "Roll Lock: Top", detail: "Add a Radiant Roll Lock: Top to your hand, then exile every card in your hand and deck of another Roll Lock." },
+    Jungle: { label: "Roll Lock: Jungle", detail: "Add a Radiant Roll Lock: Jungle to your hand, then exile every card in your hand and deck of another Roll Lock." },
+    Mid: { label: "Roll Lock: Mid", detail: "Add a Radiant Roll Lock: Mid to your hand, then exile every card in your hand and deck of another Roll Lock." },
+    Support: { label: "Roll Lock: Support", detail: "Add a Radiant Roll Lock: Support to your hand, then exile every card in your hand and deck of another Roll Lock." },
+    Bot: { label: "Roll Lock: Bot", detail: "Add a Radiant Roll Lock: Bot to your hand, then exile every card in your hand and deck of another Roll Lock." },
   },
 };
 

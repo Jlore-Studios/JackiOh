@@ -119,7 +119,7 @@ impl Stored {
 
 pub(crate) async fn load(app: &Arc<App>, match_id: &str) -> Result<Option<Loaded>, ApiError> {
     match read_stored(app, match_id).await? {
-        Some(stored) => Ok(Some(fold_stored(app, stored).await?)),
+        Some(stored) => Ok(Some(Box::pin(fold_stored(app, stored)).await?)),
         None => Ok(None),
     }
 }
@@ -222,7 +222,7 @@ async fn fold_stored(app: &Arc<App>, stored: Stored) -> Result<Loaded, ApiError>
     // read resumes from it and folds the whole log no more. A checkpoint at the head already is kept: the
     // store replaces one only with a later seq (#4291), so the game's next action stores it.
     if !loaded.over() && other_rules.is_some_and(|seq| seq < loaded.last_seq()) {
-        store_checkpoint(app, &loaded, now_ms()).await;
+        Box::pin(store_checkpoint(app, &loaded, now_ms())).await;
     }
     Ok(loaded)
 }
@@ -299,9 +299,9 @@ pub(crate) async fn apply(
     let before = std::mem::replace(&mut loaded.daily.clock, clock);
     loaded.daily.board = board;
     loaded.daily.ended_at = ended_at;
-    checkpoint_if_due(app, loaded, now).await;
+    Box::pin(checkpoint_if_due(app, loaded, now)).await;
     if loaded.over() {
-        record(app, loaded, now).await;
+        Box::pin(record(app, loaded, now)).await;
     }
     crate::notifications::notify(app, feed_notices(loaded, &before, &sender, own)).await;
     Ok(Applied::Done)
@@ -370,7 +370,7 @@ async fn checkpoint_if_due(app: &Arc<App>, loaded: &Loaded, now: i64) {
     if loaded.over() {
         return;
     }
-    store_checkpoint(app, loaded, now).await;
+    Box::pin(store_checkpoint(app, loaded, now)).await;
 }
 
 /// The state after the log's newest row, stored under this build's rules. No play telemetry (§9.13): the
@@ -440,9 +440,6 @@ async fn record(app: &Arc<App>, loaded: &Loaded, now: i64) {
         final_hash: Some(engine::hash_state(&loaded.state)),
         conduct: Vec::new(),
     };
-    // Boxed (#8465): held inline, `record_result`'s future grew every future above it until an
-    // unoptimized build overflowed a 2 MiB worker stack settling a timed-out daily game
-    // (`POST /daily-sweep`, on the E2E server CI boots).
     match Box::pin(record_result(app, input)).await {
         Ok(_) => {
             tracing::info!(event = "daily.recorded", matchId = %loaded.match_row.id, reason = ?outcome.reason)
@@ -469,8 +466,6 @@ pub(crate) async fn settle(app: &Arc<App>, mut loaded: Loaded, now: i64) -> Resu
         };
         let nonce = format!("{SERVER_NONCE_PREFIX}daily-{}", loaded.last_seq() + 1);
         let action = Action::new(ActionBody::DisconnectExpired { player }, player, nonce);
-        // Boxed (#8465): every daily path (a move, an accept, the sweep) settles first, so the expiry's
-        // apply held inline sat on each of their stacks.
         match Box::pin(apply(app, &mut loaded, action, now)).await? {
             Applied::Done => {
                 tracing::info!(event = "daily.time_up", matchId = %loaded.match_row.id, player = %player);
@@ -480,7 +475,7 @@ pub(crate) async fn settle(app: &Arc<App>, mut loaded: Loaded, now: i64) -> Resu
             }
             Applied::Clash => {
                 let id = loaded.match_row.id.clone();
-                loaded = load(app, &id)
+                loaded = Box::pin(load(app, &id))
                     .await?
                     .ok_or_else(|| not_found("no such daily game"))?;
             }
@@ -601,13 +596,12 @@ pub(crate) async fn settle_overdue(app: &Arc<App>, profile_id: &str, now: i64) -
             continue;
         }
         let id = row.match_id.clone();
-        // Boxed (#8465): one settle's future, off the sweep's own.
-        let settled = Box::pin(async {
+        let settled = async {
             match load(app, &id).await? {
-                Some(loaded) => settle(app, loaded, now).await.map(|_| ()),
+                Some(loaded) => Box::pin(settle(app, loaded, now)).await.map(|_| ()),
                 None => Ok(()),
             }
-        })
+        }
         .await;
         if let Err(error) = settled {
             tracing::warn!(event = "daily.settle_failed", matchId = %id, message = %error.message);
@@ -801,8 +795,8 @@ async fn caller_game(app: &Arc<App>, req: &Req) -> Result<(String, Found), ApiEr
     if stored.moves_gone() {
         return Ok((me, Found::MovesGone(Box::new(stored))));
     }
-    let loaded = fold_stored(app, stored).await?;
-    let loaded = settle(app, loaded, app.daily.now()).await?;
+    let loaded = Box::pin(fold_stored(app, stored)).await?;
+    let loaded = Box::pin(settle(app, loaded, app.daily.now())).await?;
     let seat = loaded
         .seat_of(&me)
         .ok_or_else(|| not_found("no such daily game"))?;
@@ -858,7 +852,14 @@ pub async fn act(app: &Arc<App>, req: Req) -> ApiResult {
         return refused_with(422, "not_your_move", "Your opponent has the move.", game);
     }
     let now = app.daily.now();
-    match apply(app, &mut loaded, Action::new(body, seat, nonce.clone()), now).await? {
+    match Box::pin(apply(
+        app,
+        &mut loaded,
+        Action::new(body, seat, nonce.clone()),
+        now,
+    ))
+    .await?
+    {
         Applied::Done => {}
         Applied::Clash => {
             let (me, found) = caller_game(app, &req).await?;
