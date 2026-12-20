@@ -53479,6 +53479,10 @@
       "spot_check_of": 8472,
       "started_at": "2026-12-20T18:08:21Z",
       "stop_requested": false,
+      "strike_log": [
+        "`claude-7` (claude, opus) rejected it: `spec/rulings/R7998001.md:9`: The new Why sentence says #170's added card is priced by the hand reading 'by its Cost and face, without reading its Lucky'. That i"
+      ],
+      "strikes": 1,
       "taken_asks": [],
       "verdict_rounds": 0
     },
