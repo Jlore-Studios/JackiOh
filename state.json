@@ -53156,6 +53156,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "8492": {
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -79576,13 +79579,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T14:51:54Z",
-        "number": 6226,
-        "title": "Patch: the empty held-packs shelf's Card packs button shows the packs for sale instead of doing nothing",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T10:36:36Z",
         "number": 6197,
         "title": "Patch: a forced-card comparison can deal the card on its Radiant face",
@@ -80972,6 +80968,13 @@
         "at": "2026-12-20T13:32:20Z",
         "number": 8491,
         "title": "Patch: a watch refused for an expired sign-in or a server fault tries again, as the match sockets already do",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-20T13:32:30Z",
+        "number": 8492,
+        "title": "Patch: a tab whose seat moved to another device, or whose match is gone, stops its turn clock, its warning beats and its Your turn title",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
