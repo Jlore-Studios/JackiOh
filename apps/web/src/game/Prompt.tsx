@@ -413,7 +413,7 @@ function filledModeText(
   const def = defId === undefined ? undefined : lookup?.(defId, radiant)?.def;
   if (def === undefined) return text;
   // R8395000: a Heroic option's name and words are the card's own, in the reader's language, off its face model.
-  const heroic = text.detail === undefined && defId !== undefined ? heroicText(faceModelIn({ defId, def, radiant }, getLocale()), option) : undefined;
+  const heroic = text.detail === undefined && defId !== undefined ? heroicText(faceModelIn({ defId, def, radiant, ...(card?.params === undefined ? {} : { inPlay: { params: card.params } }) }, getLocale()), option) : undefined;
   if (heroic !== undefined) return heroic;
   const face = radiant ? "radiant" : "base";
   const fill = (words: string): string =>

@@ -456,10 +456,10 @@ describe("R8395000 the Heroic choice shows each option's name and words", () => 
   });
 
   /** The English `Name: words` lines (their `{key}` numbers filled in) under a Heroic card's `Heroic:` line, in order. */
-  function printedOptions(defId: string, radiant: boolean): { name: string; words: string }[] {
+  function printedOptions(defId: string, radiant: boolean, params?: Record<string, number>): { name: string; words: string }[] {
     const def = CATALOG[defId];
     if (def === undefined) throw new Error(`no ${defId}`);
-    const lines = fillParams(def, radiant ? "radiant" : "base").split("\n");
+    const lines = fillParams(def, radiant ? "radiant" : "base", params).split("\n");
     const at = lines.findIndex((line) => line.startsWith("Heroic: "));
     const names = (lines[at] ?? "").slice("Heroic: ".length).replace(/\.$/, "").split(/, | or /);
     return names.map((name) => {
@@ -469,9 +469,9 @@ describe("R8395000 the Heroic choice shows each option's name and words", () => 
     });
   }
 
-  function playedAt(defId: string, radiant: boolean, keys: readonly string[]): void {
+  function playedAt(defId: string, radiant: boolean, keys: readonly string[], params?: Record<string, number>): void {
     const view = baseView({
-      you: emptySide("p1", { hand: [card({ instanceId: "h1", defId, radiant })] }),
+      you: emptySide("p1", { hand: [card({ instanceId: "h1", defId, radiant, ...(params === undefined ? {} : { params }) })] }),
       opponent: emptySide("p2", { hand: { count: 3 } }),
     });
     renderBuild(view, playing(keys.map((mode): ActionBody => ({ type: "play", instanceId: "h1", embiggen: false, modes: [mode] }))));
@@ -493,6 +493,26 @@ describe("R8395000 the Heroic choice shows each option's name and words", () => 
         cleanup();
       }
     }
+  });
+
+  it("R8395000 each option's words carry the numbers the card declares now, not its printed ones", () => {
+    let moved = 0;
+    for (const [defId, keys] of HEROIC) {
+      const declared = CATALOG[defId]?.params ?? [];
+      if (declared.length === 0) continue;
+      for (const radiant of [false, true]) {
+        const params = Object.fromEntries(declared.map((param) => [param.key, param[radiant ? "radiant" : "base"] + 3]));
+        const printed = printedOptions(defId, radiant, params);
+        playedAt(defId, radiant, keys, params);
+        keys.forEach((key, at) => {
+          const words = expectChoiceCard(key).querySelector(".choice-card-text")?.textContent;
+          expect(words, `${defId} ${radiant ? "radiant" : "base"} ${key}`).toBe(printed[at]?.words);
+          if (words !== printedOptions(defId, radiant)[at]?.words) moved += 1;
+        });
+        cleanup();
+      }
+    }
+    expect(moved, "some option's numbers moved").toBeGreaterThan(0);
   });
 
   it("R8395000 in Chinese no option's label or words fall back to English or to the key", async () => {
