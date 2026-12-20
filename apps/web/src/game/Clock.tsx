@@ -365,6 +365,25 @@ function TurnFuse({ remainingMs, level }: { remainingMs: number; level: TurnCloc
 }
 
 /**
+ * R8492000: whether this tab still holds its seat on the socket's state: `open`, or on its way (`connecting`,
+ * `reconnecting`: the game's clock really is running). `elsewhere`, `refused` and `closed` do not, and what a
+ * state added later does not name reads as not held, so it stays quiet.
+ */
+export function holdsSeat(connection: string): boolean {
+  return connection === "open" || connection === "connecting" || connection === "reconnecting";
+}
+
+/**
+ * R8492000: the latest `clock` frame while the seat is held, else null. A frame the seat was lost on is not
+ * read again after it comes back (Play here): it is the old deadline, so only a frame that lands after is.
+ */
+export function useSeatFrame<F>(frame: F | null, held: boolean): F | null {
+  const [lostOn, setLostOn] = useState<F | null>(null);
+  if (!held && lostOn !== frame) setLostOn(frame);
+  return !held || frame === lostOn ? null : frame;
+}
+
+/**
  * The latest `clock` frame, or null while it belongs to an earlier turn than the view beside it: the
  * server pushes views then clocks, so the old turn's frame would count down on the new turn's view
  * (and sound R439's alarm).

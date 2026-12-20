@@ -16,7 +16,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElemen
 
 import type { ActionBody, PlayerId, PlayerView } from "@jackioh/shared";
 
-import Clock, { turnKeyOf, useFrameFor } from "../game/Clock.tsx";
+import Clock, { holdsSeat, turnKeyOf, useFrameFor, useSeatFrame } from "../game/Clock.tsx";
 import ConfirmLeaveMatch from "../game/ConfirmLeaveMatch.tsx";
 import ConnectionLine, { type ConnectionLineTestids } from "../game/ConnectionLine.tsx";
 import { connectionWords, watchersWords } from "../game/connectionWords.ts";
@@ -320,7 +320,13 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
   );
 
   // The clock frame of the view's turn: a view on the next turn never reads the last turn's deadline.
-  const clock = useFrameFor(match.clock, turnKeyOf(view));
+  // R8492000: a tab that does not hold the seat (another device took it, the server refused or called off the match)
+  // has no running clock to read: it draws none, beats none and says no "Your turn".
+  const held = holdsSeat(match.connection);
+  const seatClock = useSeatFrame(match.clock, held);
+  const clock = useFrameFor(seatClock, turnKeyOf(view));
+  // After Play here the old frame is still the socket's until the fresh one lands: nothing of it is drawn or beaten.
+  const awaitingClock = held && match.clock !== null && seatClock === null;
 
   // What the server said when it refused the socket is for a debugger, not the player (below).
   const refusedWith = match.connection === "refused" ? (match.error ?? "no reason given") : null;
@@ -342,7 +348,7 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
   }, [readOnly]);
 
   // #1792: the tab says when the game waits on the player, so a match in a background tab can be found.
-  const yourMove = view !== null && awaitsYou(view);
+  const yourMove = held && view !== null && awaitsYou(view);
   useEffect(() => {
     const title = (): string => `${t("Your turn")} · ${SITE_NAME}`;
     if (!yourMove) {
@@ -589,17 +595,23 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
         </>
       }
       turnClock={
-        <Clock
-          youMs={inMulligan ? mulliganMs : activeIsYou ? turnMs : null}
-          opponentMs={inMulligan ? mulliganMs : activeIsYou ? null : turnMs}
-          graceMs={graceMs}
-          mulligan={inMulligan}
-          mulliganAnswered={view.mulligan?.youReady === true}
-          frame={clock}
-          viewer={view.viewer}
-          activePlayer={view.result === null ? view.active : null}
-          promptHolder={view.result === null ? promptHolderOf(view.pending, view.viewer) : null}
-        />
+        (held && !awaitingClock) || view.result !== null ? (
+          <Clock
+            youMs={inMulligan ? mulliganMs : activeIsYou ? turnMs : null}
+            opponentMs={inMulligan ? mulliganMs : activeIsYou ? null : turnMs}
+            graceMs={graceMs}
+            mulligan={inMulligan}
+            mulliganAnswered={view.mulligan?.youReady === true}
+            frame={clock}
+            viewer={view.viewer}
+            activePlayer={view.result === null ? view.active : null}
+            promptHolder={view.result === null ? promptHolderOf(view.pending, view.viewer) : null}
+          />
+        ) : (
+          // `false`, not null: the board draws its own frozen `view.clockMs` reading in place of a null slot, and a
+          // view's reading with no frame is read as running (its alarm would beat on it).
+          false
+        )
       }
       matchStatus={
         <>
