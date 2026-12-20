@@ -1780,8 +1780,7 @@ fn r5865551_heroic_and_cast_on_discard_are_terms_and_heroic_power_stays_plain() 
     }
 }
 
-/// R7599000: a card the viewer saw in the opponent's hand is listed face up, so it has its live face there and
-/// an event naming it draws it as it stands; its unseen neighbour has none.
+/// R7599000: a seen card in the opponent's hand is listed face up; its unseen neighbor is not.
 #[test]
 fn r7599000_a_seen_card_in_the_opponents_hand_has_its_live_face() {
     use jackioh_engine::testkit::scenario;
