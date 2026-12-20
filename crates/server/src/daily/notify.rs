@@ -609,12 +609,13 @@ pub async fn sweep(app: &Arc<App>, now: i64) -> Result<Swept, ApiError> {
         push_social(app, &told).await;
     }
     for match_id in due {
-        let settled = async {
+        // Boxed (#8465): one settle's future, off the sweep's own.
+        let settled = Box::pin(async {
             match load(app, &match_id).await? {
                 Some(loaded) => settle(app, loaded, now).await.map(|_| true),
                 None => Ok(false),
             }
-        }
+        })
         .await;
         match settled {
             Ok(true) => swept.settled += 1,

@@ -10103,3 +10103,39 @@ fn oneshot_the_scan_flags_a_plain_driver_and_passes_each_carve_out() {
     assert!(oneshot_plain_drivers("crates/tools/tests/acceptance.rs", &plain).is_empty());
     assert!(oneshot_plain_drivers("crates/tools/tests/support.rs", &plain).is_empty());
 }
+
+/// #8465: under `#[tokio::main]` the server's workers took tokio's 2 MiB stacks, and settling a timed-out
+/// daily game through the sweep overflowed one in the E2E server CI builds at opt-level 0, killing the
+/// server mid-shard. What is wrong with how `main` builds its runtime, if anything.
+fn server_runtime_stack_problem(main: &str) -> Option<&'static str> {
+    if main.contains("#[tokio::main") {
+        return Some("`#[tokio::main]` gives the workers tokio's 2 MiB stacks");
+    }
+    if !main.contains(".thread_stack_size(config::SERVER_WORKER_STACK_BYTES)") {
+        return Some("the runtime's workers do not take `config::SERVER_WORKER_STACK_BYTES`");
+    }
+    None
+}
+
+#[test]
+fn the_server_runtime_gives_its_workers_the_configured_stack() {
+    let main = fs::read_to_string(repo().join("crates/server/src/main.rs")).expect("the server's main.rs");
+    assert_eq!(
+        server_runtime_stack_problem(&main),
+        None,
+        "crates/server/src/main.rs: build the runtime with `.thread_stack_size(config::SERVER_WORKER_STACK_BYTES)`"
+    );
+}
+
+#[test]
+fn the_server_runtime_scan_finds_each_problem() {
+    let built = "let runtime = tokio::runtime::Builder::new_multi_thread()\n    .enable_all()\n    .thread_stack_size(config::SERVER_WORKER_STACK_BYTES)\n    .build();\n";
+    assert_eq!(server_runtime_stack_problem(built), None);
+    assert!(server_runtime_stack_problem("#[tokio::main]\nasync fn main() {}\n").is_some());
+    assert!(
+        server_runtime_stack_problem("#[tokio::main(flavor = \"multi_thread\")]\nasync fn main() {}\n")
+            .is_some()
+    );
+    let default_stacks = built.replace("    .thread_stack_size(config::SERVER_WORKER_STACK_BYTES)\n", "");
+    assert!(server_runtime_stack_problem(&default_stacks).is_some());
+}
