@@ -210,7 +210,7 @@ mod tests {
         assert!(s.unit_at(P2, 1).damage > 0, "the hits ran");
     }
 
-    /// R8394000: the Death icon's flag, read from the opponent's view of her.
+    /// R8394000: the Death icon's flag, as P2 sees her.
     fn shows_death(s: &Scenario) -> Option<bool> {
         view_for(s.state(), P2).opponent.units[0].as_ref().expect("Malene in lane 1").has_death
     }

@@ -144,7 +144,7 @@ mod tests {
         assert_eq!(cost_of(&s, P2, UNIT), 3, "only that turn");
     }
 
-    /// R8394000: the Death icon's flag, read from the opponent's view of it.
+    /// R8394000: the Death icon's flag, as P2 sees it.
     fn shows_death(s: &Scenario) -> Option<bool> {
         view_for(s.state(), P2).opponent.units[0].as_ref().expect("the Attendant in lane 1").has_death
     }
