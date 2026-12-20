@@ -47349,6 +47349,7 @@
       "action": "revise",
       "asks": [],
       "audit_tier": "",
+      "died": 0,
       "failures": 0,
       "feedback_since": "2026-12-20T00:23:24Z",
       "forced": false,
