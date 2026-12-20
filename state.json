@@ -52895,6 +52895,9 @@
       "pending_request": false,
       "provider": "claude-6",
       "queued_at": "2026-12-20T12:34:36Z",
+      "requeued": {
+        "8c315d2282ddfc0e90efdad2935508cbfc6cdad2": "77445be69411e6197083bba1e165b09e5c411252"
+      },
       "run_id": "50626145108",
       "runs_on": "ubuntu-latest",
       "session": {
