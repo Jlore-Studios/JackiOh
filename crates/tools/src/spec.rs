@@ -2367,6 +2367,7 @@ fn fold(root: &Path) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::scratch::ScratchRepo;
 
     const R3_NOTE: &str = "---\nid: R3\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/fatigue.rs\n---\n**Decision.** Nth empty draw deals N damage to your hero\n";
 
@@ -2814,7 +2815,7 @@ mod tests {
 
     /// A tree `problems` passes: one R3 note proved by one Rust test; `name` is per test (parallel).
     fn passing_tree(name: &str) -> PathBuf {
-        let root = std::env::temp_dir().join(name);
+        let root = std::env::temp_dir().join(format!("{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
         fs::create_dir_all(root.join("spec").join("rulings")).unwrap();
         fs::create_dir_all(root.join("crates").join("cards")).unwrap();
@@ -3736,73 +3737,9 @@ mod tests {
         assert!(found.is_empty(), "{found:?}");
     }
 
-    /// A scratch git repository on a branch that is never `main`, with no `origin` remote: the base
-    /// commit is local, so `ensure_commit` finds it and never fetches. Removed when dropped.
-    struct ScratchRepo(PathBuf);
-
-    impl ScratchRepo {
-        fn fresh(label: &str) -> ScratchRepo {
-            use std::sync::atomic::{AtomicU32, Ordering};
-            static NEXT: AtomicU32 = AtomicU32::new(0);
-            let n = NEXT.fetch_add(1, Ordering::Relaxed);
-            let path =
-                std::env::temp_dir().join(format!("jackioh-spec-scratch-{label}-{}-{n}", std::process::id()));
-            let _ = fs::remove_dir_all(&path);
-            fs::create_dir_all(&path).expect("a temp dir");
-            let repo = ScratchRepo(path);
-            repo.git(&["init", "-q", "-b", "trunk"]);
-            repo
-        }
-
-        fn path(&self) -> &Path {
-            &self.0
-        }
-
-        fn git(&self, args: &[&str]) -> String {
-            let output = std::process::Command::new("git")
-                .args([
-                    "-c",
-                    "user.name=t",
-                    "-c",
-                    "user.email=t@t",
-                    "-c",
-                    "commit.gpgsign=false",
-                ])
-                .args(args)
-                .current_dir(&self.0)
-                .output()
-                .expect("git runs");
-            assert!(
-                output.status.success(),
-                "git {args:?} failed: {}",
-                String::from_utf8_lossy(&output.stderr)
-            );
-            String::from_utf8(output.stdout).expect("git prints text")
-        }
-
-        fn write(&self, rel: &str, text: &str) {
-            let path = self.0.join(rel);
-            fs::create_dir_all(path.parent().expect("a parent")).expect("a folder");
-            fs::write(path, text).expect("a fixture file");
-        }
-
-        fn commit(&self, message: &str) {
-            self.git(&["add", "-A"]);
-            self.git(&["commit", "-q", "-m", message]);
-        }
-    }
-
-    impl Drop for ScratchRepo {
-        fn drop(&mut self) {
-            let _ = fs::remove_dir_all(&self.0);
-        }
-    }
-
-    /// A scratch tree with no `main`: a base commit with one unrelated file, and a side branch adding
-    /// one card script whose header names its card but cites no `R64` for its `r64_` test. Returns
-    /// the repo and the script's path relative to the root.
+    /// A scratch tree on `trunk`, no `origin`: a side branch adds a card script citing no `R64`.
     fn scratch_tree_with_side_script(label: &str) -> (ScratchRepo, String) {
-        let repo = ScratchRepo::fresh(label);
+        let repo = ScratchRepo::on_branch(&format!("jackioh-spec-scratch-{label}"), "trunk");
         repo.write("notes.txt", "base\n");
         repo.commit("base");
         repo.git(&["checkout", "-q", "-b", "side"]);
