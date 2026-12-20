@@ -79576,7 +79576,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8493": {
+        "at": "2026-12-20T13:41:53Z",
+        "why": "Confirmed on main: screenshot() copied in 13 component specs; spec 56 keeps its own Rect/BoardBoxes/measureBoxes beside support/boardBoxes.ts; specs 29\u201332, 56, 63 lack support/hotseat.ts:7's seat assertion. #8455 touched support/scripts only. Land in parts; keep 15-audio's variant."
+      }
+    },
     "auto_approved": [
       "2026-12-19T22:42:15Z",
       "2026-12-19T22:42:15Z",
