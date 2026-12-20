@@ -53612,13 +53612,11 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          8530,
           8529
         ],
         "building": [],
         "ends": "2026-12-20T22:19:30Z",
         "paths": [
-          "apps/web/src/game/animations.ts",
           "apps/web/README.md"
         ],
         "since": "2026-12-20T20:19:30Z"
