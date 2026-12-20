@@ -52973,6 +52973,13 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "8495": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-20T13:35:33Z",
+      "issue": 8492,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
