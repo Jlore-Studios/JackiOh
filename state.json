@@ -82140,17 +82140,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "2": {
-        "area": "ai",
-        "count": 4,
-        "last_run": "2026-12-20T12:28:55Z",
-        "provider": "claude-6",
-        "rejudge": [],
-        "run_id": "50625207616",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "survey_on_at": "2026-12-18T22:24:27Z",
     "taken_asks": []
   },
