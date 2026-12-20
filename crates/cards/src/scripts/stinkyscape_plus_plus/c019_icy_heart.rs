@@ -1,4 +1,4 @@
-//! SPEC §8.15 S++ #19 Icy Heart (R384, R1751000, R81, R963, R3557002, R5685000).
+//! SPEC §8.15 S++ #19 Icy Heart (R384, R1751000, R81, R963, R3557002, R5685000, R767000).
 //! Activate, choose one: Freeze a Unit, or Allure a Frozen enemy Unit.
 
 use jackioh_engine::prelude::*;

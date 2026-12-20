@@ -2989,6 +2989,11 @@ mod tests {
                         {
                             continue;
                         }
+                        // R5865607: the forecast rolls no crit; the trade read doubles a sure one (R5865500).
+                        if crate::crits::sure_crit(state, attacker) || crate::crits::sure_crit(state, target)
+                        {
+                            continue;
+                        }
                         met.insert(attacker.def_id.clone());
                         met.insert(target.def_id.clone());
                         let read = fight(state, attacker, target);

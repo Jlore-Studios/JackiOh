@@ -757,11 +757,11 @@ mod r1370_a_deck_that_leans_on_a_set {
                     "core-015",
                     "core-004",
                     "core-052",
-                    "core-091",
+                    "core-092",
                     "classicplus-001",
                     "classicplus-045",
                     "core-030",
-                    "classic-050",
+                    "classic-052",
                     "classicplus-067",
                     "classic-030",
                     "classicplus-070",
@@ -872,7 +872,7 @@ mod r1370_a_deck_that_leans_on_a_set {
         // Recorded deals read the pools as they are, not as the pool probe (#3117) rotates them: `gatedSets`
         // (R1390) and R1420 keep a later set out, and a set's release re-pins them by design. Every pin is
         // dealt before any is compared, so one failure shows every new deck and cursor. Re-pinned when Pile On
-        // went to (6) (R7203031).
+        // went to (6) (R7203031), and the easy deck when #8341 moved costs.
         with_pool_shift(0, || {
             let mut dealt = Vec::new();
             let mut pinned = Vec::new();
@@ -2304,13 +2304,13 @@ mod r6368000_a_deck_dealt_in_a_format {
                     "core-030",
                     "classicplus-064",
                     "core-091",
-                    "classic-038",
+                    "classic-039",
                     "classic-076",
-                    "classicplus-031",
-                    "classicplus-019",
-                    "core-019",
-                    "core-038",
-                    "classic-061",
+                    "classicplus-036",
+                    "classicplus-012",
+                    "core-033",
+                    "core-026",
+                    "core-055",
                 ],
             ),
             (
@@ -2370,7 +2370,7 @@ mod r6368000_a_deck_dealt_in_a_format {
                     "classic-029",
                     "core-079",
                     "core-011",
-                    "core-074",
+                    "core-072",
                     "classicplus-075",
                     "core-014",
                     "classic-068",
@@ -2385,7 +2385,8 @@ mod r6368000_a_deck_dealt_in_a_format {
                 ],
             ),
         ];
-        // Re-pinned when Pile On went to (6) (R7203031); the lean deck when `leanBoost` went to 64 (R1370).
+        // Re-pinned when Pile On went to (6) (R7203031); the lean deck when `leanBoost` went to 64 (R1370); the
+        // ai and themed decks when #8341 moved costs and a rarity.
         with_pool_shift(0, || {
             let mut dealt = Vec::new();
             let mut pinned = Vec::new();

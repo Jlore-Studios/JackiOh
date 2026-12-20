@@ -2909,6 +2909,148 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:radiant-tempo-discard-s-lucky-2-rerolls-its-random-discard",
         crate::scripts::vainglorious::c197_tempo_discard::script_before_lucky_discard,
     ),
+    // #8341 Stinkyscape++ Balance Changes VI (R8341000 to R8341010).
+    (
+        crate::scripts::classic::c035_prep::ID,
+        "fragment:stinkyscape-balance-changes-vi",
+        crate::scripts::classic::c035_prep::script_before_balance_vi,
+    ),
+    (
+        crate::scripts::classic::c042_transmutable_toxins::ID,
+        "fragment:stinkyscape-balance-changes-vi",
+        crate::scripts::classic::c042_transmutable_toxins::script_before_balance_vi,
+    ),
+    (
+        crate::scripts::classic_plus::c034_memory_leak::ID,
+        "fragment:stinkyscape-balance-changes-vi",
+        crate::scripts::classic_plus::c034_memory_leak::script_before_balance_vi,
+    ),
+    (
+        crate::scripts::classic_plus::c040_appropriations::ID,
+        "fragment:stinkyscape-balance-changes-vi",
+        crate::scripts::classic_plus::c040_appropriations::script_before_balance_vi,
+    ),
+    (
+        crate::scripts::classic_plus::c073_call_to_chaos_classic_edition::ID,
+        "fragment:stinkyscape-balance-changes-vi",
+        crate::scripts::classic_plus::c073_call_to_chaos_classic_edition::script_before_balance_vi,
+    ),
+    (
+        crate::scripts::core::c099_craft_a_card::ID,
+        "fragment:stinkyscape-balance-changes-vi",
+        crate::scripts::core::c099_craft_a_card::script_before_balance_vi,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c029_book_of_legends::ID,
+        "fragment:stinkyscape-balance-changes-vi",
+        crate::scripts::felinors_vs_humans::c029_book_of_legends::script_before_balance_vi,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c083_maomao::ID,
+        "fragment:stinkyscape-balance-changes-vi",
+        crate::scripts::felinors_vs_humans::c083_maomao::script_before_balance_vi,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c138_burning_ambition::ID,
+        "fragment:stinkyscape-balance-changes-vi",
+        crate::scripts::felinors_vs_humans::c138_burning_ambition::script_before_balance_vi,
+    ),
+    // R7239000: through v0.8.5i it declared no `times`, which the same script reads with its fallback.
+    (
+        crate::scripts::felinors_vs_humans::c154_patch_tuesday_exploit::ID,
+        "v0.8.5i",
+        crate::scripts::felinors_vs_humans::c154_patch_tuesday_exploit::script_before_balance_vi,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c154_patch_tuesday_exploit::ID,
+        "fragment:stinkyscape-balance-changes-vi",
+        crate::scripts::felinors_vs_humans::c154_patch_tuesday_exploit::script_before_balance_vi,
+    ),
+    (
+        crate::scripts::meditative::c043_cn_jade_market::ID,
+        "fragment:stinkyscape-balance-changes-vi",
+        crate::scripts::meditative::c043_cn_jade_market::script_before_balance_vi,
+    ),
+    (
+        crate::scripts::meditative_plus::c003_wondrous_wand::ID,
+        "fragment:stinkyscape-balance-changes-vi",
+        crate::scripts::meditative_plus::c003_wondrous_wand::script_before_balance_vi,
+    ),
+    (
+        crate::scripts::meditative_plus::c004_supply_drop::ID,
+        "fragment:stinkyscape-balance-changes-vi",
+        crate::scripts::meditative_plus::c004_supply_drop::script_before_balance_vi,
+    ),
+    (
+        crate::scripts::meditative_plus::c009_magic_amplifier::ID,
+        "fragment:stinkyscape-balance-changes-vi",
+        crate::scripts::meditative_plus::c009_magic_amplifier::script_before_balance_vi,
+    ),
+    (
+        crate::scripts::meditative_plus::c014_potion_pouch::ID,
+        "fragment:stinkyscape-balance-changes-vi",
+        crate::scripts::meditative_plus::c014_potion_pouch::script_before_balance_vi,
+    ),
+    (
+        crate::scripts::meditative_plus::c015_book_of_potions::ID,
+        "fragment:stinkyscape-balance-changes-vi",
+        crate::scripts::meditative_plus::c015_book_of_potions::script_before_balance_vi,
+    ),
+    (
+        crate::scripts::meditative_plus::c024_bob_wisconsins_strongest_soldier::ID,
+        "fragment:stinkyscape-balance-changes-vi",
+        crate::scripts::meditative_plus::c024_bob_wisconsins_strongest_soldier::script_before_balance_vi,
+    ),
+    (
+        crate::scripts::stinkyscape::c129_jlockeeds_missile_pod::ID,
+        "fragment:stinkyscape-balance-changes-vi",
+        crate::scripts::stinkyscape::c129_jlockeeds_missile_pod::script_before_balance_vi,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c057_phase_weaver::ID,
+        "fragment:stinkyscape-balance-changes-vi",
+        crate::scripts::stinkyscape_plus::c057_phase_weaver::script_before_balance_vi,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c064_surge_wall::ID,
+        "fragment:stinkyscape-balance-changes-vi",
+        crate::scripts::stinkyscape_plus::c064_surge_wall::script_before_balance_vi,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c065_thorium_wall::ID,
+        "fragment:stinkyscape-balance-changes-vi",
+        crate::scripts::stinkyscape_plus::c065_thorium_wall::script_before_balance_vi,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c066_plastanium_wall::ID,
+        "fragment:stinkyscape-balance-changes-vi",
+        crate::scripts::stinkyscape_plus::c066_plastanium_wall::script_before_balance_vi,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c067_phase_wall::ID,
+        "fragment:stinkyscape-balance-changes-vi",
+        crate::scripts::stinkyscape_plus::c067_phase_wall::script_before_balance_vi,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c150_scorching_rounds::ID,
+        "fragment:stinkyscape-balance-changes-vi",
+        crate::scripts::stinkyscape_plus::c150_scorching_rounds::script_before_balance_vi,
+    ),
+    (
+        crate::scripts::stinkyscape_plus_plus::c016_strip_miner_mk5::ID,
+        "fragment:stinkyscape-balance-changes-vi",
+        crate::scripts::stinkyscape_plus_plus::c016_strip_miner_mk5::script_before_balance_vi,
+    ),
+    (
+        crate::scripts::training_grounds::c013_explosive_runes::ID,
+        "fragment:stinkyscape-balance-changes-vi",
+        crate::scripts::training_grounds::c013_explosive_runes::script_before_balance_vi,
+    ),
+    (
+        crate::scripts::training_grounds::c025_trigor::ID,
+        "fragment:stinkyscape-balance-changes-vi",
+        crate::scripts::training_grounds::c025_trigor::script_before_balance_vi,
+    ),
 ];
 
 /// R767000, R7373000: S #144 before #7373, a card made to fuse revealing it too, here to keep its file under
@@ -2977,19 +3119,19 @@ pub(crate) fn anti_magic_monkey_before_5700() -> CardScripts {
 
 pub(crate) fn plastanium_wall_before_5700() -> CardScripts {
     use crate::scripts::stinkyscape_plus::{
-        c065_thorium_wall::embiggened_wall, c066_plastanium_wall::plastanium_wall,
+        c065_thorium_wall::embiggened_wall_before_balance_vi, c066_plastanium_wall::plastanium_wall,
     };
     CardScripts {
-        base: plastanium_wall(embiggened_wall(), false),
-        radiant: plastanium_wall(embiggened_wall(), false),
+        base: plastanium_wall(embiggened_wall_before_balance_vi(), false),
+        radiant: plastanium_wall(embiggened_wall_before_balance_vi(), false),
     }
 }
 
 pub(crate) fn thorium_wall_before_5700() -> CardScripts {
-    use crate::scripts::stinkyscape_plus::c065_thorium_wall::embiggened_wall;
+    use crate::scripts::stinkyscape_plus::c065_thorium_wall::embiggened_wall_before_balance_vi;
     CardScripts {
-        base: embiggened_wall(),
-        radiant: embiggened_wall(),
+        base: embiggened_wall_before_balance_vi(),
+        radiant: embiggened_wall_before_balance_vi(),
     }
 }
 

@@ -33,7 +33,7 @@ const EVERYTHING = 5;
 
 /** R2434001 (§9.10): the lesson that teaches each ability a card face can show (its type, a keyword, or a named ability). */
 const TYPE_LESSON: Readonly<Record<string, number>> = { Unit: 1, Spell: 3, Trap: 4, "Field Trap": 4, "Field Spell": 4 };
-// Trample comes only on TG #14 Explosive Trap's damage, so it is the backrow's, with its Trap.
+// Trample comes only on TG #14 Explosive Runes' damage, so it is the backrow's, with its Trap.
 const KEYWORD_LESSON: Readonly<Record<string, number>> = { Rush: 1, Taunt: 2, Armor: 2, "Divine Shield": 2, Pierce: 2, Trample: 4 };
 const TEXT_LESSON: readonly (readonly [string, number])[] = [
   ["Cry:", 1],

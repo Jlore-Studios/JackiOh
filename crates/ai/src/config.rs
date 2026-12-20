@@ -708,6 +708,10 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
         "Hard plays it: sweep-2026-12-08.md pass 2, 5 plays in 54 playable turns",
     ),
     (
+        "classicplus-034",
+        "unjudged: its Activate came in #8341 (2026-12-20), after its last sweep (sweep-2026-12-15.md), so no sweep flag lists it yet",
+    ),
+    (
         "classicplus-042-1",
         "token that reaches a hand only as C+ #42 KY's Test's reward; the sweep deals no token, so no sweep flag can list it",
     ),
@@ -947,6 +951,10 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
         "Hard plays it: sweep-2026-12-08.md pass 2, 32 plays in 53 playable turns",
     ),
     ("stinkyscapeplus-055", CLEARED_2026_11_13),
+    (
+        "stinkyscapeplus-057",
+        "unjudged: its base face's Activate came in #8341 (2026-12-20), after its last sweep (sweep-2026-12-15.md), so no sweep flag lists it yet",
+    ),
     ("stinkyscapeplus-059", CLEARED_2026_11_13),
     (
         "stinkyscapeplus-109",
@@ -2386,6 +2394,7 @@ pub const CLEAR_WAIVED: &[(&str, &str)] = &[
     ("felinorsvshumans-100", CLEAR_UNLISTED),
     ("felinorsvshumans-114", CLEAR_NO_REMOVAL),
     ("felinorsvshumans-123", CLEAR_NO_REMOVAL),
+    ("felinorsvshumans-154", CLEAR_NO_REMOVAL),
     ("felinorsvshumans-169", CLEAR_UNLISTED),
     ("felinorsvshumans-187", CLEAR_NO_REMOVAL),
     ("felinorsvshumans-188", LISTING_CANDIDATE),

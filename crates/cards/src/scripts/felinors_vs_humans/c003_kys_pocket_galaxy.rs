@@ -79,7 +79,7 @@ mod tests {
         cards
     }
 
-    /// R5109000: Travertine's Embiggened price follows its normal one, (2) plus the (+3).
+    /// R5109000: Travertine's Embiggened price follows its normal one, (2) plus the (+2).
     fn an_embiggened_price_follows(radiant: bool) {
         let mut s = weapon_board(
             "fvh003-embiggen",
@@ -92,7 +92,7 @@ mod tests {
         s.card_mut(&travertine).embiggened = Some(true);
         assert_eq!(
             price(&s, &travertine),
-            2 + 3,
+            2 + 2,
             "radiant {radiant}: the Embiggened price"
         );
     }
