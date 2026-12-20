@@ -52025,6 +52025,8 @@
       }
     },
     "8472": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-20T04:33:04Z",
@@ -52038,8 +52040,11 @@
         "trail": "\u2026\n- Bash: {\"command\": \"sleep 230; grep -h \\\"\\\\[ai:sweep\\\\] pass\\\" /tmp/swb/p2*.err | cut -c1-170 | sort; grep -E \\\"FAILED|test result\\\" /tmp/aitest.log | head -5; grep -c \\\"\\\\.\\\\.\\\\. ok\\\" /tmp/aitest.log; date\u2026\n- Bash: {\"command\": \"sleep 235; grep -h \\\"\\\\[ai:sweep\\\\] pass\\\" /tmp/swb/p2*.err | cut -c1-170 | sort; grep -E \\\"FAILED|test result\\\" /tmp/aitest.log | head -8; grep -c \\\"\\\\.\\\\.\\\\. ok\\\" /tmp/aitest.log\", \"ti\u2026\n- said: The whole `ai` integration binary passed: 1,605 tests, 0 failed. Next, when it finishes, I'll run clippy on the two crates I touched.\n- Bash: {\"command\": \"sleep 200; grep -E \\\"FAILED|test result|^exit\\\" /tmp/aitest.log /tmp/claude-1001/-home-runner-work--temp-work-item-7998/076d5114-c5b7-40f9-9d7a-14451deea67c/tasks/b8zu6ubhj.output | head\u2026\n- Bash: {\"command\": \"sleep 230; date -u +%H:%M; grep -h \\\"\\\\[ai:sweep\\\\] pass\\\" /tmp/swb/p2*.err | cut -c1-170 | sort; tail -3 /tmp/aitest.log | cut -c1-150\", \"timeout\": 300000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7998; cat /tmp/claude-1001/-home-runner-work--temp-work-item-7998/076d5114-c5b7-40f9-9d7a-14451deea67c/tasks/b8zu6ubhj.output | head; echo \\\"- cargo \u2026\n- Bash: {\"command\": \"sleep 235; date -u +%H:%M; grep -h \\\"\\\\[ai:sweep\\\\] pass\\\" /tmp/swb/p2*.err | cut -c1-170 | sort | tail -5; cat /tmp/claude-1001/-home-runner-work--temp-work-item-7998/076d5114-c5b7-40f9\u2026\n- Bash: {\"command\": \"tail -30 /tmp/clippy.log\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7998; python3 - <<'EOF'\\np='crates/ai/tests/ai/vg_spell_luck_disenchant.rs'\\ns=open(p).read()\\nold=''' assert!(AI_EVAL.lasting_player_mods_read);\\n a\u2026\n- said: Clippy is clean on engine and AI with `-D warnings`, after I moved two constant asserts into `const` blocks. Checking the sweep progress and that the diff holds only my files.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7998; git status --short; date -u +%H:%M; grep -h \\\"\\\\[ai:sweep\\\\] pass\\\" /tmp/swb/p2*.err | cut -c1-170 | sort\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7998; echo \\\"- clippy engine+ai green; running cards c103 tests\\\" >> .bot-notes.md; cargo test -j1 -p jackioh-cards c103_crystal_hoarder > /tmp/c103.\u2026\n- Bash: {\"command\": \"sleep 235; date -u +%H:%M; grep -h \\\"\\\\[ai:sweep\\\\] pass\\\" /tmp/swb/p2*.err | cut -c1-170 | sort | tail -4; cat /tmp/swb/pass2.log 2>/dev/null\", \"timeout\": 300000}\n- tool error: Exit code 1 06:19 [ai:sweep] pass 2 1/1 vainglorious-105 High Rolling Initiate @easy base: 179 at-risk card(s) dealt, 0 suspect line(s) (574.1s) [ai:sweep] pass 2 1/1 vainglorious-105 High Rolling In\u2026\n- Bash: {\"command\": \"sleep 230; date -u +%H:%M; grep -h \\\"\\\\[ai:sweep\\\\] pass\\\" /tmp/swb/p2*.err | cut -c1-170 | sort | tail -5; cat /tmp/swb/pass2.log 2>/dev/null; grep -E \\\"test result|FAILED|^exit\\\" /tmp/\u2026\n- Bash: {\"command\": \"for f in /tmp/swb/p2-*.json; do echo \\\"== $f\\\"; python3 -c \\\"\\nimport json,sys\\nfor line in open('$f'):\\n line=line.strip()\\n if not line: continue\\n try: d=json.loads(line)\\n except Exc\u2026\n- Bash: {\"command\": \"ls -la /tmp/swb/; head -c 600 /tmp/swb/p2-vainglorious-105.json\"}\n- Bash: {\"command\": \"cat > /tmp/p2sum.py <<'EOF'\\nimport json,sys\\nfor f in sys.argv[1:]:\\n for line in open(f):\\n line=line.strip()\\n if not line: continue\\n d=json.loads(line)\\n fc=d['forced']\\n tot={}\\n f\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7998; python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ni=s.index('## State'); j=s.index('## Log')\\ns=s[:i]+'''## State\\n\\nAll code, rulings, t\u2026\n- Bash: {\"command\": \"sleep 235; date -u +%H:%M; python3 -I /tmp/p2sum.py /tmp/swb/p2-*.json | cut -c1-200; tail -2 /tmp/c103.log | cut -c1-150\", \"timeout\": 300000}\n- Bash: {\"command\": \"sleep 235; date -u +%H:%M; python3 -I /tmp/p2sum.py /tmp/swb/p2-*.json | wc -l; cat /tmp/swb/pass2.log; grep -E \\\"test result|FAILED\\\" /tmp/c103.log\", \"timeout\": 300000}\n- Bash: {\"command\": \"python3 -I /tmp/p2sum.py /tmp/swb/p2-vainglorious-105.json /tmp/swb/p2-vainglorious-119.json | tail -3 | cut -c1-200; cd /tmp/swb && ./jackioh-bin sweep --report p1-vainglorious-104.json\u2026\n- said: 104 and 105 are cleared: their report rows read \"pass 2 cleared\", as watch rows, not bans. Only 119's hard Radiant face is left.\n- Bash: {\"command\": \"sleep 230; date -u +%H:%M; cat /tmp/swb/pass2.log; python3 -I /tmp/p2sum.py /tmp/swb/p2-vainglorious-119.json | wc -l; grep -E \\\"test result|FAILED\\\" /tmp/c103.log\", \"timeout\": 300000}\n- Bash: {\"command\": \"cd /tmp/swb && ./jackioh-bin sweep --report p1-vainglorious-104.json p1-vainglorious-105.json p1-vainglorious-119.json p2-vainglorious-104.json p2-vainglorious-105.json p2-vainglorious-1\u2026\n- Bash: {\"command\": \"sed -n '/^## For crates/,$p' /tmp/swb-report.md | sed -n 1,30p | cut -c1-200; sed -n '/^## Suspects/,/^## For/p' /tmp/swb-report.md | head -10\"}\n- said: The branch sweep found no bans: 104 and 105 stay watched, cleared in pass 2, and 119 is cleared outright. I'm checking the c103 card test, then writing up.\n- Bash: {\"command\": \"sleep 60; grep -E \\\"test result|FAILED|error\\\" /tmp/c103.log | head; tail -1 /tmp/c103.log | cut -c1-120; cd /home/runner/work/_temp/work/item-7998; echo \\\"- branch sweep done: report /t\u2026\n- Bash: {\"command\": \"sleep 180; grep -E \\\"test result|FAILED\\\" /tmp/c103.log | head; tail -1 /tmp/c103.log | cut -c1-120; date -u +%H:%M\", \"timeout\": 300000}\n- Bash: {\"command\": \"sleep 200; grep -E \\\"test result|FAILED\\\" /tmp/c103.log | head; tail -1 /tmp/c103.log | cut -c1-120; date -u +%H:%M\", \"timeout\": 300000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7998; python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ni=s.index('## State'); j=s.index('## Log')\\ns=s[:i]+'''## State\\n\\nDONE. All code, ruli\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Vainglorious wave 2, the AI on VG-U's Disenchant, luck and Spell Damage\"} --> ## What changed and why The 2026-12-19 sweep of record (`training/history/sweep-2026-12-19.md`) banned three of this group's cards: - **VG #104**: one hard Radiant decision re\u2026"
       },
       "issue": 7998,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-20T07:25:08Z",
         "from_run": "50581324545",
         "gates": [
           {
@@ -52170,7 +52175,11 @@
         "source": "build",
         "until": "2026-12-20T07:53:32Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-20T07:23:32Z",
+      "run_id": "pending:4edad704-1797751456",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17353946305,
@@ -52188,6 +52197,9 @@
         "provider": "claude-7",
         "run": "50581324545"
       },
+      "started_at": "2026-12-20T07:25:08Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -52201,9 +52213,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-20T07:16:18Z",
+    "at": "2026-12-20T07:25:08Z",
     "url": "",
-    "what": "plan #8355 on claude-3"
+    "what": "review #8472 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-20T07:20:15Z",
