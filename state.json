@@ -52961,6 +52961,13 @@
     "8487": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-20T14:53:17Z",
+        "difficulty": "medium",
+        "provider": "claude-8",
+        "tier": "medium",
+        "why": "the planner gave no rating line"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
