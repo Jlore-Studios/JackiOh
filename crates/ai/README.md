@@ -1068,7 +1068,8 @@ its text needs nothing; a card's own AI reading goes in one of these, each with 
   reading in `evaluate.rs`'s `unit_worth`, `face_worth` or the combat reads, as Crit's (R5865500,
   `crits.rs`).
 - A mechanic's reading of a card's static flags in `evaluate.rs` (Cast on Discard's in
-  `doomed_hand_card_value`, R5865502), or in a module beside it with one call site there (a hit cap's,
+  `doomed_hand_card_value`, R5865502; a held Trace's, priced at its rarity's `trace_cost`, the mean cost of the
+  cards it may become, behind `EvalWeights::trace_cost_read`, R7993000), or in a module beside it with one call site there (a hit cap's,
   `defense_items.rs`: the hits of the enemy's hardest hitter a side's Units survive under their cap, priced by
   `EvalWeights::hit_cap_hit`, R7980000).
 A Heroic card's options and its Mighty play are moves `legal_actions` lists (R5865020), so the search
