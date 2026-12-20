@@ -49432,6 +49432,25 @@
         "why": "Rule 2 (The AI): each of the eight slow steps is charged in the AI's search and probes (crates/ai/src/simulate.rs, evaluate.rs, config.rs), each with a ruling."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8488,
+          8485,
+          8474,
+          8473,
+          8472,
+          8091
+        ],
+        "building": [],
+        "ends": "2026-12-20T14:50:45Z",
+        "paths": [
+          "crates/ai/src/config.rs",
+          "crates/ai/README.md",
+          "crates/ai/src/evaluate.rs",
+          "spec/09-architecture/9.9-practice-ai.md"
+        ],
+        "since": "2026-12-20T12:50:45Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-20T12:32:00Z",
