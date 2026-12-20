@@ -166,22 +166,6 @@ pub struct PlayVersionTable {
     pub versions: Vec<PlayVersionFigures>,
 }
 
-/// One shipped version's figures per source, and R654's live games.
-struct VersionParts {
-    live_games: i64,
-    live: Part,
-    dev: Part,
-}
-
-impl VersionParts {
-    fn of(&self, source: GameSource) -> &Part {
-        match source {
-            GameSource::Live => &self.live,
-            GameSource::Dev => &self.dev,
-        }
-    }
-}
-
 /// Breakdowns over a span, Created figures (R2089000), and sources.
 struct Summed {
     stats: Option<CardStats>,
@@ -214,37 +198,65 @@ fn span_sources(live_games: i64) -> &'static [GameSource] {
     }
 }
 
-fn summed(version: &PlayVersion, parts: &IndexMap<&str, VersionParts>) -> Summed {
-    let spanned: Vec<&VersionParts> = version
-        .versions
-        .iter()
-        .filter_map(|shipped| parts.get(shipped.as_str()))
-        .collect();
-    let live_games = spanned.iter().map(|parts| parts.live_games).sum();
-    let sources = span_sources(live_games);
-    let mut stats: Option<CardStats> = None;
-    let mut created: Option<CreatedStats> = None;
-    for parts in spanned {
-        for source in sources {
-            let part = parts.of(*source);
-            if let Some(card) = part.cards.get(&version.card) {
-                match stats.as_mut() {
-                    None => stats = Some(card.clone()),
-                    Some(held) => add_stats(held, card),
-                }
+/// SPEC §11 R8340002: every play version's sums, then every token's, a shipped version at a time: its parts
+/// are read, its play versions' cards added, and let go before the next, so no table holds every version's
+/// parts. A span reads its held versions' sources (`span_sources`). The swing buckets are read sorted, and the
+/// rest are counts, so the order the parts are added in changes no figure.
+fn sums_of(totals: &StatsTotals, query: &PlayVersionQuery) -> (Vec<Summed>, Vec<Summed>) {
+    let held = versions_held(totals);
+    let every: Vec<&PlayVersion> = query.versions.iter().chain(query.tokens).collect();
+    let mut readers: IndexMap<&str, Vec<usize>> = IndexMap::new();
+    let mut sums: Vec<Summed> = Vec::with_capacity(every.len());
+    for (index, version) in every.iter().enumerate() {
+        let spanned: Vec<&str> = version
+            .versions
+            .iter()
+            .map(String::as_str)
+            .filter(|shipped| held.contains(shipped))
+            .collect();
+        for shipped in &spanned {
+            readers.entry(shipped).or_default().push(index);
+        }
+        sums.push(Summed {
+            stats: None,
+            created: None,
+            sources: span_sources(spanned.iter().map(|shipped| totals.live_games(shipped)).sum()),
+        });
+    }
+    for version in held {
+        let Some(reading) = readers.get(version) else {
+            continue;
+        };
+        for source in [GameSource::Live, GameSource::Dev] {
+            if !reading.iter().any(|index| sums[*index].sources.contains(&source)) {
+                continue;
             }
-            if let Some(card) = part.created.get(&version.card) {
-                match created.as_mut() {
-                    None => created = Some(card.clone()),
-                    Some(held) => add_created(held, card),
-                }
+            let part = part_of(totals, version, source, query.live_pilot, query.mode);
+            for index in reading {
+                add_part(&mut sums[*index], &every[*index].card, source, &part);
             }
         }
     }
-    Summed {
-        stats,
-        created,
-        sources,
+    let tokens = sums.split_off(query.versions.len());
+    (sums, tokens)
+}
+
+/// One part's `card`, if `sum` reads its source.
+fn add_part(sum: &mut Summed, card: &str, source: GameSource, part: &Part) {
+    if !sum.sources.contains(&source) {
+        return;
+    }
+    if let Some(stats) = part.cards.get(card) {
+        match sum.stats.as_mut() {
+            None => sum.stats = Some(stats.clone()),
+            Some(held) => add_stats(held, stats),
+        }
+    }
+    if let Some(stats) = part.created.get(card) {
+        match sum.created.as_mut() {
+            None => sum.created = Some(stats.clone()),
+            Some(held) => add_created(held, stats),
+        }
     }
 }
 
@@ -279,25 +291,7 @@ fn counted_swing_rows(
 /// R2777000, R2895000, R3022000, R3070000), against a field of every queried version. Versions before R376
 /// add nothing.
 pub fn play_version_figures(totals: &StatsTotals, query: &PlayVersionQuery) -> PlayVersionTable {
-    let parts: IndexMap<&str, VersionParts> = versions_held(totals)
-        .into_iter()
-        .map(|version| {
-            let part = |source| part_of(totals, version, source, query.live_pilot, query.mode);
-            (
-                version,
-                VersionParts {
-                    live_games: totals.live_games(version),
-                    live: part(GameSource::Live),
-                    dev: part(GameSource::Dev),
-                },
-            )
-        })
-        .collect();
-    let sums: Vec<Summed> = query
-        .versions
-        .iter()
-        .map(|version| summed(version, &parts))
-        .collect();
+    let (sums, token_sums) = sums_of(totals, query);
     let floor = crate::capped_i32(query.min_sample);
     let field = stats_field(sums.iter().filter_map(|sum| sum.stats.as_ref()), floor);
     // R5036000: one baseline for every row.
@@ -311,11 +305,6 @@ pub fn play_version_figures(totals: &StatsTotals, query: &PlayVersionQuery) -> P
     let baseline = swing_baseline(&counted_swing_rows(totals, query.versions, &sums, query.mode));
     // R8230000: the tokens' spans, read as Created cards against their own fields, on the deck rows'
     // baseline; the deck rows' field and figures are read as without them.
-    let token_sums: Vec<Summed> = query
-        .tokens
-        .iter()
-        .map(|version| summed(version, &parts))
-        .collect();
     let token_rows: Vec<(&str, &SwingTally)> = query
         .tokens
         .iter()
@@ -1455,6 +1444,37 @@ mod tests {
             }
         }
         assert_eq!(play_version_figures(&totals, &query(&versions, 1)), with);
+    }
+
+    // R8340002: a shipped version's parts at a time, in whatever order the totals hold the versions.
+    #[test]
+    fn r8340002_a_table_sums_alike_whatever_order_the_totals_hold_its_versions_in() {
+        let versions = [
+            version(A, &["v1", "v2"], false),
+            version(A, &["v3"], true),
+            version(B, &["v1", "v2", "v3"], true),
+        ];
+        let held = folded(&[
+            swung("m1", "v1", &[A, B], true, &[A], [0, 30_000]),
+            swung("m2", "v2", &[A, B], false, &[A, B], [5_000, -10_000]),
+            swung("m3", "v2", &[A, B], true, &[B], [-5_000, 20_000]),
+            swung("m4", "v3", &[A, B], false, &[A, B], [-30_000, 30_000]),
+        ]);
+        let table = play_version_figures(&held, &query(&versions, 1));
+        assert!(table.versions.iter().all(|row| row.games > 0), "{table:?}");
+        assert!(
+            table.versions.iter().any(|row| row.decisiveness.is_some()),
+            "{table:?}"
+        );
+        let mut reversed = held.clone();
+        reversed.records.reverse();
+        reversed.cards.reverse();
+        for cards in reversed.cards.values_mut() {
+            cards.reverse();
+        }
+        let order = |totals| versions_held(totals).into_iter().collect::<Vec<&str>>();
+        assert_eq!(order(&reversed), ["v3", "v2", "v1"]);
+        assert_eq!(play_version_figures(&reversed, &query(&versions, 1)), table);
     }
 
     // R5036000: two versions sum (R1044000), against every counted record's baseline.

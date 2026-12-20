@@ -1414,32 +1414,12 @@ pub fn rewrite_records(dir: &Path, aliases: &Aliases, dry_run: bool) -> anyhow::
 // through them, as an unmarked file would.
 #[cfg(test)]
 mod tests {
-    use std::process::Command;
-    use std::sync::atomic::{AtomicU32, Ordering};
-
     use serde_json::json;
+    use std::process::Command;
 
     use super::*;
     use crate::patches::repo_root;
-
-    struct TempDir(PathBuf);
-
-    impl TempDir {
-        fn new() -> TempDir {
-            static NEXT: AtomicU32 = AtomicU32::new(0);
-            let n = NEXT.fetch_add(1, Ordering::Relaxed);
-            let path = std::env::temp_dir().join(format!("jackioh-retcon-{}-{n}", std::process::id()));
-            let _ = fs::remove_dir_all(&path);
-            fs::create_dir_all(&path).expect("a temp dir");
-            TempDir(path)
-        }
-    }
-
-    impl Drop for TempDir {
-        fn drop(&mut self) {
-            let _ = fs::remove_dir_all(&self.0);
-        }
-    }
+    use crate::scratch::ScratchDir;
 
     fn card(id: &str, set: &str, name: &str, cost: u32) -> serde_json::Value {
         json!({ "id": id, "set": set, "name": name, "cost": cost })
@@ -1457,9 +1437,9 @@ mod tests {
         json!({ "version": version, "date": "2026-10-01", "title": version, "source": "#1", "notes": "n", "changes": [] })
     }
 
-    fn fixture() -> TempDir {
-        let dir = TempDir::new();
-        let root = &dir.0;
+    fn fixture() -> ScratchDir {
+        let dir = ScratchDir::new("jackioh-retcon");
+        let root = dir.path();
         let patches = root.join(PATCHES_REL);
         fs::create_dir_all(&patches).expect("a folder");
         fs::create_dir_all(root.join(MIGRATIONS_REL)).expect("a folder");
@@ -1534,7 +1514,7 @@ mod tests {
     #[test]
     fn r1371000_names_follow_the_tiers_from_v0_1_0() {
         let dir = fixture();
-        let map = compute_map(&dir.0, &dir.0.join(PATCHES_REL)).expect("a map");
+        let map = compute_map(dir.path(), &dir.path().join(PATCHES_REL)).expect("a map");
         let names: Vec<(&str, &str, Tier)> = map
             .iter()
             .map(|renamed| (renamed.old.as_str(), renamed.new.as_str(), renamed.tier))
@@ -1609,7 +1589,7 @@ mod tests {
     #[test]
     fn r1371000_the_write_renames_everything_once_and_a_second_run_changes_nothing() {
         let dir = fixture();
-        let root = &dir.0;
+        let root = dir.path();
         let map = compute_map(root, &root.join(PATCHES_REL)).expect("a map");
         write_retcon(root, &map).expect("the write");
         let patches = root.join(PATCHES_REL);
@@ -1677,7 +1657,7 @@ mod tests {
     #[test]
     fn r5289000_a_retcon_writes_its_history_a_record_per_line() {
         let dir = fixture();
-        let root = &dir.0;
+        let root = dir.path();
         let patches = root.join(PATCHES_REL);
         let win_rates = patches.join("win_rates");
         fs::create_dir_all(&win_rates).expect("a folder");
@@ -1717,8 +1697,8 @@ mod tests {
         let map: IndexMap<String, String> = [("v0.3.4", "v0.2.7b"), ("v0.3.12", "v0.3.4")]
             .map(|(a, b)| (a.to_string(), b.to_string()))
             .into();
-        let dir = TempDir::new();
-        let out = dir.0.join("training-out");
+        let dir = ScratchDir::new("jackioh-retcon");
+        let out = dir.path().join("training-out");
         fs::create_dir_all(&out).expect("a folder");
         fs::write(
             out.join("games-v0.3.12.jsonl"),
@@ -1770,9 +1750,9 @@ mod tests {
 
     /// A tree the first retcon left (scheme 2): v0.5.0 a major, v0.5.1 a patch by a rule alone, and
     /// v0.5.1b a micro, each with its tier and plays recorded.
-    fn scheme_two() -> TempDir {
-        let dir = TempDir::new();
-        let root = &dir.0;
+    fn scheme_two() -> ScratchDir {
+        let dir = ScratchDir::new("jackioh-retcon");
+        let root = dir.path();
         let patches = root.join(PATCHES_REL);
         fs::create_dir_all(&patches).expect("a folder");
         fs::create_dir_all(root.join(MIGRATIONS_REL)).expect("a folder");
@@ -1827,7 +1807,7 @@ mod tests {
     #[test]
     fn r2532000_the_scoped_map_keeps_what_comes_before_and_retiers_the_rest() {
         let dir = scheme_two();
-        let patches = dir.0.join(PATCHES_REL);
+        let patches = dir.path().join(PATCHES_REL);
         let names = |rules: &[String]| -> Vec<(String, String, Tier)> {
             compute_scoped_map(&patches, "v0.5.0", rules)
                 .expect("a map")
@@ -1870,7 +1850,7 @@ mod tests {
             marked: IndexMap::new(),
         };
         let dir = scheme_two();
-        let map = compute_scoped_map(&dir.0.join(PATCHES_REL), "v0.5.0", &[]).expect("a map");
+        let map = compute_scoped_map(&dir.path().join(PATCHES_REL), "v0.5.0", &[]).expect("a map");
         let aliases = scoped_aliases(&held, &map).expect("the map file");
         assert_eq!(aliases.versions, VERSIONS_SCHEME);
         assert_eq!(aliases.aliases.get("v0.3.15").map(String::as_str), Some("v0.4.0"));
@@ -1887,7 +1867,7 @@ mod tests {
             "a map file of today's scheme has nothing left to retcon"
         );
 
-        let out = dir.0.join("training-out");
+        let out = dir.path().join("training-out");
         fs::create_dir_all(&out).expect("a folder");
         fs::write(out.join(format!("{RECORDS_MARKER_PREFIX}2")), "2\n").expect("the old marker");
         fs::write(
@@ -1954,9 +1934,8 @@ mod tests {
         assert!(at("update public.card_thin_tallies set patch") < at("update app.settings s"));
     }
 
-    // R3631001: a third run carries each older marked scheme's names on to today's and adds the renames
-    // of the scheme it was run over under that number; its migration is the v0.5.13 retcon's, and a tree
-    // of any other scheme names none.
+    // R3631001: a third run carries each older marked scheme's names on to today's and adds its own
+    // renames; a tree of any other scheme names none.
     #[test]
     fn r3631001_a_third_run_composes_every_older_scheme() {
         let pairs = |rows: &[(&str, &str)]| -> IndexMap<String, String> {
@@ -2004,10 +1983,8 @@ mod tests {
         assert_eq!((V05_RETCON.marker, V0513_RETCON.marker), (3, VERSIONS_SCHEME));
     }
 
-    // R2532000: migration 0068 is what the generator writes from the map its own header lists, so a fix
-    // to the generator reaches the file (this run rewrites it when they differ: commit it). It renames a
-    // text in one pass per name, and only a renamed version's rows: a call per version ran for minutes
-    // over a season of totals and timed Render's release out.
+    // R2532000: migration 0068 is what the generator writes from its header's map (this run rewrites it
+    // when they differ: commit it). It renames in one pass per name, and only a renamed version's rows.
     #[test]
     fn r2532000_migration_0068_is_what_the_generator_writes() {
         let path = repo_root().join(MIGRATIONS_REL).join("0068_v0_5_retcon.sql");
@@ -2045,10 +2022,8 @@ mod tests {
         );
     }
 
-    // R3631001: migration 0087 is what the generator writes from the map its own header lists, as 0068
-    // is (this run rewrites it when they differ: commit it). It renames the v0.5.13 line's eight micros
-    // by R3631000's letters, longest name first, so v0.5.13 is never read inside v0.5.13b, and its
-    // records take scheme 4; v0.5 stays v0.5, so no season moves.
+    // R3631001: migration 0087 is what the generator writes from its header's map, as 0068 is. It renames
+    // the v0.5.13 line's eight micros by R3631000's letters, and its records take scheme 4.
     #[test]
     fn r3631001_migration_0087_is_what_the_generator_writes() {
         let path = repo_root().join(MIGRATIONS_REL).join("0087_v0_5_13_retcon.sql");

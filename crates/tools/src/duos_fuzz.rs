@@ -49,6 +49,7 @@ use jackioh_engine::{
 };
 
 use crate::agent::panic_message;
+use crate::fuzz::StepTrace;
 use crate::fuzz::{
     CHECKPOINT_TIME_BOUND_MS, COVERAGE_SHOWN, DUOS_GROWTH_EVENTS_BOUND, DUOS_GROWTH_INSTANCES_BOUND,
     DUOS_GROWTH_NUMBER_BOUND, ENDINGS_ACT_CHANCE, ENDINGS_ANSWER_CHANCE, ENDINGS_SHARE, FUZZ_POOL, Forcing,
@@ -57,7 +58,6 @@ use crate::fuzz::{
     duos_growth_breach, duos_heaviest_lines, join_state_diff, listed_stride, probe_stride, round_trip,
     state_paused, unlisted_stride, verify_round_trip, weigh_duos,
 };
-use crate::fuzz::{TRACE_EARLIER_ACTIONS, TRACE_EVENTS_HEAD, TRACE_EVENTS_SHOWN, clip, json_of};
 
 /// B25: the seeds `cargo jackioh fuzz --duos` plays when `--seeds` is not given.
 pub const DUOS_WAVE_SEEDS: u32 = 200;
@@ -286,26 +286,6 @@ fn note_duos_played(played: &mut IndexSet<String>, events: &[DuosEvent]) {
     }
 }
 
-/// The step a failing Duos seed stopped at, printed at the end of its report and carried by `--duos --json`
-/// as `trace` (#7331): the 1v1 waves' `StepTrace` over a Duos log and `DuosEvent`s, with the same lines and
-/// keys. Built only on a failure, outside `duos_signature`.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct DuosStepTrace {
-    /// Which step: `step 12`, `before step 12`, `step 12 (refused)`, `setup` or `<check> after step 12`.
-    label: String,
-    /// The action as logged, JSON with seat and nonce; `None` at setup.
-    action: Option<String>,
-    /// `step N <action>` of the steps before this one, oldest first.
-    earlier: Vec<String>,
-    /// Whose events: `step 12`, `step 11 (the previous step)` or `setup`.
-    events_of: String,
-    total: usize,
-    /// The events counted by type, most first, ties by name.
-    by_type: Vec<(String, usize)>,
-    head: Vec<String>,
-    tail: Vec<String>,
-}
-
 /// An event's type name in `by_type`: a duel's own type under its duel, the wrapper's events by name.
 fn duos_event_type(event: &DuosEvent) -> String {
     match event {
@@ -316,143 +296,62 @@ fn duos_event_type(event: &DuosEvent) -> String {
     }
 }
 
-impl DuosStepTrace {
-    fn new(
-        label: String,
-        acting: Option<&DuosAction>,
-        log: &[DuosAction],
-        events_of: String,
-        events: &[DuosEvent],
-    ) -> DuosStepTrace {
-        let first = log.len().saturating_sub(TRACE_EARLIER_ACTIONS);
-        let earlier = log[first..]
-            .iter()
-            .enumerate()
-            .map(|(offset, action)| clip(format!("step {} {}", first + offset + 1, json_of(action))))
-            .collect();
-        let mut counts: IndexMap<String, usize> = IndexMap::new();
-        for event in events {
-            *counts.entry(duos_event_type(event)).or_default() += 1;
-        }
-        let mut by_type: Vec<(String, usize)> = counts.into_iter().collect();
-        by_type.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
-        let line = |event: &DuosEvent| clip(json_of(event));
-        let (head, tail) = if events.len() > TRACE_EVENTS_SHOWN {
-            (
-                events[..TRACE_EVENTS_HEAD].iter().map(line).collect(),
-                events[events.len() - (TRACE_EVENTS_SHOWN - TRACE_EVENTS_HEAD)..]
-                    .iter()
-                    .map(line)
-                    .collect(),
-            )
+/// The step a failing Duos seed stopped at, printed at the end of its report and carried by `--duos --json`
+/// as `trace` (#7331): the 1v1 waves' `StepTrace` over a Duos log and `DuosEvent`s. Built only on a failure.
+fn duos_trace_setup(events: &[DuosEvent]) -> StepTrace {
+    StepTrace::new(
+        "setup".to_string(),
+        None,
+        &[] as &[DuosAction],
+        "setup".to_string(),
+        events,
+        duos_event_type,
+    )
+}
+
+/// The game after the last action of `log`; `what` names the check that failed there (`None`: the step
+/// itself did). With an empty log it is the setup.
+fn duos_trace_after_step(log: &[DuosAction], events: &[DuosEvent], what: Option<&str>) -> StepTrace {
+    let step = log.len();
+    if step == 0 {
+        return duos_trace_setup(events);
+    }
+    StepTrace::new(
+        match what {
+            Some(what) => format!("{what} after step {step}"),
+            None => format!("step {step}"),
+        },
+        log.last(),
+        &log[..step - 1],
+        format!("step {step}"),
+        events,
+        duos_event_type,
+    )
+}
+
+fn duos_trace_before_step(
+    log: &[DuosAction],
+    acting: &DuosAction,
+    last_events: &[DuosEvent],
+    refused: bool,
+) -> StepTrace {
+    let step = log.len() + 1;
+    StepTrace::new(
+        if refused {
+            format!("step {step} (refused)")
         } else {
-            (events.iter().map(line).collect(), Vec::new())
-        };
-        DuosStepTrace {
-            label,
-            action: acting.map(|action| clip(json_of(action))),
-            earlier,
-            events_of,
-            total: events.len(),
-            by_type,
-            head,
-            tail,
-        }
-    }
-
-    fn setup(events: &[DuosEvent]) -> DuosStepTrace {
-        DuosStepTrace::new("setup".to_string(), None, &[], "setup".to_string(), events)
-    }
-
-    /// The game as it stood after the last action of `log`, whose `events` it emitted; `what` names the
-    /// check that failed there (`None`: the step itself did). With an empty log it is the setup.
-    fn after_step(log: &[DuosAction], events: &[DuosEvent], what: Option<&str>) -> DuosStepTrace {
-        let step = log.len();
-        if step == 0 {
-            return DuosStepTrace::setup(events);
-        }
-        DuosStepTrace::new(
-            match what {
-                Some(what) => format!("{what} after step {step}"),
-                None => format!("step {step}"),
-            },
-            log.last(),
-            &log[..step - 1],
-            format!("step {step}"),
-            events,
-        )
-    }
-
-    fn before_step(
-        log: &[DuosAction],
-        acting: &DuosAction,
-        last_events: &[DuosEvent],
-        refused: bool,
-    ) -> DuosStepTrace {
-        let step = log.len() + 1;
-        DuosStepTrace::new(
-            if refused {
-                format!("step {step} (refused)")
-            } else {
-                format!("before step {step}")
-            },
-            Some(acting),
-            log,
-            if log.is_empty() {
-                "setup".to_string()
-            } else {
-                format!("step {} (the previous step)", log.len())
-            },
-            last_events,
-        )
-    }
-
-    fn elided(&self) -> usize {
-        self.total - self.head.len() - self.tail.len()
-    }
-
-    fn lines(&self) -> Vec<String> {
-        let mut lines = vec![format!("  trace: {}", self.label)];
-        if let Some(action) = &self.action {
-            lines.push(format!("    action: {action}"));
-        }
-        if !self.earlier.is_empty() {
-            lines.push("    earlier actions:".to_string());
-            lines.extend(self.earlier.iter().map(|earlier| format!("      {earlier}")));
-        }
-        let counts = if self.by_type.is_empty() {
-            "none".to_string()
+            format!("before step {step}")
+        },
+        Some(acting),
+        log,
+        if log.is_empty() {
+            "setup".to_string()
         } else {
-            self.by_type
-                .iter()
-                .map(|(name, n)| format!("{name}×{n}"))
-                .collect::<Vec<_>>()
-                .join(", ")
-        };
-        lines.push(format!(
-            "    events of {}: {} in all; by type: {counts}",
-            self.events_of, self.total
-        ));
-        lines.extend(self.head.iter().map(|event| format!("      {event}")));
-        if self.elided() > 0 {
-            lines.push(format!("      … {} more", self.elided()));
-        }
-        lines.extend(self.tail.iter().map(|event| format!("      {event}")));
-        lines
-    }
-
-    fn json(&self) -> serde_json::Value {
-        serde_json::json!({
-            "label": self.label,
-            "action": self.action,
-            "earlier": self.earlier,
-            "eventsOf": self.events_of,
-            "eventCount": self.total,
-            "byType": self.by_type.iter().cloned().collect::<IndexMap<_, _>>(),
-            "events": self.head.iter().chain(&self.tail).collect::<Vec<_>>(),
-            "elided": self.elided(),
-        })
-    }
+            format!("step {} (the previous step)", log.len())
+        },
+        last_events,
+        duos_event_type,
+    )
 }
 
 /// Where a failed Duos seed stopped (#7331): the actions applied, the team-round and the step's trace.
@@ -463,7 +362,7 @@ pub(crate) struct DuosFailureAt {
     step: usize,
     /// The game's team-round (`DuosState::round`) when it failed.
     round: i32,
-    trace: Box<DuosStepTrace>,
+    trace: Box<StepTrace>,
 }
 
 /// A Duos seed's failure: its message, which the signature reads, and where it stopped.
@@ -474,7 +373,7 @@ struct DuosFailure {
 }
 
 impl DuosFailure {
-    fn new(message: String, state: &DuosState, step: usize, trace: DuosStepTrace) -> DuosFailure {
+    fn new(message: String, state: &DuosState, step: usize, trace: StepTrace) -> DuosFailure {
         DuosFailure {
             message,
             at: DuosFailureAt {
@@ -835,7 +734,7 @@ where
             format!("at step 0: {first}"),
             &state,
             0,
-            DuosStepTrace::setup(&last_events),
+            duos_trace_setup(&last_events),
         ));
     }
     // #1387: the checkpoint prefers a state with paused work.
@@ -859,7 +758,7 @@ where
                 format!("no ending within {max_actions} actions (round {})", state.round),
                 &state,
                 log.len(),
-                DuosStepTrace::after_step(&log, &last_events, Some("no ending")),
+                duos_trace_after_step(&log, &last_events, Some("no ending")),
             ));
         }
         let seats = duos_seats_to_act(&state);
@@ -871,7 +770,7 @@ where
                 ),
                 &state,
                 log.len(),
-                DuosStepTrace::after_step(&log, &last_events, Some("stall")),
+                duos_trace_after_step(&log, &last_events, Some("stall")),
             ));
         };
         // #1572: in an endings game the channel may send this step's action.
@@ -887,7 +786,7 @@ where
                     format!("{seat} was waited on but chose nothing in round {}", state.round),
                     &state,
                     log.len(),
-                    DuosStepTrace::after_step(&log, &last_events, Some("no choice")),
+                    duos_trace_after_step(&log, &last_events, Some("no choice")),
                 ));
             };
             (seat, body)
@@ -906,7 +805,7 @@ where
                 format!("at step {}: {first}", log.len()),
                 &state,
                 log.len(),
-                DuosStepTrace::before_step(&log, &action, &last_events, false),
+                duos_trace_before_step(&log, &action, &last_events, false),
             ));
         }
 
@@ -920,7 +819,7 @@ where
                 message,
                 &state,
                 log.len(),
-                DuosStepTrace::before_step(&log, &action, &last_events, false),
+                duos_trace_before_step(&log, &action, &last_events, false),
             ));
         }
 
@@ -939,7 +838,7 @@ where
                 ),
                 &state,
                 log.len(),
-                DuosStepTrace::before_step(&log, &action, &last_events, true),
+                duos_trace_before_step(&log, &action, &last_events, true),
             ));
         }
         let action_type = duos_action_name(&action.body);
@@ -965,7 +864,7 @@ where
                 format!("at step {}: {first}", log.len()),
                 &state,
                 log.len(),
-                DuosStepTrace::after_step(&log, &result.events, None),
+                duos_trace_after_step(&log, &result.events, None),
             ));
         }
 
@@ -989,7 +888,7 @@ where
                 format!("growth: {message}"),
                 &state,
                 step,
-                DuosStepTrace::after_step(&log, &result.events, None),
+                duos_trace_after_step(&log, &result.events, None),
             ));
         }
         note_duos_played(&mut played, &result.events);
@@ -1014,7 +913,7 @@ fn check_duos_run(run: &DuosRun) -> Result<String, DuosFailure> {
             message,
             &run.state,
             run.log.len(),
-            DuosStepTrace::after_step(&run.log, &run.last_events, Some("run check")),
+            duos_trace_after_step(&run.log, &run.last_events, Some("run check")),
         )
     };
     let Some(result) = &run.state.result else {
@@ -1232,7 +1131,7 @@ fn check_seed_checkpoint(seed: u32, run: &DuosRun) -> Result<(bool, u128), DuosF
             message,
             &run.state,
             run.log.len(),
-            DuosStepTrace::after_step(&run.log, &run.last_events, Some("checkpoint")),
+            duos_trace_after_step(&run.log, &run.last_events, Some("checkpoint")),
         )
     })
 }
@@ -1583,6 +1482,7 @@ fn wave_json(from: u32, ran: u32, outcomes: &[DuosSeedOutcome], forcing: &Forcin
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::fuzz::{TRACE_EARLIER_ACTIONS, TRACE_EVENTS_SHOWN};
 
     /// `scripts/failures.py` reads the co-op wave's failures by `DUOS_SEED`: a report's first line leads with the
     /// seed and the error after it. The pattern is read live out of that file and matched against the lines
@@ -1825,7 +1725,7 @@ mod tests {
         let at = DuosFailureAt {
             step: 5,
             round: 2,
-            trace: Box::new(DuosStepTrace::setup(&[DuosEvent::RoundStarted { round: 1 }])),
+            trace: Box::new(duos_trace_setup(&[DuosEvent::RoundStarted { round: 1 }])),
         };
         let outcomes = vec![
             failed(1, "panic: boom at step 5", None),
@@ -1992,7 +1892,7 @@ mod tests {
         };
         let log: Vec<DuosAction> = (0..9).map(action).collect();
         let events: Vec<DuosEvent> = (0..500).map(|round| DuosEvent::RoundStarted { round }).collect();
-        let trace = DuosStepTrace::after_step(&log, &events, None);
+        let trace = duos_trace_after_step(&log, &events, None);
         assert_eq!(trace.label, "step 9");
         assert_eq!(trace.earlier.len(), TRACE_EARLIER_ACTIONS);
         assert!(
@@ -2012,15 +1912,15 @@ mod tests {
             trace.json()["elided"],
             serde_json::json!(500 - TRACE_EVENTS_SHOWN)
         );
-        let empty = DuosStepTrace::after_step(&[], &[], Some("anything"));
-        assert_eq!(empty, DuosStepTrace::setup(&[]));
+        let empty = duos_trace_after_step(&[], &[], Some("anything"));
+        assert_eq!(empty, duos_trace_setup(&[]));
         assert_eq!(empty.action, None);
         assert!(
             empty
                 .lines()
                 .contains(&"    events of setup: 0 in all; by type: none".to_string())
         );
-        let before = DuosStepTrace::before_step(&[], &action(0), &[], true);
+        let before = duos_trace_before_step(&[], &action(0), &[], true);
         assert_eq!(before.label, "step 1 (refused)");
         assert_eq!(before.events_of, "setup");
     }

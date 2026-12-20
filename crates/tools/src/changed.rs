@@ -338,74 +338,14 @@ fn catalog_changes(before: Option<&str>, after: Option<&str>) -> anyhow::Result<
 
 #[cfg(test)]
 mod tests {
-    use std::path::PathBuf;
     use std::process::Command;
-    use std::sync::atomic::{AtomicU32, Ordering};
 
     use super::*;
+    use crate::scratch::ScratchRepo;
 
     const CATALOG: &str = "crates/cards/catalog.json";
     const SCRIPT: &str = "crates/cards/src/scripts/core/c001.rs";
     const ZEROS: &str = "0000000000000000000000000000000000000000";
-
-    struct TempRepo(PathBuf);
-
-    impl TempRepo {
-        fn new() -> TempRepo {
-            static NEXT: AtomicU32 = AtomicU32::new(0);
-            let n = NEXT.fetch_add(1, Ordering::Relaxed);
-            let path = std::env::temp_dir().join(format!("jackioh-changed-{}-{n}", std::process::id()));
-            let _ = fs::remove_dir_all(&path);
-            fs::create_dir_all(&path).expect("a temp dir");
-            let repo = TempRepo(path);
-            repo.git(&["init", "-q", "-b", "main"]);
-            repo
-        }
-
-        fn path(&self) -> &Path {
-            &self.0
-        }
-
-        fn git(&self, args: &[&str]) -> String {
-            let output = Command::new("git")
-                .args([
-                    "-c",
-                    "user.name=t",
-                    "-c",
-                    "user.email=t@t",
-                    "-c",
-                    "commit.gpgsign=false",
-                ])
-                .args(args)
-                .current_dir(&self.0)
-                .output()
-                .expect("git runs");
-            assert!(
-                output.status.success(),
-                "git {args:?} failed: {}",
-                String::from_utf8_lossy(&output.stderr)
-            );
-            String::from_utf8(output.stdout).expect("git prints text")
-        }
-
-        fn write(&self, rel: &str, text: &str) {
-            let path = self.0.join(rel);
-            fs::create_dir_all(path.parent().expect("a parent")).expect("a folder");
-            fs::write(path, text).expect("a fixture file");
-        }
-
-        fn commit(&self, message: &str) -> String {
-            self.git(&["add", "-A"]);
-            self.git(&["commit", "-q", "-m", message]);
-            self.git(&["rev-parse", "HEAD"]).trim().to_string()
-        }
-    }
-
-    impl Drop for TempRepo {
-        fn drop(&mut self) {
-            let _ = fs::remove_dir_all(&self.0);
-        }
-    }
 
     fn entry(id: &str, cost: i32, flavor: &str) -> String {
         format!(r#""{id}": {{ "id": "{id}", "name": "Card {id}", "cost": {cost}, "flavor": "{flavor}" }}"#)
@@ -421,8 +361,8 @@ mod tests {
         )
     }
 
-    fn base_repo() -> (TempRepo, String) {
-        let repo = TempRepo::new();
+    fn base_repo() -> (ScratchRepo, String) {
+        let repo = ScratchRepo::new("jackioh-changed");
         repo.write(
             CATALOG,
             &catalog(&[entry("core-001", 1, "a"), entry("core-002", 2, "b")]),
@@ -432,7 +372,7 @@ mod tests {
         (repo, base)
     }
 
-    fn named_after(repo: &TempRepo, base: &str) -> BTreeSet<String> {
+    fn named_after(repo: &ScratchRepo, base: &str) -> BTreeSet<String> {
         repo.commit("change");
         since_base(repo.path(), base).expect("the diff reads")
     }
@@ -567,7 +507,7 @@ mod tests {
         assert_eq!(changed.notes, ["the pending patches claim 3"]);
         assert_eq!(changed.warning, None);
 
-        let none = changed_cards(TempRepo::new().path());
+        let none = changed_cards(ScratchRepo::new("jackioh-changed").path());
         assert_eq!(none, Changed::default());
     }
 
@@ -577,7 +517,7 @@ mod tests {
         )
     }
 
-    fn plant_merge_over_missing_base(repo: &TempRepo) {
+    fn plant_merge_over_missing_base(repo: &ScratchRepo) {
         let tree = repo.git(&["rev-parse", "HEAD^{tree}"]);
         let head = repo.git(&["rev-parse", "HEAD"]);
         let head = head.trim();
@@ -622,7 +562,7 @@ mod tests {
 
     #[test]
     fn a_pull_requests_merge_names_the_card_whose_health_its_second_parent_changed() {
-        let repo = TempRepo::new();
+        let repo = ScratchRepo::new("jackioh-changed");
         repo.write(CATALOG, &catalog(&[entry("core-001", 1, "a"), core_077(3)]));
         repo.write(SCRIPT, &script("core-001", "one()"));
         repo.commit("base");
@@ -655,7 +595,7 @@ mod tests {
                 "import {{ seedFor }} from '../support/seed';\n\ndescribe('spec', () => {{\n  it('plays', () => {{\n    seedFor('{seed}');\n  }});\n}});\n"
             )
         }
-        let repo = TempRepo::new();
+        let repo = ScratchRepo::new("jackioh-changed");
         repo.write(SPEC_56, &spec("56-board-notices"));
         repo.write(SPEC_17, &spec("17-showcase"));
         repo.write(SPEC_02, &spec("02-prompts"));
@@ -700,7 +640,7 @@ mod tests {
         const FIX_NEW: &str = "e2e/fixtures/decks/99-new.json";
         const OTHER: &str = "e2e/fixtures/decks/notes.txt";
         const OUTSIDE: &str = "e2e/fixtures/other.json";
-        let repo = TempRepo::new();
+        let repo = ScratchRepo::new("jackioh-changed");
         repo.write(FIX_A, r#"{"id":"08-reserves-a"}"#);
         repo.write(FIX_B, r#"{"id":"08-do-nothing-b"}"#);
         repo.write(FIX_C, r#"{"id":"01-aggro-a"}"#);
@@ -748,7 +688,7 @@ mod tests {
         const GONE: &str = "crates/tools/fuzz-corpus/seed-3-v0.1.json";
         const ADDED: &str = "crates/tools/fuzz-corpus/seed-4-v0.2.json";
         const README: &str = "crates/tools/fuzz-corpus/README.md";
-        let repo = TempRepo::new();
+        let repo = ScratchRepo::new("jackioh-changed");
         for path in [KEPT, EDITED, GONE] {
             repo.write(path, "{}");
         }
