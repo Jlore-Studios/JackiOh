@@ -53556,6 +53556,22 @@
       "action": "plan",
       "asks": [],
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8355,
+          8510
+        ],
+        "building": [
+          8355,
+          8510
+        ],
+        "ends": "2026-12-20T22:19:30Z",
+        "paths": [
+          "apps/web/README.md",
+          "apps/web/src/game/animations.ts"
+        ],
+        "since": "2026-12-20T20:19:30Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-20T18:44:18Z",
