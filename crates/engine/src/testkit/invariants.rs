@@ -100,6 +100,12 @@
 //!   I30 no settled card's keywords carry both Lucky and Unlucky (R6554000).
 //!   I31 every discarded Cast on Discard owes its free cast, and no unowed one appears (§6.2, R5865010,
 //!      R3920001, R459, R2533000, R452, R11, R7767003, `discard_cast_step`).
+//!   I32 every hand card's Mighty progress is its stay's feeds (§6.3, R5865401, R5865402, R7759000): its
+//!      `heroic.unlucky` its holder's `unlucky` cues, its `spelled` whether a counting play's words spelled
+//!      its letters, since it entered that hand (a leave or a change of holder ends the stay, R1140; a
+//!      countered play and a cast feed nothing, R70, R448; an opponent's play feeds an `eitherPlayer` face
+//!      only face-up), and no listed play offers a Mighty that progress keeps shut. Played path and each Duos
+//!      duel; not I14's branches.
 
 use std::cell::Cell;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -111,6 +117,7 @@ use crate::combat::{HERO_TARGET_PREFIX, hero_seat_of};
 use crate::config::{BACKROW_ZONES, FATIGUE_DAMAGE, MIN_CHOSEN_X, MIN_PLAGUE_PAYMENT, UNIT_ZONES};
 use crate::damage::DamageTarget;
 use crate::duos::{DuosReduceResult, DuosState, duos_legal_actions, duos_view_for};
+use crate::heroic;
 use crate::layers::AuraTable;
 use crate::play_choices::PlayAction;
 use crate::prompts::prompt_owner_of;
@@ -123,7 +130,7 @@ use crate::testkit::played_attack::PlayedAttack;
 use crate::testkit::seams::{GameStep, RunCard, RunLog, RunRecord, SpanBy, TargetDraw, TargetDrawBy};
 use crate::wire::{
     Action, ActionBody, ActivationView, AttackHealth, BackrowView, CardType, CardView, DUOS_DUELS,
-    DUOS_SEATS, DuosAction, DuosActionBody, DuosEvent, DuosSeat, DuosView, Enchantment, GameEvent,
+    DUOS_SEATS, DuosAction, DuosActionBody, DuosEvent, DuosSeat, DuosView, Enchantment, FaceKind, GameEvent,
     GameOverReason, GameResult, HandView, Keyword, KeywordKind, PLAYER_IDS, PerPlayer, Phase, PlagueSpend,
     PlayerId, PlayerView, Position, PromptKind, RedirectWhat, RevealAt, Row, Selection, SwapWhat, Team,
     Tuning, TuningChange, Zone, ZoneChoice, ZoneName, has_keyword, opponent_of,
@@ -5280,7 +5287,7 @@ fn plain_combat(
 /// The monitor (`create_invariant_monitor`): the header's shadow and its checks. `before` is I1, I3 and the
 /// snapshots (I12's chosen action, I18's forecast and hook record, I2's, I19's, I21's and I22's records);
 /// `after` feeds an action's events to the shadow and runs I2, I4, I5, I7, I9, I10, I11, I12, I16, I17, I18,
-/// I19, I20, I21 and I22's draws; `hidden` is I6, I13, I15, I22, I25, I27 and I29's listed targets and open prompt;
+/// I19, I20, I21, I32 and I22's draws; `hidden` is I6, I13, I15, I22, I25, I27, I29 and I32's listed targets and open prompt;
 /// `unlisted` is I8; `listed` is I14 (I19, I21, I22, I23 and I29 on each branch).
 #[derive(Clone, Debug)]
 pub struct InvariantMonitor {
@@ -5339,10 +5346,167 @@ pub struct InvariantMonitor {
     immutable_step: Option<ImmutableStep>,
     /// I29: the cards lying on a unit zone as the step began, noted and taken as `slumber_step` is.
     lying_step: Option<LyingStep>,
+    /// I32: each hand card's stay (R5865401, R1140), as I4's stint shadow keeps entries.
+    hand_stay: IndexMap<String, HandStay>,
+    /// I32: each player's `unlucky` cues (R5865402).
+    unlucky_cues: PerPlayer<i32>,
+    /// I32: each player's count before the first cue.
+    unlucky_base: PerPlayer<i32>,
+    /// I32: every play, a feed of letters (R5865401, R7759000).
+    heroic_plays: Vec<HeroicPlay>,
+    /// I32: `heroic_plays`' words.
+    heroic_words: Vec<Option<String>>,
     /// I31: discards with no cast seen yet, paired across windows until a settled state judges them (R5865010).
     discard_cast_owed: IndexMap<String, OwedCast>,
     /// I31: the casts begun since the last settled state, which a R452 chain's cap needs (20) to refuse one.
     discard_casts_begun: i32,
+}
+
+/// I32: a hand card's Mighty-progress stay (R5865401, R1140).
+#[derive(Clone, Debug)]
+struct HandStay {
+    holder: PlayerId,
+    start_cues: i32,
+    /// The cues and plays already credited.
+    seen_cues: i32,
+    seen_plays: usize,
+    /// The progress expected, each feed credited under the terms of its moment (R5865401).
+    unlucky: i32,
+    spelled: bool,
+    /// The terms the last check read.
+    terms: Option<StayTerms>,
+    /// Whether any check read `unlucky` (`letters`) terms on it, so progress is no stray.
+    ever_unlucky: bool,
+    ever_letters: bool,
+}
+
+impl HandStay {
+    fn new(holder: PlayerId, start_cues: i32, start_plays: usize) -> HandStay {
+        HandStay {
+            holder,
+            start_cues,
+            seen_cues: 0,
+            seen_plays: start_plays,
+            unlucky: 0,
+            spelled: false,
+            terms: None,
+            ever_unlucky: false,
+            ever_letters: false,
+        }
+    }
+}
+
+/// I32: a stay for every hand card of `state`, taking the progress it holds as its own (a monitor's start, a
+/// Glitch's reset, R676), its feeds counted from `cues` and play `plays` on.
+fn anchored_stays(state: &GameState, cues: &PerPlayer<i32>, plays: usize) -> IndexMap<String, HandStay> {
+    let mut stays: IndexMap<String, HandStay> = IndexMap::new();
+    for player in PLAYER_IDS {
+        for card in &state.players[player].hand {
+            let memory = card.heroic.clone().unwrap_or_default();
+            let mut stay = HandStay::new(player, cues[player], plays);
+            stay.unlucky = memory.unlucky.unwrap_or(0);
+            stay.spelled = memory.spelled == Some(true);
+            stay.ever_unlucky = memory.unlucky.is_some();
+            stay.ever_letters = memory.spelled.is_some();
+            stays.insert(card.id.clone(), stay);
+        }
+    }
+    stays
+}
+
+/// I32: the part of a card's Mighty terms that feeds its hand progress (R5865401).
+#[derive(Clone, Debug, PartialEq)]
+struct StayTerms {
+    unlucky: bool,
+    letters: Option<String>,
+    either: bool,
+}
+
+impl StayTerms {
+    fn of(terms: Option<&heroic::MightyTerms>) -> StayTerms {
+        StayTerms {
+            unlucky: terms.is_some_and(|terms| terms.unlucky.is_some()),
+            letters: terms.and_then(|terms| terms.letters.clone()),
+            either: terms.is_some_and(|terms| terms.either_player == Some(true)),
+        }
+    }
+}
+
+/// I32: one play's letters feed (R5865401, R7759000). `counts` is `None` when no run record says whether it
+/// was a cast (R70): the shadow then takes either.
+#[derive(Clone, Debug)]
+struct HeroicPlay {
+    player: PlayerId,
+    instance_id: String,
+    def_id: String,
+    face_down: bool,
+    radiant: Option<bool>,
+    counts: Option<bool>,
+}
+
+/// I32: the words a play spelled letters with (R7759000), its played definition on its played face. Unrecorded,
+/// the face is its card's on the end state while it wears that definition, else its `cardResolved`'s.
+fn heroic_play_words(events: &[GameEvent], state: &GameState, play: &HeroicPlay) -> Option<String> {
+    let def = crate::catalog::find_def(Some(state), &play.def_id)?;
+    let radiant = play.radiant.or_else(|| {
+        find_instance(state, &play.instance_id)
+            .filter(|card| card.def_id == play.def_id)
+            .map(|card| card.radiant)
+            .or_else(|| {
+                events.iter().find_map(|event| match event {
+                    GameEvent::CardResolved {
+                        instance_id, radiant, ..
+                    } if instance_id == &play.instance_id => *radiant,
+                    _ => None,
+                })
+            })
+    });
+    let face = if radiant == Some(true) {
+        FaceKind::Radiant
+    } else {
+        FaceKind::Base
+    };
+    Some(format!(
+        "{} {}",
+        def.name,
+        crate::wire::fill_params(def, face, None)
+    ))
+}
+
+/// I32 for one seat's listing: no listed Mighty play of a hand card its progress keeps shut (§6.3, R5865401),
+/// judged off the progress I32 holds, not `mighty_open`: short of its tuned `unlucky` count (R5865754) or
+/// unspelled `letters`; a card marked Mighty (R7782008) or with `always` (R7760030) is open. Only that way: an
+/// open Mighty may still go unlisted for its price.
+fn mighty_listing_findings(state: &GameState, viewer: PlayerId, legal: &[ActionBody]) -> Vec<String> {
+    let mut found: Vec<String> = Vec::new();
+    for card in &state.players[viewer].hand {
+        let Some(terms) = heroic::mighty_terms(state, card) else {
+            continue;
+        };
+        let memory = card.heroic.clone().unwrap_or_default();
+        if memory.mighty == Some(true) || terms.always == Some(true) {
+            continue;
+        }
+        let seen = memory.unlucky.unwrap_or(0);
+        let short = heroic::mighty_unlucky_needed(state, card).filter(|need| seen < *need);
+        let unspelled = terms.letters.as_deref().filter(|_| memory.spelled != Some(true));
+        let why = match (short, unspelled) {
+            (Some(need), _) => format!("it counted {seen} of {need} Unlucky outcomes"),
+            (None, Some(letters)) => format!("no play spelled {letters}"),
+            (None, None) => continue,
+        };
+        let listed = legal.iter().any(|action| {
+            matches!(action, ActionBody::Play { instance_id, embiggen: Some(true), .. } if instance_id == &card.id)
+        });
+        if listed {
+            found.push(format!(
+                "I32 heroic shut mighty listed: {} may play Mighty on turn {}, but {why} in hand (§6.3, R5865401)",
+                name_of(card),
+                state.turn
+            ));
+        }
+    }
+    found
 }
 
 /// I9: a zone a `cardAnnounced` named.
@@ -5437,6 +5601,11 @@ impl InvariantMonitor {
             immune_step: None,
             immutable_step: None,
             lying_step: None,
+            hand_stay: anchored_stays(start, &start.players.map(|_, _| 0), 0),
+            unlucky_cues: start.players.map(|_, _| 0),
+            unlucky_base: start.players.map(|_, side| side.unlucky.unwrap_or(0)),
+            heroic_plays: Vec::new(),
+            heroic_words: Vec::new(),
             discard_cast_owed: IndexMap::new(),
             discard_casts_begun: 0,
         }
@@ -5601,6 +5770,312 @@ impl InvariantMonitor {
         let stint = self.stint_of(id) + 1;
         self.stint.insert(id.to_string(), stint);
         self.readied.shift_remove(id);
+    }
+
+    /// I32: `id` left its hand, ending its stay (R1140); a later stay starts fresh.
+    fn drop_hand_stay(&mut self, id: &str) {
+        self.hand_stay.shift_remove(id);
+    }
+
+    /// I32: `id` entered `holder`'s hand, starting its stay at the feeds' lengths (R5865401, R1140).
+    fn ensure_hand_stay(&mut self, id: &str, holder: PlayerId) {
+        if self.hand_stay.contains_key(id) {
+            return;
+        }
+        self.hand_stay.insert(
+            id.to_string(),
+            HandStay::new(holder, self.unlucky_cues[holder], self.heroic_plays.len()),
+        );
+    }
+
+    /// I32: feeds one event to the heroic shadow; returns a cue-integrity finding, if any. A leave ends
+    /// the stay (R1140); a countered play feeds nothing, having no `cardPlayed` (R448); whether a
+    /// `cardPlayed` was a cast (R70), set as a Trap and Radiant is the run record's (`PlayFacts`).
+    fn feed_heroic(
+        &mut self,
+        event: &GameEvent,
+        at: usize,
+        log: &RunLog,
+        state: &GameState,
+    ) -> Option<String> {
+        match event {
+            GameEvent::Unlucky { player, count, .. } => {
+                self.unlucky_cues[*player] += 1;
+                let want = self.unlucky_base[*player] + self.unlucky_cues[*player];
+                if *count != want {
+                    return Some(format!(
+                        "I32 heroic cue drift: {player}'s unlucky names outcome {count} on turn {}, but it is outcome {want} since the count began (§6.3, R5865402)",
+                        state.turn
+                    ));
+                }
+                None
+            }
+            GameEvent::CardPlayed {
+                instance_id,
+                former_id,
+                on_draw,
+                player,
+                def_id,
+                ..
+            } => {
+                self.hand_stay.shift_remove(instance_id);
+                if let Some(former) = former_id {
+                    self.hand_stay.shift_remove(former);
+                }
+                // R2179002: a cast on draw is no play; R70: nor is a cast, which only the record tells.
+                if on_draw.is_none() {
+                    let facts = log.plays.iter().find(|facts| facts.at == at);
+                    self.heroic_plays.push(HeroicPlay {
+                        player: *player,
+                        instance_id: instance_id.clone(),
+                        def_id: def_id.clone(),
+                        // R227, R1040: set face-down from a hand, or played as a Trap.
+                        face_down: former_id.is_some() || facts.is_some_and(|facts| facts.set_as),
+                        radiant: facts.map(|facts| facts.radiant),
+                        counts: facts.map(|facts| !facts.cast),
+                    });
+                }
+                None
+            }
+            GameEvent::CardAnnounced { instance_id, .. }
+            | GameEvent::Discarded { instance_id, .. }
+            | GameEvent::Disenchanted { instance_id, .. }
+            | GameEvent::Burned { instance_id, .. }
+            | GameEvent::ShuffledIn { instance_id, .. }
+            | GameEvent::Exiled { instance_id, .. }
+            | GameEvent::EnteredGraveyard { instance_id, .. }
+            | GameEvent::MarketSold { instance_id, .. } => {
+                self.hand_stay.shift_remove(instance_id);
+                None
+            }
+            GameEvent::Summoned {
+                instance_id,
+                former_id,
+                ..
+            }
+            | GameEvent::ControlChanged {
+                instance_id,
+                former_id,
+                ..
+            } => {
+                self.hand_stay.shift_remove(instance_id);
+                if let Some(former) = former_id {
+                    self.hand_stay.shift_remove(former);
+                }
+                None
+            }
+            GameEvent::Drawn {
+                player, instance_id, ..
+            }
+            | GameEvent::AddedToHand {
+                player, instance_id, ..
+            } => {
+                self.ensure_hand_stay(instance_id, *player);
+                None
+            }
+            GameEvent::Bounced {
+                owner,
+                instance_id,
+                def_id,
+                ..
+            } => {
+                // R11: a bounced Unit token ceases instead of reaching the hand.
+                if !is_unit_token_def(state, def_id) {
+                    self.ensure_hand_stay(instance_id, *owner);
+                }
+                None
+            }
+            GameEvent::Stolen {
+                instance_id,
+                to,
+                zone,
+                ..
+            } => {
+                self.hand_stay.shift_remove(instance_id);
+                // R12: off the field it goes to the thief's field instead of a hand.
+                if *zone != ZoneName::Field {
+                    self.ensure_hand_stay(instance_id, *to);
+                }
+                None
+            }
+            GameEvent::Transformed {
+                instance_id,
+                new_instance_id,
+                ..
+            } => {
+                // A new instance: the stay restarts on it only when the old one was a hand stay.
+                if let Some(stay) = self.hand_stay.shift_remove(instance_id) {
+                    self.hand_stay.insert(
+                        new_instance_id.clone(),
+                        HandStay::new(
+                            stay.holder,
+                            self.unlucky_cues[stay.holder],
+                            self.heroic_plays.len(),
+                        ),
+                    );
+                }
+                None
+            }
+            GameEvent::Fused {
+                instance_ids,
+                result_instance_id,
+                ..
+            } => {
+                // R77: unkept ingredients cease; a kept card is mutated in place, so its stay stands.
+                for id in instance_ids {
+                    if id != result_instance_id {
+                        self.hand_stay.shift_remove(id);
+                    }
+                }
+                None
+            }
+            _ => None,
+        }
+    }
+
+    /// I32 on an action's end state: every hand card's Mighty progress is its stay's feeds (R5865401,
+    /// R5865402, R7759000); a Glitch's reset (R676) re-anchors the shadow on what it left. (`hidden`'s
+    /// `mighty_listing_findings` holds the legal listing.)
+    fn heroic_stay_findings(&mut self, events: &[GameEvent], state: &GameState, reset: bool) -> Vec<String> {
+        let mut found: Vec<String> = Vec::new();
+        if reset {
+            self.unlucky_base = state
+                .players
+                .map(|player, side| side.unlucky.unwrap_or(0) - self.unlucky_cues[player]);
+            self.hand_stay = anchored_stays(state, &self.unlucky_cues, self.heroic_plays.len());
+            return found;
+        }
+        // Hands as the state holds them: a stay with no card is over, a card with no stay began silently.
+        let mut held: IndexMap<String, PlayerId> = IndexMap::new();
+        for player in PLAYER_IDS {
+            for card in &state.players[player].hand {
+                held.insert(card.id.clone(), player);
+            }
+        }
+        // A card that changed hands with no event is a new stay too (R5865401: taken).
+        self.hand_stay
+            .retain(|id, stay| held.get(id).is_some_and(|holder| *holder == stay.holder));
+        for (id, holder) in &held {
+            self.ensure_hand_stay(id, *holder);
+        }
+        // Words new plays spelled, each once.
+        while self.heroic_words.len() < self.heroic_plays.len() {
+            let play = &self.heroic_plays[self.heroic_words.len()];
+            self.heroic_words.push(heroic_play_words(events, state, play));
+        }
+        // R5865402's gate: the count is the cues – no cue without a count, none missed.
+        for player in PLAYER_IDS {
+            let have = state.players[player].unlucky.unwrap_or(0);
+            let want = self.unlucky_base[player] + self.unlucky_cues[player];
+            if have != want {
+                found.push(format!(
+                    "I32 heroic gate drift: {player} holds unlucky {have} on turn {}, but the stream cued {want} outcomes since the count began (§6.3, R5865402)",
+                    state.turn
+                ));
+            }
+        }
+        for (id, holder) in &held {
+            let Some(card) = find_instance(state, id) else {
+                continue;
+            };
+            let Some(stay) = self.hand_stay.get(id) else {
+                continue;
+            };
+            let memory = card.heroic.as_ref();
+            let terms = heroic::mighty_terms(state, card);
+            // A fused card may lawfully keep pre-fusion counts under post-fusion terms (R77): only the
+            // terms' feeds are ever held, never an absence of memory on one.
+            let fused = crate::catalog::fused_id_parts(Some(state), &card.def_id).is_some();
+            // The engine counts under the terms of the moment a feed came, and a Radiant face, a Fuse or a
+            // Transform may change them inside a stay: a feed new this step is credited under the terms the
+            // last check read or the ones now, either lawful.
+            let now = StayTerms::of(terms.as_ref());
+            let old = stay.terms.clone().unwrap_or_else(|| now.clone());
+            let ever_unlucky = stay.ever_unlucky || old.unlucky || now.unlucky;
+            let ever_letters = stay.ever_letters || old.letters.is_some() || now.letters.is_some();
+            let fresh_cues = self.unlucky_cues[*holder] - stay.start_cues - stay.seen_cues;
+            // R5865401: its holder's Unlucky outcomes since the stay began.
+            let have_unlucky = memory.and_then(|memory| memory.unlucky).unwrap_or(0);
+            let credit = |terms: &StayTerms| stay.unlucky + if terms.unlucky { fresh_cues } else { 0 };
+            let (want_old, want_new) = (credit(&old), credit(&now));
+            let mut unlucky = stay.unlucky;
+            if ever_unlucky {
+                if have_unlucky != want_old && have_unlucky != want_new {
+                    found.push(format!(
+                        "I32 heroic unlucky drift: {} holds unlucky {have_unlucky} on turn {}, but its stay's Unlucky outcomes for {holder} are {want_new} (§6.3, R5865401, R5865402)",
+                        name_of(card),
+                        state.turn
+                    ));
+                    unlucky = want_new;
+                } else {
+                    unlucky = have_unlucky;
+                }
+            } else if have_unlucky != 0 && !fused {
+                found.push(format!(
+                    "I32 heroic stray unlucky: {} holds Unlucky progress on turn {} with no `unlucky` terms (§6.3, R5865401)",
+                    name_of(card),
+                    state.turn
+                ));
+            }
+            // R5865401, R7759000: whether a counting play's words spelled its letters since the stay began; a
+            // play no record judged (`counts: None`) may have been a cast or not.
+            let new_plays = &self.heroic_plays[stay.seen_plays..];
+            let spells_under = |terms: &StayTerms, sure: bool| {
+                stay.spelled
+                    || terms.letters.as_deref().is_some_and(|letters| {
+                        new_plays.iter().enumerate().any(|(offset, play)| {
+                            let counts = play.counts.unwrap_or(!sure);
+                            let reaches = play.player == *holder || (terms.either && !play.face_down);
+                            counts
+                                && reaches
+                                && self.heroic_words[stay.seen_plays + offset]
+                                    .as_deref()
+                                    .is_some_and(|words| heroic::spells(words, letters))
+                        })
+                    })
+            };
+            let have_spelled = memory.and_then(|memory| memory.spelled) == Some(true);
+            let lawful = |terms: &StayTerms| {
+                if have_spelled {
+                    spells_under(terms, false)
+                } else {
+                    !spells_under(terms, true)
+                }
+            };
+            let spelled_new = spells_under(&now, true);
+            let mut spelled = stay.spelled;
+            if ever_letters {
+                if !lawful(&old) && !lawful(&now) {
+                    found.push(format!(
+                        "I32 heroic spelled drift: {} {} spelled on turn {}, but {} counting play's words spelled its letters since its stay began (§6.3, R5865401, R7759000)",
+                        name_of(card),
+                        if have_spelled { "is" } else { "is not" },
+                        state.turn,
+                        if spelled_new { "a" } else { "no" }
+                    ));
+                    spelled = spelled_new;
+                } else {
+                    spelled = have_spelled;
+                }
+            } else if have_spelled && !fused {
+                found.push(format!(
+                    "I32 heroic stray spelled: {} is spelled on turn {} with no `letters` terms (§6.3, R5865401)",
+                    name_of(card),
+                    state.turn
+                ));
+            }
+            let seen_plays = self.heroic_plays.len();
+            if let Some(stay) = self.hand_stay.get_mut(id) {
+                stay.seen_cues += fresh_cues;
+                stay.seen_plays = seen_plays;
+                stay.unlucky = unlucky;
+                stay.spelled = spelled;
+                stay.terms = Some(now);
+                stay.ever_unlucky = ever_unlucky;
+                stay.ever_letters = ever_letters;
+            }
+        }
+        found
     }
 
     /// R1062: an "Animated on your turn" card entered earlier enters nothing animating at its turn start, but
@@ -6381,6 +6856,9 @@ impl InvariantMonitor {
         let mut anchor_all = false;
         for (index, event) in events.iter().enumerate() {
             self.feed_damage(event, &mut anchored, &mut anchor_all);
+            if let Some(violation) = self.feed_heroic(event, index, &log, state) {
+                found.push(violation);
+            }
             match event {
                 GameEvent::TurnStarted { player, turn, .. } => {
                     self.turn = *turn;
@@ -6840,6 +7318,7 @@ impl InvariantMonitor {
         found.extend(self.counted_fatigue(state, reset));
         found.extend(self.counted_health(state, reset));
         found.extend(self.counted_damage(state, reset || anchor_all, &anchored));
+        found.extend(self.heroic_stay_findings(events, state, reset));
 
         // R1829000: a card a Stack pile uncovers has entered, though no event says so (R212).
         if !reset {
@@ -6933,8 +7412,8 @@ impl InvariantMonitor {
         found
     }
 
-    /// I6 (the view, the listing and the AI's concealed copy, R222), I13, I15, I22, I25, I27 and I29 for both
-    /// seats on a fuzz state, panics reported. Empty when clean.
+    /// I6 (the view, the listing and the AI's concealed copy, R222), I13, I15, I22, I25, I27, I29 and
+    /// I32 for both seats on a fuzz state, panics reported. Empty when clean.
     pub fn hidden(&self, state: &GameState) -> Vec<String> {
         let mut found: Vec<String> = Vec::new();
         for viewer in PLAYER_IDS {
@@ -6956,6 +7435,8 @@ impl InvariantMonitor {
                 violations.extend(concealed_copy_findings_of(state, viewer, &copy));
                 // I22: and every target the listing declares (R450, #4540).
                 violations.extend(listed_target_findings(state, viewer, &legal));
+                // I32: and no Mighty a shut terms lists (R5865401).
+                violations.extend(mighty_listing_findings(state, viewer, &legal));
                 violations
             }));
             match checked {
@@ -7119,7 +7600,7 @@ impl DuosInvariantMonitor {
             .collect()
     }
 
-    /// Feeds an action's events to both duels' monitors (I2, I4, I5, I7, I9–I12, I16, I17, I19–I21, I23, I24, I29), I22
+    /// Feeds an action's events to both duels' monitors (I2, I4, I5, I7, I9–I12, I16, I17, I19–I21, I23, I24, I29, I32), I22
     /// per draw by duel, and pool bounds (§13.4).
     pub fn after(&mut self, events: &[DuosEvent], state: &DuosState) -> Vec<String> {
         // I22: the draws, taken before the duels' `after`s would file all under the first; seeds name duels.
@@ -7127,6 +7608,25 @@ impl DuosInvariantMonitor {
         // I19 and I21: the run record, taken once; each duel reads its seed's streams (R5432000, R5500000).
         let record = crate::testkit::seams::take_run_record();
         let mut found = Vec::new();
+        // I32: a passed card's new stay starts at the pass, before the settle that follows it (R5865401).
+        for event in events {
+            if let DuosEvent::Passed {
+                from,
+                to,
+                instance_id,
+                new_instance_id,
+            } = event
+            {
+                let from_duel = from.duel();
+                let to_duel = to.duel();
+                if from_duel < DUOS_DUELS {
+                    self.monitors[from_duel].drop_hand_stay(instance_id);
+                }
+                if to_duel < DUOS_DUELS {
+                    self.monitors[to_duel].ensure_hand_stay(new_instance_id, to.player());
+                }
+            }
+        }
         let duel_events = duos_duel_events(events);
         let reaching = duel_events.each_ref().map(|list| {
             list.iter().any(|event| {
@@ -7582,6 +8082,57 @@ mod tests {
         let mut monitor = create_duos_invariant_monitor(&state);
         assert_eq!(monitor.after(&[], &state), Vec::<String>::new());
         assert_eq!(monitor.hidden(&state), Vec::<String>::new());
+    }
+
+    /// I32 (R5865401, R1168000): a passed card is a new stay in its new duel, so progress it carried over is
+    /// a finding there, and none once the pass ends the stay.
+    #[test]
+    fn i32_a_passed_card_arrives_as_a_new_stay() {
+        let decks = test_decks();
+        let start = crate::testkit::duos_scenario::duos_scenario("i31-pass", decks, None);
+        let (from, to) = (DuosSeat::A1, DuosSeat::A2);
+        let mut state = start.clone();
+        let sender = &mut state.duels[from.duel()].players[from.player()];
+        let mut card = sender.hand.remove(0);
+        let old_id = card.id.clone();
+        let target = &mut state.duels[to.duel()];
+        let new_id = format!("c{}", target.next_id);
+        target.next_id += 1;
+        card.id = new_id.clone();
+        card.zone = Zone::Hand { player: to.player() };
+        card.heroic = Some(crate::heroic::HeroicMemory {
+            unlucky: Some(2),
+            ..Default::default()
+        });
+        target.players[to.player()].hand.push(card);
+        let events = [DuosEvent::Passed {
+            from,
+            to,
+            instance_id: old_id,
+            new_instance_id: new_id.clone(),
+        }];
+        let carried: Vec<String> = create_duos_invariant_monitor(&start)
+            .after(&events, &state)
+            .into_iter()
+            .filter(|found| found.contains("I32"))
+            .collect();
+        assert_eq!(carried.len(), 1, "{carried:?}");
+        assert!(
+            carried[0].starts_with(&format!("duel {}: I32", to.duel())),
+            "{}",
+            carried[0]
+        );
+        let received = state.duels[to.duel()].players[to.player()]
+            .hand
+            .last_mut()
+            .expect("the passed card");
+        crate::heroic::end_hand_stay(received);
+        let clean: Vec<String> = create_duos_invariant_monitor(&start)
+            .after(&events, &state)
+            .into_iter()
+            .filter(|found| found.contains("I32"))
+            .collect();
+        assert_eq!(clean, Vec::<String>::new());
     }
 
     #[test]
@@ -8117,6 +8668,980 @@ mod tests {
             "{}",
             found[0]
         );
+    }
+
+    /// I32: Mighty progress in hand is its stay's feeds (R5865401, R5865402, R7759000), on synthetic
+    /// Gambler/Speller cards (Miho/Yates-shaped terms) with real engine flows where cheap. Overrides are
+    /// thread-local and cleared by the guard, so other tests on the thread are unaffected.
+    mod i32_heroic {
+        use super::*;
+        use crate::config::{ROLL_COIN_SIDES, ROLL_HEADS, ROLL_TAILS};
+        use crate::effects;
+        use crate::script::{CardScripts, Script, hook};
+        use crate::testkit::PlayerId::{P1, P2};
+        use crate::testkit::json_as;
+        use crate::testkit::scenario::{
+            Scenario, clear_overrides, register_catalog, register_scripts, scenario,
+        };
+        use crate::testkit::seams::{PlayFacts, RunStream, push_stream, start_run_record};
+        use crate::wire::{CardDef, CardDefs, RollKind, RollResult};
+
+        /// (4) Heroic Unit, Mighty after 2 Unlucky outcomes in hand (Radiant 1).
+        const GAMBLER: &str = "i31-gambler";
+        /// (4) Heroic Unit, Mighty after a "MOUSE" play in hand (Radiant: either player's).
+        const SPELLER: &str = "i31-speller";
+        /// (0) Spell "Mouse Squeak": its words spell MOUSE.
+        const MOUSE: &str = "i31-mouse";
+        /// (0) Spell "Plain Card": its words spell nothing.
+        const PLAIN: &str = "i31-plain";
+        /// (0) Trap "Mouse Trap": its words spell MOUSE, played face-down.
+        const TRAP: &str = "i31-trap";
+        /// (0) Spell reporting a coin kept tails (an Unlucky outcome).
+        const TAILS: &str = "i31-tails";
+        /// (0) Spell reporting a coin kept heads (no outcome).
+        const HEADS: &str = "i31-heads";
+        /// (0) Spell whose Cry casts `MOUSE`.
+        const CASTER: &str = "i31-caster";
+        /// (0) Spell whose Cry casts `BOLT`, which asks for a target (the cast pauses on its prompt).
+        const ASKER: &str = "i31-asker";
+        /// (0) Spell "Mouse Bolt" declaring one Unit target; its words spell MOUSE.
+        const BOLT: &str = "i31-bolt";
+        /// (0) Spell whose Cry hands its turn to the AI (R44).
+        const PLAYOUT: &str = "i31-playout";
+
+        const NEED: i32 = 2;
+
+        struct I31Guard;
+        impl Drop for I31Guard {
+            fn drop(&mut self) {
+                clear_overrides();
+            }
+        }
+
+        fn unit(index: u32, id: &str, name: &str) -> CardDef {
+            json_as(serde_json::json!({
+                "id": id,
+                "index": index.to_string(),
+                "name": name,
+                "set": "Core",
+                "type": "Unit",
+                "tags": [],
+                "rarity": "Common",
+                "token": false,
+                "cost": 4,
+                "base": { "attack": 2, "health": 12, "keywords": [], "text": id },
+                "radiant": { "attack": 2, "health": 12, "keywords": [], "text": id },
+            }))
+        }
+
+        fn spell(index: u32, id: &str, name: &str, text: &str) -> CardDef {
+            json_as(serde_json::json!({
+                "id": id,
+                "index": index.to_string(),
+                "name": name,
+                "set": "Core",
+                "type": "Spell",
+                "tags": [],
+                "rarity": "Common",
+                "token": false,
+                "cost": 0,
+                "base": { "keywords": [], "text": text },
+                "radiant": { "keywords": [], "text": text },
+            }))
+        }
+
+        fn trap(index: u32, id: &str, name: &str, text: &str) -> CardDef {
+            json_as(serde_json::json!({
+                "id": id,
+                "index": index.to_string(),
+                "name": name,
+                "set": "Core",
+                "type": "Trap",
+                "tags": [],
+                "rarity": "Common",
+                "token": false,
+                "cost": 0,
+                "base": { "keywords": [], "text": text },
+                "radiant": { "keywords": [], "text": text },
+            }))
+        }
+
+        /// A Heroic face with `terms` and no text.
+        fn heroic(terms: Value) -> Script {
+            Script {
+                modes: vec![heroic::heroic_modes(&["one"])],
+                static_flags: Some(json_as(serde_json::json!({ "mighty": terms }))),
+                cry: Some(hook(|_: &mut crate::script::EffectContext<'_>| Vec::new())),
+                ..Script::default()
+            }
+        }
+
+        /// A Spell whose Cry reports one coin kept as `face`.
+        fn coin(face: i32) -> Script {
+            let cry = move |_: &mut crate::script::EffectContext<'_>| {
+                vec![effects::report_rolls(
+                    RollKind::Coin,
+                    ROLL_COIN_SIDES,
+                    vec![RollResult {
+                        faces: vec![face],
+                        kept: 0,
+                    }],
+                )]
+            };
+            Script {
+                cry: Some(hook(cry)),
+                ..Script::default()
+            }
+        }
+
+        fn plain_script() -> CardScripts {
+            CardScripts {
+                base: Script::default(),
+                radiant: Script::default(),
+            }
+        }
+
+        fn install() -> I31Guard {
+            let mut catalog: CardDefs = IndexMap::new();
+            for def in [
+                unit(1, GAMBLER, "Gambler"),
+                unit(2, SPELLER, "Speller"),
+                spell(3, MOUSE, "Mouse Squeak", "Squeak."),
+                spell(4, PLAIN, "Plain Card", "Nothing."),
+                trap(5, TRAP, "Mouse Trap", "Snaps shut."),
+                spell(6, TAILS, "Tails", "Tails."),
+                spell(7, HEADS, "Heads", "Heads."),
+                spell(8, CASTER, "Caster", "Casts."),
+                spell(9, ASKER, "Asker", "Casts, asking."),
+                spell(10, BOLT, "Mouse Bolt", "Squeak."),
+                spell(11, PLAYOUT, "Playout", "Plays."),
+            ] {
+                catalog.insert(def.id.clone(), def);
+            }
+            // `create_game` fills decks from the catalog: enough inert Units.
+            for n in 0..32 {
+                let id = format!("i31-filler-{n:02}");
+                let def = unit(100 + n, &id, "Filler");
+                catalog.insert(def.id.clone(), def);
+            }
+            register_catalog(catalog);
+            let mut scripts: IndexMap<String, CardScripts> = IndexMap::new();
+            scripts.insert(
+                GAMBLER.into(),
+                CardScripts {
+                    base: heroic(serde_json::json!({ "unlucky": NEED })),
+                    radiant: heroic(serde_json::json!({ "unlucky": 1 })),
+                },
+            );
+            scripts.insert(
+                SPELLER.into(),
+                CardScripts {
+                    base: heroic(serde_json::json!({ "letters": "MOUSE" })),
+                    radiant: heroic(serde_json::json!({ "letters": "MOUSE", "eitherPlayer": true })),
+                },
+            );
+            scripts.insert(
+                TAILS.into(),
+                CardScripts {
+                    base: coin(ROLL_TAILS),
+                    radiant: coin(ROLL_TAILS),
+                },
+            );
+            scripts.insert(
+                HEADS.into(),
+                CardScripts {
+                    base: coin(ROLL_HEADS),
+                    radiant: coin(ROLL_HEADS),
+                },
+            );
+            for id in [MOUSE, PLAIN, TRAP] {
+                scripts.insert(id.into(), plain_script());
+            }
+            let cry_of = |build: fn() -> Vec<crate::script::Effect>| {
+                let script = Script {
+                    cry: Some(hook(move |_: &mut crate::script::EffectContext<'_>| build())),
+                    ..Script::default()
+                };
+                CardScripts {
+                    base: script.clone(),
+                    radiant: script,
+                }
+            };
+            scripts.insert(
+                CASTER.into(),
+                cry_of(|| vec![effects::cast_new(json_as(serde_json::json!({ "def": MOUSE })))]),
+            );
+            scripts.insert(
+                ASKER.into(),
+                cry_of(|| vec![effects::cast_new(json_as(serde_json::json!({ "def": BOLT })))]),
+            );
+            scripts.insert(
+                PLAYOUT.into(),
+                cry_of(|| vec![effects::ai_plays_out_turn(json_as(serde_json::json!({})))]),
+            );
+            let bolt = Script {
+                targets: vec![crate::wire::TargetDecl::target(
+                    1,
+                    1,
+                    serde_json::json!({ "side": "any", "of": ["unit"] }),
+                )],
+                ..Script::default()
+            };
+            scripts.insert(
+                BOLT.into(),
+                CardScripts {
+                    base: bolt.clone(),
+                    radiant: bolt,
+                },
+            );
+            register_scripts(scripts);
+            I31Guard
+        }
+
+        fn board(seed: &str, active: &str, p1: Value, p2: Value) -> (Scenario, I31Guard) {
+            let guard = install();
+            let mut sides = [p1, p2];
+            for side in &mut sides {
+                side["library"] = serde_json::json!([]);
+            }
+            let [p1, p2] = sides;
+            let mut s = scenario(serde_json::json!({ "seed": seed, "active": active, "p1": p1, "p2": p2 }));
+            for player in [P1, P2] {
+                s.state_mut().players[player].auto_end_turn = Some(false);
+            }
+            (s, guard)
+        }
+
+        fn hand_id(s: &Scenario, player: PlayerId, def_id: &str) -> String {
+            s.hand(player)
+                .into_iter()
+                .find(|card| card.def_id == def_id)
+                .expect("in hand")
+                .id
+        }
+
+        fn after_last(monitor: &mut InvariantMonitor, s: &Scenario) -> Vec<String> {
+            monitor.after(s.last_events(), s.state())
+        }
+
+        fn i32_only(found: Vec<String>) -> Vec<String> {
+            found.into_iter().filter(|f| f.contains("I32")).collect()
+        }
+
+        fn spelled(s: &Scenario, id: &str) -> bool {
+            s.card(id).heroic.as_ref().and_then(|memory| memory.spelled) == Some(true)
+        }
+
+        fn unlucky(s: &Scenario, id: &str) -> i32 {
+            s.card(id)
+                .heroic
+                .as_ref()
+                .and_then(|memory| memory.unlucky)
+                .unwrap_or(0)
+        }
+
+        /// R5865401, R5865402: a Gambler-style card's count equals its stay's Unlucky outcomes.
+        #[test]
+        fn i32_unlucky_count_matches_the_stays_outcomes() {
+            let (mut s, _guard) = board(
+                "i31-unlucky",
+                "p1",
+                serde_json::json!({ "hand": [GAMBLER, TAILS, TAILS, HEADS] }),
+                serde_json::json!({}),
+            );
+            let gambler = hand_id(&s, P1, GAMBLER);
+            let mut monitor = create_invariant_monitor(s.state());
+            assert!(i32_only(monitor.after(&[], s.state())).is_empty());
+            for _ in 0..2 {
+                let tails = hand_id(&s, P1, TAILS);
+                s.play(tails.as_str(), serde_json::json!({}));
+                assert!(i32_only(after_last(&mut monitor, &s)).is_empty());
+            }
+            let heads = hand_id(&s, P1, HEADS);
+            s.play(heads.as_str(), serde_json::json!({}));
+            assert!(i32_only(after_last(&mut monitor, &s)).is_empty());
+            assert_eq!(unlucky(&s, gambler.as_str()), 2, "two kept tails, no heads");
+        }
+
+        /// A count that disagrees with the stay's outcomes fails loudly.
+        #[test]
+        fn i32_tampered_unlucky_count_is_a_drift() {
+            let (mut s, _guard) = board(
+                "i31-tamper",
+                "p1",
+                serde_json::json!({ "hand": [GAMBLER, TAILS] }),
+                serde_json::json!({}),
+            );
+            let mut monitor = create_invariant_monitor(s.state());
+            let tails = hand_id(&s, P1, TAILS);
+            s.play(tails.as_str(), serde_json::json!({}));
+            assert!(i32_only(after_last(&mut monitor, &s)).is_empty());
+            s.card_mut(hand_id(&s, P1, GAMBLER).as_str()).heroic = Some(heroic::HeroicMemory {
+                unlucky: Some(9),
+                ..Default::default()
+            });
+            let found = i32_only(monitor.after(&[], s.state()));
+            assert_eq!(found.len(), 1, "{found:?}");
+            assert!(found[0].starts_with("I32 heroic unlucky drift"), "{}", found[0]);
+        }
+
+        /// R5865401, R7759000: a Speller-style card is marked spelled exactly when a counting play's
+        /// words hold its letters.
+        #[test]
+        fn i32_letters_spelled_exactly_on_counting_words() {
+            let (mut s, _guard) = board(
+                "i31-letters",
+                "p1",
+                serde_json::json!({ "hand": [SPELLER, PLAIN, MOUSE] }),
+                serde_json::json!({}),
+            );
+            let speller = hand_id(&s, P1, SPELLER);
+            let mut monitor = create_invariant_monitor(s.state());
+            let plain = hand_id(&s, P1, PLAIN);
+            s.play(plain.as_str(), serde_json::json!({}));
+            assert!(i32_only(after_last(&mut monitor, &s)).is_empty());
+            assert!(!spelled(&s, speller.as_str()));
+            let mouse = hand_id(&s, P1, MOUSE);
+            s.play(mouse.as_str(), serde_json::json!({}));
+            assert!(i32_only(after_last(&mut monitor, &s)).is_empty());
+            assert!(spelled(&s, speller.as_str()));
+        }
+
+        /// R448: a countered play feeds nothing, having no `cardPlayed`.
+        #[test]
+        fn i32_countered_play_feeds_nothing() {
+            let (mut s, _guard) = board(
+                "i31-countered",
+                "p1",
+                serde_json::json!({ "hand": [SPELLER] }),
+                serde_json::json!({}),
+            );
+            let speller = hand_id(&s, P1, SPELLER);
+            let events = vec![
+                GameEvent::CardAnnounced {
+                    player: P1,
+                    instance_id: "i31-mouse-1".to_string(),
+                    def_id: MOUSE.to_string(),
+                    card_type: CardType::Spell,
+                    cost_paid: 0,
+                    targets: Vec::new(),
+                    row: None,
+                    lane: None,
+                    face_down: None,
+                },
+                GameEvent::Countered {
+                    player: P1,
+                    instance_id: "i31-mouse-1".to_string(),
+                    def_id: MOUSE.to_string(),
+                    by_instance_id: None,
+                    to: crate::wire::CounteredTo::Graveyard,
+                },
+            ];
+            let mut monitor = create_invariant_monitor(s.state());
+            assert!(i32_only(monitor.after(&events, s.state())).is_empty());
+            s.card_mut(speller.as_str()).heroic = Some(heroic::HeroicMemory {
+                spelled: Some(true),
+                ..Default::default()
+            });
+            let found = i32_only(monitor.after(&[], s.state()));
+            assert_eq!(found.len(), 1, "{found:?}");
+            assert!(found[0].starts_with("I32 heroic spelled drift"), "{}", found[0]);
+        }
+
+        /// A fabricated `cardPlayed` of a Mouse Squeak by `player`, `former` its face-down id if any.
+        fn mouse_played(player: PlayerId, former: Option<&str>) -> Vec<GameEvent> {
+            vec![GameEvent::CardPlayed {
+                player,
+                instance_id: "i31-played-1".to_string(),
+                def_id: MOUSE.to_string(),
+                cost_paid: 0,
+                x: None,
+                embiggened: None,
+                modes: None,
+                former_id: former.map(str::to_string),
+                from: None,
+                arrived_during: None,
+                exits_from: None,
+                on_draw: None,
+                from_hand: None,
+                runs: None,
+            }]
+        }
+
+        /// The I32 findings of one step of `events` from `start` to `state`, its run record holding `facts`
+        /// (none: no record).
+        fn i32_step(
+            start: &GameState,
+            events: &[GameEvent],
+            state: &GameState,
+            facts: Option<PlayFacts>,
+        ) -> Vec<String> {
+            let mut monitor = create_invariant_monitor(start);
+            if let Some(facts) = facts {
+                start_run_record();
+                push_stream(RunStream::new(&state.seed, events).with_plays(&[facts]));
+            }
+            i32_only(monitor.after(events, state))
+        }
+
+        fn facts(cast: bool, set_as: bool) -> PlayFacts {
+            PlayFacts {
+                at: 0,
+                cast,
+                set_as,
+                radiant: false,
+            }
+        }
+
+        /// R70: a cast feeds nothing, and only the run record tells one from a play; a play no record judged
+        /// may be either.
+        #[test]
+        fn i32_cast_feeds_nothing() {
+            let (mut s, _guard) = board(
+                "i31-cast",
+                "p1",
+                serde_json::json!({ "hand": [SPELLER] }),
+                serde_json::json!({}),
+            );
+            let speller = hand_id(&s, P1, SPELLER);
+            let start = s.state().clone();
+            let events = mouse_played(P1, None);
+            assert!(i32_step(&start, &events, s.state(), Some(facts(true, false))).is_empty());
+            let found = i32_step(&start, &events, s.state(), Some(facts(false, false)));
+            assert_eq!(found.len(), 1, "a play spelled it: {found:?}");
+            assert!(found[0].starts_with("I32 heroic spelled drift"), "{}", found[0]);
+            assert!(
+                i32_step(&start, &events, s.state(), None).is_empty(),
+                "unjudged: either"
+            );
+            s.card_mut(speller.as_str()).heroic = Some(heroic::HeroicMemory {
+                spelled: Some(true),
+                ..Default::default()
+            });
+            let found = i32_step(&start, &events, s.state(), Some(facts(true, false)));
+            assert_eq!(found.len(), 1, "a cast spelled nothing: {found:?}");
+            assert!(found[0].starts_with("I32 heroic spelled drift"), "{}", found[0]);
+            assert!(i32_step(&start, &events, s.state(), Some(facts(false, false))).is_empty());
+            assert!(
+                i32_step(&start, &events, s.state(), None).is_empty(),
+                "unjudged: either"
+            );
+        }
+
+        /// R5865401, R1040: an opponent's play set as a Trap is face-down, as one with a `formerId` is (R227),
+        /// and feeds no `eitherPlayer` face; a face-up one does.
+        #[test]
+        fn i32_an_opponents_card_set_as_a_trap_feeds_no_either_player_face() {
+            let (mut s, _guard) = board(
+                "i31-set-as",
+                "p2",
+                serde_json::json!({ "hand": [{ "def": SPELLER, "radiant": true }] }),
+                serde_json::json!({}),
+            );
+            let speller = hand_id(&s, P1, SPELLER);
+            let start = s.state().clone();
+            let up = mouse_played(P2, None);
+            let found = i32_step(&start, &up, s.state(), Some(facts(false, false)));
+            assert_eq!(found.len(), 1, "a face-up play spelled it: {found:?}");
+            assert!(i32_step(&start, &up, s.state(), Some(facts(false, true))).is_empty());
+            assert!(
+                i32_step(
+                    &start,
+                    &mouse_played(P2, Some("c99")),
+                    s.state(),
+                    Some(facts(false, false))
+                )
+                .is_empty()
+            );
+            s.card_mut(speller.as_str()).heroic = Some(heroic::HeroicMemory {
+                spelled: Some(true),
+                ..Default::default()
+            });
+            assert!(i32_step(&start, &up, s.state(), Some(facts(false, false))).is_empty());
+            let found = i32_step(&start, &up, s.state(), Some(facts(false, true)));
+            assert_eq!(found.len(), 1, "a face-down play spelled nothing: {found:?}");
+        }
+
+        /// R70, R453: a real cast, from its caster's list, feeds nothing; its caster is a play, and counts.
+        #[test]
+        fn i32_a_real_cast_feeds_nothing() {
+            let (mut s, _guard) = board(
+                "i31-real-cast",
+                "p1",
+                serde_json::json!({ "hand": [SPELLER, CASTER] }),
+                serde_json::json!({}),
+            );
+            let speller = hand_id(&s, P1, SPELLER);
+            let mut monitor = create_invariant_monitor(s.state());
+            let caster = hand_id(&s, P1, CASTER);
+            start_run_record();
+            s.play(caster.as_str(), serde_json::json!({}));
+            assert_eq!(s.last_count("cardPlayed"), 2, "the caster and its cast");
+            let record = crate::testkit::seams::take_run_record().expect("the step's record");
+            let mut twin = monitor.clone();
+            let found = i32_only(monitor.after_recorded(s.last_events(), s.state(), Some(&record)));
+            assert!(found.is_empty(), "{found:?}");
+            assert!(!spelled(&s, speller.as_str()), "the cast spelled nothing");
+            // The record told the engine's cast from a play: spelled by it is a drift, which an unjudged
+            // play would have let pass.
+            s.card_mut(speller.as_str()).heroic = Some(heroic::HeroicMemory {
+                spelled: Some(true),
+                ..Default::default()
+            });
+            let found = i32_only(twin.after_recorded(s.last_events(), s.state(), Some(&record)));
+            assert_eq!(found.len(), 1, "{found:?}");
+            assert!(found[0].starts_with("I32 heroic spelled drift"), "{}", found[0]);
+        }
+
+        /// R70, R453: a cast that waits on its caster's prompt pushes its `cardPlayed` in the step that
+        /// answers it, outside any card's list; it is still a cast, and feeds nothing.
+        #[test]
+        fn i32_a_cast_answering_a_prompt_feeds_nothing() {
+            let (mut s, _guard) = board(
+                "i31-prompt-cast",
+                "p1",
+                serde_json::json!({ "hand": [SPELLER, ASKER] }),
+                serde_json::json!({ "field": [GAMBLER] }),
+            );
+            let speller = hand_id(&s, P1, SPELLER);
+            let asker = hand_id(&s, P1, ASKER);
+            let foe = s.unit_at(P2, 1).id;
+            let mut monitor = create_invariant_monitor(s.state());
+            start_run_record();
+            s.play(asker.as_str(), serde_json::json!({}));
+            assert!(s.state().pending.is_some(), "the cast asks for its target");
+            let found = i32_only(after_last(&mut monitor, &s));
+            assert!(found.is_empty(), "{found:?}");
+            start_run_record();
+            s.answer(serde_json::json!([foe]));
+            assert_eq!(
+                s.last_count("cardPlayed"),
+                1,
+                "the cast, played as the prompt is answered"
+            );
+            let found = i32_only(after_last(&mut monitor, &s));
+            assert!(found.is_empty(), "{found:?}");
+            assert!(!spelled(&s, speller.as_str()), "the cast spelled nothing");
+        }
+
+        /// R44: a play the AI makes inside a card's list (a turn played out) is a play, and counts.
+        #[test]
+        fn i32_a_play_inside_a_playout_counts() {
+            let mut counted = 0;
+            for n in 0..12 {
+                let (mut s, _guard) = board(
+                    &format!("i31-playout-{n}"),
+                    "p1",
+                    serde_json::json!({ "hand": [SPELLER, MOUSE, PLAYOUT], "mana": 0 }),
+                    serde_json::json!({}),
+                );
+                let speller = hand_id(&s, P1, SPELLER);
+                let mut monitor = create_invariant_monitor(s.state());
+                let playout = hand_id(&s, P1, PLAYOUT);
+                start_run_record();
+                s.play(playout.as_str(), serde_json::json!({}));
+                let found = i32_only(after_last(&mut monitor, &s));
+                assert!(found.is_empty(), "seed {n}: {found:?}");
+                let played = s.last_events_of("cardPlayed").len() == 2;
+                assert_eq!(spelled(&s, speller.as_str()), played, "seed {n}");
+                counted += usize::from(played);
+            }
+            assert!(counted > 0, "the AI never played the Mouse Squeak in 12 games");
+        }
+
+        /// R5865401: the engine counts a play under the terms the card wears as it comes, so a card made
+        /// Radiant mid-stay (`eitherPlayer` now) is not spelled by the opponent's earlier play, and is by a
+        /// later one; the shadow credits each feed under the terms of its moment.
+        #[test]
+        fn i32_radiant_mid_stay_counts_each_feed_under_its_own_terms() {
+            let (mut s, _guard) = board(
+                "i31-radiant-mid-stay",
+                "p2",
+                serde_json::json!({ "hand": [SPELLER] }),
+                serde_json::json!({ "hand": [MOUSE, MOUSE] }),
+            );
+            let speller = hand_id(&s, P1, SPELLER);
+            let mut monitor = create_invariant_monitor(s.state());
+            let mice: Vec<String> = s.hand(P2).into_iter().map(|card| card.id).collect();
+            s.play(mice[0].as_str(), serde_json::json!({}));
+            assert!(i32_only(after_last(&mut monitor, &s)).is_empty());
+            assert!(
+                !spelled(&s, speller.as_str()),
+                "a base Speller counts its holder's plays alone"
+            );
+            s.card_mut(speller.as_str()).radiant = true;
+            let found = i32_only(monitor.after(&[], s.state()));
+            assert!(
+                found.is_empty(),
+                "the earlier play was no feed of the Radiant terms: {found:?}"
+            );
+            s.play(mice[1].as_str(), serde_json::json!({}));
+            assert!(i32_only(after_last(&mut monitor, &s)).is_empty());
+            assert!(
+                spelled(&s, speller.as_str()),
+                "the Radiant Speller counts the opponent's play"
+            );
+            // Un-spelling it is a drift.
+            s.card_mut(speller.as_str()).heroic = None;
+            let found = i32_only(monitor.after(&[], s.state()));
+            assert_eq!(found.len(), 1, "{found:?}");
+            assert!(found[0].starts_with("I32 heroic spelled drift"), "{}", found[0]);
+        }
+
+        /// R5865401: the holder's own face-down play counts; the opponent's counts for neither face,
+        /// even the `eitherPlayer` one.
+        #[test]
+        fn i32_either_player_and_face_down_rules() {
+            let (mut s, _guard) = board(
+                "i31-own-down",
+                "p1",
+                serde_json::json!({ "hand": [SPELLER, { "def": SPELLER, "radiant": true }, TRAP] }),
+                serde_json::json!({}),
+            );
+            let base = s
+                .hand(P1)
+                .into_iter()
+                .find(|card| card.def_id == SPELLER && !card.radiant)
+                .expect("base holder")
+                .id;
+            let radiant = s
+                .hand(P1)
+                .into_iter()
+                .find(|card| card.def_id == SPELLER && card.radiant)
+                .expect("radiant holder")
+                .id;
+            let mut monitor = create_invariant_monitor(s.state());
+            let trap = hand_id(&s, P1, TRAP);
+            s.play(trap.as_str(), serde_json::json!({}));
+            assert!(i32_only(after_last(&mut monitor, &s)).is_empty());
+            assert!(
+                spelled(&s, base.as_str()),
+                "the holder's own face-down play counts"
+            );
+            assert!(
+                spelled(&s, radiant.as_str()),
+                "the holder's own face-down play counts"
+            );
+
+            let (mut foe, _guard) = board(
+                "i31-foe-down",
+                "p2",
+                serde_json::json!({ "hand": [SPELLER, { "def": SPELLER, "radiant": true }] }),
+                serde_json::json!({ "hand": [TRAP, MOUSE] }),
+            );
+            let mut monitor = create_invariant_monitor(foe.state());
+            let trap = hand_id(&foe, P2, TRAP);
+            foe.play(trap.as_str(), serde_json::json!({}));
+            assert!(i32_only(after_last(&mut monitor, &foe)).is_empty());
+            for card in foe.hand(P1) {
+                assert!(
+                    !spelled(&foe, card.id.as_str()),
+                    "an opponent's face-down play counts for neither face"
+                );
+            }
+            let radiant = foe
+                .hand(P1)
+                .into_iter()
+                .find(|card| card.def_id == SPELLER && card.radiant)
+                .expect("radiant holder")
+                .id;
+            foe.card_mut(radiant.as_str()).heroic = Some(heroic::HeroicMemory {
+                spelled: Some(true),
+                ..Default::default()
+            });
+            let found = i32_only(monitor.after(&[], foe.state()));
+            assert_eq!(found.len(), 1, "{found:?}");
+            assert!(found[0].starts_with("I32 heroic spelled drift"), "{}", found[0]);
+
+            let mouse = hand_id(&foe, P2, MOUSE);
+            foe.play(mouse.as_str(), serde_json::json!({}));
+            assert!(i32_only(after_last(&mut monitor, &foe)).is_empty());
+            for card in foe.hand(P1) {
+                let want = foe.card(card.id.as_str()).radiant;
+                assert_eq!(
+                    spelled(&foe, card.id.as_str()),
+                    want,
+                    "an opponent's face-up play counts for the eitherPlayer face only"
+                );
+            }
+        }
+
+        /// R5865401, R1140: a counted card discarded and returned restarts at zero.
+        #[test]
+        fn i32_leave_and_return_restarts_the_stay() {
+            let (mut s, _guard) = board(
+                "i31-stay",
+                "p1",
+                serde_json::json!({ "hand": [GAMBLER, TAILS] }),
+                serde_json::json!({}),
+            );
+            let mut monitor = create_invariant_monitor(s.state());
+            let tails = hand_id(&s, P1, TAILS);
+            s.play(tails.as_str(), serde_json::json!({}));
+            assert!(i32_only(after_last(&mut monitor, &s)).is_empty());
+            let gambler = hand_id(&s, P1, GAMBLER);
+            s.card_mut(gambler.as_str()).heroic = None;
+            let events = vec![
+                GameEvent::Discarded {
+                    instance_id: gambler.clone(),
+                    def_id: GAMBLER.to_string(),
+                    owner: P1,
+                    by_temporary: None,
+                },
+                GameEvent::AddedToHand {
+                    player: P1,
+                    instance_id: gambler.clone(),
+                    def_id: GAMBLER.to_string(),
+                    creator: None,
+                },
+            ];
+            assert!(i32_only(monitor.after(&events, s.state())).is_empty());
+            s.card_mut(gambler.as_str()).heroic = Some(heroic::HeroicMemory {
+                unlucky: Some(1),
+                ..Default::default()
+            });
+            let found = i32_only(monitor.after(&[], s.state()));
+            assert_eq!(found.len(), 1, "{found:?}");
+            assert!(found[0].starts_with("I32 heroic unlucky drift"), "{}", found[0]);
+        }
+
+        /// R5865402's gate: no cue without a count, and in an ordinary game no cue at all.
+        #[test]
+        fn i32_gate_holds_the_count_to_the_cues() {
+            let (mut s, _guard) = board(
+                "i31-gate",
+                "p1",
+                serde_json::json!({ "hand": [PLAIN, TAILS] }),
+                serde_json::json!({}),
+            );
+            let mut monitor = create_invariant_monitor(s.state());
+            let tails = hand_id(&s, P1, TAILS);
+            s.play(tails.as_str(), serde_json::json!({}));
+            // No card counts Unlucky outcomes: the roll is kept silently, with no cue.
+            assert!(i32_only(after_last(&mut monitor, &s)).is_empty());
+            assert_eq!(s.state().players[P1].unlucky, None);
+            let events = vec![GameEvent::Unlucky {
+                player: P1,
+                instance_id: "i31-ghost".to_string(),
+                def_id: PLAIN.to_string(),
+                count: 1,
+            }];
+            let found = i32_only(monitor.after(&events, s.state()));
+            assert_eq!(found.len(), 1, "{found:?}");
+            assert!(found[0].starts_with("I32 heroic gate drift"), "{}", found[0]);
+        }
+
+        /// A cue skipping the count fails loudly.
+        #[test]
+        fn i32_cue_skipping_the_count_is_a_drift() {
+            let (s, _guard) = board(
+                "i31-skip",
+                "p1",
+                serde_json::json!({ "hand": [GAMBLER] }),
+                serde_json::json!({}),
+            );
+            let events = vec![GameEvent::Unlucky {
+                player: P1,
+                instance_id: "i31-ghost".to_string(),
+                def_id: GAMBLER.to_string(),
+                count: 5,
+            }];
+            let mut monitor = create_invariant_monitor(s.state());
+            let found = i32_only(monitor.after(&events, s.state()));
+            assert!(
+                found.iter().any(|f| f.starts_with("I32 heroic cue drift")),
+                "{found:?}"
+            );
+        }
+
+        /// Progress without the terms behind it fails loudly.
+        #[test]
+        fn i32_stray_progress_without_terms_is_a_finding() {
+            let (mut s, _guard) = board(
+                "i31-stray",
+                "p1",
+                serde_json::json!({ "hand": [SPELLER, GAMBLER] }),
+                serde_json::json!({}),
+            );
+            let speller = hand_id(&s, P1, SPELLER);
+            let gambler = hand_id(&s, P1, GAMBLER);
+            let mut monitor = create_invariant_monitor(s.state());
+            s.card_mut(speller.as_str()).heroic = Some(heroic::HeroicMemory {
+                unlucky: Some(1),
+                ..Default::default()
+            });
+            s.card_mut(gambler.as_str()).heroic = Some(heroic::HeroicMemory {
+                spelled: Some(true),
+                ..Default::default()
+            });
+            let found = i32_only(monitor.after(&[], s.state()));
+            assert_eq!(found.len(), 2, "{found:?}");
+            assert!(
+                found.iter().any(|f| f.starts_with("I32 heroic stray unlucky")),
+                "{found:?}"
+            );
+            assert!(
+                found.iter().any(|f| f.starts_with("I32 heroic stray spelled")),
+                "{found:?}"
+            );
+        }
+
+        /// R77: a fused-kept card is mutated in place, so its stay stands.
+        #[test]
+        fn i32_fused_kept_card_keeps_its_stay() {
+            let (mut s, _guard) = board(
+                "i31-fused",
+                "p1",
+                serde_json::json!({ "hand": [GAMBLER, TAILS, PLAIN] }),
+                serde_json::json!({}),
+            );
+            let mut monitor = create_invariant_monitor(s.state());
+            let tails = hand_id(&s, P1, TAILS);
+            s.play(tails.as_str(), serde_json::json!({}));
+            assert!(i32_only(after_last(&mut monitor, &s)).is_empty());
+            let gambler = hand_id(&s, P1, GAMBLER);
+            let plain = hand_id(&s, P1, PLAIN);
+            let events = vec![GameEvent::Fused {
+                instance_ids: vec![gambler.clone(), plain.clone()],
+                result_instance_id: gambler.clone(),
+                def_id: "i31-fused".to_string(),
+            }];
+            assert!(i32_only(monitor.after(&events, s.state())).is_empty());
+        }
+
+        /// A Mighty its outcomes open lists clean, as a shut one does.
+        #[test]
+        fn i32_an_opened_mighty_lists_clean() {
+            let (mut s, _guard) = board(
+                "i31-unlocked",
+                "p1",
+                serde_json::json!({ "hand": [GAMBLER, TAILS, TAILS] }),
+                serde_json::json!({}),
+            );
+            let gambler = hand_id(&s, P1, GAMBLER);
+            let mut monitor = create_invariant_monitor(s.state());
+            assert!(i32_only(monitor.hidden(s.state())).is_empty());
+            assert!(i32_only(monitor.after(&[], s.state())).is_empty());
+            for _ in 0..2 {
+                let tails = hand_id(&s, P1, TAILS);
+                s.play(tails.as_str(), serde_json::json!({}));
+                assert!(i32_only(after_last(&mut monitor, &s)).is_empty());
+            }
+            assert_eq!(unlucky(&s, gambler.as_str()), NEED);
+            assert!(i32_only(monitor.hidden(s.state())).is_empty());
+            assert!(i32_only(monitor.after(&[], s.state())).is_empty());
+        }
+
+        fn mighty_play(id: &str) -> ActionBody {
+            ActionBody::Play {
+                instance_id: id.to_string(),
+                zone: None,
+                x: None,
+                embiggen: Some(true),
+                equip: None,
+                tributes: None,
+                targets: None,
+                modes: Some(vec![heroic::MIGHTY.to_string()]),
+                plague: None,
+                face_down: None,
+            }
+        }
+
+        /// A listed Mighty play its progress keeps shut fails loudly, judged off the progress, not
+        /// `mighty_open`: short of the count or unspelled; counted, spelled or marked Mighty (R7782008) is open.
+        #[test]
+        fn i32_shut_mighty_listed_is_a_finding() {
+            let (mut s, _guard) = board(
+                "i31-listed",
+                "p1",
+                serde_json::json!({ "hand": [GAMBLER, SPELLER] }),
+                serde_json::json!({}),
+            );
+            let gambler = hand_id(&s, P1, GAMBLER);
+            let speller = hand_id(&s, P1, SPELLER);
+            let legal = vec![mighty_play(&gambler), mighty_play(&speller)];
+            let found = mighty_listing_findings(s.state(), P1, &legal);
+            assert_eq!(found.len(), 2, "{found:?}");
+            assert!(
+                found[0].starts_with("I32 heroic shut mighty listed"),
+                "{}",
+                found[0]
+            );
+            assert!(found[0].contains("counted 0 of 2"), "{}", found[0]);
+            assert!(found[1].contains("no play spelled MOUSE"), "{}", found[1]);
+            assert!(mighty_listing_findings(s.state(), P1, &[]).is_empty());
+            s.card_mut(gambler.as_str()).heroic = Some(heroic::HeroicMemory {
+                unlucky: Some(NEED),
+                ..Default::default()
+            });
+            s.card_mut(speller.as_str()).heroic = Some(heroic::HeroicMemory {
+                mighty: Some(true),
+                ..Default::default()
+            });
+            assert!(mighty_listing_findings(s.state(), P1, &legal).is_empty());
+            s.card_mut(speller.as_str()).heroic = Some(heroic::HeroicMemory {
+                spelled: Some(true),
+                ..Default::default()
+            });
+            assert!(mighty_listing_findings(s.state(), P1, &legal).is_empty());
+        }
+
+        /// R676: a Glitch's reset re-anchors the shadow on the progress it left, judged from there on.
+        #[test]
+        fn i32_a_glitch_reset_reanchors_the_shadow() {
+            let (mut s, _guard) = board(
+                "i31-reset",
+                "p1",
+                serde_json::json!({ "hand": [GAMBLER] }),
+                serde_json::json!({}),
+            );
+            let gambler = hand_id(&s, P1, GAMBLER);
+            let mut monitor = create_invariant_monitor(s.state());
+            s.card_mut(gambler.as_str()).heroic = Some(heroic::HeroicMemory {
+                unlucky: Some(1),
+                ..Default::default()
+            });
+            s.state_mut().players[P1].unlucky = Some(3);
+            let mut glitched = s.state().clone();
+            glitched.resets = Some(glitched.resets.unwrap_or(0) + 1);
+            assert!(i32_only(monitor.after(&[], &glitched)).is_empty());
+            assert!(i32_only(monitor.after(&[], &glitched)).is_empty(), "anchored");
+            let mut later = glitched.clone();
+            crate::state::find_instance_mut(&mut later, &gambler)
+                .expect("the gambler")
+                .heroic = None;
+            let found = i32_only(monitor.after(&[], &later));
+            assert_eq!(found.len(), 1, "{found:?}");
+            assert!(found[0].starts_with("I32 heroic unlucky drift"), "{}", found[0]);
+        }
+
+        /// R5865401: a card that changes holder is a new stay, an event naming it or not; what it carried
+        /// over is a drift.
+        #[test]
+        fn i32_a_card_changing_hands_silently_starts_a_new_stay() {
+            let (mut s, _guard) = board(
+                "i31-holder",
+                "p1",
+                serde_json::json!({ "hand": [GAMBLER, TAILS] }),
+                serde_json::json!({}),
+            );
+            let mut monitor = create_invariant_monitor(s.state());
+            let tails = hand_id(&s, P1, TAILS);
+            s.play(tails.as_str(), serde_json::json!({}));
+            assert!(i32_only(after_last(&mut monitor, &s)).is_empty());
+            let gambler = hand_id(&s, P1, GAMBLER);
+            assert_eq!(unlucky(&s, gambler.as_str()), 1);
+            let mut moved = s.card(gambler.as_str()).clone();
+            let mut state = s.state().clone();
+            state.players[P1].hand.retain(|card| card.id != gambler);
+            moved.zone = Zone::Hand { player: P2 };
+            state.players[P2].hand.push(moved);
+            let found = i32_only(monitor.clone().after(&[], &state));
+            assert_eq!(found.len(), 1, "{found:?}");
+            assert!(found[0].starts_with("I32 heroic unlucky drift"), "{}", found[0]);
+            crate::heroic::end_hand_stay(state.players[P2].hand.last_mut().expect("the gambler"));
+            assert!(i32_only(monitor.after(&[], &state)).is_empty());
+        }
     }
 
     const I31_SPELL: &str = "stand-in (0) Spell";
