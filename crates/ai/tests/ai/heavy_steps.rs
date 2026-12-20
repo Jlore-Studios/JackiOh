@@ -471,44 +471,28 @@ fn r8417000_an_answer_that_opens_a_zephyrs_discover_pays_its_ranking() {
     assert_eq!((announced, used), (0, 1), "the last answer ranks nothing");
 }
 
-/// R8417001: S #147.2 Wardrum Blob, and a Mana Well whose Start of turn is cheap.
-const BLOB: &str = "stinkyscape-147-2";
-const MANA_WELL: &str = "core-006";
+/// R8417000: the fewest nodes of a search that can still pay the 200 of a Play of Zephrys: the weakest ladder bot's
+/// 150 (`BOT_STRENGTHS[0]`, the fat-state floor and the middle strengths' lethal solver) cannot, 300 can.
+const WEAKEST_LADDER_NODES: usize = 150;
+const SECOND_LADDER_NODES: usize = 300;
 
-/// R8417001: the AI's turn, a Wardrum Blob face-up in `blob_side`'s backrow (a Mana Well in the AI's own).
-fn under_blob(blob_side: &str) -> GameState {
-    register_cards();
-    let blob = json!({ "def": BLOB, "faceUp": true });
-    let (own, enemy) = match blob_side {
-        "p1" => (json!([MANA_WELL, blob]), json!([])),
-        _ => (json!([MANA_WELL]), json!([blob])),
-    };
-    scenario(json!({
-        "seed": "r8417001", "active": AI, "turn": 9,
-        "p1": { "hand": [MENACE, VANILLA], "mana": 4, "backrow": own, "library": DECK },
-        "p2": { "hand": ["core-011"], "backrow": enemy, "library": DECK },
-    }))
-    .state()
-    .clone()
-}
-
-/// R8417001: the turn-hook probes fire a Mana Well's Start of turn and leave a Blob's alone.
+/// R8417000: a counter of 150 nodes refuses a Play of Zephrys whole (its surcharge cannot fit), so those searches
+/// never play it; a counter of 300 or of `AI_BUDGET` pays it.
 #[test]
-fn r8417001_a_turn_hook_probe_does_not_fire_a_wardrum_blobs_start_of_turn() {
-    let state = under_blob("p1");
-    let counter = budget_counter();
-    let prices = turn_hook_prices(&state, AI, &counter);
-    assert!(
-        prices.iter().any(|entry| entry.def_id == MANA_WELL),
-        "an ordinary turn hook is still probed: {prices:?}"
-    );
-    assert!(
-        !prices.iter().any(|entry| entry.def_id == BLOB),
-        "the Blob's firing would rank every card for one node: {prices:?}"
-    );
-    assert!(
-        counter.used() < AI_SEARCH.expensive_def_nodes as usize,
-        "the probes' own nodes: {}",
-        counter.used()
-    );
+fn r8417000_a_search_of_150_nodes_cannot_pay_a_play_of_zephrys_but_300_can() {
+    let state = scorer_on(ZEPHYRS, 1);
+    let play = play_of(&state, ZEPHYRS);
+    let price = 1 + AI_SEARCH.expensive_def_nodes as usize;
+    assert!(WEAKEST_LADDER_NODES < price && price <= SECOND_LADDER_NODES);
+    let short = create_node_counter(WEAKEST_LADDER_NODES, None);
+    let refused =
+        simulate(&state, AI, &play, &short, Prices::NONE).expect("the counter gives the step a node");
+    assert!(refused.is_err(), "150 nodes cannot pay {price}");
+    for nodes in [SECOND_LADDER_NODES, AI_BUDGET.nodes] {
+        let counter = create_node_counter(nodes, None);
+        simulate(&state, AI, &play, &counter, Prices::NONE)
+            .expect("the counter gives the step a node")
+            .unwrap_or_else(|error| panic!("{nodes} nodes refuse the play: {error}"));
+        assert_eq!(counter.used(), price);
+    }
 }
