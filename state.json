@@ -76680,41 +76680,6 @@
           "family": "claude",
           "provider": "claude-3"
         },
-        "difficulty": "medium",
-        "done_at": "2026-12-13T07:04:22Z",
-        "every": 5,
-        "findings": 0,
-        "head": "c1c1a2e7a463d8f2b9c83f48ac1fab186464918c",
-        "issue": 6920,
-        "merged_at": "2026-12-13T06:53:53Z",
-        "n": 800,
-        "pr": 6947,
-        "queued_at": "2026-12-13T06:53:53Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-7",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49079680853",
-        "sha": "4fc2c96bbd237fe53127b698ea978c0a859f17fc",
-        "started_at": "2026-12-13T07:01:56Z",
-        "status": "done",
-        "title": "Patch: the Trade bar reads 1 Trade left with one Trade left",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-3",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-3"
-        },
         "difficulty": "hard",
         "done_at": "2026-12-13T07:48:57Z",
         "every": 5,
@@ -80192,7 +80157,9 @@
           "provider": "claude-7"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-20T15:29:01Z",
         "every": 5,
+        "findings": 0,
         "head": "bc63efeddcf8d105fa4fe6ad5907343716e0d349",
         "issue": 8424,
         "merged_at": "2026-12-20T15:23:40Z",
@@ -80205,12 +80172,13 @@
           "provider": "claude-8",
           "tier": "strong"
         },
-        "run_id": "pending:2b9504e5-1797780245",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50643548679",
         "sha": "a3aacc6ebc933db72c5b55c90fde4f53cec2e721",
         "started_at": "2026-12-20T15:24:47Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the card you drag shows its cost and stats as the hand does, so an X card reads X and a discount stays green",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1300
