@@ -4,7 +4,7 @@
 
 import type { BackrowView, GameEvent, PlayerId, PlayerView } from "@jackioh/shared";
 import { act, cleanup, render } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { anomalyArtUri } from "../../cards/art/svg.ts";
 import { baseView, emptySide, faceDownBackrow, faceUpBackrow, resetIds, unit } from "../../test/fixtures.ts";
@@ -19,7 +19,8 @@ import { resetShedForTests, setShedLevel, setShedPointer, SHED_AURAS, SHED_FULL 
 import type { FxSurface } from "../surface.ts";
 import type { FxBox, FxFrameSource, FxVisibility } from "../types.ts";
 import AuraLayer, { AURA_CANVAS_TESTID, AURA_LAYER_TESTID, type AuraSeams } from "./AuraLayer.tsx";
-import { auraTestid } from "./plan.ts";
+import { BOARD_MOVED_EVENT } from "../anchors.ts";
+import { auraTestid, auraZones, planAuras } from "./plan.ts";
 import { played, resolved } from "../../test/fxPlan.ts";
 
 beforeEach(() => {
@@ -565,7 +566,7 @@ describe("R3351000 the living game's shared shed order", () => {
     expect(m.layer()).toHaveAttribute("data-aura-motes", "48");
   });
 
-  it("R3351000 a render that keeps the same auras still re-measures them, so a board that moved under them is followed", () => {
+  it("#8427 ten re-renders with the same view read the zones zero times", () => {
     resetIds();
     resetShedForTests();
     const fx = fakeSeams();
@@ -577,9 +578,125 @@ describe("R3351000 the living game's shared shed order", () => {
     const view = board([field("p1", "core-014")], []);
     const m = mount(view, fx);
     expect(m.auras()).toHaveLength(1);
+    expect(measures).toBeGreaterThan(0);
     const measured = measures;
-    m.show(view);
+    for (let i = 0; i < 10; i += 1) m.show(view);
+    expect(measures).toBe(measured);
+  });
+
+  it("#8427 a view that adds or removes an aura measures again", () => {
+    resetIds();
+    resetShedForTests();
+    const fx = fakeSeams();
+    let measures = 0;
+    fx.seams.measure = () => {
+      measures += 1;
+      return { x: 0, y: 0, width: 100, height: 100 };
+    };
+    const first = field("p1", "core-014");
+    const m = mount(board([first], []), fx);
+    let measured = measures;
+    m.show(board([first, field("p1", "core-046")], []));
+    expect(m.auras()).toHaveLength(2);
     expect(measures).toBeGreaterThan(measured);
+    measured = measures;
+    // A removed aura stays in the layer while it fades out, so the zones it covered are measured when it is gone.
+    m.show(board([first], []));
+    fx.pump(AURA_FADE_OUT_MS + 100);
+    expect(m.auras()).toHaveLength(1);
+    expect(measures).toBeGreaterThan(measured);
+  });
+
+  it("#8427 a resize, a scroll and BOARD_MOVED_EVENT each measure again", () => {
+    resetIds();
+    resetShedForTests();
+    const fx = fakeSeams();
+    let measures = 0;
+    fx.seams.measure = () => {
+      measures += 1;
+      return { x: 0, y: 0, width: 100, height: 100 };
+    };
+    mount(board([field("p1", "core-014")], []), fx);
+    for (const event of [new Event("resize"), new Event("scroll"), new Event(BOARD_MOVED_EVENT)]) {
+      const measured = measures;
+      act(() => {
+        window.dispatchEvent(event);
+      });
+      expect(measures, event.type).toBeGreaterThan(measured);
+    }
+  });
+
+  it("#8427 a phase change of a standing aura alone does not measure", () => {
+    resetIds();
+    resetShedForTests();
+    const fx = fakeSeams();
+    let measures = 0;
+    fx.seams.measure = () => {
+      measures += 1;
+      return { x: 0, y: 0, width: 100, height: 100 };
+    };
+    const arriving = field("p1", "core-014");
+    const m = mount(board([], []), fx);
+    m.show(board([arriving], []));
+    expect(m.aura(fieldKey(arriving))).toHaveAttribute("data-aura-phase", "begin");
+    const measured = measures;
+    fx.pump(AURA_FADE_IN_MS + 100);
+    expect(m.aura(fieldKey(arriving))).toHaveAttribute("data-aura-phase", "standing");
+    expect(measures).toBe(measured);
+  });
+
+  it("#8427 a resize of the board's own box measures again", () => {
+    resetIds();
+    resetShedForTests();
+    const observed: Element[] = [];
+    let fire: () => void = () => undefined;
+    let disconnected = 0;
+    class FakeResizeObserver {
+      constructor(callback: () => void) {
+        fire = callback;
+      }
+      observe(target: Element): void {
+        observed.push(target);
+      }
+      unobserve(): void {}
+      disconnect(): void {
+        disconnected += 1;
+      }
+    }
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    try {
+      const view = board([field("p1", "core-014")], []);
+      const zones = auraZones(planAuras(view, new Map(), TABLE, new Map())[0]!);
+      // A board holding the first zone the aura covers, outside the layer's own `.game`.
+      const boardEl = document.createElement("div");
+      boardEl.className = "board";
+      const zone = document.createElement("div");
+      zone.setAttribute("data-testid", zones[0]!);
+      boardEl.appendChild(zone);
+      document.body.appendChild(boardEl);
+      try {
+        const fx = fakeSeams();
+        let measures = 0;
+        fx.seams.measure = () => {
+          measures += 1;
+          return { x: 0, y: 0, width: 100, height: 100 };
+        };
+        const m = mount(view, fx);
+        expect(m.auras()).toHaveLength(1);
+        expect(observed).toEqual([boardEl]);
+        const measured = measures;
+        act(() => {
+          fire();
+        });
+        expect(measures).toBeGreaterThan(measured);
+        cleanup();
+        expect(disconnected).toBeGreaterThan(0);
+      } finally {
+        boardEl.remove();
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("R3351000 pointer moves below the far auras stage re-render and re-measure nothing", () => {
@@ -641,18 +758,18 @@ describe("R3351000 the living game's shared shed order", () => {
     });
     expect(measures).toBe(measured);
     expect(m.layer()).toHaveAttribute("data-aura-motes", "36");
-    // Leaving it re-renders: every aura is far, and each halves.
+    // Leaving it re-renders: every aura is far, and each halves. #8427: the same auras are not measured again.
     act(() => {
       setShedPointer({ x: 300, y: 300 });
     });
-    expect(measures).toBeGreaterThan(measured);
+    expect(measures).toBe(measured);
     expect(m.layer()).toHaveAttribute("data-aura-motes", "24");
     // Crossing into the other: it draws whole.
     const left = measures;
     act(() => {
       setShedPointer({ x: 550, y: 550 });
     });
-    expect(measures).toBeGreaterThan(left);
+    expect(measures).toBe(left);
     expect(m.layer()).toHaveAttribute("data-aura-motes", "36");
   });
 
