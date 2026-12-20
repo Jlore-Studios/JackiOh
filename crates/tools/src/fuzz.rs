@@ -531,12 +531,13 @@ pub const DAILY_DEALS_PER_CARD: u64 = 780;
 /// The daily Duos wave's seeds (§13, #936 B25), ten times `fuzz --duos`'s 200.
 pub const DAILY_DUOS_SEEDS: u32 = 2_000;
 
-/// One seed's plain and handicapped games on a four-core runner, in ms: run 49638390402's slowest
-/// shard, 961 ms, rounded up. An estimate; no game is held to it.
-pub const DAILY_PAIR_MS_A_SEED: u64 = 970;
+/// One seed's plain and handicapped games on a four-core runner, in ms: the slowest shard measured,
+/// run 50532960995's second `rust (fuzz, daily size 2/6)`, 1,260 ms, rounded up (#8389). An estimate;
+/// no game is held to it.
+pub const DAILY_PAIR_MS_A_SEED: u64 = 1_270;
 
-/// One Duos seed there, the same way.
-pub const DAILY_DUOS_MS_A_SEED: u64 = 1_350;
+/// One Duos seed there, the same way: run 50491612523's `fuzz (3/6)`, 1,692 ms.
+pub const DAILY_DUOS_MS_A_SEED: u64 = 1_700;
 
 /// A shard's job's time before its first seed.
 pub const DAILY_SHARD_SETUP_MS: u64 = 120_000;
@@ -9846,7 +9847,7 @@ pub(crate) mod tests {
                 );
             }
             assert_eq!(
-                daily_plan(1_279, 2, 4, 94).expect("four shards fit").lines(),
+                daily_plan(1_279, 2, 4, 122).expect("four shards fit").lines(),
                 "from=4990\nseeds=4989\nduos_from=501\nduos_seeds=500\n"
             );
             assert_eq!(daily_shard("2/4").expect("k/K"), (2, 4));
@@ -9902,17 +9903,17 @@ pub(crate) mod tests {
         /// R6079000: passing the time limit asks for a shard.
         #[test]
         fn r6079000_a_shard_past_its_minutes_asks_for_the_shards_that_fit() {
-            // 4,989 seeds at 970 ms, 500 Duos seeds at 1,350 ms and the setup: 94 minutes.
-            assert_eq!(daily_shard_minutes(19_953, 4), 94);
-            assert!(daily_plan(1_279, 1, 4, 94).is_ok());
-            let message = daily_plan(1_279, 1, 4, 93).expect_err("93 minutes are one short");
+            // 4,989 seeds at 1,270 ms, 500 Duos seeds at 1,700 ms and the setup: 122 minutes.
+            assert_eq!(daily_shard_minutes(19_953, 4), 122);
+            assert!(daily_plan(1_279, 1, 4, 122).is_ok());
+            let message = daily_plan(1_279, 1, 4, 121).expect_err("121 minutes are one short");
             for part in [
                 "1279 cards",
                 "19953 seeds",
                 "one of 4 shards",
                 "4989 of them",
                 "500 Duos seeds",
-                "about 94 minutes of its job's 93",
+                "about 122 minutes of its job's 121",
                 "Raise `fuzz` under [shards] in scripts/super-limits.toml (5 shards fit)",
             ] {
                 assert!(message.contains(part), "{part}: {message}");
