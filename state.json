@@ -53900,6 +53900,13 @@
       "queued_at": "2026-12-20T18:47:50Z",
       "requested_by": "MaxGoetzmann",
       "stop_requested": false
+    },
+    "8522": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-20T18:08:21Z",
+      "issue": 8507,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
