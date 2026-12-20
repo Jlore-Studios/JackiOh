@@ -52610,13 +52610,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "claude"
+        ],
         "builder": "claude",
         "built_by": "claude-7",
         "rejections": [],
-        "reviews": [],
-        "sha": "7a2a195fde733518f54b4c5ebe6399047565be11",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-7",
+            "run": "50624718725",
+            "tier": "strong"
+          }
+        ],
+        "sha": "bc63efeddcf8d105fa4fe6ad5907343716e0d349",
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "8485": {
