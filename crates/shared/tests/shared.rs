@@ -61,6 +61,8 @@ mod loadout_freeze;
 mod log;
 #[path = "practice.rs"]
 mod practice;
+#[path = "practice_puzzle.rs"]
+mod practice_puzzle;
 #[path = "ranked_game.rs"]
 mod ranked_game;
 #[path = "rematch.rs"]

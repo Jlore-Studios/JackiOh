@@ -316,6 +316,8 @@ export const paths = {
   duosDev: "/dev/duos",
   /** R2784000; a 404 in production. */
   fxGallery: "/dev/fx",
+  /** R8355000; a 404 in production. */
+  puzzleDev: "/dev/puzzle",
 } as const;
 
 function idUnder(path: string, first: string): string | null {
@@ -359,7 +361,8 @@ export function isBoardPath(path: string): boolean {
     path === paths.practice ||
     path === paths.tutorial ||
     path === paths.hotseat ||
-    path === paths.duosDev
+    path === paths.duosDev ||
+    path === paths.puzzleDev
   );
 }
 

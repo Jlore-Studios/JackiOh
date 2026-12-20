@@ -60,6 +60,8 @@ import type { DuosView } from "../wire/generated/DuosView.ts";
 import type { GameState } from "../wire/generated/GameState.ts";
 import type { PracticeAnswer } from "../wire/generated/PracticeAnswer.ts";
 import type { PracticeCall } from "../wire/generated/PracticeCall.ts";
+import type { Puzzle } from "../wire/generated/Puzzle.ts";
+import type { PuzzleVerdict } from "../wire/generated/PuzzleVerdict.ts";
 import type { ReplayCheckpoints } from "../wire/generated/ReplayCheckpoints.ts";
 import type { ReplayOpen } from "../wire/generated/ReplayOpen.ts";
 import type { ReplayPage } from "../wire/generated/ReplayPage.ts";
@@ -378,6 +380,18 @@ export function registeredCatalog(): CardDefs {
     catalogCache ??= parsed<CardDefs>(normal.catalog());
     return catalogCache;
   });
+}
+
+/** R8355000: `CardDefs` for a catalog version: the build's own, a carried version's, or null. */
+export function catalogAt(version: string): CardDefs | null {
+  return call("catalogAt", () =>
+    version === normal.catalog_version() ? registeredCatalog() : parsed<CardDefs | null>(normal.catalog_at(json(version))),
+  );
+}
+
+/** R8355002: the judge's verdict on a puzzle's log, under the puzzle's catalog version. */
+export function puzzleJudge(puzzle: Puzzle, log: readonly Action[]): PuzzleVerdict {
+  return call("puzzleJudge", () => parsed<PuzzleVerdict>(normal.puzzle_judge(json(puzzle), json(log))));
 }
 
 /** The catalog version compiled into the module (the newest entry of patches.json). */
