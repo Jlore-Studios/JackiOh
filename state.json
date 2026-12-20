@@ -44007,9 +44007,11 @@
         "by": "`claude` (strong)",
         "sha": "93ee444da6aa5a1116dc8339b90131cf48ce47d2"
       },
+      "died": 0,
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-20T22:35:26Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-20T23:34:53Z",
         "family": "claude",
@@ -44019,6 +44021,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null; git diff cef60e927835a49358023d4705bcfd45414d0e19...HEAD\"}\n- Bash: {\"command\": \"git fetch -q origin main 2>&1 | tail -2; git log -1 --format=%H origin/main; ls apps/web/src/wasm/pkg 2>/dev/null | head -3; timeout 300 pnpm exec vitest list --project web --changed ori\u2026\n- Bash: {\"command\": \"timeout 300 pnpm exec vitest list --project web --changed cef60e927835a49358023d4705bcfd45414d0e19 --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/conven\u2026\n- Bash: {\"command\": \"echo \\\"- pass 2: gate red on invite-feedback + FriendsButton timeouts (not touched; pulled in via router import of puzzle.tsx). Running them alone.\\\" >> .bot-notes.md; timeout 600 pnpm e\u2026\n- Bash: {\"command\": \"time (timeout 1500 pnpm exec vitest run --project web --changed cef60e927835a49358023d4705bcfd45414d0e19 --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/\u2026\n- Bash: {\"command\": \"echo \\\"- alone: 100/100 pass; full 45-file gate cmd: 1248/1248 pass (exit 0). Second run to check flakiness.\\\" >> .bot-notes.md; timeout 900 pnpm exec vitest run --project web --changed \u2026\n- Bash: {\"command\": \"pnpm exec eslint apps/web/src/routes/dev/puzzle.tsx apps/web/src/routes/dev/puzzle.test.tsx; echo eslint $?; cargo fmt --check; echo fmt $?; git status --porcelain\", \"timeout\": 300000}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ni=s.index('## State'); j=s.index('## Log')\\ns=s[:i]+\\\"\\\"\\\"## State\\nDONE (pass 2). Pass 1's fix and test stand unchanged. Pass 2's\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: follow-up to #8529 from the after-merge spot-check\"} --> ## Summary `/dev/puzzle` showed an engine error every time a puzzle started. The route did not pin the automatic turn end on `<Game>`. With the setting at its default (on), the board's R345 effect\u2026"
       },
+      "interruptions": 0,
       "issue": 8534,
       "kind": "review",
       "live": "reviewing",
