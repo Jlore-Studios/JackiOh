@@ -2989,6 +2989,13 @@ mod tests {
                         {
                             continue;
                         }
+                        // R5865607: the forecast rolls no crit, a sure one included, where the trade read
+                        // doubles a sure crit's strike with Pierce (R5865500), so a sure crit on either side
+                        // (a Crit past its misses' bottom, R5865001) is no agreement to judge.
+                        if crate::crits::sure_crit(state, attacker) || crate::crits::sure_crit(state, target)
+                        {
+                            continue;
+                        }
                         met.insert(attacker.def_id.clone());
                         met.insert(target.def_id.clone());
                         let read = fight(state, attacker, target);

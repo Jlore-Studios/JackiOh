@@ -542,6 +542,7 @@ export const COSMETIC_DEFAULT_LOOKS: Readonly<Record<string, string>> = {
   "stinkyscapeplus-142-2": "version-extended-art",
   "stinkyscapeplus-145": "version-extended-art",
   "stinkyscapeplus-148": "version-extended-art",
+  "stinkyscapeplus-154": "version-extended-art",
   "stinkyscapeplus-155": "version-full-art",
   "stinkyscapeplus-156": "version-full-art",
   "stinkyscapeplus-157": "version-extended-art",

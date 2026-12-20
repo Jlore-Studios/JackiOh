@@ -30,4 +30,9 @@ plague?: boolean,
  * A predicate in the script's `targetChecks`, for what no field above says; a name, so a declaration
  * stays JSON.
  */
-check?: string, };
+check?: string, 
+/**
+ * R8341005: a zone pick may name a filled zone too, not only an open one (C+ #34 Memory Leak's Lock); a
+ * zone in a hole is never offered (R3554000).
+ */
+anyZone?: boolean, };
