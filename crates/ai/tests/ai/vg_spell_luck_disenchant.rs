@@ -1,8 +1,5 @@
-//! #7998, wave 1 slice VG-U's Spell Damage, luck and Disenchant in the AI: a side's rest-of-game Spell Damage
-//! (VG #104 Spell Casting Initiate, R7998002), Lucky (VG #105 High Rolling Initiate, R7998003) and own
-//! Disenchant watch (VG #133 Disenchant Button, R7998004) are worth what `lasting_mods_worth` prices, a
-//! "this turn" Spell Damage (Meditative+ #11) nothing; Hard spends VG #202 Paper Weights' plain Activate
-//! unlisted (R7998001).
+//! #7998: VG-U's rest-of-game Spell Damage, Lucky and own Disenchant watch priced (R7998002 to R7998004);
+//! VG #202's Activate spent unlisted (R7998001).
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -13,18 +10,16 @@ const SPELL_CASTER: &str = "vainglorious-104";
 const HIGH_ROLLER: &str = "vainglorious-105";
 const DISENCHANT_BUTTON: &str = "vainglorious-133";
 const PAPER_WEIGHTS: &str = "vainglorious-202";
-/// Meditative+ #11 Living Mana Potion: Activate, Spell Damage +N this turn.
+/// Meditative+ #11: Spell Damage this turn.
 const MANA_POTION: &str = "meditativeplus-011";
 const VANILLA: &str = "core-008";
 const LIBRARY: &[&str] = &[VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA];
 
-/// `AI_EVAL` with the rest-of-game player modifiers unread, as before #7998.
 const UNREAD: EvalWeights = EvalWeights {
     lasting_player_mods_read: false,
     ..AI_EVAL
 };
 
-/// p1 (the AI) on its turn with `p1`'s zones and `mana`, p2 idle; no turn ends by itself.
 fn scene(seed: &str, p1: Value) -> Scenario {
     register_cards();
     let mut p1 = p1;
@@ -42,7 +37,6 @@ fn scene(seed: &str, p1: Value) -> Scenario {
     s
 }
 
-/// What the read adds to `seat`'s evaluation of `state`.
 fn read_adds(state: &GameState, seat: PlayerId) -> f64 {
     evaluate(state, seat, NextSwing::Enemy, &AI_EVAL) - evaluate(state, seat, NextSwing::Enemy, &UNREAD)
 }
@@ -51,7 +45,6 @@ fn close(got: f64, want: f64, what: &str) {
     assert!((got - want).abs() < 1e-9, "{what}: {got}, want {want}");
 }
 
-/// The state after p1 plays `def_id` (its face `radiant`) from its hand with 10 mana.
 fn played(seed: &str, def_id: &str, radiant: bool) -> GameState {
     let mut s = scene(
         seed,
@@ -61,7 +54,6 @@ fn played(seed: &str, def_id: &str, radiant: bool) -> GameState {
     s.state().clone()
 }
 
-/// Whether the AI's decided line on `state` holds an action `matches` accepts.
 fn line_has(state: &GameState, seed: &str, matches: impl Fn(&ActionBody) -> bool) -> bool {
     decide(state, AI, &mut AiOptions::new(create_rng(seed, 0)))
         .expect("the AI acts")
@@ -133,7 +125,6 @@ mod r7998002_a_rest_of_game_spell_damage_is_priced {
                 "the Initiate's Cry, the opponent's",
             );
         }
-        // Meditative+ #11's Spell Damage lasts this turn only: spent by the reply, it adds nothing.
         let mut s = scene(
             "r7998002-potion",
             json!({ "field": [MANA_POTION], "hand": [VANILLA], "mana": 10 }),
@@ -203,7 +194,7 @@ mod r7998004_an_own_disenchant_watch_is_priced {
 
     #[test]
     fn r7998004_disenchant_buttons_watch_is_worth_its_credits() {
-        // The mean of its Credits by rarity: 5, 10, 15, 20 and 25 (Radiant twice that), its catalog params.
+        // Credits 5 to 25 by rarity (Radiant twice that).
         for (radiant, mean) in [(false, 15.0), (true, 30.0)] {
             let state = played("r7998004-button", DISENCHANT_BUTTON, radiant);
             close(
@@ -211,13 +202,11 @@ mod r7998004_an_own_disenchant_watch_is_priced {
                 AI_EVAL.market_credit * mean * AI_DISENCHANT_WATCH_DISENCHANTS,
                 "the AI's own watch",
             );
-            // The opponent's Credits are not the seat's to spend (R1853002): its watch prices nothing.
             close(read_adds(&state, HUMAN), 0.0, "the opponent's watch");
         }
     }
 
-    /// R7998004 prices the watch, not the cast: the cast's evaluate change rises by the watch's worth and
-    /// no more, and stays below 0, since one Disenchant's Credits are worth less than a 1-mana card in hand.
+    /// The cast gains the watch's worth and no more.
     #[test]
     fn r7998004_casting_the_button_gains_its_watch_and_still_scores_below_holding_it() {
         for (radiant, mean) in [(false, 15.0), (true, 30.0)] {

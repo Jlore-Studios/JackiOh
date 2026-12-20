@@ -1786,8 +1786,8 @@ fn start_of_turn_effects(side: &PlayerState) -> i32 {
         .count() as i32
 }
 
-/// R7998002, R7998003, R7998004 (`lasting_player_mods_read`): what `side`'s rest-of-game player modifiers add,
-/// priced as the flag says; a Disenchant watch only on the seat's own side (`own`, R1853002).
+/// R7998002 to R7998004: `side`'s `never` player modifiers: Spell Damage and Lucky a point each, and an own
+/// Disenchant watch (R1853002) its mean Credits.
 fn lasting_mods_worth(side: &PlayerState, own: bool, w: &EvalWeights) -> f64 {
     side.mods
         .iter()
@@ -2139,7 +2139,6 @@ fn material(state: &GameState, player: PlayerId, seat: PlayerId, w: &EvalWeights
     // Its public player modifiers (R169): start-of-turn effects (R458) and closest alt win (R848).
     value += w.start_of_turn_effect * f64::from(start_of_turn_effects(side));
     value += alt_win_worth(state, player, w);
-    // R7998002 to R7998004: its rest-of-game Spell Damage, luck and (its own) Disenchant watches.
     if w.lasting_player_mods_read {
         value += lasting_mods_worth(side, player == seat, w);
     }

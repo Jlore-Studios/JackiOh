@@ -1479,11 +1479,8 @@ pub struct EvalWeights {
     /// end (R4154000). The lethal solver's walk, which never ends the turn, reads it off
     /// (`lethal::LETHAL_WALK`). Off, no hit adds a counter.
     pub damage_rider_read: bool,
-    /// #7998: whether `material` prices a side's rest-of-game player modifiers (expiry `never`): its Spell
-    /// Damage at `spell_damage` a point (R7998002), its `PlayerLucky` at `keyword.lucky` a point (R7998003) and,
-    /// on the seat's own side, each Disenchant watch at `AI_DISENCHANT_WATCH_DISENCHANTS` Disenchants of the
-    /// mean Credits it pays, at `market_credit` each (R7998004). A "this turn" modifier is gone by the reply
-    /// and priced by neither. Off, none is worth anything.
+    /// R7998002 to R7998004: whether `material` prices a side's rest-of-game player modifiers
+    /// (`lasting_mods_worth`).
     pub lasting_player_mods_read: bool,
     /// Per point of unitView.health (current).
     pub health: f64,
@@ -1735,12 +1732,10 @@ pub struct EvalWeights {
 /// too (#2389).
 pub const AI_HAND_PER_COST: f64 = 0.3;
 
-/// R7998004: the Disenchants an own Disenchant watch (VG #133 Disenchant Button) is priced at: the next one,
-/// since how many more a game holds is the seat's to make and no read counts them.
+/// R7998004: the Disenchants an own Disenchant watch (VG #133) is priced at.
 pub const AI_DISENCHANT_WATCH_DISENCHANTS: f64 = 1.0;
 
-/// R7998004: the keys of a Disenchant watch's data that hold the Credits it pays, one per printed rarity
-/// (VG #133's params, R7783003); the data's other keys are the resume's own.
+/// R7998004: the keys of a Disenchant watch's data that hold its Credits, one per rarity.
 pub const AI_DISENCHANT_WATCH_CREDIT_KEYS: [&str; 5] = ["common", "rare", "epic", "legendary", "mythic"];
 
 /// R6714000: the share of `keyword.cleave` a Cleave unit that may swing keeps whatever its splash meets.
