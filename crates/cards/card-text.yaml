@@ -1002,7 +1002,7 @@ core-091: # Fed Fauci
     previews:
       "+{mana} mana per Plague Counter": 每有一个瘟疫指示物，便+{mana}点法力值
 core-092: # Felinor Fiender
-  flavour: He knows every Felinor's name, favourite song and which window is theirs. Not one of them told him.
+  flavour: He knows every Felinor's name, favorite song and which window is theirs. Not one of them told him.
   voice:
     play:
       - More! I need more cats!
@@ -1261,7 +1261,7 @@ classic-006: # Cloaked Toe Cracker
     base: "隐匿\n光环：你的陷阱的法力值消耗减少({discount})点。"
     radiant: "隐匿\n光环：你的陷阱的法力值消耗为(0)。"
 classic-007: # InfiniScepter
-  flavour: A sceptre that keeps a spell in its pocket for later.
+  flavour: A scepter that keeps a spell in its pocket for later.
   voice:
     cast:
       - Power without end, right in my hand.
@@ -2227,7 +2227,7 @@ classicplus-010: # New Wraps
     base: 使一个单位获得复生。
     radiant: 使一个单位获得复生。使其变为光辉。
 classicplus-011: # Anime Armor
-  flavour: Ten episodes in and the plot armour holds.
+  flavour: Ten episodes in, and the script still will not let them lose.
   voice:
     play: Power of friendship, full transformation!
     attack: Final form, go!
@@ -2442,7 +2442,7 @@ classicplus-019-5: # Bot Loser
     base: "突袭，先攻\n处于狂暴状态时：回合开始时和回合结束时：此单位攻击你的英雄。"
     radiant: "冲锋，先攻\n此单位无法进入狂暴状态。"
 classicplus-020: # Mushroom Power
-  flavour: A little spore of encouragement for the neighbours.
+  flavour: A little spore of encouragement for the neighbors.
   voice:
     play: Mushroom power, grow grow grow!
     attack: Spore storm!
@@ -3743,7 +3743,7 @@ meditative-038: # H1B Printer
     base: 回合开始时：将一张随机光辉KY或中国牌置入你的手牌。
     radiant: 回合开始时：将一张随机光辉KY或中国牌置入你的手牌。其法力值消耗为({setCost})。
 meditative-039: # 赌石 Addict
-  flavour: He sees a fortune in every grey stone. Mostly he sees grey stones.
+  flavour: He sees a fortune in every gray stone. Mostly he sees gray stones.
   voice:
     play: Cut it open! Cut them all open!
     attack: Jackpot or bust!
@@ -4092,7 +4092,7 @@ meditative-060: # Eschews
     previews:
       of your Units have died: 个单位死亡
 meditative-061: # Joon Juicer
-  flavour: He never tells a joke about himself. His neighbour is always the punchline.
+  flavour: He never tells a joke about himself. His neighbor is always the punchline.
   voice:
     play: Let me hype up my neighbor!
     attack: Hype hit!
@@ -4588,7 +4588,7 @@ meditative-096: # Meditative Journey
     base: 选择你手牌中至多{cards}张牌踏上旅程：放逐它们，并将一张旅程完成洗入你的牌库。
     radiant: 选择你手牌中至多{cards}张牌踏上旅程：放逐它们，并将一张光辉旅程完成洗入你的牌库。抽{draw}张牌。
 meditative-096-1: # Journey Complete
-  flavour: They came back shining, as travellers do.
+  flavour: They came back shining, as travelers do.
   voice:
     cast: You have returned, and shine brighter.
   zh:
@@ -4883,7 +4883,7 @@ meditativeplus-008: # Arch Mage
     base: 法术伤害+3
     radiant: 法术伤害+6
 meditativeplus-009: # Magic Amplifier
-  flavour: Turn it up to eleven, and let the neighbours turn theirs up too.
+  flavour: Turn it up to eleven, and let the neighbors turn theirs up too.
   voice:
     cast: Volume up. Everyone gets louder magic.
   zh:
@@ -5092,7 +5092,7 @@ meditativeplus-026: # Scratch Pad
     base: 从零开始编写一张牌，并将其置入你的手牌。放逐这张牌。
     radiant: 从零开始编写一张光辉牌，并将其置入你的手牌。放逐这张牌。
 stinkyscape-001: # Freeze Ray
-  flavour: Point it at one problem and the neighbours stop moving too.
+  flavour: Point it at one problem and the neighbors stop moving too.
   voice:
     cast:
       - Target acquired. Initiating deep chill.
@@ -5801,7 +5801,7 @@ stinkyscape-049: # Spacemine
     base: "星舰部件\n亡语：对{targets}个随机敌人造成等同于其攻击力的伤害。"
     radiant: "星舰部件\n亡语：对{targets}个随机敌人造成等同于其攻击力的伤害。"
 stinkyscape-050: # Beam mk3
-  flavour: A beam so wide it clips the neighbours. Nobody complains twice.
+  flavour: A beam so wide it clips the neighbors. Nobody complains twice.
   voice:
     play: Beam emitter calibrated.
     attack: Sweeping fire.
@@ -6427,7 +6427,7 @@ stinkyscape-099: # No-No Words
     base: 消灭一个攻击力小于{per}X的单位。
     radiant: 消灭一个攻击力小于{per}X的单位，以及其相邻的单位。
 stinkyscape-100: # AP Rounds
-  flavour: Armour-piercing, paint-stripping, and only slightly radioactive.
+  flavour: Plate-punching, paint-stripping, and only slightly radioactive.
   voice:
     play: Loading piercing rounds.
     attack: Punch through.
@@ -8226,7 +8226,7 @@ stinkyscapeplus-001: # Starfruit
     base: "穿透，顺劈\n对一个单位造成{damage}点伤害。"
     radiant: "穿透，顺劈，吸血\n对一个单位造成{damage}点伤害。"
 stinkyscapeplus-002: # Lone Drifter
-  flavour: He drifts alone until the neighbourhood fills up, and then he gets ideas.
+  flavour: He drifts alone until the neighborhood fills up, and then he gets ideas.
   voice:
     play: Just passing through. Don't mind me.
     attack: Not alone anymore!
@@ -8264,7 +8264,7 @@ stinkyscapeplus-004: # Profe Yates
     base: "献祭1\n战吼：召唤一张随机陷阱。\n亡语：将一张至尊耶茨教授洗入你的牌库。"
     radiant: "献祭1\n战吼：召唤一张随机光辉陷阱。\n亡语：将一张光辉至尊耶茨教授洗入你的牌库。"
 stinkyscapeplus-004-1: # Profe Yates Prime
-  flavour: Class is cancelled for anyone whose name spells trouble, or at least spells M-O-U-S-E.
+  flavour: Class is canceled for anyone whose name spells trouble, or at least spells M-O-U-S-E.
   voice:
     play: Class is back. Mice to the front!
     attack: Pop quiz, mouse!
@@ -8299,7 +8299,7 @@ stinkyscapeplus-006: # Wines McCheese
     base: 回合开始时：随机将一张上等发酵葡萄、臭奶酪或幸运币置入你的手牌。
     radiant: 回合开始时：随机将一张光辉上等发酵葡萄、光辉臭奶酪或光辉幸运币置入你的手牌。
 stinkyscapeplus-006-1: # Fine Fermented Grape
-  flavour: Aged in a barrel nobody labelled. It tastes like regret, but expensive regret.
+  flavour: Aged in a barrel nobody labeled. It tastes like regret, but expensive regret.
   voice:
     cast: Cheers. Now hold the wall.
   zh:
@@ -8329,7 +8329,7 @@ stinkyscapeplus-007: # Blood Bonder
     base: "献祭1，护甲4\n战吼：选择一项。\n将所有敌方单位锁链相连，当其中一个受到伤害时，其他所有被锁链相连的单位也受到相同的伤害。\n将所有友方单位锁链相连，当其中一个受到伤害时，伤害由所有友方单位平分，向下取整。"
     radiant: "献祭1，护甲8\n战吼：选择一项。\n将所有敌方单位锁链相连，当其中一个受到伤害时，其他所有被锁链相连的单位也受到相同的伤害。\n将所有友方单位锁链相连，当其中一个受到伤害时，伤害由所有友方单位平分，向下取整。"
 stinkyscapeplus-008: # Drone Assembler mk3
-  flavour: Version three still smells of the factory and ships with a manual made entirely of rumours.
+  flavour: Version three still smells of the factory and ships with a manual made entirely of rumors.
   voice:
     play: Assembly line, go!
     attack: Drones, deploy!
@@ -8670,7 +8670,7 @@ stinkyscapeplus-037: # Scorch
     base: "无法守备，远程，穿透\n只能攻击正对面的单位。\n伤害同时附加燃烧{burns}。"
     radiant: "无法守备，远程，穿透\n只能攻击正对面的单位。\n伤害同时附加燃烧{burns}。"
 stinkyscapeplus-038: # Arc
-  flavour: It jumps between targets the way gossip jumps between neighbours.
+  flavour: It jumps between targets the way gossip jumps between neighbors.
   voice:
     play: Arc ready. Stand close.
     attack: Zap!
@@ -8827,7 +8827,7 @@ stinkyscapeplus-052: # Airblast Drill
     base: "献祭1，巨型\n回合结束时：用法力值消耗为(0)的随机矿物牌和随机资源牌填满你的手牌。"
     radiant: "献祭1，巨型\n回合结束时：用法力值消耗为(0)的随机光辉矿物牌和随机光辉资源牌填满你的手牌。"
 stinkyscapeplus-053: # Laser Drill
-  flavour: Cuts through rock like a rumour through an office.
+  flavour: Cuts through rock like a rumor through an office.
   voice:
     cast:
       - Pew pew, ore's due!
@@ -9009,7 +9009,7 @@ stinkyscapeplus-068: # Shadiris Visions
     base: 发现你牌库中的一张法术牌；将它的一张复制置入你的手牌。
     radiant: 发现你牌库中的一张法术牌；将它的一张光辉复制置入你的手牌，其法力值消耗减少(1)点。
 stinkyscapeplus-069: # Exotic Jelly Bean
-  flavour: Tastes like a colour you have never seen. Pairs well with regret.
+  flavour: Tastes like a color you have never seen. Pairs well with regret.
   voice:
     cast:
       - Yum! Unknown flavour, unlocked.
@@ -9119,7 +9119,7 @@ stinkyscapeplus-076: # Ayys LMAO
     base: 召唤{summons}个隐匿艾伊衍生物或隐匿微型小行星的组合。
     radiant: 召唤{summons}个光辉隐匿艾伊衍生物或隐匿微型小行星的组合。
 stinkyscapeplus-076-1: # Ayy
-  flavour: Small, grey, and rather pleased with the whole thing.
+  flavour: Small, gray, and rather pleased with the whole thing.
   voice:
     play: Ayy lmao.
     attack: Probe time!
@@ -9233,7 +9233,7 @@ stinkyscapeplus-084: # Bogos Binted
     base: "战吼：为你所有其他永久物拍摄一张快照。\n亡语：将你的场面重置为那个状态。"
     radiant: "战吼：为你所有其他永久物拍摄一张快照。\n亡语：将你的场面重置为那个状态，但它们变为光辉。"
 stinkyscapeplus-085: # Body Snatch
-  flavour: Your body, but greyer and a lot more fashionable.
+  flavour: Your body, but grayer and a lot more fashionable.
   voice:
     cast:
       - Nice body. I'll take it.
@@ -9364,7 +9364,7 @@ stinkyscapeplus-096: # Open Enrollment
     base: "将你的手牌填满随机F级牌，若无则为D级牌。\n加码(+3)：它们的法力值消耗减少(1)点。"
     radiant: "将你的手牌填满随机光辉F级牌，若无则为D级牌。\n加码(+3)：它们的法力值消耗为(0)。"
 stinkyscapeplus-097: # Selective Enrollment
-  flavour: The waiting list is a rumour and the interview is a fight.
+  flavour: The waiting list is a rumor and the interview is a fight.
   voice:
     cast:
       - Only the finest few. Sorry, not you.
@@ -9714,7 +9714,7 @@ stinkyscapeplus-125: # Omura
     base: "献祭2，远程，护甲5\n激活：造成{damage}点穿透践踏伤害。冷却3回合。"
     radiant: "献祭2，远程，护甲10\n激活：造成{damage}点穿透践踏伤害。冷却3回合。"
 stinkyscapeplus-126: # Vela
-  flavour: Draws a straight line through everyone and apologises to none.
+  flavour: Draws a straight line through everyone and apologizes to none.
   voice:
     play: Vela, sails set.
     attack: Ray cast!
@@ -9828,7 +9828,7 @@ stinkyscapeplus-133-2: # Macizon
     base: "突袭，飞行，远程\n伤害同时附加燃烧{burns}。"
     radiant: "突袭，飞行，远程，穿透\n伤害同时附加燃烧{burns}。"
 stinkyscapeplus-133-3: # Fortnith
-  flavour: A castle that learned to hover. The neighbours have filed complaints.
+  flavour: A castle that learned to hover. The neighbors have filed complaints.
   voice:
     play: Fortnith, fortress at the zenith.
     attack: Cannon fall!
@@ -10102,7 +10102,7 @@ stinkyscapeplus-153: # Noxious Rounds
     base: "星舰部件\n造成的伤害还会施加毒素。"
     radiant: "星舰部件\n造成的伤害还会施加毒素。"
 stinkyscapeplus-154: # Chaos Accelerator
-  flavour: A pedal labelled maybe. Nobody has ever let go of it.
+  flavour: A pedal labeled maybe. Nobody has ever let go of it.
   voice:
     play: Pedal to the maybe.
     attack: Going maybe!
@@ -10202,7 +10202,7 @@ stinkyscapeplus-161: # Space Invader
     base: "你的回合首次开始时，召唤此单位的一个复制。"
     radiant: "星舰部件\n你的回合首次开始时，召唤此单位的一个复制。"
 stinkyscapeplus-162: # Edwin Van’Spacechief
-  flavour: Edwin never panics. He just reorganises, loudly, in a corridor.
+  flavour: Edwin never panics. He just reorganizes, loudly, in a corridor.
   voice:
     play: Everybody calm down. I am calm.
     attack: Reorganise!
@@ -10974,7 +10974,7 @@ felinorsvshumans-040: # Travel Master Drungar
     base: "献祭1\n战吼：从每个系列中各招募一个单位。过载({mana})。"
     radiant: "献祭1\n战吼：从每个系列中各招募一个单位，并使它们变为光辉。过载({mana})。"
 felinorsvshumans-041: # Icecream Vendor
-  flavour: Two flavours, vanilla and frozen. He has been asked about chocolate and does not discuss it.
+  flavour: Two flavors, vanilla and frozen. He has been asked about chocolate and does not discuss it.
   voice:
     play: Two flavours. Pick one.
     attack: Brain freeze!
@@ -12984,7 +12984,7 @@ stinkyscapeplusplus-021: # Hydrax
     base: "献祭1，无法攻击，飞行\n回合开始时：将{spices}张香料置入你的手牌。每张牌的法力值消耗为(0)。"
     radiant: "献祭1，无法攻击，飞行\n回合开始时：将{spices}张光辉香料置入你的手牌。每张牌的法力值消耗为(0)。"
 stinkyscapeplusplus-022: # Research Station
-  flavour: Four probes in the budget. The fifth one is a rumour.
+  flavour: Four probes in the budget. The fifth one is a rumor.
   voice:
     cast: Lab doors open!
     activate: Requisition approved.
@@ -13536,7 +13536,7 @@ vainglorious-029: # Serpent Mask
     base: "光环：你的单位拥有吸血。在它们累计恢复{heal}点生命值后，献祭此牌并使你手牌中的一张随机牌变为光辉。"
     radiant: "光环：你的单位拥有吸血。在它们累计恢复{heal}点生命值后，献祭此牌并使你手牌中的一张随机牌变为光辉。"
 vainglorious-030: # Thieves Gloves
-  flavour: Finders keepers, neighbours weepers.
+  flavour: Finders keepers, neighbors weepers.
   voice:
     cast: Yoink!
   zh:
@@ -14276,7 +14276,7 @@ vainglorious-093: # Crystal Infusion
     base: "法术伤害+1，易碎2\n光环：在你每回合施放第一张伤害法术后，将它的一张复制置入你的手牌。其法力值消耗减少({discount})点。"
     radiant: "法术伤害+1，易碎2\n光环：在你每回合施放第一张伤害法术后，将它的一张光辉复制置入你的手牌。其法力值消耗减少({discount})点。"
 vainglorious-094: # Phinn
-  flavour: He swallowed an anchor once, and the anchor apologised.
+  flavour: He swallowed an anchor once, and the anchor apologized.
   voice:
     play: Phinn's on duty.
     attack: Fin slap!
@@ -14332,7 +14332,7 @@ vainglorious-097: # Deathstalker Dario
     base: "闪避，远程，穿透\n耶茨的门徒：将耶茨置入你的手牌并去狩猎。如果耶茨已经是强力，改为进行永恒狩猎。\n去狩猎：将3个MOUSE置入你的手牌。\n永恒狩猎：对所有敌方单位造成2点伤害。在本局对战的剩余时间内，在你对手的回合开始时，为其召唤一个MOUSE。召唤一个拼装伙伴。"
     radiant: "闪避，突袭，远程，穿透\n耶茨的门徒：将一张光辉耶茨置入你的手牌并去狩猎。如果耶茨已经是强力，改为进行永恒狩猎。\n去狩猎：为你的对手召唤3个光辉MOUSE。\n永恒狩猎：对所有敌方单位造成4点伤害。现在以及在本局对战剩余时间内你对手的每个回合开始时，为你的对手召唤一个光辉MOUSE。召唤一个光辉拼装伙伴。"
 vainglorious-097-1: # MOUSE
-  flavour: Small, grey and always on whichever side has the cheese.
+  flavour: Small, gray and always on whichever side has the cheese.
   voice:
     play: Squeak squeak.
     attack: Nibble nibble!
@@ -14670,7 +14670,7 @@ vainglorious-133: # Disenchant Button
     base: "你的牌拥有分解。当你分解一张牌时，按其稀有度获得信用点：普通为{common}，稀有为{rare}，史诗为{epic}，传说为{legendary}，神话为{mythic}。"
     radiant: "你的牌拥有分解。当你分解一张牌时，按其稀有度获得信用点：普通为{common}，稀有为{rare}，史诗为{epic}，传说为{legendary}，神话为{mythic}。"
 vainglorious-134: # Travel Boots
-  flavour: Pre-worn, well travelled and smelling faintly of victory.
+  flavour: Pre-worn, well traveled and smelling faintly of victory.
   voice:
     cast: Hit the road!
   zh:
@@ -14982,7 +14982,7 @@ vainglorious-166: # Roll Lock: Support
     base: "召唤一个辅助菜鸡和一个辅助手机废柴。将兰斯、阿丹、搅动行者、耶茨、菲恩和罗蕾莱置入你的手牌。"
     radiant: "召唤一个光辉辅助菜鸡和一个光辉辅助手机废柴。将光辉兰斯、光辉阿丹、光辉搅动行者、光辉耶茨、光辉菲恩和光辉罗蕾莱置入你的手牌。"
 vainglorious-167: # Roll Lock: Bot
-  flavour: Bot lane, where the carries live and the supports apologise.
+  flavour: Bot lane, where the carries live and the supports apologize.
   voice:
     cast: Bot lane carries!
   zh:
