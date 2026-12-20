@@ -79598,16 +79598,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "8493": {
-        "at": "2026-12-20T13:41:53Z",
-        "why": "Confirmed on main: screenshot() copied in 13 component specs; spec 56 keeps its own Rect/BoardBoxes/measureBoxes beside support/boardBoxes.ts; specs 29\u201332, 56, 63 lack support/hotseat.ts:7's seat assertion. #8455 touched support/scripts only. Land in parts; keep 15-audio's variant."
-      },
-      "8494": {
-        "at": "2026-12-20T13:41:57Z",
-        "why": "Confirmed: main.rs:94 still offers the ignored `patches <version> <date>` form (patches.rs:3189), main.rs:108 omits spec fold/next, main.rs:86 omits catalog levels, main.rs:114 omits comments check, and patches' three usages disagree. The test is small upkeep against drift that exists now."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-19T22:42:15Z",
       "2026-12-19T22:42:15Z",
@@ -79629,7 +79620,9 @@
       "2026-12-20T12:43:49Z",
       "2026-12-20T12:43:49Z",
       "2026-12-20T13:32:16Z",
-      "2026-12-20T13:32:16Z"
+      "2026-12-20T13:32:16Z",
+      "2026-12-20T13:42:00Z",
+      "2026-12-20T13:42:00Z"
     ],
     "decided": [
       {
