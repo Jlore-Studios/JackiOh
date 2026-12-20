@@ -67,7 +67,8 @@ use crate::config::{
 use crate::crits::{crit_expected_share, crit_odds, crit_strike, printed_crit_odds, strike_pierces};
 use crate::reply::{Known, answered_activation, hidden_card_ids};
 use crate::simulate::{
-    AnswersTried, best_auto_answer, create_sub_counter, events_surcharge, note_sim_panic, simulate,
+    AnswersTried, best_auto_answer, create_sub_counter, events_surcharge, note_sim_panic, probe_fires_start,
+    simulate,
 };
 use crate::types::NodeCounter;
 
@@ -3740,6 +3741,10 @@ fn hook_firing_price(
     hook: HookName,
     counter: &dyn NodeCounter,
 ) -> Option<Option<f64>> {
+    // R8417002: a turn-scorer's Start of turn is fired once a decision.
+    if hook == HookName::StartOfTurn && !probe_fires_start(counter, before, holder) {
+        return Some(None);
+    }
     if let Some(odds) = rolled_odds(before, &holder.card) {
         let Some(miss) = odds_firing_price(before, holder, hook, counter, 0)? else {
             return Some(None);
@@ -4218,6 +4223,9 @@ fn fire_turn_hooks(
         else {
             continue;
         };
+        if hook == HookName::StartOfTurn && !probe_fires_start(counter, current, &holder) {
+            continue;
+        }
         let after = settled_once(current, counter, |sink| {
             queue_hook(sink, &holder, hook);
         })??;
