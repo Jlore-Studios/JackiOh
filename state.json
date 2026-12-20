@@ -48687,6 +48687,17 @@
         "why": "Rule lines 1-5 don't hold: it deduplicates helpers in about 13 e2e script and support files, with no engine, AI, cross-crate or migration change. The only wiring is one spec-map.json entry."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8436
+        ],
+        "building": [],
+        "ends": "2026-12-20T02:41:50Z",
+        "paths": [
+          "e2e/scripts/spec-map.json"
+        ],
+        "since": "2026-12-20T00:41:50Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-19T23:31:56Z",
