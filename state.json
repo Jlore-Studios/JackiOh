@@ -49443,6 +49443,7 @@
           }
         ],
         "head": "ed9bbbc1a1aceb0fd585281fe3cc5e9b2709fb15",
+        "interruptions": 0,
         "kind": "build",
         "model": "sonnet",
         "provider": "claude-1",
