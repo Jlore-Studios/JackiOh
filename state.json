@@ -36856,17 +36856,14 @@
       "failures": 0,
       "file_wait": {
         "behind": [
+          8488,
           8485,
           8483,
-          8482,
           8474,
           8473,
-          8472,
-          7988
+          8472
         ],
-        "building": [
-          7988
-        ],
+        "building": [],
         "ends": "2026-12-20T13:36:29Z",
         "paths": [
           "crates/ai/src/config.rs",
