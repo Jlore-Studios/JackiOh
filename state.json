@@ -51031,6 +51031,7 @@
       "provider": "claude-3",
       "question": "",
       "queued_at": "2026-12-20T12:13:12Z",
+      "rebuilt": true,
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
