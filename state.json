@@ -49806,6 +49806,8 @@
       }
     },
     "8447": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-20T01:42:10Z",
@@ -49819,8 +49821,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -40; sed -n 40,90p apps/web/src/routes/commandEntries.ts; cat spec/rulings/R2118000.md; sed -n 25,35p spec/10-engine-guide/10.10-client-rendering.md\"}\n- said: Edit the source and spec.\n- Bash: {\"command\": \"python3 - <<'E'\\np='apps/web/src/routes/commandEntries.ts'\\ns=open(p).read()\\ns=s.replace(''' * R2118000: the common actions. Practice, Play and (#2705) the Dungeon run are not repeated \u2026\n- Bash: {\"command\": \"cd apps/web/src/routes; grep -n \\\"zh\\\\|setLocale\\\\|afterEach\\\\|beforeEach\\\" command-menu.test.tsx | head -20\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8410/apps/web/src/routes; sed -n 176,203p command-menu.test.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8410/apps/web/src/routes; python3 - <<'E'\\np='command-menu.test.tsx'\\ns=open(p).read()\\ns=s.replace(''' \\\"action-practice\\\",\\n \\\"action-play\\\",\\n // \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8410/apps/web/src/routes; python3 - <<'E'\\np='command-menu.test.tsx'\\ns=open(p).read()\\ns=s.replace(''' fireEvent.keyDown(input, { key: \\\"ArrowDown\\\"\u2026\n- said: Remove the leftover duplicate test.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8410/apps/web/src/routes; python3 - <<'E'\\np='command-menu.test.tsx'\\ns=open(p).read()\\na=s.index(' it(\\\"R2118000 the ArrowUp from the top wraps\\\"')\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8410 && cargo jackioh spec check 2>&1 | tail -8\", \"timeout\": 600000}\n- Bash: {\"command\": \"tail -15 /tmp/claude-1001/-home-runner-work--temp-work-item-8410/2ac32d4d-2ce0-4d0e-8648-a994d47cd6d7/tasks/bq1o55oma.output\"}\n- Bash: {\"command\": \"pnpm --dir apps/web typecheck 2>&1 | tail -5; pnpm exec eslint apps/web/src/routes/commandEntries.ts apps/web/src/routes/command-menu.test.tsx 2>&1 | tail; git status --short\", \"timeout\"\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the command menu lists the Tutorial, now that it has its own page\"} --> The Ctrl/Cmd+K command menu now lists Tutorial right after Practice, and choosing it opens `/tutorial`. **What changed** - `apps/web/src/routes/commandEntries.ts`: `commandActions()\u2026"
       },
       "issue": 8410,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-20T02:05:20Z",
         "from_run": "50566322307",
         "gates": [
           {
@@ -49945,7 +49950,11 @@
         "source": "build",
         "until": "2026-12-20T02:34:08Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-20T02:04:08Z",
+      "run_id": "pending:bdcd0f0a-1797732284",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17341727503,
@@ -49963,6 +49972,9 @@
         "provider": "claude-6",
         "run": "50566322307"
       },
+      "started_at": "2026-12-20T02:05:20Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -49976,9 +49988,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-20T02:02:31Z",
+    "at": "2026-12-20T02:05:20Z",
     "url": "",
-    "what": "build #8422 on claude-8"
+    "what": "review #8447 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-20T01:53:49Z",
