@@ -734,7 +734,7 @@ target/release/jackioh-server stats-fold --dir stats/ --batch-name gather-day:20
 DEV_TOTALS_URL=stats/ target/release/jackioh-server stats-cards --source=dev # the development games read from the directory, the live ones from the database (R8150003)
 ```
 
-### The development lanes' statistics files (R8150000–R8150004, #8150)
+### The development lanes' statistics files (R8150000–R8150005, #8150)
 
 The databases move to AWS Amplify, billed while awake (#8149), so gather's games leave them. A site's
 development totals are a directory of gzipped JSON parts (`db::stats_files`, R8150000): `index.json` (the
@@ -748,7 +748,9 @@ Each site's directory is the one commit of `_stats-<site>`, which gather's filin
 serves at `/stats/dev/` (R8150004). With `DEV_TOTALS_URL` naming it, every totals read
 (`db::stats_files::TotalsSource`) reads the development games from the files a version at a time and the
 live ones from the database, and adds the two: no key holds both, so every route answers as one database
-holding both would (R8150003). The kept answers' generation is then the database's plus the files'.
+holding both would (R8150003). The kept answers' generation is then the database's plus the files'. Both sites read
+theirs since 2026-12-19, and migration 0122 deleted every development row and batch the databases held
+(R8150005), so a server with no `DEV_TOTALS_URL` reads live games alone.
 
 Every figure, `stats-cards`, `balance-watch`, the public routes and the ladder bots' decks, reads the
 totals each record is folded into as it is written (migration 0041: `record_totals`, `card_totals`,

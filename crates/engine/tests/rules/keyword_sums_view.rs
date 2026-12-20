@@ -23,6 +23,8 @@ const SPELLY: &str = "ks-spelly";
 const MIXED: &str = "ks-mixed";
 /// A Field Spell printing Durability 2.
 const FIELD: &str = "ks-field";
+/// A Field Spell holding Durability and Armor, so the backrow fold has an Armor to sum.
+const FIELD_ARMORED: &str = "ks-field-armored";
 
 const PRINTED_CRIT: i32 = 5;
 const GIVEN_CRIT: i32 = 5;
@@ -97,6 +99,15 @@ fn defs() -> Vec<CardDef> {
             FIELD,
             "Field Spell",
             vec![numbered("Durability", FIELD_DURABILITY)],
+        ),
+        card(
+            8396208,
+            FIELD_ARMORED,
+            "Field Spell",
+            vec![
+                numbered("Durability", FIELD_DURABILITY),
+                numbered("Armor", PRINTED_ARMOR),
+            ],
         ),
     ]
 }
@@ -344,5 +355,41 @@ fn r8396000_a_face_up_backrow_card_views_its_durability_once() {
         vec![Keyword::Durability {
             n: FIELD_DURABILITY + GIVEN_DURABILITY
         }]
+    );
+}
+
+#[test]
+fn r8396000_a_face_up_backrow_card_views_its_summed_armor_once() {
+    let mut s = board(
+        "r8396000-backrow-armor",
+        json!({ "backrow": [{ "def": FIELD_ARMORED, "faceUp": true }] }),
+    );
+    let id = s
+        .backrow(P1, 1)
+        .unwrap_or_else(|| panic!("setup: no Field Spell in p1's backrow lane 1"))
+        .id;
+    live_mut(s.state_mut(), id.as_str())
+        .granted_keywords
+        .push(Keyword::Armor { n: GIVEN_ARMOR });
+    let view = s.view(P1);
+    let keywords = view
+        .you
+        .backrow
+        .iter()
+        .flatten()
+        .find_map(|entry| match entry {
+            BackrowView::Public(shown) if shown.instance_id == id => shown.keywords.clone(),
+            _ => None,
+        })
+        .unwrap_or_else(|| panic!("the view shows no keywords on {id}"));
+    assert_eq!(count_of(&keywords, KeywordKind::Armor), 1, "{keywords:?}");
+    assert_eq!(
+        keywords,
+        vec![
+            Keyword::Durability { n: FIELD_DURABILITY },
+            Keyword::Armor {
+                n: PRINTED_ARMOR + GIVEN_ARMOR
+            },
+        ]
     );
 }

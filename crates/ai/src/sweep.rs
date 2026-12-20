@@ -2,7 +2,7 @@
 //! decks against greedy baselines at AI_SWEEP.tiers (Easy, Hard) over two passes (R390), flagging
 //! `neverPlayed`, `selfHarm`, `selfKill`, `error` and `timeout`; slow decisions are re-timed against the
 //! perf gate (R977000). Each card is swept on its base and Radiant face (#4466), each judged on its own
-//! games. B25 is in
+//! games (R8416000). B25 is in
 //! https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md
 
 use std::ops::{Deref, DerefMut};
@@ -72,6 +72,14 @@ impl SweepFace {
     fn is_base(&self) -> bool {
         *self == SweepFace::Base
     }
+
+    /// R8416000: the card's other face.
+    pub fn other(self) -> SweepFace {
+        match self {
+            SweepFace::Base => SweepFace::Radiant,
+            SweepFace::Radiant => SweepFace::Base,
+        }
+    }
 }
 
 impl std::fmt::Display for SweepFace {
@@ -101,6 +109,8 @@ pub struct AiSweep {
     pub at_risk_boost: i32,
     /// R390, R2425000: a neverPlayed ban needs this many playable turns over pass 2, and no play.
     pub ban_affordable_turns: i32,
+    /// R8416000: that ban also needs `(1 - p)^n` at or below this, `p` the other face's pass-2 play rate.
+    pub never_played_odds: f64,
     pub ban_harm_plays: i32,
     /// R390: selfKill needs this many losing plays; half puts a card at risk.
     pub min_losing_plays: i32,
@@ -120,6 +130,7 @@ pub const AI_SWEEP: AiSweep = AiSweep {
     seeds_per_card_at_risk: 24,
     at_risk_boost: 4,
     ban_affordable_turns: 6,
+    never_played_odds: 0.05,
     ban_harm_plays: 8,
     min_losing_plays: 2,
     ban_losing_plays: 4,
@@ -1257,10 +1268,21 @@ struct FaceJudgement {
     first: SweepStats,
     second: SweepStats,
     raised: Vec<(SweepFlag, String)>,
+    /// R8416000: the odds that spared a face pass 2 never played.
+    spared: Option<String>,
+}
+
+/// R8416000: the chance of no play on `second`'s playable turns at `other`'s rate, if it gives one.
+fn no_play_odds(second: &SweepStats, other: &SweepStats) -> Option<f64> {
+    if other.playable_turns < AI_SWEEP.ban_affordable_turns || other.plays == 0 {
+        return None;
+    }
+    let rate = (f64::from(other.plays) / f64::from(other.playable_turns)).min(1.0);
+    Some((1.0 - rate).powf(f64::from(second.playable_turns)))
 }
 
 /// A card judged at every tier swept, on each face (#4466) over its own games: error and timeout over both
-/// passes, neverPlayed, selfHarm and selfKill over pass 2 alone (R390, R2425000, R601).
+/// passes, neverPlayed, selfHarm and selfKill over pass 2 alone (R390, R2425000, R601, R8416000).
 fn judge_card(def_id: &str, pass1: &[SweepResult], pass2: &[SweepPass2]) -> Vec<FaceJudgement> {
     let mut judged = Vec::new();
     for tier in tiers_of(pass1, pass2) {
@@ -1284,11 +1306,24 @@ fn judge_card(def_id: &str, pass1: &[SweepResult], pass2: &[SweepPass2]) -> Vec<
             }) {
                 raised.push((flag, flag_detail(&both, flag, false)));
             }
+            let mut spared = None;
             if second.playable_turns >= AI_SWEEP.ban_affordable_turns && second.plays == 0 {
-                raised.push((
-                    SweepFlag::NeverPlayed,
-                    flag_detail(&second, SweepFlag::NeverPlayed, true),
-                ));
+                let other = pass2_stats(pass2, def_id, tier, face.other());
+                match no_play_odds(&second, &other) {
+                    Some(odds) if odds > AI_SWEEP.never_played_odds => {
+                        spared = Some(format!(
+                            "no play had odds {odds:.2} at its {} face's {} play(s) on {} playable turns, above {}",
+                            face.other(),
+                            other.plays,
+                            other.playable_turns,
+                            AI_SWEEP.never_played_odds
+                        ));
+                    }
+                    _ => raised.push((
+                        SweepFlag::NeverPlayed,
+                        flag_detail(&second, SweepFlag::NeverPlayed, true),
+                    )),
+                }
             }
             if second.eval_delta_count >= AI_SWEEP.ban_harm_plays && mean(&second) < AI_SWEEP.self_harm_delta
             {
@@ -1309,6 +1344,7 @@ fn judge_card(def_id: &str, pass1: &[SweepResult], pass2: &[SweepPass2]) -> Vec<
                 first,
                 second,
                 raised,
+                spared,
             });
         }
     }
@@ -1353,6 +1389,7 @@ pub fn sweep_verdict(pass1: &[SweepResult], pass2: &[SweepPass2]) -> SweepVerdic
             first,
             second,
             raised,
+            spared,
         } = judged;
         let label = face_label(tier, face);
         add_stats(&mut evidence, &first);
@@ -1371,7 +1408,8 @@ pub fn sweep_verdict(pass1: &[SweepResult], pass2: &[SweepPass2]) -> SweepVerdic
             on_track.push(format!("pass 1 {}", numbers_of(&first)));
         }
         if !half_flags(&second).is_empty() {
-            on_track.push(format!("pass 2 {}", numbers_of(&second)));
+            let why = spared.map(|why| format!(", {why}")).unwrap_or_default();
+            on_track.push(format!("pass 2 {}{why}", numbers_of(&second)));
         } else if !on_track.is_empty() && second.games > 0 {
             // #6771: pass 1's alarm stays in the row; pass 2's games that cleared it go beside it.
             on_track.push(format!(
