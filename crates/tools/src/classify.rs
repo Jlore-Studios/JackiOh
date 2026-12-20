@@ -1578,6 +1578,7 @@ fn print_classification(classification: &Classification) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::scratch::ScratchRepo;
     use serde_json::json;
     use std::cell::{Cell, RefCell};
 
@@ -2932,68 +2933,6 @@ mod tests {
         assert!(!dir.exists());
     }
 
-    use std::process::Command;
-    use std::sync::atomic::{AtomicU32, Ordering};
-
-    struct TempRepo(PathBuf);
-
-    impl TempRepo {
-        fn new() -> TempRepo {
-            static NEXT: AtomicU32 = AtomicU32::new(0);
-            let n = NEXT.fetch_add(1, Ordering::Relaxed);
-            let path = std::env::temp_dir().join(format!("jackioh-classify-{n}"));
-            let _ = fs::remove_dir_all(&path);
-            fs::create_dir_all(&path).expect("a temp dir");
-            let repo = TempRepo(path);
-            repo.git(&["init", "-q", "-b", "main"]);
-            repo
-        }
-
-        fn path(&self) -> &Path {
-            &self.0
-        }
-
-        fn git(&self, args: &[&str]) -> String {
-            let output = Command::new("git")
-                .args([
-                    "-c",
-                    "user.name=t",
-                    "-c",
-                    "user.email=t@t",
-                    "-c",
-                    "commit.gpgsign=false",
-                ])
-                .args(args)
-                .current_dir(&self.0)
-                .output()
-                .expect("git runs");
-            assert!(
-                output.status.success(),
-                "git {args:?} failed: {}",
-                String::from_utf8_lossy(&output.stderr)
-            );
-            String::from_utf8(output.stdout).expect("git prints text")
-        }
-
-        fn write(&self, rel: &str, text: &str) {
-            let path = self.0.join(rel);
-            fs::create_dir_all(path.parent().expect("a parent")).expect("a folder");
-            fs::write(path, text).expect("a fixture file");
-        }
-
-        fn commit(&self, message: &str) -> String {
-            self.git(&["add", "-A"]);
-            self.git(&["commit", "-q", "-m", message]);
-            self.git(&["rev-parse", "HEAD"]).trim().to_string()
-        }
-    }
-
-    impl Drop for TempRepo {
-        fn drop(&mut self) {
-            let _ = fs::remove_dir_all(&self.0);
-        }
-    }
-
     fn entry(id: &str, cost: i64) -> String {
         format!(r#""{id}": {{ "id": "{id}", "name": "Card {id}", "cost": {cost} }}"#)
     }
@@ -3011,8 +2950,8 @@ mod tests {
     const C001: &str = "crates/cards/src/scripts/core/c001.rs";
     const C002: &str = "crates/cards/src/scripts/core/c002.rs";
 
-    fn diverged() -> (TempRepo, String, String, String) {
-        let repo = TempRepo::new();
+    fn diverged() -> (ScratchRepo, String, String, String) {
+        let repo = ScratchRepo::new("jackioh-classify");
         repo.write(
             CATALOG_PATH,
             &catalog_of(&[entry("core-001", 1), entry("core-002", 2)]),
@@ -3070,7 +3009,7 @@ mod tests {
 
     #[test]
     fn r1365000_an_ancestor_base_is_used_unchanged() {
-        let repo = TempRepo::new();
+        let repo = ScratchRepo::new("jackioh-classify");
         repo.write(
             CATALOG_PATH,
             &catalog_of(&[entry("core-001", 1), entry("core-002", 2)]),
