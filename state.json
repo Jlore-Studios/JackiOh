@@ -36681,6 +36681,8 @@
           7983
         ],
         "ends": "2026-12-20T07:55:09Z",
+        "lifted": true,
+        "lifted_at": "2026-12-20T07:55:13Z",
         "paths": [
           "crates/engine/src/damage.rs",
           "crates/ai/src/config.rs",
@@ -36688,7 +36690,8 @@
           "crates/ai/README.md",
           "crates/cards/src/scripts/vainglorious/c103_crystal_hoarder.rs"
         ],
-        "since": "2026-12-20T05:55:09Z"
+        "since": "2026-12-20T05:55:09Z",
+        "why": "it waited 120 minutes behind #7980, #7982, #7983, #8091, #8403, #8450, #8457, #8464, #8468, #8469 and #8472, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
