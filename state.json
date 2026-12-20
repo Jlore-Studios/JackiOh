@@ -53632,30 +53632,25 @@
     "8522": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
-      "feedback_since": "2026-12-20T18:08:21Z",
+      "feedback_since": "2026-12-20T19:22:44Z",
       "forced": false,
       "interruptions": 0,
       "issue": 8507,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "The new Why sentence says #170's added card is priced by the hand reading 'by its Cost and face, without reading its Lucky'. That is false for the Unit cards #170 can add: the hand reading's face uplift weighs a granted Lucky through `w.keyword.lucky`. The PR's 'the plan was wrong about #170' decision rests on the same misreading.",
-          "evidence": "`doomed_hand_card_value` (crates/ai/src/evaluate.rs:1411-1462) adds `uplift = w.radiant_face_share * face_uplift(..)`, with `radiant_face_share` 0.5 in AI_EVAL (config.rs:1847). `face_uplift` (evaluate.rs:1375-1390) calls `face_worth(.., &card_keywords(state, card), w)` for any card that is a Unit on both faces. `card_keywords` (engine layers.rs:158-169) includes `instance.granted_keywords`. `with_keywords` (evaluate.rs:1346) adds `w.keyword.of(kind)`, and `KeywordWeights::of` maps `KeywordKind::Lucky => Some(self.lucky)` (config.rs:1341). #170 adds a random `benefit_from_luck()` deckable card, which can be a Unit such as VG #105, with a given Lucky (c170_gachaholics_anonymous.rs:28-33). So a Unit pull's Lucky is read, at half weight times its landing share. Disenchant is in fact unweighted, since `of` returns None for it. Fix: say that the added card is priced like any hand card, that a Unit's granted Lucky counts through the face uplift (`radiant_face_share`), that a non-Unit's Lucky and any card's Disenchant are not read, and that the Disenchant counts as a legal move (R7760022). As written, the binding ruling disagrees with the code, and a later agent could 'fix' the code to match it.",
-          "severity": "blocking",
-          "where": "spec/rulings/R7998001.md:9"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-7",
+      "question": "",
       "queued_at": "2026-12-20T19:21:34Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "strong",
       "run_id": "50669091412",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -53675,10 +53670,11 @@
         "provider": "claude-4",
         "run": "50661086434"
       },
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-20T19:22:44Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [],
         "builder": "claude",
