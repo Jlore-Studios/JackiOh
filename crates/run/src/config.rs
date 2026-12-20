@@ -4,7 +4,7 @@
 use jackioh_engine::config::{
     AI_DIFFICULTY, DECK_SIZE, DRAW_EVERY_TURN, HERO_HEALTH, HUMAN_HANDICAP, Handicap, LIBRARY_CAP,
 };
-use jackioh_engine::wire::{PrintedRarity, SetName, Tag};
+use jackioh_engine::wire::{KeywordKind, PrintedRarity, SetName, Tag};
 
 use crate::assault::AssaultUpgradeKind;
 use crate::{RunByFight, RunNodeKind, RunTier};
@@ -405,6 +405,53 @@ pub const ASSAULT_UPGRADES: [(AssaultUpgradeKind, i32, i32, u8, i32); 9] = [
     (AssaultUpgradeKind::HeroHealth, 10, 3, 2, 3),
     (AssaultUpgradeKind::HeroArmor, 5, 3, 2, 3),
     (AssaultUpgradeKind::ExtraDraw, 1, 1, 12, 1),
+];
+
+// ---- Puzzles (§17, issue #8352) ----
+
+/// R8352000, R8352002: the puzzle's rules numbers, the engine's (a position's bounds, the enemy policy's
+/// guard), named here so §17's constants table holds every puzzle number in one place.
+pub use jackioh_engine::config::{PUZZLE_HEALTH_MAX, PUZZLE_MANA_MAX, PUZZLE_POLICY_MAX_ACTIONS};
+
+/// R8352004, a strawman: the most actions a log the judge folds may hold, a guard against a client's log
+/// far longer than any turn takes.
+pub const PUZZLE_LOG_MAX_ACTIONS: usize = 200;
+
+/// R8353000, a strawman until the generator (§17, part 3) tunes it: the nodes (`reduce` calls) the solver
+/// searches an Easy puzzle's turn with before it stops unfinished. Node counts, never a clock (rule 4).
+pub const SOLVER_NODES_EASY: u64 = 20_000;
+/// R8353000, a strawman: a Medium puzzle's node budget, and a bare position's.
+pub const SOLVER_NODES_MEDIUM: u64 = 100_000;
+/// R8353000, a strawman: a Hard puzzle's node budget.
+pub const SOLVER_NODES_HARD: u64 = 500_000;
+/// R8353000, a strawman: a Hall of Fame puzzle's node budget.
+pub const SOLVER_NODES_EXTREME: u64 = 2_000_000;
+/// R8353001: the distinct winning end states the solver's report keeps; a further one only sets `more`.
+pub const SOLVER_SOLUTION_CAP: usize = 4;
+/// R8353003, a strawman: the seeded reorderings of the winning line's moves `orderShare` tries.
+pub const SOLVER_ORDER_SAMPLES: u32 = 32;
+/// R8353001: words whose presence in a card's text (either face, lowercased) makes the card lane-aware, so
+/// no two lanes merge while it can act: its text reads where a card stands, or a random pick that a lane
+/// order feeds.
+pub const SOLVER_LANE_WORDS: [&str; 11] = [
+    "lane", "adjacent", "neighbo", "beside", "left", "right", "opposite", "across", "middle", "random",
+    "zone",
+];
+/// R8353001: keywords that read where a card stands (§6.1) or roll at random, which make a card lane-aware.
+pub const SOLVER_LANE_KEYWORDS: [KeywordKind; 13] = [
+    KeywordKind::Cleave,
+    KeywordKind::Giga,
+    KeywordKind::Crater,
+    KeywordKind::Stack,
+    KeywordKind::Animated,
+    KeywordKind::AnimatedOnYourTurn,
+    KeywordKind::Flexible,
+    KeywordKind::Flying,
+    KeywordKind::Ranged,
+    KeywordKind::StarshipPiece,
+    KeywordKind::Starship,
+    KeywordKind::Lucky,
+    KeywordKind::Evolve,
 ];
 
 /// Tests only (here and below): the whole-run walks' tuning (`walk_tests`). Each is `#[cfg(test)]`, so the

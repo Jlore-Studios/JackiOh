@@ -2555,5 +2555,14 @@
   {"version":"v0.8.9","commit":"767d846435b4456cad87436cd89e7cdcde234f71","pr":8338,"title":"the stats view-tab fade spec narrows the row so the tabs still scroll after #8265","kind":"internal"},
   {"version":"v0.8.9","commit":"5cc893aa63c54d632af247cdee27029061b9e1af","pr":8284,"title":"Vainglorious P2, the intros of #81 to #96's Legendaries and Mythics","kind":"app"},
   {"version":"v0.8.9","commit":"da6a3592193ee1ea532120151a19784b536836e6","pr":8279,"title":"Vainglorious P2, the intros of #162 to #196's Legendaries and Mythics","kind":"app"},
-  {"version":"v0.8.9","commit":"681033fac07b58651a2601f3d56c2dffc88a4358","pr":8339,"title":"bot: build pass 1 for #8334","kind":"internal"}
+  {"version":"v0.8.9","commit":"681033fac07b58651a2601f3d56c2dffc88a4358","pr":8339,"title":"bot: build pass 1 for #8334","kind":"internal"},
+  {"version":"v0.9.0","commit":"bdeccb0e80341004ec0e6cd9cf23d399b27c8508","pr":8368,"title":"patches ship: v0.9.0","kind":"app"},
+  {"version":"v0.9.0","commit":"0b5b954fcb670b25b53ef286fd4f3ba24a6fc7fc","pr":8369,"title":"bot: build pass 1 for #8350","kind":"app"},
+  {"version":"v0.9.0","commit":"e2ed115e65e273ffc4c57e4ae6e116b9b408f263","pr":8370,"title":"the bot conduct standing that throttles and suspends spam bots","kind":"app"},
+  {"version":"v0.9.0","commit":"176bd737cd74286513b4ea7f3511ed5a7f594cc1","pr":8373,"title":"bot: build pass 1 for #8371","kind":"app"},
+  {"version":"v0.9.0","commit":"beedf2f2a0a001285a9b2adca73a40fa7e51b0b6","pr":8374,"title":"the bot qualifier and the Bot Arena ladder","kind":"app"},
+  {"version":"v0.9.0","commit":"02e16073802ca84b5e68debd42f7ab7837afa185","pr":8346,"title":"the Tokens toggle on Experimental, with token play versions","kind":"app"},
+  {"version":"v0.9.0","commit":"368d5b915459ebf52cf9794487b29283f94dca15","pr":8379,"title":"Trade by dragging to the Deck alone, as Disenchant drags to the graveyard","kind":"app","player":"With Drag to play on, you Trade a card by dragging it onto your Deck, the same way you drag a Disenchant card to your graveyard; the hover Trade button now only shows with Drag to play off."},
+  {"version":"v0.9.0","commit":"6b6ddcad85b1e18b97e9f957bc6dc7a4653e69fb","pr":8383,"title":"gather filing: download each site's statistics files by name (#8382)","kind":"internal"},
+  {"version":"v0.9.0","commit":"ab170f5d572645abfe087639b4c7a9a4645f80e1","pr":8385,"title":"production's promotion checks out main alone, so a run that merges reaches its deploy","kind":"internal"}
 ]

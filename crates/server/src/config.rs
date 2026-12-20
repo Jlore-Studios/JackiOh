@@ -1546,6 +1546,11 @@ pub use jackioh_shared::config::{
     BOT_ARENA_HOUSE_DEVIATION, BOT_ARENA_PAIR_GAP, BOT_ARENA_WAIT_MS, BOT_QUALIFY_GAMES,
     BOT_QUALIFY_MIN_WINS, BOT_QUALIFY_STRENGTH,
 };
+// SPEC §9.14, Meeting people and Ranked (#7862): `jackioh_shared::bot_people`'s numbers.
+pub use jackioh_shared::config::{BOT_HUMAN_QUEUE_MIN_ARENA_GAMES, BOT_HUMAN_QUEUE_MIN_RATING};
+/// R7862007: the Report bot requests one account may send an hour, as `CHALLENGES_PER_HOUR` bounds a
+/// challenger: far above any honest use (a report needs a finished game against a bot).
+pub const BOT_REPORTS_PER_HOUR: usize = 10;
 /// R7860008: how long after a game a person's block of the bot's account counts as objecting to it.
 pub const BOT_OBJECTION_WINDOW_MS: i64 = BOT_DAY_MS;
 /// R7860018: the most accounts the dashboard's moderation list shows.

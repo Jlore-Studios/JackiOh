@@ -722,6 +722,12 @@ pub fn prompt_answers(pending: &PendingChoice) -> Vec<ActionBody> {
     out
 }
 
+/// R90, R8353002: whether `MAX_PROMPT_ANSWERS` may have cut `prompt_answers(pending)`: a list at the bound
+/// reads as cut, since the walk stops there without looking further.
+pub fn prompt_answers_truncated(pending: &PendingChoice) -> bool {
+    pending.kind != PromptKind::Mulligan && prompt_answers(pending).len() >= MAX_PROMPT_ANSWERS
+}
+
 /// `pick_answers`' state: answers and sets listed so far.
 struct PickWalk<'a> {
     pending: &'a PendingChoice,

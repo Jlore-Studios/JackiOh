@@ -45,6 +45,8 @@
 //! - I29 (played path, I14's branches, each Duos duel): a card lying on a unit zone, no Unit, is no
 //!   attacker or target, takes no combat damage and switches no position (R4665000, §3.2).
 //! - I30 rides I17's state check: no settled card's keywords carry both Lucky and Unlucky (R6554000).
+//! - I31 (settled states): every discarded Cast on Discard card owes its free cast, and no cast out of a
+//!   discard that never happened appears, but for the lawful skips (R5865010, R459, R2533000, R452, R11).
 //!
 //! After every action, GROWTH (#1254): each action is weighed by the events `reduce` returned, the
 //! largest number on any card instance and the instances in play; a seed fails in the "growth" stage
