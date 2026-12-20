@@ -17,7 +17,6 @@ export const assaultTestid = {
   record: "assault-record",
   option: (kind: "saved" | "preset" | "day", index: number): string =>
     `assault-option-${kind}-${String(index)}`,
-  curve: "assault-curve",
   history: "assault-history",
   startLevel: (level: number): string => `assault-startLevel-${String(level)}`,
   /** Re-worded when drawn (R711000). */

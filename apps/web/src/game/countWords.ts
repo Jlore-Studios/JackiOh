@@ -209,11 +209,6 @@ export function assaultAttemptsWord(date: string, best: number, attempts: number
     : t("{date} · Best level {best} · {attempts} attempts", n);
 }
 
-export function deckCardsWord(name: string, count: number): string {
-  const n = { name, count: formatNumber(count) };
-  return count === 1 ? t("{name}: {count} card", n) : t("{name}: {count} cards", n);
-}
-
 export function pipsWord(pips: number): string {
   const n = { n: formatNumber(pips) };
   return pips === 1 ? t("{n} pip", n) : t("{n} pips", n);

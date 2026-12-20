@@ -4,6 +4,8 @@
 
 import { WebSocket } from "ws";
 
+import { isRecord } from "./isRecord.ts";
+
 export type WsMessage = { type: string; [key: string]: unknown };
 
 type Waiter = { match: (message: WsMessage) => boolean; resolve: (message: WsMessage) => void; reject: (error: Error) => void; timer: NodeJS.Timeout };
@@ -61,10 +63,6 @@ export type WsPlayerResult = {
 
 const TIMEOUT_MS = 15_000;
 const clients = new Map<string, Client>();
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
 
 function deliver(client: Client, message: WsMessage): void {
   client.messages.push(message);

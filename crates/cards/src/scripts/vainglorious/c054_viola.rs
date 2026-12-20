@@ -27,6 +27,7 @@ const BALLAD_NOTES: i32 = 3;
 /// A Radiant Note's Echo 2: three resolutions (#54.1, #54.2), read when the Note is no longer found.
 const RADIANT_NOTE_RESOLUTIONS: i32 = 3;
 const IMMUNE_TURNS: i32 = 1;
+const TUNE_STEP: i32 = 1;
 /// R5865454: the per-hit cap of an Immune Unit.
 const IMMUNE_CAP: i32 = 0;
 const FLEETING_TURNS: i32 = 1;
@@ -179,7 +180,7 @@ fn on_resolution(ctx: &mut EffectContext<'_>, event: &GameEvent) -> Vec<Effect> 
         && has_option(card, MELODIOUS)
         && played_type_of(ctx.state, event) == Some(CardType::Spell)
     {
-        let tune = memory_i32(card, TUNE_KEY) + 1;
+        let tune = memory_i32(card, TUNE_KEY) + param_or(&*ctx, "spellDamage", TUNE_STEP);
         effects.push(remember(json_as(json!({ "key": TUNE_KEY, "value": tune }))));
     }
     effects

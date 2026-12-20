@@ -44,8 +44,8 @@ fn blades_follow() -> Hook {
 
 fn ishtar(radiant: bool) -> Script {
     Script {
-        cry: Some(hook(move |_ctx| {
-            (0..BLADES)
+        cry: Some(hook(move |ctx| {
+            (0..param_or(&*ctx, "blades", BLADES))
                 .map(|_| summon(json_as(json!({ "defId": BLADE, "radiant": radiant }))))
                 .collect()
         })),
