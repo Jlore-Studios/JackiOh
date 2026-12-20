@@ -492,7 +492,7 @@ pub async fn join(app: &Arc<App>, req: Req) -> ApiResult {
     let task_app = Arc::clone(app);
     let (task_room, task_profile, task_frozen) = (room.clone(), profile_id.clone(), frozen);
     let started = crate::app::spawn_start(app, async move {
-        claim_and_start(
+        Box::pin(claim_and_start(
             &task_app,
             &task_room,
             &task_profile,
@@ -500,7 +500,7 @@ pub async fn join(app: &Arc<App>, req: Req) -> ApiResult {
             joiner_seed,
             joiner_seat,
             |taken| join_refusal(&task_profile, taken),
-        )
+        ))
         .await
     })
     .await

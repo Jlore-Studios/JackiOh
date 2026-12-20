@@ -25,6 +25,13 @@
   --rarity-mythic: #ff5fd2;
   --rarity-token: #8a90a6;
 
+  /* Stat and cost tones (the gem, the stats, the drag ghost): each colour is written here once. */
+  --tone-green: #7dff9a;
+  --tone-cost-red: #ff7a7a;
+  --tone-reduced: #c80000;
+  --tone-halo: #fff4d0;
+  --tone-wounded-gem: radial-gradient(circle at 36% 30%, #7a2a2a, var(--pal-lacquer-900) 50%, #240303 85%);
+
   --frame-unit: #7a6446;
   --frame-spell: #3e5f9a;
   --frame-field-spell: #3f7d5c;
@@ -402,11 +409,11 @@
 }
 
 .cf .cost-gem[data-tone="down"] {
-  color: #7dff9a;
+  color: var(--tone-green);
 }
 
 .cf .cost-gem[data-tone="up"] {
-  color: #ff7a7a;
+  color: var(--tone-cost-red);
 }
 
 /* R3338002: Ceaseless Void's gem in its owner's own hand (CardFace's `data-gem-drain`, gemDrain.ts) drains as
@@ -1683,12 +1690,12 @@
 /* Tones, as Hearthstone colors them: green above the printed number, red below it or wounded.
    A red number cannot read on the red drop, so a wounded drop darkens behind it. */
 .cf [data-tone="buffed"] > .cf-num {
-  color: #7dff9a;
+  color: var(--tone-green);
 }
 
 .cf [data-tone="reduced"] > .cf-num {
   color: #d40000;
-  text-shadow: 0 0 0.5cqw #fff4d0, 0 0 0.8cqw var(--pal-black), 0 0.4cqw 0.5cqw var(--pal-black);
+  text-shadow: 0 0 0.5cqw var(--tone-halo), 0 0 0.8cqw var(--pal-black), 0 0.4cqw 0.5cqw var(--pal-black);
 }
 
 .cf [data-tone="damaged"] > .cf-num,
@@ -2424,18 +2431,18 @@
    reads at board size, and a bright red on a health gem that darkens to wounded maroon, since a
    red number cannot read on the plain red gem. The pale tints this replaces read as white. */
 .cf .stat[data-tone="buffed"] {
-  color: #7dff9a;
+  color: var(--tone-green);
 }
 
 .cf .stat[data-tone="reduced"] {
-  color: #c80000;
-  text-shadow: 0 0 0.6cqmin #fff4d0, 0 0 1cqmin var(--pal-black), 0 0.5cqmin 0.6cqmin var(--pal-black);
+  color: var(--tone-reduced);
+  text-shadow: 0 0 0.6cqmin var(--tone-halo), 0 0 1cqmin var(--pal-black), 0 0.5cqmin 0.6cqmin var(--pal-black);
 }
 
 .cf .stat-health[data-tone="reduced"] {
   color: var(--pal-ember-500);
   text-shadow: 0 0 1cqmin var(--pal-black), 0 0 0.6cqmin var(--pal-black), 0 0.5cqmin 0.6cqmin var(--pal-black);
-  background: radial-gradient(circle at 36% 30%, #7a2a2a, var(--pal-lacquer-900) 50%, #240303 85%);
+  background: var(--tone-wounded-gem);
 }
 
 .cf .stat[data-tone="damaged"] {
@@ -2444,7 +2451,7 @@
 }
 
 .cf .stat-health[data-tone="damaged"] {
-  background: radial-gradient(circle at 36% 30%, #7a2a2a, var(--pal-lacquer-900) 50%, #240303 85%);
+  background: var(--tone-wounded-gem);
   box-shadow:
     0 0 0 0.8cqmin var(--pal-wood-900),
     0 0 0 1.4cqmin rgb(255 60 60 / 0.55),
