@@ -300,6 +300,11 @@ resource "cloudflare_zero_trust_access_application" "staging_stats_files" {
   ]
 }
 
+import {
+  to = cloudflare_zero_trust_access_application.staging_stats_files
+  id = "accounts/${local.cloudflare_account_id}/6ddafb9b-3455-4bba-8486-ad5138cb60e1"
+}
+
 # The dev dashboard (apps/admin, R3074000): a Worker of its own per environment, `jackioh-admin`
 # at admin.jackioh.com and `jackioh-admin-staging` at admin-staging.jackioh.com (one label deep, so
 # the zone's own certificate covers it), each behind Access for the dev accounts' addresses alone,
