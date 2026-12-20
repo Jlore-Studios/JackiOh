@@ -4950,3 +4950,8 @@ ended_at,run_id,subscription,models,kind,item,difficulty,outcome,stop_reason,mod
 2026-12-20T14:02:08Z,50631465444,claude-7,opus,revise,8473,hard,built,,13.6,22,3559,448383,0.4347,21,22,,,4.5,claude-3,fresh,other,1,,,
 2026-12-20T14:07:35Z,50624718725,claude-7,sonnet+opus,review,8484,medium,approved,,36.3,132,30945,2906224,2.26,10,23,,,1.5,,fresh,,5,,,
 2026-12-20T14:10:47Z,50631910242,claude-3,sonnet+opus,build,8491,medium,built,,15.1,38,16468,1126465,0.8788,38,41,,,1.9,,fresh,,2,,,
+2026-12-20T14:21:13Z,50627468891,claude-1,sonnet+opus,build,8486,medium,built,,72.5,84,19107,2772956,1.1742,0,6,,,7,,fresh,,2,,,
+2026-12-20T14:34:10Z,50636365805,claude-3,sonnet+opus,review,8496,medium,approved,,14.7,34,9730,1110788,0.944,44,46,,,1.8,,none,,1,,,
+2026-12-20T14:41:52Z,50635485246,claude-6,sonnet+opus,review,8495,medium,approved,,18.8,112,30296,3161288,2.1856,57,64,,,4.2,,fresh,,3,,,
+2026-12-20T14:46:31Z,50639263782,claude-6,sonnet+opus,build,8477,medium,interrupted,5-hour cap,0,0,0,0,,65,65,,,321.2,claude-3,none,other,0,,,
+2026-12-20T14:45:01Z,50634446395,claude-4,opus,revise,8485,hard,built,,18,20,4082,423161,0.4349,32,36,,,10.7,claude-6,fresh,other,1,,,
