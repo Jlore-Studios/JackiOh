@@ -76709,41 +76709,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-3",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-3"
-        },
-        "difficulty": "hard",
-        "done_at": "2026-12-13T07:48:57Z",
-        "every": 5,
-        "findings": 0,
-        "head": "c513d947ce1d122e50914dd5b66ab94d27749bc6",
-        "issue": 6949,
-        "merged_at": "2026-12-13T07:37:51Z",
-        "n": 805,
-        "pr": 6957,
-        "queued_at": "2026-12-13T07:37:51Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49083042531",
-        "sha": "240e1e1058b970325630ba63cc176d0c3d554577",
-        "started_at": "2026-12-13T07:40:41Z",
-        "status": "done",
-        "title": "Patch: daily super run failed",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-1",
           "tier": "strong"
         },
@@ -80228,7 +80193,10 @@
           "provider": "claude-3"
         },
         "difficulty": "hard",
+        "done_at": "2026-12-20T17:32:47Z",
         "every": 5,
+        "findings": 1,
+        "follow_up": 8507,
         "head": "90af4601d33ff3d2c1296cf1656610bdcaaf4988",
         "issue": 7998,
         "merged_at": "2026-12-20T17:18:56Z",
@@ -80241,12 +80209,13 @@
           "provider": "claude-8",
           "tier": "strong"
         },
-        "run_id": "pending:6407ef60-1797787538",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50656592840",
         "sha": "fe3b3860d90581f4ecca013b6a8c193ac1f80e8e",
         "started_at": "2026-12-20T17:26:16Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: Vainglorious wave 2, the AI on VG-U's Disenchant, luck and Spell Damage",
-        "tries": 0
+        "tries": 0,
+        "verdict": "findings"
       }
     ],
     "count": 1306
