@@ -50222,6 +50222,15 @@
       "failures": 0,
       "feedback_since": "2026-12-20T05:33:13Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-20T06:14:35Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "",
+        "provider": "claude-6",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- Bash: {\"command\": \"git status --short | head; cargo test -p jackioh-tools --test acceptance comments_density 2>&1 | tail -15\", \"timeout\": 900000}\n- Bash: {\"command\": \"git diff origin/main -- crates/tools/src | grep -E '^[+-]\\\\s*//' ; sed -n 7630,7675p crates/tools/tests/acceptance.rs\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/tools/src/fuzz.rs'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\"/// step's events, capped by `TRACE_EVENTS_SHOWN`. Built only on a failure, outside `signature_of`. T\u2026\n- Bash: {\"command\": \"cargo fmt --check && echo fmtok; cargo clippy -p jackioh-tools --all-targets -- -D warnings 2>&1 | tail -3; cargo test -p jackioh-tools --bin jackioh step_trace 2>&1 | grep \\\"test result\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the 1v1 and Duos fuzz waves print their failing step from one step trace\"} --> The 1v1 and Duos fuzz waves now build their failing-step report from one `StepTrace` in `fuzz.rs`. CI failed on the comment-density ceiling for `crates/tools`, and that check\u2026"
+      },
       "interruptions": 0,
       "issue": 8421,
       "kind": "revise",
