@@ -117,6 +117,8 @@ export default function PuzzleDevRoute({ createHost = createPracticeHost }: { cr
           forecast={snapshot.forecast}
           endTurnLabel="Submit"
           showOfferDraw={false}
+          // R8352001: a puzzle game refuses setAutoEndTurn, so the player's setting must not ask it to.
+          autoEndTurn={false}
         />
       </CatalogContext.Provider>
     );

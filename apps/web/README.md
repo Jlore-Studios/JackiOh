@@ -696,8 +696,8 @@ browser and exposes `window.__jackioh = { state, dispatch, seed, … }` whenever
 `import.meta.env.MODE !== "production"`, which is what the Cypress specs drive (BUILD M5-T3).
 
 `/dev/puzzle` (`routes/dev/puzzle.tsx`, development only, as `/dev/hotseat`) plays a puzzle pasted or loaded as JSON
-on the practice worker's machine (R8355000–R8355002, SPEC §17.7): the normal board with End turn reading Submit, Undo
-and Reset, and the judge's verdict once it is over. It holds no game of its own, only a practice controller.
+on the practice worker's machine (R8355000–R8355002, SPEC §17.7): the normal board with End turn reading Submit and
+the automatic turn end pinned off (R8352001), Undo and Reset, and the judge's verdict once it is over. It holds no game of its own, only a practice controller.
 
 `/dev/fx` (`routes/dev/fx.tsx`, development only, as `/dev/hotseat`) is the card-animation gallery
 (R2784000, `https://github.com/Jlore-Studios/JackiOh/blob/cefa23e20e843ca685cb4bf4b9cce979b3aa0046/docs/polish/9-card-animations.md`): over the fixture board it plays any drawn motif
