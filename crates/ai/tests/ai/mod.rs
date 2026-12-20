@@ -154,6 +154,7 @@ pub mod vg_activate_attack;
 pub mod vg_crit;
 pub mod vg_hand_luck;
 pub mod vg_heroes;
+pub mod vg_humans_catalysts;
 pub mod vg_mechanics;
 pub mod vg_power_items;
 pub mod vg_slice_c;
