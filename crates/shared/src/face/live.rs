@@ -11,8 +11,7 @@ use indexmap::IndexMap;
 use jackioh_engine::state::{Slumber, StarshipMemory};
 use jackioh_engine::wire::{
     AnimatedView, BackrowView, CardDef, CardElement, CardMark, CardType, CardView, CopiedTextView,
-    Enchantment, HandView, Keyword, PlayerView, PreviewValue, QuestView, SideView, Tag, TallyView, Tuning,
-    UnitView,
+    Enchantment, Keyword, PlayerView, PreviewValue, QuestView, SideView, Tag, TallyView, Tuning, UnitView,
 };
 use serde::{Deserialize, Serialize};
 
@@ -495,9 +494,12 @@ fn listed(view: &PlayerView) -> Vec<(LiveCard, bool)> {
                 .chain(&side.resolving)
                 .map(|card| (LiveCard::from(card), false)),
         );
-        if let HandView::Cards(cards) = &side.hand {
-            out.extend(cards.iter().map(|card| (LiveCard::from(card), true)));
-        }
+        // R7599000: a card revealed one at a time is face up too.
+        out.extend(
+            side.face_up_hand()
+                .into_iter()
+                .map(|card| (LiveCard::from(card), true)),
+        );
     }
     out
 }

@@ -619,7 +619,7 @@ fn hide(card: &mut CardInstance, def_id: &str) {
 }
 
 /// R222, §9.1, §10.8: libraries, the opponent's hand bar Ground Truth (R4592003) and the hidden backrow
-/// (R33, R686) become stand-ins. R5865300: cards revealed one at a time keep their faces.
+/// (R33, R686) become stand-ins. R5865300, R7599000: cards revealed one at a time keep their faces.
 fn conceal_from(base: &mut GameState, viewer: PlayerId) {
     let opponent = opponent_of(viewer);
     // R4592003, R5865300: read before anything is blanked, as `view_for` does.
@@ -705,6 +705,8 @@ fn conceal_from(base: &mut GameState, viewer: PlayerId) {
 /// `secret_modes`. Continuations keep their shape.
 fn forget_hidden_records(state: &GameState, base: &mut GameState, viewer: PlayerId) {
     let opponent = opponent_of(viewer);
+    // R7599000: which of the viewer's own cards the opponent saw.
+    base.players[viewer].revealed_hand_cards = None;
     base.opening = None;
     base.glitch_boards = None;
     if let Some(last_boards) = base.last_boards.as_mut() {

@@ -1446,16 +1446,22 @@ pub fn legal_selections_for(
                     }
                 }
                 FilterOf::Zone => {
+                    let any_zone = filter.and_then(|filter| filter.any_zone) == Some(true);
                     // R8389004: `lockedOk` adds an empty Locked zone a move may enter.
                     let locked_ok = filter.and_then(|filter| filter.locked_ok) == Some(true);
                     for row in BOTH_ROWS {
                         for slot in crate::zones::slots_of(side, row) {
-                            let open = crate::zones::is_open(state, slot)
-                                || (locked_ok
-                                    && crate::zones::is_locked(state, slot)
-                                    && crate::zones::takes_move(state, slot)
-                                    && !crate::geometry::in_hole(state, slot));
-                            if !open {
+                            // R8341005: `anyZone` takes a filled zone too, never one in a hole.
+                            let offered = if any_zone {
+                                !crate::geometry::in_hole(state, slot)
+                            } else {
+                                crate::zones::is_open(state, slot)
+                                    || (locked_ok
+                                        && crate::zones::is_locked(state, slot)
+                                        && crate::zones::takes_move(state, slot)
+                                        && !crate::geometry::in_hole(state, slot))
+                            };
+                            if !offered {
                                 continue;
                             }
                             let selection = Selection::Zone {

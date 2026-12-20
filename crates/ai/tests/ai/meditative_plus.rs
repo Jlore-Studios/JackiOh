@@ -233,7 +233,8 @@ fn r1181001_the_ai_weighs_both_supply_drop_modes_at_each_price_it_can_pay() {
     for (mana, embiggens) in [
         (5, vec![Some(false), Some(true)]),
         (4, vec![Some(false), Some(true)]),
-        (3, vec![Some(false)]),
+        // (2), Embiggened (3) since #8341.
+        (3, vec![Some(false), Some(true)]),
         (2, vec![Some(false)]),
     ] {
         let seed = format!("ai-supply-drop-{mana}");
@@ -307,8 +308,9 @@ fn r1181002_the_ai_is_offered_the_gardens_dearer_choice_only_when_it_can_pay_the
                 _ => None,
             });
             assert_eq!(paid, Some(dearer), "the normal price plus the premium");
-            // Radiant and Embiggened, the Wand draws 4 (#2179).
-            assert_eq!(result.state.players[AI].hand.len(), 5, "played Radiant");
+            // Radiant and Embiggened, the Wand draws 2 since #8341; 4 before
+            // (#2179).
+            assert_eq!(result.state.players[AI].hand.len(), 3, "played Radiant");
         }
     }
 }

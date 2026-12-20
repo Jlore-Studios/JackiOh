@@ -405,9 +405,9 @@ mod tests {
         // R3139001.
 
         #[test]
-        fn r3139001_the_sixth_downside_makes_the_whole_hand_radiant_and_the_count_restarts() {
+        fn r3139001_the_fourth_downside_makes_the_whole_hand_radiant_and_the_count_restarts() {
             let mut s = counting(false, 0);
-            for n in 1..=5 {
+            for n in 1..=3 {
                 s.start_turn().answer(json!(LOSE_THREE));
                 assert_eq!(counted(&s), n, "after downside {n}");
                 assert!(!radiance(&s).iter().any(|&radiant| radiant), "after downside {n}: no card is Radiant yet");
@@ -415,25 +415,21 @@ mod tests {
 
             s.start_turn().answer(json!(LOSE_THREE));
 
-            // The 6th: every hand card, the five drawn since included; count back to 0. The turn's own draw comes
-            // after (R62), so it is plain.
-            assert_eq!(radiance(&s).len(), 2 + 6);
+            // The 4th: every hand card, the three drawn since included; count back to 0.
+            // The turn's own draw comes after (R62), so it is plain.
+            assert_eq!(radiance(&s).len(), 2 + 4);
             assert!(held_before_the_draw(&s).iter().all(|&radiant| radiant), "{:?}", radiance(&s));
             assert_eq!(radiance(&s).iter().filter(|&&radiant| !radiant).count(), 1);
             assert_eq!(counted(&s), 0);
-            s.expect_health(P1, 30 - 6 * 3);
-            // The count starts over (the hand holds 10 at most, §2.4).
+            s.expect_health(P1, 30 - 4 * 3);
             for n in 1..=2 {
                 s.start_turn().answer(json!(EXILE_BOTTOM));
                 assert_eq!(counted(&s), n);
             }
-            assert_eq!(radiance(&s).len(), 10);
+            assert_eq!(radiance(&s).len(), 8);
             assert_eq!(radiance(&s).iter().filter(|&&radiant| !radiant).count(), 1 + 2, "the cards drawn since are plain");
-            // It repeats every 6.
-            for _ in 0..3 {
-                s.start_turn().answer(json!(EXILE_BOTTOM));
-            }
-            assert_eq!(counted(&s), 5);
+            s.start_turn().answer(json!(EXILE_BOTTOM));
+            assert_eq!(counted(&s), 3);
             s.start_turn().answer(json!(SUMMON_PILLOW));
             assert!(held_before_the_draw(&s).iter().all(|&radiant| radiant), "{:?}", radiance(&s));
             assert_eq!(counted(&s), 0);
@@ -442,9 +438,9 @@ mod tests {
         #[test]
         fn r3139001_each_of_the_three_downsides_counts_one() {
             for pick in [EXILE_BOTTOM, LOSE_THREE, SUMMON_PILLOW] {
-                let mut s = counting(false, 4);
+                let mut s = counting(false, 2);
                 s.start_turn().answer(json!(pick));
-                assert_eq!(counted(&s), 5, "{pick}");
+                assert_eq!(counted(&s), 3, "{pick}");
                 assert!(!radiance(&s).iter().any(|&radiant| radiant), "{pick}");
                 s.start_turn().answer(json!(pick));
                 assert_eq!(counted(&s), 0, "{pick}");
@@ -454,8 +450,8 @@ mod tests {
 
         /// The downside's own effect resolves too, in the pick that makes the hand Radiant.
         #[test]
-        fn r3139001_the_sixth_downside_still_does_what_it_says() {
-            let mut s = counting(false, 5);
+        fn r3139001_the_fourth_downside_still_does_what_it_says() {
+            let mut s = counting(false, 3);
             s.start_turn().answer(json!(LOSE_THREE));
             s.expect_health(P1, 27);
             assert!(held_before_the_draw(&s).iter().all(|&radiant| radiant));
@@ -475,13 +471,11 @@ mod tests {
         }
 
         #[test]
-        fn r3139001_the_radiant_face_counts_each_of_its_two_picks_so_three_turns_make_the_hand_radiant() {
+        fn r3139001_the_radiant_face_counts_each_of_its_two_picks_so_two_turns_make_the_hand_radiant() {
             let mut s = counting(true, 0);
-            for turn in 1..=2 {
-                s.start_turn().answer(json!(LOSE_THREE)).answer(json!(EXILE_BOTTOM));
-                assert_eq!(counted(&s), 2 * turn);
-                assert!(!radiance(&s).iter().any(|&radiant| radiant));
-            }
+            s.start_turn().answer(json!(LOSE_THREE)).answer(json!(EXILE_BOTTOM));
+            assert_eq!(counted(&s), 2);
+            assert!(!radiance(&s).iter().any(|&radiant| radiant));
 
             s.start_turn().answer(json!(SUMMON_PILLOW)).answer(json!(EXILE_BOTTOM));
 
@@ -489,10 +483,10 @@ mod tests {
             assert!(held_before_the_draw(&s).iter().all(|&radiant| radiant));
         }
 
-        /// The count crosses the threshold mid-turn: the first pick is the 6th, the second starts a new count.
+        /// The count crosses the threshold mid-turn: the first pick is the 4th, the second starts a new count.
         #[test]
-        fn r3139001_the_second_pick_of_a_turn_starts_the_next_count_when_the_first_was_the_6th() {
-            let mut s = counting(true, 5);
+        fn r3139001_the_second_pick_of_a_turn_starts_the_next_count_when_the_first_was_the_4th() {
+            let mut s = counting(true, 3);
 
             s.start_turn().answer(json!(LOSE_THREE));
             assert_eq!(counted(&s), 0);
@@ -514,11 +508,11 @@ mod tests {
             assert!(!radiance(&s).iter().any(|&radiant| radiant));
         }
 
-        /// A Degrade or Buff moves the declared 6: an Upgrade makes it the 5th.
+        /// A Degrade or Buff moves the declared 4: an Upgrade makes it the 3rd.
         #[test]
-        fn r386_r3139001_the_downsides_are_a_declared_number_an_upgrade_makes_it_5() {
-            let mut s = counting(false, 4);
-            assert_eq!(crate::upgrade_number(&mut s, MASK, "downsides"), 5);
+        fn r386_r3139001_the_downsides_are_a_declared_number_an_upgrade_makes_it_3() {
+            let mut s = counting(false, 2);
+            assert_eq!(crate::upgrade_number(&mut s, MASK, "downsides"), 3);
 
             s.start_turn().answer(json!(LOSE_THREE));
 

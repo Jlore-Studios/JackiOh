@@ -704,6 +704,7 @@ pub enum StateBadgeKind {
     Trace,
     CastOnDiscard,
     DisenchantDiscount,
+    Overload,
     Animated,
     Berserk,
     Frozen,

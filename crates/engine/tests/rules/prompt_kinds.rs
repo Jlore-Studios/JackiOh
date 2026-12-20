@@ -1025,7 +1025,7 @@ mod e17_the_other_players_hand_as_a_prompt_classic_11 {
                 .collect::<Vec<_>>()
         );
         assert_eq!(shown[2].radiant, Some(true));
-        // The chooser sees the hand as a count: the prompt is the only window.
+        // The chooser sees the hand as a count, each card the prompt shows beside it (R7599000).
         assert_eq!(view_for(&state, P1).opponent.hand, HandView::Count { count: 3 });
         expect_only_that_it_is_open(&state, P2, P1, None);
         assert!(

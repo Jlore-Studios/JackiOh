@@ -1,7 +1,8 @@
 //! Meditative #43 CN Jade Market (SPEC §8.8 row 43, §2.4, §6.3; R65, R348).
 //! X is chosen with the play, 1 to the caster's current mana (R348); cost modifiers never apply (R65). Then
 //! `add_to_hand` the Rock (M #39.1) X times, Radiant on the Radiant face; the hand cap burns extras (§2.4). A
-//! Nerf or Buff moves X by 1 at resolution (§6.3's X row).
+//! Nerf or Buff moves X by 1 at resolution (§6.3's X row). Since #8341
+//! it then draws `draw`, which a hand the Rocks fill burns (§2.4); R767000 keeps the old faces.
 
 use jackioh_engine::prelude::*;
 
@@ -9,15 +10,19 @@ pub const ID: &str = "meditative-043";
 
 pub const ROCK: &str = "meditative-039-1";
 
-fn market(radiant: bool) -> Script {
+fn market(radiant: bool, draws: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
             // R348: X is at least 1 (the validator refused 0); `ctx.x` is X as Nerf and Buff tuned it (§6.3's X
             // row, `tuning::x_of`); `max(0)` keeps a tuned-down X from underflowing.
             let x = ctx.x.max(0);
-            (0..x)
+            let mut effects: Vec<Effect> = (0..x)
                 .map(|_| add_to_hand(json_as(json!({ "defId": ROCK, "radiant": radiant }))))
-                .collect()
+                .collect();
+            if draws {
+                effects.push(draw(json_as(json!({ "count": param(&*ctx, "draw") }))));
+            }
+            effects
         })),
         ..Script::default()
     }
@@ -25,8 +30,15 @@ fn market(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: market(false),
-        radiant: market(true),
+        base: market(false, true),
+        radiant: market(true, true),
+    }
+}
+
+pub fn script_before_balance_vi() -> CardScripts {
+    CardScripts {
+        base: market(false, false),
+        radiant: market(true, false),
     }
 }
 
@@ -37,14 +49,18 @@ mod tests {
     use super::ROCK;
 
     const FILLER: &str = "core-008";
+    const DRAWN: &str = "stand-in (2) 2/2";
 
     #[test]
-    fn x_3_adds_three_base_rocks() {
-        let mut s = scenario(json!({ "p1": { "hand": [ID, FILLER] }, "p2": { "hand": [FILLER] } }));
+    fn x_3_adds_three_base_rocks_then_draws_a_card() {
+        let mut s = scenario(json!({
+            "p1": { "hand": [ID, FILLER], "library": [DRAWN] },
+            "p2": { "hand": [FILLER] },
+        }));
 
         s.play(ID, json!({ "x": 3 }));
 
-        assert_eq!(def_ids(&s.hand(P1)), vec![FILLER, ROCK, ROCK, ROCK]);
+        assert_eq!(def_ids(&s.hand(P1)), vec![FILLER, ROCK, ROCK, ROCK, DRAWN]);
         assert!(s.hand(P1).iter().skip(1).all(|card| !card.radiant));
     }
 
@@ -59,9 +75,12 @@ mod tests {
     }
 
     #[test]
-    fn the_hand_cap_burns_the_rest() {
+    fn the_hand_cap_burns_the_rest_and_the_draw() {
         let mut s = scenario(json!({
-            "p1": { "hand": [ID, FILLER, FILLER, FILLER, FILLER, FILLER, FILLER, FILLER, FILLER, FILLER] },
+            "p1": {
+                "hand": [ID, FILLER, FILLER, FILLER, FILLER, FILLER, FILLER, FILLER, FILLER, FILLER],
+                "library": [DRAWN],
+            },
             "p2": { "hand": [FILLER] },
         }));
 
@@ -72,12 +91,13 @@ mod tests {
         assert_eq!(def_ids(&s.hand(P1)).iter().filter(|def| *def == ROCK).count(), 1);
         let burned = def_ids(&s.pile(P1, "graveyard"));
         assert_eq!(burned.iter().filter(|def| *def == ROCK).count(), 2);
+        assert!(burned.contains(&DRAWN.to_string()), "the draw burns too");
     }
 
     #[test]
-    fn radiant_rocks_are_radiant() {
+    fn radiant_rocks_are_radiant_and_it_draws_a_card() {
         let mut s = scenario(json!({
-            "p1": { "hand": [card_spec(ID, true), FILLER] },
+            "p1": { "hand": [card_spec(ID, true), FILLER], "library": [DRAWN] },
             "p2": { "hand": [FILLER] },
         }));
 
@@ -88,5 +108,18 @@ mod tests {
             hand.iter().filter(|card| card.def_id == ROCK).collect();
         assert_eq!(rocks.len(), 2);
         assert!(rocks.iter().all(|card| card.radiant));
+        assert!(hand.iter().any(|card| card.def_id == DRAWN));
+    }
+
+    #[test]
+    fn r767000_kept_before_balance_vi_it_draws_nothing() {
+        crate::under_kept(ID, script_before_balance_vi(), || {
+            let mut s = scenario(json!({
+                "p1": { "hand": [ID, FILLER], "library": [DRAWN] },
+                "p2": { "hand": [FILLER] },
+            }));
+            s.play(ID, json!({ "x": 2 }));
+            assert_eq!(def_ids(&s.hand(P1)), vec![FILLER, ROCK, ROCK]);
+        });
     }
 }

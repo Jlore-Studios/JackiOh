@@ -121,7 +121,7 @@ const STINKYSCAPE_FIXTURE: &str = include_str!("../tests/fixtures/stinkyscape-go
 const START_FIXTURE_SEED: u32 = 1;
 
 /// The golden seed `STINKYSCAPE_FIXTURE` records: 19, found by #7130's method. Of seeds 1..=60, only 19, 37, 43
-/// and 48 replay identically with every pool rotated; 43's game has six steps, 19's 43.
+/// and 48 replay identically with every pool rotated; 43's game has six steps, 19's 43 (50 since #8341).
 #[cfg(test)]
 const STINKYSCAPE_FIXTURE_SEED: u32 = 19;
 
@@ -143,8 +143,8 @@ pub(crate) const CLASSIC_HASH: &str = "bbc33b0e";
 /// The state hash `MEDITATIVE_FIXTURE` ends on.
 pub(crate) const MEDITATIVE_HASH: &str = "56508b9c";
 
-/// The state hash `STINKYSCAPE_FIXTURE` ends on.
-pub(crate) const STINKYSCAPE_HASH: &str = "6724939e";
+/// The state hash `STINKYSCAPE_FIXTURE` ends on, re-recorded with #8341.
+pub(crate) const STINKYSCAPE_HASH: &str = "dc620d32";
 
 /// The co-op record's pinned setup, which `golden record --duos` plays: its seed, then a deck for each seat of
 /// `DUOS_SEATS`, `core-NNN` from `DUOS_RECORD_FIRST_CARD` on, `DUOS_RECORD_DECK_SIZE` cards a seat, in seat order.

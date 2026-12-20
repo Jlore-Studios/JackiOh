@@ -1,6 +1,7 @@
 //! C+ #40 Appropriations (SPEC §8.7 row 40, E38, E39, R58, R60, R80, R81, R177, R311, R348, R380, R581,
 //! R3135002, R3563000, R3996201, R4154105, R4666000, R5700000, R656, R767000, R70, R4453000, R13, R1081000, R97, R7372001).
-//! The mode is chosen with the play (R81); X is at least 1 (R348), no number below 1. `script_before_5700`,
+//! The mode is chosen with the play (R81); X is at least 1 (R348), no number below 1. R8341008's
+//! numbers since #8341; `script_before_balance_vi` keeps those before. `script_before_5700`,
 //! `script_v0_6_12b`, `script_v0_6_6h` and `script_v0_6_5b` keep the numbers before #5700 (R5700000), #4666
 //! (R4666000), #4154 (R4154105) and #3996 (R3996201) for replays.
 //! Military and Healthcare are E38's buffs and grants over your field (tops of piles) and hand, a hand
@@ -37,9 +38,14 @@ struct Face {
     armor: PerX,
 }
 
-/// R5700000: Military X−1 (Radiant 3X−3), Culture 8X% (20X%).
-const BASE: Face = Face { attack: (1, 1, 1), books: (5, 3, 2), percent: (8, 1, 0), health: (2, 1, 2), armor: (1, 1, 0) };
-const RADIANT: Face = Face { attack: (3, 1, 3), books: (17, 5, 2), percent: (20, 1, 0), health: (5, 1, 1), armor: (2, 1, 0) };
+/// R8341008: Military ⌊X/2⌋+1 (Radiant ⌊9X/4⌋), Education X Books (3X−1), Culture (9X+5)% ((20X+10)%),
+/// Healthcare +2X Health and Armor X (+(5X+1), Armor 2X).
+const BASE: Face = Face { attack: (1, 2, -1), books: (1, 1, 0), percent: (9, 1, -5), health: (2, 1, 0), armor: (1, 1, 0) };
+const RADIANT: Face = Face { attack: (9, 4, 0), books: (3, 1, 1), percent: (20, 1, -10), health: (5, 1, -1), armor: (2, 1, 0) };
+const BASE_BEFORE_BALANCE_VI: Face =
+    Face { attack: (1, 1, 1), books: (5, 3, 2), percent: (8, 1, 0), health: (2, 1, 2), armor: (1, 1, 0) };
+const RADIANT_BEFORE_BALANCE_VI: Face =
+    Face { attack: (3, 1, 3), books: (17, 5, 2), percent: (20, 1, 0), health: (5, 1, 1), armor: (2, 1, 0) };
 const BASE_BEFORE_5700: Face = Face { attack: (2, 1, 2), books: (5, 3, 2), percent: (6, 1, 0), health: (2, 1, 2), armor: (1, 1, 0) };
 const RADIANT_BEFORE_5700: Face = Face { attack: (4, 1, 3), books: (17, 5, 2), percent: (16, 1, 0), health: (5, 1, 1), armor: (2, 1, 0) };
 /// R767000: the numbers through v0.6.12b, before #4666 (R4154105).
@@ -62,8 +68,8 @@ const BASE_V0_3_7B: Face = Face { attack: (2, 1, 0), books: (2, 1, 0), percent: 
 const RADIANT_V0_3_7B: Face = Face { attack: (5, 1, 0), books: (5, 1, 0), percent: (25, 1, 0), health: (7, 1, 0), armor: (2, 1, 0) };
 const ALL: i32 = 100;
 
-/// A face's number at `x`: "2X−3" is `(2, 1, 3)` and "⌊5X/3⌋−2" `(5, 3, 2)`, the division rounding down
-/// (R4154105). No number is below 1 (R3135002): at X = 1 the base "X−1" reads 1, not 0. The floor has
+/// A face's number at `x`: "2X−3" is `(2, 1, 3)`, "⌊5X/3⌋−2" `(5, 3, 2)` and "9X+5" `(9, 1, -5)`, the division
+/// rounding down (R4154105). No number is below 1 (R3135002): at X = 1 the base "X−1" reads 1, not 0. The floor has
 /// stood since #3135, so v0.6.5b's and v0.6.6h's faces read as they ran; no older kept face comes near it.
 fn at((per_x, over, less): PerX, x: i32) -> i32 {
     (per_x * x / over - less).max(1)
@@ -116,6 +122,13 @@ pub fn script() -> CardScripts {
     CardScripts {
         base: appropriations(BASE, REACH),
         radiant: appropriations(RADIANT, REACH),
+    }
+}
+
+pub fn script_before_balance_vi() -> CardScripts {
+    CardScripts {
+        base: appropriations(BASE_BEFORE_BALANCE_VI, REACH),
+        radiant: appropriations(RADIANT_BEFORE_BALANCE_VI, REACH),
     }
 }
 
@@ -449,16 +462,21 @@ mod tests {
             assert!(listed(&s).contains(&json!({ "defId": MENACE, "radiant": false, "count": 1 })));
         }
 
-        /// R5700000: 3X−3 at X = 2 is 3 (4X−3, 5, before #5700).
+        /// R8341008: ⌊9X/4⌋ at X = 2 is 4.
         #[test]
-        fn r5700000_radiant_3x_less_3_attack_and_rush() {
+        fn r8341008_radiant_9x_over_4_attack_and_rush() {
             let mut s = appropriations(true, json!({}), json!({}));
             s.play(APPROPRIATIONS, json!({ "x": 2, "modes": ["Military"] }));
             let timmy = unit(&s, P1, 1);
-            s.expect_stats(&timmy, json!({ "attack": 6 }));
+            s.expect_stats(&timmy, json!({ "attack": 7 }));
             assert!(keywords_of(&s, &timmy).contains(&"Rush".to_string()));
-            assert_eq!(mine(&s, VANILLA, "hand").buffs.attack, 3);
+            assert_eq!(mine(&s, VANILLA, "hand").buffs.attack, 4);
             assert_eq!(mine(&s, MENACE, "library").buffs.attack, 0);
+            crate::under_kept(APPROPRIATIONS, super::super::script_before_balance_vi(), || {
+                let mut s = appropriations(true, json!({}), json!({}));
+                s.play(APPROPRIATIONS, json!({ "x": 2, "modes": ["Military"] }));
+                s.expect_stats(unit(&s, P1, 1), json!({ "attack": 6 }));
+            });
             crate::under_kept(APPROPRIATIONS, super::super::script_before_5700(), || {
                 let mut s = appropriations(true, json!({}), json!({}));
                 s.play(APPROPRIATIONS, json!({ "x": 2, "modes": ["Military"] }));
@@ -628,12 +646,17 @@ mod tests {
             assert_eq!(events_json(&s).iter().filter(|event| event["type"] == "libraryOverflow").count(), 2);
         }
 
-        /// R4154105: ⌊17X/5⌋−2 at X = 2 is 4 (5 through v0.6.6h).
+        /// R8341008: 3X−1 at X = 2 is 5.
         #[test]
-        fn r4154105_radiant_17x_over_5_less_2_books() {
+        fn r8341008_r4154105_radiant_3x_less_1_books() {
             let mut s = appropriations(true, json!({ "library": [] }), json!({}));
             s.play(APPROPRIATIONS, json!({ "x": 2, "modes": ["Education"] }));
-            assert_eq!(s.pile(P1, "library").len(), 4);
+            assert_eq!(s.pile(P1, "library").len(), 5);
+            crate::under_kept(APPROPRIATIONS, super::super::script_before_balance_vi(), || {
+                let mut s = appropriations(true, json!({ "library": [] }), json!({}));
+                s.play(APPROPRIATIONS, json!({ "x": 2, "modes": ["Education"] }));
+                assert_eq!(s.pile(P1, "library").len(), 4);
+            });
         }
     }
 
@@ -689,10 +712,14 @@ mod tests {
             (turned, cards.len() - turned)
         }
 
-        /// R7372001: X stops at 10, where the base's 8X is 80 and the kept 6X 60, so some card stays.
+        /// R7372001: X stops at 10, where the base's 9X+5 is 95 and the kept 6X 60, so some card
+        /// stays.
         #[test]
-        fn r5700000_r7372001_base_8x_is_80_at_x_10_so_some_card_stays_over_seeds_and_x_11_is_refused() {
+        fn r8341008_r7372001_base_9x_plus_5_is_95_at_x_10_so_some_card_stays_over_seeds_and_x_11_is_refused() {
             assert!((0..200).any(|n| culture(false, X_CEILING, n).1 > 0));
+            crate::under_kept(APPROPRIATIONS, super::super::script_before_balance_vi(), || {
+                assert!((0..200).any(|n| culture(false, X_CEILING, n).1 > 0));
+            });
             crate::under_kept(APPROPRIATIONS, super::super::script_before_5700(), || {
                 assert!((0..200).any(|n| culture(false, X_CEILING, n).1 > 0));
             });
@@ -705,9 +732,13 @@ mod tests {
         }
 
         #[test]
-        fn r5700000_radiant_20x_at_x_4_is_80_so_some_card_stays_over_seeds_and_at_x_5_every_card_turns() {
+        fn r8341008_radiant_20x_plus_10_at_x_4_is_90_so_some_card_stays_over_seeds_and_at_x_5_every_card_turns() {
             assert!((0..200).any(|n| culture(true, 4, n).1 > 0));
             assert_eq!(culture(true, 5, 0), (5, 0));
+            crate::under_kept(APPROPRIATIONS, super::super::script_before_balance_vi(), || {
+                assert!((0..200).any(|n| culture(true, 4, n).1 > 0));
+                assert_eq!(culture(true, 5, 0), (5, 0));
+            });
             crate::under_kept(APPROPRIATIONS, super::super::script_before_5700(), || {
                 assert!((0..200).any(|n| culture(true, 6, n).1 > 0));
                 assert_eq!(culture(true, 7, 0), (5, 0));
@@ -837,15 +868,15 @@ mod tests {
         use super::*;
 
         #[test]
-        fn e38_r4666000_your_units_on_the_field_and_in_your_hand_get_2x_less_2_health_and_armor_x_which_stacks_with_printed_armor_your_deck_does_not() {
+        fn e38_r8341008_your_units_on_the_field_and_in_your_hand_get_2x_health_and_armor_x_which_stacks_with_printed_armor_your_deck_does_not() {
             let mut s = appropriations(false, json!({ "field": [TIMMY, ARMORED] }), json!({}));
             s.play(APPROPRIATIONS, json!({ "x": 3, "modes": ["Healthcare"] }));
             let timmy = unit(&s, P1, 1);
-            s.expect_stats(&timmy, json!({ "attack": 3, "health": 7 }));
+            s.expect_stats(&timmy, json!({ "attack": 3, "health": 9 }));
             assert_eq!(s.stats(&timmy).armor, 3);
             assert_eq!(s.stats(unit(&s, P1, 2)).armor, 10);
             let vanilla = mine(&s, VANILLA, "hand");
-            assert_eq!(vanilla.buffs.health, 4);
+            assert_eq!(vanilla.buffs.health, 6);
             assert_eq!(vanilla.granted_keywords, vec![Keyword::Armor { n: 3 }]);
             let deck = mine(&s, MENACE, "library");
             assert_eq!(deck.buffs.health, 0);
@@ -861,19 +892,24 @@ mod tests {
             s.play(APPROPRIATIONS, json!({ "x": 2, "modes": ["Healthcare"] }));
             s.play(VANILLA, json!({ "zone": 2 }));
             let vanilla = unit(&s, P1, 2);
-            s.expect_stats(&vanilla, json!({ "attack": 4, "health": 6 }));
+            s.expect_stats(&vanilla, json!({ "attack": 4, "health": 8 }));
             assert_eq!(s.stats(&vanilla).armor, 2);
         }
 
-        /// R4666000: 5X−1 at X = 2 is 9 (6 through v0.6.12b); the Armor 2X is kept.
+        /// R8341008: 5X+1 at X = 2 is 11, Armor 2X.
         #[test]
-        fn r4666000_radiant_5x_less_1_health_and_armor_2x() {
+        fn r8341008_radiant_5x_plus_1_health_and_armor_2x() {
             let mut s = appropriations(true, json!({}), json!({}));
             s.play(APPROPRIATIONS, json!({ "x": 2, "modes": ["Healthcare"] }));
             let timmy = unit(&s, P1, 1);
-            s.expect_stats(&timmy, json!({ "health": 12 }));
+            s.expect_stats(&timmy, json!({ "health": 14 }));
             assert_eq!(s.stats(&timmy).armor, 4);
             assert_eq!(mine(&s, MENACE, "library").buffs.health, 0);
+            crate::under_kept(APPROPRIATIONS, super::super::script_before_balance_vi(), || {
+                let mut s = appropriations(true, json!({}), json!({}));
+                s.play(APPROPRIATIONS, json!({ "x": 2, "modes": ["Healthcare"] }));
+                s.expect_stats(unit(&s, P1, 1), json!({ "health": 12 }));
+            });
         }
 
         /// R767000, R4154105: through v0.6.12b the Radiant ⌊17X/5⌋ at X = 2 was 6, and reached the deck too.
@@ -897,8 +933,17 @@ mod tests {
         use super::*;
         use crate::scripts::classic_plus::c040_appropriations as card;
 
-        /// (radiant, X, Attack, Books, Health, Armor) by the formulas, each at least 1 (R4666000).
+        /// (radiant, X, Attack, Books, Health, Armor) by the formulas, each at least 1 (R4666000, R8341008).
         const ROWS: [(bool, i32, i32, usize, i32, i32); 6] = [
+            (false, 1, 1, 1, 2, 1),
+            (false, 4, 3, 4, 8, 4),
+            (false, 6, 4, 6, 12, 6),
+            (true, 1, 2, 2, 6, 2),
+            (true, 4, 9, 11, 21, 8),
+            (true, 6, 13, 17, 31, 12),
+        ];
+        /// R767000: the same before #8341 (R8341008).
+        const ROWS_BEFORE_BALANCE_VI: [(bool, i32, i32, usize, i32, i32); 6] = [
             (false, 1, 1, 1, 1, 1),
             (false, 4, 3, 4, 6, 4),
             (false, 6, 5, 8, 10, 6),
@@ -934,8 +979,11 @@ mod tests {
         ];
 
         #[test]
-        fn r5700000_military_education_and_healthcare_at_x_1_4_and_6_on_both_faces_none_on_the_deck() {
+        fn r8341008_r5700000_military_education_and_healthcare_at_x_1_4_and_6_on_both_faces_none_on_the_deck() {
             played_rows(ROWS, false);
+            crate::under_kept(APPROPRIATIONS, card::script_before_balance_vi(), || {
+                played_rows(ROWS_BEFORE_BALANCE_VI, false)
+            });
             crate::under_kept(APPROPRIATIONS, card::script_before_5700(), || played_rows(ROWS_BEFORE_5700, false));
         }
 
@@ -972,18 +1020,21 @@ mod tests {
         }
 
         #[test]
-        fn r5700000_culture_is_8x_percent_and_radiant_20x_percent_at_x_1_4_and_6() {
+        fn r8341008_culture_is_9x_plus_5_percent_and_radiant_20x_plus_10_percent_at_x_1_4_and_6() {
             for (radiant, x, percent) in [
-                (false, 1, 8),
-                (false, 4, 32),
-                (false, 6, 48),
-                (true, 1, 20),
-                (true, 4, 80),
-                (true, 6, 120),
+                (false, 1, 14),
+                (false, 4, 41),
+                (false, 6, 59),
+                (true, 1, 30),
+                (true, 4, 90),
+                (true, 6, 130),
             ] {
                 let face = if radiant { card::RADIANT } else { card::BASE };
                 assert_eq!(card::at(face.percent, x), percent, "radiant {radiant} X {x}");
             }
+            // R5700000: 8X% and 20X% before #8341.
+            let (base, radiant) = (card::BASE_BEFORE_BALANCE_VI, card::RADIANT_BEFORE_BALANCE_VI);
+            assert_eq!((card::at(base.percent, 4), card::at(radiant.percent, 4)), (32, 80));
             let (base, radiant) = (card::BASE_BEFORE_5700, card::RADIANT_BEFORE_5700);
             assert_eq!((card::at(base.percent, 4), card::at(radiant.percent, 4)), (24, 64));
             // Through v0.6.12b: ⌊17X/4⌋% and 12X% (R4154105).
@@ -1038,11 +1089,48 @@ mod tests {
             }
         }
 
+        /// R8341008: Military and Education read as before at X = 3 and X = 4 and higher at X = 1 or 2, none lower
+        /// there; Culture and Healthcare are higher at every X X_CEILING allows, the Armor kept.
+        #[test]
+        fn r8341008_military_and_education_rise_at_x_1_and_2_only_culture_and_healthcare_at_every_x() {
+            use jackioh_engine::config::X_CEILING;
+            let faces = [
+                (card::BASE, card::BASE_BEFORE_BALANCE_VI),
+                (card::RADIANT, card::RADIANT_BEFORE_BALANCE_VI),
+            ];
+            for (now, before) in faces {
+                for x in 3..=4 {
+                    assert_eq!(card::at(now.attack, x), card::at(before.attack, x), "Military X {x}");
+                    assert_eq!(card::at(now.books, x), card::at(before.books, x), "Education X {x}");
+                }
+                let low = |number: fn(&card::Face) -> card::PerX| -> (i32, i32) {
+                    (1..=2).fold((0, 0), |(more, less), x| {
+                        let (a, b) = (card::at(number(&now), x), card::at(number(&before), x));
+                        (more + i32::from(a > b), less + i32::from(a < b))
+                    })
+                };
+                for (mode, number) in [
+                    ("Military", (|face: &card::Face| face.attack) as fn(&card::Face) -> card::PerX),
+                    ("Education", |face: &card::Face| face.books),
+                ] {
+                    let (more, less) = low(number);
+                    assert!(more >= 1 && less == 0, "{mode}");
+                }
+                for x in 1..=X_CEILING {
+                    assert!(card::at(now.percent, x) > card::at(before.percent, x), "Culture X {x}");
+                    assert!(card::at(now.health, x) > card::at(before.health, x), "Healthcare X {x}");
+                    assert_eq!(card::at(now.armor, x), card::at(before.armor, x), "Armor X {x}");
+                }
+            }
+        }
+
         #[test]
         fn r3135002_no_number_of_either_face_is_below_1_at_any_x() {
             for face in [
                 card::BASE,
                 card::RADIANT,
+                card::BASE_BEFORE_BALANCE_VI,
+                card::RADIANT_BEFORE_BALANCE_VI,
                 card::BASE_BEFORE_5700,
                 card::RADIANT_BEFORE_5700,
                 card::BASE_V0_6_12B,

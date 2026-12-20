@@ -1779,3 +1779,26 @@ fn r5865551_heroic_and_cast_on_discard_are_terms_and_heroic_power_stays_plain() 
         assert!(!lines[0].rule.is_empty(), "{id}");
     }
 }
+
+/// R7599000: a seen card in the opponent's hand is listed face up; its unseen neighbor is not.
+#[test]
+fn r7599000_a_seen_card_in_the_opponents_hand_has_its_live_face() {
+    use jackioh_engine::testkit::scenario;
+
+    jackioh_cards::register_all();
+    let mut built = scenario(json!({
+        "seed": "r7599000-face",
+        "active": "p1",
+        "p1": { "library": ["core-005", "core-005"] },
+        "p2": { "hand": ["core-005", "core-008"], "library": ["core-005", "core-005"] },
+    }));
+    let hand: Vec<String> = built.hand(PlayerId::P2).iter().map(|card| card.id.clone()).collect();
+    built.state_mut().players[PlayerId::P2].revealed_hand_cards = Some(vec![hand[1].clone()]);
+    let view = jackioh_engine::view_for(built.state(), PlayerId::P1);
+    let faces = view_faces(view.clone());
+    let face = faces.get(&hand[1]).expect("a face for the seen card");
+    assert_eq!(face.def_id, "core-008");
+    assert!(face.in_play);
+    assert!(!faces.contains_key(&hand[0]), "the unseen card has no face");
+    assert_eq!(named_face(&view, named("core-008", false, Some(&hand[1]), None)).def_id, "core-008");
+}

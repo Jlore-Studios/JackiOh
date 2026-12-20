@@ -852,6 +852,15 @@ queues by queue, account, IP cluster and the `matchPlayerBots` opt-in (`MATCH_PL
 tokens' (R7862006); `report_refusal` Report bot's rules (R7862007). `PeopleQueue` names a queue. Tests:
 `tests/bot_people.rs`.
 
+## `src/bot_play.rs`: the reference bot's choices (SPEC §9.14, The v1 surface; #7864)
+
+What `cargo jackioh bot-play` (`crates/tools/src/bot_play.rs`) sends, from the `legal` frame and its seat's
+`view` alone (R7864001): `choose` sends one of `legal`, never `NEVER_SENT`'s concession, draw offer or stalls,
+in `PREFERENCE`'s order (a prompt's answer, the whole hand kept, plays, the hero first), and ends the turn past
+`BOT_PLAY_TURN_ACTIONS_MAX` actions; `standing_move` waits out a standing that admits no game, and
+`retry_after_ms` a 429 (`BOT_PLAY_RETRY_MS` without `retryAfterMs`). The server's end-to-end test plays arena
+games through the same choices. Tests: `tests/bot_play.rs`.
+
 ## Tests
 
 `tests/series.rs` holds the series rules' tests, moved from `crates/server`'s API tests
