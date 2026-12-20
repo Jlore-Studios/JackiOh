@@ -50962,7 +50962,7 @@
       "provider": "claude-3",
       "queued_at": "2026-12-20T05:03:42Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "pending:911db446-1797746045",
+      "run_id": "50588359589",
       "runs_on": "ubuntu-latest",
       "spot_check_of": 8456,
       "started_at": "2026-12-20T05:55:16Z",
