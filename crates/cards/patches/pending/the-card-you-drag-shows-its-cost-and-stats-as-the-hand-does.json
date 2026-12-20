@@ -1,0 +1,17 @@
+{
+  "title": "Patch: the card you drag shows its cost and stats as the hand does, so an X card reads X and a discount stays green",
+  "sources": "#8424",
+  "notes": "Issue #8424: the drag ghost's cost reads face.cost.text, so an X card shows X instead of 0, and carries the cost tone and the three-digit step as the hand's gem does; its attack and health carry the face's tone. The tone colours are custom properties in cards.css's :root. Claims --visual because the change touches apps/web/src/cards/ (R2529000). Nothing plays differently.",
+  "player": {
+    "title": "The dragged card shows its true cost",
+    "new": [],
+    "balance": [],
+    "changes": [],
+    "text": [],
+    "fixes": [
+      "A card you drag from your hand shows the same cost as in your hand: an X card reads X, not 0, and a discounted cost stays green."
+    ]
+  },
+  "cards": [],
+  "visual": true
+}

@@ -22,6 +22,13 @@ export { HIDDEN_QUIET_MS, IDLE_QUIET_MS } from "./quiet.ts";
 export const WATCH_RECONNECT_MS = 2_000;
 export const WATCH_RECONNECT_ATTEMPTS = 5;
 
+/**
+ * R8491000: the close codes that follow a `forbidden` frame and still read as a drop to retry: a server
+ * fault (1011, "internal error") and an upgrade past the account's budget (4429, `ws_server.rs`'s
+ * `rate_limited`). 4401 is the sign-in's (R1115000); 4403, 4404 and any other code are a refusal.
+ */
+export const WATCH_RETRY_CLOSE_CODES: readonly number[] = [1011, 4429];
+
 /** How often a watched game's clock repaints (presentation only, not a SPEC value). */
 export const WATCH_CLOCK_TICK_MS = 250;
 
