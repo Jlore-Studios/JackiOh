@@ -35,7 +35,7 @@ use crate::evaluate::{
 use crate::lethal::{deft_ready_switch, ready_gap};
 use crate::simulate::{
     AnswersTried, LineStatus, SimStep, best_auto_answer, charge_announced, line_status, note_sim_panic,
-    ranks_every_card, simulate, surcharge_nodes, turn_scorer_forecast,
+    ranks_every_card, simulate, surcharge_nodes,
 };
 use crate::types::NodeCounter;
 use jackioh_engine::crit::crit_amount;
@@ -464,7 +464,7 @@ fn reduce_for(
 ) -> Option<SimStep> {
     // R4809000: cut here, not node by node, nor read as passed up.
     let surcharge = surcharge_nodes(state, actor, action);
-    if counter.used() + surcharge + turn_scorer_forecast(state, actor, action) > counter.limit() {
+    if counter.used() + surcharge > counter.limit() {
         return None;
     }
     for _ in 0..surcharge {
