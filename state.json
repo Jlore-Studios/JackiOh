@@ -49702,9 +49702,11 @@
         "by": "`claude` (strong)",
         "sha": "aa1de98b30e703995d71a6def0864e9c9c2534d1"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-20T01:42:10Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-20T02:01:00Z",
         "family": "claude",
@@ -49714,6 +49716,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -40; sed -n 40,90p apps/web/src/routes/commandEntries.ts; cat spec/rulings/R2118000.md; sed -n 25,35p spec/10-engine-guide/10.10-client-rendering.md\"}\n- said: Edit the source and spec.\n- Bash: {\"command\": \"python3 - <<'E'\\np='apps/web/src/routes/commandEntries.ts'\\ns=open(p).read()\\ns=s.replace(''' * R2118000: the common actions. Practice, Play and (#2705) the Dungeon run are not repeated \u2026\n- Bash: {\"command\": \"cd apps/web/src/routes; grep -n \\\"zh\\\\|setLocale\\\\|afterEach\\\\|beforeEach\\\" command-menu.test.tsx | head -20\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8410/apps/web/src/routes; sed -n 176,203p command-menu.test.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8410/apps/web/src/routes; python3 - <<'E'\\np='command-menu.test.tsx'\\ns=open(p).read()\\ns=s.replace(''' \\\"action-practice\\\",\\n \\\"action-play\\\",\\n // \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8410/apps/web/src/routes; python3 - <<'E'\\np='command-menu.test.tsx'\\ns=open(p).read()\\ns=s.replace(''' fireEvent.keyDown(input, { key: \\\"ArrowDown\\\"\u2026\n- said: Remove the leftover duplicate test.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8410/apps/web/src/routes; python3 - <<'E'\\np='command-menu.test.tsx'\\ns=open(p).read()\\na=s.index(' it(\\\"R2118000 the ArrowUp from the top wraps\\\"')\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8410 && cargo jackioh spec check 2>&1 | tail -8\", \"timeout\": 600000}\n- Bash: {\"command\": \"tail -15 /tmp/claude-1001/-home-runner-work--temp-work-item-8410/2ac32d4d-2ce0-4d0e-8648-a994d47cd6d7/tasks/bq1o55oma.output\"}\n- Bash: {\"command\": \"pnpm --dir apps/web typecheck 2>&1 | tail -5; pnpm exec eslint apps/web/src/routes/commandEntries.ts apps/web/src/routes/command-menu.test.tsx 2>&1 | tail; git status --short\", \"timeout\"\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the command menu lists the Tutorial, now that it has its own page\"} --> The Ctrl/Cmd+K command menu now lists Tutorial right after Practice, and choosing it opens `/tutorial`. **What changed** - `apps/web/src/routes/commandEntries.ts`: `commandActions()\u2026"
       },
+      "interruptions": 0,
       "issue": 8410,
       "kind": "review",
       "live": "reviewing",
