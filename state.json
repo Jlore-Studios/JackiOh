@@ -52960,7 +52960,16 @@
       "failures": 0,
       "feedback_since": "2026-12-20T09:59:32Z",
       "issue": 7989,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-6",
+        "rejections": [],
+        "reviews": [],
+        "sha": "8c315d2282ddfc0e90efdad2935508cbfc6cdad2",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
