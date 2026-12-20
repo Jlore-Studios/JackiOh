@@ -50166,6 +50166,8 @@
       }
     },
     "8453": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-20T02:01:46Z",
@@ -50179,8 +50181,11 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8441; git status --short | head; git log --oneline 80a25850f..2ca8c4c73 --no-merges | grep -v 73a58561b | head -20; git diff 80a25850f 2ca8c4c73^2 --\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8441; for c in fe61751e7 81d3f7703 50742e19c 851395221; do git show --stat --format='%h %s' $c | head -20; done\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8441; git show 851395221 -- apps/web/src/game/net.ts crates/server/src/actor/ws_server.rs | head -90; git show 81d3f7703 --format=%B -s | head -5; gi\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8441; sed -n 270,285p crates/shared/src/economy/rewards.rs; grep -rn 'BOT_ARENA_DAY_MS\\\\b' crates/shared/src/config.rs crates/server/src/config.rs; g\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8441; python3 - <<'EOF'\\ndoc='docs/implicit-states.md'\\nt=open(doc).read()\\na=\\\"| AR7 | the account at its concurrency or daily cap | Reachable | 409\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8441; grep -n '^## \\\\|^# ' .bot-notes.md | head; grep -c 'since #8434 an open ticket' docs/implicit-states.md; cargo fmt; cargo fmt --check && echo f\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8441; python3 - <<'EOF'\\np='.bot-notes.md'\\nt=open(p).read()\\nj=t.index('## Log')\\nstate='''## State\\n\\n- Done (all in the tree): bot-route caller me\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8441; ls apps/web/src/wasm/pkg 2>&1 | head -2; ls node_modules >/dev/null 2>&1 && echo nm-ok; timeout 600 pnpm exec eslint apps/web/src/i18n/i18n.ts \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8441; cat > /tmp/chain.sh <<'EOF'\\ncd /home/runner/work/_temp/work/item-8441\\nwhile ! grep -q EXIT /tmp/clippy.log; do sleep 5; done\\ntimeout 1500 ca\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8441; grep -c \\\"request\\\\.: mapped\\\" docs/implicit-states.md; grep -n '^\\\\*\\\\*Checked at\\\\*\\\\* `80a25850fa`' docs/implicit-states.md | wc -l; grep -c\u2026\n- Bash: {\"command\": \"sleep 240; cat /tmp/clippy.log | grep -E '^(warning|error)|EXIT' | head\"}\n- Bash: {\"command\": \"sleep 100; grep -E '^(warning|error)|EXIT' /tmp/clippy.log | head; tail -2 /tmp/clippy.log\"}\n- said: Clippy passes for `jackioh-server` with `-D warnings`. Server tests running next.\n- Bash: {\"command\": \"sleep 110; grep -E 'test result|FAILED|EXIT' /tmp/srv4.log | head\"}\n- Bash: {\"command\": \"sleep 115; grep -E 'test result|FAILED|EXIT' /tmp/srv4.log | head\"}\n- Bash: {\"command\": \"sleep 110; cat /tmp/spec.log | tail -5; cat /tmp/comments.log 2>/dev/null | tail -5\"}\n- said: Meanwhile, drafting the PR body.\n- Bash: {\"command\": \"sleep 100; tail -4 /tmp/spec.log; tail -4 /tmp/comments.log 2>/dev/null\"}\n- tool error: Exit code 1 \u001b[1m\u001b[92m Compiling\u001b[0m jackioh-run v0.5.0 (/home/runner/work/_temp/work/item-8441/crates/run) \u001b[1m\u001b[92m Compiling\u001b[0m jackioh-ai v0.5.0 (/home/runner/work/_temp/work/item-8441/crates/ai)\u2026\n- Bash: {\"command\": \"sleep 115; tail -4 /tmp/spec.log; tail -4 /tmp/comments.log 2>/dev/null\"}\n- Bash: {\"command\": \"sleep 115; tail -2 /tmp/wasm2.log\"}\n- Bash: {\"command\": \"sleep 115; tail -2 /tmp/wasm2.log\"}\n- Bash: {\"command\": \"sleep 110; tail -2 /tmp/wasm2.log\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8441; timeout 900 pnpm exec vitest run --project web apps/web/src/i18n/i18n.test.ts apps/web/src/routes/practice.test.tsx 2>&1 | grep -E 'Test Files|\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8441; git status --short; git diff --stat HEAD | tail -3; echo \\\"- Resumed run: fmt ok, clippy -p jackioh-server ok, server api::bot_+api::daily 139 \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8441; timeout 900 cargo test -p jackioh-server --test server -- actor::bot_token_seat 2>&1 | grep -E 'test result|FAILED'\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: audit the codebase for dead code, duplicates and zombie routes, 2026-12-20\"} --> ## Summary This is the 2026-12-20 audit. Everything the plan set out is built, and the checks I ran pass (listed under How it was tested). It removes one dead method, merge\u2026"
       },
       "issue": 8441,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-20T03:20:57Z",
         "from_run": "50568056354",
         "gates": [
           {
@@ -50305,7 +50310,11 @@
         "source": "build",
         "until": "2026-12-20T03:49:42Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-20T03:19:42Z",
+      "run_id": "pending:22616e98-1797736822",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17344847348,
@@ -50323,6 +50332,9 @@
         "provider": "claude-8",
         "run": "50568056354"
       },
+      "started_at": "2026-12-20T03:20:57Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -50336,9 +50348,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-20T03:15:39Z",
+    "at": "2026-12-20T03:20:57Z",
     "url": "",
-    "what": "build #8423 on claude-4"
+    "what": "review #8453 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-20T03:08:08Z",
