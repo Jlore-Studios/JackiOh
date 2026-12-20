@@ -1811,6 +1811,43 @@ fn lasting_mods_worth(side: &PlayerState, own: bool, w: &EvalWeights) -> f64 {
         .sum()
 }
 
+/// R7999000, R7767006, R7319000: while `side` holds a `maxManaUpkeep` modifier, the crystals its next
+/// `turns` refreshes' maxima (the turns the decision's root expects the game to run on, `Prices::stay_turns`,
+/// else `expected_turns_left` on the state) stand above (signed) the maxima its count alone would give
+/// (`next_turn_crystals`' count, growing `CRYSTALS_PER_TURN` a turn to its cap): its lasting offset
+/// (`mana.perm_mod`, which Payday Loan's set makes) less the upkeep paid by then, each maximum floored at 0
+/// as `max_mana_for` floors it. Each modifier pays at the side's turn ends, so by the side's
+/// t-th coming refresh it has paid t times while it is the side's turn, once fewer otherwise or when made
+/// during this turn's end (`fromTurn`). 0 with no upkeep held: the evaluation reads no other max mana.
+fn upkeep_crystals(state: &GameState, player: PlayerId, side: &PlayerState, turns: i32) -> i32 {
+    let owing: Vec<(i32, bool)> = side
+        .mods
+        .iter()
+        .filter_map(|held| match held.kind {
+            ModifierKind::MaxManaUpkeep { amount, from_turn } if amount > 0 => {
+                Some((amount, state.active == player && from_turn != Some(state.turn)))
+            }
+            _ => None,
+        })
+        .collect();
+    if owing.is_empty() {
+        return 0;
+    }
+    let stolen = stolen_mana_crystals_of(side);
+    let count = side.mana.max - side.mana.perm_mod - stolen;
+    let cap = MAX_MANA + side.mana_cap_bonus.unwrap_or(0);
+    (1..=turns)
+        .map(|ahead| {
+            let natural = (count + ahead * CRYSTALS_PER_TURN).min(cap.max(count)) + stolen;
+            let paid: i32 = owing
+                .iter()
+                .map(|&(amount, pays_now)| amount * if pays_now { ahead } else { ahead - 1 })
+                .sum();
+            (natural + side.mana.perm_mod - paid).max(0) - natural
+        })
+        .sum()
+}
+
 /// R848, R849: `player`'s progress toward a held alternative win in [0, 1]: `condition_met`'s measure (hero
 /// health, graveyard count, `board_totals`' lesser acting-Unit total) over the threshold (met at ≤ 0).
 fn alt_win_progress(state: &GameState, player: PlayerId, condition: AltWinCondition, threshold: i32) -> f64 {
@@ -2141,6 +2178,11 @@ fn material(state: &GameState, player: PlayerId, seat: PlayerId, w: &EvalWeights
     value += alt_win_worth(state, player, w);
     if w.lasting_player_mods_read {
         value += lasting_mods_worth(side, player == seat, w);
+    }
+    // R7999000: a held max mana upkeep (VG #190's Payday Loan) against the maxima its count alone gives.
+    if w.max_mana_upkeep != 0.0 {
+        let turns = prices.stay_turns.unwrap_or_else(|| expected_turns_left(state));
+        value += w.max_mana_upkeep * f64::from(upkeep_crystals(state, player, side, turns));
     }
     // R1225: on its controller's turn an unused base-face Jlarna is tributed at end of turn: worth nothing.
     let lapsing: Vec<String> = if state.active == player {
