@@ -2311,6 +2311,12 @@
   }
 }
 
+/* The zzz and the board marks (R8394000, below) share one size. */
+.cf .cf-sick,
+:is(.cf, .field-badges) .board-marks {
+  font-size: max(7px, 8cqmin);
+}
+
 /* R849000's zzz: a summoning-sick unit (`UnitView.sick`) wears Hearthstone's mark at the portrait's right
    edge, under the Vanilla stamp. A pill like the state rail's badges, so it reads in greyscale and without
    motion; it drifts a little under the motion gate below (shared with the foil sweep), and Reduce motion
@@ -2327,7 +2333,6 @@
     0 0 0 max(1px, 0.5cqw) rgb(232 236 248 / 0.75),
     0 0.3cqh 0.8cqh color-mix(in srgb, var(--pal-black) 60%, transparent);
   color: #e8ecf8;
-  font-size: max(7px, 8cqmin);
   font-style: italic;
   font-weight: 800;
   line-height: 1.3;
@@ -2496,7 +2501,6 @@
   flex-direction: row-reverse;
   align-items: center;
   gap: 1px;
-  font-size: max(7px, 8cqmin);
   line-height: 1;
   pointer-events: none;
 }
