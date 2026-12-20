@@ -49276,6 +49276,8 @@
       }
     },
     "8432": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-19T23:59:59Z",
@@ -49289,8 +49291,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -50; cat apps/admin/src/Players.tsx; cat apps/admin/src/testids.ts | grep -n -i player\"}\n- Bash: {\"command\": \"cd apps/admin; sed -n 148,166p src/testids.ts; grep -n \\\"export\\\" src/Game.tsx | head -20; sed -n 95,140p src/Live.tsx; sed -n 130,140p README.md; grep -n -i \\\"playerMatch\\\\|visually\\\" R\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8415/apps/admin; sed -n 150,215p src/Players.test.tsx; grep -n \\\"replay\\\" src/Live.test.tsx | head -20; grep -n \\\"REPLAY_PAGE\\\" src/test/canned.ts; g\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8415/apps/admin; sed -n 225,246p src/Live.test.tsx; sed -n 1,30p src/Live.test.tsx | grep -n import; grep -n \\\"admin-player\\\" README.md\"}\n- said: Now the edits.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8415/apps/admin; python3 - <<'EOF'\\nimport re\\np='src/Players.tsx'\\ns=open(p).read()\\ns=s.replace('''// An answer a newer search or choice has overta\u2026\n- Bash: {\"command\": \"pnpm exec prettier --check apps/admin/src apps/admin/README.md 2>&1 | tail -5; pnpm --dir apps/admin typecheck 2>&1 | tail -5; pnpm exec eslint apps/admin 2>&1 | tail -10; pnpm exec vite\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a player's match row on the dashboard's Players tab opens its replay\"} --> On the Players tab, each match whose log is kept now has an Open button. It shows that match's replay in place of the tab's body. Back returns to the list as it was. ## What chan\u2026"
       },
       "issue": 8415,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-20T00:15:19Z",
         "from_run": "50556775035",
         "gates": [
           {
@@ -49415,7 +49420,11 @@
         "source": "build",
         "until": "2026-12-20T00:44:06Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-20T00:14:06Z",
+      "run_id": "pending:aa55752c-1797725684",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17336924317,
@@ -49433,6 +49442,9 @@
         "provider": "claude-3",
         "run": "50556775035"
       },
+      "started_at": "2026-12-20T00:15:19Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -49446,9 +49458,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-20T00:11:10Z",
+    "at": "2026-12-20T00:15:19Z",
     "url": "",
-    "what": "review #8431 on claude-6"
+    "what": "review #8432 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-20T00:07:37Z",
