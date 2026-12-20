@@ -81838,7 +81838,8 @@
       "2026-12-20T10:58:00Z,claude-1,refusal,call,50596940276,101,2026-12-20T12:30:00Z,,,rejected,100,,2026-12-20T12:30:00Z"
     ],
     "runs": [
-      "2026-12-20T10:44:25Z,50614851504,claude-1,opus+sonnet,review,8402,medium,interrupted,5-hour cap,0,0,0,0,,101,101,,,1.1,claude-1,none,,0,,,"
+      "2026-12-20T10:44:25Z,50614851504,claude-1,opus+sonnet,review,8402,medium,interrupted,5-hour cap,0,0,0,0,,101,101,,,1.1,claude-1,none,,0,,,",
+      "2026-12-20T10:58:00Z,50596940276,claude-1,opus,review,8403,hard,interrupted,refusal,88.6,168,46391,7457765,4.0991,0,101,,,222.8,claude-1,fresh,,3,,,"
     ]
   },
   "version": 1
