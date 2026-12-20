@@ -169,5 +169,6 @@ pub mod vg_slice_c;
 pub mod vg_spell_luck_disenchant;
 pub mod vg_treants_miners;
 pub mod vg_wave2_13_40;
+pub mod vg_wave2_items;
 pub mod wide_lethal;
 pub mod zone_lock;
