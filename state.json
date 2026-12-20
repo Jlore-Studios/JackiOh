@@ -53573,6 +53573,40 @@
       "action": "plan",
       "asks": [],
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8403,
+          8400,
+          8091,
+          8355,
+          8417
+        ],
+        "building": [
+          8355,
+          8417
+        ],
+        "ends": "2026-12-20T22:19:22Z",
+        "paths": [
+          "crates/engine/src/wire/view.rs",
+          "crates/engine/src/damage.rs",
+          "crates/engine/src/view_for.rs",
+          "crates/cards/tests/cross/mod.rs",
+          "spec/10-engine-guide/10.8-viewfor.md",
+          "docs/v0.3.0/SURFACE.md",
+          "crates/engine/src/script.rs",
+          "crates/engine/src/testkit/golden.rs",
+          "crates/engine/tests/rules/meditative_riders.rs",
+          "crates/engine/src/state.rs",
+          "crates/engine/src/triggers.rs",
+          "crates/engine/src/prompts.rs",
+          "crates/engine/src/replacements.rs",
+          "crates/engine/src/draw.rs",
+          "crates/engine/src/testkit/invariants.rs",
+          "crates/engine/tests/rules/prompt_kinds.rs",
+          "crates/ai/src/simulate.rs"
+        ],
+        "since": "2026-12-20T20:19:22Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-20T19:00:44Z",
