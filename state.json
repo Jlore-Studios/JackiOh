@@ -53914,6 +53914,8 @@
       "stop_requested": false
     },
     "8522": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-20T18:08:21Z",
@@ -53927,8 +53929,13 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -60; wc -l crates/ai/tests/ai/vg_spell_luck_disenchant.rs\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8507/crates/ai/tests/ai/vg_spell_luck_disenchant.rs\"}\n- Bash: {\"command\": \"cat spec/rulings/R7998001.md spec/rulings/R7998004.md; ls crates/cards/src/scripts/vainglorious/ | grep -E 'c1(33|70)|c20[01]'; sed -n 1,60p crates/ai/tests/ai/support.rs\"}\n- Bash: {\"command\": \"cd crates/cards/src/scripts/vainglorious; for f in c133_disenchant_button.rs c170_gachaholics_anonymous.rs c200_in_pursuit_of_arcane_dust.rs c201_learning_to_spell.rs; do echo \\\"=== $f\\\"\u2026\n- tool error: Exit code 1 === c133_disenchant_button.rs //! SPEC \u00a78.16 VG #133 Disenchant Button (R5865100, R7758000, R7783003, R7760020, R1840005). //! A Spell: both lines are its caster's player modifiers for th\u2026\n- Bash: {\"command\": \"cd crates/cards/src/scripts/vainglorious; grep -n \\\"fn dusting\\\\|fn dust_leftmost\\\" -A20 c200_in_pursuit_of_arcane_dust.rs; grep -n \\\"FIELD_SPELL\\\" c200_in_pursuit_of_arcane_dust.rs | he\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8507; sed -n 36,150p crates/cards/src/scripts/vainglorious/c200_in_pursuit_of_arcane_dust.rs; sed -n 700,740p crates/engine/src/testkit/scenario.rs; \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8507; ls crates/cards/data* crates/cards/ 2>/dev/null | head; f=$(git ls-files | grep -m1 'catalog.json$'); echo $f; python3 -I -c \\\"\\nimport json,sy\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8507; grep -n \\\"Disenchant {\\\" crates/engine/src/wire/*.rs crates/engine/src/*.rs | head -5; grep -n \\\"pub line\\\" -B3 -A3 crates/ai/src/*.rs | head -\u2026\n- said: Now writing the tests.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8507; python3 - <<'EOF'\\np='crates/ai/tests/ai/vg_spell_luck_disenchant.rs'\\ns=open(p).read()\\ns=s.replace('''//! #7998: VG-U's rest-of-game Spell Da\u2026\n- said: Tests are compiling and running in the background. Meanwhile I'll look at the shape R7998000 uses for its **Covers.** line.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8507; cat spec/rulings/R7998000.md; grep -rn \\\"R7998001\\\\|R7998004\\\" --include=*.rs crates | grep -v tests/ai/vg_spell | head; grep -n \\\"lasting_mods\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8507; sed -n 1785,1830p crates/ai/src/evaluate.rs; sed -n 1158,1200p crates/ai/src/config.rs\"}\n- Bash: {\"command\": \"sleep 240; tail -30 /tmp/claude-1001/-home-runner-work--temp-work-item-8507/18254a13-e555-4ceb-afa2-4c88afc4ca1a/tasks/byporyds9.output\"}\n- Bash: {\"command\": \"tail -40 /tmp/claude-1001/-home-runner-work--temp-work-item-8507/18254a13-e555-4ceb-afa2-4c88afc4ca1a/tasks/byporyds9.output\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8507; python3 - <<'EOF'\\np='crates/ai/tests/ai/vg_spell_luck_disenchant.rs'\\ns=open(p).read()\\nold=''' let button = hand_id(s.state(), DISENCHANT_BUT\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8507; python3 - <<'EOF'\\np='spec/rulings/R7998001.md'\\ns=open(p).read()\\nold='''**Why.** A card goes on the list ([[R5679001]]) when Hard never plays\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8507; sed -n 1,12p spec/rulings/R7760022.md; grep -n \\\"Disenchant\\\\|lucky\\\" crates/ai/src/evaluate.rs | head -30\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8507; grep -n \\\"keyword\\\\.lucky\\\\|fn hand_card\\\\|hand_card_worth\\\\|fn hand_worth\\\\|Keyword::Lucky\\\\|Keyword::Disenchant\\\" crates/ai/src/*.rs | head -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8507; sed -n 1395,1460p crates/ai/src/evaluate.rs; grep -n \\\"\\\\.lucky\\\\b\\\\|lucky:\\\" crates/ai/src/evaluate.rs | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8507; python3 - <<'EOF'\\np='spec/rulings/R7998001.md'\\ns=open(p).read()\\nold=\\\"#170's Activate adds a hand card with Disenchant, which the hand readi\u2026\n- Bash: {\"command\": \"sleep 200; tail -8 /tmp/claude-1001/-home-runner-work--temp-work-item-8507/18254a13-e555-4ceb-afa2-4c88afc4ca1a/tasks/b4x6bx5k7.output\"}\n- Bash: {\"command\": \"sleep 110; tail -8 /tmp/claude-1001/-home-runner-work--temp-work-item-8507/18254a13-e555-4ceb-afa2-4c88afc4ca1a/tasks/b4x6bx5k7.output\"}\n- said: `spec check` and `comments check` both pass. Next: clippy, then the test file again with the new `can_play` guard.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8507; timeout 1500 sh -c 'cargo clippy -p jackioh-ai --all-targets -- -D warnings 2>&1 | tail -5; cargo test -p jackioh-ai --test ai vg_spell_luck_di\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8507; python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ni=s.index('## State')\\nj=s.index('## Log')\\ns=s[:i]+'''## State\\n- Done (run 2): 6 new \u2026\n- Bash: {\"command\": \"sleep 280; cat /tmp/run2-checks.txt\", \"timeout\": 300000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8507; echo \\\"- run 2: clippy -p jackioh-ai clean, 14/14 pass, fmt ok, spec check ok, comments check ok. Done.\\\" >> .bot-notes.md; git diff --stat\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: follow-up to #8472 from the after-merge spot-check\"} --> ## What changed The spot-check's finding was correct: no test showed Hard playing or using VG #170, #200 or #201, or casting #133. I added scene tests for them, and they show that Hard does each o\u2026"
       },
       "issue": 8507,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-20T18:52:07Z",
+      "run_id": "pending:7110949c-1797794113",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17382280556,
@@ -53946,6 +53953,9 @@
         "provider": "claude-4",
         "run": "50661086434"
       },
+      "started_at": "2026-12-20T19:15:46Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -54013,9 +54023,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-20T19:07:33Z",
+    "at": "2026-12-20T19:15:46Z",
     "url": "",
-    "what": "revise #8485 on claude-4"
+    "what": "review #8522 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-20T19:00:28Z",
