@@ -82720,7 +82720,8 @@
     ],
     "runs": [
       "2026-12-20T14:47:28Z,50635927637,claude-7,sonnet+opus,revise,8402,medium,blocked,,32.2,70,19298,2802054,0.975,25,28,,,5.3,claude-7,resumed,,1,,,",
-      "2026-12-20T14:48:24Z,50627579078,claude-8,sonnet+opus,build,8487,medium,built,,85.3,130,36840,5978693,1.521,33,44,,,7.9,,fresh,,2,,,"
+      "2026-12-20T14:48:24Z,50627579078,claude-8,sonnet+opus,build,8487,medium,built,,85.3,130,36840,5978693,1.521,33,44,,,7.9,,fresh,,2,,,",
+      "2026-12-20T15:19:14Z,50640362278,claude-8,sonnet+opus,review,8498,medium,approved,,22.3,30,9041,782378,0.7422,46,48,,,1.6,,none,,1,,,"
     ]
   },
   "version": 1
