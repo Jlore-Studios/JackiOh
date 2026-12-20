@@ -1177,14 +1177,15 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ),
     (
         "vainglorious-199",
-        "unjudged: its Activate came in #7781 (2026-12-16), after its last sweep (sweep-2026-12-15.md), so no sweep flag lists it yet",
+        "its one Activate tributes itself (R384), its way out of the damage each miss deals, which spends the \
+         card rather than earning on the turn it lands; Hard plays it: sweep-2026-12-19.md cleared it",
     ),
     ("vainglorious-200", VG_U_ACTIVATE),
     ("vainglorious-201", VG_U_ACTIVATE),
     ("vainglorious-202", VG_U_ACTIVATE),
     (
         "vainglorious-215-7",
-        "unjudged: its Activates came in #7781 (2026-12-16), after its last sweep (sweep-2026-12-15.md), so no sweep flag lists it yet",
+        "token summoned onto the field only (VG #215 Frozen Through Time's last reward), never played from a hand",
     ),
     ("vainglorious-216", VG_L_ACTIVATE),
 ];
@@ -2494,12 +2495,13 @@ pub const LAST_RESORT_WAIVED: &[(&str, &str)] = &[
         "vainglorious-096-1",
         "listing candidate: its Cry exiles its controller's hand, deck, graveyard and board and the search counts \
          the fatigue after at nothing (AI_EVAL.fatigue_draw), but it is played for the Heroic option it summons or \
-         adds (#7781, unjudged), so whether to hold it is a ruling of its own",
+         adds, a play `legal_actions` lists and the search weighs with no list (R5865020), so whether to hold it \
+         is a ruling of its own",
     ),
     (
         "vainglorious-096-2",
         "listing candidate: its Cry exiles its controller's deck after taking The Last Hero from it, its only \
-         way to reach that card (#7781, unjudged), so whether to hold it is a ruling of its own",
+         way to reach that card (R7760011), so whether to hold it is a ruling of its own",
     ),
 ];
 

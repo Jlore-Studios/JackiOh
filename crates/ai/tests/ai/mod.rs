@@ -157,6 +157,7 @@ pub mod vg_hand_luck;
 pub mod vg_heroes;
 pub mod vg_mechanics;
 pub mod vg_power_items;
+pub mod vg_quests;
 pub mod vg_slice_c;
 pub mod vg_treants_miners;
 pub mod wide_lethal;
