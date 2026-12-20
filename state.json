@@ -54556,7 +54556,7 @@
         "kind": "build",
         "model": "opus",
         "provider": "claude-4",
-        "round_tier": "strong",
+        "round_tier": "",
         "rounds_on": 8510,
         "rounds_used": 0,
         "since": "2026-12-20T20:57:19Z",
