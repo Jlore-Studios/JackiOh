@@ -1957,7 +1957,7 @@ arena).
 | AR4 | cancelled by the sweep: the token revoked, expired or no longer admitted | Reachable: an enqueue, then the owner's revoke | Cancelled before any pairing or house fill, no churn (R7861005: "A ticket whose token is no longer live, or whose standing no longer admits the arena, is cancelled by the sweep") | `…::r7861005_the_sweep_cancels_a_ticket_whose_token_its_owner_revoked` (new) |
 | AR5 | `matched` with no match, or `open` or `cancelled` with one | Unreachable: the claim writes both in one statement and 0120's `bot_arena_tickets_matched_check` refuses the rest (unlike state 20's Z17 and Z18) | — | — |
 | AR6 | a `DELETE` racing a claim | Reachable as a race | The cancel touches only an open row, so the claim's `matched` stands and the `DELETE` answers it as it is (R7861010: "a ticket already matched … is answered as it is") | Not checked |
-| AR7 | the account at its concurrency or daily cap | Reachable | 409 or 429 at the enqueue, no ticket (R7861006) | `…::r7861006_the_concurrency_and_daily_caps` |
+| AR7 | the account at its concurrency or daily cap | Reachable | 409 or 429 at the enqueue, no ticket; since #8434 an open ticket counts toward the day's starts from the moment it is taken (R7861006) | `…::r7861006_the_concurrency_and_daily_caps` |
 
 ## Not states (versions)
 
@@ -2271,7 +2271,10 @@ Each reads an older record; nothing is removed.
   (#8369's addresses), LS7, LS11 to LS14 (#8174's storage listener), AU9 (#8080's test), F25 and F37 (#8370's
   `botStanding`), P6, P12, P16, P19 and P23 (#8345, #8082), IK21 (#7894), Q29 and Z9, Z10, Z16, Z20, Z21 (#8380,
   #8374). Z16's unspecified tail, wrong since #6892 (the other doors' cancels do forget the ticket's end-to-end
-  seed and pin), is corrected.
+  seed and pin), is corrected. `main` moved while this ran: `851395221` (#8431) names the socket refusals' close codes
+  (`WS_CLOSE_UNAUTHORIZED`, `WS_CLOSE_FORBIDDEN`, `WS_CLOSE_NOT_FOUND`, the same 4401, 4403 and 4404) on both sides, and
+  `81d3f7703` (#8434, R7861006) counts an open arena ticket toward the day's cap (AR7); neither moves a row, and the
+  next audit's range still starts at `80a25850fa`.
 - **#8441's fixes,** each with a test that failed before it: LS14 (a tab whose language write was refused kept its
   notice after another tab stored that same language; R6984000's "a state-replacing storage event clears the
   flag, so … other tabs' writes never show it") and BC5 (`GET /api/bot/v1/me` answered `suspended` after the

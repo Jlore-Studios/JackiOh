@@ -13,8 +13,8 @@ use jackioh_server::app::{App, now_ms};
 use jackioh_server::bot_api::conduct::{admit, hour_start, reassess};
 use jackioh_server::bot_api::store::{BotConductRow, BotHourCountsRow, BotStandingUpdate};
 use jackioh_server::config::{
-    BOT_CLOCK_TURNS_BREACH_PERMILLE, BOT_CONDUCT_HOUR_MS, BOT_CONDUCT_MIN_GAMES, BOT_GAME_REFUSED_MAX, BOT_HOUR_REFUSALS_MAX,
-    BOT_STRIKES_TO_REVIEW, BOT_SUSPENSION_BASE_MS, BOT_THROTTLED_GAMES_PER_HOUR,
+    BOT_CLOCK_TURNS_BREACH_PERMILLE, BOT_CONDUCT_HOUR_MS, BOT_CONDUCT_MIN_GAMES, BOT_GAME_REFUSED_MAX,
+    BOT_HOUR_REFUSALS_MAX, BOT_STRIKES_TO_REVIEW, BOT_SUSPENSION_BASE_MS, BOT_THROTTLED_GAMES_PER_HOUR,
 };
 use jackioh_server::db::store::MatchRow;
 use jackioh_server::notifications::store::NotificationKind;
