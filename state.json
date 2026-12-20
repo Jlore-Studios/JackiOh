@@ -48372,6 +48372,10 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-20T00:00:46Z",
       "stop_requested": false,
+      "strike_log": [
+        "`claude-3` (claude, opus) rejected it: `task`: Three of the eight cards (S #22 Gatinsir, C+ #22 Blood Moon, M+ #22 Mountaintop Garden) were reached but their slow step was not found or ch"
+      ],
+      "strikes": 1,
       "suggestion": true,
       "taken_asks": [],
       "verdict_rounds": 0
