@@ -61,12 +61,12 @@ fn fold(mut hash: u64, text: &str) -> u64 {
 }
 
 /// R8354000: a kept puzzle's every promise: its inputs, its rating, its stored line judged, and its tier's
-/// checks passed on its own report.
-fn assert_judged(generated: &Generated, family: GoalFamily) {
+/// checks passed on its own report, generated on `version`.
+fn assert_judged(generated: &Generated, family: GoalFamily, version: &str) {
     let puzzle = &generated.puzzle;
     assert_eq!(GoalFamily::of(puzzle.goal), family);
     assert_eq!(puzzle.generator_version, PUZZLE_GENERATOR_VERSION);
-    assert_eq!(puzzle.catalog_version, PINNED);
+    assert_eq!(puzzle.catalog_version, version);
     let (low, high) = band(puzzle.tier);
     assert!(low <= puzzle.rating && puzzle.rating <= high, "{}", puzzle.rating);
     assert_eq!(puzzle.rating, rate(&generated.features, puzzle.tier));
@@ -92,7 +92,7 @@ fn r8354000_r8354001_r8354003_each_easy_goal_generates_a_judged_puzzle_and_the_s
     for (family, seed) in EASY_SEEDS {
         let generated = generated(family, seed);
         assert_eq!(generated.puzzle.tier, Tier::Easy);
-        assert_judged(&generated, family);
+        assert_judged(&generated, family, PINNED);
         hash = fold(
             hash,
             &serde_json::to_string(&generated.puzzle).expect("serializes"),
@@ -508,7 +508,7 @@ fn daily_generator_acceptance_rates() {
             tried += 1;
             match generate(seed, tier, family, catalog_version()) {
                 Ok(generated) => {
-                    assert_judged(&generated, family);
+                    assert_judged(&generated, family, catalog_version());
                     kept += 1;
                     candidates += generated.candidates;
                     nodes += generated.nodes;
