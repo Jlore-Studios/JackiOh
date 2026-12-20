@@ -16,7 +16,7 @@ fn turret(armor: i32) -> Script {
     Script {
         conditional_keywords: Some(Arc::new(move |args: HookArgs<'_>| {
             if no_enemy_unit_across(args.state, args.self_) {
-                vec![Keyword::Armor { n: armor }]
+                vec![Keyword::Armor { n: param_or(&args, "armor", armor) }]
             } else {
                 Vec::new()
             }

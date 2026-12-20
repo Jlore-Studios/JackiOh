@@ -32,7 +32,7 @@ const BULWARK_TURNS: i32 = 3;
 const PASSAGE_STEP: &str = "passage";
 const SIGIL_STEP: &str = "sigil";
 
-fn option_effects(option: &str) -> Vec<Effect> {
+fn option_effects(option: &str, bulwark_turns: i32) -> Vec<Effect> {
     match option {
         PASSAGE => vec![ask_move_zone(AskMoveZoneArgs { target: TargetSpec::SelfCard, step: PASSAGE_STEP.to_string() })],
         SIGIL => vec![choose_cell(json_as(json!({
@@ -40,13 +40,14 @@ fn option_effects(option: &str) -> Vec<Effect> {
             "cells": { "side": "self", "rows": ["units"] },
             "prompt": "Choose a zone",
         })))],
-        BULWARK => vec![raise_bulwark(RaiseBulwarkArgs { turns: BULWARK_TURNS })],
+        BULWARK => vec![raise_bulwark(RaiseBulwarkArgs { turns: bulwark_turns })],
         _ => vec![],
     }
 }
 
 fn cry(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
-    heroic_option_effects(ctx, &OPTIONS, option_effects)
+    let bulwark_turns = param_or(&*ctx, "bulwarkTurns", BULWARK_TURNS);
+    heroic_option_effects(ctx, &OPTIONS, |option| option_effects(option, bulwark_turns))
 }
 
 /// R7782011: Principal Arcanum's Freeze lands on the enemy Unit she attacks.
@@ -85,12 +86,12 @@ fn face(books: i32) -> Script {
             ),
             (
                 SIGIL_STEP,
-                hook(|_ctx| {
+                hook(|ctx| {
                     vec![throw_lane_sigil(ThrowLaneSigilArgs {
                         lane: None,
-                        damage: SIGIL_DAMAGE,
-                        heal: SIGIL_HEAL,
-                        turns: SIGIL_TURNS,
+                        damage: param_or(&*ctx, "damage", SIGIL_DAMAGE),
+                        heal: param_or(&*ctx, "heal", SIGIL_HEAL),
+                        turns: param_or(&*ctx, "sigilTurns", SIGIL_TURNS),
                     })]
                 }),
             ),

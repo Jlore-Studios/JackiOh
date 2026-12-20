@@ -14,6 +14,7 @@ const RADIANT_BUFFS: i32 = 3;
 
 pub fn five_stack(buffs: i32) -> Hook {
     hook(move |ctx| {
+        let buffs = if ctx.radiant { param_or(&*ctx, "buffs", buffs) } else { buffs };
         let mut ranked = units_by_rank(&*ctx.state, ctx.controller).into_iter();
         let Some((top, _)) = ranked.next() else {
             return vec![];
