@@ -64991,10 +64991,6 @@
       "refused_until": "2026-12-11T20:20:00Z",
       "spent": [
         {
-          "at": "2026-12-11T00:22:55Z",
-          "minutes": 8.3
-        },
-        {
           "at": "2026-12-11T00:23:49Z",
           "minutes": 1.6
         },
@@ -65789,16 +65785,13 @@
         {
           "at": "2026-12-19T23:20:32Z",
           "minutes": 4.1
+        },
+        {
+          "at": "2026-12-20T00:17:58Z",
+          "minutes": 20.3
         }
       ],
       "tokens_spent": [
-        {
-          "at": "2026-12-10T22:45:22Z",
-          "cache": 75432,
-          "cost": 0.1904,
-          "input": 6,
-          "output": 296
-        },
         {
           "at": "2026-12-10T23:38:44Z",
           "cache": 854882,
@@ -67191,14 +67184,21 @@
           "cost": 0.7274,
           "input": 38,
           "output": 10250
+        },
+        {
+          "at": "2026-12-20T00:17:58Z",
+          "cache": 1024769,
+          "cost": 0.4144,
+          "input": 42,
+          "output": 11404
         }
       ],
       "usage": {
         "five_hour": {
           "resets_at": "2026-12-20T02:00:00Z",
-          "utilization": 0.28
+          "utilization": 0.37
         },
-        "observed_at": "2026-12-19T23:20:32Z",
+        "observed_at": "2026-12-20T00:17:58Z",
         "status": "allowed"
       }
     },
@@ -78276,6 +78276,16 @@
   "usage_issue": {
     "issue": 2890,
     "pinned": true
+  },
+  "usage_spool": {
+    "readings": [
+      "2026-12-19T23:23:04Z,claude-8,ping,before,50553204985,30,2026-12-20T02:00:00Z,,,allowed,85,,",
+      "2026-12-19T23:24:03Z,claude-8,stream,call,50553204985,31,2026-12-20T02:00:00Z,,,allowed,85,,",
+      "2026-12-19T23:29:04Z,claude-8,stream,call,50553204985,33,2026-12-20T02:00:00Z,,,allowed,85,,",
+      "2026-12-19T23:30:19Z,claude-8,stream,call,50553204985,34,2026-12-20T02:00:00Z,,,allowed,85,,",
+      "2026-12-19T23:34:34Z,claude-8,stream,call,50553204985,35,2026-12-20T02:00:00Z,,,allowed,85,,",
+      "2026-12-19T23:43:34Z,claude-8,stream,call,50553204985,37,2026-12-20T02:00:00Z,,,allowed,85,,"
+    ]
   },
   "version": 1
 }
