@@ -52779,12 +52779,13 @@
       "merge_owner": "claude-7",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-7",
+      "provider": "claude-8",
       "queued_at": "2026-12-20T12:22:30Z",
-      "run_id": "50624718725",
+      "run_id": "pending:2b9504e5-1797780245",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1300,
-      "started_at": "2026-12-20T12:24:02Z",
+      "started_at": "2026-12-20T15:24:47Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -53805,9 +53806,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-20T15:23:49Z",
+    "at": "2026-12-20T15:24:47Z",
     "url": "",
-    "what": "review #8474 on claude-3"
+    "what": "spot-check #8484 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-20T15:16:45Z",
@@ -80200,7 +80201,15 @@
         "n": 1300,
         "pr": 8484,
         "queued_at": "2026-12-20T15:23:40Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "run_id": "pending:2b9504e5-1797780245",
         "sha": "a3aacc6ebc933db72c5b55c90fde4f53cec2e721",
+        "started_at": "2026-12-20T15:24:47Z",
         "status": "queued",
         "title": "Patch: the card you drag shows its cost and stats as the hand does, so an X card reads X and a discount stays green",
         "tries": 0
