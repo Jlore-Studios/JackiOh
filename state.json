@@ -47848,10 +47848,12 @@
           "provider": "claude-7",
           "tier": "strong"
         },
-        "at": "2026-12-19T23:05:22Z",
+        "at": "2026-12-20T00:43:32Z",
         "built_by": "claude-7",
         "by": "`claude` (strong)",
-        "sha": "5172cbd28e56625f99d4a938f48807c696352f98"
+        "carried_from": "5172cbd28e56625f99d4a938f48807c696352f98",
+        "resolved_by": "`claude` (strong)",
+        "sha": "e004392c208634f6beb24332992d071a348eade5"
       },
       "died": 0,
       "difficulty": "hard",
