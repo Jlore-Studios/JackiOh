@@ -35,6 +35,8 @@ mod replay;
 mod retcon;
 mod run_sim;
 mod sample_size;
+#[cfg(test)]
+mod scratch;
 mod seed_watch;
 mod selfplay;
 mod spec;
@@ -119,7 +121,8 @@ enum Command {
     Selfplay(selfplay::Args),
     /// `winrates --refresh <report.json>`: the win rates of record from production's windowed card figures, once per patch (R3882000).
     Winrates(winrates::Args),
-    /// `puzzle solve <file>`: one turn of a puzzle position searched in full, and the solver's report (§17.4).
+    /// `puzzle solve <file>`: one turn of a puzzle position searched in full, and the solver's report (§17.4);
+    /// `puzzle gen`: generated puzzles and their reports (§17.5).
     Puzzle(puzzle::Args),
 }
 

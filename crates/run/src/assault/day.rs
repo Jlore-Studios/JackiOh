@@ -25,6 +25,13 @@ const LEAP: (u32, u32, u32) = (4, 100, 400);
 /// IA1: the day's seed `assault-YYYY-MM-DD`; any other date is refused, only a real Gregorian date deals
 /// ([[R4579002]]).
 pub fn assault_day_seed(date: &str) -> Result<String, String> {
+    check_day(date)?;
+    Ok(format!("{ASSAULT_SEED_PREFIX}{date}"))
+}
+
+/// IA1, R8354004: whether `date` is a real Gregorian day written `YYYY-MM-DD`, or why not; the Assault's
+/// and the puzzles' day seeds both read it.
+pub(crate) fn check_day(date: &str) -> Result<(), String> {
     let refused = format!("{date:?} is not a day: write it YYYY-MM-DD");
     if date.len() != DATE_SHAPE.len() {
         return Err(refused);
@@ -46,7 +53,7 @@ pub fn assault_day_seed(date: &str) -> Result<String, String> {
     if month == 0 || day == 0 || day > days {
         return Err(refused);
     }
-    Ok(format!("{ASSAULT_SEED_PREFIX}{date}"))
+    Ok(())
 }
 
 fn upgrade_row(kind: AssaultUpgradeKind) -> (i32, i32, u8, i32) {

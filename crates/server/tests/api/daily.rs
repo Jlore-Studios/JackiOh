@@ -2494,6 +2494,82 @@ async fn push_send_failing_everywhere_leaves_next_sweep_due() {
     assert_eq!(notify_row(&app, &ada).await.last_push_at, None);
 }
 
+/// #8441 (docs/implicit-states.md, state 37, DN7): an email that went but whose mark-sent write failed is
+/// due again, and its retry carries the same Resend `Idempotency-Key` (`email_key`: the previous mark and
+/// the games, both unchanged), so the mail service drops the second (§9.13, #7849).
+#[tokio::test]
+async fn an_email_whose_mark_failed_goes_again_under_its_idempotency_key() {
+    let (quiet, ada, bo) = two_friends().await;
+    daily_game(&quiet, &ada, &bo, 3).await;
+    notifier_idle(&quiet).await;
+    let (service, seen) = fake_service(StatusCode::OK).await;
+    let app = app_with(
+        Some(quiet.db.clone()),
+        TestAppOptions { mail_api: Some(format!("{service}/emails")), ..TestAppOptions::default() },
+    )
+    .await;
+    let keys = |seen: &Requests| -> Vec<String> {
+        seen.lock()
+            .expect("the requests")
+            .iter()
+            .filter(|(at, _, _)| at == "/emails")
+            .map(|(_, headers, _)| {
+                headers
+                    .get("idempotency-key")
+                    .and_then(|key| key.to_str().ok())
+                    .expect("an idempotency key")
+                    .to_string()
+            })
+            .collect()
+    };
+    let now = app.daily.now();
+    fail_on(&app, "dailyNotify.sent", "the store cannot answer").await;
+    let swept = sweep(&app, now).await.expect("a sweep");
+    stop_failing(&app).await;
+    assert_eq!(swept.emailed, 0, "the mark failed, so nothing counts as sent");
+    // Both players owe the game something at its start, so each is emailed once, under a key of their own.
+    let mut first = keys(&seen);
+    first.sort();
+    assert_eq!(first.len(), 2, "{first:?}");
+    assert_ne!(first[0], first[1]);
+    assert_eq!(notify_row(&app, &ada).await.last_email_at, None);
+
+    let again = sweep(&app, now).await.expect("a sweep");
+    assert_eq!(again.emailed, 2);
+    let mut retried = keys(&seen).split_off(2);
+    retried.sort();
+    assert_eq!(retried, first, "each retry reuses its account's key");
+    assert_eq!(notify_row(&app, &ada).await.last_email_at, Some(now));
+}
+
+/// #8441 (state 37, DN4): a push claimed (`last_push_at` moved before the send, #7934) whose send failed
+/// and whose release then failed stays claimed: the next sweep sends no push for those games. Neither
+/// §9.13 nor #7934 says whether a lost reminder is preferred to a second one here (unspecified).
+#[tokio::test]
+async fn a_failed_push_whose_claim_could_not_be_released_is_not_sent_again() {
+    let (quiet, ada, bo) = two_friends().await;
+    daily_game(&quiet, &ada, &bo, 3).await;
+    notifier_idle(&quiet).await;
+    let (push_api, seen) = fake_service(StatusCode::INTERNAL_SERVER_ERROR).await;
+    subscribe(&quiet, &ada, 1, format!("{push_api}/push/1/gone")).await;
+    let app = app_with(
+        Some(quiet.db.clone()),
+        TestAppOptions { push_keys: Some(vapid_pair()), ..TestAppOptions::default() },
+    )
+    .await;
+    let now = app.daily.now();
+    fail_on(&app, "dailyNotify.pushRelease", "the store cannot answer").await;
+    let swept = sweep(&app, now).await.expect("a sweep");
+    stop_failing(&app).await;
+    assert_eq!(swept.pushed, 0);
+    assert_eq!(seen.lock().expect("the requests").len(), 1);
+    assert_eq!(notify_row(&app, &ada).await.last_push_at, Some(now), "the claim stands");
+
+    let again = sweep(&app, now).await.expect("a sweep");
+    assert_eq!(again.pushed, 0);
+    assert_eq!(seen.lock().expect("the requests").len(), 1, "no second push for the same games");
+}
+
 /// R5548000 (§9.13): a game already emailed gets no second email; a newly waiting game does.
 #[tokio::test]
 async fn r5548000_an_email_lists_a_game_once_until_a_new_game_waits() {

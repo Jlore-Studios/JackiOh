@@ -13,8 +13,8 @@ use jackioh_server::app::{App, now_ms};
 use jackioh_server::bot_api::conduct::{admit, hour_start, reassess};
 use jackioh_server::bot_api::store::{BotConductRow, BotHourCountsRow, BotStandingUpdate};
 use jackioh_server::config::{
-    BOT_CLOCK_TURNS_BREACH_PERMILLE, BOT_CONDUCT_MIN_GAMES, BOT_GAME_REFUSED_MAX, BOT_HOUR_REFUSALS_MAX,
-    BOT_STRIKES_TO_REVIEW, BOT_SUSPENSION_BASE_MS, BOT_THROTTLED_GAMES_PER_HOUR,
+    BOT_CLOCK_TURNS_BREACH_PERMILLE, BOT_CONDUCT_HOUR_MS, BOT_CONDUCT_MIN_GAMES, BOT_GAME_REFUSED_MAX,
+    BOT_HOUR_REFUSALS_MAX, BOT_STRIKES_TO_REVIEW, BOT_SUSPENSION_BASE_MS, BOT_THROTTLED_GAMES_PER_HOUR,
 };
 use jackioh_server::db::store::MatchRow;
 use jackioh_server::notifications::store::NotificationKind;
@@ -308,4 +308,58 @@ async fn r7860008_a_block_after_a_game_marks_the_objection() {
         readings.reasons.iter().all(|reading| reading.signal != ConductSignal::Objections),
         "under the minimum sample nothing is judged yet"
     );
+}
+
+// #8441, docs/implicit-states.md state 38 (BC5): `/me` reads the standing as `/standing` and `/qualify` do,
+// an ended suspension lapsed first, so the token "returns to probation" when its suspension ends
+// (R7860012), whichever route its bot asks.
+#[tokio::test(start_paused = true)]
+async fn r7860012_me_reads_an_ended_suspension_as_probation() {
+    let b = bench().await;
+    played(&b, 1, now_ms(), flooding).await;
+    reassess(&b.app, &b.token_id, now_ms()).await.expect("suspended");
+    let (status, _, body) = bot_call(&b.app, "GET", "/api/bot/v1/me", &b.token, json!(null), None).await;
+    assert_eq!((status, &body["standing"]), (200, &json!("suspended")), "{body}");
+    tokio::time::advance(std::time::Duration::from_millis(
+        u64::try_from(BOT_SUSPENSION_BASE_MS).expect("a length"),
+    ))
+    .await;
+    let (status, _, body) = bot_call(&b.app, "GET", "/api/bot/v1/me", &b.token, json!(null), None).await;
+    assert_eq!((status, &body["standing"]), (200, &json!("probation")), "{body}");
+    let (_, _, standing) = bot_call(&b.app, "GET", "/api/bot/v1/standing", &b.token, json!(null), None).await;
+    assert_eq!(standing["standing"], body["standing"], "both routes read one standing");
+}
+
+// #8441, state 38 (BC8): counts held in memory for an hour that has passed judge nothing (R7860010 judges
+// the current hour), and the next count drops them, so a token that never flushes them holds no memory.
+#[tokio::test]
+async fn r7860010_a_past_hours_unflushed_counts_go_with_the_next_count() {
+    let b = bench().await;
+    let first = hour_start(now_ms());
+    b.app.bot_tally.note_refusal(&b.token_id, first);
+    b.app.bot_tally.note_queue_churn(&b.token_id, first + 1);
+    let next = first + BOT_CONDUCT_HOUR_MS;
+    b.app.bot_tally.note_refusal(&b.token_id, next);
+    let held = b.app.bot_tally.take(&b.token_id);
+    let hours: Vec<(i64, i32, i32)> =
+        held.iter().map(|row| (row.hour_start, row.refusals, row.queue_churn)).collect();
+    assert_eq!(hours, vec![(next, 1, 0)], "only the current hour's count is held");
+    assert!(b.app.bot_tally.take(&b.token_id).is_empty(), "taken once");
+}
+
+// #8441, state 38 (BC10): a token its owner revoked is judged no more ("a token its owner revoked plays no
+// more", `reassess_in_tx`): a game recorded after the revoke strikes nothing and tells nobody.
+#[tokio::test]
+async fn r7860012_a_token_its_owner_revoked_is_never_judged_again() {
+    let b = bench().await;
+    set(&b, BotStanding::Good, 0, None).await;
+    let path = format!("/api/account/bots/{}", b.token_id);
+    api_expect(200, &b.app, "DELETE", &path, &b.owner.token, json!({})).await;
+    played(&b, 1, now_ms(), flooding).await;
+    assert_eq!(reassess(&b.app, &b.token_id, now_ms()).await, None);
+    let kept = q!(b.app, bot_standing_get(&b.token_id)).expect("the standing");
+    assert_eq!((kept.standing, kept.strikes, kept.suspended_until), (BotStanding::Good, 0, None));
+    assert!(kept.revoked_at.is_some(), "{kept:?}");
+    let rows = q!(b.app, notifications_page(&b.owner.id, None, 50));
+    assert!(rows.iter().all(|row| row.kind != NotificationKind::BotStanding), "no feed row");
 }

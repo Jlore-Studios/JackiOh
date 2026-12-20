@@ -13,7 +13,7 @@ use jackioh_engine::replay::{canonical, catalog_for};
 use jackioh_engine::rng::Rng;
 use jackioh_engine::state::{CardInstance, GameState};
 use jackioh_engine::wire::{
-    Action, ActionBody, CardDef, PLAYER_IDS, PlayerId, PromptKind, Selection, Winner, opponent_of,
+    Action, ActionBody, CardDef, PLAYER_IDS, PlayerId, PromptKind, Selection, Winner, Zone, opponent_of,
 };
 use jackioh_engine::zones::active_units_of;
 use serde::{Deserialize, Serialize};
@@ -22,8 +22,8 @@ use serde_json::Value;
 use super::judge::{is_solver_move, mirror_face, read_goal, unit_row};
 use super::{Goal, Puzzle, Tier};
 use crate::config::{
-    SOLVER_LANE_KEYWORDS, SOLVER_LANE_WORDS, SOLVER_NODES_EASY, SOLVER_NODES_EXTREME, SOLVER_NODES_HARD,
-    SOLVER_NODES_MEDIUM, SOLVER_ORDER_SAMPLES, SOLVER_SOLUTION_CAP,
+    PUZZLE_LOG_MAX_ACTIONS, SOLVER_LANE_KEYWORDS, SOLVER_LANE_WORDS, SOLVER_NODES_EASY, SOLVER_NODES_EXTREME,
+    SOLVER_NODES_HARD, SOLVER_NODES_MEDIUM, SOLVER_ORDER_SAMPLES, SOLVER_SOLUTION_CAP,
 };
 
 /// R8353003: the seed suffix of the stream `orderShare` shuffles the winning line's moves on.
@@ -148,6 +148,13 @@ pub fn solve(
     Ok(walk.report(&position.seed))
 }
 
+/// One state of the walk's stack and the next of its moves to try.
+struct Frame {
+    state: GameState,
+    moves: Vec<ActionBody>,
+    next: usize,
+}
+
 struct Walk {
     root: GameState,
     solver: PlayerId,
@@ -195,22 +202,19 @@ impl Walk {
         }
     }
 
-    /// R8353000: every move, depth first in the listing's order; a visited state is not expanded again.
-    fn expand(&mut self, state: &GameState) {
-        if self.stopped {
-            return;
-        }
-        if state
-            .pending
-            .as_ref()
-            .is_some_and(|pending| matches!(pending.kind, PromptKind::Craft | PromptKind::Market))
-        {
-            self.open_ended = true;
-        }
-        if legal_actions_truncated(state, self.solver) {
-            self.truncated = true;
-        }
-        for body in self.moves(state) {
+    /// R8353000: every move, depth first in the listing's order; a visited state is not expanded again. The
+    /// walk keeps its own stack, one frame a move deep, so a long line costs heap, not the thread's stack.
+    fn expand(&mut self, start: &GameState) {
+        let mut stack: Vec<Frame> = vec![self.frame(start.clone())];
+        while let Some(top) = stack.len().checked_sub(1) {
+            let Some(body) = stack[top].moves.get(stack[top].next).cloned() else {
+                stack.pop();
+                if !stack.is_empty() {
+                    self.path.pop();
+                }
+                continue;
+            };
+            stack[top].next += 1;
             if self.nodes >= self.budget {
                 self.stopped = true;
                 return;
@@ -218,7 +222,7 @@ impl Walk {
             self.nodes += 1;
             let depth = self.path.len();
             let action = Action::new(body, self.solver, format!("solve-{depth}"));
-            let result = reduce(state, &action);
+            let result = reduce(&stack[top].state, &action);
             if result.error.is_some() {
                 continue;
             }
@@ -228,13 +232,35 @@ impl Walk {
             // R8353000: Submit ends a line only once the game ends; a prompt parking the turn's end is walked on.
             if next.result.is_some() {
                 self.end(&next);
+                self.path.pop();
+            } else if self.path.len() >= PUZZLE_LOG_MAX_ACTIONS {
+                // R8354007: no longer log is judged, so the line is cut and the search unfinished.
+                self.truncated = true;
+                self.path.pop();
             } else if self.visited.insert(transposition_key(&next)) {
-                self.expand(&next);
+                stack.push(self.frame(next));
+            } else {
+                self.path.pop();
             }
-            self.path.pop();
-            if self.stopped {
-                return;
-            }
+        }
+    }
+
+    /// A state about to be expanded: its moves, and whether it is open-ended or a listing of it was cut.
+    fn frame(&mut self, state: GameState) -> Frame {
+        if state
+            .pending
+            .as_ref()
+            .is_some_and(|pending| matches!(pending.kind, PromptKind::Craft | PromptKind::Market))
+        {
+            self.open_ended = true;
+        }
+        if legal_actions_truncated(&state, self.solver) {
+            self.truncated = true;
+        }
+        Frame {
+            moves: self.moves(&state),
+            state,
+            next: 0,
         }
     }
 
@@ -483,7 +509,11 @@ pub fn transposition_key(state: &GameState) -> u128 {
 }
 
 /// R8353001: an end state with its cards renamed in zone order and its id and sequence counters dropped.
+/// R8354005: a game that ended mid-action drops what that action left unfinished. R8354006: an order of play
+/// that reached it is no part of it.
 pub fn end_state_key(state: &GameState) -> u128 {
+    let settled = settled(state);
+    let state = &settled;
     let mut labels: Vec<(String, String)> = Vec::new();
     for card in every_card(state) {
         if !labels.iter().any(|(id, _)| *id == card.id) {
@@ -502,7 +532,83 @@ pub fn end_state_key(state: &GameState) -> u128 {
         }
     }
     relabel(&mut value, &labels);
+    unordered(&mut value);
     fnv1a128(canonical(&value).as_bytes())
+}
+
+/// R8354005: an ended game's undispatched events dropped and each card still resolving put at the end of its
+/// side's graveyard, as a graveyard card, so the hit that ended it does not tell two lines apart. R8354006: then
+/// each graveyard and exile sorted by what its cards are, since the order they arrived in is play order.
+fn settled(state: &GameState) -> GameState {
+    let mut settled = state.clone();
+    if settled.result.is_some() {
+        settled.dispatch.clear();
+        for player in PLAYER_IDS {
+            let side = &mut settled.players[player];
+            let resolving = std::mem::take(&mut side.resolving);
+            side.graveyard.extend(resolving.into_iter().map(|mut card| {
+                card.zone = Zone::Graveyard { player };
+                card
+            }));
+            for card in side.graveyard.iter_mut().chain(side.exile.iter_mut()) {
+                // R4592002: an unstamped origin reads as the owner's, as a stamped one does.
+                if card.started_in == Some(card.owner) {
+                    card.started_in = None;
+                }
+            }
+            side.graveyard.sort_by_cached_key(content_key);
+            side.exile.sort_by_cached_key(content_key);
+        }
+    }
+    settled
+}
+
+/// R8354006: a card as canonical text without its id.
+fn content_key(card: &CardInstance) -> String {
+    let mut value = match serde_json::to_value(card) {
+        Ok(value) => value,
+        Err(error) => panic!("content_key: a card did not serialize: {error}"),
+    };
+    if let Value::Object(map) = &mut value {
+        map.remove("id");
+    }
+    canonical(&value)
+}
+
+/// R8354006: an end state's records of the order things happened in, renamed, dropped or sorted: the last
+/// spell, face-up play and element, each card's field-exit sequence, and the turn's plays and attackers.
+fn unordered(value: &mut Value) {
+    let Value::Object(map) = value else {
+        return;
+    };
+    map.remove("lastSpell");
+    if let Some(Value::Object(exits)) = map.get_mut("fieldExits")
+        && let Some(Value::Object(last)) = exits.get_mut("last")
+    {
+        for at in last.values_mut() {
+            *at = Value::Bool(true);
+        }
+    }
+    let Some(Value::Object(players)) = map.get_mut("players") else {
+        return;
+    };
+    for side in players.values_mut() {
+        if let Some(Value::Object(log)) = side.get_mut("gameLog") {
+            for key in ["lastFaceUpPlay", "lastElement", "playBeforeLast"] {
+                log.remove(key);
+            }
+        }
+        for (record, key) in [
+            ("turnLog", "playedIds"),
+            ("turnLog", "costsPaid"),
+            ("turnLog", "attackers"),
+            ("recursion", "played"),
+        ] {
+            if let Some(Value::Array(items)) = side.get_mut(record).and_then(|inner| inner.get_mut(key)) {
+                items.sort_by_cached_key(canonical);
+            }
+        }
+    }
 }
 
 /// Labels each card held outside the zones, in serialization order.

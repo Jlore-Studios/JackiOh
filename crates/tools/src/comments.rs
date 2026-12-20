@@ -961,10 +961,8 @@ fn run_report(root: &Path, args: &ReportArgs) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use std::path::PathBuf;
-    use std::sync::atomic::{AtomicU32, Ordering};
-
     use super::*;
+    use crate::scratch::ScratchRepo;
 
     fn tokens(src: &str) -> String {
         rust_tokens(src).expect("lexes")
@@ -1085,80 +1083,28 @@ mod tests {
         assert!(!in_scope(Some("crates/ai"), "crates/engine/src/lib.rs"));
     }
 
-    /// A repository in a temp directory, removed when dropped.
-    struct TempRepo(PathBuf);
-
-    impl TempRepo {
-        fn new() -> TempRepo {
-            static NEXT: AtomicU32 = AtomicU32::new(0);
-            let path = std::env::temp_dir().join(format!(
-                "jackioh-comments-{}-{}",
-                std::process::id(),
-                NEXT.fetch_add(1, Ordering::Relaxed)
-            ));
-            let _ = fs::remove_dir_all(&path);
-            fs::create_dir_all(&path).expect("a temp dir");
-            let repo = TempRepo(path);
-            repo.git(&["init", "-q", "-b", "main"]);
-            repo
-        }
-
-        fn git(&self, args: &[&str]) {
-            let output = Command::new("git")
-                .args([
-                    "-c",
-                    "user.name=t",
-                    "-c",
-                    "user.email=t@t",
-                    "-c",
-                    "commit.gpgsign=false",
-                ])
-                .args(args)
-                .current_dir(&self.0)
-                .output()
-                .expect("git runs");
-            assert!(
-                output.status.success(),
-                "git {args:?}: {}",
-                String::from_utf8_lossy(&output.stderr)
-            );
-        }
-
-        fn write(&self, path: &str, text: &str) {
-            let file = self.0.join(path);
-            fs::create_dir_all(file.parent().expect("a parent")).expect("a dir");
-            fs::write(file, text).expect("a file");
-        }
-    }
-
-    impl Drop for TempRepo {
-        fn drop(&mut self) {
-            let _ = fs::remove_dir_all(&self.0);
-        }
-    }
-
     #[test]
     fn diff_in_a_scratch_repo() {
-        let repo = TempRepo::new();
+        let repo = ScratchRepo::new("jackioh-comments");
         repo.write("a.rs", "fn f() {\n    g();\n}\n");
         repo.write("sub/c.rs", "fn c() {}\n");
         repo.write("b.txt", "one\n");
         repo.git(&["add", "-A"]);
         repo.git(&["commit", "-q", "-m", "base"]);
-        assert!(compare(&repo.0, "HEAD", None).expect("compares").is_empty());
-        run_diff(&repo.0, "HEAD", None).expect("nothing changed");
+        assert!(compare(repo.path(), "HEAD", None).expect("compares").is_empty());
+        run_diff(repo.path(), "HEAD", None).expect("nothing changed");
 
         repo.write("a.rs", "// new\nfn f() {\n    g(); // call\n}\n");
         assert_eq!(
-            compare(&repo.0, "HEAD", None).expect("compares"),
+            compare(repo.path(), "HEAD", None).expect("compares"),
             [("a.rs".to_string(), true)]
         );
-        run_diff(&repo.0, "HEAD", None).expect("a comment edit passes");
+        run_diff(repo.path(), "HEAD", None).expect("a comment edit passes");
 
         repo.write("b.txt", "two\n");
         repo.write("sub/c.rs", "fn c() { d(); }\n");
         repo.write("new.rs", "// only a comment\n");
-        let verdicts = compare(&repo.0, "HEAD", None).expect("compares");
+        let verdicts = compare(repo.path(), "HEAD", None).expect("compares");
         assert_eq!(
             verdicts,
             [
@@ -1168,20 +1114,20 @@ mod tests {
                 ("sub/c.rs".to_string(), false),
             ]
         );
-        let error = run_diff(&repo.0, "HEAD", None).expect_err("two files changed code");
+        let error = run_diff(repo.path(), "HEAD", None).expect_err("two files changed code");
         assert!(error.to_string().starts_with("2 file(s)"), "{error}");
 
         assert_eq!(
-            compare(&repo.0, "HEAD", Some("a.rs")).expect("compares"),
+            compare(repo.path(), "HEAD", Some("a.rs")).expect("compares"),
             [("a.rs".to_string(), true)]
         );
-        run_diff(&repo.0, "HEAD", Some("a.rs")).expect("only the comment edit is in scope");
-        assert!(run_diff(&repo.0, "HEAD", Some("sub")).is_err());
+        run_diff(repo.path(), "HEAD", Some("a.rs")).expect("only the comment edit is in scope");
+        assert!(run_diff(repo.path(), "HEAD", Some("sub")).is_err());
 
-        fs::remove_file(repo.0.join("sub/c.rs")).expect("removes");
+        fs::remove_file(repo.path().join("sub/c.rs")).expect("removes");
         repo.write("a.rs", "fn f() {\n    g();\n}\n");
-        fs::write(repo.0.join("bin.rs"), [0xff_u8, 0xfe]).expect("writes");
-        let verdicts = compare(&repo.0, "HEAD", None).expect("compares");
+        fs::write(repo.path().join("bin.rs"), [0xff_u8, 0xfe]).expect("writes");
+        let verdicts = compare(repo.path(), "HEAD", None).expect("compares");
         assert!(verdicts.contains(&("sub/c.rs".to_string(), false)));
         assert!(verdicts.contains(&("bin.rs".to_string(), false)));
     }
@@ -1272,7 +1218,7 @@ mod tests {
 
     #[test]
     fn report_counts_a_scratch_tree() {
-        let repo = TempRepo::new();
+        let repo = ScratchRepo::new("jackioh-comments");
         repo.write("crates/x/src/lib.rs", "// ab\nfn f() {}\n");
         repo.write("crates/x/target/skip.rs", "// skipped\n");
         repo.write("crates/y/src/gen.rs", "// GENERATED\n// big\n");
@@ -1281,7 +1227,7 @@ mod tests {
         repo.write("apps/web/src/wire/generated/c.ts", "// x\n");
         repo.write("apps/web/src/note.md", "// not source\n");
         repo.write("scripts/s.mjs", "// outside\n");
-        let units = measure(&repo.0, None).expect("measures");
+        let units = measure(repo.path(), None).expect("measures");
         assert_eq!(
             units,
             BTreeMap::from([
@@ -1289,7 +1235,7 @@ mod tests {
                 ("crates/x".to_string(), (5, 16))
             ])
         );
-        let scoped = measure(&repo.0, Some("crates/x/src")).expect("measures");
+        let scoped = measure(repo.path(), Some("crates/x/src")).expect("measures");
         assert_eq!(scoped, BTreeMap::from([("crates/x".to_string(), (5, 16))]));
         assert!(render_text(&units).contains("all"));
         assert!(render_json(&units).expect("renders").contains("\"ppm\""));

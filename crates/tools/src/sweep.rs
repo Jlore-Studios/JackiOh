@@ -25,10 +25,16 @@
 //!                                                  the reports of record (default: its header's)
 //! cargo jackioh sweep --check [reports …]          fail with a diff unless the file is what they dictate
 //! cargo jackioh sweep --due [REV]                  the ids a sweep is due over since REV (R1678000)
+//! cargo jackioh sweep --replay SEED --from-report REPORT
+//!                                                  play the one game SEED names, as the report's sweep
+//!                                                  played it: one JSON line, as --pass2 prints it
 //! ```
 //!
 //! The report names each error or timeout flag's first failing game (its seed and first error) and each
-//! suspect's, for replay: triage only, read by no flag or ban.
+//! suspect's, for replay: triage only, read by no flag or ban. `--replay` plays one from the report alone,
+//! a pass-2 game too: its at-risk list is the report's At risk section, its keep-out list the tree's
+//! `SHADOW_BAN` rows banned for `error` or `timeout` and the Pass 1 flags table's such ids, through the
+//! sweep's own calls (`play_pass1`, `play_pass2`). It warns when the checkout is not the report's `Tree:`.
 //!
 //! Pass 2 needs every slice's pass 1 first (the at-risk list is the whole sweep's); a slice writes each
 //! line as it lands, so one cut short keeps what it finished: rerun the rest. Tooling, so it may read the
@@ -48,13 +54,13 @@ use serde_json::Value;
 use jackioh_ai::{
     ACTIVATION_LINE_WAIVED, AI_GATE_BUDGET, AI_SWEEP, SHADOW_BAN, SHADOW_UNBANNED, SHADOW_WATCH,
     SlowDecision, SweepFace, SweepFirstFailure, SweepFlag, SweepOptions, SweepPass2, SweepResult, SweepStats,
-    ThrownError, ai_generation, at_risk_ids, face_flags, pass2_keep_out, pass2_stats, retimed_over_limit,
-    sweep_at_risk, sweep_card, sweep_flags, sweep_verdict,
+    ThrownError, ai_generation, at_risk_ids, ban_flags, face_flags, pass2_keep_out, pass2_stats,
+    retimed_over_limit, sweep_at_risk, sweep_card, sweep_flags, sweep_verdict,
 };
 use jackioh_engine::catalog::{CatalogQueryArgs, query};
 use jackioh_engine::testkit::preview_every_set;
 use jackioh_engine::wire::{SET_TABLE, SHIPPED_SETS, SetName, set_row, shadow_ban_ceiling};
-use jackioh_engine::{CardInstance, PlayerId, legal_actions};
+use jackioh_engine::{CardInstance, Difficulty, PlayerId, legal_actions};
 
 use crate::arena::utc_date;
 use crate::classify::{SETS_PATH, shipped_sets, show};
@@ -165,6 +171,13 @@ pub struct Args {
     /// non-token card of a set that ships now and did not. No REV: those of the AI as it is.
     #[arg(long, num_args = 0..=1, default_missing_value = "", value_name = "REV")]
     pub due: Option<String>,
+    /// Play the one game of this seed (`sweep:<tier>:<id>[:radiant]:<n>` or `sweep2:…`) that the report
+    /// `--from-report` names, and print its JSON line, as `--pass2` does.
+    #[arg(long, value_name = "SEED", requires = "from_report")]
+    pub replay: Option<String>,
+    /// The report `--replay` reads (one under `training/history/`, or `--report`'s output).
+    #[arg(long, value_name = "REPORT", requires = "replay")]
+    pub from_report: Option<String>,
     /// Card ids to sweep (default every non-token card).
     pub ids: Vec<String>,
 }
@@ -384,10 +397,69 @@ fn slow_line(slow: &SlowDecision<'_>, timing_json: &str, still: bool) -> String 
 }
 
 /// Each result is also handed to `emit` as it lands, so a slice cut short keeps what it finished.
+/// The clock and R977000's re-timer.
+struct Clocks<'a> {
+    now: &'a dyn Fn() -> f64,
+    retime: &'a dyn Fn(&SlowDecision<'_>) -> bool,
+}
+
+/// One pass-1 line's games: `games` is `(first number, count)`, or `None` for the sweep's own. The sweep and
+/// `--replay` both play through this.
+fn play_pass1(
+    id: &str,
+    tier: Difficulty,
+    face: SweepFace,
+    games: Option<(i32, i32)>,
+    clocks: &Clocks<'_>,
+) -> SweepResult {
+    sweep_card(
+        id,
+        &SweepOptions {
+            seeds: games.map(|(_, count)| count),
+            now: Some(clocks.now),
+            retime: Some(clocks.retime),
+            tier: Some(tier),
+            banned: None,
+            face: Some(face),
+            first: games.map(|(first, _)| first),
+        },
+    )
+}
+
+/// One pass-2 line's games, as `play_pass1` plays pass 1's.
+fn play_pass2(
+    id: &str,
+    at_risk: &[String],
+    keep_out: &[String],
+    tier: Difficulty,
+    face: SweepFace,
+    games: Option<(i32, i32)>,
+    clocks: &Clocks<'_>,
+) -> SweepPass2 {
+    sweep_at_risk(
+        id,
+        at_risk,
+        keep_out,
+        &SweepOptions {
+            seeds: games.map(|(_, count)| count),
+            now: Some(clocks.now),
+            retime: Some(clocks.retime),
+            tier: Some(tier),
+            banned: None,
+            face: Some(face),
+            first: games.map(|(first, _)| first),
+        },
+    )
+}
+
 fn pass1(ids: &[String], mut emit: impl FnMut(&SweepResult)) -> Vec<SweepResult> {
     let now = milliseconds_since(Instant::now());
     let warmed = Cell::new(false);
     let retime = |slow: &SlowDecision<'_>| still_slow(slow, &warmed);
+    let clocks = Clocks {
+        now: &now,
+        retime: &retime,
+    };
     let mut results: Vec<SweepResult> = Vec::new();
     for (index, id) in ids.iter().enumerate() {
         for tier in AI_SWEEP.tiers.iter().copied() {
@@ -399,20 +471,7 @@ fn pass1(ids: &[String], mut emit: impl FnMut(&SweepResult)) -> Vec<SweepResult>
                         ids.len(),
                         name_of(id)
                     ),
-                    || {
-                        sweep_card(
-                            id,
-                            &SweepOptions {
-                                seeds: None,
-                                now: Some(&now),
-                                retime: Some(&retime),
-                                tier: Some(tier),
-                                banned: None,
-                                face: Some(face),
-                                first: None,
-                            },
-                        )
-                    },
+                    || play_pass1(id, tier, face, None, &clocks),
                     |r| {
                         if !r.flags.is_empty() {
                             flag_names(&r.flags)
@@ -440,6 +499,10 @@ fn pass2(
     let now = milliseconds_since(Instant::now());
     let warmed = Cell::new(false);
     let retime = |slow: &SlowDecision<'_>| still_slow(slow, &warmed);
+    let clocks = Clocks {
+        now: &now,
+        retime: &retime,
+    };
     let mut results: Vec<SweepPass2> = Vec::new();
     for (index, id) in ids.iter().enumerate() {
         for tier in AI_SWEEP.tiers.iter().copied() {
@@ -451,22 +514,7 @@ fn pass2(
                         ids.len(),
                         name_of(id)
                     ),
-                    || {
-                        sweep_at_risk(
-                            id,
-                            at_risk,
-                            keep_out,
-                            &SweepOptions {
-                                seeds: None,
-                                now: Some(&now),
-                                retime: Some(&retime),
-                                tier: Some(tier),
-                                banned: None,
-                                face: Some(face),
-                                first: None,
-                            },
-                        )
-                    },
+                    || play_pass2(id, at_risk, keep_out, tier, face, None, &clocks),
                     |r| {
                         format!(
                             "{} at-risk card(s) dealt, {} suspect line(s)",
@@ -1467,6 +1515,342 @@ fn run_due(base: &str) -> Result<()> {
     Ok(())
 }
 
+/* replay */
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ReplayPass {
+    One,
+    Two,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct ReplaySeed {
+    text: String,
+    pass: ReplayPass,
+    tier: Difficulty,
+    id: String,
+    face: SweepFace,
+    n: i32,
+}
+
+/// A card id's shape, `<set>-<number>`.
+fn is_card_id(text: &str) -> bool {
+    text.split_once('-').is_some_and(|(set, number)| {
+        !set.is_empty()
+            && set.bytes().all(|byte| byte.is_ascii_lowercase())
+            && !number.is_empty()
+            && number.bytes().all(|byte| byte.is_ascii_digit())
+    })
+}
+
+/// `text` as a seed `sweep_seed` writes, or why it is not one.
+fn parse_replay_seed(text: &str) -> Result<ReplaySeed> {
+    let fail = |why: &str| anyhow::anyhow!("replay seed '{text}': {why}");
+    let parts: Vec<&str> = text.split(':').collect();
+    let (pass, tier, id, face, n) = match parts.as_slice() {
+        [pass, tier, id, n] => (*pass, *tier, *id, SweepFace::Base, *n),
+        [pass, tier, id, "radiant", n] => (*pass, *tier, *id, SweepFace::Radiant, *n),
+        _ => {
+            return Err(fail(
+                "expected `sweep:<tier>:<id>[:radiant]:<n>` or `sweep2:<tier>:<id>[:radiant]:<n>`",
+            ));
+        }
+    };
+    let pass = match pass {
+        "sweep" => ReplayPass::One,
+        "sweep2" => ReplayPass::Two,
+        _ => return Err(fail("it starts with neither `sweep:` nor `sweep2:`")),
+    };
+    let tier = AI_SWEEP
+        .tiers
+        .iter()
+        .copied()
+        .find(|candidate| candidate.as_str() == tier)
+        .ok_or_else(|| {
+            let known: Vec<&str> = AI_SWEEP.tiers.iter().map(|tier| tier.as_str()).collect();
+            fail(&format!(
+                "`{tier}` is not a tier the sweep plays ({})",
+                known.join(", ")
+            ))
+        })?;
+    if !is_card_id(id) {
+        return Err(fail(&format!("`{id}` is not a card id (`<set>-<number>`)")));
+    }
+    let n: i32 = n
+        .parse()
+        .ok()
+        .filter(|n| *n >= 1)
+        .ok_or_else(|| fail(&format!("`{n}` is not a game number (1 or more)")))?;
+    Ok(ReplaySeed {
+        text: text.to_string(),
+        pass,
+        tier,
+        id: id.to_string(),
+        face,
+        n,
+    })
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+struct ReportInputs {
+    at_risk: Vec<String>,
+    /// The Pass 1 flags table's ids flagged `error` or `timeout`.
+    pass1_bugs: Vec<String>,
+    /// The seeds the report names: first failing games and suspects' games.
+    named: Vec<String>,
+    tree: Option<String>,
+}
+
+/// The lines under the first heading whose text starts with `title` (any depth: committed reports write `###`).
+fn section<'a>(text: &'a str, title: &str) -> Option<Vec<&'a str>> {
+    let is_heading = |line: &&str| line.starts_with('#');
+    let mut lines = text.lines();
+    lines.find(|line| is_heading(line) && line.trim_start_matches('#').trim().starts_with(title))?;
+    Some(lines.take_while(|line| !is_heading(line)).collect())
+}
+
+fn table_cells(line: &str) -> Vec<String> {
+    let mut cells: Vec<String> = Vec::new();
+    let mut cell = String::new();
+    let mut chars = line.trim().chars().peekable();
+    while let Some(c) = chars.next() {
+        match c {
+            '\\' if chars.peek() == Some(&'|') => {
+                cell.push('|');
+                chars.next();
+            }
+            '|' => cells.push(std::mem::take(&mut cell)),
+            _ => cell.push(c),
+        }
+    }
+    if !cell.trim().is_empty() {
+        cells.push(cell);
+    }
+    cells
+        .into_iter()
+        .skip(1)
+        .map(|cell| cell.trim().to_string())
+        .collect()
+}
+
+fn has_flag(list: &str, flag: SweepFlag) -> bool {
+    list.split(", ").any(|name| name == flag.as_str())
+}
+
+/// The ids of the `<id> <name>, <id> <name>, …` line: an entry begins at a `, ` and a card id, not at every comma.
+fn at_risk_entries(line: &str) -> Vec<String> {
+    let mut ids: Vec<String> = Vec::new();
+    let mut rest = line;
+    loop {
+        if let Some(id) = rest.split(' ').next().filter(|id| is_card_id(id)) {
+            ids.push(id.to_string());
+        }
+        let next = rest.match_indices(", ").map(|(at, _)| at + 2).find(|at| {
+            rest[*at..]
+                .split(' ')
+                .next()
+                .is_some_and(|word| is_card_id(word) && rest[*at..].contains(' '))
+        });
+        match next {
+            Some(at) => rest = &rest[at..],
+            None => return ids,
+        }
+    }
+}
+
+/// The seed `text` starts with: a seed holds no space or comma.
+fn seed_token(text: &str) -> &str {
+    text.split(|c: char| c.is_whitespace() || c == ',')
+        .next()
+        .unwrap_or("")
+}
+
+/// Reads a report's pass-2 inputs. A report without the At risk or Pass 1 flags section fails, rather than
+/// replay a game dealt from an empty list.
+fn read_report(text: &str) -> Result<ReportInputs> {
+    let at_risk_lines = section(text, "At risk (")
+        .context("the report has no `At risk (N)` section: is it a sweep report?")?;
+    let heading = text
+        .lines()
+        .find(|line| line.starts_with('#') && line.trim_start_matches('#').trim().starts_with("At risk ("))
+        .unwrap_or_default();
+    let count: usize = heading
+        .split_once("At risk (")
+        .and_then(|(_, rest)| rest.split_once(')'))
+        .and_then(|(count, _)| count.parse().ok())
+        .context("the report's `At risk (N)` heading has no count")?;
+    let list = at_risk_lines
+        .iter()
+        .map(|line| line.trim())
+        .find(|line| !line.is_empty())
+        .unwrap_or("None.");
+    let at_risk = if list == "None." {
+        Vec::new()
+    } else {
+        at_risk_entries(list)
+    };
+    if at_risk.len() != count {
+        bail!(
+            "the report's At risk heading says {count} card(s) but its list holds {}",
+            at_risk.len()
+        );
+    }
+
+    let flags_lines = section(text, "Pass 1 flags")
+        .context("the report has no `Pass 1 flags` section: is it a sweep report?")?;
+    let pass1_bugs = sorted_unique(
+        flags_lines
+            .iter()
+            .filter(|line| line.starts_with('|'))
+            .map(|line| table_cells(line))
+            .filter(|cells| cells.len() > 4 && is_card_id(&cells[0]))
+            .filter(|cells| has_flag(&cells[4], SweepFlag::Error) || has_flag(&cells[4], SweepFlag::Timeout))
+            .map(|cells| cells[0].clone()),
+    );
+
+    let mut named: Vec<String> = Vec::new();
+    for line in section(text, "First failing games").unwrap_or_default() {
+        if let Some((_, rest)) = line.split_once("first failing game ") {
+            named.push(seed_token(rest).to_string());
+        }
+    }
+    for line in text.lines().filter(|line| line.starts_with(SUSPECT_PREFIX)) {
+        if let Some((_, rest)) = line.split_once(" timeout(s) in ") {
+            named.push(seed_token(rest).to_string());
+        }
+    }
+    let tree = text
+        .lines()
+        .find(|line| line.contains("**Tree**:"))
+        .and_then(|line| line.split_once(" at `"))
+        .map(|(_, rest)| rest.split('`').next().unwrap_or("").to_string())
+        .filter(|commit| !commit.is_empty());
+    Ok(ReportInputs {
+        at_risk,
+        pass1_bugs,
+        named,
+        tree,
+    })
+}
+
+/// `pass2_keep_out`'s rule over `ban` and a report's pass-1 bug ids (it reads results, which a report lacks);
+/// the round-trip test holds the two together.
+fn keep_out_of(ban: &[(&str, &str)], pass1_bugs: &[String]) -> Vec<String> {
+    let bug = |flags: &[SweepFlag]| flags.contains(&SweepFlag::Error) || flags.contains(&SweepFlag::Timeout);
+    sorted_unique(
+        ban.iter()
+            .filter(|(_, reason)| bug(&ban_flags(reason)))
+            .map(|(id, _)| (*id).to_string())
+            .chain(pass1_bugs.iter().cloned()),
+    )
+}
+
+fn short_commit(commit: &str) -> &str {
+    commit.get(..7).unwrap_or(commit)
+}
+
+/// A warning naming both commits when they differ, a note when one is unknown, else nothing.
+fn tree_notice(report_tree: Option<&str>, head: Option<&str>) -> Option<String> {
+    match (report_tree, head) {
+        (Some(tree), Some(head)) if head.starts_with(tree) || tree.starts_with(head) => None,
+        (Some(tree), Some(head)) => Some(format!(
+            "warning: this checkout is {} but the report ran on {}: a later tree deals and plays differently, so check out {} to replay the report's game",
+            short_commit(head),
+            short_commit(tree),
+            short_commit(tree)
+        )),
+        (None, _) => Some(
+            "the report has no `Tree:` line, so the checkout could not be compared with the tree it ran on"
+                .to_string(),
+        ),
+        (Some(tree), None) => Some(format!(
+            "this checkout's commit could not be read, so it could not be compared with {}, the tree the report ran on",
+            short_commit(tree)
+        )),
+    }
+}
+
+fn head_commit() -> Option<String> {
+    let output = std::process::Command::new("git")
+        .args(["rev-parse", "HEAD"])
+        .current_dir(repo_root())
+        .output()
+        .ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    let head = String::from_utf8(output.stdout).ok()?.trim().to_string();
+    (!head.is_empty()).then_some(head)
+}
+
+#[derive(serde::Serialize)]
+#[serde(untagged)]
+enum Replayed {
+    First(SweepResult),
+    Second(SweepPass2),
+}
+
+/// Plays the one game `seed` names through the sweep's own call, a pass-2 game dealt as pass 2 dealt it.
+fn replay_game(
+    seed: &ReplaySeed,
+    inputs: &ReportInputs,
+    ban: &[(&str, &str)],
+    clocks: &Clocks<'_>,
+) -> Replayed {
+    let games = Some((seed.n, 1));
+    match seed.pass {
+        ReplayPass::One => Replayed::First(play_pass1(&seed.id, seed.tier, seed.face, games, clocks)),
+        ReplayPass::Two => Replayed::Second(play_pass2(
+            &seed.id,
+            &inputs.at_risk,
+            &keep_out_of(ban, &inputs.pass1_bugs),
+            seed.tier,
+            seed.face,
+            games,
+            clocks,
+        )),
+    }
+}
+
+/// The game `text` names when it is a seed the report names (whole: `:1` is not `:16`) of a card in `pool`.
+fn resolve_replay_seed(text: &str, inputs: &ReportInputs, pool: &[String]) -> Result<ReplaySeed> {
+    let seed = parse_replay_seed(text)?;
+    if !inputs.named.contains(&seed.text) {
+        bail!(
+            "replay seed '{text}': the report does not name that game (its first failing games and suspects)"
+        );
+    }
+    if !pool.contains(&seed.id) {
+        bail!("replay seed '{text}': `{}` is not a non-token card id", seed.id);
+    }
+    Ok(seed)
+}
+
+/// `sweep --replay <seed> --from-report <file>`: prints the game's JSON line as `--pass2` does.
+fn run_replay(text: &str, report_path: &str, pool: &[String]) -> Result<()> {
+    let report_text =
+        std::fs::read_to_string(report_path).with_context(|| format!("reading {report_path}"))?;
+    let inputs = read_report(&report_text)?;
+    let seed = resolve_replay_seed(text, &inputs, pool)?;
+    if let Some(notice) = tree_notice(inputs.tree.as_deref(), head_commit().as_deref()) {
+        eprintln!("[ai:sweep] {notice}");
+    }
+    let now = milliseconds_since(Instant::now());
+    let warmed = Cell::new(false);
+    let retime = |slow: &SlowDecision<'_>| still_slow(slow, &warmed);
+    let clocks = Clocks {
+        now: &now,
+        retime: &retime,
+    };
+    let game = timed(
+        &format!("replay {}", seed.text),
+        || replay_game(&seed, &inputs, SHADOW_BAN, &clocks),
+        |_| "played".to_string(),
+    );
+    emit_line(&game);
+    Ok(())
+}
+
 fn read_lines(files: &[String]) -> Result<Vec<Value>> {
     let mut lines: Vec<Value> = Vec::new();
     for file in files {
@@ -1557,6 +1941,14 @@ pub fn run(args: Args) -> Result<()> {
             pool.iter().filter(|id| requested.contains(id)).cloned().collect()
         }
     };
+
+    if let Some(seed) = &args.replay {
+        if !args.ids.is_empty() {
+            bail!("--replay plays the one game its seed names: it takes no card ids");
+        }
+        let report_path = args.from_report.as_deref().unwrap_or_default();
+        return run_replay(seed, report_path, &pool);
+    }
 
     if let Some(files) = &args.pass2 {
         let files: Vec<String> = files
@@ -3278,5 +3670,262 @@ mod tests {
             Some("abc123".to_string())
         );
         assert!(parse(&[]).unwrap().args.due.is_none());
+    }
+
+    /// A pass-1 line of `id` with the flags its numbers raise.
+    fn flagged_line(
+        id: &str,
+        tier: &str,
+        playable: i32,
+        plays: i32,
+        errors: i32,
+        timeouts: i32,
+    ) -> SweepResult {
+        let stats: SweepStats = serde_json::from_value(serde_json::json!({
+            "defId": id, "games": 8, "drawnGames": 6, "affordableTurns": playable, "playableTurns": playable,
+            "plays": plays, "errors": errors, "timeouts": timeouts, "evalDeltaSum": 0, "evalDeltaCount": 0
+        }))
+        .unwrap();
+        SweepResult {
+            flags: sweep_flags(&stats),
+            stats,
+            tier: AI_SWEEP
+                .tiers
+                .iter()
+                .copied()
+                .find(|t| t.as_str() == tier)
+                .unwrap(),
+            unswept: false,
+            first_failure: None,
+        }
+    }
+
+    /// An error, a timeout, a card half-flagged only, one whose name holds a comma and a clean one.
+    fn replay_fixture() -> Vec<SweepResult> {
+        vec![
+            flagged_line("core-011", "hard", 5, 3, 1, 0),
+            flagged_line("core-012", "easy", 5, 3, 0, 2),
+            flagged_line("core-013", "easy", 5, 1, 0, 0),
+            flagged_line("felinorsvshumans-107", "easy", 5, 0, 0, 0),
+            flagged_line("core-014", "easy", 5, 3, 0, 0),
+        ]
+    }
+
+    #[test]
+    fn the_report_reads_back_to_the_at_risk_and_keep_out_lists() {
+        jackioh_cards::register_all();
+        assert_eq!(
+            name_of("felinorsvshumans-107"),
+            "KY, Himself",
+            "the comma-named card"
+        );
+        let first = replay_fixture();
+        assert!(
+            jackioh_ai::half_flags(&first[2].stats).contains(&SweepFlag::NeverPlayed)
+                && first[2].flags.is_empty(),
+            "core-013 is half-flagged only"
+        );
+        let printed = report(&first, &[], None, FIXTURE_DATE);
+        let read = read_report(&printed).unwrap();
+        let at_risk = at_risk_ids(&first, SHADOW_BAN, SHADOW_WATCH);
+        assert_eq!(read.at_risk, at_risk);
+        assert!(read.at_risk.contains(&"felinorsvshumans-107".to_string()));
+        assert!(read.at_risk.contains(&"core-013".to_string()), "half-flagged");
+        assert!(!read.at_risk.contains(&"core-014".to_string()), "clean");
+        assert_eq!(
+            keep_out_of(SHADOW_BAN, &read.pass1_bugs),
+            pass2_keep_out(&first, SHADOW_BAN)
+        );
+        assert_eq!(read.pass1_bugs, ["core-011", "core-012"]);
+        assert!(
+            keep_out_of(SHADOW_BAN, &[]).contains(&"felinorsvshumans-034".to_string()),
+            "a SHADOW_BAN row with a timeout reason keeps out"
+        );
+        assert_eq!(read.tree, None, "report() prints no tree line");
+
+        let empty = "# AI shadow-ban sweep\n\n## Pass 1 flags (x)\n\nNo card was flagged at any tier.\n\n## At risk (0): y\n\nNone.\n\n## Pass 2: z\n";
+        assert_eq!(read_report(empty).unwrap(), ReportInputs::default());
+        assert!(read_report("# not a sweep\n").is_err());
+        assert!(
+            read_report(&empty.replace("At risk (0)", "At risk (2)")).is_err(),
+            "a heading's count must match its list"
+        );
+    }
+
+    #[test]
+    fn a_names_comma_does_not_split_the_at_risk_list() {
+        let line = "core-001 Big D-fender, felinorsvshumans-107 KY, Himself, core-099 Craft a Card, core-100 Plagiarized: A";
+        assert_eq!(
+            at_risk_entries(line),
+            ["core-001", "felinorsvshumans-107", "core-099", "core-100"]
+        );
+        assert_eq!(
+            table_cells("| a-001 | Pipe \\| Name | easy | base | error, timeout | 1/2 |"),
+            ["a-001", "Pipe | Name", "easy", "base", "error, timeout", "1/2"]
+        );
+    }
+
+    #[test]
+    fn the_committed_2026_12_15_report_parses() {
+        let path = repo_root().join("training/history/sweep-2026-12-15.md");
+        let read = read_report(&std::fs::read_to_string(path).unwrap()).unwrap();
+        assert_eq!(read.at_risk.len(), 390);
+        assert!(read.at_risk.contains(&"felinorsvshumans-107".to_string()));
+        assert_eq!(read.tree.as_deref(), Some("6de93df"));
+        assert!(read.named.contains(&"sweep2:easy:stinkyscape-022:2".to_string()));
+        assert!(
+            read.named
+                .contains(&"sweep:hard:felinorsvshumans-173:radiant:6".to_string())
+        );
+        assert!(
+            read.named.contains(&"sweep2:easy:classicplus-022:16".to_string()),
+            "a suspect's game"
+        );
+        assert!(read.pass1_bugs.contains(&"stinkyscape-150".to_string()));
+        assert!(
+            !read.pass1_bugs.contains(&"classic-037".to_string()),
+            "neverPlayed only"
+        );
+    }
+
+    #[test]
+    fn a_pass_2_replay_plays_the_line_pass_2_plays() {
+        jackioh_cards::register_all();
+        let _preview = preview_every_set();
+        let first = vec![flagged_line("core-020", "easy", 5, 3, 1, 0)];
+        let printed = report(&first, &[], None, FIXTURE_DATE);
+        let inputs = read_report(&printed).unwrap();
+        let seed = parse_replay_seed("sweep2:easy:core-011:2").unwrap();
+        let now = || 0.0;
+        let retime = |_: &SlowDecision<'_>| true;
+        let clocks = Clocks {
+            now: &now,
+            retime: &retime,
+        };
+        let replayed = replay_game(&seed, &inputs, SHADOW_BAN, &clocks);
+        // The same game as pass 2 plays it from the results the report was written from.
+        let at_risk = at_risk_ids(&first, SHADOW_BAN, SHADOW_WATCH);
+        let keep_out = pass2_keep_out(&first, SHADOW_BAN);
+        assert!(keep_out.contains(&"core-020".to_string()));
+        let direct = sweep_at_risk(
+            "core-011",
+            &at_risk,
+            &keep_out,
+            &SweepOptions {
+                seeds: Some(1),
+                first: Some(2),
+                tier: Some(Difficulty::Easy),
+                face: Some(SweepFace::Base),
+                ..SweepOptions::default()
+            },
+        );
+        assert_eq!(direct.games, 1);
+        assert_eq!(
+            serde_json::to_string(&replayed).unwrap(),
+            serde_json::to_string(&direct).unwrap()
+        );
+        assert!(matches!(replayed, Replayed::Second(_)));
+    }
+
+    #[test]
+    fn a_pass_1_replay_plays_the_line_pass_1_plays() {
+        jackioh_cards::register_all();
+        let _preview = preview_every_set();
+        let seed = parse_replay_seed("sweep:hard:core-011:radiant:3").unwrap();
+        let now = || 0.0;
+        let retime = |_: &SlowDecision<'_>| true;
+        let clocks = Clocks {
+            now: &now,
+            retime: &retime,
+        };
+        let replayed = replay_game(&seed, &ReportInputs::default(), SHADOW_BAN, &clocks);
+        let direct = sweep_card(
+            "core-011",
+            &SweepOptions {
+                seeds: Some(1),
+                first: Some(3),
+                tier: Some(Difficulty::Hard),
+                face: Some(SweepFace::Radiant),
+                ..SweepOptions::default()
+            },
+        );
+        assert_eq!(direct.stats.games, 1);
+        assert_eq!(
+            serde_json::to_string(&replayed).unwrap(),
+            serde_json::to_string(&direct).unwrap()
+        );
+    }
+
+    #[test]
+    fn a_seed_that_is_malformed_or_unnamed_fails_naming_it() {
+        let inputs = ReportInputs {
+            named: [
+                "sweep2:easy:core-011:16",
+                "sweep:hard:core-011:radiant:2",
+                "sweep:easy:zzz-001:1",
+            ]
+            .map(str::to_string)
+            .to_vec(),
+            ..ReportInputs::default()
+        };
+        let pool = vec!["core-011".to_string()];
+        let ok = resolve_replay_seed("sweep:hard:core-011:radiant:2", &inputs, &pool).unwrap();
+        assert_eq!(
+            (ok.pass, ok.tier, ok.id.as_str(), ok.face, ok.n),
+            (
+                ReplayPass::One,
+                Difficulty::Hard,
+                "core-011",
+                SweepFace::Radiant,
+                2
+            )
+        );
+        let two = resolve_replay_seed("sweep2:easy:core-011:16", &inputs, &pool).unwrap();
+        assert_eq!(
+            (two.pass, two.face, two.n),
+            (ReplayPass::Two, SweepFace::Base, 16)
+        );
+        for bad in [
+            "",
+            "nonsense",
+            "sweep3:easy:core-011:1",
+            "sweep:medium:core-011:1",
+            "sweep:easy:core-011",
+            "sweep:easy:core-011:0",
+            "sweep:easy:core-011:-1",
+            "sweep:easy:core-011:one",
+            "sweep:easy:core-011:radiant",
+            "sweep:easy:radiant:core-011:1",
+            "sweep:easy:core-011:radiant:radiant:1",
+            "sweep:easy:core-011:Radiant:1",
+            "sweep:easy:Core-011:1",
+            "sweep:easy:core:1",
+            "sweep:easy:core-011:1:",
+            // Well formed, but the report does not name it (a prefix of a named game is not it).
+            "sweep2:easy:core-011:1",
+            "sweep2:easy:core-011:160",
+            "sweep:easy:core-011:2",
+            "sweep2:hard:core-011:16",
+            // Named, but no card of the pool.
+            "sweep:easy:zzz-001:1",
+        ] {
+            let error = resolve_replay_seed(bad, &inputs, &pool).unwrap_err().to_string();
+            assert!(error.contains(&format!("'{bad}'")), "{bad:?}: {error}");
+        }
+    }
+
+    #[test]
+    fn a_replay_on_another_tree_warns_naming_both_commits() {
+        let head = "1234567890abcdef1234567890abcdef12345678";
+        let other = tree_notice(Some("6de93df"), Some(head)).unwrap();
+        assert!(other.contains("6de93df") && other.contains("1234567"), "{other}");
+        assert!(other.starts_with("warning"), "{other}");
+        assert_eq!(tree_notice(Some("1234567"), Some(head)), None);
+        assert!(tree_notice(None, Some(head)).unwrap().contains("no `Tree:` line"));
+        assert!(
+            tree_notice(Some("6de93df"), None)
+                .unwrap()
+                .contains("could not be read")
+        );
     }
 }

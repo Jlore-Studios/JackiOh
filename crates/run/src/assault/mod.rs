@@ -23,6 +23,7 @@ pub use attempt::{
     assault_create, assault_fight_report, assault_fight_setup, assault_fold, assault_record, assault_reduce,
 };
 pub use content::{assault_catalog_content, assault_placeholder_content};
+pub(crate) use day::check_day;
 pub use day::{assault_day, assault_day_seed};
 
 use jackioh_engine::config::Handicap;

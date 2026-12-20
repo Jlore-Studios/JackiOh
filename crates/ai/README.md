@@ -286,7 +286,10 @@ within `AI_STAY_FIRING_PROBE_NODES`; where the second firing's gain differs from
 `AI_STAY_FIRING_REPEAT`, `TurnHookPrice::later` keeps the later gains and `stay_hook_value` counts each
 turn's own firing from those already run since the root (`priced_on`). The Field Spells a hand card names
 in its `refs` are priced the same, set first (`summoned_field_spells`, R7391000): S+ #61 Jayaad's Shawarma
-Law.
+Law. A hand Field Spell whose hook reads the backrow zones beside it (`AI_LANE_HOOKS`, VG #30 Thieves Gloves)
+is set instead in each open backrow zone of the seat's beside a taken one, within `AI_LANE_HOOK_PROBE_NODES`
+more, and each price keyed by that lane (`TurnHookPrice::lane`), so a play reads the price of the zone it
+takes and a zone with nothing beside it reads none (R7981005).
 A unit holding an End of turn another card granted it (FvH #79's, R5237006) is priced the same, as the
 engine runs it as the unit's own, its price kept apart from a bare copy's of the same card (R5436000).
 A unit's Activate counts by one use (R2564000), and so does a face-up backrow card's, a Field Spell's
@@ -877,7 +880,9 @@ the config's other keys) carries the setup inputs `create_game` takes beyond the
 `SweepOptions.face` (`SweepFace`, base when absent) picks the face the forced card is dealt on: the
 Radiant one sets a `deckMarks` entry for it on the AI's seat (R2702000), and `cargo jackioh sweep`
 plays both (#4466). A sweep line carries `firstFailure` (its first game that erred or timed out: the
-seed and the game's first error) and a suspect `firstError`, to replay that one game; triage only, read by no
+seed and the game's first error) and a suspect `firstError`, to replay that one game: `cargo jackioh sweep
+--replay <seed> --from-report <report>` plays it from the report alone, a pass-2 game too, since the report
+prints pass 2's at-risk list and its pass-1 error and timeout flags; triage only, read by no
 flag, threshold or ban. `cargo jackioh run-sim` sets `deckMarks` for a dungeon run's fight (#3065).
 
 ## AI competence (R6823000)
@@ -1064,7 +1069,9 @@ its text needs nothing; a card's own AI reading goes in one of these, each with 
   reading in `evaluate.rs`'s `unit_worth`, `face_worth` or the combat reads, as Crit's (R5865500,
   `crits.rs`).
 - A mechanic's reading of a card's static flags in `evaluate.rs` (Cast on Discard's in
-  `doomed_hand_card_value`, R5865502).
+  `doomed_hand_card_value`, R5865502), or in a module beside it with one call site there (a hit cap's,
+  `defense_items.rs`: the hits of the enemy's hardest hitter a side's Units survive under their cap, priced by
+  `EvalWeights::hit_cap_hit`, R7980000).
 A Heroic card's options and its Mighty play are moves `legal_actions` lists (R5865020), so the search
 weighs each with no list; a premium paid as the Mighty version resolves is the simulation's.
 

@@ -29,24 +29,14 @@ use jackioh_shared::deck::FrozenDeck;
 use jackioh_shared::ranked::glicko2::Glicko;
 use serde_json::{Value, json};
 
-use super::Via;
 use super::arena_store::{ArenaMatchRow, ArenaRatingRow, ArenaSeat, ArenaTicketRow};
 use crate::api::decks::{FrozenChoice, ModeChoiceInput, freeze_choice};
-use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, bad_request, caller_of, ok_of, rate_limited};
+use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, bad_request, ok_of, rate_limited};
 use crate::api::queue::{discard_open, new_seed, new_uuid, seat_coin_p1_first};
 use crate::app::{App, now_ms};
 use crate::config::{ARENA_LEADERBOARD_SIZE, BOT_ARENA_DAY_MS, BOT_QUALIFY_GAMES, BOT_QUALIFY_STRENGTH};
 use crate::db::store::{BotRow, MatchSeat, QueueMode, StartMatchInput, StoreError, Tx};
 use crate::seats::Seat;
-
-/// The token a `Bot` route's caller acts as, and its account's id.
-fn token_of(req: &Req) -> Result<(String, String), ApiError> {
-    let caller = caller_of(req)?;
-    match &caller.via {
-        Via::Bot { token_id, .. } => Ok((caller.profile.id.clone(), token_id.clone())),
-        Via::Person => Err(super::token_refused()),
-    }
-}
 
 /// The saved deck a qualifier or ticket plays, `{ deckId }`, frozen and checked as a Best-of-1 ticket's is
 /// (§9.4, R253).
@@ -282,7 +272,7 @@ pub async fn judge_qualifier(tx: &mut Tx<'_>, token_id: &str, since: i64) -> Res
 /// at `BOT_QUALIFY_STRENGTH`, answering `{ matchId }` to join on `/ws/match`. 403 `bot_forbidden` for a token
 /// not on probation, 409 or 429 past the caps (R7861006), 503 with no house bot free.
 pub async fn post_qualify(app: &Arc<App>, req: Req) -> ApiResult {
-    let (owner_id, token_id) = token_of(&req)?;
+    let (owner_id, token_id) = super::token_of(&req)?;
     super::conduct::admit(app, &token_id, BotPlayMode::Qualifier).await?;
     let deck = frozen_deck(app, &owner_id, &req.body).await?;
     let _turn = app.spends.claim(&owner_id).await?;
@@ -315,7 +305,7 @@ pub async fn post_qualify(app: &Arc<App>, req: Req) -> ApiResult {
 
 /// `GET /api/bot/v1/qualify` (`account:read`, R7861001): the token's standing and its qualifier window.
 pub async fn get_qualify(app: &Arc<App>, req: Req) -> ApiResult {
-    let (_, token_id) = token_of(&req)?;
+    let (_, token_id) = super::token_of(&req)?;
     let now = now_ms();
     super::conduct::admission(app, &token_id, now).await?;
     let mut tx = app.db.begin(None).await?;
@@ -364,7 +354,7 @@ async fn latest_ticket(app: &App, token_id: &str) -> Result<Option<ArenaTicketRo
 /// arena (Good or Watch, or Throttled under its hourly cap), 409 `already_queued` with an open ticket, 409 or
 /// 429 past the caps (R7861006).
 pub async fn post_queue(app: &Arc<App>, req: Req) -> ApiResult {
-    let (owner_id, token_id) = token_of(&req)?;
+    let (owner_id, token_id) = super::token_of(&req)?;
     super::conduct::admit(app, &token_id, BotPlayMode::Arena).await?;
     let deck = frozen_deck(app, &owner_id, &req.body).await?;
     let ticket_id = {
@@ -416,14 +406,14 @@ pub async fn post_queue(app: &Arc<App>, req: Req) -> ApiResult {
 
 /// `GET /api/bot/v1/arena/queue` (`account:read`): the token's newest ticket, `status` `none` for none.
 pub async fn get_queue(app: &Arc<App>, req: Req) -> ApiResult {
-    let (_, token_id) = token_of(&req)?;
+    let (_, token_id) = super::token_of(&req)?;
     ok_of(&ticket_view(latest_ticket(app, &token_id).await?.as_ref()))
 }
 
 /// `DELETE /api/bot/v1/arena/queue` (`play:arena`, R7861010): leaves the queue. Each ticket it cancels counts
 /// one toward the token's queue churn (R7860010); a ticket already matched, or none, is answered as it is.
 pub async fn delete_queue(app: &Arc<App>, req: Req) -> ApiResult {
-    let (_, token_id) = token_of(&req)?;
+    let (_, token_id) = super::token_of(&req)?;
     let now = now_ms();
     let latest = latest_ticket(app, &token_id).await?;
     if let Some(open) = latest
@@ -717,7 +707,7 @@ pub async fn rate_result(
 /// `GET /api/bot/v1/arena/rating` (`account:read`, R7861007): the token's arena rating and record; a token
 /// that has played no arena game reads at `ARENA_START`.
 pub async fn get_rating(app: &Arc<App>, req: Req) -> ApiResult {
-    let (_, token_id) = token_of(&req)?;
+    let (_, token_id) = super::token_of(&req)?;
     let mut tx = app.db.begin(None).await?;
     let row = tx.bot_arena_ratings_get(&token_id).await?;
     tx.commit().await?;

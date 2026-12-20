@@ -32,10 +32,6 @@ impl BotToken {
     pub fn is_live(&self, now: i64) -> bool {
         self.revoked_at.is_none() && self.expires_at > now
     }
-
-    pub fn has_scope(&self, scope: BotScope) -> bool {
-        self.scopes.contains(&scope)
-    }
 }
 
 /// A token as its owner's list shows it.

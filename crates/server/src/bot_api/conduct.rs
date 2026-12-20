@@ -22,9 +22,8 @@ use jackioh_shared::bot_conduct::{
 use serde::Serialize;
 use serde_json::json;
 
-use super::Via;
 use super::store::{BotHourCountsRow, BotStandingRow, BotStandingUpdate};
-use crate::api::http::{ApiError, ApiResult, Req, caller_of, lock, log_alert, now_ms, ok_of};
+use crate::api::http::{ApiError, ApiResult, Req, lock, log_alert, now_ms, ok_of};
 use crate::app::App;
 use crate::config::{
     BOT_CONDUCT_HOUR_MS, BOT_CONDUCT_WINDOW_GAMES, BOT_HOUR_QUEUE_CHURN_MAX, BOT_HOUR_REFUSALS_MAX,
@@ -382,16 +381,13 @@ pub async fn standing_view(app: &App, row: &BotStandingRow, now: i64) -> Result<
 /// `GET /api/bot/v1/standing` (`account:read`, R7860020): the token's standing, its reasons, each signal's
 /// value against its limits and when a suspension ends.
 pub async fn get_standing(app: &Arc<App>, req: Req) -> ApiResult {
-    let caller = caller_of(&req)?;
-    let Via::Bot { token_id, .. } = &caller.via else {
-        return Err(super::token_refused());
-    };
+    let (_, token_id) = super::token_of(&req)?;
     let now = now_ms();
     // An ended suspension reads as ended.
-    admission(app, token_id, now).await?;
+    admission(app, &token_id, now).await?;
     let row = {
         let mut tx = app.db.begin(None).await?;
-        let row = tx.bot_standing_get(token_id).await?;
+        let row = tx.bot_standing_get(&token_id).await?;
         tx.commit().await?;
         row.ok_or_else(super::token_refused)?
     };

@@ -1,4 +1,5 @@
 //! `cargo jackioh puzzle solve`: the solver's report as pretty JSON (§17.4; a puzzle under its catalog, R767000).
+//! `cargo jackioh puzzle gen`: generated puzzles and their reports, one JSON line each (§17.5, R8354000).
 
 use std::fs;
 use std::path::PathBuf;
@@ -7,7 +8,9 @@ use anyhow::{Context as _, Result, bail};
 use jackioh_engine::position::GamePosition;
 use jackioh_engine::puzzle::PuzzlePolicy;
 use jackioh_run::config::{SOLVER_NODES_EASY, SOLVER_NODES_EXTREME, SOLVER_NODES_HARD, SOLVER_NODES_MEDIUM};
-use jackioh_run::puzzle::{Goal, Puzzle, SolveReport, budget_for, solve, solve_puzzle};
+use jackioh_run::puzzle::{
+    Goal, GoalFamily, Puzzle, SolveReport, Tier, budget_for, generate, solve, solve_puzzle,
+};
 use serde_json::Value;
 
 #[derive(clap::Args)]
@@ -29,6 +32,20 @@ pub enum PuzzleCommand {
         #[arg(long)]
         budget: Option<String>,
     },
+    /// Generate puzzles and print each with its solve report, or why its seed made none (§17.5).
+    Gen {
+        /// easy, medium or hard.
+        #[arg(long)]
+        tier: String,
+        /// lethal, mirror, clearBoard, survive, reachHealth or win; every family by default.
+        #[arg(long)]
+        goal: Option<String>,
+        /// The first seed; with --count n the next are `<seed>-1` to `<seed>-(n-1)`.
+        #[arg(long)]
+        seed: String,
+        #[arg(long, default_value_t = 1)]
+        count: u32,
+    },
 }
 
 pub fn run(args: Args) -> Result<()> {
@@ -40,7 +57,58 @@ pub fn run(args: Args) -> Result<()> {
             println!("{}", serde_json::to_string_pretty(&report)?);
             Ok(())
         }
+        PuzzleCommand::Gen {
+            tier,
+            goal,
+            seed,
+            count,
+        } => {
+            let tier = parse_tier(&tier)?;
+            let families = match goal {
+                Some(goal) => vec![parse_family(&goal)?],
+                None => GoalFamily::ALL.to_vec(),
+            };
+            jackioh_cards::register_all();
+            for at in 0..count {
+                let seed = if at == 0 {
+                    seed.clone()
+                } else {
+                    format!("{seed}-{at}")
+                };
+                for family in &families {
+                    println!("{}", gen_line(&seed, tier, *family)?);
+                }
+            }
+            Ok(())
+        }
     }
+}
+
+/// One generated puzzle with its report, or why its seed made none, as a JSON line.
+pub fn gen_line(seed: &str, tier: Tier, family: GoalFamily) -> Result<String> {
+    let line = match generate(seed, tier, family, jackioh_engine::catalog::catalog_version()) {
+        Ok(generated) => serde_json::json!({ "seed": seed, "family": family, "generated": generated }),
+        Err(refused) => serde_json::json!({ "seed": seed, "family": family, "refused": refused }),
+    };
+    Ok(serde_json::to_string(&line)?)
+}
+
+fn parse_tier(text: &str) -> Result<Tier> {
+    Ok(match text {
+        "easy" => Tier::Easy,
+        "medium" => Tier::Medium,
+        "hard" => Tier::Hard,
+        _ => bail!("no tier {text:?} generates: easy, medium or hard"),
+    })
+}
+
+fn parse_family(text: &str) -> Result<GoalFamily> {
+    GoalFamily::ALL
+        .into_iter()
+        .find(|family| family.name() == text)
+        .with_context(|| {
+            format!("no goal family {text:?}: lethal, mirror, clearBoard, survive, reachHealth or win")
+        })
 }
 
 /// The report on `text`, a position or a puzzle, for `goal` at `budget` as the flags spell them.
@@ -125,5 +193,21 @@ mod tests {
         assert_eq!(solved.goal.expect("its goal").goal, Goal::Lethal);
         assert!(solve_text(POSITION, Some("reachHealth:x"), None).is_err());
         assert!(solve_text(POSITION, None, Some("lots")).is_err());
+    }
+
+    #[test]
+    fn puzzle_gen_reads_its_flags() {
+        assert_eq!(parse_tier("medium").expect("a tier"), Tier::Medium);
+        assert!(parse_tier("hallOfFame").is_err());
+        for family in GoalFamily::ALL {
+            assert_eq!(parse_family(family.name()).expect("a family"), family);
+        }
+        assert!(parse_family("reachHealth:5").is_err());
+        jackioh_cards::register_all();
+        let refused: Value = serde_json::from_str(
+            &gen_line("tools-gen", Tier::HallOfFame, GoalFamily::Lethal).expect("a line"),
+        )
+        .expect("JSON");
+        assert!(refused["refused"]["reason"].is_string(), "{refused}");
     }
 }

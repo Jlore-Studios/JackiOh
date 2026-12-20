@@ -173,3 +173,56 @@ fn the_ai_casts_radiant_cataclysm_black_that_spares_its_own_board() {
         "three enemy 8/8s for a Stockpile: {line:?}"
     );
 }
+
+const CONJURE_DRAKES: &str = "vainglorious-050";
+const KOSHKA: &str = "vainglorious-052";
+/// VG #103 Crystal Hoarder, whose aura counts its controller's Spell Damage, a face-down card's among them.
+const CRYSTAL_HOARDER: &str = "vainglorious-103";
+/// Core #41 Sheepish, a Trap: set face-down in the enemy's backrow.
+const SHEEPISH: &str = "core-041";
+
+/// The AI, with one mana and `card` Radiant in hand, facing a Crystal Hoarder beside a face-down Trap: the
+/// AI's redacted copy reads that Trap as the `ai:hidden` placeholder, and the Hoarder's aura reads it.
+fn facing_a_hoarder(seed: &str, card: &str) -> GameState {
+    register_cards();
+    scenario(json!({
+        "seed": seed,
+        "p1": { "hand": [{ "def": card, "radiant": true }], "mana": 1, "library": library() },
+        "p2": {
+            "hand": [VANILLA],
+            "field": [{ "def": CRYSTAL_HOARDER, "lane": 3 }],
+            "backrow": [SHEEPISH],
+            "library": library(),
+        },
+    }))
+    .state()
+    .clone()
+}
+
+/// The AI plays `card` from its hand, and its search catches no panic on the way.
+fn plays_it_cleanly(seed: &str, card: &str) {
+    let state = facing_a_hoarder(seed, card);
+    let id = id_in_hand(&state, card);
+    let decision = decide_at(&state, seed);
+    assert_eq!(decision.first_sim_panic, None, "no panic caught");
+    assert_eq!(decision.stats.sim_panics, 0);
+    assert!(is_legal(&state, AI, &decision.action));
+    assert!(
+        matches!(&decision.action, ActionBody::Play { instance_id, .. } if *instance_id == id),
+        "{card} played: {:?}",
+        decision.action
+    );
+}
+
+/// R7985000, R7985001: the 2026-12-19 sweep of record banned VG #50 for `ai:hidden` search panics on its
+/// Radiant face, the Hoarder's aura reading a hidden card; the AI plays it with no panic.
+#[test]
+fn r7985000_easy_plays_a_radiant_conjure_drakes_facing_a_hoarder_and_a_hidden_card_with_no_panic() {
+    plays_it_cleanly("ai-vg-conjure-drakes-hidden", CONJURE_DRAKES);
+}
+
+/// R7985000, R7985001: as VG #50, VG #52 Koshka's Radiant face.
+#[test]
+fn r7985001_easy_plays_a_radiant_koshka_facing_a_hoarder_and_a_hidden_card_with_no_panic() {
+    plays_it_cleanly("ai-vg-koshka-hidden", KOSHKA);
+}
