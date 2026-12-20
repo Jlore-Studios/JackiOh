@@ -48039,9 +48039,10 @@
       "started_at": "2026-12-19T16:00:48Z",
       "stop_requested": false,
       "strike_log": [
-        "CI still failed after 1 fix(es)"
+        "CI still failed after 1 fix(es)",
+        "CI still failed after 2 fix(es)"
       ],
-      "strikes": 1,
+      "strikes": 2,
       "taken_asks": [],
       "verdict_rounds": 3
     },
