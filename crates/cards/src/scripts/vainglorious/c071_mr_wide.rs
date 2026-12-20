@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #71 Mr. Wide (R5865100, R5865215, R5865855, R5865944, R5865946, R7619009). It stands in three neighbouring front-row zones
+//! SPEC §8.16 VG #71 Mr. Wide (R5865100, R5865215, R5865855, R5865944, R5865946, R7619009, R8389009). It stands in three neighbouring front-row zones
 //! (`stands_wide`): played only where three are open, an attack at any of them is at it. Set face-down in the
 //! backrow it is one card in one zone.
 

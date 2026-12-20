@@ -2564,5 +2564,9 @@
   {"version":"v0.9.0","commit":"02e16073802ca84b5e68debd42f7ab7837afa185","pr":8346,"title":"the Tokens toggle on Experimental, with token play versions","kind":"app"},
   {"version":"v0.9.0","commit":"368d5b915459ebf52cf9794487b29283f94dca15","pr":8379,"title":"Trade by dragging to the Deck alone, as Disenchant drags to the graveyard","kind":"app","player":"With Drag to play on, you Trade a card by dragging it onto your Deck, the same way you drag a Disenchant card to your graveyard; the hover Trade button now only shows with Drag to play off."},
   {"version":"v0.9.0","commit":"6b6ddcad85b1e18b97e9f957bc6dc7a4653e69fb","pr":8383,"title":"gather filing: download each site's statistics files by name (#8382)","kind":"internal"},
-  {"version":"v0.9.0","commit":"ab170f5d572645abfe087639b4c7a9a4645f80e1","pr":8385,"title":"production's promotion checks out main alone, so a run that merges reaches its deploy","kind":"internal"}
+  {"version":"v0.9.0","commit":"ab170f5d572645abfe087639b4c7a9a4645f80e1","pr":8385,"title":"production's promotion checks out main alone, so a run that merges reaches its deploy","kind":"internal"},
+  {"version":"v0.9.0","commit":"a42eff0355f561e586a2b79670e33d18d6a7923f","pr":8380,"title":"bots in ranked, in unranked against opted-in players, friend challenges and Report bot","kind":"app"},
+  {"version":"v0.9.0","commit":"b9548658874ed090105af09b54e2ef0795755c69","pr":8390,"title":"fold the pending §11 paragraphs, the rulings index and the card index into the spec","kind":"internal"},
+  {"version":"v0.9.0","commit":"6158e11212c787c000852e529a91a0e5b9e6ffc1","pr":8391,"title":"give the tutorial its own page, apart from practice","kind":"app","player":"Practice and the tutorial now have pages of their own: Practice opens straight to the game setup, and the Tutorial card opens the lesson path."},
+  {"version":"v0.9.0","commit":"8e6c2ca2248dda59c0ada465ae64629cea7c0a61","pr":8378,"title":"the puzzle game: positions, Submit, the full-information view, the frozen enemy turn, the goals and their judge","kind":"app"}
 ]

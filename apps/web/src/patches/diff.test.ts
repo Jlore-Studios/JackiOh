@@ -149,6 +149,15 @@ describe("R388 a card's changes, from two snapshots", () => {
     expect(delta !== null && dataOnly(delta)).toBe(true);
   });
 
+  it("R388 R8393001 a Spell's newly marked Spell Damage numbers diff under the name patches ship records, as data only", () => {
+    const bolt = fixtureDef(V3, "core-002");
+    const delta = diffCard(bolt, { ...bolt, spellDamage: ["damage"] });
+    expect(changed(delta)).toEqual([
+      { kind: "value", field: "spellDamage", label: "Numbers Spell Damage raises", before: "none", after: "damage" },
+    ]);
+    expect(delta !== null && dataOnly(delta)).toBe(true);
+  });
+
   it("R388 shows a card by its Radiant face when every printed change is the Radiant face's", () => {
     const knight = fixtureDef(V2, "core-001");
     const radiantOnly = diffCard(knight, { ...knight, radiant: { ...knight.radiant, text: "Cry: Deal 3 damage to a target. Draw 2." } });

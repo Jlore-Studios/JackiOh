@@ -280,6 +280,7 @@ const SAMPLES: { [K in GameEventType]: Extract<GameEvent, { type: K }> } = {
   // Issue #2783 (R2783000).
   hookResolving: { type: "hookResolving", sourceId: "c1", defId: "core-001", controller: "p1", hook: "cry" },
   heroicOption: { type: "heroicOption", player: "p1", instanceId: "c1", defId: "core-001", option: "one" },
+  optionTaken: { type: "optionTaken", player: "p1", instanceId: "c1", defId: "vainglorious-190", option: "Payday Loan" },
   unlucky: { type: "unlucky", player: "p1", instanceId: "c4", defId: "core-004", count: 1 },
   critRolled: { type: "critRolled", player: "p1", instanceId: "c4", defId: "core-004", crit: false },
   unitMoved: { type: "unitMoved", instanceId: "c4", player: "p1", row: "units", fromLane: 1, toLane: 2 },
@@ -397,6 +398,7 @@ const HEADLINE: Record<GameEventType, SfxId | null> = {
   // R2783000: a marker; the hook's own events sound.
   hookResolving: null,
   heroicOption: null,
+  optionTaken: null,
   unlucky: null,
   critRolled: null,
   unitMoved: "whoosh",

@@ -4,6 +4,7 @@
 // is — the anchor, a covered cell, or none — and `Zone.tsx` stamps it as `data-giga` for
 // `board.css` to paint (CLAUDE.md rule 7).
 
+import { WIDE_LANES } from "@jackioh/engine/config";
 import type { PlayerView, Row } from "@jackioh/shared";
 
 import { hasKeyword } from "../wire/catalog.ts";
@@ -122,4 +123,16 @@ export function withoutGigaAnchors(highlight: Highlight, anchors: readonly GigaA
     legal: keep(highlight.legal),
     ...(highlight.glow === undefined ? {} : { glow: keep(highlight.glow) }),
   };
+}
+
+/** R8389009: which cell of a wide Unit's WIDE_LANES zones a unit zone is, as `gigaCellOf` names a GIGA's. */
+export function wideCellOf(view: PlayerView, side: Side, row: Row, lane: number): GigaCell | null {
+  if (row !== "units" || lane < 1) return null;
+  const units = sideView(view, side).units;
+  const wideAt = (at: number): boolean => at >= 1 && units[laneIndex(at)]?.wide === true;
+  if (wideAt(lane)) return "anchor";
+  for (let back = 1; back < WIDE_LANES; back += 1) {
+    if (wideAt(lane - back)) return "covered";
+  }
+  return null;
 }
