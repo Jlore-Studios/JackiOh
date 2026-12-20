@@ -39494,14 +39494,14 @@
       "interruptions": 0,
       "issue": 7599,
       "kind": "revise",
-      "live": "fixing-ci",
+      "live": "revising",
       "merge_owner": "claude-8",
       "pending_request": false,
       "provider": "claude-8",
       "question": "Should the two Vainglorious fuzz findings (handicap seeds 16724 and 4034) be fixed on main in a pull request of their own while this one waits, or fixed inside this pull request?",
       "queued_at": "2026-12-20T05:04:15Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "50486891738",
+      "run_id": "pending:fb967aac-1797743054",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "revise",
@@ -39521,7 +39521,7 @@
         "run": "50486891738"
       },
       "source": "decision",
-      "started_at": "2026-12-19T12:23:05Z",
+      "started_at": "2026-12-20T05:05:11Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -51080,9 +51080,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-20T04:59:15Z",
+    "at": "2026-12-20T05:05:11Z",
     "url": "",
-    "what": "spot-check #8456 on claude-8"
+    "what": "revise #8091 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-20T04:57:14Z",
