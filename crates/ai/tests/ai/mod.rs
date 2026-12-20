@@ -156,5 +156,6 @@ pub mod vg_hand_luck;
 pub mod vg_heroes;
 pub mod vg_mechanics;
 pub mod vg_slice_c;
+pub mod vg_wave2_items;
 pub mod wide_lethal;
 pub mod zone_lock;
