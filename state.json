@@ -49668,6 +49668,13 @@
       "started_at": "2026-12-20T00:58:09Z",
       "stop_requested": false,
       "taken_asks": []
+    },
+    "8443": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-20T00:41:58Z",
+      "issue": 8425,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
