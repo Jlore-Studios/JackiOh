@@ -18,6 +18,8 @@ const LIVING_FOREST: &str = "vainglorious-146";
 const FAN_OF_KNIVES: &str = "traininggrounds-010";
 const SMALL: &str = "stand-in (1) 1/1 R2/2";
 const MENACE: &str = "core-019";
+/// Smaller than Midrange Menace's 9/9, so a hit from it would take this Unit below half its Health.
+const KEEPER: &str = "stand-in (3) 4/6";
 const LIBRARY: &[&str] = &[
     "core-008", "core-011", "core-008", "core-011", "core-008", "core-011",
 ];
@@ -66,7 +68,7 @@ fn r7990000_the_ai_plays_diamond_hands_with_units_at_risk() {
         "p1": {
             "hand": [DIAMOND_HANDS],
             "mana": 3,
-            "field": [{ "def": MENACE, "lane": 2 }],
+            "field": [{ "def": KEEPER, "lane": 2 }],
             "library": LIBRARY,
         },
         "p2": { "field": [{ "def": MENACE, "lane": 2 }], "library": LIBRARY },
@@ -99,5 +101,18 @@ fn r7990000_the_ai_casts_living_forest_before_the_sweep_that_kills_its_treants()
     let turn = ai_turn(s.state(), seed);
     let credits = turn.state.players[AI].market_credits.unwrap_or(0);
     assert!(credits > 0, "Gold Treant's Death pays the AI: {}", trace(&turn));
+    assert!(active_units_of(&turn.state, HUMAN).is_empty(), "{}", trace(&turn));
+}
+
+#[test]
+fn r7990000_the_ai_keeps_living_forest_when_nothing_clears_its_treants() {
+    register_cards();
+    let seed = "ai-vg-living-forest-held";
+    let s = scenario(json!({
+        "seed": seed,
+        "p1": { "hand": [LIVING_FOREST], "mana": 1, "library": LIBRARY },
+        "p2": { "library": LIBRARY },
+    }));
+    let turn = ai_turn(s.state(), seed);
     assert!(active_units_of(&turn.state, HUMAN).is_empty(), "{}", trace(&turn));
 }
