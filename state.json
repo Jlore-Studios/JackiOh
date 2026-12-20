@@ -52783,6 +52783,17 @@
         "why": "No rule line holds: it is help text and tests in four files of crates/tools (about 4 files), with no engine, AI, cross-crate or migration change."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8403
+        ],
+        "building": [],
+        "ends": "2026-12-20T22:36:36Z",
+        "paths": [
+          "crates/tools/src/catalog.rs"
+        ],
+        "since": "2026-12-20T20:36:36Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-20T13:52:31Z",
