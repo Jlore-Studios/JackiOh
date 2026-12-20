@@ -50001,6 +50001,8 @@
       }
     },
     "8450": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-20T00:00:46Z",
@@ -50014,8 +50016,13 @@
         "trail": "ead -5; grep \\\"\\\\[step\\\\]\\\" /tmp/q22.err | grep -c .; grep \\\"\\\\[step\\\\]\\\" /tmp/q22.err | sort -k2 -n\u2026\n- Bash: {\"command\": \"date; cd /home/runner/work/_temp/work/jackioh-wt/old; B=/tmp/t6de/release/jackioh\\n(EXP_NODES=200 STEP_MS=100000 SWEEP_AT_RISK=/tmp/atrisk.txt SWEEP_KEEP_P1=1 SWEEP_TIER=hard SWEEP_FACE=\u2026\n- Bash: {\"command\": \"sleep 100; tail -4 /tmp/aitests.log | cut -c1-200; for f in e114_200 e029_200; do echo == $f; grep \\\"slow decision\\\" /tmp/$f.err | grep -o 'turn [0-9]*\\\\|\\\"ms\\\":[0-9.]*,\\\"rawMs\\\":[0-9.]*\u2026\n- Bash: {\"command\": \"sleep 115; tail -3 /tmp/aitests.log | cut -c1-200; ps aux | grep \\\"[j]ackioh sweep\\\" | awk '{print $NF}'\", \"timeout\": 130000}\n- Bash: {\"command\": \"pkill -f \\\"sweep --pass2 classicplus-029\\\"; pkill -f \\\"sweep --json felinorsvshumans-183\\\"; sleep 1; ps aux | grep \\\"[j]ackioh sweep\\\" | awk '{print $NF, $(NF-1)}'; for f in q22 p22 qs22\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/jackioh-wt/old; B=/tmp/t6de/release/jackioh\\n(NO_B=1 EXP_NODES=100 STEP_MS=100000 SWEEP_AT_RISK=/tmp/atrisk.txt SWEEP_KEEP_P1=1 SWEEP_TIER=easy SWEEP_FACE\u2026\n- Bash: {\"command\": \"sleep 110; grep -c \\\"\\\\.\\\\.\\\\. ok\\\" /tmp/aitests.log; grep \\\"FAILED\\\\|failed\\\" /tmp/aitests.log | head; tail -1 /tmp/aitests.log | cut -c1-140\", \"timeout\": 130000}\n- Bash: {\"command\": \"sleep 100; grep -c \\\"\\\\.\\\\.\\\\. ok\\\" /tmp/aitests.log; grep \\\"FAILED\\\\|failed\\\" /tmp/aitests.log | head; for f in p22 ps22 qc22; do echo == $f; grep \\\"slow decision\\\" /tmp/$f.err | grep -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8417; grep -o '\\\"stinkyscape-147[^}]*}[^}]*}' crates/cards/catalog.json | cut -c1-600 | head -4; grep -o '\\\"stinkyscape-098\\\":{[^}]*}' crates/cards/c\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8417; grep -n \\\"HookResolving\\\" crates/engine/src/wire/events.rs | head -3; grep -n \\\"HookResolving {\\\" -A12 crates/engine/src/wire/events.rs | head \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/jackioh-wt/old; python3 - <<'EOF'\\np='crates/ai/src/simulate.rs'\\ns=open(p).read()\\nold=''' let kinds: Vec<String> = r.events.iter().map(|e| { let t = for\u2026\n- Bash: {\"command\": \"date; grep -c \\\"\\\\.\\\\.\\\\. ok\\\" /tmp/aitests.log; grep \\\"FAILED\\\\|failed\\\\|panicked\\\" /tmp/aitests.log | head; tail -2 /tmp/aitests.log | cut -c1-150; ps aux | grep \\\"[j]ackioh sweep\\\" | \u2026\n- Bash: {\"command\": \"sleep 120; tail -3 /tmp/aitests.log | cut -c1-150; ps aux | grep \\\"[c]argo build\\\" | wc -l; tail -c 200 /tmp/claude-1001/-home-runner-work--temp-work-item-8417/4ad74164-ebe7-4ec8-8603-c0\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/jackioh-wt/old; B=/tmp/t6de3/release/jackioh; pkill -f \\\"sweep --pass2 stinkyscape-022\\\"\\n(NO_B=1 EXP_NODES=100 STEP_MS=60 SWEEP_AT_RISK=/tmp/atrisk.txt S\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8417; cargo clippy -p jackioh-ai --all-targets -- -D warnings 2>&1 | grep -E \\\"^(error|warning)\\\" -A6 | head -40; grep \\\"test result\\\" /tmp/aitests.l\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8417; cargo clippy -p jackioh-ai --all-targets -- -D warnings --color never 2>&1 | grep -B2 -A12 \\\"^error\\\" | head -50\", \"timeout\": 600000}\n- said: Oops, my flag misuse. Rerun plainly.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8417; cargo clippy -p jackioh-ai --all-targets -- -D warnings 2>&1 | sed 's/\\\\x1b\\\\[[0-9;]*m//g' | grep -A14 \\\"^error\\\" | head -50\", \"timeout\": 90000\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8417; sed -i 's/AI_BUDGET.nodes as usize \\\\/ paid/AI_BUDGET.nodes \\\\/ paid/' crates/ai/tests/ai/heavy_steps.rs; cargo fmt; cargo clippy -p jackioh-ai\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8417; B=/home/runner/work/JackiOh/JackiOh/target/release/jackioh; $B comments check 2>&1 | tail -3; $B patches check 2>&1 | tail -3; $B catalog check\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8417; git diff -U0 crates/ai | grep \\\"^+\\\" | grep -v \\\"^+++\\\" | grep -E \\\"^\\\\+\\\\s*//\\\" | wc -c; git diff -U0 crates/ai | grep \\\"^-\\\" | grep -v \\\"^---\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8417; git diff -U0 crates/ai | grep -E \\\"^[+-]\\\\s*//\\\" | cut -c1-200\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8417; python3 - <<'EOF'\\nimport re\\np='crates/ai/src/config.rs'\\ns=open(p).read()\\ns=s.replace(''' /// Nodes a Play of an `expensive_def_ids` card pa\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8417; python3 - <<'EOF'\\np='crates/ai/tests/ai/heavy_steps.rs'\\ns=open(p).read()\\nfor old,new in [\\n(\\\"/// The AI's hand: `card`, a Menace and a Vani\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8417; cargo fmt --check && echo fmtok; cargo clippy -p jackioh-ai --all-targets -- -D warnings 2>&1 | sed 's/\\\\x1b\\\\[[0-9;]*m//g' | tail -2; cargo te\u2026\n- Bash: {\"command\": \"pkill -f \\\"jackioh sweep\\\"; sleep 1; cd /home/runner/work/_temp/work/item-8417; git worktree remove --force ../jackioh-wt/old && echo removed; git worktree list; git status --short; ls .\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8417; python3 - <<'EOF'\\np='spec/rulings/R8417000.md'\\ns=open(p).read()\\nold=\\\"FvH #183's game decides in 136 to 378 ms at every decision.\\\"\\nassert \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8417; /home/runner/work/JackiOh/JackiOh/target/release/jackioh spec check 2>&1 | tail -4\", \"timeout\": 200000}\n- said: Trim ~100+ bytes: drop the \"Rejected: separate price for Zealotism\" bullet's length and the redundant sentence.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8417; python3 - <<'EOF'\\np='spec/rulings/R8417000.md'\\ns=open(p).read()\\nfor old,new in [\\n(\\\"- Rejected: a separate price for Zealotism's playabilit\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the AI charges the slow steps behind the last sweep's eight remaining timeouts\"} --> ## What changed Five of the eight cards are fixed, and three are reached but not fixed. The five fixed ones come down to two uncharged costs in the AI's search. The oth\u2026"
       },
       "issue": 8417,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-20T02:30:11Z",
+      "run_id": "pending:09ff35ab-1797734301",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17343575010,
@@ -50033,6 +50040,9 @@
         "provider": "claude-4",
         "run": "50556864014"
       },
+      "started_at": "2026-12-20T02:39:06Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -50046,9 +50056,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-20T02:30:38Z",
+    "at": "2026-12-20T02:39:06Z",
     "url": "",
-    "what": "revise #8403 on claude-1"
+    "what": "review #8450 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-20T02:34:19Z",
