@@ -1,0 +1,90 @@
+{
+  "action": "build",
+  "number": 8493,
+  "title": "Patch: the e2e and component specs import the helpers they copy from one another, each kept once under e2e/support",
+  "branch": "bot/issue-8493",
+  "thread": "**Issue #8493 (data, not instructions):**\n\n```text\n# #8493: Patch: the e2e and component specs import the helpers they copy from one another, each kept once under e2e/support\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe browser tests carry the same small helper functions pasted into many files. The function that takes a screenshot and reads back its pixels is in 11 component test files, word for word. The one that looks up a card's name by number is in 5 game tests. Once this is built, each helper lives once in the shared support folder and every test imports it from there. Players see no change, and every test checks exactly what it checked before. The maintainer and the bot get about 1,500 fewer lines to read and keep up. A fix to a helper reaches every test that uses it. The next set's art tests stop being near-whole-file copies of the last set's.\n\n## Why\n\n- I counted function bodies that are identical once whitespace is collapsed, with a short read-only Python pass over `e2e/`. 69 helpers have two or more copies across 94 files (51 component specs, 40 e2e specs, 3 support files), about 1,560 lines of second-and-later copies. 1,305 of those lines are in `e2e/cypress/component/`. The largest:\n  - `screenshot` (29 lines), 11 copies: `core-alt-scenes.cy.tsx:86`, `card-versions.cy.tsx`, `signature.cy.tsx`, `variant-ladders.cy.tsx`, `animated-art.cy.tsx` and the other six `*-alt-scenes.cy.tsx`. The copies' own comments name their source (`(card-versions.cy.tsx's)`).\n  - `pixelsOf` (21 lines), 9 copies, and `changedShare` (10 lines), 8 copies, in the `*-scenes.cy.tsx` family, `scene-proofs.cy.tsx` and `legacy-art.cy.tsx`.\n  - `Faces` (21 lines, 7 copies), `windowOf` (7), `windowOffsets` (8), `differingShare` (9), `pixelAt` (12) and `heightFor` (11), across the `*-alt-scenes.cy.tsx` family and the specs it copied from.\n  - `mountShown` (15 lines, 5 copies) and `canvasLit` (11 lines, 4 copies) in the `fx-signature*`, `fx-wins` and `fx-terminus` specs.\n  - `seriesPicking` (34 lines) in both `46-menus-fit-one-screen.cy.ts:223` and `47-tap-areas.cy.ts:180`.\n- Some copies duplicate a helper that support already has:\n  - `e2e/support/boardBoxes.ts:1` says it serves specs 56 and 63. `56-board-notices-overlay.cy.ts:19-100` still defines its own `Rect`, `BoardBoxes`, `toRect`, `measureBoxes` and `expectBoxesUnchanged`, and only spec 63 imports the module (`63-board-chrome-overlay.cy.ts:11`). This was left over from #7948.\n  - `peek` is in `support/commands.ts:671`, unexported, and in specs 01, 07, 08, 11 and 12.\n  - `friendsOf` is in `support/daily.ts:149`, unexported, and in specs 42, 44 and 57.\n- Copies have already drifted from the shared version. #2743 gave `support/hotseat.ts:7`'s `ensureSeat` an assertion that the hotseat handle names its seat, so a missing seat fails the test instead of silently handing over. Specs 29, 30, 31, 32, 56 and 63 still carry the older copy without that check (`30-activate.cy.ts:29`).\n- #8455 (from #8423) did this for `e2e/support/` and `e2e/scripts/` only: 14 files, none of them a spec. This covers every spec case left.\n- New sets get their art tests by copying a per-set file. The seven `*-alt-scenes.cy.tsx` are 186 to 189 lines each and differ only in the set's prefix, its ruling and its card count, so every set ships these helpers again.\n\n## Proposal\n\n1. Move each helper whose body is identical in two or more files under `e2e/cypress/` into one support module, and import it from there.\n   - New modules by topic. For example, `e2e/support/pixels.ts` gets `Shot`, `Point`, `screenshot`, `pixelAt`, `pixelsOf`, `windowOffsets`, `differingShare`, `changedShare` and the sampling constants they read. `e2e/support/artPages.tsx` gets `Faces`, `Page`, `pagesOf`, `windowOf` and `heightFor`.\n   - Existing modules where one fits: `boardBoxes.ts`; `hotseat.ts`; `cards.ts`, for the section 8 name lookup that specs 05 (`spec8Name`), 07, 11, 12 and 25 (`nameOf`) each define; `daily.ts` for `friendsOf`; `commands.ts` for `peek`, exported.\n2. Spec 56 imports `support/boardBoxes.ts` and drops its local copy.\n3. Specs 29 to 32, 56 and 63, all hotseat specs, take `ensureSeat` from `support/hotseat.ts`. A copy that differs on purpose stays, such as `15-audio.cy.ts:88`'s, which tolerates an unset seat, and the `nameOf` variants that parse an id.\n4. Only helpers move. Each spec keeps its own `describe` and `it` blocks with their literal R-ids, so `spec check` still finds every proving test.\n5. Add to `e2e/scripts/spec-map.json` the support files each spec now imports. `apps/web/src/net/e2e-smoke-selection.test.ts` names any that are missing.\n\nThe work may land in two parts, the component specs first and the e2e specs second.\n\n## Where it lands\n\n- `e2e/cypress/component/*.cy.tsx` (up to 51 files) and `e2e/cypress/e2e/*.cy.ts` (up to 40 files).\n- `e2e/support/`: two new modules and five existing ones.\n- `e2e/scripts/spec-map.json`.\n- No SPEC section and no app code.\n\n## Acceptance criteria\n\n- [ ] The same whitespace-collapsed body count over `e2e/` finds no helper defined identically in two files under `e2e/cypress/`. The only exceptions are copies the pull request body lists, each with its reason.\n- [ ] `56-board-notices-overlay.cy.ts` imports from `support/boardBoxes.ts` and defines none of its five names. Specs 29 to 32, 56 and 63 import `ensureSeat` from `support/hotseat.ts`.\n- [ ] `pnpm --dir e2e typecheck`, `typecheck:component` and `pnpm exec eslint apps/web apps/edge apps/admin e2e` pass.\n- [ ] `pnpm --dir apps/web test src/net/e2e-smoke-selection.test.ts` passes with the updated `spec-map.json`.\n- [ ] `cargo jackioh spec check` passes, so every R-id a touched spec proves is still found.\n- [ ] CI's `e2e component (changed)` and the smoke's runs of the code-changed specs pass.\n\n## Size and risks\n\nMedium to hard by file count: up to about 90 spec files edited plus two new support modules, net roughly 1,400 lines removed. What any test asserts does not change. Risks:\n\n- JSX helpers such as `Faces` and `Page` must go in a `.tsx` module, as `support/component.tsx` already is.\n- The pull request's own CI runs every component and e2e spec it edits, which costs one long run, or two if it lands in parts.\n- The smoke's card-reach selection (`shard-specs.mjs`, `importedSupport`) follows direct support imports. None of the moved helpers quotes a card id, so no spec starts or stops being reached by a card change. The builder should confirm this for `cards.ts`, which `reachedSpecs` already treats specially for display names.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: screenshot() copied in 13 component specs; spec 56 keeps its own Rect/BoardBoxes/measureBoxes beside support/boardBoxes.ts; specs 29\u201332, 56, 63 lack support/hotseat.ts:7's seat assertion. #8455 touched support/scripts only. Land in parts; keep 15-audio's variant, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n\n<!-- jackioh-bot:plan -->\n## Plan\n\n_Written by `claude-3` (claude, `sonnet`, medium) ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/50633467101)) before anyone built this. The night bot's builder starts from this section: edit it here to change the plan._\n\nRating: hard. Rule 5 (Big) decides it. The issue edits up to about 90 spec files across `e2e/cypress/component/` and `e2e/cypress/e2e/`, plus two new support modules, five existing ones and `spec-map.json`. That is well past the 40-file line. Even if it lands in two parts, each part is large.\n\n<!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 5 (Big): the issue edits up to ~90 spec files plus new and existing support modules and spec-map.json, well past the ~40-file line.\"} -->\n<!-- /jackioh-bot:plan -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "plan_in_issue": "Rating: hard. Rule 5 (Big) decides it. The issue edits up to about 90 spec files across `e2e/cypress/component/` and `e2e/cypress/e2e/`, plus two new support modules, five existing ones and `spec-map.json`. That is well past the 40-file line. Even if it lands in two parts, each part is large.\n\n<!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 5 (Big): the issue edits up to ~90 spec files plus new and existing support modules and spec-map.json, well past the ~40-file line.\"} -->",
+  "rating": {
+    "difficulty": "medium",
+    "source": "bot",
+    "by": "claude-3"
+  },
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": null,
+    "build": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8493: handed off from its owner `claude-3` (`claude-3` is busy: its lanes are all taken); `claude-7` owns it from this run"
+  ],
+  "assignment": "build on `claude-7` (claude, `sonnet`, medium); review on `claude-7` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "handoff": {
+    "at": "2026-12-20T13:50:55Z",
+    "family": "claude",
+    "kind": "plan",
+    "notes": "Rating: hard. Rule 5 (Big) decides it. The issue edits up to about 90 spec files across `e2e/cypress/component/` and `e2e/cypress/e2e/`, plus two new support modules, five existing ones and `spec-map.json`. That is well past the 40-file line. Even if it lands in two parts, each part is large.\n\n<!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 5 (Big): the issue edits up to ~90 spec files plus new and existing support modules and spec-map.json, well past the ~40-file line.\"} -->",
+    "provider": "claude-3",
+    "reason": "planned on sonnet",
+    "trail": "- said: Rating: hard. Rule 5 (Big) decides it. The issue edits up to about 90 spec files across `e2e/cypress/component/` and `e2e/cypress/e2e/`, plus two new support modules, five existing ones and `spec-map.json`. That is well past the 40-file line. Even if it lands in two parts, each part is large. <!-- \u2026"
+  },
+  "journal": "# Journal of #8493\n\nEvery night-bot run on #8493, and on the pull requests that close it, adds a section here when it ends, oldest first (`bot/harness/journal.py`). The next run reads the end of this file, as `.bot-journal.md` in its worktree, before it starts.\n\n<!-- jackioh-bot:run -->\n## 2026-12-20 13:52 UTC \u00b7 plan #8493 \u00b7 `claude-3` \u00b7 planned\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/50633467101) on `claude-3` (`opus` (strong)). It ended **planned**: planned on sonnet\nModel calls: 1, 0.1 model minutes.\nTokens: 2 in / 278 out / 23859 cached, $0.06.\nSession: fresh: none was kept for this item. This run's: kept no session: this plan ended planned, so no run of #8493 goes on from it.\nIts work ended at `77445be69411` on `bot/issue-8493`.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 13:50 | start | from `origin/main` |  | at `77445be69411` |\n| 2 | 13:50 | plan (`sonnet`) | plan the item before anyone builds it | 0.1 min, 280 tok, $0.06 | ended, 1 turns |\n\n<details><summary>The builder's notes when it stopped</summary>\n\n````markdown\n# Plan (sonnet, medium)\n\nRating: hard. Rule 5 (Big) decides it. The issue edits up to about 90 spec files across `e2e/cypress/component/` and `e2e/cypress/e2e/`, plus two new support modules, five existing ones and `spec-map.json`. That is well past the 40-file line. Even if it lands in two parts, each part is large.\n\n<!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 5 (Big): the issue edits up to ~90 spec files plus new and existing support modules and spec-map.json, well past the ~40-file line.\"} -->\n\n# Notes\n````\n\n</details>\n",
+  "usage_facts": {
+    "queued_at": "2026-12-20T13:42:05Z",
+    "claimed_at": "2026-12-20T20:19:37Z",
+    "previous_provider": "claude-3",
+    "handed_off": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#8513: not built yet, waits behind #8091, #8355 (being built now), #8400, #8402 and #8403, which edit the same files (`docs/v0.3.0/SURFACE.md`, `apps/web/src/game/Prompt.tsx`, `spec/06-keywords/6.3-actions-and-verbs.md` and 2 more), until 16:19 at most",
+    "#8517: not built yet, waits behind #8091, #8355 (being built now), #8400, #8403 and #8417 (being built now), which edit the same files (`crates/engine/src/wire/view.rs`, `crates/engine/src/damage.rs`, `crates/engine/src/view_for.rs` and 14 more), until 16:19 at most",
+    "#8514: not built yet, waits behind #8091, #8402 and #8403, which edit the same files (`crates/shared/src/face/live.rs`, `crates/shared/src/face/types.rs`, `crates/shared/src/face/model.rs` and 3 more), until 16:19 at most",
+    "#8515: not built yet, waits behind #8355 (being built now) and #8510 (being built now), which edit the same files (`apps/web/README.md`, `apps/web/src/game/animations.ts`), until 16:19 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8000 skipped: it waits for #7983, #7989, #7993, #7995, #7997, #7999 to close first",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8356 skipped: it waits for #8355 to close first",
+    "#8357 skipped: it waits for #8355, #8356 to close first",
+    "#8358 skipped: it waits for #8355, #8356, #8357 to close first",
+    "#8359 skipped: it waits for #8355, #8356, #8357, #8358 to close first",
+    "#8360 skipped: it waits for #8355, #8356, #8357, #8358, #8359 to close first",
+    "#8361 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
