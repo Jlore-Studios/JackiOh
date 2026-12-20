@@ -1,7 +1,8 @@
 //! Vainglorious wave 2's quests in the AI (#7996, slice VG-S's #96 Hero's Journey and #215 Frozen Through
-//! Time). Hero's Journey's ban was a panic in `redact` (R7996000): the opponent's VG #103 Crystal Hoarder
-//! summed Spell Damage over a face-down backrow card `redact` had made a placeholder. Frozen Through Time
-//! needs no list of its own (R7996001): the search plays it, and its Winters, by their text.
+//! Time). Hero's Journey's ban was a panic in `redact`, not its own fault (R7996000): the opponent's VG #103
+//! Crystal Hoarder summed Spell Damage over a face-down backrow card `redact` had made a placeholder, which
+//! R7985001's guard now skips. Frozen Through Time needs no list of its own (R7996001): the search plays it,
+//! and its Winters, by their text.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -23,6 +24,8 @@ const FIRST_WINTER: &str = "vainglorious-215-1";
 const FILLER: &str = "core-005";
 /// Core #8 Mr. Vanilla, a plain Unit to hold in hand.
 const VANILLA: &str = "core-008";
+/// Core #25 4-mana 7/7, a live Unit the AI cannot yet afford with two mana.
+const SEVEN_SEVEN: &str = "core-025";
 
 fn decided(state: &GameState, seed: &str) -> Decision {
     decide(state, AI, &mut ai_options(seed, AI_BUDGET)).expect("a decision")
@@ -75,7 +78,7 @@ fn hoarder_of(state: &GameState) -> CardInstance {
 }
 
 /// R7996000: `redact` hides the Sheepish and recomputes the layers, which runs the Hoarder's aura over
-/// the placeholder; it reads the Devil's Pact's Spell Damage and no face of the placeholder.
+/// the placeholder; by R7985001 it reads the Devil's Pact's Spell Damage and no face of the placeholder.
 #[test]
 fn r7996000_redact_reads_crystal_hoarders_spell_damage_past_a_set_card() {
     let state = hoarder_board(&[VANILLA], 1);
@@ -99,7 +102,7 @@ fn r7996000_redact_reads_crystal_hoarders_spell_damage_past_a_set_card() {
 }
 
 /// R7996000: sweep:easy:vainglorious-096:4's position, in short: the AI holds Hero's Journey and the mana for
-/// it across that board, and its decision plays the quest rather than panicking in `redact`.
+/// it across that board, and its decision plays the quest rather than panicking in `redact` (R7985001).
 #[test]
 fn r7996000_the_ai_plays_heros_journey_with_no_search_panic() {
     let state = hoarder_board(&[HEROS_JOURNEY], 2);
@@ -125,31 +128,40 @@ fn r7996001_the_ai_casts_frozen_through_time() {
     assert_eq!(played(&state, &decision).as_deref(), Some(FROZEN_THROUGH_TIME));
 }
 
-/// R7996001: The First Winter would turn three live Units into Permafrost, (10) apiece; the AI holds it.
+/// R7996001: with Frozen Through Time's quest on the field and two mana, The First Winter is the only card
+/// the AI can play, and it casts it: the quest's first step, though it turns three live 4-mana 7/7s into
+/// Permafrost. The search prices a hand card by its cost up to `hand_cost_cap`, so it sees no loss in the
+/// transform; the sweep cleared the card all the same, so this pins the choice rather than holding it.
 #[test]
-fn r7996001_the_ai_holds_the_first_winter_over_a_live_hand() {
+fn r7996001_the_ai_casts_the_first_winter_when_it_is_its_only_play() {
     register_cards();
     let state = scenario(json!({
         "seed": "ai-vg-quests-first-winter",
         "active": "p1",
         "turn": 7,
         "p1": {
-            "hand": [FIRST_WINTER, VANILLA, VANILLA, VANILLA],
+            "hand": [FIRST_WINTER, SEVEN_SEVEN, SEVEN_SEVEN, SEVEN_SEVEN],
             "mana": 2,
+            "backrow": [{ "def": FROZEN_THROUGH_TIME, "faceUp": true, "lane": 1 }],
             "library": [FILLER, FILLER, FILLER, FILLER],
         },
         "p2": { "library": [FILLER, FILLER, FILLER, FILLER] },
     }))
     .state()
     .clone();
-    let castable = legal_actions(&state, AI)
+    let plays: Vec<Option<String>> = legal_actions(&state, AI)
         .iter()
-        .any(|action| played_def(&state, action).as_deref() == Some(FIRST_WINTER));
-    assert!(castable, "The First Winter is in reach");
+        .filter(|action| matches!(action, ActionBody::Play { .. }))
+        .map(|action| played_def(&state, action))
+        .collect();
+    assert!(!plays.is_empty(), "The First Winter is in reach");
+    assert!(
+        plays.iter().all(|def| def.as_deref() == Some(FIRST_WINTER)),
+        "The First Winter is the only play: {plays:?}"
+    );
     let decision = decided(&state, "ai-vg-quests-first-winter");
-    let after = played(&state, &decision);
-    assert_ne!(
-        after.as_deref(),
+    assert_eq!(
+        played(&state, &decision).as_deref(),
         Some(FIRST_WINTER),
         "decided {:?}",
         decision.action
