@@ -1786,14 +1786,8 @@ fn start_of_turn_effects(side: &PlayerState) -> i32 {
         .count() as i32
 }
 
-/// R7998002, R7998003, R7998004 (`lasting_player_mods_read`): what `side`'s rest-of-game player modifiers (expiry
-/// `never`, so still held at the reply) add. Spell Damage (VG #104's Cry, #201's gains) is `spell_damage` a
-/// point, as a Unit's keyword is (E6), and `PlayerLucky` (VG #105's Cry, #202's gains) `keyword.lucky` a point,
-/// as a card's Lucky is: each counts on every Spell or roll after it. A "this turn" Spell Damage (Meditative+
-/// #11, VG #117) is spent by then and adds nothing. On the seat's own side (`own`, as Credits are, R1853002),
-/// each Disenchant watch (VG #133) is worth its next `AI_DISENCHANT_WATCH_DISENCHANTS` Disenchants at the
-/// mean of the Credits its data pays by rarity (`AI_DISENCHANT_WATCH_CREDIT_KEYS`), at `market_credit` a
-/// Credit.
+/// R7998002, R7998003, R7998004 (`lasting_player_mods_read`): what `side`'s rest-of-game player modifiers add,
+/// priced as the flag says; a Disenchant watch only on the seat's own side (`own`, R1853002).
 fn lasting_mods_worth(side: &PlayerState, own: bool, w: &EvalWeights) -> f64 {
     side.mods
         .iter()
