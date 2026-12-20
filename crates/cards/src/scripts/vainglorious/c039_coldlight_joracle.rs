@@ -7,15 +7,16 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-039";
 
-/// The card's own "2": a printed number it declares no `params` for.
+/// The printed `draw`, for a replay folding a definition without it (R2657006).
 const DRAWS: i32 = 2;
 
 pub fn script() -> CardScripts {
     let base = Script {
-        cry: Some(hook(|_ctx| {
+        cry: Some(hook(|ctx| {
+            let count = param_or(&*ctx, "draw", DRAWS);
             vec![
-                draw(json_as(json!({ "count": DRAWS, "player": "self" }))),
-                draw(json_as(json!({ "count": DRAWS, "player": "enemy" }))),
+                draw(json_as(json!({ "count": count, "player": "self" }))),
+                draw(json_as(json!({ "count": count, "player": "enemy" }))),
             ]
         })),
         ..Script::default()

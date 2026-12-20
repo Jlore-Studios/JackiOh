@@ -3397,8 +3397,17 @@ mod tests {
         }
         assert!(unjudged.contains(&"classic-064".to_string()), "{unjudged:?}");
         let unswept = record_unswept(&file).unwrap();
+        // The 2026-12-08 report left S++ #41 unswept and the 2026-12-19 one judged it (R8388000), so the
+        // latest row wins (R1186000) and it rides no sweep again for having once been unswept.
+        let earlier =
+            std::fs::read_to_string(repo_root().join("training/history/sweep-2026-12-08.md")).unwrap();
         assert!(
-            unswept.contains(&"stinkyscapeplusplus-041".to_string()),
+            parse_unswept(&earlier).contains(&"stinkyscapeplusplus-041".to_string()),
+            "{:?}",
+            parse_unswept(&earlier)
+        );
+        assert!(
+            !unswept.contains(&"stinkyscapeplusplus-041".to_string()),
             "{unswept:?}"
         );
         // Unknown ids and Classic ones (R732000) are left out; each id once, sorted.

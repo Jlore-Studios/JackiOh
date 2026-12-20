@@ -737,6 +737,11 @@ pub struct UnitView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub split_chain: Option<u32>,
+    /// R8389010: the chain an aura holds this Unit in (VG #61 Churnwalker's), on both seats: `spread` or
+    /// `shared` from an enemy's, `split` from its own side's. Absent otherwise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub aura_chain: Option<crate::geometry::ChainKind>,
     /// R5865314 (VG #54 Viola): the plays this Unit tracks, oldest first, on both seats. Absent with none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]

@@ -3,6 +3,8 @@
 // every `SERIES_POLL_SECONDS`, so a seat a spec leaves waiting over HTTP must send it too. The poll
 // ends once the server stops naming the ticket; `before:spec`/`after:spec` clear the rest.
 
+import { isRecord } from "./isRecord.ts";
+
 export type StayQueuedCommand = {
   /** The API's origin (`server.http()`). */
   url: string;
@@ -15,10 +17,6 @@ export type StayQueuedCommand = {
 const GIVE_UP_AFTER_MS = 180_000;
 
 const stops = new Map<string, () => void>();
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
 
 /** Whether the server still holds this account's ticket; a read that fails says nothing either way. */
 async function ticketOpen(url: string, token: string): Promise<boolean> {

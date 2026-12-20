@@ -564,6 +564,14 @@ mod r1370_a_deck_that_leans_on_a_set {
         }
     }
 
+    /// The ids a literal's deck leaves out: its `banned`, else the shadow ban (R186).
+    fn banned_of(literal: &Value) -> Vec<String> {
+        match literal.get("banned") {
+            Some(listed) => json_as(listed.clone()),
+            None => SHADOW_BAN_IDS.iter().map(|id| id.to_string()).collect(),
+        }
+    }
+
     fn floor_of(size: i32, share: f64) -> usize {
         (f64::from(size) * share).ceil() as usize
     }
@@ -640,6 +648,7 @@ mod r1370_a_deck_that_leans_on_a_set {
                 .unwrap_or_else(|| panic!("{literal}: the gate leaves a set that ships"))
         });
         let lean_label = lean.map_or_else(|| "none".to_string(), |set| set.to_string());
+        let (banned, gate) = (banned_of(&literal), gate_of(&literal));
         let opts = options(literal.clone());
         for n in 1..=seeds {
             let deck = build_ai_deck(
@@ -663,7 +672,8 @@ mod r1370_a_deck_that_leans_on_a_set {
             if let Some((tag, in_pool)) = theme {
                 let needed = floor_of(size, AI_DECK.theme_min_share);
                 // R817000: a deck holding `maxQuickdraw` Quickdraw cards is dealt no more, so a theme's
-                // Quickdraw cards may be out of reach.
+                // Quickdraw cards may be out of reach: those of its pool, the cards `banned` and the gate
+                // leave (as `themes` counts it), since a banned or gated one was never reachable.
                 let capped = deck
                     .iter()
                     .filter(|id| def_of(None, id).tags.contains(&Tag::Quickdraw))
@@ -676,6 +686,8 @@ mod r1370_a_deck_that_leans_on_a_set {
                             def.tags.iter().any(|t| t.as_str() == tag)
                                 && def.tags.contains(&Tag::Quickdraw)
                                 && !deck.contains(&def.id)
+                                && !banned.contains(&def.id)
+                                && !gate.contains(&def.set)
                         })
                         .count()
                 } else {

@@ -56,7 +56,8 @@ const AURA_FLAGS: &[&str] = &[
     "heroImmuneToSpells",
     "healBonusPercent",
     // R5865211, R5865212, R5865217: Vainglorious #28, #42 and #61's.
-    "chainsEnemies",
+    // R8389007: VG #61's enemy chain since issue #8389 (`chainsEnemies` its kept script's alone).
+    "spreadsEnemies",
     "chainsAllies",
     "firstAttackRider",
     // R7772001: VG #185 Armory's lane ward.
@@ -78,6 +79,8 @@ const ELSEWHERE: &str = "works off the field: a Spell's, a hand's or a deck's";
 const NOT_AURA_FLAGS: &[(&str, &str)] = &[
     ("castOnDraw", KEYWORD),
     ("castOnDiscard", KEYWORD),
+    // R8389003: VG #190's discard cast rolling its Choose one, a play-time rule of Cast on Discard.
+    ("discardCastRollsModes", KEYWORD),
     ("quickdraw", KEYWORD),
     ("tribute", KEYWORD),
     ("tributeWorth", KEYWORD),
