@@ -52524,7 +52524,7 @@
       }
     },
     "8485": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "",
       "ci_early": true,
@@ -52554,7 +52554,7 @@
       "issue": 7989,
       "kind": "revise",
       "last_findings": [],
-      "live": "reviewing",
+      "live": "resolving",
       "merge_owner": "claude-4",
       "pending_request": false,
       "provider": "claude-4",
@@ -52566,7 +52566,7 @@
         "dc6b3258422f6f4ffbbd6fbd55daa1665307e896": "7769fb3c7bd53cf1ebc4544bc41c56a1552fdde1"
       },
       "round_tier": "strong",
-      "run_id": "50639850619",
+      "run_id": "pending:41896e44-1797793613",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "review",
@@ -52586,16 +52586,9 @@
         "run": "50639850619"
       },
       "source": "conflict",
-      "started_at": "2026-12-20T14:50:37Z",
+      "started_at": "2026-12-20T19:07:33Z",
       "stop_requested": false,
       "taken_asks": [],
-      "turn": {
-        "model": "opus",
-        "provider": "claude-4",
-        "since": "2026-12-20T18:33:53Z",
-        "until": "2026-12-20T19:03:53Z",
-        "why": "#8509, which it waited behind, closed"
-      },
       "verdict_rounds": 3,
       "votes": {
         "approvals": [
@@ -54275,9 +54268,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-20T19:06:37Z",
+    "at": "2026-12-20T19:07:33Z",
     "url": "",
-    "what": "review #8523 on claude-1"
+    "what": "revise #8485 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-20T19:00:28Z",
