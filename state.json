@@ -36517,6 +36517,7 @@
       "failures": 0,
       "file_wait": {
         "behind": [
+          8468,
           8467,
           8464,
           8450,
@@ -36532,9 +36533,9 @@
         ],
         "ends": "2026-12-20T07:55:02Z",
         "paths": [
+          "crates/engine/src/damage.rs",
           "crates/ai/tests/ai/mod.rs",
-          "crates/ai/src/simulate.rs",
-          "crates/engine/src/damage.rs"
+          "crates/ai/src/simulate.rs"
         ],
         "since": "2026-12-20T05:55:02Z"
       },
