@@ -651,6 +651,9 @@ A step pays `expensive_def_nodes` (200, R8417000) for each ranking of every ship
 Zephrys Zealotism up front, a cast it announces or a Wardrum Blob's turn start after it), and so for a new Discover
 of such a card that it leaves open and nothing else in it paid for: an answer that opens an Echoed Zephrys'
 second Discover (R8417000), so a decision's 1,200 nodes afford at most six runs.
+An End turn whose turn start the counter cannot pay the ranking of is refused before it runs (`turn_scorer_forecast`,
+in `simulate` and the reply's `reduce_for`), and a turn-hook probe fires a Wardrum Blob's Start of turn only if its
+slice can pay `expensive_def_nodes` (`pay_probe_ranking`), which a probe's slice never can (R8417001).
 A step whose surcharge the counter cannot pay is refused in the beam (`simulate` answers `Some(Err)` and
 the beam tries the next), but cuts the opponent's reply (`simulate_reply` answers `None`, as for a spent
 counter: `reduce_for`, `best_try`), since a skipped reply step reads as an opponent who passed it up

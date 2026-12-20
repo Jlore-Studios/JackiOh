@@ -470,3 +470,91 @@ fn r8417000_an_answer_that_opens_a_zephyrs_discover_pays_its_ranking() {
     assert!(!discover_open(&closed.state), "PREMISE: nothing is left open");
     assert_eq!((announced, used), (0, 1), "the last answer ranks nothing");
 }
+
+/// R8417001: S #147.2 Wardrum Blob, and a Mana Well whose Start of turn is cheap.
+const BLOB: &str = "stinkyscape-147-2";
+const MANA_WELL: &str = "core-006";
+
+/// R8417001: the AI's turn, a Wardrum Blob face-up in `blob_side`'s backrow (a Mana Well in the AI's own).
+fn under_blob(blob_side: &str) -> GameState {
+    register_cards();
+    let blob = json!({ "def": BLOB, "faceUp": true });
+    let (own, enemy) = match blob_side {
+        "p1" => (json!([MANA_WELL, blob]), json!([])),
+        _ => (json!([MANA_WELL]), json!([blob])),
+    };
+    scenario(json!({
+        "seed": "r8417001", "active": AI, "turn": 9,
+        "p1": { "hand": [MENACE, VANILLA], "mana": 4, "backrow": own, "library": DECK },
+        "p2": { "hand": ["core-011"], "backrow": enemy, "library": DECK },
+    }))
+    .state()
+    .clone()
+}
+
+/// R8417001: the turn-hook probes fire a Mana Well's Start of turn and leave a Blob's alone.
+#[test]
+fn r8417001_a_turn_hook_probe_does_not_fire_a_wardrum_blobs_start_of_turn() {
+    let state = under_blob("p1");
+    let counter = budget_counter();
+    let prices = turn_hook_prices(&state, AI, &counter);
+    assert!(
+        prices.iter().any(|entry| entry.def_id == MANA_WELL),
+        "an ordinary turn hook is still probed: {prices:?}"
+    );
+    assert!(
+        !prices.iter().any(|entry| entry.def_id == BLOB),
+        "the Blob's firing would rank every card for one node: {prices:?}"
+    );
+    assert!(
+        counter.used() < AI_SEARCH.expensive_def_nodes as usize,
+        "the probes' own nodes: {}",
+        counter.used()
+    );
+}
+
+/// R8417001: an End turn into a Blob's turn is refused a counter that cannot pay its ranking.
+#[test]
+fn r8417001_an_end_turn_into_a_wardrum_blob_is_refused_a_counter_that_cannot_pay_its_ranking() {
+    let expensive = AI_SEARCH.expensive_def_nodes as usize;
+    let state = under_blob("p2");
+    let end = ActionBody::EndTurn;
+    assert_eq!(turn_scorer_forecast(&state, AI, &end), expensive);
+    assert_eq!(turn_scorer_forecast(&state, AI, &play_of(&state, MENACE)), 0);
+
+    let short = create_node_counter(expensive, None);
+    assert!(
+        matches!(simulate(&state, AI, &end, &short, Prices::NONE), Some(Err(_))),
+        "the slice holds {expensive} nodes, the step's own and the ranking's make {}",
+        expensive + 1
+    );
+    assert_eq!(short.used(), 1, "the refusal takes the step's node alone");
+
+    let enough = create_node_counter(expensive + 1, None);
+    assert!(matches!(
+        simulate(&state, AI, &end, &enough, Prices::NONE),
+        Some(Ok(_))
+    ));
+    assert_eq!(enough.used(), expensive + 1, "the step's node and the ranking's");
+}
+
+/// R8417001: an End turn that starts no Blob's turn pays its one node.
+#[test]
+fn r8417001_an_end_turn_that_starts_no_blobs_turn_pays_its_one_node() {
+    for (state, why) in [
+        (
+            under_blob("p1"),
+            "the AI's own Blob starts no turn of the enemy's",
+        ),
+        (scorer_on(ZEALOTISM, 4), "no Blob on either side"),
+    ] {
+        let end = ActionBody::EndTurn;
+        assert_eq!(turn_scorer_forecast(&state, AI, &end), 0, "{why}");
+        let counter = create_node_counter(1, None);
+        assert!(
+            matches!(simulate(&state, AI, &end, &counter, Prices::NONE), Some(Ok(_))),
+            "{why}: one node pays the step"
+        );
+        assert_eq!(counter.used(), 1, "{why}");
+    }
+}

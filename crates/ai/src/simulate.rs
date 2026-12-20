@@ -568,6 +568,35 @@ fn catalog_discover_charge(state: &GameState, action: &ActionBody, stepped: &Red
     (usize::from(opened) + recast) * per
 }
 
+/// R8417001: whether `def_id` is a `turn_scorer_def_ids` card.
+pub(crate) fn ranks_at_turn_start(state: &GameState, def_id: &str) -> bool {
+    stands_for_any(state, def_id, AI_SEARCH.turn_scorer_def_ids)
+}
+
+/// R8417001: what `announced_surcharge_nodes` will take for the turn `action` starts, read before it runs: an
+/// End turn starts the opponent's, `expensive_def_nodes` for each turn-scorer card its field holds.
+pub fn turn_scorer_forecast(state: &GameState, actor: PlayerId, action: &ActionBody) -> usize {
+    if !matches!(action, ActionBody::EndTurn) {
+        return 0;
+    }
+    let scorers = trigger_holders_with_hook(state, HookName::StartOfTurn, Some(opponent_of(actor)))
+        .into_iter()
+        .filter(|holder| ranks_at_turn_start(state, &holder.card.def_id))
+        .count();
+    scorers * AI_SEARCH.expensive_def_nodes.max(0) as usize
+}
+
+/// R8417001: takes `expensive_def_nodes` from `counter` for a probe's firing of a turn-scorer's Start of turn,
+/// leaving the firing its own node; `false`, nothing taken, when `counter` cannot pay them: a probe's slice
+/// never can.
+pub(crate) fn pay_probe_ranking(counter: &dyn NodeCounter) -> bool {
+    let price = AI_SEARCH.expensive_def_nodes.max(0) as usize;
+    if counter.used() + price + 1 > counter.limit() {
+        return false;
+    }
+    (0..price).all(|_| counter.take())
+}
+
 /// R5679000: `expensive_def_nodes` for each `turn_scorer_def_ids` card holding a Start of turn
 /// (`trigger_holders_with_hook`) for a player whose turn the step started, read after the step.
 fn turn_scorer_nodes(stepped: &ReduceResult) -> usize {
@@ -954,7 +983,10 @@ pub fn one_ply_step(
     action: &ActionBody,
     tally: &dyn NodeCounter,
 ) -> Option<SimStep> {
-    let nodes = 1 + AI_SEARCH.max_auto_answers as usize + surcharge_nodes(det, seat, action);
+    let nodes = 1
+        + AI_SEARCH.max_auto_answers as usize
+        + surcharge_nodes(det, seat, action)
+        + turn_scorer_forecast(det, seat, action);
     let counter = create_node_counter(nodes, None);
     let step = simulate_first_answers(det, seat, action, &counter);
     let message = counter.first_sim_panic().unwrap_or_default();
@@ -991,7 +1023,8 @@ fn simulate_answering(
     // which would stop every cheaper sibling. The reply checks first (`best_try`, R4809000); the solver's
     // first walk spots `UNPAID_SURCHARGE` (R4807000).
     let surcharge = surcharge_nodes(state, seat, action);
-    if counter.used() + surcharge > counter.limit() {
+    // R8417001: a turn start's ranking runs whether or not the slice can pay it: refused too.
+    if counter.used() + surcharge + turn_scorer_forecast(state, seat, action) > counter.limit() {
         counter.note_sim_error();
         return Some(Err(UNPAID_SURCHARGE.to_string()));
     }
