@@ -603,9 +603,22 @@ pub struct DiscardRandomArgs {
     pub count: Option<i32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub player: Option<PlayerSpec>,
+    /// R8487000: the better draw of a luck roll. Absent, the discard reads no luck and draws once a card.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lucky_prefers: Option<LuckyPrefers>,
 }
 
-/// §6.3 Discard at random (R16); a guarded hand (R800) loses nothing.
+/// R8487000: which hand card a Lucky `discardRandom` keeps as the better of its draws.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub enum LuckyPrefers {
+    /// A card that casts when discarded (`discard_cast::casts_on_discard`) over one that does not.
+    CastsOnDiscard,
+}
+
+/// §6.3 Discard at random (R16); a guarded hand (R800) loses nothing. R8487000: with `luckyPrefers` each
+/// card is drawn at the source's net luck (§6.1) and the better draw kept; without it, no luck is read.
 pub fn discard_random(args: DiscardRandomArgs) -> Effect {
     Effect::new("discardRandom", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
@@ -614,17 +627,49 @@ pub fn discard_random(args: DiscardRandomArgs) -> Effect {
         if guard_stops(ctx, player, reach) {
             return;
         }
-        discard_random_cards(ctx, player, count);
+        let Some(prefers) = args.lucky_prefers else {
+            discard_random_cards(ctx, player, count);
+            return;
+        };
+        // Net luck as `lucky_on` reads it, its controller's Luck (R987) added at the roll, as R5414000's.
+        let lucky = ctx
+            .live_self()
+            .map_or(0, |card| crate::query::lucky_on(&*ctx.sink.state, card))
+            + crate::query::luck_of(&*ctx.sink.state, ctx.controller);
+        discard_random_lucky(ctx, player, count, lucky, prefers);
     })
 }
 
 /// `count` random hand cards to the graveyard; also the Activate cost (R384), unguarded (R800).
 pub fn discard_random_cards(ctx: &mut EngineSink<'_>, player: PlayerId, count: i32) {
+    discard_random_lucky(ctx, player, count, 0, LuckyPrefers::CastsOnDiscard);
+}
+
+/// R8487000: each of `count` cards is `Rng::lucky(lucky, pick, better)` over the hand. At net luck 0 that is
+/// one `pick`, exactly the plain discard's single draw.
+fn discard_random_lucky(
+    ctx: &mut EngineSink<'_>,
+    player: PlayerId,
+    count: i32,
+    lucky: i32,
+    prefers: LuckyPrefers,
+) {
     for _ in 0..count {
         if ctx.state.players[player].hand.is_empty() {
             return;
         }
-        let Some(card) = ctx.rng.pick(&ctx.state.players[player].hand).cloned() else {
+        let state = &*ctx.state;
+        let hand = &state.players[player].hand;
+        let wins = |card: &CardInstance| match prefers {
+            LuckyPrefers::CastsOnDiscard => crate::discard_cast::casts_on_discard(state, card),
+        };
+        // The earlier draw stands on a tie; below 0 the helper keeps the worse (R5236020).
+        let better = |kept: Option<CardInstance>, next: Option<CardInstance>| match (&kept, &next) {
+            (Some(kept_card), Some(next_card)) if !wins(kept_card) && wins(next_card) => next,
+            _ => kept,
+        };
+        let picked = ctx.rng.lucky(lucky, |rng| rng.pick(hand).cloned(), better);
+        let Some(card) = picked else {
             return;
         };
         discard_card(ctx, &card, false);
