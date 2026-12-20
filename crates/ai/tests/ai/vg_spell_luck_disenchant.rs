@@ -215,4 +215,28 @@ mod r7998004_an_own_disenchant_watch_is_priced {
             close(read_adds(&state, HUMAN), 0.0, "the opponent's watch");
         }
     }
+
+    /// R7998004 prices the watch, not the cast: the cast's evaluate change rises by the watch's worth and
+    /// no more, and stays below 0, since one Disenchant's Credits are worth less than a 1-mana card in hand.
+    #[test]
+    fn r7998004_casting_the_button_gains_its_watch_and_still_scores_below_holding_it() {
+        for (radiant, mean) in [(false, 15.0), (true, 30.0)] {
+            let seed = "r7998004-button-cast";
+            let held = scene(
+                seed,
+                json!({ "hand": [{ "def": DISENCHANT_BUTTON, "radiant": radiant }, VANILLA], "mana": 10 }),
+            );
+            let cast = played(seed, DISENCHANT_BUTTON, radiant);
+            let change = |w: &EvalWeights| {
+                evaluate(&cast, AI, NextSwing::Enemy, w) - evaluate(held.state(), AI, NextSwing::Enemy, w)
+            };
+            let watch = AI_EVAL.market_credit * mean * AI_DISENCHANT_WATCH_DISENCHANTS;
+            close(
+                change(&AI_EVAL) - change(&UNREAD),
+                watch,
+                "the cast's change, read less unread",
+            );
+            assert!(change(&AI_EVAL) < 0.0, "the cast's change: {}", change(&AI_EVAL));
+        }
+    }
 }
