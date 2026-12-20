@@ -77452,42 +77452,6 @@
         "approver": {
           "family": "muse",
           "model": "muse-spark-1.3-contributor",
-          "provider": "muse-3",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse-3"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-13T09:31:33Z",
-        "every": 5,
-        "findings": 2,
-        "follow_up": 6978,
-        "head": "e8264b21b5458381dfc6e3627bc934bdd39f49d3",
-        "issue": 6963,
-        "merged_at": "2026-12-13T09:25:49Z",
-        "n": 815,
-        "pr": 6974,
-        "queued_at": "2026-12-13T09:25:49Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-6",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49092597998",
-        "sha": "c458e14546964821e4564d474782cf526bb6fd67",
-        "started_at": "2026-12-13T09:26:03Z",
-        "status": "done",
-        "title": "Patch: the sweep's due list covers the cards its reports left without a verdict",
-        "tries": 0,
-        "verdict": "findings"
-      },
-      {
-        "approver": {
-          "family": "muse",
-          "model": "muse-spark-1.3-contributor",
           "provider": "muse-1",
           "tier": "medium"
         },
@@ -80971,7 +80935,10 @@
           "provider": "claude-8"
         },
         "difficulty": "hard",
+        "done_at": "2026-12-20T22:31:34Z",
         "every": 5,
+        "findings": 1,
+        "follow_up": 8534,
         "head": "d143c6f68e4100c9723393de1601fe09ed61e1e8",
         "issue": 8355,
         "merged_at": "2026-12-20T22:21:28Z",
@@ -80984,12 +80951,13 @@
           "provider": "claude-3",
           "tier": "strong"
         },
-        "run_id": "pending:5cf54904-1797805393",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50688184470",
         "sha": "cef60e927835a49358023d4705bcfd45414d0e19",
         "started_at": "2026-12-20T22:23:59Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch (part 4 of 16): puzzles in the browser: the practice host's puzzle game and the WebAssembly bindings",
-        "tries": 0
+        "tries": 0,
+        "verdict": "findings"
       }
     ],
     "count": 1315
