@@ -51154,10 +51154,8 @@
     "what": "build #8461 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-20T05:55:06Z",
-    "notes": [
-      "#8372 is released to anyone: `claude-3` is busy: its lanes are all taken"
-    ],
+    "at": "2026-12-20T06:03:12Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -51862,7 +51860,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-20T05:55:06Z",
+  "loop_tick": "2026-12-20T06:03:12Z",
   "machine_disk": {
     "issue": null,
     "reading": {
