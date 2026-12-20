@@ -5,9 +5,10 @@
 // `wait` is a dual command (`prevSubject: "optional"`), so `Commands.overwrite` hands the guard its subject before the
 // caller's arguments: `cy.wait(500)` arrives as `[undefined, 500]`, and `cy.wrap(3).wait("@alias")` as `[3, "@alias"]`.
 // The pause is the argument after the subject; the subject is never checked (no-fixed-wait.cy.tsx proves both).
+// `wait(0)` is no pause: it is the event-loop yield `cy.mount` (`@cypress/react`) queues after every mount, so it passes.
 const refuseFixedWait = (originalFn: (...args: unknown[]) => unknown, ...args: unknown[]): unknown => {
   const [, msOrAlias] = args;
-  if (typeof msOrAlias === "number") {
+  if (typeof msOrAlias === "number" && msOrAlias !== 0) {
     throw new Error(
       "BUILD M8 forbids a fixed cy.wait(ms). Wait on `data-animating` clearing (cy.settled()), on a testid, " +
         "or on the clock the code reads (cy.clock()/cy.tick(), or an assertion that it has moved) instead.",
