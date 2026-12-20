@@ -76902,42 +76902,6 @@
     "checks": [
       {
         "approver": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-1"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-13T08:50:09Z",
-        "every": 5,
-        "findings": 1,
-        "follow_up": 6973,
-        "head": "90a4f881eff0c71c5ce35e6a9c418ed0c89e76d9",
-        "issue": 6910,
-        "merged_at": "2026-12-13T08:42:10Z",
-        "n": 810,
-        "pr": 6950,
-        "queued_at": "2026-12-13T08:42:10Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-6",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49088938199",
-        "sha": "0e9d2d24f8d3c7d2c97e41e0e1b5b4f73e6c921c",
-        "started_at": "2026-12-13T08:46:48Z",
-        "status": "done",
-        "title": "Patch: a finished run counts only a few times per account per hour",
-        "tries": 0,
-        "verdict": "findings"
-      },
-      {
-        "approver": {
           "family": "muse",
           "model": "muse-spark-1.3-contributor",
           "provider": "muse-3",
@@ -80424,7 +80388,9 @@
           "provider": "claude-7"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-20T20:35:26Z",
         "every": 5,
+        "findings": 0,
         "head": "f4fde9f457ec97649977c7979d1480a5647f7003",
         "issue": 8492,
         "merged_at": "2026-12-20T20:13:16Z",
@@ -80437,12 +80403,13 @@
           "provider": "claude-4",
           "tier": "strong"
         },
-        "run_id": "pending:1f9d4d25-1797798552",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50676118820",
         "sha": "2df228bed7fbc21790465706cffd3c362facfc6f",
         "started_at": "2026-12-20T20:29:54Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: a tab whose seat moved to another device, or whose match is gone, stops its turn clock, its warning beats and its Your turn title",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1310
