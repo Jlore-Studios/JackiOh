@@ -285,6 +285,11 @@ resource "cloudflare_zero_trust_access_policy" "staging_stats_files" {
   include    = [{ everyone = {} }]
 }
 
+import {
+  to = cloudflare_zero_trust_access_policy.staging_stats_files
+  id = "${local.cloudflare_account_id}/4e711569-bbe5-4522-9965-62fb6b2e54c5"
+}
+
 resource "cloudflare_zero_trust_access_application" "staging_stats_files" {
   account_id = local.cloudflare_account_id
   name       = "JackiOh staging: statistics files"
