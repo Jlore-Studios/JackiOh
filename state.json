@@ -50171,6 +50171,13 @@
         "sha": "7fa205be05170f225c996e1deb4c22d2ee1d462e",
         "tiers": {}
       }
+    },
+    "8449": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-20T01:46:48Z",
+      "issue": 8427,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
