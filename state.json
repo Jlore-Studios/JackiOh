@@ -51299,6 +51299,8 @@
       }
     },
     "8466": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-20T05:55:16Z",
@@ -51312,8 +51314,13 @@
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8461/spec/rulings/R5865603.md\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8461/spec/rulings/R8435000.md\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8461/spec/rulings/R5865659.md\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-8461/spec/rulings/R5865603.md\", \"old_string\": \"**Leaves alone.** The designer still owes a word on the Radiant aura (`docs/vaing\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-8461/spec/rulings/R8435000.md\", \"old_string\": \"cards: \\\"\\u00a78.16, R5865659, R7776004, R7769025, R7769026, R7774010, R1837000, \u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-8461/spec/rulings/R8435000.md\", \"old_string\": \"- Proved on the one named\", \"new_string\": \"- [[R5865603]]'s line \\\"The designer s\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-8461/spec/rulings/R8435000.md\", \"old_string\": \"[[R5865603]]'s line \\\"The designer still owes a word on the Radiant aura\\\" (Torna\u2026\n- Bash: {\"command\": \"cargo jackioh spec check 2>&1 | tail -15; grep -rn \\\"owes a word\\\" spec/rulings; grep -n \\\"aura\\\\|Radiant\\\" crates/cards/src/scripts/vainglorious/c025_tornado_trigger.rs | grep -i \\\"fn \\\u2026\n- Bash: {\"command\": \"grep -n \\\"fn .*\\\\(radiant\\\\|aura\\\\|crit\\\\)\\\" crates/cards/src/scripts/vainglorious/c025_tornado_trigger.rs; git status --short\"}\n- Bash: {\"command\": \"sed -n 100,175p crates/cards/src/scripts/vainglorious/c025_tornado_trigger.rs\"}\n- Bash: {\"command\": \"cat > .bot-notes.md.new <<'EOF'\\n## State\\nDone: edited spec/rulings/R5865603.md (Leaves-alone line -> settled Covers bullet linking R8435000) and R8435000.md (cards + Covers). `cargo ja\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: follow-up to #8456 from the after-merge spot-check\"} --> The spot-check finding held, and I fixed it in the two ruling notes it pointed at. `cargo jackioh spec check` passes. **What changed** - **`spec/rulings/R5865603.md`:** I replaced the **Leaves alo\u2026"
       },
       "issue": 8461,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-20T06:13:58Z",
+      "run_id": "pending:5d99571f-1797748257",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17350648069,
@@ -51331,6 +51338,9 @@
         "provider": "claude-3",
         "run": "50588359589"
       },
+      "started_at": "2026-12-20T06:31:42Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -51529,9 +51539,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-20T06:30:44Z",
+    "at": "2026-12-20T06:31:42Z",
     "url": "",
-    "what": "review #8467 on claude-4"
+    "what": "review #8466 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-20T06:10:03Z",
