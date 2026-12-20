@@ -50858,12 +50858,13 @@
       "merge_owner": "claude-3",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-3",
+      "provider": "claude-8",
       "queued_at": "2026-12-20T03:45:03Z",
-      "run_id": "50577318949",
+      "run_id": "pending:8aa2fe4a-1797742713",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1285,
-      "started_at": "2026-12-20T03:46:20Z",
+      "started_at": "2026-12-20T04:59:15Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -51055,9 +51056,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-20T04:55:08Z",
+    "at": "2026-12-20T04:59:15Z",
     "url": "",
-    "what": "plan #8459 on claude-3"
+    "what": "spot-check #8456 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-20T04:52:54Z",
@@ -77450,7 +77451,15 @@
         "n": 1285,
         "pr": 8456,
         "queued_at": "2026-12-20T04:58:16Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "run_id": "pending:8aa2fe4a-1797742713",
         "sha": "9b43ac0bd5ccf8c8a588687d5570d8cff517bbdd",
+        "started_at": "2026-12-20T04:59:15Z",
         "status": "queued",
         "title": "Patch: the owner ratifies Vainglorious's readings of record, closing the designer's open questions",
         "tries": 0
