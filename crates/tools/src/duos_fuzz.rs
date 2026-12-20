@@ -297,8 +297,7 @@ fn duos_event_type(event: &DuosEvent) -> String {
 }
 
 /// The step a failing Duos seed stopped at, printed at the end of its report and carried by `--duos --json`
-/// as `trace` (#7331): the 1v1 waves' `StepTrace` over a Duos log and `DuosEvent`s, with the same lines and
-/// keys (#7386). Built only on a failure, outside `duos_signature`.
+/// as `trace` (#7331): the 1v1 waves' `StepTrace` over a Duos log and `DuosEvent`s. Built only on a failure.
 fn duos_trace_setup(events: &[DuosEvent]) -> StepTrace {
     StepTrace::new(
         "setup".to_string(),
@@ -310,8 +309,8 @@ fn duos_trace_setup(events: &[DuosEvent]) -> StepTrace {
     )
 }
 
-/// The game as it stood after the last action of `log`, whose `events` it emitted; `what` names the
-/// check that failed there (`None`: the step itself did). With an empty log it is the setup.
+/// The game after the last action of `log`; `what` names the check that failed there (`None`: the step
+/// itself did). With an empty log it is the setup.
 fn duos_trace_after_step(log: &[DuosAction], events: &[DuosEvent], what: Option<&str>) -> StepTrace {
     let step = log.len();
     if step == 0 {

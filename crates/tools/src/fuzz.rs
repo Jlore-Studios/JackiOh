@@ -1417,8 +1417,7 @@ impl FuzzFailure {
 }
 
 /// The step a failing seed stopped at, printed under its `message:`: the action, those before it and one
-/// step's events, capped by `TRACE_EVENTS_SHOWN`. Built only on a failure, outside `signature_of`. The Duos
-/// waves build it over their own log and events (#7386).
+/// step's events, capped by `TRACE_EVENTS_SHOWN`. Built only on a failure, outside `signature_of`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct StepTrace {
     /// Which step: `step 12`, `before step 12`, `step 12 (refused)`, `setup` or `I14 branch after step 12`.
