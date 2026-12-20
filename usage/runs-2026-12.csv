@@ -4909,3 +4909,6 @@ ended_at,run_id,subscription,models,kind,item,difficulty,outcome,stop_reason,mod
 2026-12-20T10:28:47Z,50600547723,claude-7,opus,build,8459,hard,built,,113.9,284,69030,18720039,6.6081,20,37,,,202.9,claude-3,fresh,other,1,,,
 2026-12-20T10:36:10Z,50605040013,claude-4,opus,build,7984,hard,built,,81.8,208,42344,10070265,3.9488,4,24,,,4366.8,claude-3,fresh,other,1,,,
 2026-12-20T10:36:44Z,50597024239,claude-1,sonnet+opus,revise,8402,medium,built,,93.2,184,38947,6549611,3.7349,0,96,,,302.7,claude-1,resumed,,4,,,
+2026-12-20T10:44:25Z,50614851504,claude-1,opus+sonnet,review,8402,medium,interrupted,5-hour cap,0,0,0,0,,101,101,,,1.1,claude-1,none,,0,,,
+2026-12-20T10:58:00Z,50596940276,claude-1,opus,review,8403,hard,interrupted,refusal,88.6,168,46391,7457765,4.0991,0,101,,,222.8,claude-1,fresh,,3,,,
+2026-12-20T11:00:26Z,50615868559,claude-3,opus,plan,8481,hard,blocked,,4.9,72,26287,2488034,1.8546,79,83,,,1,,fresh,,1,,,
