@@ -53704,7 +53704,7 @@
       "provider": "claude-4",
       "queued_at": "2026-12-20T17:32:48Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "pending:fddda747-1797790050",
+      "run_id": "50661086434",
       "runs_on": "ubuntu-latest",
       "spot_check_of": 8472,
       "started_at": "2026-12-20T18:08:21Z",
