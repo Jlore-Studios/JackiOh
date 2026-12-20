@@ -1419,29 +1419,30 @@ impl FuzzFailure {
 /// The step a failing seed stopped at, printed under its `message:`: the action, those before it and one
 /// step's events, capped by `TRACE_EVENTS_SHOWN`. Built only on a failure, outside `signature_of`.
 #[derive(Clone, Debug, PartialEq, Eq)]
-struct StepTrace {
+pub(crate) struct StepTrace {
     /// Which step: `step 12`, `before step 12`, `step 12 (refused)`, `setup` or `I14 branch after step 12`.
-    label: String,
+    pub(crate) label: String,
     /// The action as logged, JSON with seat and nonce; `None` at setup.
-    action: Option<String>,
+    pub(crate) action: Option<String>,
     /// `step N <action>` of the steps before this one, oldest first.
-    earlier: Vec<String>,
+    pub(crate) earlier: Vec<String>,
     /// Whose events: `step 12`, `step 11 (the previous step)`, `setup` or `the branch`.
-    events_of: String,
-    total: usize,
+    pub(crate) events_of: String,
+    pub(crate) total: usize,
     /// The events counted by type, most first, ties by name.
-    by_type: Vec<(String, usize)>,
-    head: Vec<String>,
-    tail: Vec<String>,
+    pub(crate) by_type: Vec<(String, usize)>,
+    pub(crate) head: Vec<String>,
+    pub(crate) tail: Vec<String>,
 }
 
 impl StepTrace {
-    fn new(
+    pub(crate) fn new<A: Serialize, E: Serialize>(
         label: String,
-        acting: Option<&Action>,
-        log: &[Action],
+        acting: Option<&A>,
+        log: &[A],
         events_of: String,
-        events: &[GameEvent],
+        events: &[E],
+        event_type: impl Fn(&E) -> String,
     ) -> StepTrace {
         let first = log.len().saturating_sub(TRACE_EARLIER_ACTIONS);
         let earlier = log[first..]
@@ -1451,11 +1452,11 @@ impl StepTrace {
             .collect();
         let mut counts: IndexMap<String, usize> = IndexMap::new();
         for event in events {
-            *counts.entry(event.event_type().as_str().to_string()).or_default() += 1;
+            *counts.entry(event_type(event)).or_default() += 1;
         }
         let mut by_type: Vec<(String, usize)> = counts.into_iter().collect();
         by_type.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
-        let line = |event: &GameEvent| clip(json_of(event));
+        let line = |event: &E| clip(json_of(event));
         let (head, tail) = if events.len() > TRACE_EVENTS_SHOWN {
             (
                 events[..TRACE_EVENTS_HEAD].iter().map(line).collect(),
@@ -1480,7 +1481,14 @@ impl StepTrace {
     }
 
     fn setup(events: &[GameEvent]) -> StepTrace {
-        StepTrace::new("setup".to_string(), None, &[], "setup".to_string(), events)
+        StepTrace::new(
+            "setup".to_string(),
+            None,
+            &[] as &[Action],
+            "setup".to_string(),
+            events,
+            game_event_type,
+        )
     }
 
     fn after_step(log: &[Action], events: &[GameEvent]) -> StepTrace {
@@ -1491,6 +1499,7 @@ impl StepTrace {
             &log[..step.saturating_sub(1)],
             format!("step {step}"),
             events,
+            game_event_type,
         )
     }
 
@@ -1510,6 +1519,7 @@ impl StepTrace {
                 format!("step {} (the previous step)", log.len())
             },
             last_events,
+            game_event_type,
         )
     }
 
@@ -1520,14 +1530,15 @@ impl StepTrace {
             log,
             "the branch".to_string(),
             &finding.events,
+            game_event_type,
         )
     }
 
-    fn elided(&self) -> usize {
+    pub(crate) fn elided(&self) -> usize {
         self.total - self.head.len() - self.tail.len()
     }
 
-    fn lines(&self) -> Vec<String> {
+    pub(crate) fn lines(&self) -> Vec<String> {
         let mut lines = vec![format!("  trace: {}", self.label)];
         if let Some(action) = &self.action {
             lines.push(format!("    action: {action}"));
@@ -1557,7 +1568,7 @@ impl StepTrace {
         lines
     }
 
-    fn json(&self) -> Value {
+    pub(crate) fn json(&self) -> Value {
         json!({
             "label": self.label,
             "action": self.action,
@@ -1569,6 +1580,10 @@ impl StepTrace {
             "elided": self.elided(),
         })
     }
+}
+
+fn game_event_type(event: &GameEvent) -> String {
+    event.event_type().as_str().to_string()
 }
 
 pub(crate) fn json_of(value: &impl Serialize) -> String {
