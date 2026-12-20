@@ -50111,12 +50111,13 @@
       "merge_owner": "claude-4",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-4",
+      "provider": "claude-3",
       "queued_at": "2026-12-20T02:13:37Z",
-      "run_id": "50569371746",
+      "run_id": "pending:7edff4c7-1797739559",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1280,
-      "started_at": "2026-12-20T02:15:46Z",
+      "started_at": "2026-12-20T04:06:38Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -50794,9 +50795,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-20T04:02:45Z",
+    "at": "2026-12-20T04:06:38Z",
     "url": "",
-    "what": "plan #7984 on claude-3"
+    "what": "spot-check #8449 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-20T03:53:54Z",
@@ -77188,7 +77189,15 @@
         "n": 1280,
         "pr": 8449,
         "queued_at": "2026-12-20T03:37:50Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "run_id": "pending:7edff4c7-1797739559",
         "sha": "dc07792539daa5d2fffaa18898c0208091711814",
+        "started_at": "2026-12-20T04:06:38Z",
         "status": "queued",
         "title": "Patch: the board's aura layer measures the zones only when an aura or the board moved, not on every render",
         "tries": 0
