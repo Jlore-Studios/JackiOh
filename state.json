@@ -49443,11 +49443,11 @@
       "audit_tier": "",
       "died": 0,
       "difficulty_by": {
-        "at": "2026-12-20T12:21:25Z",
+        "at": "2026-12-20T12:33:16Z",
         "difficulty": "hard",
-        "provider": "step-up",
-        "tier": "",
-        "why": "failed 3 times at difficulty:medium"
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "Rule 2 (The AI): each of the eight slow steps is charged in the AI's search and probes (crates/ai/src/simulate.rs, evaluate.rs, config.rs), each with a ruling."
       },
       "failures": 0,
       "forced": false,
