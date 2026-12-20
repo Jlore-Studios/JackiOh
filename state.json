@@ -51032,6 +51032,8 @@
       "taken_asks": []
     },
     "8464": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-20T04:14:55Z",
@@ -51045,8 +51047,11 @@
         "trail": "ort json,sys\\nfor l in open('p1-vainglorious-142.jsonl'):\\n d=json.loads(l); print({k:v for k,v in d.items() if k in ('face','tier','drawnGames','pl\u2026\n- Bash: {\"command\": \"cargo fmt --check 2>&1 | head -20; /tmp/sweep/jackioh spec check 2>&1 | tail -5; /tmp/sweep/jackioh comments check 2>&1 | tail -5\"}\n- Bash: {\"command\": \"rustfmt --edition 2024 crates/ai/tests/ai/vg_treants_miners.rs && cargo fmt --check && echo fmt-ok; cat >> .bot-notes.md <<'EOF'\\n- All 4 scenes pass (Gold Miner laid, Kraken tributed, D\u2026\n- Bash: {\"command\": \"nice -n 10 cargo clippy -j 2 -p jackioh-ai --all-targets -- -D warnings > /tmp/clippy.log 2>&1; echo exit $? >> /tmp/clippy.log\", \"timeout\": 3600000, \"run_in_background\": true}\n- Bash: {\"command\": \"sleep 60; cat /tmp/sweep/progress.log; wc -l /tmp/sweep/p2-*.jsonl; tail -c 300 /tmp/sweep/p2-vainglorious-148.err\"}\n- Bash: {\"command\": \"cd /tmp/sweep && python3 -I -c \\\"\\nimport json\\nfor l in open('p2-vainglorious-148.jsonl'):\\n d=json.loads(l)\\n print({k:(v if not isinstance(v,(list,dict)) else ('list',len(v)) ) for k,\u2026\n- Bash: {\"command\": \"cd /tmp/sweep && python3 -I -c \\\"\\nimport json\\nfor l in open('p2-vainglorious-148.jsonl'):\\n d=json.loads(l)\\n for c in d['cards']:\\n if c.get('defId')=='vainglorious-148': print({k:v f\u2026\n- Bash: {\"command\": \"sleep 110; tail -3 /tmp/clippy.log; tail -2 /tmp/sweep/progress.log\"}\n- said: Clippy clean. Now the config holds (lib tests):\n- Bash: {\"command\": \"nice -n 10 cargo test -j 2 -p jackioh-ai --lib listed_or_waived > /tmp/libtest.log 2>&1; echo exit $? >> /tmp/libtest.log; grep -E \\\"test result|FAILED|panicked|exit\\\" /tmp/libtest.log |\u2026\n- Bash: {\"command\": \"sleep 100; grep -E \\\"test result|FAILED|panicked|exit\\\" /tmp/libtest.log | head; tail -3 /tmp/sweep/progress.log\"}\n- Bash: {\"command\": \"RUST_TEST_THREADS=2 nice -n 10 cargo test -j 2 -p jackioh-ai > /tmp/aitest.log 2>&1; echo exit $? >> /tmp/aitest.log\", \"timeout\": 5400000, \"run_in_background\": true}\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n- clippy -p jackioh-ai --all-targets clean; config listed_or_waived tests 13 pass. 148 p2 easy base (the banned face): 24 games, 0 errors, 5 plays. Running \u2026\n- Bash: {\"command\": \"cd /tmp/sweep && python3 -I -c \\\"\\nimport json\\nfor l in open('p1-vainglorious-172.jsonl'):\\n d=json.loads(l); print({k:v for k,v in d.items() if k in ('face','tier','drawnGames','playab\u2026\n- Bash: {\"command\": \"cat > /tmp/sweep/summary.py <<'EOF'\\nimport json, glob, os\\ndef rows(path, p2=False):\\n out = []\\n for l in open(path):\\n d = json.loads(l)\\n if p2:\\n for c in d['cards']:\\n if c.get('de\u2026\n- Bash: {\"command\": \"sleep 115; grep -E \\\"test result|FAILED|panicked|^exit\\\" /tmp/aitest.log | head; tail -1 /tmp/aitest.log | cut -c1-200; tail -2 /tmp/sweep/progress.log\"}\n- Bash: {\"command\": \"sleep 115; grep -E \\\"test result|FAILED|^exit\\\" /tmp/aitest.log | head; tail -2 /tmp/sweep/progress.log; wc -l /tmp/sweep/p2-*.jsonl /tmp/sweep/p1-vainglorious-149.jsonl\"}\n- Bash: {\"command\": \"python3 -I /tmp/sweep/summary.py | grep \\\"| 2 |\\\"\"}\n- Bash: {\"command\": \"sed -n 2p /tmp/sweep/p2-vainglorious-148.jsonl | python3 -I -c \\\"import json,sys; d=json.load(sys.stdin); print({k:v for k,v in d.items() if k!='cards' and k!='suspects'})\\\"\"}\n- Bash: {\"command\": \"sed -i \\\"s/out.append((d\\\\['tier'\\\\], d.get('face', 'base'), c, sum/out.append((d['tier'], c.get('face', d.get('face', 'base')), c, sum/\\\" /tmp/sweep/summary.py && python3 -I /tmp/sweep/\u2026\n- Bash: {\"command\": \"python3 -I /tmp/sweep/summary.py | awk -F'|' '{print $0}' | sort -t'|' -k2,2 -k3,3 > /tmp/sweep/table.md; cat /tmp/sweep/table.md | wc -l; grep -E \\\"test result|FAILED|^exit\\\" /tmp/aites\u2026\n- Bash: {\"command\": \"git rev-parse --short HEAD && { cat <<'EOF'\\n# Screen record, #7990: the AI on Vainglorious group VG-M\\n\\n**Verdict: no AI change.** The scenes in `crates/ai/tests/ai/vg_treants_miners.r\u2026\n- Bash: {\"command\": \"tail -2 /tmp/sweep/progress.log; wc -l /tmp/sweep/p2-*.jsonl /tmp/sweep/p1-vainglorious-149.jsonl; grep -E \\\"test result|FAILED|^exit\\\" /tmp/aitest.log | head -5\"}\n- Bash: {\"command\": \"pkill -f \\\"/tmp/sweep/lane.sh\\\"; pkill -f \\\"/tmp/sweep/jackioh sweep\\\"; sleep 1; pgrep -fa \\\"jackioh sweep\\\" | head -2; cd /home/runner/work/_temp/work/item-7990 && cat >> .bot-notes.md \u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7990/spec/rulings/R7990000.md\", \"old_string\": \"not from the card. The other three\", \"new_string\": \"not from the card, and a pass\u2026\n- Bash: {\"command\": \"/tmp/sweep/jackioh spec check 2>&1 | tail -2; git status --short\"}\n- Bash: {\"command\": \"sleep 100; grep -E \\\"test result|FAILED|^exit|failures\\\" /tmp/aitest.log | head -8\"}\n- Bash: {\"command\": \"sleep 110; grep -E \\\"test result|FAILED|^exit|failures\\\" /tmp/aitest.log | head -8; grep -c \\\" ok$\\\" /tmp/aitest.log\"}\n- Bash: {\"command\": \"sleep 45; grep -E \\\"Running|test result|FAILED|^exit\\\" /tmp/aitest.log | tail -5\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re\\np='.bot-notes.md'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\"- Building from the plan above. Step 1: release build of jackioh-tools (for sweeps), waivers in confi\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Vainglorious wave 2, the AI on VG-M's Treants, Credits and miners\"} --> ## Summary The AI already plays every card in this group by its text, so the AI's code is unchanged. All three waivers that read \"unjudged\" are now judged. A new ruling, R7990000, a\u2026\n- Bash: {\"command\": \"grep -E \\\"Running|test result|^exit\\\" /tmp/aitest.log | tail -8\"}\n- Bash: {\"command\": \"sed -i 's/ai_slow was still running when the session ended (not seen finish)./ai_slow 180 passed (15 ignored are the existing daily tests); whole `cargo test -p jackioh-ai` exit 0./' .bo\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Vainglorious wave 2, the AI on VG-M's Treants, Credits and miners\"} --> ## Summary The AI already plays every card in this group by its text, so its code is unchanged. All three waivers that read \"unjudged\" are now judged. A new ruling, R7990000, and fo\u2026"
       },
       "issue": 7990,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-20T05:32:15Z",
         "from_run": "50579740982",
         "gates": [
           {
@@ -51175,7 +51180,11 @@
         "source": "build",
         "until": "2026-12-20T05:59:54Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-20T05:29:54Z",
+      "run_id": "pending:f1e25c13-1797744682",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17349598220,
@@ -51193,6 +51202,9 @@
         "provider": "claude-3",
         "run": "50579740982"
       },
+      "started_at": "2026-12-20T05:32:15Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -51206,9 +51218,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-20T05:10:03Z",
+    "at": "2026-12-20T05:32:15Z",
     "url": "",
-    "what": "plan #8461 on claude-3"
+    "what": "review #8464 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-20T05:25:09Z",
