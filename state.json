@@ -73933,41 +73933,6 @@
     "checks": [
       {
         "approver": {
-          "family": "muse",
-          "model": "muse-spark-1.3-contributor",
-          "provider": "muse-3",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse-3"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-13T03:17:41Z",
-        "every": 5,
-        "findings": 0,
-        "head": "0d090729c30e072cea81fae1516d8239674a9ec9",
-        "issue": 6872,
-        "merged_at": "2026-12-13T03:05:26Z",
-        "n": 785,
-        "pr": 6905,
-        "queued_at": "2026-12-13T03:05:26Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49060391537",
-        "sha": "89c9f691d14ae07014326de3eb4220559a349623",
-        "started_at": "2026-12-13T03:13:13Z",
-        "status": "done",
-        "title": "Patch: the sweep's pass-1 and pass-2 JSON lines hold their forced-card split",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
           "family": "claude",
           "model": "opus",
           "provider": "claude-3",
@@ -77454,7 +77419,10 @@
           "provider": "claude-3"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-20T05:03:41Z",
         "every": 5,
+        "findings": 1,
+        "follow_up": 8461,
         "head": "a0c0908720e8f87797437dda3e5c179ebb01214d",
         "issue": 8435,
         "merged_at": "2026-12-20T04:58:16Z",
@@ -77467,12 +77435,13 @@
           "provider": "claude-8",
           "tier": "strong"
         },
-        "run_id": "pending:8aa2fe4a-1797742713",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50583514017",
         "sha": "9b43ac0bd5ccf8c8a588687d5570d8cff517bbdd",
         "started_at": "2026-12-20T04:59:15Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the owner ratifies Vainglorious's readings of record, closing the designer's open questions",
-        "tries": 0
+        "tries": 0,
+        "verdict": "findings"
       }
     ],
     "count": 1285
