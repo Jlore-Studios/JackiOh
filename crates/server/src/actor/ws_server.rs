@@ -39,8 +39,9 @@ use crate::api::rematch::in_rematch_window;
 use crate::app::{App, browser_origins, now_ms};
 use crate::bot_api::seat::SeatDriver;
 use crate::config::{
-    DEFAULT_TRUSTED_PROXY_HOPS, SHUTDOWN_SOCKETS_POLL_MS, WS_CLOSE_HANDSHAKE_TIMEOUT_SECONDS,
-    WS_IDLE_TIMEOUT_SECONDS, WS_MAX_CONNECTIONS_PER_ADDRESS, WS_OUTBOX_MAX_FRAMES, WS_PING_INTERVAL_SECONDS,
+    DEFAULT_TRUSTED_PROXY_HOPS, SHUTDOWN_SOCKETS_POLL_MS, WS_CLOSE_FORBIDDEN,
+    WS_CLOSE_HANDSHAKE_TIMEOUT_SECONDS, WS_CLOSE_NOT_FOUND, WS_CLOSE_UNAUTHORIZED, WS_IDLE_TIMEOUT_SECONDS,
+    WS_MAX_CONNECTIONS_PER_ADDRESS, WS_OUTBOX_MAX_FRAMES, WS_PING_INTERVAL_SECONDS,
 };
 use crate::db::store::{MatchStatus, Profile};
 
@@ -69,14 +70,15 @@ pub struct WsClose {
     pub internal: u16,
 }
 
-/// SPEC §11 R148: 4401, 4403 and 4404 mirror the HTTP statuses of the same refusals, 1011 an internal
+/// SPEC §11 R148: the three refusals' codes (`WS_CLOSE_UNAUTHORIZED`, `WS_CLOSE_FORBIDDEN`, `WS_CLOSE_NOT_FOUND`
+/// in `config.rs`, which the client reads) mirror the HTTP statuses of the same refusals, 1011 an internal
 /// fault. Every refusal answers with the same error code and only the close code varies, so a socket never
 /// learns which check said so (§9.1). R2478000's 4429 mirrors 429 for an upgrade past its account's R109
 /// budget.
 pub const WS_CLOSE: WsClose = WsClose {
-    unauthorized: 4401,
-    forbidden: 4403,
-    not_found: 4404,
+    unauthorized: WS_CLOSE_UNAUTHORIZED,
+    forbidden: WS_CLOSE_FORBIDDEN,
+    not_found: WS_CLOSE_NOT_FOUND,
     rate_limited: 4429,
     internal: 1011,
 };

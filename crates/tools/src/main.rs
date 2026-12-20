@@ -32,6 +32,7 @@ mod json_layout;
 mod names;
 mod patches;
 mod perf;
+mod puzzle;
 mod replay;
 mod retcon;
 mod run_sim;
@@ -124,6 +125,8 @@ enum Command {
     BotApi(bot_api::Args),
     /// The Bot API's reference bot: `bot-play --server <url> --mode qualify|arena|solo`, its token in `JACKIOH_BOT_TOKEN` (#7864, R7864001).
     BotPlay(bot_play::Args),
+    /// `puzzle solve <file>`: one turn of a puzzle position searched in full, and the solver's report (§17.4).
+    Puzzle(puzzle::Args),
 }
 
 fn main() -> ExitCode {
@@ -160,6 +163,7 @@ fn main() -> ExitCode {
         Command::Winrates(args) => winrates::run(args),
         Command::BotApi(args) => bot_api::run(args),
         Command::BotPlay(args) => bot_play::run(args),
+        Command::Puzzle(args) => puzzle::run(args),
     };
     // R3925000: the measurement behind `RESOLUTION_EVENT_CAP`, the most events one interaction emitted in
     // the run (crates/tools/README.md, `JACKIOH_LOOP_PEAK`).

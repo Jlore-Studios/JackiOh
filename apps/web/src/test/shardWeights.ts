@@ -19,7 +19,9 @@ export const DEFAULT_WEIGHT_S = 1;
  * Seconds per test file of 3 s or more, by its path from the repository root: each file's median in the CI
  * runs of 2026-12-15 and 12-16 on box-ci-1, two Vitest workers on two cores (JackiOh-Official runs 49427522259
  * to 49799148829), where shard 4/6 of the table before (#3736) was the only one to pass ten minutes. A file
- * that sweeps (src/test/daily.ts) counts its short run, the one a pull request makes.
+ * that sweeps (src/test/daily.ts) counts its short run, the one a pull request makes. The four lesson files with a
+ * pool hold (backrow, basics, casting, keywords) are those medians times what #8411 saved (their reckless game played
+ * once, not twice: 0.92, 0.89, 0.90 and 0.88 of the time, one file at a time on one machine).
  */
 export const WEIGHTS: Readonly<Record<string, number>> = {
   "apps/admin/src/Dashboard.test.tsx": 5,
@@ -176,11 +178,11 @@ export const WEIGHTS: Readonly<Record<string, number>> = {
   "apps/web/src/together/WatchRoute.test.tsx": 4,
   "apps/web/src/tutorial/discovery-play.test.ts": 18,
   "apps/web/src/tutorial/lessons.test.ts": 47,
-  "apps/web/src/tutorial/scripts/backrow.test.ts": 128,
-  "apps/web/src/tutorial/scripts/basics.test.ts": 25,
-  "apps/web/src/tutorial/scripts/casting.test.ts": 27,
+  "apps/web/src/tutorial/scripts/backrow.test.ts": 118,
+  "apps/web/src/tutorial/scripts/basics.test.ts": 22,
+  "apps/web/src/tutorial/scripts/casting.test.ts": 24,
   "apps/web/src/tutorial/scripts/finale.test.ts": 98,
-  "apps/web/src/tutorial/scripts/keywords.test.ts": 49,
+  "apps/web/src/tutorial/scripts/keywords.test.ts": 43,
   "apps/web/src/wording.test.ts": 4,
   "apps/web/src/writing.test.ts": 7,
 };

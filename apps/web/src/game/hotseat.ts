@@ -30,9 +30,9 @@ export type HotseatSession = {
   seed: string;
   seat: PlayerId;
   setSeat(seat: PlayerId): void;
-  /** `viewFor(state, seat)` — the only thing the UI may render. */
+  /** `viewFor(state, seat)` — the only thing the UI may render. #8397: kept per state and seat. */
   view(): PlayerView;
-  /** `legalActions(state, seat)` — the only source of legality the client has. */
+  /** `legalActions(state, seat)` — the only source of legality the client has. Kept as `view()` is. */
   legal(): ActionBody[];
   dispatch(body: ActionBody): DispatchResult;
   /** For Cypress and the vitest replay: the ordered action log and the state hash. */
@@ -77,6 +77,25 @@ export function createHotseat(options: HotseatOptions): HotseatSession {
   const actions: Action[] = [];
   const subscribers = new Set<() => void>();
 
+  // #8397: each crossing serializes the whole state, and a fresh view every render recomputed the board's memos. Keyed
+  // by seat too, so a hand-over never shows one seat the other's (§10.8).
+  let viewed: { state: EngineState; seat: PlayerId; view: PlayerView } | null = null;
+  let listed: { state: EngineState; seat: PlayerId; legal: ActionBody[] } | null = null;
+
+  function viewOf(at: PlayerId): PlayerView {
+    if (viewed !== null && viewed.state === state && viewed.seat === at) return viewed.view;
+    const view = engine.viewFor(state, at);
+    viewed = { state, seat: at, view };
+    return view;
+  }
+
+  function legalOf(at: PlayerId): ActionBody[] {
+    if (listed !== null && listed.state === state && listed.seat === at) return listed.legal;
+    const legal = engine.legalActions(state, at);
+    listed = { state, seat: at, legal };
+    return legal;
+  }
+
   function notify(): void {
     // Copy first: a subscriber may unsubscribe while being notified.
     for (const fn of [...subscribers]) fn();
@@ -88,7 +107,7 @@ export function createHotseat(options: HotseatOptions): HotseatSession {
    * with the turn (R269). Ownership comes from VIEW (`pending`, `drawOffer`; SPEC §10.8).
    */
   function followQuestion(offered = false): void {
-    const view = engine.viewFor(state, seat);
+    const view = viewOf(seat);
     const pending = view.pending;
     if (pending !== null) {
       if (!pending.forYou && pending.pendingFor !== seat) seat = pending.pendingFor;
@@ -114,11 +133,11 @@ export function createHotseat(options: HotseatOptions): HotseatSession {
     },
 
     view(): PlayerView {
-      return engine.viewFor(state, seat);
+      return viewOf(seat);
     },
 
     legal(): ActionBody[] {
-      return engine.legalActions(state, seat);
+      return legalOf(seat);
     },
 
     dispatch(body: ActionBody): DispatchResult {
@@ -134,7 +153,7 @@ export function createHotseat(options: HotseatOptions): HotseatSession {
       nonceCount += 1;
       actions.push(action);
       // Draw-offer answers return to the active player.
-      if (body.type === "answerDraw") seat = engine.viewFor(state, seat).active;
+      if (body.type === "answerDraw") seat = viewOf(seat).active;
       followQuestion(body.type === "offerDraw");
       notify();
       return { events: result.events };

@@ -269,6 +269,8 @@ describe("R1933001 the development lanes' games reach both projects' card statis
     // matches one artifact unpacks it into the path itself.
     expect(daily).not.toContain("pattern: stats-*");
     expect(daily).toContain("work=$RUNNER_TEMP/stats/stats-$site");
+    // The win-rate refresh reads production's development games as production's server does.
+    expect(workflowText("winrates-refresh.yml")).toContain("DEV_TOTALS_URL: https://jackioh.com/stats/dev/");
     for (const site of ["staging", "production"]) {
       expect(daily).toContain(`name: stats-${site}\n          path: \${{ runner.temp }}/stats/stats-${site}\n`);
     }
@@ -279,6 +281,38 @@ describe("R1933001 the development lanes' games reach both projects' card statis
       expect(deploy, file).toContain('cp -R "$RUNNER_TEMP/stats-dev/." apps/web/dist/stats/dev/');
       // The deploy and its rollback alike name the files to the server.
       expect(deploy.split('${DEV_TOTALS_URL:+--var "DEV_TOTALS_URL:$DEV_TOTALS_URL"}').length - 1, file).toBe(2);
+    }
+  });
+
+  it("R8150006 staging's statistics files answer with no sign-in, and each deploy fetches their stamp so before it checks the statistics", () => {
+    // Access lets the server's fetch of the files through: an application of their own path whose one
+    // policy bypasses it for everyone.
+    const access = readFileSync(join(ROOT, "infra/cloudflare.tf"), "utf8");
+    const block = (kind: string, name: string): string => {
+      const at = access.indexOf(`resource "${kind}" "${name}" {`);
+      expect(at, `${kind}.${name}`).toBeGreaterThanOrEqual(0);
+      return access.slice(at, access.indexOf("\n}\n", at));
+    };
+    const policy = block("cloudflare_zero_trust_access_policy", "staging_stats_files");
+    expect(policy).toMatch(/decision\s+= "bypass"/u);
+    expect(policy).toContain("include    = [{ everyone = {} }]");
+    const files = block("cloudflare_zero_trust_access_application", "staging_stats_files");
+    expect(files).toMatch(/domain\s+= "staging\.jackioh\.com\/stats\/dev"/u);
+    expect(files).toContain("cloudflare_zero_trust_access_policy.staging_stats_files.id");
+    expect(files).not.toMatch(/staging_team|staging_service_tokens/u);
+    // The path the application opens is the one the deploys name to the server.
+    expect(workflowText("deploy-staging.yml")).toContain('echo "DEV_TOTALS_URL=$SITE/stats/dev/" >> "$GITHUB_ENV"');
+    expect(workflowText("deploy-staging.yml")).toContain("SITE: https://staging.jackioh.com");
+    for (const file of ["deploy-staging.yml", "promote-production.yml"]) {
+      const deploy = workflowText(file);
+      const probe = deploy.indexOf("- name: the statistics files answer without a sign-in");
+      expect(probe, file).toBeGreaterThan(deploy.indexOf("- name: deploy the site and its server"));
+      expect(probe, file).toBeLessThan(deploy.indexOf("- name: the card statistics load\n"));
+      const step = deploy.slice(probe, deploy.indexOf("\n\n", probe));
+      expect(step, file).toContain("if: env.DEV_TOTALS_URL != ''");
+      expect(step, file).toContain(`curl -sS --max-time 60 "\${DEV_TOTALS_URL}stamp.json" | jq -e '.generation | numbers'`);
+      // As the server asks: no Access token and no redirect followed.
+      expect(step, file).not.toMatch(/CF_ACCESS|cf-access|-L\b|--location/iu);
     }
   });
 

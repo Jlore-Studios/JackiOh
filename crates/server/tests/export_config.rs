@@ -1,7 +1,7 @@
 //! Exports `crates/server/src/config.rs` constants to `apps/web/src/wire/serverConfig.ts` (SURFACE §5.1,
 //! §10.4) so the client reads server constants (CLAUDE.md rule 9).
 //! Tracks: R767, R1432, R1435, R1441, R1442, R757000, R757001, R768, R2101000, R2990001, R2990002,
-//! R3207000, R3207001, R3213000, R3694000, R3767000.
+//! R3207000, R3207001, R3213000, R3694000, R3767000, R148, R679.
 
 use serde_json::{Value, json};
 
@@ -82,6 +82,7 @@ fn constants() -> Vec<(&'static str, Value)> {
         ("MATCH_CEILING_MS", json!(c::MATCH_CEILING_MS)),
         ("MATCH_FOUND_NAV_DELAY_MS", json!(c::MATCH_FOUND_NAV_DELAY_MS)),
         ("MATCH_OVER_CLOSE_CODE", json!(c::MATCH_OVER_CLOSE_CODE)),
+        ("MATCH_VOIDED_CLOSE_CODE", json!(c::MATCH_VOIDED_CLOSE_CODE)),
         ("MAX_SAVED_DECKS", json!(c::MAX_SAVED_DECKS)),
         ("MAX_SAVED_TRIOS", json!(c::MAX_SAVED_TRIOS)),
         ("MIN_ACCOUNT_AGE_YEARS", json!(c::MIN_ACCOUNT_AGE_YEARS)),
@@ -129,6 +130,9 @@ fn constants() -> Vec<(&'static str, Value)> {
         ("USERNAME_MAX_LENGTH", json!(c::USERNAME_MAX_LENGTH)),
         ("USERNAME_MIN_LENGTH", json!(c::USERNAME_MIN_LENGTH)),
         ("USERNAME_PREVIEW_DEBOUNCE_MS", json!(c::USERNAME_PREVIEW_DEBOUNCE_MS)),
+        ("WS_CLOSE_FORBIDDEN", json!(c::WS_CLOSE_FORBIDDEN)),
+        ("WS_CLOSE_NOT_FOUND", json!(c::WS_CLOSE_NOT_FOUND)),
+        ("WS_CLOSE_UNAUTHORIZED", json!(c::WS_CLOSE_UNAUTHORIZED)),
         ("WS_PING_INTERVAL_SECONDS", json!(c::WS_PING_INTERVAL_SECONDS)),
         // ---- Social: friends, presence, challenges, chat (SPEC S7's twelve) ----
         ("CHALLENGE_TTL_MS", json!(c::CHALLENGE_TTL_MS)),
@@ -276,7 +280,7 @@ fn every_name_is_listed_once() {
             + 1
             + 1
             + 1
-            + 40
+            + 44
             - 69,
         "the 50 names the client imported from apps/server/src/config.ts, ROOM_CODE_FORMAT (R767), the \
          four USERNAME_* hints (R1432, R1435), the three WS_* heartbeat numbers (R1441), the play \
@@ -306,8 +310,9 @@ fn every_name_is_listed_once() {
          POST_GAME_FRAME_VERSION (R3213000), and #3694's MATCH_OVER_CLOSE_CODE (R3694000), and #3730's \
          LOBBY_START_COUNTDOWN_SECONDS (R3730002), and #3767's SEAT_TAKEN_CLOSE_CODE (R3767000), and #3619's CLIENT_ERROR_MESSAGE_MAX_CHARS and \
          CLIENT_ERROR_STACK_MAX_CHARS, and #4669's TOTP_CODE_FORMAT (R4669000), and #6026's \
-         ADMIN_DAILY_RANGES_DAYS (R6026000), and the Bot API's 40 (#7863's bots page and #7864's \
-         /developers)"
+         ADMIN_DAILY_RANGES_DAYS (R6026000), #8412's WS_CLOSE_UNAUTHORIZED, WS_CLOSE_FORBIDDEN and \
+         WS_CLOSE_NOT_FOUND (R148) and MATCH_VOIDED_CLOSE_CODE (R679), which the client no longer restates, \
+         and the Bot API's 40 (#7863's bots page and #7864's /developers)"
     );
 }
 

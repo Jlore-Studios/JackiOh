@@ -7883,6 +7883,61 @@ mod i23 {
         }
     }
 
+    /// R8245000 (handicapped fuzz seed 16724): a Unit Indestructible only "while" a Gauntlet acts on its lane
+    /// (VG #37 Ardan), replaced in a step after that Gauntlet went (S+ #103 Transcend's replace, in order), is
+    /// judged by what stands in its place after the step: lawful once no Gauntlet acts, a finding while one does.
+    #[test]
+    fn r8245000_a_while_immutable_unit_replaced_after_its_gauntlet_went_is_lawful() {
+        use jackioh_engine::restrictions::{gauntlet_acts, in_gauntlet};
+        use jackioh_engine::zones::remove_from_any_zone;
+        const WHILE: &str = "stand-in (2) 3/3";
+        const GAUNTLET: &str = "stand-in (5) 1/1";
+        let mut state = playing("r8245000");
+        let mut scripts = registered_scripts().clone();
+        scripts.insert(
+            WHILE.to_string(),
+            both(Script {
+                conditional_keywords: Some(read_hook(|args| {
+                    if gauntlet_acts(args.state) && in_gauntlet(args.state, args.self_) {
+                        vec![Keyword::Indestructible]
+                    } else {
+                        Vec::new()
+                    }
+                })),
+                ..Script::default()
+            }),
+        );
+        scripts.insert(
+            GAUNTLET.to_string(),
+            both(Script {
+                static_flags: Some(StaticFlags {
+                    gauntlet: Some(true),
+                    ..StaticFlags::default()
+                }),
+                ..Script::default()
+            }),
+        );
+        register_scripts(scripts);
+        let held = put_at(&mut state, WHILE, unit_slot(P2, 2)).id;
+        let gauntlet = put_at(&mut state, GAUNTLET, unit_slot(P2, 1)).id;
+        for (gauntlet_stays, judged) in [(false, false), (true, true)] {
+            let mut after = state.clone();
+            let mut old = find_instance(&after, &held).expect("the Unit").clone();
+            remove_from_any_zone(&mut after, &mut old);
+            if !gauntlet_stays {
+                let mut card = find_instance(&after, &gauntlet).expect("the Gauntlet").clone();
+                remove_from_any_zone(&mut after, &mut card);
+            }
+            let new = put_at(&mut after, PLAIN, unit_slot(P2, 2)).id;
+            let found = i23(&state, &[transformed(&held, WHILE, PLAIN, &new, None)], &after);
+            if judged {
+                only(&found, &held, &["I23", "transformed"]);
+            } else {
+                assert_eq!(found, Vec::<String>::new());
+            }
+        }
+    }
+
     /// R5166001 (handicapped fuzz seed 5834): a card Immutable only by a grant (Stinkyscape+ #165) that an
     /// attack kills and Reborn returns comes back ungranted (R78), so a later Transform of it (S+ #33's, into
     /// a past version) is lawful; so is one of a granted hand card discarded and returned. Still judged: a

@@ -572,10 +572,11 @@ export function App(): ReactElement {
     // #7864: the Bot API's documentation is public and static; while the API is off it says so and nothing links it.
     if (path === paths.developers) return <DevelopersRoute />;
 
-    if (path === paths.practice) {
+    // R8375000: keyed, so a move between the two remounts.
+    if (path === paths.practice || path === paths.tutorial) {
       return (
-        <EngineGate>
-          <PracticeRoute />
+        <EngineGate key={path}>
+          <PracticeRoute page={path === paths.tutorial ? "tutorial" : "practice"} />
         </EngineGate>
       );
     }
