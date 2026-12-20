@@ -52464,6 +52464,13 @@
         "sha": "5487ab974ba1b5a042788d2dff8294fc1b8dc551",
         "tiers": {}
       }
+    },
+    "8476": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-20T06:39:17Z",
+      "issue": 7980,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
