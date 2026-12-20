@@ -611,7 +611,7 @@ pub async fn sweep(app: &Arc<App>, now: i64) -> Result<Swept, ApiError> {
     for match_id in due {
         let settled = async {
             match load(app, &match_id).await? {
-                Some(loaded) => settle(app, loaded, now).await.map(|_| true),
+                Some(loaded) => Box::pin(settle(app, loaded, now)).await.map(|_| true),
                 None => Ok(false),
             }
         }
