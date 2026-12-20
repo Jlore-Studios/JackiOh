@@ -2,7 +2,7 @@
 
 **Not a report of record.** `cargo jackioh sweep --write` reads only the reports `crates/ai/src/shadow_ban.rs`'s
 header names, and this one is not among them: the shadow ban stays as `sweep-2026-12-19.md` wrote it (R8388000).
-This is the evidence behind #7982's pull request (R7982000 to R7982004).
+This is the evidence behind #7982's pull request (R7982000 to R7982005).
 
 - **Cards**: VG #14 Teleport Beans, #41 Flare Gun, #42 Storm Crown, #43 Shiversteel, #56 Healing Flask and
   #89 Eternal Forge, the six of the group's ten that the record banned or watched. #15, #31, #32 and #70 it
