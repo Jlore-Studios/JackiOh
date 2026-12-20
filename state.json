@@ -50859,6 +50859,8 @@
       }
     },
     "8458": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-20T02:02:31Z",
@@ -50872,8 +50874,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null | head -30; cat crates/tools/src/scratch.rs; git diff ddc4d78893547ae53c6181a8e6bd5437c6f9da10...HEAD | grep -E '^[+-]\\\\s*//' | head -150\"}\n- Bash: {\"command\": \"git diff ddc4d78893547ae53c6181a8e6bd5437c6f9da10...HEAD --stat | tail -1; grep -rn \\\"127522\\\\|ceiling\\\" crates/tools/src/comments.rs | head -20\"}\n- Bash: {\"command\": \"cargo run --release -q -p jackioh-tools -- comments report 2>&1 | grep -i \\\"tools\\\"; git stash list | head -0; git worktree add -q /tmp/base-wt ddc4d78893547ae53c6181a8e6bd5437c6f9da10 2\u2026\n- Bash: {\"command\": \"git worktree remove --force /tmp/base-wt; git worktree list; sleep 60; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8422/10cb10d0-5f86-4667-bba2-732438db04d2/tasks/b00bb874w.ou\u2026\n- Bash: {\"command\": \"sleep 90; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8422/10cb10d0-5f86-4667-bba2-732438db04d2/tasks/b00bb874w.output | grep -i tools; grep tools crates/tools/comment-density\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nimport re\\np='crates/tools/src/scratch.rs'\\ns=open(p).read()\\ns=re.sub(r'^\\\\s*//[!/].*\\\\n','',s,flags=re.M)\\ns=s.lstrip('\\\\n')\\ns=\\\"//! Scratch folders and git repositor\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/tools/src/scratch.rs'\\ns=open(p).read()\\ns=s.replace(\\\"Ordering};\\\\npub(crate) struct\\\",\\\"Ordering};\\\\n\\\\npub(crate) struct\\\")\\nopen(p,'w').write(s)\\nE\\ngrep -\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\ndef sub(p,a,b):\\n s=open(p).read(); assert a in s; open(p,'w').write(s.replace(a,b,1))\\nsub('crates/tools/src/spec.rs',\\\"(parallel),\\\\n /// and the folder carries the pr\u2026\n- Bash: {\"command\": \"cargo fmt --check && timeout 110 cargo run --release -q -p jackioh-tools -- comments report 2>&1 | grep -i \\\"tools\\\"\"}\n- tool error: Exit code 143 Terminated timeout 110 cargo run --release -q -p jackioh-tools -- comments report 2>&1 | grep -i \"tools\"\n- Bash: {\"command\": \"(cargo run --release -q -p jackioh-tools -- comments report > /tmp/rep8422.txt 2>&1; echo done >> /tmp/rep8422.txt) & sleep 100; tail -3 /tmp/rep8422.txt\"}\n- Bash: {\"command\": \"sleep 110; tail -3 /tmp/rep8422.txt\"}\n- Bash: {\"command\": \"grep \\\"crates/tools\\\" /tmp/rep8422.txt\"}\n- Bash: {\"command\": \"git diff -U0 ddc4d78893547ae53c6181a8e6bd5437c6f9da10...HEAD -- crates/tools/src | grep -E '^@@|^\\\\+\\\\+\\\\+' | head -80; sed -n 1,12p crates/tools/src/scratch.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8422/crates/tools/src && awk '/mod tests \\\\{/{t=1} t && /^\\\\s*\\\\/\\\\/\\\\/? /{print FILENAME\\\":\\\"FNR\\\": \\\"length($0)}' changed.rs technical.rs winrates.\u2026\n- Bash: {\"command\": \"sed -n 3225,3290p patches.rs; sed -n 1410,1440p retcon.rs\"}\n- Bash: {\"command\": \"for f in changed classify comments spec technical patches retcon winrates; do awk -v F=$f '/^mod tests \\\\{|^ mod tests \\\\{/{t=1} t && /^\\\\s*\\\\/\\\\/\\\\/? /{n++; b+=length($0)} t && !/^\\\\s*\\\u2026\n- Bash: {\"command\": \"sed -n 1987,1991p retcon.rs; sed -n 2028,2032p retcon.rs; sed -n 1937,1940p retcon.rs; sed -n 3740,3743p spec.rs\"}\n- Bash: {\"command\": \"python3 - <<'E'\\ndef sub(p,a,b):\\n s=open(p).read(); assert a in s,a; open(p,'w').write(s.replace(a,b,1))\\nsub('spec.rs',\\\"\\\"\\\" /// A scratch tree on `trunk` with no `origin`, so `ensure\u2026\n- Bash: {\"command\": \"sleep 100; cat /tmp/chk8422.txt\"}\n- Bash: {\"command\": \"sed -n 5557,5560p patches.rs; sed -n 5190,5193p patches.rs\"}\n- Bash: {\"command\": \"python3 - <<'E'\\ndef sub(p,a,b):\\n s=open(p).read(); assert a in s,a; open(p,'w').write(s.replace(a,b,1))\\nsub('scratch.rs',\\\"//! Scratch folders and git repositories for the tools' unit\u2026\n- Bash: {\"command\": \"sleep 90; cat /tmp/chk8422.txt\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8422 && timeout 115 cargo clippy -p jackioh-tools --all-targets -- -D warnings 2>&1 | tail -3; cargo fmt --check && echo fmtok\"}\n- Bash: {\"command\": \"(timeout 580 cargo test -p jackioh-tools --bin jackioh -- scratch changed:: comments:: technical:: winrates:: retcon:: spec:: 2>&1 | grep -E \\\"test result|FAILED|failed\\\" ) ; grep -rn 's\u2026\n- Bash: {\"command\": \"(timeout 580 cargo test -p jackioh-tools --bin jackioh -- classify:: patches:: 2>&1 | grep -E \\\"test result|FAILED|failed\\\" ); echo \\\"- comment density fixed by trimming comments (pass 2\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the tools' unit tests share one scratch folder and scratch git repository, and the classifier's carry the process id\"} --> ## What changed - **New `crates/tools/src/scratch.rs`**, declared `#[cfg(test)] mod scratch;` in `main.rs`. It holds `ScratchDir` \u2026"
       },
       "issue": 8422,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-20T04:20:20Z",
         "from_run": "50568125720",
         "gates": [
           {
@@ -50992,7 +50997,11 @@
         "source": "build",
         "until": "2026-12-20T04:49:00Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-20T04:19:00Z",
+      "run_id": "pending:3fe2bdb0-1797740379",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17346857134,
@@ -51010,6 +51019,9 @@
         "provider": "claude-8",
         "run": "50568125720"
       },
+      "started_at": "2026-12-20T04:20:20Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -51023,9 +51035,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-20T04:14:55Z",
+    "at": "2026-12-20T04:20:20Z",
     "url": "",
-    "what": "build #7990 on claude-3"
+    "what": "review #8458 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-20T04:01:15Z",
