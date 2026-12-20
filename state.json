@@ -79106,7 +79106,8 @@
       "2026-12-20T02:41:13Z,claude-3,stream,call,50571464798,11,2026-12-20T06:20:00Z,,,allowed,,,"
     ],
     "runs": [
-      "2026-12-20T02:35:15Z,50568962819,claude-3,sonnet+opus,review,8448,medium,approved,,8.5,70,22232,1604625,1.5298,6,10,,,1.2,,fresh,,3,,,"
+      "2026-12-20T02:35:15Z,50568962819,claude-3,sonnet+opus,review,8448,medium,approved,,8.5,70,22232,1604625,1.5298,6,10,,,1.2,,fresh,,3,,,",
+      "2026-12-20T02:42:50Z,50571464798,claude-3,opus+sonnet,review,8450,medium,reviewed,,2.1,28,14881,865135,0.5802,10,11,,,8.9,,none,,2,,,"
     ]
   },
   "version": 1
