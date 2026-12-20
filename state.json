@@ -50123,7 +50123,16 @@
       "failures": 0,
       "feedback_since": "2026-12-20T00:00:46Z",
       "issue": 8417,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-4",
+        "rejections": [],
+        "reviews": [],
+        "sha": "feab99133a8f037d29ac91dcf2604f95bb85aad4",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
