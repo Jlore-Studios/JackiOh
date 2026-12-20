@@ -391,10 +391,14 @@ pub fn text_or_number_changes_of(patches_json: &str) -> Result<IndexMap<String, 
     Ok(out)
 }
 
-/// R7768003: the shipped history's.
+/// R7768003: the shipped history's, and the pending lines (R8459000).
 static TEXT_OR_NUMBER_CHANGES: LazyLock<IndexMap<String, usize>> = LazyLock::new(|| {
-    text_or_number_changes_of(include_str!("../patches/patches.json"))
-        .expect("patches.json reads for text and number changes")
+    let mut counts = text_or_number_changes_of(include_str!("../patches/patches.json"))
+        .expect("patches.json reads for text and number changes");
+    for card in crate::history::pending_moved(TEXT_OR_NUMBER_FIELDS) {
+        *counts.entry(card).or_insert(0) += 1;
+    }
+    counts
 });
 
 /// R7768003: `card`'s count, 0 if never changed.

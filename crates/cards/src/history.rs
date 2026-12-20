@@ -17,7 +17,9 @@ use jackioh_engine::prelude::{
     grant_keyword, hook, is_simple, is_starship_piece, opponent_of, param, tags_of,
 };
 use jackioh_engine::zones::BOTH_ROWS;
-use jackioh_engine::{CardDef, CardDefs, CardLists, CardScripts, ShippedCatalog, WinRateTable};
+use jackioh_engine::{
+    CardDef, CardDefs, CardLists, CardScripts, FaceKind, ShippedCatalog, WinRateTable, fill_params,
+};
 use serde::Deserialize;
 use serde_json::{Map, Value};
 
@@ -3724,22 +3726,27 @@ static PAST: LazyLock<IndexMap<String, Vec<Run>>> = LazyLock::new(|| {
                     .clone(),
             };
             def.id = format!("{id}@{}", HISTORY.versions[at].version);
-            match runs.last_mut() {
-                Some(run) if plays_alike(&run.def, &def) => {
-                    run.last = at;
-                    run.def = def;
-                }
-                _ => runs.push(Run {
-                    first: at,
-                    last: at,
-                    def,
-                }),
-            }
+            push_run(&mut runs, at, def);
         }
         out.insert(id.clone(), runs);
     }
     out
 });
+
+/// R3538002: `def` (at `at`) joins the newest run if it plays alike, else opens one.
+fn push_run(runs: &mut Vec<Run>, at: usize, def: CardDef) {
+    match runs.last_mut() {
+        Some(run) if plays_alike(&run.def, &def) => {
+            run.last = at;
+            run.def = def;
+        }
+        _ => runs.push(Run {
+            first: at,
+            last: at,
+            def,
+        }),
+    }
+}
 
 /// R3538002: each run that ended before `version` and plays differently from the card then, oldest
 /// first, keeping only the latest of runs that play alike each other. Empty for an unknown version.
@@ -3764,9 +3771,18 @@ pub fn past_ids(card: &str, version: &str) -> Vec<String> {
         };
         &run.def
     };
+    past_runs(runs, reference, now)
+        .iter()
+        .map(|run| run.def.id.clone())
+        .collect()
+}
+
+/// R8459000: `past_ids` over `runs`; the run reaching `reference` is past when it plays unlike `now`, as a
+/// pending change makes it at the build's version.
+fn past_runs<'a>(runs: &'a [Run], reference: usize, now: &CardDef) -> Vec<&'a Run> {
     let mut out: Vec<&Run> = Vec::new();
     for run in runs.iter().rev() {
-        if run.last >= reference || plays_alike(&run.def, now) {
+        if run.last > reference || plays_alike(&run.def, now) {
             continue;
         }
         if out.iter().any(|kept| plays_alike(&run.def, &kept.def)) {
@@ -3775,7 +3791,72 @@ pub fn past_ids(card: &str, version: &str) -> Vec<String> {
         out.push(run);
     }
     out.reverse();
-    out.iter().map(|run| run.def.id.clone()).collect()
+    out
+}
+
+/// R8459000: the cards whose pending change moves one of `fields`: the lines their ship writes.
+pub(crate) fn pending_moved(fields: &[&str]) -> Vec<String> {
+    let Some(delta) = HISTORY
+        .versions
+        .iter()
+        .find(|delta| delta.version == crate::CATALOG_VERSION)
+    else {
+        return Vec::new();
+    };
+    CATALOG
+        .keys()
+        .filter(|id| {
+            let (Some(&at), Some(now)) = (delta.changed.get(*id), RAW.get(*id).and_then(Value::as_object))
+            else {
+                return false;
+            };
+            let patch = &HISTORY.patches[at];
+            let mut then = now.clone();
+            for key in &patch.unset {
+                then.remove(key);
+            }
+            for (key, value) in &patch.set {
+                then.insert(key.clone(), value.clone());
+            }
+            moves_fields(&then, now, fields)
+        })
+        .cloned()
+        .collect()
+}
+
+/// R8459000: whether two raw entries differ in one of `fields` as `patches ship`'s `changed_fields` reads them.
+fn moves_fields(then: &Map<String, Value>, now: &Map<String, Value>, fields: &[&str]) -> bool {
+    fields.iter().any(|field| {
+        let Some((face, key)) = field.split_once('.') else {
+            return then.get(*field) != now.get(*field);
+        };
+        let (Some(was), Some(is)) = (
+            then.get(face).and_then(Value::as_object),
+            now.get(face).and_then(Value::as_object),
+        ) else {
+            return false;
+        };
+        let texts = key == "text"
+            && was.get(key).is_some_and(Value::is_string)
+            && is.get(key).is_some_and(Value::is_string);
+        if !texts {
+            return was.get(key) != is.get(key);
+        }
+        let printed = |entry: &Map<String, Value>| {
+            let kind = if face == "radiant" {
+                FaceKind::Radiant
+            } else {
+                FaceKind::Base
+            };
+            serde_json::from_value::<CardDef>(Value::Object(entry.clone()))
+                .map(|def| fill_params(&def, kind, None))
+                .ok()
+        };
+        match (printed(then), printed(now)) {
+            (Some(was), Some(is)) => was != is,
+            _ => was.get(key) != is.get(key),
+        }
+    })
 }
 
 /// R3538002: a past id's definition: the run whose last version is the id's. `None` for any other id.
@@ -4708,6 +4789,176 @@ mod tests {
         );
         // S01: the Machine prints, it no longer Activates.
         assert!(abilities(&s, c054_money_machine::ID).is_empty());
+    }
+
+    fn carried_def(card: &str, at: usize) -> CardDef {
+        let delta = &HISTORY.versions[at];
+        let mut def = match delta.changed.get(card) {
+            None => CATALOG[card].clone(),
+            Some(&patch_at) => patched(&delta.version, card, RAW.get(card), &HISTORY.patches[patch_at]),
+        };
+        def.id = format!("{card}@{}", delta.version);
+        def
+    }
+
+    fn ids_of(runs: &[Run], reference: usize, now: &CardDef) -> Vec<String> {
+        past_runs(runs, reference, now)
+            .iter()
+            .map(|run| run.def.id.clone())
+            .collect()
+    }
+
+    #[test]
+    fn r8459000_a_pending_change_deals_the_pools_its_ship_will() {
+        // A pending stat swap (as #8392's): the shipped stats are past before the ship and after it.
+        let card = "vainglorious-048";
+        let shipped = CATALOG[card].clone();
+        let mut pending = shipped.clone();
+        let mut base = pending.base.clone();
+        (base.attack, base.health) = (base.health, base.attack);
+        pending.base = base;
+        assert!(
+            !plays_alike(&shipped, &pending),
+            "the fragment changes how it plays"
+        );
+        let at = |version: &str, def: &CardDef| CardDef {
+            id: format!("{card}@{version}"),
+            ..def.clone()
+        };
+        let mut before: Vec<Run> = Vec::new();
+        push_run(&mut before, 0, at("v1", &shipped));
+        push_run(&mut before, 1, at("v2", &shipped));
+        let mut after: Vec<Run> = Vec::new();
+        push_run(&mut after, 0, at("v1", &shipped));
+        push_run(&mut after, 1, at("v2", &shipped));
+        push_run(&mut after, 2, at("v3", &pending));
+        let dealt = ids_of(&before, 1, &pending);
+        assert_eq!(dealt, vec![format!("{card}@v2")]);
+        assert_eq!(dealt, ids_of(&after, 2, &pending), "the ship deals no other past");
+        let mut reworded = shipped.clone();
+        reworded.name = format!("{} (reworded)", shipped.name);
+        assert!(ids_of(&before, 1, &reworded).is_empty());
+        let mut after_rewording: Vec<Run> = Vec::new();
+        push_run(&mut after_rewording, 0, at("v1", &shipped));
+        push_run(&mut after_rewording, 1, at("v2", &shipped));
+        push_run(&mut after_rewording, 2, at("v3", &reworded));
+        assert!(ids_of(&after_rewording, 2, &reworded).is_empty());
+
+        // Every card, as if a next version shipped `catalog.json`.
+        let own = HISTORY
+            .versions
+            .iter()
+            .position(|delta| delta.version == crate::CATALOG_VERSION)
+            .expect("the build's version is the newest shipped");
+        for (card, now) in CATALOG.iter() {
+            let Some(runs) = PAST.get(card) else {
+                continue;
+            };
+            let mut shipped_runs: Vec<Run> = runs
+                .iter()
+                .map(|run| Run {
+                    first: run.first,
+                    last: run.last,
+                    def: run.def.clone(),
+                })
+                .collect();
+            if !HISTORY.versions[own].absent.contains(card) {
+                assert_eq!(
+                    shipped_runs.last().map(|run| run.def.id.clone()),
+                    Some(carried_def(card, own).id),
+                    "{card}'s newest run reaches the build's version"
+                );
+            }
+            let next = CardDef {
+                id: format!("{card}@next"),
+                ..now.clone()
+            };
+            push_run(&mut shipped_runs, own + 1, next);
+            assert_eq!(
+                past_ids(card, crate::CATALOG_VERSION),
+                ids_of(&shipped_runs, own + 1, now),
+                "{card}"
+            );
+        }
+    }
+
+    fn recorded_fields(change: &Value) -> Vec<&str> {
+        change["fields"]
+            .as_array()
+            .map(|fields| fields.iter().filter_map(Value::as_str).collect())
+            .unwrap_or_default()
+    }
+
+    #[test]
+    fn r8459000_a_pending_change_counts_the_line_its_ship_writes() {
+        use crate::patch_history::TEXT_OR_NUMBER_FIELDS;
+        // Every shipped change line, read again.
+        let shipped: Vec<Value> =
+            serde_json::from_str(include_str!("../patches/patches.json")).expect("patches.json is a list");
+        let mut before: Map<String, Value> = Map::new();
+        let mut lines = 0;
+        for ((version, raw), entry) in crate::snapshot_fold::DELTAS.iter().zip(&shipped) {
+            assert_eq!(entry["version"].as_str(), Some(*version));
+            let delta: Value = serde_json::from_str(raw).expect("a delta");
+            let mut after = before.clone();
+            for id in delta["unset"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str)
+            {
+                after.remove(id);
+            }
+            for (id, def) in delta["set"].as_object().into_iter().flatten() {
+                after.insert(id.clone(), def.clone());
+            }
+            for change in entry["changes"].as_array().into_iter().flatten() {
+                let id = change["id"].as_str().expect("a change names its card");
+                let (Some(was), Some(is)) = (
+                    before.get(id).and_then(Value::as_object),
+                    after.get(id).and_then(Value::as_object),
+                ) else {
+                    continue;
+                };
+                let recorded = recorded_fields(change)
+                    .iter()
+                    .any(|field| TEXT_OR_NUMBER_FIELDS.contains(field));
+                assert_eq!(
+                    moves_fields(was, is, TEXT_OR_NUMBER_FIELDS),
+                    recorded,
+                    "{version} {id}: {:?}",
+                    recorded_fields(change)
+                );
+                lines += 1;
+            }
+            before = after;
+        }
+        assert!(lines > 1000, "{lines} change lines read");
+        let entry = RAW["vainglorious-048"].as_object().expect("an entry").clone();
+        let mut renamed = entry.clone();
+        renamed.insert("name".to_string(), Value::from("Dusk Drake"));
+        renamed.insert("loc".to_string(), Value::from(14));
+        assert!(!moves_fields(&entry, &renamed, TEXT_OR_NUMBER_FIELDS));
+        let mut stronger = entry.clone();
+        stronger["base"]["attack"] = Value::from(4);
+        assert!(moves_fields(&entry, &stronger, TEXT_OR_NUMBER_FIELDS));
+        let mut spelled_out = entry.clone();
+        spelled_out["base"]["text"] = Value::from("Cry: Gain +1 Attack for each empty space in your hand.");
+        assert!(
+            !moves_fields(&entry, &spelled_out, TEXT_OR_NUMBER_FIELDS),
+            "it prints the same"
+        );
+        let pending = pending_moved(TEXT_OR_NUMBER_FIELDS);
+        let shipped_counts =
+            crate::patch_history::text_or_number_changes_of(include_str!("../patches/patches.json"))
+                .expect("reads");
+        for card in CATALOG.keys() {
+            assert_eq!(
+                crate::patch_history::text_or_number_changes(card),
+                shipped_counts.get(card).copied().unwrap_or(0) + usize::from(pending.contains(card)),
+                "{card}"
+            );
+        }
     }
 
     #[test]
