@@ -129,8 +129,12 @@
     "what": "build #8263 on claude-squishy"
   },
   "last_sweep": {
-    "at": "2026-12-20T11:13:07Z",
-    "notes": [],
+    "at": "2026-12-20T11:20:25Z",
+    "notes": [
+      "green_heads: could not finish (GitHubError: GET /repos/Jlore-Studios/JackiOh/pulls?state=open&per_page=100&page=1: HTTP 503: Service Unavailable\n)",
+      "person_merges: could not finish (GitHubError: GET /repos/Jlore-Studios/JackiOh/pulls?state=open&per_page=100&page=1: HTTP 503: Service Unavailable\n)",
+      "difficulty_labels: could not finish (GitHubError: GET /repos/Jlore-Studios/JackiOh/pulls?state=open&per_page=100&page=1: HTTP 503: Service Unavailable\n)"
+    ],
     "since": "2026-10-06T07:15:07Z"
   },
   "needs_decision_synced": "d4c5f9 A bot asks a person to decide: its comment explains the problem and suggests; a reply revises it",
