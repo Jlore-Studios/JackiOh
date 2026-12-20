@@ -1058,7 +1058,7 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ),
     (
         "vainglorious-054",
-        "listing candidate: #5865's sweep of 2026-12-15 (pass 1): Hard played it 2 times in 10 playable turns and never used an Activate, which only its Harmony, Discord or Power Ballad option grants; listing it is that Heroic choice's question",
+        "Hard plays it: sweep-2026-12-19.md pass 2, 3 plays in 20 playable turns (Radiant 10 in 14), the Activate its Harmony, Discord or Power Ballad option grants used 7 times (R7985000)",
     ),
     (
         "vainglorious-055",
@@ -2599,6 +2599,16 @@ pub const AI_PIECE_GRANT_PROBE_NODES: usize = 24;
 /// (three nodes on a full unit row) more per own hand Unit or Field Spell with one. 24, as the Death
 /// probes', for a board with a few engines on both sides and the hand's.
 pub const AI_TURN_HOOK_PROBE_NODES: usize = 24;
+
+/// R7981005: the Field Spells whose turn hook reads the backrow zones beside them, so a hand copy is priced
+/// in each open backrow zone of its controller's beside a taken one, each price keyed by that lane
+/// (`evaluate::lane_hook_probes`), rather than once in the first entry zone: VG #30 Thieves Gloves, which
+/// exiles the cards beside it and summons a random Item into each of those zones (R5865704).
+pub const AI_LANE_HOOKS: &[&str] = &["vainglorious-030"];
+
+/// R7981005: the nodes `AI_TURN_HOOK_PROBE_NODES` grows by for each hand card of `AI_LANE_HOOKS`: a spawn
+/// and a firing for each of the four zones its play can take beside a taken one.
+pub const AI_LANE_HOOK_PROBE_NODES: usize = 8;
 
 /// R7391001: the firings of a staying card's turn hooks a root probes in a chain, the first included.
 pub const AI_STAY_FIRING_PROBES: usize = 4;

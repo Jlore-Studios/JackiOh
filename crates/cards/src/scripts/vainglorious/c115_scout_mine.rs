@@ -15,8 +15,8 @@ pub const ID: &str = "vainglorious-115";
 
 const BRITTLE: i32 = 1;
 
-fn brittle(id: &str) -> Effect {
-    give_brittle(json_as(json!({ "instanceId": id, "n": BRITTLE })))
+fn brittle(id: &str, n: i32) -> Effect {
+    give_brittle(json_as(json!({ "instanceId": id, "n": n })))
 }
 
 fn scout_mine(every: bool) -> Script {
@@ -24,14 +24,15 @@ fn scout_mine(every: bool) -> Script {
         let GameEvent::CardResolved { instance_id, player, .. } = event else {
             return Vec::new();
         };
+        let n = param_or(&*ctx, "brittle", BRITTLE);
         if every {
             slots_of(*player, Row::Backrow)
                 .into_iter()
                 .filter_map(|slot| card_at(ctx.state, slot))
-                .map(|card| brittle(&card.id))
+                .map(|card| brittle(&card.id, n))
                 .collect()
         } else {
-            vec![brittle(instance_id)]
+            vec![brittle(instance_id, n)]
         }
     })
     .with_when(|ctx, event| scouted_play(ctx, event, BACKROW_TYPES));

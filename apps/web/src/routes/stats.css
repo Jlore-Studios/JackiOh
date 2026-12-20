@@ -474,23 +474,23 @@
 }
 
 .stats-card-thumb-badge[data-rarity="Legendary"] {
-  border-color: var(--pal-gold-300);
-  color: var(--pal-gold-300);
+  border-color: var(--rarity-legendary);
+  color: var(--rarity-legendary);
 }
 
 .stats-card-thumb-badge[data-rarity="Mythic"] {
-  border-color: #f43f5e;
-  color: #f43f5e;
+  border-color: var(--rarity-mythic);
+  color: var(--rarity-mythic);
 }
 
 .stats-card-thumb-badge[data-rarity="Epic"] {
-  border-color: var(--pal-amethyst-300);
-  color: var(--pal-amethyst-300);
+  border-color: var(--rarity-epic);
+  color: var(--rarity-epic);
 }
 
 .stats-card-thumb-badge[data-rarity="Rare"] {
-  border-color: #60a5fa;
-  color: #60a5fa;
+  border-color: var(--rarity-rare);
+  color: var(--rarity-rare);
 }
 
 .stats-td--name {

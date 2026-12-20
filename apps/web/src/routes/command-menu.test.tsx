@@ -146,6 +146,8 @@ describe("R2118000 the command menu", () => {
       [
         "action-new-deck",
         "action-practice",
+        // R8375000: the lesson path has its own page, so the menu lists it beside Practice.
+        "action-tutorial",
         "action-play",
         // B13: the command menu links the Dungeon run.
         "action-dungeon",
@@ -219,13 +221,31 @@ describe("R2118000 the command menu", () => {
     const input = openMenu();
     fireEvent.keyDown(input, { key: "ArrowDown" });
     fireEvent.keyDown(input, { key: "ArrowDown" });
-    expect(screen.getByTestId(commandEntryTestid("action-play"))).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByTestId(commandEntryTestid("action-tutorial"))).toHaveAttribute("aria-selected", "true");
     fireEvent.keyDown(input, { key: "ArrowUp" });
     fireEvent.keyDown(input, { key: "ArrowUp" });
     fireEvent.keyDown(input, { key: "ArrowUp" });
     expect(screen.getByTestId(commandEntryTestid("page-copyright"))).toHaveAttribute("aria-selected", "true");
     fireEvent.keyDown(input, { key: "Enter" });
     expect(window.location.pathname).toBe("/copyright");
+    expect(screen.queryByTestId(commandMenuTestid.dialog)).toBeNull();
+  });
+
+  it("R2118000 the Tutorial action opens the lesson path, found by its name in either language", async () => {
+    render(<CommandMenu path="/" />);
+    const input = openMenu();
+    typeQuery(input, "tutorial");
+    expect(screen.getByTestId(commandEntryTestid("action-tutorial"))).toHaveAttribute("aria-selected", "true");
+    await act(async () => {
+      await setLocale("zh-CN");
+    });
+    typeQuery(input, "教程");
+    expect(screen.getByTestId(commandEntryTestid("action-tutorial"))).toBeInTheDocument();
+    typeQuery(input, "tutorial");
+    expect(screen.queryByTestId(commandEntryTestid("action-tutorial"))).toBeNull();
+    typeQuery(input, "教程");
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(window.location.pathname).toBe("/tutorial");
     expect(screen.queryByTestId(commandMenuTestid.dialog)).toBeNull();
   });
 

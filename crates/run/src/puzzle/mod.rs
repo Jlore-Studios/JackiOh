@@ -1,20 +1,35 @@
 //! Puzzles (§17): a one-turn puzzle game (the engine's `puzzle`, R8352001) built from a position
 //! (`jackioh_engine::position`, R8352000), a goal to reach in it, and the judge that folds a log and reads the
-//! goal on the state it reaches (R8352004), and the solver that searches a position's turn in full (§17.4,
-//! R8353000–R8353003). No card and no game rule knows about a puzzle.
+//! goal on the state it reaches (R8352004), the solver that searches a position's turn in full (§17.4,
+//! R8353000–R8353003), the generator and its ratings (§17.5, R8354000–R8354002, R8354004) and the serve check
+//! (§17.6, R8354003). No card and no game rule knows about a puzzle.
 //!
 //! The server never sends a puzzle's solution to a client: `Puzzle.solution` serializes only when set, and
 //! the generated TypeScript leaves it out.
 
+mod generate;
 mod judge;
+mod rate;
+mod seed;
+mod serve;
 mod solve;
 
+#[cfg(test)]
+mod generate_tests;
+#[cfg(test)]
+mod rate_tests;
+#[cfg(test)]
+mod serve_tests;
 #[cfg(test)]
 mod solve_tests;
 #[cfg(test)]
 mod tests;
 
+pub use generate::{Generated, GoalFamily, Refused, generate, is_niche, puzzle_pool};
 pub use judge::judge;
+pub use rate::{RatingFeatures, band, rate};
+pub use seed::{puzzle_day_seed, puzzle_rush_seed, tier_name};
+pub use serve::{ServeCheck, revalidate};
 pub use solve::{
     FamilyValues, GoalReport, OrderShare, Solution, SolveReport, TreeSize, budget_for, end_state_key, solve,
     solve_puzzle, transposition_key,
