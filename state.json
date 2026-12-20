@@ -36293,6 +36293,18 @@
     "7983": {
       "action": "plan",
       "asks": [],
+      "file_wait": {
+        "behind": [
+          8450
+        ],
+        "building": [],
+        "ends": "2026-12-20T06:01:44Z",
+        "paths": [
+          "crates/ai/src/config.rs",
+          "spec/09-architecture/9.9-practice-ai.md"
+        ],
+        "since": "2026-12-20T04:01:44Z"
+      },
       "handoff": {
         "at": "2026-12-20T03:37:53Z",
         "family": "claude",
