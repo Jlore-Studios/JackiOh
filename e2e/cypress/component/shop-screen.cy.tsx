@@ -47,7 +47,9 @@ import {
   shopHeldId,
   shopPriceId,
   shopTileId,
+  ts as byTestid,
 } from "../../support/testids.ts";
+import { expectNoHorizontalOverflow, expectNoPageScroll } from "../../support/layout.ts";
 
 const VIEWPORTS = [
   { width: 360, height: 740 },
@@ -66,16 +68,11 @@ const DESKTOP = { width: 1280, height: 800 } as const;
 /** #6203: the sizes the bars are measured against the Shop's top bar at. */
 const OPENING_VIEWPORTS = [...PHONES, DESKTOP] as const;
 
-type Viewport = { readonly width: number; readonly height: number };
 
 /** A browser rounds a fixed box's edges to a device pixel. */
 const EDGE_TOLERANCE_PX = 1;
 /** #1999: a compact HUD takes at most this share of a phone's height. */
 const HUD_MAX_SHARE = 0.1;
-
-function byTestid(testid: string): string {
-  return `[data-testid="${testid}"]`;
-}
 
 /** The storefront's top bar: BackLink's `nav.screen-nav` (routes/nav.tsx), with Back, the title, the badge and the Jlore pill. */
 const TOP_BAR = `${byTestid(SHOP_STOREFRONT)} > nav.screen-nav`;
@@ -102,22 +99,6 @@ function serveFixtures(over: { wallet?: unknown; buy?: unknown; shardFull?: bool
         new win.Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } }),
       );
     });
-  });
-}
-
-function expectNoHorizontalOverflow(viewport: Viewport): void {
-  cy.window({ log: false }).should((win) => {
-    const where = `${String(viewport.width)}x${String(viewport.height)}`;
-    expect(win.innerWidth, "the viewport is the one asked for").to.eq(viewport.width);
-    expect(win.document.documentElement.scrollWidth, `the document fits ${where}`).to.be.at.most(win.innerWidth);
-    expect(win.document.body.scrollWidth, `the body fits ${where}`).to.be.at.most(win.innerWidth);
-  });
-}
-
-function expectNoPageScroll(viewport: Viewport): void {
-  cy.window({ log: false }).should((win) => {
-    const where = `${String(viewport.width)}x${String(viewport.height)}`;
-    expect(win.document.documentElement.scrollHeight, `the page does not scroll at ${where}`).to.be.at.most(win.innerHeight);
   });
 }
 

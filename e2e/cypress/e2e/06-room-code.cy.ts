@@ -12,11 +12,11 @@ import { MANA_CRYSTAL, handCardId, handCountId, heroId, manaId, ts, zoneId } fro
 import type { InstalledLoadout } from "../../support/commands.ts";
 import type { ActionInput, Lane, PlayerId, Row, Side } from "../../support/types.ts";
 import { lobbyTestid } from "../../../apps/web/src/lobby/testids.ts";
-import { testid as gameTestid } from "../../../apps/web/src/game/contract.ts";
+import { SEAT_TWO, deckOf } from "../../support/online.ts";
+import { waitForMyTurn } from "../../support/online.ts";
 
 // Local scaffolding; ASK items belong in `e2e/support/**`.
 
-const SEAT_TWO = "seat-two";
 const HOST = "host";
 const SEAT_ONE_ID: PlayerId = "p1";
 const SEAT_TWO_ID: PlayerId = "p2";
@@ -27,12 +27,6 @@ const SIDES: readonly Side[] = ["you", "opponent"];
 
 /** `handCardId("")` is the prefix, so no spec spells a testid format. */
 const HAND_CARD_PREFIX = handCardId("");
-
-/** The fixture's deck id out of `cy.installLoadout`'s answer (deck index 0, the default). */
-function deckOf(installed: InstalledLoadout | null): string {
-  expect(installed, "cy.installLoadout has answered").to.not.eq(null);
-  return installed?.deckIds[0] ?? "";
-}
 
 /** The link the room ticket shares: it mirrors `roomLinkPath` in `apps/web/src/net/roomLink.ts`. */
 function inviteLink(code: string, mode: string): string {
@@ -99,11 +93,6 @@ function seatTwoKeepsMulligan(): void {
       cy.wsPlayer({ action: "send", name: SEAT_TWO, body });
     },
   );
-}
-
-/** The turn is seat 1's again when the client re-enables its own `end-turn` (BUILD M5-T1). */
-function waitForMyTurn(): void {
-  cy.get(ts(gameTestid.endTurn), { timeout: timeouts.view }).should("not.be.disabled");
 }
 
 function renderedHandCards(): Cypress.Chainable<number> {

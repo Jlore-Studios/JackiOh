@@ -22,6 +22,8 @@ import { packsInfo } from "../../../apps/web/src/packs/fixtures.ts";
 import CollectionRoute from "../../../apps/web/src/routes/collection.tsx";
 import { cosmeticPacksInfo, ownedCosmeticsOf, walletInfo } from "../../../apps/web/src/shop/fixtures.ts";
 import { DESKTOP_FIELD_FONT_PX, expectFontPx, expectNoFocusZoom } from "../../support/focusZoom.ts";
+import { ts as byTestid } from "../../support/testids.ts";
+import { expectNoHorizontalOverflow, expectNoPageScroll } from "../../support/layout.ts";
 
 const VIEWPORTS = [
   { width: 360, height: 740 },
@@ -31,17 +33,12 @@ const VIEWPORTS = [
   { width: 1280, height: 800 },
 ] as const;
 
-type Viewport = (typeof VIEWPORTS)[number];
 
 /** `tablet` of breakpoints.ts: the filters are a sidebar over this width, a sheet at it and under. */
 const TABLET_MAX_PX = 1024;
 
 /** The reading column the Collection left (R3734000): its old frame. */
 const OLD_FRAME_PX = 960;
-
-function byTestid(testid: string): string {
-  return `[data-testid="${testid}"]`;
-}
 
 /** Three decks of real cards, for the Decks tab. */
 function decksFixture(): unknown {
@@ -79,15 +76,6 @@ function serveFixtures(): void {
   });
 }
 
-function expectNoHorizontalOverflow(viewport: Viewport): void {
-  cy.window({ log: false }).should((win) => {
-    const where = `${String(viewport.width)}x${String(viewport.height)}`;
-    expect(win.innerWidth, "the viewport is the one asked for").to.eq(viewport.width);
-    expect(win.document.documentElement.scrollWidth, `the document fits ${where}`).to.be.at.most(win.innerWidth);
-    expect(win.document.body.scrollWidth, `the body fits ${where}`).to.be.at.most(win.innerWidth);
-  });
-}
-
 /**
  * Sets (or removes) only `?section=` of the iframe's own address, before the route mounts; the
  * parameters the runner put there (`specPath`) stay.
@@ -98,13 +86,6 @@ function openAt(section: CollectionSection | null): void {
     if (section === null) url.searchParams.delete("section");
     else url.searchParams.set("section", section);
     win.history.replaceState(null, "", url);
-  });
-}
-
-function expectNoPageScroll(viewport: Viewport): void {
-  cy.window({ log: false }).should((win) => {
-    const where = `${String(viewport.width)}x${String(viewport.height)}`;
-    expect(win.document.documentElement.scrollHeight, `the page does not scroll at ${where}`).to.be.at.most(win.innerHeight);
   });
 }
 

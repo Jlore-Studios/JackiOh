@@ -14,6 +14,9 @@ import { BACKDROP_PARTICLE_MAX } from "../../../apps/web/src/game/config.ts";
 import Game from "../../../apps/web/src/game/Game.tsx";
 import { writeSettings, __resetSettingsForTests } from "../../../apps/web/src/settings/index.ts";
 import { fullBoardView } from "../../../apps/web/src/test/fixtures.ts";
+import { PIXEL_DELTA_MIN, SAMPLE_STEP_PX, pixelAt, screenshot } from "../../support/pixels.ts";
+import type { Point, Shot } from "../../support/pixels.ts";
+import { must, running } from "../../support/layout.ts";
 
 const BACK_BOX = { width: 150, height: 210 } as const;
 
@@ -34,11 +37,6 @@ function Board() {
       <Game view={fullBoardView()} legal={[]} onAction={() => undefined} wearCosmetics />
     </div>
   );
-}
-
-function must<T extends Element>(found: T | null, what: string): T {
-  if (found === null) throw new Error(`no ${what}`);
-  return found;
 }
 
 /** What a table can change on one zone, as one string: its fill, its border and its slot mark. */
@@ -72,19 +70,6 @@ function backdropOf(doc: Document): HTMLElement {
   return must(doc.querySelector<HTMLElement>(".board-backdrop"), "backdrop");
 }
 
-function running(root: Element): boolean {
-  return root.getAnimations({ subtree: true }).some((animation) => animation.playState === "running");
-}
-
-/** A point of the viewer's half where nothing but the board's own surface is hit, in CSS pixels. */
-type Point = { x: number; y: number };
-
-/** The spacing of the grid the bare points are picked from. */
-const SAMPLE_STEP_PX = 6;
-
-/** How far a channel must move for a pixel to count as drawn differently (PNG noise is 0). */
-const PIXEL_DELTA_MIN = 4;
-
 /** The least share of the bare points a backdrop must change to count as drawn at all. */
 const PAINTED_SHARE_MIN = 0.25;
 
@@ -103,37 +88,6 @@ function barePoints(doc: Document): Point[] {
     }
   }
   return points;
-}
-
-type Shot = { width: number; height: number; data: Uint8ClampedArray; scale: number };
-
-/** The viewport as Chrome painted it, decoded to RGBA, with the device pixels per CSS pixel. */
-function screenshot(name: string): Cypress.Chainable<Shot> {
-  let path = "";
-  return cy
-    .screenshot(name, { capture: "viewport", overwrite: true, onAfterScreenshot: (_el, props) => { path = props.path; } })
-    .then(() => cy.readFile(path, null))
-    .then((bytes: Uint8Array) => cy.window().then((win) => ({ bytes, innerWidth: win.innerWidth })))
-    .then(({ bytes, innerWidth }) =>
-      cy.wrap(
-        (async (): Promise<Shot> => {
-          const bitmap = await createImageBitmap(new Blob([new Uint8Array(bytes)], { type: "image/png" }));
-          const canvas = document.createElement("canvas");
-          canvas.width = bitmap.width;
-          canvas.height = bitmap.height;
-          const ctx = canvas.getContext("2d");
-          if (ctx === null) throw new Error("this browser has no 2D canvas");
-          ctx.drawImage(bitmap, 0, 0);
-          return { width: bitmap.width, height: bitmap.height, data: ctx.getImageData(0, 0, bitmap.width, bitmap.height).data, scale: bitmap.width / innerWidth };
-        })(),
-        { log: false },
-      ),
-    );
-}
-
-function pixelAt(shot: Shot, { x, y }: Point): [number, number, number] {
-  const at = (Math.round(y * shot.scale) * shot.width + Math.round(x * shot.scale)) * 4;
-  return [shot.data[at] ?? -1, shot.data[at + 1] ?? -1, shot.data[at + 2] ?? -1];
 }
 
 /** The share of the `points` both screenshots hold whose color differs between them. */
@@ -162,14 +116,14 @@ function expectPainted(field: string): void {
     base.points = barePoints(doc);
     expect(base.points.length, "the board shows its surface somewhere in the viewer's half").to.be.greaterThan(20);
   });
-  screenshot(`R1297000-default-for-${field}`).then((shot) => {
+  screenshot(`R1297000-default-for-${field}`, { freeze: true }).then((shot) => {
     base.shot = shot;
   });
   cy.then(() => {
     writeCosmetics({ field });
   });
   cy.get(`.board-backdrop[data-backdrop="${field}"]`).should("exist");
-  screenshot(`R1297000-${field}`).then((worn) => {
+  screenshot(`R1297000-${field}`, { freeze: true }).then((worn) => {
     const { shot, points } = base;
     if (shot === undefined || points === undefined) throw new Error("no default screenshot");
     expect(changedShare(shot, worn, points), `the share of the board's surface ${field} paints over`).to.be.at.least(PAINTED_SHARE_MIN);

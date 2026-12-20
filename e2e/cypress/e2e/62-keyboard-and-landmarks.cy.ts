@@ -13,8 +13,9 @@ import { patchTestid } from "../../../apps/web/src/patches/testids.ts";
 import { practiceTestid } from "../../../apps/web/src/practice/testids.ts";
 import { AXE_STRUCTURE_RULES, expectNoBlockingViolations, expectNoViolationsOf } from "../../support/a11y.ts";
 import { routes, seedFor, timeouts } from "../../support/config.ts";
-import { DEALING, GAME, cardId, handCardId, promptOf, ts } from "../../support/testids.ts";
+import { GAME, cardId, handCardId, promptOf, ts } from "../../support/testids.ts";
 import type { ActionBody } from "../../support/types.ts";
+import { dealt } from "../../support/a11y.ts";
 
 const SEED = seedFor("62-keyboard-and-landmarks");
 const DECKS = { a: "01-aggro-a", b: "01-aggro-b" } as const;
@@ -24,11 +25,6 @@ const DESKTOP = { width: 1280, height: 720 } as const;
 const OWN_UNIT_ZONE = /^zone-you-units-[1-5]$/;
 /** Practice's setup is a lazy screen whose first load can outlast `timeouts.view` on a busy runner, as spec 38's board does. */
 const LAZY_SCREEN_TIMEOUT = 60_000;
-
-/** The opening deal flies the hand over the deck pile: the checks see the cards where they rest. */
-function dealt(): void {
-  cy.get(DEALING, { timeout: timeouts.animation, log: false }).should("not.exist");
-}
 
 /** R7363000, R7363001: one `main`, one `h1`, and axe's rules for both. */
 function expectStructure(route: string): void {

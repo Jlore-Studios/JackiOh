@@ -12,6 +12,7 @@ import { CatalogContext, lookupFromDefs } from "../../../apps/web/src/game/catal
 import Game from "../../../apps/web/src/game/Game.tsx";
 import { __resetSettingsForTests } from "../../../apps/web/src/settings/index.ts";
 import { baseView, card, emptySide, resetIds } from "../../../apps/web/src/test/fixtures.ts";
+import { must } from "../../support/layout.ts";
 
 /** Felinor Flagbearer, a Legendary Unit that prints full art. */
 const UNIT = "classicplus-046";
@@ -47,11 +48,6 @@ function handView() {
     }),
     opponent: emptySide("p2", { hand: { count: 3 } }),
   });
-}
-
-function must<T extends Element>(found: T | null, what: string): T {
-  if (found === null) throw new Error(`no ${what}`);
-  return found;
 }
 
 function clean(): void {

@@ -25,8 +25,9 @@ import {
 import type { ActionInput, PlayerId } from "../../support/types.ts";
 import type { ViewPredicate, WsPlayerResult } from "../../support/commands.ts";
 import { testid as gameTestid } from "../../../apps/web/src/game/contract.ts";
+import { SEAT_TWO } from "../../support/online.ts";
+import { waitForMyTurn } from "../../support/online.ts";
 
-const SEAT_TWO = "seat-two";
 const SEAT_ONE_ID: PlayerId = "p1";
 const SEAT_TWO_ID: PlayerId = "p2";
 
@@ -213,10 +214,6 @@ function seatTwoSeesTurnOne(): Cypress.Chainable<ViewLike> {
     expect(view.pending, "and no prompt is open").to.eq(null);
     return view;
   });
-}
-
-function waitForMyTurn(): void {
-  cy.get(ts(gameTestid.endTurn), { timeout: timeouts.view }).should("not.be.disabled");
 }
 
 // A room match (§9.5)

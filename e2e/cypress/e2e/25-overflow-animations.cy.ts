@@ -3,7 +3,7 @@
 // #5 and #6 drive fatigue and burns; #4, #8, #33, #66 and #90 drive library overflow.
 // Fixtures assert their preconditions because deck order affects each seeded game.
 
-import { CARD_NAMES, TOKEN_NAMES } from "../../support/cards.ts";
+import { TOKEN_NAMES, nameOf } from "../../support/cards.ts";
 import { FX_SETTINGS_KEY, constants, seedFor, timeouts } from "../../support/config.ts";
 import {
   DAMAGE_POP,
@@ -28,13 +28,6 @@ const SEEDS = {
 };
 
 const BYSTANDER = "08-do-nothing-b";
-
-/** Faces print SPEC §8 names (BUILD M5-T1). */
-function nameOf(index: number): string {
-  const name = CARD_NAMES[index];
-  if (name === undefined) throw new Error(`no SPEC §8 card #${String(index)}`);
-  return name;
-}
 
 const STOCKPILE = nameOf(5);
 const MANA_WELL = nameOf(6);

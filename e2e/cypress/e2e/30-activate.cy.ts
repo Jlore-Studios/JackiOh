@@ -17,7 +17,7 @@ import {
   ts,
   zoneId,
 } from "../../support/testids.ts";
-import type { PlayerId } from "../../support/types.ts";
+import { ensureSeat } from "../../support/hotseat.ts";
 
 const SEED = seedFor("30-activate-353");
 
@@ -25,12 +25,6 @@ const SEED = seedFor("30-activate-353");
 const VANILLA_ATTACK = 4;
 const THRIVE_MODES = ["heal", "draw", "reduce"] as const;
 const OPPONENT_HERO = "hero:p2";
-
-function ensureSeat(player: PlayerId): void {
-  cy.jackioh().then((handle) => {
-    if (handle.seat !== player) cy.handOver();
-  });
-}
 
 function manaIs(current: number): void {
   cy.get(ts(manaId("you"))).should("have.attr", "data-current", String(current));
