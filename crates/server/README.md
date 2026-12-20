@@ -734,7 +734,7 @@ target/release/jackioh-server stats-fold --dir stats/ --batch-name gather-day:20
 DEV_TOTALS_URL=stats/ target/release/jackioh-server stats-cards --source=dev # the development games read from the directory, the live ones from the database (R8150003)
 ```
 
-### The development lanes' statistics files (R8150000–R8150004, #8150)
+### The development lanes' statistics files (R8150000–R8150005, #8150)
 
 The databases move to AWS Amplify, billed while awake (#8149), so gather's games leave them. A site's
 development totals are a directory of gzipped JSON parts (`db::stats_files`, R8150000): `index.json` (the
@@ -748,7 +748,9 @@ Each site's directory is the one commit of `_stats-<site>`, which gather's filin
 serves at `/stats/dev/` (R8150004). With `DEV_TOTALS_URL` naming it, every totals read
 (`db::stats_files::TotalsSource`) reads the development games from the files a version at a time and the
 live ones from the database, and adds the two: no key holds both, so every route answers as one database
-holding both would (R8150003). The kept answers' generation is then the database's plus the files'.
+holding both would (R8150003). The kept answers' generation is then the database's plus the files'. Both sites read
+theirs since 2026-12-19, and migration 0122 deleted every development row and batch the databases held
+(R8150005), so a server with no `DEV_TOTALS_URL` reads live games alone.
 
 Every figure, `stats-cards`, `balance-watch`, the public routes and the ladder bots' decks, reads the
 totals each record is folded into as it is written (migration 0041: `record_totals`, `card_totals`,
@@ -775,7 +777,8 @@ total per card and key. Only the play versions' table and the Hall of Fame read 
 deck card's held as one total per play version cut at the newest major and the build's windows, and only
 when asked (R5174000, R7748000). That snapshot keeps the cards with play versions alone (`CardFolds::plays`),
 dropping the created tokens' rows that are most of the table, in a cell of its own beside the build's,
-kept on its own time, and never cut for the cards (R8340000). Each other patch's window is kept beside the snapshot with each card's
+kept on its own time, and never cut for the cards (R8340000), and reads the choices and made cards' turns only the
+Cards tab reads null (`CardRows::reads_cards_tab_parts`, R8340001). Each other patch's window is kept beside the snapshot with each card's
 Decisiveness worked out when it is cut and its turn rows let go, and those windows weigh at most
 `CARD_STATS_KEPT_WINDOWS_BYTES` together, by their JSON's bytes; past it the one kept longest ago goes, to be
 cut again when next read (R8053000). After each load of the totals the server hands what it let go back to
@@ -1915,9 +1918,9 @@ heap included, to a budget, and the count would slow every other test in the bin
 cross threads: it seeds about 630,000 card totals into the fake store, reads what the bot's card-sets reader
 and a `/stats` reader read, and holds what the statistics hold and peak at above the store under
 `CARD_STATS_MEMORY_BUDGET_BYTES`. `tests/stats_memory_versions.rs` (#8340), one test likewise, seeds the
-same store and production's created tokens beside it, about 576,000 more card totals, and holds what the
-play versions' tables and the Hall of Fame hold and peak at under the same budget, their answers the same as
-with no token; both seed through `tests/support/stats_fixture.rs`, which holds the counting allocator. The
+same store and production's created tokens beside it, about 576,000 more card totals, gives the newest
+version's deck cards choices of production's weight (R8340001), and holds what the play versions' tables and
+the Hall of Fame hold and peak at under the same budget, their answers the same as with neither; both seed through `tests/support/stats_fixture.rs`, which holds the counting allocator. The
 fake store shares its statistics totals with a transaction's snapshot
 (`Arc`), and its load files each row as it reads it, as Postgres does, so neither copies the table. CI's four
 server groups split the suite by test name (.github/ci/rust-test.toml says how), so only

@@ -32,6 +32,7 @@ import type { PlayJudgement } from "./PlayJudgement";
 import type { PlayRecord } from "./PlayRecord";
 import type { PlayerId } from "./PlayerId";
 import type { PlayerState } from "./PlayerState";
+import type { PuzzleGame } from "./PuzzleGame";
 import type { QueuedTrigger } from "./QueuedTrigger";
 import type { RadianceLend } from "./RadianceLend";
 import type { SecretRecord } from "./SecretRecord";
@@ -188,6 +189,11 @@ secrets?: Array<SecretRecord>,
  */
 sandbox?: true, 
 /**
+ * R8352001: a puzzle game (§17): who solves it and where it stops; absent in every other game, which so
+ * hashes as before.
+ */
+puzzle?: PuzzleGame, 
+/**
  * R1850003: permanents held beneath a card until it leaves the field (`effects::hold`), in order (D14);
  * views see `held` events instead.
  */
@@ -218,6 +224,10 @@ bothHalves?: Array<PlayerId>,
  * R3554007: damage chains made so far (S+ #7), so the next gets a fresh id (D14).
  */
 chainsMade?: number, 
+/**
+ * R8389007: the chains that spread a hit, absent until the first.
+ */
+spreadChains?: Array<number>, 
 /**
  * R3558002: hand card pairs that become Radiant when they meet, in order made; absent until the first,
  * so a game without one hashes as before.

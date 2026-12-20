@@ -197,6 +197,8 @@ fn result_reason(outcome: SeatOutcome, reason: GameOverReason, winner: Winner) -
                 "Your opponent escaped the universe and left you behind."
             }
         }
+        // R8352001: a puzzle's stop; its goal, not a winner, says how it went.
+        GameOverReason::PuzzleSubmitted => "The puzzle was submitted.",
     }
 }
 
@@ -1343,7 +1345,10 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
         // R7769005: a watcher's cue; the count's own event, or the shop's prompt, says it.
         GameEvent::ResourceGained { .. } => return None,
         // R5865403, R5865402, R7781009: markers; the option's effects and the roll write their own lines
-        GameEvent::HeroicOption { .. } | GameEvent::Unlucky { .. } | GameEvent::CritRolled { .. } => {
+        GameEvent::HeroicOption { .. }
+        | GameEvent::OptionTaken { .. }
+        | GameEvent::Unlucky { .. }
+        | GameEvent::CritRolled { .. } => {
             return None;
         }
     };

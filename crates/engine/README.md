@@ -18,6 +18,7 @@ What the other crates call:
 | `reduce(&GameState, &Action) -> ReduceResult` | the next state and its events, or `error: Some(reason)` with the input state unchanged and no events |
 | `reduce_unpiloted(&GameState, &Action) -> ReduceResult` | `reduce` for a search's world (`crates/ai`): a turn the autopilot owes (R1183002) is left owed, not played; a game's turns never go through it |
 | `legal_actions(&GameState, PlayerId) -> Vec<ActionBody>` | every action that player may send now |
+| `legal_actions_truncated(&GameState, PlayerId) -> bool` | whether a bound cut that list (R8353002): an open prompt's answers at `MAX_PROMPT_ANSWERS`, a mulligan past `MAX_MULLIGAN_SUBSETS`, or a hand or graveyard play or an Activate whose combinations R90 cut; the puzzle solver reads it (§17.4) |
 | `view_for(&GameState, PlayerId) -> PlayerView` | the only thing a client may see (§10.8); `view_for_with_clock` adds the server's clock (R79) |
 | `seat_to_act(&GameState)` | the seat the game waits on first, for code that plays both seats (R265) |
 | `hash_state`, `fold`, `canonical`, `fnv1a32_utf16` (`replay.rs`) | the state hash, and an action log folded back into a state |
@@ -31,6 +32,8 @@ What the other crates call:
 | `stays_sick(&GameState, &CardInstance) -> bool` (`combat.rs`, R5237004, R5745000) | whether a Unit's own text keeps it summoning sick (`Script.stays_sick`; FvH #37 Old Grum until it is Reborn), the part of `is_sick` that outlasts the turn it entered; the AI reads it for its controller's next turn |
 | `validator::*` | deck and trio checks (§9.4: D1–D4, T1–T3, L1–L6, R250–R253, R340), shared by the server and, through WASM, the client |
 | `duos::*` (`duos_create`, `duos_begin`, `duos_reduce`, `duos_legal_actions`, `duos_seats_to_act`, `duos_view_for`, `duos_hash`, `duos_fold`, `duos_fold_from`) | a Duos game (§13): two 1v1 games side by side, below |
+| `position::build_position(&GamePosition) -> Result<GameState, String>` (R8352000) | a game built in its main phase from a position (each side's zones, health, Armor and mana, the turn, the active player, the seed and the cursor), or why the position is refused; the testkit's scenarios build through the same module without the puzzle's bounds |
+| `puzzle::build_puzzle_game(&GamePosition, PuzzleStop)` (R8352001) | that game as a puzzle (§17): it stops after the solver's end of turn (`AfterSubmit`) or after the enemy's turn played by a frozen policy (`AfterEnemyTurn`, `subsystems::puzzle_policy`, R8352002), and its views hide nothing (R8352003) |
 
 `reduce` never panics on an illegal action. It takes no `rng`: the match rng is rebuilt from
 `(state.seed, state.rng_cursor)` and the cursor written back, so `(seed, decks, log)` folds to the

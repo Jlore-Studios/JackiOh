@@ -189,7 +189,16 @@ export class Server extends Container<Env> {
   /** R4691000: going to sleep, asks the server when a sweep is next due and keeps a readable answer. */
   override async onActivityExpired(): Promise<void> {
     this.activity.expired();
-    if (this.ctx.container?.running) await this.rememberNextDue();
+    if (this.ctx.container?.running) {
+      const since = Date.now();
+      await this.rememberNextDue();
+      // R8413000: the ask is a container round-trip, so a person may have arrived during it; the library's stop
+      // would cut them off. The kept answer stays (as on #7765's path) and the sleep starts over.
+      if (this.activity.personArrivedSince(since)) {
+        this.renewActivityTimeout();
+        return;
+      }
+    }
     await super.onActivityExpired();
   }
 

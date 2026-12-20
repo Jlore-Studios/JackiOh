@@ -177,9 +177,9 @@
 #    trigger conditions, R5194002) tools, wasm; and
 #    apps/web/src/game/cardModes.json (the tools' export_card_modes.rs writes it from the card
 #    scripts, #2646) tools, wasm; apps/web/src/fx/wins/winCards.json (the tools' acceptance.rs holds
-#    every card script that can win the game to it, R7053000) tools, wasm; and spec/15-dungeon-run.md, spec/16-infinite-assault.md and
-#    spec/README.md (acceptance.rs holds the first two's tables of constants to
-#    crates/run/src/config.rs, and the third's map to them, B33, #4584)
+#    every card script that can win the game to it, R7053000) tools, wasm; and spec/15-dungeon-run.md, spec/16-infinite-assault.md,
+#    spec/17-puzzles.md and spec/README.md (acceptance.rs holds the first three's tables of constants to
+#    crates/run/src/config.rs, and the fourth's map to them, B33, #4584, #8352)
 #    tools, wasm. scripts/ci-shards.toml, the shard counts of ci.yml's sharded jobs (#3072), runs
 #    every Rust group, and web and e2e as any file outside the lists below does, so a count it
 #    changes is seen running. scripts/super-limits.toml, the super run's shard counts and time limits
@@ -516,7 +516,7 @@ for file in $files; do
     apps/web/src/game/cardModes.json) on rust_tools_wasm ;;
     # The tools' acceptance test holds every card that can win to its win piece (R7053000).
     apps/web/src/fx/wins/winCards.json) on rust_tools_wasm ;;
-    spec/15-dungeon-run.md | spec/16-infinite-assault.md | spec/README.md) on rust_tools_wasm ;;
+    spec/15-dungeon-run.md | spec/16-infinite-assault.md | spec/17-puzzles.md | spec/README.md) on rust_tools_wasm ;;
     scripts/ci-shards.toml) on $RUST ;;
     # The tools' fuzz tests hold the daily fuzz to its shards and minutes there (R6079000).
     scripts/super-limits.toml) on rust_tools_wasm ;;

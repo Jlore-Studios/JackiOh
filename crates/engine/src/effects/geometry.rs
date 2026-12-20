@@ -510,12 +510,15 @@ pub fn chain_units(args: ChainUnitsArgs) -> Effect {
             .iter()
             .map(|unit| unit.id.clone())
             .collect();
+        if args.kind == ChainKind::Spread && !ids.is_empty() {
+            ctx.state.spread_chains.get_or_insert_with(Vec::new).push(next);
+        }
         for id in ids {
             let Some(live) = find_instance_mut(ctx.state, &id) else {
                 continue;
             };
             match args.kind {
-                ChainKind::Shared => live.shared_chain = Some(next),
+                ChainKind::Shared | ChainKind::Spread => live.shared_chain = Some(next),
                 ChainKind::Split => live.split_chain = Some(next),
             }
         }

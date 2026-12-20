@@ -1,0 +1,125 @@
+/* The chosen deck: name, identity, curve and cards. The practice setup and the Tower's deck picker both draw it. */
+
+.deck-preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "title curve"
+    "identity curve"
+    "cards cards";
+  gap: 4px 16px;
+  margin-top: 6px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--tavern-brass) 30%, transparent);
+  border-radius: var(--radius-md);
+  background: var(--tavern-well);
+}
+
+.app-shell .deck-preview__title {
+  grid-area: title;
+  margin: 0;
+  color: var(--tavern-parchment);
+  font-size: var(--type-lg);
+  font-weight: 750;
+}
+
+.app-shell .deck-preview__identity {
+  grid-area: identity;
+  margin: 0;
+  color: var(--tavern-text-dim);
+  font-size: var(--type-md);
+  line-height: 1.35;
+}
+
+.app-shell .deck-preview__status {
+  grid-area: cards;
+  margin: 4px 0 0;
+  color: var(--tavern-text-dim);
+  font-size: var(--type-md);
+}
+
+/* A Hearthstone-style curve: one column per cost, the count above, the cost below. */
+.deck-preview__curve {
+  grid-area: curve;
+  align-self: start;
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 64px;
+}
+
+.deck-preview__bar {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  justify-items: center;
+  width: 16px;
+  height: 100%;
+  color: var(--tavern-text-dim);
+  font-size: var(--type-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.deck-preview__bar-fill {
+  align-self: end;
+  width: 100%;
+  min-height: 2px;
+  border-radius: var(--radius-xs) var(--radius-xs) 0 0;
+  background: linear-gradient(180deg, var(--pal-ink-300), var(--pal-blue-600));
+}
+
+.deck-preview__bar[data-count="0"] .deck-preview__bar-fill {
+  background: color-mix(in srgb, var(--tavern-brass) 30%, transparent);
+}
+
+.deck-preview__bar-cost {
+  color: var(--tavern-parchment);
+  font-weight: 700;
+}
+
+/* Two columns that fill row by row and scroll down. A multi-column list with a capped height grew
+   columns sideways instead, off the preview's right edge: 14 of 20 cards showed at 1280x720, 7 at
+   390, with no sign the rest existed. One column where two would not fit. */
+.app-shell .deck-preview__cards {
+  grid-area: cards;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr));
+  align-content: start;
+  column-gap: 14px;
+  max-height: 188px;
+  margin: 8px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+
+.deck-preview__card {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 2px 0;
+  break-inside: avoid;
+  color: var(--tavern-parchment);
+  font-size: var(--type-md);
+}
+
+.deck-preview__cost {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(160deg, var(--pal-ink-300) 0%, var(--pal-blue-600) 55%, var(--pal-blue-800) 100%);
+  color: var(--pal-white);
+  font-size: var(--type-xs);
+  font-weight: 800;
+  text-shadow: 0 1px 0 color-mix(in srgb, var(--pal-black) 60%, transparent);
+}
+
+.deck-preview__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

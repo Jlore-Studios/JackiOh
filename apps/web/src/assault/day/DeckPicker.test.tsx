@@ -4,10 +4,15 @@ import { afterEach, expect, it, vi } from "vitest";
 import { DECK_SIZE } from "@jackioh/engine/config";
 
 import { CHINESE } from "../../cards/chinese.ts";
+import { INSPECT_HOVER, closeInspect } from "../../cards/index.ts";
+import { HOVER_DELAY_MS } from "../../cards/inspect/constants.ts";
+import { printedPrice } from "../../game/deckbuilder/filters.ts";
 import { resetLocaleForTests, setLocale } from "../../i18n/i18n.ts";
 import { arabicDigits, writeArabicDigits } from "../../test/otherDigits.ts";
 import { PRACTICE_PRESETS, savedDeckRefusal } from "../../practice/decks.ts";
 import type { SavedDecks } from "../../practice/PracticeSetup.tsx";
+import { practiceTestid } from "../../practice/testids.ts";
+import { registeredCatalog } from "../../wasm/index.ts";
 import { assaultTestid } from "../testids.ts";
 import { DAY, bindingFixtures } from "../test/fixtures.ts";
 import { DeckPicker, dayDeckChoice, type AssaultDeckChoice } from "./DeckPicker.tsx";
@@ -16,6 +21,11 @@ vi.mock("../../wasm/index.ts", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   ...(await import("../test/fixtures.ts")).bindingFixtures,
 }));
+
+/** Distinct card ids: a deck holds each card once, and the preview keys its rows by id. */
+function distinctIds(count: number): string[] {
+  return Object.keys(registeredCatalog()).slice(0, count);
+}
 
 afterEach(() => {
   cleanup();
@@ -36,7 +46,7 @@ it("a refused saved deck is disabled with its reason, and the chosen deck shows 
   expect(option).toBeDisabled();
   expect(option.closest("label")).toHaveTextContent("Needs work");
   expect(option.closest("label")).toHaveTextContent(savedDeckRefusal(refusedDeck) ?? "missing refusal");
-  expect(screen.getByTestId(assaultTestid.curve)).toHaveAttribute("data-testid", assaultTestid.curve);
+  expect(screen.getByTestId(practiceTestid.deckCurve)).toBeInTheDocument();
   expect(screen.getByRole("list", { name: /Today's Assault deck/ })).toHaveTextContent("Big D-fender");
 });
 
@@ -57,12 +67,87 @@ it("the three named presets and the day's deck are offered", () => {
 it("R711000 the deck and curve counts print in the reader's digits", () => {
   const restore = writeArabicDigits();
   try {
-    const choice: AssaultDeckChoice = { key: "day:2026-11-23", cards: Array.from({ length: 12 }, () => "core-001"), source: "dayDeck" };
+    const choice: AssaultDeckChoice = { key: "day:2026-11-23", cards: distinctIds(12), source: "dayDeck" };
     render(<DeckPicker date={DAY.date} saved={{ kind: "none" }} choice={choice} onChange={vi.fn()} />);
     expect(screen.getByRole("list", { name: `Today's Assault deck: ${arabicDigits(12)} cards` })).toBeInTheDocument();
-    expect(screen.getByTestId(assaultTestid.curve)).toHaveTextContent(`${arabicDigits(12)}`);
+    const curve = screen.getByTestId(practiceTestid.deckCurve);
+    const bars = [...curve.querySelectorAll(".deck-preview__bar")];
+    expect(bars.length).toBeGreaterThan(0);
+    let total = 0;
+    for (const bar of bars) {
+      const count = Number(bar.getAttribute("data-count") ?? "0");
+      total += count;
+      const cost = (bar.getAttribute("data-cost") ?? "").replace(/\d+/, (digits) => arabicDigits(Number(digits)));
+      expect(curve.getAttribute("aria-label")).toContain(`${arabicDigits(count)} at ${cost}`);
+    }
+    expect(total).toBe(12);
   } finally {
     restore();
+  }
+});
+
+it("the Tower renders practice's preview for a saved deck, a preset and the day's deck", () => {
+  const first = PRACTICE_PRESETS[0];
+  if (first === undefined) throw new Error("a practice preset is missing");
+  const saved: SavedDecks = { kind: "ready", decks: [{ name: "My Deck", cards: distinctIds(DECK_SIZE) }] };
+  const choices: AssaultDeckChoice[] = [
+    { key: "saved:0", cards: distinctIds(DECK_SIZE), source: "saved" },
+    { key: `preset:${first.id}`, cards: first.cards, source: "preset" },
+    dayDeckChoice(DAY.date),
+  ];
+  for (const choice of choices) {
+    const { unmount } = render(<DeckPicker date={DAY.date} saved={saved} choice={choice} onChange={vi.fn()} />);
+    expect(screen.getByTestId(practiceTestid.deckPreview)).toBeInTheDocument();
+    expect(screen.getByTestId(practiceTestid.deckCurve)).toBeInTheDocument();
+    const id = choice.cards[0] ?? "";
+    expect(screen.getByTestId(practiceTestid.deckCard(id))).toBeInTheDocument();
+    unmount();
+  }
+  render(<DeckPicker date={DAY.date} saved={saved} choice={choices[0] as AssaultDeckChoice} onChange={vi.fn()} />);
+  expect(screen.getByTestId(practiceTestid.deckPreview)).toHaveTextContent("My Deck");
+});
+
+it("the list is in cost order, in the reader's digits, and an X-cost card has its own X column", () => {
+  const defs = registeredCatalog();
+  const xId = Object.keys(defs).find((id) => {
+    const def = defs[id];
+    return def !== undefined && printedPrice(def.cost) === "X";
+  });
+  if (xId === undefined) throw new Error("the catalog has no X-cost card");
+  const ids = [xId, ...distinctIds(8).filter((id) => id !== xId)];
+  const choice: AssaultDeckChoice = { key: "day:2026-11-23", cards: ids, source: "dayDeck" };
+  render(<DeckPicker date={DAY.date} saved={{ kind: "none" }} choice={choice} onChange={vi.fn()} />);
+
+  const rows = within(screen.getByRole("list", { name: /Today's Assault deck/ })).getAllByRole("listitem");
+  const costs = rows.map((row) => row.querySelector(".deck-preview__cost")?.textContent ?? "");
+  expect(rows).toHaveLength(ids.length);
+  expect(costs.at(-1)).toBe("X");
+  const numeric = costs.slice(0, -1).map(Number);
+  expect(numeric).toEqual([...numeric].sort((a, b) => a - b));
+
+  const curve = screen.getByTestId(practiceTestid.deckCurve);
+  const columns = [...curve.querySelectorAll(".deck-preview__bar")].map((bar) => bar.getAttribute("data-cost"));
+  expect(columns).toEqual(["0", "1", "2", "3", "4", "5+", "X"]);
+  expect(curve.querySelector('[data-cost="X"]')).toHaveAttribute("data-count", "1");
+});
+
+it("resting the pointer on a row opens the card", () => {
+  const ids = distinctIds(6);
+  const choice: AssaultDeckChoice = { key: "day:2026-11-23", cards: ids, source: "dayDeck" };
+  render(<DeckPicker date={DAY.date} saved={{ kind: "none" }} choice={choice} onChange={vi.fn()} />);
+  const id = ids[0] ?? "";
+  vi.useFakeTimers();
+  try {
+    fireEvent.pointerEnter(screen.getByTestId(practiceTestid.deckCard(id)), { pointerType: "mouse" });
+    act(() => {
+      vi.advanceTimersByTime(HOVER_DELAY_MS);
+    });
+    expect(screen.getByTestId(INSPECT_HOVER).querySelector(".card-name")).toBeInTheDocument();
+  } finally {
+    act(() => {
+      closeInspect();
+    });
+    vi.useRealTimers();
   }
 });
 

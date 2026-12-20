@@ -1,4 +1,5 @@
 // #3347: the hand's fan springs where it reflows: FLIP deltas, and the hook's use of them.
+// #8397: a render that keeps the hand's cards reads no place.
 
 import { act, cleanup, render } from "@testing-library/react";
 import { useRef, type ReactElement } from "react";
@@ -113,5 +114,50 @@ describe("#3347 useHandSpring", () => {
     const newWrites: string[] = [];
     watch(slot("new"), newWrites);
     expect(newWrites).toEqual([]);
+  });
+
+  /** Counts `offsetLeft` reads, laid out as `layout` lays it. */
+  function countReads(): { reads: number } {
+    const counter = { reads: 0 };
+    Object.defineProperty(HTMLElement.prototype, "offsetLeft", {
+      configurable: true,
+      get(this: HTMLElement) {
+        counter.reads += 1;
+        const parent = this.parentElement;
+        return parent === null ? 0 : Array.from(parent.children).indexOf(this) * 100;
+      },
+    });
+    return counter;
+  }
+
+  it("#8397 a re-render with the same hand reads no slot's place", () => {
+    const counter = countReads();
+    const { rerender } = render(<Fan ids={["a", "b", "c"]} />);
+    expect(counter.reads).toBe(3);
+    counter.reads = 0;
+    act(() => {
+      rerender(<Fan ids={["a", "b", "c"]} />);
+    });
+    act(() => {
+      rerender(<Fan ids={[..."abc"]} />);
+    });
+    expect(counter.reads).toBe(0);
+  });
+
+  it("#8397 a card leaving after renders that read nothing still springs the rest from their places", () => {
+    const counter = countReads();
+    const { rerender, getByTestId } = render(<Fan ids={["a", "b", "c"]} />);
+    act(() => {
+      rerender(<Fan ids={["a", "b", "c"]} />);
+    });
+    const slot = (id: string): HTMLElement => getByTestId("fan").querySelector<HTMLElement>(`[data-slot="${id}"]`) as HTMLElement;
+    const cWrites: string[] = [];
+    watch(slot("c"), cWrites);
+    counter.reads = 0;
+    act(() => {
+      rerender(<Fan ids={["a", "c"]} />);
+    });
+    expect(counter.reads).toBe(2);
+    expect(cWrites).toEqual(["100px 0", ""]);
   });
 });
