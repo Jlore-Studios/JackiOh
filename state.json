@@ -40151,6 +40151,7 @@
         "by": "`claude` (strong)",
         "sha": "7a00db8823602782e482d72f8d57dd6a7167eb4e"
       },
+      "closed_at": "2026-12-20T21:46:54Z",
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
@@ -40170,6 +40171,7 @@
       "kind": "revise",
       "live": "revising",
       "merge_owner": "claude-8",
+      "merged": true,
       "pending_request": false,
       "provider": "claude-8",
       "question": "Should the two Vainglorious fuzz findings (handicap seeds 16724 and 4034) be fixed on main in a pull request of their own while this one waits, or fixed inside this pull request?",
