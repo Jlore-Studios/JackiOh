@@ -106,6 +106,25 @@ pub(crate) async fn rebuild_once<T: Clone, F: Future<Output = T>>(
     outcome
 }
 
+/// #1169, R8433000: where a rebuild's fold started.
+enum FoldedFrom {
+    /// A checkpoint that passed every check, at its seq.
+    Checkpoint(i64),
+    /// R8433000: a checkpoint of another rules build, at its seq, since the whole log's fold refused a row.
+    OtherRules(i64),
+    /// The whole log, and why the stored checkpoint was refused, when one was stored.
+    Log(Option<checkpoint::Refusal>),
+}
+
+impl FoldedFrom {
+    fn seq(&self) -> i64 {
+        match self {
+            FoldedFrom::Checkpoint(seq) | FoldedFrom::OtherRules(seq) => *seq,
+            FoldedFrom::Log(_) => 0,
+        }
+    }
+}
+
 pub struct Registry {
     actors: Mutex<IndexMap<String, MatchActor>>,
     rebuilding: Mutex<IndexMap<String, Rebuild>>,
@@ -486,11 +505,10 @@ impl Registry {
                 let dealt_cards = opening
                     .map(|opening| engine::dealt_cards(&engine::fold(pinned, &opening).state))
                     .unwrap_or_default();
-                // #1169: verified checkpoint folds only tail rows; otherwise folds full log.
-                let verified =
-                    saved.map(|saved| checkpoint::verify(&saved, &row, &rows).map(|body| (saved.seq, body)));
-                if let Some(Ok((seq, body))) = verified {
-                    let tail = &rows[usize::try_from(seq).unwrap_or(rows.len()).min(rows.len())..];
+                // #1169: from a checkpoint only the tail rows are folded, and the recorder and the bot turns
+                // carry on from its body.
+                let resume = |seq: i64, body: checkpoint::CheckpointBody| {
+                    let tail = checkpoint::tail_after(&rows, seq);
                     let folded = checkpoint::fold_tail(pinned, body.state.clone(), tail);
                     let replayed = live.then(|| {
                         std::panic::catch_unwind(AssertUnwindSafe(|| {
@@ -504,9 +522,45 @@ impl Registry {
                         }))
                         .map_err(panic_text)
                     });
-                    return (folded, replayed, bot_turns, Ok(seq), dealt_cards);
-                }
+                    (folded, replayed, bot_turns)
+                };
+                let refusal = match saved.as_ref().map(|saved| checkpoint::verify(saved, &row, &rows)) {
+                    Some(Ok(body)) => {
+                        let seq = saved.as_ref().map_or(0, |saved| saved.seq);
+                        let (folded, replayed, bot_turns) = resume(seq, body);
+                        return (
+                            folded,
+                            replayed,
+                            bot_turns,
+                            FoldedFrom::Checkpoint(seq),
+                            dealt_cards,
+                        );
+                    }
+                    Some(Err(refusal)) => Some(refusal),
+                    None => None,
+                };
                 let folded = engine::fold(pinned, &args);
+                // R8433000: a whole fold that refuses a row the match was played with loses to a checkpoint
+                // of another rules build that passes every other check; both folds' refusals are reported.
+                let other_rules = saved
+                    .as_ref()
+                    .filter(|_| !folded.errors.is_empty())
+                    .and_then(|saved| {
+                        checkpoint::verify_other_rules(saved, &row, &rows)
+                            .ok()
+                            .map(|body| (saved.seq, body))
+                    });
+                if let Some((seq, body)) = other_rules {
+                    let (mut resumed, replayed, bot_turns) = resume(seq, body);
+                    resumed.errors = checkpoint::refusals_of(folded.errors, resumed.errors);
+                    return (
+                        resumed,
+                        replayed,
+                        bot_turns,
+                        FoldedFrom::OtherRules(seq),
+                        dealt_cards,
+                    );
+                }
                 let replayed = live.then(|| {
                     std::panic::catch_unwind(AssertUnwindSafe(|| {
                         telemetry::replay(pinned, &row, &rows, dealt.clone()).0
@@ -517,24 +571,26 @@ impl Registry {
                     std::panic::catch_unwind(AssertUnwindSafe(|| bot_moved_turns(pinned, &row, &rows, dealt)))
                         .map_err(panic_text)
                 });
-                (
-                    folded,
-                    replayed,
-                    bot_turns,
-                    Err(verified.and_then(Result::err)),
-                    dealt_cards,
-                )
+                (folded, replayed, bot_turns, FoldedFrom::Log(refusal), dealt_cards)
             })
             .await
             .map_err(RebuildError::Internal)?;
         // #1169: only the reason, never the body, which holds both hands and both libraries.
-        if let Err(Some(reason)) = from {
-            tracing::warn!(
+        match from {
+            FoldedFrom::Log(Some(reason)) => tracing::warn!(
                 event = "match.checkpoint.refused",
                 matchId = %match_id,
                 seq = saved_seq.unwrap_or(0),
                 reason = reason.as_str(),
-            );
+            ),
+            // R8433000: refused for its rules, resumed all the same.
+            FoldedFrom::OtherRules(seq) => tracing::warn!(
+                event = "match.checkpoint.resumed",
+                matchId = %match_id,
+                seq = seq,
+                reason = checkpoint::Refusal::Rules.as_str(),
+            ),
+            FoldedFrom::Checkpoint(_) | FoldedFrom::Log(None) => {}
         }
         let telemetry = match replayed {
             Some(Ok(recorder)) => Some(recorder),
@@ -590,7 +646,7 @@ impl Registry {
             Registry::drain_one(match_id, &actor).await;
             return Ok(actor);
         }
-        let from_seq = from.unwrap_or(0);
+        let from_seq = from.seq();
         tracing::info!(event = "match.rebuilt", matchId = %match_id, actions = actions, fromSeq = from_seq);
         Ok(actor)
     }
@@ -708,11 +764,19 @@ impl Registry {
                         kind: row.kind,
                         token_id: row.seat(seat).map(|held| held.token_id.clone()),
                     },
-                    None if actor.ranked() => SeatGame::Ranked,
-                    None => SeatGame::Other,
+                    // R7862009: a human-facing seat is the token's its binding names.
+                    None => match crate::bot_api::people::seat_binding(app, match_id, profile_id)
+                        .await
+                        .map_err(|error| AttachError::Api(ApiError::from(error)))?
+                    {
+                        Some(binding) => SeatGame::People {
+                            kind: binding.kind,
+                            token_id: Some(binding.token_id),
+                        },
+                        None => SeatGame::Other,
+                    },
                 }
             }
-            None if actor.ranked() => SeatGame::Ranked,
             None => SeatGame::Other,
         };
         // R7859004.

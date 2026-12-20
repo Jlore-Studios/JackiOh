@@ -180,6 +180,28 @@ describe("Activity", () => {
     expect(activity.personSince(traffic + 1)).toBe(false);
   });
 
+  it("#8413 an entry opened before since and left open is no arrival, but a later begin, touch, end or wait is", () => {
+    const activity = new Activity(clock, recorder().log);
+    const socket = activity.begin("ws/match");
+    for (const cause of ["cron", "image-check", "next-due"] as const) activity.end(activity.begin(cause));
+    now += 10;
+    const since = now;
+    expect(activity.personSince(since)).toBe(true);
+    expect(activity.personArrivedSince(since)).toBe(false);
+
+    activity.touch(socket);
+    expect(activity.personArrivedSince(since)).toBe(true);
+    now += 10;
+    expect(activity.personArrivedSince(now)).toBe(false);
+
+    const waiting = activity.pending("api");
+    expect(activity.personArrivedSince(now + 1_000)).toBe(true);
+    activity.settled(waiting);
+    activity.end(socket);
+    expect(activity.personArrivedSince(now)).toBe(true);
+    expect(activity.personArrivedSince(now + 1)).toBe(false);
+  });
+
   it("says at expiry what closed last, how long ago, and what is still open", () => {
     const { lines, log } = recorder();
     const activity = new Activity(clock, log);

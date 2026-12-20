@@ -5,6 +5,8 @@
 //! - `seat`: a token's seat on the match socket (#7859): its subprotocol, its upgrade and its conduct.
 //! - `conduct`: its conduct standing (#7860): judged after each game, applied, and answered.
 //! - `arena` and `arena_store`: the qualifier and the Bot Arena (#7861): its matches, queue and ladder.
+//! - `people` and `people_store`: bots meeting people (#7862): the human-facing queues, ranked, friend
+//!   challenges and Report bot.
 //!
 //! A token is `BOT_TOKEN_PREFIX` and hex; only its SHA-256 is stored (R7858000). `resolve_bot` gives
 //! every refused token one 401 in one time (R7858001).
@@ -14,6 +16,8 @@ pub mod arena;
 pub mod arena_store;
 pub mod conduct;
 pub mod facade;
+pub mod people;
+pub mod people_store;
 pub mod seat;
 pub mod store;
 
@@ -22,7 +26,7 @@ use jackioh_shared::bot_api::BotScope;
 use sha2::{Digest, Sha256};
 
 use crate::api::crypto::{hex, random_bytes};
-use crate::api::http::{ApiError, ApiErrorCode, Caller, now_ms};
+use crate::api::http::{ApiError, ApiErrorCode, Caller, Req, caller_of, now_ms};
 use crate::app::App;
 use crate::auth::AuthUser;
 use crate::config::{
@@ -77,6 +81,21 @@ pub fn bot_forbidden(message: impl Into<String>) -> ApiError {
 /// R7858001: the one answer to every token that does not pass.
 pub fn token_refused() -> ApiError {
     ApiError::new(ApiErrorCode::Unauthorized, "this bot token is not valid")
+}
+
+/// The caller of a `Bot` route and the token it acts as; a person's session is [`token_refused`].
+pub fn route_caller(req: &Req) -> Result<(&Caller, &str), ApiError> {
+    let caller = caller_of(req)?;
+    match &caller.via {
+        Via::Bot { token_id, .. } => Ok((caller, token_id.as_str())),
+        Via::Person => Err(token_refused()),
+    }
+}
+
+/// The account a `Bot` route's caller acts for and its token's id, as [`route_caller`] reads them.
+pub fn token_of(req: &Req) -> Result<(String, String), ApiError> {
+    let (caller, token_id) = route_caller(req)?;
+    Ok((caller.profile.id.clone(), token_id.to_string()))
 }
 
 /// R7858001: the caller of a `Bot` route. A missing, unknown, revoked or expired token, or any while

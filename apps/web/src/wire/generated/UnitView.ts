@@ -4,6 +4,7 @@ import type { AnimatedView } from "./AnimatedView";
 import type { CardElement } from "./CardElement";
 import type { CardMark } from "./CardMark";
 import type { CardType } from "./CardType";
+import type { ChainKind } from "./ChainKind";
 import type { CopiedTextView } from "./CopiedTextView";
 import type { Counters } from "./Counters";
 import type { Enchantment } from "./Enchantment";
@@ -131,6 +132,11 @@ sharedChain?: number,
  * R3554007: the split damage chain this Unit is in, on both seats. Absent otherwise (D14).
  */
 splitChain?: number, 
+/**
+ * R8389010: the chain an aura holds this Unit in (VG #61 Churnwalker's), on both seats: `spread` or
+ * `shared` from an enemy's, `split` from its own side's. Absent otherwise.
+ */
+auraChain?: ChainKind, 
 /**
  * R5865314 (VG #54 Viola): the plays this Unit tracks, oldest first, on both seats. Absent with none.
  */

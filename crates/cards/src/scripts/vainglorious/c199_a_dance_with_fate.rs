@@ -8,6 +8,7 @@ pub const ID: &str = "vainglorious-199";
 
 const FATED_CRIT: i32 = 100;
 const RADIANT_LUCKY: i32 = 1;
+const RAMP: i32 = 1;
 
 const MISSES_KEY: &str = "misses";
 const STREAK_KEY: &str = "streak";
@@ -36,7 +37,7 @@ fn aura(radiant: bool) -> AuraHook {
         let crit = if fated(a.self_) { FATED_CRIT } else { param(&a, "crit") };
         let mut keywords = vec![Keyword::Crit { n: crit }];
         if radiant {
-            keywords.push(Keyword::Lucky { n: RADIANT_LUCKY });
+            keywords.push(Keyword::Lucky { n: param_or(&a, "lucky", RADIANT_LUCKY) });
         }
         let state = a.state;
         vec![AuraEntry {
@@ -75,8 +76,9 @@ fn dance(ctx: &mut EffectContext<'_>, event: &GameEvent) -> Vec<Effect> {
     };
     if !*crit {
         let misses = count(ctx, MISSES_KEY);
+        let amount = param(&*ctx, "damage") + misses * param_or(&*ctx, "ramp", RAMP);
         return vec![
-            damage(json_as(json!({ "to": { "of": "selfHero" }, "amount": param(&*ctx, "damage") + misses }))),
+            damage(json_as(json!({ "to": { "of": "selfHero" }, "amount": amount }))),
             note(MISSES_KEY, json!(misses + 1)),
             note(STREAK_KEY, json!(0)),
         ];

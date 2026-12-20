@@ -6,8 +6,10 @@
 //! telemetry's recorder (R1442) and each bot's last move turn (R639000), as one JSON `body`.
 //!
 //! The next rebuild (`Registry::rebuild`) resumes from a checkpoint that passes every check in `verify` and
-//! folds only later rows; on refusal the whole log is folded. No replay (R768) reads a checkpoint. A refusal
-//! logs its reason, never the body.
+//! folds only later rows; on refusal the whole log is folded. R8433000: when that whole fold refuses a row
+//! and the checkpoint passes every check but the rules build's (`verify_other_rules`), the rebuild resumes
+//! from it all the same, so the match plays on from the state its players saw. No replay (R768) reads a
+//! checkpoint. A refusal logs its reason, never the body.
 //!
 //! #4169: a co-op or 2v2 checkpoint (`duos::checkpoint`) is written by the same `row_for` and held to the
 //! same `verify_body`, so the two cannot drift apart.
@@ -106,6 +108,21 @@ pub fn verify(
     )
 }
 
+/// R8433000: every check `verify` makes but the rules build's, for a checkpoint `verify` refused and a
+/// whole-log fold that refused a row too. A checkpoint of this build's rules passes it as it passes `verify`.
+pub fn verify_other_rules(
+    checkpoint: &MatchCheckpointRow,
+    match_row: &MatchRow,
+    log: &[MatchActionRow],
+) -> Result<CheckpointBody, Refusal> {
+    checked(
+        checkpoint,
+        &match_row.catalog_version,
+        row_at(log, checkpoint.seq).map(|row| (row.seq, row.action.nonce.as_str())),
+        false,
+    )
+}
+
 pub(crate) fn row_at<R>(log: &[R], seq: i64) -> Option<&R> {
     usize::try_from(seq.saturating_sub(1))
         .ok()
@@ -119,10 +136,20 @@ pub(crate) fn verify_body<B: Serialize + DeserializeOwned>(
     catalog_version: &str,
     logged: Option<(i64, &str)>,
 ) -> Result<B, Refusal> {
+    checked(checkpoint, catalog_version, logged, true)
+}
+
+/// `verify_body`'s checks in its order; the rules build's only when `same_rules` (R8433000).
+fn checked<B: Serialize + DeserializeOwned>(
+    checkpoint: &MatchCheckpointRow,
+    catalog_version: &str,
+    logged: Option<(i64, &str)>,
+    same_rules: bool,
+) -> Result<B, Refusal> {
     if checkpoint.checkpoint_version != MATCH_CHECKPOINT_VERSION {
         return Err(Refusal::Version);
     }
-    if checkpoint.rules != RULES_FINGERPRINT {
+    if same_rules && checkpoint.rules != RULES_FINGERPRINT {
         return Err(Refusal::Rules);
     }
     if checkpoint.catalog_version != catalog_version {
@@ -142,6 +169,22 @@ pub(crate) fn verify_body<B: Serialize + DeserializeOwned>(
         return Err(Refusal::Shape);
     }
     Ok(body)
+}
+
+/// R8433000: the whole fold's refusals, then each of the tail fold's that names another row.
+pub fn refusals_of(whole: Vec<FoldError>, tail: Vec<FoldError>) -> Vec<FoldError> {
+    let mut refused = whole;
+    for error in tail {
+        if !refused.iter().any(|seen| seen.nonce == error.nonce) {
+            refused.push(error);
+        }
+    }
+    refused
+}
+
+/// The log's rows after a checkpoint of `seq`.
+pub fn tail_after<R>(log: &[R], seq: i64) -> &[R] {
+    &log[usize::try_from(seq).unwrap_or(log.len()).min(log.len())..]
 }
 
 pub fn fold_tail(pinned: Pinned, mut state: EngineState, tail: &[MatchActionRow]) -> FoldResult {

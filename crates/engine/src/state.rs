@@ -273,6 +273,10 @@ pub struct DelayedHit {
 pub struct AttackRamp {
     pub attacks: i32,
     pub percent: i32,
+    /// R8389002 (VG #69 Devastation Flail): an attack on a hero spends every attack left this turn.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub ends_on_hero: Option<bool>,
 }
 
 /// R5237001 (FvH #7, #8): "+N Attack and <keywords>" for one or two turns, held while `player` has started
@@ -2090,6 +2094,11 @@ pub struct GameState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub sandbox: Option<bool>,
+    /// R8352001: a puzzle game (§17): who solves it and where it stops; absent in every other game, which so
+    /// hashes as before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub puzzle: Option<crate::puzzle::PuzzleGame>,
     /// R1850003: permanents held beneath a card until it leaves the field (`effects::hold`), in order (D14);
     /// views see `held` events instead.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -2121,6 +2130,10 @@ pub struct GameState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub chains_made: Option<u32>,
+    /// R8389007: the chains that spread a hit, absent until the first.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub spread_chains: Option<Vec<u32>>,
     /// R3558002: hand card pairs that become Radiant when they meet, in order made; absent until the first,
     /// so a game without one hashes as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -3366,6 +3379,7 @@ fn build_game(options: &CreateGameOptions, first_id: u32, stream: &str, kind: Se
         glitch_boards: None,
         secrets: None,
         sandbox: options.sandbox.filter(|sandbox| *sandbox),
+        puzzle: None,
         held: None,
         marketplace: None,
         warhero_worth: None,
@@ -3373,6 +3387,7 @@ fn build_game(options: &CreateGameOptions, first_id: u32, stream: &str, kind: Se
         slashed_lane: None,
         both_halves: None,
         chains_made: None,
+        spread_chains: None,
         hand_meets: None,
         radiance_lends: None,
         radiant_world: None,

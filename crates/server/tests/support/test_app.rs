@@ -152,6 +152,10 @@ pub async fn test_app_with(options: TestAppOptions) -> Arc<App> {
             API_RATE_WINDOW_MS as _,
         ),
         bot_tally: jackioh_server::bot_api::conduct::HourTally::default(),
+        bot_reports: jackioh_server::api::http::create_rate_limiter(
+            jackioh_server::config::BOT_REPORTS_PER_HOUR,
+            jackioh_server::config::MS_PER_HOUR,
+        ),
         upgrade_scope: jackioh_server::app::mint_upgrade_scope(),
     });
     if options.e2e && !options.skip_fixtures && !restarted {

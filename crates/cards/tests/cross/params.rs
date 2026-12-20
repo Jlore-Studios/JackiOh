@@ -805,7 +805,6 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         ("vainglorious-065", STRUCTURE),
         ("vainglorious-070", KEYWORD),
         ("vainglorious-080-5", CARD_NAME),
-        ("vainglorious-081-3", PRICE),
         ("vainglorious-082", KEYWORD),
         ("vainglorious-082", STRUCTURE),
         // R7758000: the Vainglorious complete list's fixed numbers.
@@ -843,8 +842,6 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         ("vainglorious-199", FORMULA),
         // R7783006: #200's quest goal.
         ("vainglorious-200", QUEST_GOAL),
-        ("vainglorious-201", KEYWORD),
-        ("vainglorious-202", KEYWORD),
         ("vainglorious-206", KEYWORD),
         ("vainglorious-211", STRUCTURE),
         ("vainglorious-213", CARD_NAME),

@@ -1813,6 +1813,10 @@ pub struct TargetFilter {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub any_zone: Option<bool>,
+    /// R8389004 (VG #162 Joule's Jump): a `zone` pick may also be an empty Locked zone, as a move may enter.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub locked_ok: Option<bool>,
 }
 
 string_union! {

@@ -143,8 +143,7 @@ pub(crate) const CLASSIC_HASH: &str = "bbc33b0e";
 /// The state hash `MEDITATIVE_FIXTURE` ends on.
 pub(crate) const MEDITATIVE_HASH: &str = "56508b9c";
 
-/// The state hash `STINKYSCAPE_FIXTURE` ends on: re-recorded with #8341, whose
-/// Stinkyscape card changes move the game.
+/// The state hash `STINKYSCAPE_FIXTURE` ends on, re-recorded with #8341.
 pub(crate) const STINKYSCAPE_HASH: &str = "2c37ad82";
 
 /// The co-op record's pinned setup, which `golden record --duos` plays: its seed, then a deck for each seat of

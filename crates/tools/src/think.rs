@@ -908,11 +908,10 @@ mod tests {
 
         let b2 = first.seats.iter().find(|seat| seat.seat == DuosSeat::B2).unwrap();
         assert_eq!(b2.duel, 1);
-        // #8341: with Feng Shui at (1), b1's own play outscores a Doppelganger Protocol passed to it.
+        // #8341: Feng Shui at (1) outscores b2's pass.
         assert!(b2.passes.is_empty());
         assert!(matches!(b2.action, Some(DuosActionBody::Duel { .. })));
         assert_eq!(b2.action_described.as_deref(), Some(r#"{"type":"endTurn"}"#));
-        // A pass still reads as the card it hands over.
         let mut cut = input.clone();
         cut.log.truncate(DUOS_PASS_AT);
         let duel = &duos_fold(&cut).state.duels[DuosSeat::B2.duel()];

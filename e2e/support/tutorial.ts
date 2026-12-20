@@ -17,11 +17,12 @@ import {
   zoneId,
 } from "./testids.ts";
 import type { Action, ActionBody, Lane, PlayerId, Row, Selection, Side } from "./types.ts";
-import { isPicked } from "./ux.ts";
+import { ANY_PROMPT_OPTION, isPicked } from "./ux.ts";
 import { tutorialTestid } from "../../apps/web/src/tutorial/testids.ts";
 import { testid as gameTestid } from "../../apps/web/src/game/contract.ts";
 
-export const PRACTICE_PATH = "/practice";
+/** R8375000: the tutorial's own page, the lesson path, where its lessons play. */
+export const TUTORIAL_PATH = "/tutorial";
 
 /** The module worker loads the engine, card scripts, and AI before its first answer. */
 export const TUTORIAL_BOOT_TIMEOUT = 60_000;
@@ -144,7 +145,7 @@ export function handOf(view: PlayerViewLike): CardLike[] {
 
 export function lessonUrl(lessonId: string): string {
   const params = new URLSearchParams({ lesson: lessonId, pace: "fast" });
-  return `${PRACTICE_PATH}?${params.toString()}`;
+  return `${TUTORIAL_PATH}?${params.toString()}`;
 }
 
 export type TutorialVisit = {
@@ -298,8 +299,6 @@ export function waitForMoment(timeout = MOMENT_TIMEOUT): Cypress.Chainable<Momen
 }
 
 // Acting through the UI
-
-const ANY_PROMPT_OPTION = `[data-testid^="${promptOptionId("")}"]`;
 
 function optionKey($option: JQuery<HTMLElement>): string {
   return ($option.attr("data-testid") ?? "").slice(promptOptionId("").length);

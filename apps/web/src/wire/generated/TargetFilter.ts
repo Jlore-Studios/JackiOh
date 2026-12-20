@@ -32,6 +32,6 @@ plague?: boolean,
  */
 check?: string, 
 /**
- * R8341005: a zone pick may name a filled zone too, never one in a hole (R3554000).
+ * R8389004 (VG #162 Joule's Jump): a `zone` pick may also be an empty Locked zone, as a move may enter.
  */
-anyZone?: boolean, };
+lockedOk?: boolean, };

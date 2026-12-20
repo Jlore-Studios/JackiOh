@@ -893,6 +893,16 @@ pub fn activate_actions_for(state: &GameState, player: PlayerId, card: &CardInst
     out
 }
 
+/// R90, R8353002: whether R90's bound cut the choice combinations of one of `card`'s abilities `player` may
+/// use now, as `activate_actions_for` crosses them.
+pub fn activation_choices_truncated(state: &GameState, player: PlayerId, card: &CardInstance) -> bool {
+    abilities_of(state, card).iter().any(|decl| {
+        why_cannot_activate_ability(state, player, &card.id, Some(&decl.id)).is_ok()
+            && crate::play_choices::listed_play_choices(state, player, card, Some(&declared_of(decl)))
+                .truncated
+    })
+}
+
 /// R384, R3061000: one usable ability's Tribute sets crossed with its choice combinations (R90), less those
 /// whose discards the hand cannot pay (B5 E5, R450, R682); the listing and `usable` read it.
 fn offered_actions(

@@ -1447,6 +1447,8 @@ pub fn legal_selections_for(
                 }
                 FilterOf::Zone => {
                     let any_zone = filter.and_then(|filter| filter.any_zone) == Some(true);
+                    // R8389004: `lockedOk` adds an empty Locked zone a move may enter.
+                    let locked_ok = filter.and_then(|filter| filter.locked_ok) == Some(true);
                     for row in BOTH_ROWS {
                         for slot in crate::zones::slots_of(side, row) {
                             // R8341005: `anyZone` takes a filled zone too, never one in a hole.
@@ -1454,6 +1456,10 @@ pub fn legal_selections_for(
                                 !crate::geometry::in_hole(state, slot)
                             } else {
                                 crate::zones::is_open(state, slot)
+                                    || (locked_ok
+                                        && crate::zones::is_locked(state, slot)
+                                        && crate::zones::takes_move(state, slot)
+                                        && !crate::geometry::in_hole(state, slot))
                             };
                             if !offered {
                                 continue;
@@ -2138,6 +2144,28 @@ pub fn hand_play_choices_truncated(state: &GameState, player: PlayerId, card: &C
                     .iter()
                     .any(|price| price.x == play.x && price.embiggen == play.embiggen)
         })
+}
+
+/// R90, R8353002: whether R90's bound cut a graveyard card's listed plays (E11, R454): a card listing some
+/// play, at any of its prices, payable or not, so a cut is never missed.
+pub fn graveyard_play_choices_truncated(state: &GameState, player: PlayerId, card: &CardInstance) -> bool {
+    if graveyard_play_actions_for(state, player, card).is_empty() {
+        return false;
+    }
+    play_prices(state, player, card).into_iter().any(|price| {
+        listed_play_choices(
+            state,
+            player,
+            &resolving_face(
+                state,
+                player,
+                &stamped_for_play(state, card, price.x, price.embiggen),
+                price.cost,
+            ),
+            None,
+        )
+        .truncated
+    })
 }
 
 /// R783004: face-down `play`s of a Cloaked hand card per price, payment, tribute set and open backrow zone,

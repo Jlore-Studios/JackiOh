@@ -4,7 +4,7 @@
 use jackioh_engine::config::{
     AI_DIFFICULTY, DECK_SIZE, DRAW_EVERY_TURN, HERO_HEALTH, HUMAN_HANDICAP, Handicap, LIBRARY_CAP,
 };
-use jackioh_engine::wire::{PrintedRarity, SetName, Tag};
+use jackioh_engine::wire::{KeywordKind, PrintedRarity, SetName, Tag};
 
 use crate::assault::AssaultUpgradeKind;
 use crate::{RunByFight, RunNodeKind, RunTier};
@@ -406,6 +406,170 @@ pub const ASSAULT_UPGRADES: [(AssaultUpgradeKind, i32, i32, u8, i32); 9] = [
     (AssaultUpgradeKind::HeroArmor, 5, 3, 2, 3),
     (AssaultUpgradeKind::ExtraDraw, 1, 1, 12, 1),
 ];
+
+// ---- Puzzles (§17, issue #8352) ----
+
+/// R8352000, R8352002: the puzzle's rules numbers, the engine's (a position's bounds, the enemy policy's
+/// guard), named here so §17's constants table holds every puzzle number in one place.
+pub use jackioh_engine::config::{PUZZLE_HEALTH_MAX, PUZZLE_MANA_MAX, PUZZLE_POLICY_MAX_ACTIONS};
+
+/// R8352004, a strawman: the most actions a log the judge folds may hold, a guard against a client's log
+/// far longer than any turn takes.
+pub const PUZZLE_LOG_MAX_ACTIONS: usize = 200;
+
+/// R8353000, a strawman until the generator (§17, part 3) tunes it: the nodes (`reduce` calls) the solver
+/// searches an Easy puzzle's turn with before it stops unfinished. Node counts, never a clock (rule 4).
+pub const SOLVER_NODES_EASY: u64 = 20_000;
+/// R8353000, a strawman: a Medium puzzle's node budget, and a bare position's.
+pub const SOLVER_NODES_MEDIUM: u64 = 100_000;
+/// R8353000, a strawman: a Hard puzzle's node budget.
+pub const SOLVER_NODES_HARD: u64 = 500_000;
+/// R8353000, a strawman: a Hall of Fame puzzle's node budget.
+pub const SOLVER_NODES_EXTREME: u64 = 2_000_000;
+/// R8353001: the distinct winning end states the solver's report keeps; a further one only sets `more`.
+pub const SOLVER_SOLUTION_CAP: usize = 4;
+/// R8353003, a strawman: the seeded reorderings of the winning line's moves `orderShare` tries.
+pub const SOLVER_ORDER_SAMPLES: u32 = 32;
+/// R8353001: words whose presence in a card's text (either face, lowercased) makes the card lane-aware, so
+/// no two lanes merge while it can act: its text reads where a card stands, or a random pick that a lane
+/// order feeds.
+pub const SOLVER_LANE_WORDS: [&str; 11] = [
+    "lane", "adjacent", "neighbo", "beside", "left", "right", "opposite", "across", "middle", "random",
+    "zone",
+];
+/// R8353001: keywords that read where a card stands (§6.1) or roll at random, which make a card lane-aware.
+pub const SOLVER_LANE_KEYWORDS: [KeywordKind; 13] = [
+    KeywordKind::Cleave,
+    KeywordKind::Giga,
+    KeywordKind::Crater,
+    KeywordKind::Stack,
+    KeywordKind::Animated,
+    KeywordKind::AnimatedOnYourTurn,
+    KeywordKind::Flexible,
+    KeywordKind::Flying,
+    KeywordKind::Ranged,
+    KeywordKind::StarshipPiece,
+    KeywordKind::Starship,
+    KeywordKind::Lucky,
+    KeywordKind::Evolve,
+];
+
+// ---- Puzzle generator and ratings (§17.5, §17.6, #8354) ----
+
+/// R8354003: the generator's version; bumped with the sweep's golden.
+pub const PUZZLE_GENERATOR_VERSION: u32 = 1;
+/// R8354000: an Easy deal's solution cards (hand and field), fewest and most.
+pub const EASY_SOLUTION_CARDS: (usize, usize) = (3, 5);
+/// R8354000: a Medium deal's solution cards.
+pub const MEDIUM_SOLUTION_CARDS: (usize, usize) = (7, 9);
+/// R8354000, a strawman: a Hard deal's solution cards.
+pub const HARD_SOLUTION_CARDS: (usize, usize) = (7, 9);
+/// R8354000: a Hard line's fewest actions before Submit.
+pub const HARD_SOLUTION_ACTIONS: usize = 9;
+/// R8354000: an Easy deal's distractors.
+pub const EASY_DISTRACTORS: (usize, usize) = (0, 1);
+/// R8354000: a Medium deal's distractors.
+pub const MEDIUM_DISTRACTORS: (usize, usize) = (2, 3);
+/// R8354000: a Hard deal's distractors (the most a strawman).
+pub const HARD_DISTRACTORS: (usize, usize) = (2, 4);
+/// R8354000, a strawman: a Medium line's most `orderShare` percent.
+pub const MEDIUM_ORDER_SHARE_MAX: u32 = 90;
+/// R8354000, a strawman: a Hard line's most `orderShare` percent.
+pub const HARD_ORDER_SHARE_MAX: u32 = 75;
+/// R8354001, a strawman: how far short of the optimum an Easy number may be.
+pub const EASY_GOAL_SLACK: i32 = 2;
+/// R8354000, a strawman: the most solution cards a Medium deal puts in the hand; the rest stand ready on the
+/// field, whose attacks in any order reach one state.
+pub const MEDIUM_HAND_CARDS: usize = 3;
+/// R8354000, a strawman: the most solution cards a Hard deal puts in the hand.
+pub const HARD_HAND_CARDS: usize = 4;
+/// R8354000: text that heals, one card of which a Reach health deal deals first.
+pub const PUZZLE_HEAL_WORD: &str = "heal";
+/// R8354000: text that wins on a Unit's death, the shape Win's deal knows.
+pub const PUZZLE_WIN_ON_DEATH_WORD: &str = "death:";
+/// R8354000: the word a Win deal's spells carry: each deals damage, so it can always be cast at a hero.
+pub const PUZZLE_WIN_SPELL_WORD: &str = "damage";
+/// R8354000: words that keep a spell out of a Win deal: it would fill the board or the deck back up.
+pub const PUZZLE_WIN_SPELL_EXCLUDED_WORDS: [&str; 3] = ["draw", "summon", "shuffle"];
+/// R8354000: Hard's niche cards by id: M #40 Feng Shui, VG #169 Meta Plays (a Linked pair).
+pub const PUZZLE_NICHE_CARDS: [&str; 2] = ["meditative-040", "vainglorious-169"];
+/// R8354000: niche by tag.
+pub const PUZZLE_NICHE_TAGS: [Tag; 1] = [Tag::Wincon];
+/// R8354000: niche by keyword.
+pub const PUZZLE_NICHE_KEYWORDS: [KeywordKind; 1] = [KeywordKind::Stack];
+/// R8354000: text that wins another way.
+pub const PUZZLE_WIN_WORDS: [&str; 2] = ["win the game", "you also win"];
+/// R8354000: text that opens a prompt the solver cannot list.
+pub const PUZZLE_POOL_EXCLUDED_WORDS: [&str; 2] = ["craft", "market"];
+/// R8354000: text that draws from the `Rng`, kept out of Easy and Medium deals.
+pub const PUZZLE_RNG_WORDS: [&str; 6] = ["random", "discover", "shuffle", "tradable", "crit", "chance"];
+/// R8354000: verbs two cards share, for the dealer's weights.
+pub const PUZZLE_SYNERGY_VERBS: [&str; 12] = [
+    "deal",
+    "damage",
+    "heal",
+    "summon",
+    "draw",
+    "destroy",
+    "attack",
+    "health",
+    "buff",
+    "discard",
+    "graveyard",
+    "armor",
+];
+/// R8354000, a strawman: a pool card's base weight.
+pub const PUZZLE_DEAL_WEIGHT_BASE: i32 = 1;
+/// R8354000, a strawman: weight per shared mark.
+pub const PUZZLE_DEAL_WEIGHT_SHARED: i32 = 3;
+/// R8354000, a strawman: percent of solution Units dealt onto the field.
+pub const PUZZLE_FIELD_PERCENT: i32 = 80;
+/// R8354000, a strawman: the enemy's units.
+pub const PUZZLE_ENEMY_UNITS: (usize, usize) = (1, 3);
+/// R8354000, a strawman: a Survive deal's enemy units.
+pub const PUZZLE_SURVIVE_ENEMY_UNITS: (usize, usize) = (3, 5);
+/// R8354000: the enemy keyword answering a solution card's word.
+pub const PUZZLE_ANSWERS: [(&str, KeywordKind); 5] = [
+    ("pierce", KeywordKind::Taunt),
+    ("destroy", KeywordKind::Taunt),
+    ("deal 1 damage", KeywordKind::DivineShield),
+    ("cleave", KeywordKind::Taunt),
+    ("collateral", KeywordKind::Taunt),
+];
+/// R8354000: text that draws, so a library is dealt.
+pub const PUZZLE_DRAW_WORD: &str = "draw";
+/// R8354000, a strawman: that library's cards.
+pub const PUZZLE_LIBRARY_CARDS: usize = 3;
+/// R8354000, a strawman: a deal's turn.
+pub const PUZZLE_DEAL_TURN: i32 = 9;
+/// R8354000, a strawman: each hero's dealt health.
+pub const PUZZLE_DEAL_HEALTH: i32 = 20;
+/// R8354000, a strawman: candidates a seed deals.
+pub const GENERATOR_MAX_CANDIDATES: u32 = 40;
+/// R8354000, a strawman: the daily sweep's fewest accepted percent a tier.
+pub const GENERATOR_MIN_ACCEPT_RATE: u32 = 20;
+/// R8354002: Easy's rating band.
+pub const PUZZLE_BAND_EASY: (i32, i32) = (400, 1000);
+/// R8354002: Medium's rating band.
+pub const PUZZLE_BAND_MEDIUM: (i32, i32) = (1000, 1600);
+/// R8354002: Hard's rating band (the Hall of Fame's too).
+pub const PUZZLE_BAND_HARD: (i32, i32) = (1600, 2200);
+/// R8354002, a strawman.
+pub const PUZZLE_RATING_PER_ACTION: i32 = 30;
+/// R8354002, a strawman.
+pub const PUZZLE_RATING_PER_TREE_DOUBLING: i32 = 25;
+/// R8354002, a strawman.
+pub const PUZZLE_RATING_PER_DISTRACTOR: i32 = 40;
+/// R8354002, a strawman.
+pub const PUZZLE_RATING_PER_NICHE: i32 = 60;
+/// R8354002, a strawman.
+pub const PUZZLE_RATING_PER_ORDER_PERCENT: i32 = 2;
+/// R8354002, a strawman.
+pub const PUZZLE_RATING_PER_EXTRA_SOLUTION: i32 = 50;
+/// R8354004.
+pub const PUZZLE_DAY_SEED_PREFIX: &str = "puzzle-";
+/// R8354004.
+pub const PUZZLE_RUSH_SEED_PREFIX: &str = "puzzle-rush-";
 
 /// Tests only (here and below): the whole-run walks' tuning (`walk_tests`). Each is `#[cfg(test)]`, so the
 /// shipped crate and the spec's constants table (B33's check reads only the lines before the first

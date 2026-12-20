@@ -1,7 +1,7 @@
 // Pure statistics for the busy-board frame probe (issue #3605; §2.4, §4). No DOM, clock or I/O: the durations in, the verdict out, so the unit
 // tests and the Cypress spec share the judgement (rule 9: the budgets live in frameBudgets.ts).
 
-import { FRAME_DROPPED_FACTOR, FRAME_EXPECTED_FPS } from "./frameBudgets.ts";
+import { FRAME_BUDGET_HEADROOM, FRAME_DROPPED_FACTOR, FRAME_EXPECTED_FPS } from "./frameBudgets.ts";
 
 /** One phase's frame-time summary, in milliseconds. */
 export type PhaseStats = {
@@ -77,4 +77,19 @@ export function judgePhase(stats: PhaseStats, longTasks: number, budget: PhaseBu
     };
   }
   return { ok: true, failedBy: null };
+}
+
+/** The significant figures the recipe rounds up to. */
+const RECIPE_FIGURES = 2;
+
+/** Digits a quotient is read to before rounding, so 5 / 0.1 rounds up to 50, not 51. */
+const RECIPE_PRECISION = 12;
+
+/** #8397: FRAME_BUDGET_HEADROOM times the largest of `runs`, rounded up to two significant figures. */
+export function budgetByRecipe(runs: readonly number[]): number {
+  const worst = Math.max(...runs) * FRAME_BUDGET_HEADROOM;
+  if (!(worst > 0)) return 0;
+  const step = 10 ** (Math.floor(Math.log10(worst)) + 1 - RECIPE_FIGURES);
+  const steps = Math.ceil(Number((worst / step).toPrecision(RECIPE_PRECISION)));
+  return Number((steps * step).toPrecision(RECIPE_PRECISION));
 }

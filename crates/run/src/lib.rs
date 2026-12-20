@@ -11,6 +11,7 @@
 pub mod assault;
 pub mod config;
 mod fight;
+pub mod puzzle;
 
 #[cfg(test)]
 mod fight_tests;

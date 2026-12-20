@@ -155,6 +155,9 @@ export function lessonSuite(lessonId: string, options: SuiteOptions): void {
 
   {
     let coach: LessonRun;
+    // The reckless game is deterministic (harness.ts seeds it from the lesson), so the policy loop and R2205003 read one play, made on first use.
+    let reckless: LessonRun | undefined;
+    const recklessRun = (): LessonRun => (reckless ??= playLesson(lessonId, { policy: "reckless" }));
 
     beforeAll(() => {
       coach = playLesson(lessonId, { policy: "coach" });
@@ -186,7 +189,7 @@ export function lessonSuite(lessonId: string, options: SuiteOptions): void {
       it(
         `R293 R2205001 R2434001 R2533000 ${lessonId}: the ${policy} player ends the lesson in the human's win, with no loss, draw or stall, and the AI plays only its own cards`,
         () => {
-          const run = playLesson(lessonId, { policy });
+          const run = policy === "reckless" ? recklessRun() : playLesson(lessonId, { policy });
           expect(run.winner).toBe(human);
           expect(run.view.result?.reason).not.toBe("turn-cap");
           expect(run.coach.finished).toBe(true);
@@ -232,7 +235,7 @@ export function lessonSuite(lessonId: string, options: SuiteOptions): void {
         `R2205003 ${lessonId}: no Legendary or Mythic card shows up, drawn or generated, on the coach's line or the reckless player's`,
         () => {
           expect(showpiecesIn(coach)).toEqual([]);
-          expect(showpiecesIn(playLesson(lessonId, { policy: "reckless" }))).toEqual([]);
+          expect(showpiecesIn(recklessRun())).toEqual([]);
         },
         LESSON_GAME_TIMEOUT_MS,
       );

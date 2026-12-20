@@ -455,6 +455,19 @@ describe("R438 several keywords compose", () => {
     expect(bonus?.decls.get("content")).toBe('"+" attr(data-n)');
   });
 
+  it("R8396000 a unit whose Crit is summed in the view draws one Crit 60 chip, and the other keywords keep their places before the +n fold", () => {
+    // The view sends Crit 5, Crit 5 and an aura's Crit 50 as the one entry at the first's place.
+    const keywords: Keyword[] = [{ kind: "Crit", n: 60 }, { kind: "Poisonous" }, { kind: "Lifesteal" }];
+    expect(keywordChips(keywords, 0)).toEqual({ shown: keywords, folded: [] });
+    const cf = renderUnit({ keywords });
+    const chips = [...cf.querySelectorAll<HTMLElement>(".keywords > [data-keyword]")];
+    expect(chips.map((chip) => chip.getAttribute("data-keyword"))).toEqual(["Crit", "Poisonous", "Lifesteal"]);
+    expect(chips.every((chip) => chip.getAttribute("data-chip") !== "hidden")).toBe(true);
+    expect(chips[0]?.getAttribute("data-n")).toBe("60");
+    expect(chips[0]?.getAttribute("aria-label")).toBe("Crit 60");
+    expect(cf.querySelector(".cf-kw-more")).toBeNull();
+  });
+
   it("R5264500 Durability shows the uses it has left and Unlucky its X, each on its corner, and Fragile crazes the portrait", () => {
     // R5236031: the view's Durability is the count left, one entry for all its Activates.
     const cf = renderUnit({ keywords: [{ kind: "Durability", n: 1 }, { kind: "Unlucky", n: 2 }, { kind: "Fragile" }] });

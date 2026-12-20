@@ -94,6 +94,11 @@ fn up_to_three() -> CardDef {
     def("up-to-three", "Spell", 1114, json!({}))
 }
 
+/// R8353002: a unit whose Activate takes up_to_three's "choose 2 or 3" units.
+fn wide_activator() -> CardDef {
+    unit("wide-activator", 1121, json!({}))
+}
+
 fn spell_candidate() -> CardDef {
     def("spell-candidate", "Spell", 1115, json!({}))
 }
@@ -268,6 +273,23 @@ fn scripts() -> IndexMap<String, CardScripts> {
             ..Script::default()
         }),
     );
+    out.insert(
+        wide_activator().id,
+        both(Script {
+            activations: vec![ActivationDecl {
+                id: "pick-wide".to_string(),
+                label: "Choose 2 or 3 units".to_string(),
+                uses: ActivationUses::Count(1),
+                cost: None,
+                targets: decls(json!([{ "kind": "target", "min": 2, "max": 3, "filter": { "side": "any", "of": ["unit"] } }])),
+                modes: vec![],
+                can_activate: None,
+                has: None,
+                run: nothing().expect("a hook"),
+            }],
+            ..Script::default()
+        }),
+    );
     out
 }
 
@@ -293,6 +315,7 @@ fn defs() -> Vec<CardDef> {
         felinor_cn(),
         trap_card(),
         field_spell_card(),
+        wide_activator(),
     ]
 }
 
@@ -1158,5 +1181,47 @@ mod r81_r90_play_choice_declarations_and_filters {
         let cut = play_choices::listed_play_choices(&state, P1, &card, Some(&declared));
         assert_eq!(cut.combos.len(), MAX_CHOICE_COMBINATIONS);
         assert!(cut.truncated);
+    }
+
+    /// R8353002.
+    #[test]
+    fn r8353002_legal_actions_truncated_reads_r90_cuts_on_plays_and_activations() {
+        use jackioh_engine::reduce::legal_actions_truncated;
+
+        // The wide board's "choose 2 or 3" play is cut, and the listing says so.
+        let (state, _) = wide_board_with_up_to_three("solver-wide-board");
+        assert!(legal_actions_truncated(&state, P1));
+        // Not for the seat off turn, which lists only its concession.
+        assert!(!legal_actions_truncated(&state, P2));
+
+        // Unaffordable, the cut card lists no play, so nothing listed was cut.
+        let (mut broke, _) = wide_board_with_up_to_three("solver-unaffordable");
+        broke.players.p1.mana.current = 0;
+        assert!(!legal_actions_truncated(&broke, P1));
+
+        // Three units: four combinations, none cut.
+        let mut narrow = playing("solver-narrow-board");
+        for lane in [1, 2] {
+            put_at(&mut narrow, &plain.id, slot(P1, Row::Units, lane));
+        }
+        put_at(&mut narrow, &plain.id, slot(P2, Row::Units, 1));
+        let _ = first(in_hand(&mut narrow, &up_to_three().id, P1, 1));
+        assert!(!legal_actions_truncated(&narrow, P1));
+
+        // An Activate crossing the same pick over ten units is cut too.
+        let mut activating = playing("solver-activation");
+        for player in [P1, P2] {
+            for lane in [1, 2, 3, 4] {
+                put_at(&mut activating, &plain.id, slot(player, Row::Units, lane));
+            }
+        }
+        put_at(&mut activating, &wide_activator().id, slot(P1, Row::Units, 5));
+        put_at(&mut activating, &plain.id, slot(P2, Row::Units, 5));
+        assert!(legal_actions_truncated(&activating, P1));
+        let activations = legal_actions(&activating, P1)
+            .iter()
+            .filter(|action| matches!(action, ActionBody::Activate { .. }))
+            .count();
+        assert_eq!(activations, MAX_CHOICE_COMBINATIONS);
     }
 }
