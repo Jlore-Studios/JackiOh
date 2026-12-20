@@ -50851,10 +50851,14 @@
         "approvals": [],
         "builder": "claude",
         "built_by": "claude-3",
-        "rejections": [],
+        "rejections": [
+          "claude"
+        ],
         "reviews": [],
         "sha": "de81dc54fe47a9a1ae85ee0bf9963af4e8462cb6",
-        "tiers": {}
+        "tiers": {
+          "claude": "medium"
+        }
       }
     },
     "8451": {
