@@ -321,7 +321,10 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
   // R8492000: a tab that does not hold the seat (another device took it, the server refused or called off the match)
   // has no running clock to read: it draws none, beats none and says no "Your turn".
   const held = holdsSeat(match.connection);
-  const clock = useFrameFor(useSeatFrame(match.clock, held), turnKeyOf(view));
+  const seatClock = useSeatFrame(match.clock, held);
+  const clock = useFrameFor(seatClock, turnKeyOf(view));
+  // After Play here the old frame is still the socket's until the fresh one lands: nothing of it is drawn or beaten.
+  const awaitingClock = held && match.clock !== null && seatClock === null;
 
   // What the server said when it refused the socket is for a debugger, not the player (below).
   const refusedWith = match.connection === "refused" ? (match.error ?? "no reason given") : null;
@@ -582,7 +585,7 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
         </>
       }
       turnClock={
-        held || view.result !== null ? (
+        (held && !awaitingClock) || view.result !== null ? (
           <Clock
             youMs={inMulligan ? mulliganMs : activeIsYou ? turnMs : null}
             opponentMs={inMulligan ? mulliganMs : activeIsYou ? null : turnMs}
@@ -594,7 +597,11 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
             activePlayer={view.result === null ? view.active : null}
             promptHolder={view.result === null ? promptHolderOf(view.pending, view.viewer) : null}
           />
-        ) : null
+        ) : (
+          // `false`, not null: the board draws its own frozen `view.clockMs` reading in place of a null slot, and a
+          // view's reading with no frame is read as running (its alarm would beat on it).
+          false
+        )
       }
       matchStatus={
         <>

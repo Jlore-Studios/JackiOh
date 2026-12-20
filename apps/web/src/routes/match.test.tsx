@@ -1894,7 +1894,8 @@ describe("R3767000 a game another tab or device took the seat of", () => {
 
 describe("R8492000 a tab that does not hold the seat has no turn clock, beats or Your turn title", () => {
   const NOW = 1_000_000;
-  const TURN = baseView({ viewer: "p1", active: "p1", turn: 3 });
+  // A server view always carries `clockMs`: the board would draw it as a frozen clock where its slot is null.
+  const TURN = baseView({ viewer: "p1", active: "p1", turn: 3, clockMs: 20_000 });
   let engine: FakeAudioEngine;
   let vibrate: ReturnType<typeof vi.fn>;
 
@@ -2015,11 +2016,11 @@ describe("R8492000 a tab that does not hold the seat has no turn clock, beats or
       live().onopen?.({});
       live().onmessage?.({ data: JSON.stringify({ type: "view", view: TURN, legal: [{ type: "endTurn" }] }) });
     });
-    // The old frame is the old deadline: it is not drawn while the fresh one is awaited.
+    // The old frame is the old deadline: no clock is drawn, none beats, while the fresh frame is awaited.
     expect(screen.getByTestId("match-status")).toHaveAttribute("data-connection", "open");
-    expect(screen.getByTestId("clock-you")).toHaveTextContent("—");
-    expect(turnClock()).not.toHaveAttribute("data-clock-side", "you");
+    expect(turnClock()).toBeNull();
     run(25_000);
+    expect(turnClock()).toBeNull();
     expect(alarmBeats()).toBe(booked);
     expect(vibrate).not.toHaveBeenCalled();
 
