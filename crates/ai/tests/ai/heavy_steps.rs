@@ -373,3 +373,100 @@ fn r8127000_the_one_ply_probe_still_steps_half_true_craft_a_card() {
         .expect("the step is accepted");
     assert!(discover_open(&next), "its first Discover open");
 }
+
+/// R8417000: C+ #27 Zephrys Zealotism and Core #97 Zephrys each rank every shipped card as they resolve; Core #79
+/// Twinspell gives the next Spell Echo, which runs its Cry again after the first Discover's answer.
+const ZEALOTISM: &str = "classicplus-027";
+const ZEPHYRS: &str = "core-097";
+const TWINSPELL: &str = "core-079";
+const MENACE: &str = "core-019";
+
+/// R8417000: the most scorer runs a decision affords (some 0.2 s each).
+const MOST_SCORER_RUNS: usize = 6;
+
+fn scorer_on(card: &str, mana: i32) -> GameState {
+    register_cards();
+    scenario(json!({
+        "seed": "r8417000", "active": AI, "turn": 9,
+        "p1": { "hand": [card, MENACE, VANILLA], "mana": mana, "library": DECK },
+        "p2": { "hand": ["core-011"], "library": DECK },
+    }))
+    .state()
+    .clone()
+}
+
+/// R8417000: a Play of either card pays `expensive_def_nodes` up front, so a decision affords at most six.
+#[test]
+fn r8417000_a_play_of_a_card_that_ranks_every_shipped_card_pays_for_at_most_six_runs_a_decision() {
+    for (card, mana) in [(ZEALOTISM, 4), (ZEPHYRS, 1)] {
+        let state = scorer_on(card, mana);
+        let play = play_of(&state, card);
+        let paid = 1 + AI_SEARCH.expensive_def_nodes as usize;
+        assert_eq!(surcharge_nodes(&state, AI, &play), paid - 1, "{card}'s play");
+        let (_, _, used) = charged(&state, &play, "r8417000");
+        assert_eq!(used, paid, "{card}: one node and the ranking's");
+        assert!(
+            AI_BUDGET.nodes / paid <= MOST_SCORER_RUNS,
+            "{card}: {} runs in {} nodes",
+            AI_BUDGET.nodes / paid,
+            AI_BUDGET.nodes
+        );
+    }
+}
+
+/// R8417000: an ordinary play beside either card pays its one node.
+#[test]
+fn r8417000_an_ordinary_play_beside_a_ranking_card_still_pays_one_node() {
+    let state = scorer_on(ZEALOTISM, 4);
+    let play = play_of(&state, MENACE);
+    let (stepped, announced, used) = charged(&state, &play, "r8417000-menace");
+    assert_eq!(surcharge_nodes(&state, AI, &play), 0);
+    assert_eq!((announced, used), (0, 1), "{:?}", stepped.events.len());
+}
+
+fn echoed_zephyrs() -> GameState {
+    register_cards();
+    let mut s = scenario(json!({
+        "seed": "r8417000-echo", "active": AI, "turn": 9,
+        "p1": { "hand": [ZEPHYRS], "backrow": [TWINSPELL], "mana": 6, "library": DECK },
+        "p2": { "hand": ["core-011"], "library": DECK },
+    }));
+    s.activate(TWINSPELL, json!({}));
+    s.state().clone()
+}
+
+/// R8417000: the Echo's second Discover opens as the first is answered, so that answer pays the ranking once it
+/// has run; the last answer opens nothing and pays its one node.
+#[test]
+fn r8417000_an_answer_that_opens_a_zephyrs_discover_pays_its_ranking() {
+    let expensive = AI_SEARCH.expensive_def_nodes as usize;
+    let state = echoed_zephyrs();
+    let play = play_of(&state, ZEPHYRS);
+    let (played, announced, used) = charged(&state, &play, "r8417000-play");
+    assert!(
+        discover_open(&played.state),
+        "PREMISE: the play opens the first Discover"
+    );
+    assert_eq!(
+        (announced, used),
+        (0, 1 + expensive),
+        "the play pays up front, once"
+    );
+
+    let first = first_answer(&played.state);
+    let (second, announced, used) = charged(&played.state, &first, "r8417000-first");
+    assert!(
+        discover_open(&second.state),
+        "PREMISE: the Echo opens a second Discover as the first is answered"
+    );
+    assert_eq!(
+        announced, expensive,
+        "the answer's ranking, which no play paid for"
+    );
+    assert_eq!(used, 1 + expensive);
+
+    let last = first_answer(&second.state);
+    let (closed, announced, used) = charged(&second.state, &last, "r8417000-last");
+    assert!(!discover_open(&closed.state), "PREMISE: nothing is left open");
+    assert_eq!((announced, used), (0, 1), "the last answer ranks nothing");
+}

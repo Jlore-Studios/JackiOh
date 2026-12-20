@@ -502,12 +502,38 @@ pub(crate) fn events_surcharge(events: &[GameEvent]) -> usize {
 }
 
 /// Post-step surcharge for unannounced expensive card resolves like random/graveyard casts,
-/// R5679000 for each ranking a turn's start ran (`turn_scorer_nodes`), and R8127000 for each whole-catalog
-/// Discover of a `catalog_discover_def_ids` card the step ran (`catalog_discover_charge`).
+/// R5679000 for each ranking a turn's start ran (`turn_scorer_nodes`), R8127000 for each whole-catalog
+/// Discover of a `catalog_discover_def_ids` card the step ran (`catalog_discover_charge`), and R8417000 for the
+/// ranking of a Zephyrs Discover an answer opened (`scorer_discover_charge`).
 pub fn announced_surcharge_nodes(state: &GameState, action: &ActionBody, stepped: &ReduceResult) -> usize {
     announced_cast_nodes(state, action, stepped)
         + turn_scorer_nodes(stepped)
         + catalog_discover_charge(state, action, stepped)
+        + scorer_discover_charge(state, action, stepped)
+}
+
+/// R8417000: `expensive_def_nodes` for a Discover of an `expensive_def_ids` card that a step opened with no Play,
+/// Activate or announced cast to pay for it: an Echoed Zephrys' second Discover.
+fn scorer_discover_charge(state: &GameState, action: &ActionBody, stepped: &ReduceResult) -> usize {
+    let ids = AI_SEARCH.expensive_def_ids;
+    let opened = stepped.state.pending.as_ref().is_some_and(|pending| {
+        pending.kind == PromptKind::Discover
+            && stands_for_any(&stepped.state, &pending.resume.def_id, ids)
+            && state
+                .pending
+                .as_ref()
+                .is_none_or(|before| before.id != pending.id)
+    });
+    if !opened || ranks_every_card(state, action) {
+        return 0;
+    }
+    let announced = stepped.events.iter().any(|event| {
+        matches!(event, GameEvent::CardAnnounced { def_id, .. } if stands_for_any(&stepped.state, def_id, ids))
+    });
+    if announced {
+        return 0;
+    }
+    AI_SEARCH.expensive_def_nodes.max(0) as usize
 }
 
 /// R8127000: `catalog_discover_nodes` for each whole-catalog Discover of an `AI_SEARCH.catalog_discover_def_ids`

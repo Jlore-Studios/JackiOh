@@ -395,7 +395,8 @@ pub struct AiSearch {
     /// and one a step casts without playing it once the step has run (`announced_surcharge_nodes`, #1347).
     /// Test-pinned: Spells; and each card of the shape is here or in `EXPENSIVE_WAIVED` (#7155).
     pub expensive_def_ids: &'static [&'static str],
-    /// Nodes a Play of an `expensive_def_ids` card pays beyond the one every `simulate` takes.
+    /// Nodes a Play of an `expensive_def_ids` card pays beyond the one every `simulate` takes, and each ranking
+    /// run no Play paid for. R8417000: 200 (100 before), at most six runs in 1,200 nodes.
     pub expensive_def_nodes: i32,
     /// R5679000: cards whose Start of turn ranks every shipped card (S #147.2 Wardrum Blob, VG #83): a step that
     /// starts a turn pays `expensive_def_nodes` for each its player's field holds.
@@ -529,7 +530,7 @@ pub const AI_SEARCH: AiSearch = AiSearch {
     fat_min_lethal: 60,
     fat_budget_nodes: 600,
     expensive_def_ids: &["core-097", "classicplus-027"],
-    expensive_def_nodes: 100,
+    expensive_def_nodes: 200,
     turn_scorer_def_ids: &["stinkyscape-147-2", "vainglorious-083"],
     memo_steps: 8,
     ai_turn_trap_ids: &["core-096"],
