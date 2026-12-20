@@ -128,15 +128,16 @@ mod tests {
         fn the_cap_applies_after_the_three_times() {
             let mut s = golem_board("fvh016-2-cap", true, 6);
             s.end_turn();
-            assert_eq!(attack_and_armor(&mut s), (15, 15));
+            // 18 capped at 10.
+            assert_eq!(attack_and_armor(&mut s), (10, 10));
         }
 
         #[test]
         fn r386_the_cap_moves_with_a_nerf() {
             let mut s = golem_board("fvh016-2-nerf", true, 6);
-            assert_eq!(crate::degrade_number(&mut s, ID, "cap"), 14);
+            assert_eq!(crate::degrade_number(&mut s, ID, "cap"), 9);
             s.end_turn();
-            assert_eq!(attack_and_armor(&mut s), (14, 14));
+            assert_eq!(attack_and_armor(&mut s), (9, 9));
         }
     }
 }

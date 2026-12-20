@@ -40,7 +40,8 @@ mod tests {
     const MELTDOWN: &str = "stinkyscape-t-meltdown-layer";
     const ALLY: &str = "stand-in (1) 4/4 R12/12";
     const BURN: &str = "classic-036"; // Burn: deal {damage} damage
-    const STRIKER: &str = "classic-049"; // Anti-Greed Machine: Rush
+    /// A 9/9 with Rush (C #49 Anti-Greed Machine was one until issue #8341 made it an 8/9).
+    const STRIKER: &str = "stand-in (3) 9/9 Rush";
 
     const HIT: i32 = 9;
     /// Past its 12 Health through Armor 4.

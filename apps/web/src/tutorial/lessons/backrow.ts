@@ -25,8 +25,8 @@ export const lesson: TutorialLesson = {
     "traininggrounds-002", // Personal Trainer
     "traininggrounds-044", // Legacy: Duplicating Felinors
     "traininggrounds-022", // Right-Hand Felinor
-    "traininggrounds-014", // Explosive Trap
-    "traininggrounds-013", // Explosive Runes
+    "traininggrounds-014", // Explosive Runes
+    "traininggrounds-013", // Explosive Trap
     "traininggrounds-024", // Goliath Situation
     "traininggrounds-060", // Legacy: Rush Token Farm
     "traininggrounds-019", // Extra Rations
@@ -45,7 +45,7 @@ export const lesson: TutorialLesson = {
     "traininggrounds-033", // Guerilla Felinor
     "traininggrounds-001", // Spikey Steven
     "traininggrounds-022", // Right-Hand Felinor
-    "traininggrounds-014", // Explosive Trap
+    "traininggrounds-014", // Explosive Runes
     "traininggrounds-024", // Goliath Situation
     "traininggrounds-019", // Extra Rations
     "traininggrounds-060", // Legacy: Rush Token Farm

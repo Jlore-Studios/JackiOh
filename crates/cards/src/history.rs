@@ -2909,19 +2909,19 @@ pub(crate) fn anti_magic_monkey_before_5700() -> CardScripts {
 
 pub(crate) fn plastanium_wall_before_5700() -> CardScripts {
     use crate::scripts::stinkyscape_plus::{
-        c065_thorium_wall::embiggened_wall, c066_plastanium_wall::plastanium_wall,
+        c065_thorium_wall::embiggened_wall_before_balance_vi, c066_plastanium_wall::plastanium_wall,
     };
     CardScripts {
-        base: plastanium_wall(embiggened_wall(), false),
-        radiant: plastanium_wall(embiggened_wall(), false),
+        base: plastanium_wall(embiggened_wall_before_balance_vi(), false),
+        radiant: plastanium_wall(embiggened_wall_before_balance_vi(), false),
     }
 }
 
 pub(crate) fn thorium_wall_before_5700() -> CardScripts {
-    use crate::scripts::stinkyscape_plus::c065_thorium_wall::embiggened_wall;
+    use crate::scripts::stinkyscape_plus::c065_thorium_wall::embiggened_wall_before_balance_vi;
     CardScripts {
-        base: embiggened_wall(),
-        radiant: embiggened_wall(),
+        base: embiggened_wall_before_balance_vi(),
+        radiant: embiggened_wall_before_balance_vi(),
     }
 }
 

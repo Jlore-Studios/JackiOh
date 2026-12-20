@@ -7724,15 +7724,15 @@ traininggrounds-013: # Explosive Runes
   voice:
     cast: The runes ignite!
   zh:
-    name: 爆炸符文
-    base: 当一个敌方单位攻击你的英雄时揭示：对所有敌人造成{damage}点伤害。
-    radiant: "穿透\n当一个敌方单位攻击你的英雄时揭示：对所有敌人造成{damage}点伤害。"
+    name: 爆炸陷阱
+    base: 当一个敌方单位攻击你的英雄时揭示：对所有敌方单位造成{damage}点伤害。
+    radiant: "穿透\n当一个敌方单位攻击你的英雄时揭示：对所有敌方单位造成{damage}点伤害。"
 traininggrounds-014: # Explosive Trap
   flavour: Please wipe your feet. Actually, please don't.
   voice:
     cast: Surprise! Kaboom!
   zh:
-    name: 爆炸陷阱
+    name: 爆炸符文
     base: "践踏\n当你的对手打出一个单位时揭示：在其结算后，对其造成{damage}点伤害。"
     radiant: "穿透，践踏\n当你的对手打出一个单位时揭示：在其结算后，对其造成{damage}点伤害。"
 traininggrounds-015: # In a hurry

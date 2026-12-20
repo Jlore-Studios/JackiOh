@@ -86,7 +86,8 @@ mod tests {
         fn r5256002_r5238000_embiggened_adds_6_stacks_with_temporary_1_to_6() {
             let mut s = holding("fvh016-embiggened", false);
             s.play(ID, json!({ "embiggen": true }));
-            s.expect_mana(P1, 0);
+            // Of p1's 4, Embiggened costs (3) (issue #8341).
+            s.expect_mana(P1, 1);
             assert_eq!(counts(&s, false), vec![1, 2, 3, 4, 5, 6]);
         }
 
@@ -96,11 +97,11 @@ mod tests {
             s.play(ID, json!({ "embiggen": true }));
             s.end_turn();
             assert_eq!((stacks(&s).len(), golems(&s)), (5, 1));
-            assert_eq!(s.state().players[P1].market_credits, Some(15));
+            assert_eq!(s.state().players[P1].market_credits, Some(20));
             next_turn_of(&mut s, P1);
             s.end_turn();
             assert_eq!((stacks(&s).len(), golems(&s)), (4, 2));
-            assert_eq!(s.state().players[P1].market_credits, Some(30));
+            assert_eq!(s.state().players[P1].market_credits, Some(40));
         }
 
         #[test]
@@ -128,7 +129,7 @@ mod tests {
             s.play(ID, json!({ "embiggen": true }));
             s.end_turn();
             assert_eq!((stacks(&s).len(), golems(&s)), (5, 1));
-            assert_eq!(s.state().players[P1].market_credits, Some(30));
+            assert_eq!(s.state().players[P1].market_credits, Some(40));
             let golem = must(
                 units_on_field_of(s.state(), P1)
                     .into_iter()
@@ -140,7 +141,7 @@ mod tests {
             next_turn_of(&mut s, P1);
             s.end_turn();
             assert_eq!((stacks(&s).len(), golems(&s)), (4, 2));
-            assert_eq!(s.state().players[P1].market_credits, Some(60));
+            assert_eq!(s.state().players[P1].market_credits, Some(80));
         }
 
         #[test]

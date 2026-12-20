@@ -9,6 +9,9 @@
 //! The Activate (B3.2, R384) places one token on each of `param(ctx, "tokens")` different random units
 //! on the field, either side (`placePlagueRandom`, R60: fewer units, fewer placements). Each is a
 //! placement, so a C #27 Pestilent Slime's multiplier applies. It is not a play.
+//! R8341001: since Stinkyscape++ Balance Changes VI the count is a uniform draw from
+//! `param(ctx, "fewestTokens")` to `param(ctx, "tokens")` at each Activate, 1~2 on the base face; the
+//! Radiant face's 2~2 draws nothing. No count is better than another, so Lucky does not touch it (R32).
 
 use jackioh_engine::prelude::*;
 use jackioh_engine::effects::place_plague_random;
@@ -39,7 +42,15 @@ fn aura<'a>(a: HookArgs<'a>) -> Vec<AuraEntry<'a>> {
     entries
 }
 
-pub fn script() -> CardScripts {
+/// R8341001: how many Units this Activate reaches, `fewestTokens` to `tokens` with one draw when they
+/// differ.
+fn tokens_rolled(ctx: &mut EffectContext<'_>) -> i32 {
+    let most = param(&*ctx, "tokens");
+    let fewest = param(&*ctx, "fewestTokens").min(most);
+    if fewest == most { most } else { fewest + ctx.sink.rng.int(most - fewest + 1) }
+}
+
+fn toxins(rolls: bool) -> CardScripts {
     let toxins = Script {
         aura: Some(aura_hook(aura)),
         activations: vec![ActivationDecl {
@@ -51,9 +62,10 @@ pub fn script() -> CardScripts {
             modes: vec![],
             can_activate: None,
             has: None,
-            run: hook(|ctx| {
+            run: hook(move |ctx| {
+                let count = if rolls { tokens_rolled(ctx) } else { param(&*ctx, "tokens") };
                 vec![place_plague_random(json_as(json!({
-                    "count": param(ctx, "tokens"),
+                    "count": count,
                     "amount": 1,
                     "scope": { "side": "any", "rows": ["units"] },
                 })))]
@@ -69,10 +81,19 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
+pub fn script() -> CardScripts {
+    toxins(true)
+}
+
+/// R767000: before Stinkyscape++ Balance Changes VI, `tokens` Units on both faces, no draw.
+pub fn script_before_balance_vi() -> CardScripts {
+    toxins(false)
+}
+
 // R69, R384, R60, R386.
 #[cfg(test)]
 mod tests {
-    use super::{script, ID};
+    use super::{script, script_before_balance_vi, ID};
     use crate::testing::*;
 
     const TOXINS: &str = "classic-042";
@@ -109,6 +130,7 @@ mod tests {
                 js(&crate::card_def(ID).params),
                 json!([
                     { "key": "tokens", "base": 2, "radiant": 2, "better": "up", "step": 1, "min": 1 },
+                    { "key": "fewestTokens", "base": 1, "radiant": 2, "better": "up", "step": 1, "min": 1 },
                     { "key": "stats", "base": 1, "radiant": 2, "better": "up", "step": 1, "min": 1 },
                 ]),
             );
@@ -221,14 +243,37 @@ mod tests {
                 s.expect_stats(MENACE, json!({ "attack": 7, "maxHealth": 7 }));
             }
 
-            #[test]
-            fn r384_activate_one_token_on_each_of_two_different_random_units_either_side() {
-                crate::register_all();
+            /// The three units' tokens after one Activate at an RNG cursor `offset` further on.
+            fn placed_at(offset: u32) -> [i32; 3] {
                 let mut s = with_toxins(false, json!([VANILLA, TIMMY]), json!([MENACE]));
+                s.state_mut().rng_cursor += offset;
                 s.activate(TOXINS, json!({}));
-                let tokens = [tokens_on(&s, PlayerId::P1, 1), tokens_on(&s, PlayerId::P1, 2), tokens_on(&s, PlayerId::P2, 1)];
-                assert_eq!(tokens.iter().filter(|&&count| count == 1).count(), 2);
-                assert_eq!(tokens.iter().filter(|&&count| count == 0).count(), 1);
+                [tokens_on(&s, PlayerId::P1, 1), tokens_on(&s, PlayerId::P1, 2), tokens_on(&s, PlayerId::P2, 1)]
+            }
+
+            #[test]
+            fn r8341001_activate_one_token_on_each_of_1_or_2_different_random_units_both_counts_drawn() {
+                crate::register_all();
+                let mut reached = Vec::new();
+                for offset in 0..32 {
+                    let tokens = placed_at(offset);
+                    assert!(tokens.iter().all(|&count| count <= 1), "{tokens:?}");
+                    reached.push(tokens.iter().sum::<i32>());
+                }
+                assert!(reached.iter().all(|&count| count == 1 || count == 2), "{reached:?}");
+                assert!(reached.contains(&1) && reached.contains(&2), "{reached:?}");
+            }
+
+            #[test]
+            fn r8341001_before_balance_vi_it_was_always_two_different_random_units_either_side() {
+                crate::register_all();
+                crate::under_kept(ID, script_before_balance_vi(), || {
+                    for offset in 0..8 {
+                        let tokens = placed_at(offset);
+                        assert_eq!(tokens.iter().filter(|&&count| count == 1).count(), 2);
+                        assert_eq!(tokens.iter().filter(|&&count| count == 0).count(), 1);
+                    }
+                });
             }
 
             #[test]
@@ -256,6 +301,8 @@ mod tests {
             fn e19_a_c_27_pestilent_slime_doubles_its_share() {
                 crate::register_all();
                 let mut s = with_toxins(false, json!([SLIME]), json!([MENACE]));
+                // R8341001: both counts at least, so both units take one placement.
+                step_param(s.card_mut(TOXINS), "fewestTokens", 1);
                 s.activate(TOXINS, json!({}));
                 assert_eq!(tokens_on(&s, PlayerId::P1, 1), 2);
                 assert_eq!(tokens_on(&s, PlayerId::P2, 1), 1);
@@ -270,10 +317,11 @@ mod tests {
             }
 
             #[test]
-            fn r386_an_upgrade_of_tokens_places_on_3_different_units() {
+            fn r386_upgrades_of_both_counts_to_3_place_on_3_different_units() {
                 crate::register_all();
                 let mut s = with_toxins(false, json!([VANILLA, TIMMY]), json!([MENACE]));
                 step_param(s.card_mut(TOXINS), "tokens", 1);
+                step_param(s.card_mut(TOXINS), "fewestTokens", 2);
                 s.activate(TOXINS, json!({}));
                 assert_eq!(
                     [tokens_on(&s, PlayerId::P1, 1), tokens_on(&s, PlayerId::P1, 2), tokens_on(&s, PlayerId::P2, 1)],

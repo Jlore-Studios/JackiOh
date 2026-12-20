@@ -1446,9 +1446,16 @@ pub fn legal_selections_for(
                     }
                 }
                 FilterOf::Zone => {
+                    let any_zone = filter.and_then(|filter| filter.any_zone) == Some(true);
                     for row in BOTH_ROWS {
                         for slot in crate::zones::slots_of(side, row) {
-                            if !crate::zones::is_open(state, slot) {
+                            // R8341005: `anyZone` takes a filled zone too, never one in a hole.
+                            let offered = if any_zone {
+                                !crate::geometry::in_hole(state, slot)
+                            } else {
+                                crate::zones::is_open(state, slot)
+                            };
+                            if !offered {
                                 continue;
                             }
                             let selection = Selection::Zone {

@@ -11,6 +11,13 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
+/// R767000: before Stinkyscape++ Balance Changes VI, four times its face embiggened (R8341000).
+pub fn script_before_balance_vi() -> CardScripts {
+    let base = super::c065_thorium_wall::embiggened_wall_before_balance_vi();
+    let radiant = super::c065_thorium_wall::embiggened_wall_before_balance_vi();
+    CardScripts { base, radiant }
+}
+
 /// R767000: replays through v0.6.5c, whose Walls' bonus a set or a Buff multiplied (#3935).
 pub fn script_v0_6_5c() -> CardScripts {
     let base = super::c065_thorium_wall::embiggened_wall_v0_6_5c();
@@ -26,7 +33,7 @@ mod tests {
     use super::super::c065_thorium_wall::fixture;
 
     #[test]
-    fn r3555001_r5700001_embiggened_it_is_giga_at_4_20_radiant_8_40() {
+    fn r8341000_r5700001_embiggened_it_is_giga_at_5_25_radiant_10_50() {
         for radiant in [false, true] {
             let mut s = weapon_board(
                 &format!("s67-embiggened-{radiant}"),
@@ -35,7 +42,7 @@ mod tests {
             );
             s.play(ID, json!({ "zone": 1, "embiggen": true }));
             assert_eq!(s.card(ID).giga, Some(true), "radiant {radiant}");
-            let (attack, health) = if radiant { (8, 40) } else { (4, 20) };
+            let (attack, health) = if radiant { (10, 50) } else { (5, 25) };
             s.expect_stats(ID, json!({ "attack": attack, "maxHealth": health }));
         }
     }
@@ -75,7 +82,7 @@ mod tests {
         for radiant in [false, true] {
             let mut s = fixture::embiggened(ID, radiant, &format!("s67-set-{radiant}"));
             fixture::set_all(&mut s, 3, 3);
-            let (attack, health) = if radiant { (8, 40) } else { (4, 20) };
+            let (attack, health) = if radiant { (10, 50) } else { (5, 25) };
             s.expect_stats(ID, json!({ "attack": attack, "maxHealth": health }));
         }
     }
@@ -85,7 +92,7 @@ mod tests {
         for radiant in [false, true] {
             let mut s = fixture::embiggened(ID, radiant, &format!("s67-buff-{radiant}"));
             fixture::tune(&mut s, ID, json!({ "health": 5 }));
-            let (attack, health) = if radiant { (8, 45) } else { (4, 25) };
+            let (attack, health) = if radiant { (10, 55) } else { (5, 30) };
             s.expect_stats(ID, json!({ "attack": attack, "maxHealth": health }));
         }
     }

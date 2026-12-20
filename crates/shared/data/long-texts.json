@@ -407,10 +407,10 @@
     },
     "classicplus-040": {
       "base": {
-        "en": "Choose one, where X is the mana you pay for this, at least 1. Each number is rounded down and is never below 1.\nMilitary: your Units on the field and in your hand get +(X−1) Attack and Rush.\nEducation: shuffle ⌊5X/3⌋−2 random Radiant Books into your deck. Each has Cast on draw and aims at enemies when it harms and at your side when it helps.\nCulture: each card on your side of the field, in your hand and in your deck has an 8X% chance to become Radiant.\nHealthcare: your Units on the field and in your hand get +(2X−2) Health and Armor X."
+        "en": "Choose one, where X is the mana you pay for this, at least 1. Each number is rounded down and is never below 1.\nMilitary: your Units on the field and in your hand get +(⌊X/2⌋+1) Attack and Rush.\nEducation: shuffle X random Radiant Books into your deck. Each has Cast on draw and aims at enemies when it harms and at your side when it helps.\nCulture: each card on your side of the field, in your hand and in your deck has a (9X+5)% chance to become Radiant.\nHealthcare: your Units on the field and in your hand get +2X Health and Armor X."
       },
       "radiant": {
-        "en": "Choose one, where X is the mana you pay for this, at least 1. Each number is rounded down and is never below 1.\nMilitary: your Units on the field and in your hand get +(3X−3) Attack and Rush.\nEducation: shuffle ⌊17X/5⌋−2 random Radiant Books into your deck. Each has Cast on draw and aims at enemies when it harms and at your side when it helps.\nCulture: each card on your side of the field, in your hand and in your deck has a 20X% chance to become Radiant.\nHealthcare: your Units on the field and in your hand get +(5X−1) Health and Armor 2X."
+        "en": "Choose one, where X is the mana you pay for this, at least 1. Each number is rounded down and is never below 1.\nMilitary: your Units on the field and in your hand get +⌊9X/4⌋ Attack and Rush.\nEducation: shuffle 3X−1 random Radiant Books into your deck. Each has Cast on draw and aims at enemies when it harms and at your side when it helps.\nCulture: each card on your side of the field, in your hand and in your deck has a (20X+10)% chance to become Radiant.\nHealthcare: your Units on the field and in your hand get +(5X+1) Health and Armor 2X."
       }
     },
     "classicplus-042": {

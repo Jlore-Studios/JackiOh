@@ -296,6 +296,7 @@ attribution is required when they play in the game.
 | `intro-stinkyscapeplus-142-2` | `apps/web/public/audio/music/intro-stinkyscapeplus-142-2.m4a` | Intro of Stinkyscape+ #142.2 Swarm Golem (token printed Legendary): square lead, metal pad, synth bass, F dorian, 4/4 at 133 | 6.6 s |
 | `intro-stinkyscapeplus-145` | `apps/web/public/audio/music/intro-stinkyscapeplus-145.m4a` | Intro of Stinkyscape+ #145 Fire Beam mk5 (Legendary): synth brass, brass, contrabass, C minor, 4/4 at 113 | 7.6 s |
 | `intro-stinkyscapeplus-148` | `apps/web/public/audio/music/intro-stinkyscapeplus-148.m4a` | Intro of Stinkyscape+ #148 Scourge Mortar mk5 (Legendary): synth brass, brass, contrabass, D harmonic minor, 4/4 at 109 | 7.8 s |
+| `intro-stinkyscapeplus-154` | `apps/web/public/audio/music/intro-stinkyscapeplus-154.m4a` | Intro of Stinkyscape+ #154 Chaos Accelerator (Legendary): square lead, xylophone, tuba, A harmonic minor, 5/4 at 156 | 7.0 s |
 | `intro-stinkyscapeplus-155` | `apps/web/public/audio/music/intro-stinkyscapeplus-155.m4a` | Intro of Stinkyscape+ #155 The Far Vagabond (Mythic): flute, strings, cello, D major, 4/4 at 126 | 10.7 s |
 | `intro-stinkyscapeplus-156` | `apps/web/public/audio/music/intro-stinkyscapeplus-156.m4a` | Intro of Stinkyscape+ #156 Horizon Breaker (Mythic): trumpet, strings, contrabass, E dorian, 4/4 at 118 | 9.3 s |
 | `intro-stinkyscapeplus-157` | `apps/web/public/audio/music/intro-stinkyscapeplus-157.m4a` | Intro of Stinkyscape+ #157 Phantom Shipyard (Legendary): horn, horn, contrabass, D-flat major, 4/4 at 129 | 6.8 s |

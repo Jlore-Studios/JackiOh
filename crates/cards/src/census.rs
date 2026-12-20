@@ -263,8 +263,8 @@ pub const CENSUS: &[SetCensus] = &[
             ("Common", 36),
             ("Rare", 47),
             // R5691005.
-            ("Epic", 41),
-            ("Legendary", 29),
+            ("Epic", 40),
+            ("Legendary", 30),
             ("Mythic", 13),
         ],
     },
@@ -507,10 +507,11 @@ pub fn tag_count(tag: Tag) -> usize {
                 + shipped_count(SetName::StinkyscapePlusPlus, 1)
         }
         // Meditative+ #11 to #13, the Living Potions (R1178000). Felinors vs Humans #85 and #86.
+        // Vainglorious #74, #75 and #77, and the tokens #78.1 to #78.3 (R8341007).
         Tag::Potion => {
             shipped_count(SetName::MeditativePlus, 3)
                 + shipped_count(SetName::FelinorsVsHumans, 2)
-                + shipped_count(SetName::Vainglorious, 3)
+                + shipped_count(SetName::Vainglorious, 6)
         }
         // R1837000, ahead of Stinkyscape: Core #100, #26 to #29; Classic #90; Classic+ #32 to #32.3.
         // Stinkyscape #4.1 to #4.6, #7, #112, #10 to #12 and their nine tokens; Felinors vs Humans #82,

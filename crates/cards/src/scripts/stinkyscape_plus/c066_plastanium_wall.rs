@@ -41,6 +41,14 @@ pub fn script() -> CardScripts {
     }
 }
 
+/// R767000: before Stinkyscape++ Balance Changes VI, four times its face embiggened (R8341000).
+pub fn script_before_balance_vi() -> CardScripts {
+    CardScripts {
+        base: plastanium_wall(super::c065_thorium_wall::embiggened_wall_before_balance_vi(), true),
+        radiant: plastanium_wall(super::c065_thorium_wall::embiggened_wall_before_balance_vi(), true),
+    }
+}
+
 /// R767000: replays through v0.6.5c, whose Walls' bonus a set or a Buff multiplied (#3935).
 pub fn script_v0_6_5c() -> CardScripts {
     CardScripts {
@@ -147,7 +155,7 @@ mod tests {
         }
 
         #[test]
-        fn r3555001_embiggened_it_is_giga_at_0_16() {
+        fn r8341000_embiggened_it_is_giga_at_0_20() {
             let mut s = weapon_board(
                 "s66-embiggened",
                 json!({ "hand": [ID], "mana": 10 }),
@@ -155,7 +163,7 @@ mod tests {
             );
             s.play(ID, json!({ "zone": 1, "embiggen": true }));
             assert_eq!(s.card(ID).giga, Some(true));
-            s.expect_stats(ID, json!({ "attack": 0, "maxHealth": 16 }));
+            s.expect_stats(ID, json!({ "attack": 0, "maxHealth": 20 }));
         }
     }
 
@@ -171,7 +179,7 @@ mod tests {
         }
 
         #[test]
-        fn r3555001_embiggened_it_is_giga_at_0_32() {
+        fn r8341000_embiggened_it_is_giga_at_0_40() {
             let mut s = weapon_board(
                 "s66-radiant-embiggened",
                 json!({ "hand": [card_spec(ID, true)], "mana": 10 }),
@@ -179,7 +187,7 @@ mod tests {
             );
             s.play(ID, json!({ "zone": 1, "embiggen": true }));
             assert_eq!(s.card(ID).giga, Some(true));
-            s.expect_stats(ID, json!({ "attack": 0, "maxHealth": 32 }));
+            s.expect_stats(ID, json!({ "attack": 0, "maxHealth": 40 }));
             assert_eq!(s.stats(ID).armor, 2);
         }
     }

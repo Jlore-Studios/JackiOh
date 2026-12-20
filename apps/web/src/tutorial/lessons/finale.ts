@@ -49,7 +49,7 @@ export const lesson: TutorialLesson = {
     "traininggrounds-006", // Chosen by the Sun
     "traininggrounds-011", // Thwomp
     "traininggrounds-046", // Legacy: Hit Job
-    "traininggrounds-014", // Explosive Trap
+    "traininggrounds-014", // Explosive Runes
     "traininggrounds-024", // Goliath Situation
   ],
   retryTip: "Play your Legendary cards when they can do the most, and keep a unit back to copy or to make bigger.",

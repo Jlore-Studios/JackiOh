@@ -1809,6 +1809,11 @@ pub struct TargetFilter {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub check: Option<String>,
+    /// R8341005: a zone pick may name a filled zone too, not only an open one (C+ #34 Memory Leak's Lock); a
+    /// zone in a hole is never offered (R3554000).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub any_zone: Option<bool>,
 }
 
 string_union! {

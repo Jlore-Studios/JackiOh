@@ -1,4 +1,4 @@
-// R3572001: the held Stinkyscape+ set's placeholder scenes, one per Legendary and Mythic (42 of them), in
+// R3572001: the held Stinkyscape+ set's placeholder scenes, one per Legendary and Mythic (43 of them), in
 // Stinkyscape's deep-space look (ART.md, "The Stinkyscape+ set's placeholder scenes"). A card of the set is
 // drawn by stinkyscapeplus.ts's painter until a later brief pass gives it a scene of its own; a Legendary or
 // Mythic must clear its rarity's detail floor and use every layer (richness.ts), so each draws a scene from
@@ -17,9 +17,9 @@ export type PlusFamily = "terminus" | "swarm" | "mindustrial" | "human" | "spell
 export type PlusRarity = "Legendary" | "Mythic";
 
 /**
- * The 42 Legendaries and Mythics of Stinkyscape+ (no token: a token is a Terminus Starship, an Automa-ζ or drawn by the
+ * The 43 Legendaries and Mythics of Stinkyscape+ (no token: a token is a Terminus Starship, an Automa-ζ or drawn by the
  * painter): `[id, family, rarity]`, in card order. No Legendary or Mythic carries Starship. #5691 raised Jayaad to
- * Legendary and Horizon Breaker to Mythic, each from Epic.
+ * Legendary and Horizon Breaker to Mythic, each from Epic, and #8341 Chaos Accelerator to Legendary.
  */
 export const STINKY_PLUS_SCENE_CARDS: readonly (readonly [string, PlusFamily, PlusRarity])[] = [
   ["stinkyscapeplus-003", "swarm", "Legendary"], // High Evolutionary
@@ -60,6 +60,7 @@ export const STINKY_PLUS_SCENE_CARDS: readonly (readonly [string, PlusFamily, Pl
   ["stinkyscapeplus-142", "spell", "Legendary"], // Call to Chaos (Mindustrial-Swarm Edition)
   ["stinkyscapeplus-145", "spell", "Legendary"], // Fire Beam mk5
   ["stinkyscapeplus-148", "spell", "Legendary"], // Scourge Mortar mk5
+  ["stinkyscapeplus-154", "spell", "Legendary"], // Chaos Accelerator
   ["stinkyscapeplus-155", "spell", "Mythic"], // The Far Vagabond
   ["stinkyscapeplus-156", "spell", "Mythic"], // Horizon Breaker
   ["stinkyscapeplus-157", "spell", "Legendary"], // Phantom Shipyard

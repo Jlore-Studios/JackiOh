@@ -412,6 +412,11 @@ pub enum Enchantment {
         group: String,
         amount: i32,
     },
+    /// R8341006 (FvH #29 Book of Legends): "Overload (`amount`)" given to a card, paid as it resolves
+    /// (`effects::mana::pay_enchanted_overload`).
+    Overload {
+        amount: i32,
+    },
 }
 
 /// R437: a mark on a card, and the color key the client draws it with ("purple").
