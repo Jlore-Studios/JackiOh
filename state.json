@@ -54505,6 +54505,7 @@
       "queued_at": "2026-12-20T20:45:24Z",
       "run_id": "50677905389",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1315,
       "started_at": "2026-12-20T20:46:52Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -81033,9 +81034,33 @@
         "title": "Patch: a tab whose seat moved to another device, or whose match is gone, stops its turn clock, its warning beats and its Your turn title",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-8"
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "d143c6f68e4100c9723393de1601fe09ed61e1e8",
+        "issue": 8355,
+        "merged_at": "2026-12-20T22:21:28Z",
+        "n": 1315,
+        "pr": 8529,
+        "queued_at": "2026-12-20T22:21:28Z",
+        "sha": "cef60e927835a49358023d4705bcfd45414d0e19",
+        "status": "queued",
+        "title": "Patch (part 4 of 16): puzzles in the browser: the practice host's puzzle game and the WebAssembly bindings",
+        "tries": 0
       }
     ],
-    "count": 1314
+    "count": 1315
   },
   "statistics": {
     "at": "2026-12-20T22:10:55Z"
