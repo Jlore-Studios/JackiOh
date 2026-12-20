@@ -53629,24 +53629,22 @@
       "failures": 0,
       "file_wait": {
         "behind": [
+          8529,
+          8528,
           8403,
           8400,
-          8091,
-          8355,
-          8417
+          8091
         ],
-        "building": [
-          8355,
-          8417
-        ],
+        "building": [],
         "ends": "2026-12-20T22:19:22Z",
         "paths": [
+          "docs/v0.3.0/SURFACE.md",
+          "crates/ai/src/simulate.rs",
           "crates/engine/src/wire/view.rs",
           "crates/engine/src/damage.rs",
           "crates/engine/src/view_for.rs",
           "crates/cards/tests/cross/mod.rs",
           "spec/10-engine-guide/10.8-viewfor.md",
-          "docs/v0.3.0/SURFACE.md",
           "crates/engine/src/script.rs",
           "crates/engine/src/testkit/golden.rs",
           "crates/engine/tests/rules/meditative_riders.rs",
@@ -53656,8 +53654,7 @@
           "crates/engine/src/replacements.rs",
           "crates/engine/src/draw.rs",
           "crates/engine/src/testkit/invariants.rs",
-          "crates/engine/tests/rules/prompt_kinds.rs",
-          "crates/ai/src/simulate.rs"
+          "crates/engine/tests/rules/prompt_kinds.rs"
         ],
         "since": "2026-12-20T20:19:22Z"
       },
