@@ -51133,6 +51133,13 @@
       "started_at": "2026-12-20T05:10:03Z",
       "stop_requested": false,
       "taken_asks": []
+    },
+    "8464": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-20T04:14:55Z",
+      "issue": 7990,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
