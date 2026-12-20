@@ -6,6 +6,7 @@ import { apiRequest, type SendOptions } from "./api.ts";
 import { sessionRequest, withSession } from "./gate.ts";
 import { cachedRead, keepRead, updateCachedRead } from "./readCache.ts";
 import { readSession } from "./session.ts";
+import type { BotBadge } from "../wire/generated/BotBadge.ts";
 
 /** R1436 */
 export type PlayerRef = { profileId: string; username: string };
@@ -37,6 +38,8 @@ export type Challenge = {
   roomCode: string;
   mode: "bo1" | "bo3" | "random";
   expiresAt: string;
+  /** R7862008: a challenge one of `from`'s bot tokens made: the token's name and its owner's username. */
+  fromBot?: BotBadge;
 };
 
 export type ChatMessage = { id: string; from: string; to: string; body: string; createdAt: string; read: boolean };

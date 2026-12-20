@@ -258,6 +258,12 @@ export const paths = {
   decks: "/decks",
   play: "/play",
   account: "/account",
+  /** #7863: the account's bot tokens; a 404 while the Bot API is off. */
+  accountBots: "/account/bots",
+  /** #7863, R7861009: the Bot Arena's public leaderboard; a 404 while the Bot API is off. */
+  arena: "/arena",
+  /** #7864: the Bot API's documentation, public and static. */
+  developers: "/developers",
   practice: "/practice",
   /** R8375000 */
   tutorial: "/tutorial",

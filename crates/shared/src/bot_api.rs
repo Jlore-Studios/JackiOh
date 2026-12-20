@@ -406,6 +406,22 @@ pub struct BotApiRank {
     pub draws: u32,
 }
 
+/// `GET /api/account/bots/:id/standing` (R7863000): one token's health as its person's bots page reads it,
+/// through the person's own session: its standing as `GET /api/bot/v1/standing` answers it, its qualifier
+/// progress and its arena rating.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct BotTokenHealth {
+    pub standing: BotApiStanding,
+    pub qualifier: QualifierProgress,
+    pub arena: BotApiArenaRating,
+}
+
 /// R7862005, R7862008: what marks a bot wherever a person sees it: a challenge from a token, a token's
 /// leaderboard row. The token's name and its owner's username.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]

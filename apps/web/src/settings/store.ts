@@ -22,6 +22,11 @@ export type Settings = {
   muteOpponentEmotes: boolean;
   /** R2990004 */
   muteSpectatorEmotes: boolean;
+  /**
+   * R7862003: the unranked queue may pair this account with a player's bot; off by default. The server reads
+   * it from the account's copy of this group (`gameplay.matchPlayerBots`), so it is never device-only.
+   */
+  matchPlayerBots: boolean;
 };
 
 export type SettingKey = keyof Settings;
@@ -39,6 +44,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   lowGraphics: false,
   muteOpponentEmotes: false,
   muteSpectatorEmotes: false,
+  matchPlayerBots: false,
 });
 
 /** The kept keys, in storage order; any other (an older device's `publicStats`) is dropped (R2000000). */
@@ -53,6 +59,7 @@ const SETTING_KEYS: readonly SettingKey[] = [
   "lowGraphics",
   "muteOpponentEmotes",
   "muteSpectatorEmotes",
+  "matchPlayerBots",
 ];
 
 const REDUCE_MOTION_ATTRIBUTE = "data-reduce-motion";
