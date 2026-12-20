@@ -741,9 +741,9 @@ export function App(): ReactElement {
       const coop = watchCoopOf(window.location.search);
       return (
         <Gated key={path} engine>
-          {() => (
+          {(account) => (
             <EngineGate>
-              <WatchRoute key={coop ? `${friendId}:coop` : friendId} matchId={watchId} friendId={friendId} coop={coop} />
+              <WatchRoute key={coop ? `${friendId}:coop` : friendId} matchId={watchId} friendId={friendId} coop={coop} token={account.token} />
             </EngineGate>
           )}
         </Gated>

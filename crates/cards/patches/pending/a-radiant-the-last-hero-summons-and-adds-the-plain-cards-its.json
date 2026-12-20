@@ -1,0 +1,30 @@
+{
+  "title": "A Radiant The Last Hero summons and adds the plain cards its row names",
+  "sources": "#8486",
+  "notes": "Vainglorious #96.1 The Last Hero's Radiant face summons and adds base cards: the Jade Beauty, the Drone Battleship layers, the Toxopid and the Terminus tokens are no longer Radiant (R8486000).",
+  "player": {
+    "title": "The Last Hero's Radiant summons",
+    "new": [],
+    "balance": [],
+    "changes": [],
+    "text": [],
+    "fixes": [
+      "A Radiant The Last Hero now summons the plain Jade Beauty, Drone Battleship and Toxopid and adds plain Terminus tokens, as its text reads. It is still 20/20 and Always Mighty."
+    ]
+  },
+  "cards": [],
+  "plays": [
+    "classicplus-031",
+    "classicplus-043",
+    "felinorsvshumans-114",
+    "meditative-059",
+    "stinkyscape-109",
+    "stinkyscape-111",
+    "stinkyscapeplus-005",
+    "stinkyscapeplus-006",
+    "stinkyscapeplus-017",
+    "stinkyscapeplus-018",
+    "stinkyscapeplusplus-042",
+    "vainglorious-096"
+  ]
+}

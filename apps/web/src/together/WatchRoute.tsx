@@ -23,7 +23,7 @@ import Game from "../game/Game.tsx";
 import { ModifierList } from "../game/ModifierList.tsx";
 import { CatalogContext } from "../game/catalog.ts";
 import { MS_PER_SECOND } from "../game/clockConstants.ts";
-import { createWakeProbe, parseServerFrame } from "../game/net.ts";
+import { createWakeProbe, parseServerFrame, UNAUTHORIZED_CLOSE_CODE } from "../game/net.ts";
 import type { AutomatedSeats } from "../bots/automated.ts";
 import { AutomatedSeatsLine } from "../bots/AutomatedBadge.tsx";
 import { DuosChromeContext } from "../duos/context.ts";
@@ -34,7 +34,6 @@ import { Loading, ShellPanel } from "../main.tsx";
 import { matchSocketUrl, serverSocketUrl } from "../net/api.ts";
 import { paths } from "../net/navigate.ts";
 import type { ReceivedPing } from "../net/duos.ts";
-import { readSession } from "../net/session.ts";
 import { socketProtocols } from "../net/socketProtocols.ts";
 import { getFriends } from "../net/social.ts";
 import { BackLink, followInApp } from "../routes/nav.tsx";
@@ -43,7 +42,7 @@ import { useSideline } from "../sideline/useSideline.ts";
 import type { DuosActionBody } from "../wire/generated/DuosActionBody.ts";
 import type { DuosView } from "../wire/generated/DuosView.ts";
 import { useCatalogLookup } from "./catalog.ts";
-import { WATCH_RECONNECT_ATTEMPTS, WATCH_RECONNECT_MS } from "./config.ts";
+import { WATCH_RECONNECT_ATTEMPTS, WATCH_RECONNECT_MS, WATCH_RETRY_CLOSE_CODES } from "./config.ts";
 import { usePolled } from "./session.ts";
 import { watchTestid } from "./testids.ts";
 import { WatchClock, watchClockOf, type WatchClockReading } from "./WatchClock.tsx";
@@ -85,6 +84,7 @@ function useWatch(
   matchId: string,
   friendId: string,
   coop: boolean,
+  token: string,
 ): {
   view: PlayerView | null;
   coopView: DuosView | null;
@@ -121,6 +121,14 @@ function useWatch(
   const reconnectRef = useRef<() => void>(IGNORE);
   const sendEmoteRef = useRef<(emote: EmojiEmoteId) => void>(IGNORE);
   const relaySeq = useRef(0);
+  /** R8491000: the gate's token, held so a renewal never reopens a healthy socket (R194); each open offers it. */
+  const tokenRef = useRef(token);
+  /** The running effect's answer to a token handed down after a 4401 (R1115000); a no-op until the effect sets it. */
+  const tokenGivenRef = useRef<(next: string) => void>(IGNORE);
+  // Declared before the watch effect so a reopen in the same commit offers the new token.
+  useEffect(() => {
+    tokenRef.current = token;
+  }, [token]);
 
   useEffect(() => {
     let stopped = false;
@@ -128,6 +136,10 @@ function useWatch(
     let timer: number | undefined;
     let tries = 0;
     let refused = false;
+    /** R8491000: the open socket sent a `forbidden` frame; its close code, not the frame, settles the watch. */
+    let forbidden = false;
+    /** R1115000: the token a 4401 refused; only a different one reopens a watch that ended on it. */
+    let refusedToken: string | null = null;
     let over = false;
     /** R7241000: another tab or device took the watch (`SEAT_TAKEN_CLOSE_CODE`); no reopen until `reconnect`. */
     let elsewhere = false;
@@ -170,15 +182,18 @@ function useWatch(
     });
 
     const open = (): void => {
-      const token = readSession()?.accessToken ?? null;
-      if (token === null || friendId.length === 0) {
+      const offered = tokenRef.current;
+      if (friendId.length === 0) {
         refused = true;
         setConnection("refused");
         return;
       }
+      // R1115000: a refusal is its handshake's; a socket opened since is answered afresh.
+      forbidden = false;
+      refusedToken = null;
       let live: WebSocket;
       try {
-        live = new WebSocket(watchSocketUrl(matchId, friendId), socketProtocols(token));
+        live = new WebSocket(watchSocketUrl(matchId, friendId), socketProtocols(offered));
       } catch {
         setConnection("closed");
         return;
@@ -209,8 +224,7 @@ function useWatch(
           } else if (frame?.type === "spectatorEmote") {
             relay(frame.watcher, frame.emote);
           } else if (frame?.type === "error" && frame.code === "forbidden") {
-            refused = true;
-            setConnection("refused");
+            forbidden = true;
           }
           return;
         }
@@ -230,8 +244,7 @@ function useWatch(
         } else if (frame.type === "spectatorEmote") {
           relay(frame.watcher, frame.emote);
         } else if (frame.type === "error" && frame.code === "forbidden") {
-          refused = true;
-          setConnection("refused");
+          forbidden = true;
         }
       });
       live.addEventListener("close", (event: CloseEvent) => {
@@ -239,6 +252,23 @@ function useWatch(
         socket = null;
         wakeProbe.cancel();
         if (refused) return;
+        if (forbidden) {
+          // R8491000: every refusal is the same `forbidden` frame and only the close code says which.
+          forbidden = false;
+          if (!WATCH_RETRY_CLOSE_CODES.includes(event.code)) {
+            // R1115000: a 4401 refuses the token, not the watch; one handed down since (or at once, if it
+            // came before this close) opens one more socket. Everything else after the frame is final.
+            if (event.code === UNAUTHORIZED_CLOSE_CODE && tokenRef.current !== offered) {
+              setConnection("connecting");
+              open();
+              return;
+            }
+            refused = true;
+            refusedToken = event.code === UNAUTHORIZED_CLOSE_CODE ? offered : null;
+            setConnection("refused");
+            return;
+          }
+        }
         if (event.code === SEAT_TAKEN_CLOSE_CODE) {
           // R7241000: another tab or device took the watch. No timer, no probe, no socket
           // however long the page waits; the last view stays. `reconnect` (Watch here) takes it back.
@@ -268,6 +298,14 @@ function useWatch(
       setConnection("connecting");
       open();
     };
+    // R8491000, R1115000: a token handed down after a 4401 for another one opens exactly one more socket.
+    tokenGivenRef.current = (next) => {
+      if (stopped || !refused || refusedToken === null || next === refusedToken) return;
+      refused = false;
+      tries = 0;
+      setConnection("connecting");
+      open();
+    };
     // R2990000: cosmetic, as a seat's emote is: dropped without an open socket.
     sendEmoteRef.current = (emote) => {
       try {
@@ -286,6 +324,11 @@ function useWatch(
       socket?.close();
     };
   }, [matchId, friendId, coop]);
+
+  // After the watch effect, so a token that arrives with a new watch finds that watch's handler.
+  useEffect(() => {
+    tokenGivenRef.current(token);
+  }, [token]);
 
   // #7038: `connecting` is the first open until a drop has been seen on this exact watch.
   const everDropped =
@@ -325,14 +368,17 @@ export function WatchRoute({
   matchId,
   friendId,
   coop = false,
+  token,
 }: {
   matchId: string;
   friendId: string;
+  /** R8491000: the bearer token the gate already resolved; the watch socket offers it, never reading storage. */
+  token: string;
   /** R2881000: the game is a co-op one, drawn on the co-op board. */
   coop?: boolean;
 }): ReactElement {
   useLocale();
-  const { view, coopView, loadouts, automated, clock, connection, everDropped, reconnect, hand, relayed, sendEmote } = useWatch(matchId, friendId, coop);
+  const { view, coopView, loadouts, automated, clock, connection, everDropped, reconnect, hand, relayed, sendEmote } = useWatch(matchId, friendId, coop, token);
   // R2990000–R2990002, R2990004: the watcher's own picks while the socket is open, the others' by `seq`.
   const sideline = useSideline({
     hand: connection === "open" ? hand : NO_HAND,
