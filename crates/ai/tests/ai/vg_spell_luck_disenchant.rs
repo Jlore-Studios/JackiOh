@@ -79,10 +79,6 @@ fn step(line: &[ActionBody], matches: impl Fn(&ActionBody) -> bool) -> Option<us
     line.iter().position(matches)
 }
 
-fn is_play_of(action: &ActionBody, id: &str) -> bool {
-    matches!(action, ActionBody::Play { instance_id, .. } if instance_id == id)
-}
-
 fn is_activate_of(action: &ActionBody, id: &str) -> bool {
     matches!(action, ActionBody::Activate { instance_id, .. } if instance_id == id)
 }
