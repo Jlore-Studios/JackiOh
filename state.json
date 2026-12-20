@@ -51903,7 +51903,9 @@
     "8472": {
       "action": "revise",
       "asks": [],
+      "audit_tier": "",
       "ci_early": true,
+      "ci_fixed_head": "a233752d61b1a8699b23bf9df9a8d970d432f2e4",
       "ci_fixes": 1,
       "ci_on_head": false,
       "ci_run_id": 50623007533,
@@ -51923,17 +51925,20 @@
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
-      "feedback_since": "2026-12-20T04:33:04Z",
+      "feedback_since": "2026-12-20T12:25:04Z",
       "forced": false,
       "interruptions": 0,
       "issue": 7998,
       "kind": "revise",
+      "last_findings": [],
       "live": "fixing-ci",
       "merge_owner": "claude-7",
       "pending_request": false,
       "provider": "claude-3",
+      "question": "",
       "queued_at": "2026-12-20T12:24:11Z",
       "requested_by": "jgoetzmann-bot",
+      "round_tier": "strong",
       "run_id": "50624825773",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -51953,10 +51958,11 @@
         "provider": "claude-7",
         "run": "50596277858"
       },
-      "source": "ci",
+      "source": "",
       "started_at": "2026-12-20T12:25:04Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "claude"
