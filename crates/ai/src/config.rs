@@ -666,10 +666,6 @@ pub const TURN_SCORER_WAIVED: &[(&str, &str)] = &[
 ///   field never is, and the sweep deals no token, so none can carry the flag a listing takes.
 /// - R5868000's shipyard keep, which already does for S+ #157 what a listing would.
 ///
-/// R5865662: a held Vainglorious Item whose Activate is one step, which the walk reaches unlisted.
-const VG_B_ACTIVATE: &str = "a one-step Activate (a Freeze, a keyword, a cast or a Discover) the walk reaches \
-     unlisted: vainglorious_b.rs's Boots, Flask and Battery scenes (R5865662); the sweep is the release's";
-
 /// #7774 (slice VG-L): its Activate came after its set's last sweep, so no sweep has flagged it.
 const VG_L_ACTIVATE: &str = "unjudged: its Activate came in #7774 (2026-12-16), after its set's last sweep \
      (sweep-2026-12-15.md), so no sweep flag lists it yet";
