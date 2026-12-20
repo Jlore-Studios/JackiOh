@@ -53653,13 +53653,16 @@
         ],
         "building": [],
         "ends": "2026-12-20T22:19:12Z",
+        "lifted": true,
+        "lifted_at": "2026-12-20T22:23:43Z",
         "paths": [
           "docs/v0.3.0/SURFACE.md",
           "apps/web/src/game/Prompt.tsx",
           "spec/06-keywords/6.3-actions-and-verbs.md",
           "crates/cards/src/scripts/vainglorious/c177_malene.rs"
         ],
-        "since": "2026-12-20T20:19:12Z"
+        "since": "2026-12-20T20:19:12Z",
+        "why": "it waited 120 minutes behind #8400, #8402, #8403 and #8529, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "handoff": {
         "at": "2026-12-20T18:39:21Z",
