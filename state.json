@@ -81506,7 +81506,8 @@
       "2026-12-20T09:11:06Z,claude-8,stream,call,50601909994,7,2026-12-20T12:00:00Z,,,allowed,85,,"
     ],
     "runs": [
-      "2026-12-20T09:10:51Z,50605598314,claude-6,opus+sonnet,review,8400,medium,reviewed,,2,46,12923,1861298,0.6515,7,9,,,3.7,claude-6,none,,1,,,"
+      "2026-12-20T09:10:51Z,50605598314,claude-6,opus+sonnet,review,8400,medium,reviewed,,2,46,12923,1861298,0.6515,7,9,,,3.7,claude-6,none,,1,,,",
+      "2026-12-20T09:11:10Z,50601909994,claude-8,sonnet+opus,review,8458,medium,approved,,41.8,30,8603,919080,0.8016,5,7,,,1.2,claude-8,none,,1,,,"
     ]
   },
   "version": 1
