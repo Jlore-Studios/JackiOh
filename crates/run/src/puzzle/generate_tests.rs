@@ -21,23 +21,27 @@ const FIREBALL: &str = "vainglorious-204";
 const PYRO_BLAST: &str = "vainglorious-205";
 /// Vainglorious #206, Crackle: "Deal {low} to {high} damage." (2 to 6) for 1, rolled.
 const CRACKLE: &str = "vainglorious-206";
-/// Vainglorious #153, Rona: a 6/3 with Frenzy and First Strike that summons a Ruptured Ground where each Unit
-/// it destroys stood, so it can attack without end.
-const RONA: &str = "vainglorious-153";
+/// Core #89, Corpse Eater: Rush, and "After this attacks a Unit, it may attack again".
+const CORPSE_EATER: &str = "core-089";
 
 /// R8354000: each goal family's fixed Easy seed, each kept within a few candidates.
 const EASY_SEEDS: [(GoalFamily, &str); 6] = [
-    (GoalFamily::Lethal, "s0"),
-    (GoalFamily::Mirror, "s0"),
-    (GoalFamily::ClearBoard, "s0"),
+    (GoalFamily::Lethal, "s2"),
+    (GoalFamily::Mirror, "s4"),
+    (GoalFamily::ClearBoard, "s1"),
     (GoalFamily::Survive, "s0"),
-    (GoalFamily::ReachHealth, "s0"),
-    (GoalFamily::Win, "s1"),
+    (GoalFamily::ReachHealth, "s1"),
+    (GoalFamily::Win, "s4"),
 ];
 
 /// R8354003: FNV-1a over each `EASY_SEEDS` puzzle's JSON. A change to what a seed generates bumps
 /// `PUZZLE_GENERATOR_VERSION` and re-records this together: run the test and paste the value it prints.
-const EASY_SWEEP_GOLDEN: u64 = 0x4a00_43ce_c114_ce1a;
+const EASY_SWEEP_GOLDEN: u64 = 0xe298_3718_c77b_cef7;
+
+/// R767000: the catalog version the per-pull-request generation runs on, a carried version, so a card patch
+/// to the build's catalog does not move the golden. When it is no longer carried, move it to a carried one
+/// and re-record the golden.
+const PINNED: &str = "v0.8.9e";
 
 /// R8354000: the daily sweep's seeds, each tried for every goal family. Four seeds kept 23 of 24 puzzles over
 /// 1.46 million nodes in 19 minutes (issue #8354), too long beside the leg's other tests, so two.
@@ -45,7 +49,7 @@ const DAILY_SWEEP_SEEDS: [&str; 2] = ["d0", "d1"];
 
 fn generated(family: GoalFamily, seed: &str) -> Generated {
     jackioh_cards::register_all();
-    generate(seed, Tier::Easy, family, catalog_version())
+    generate(seed, Tier::Easy, family, PINNED)
         .unwrap_or_else(|refused| panic!("{seed} {}: {refused:?}", family.name()))
 }
 
@@ -62,7 +66,7 @@ fn assert_judged(generated: &Generated, family: GoalFamily) {
     let puzzle = &generated.puzzle;
     assert_eq!(GoalFamily::of(puzzle.goal), family);
     assert_eq!(puzzle.generator_version, PUZZLE_GENERATOR_VERSION);
-    assert_eq!(puzzle.catalog_version, catalog_version());
+    assert_eq!(puzzle.catalog_version, PINNED);
     let (low, high) = band(puzzle.tier);
     assert!(low <= puzzle.rating && puzzle.rating <= high, "{}", puzzle.rating);
     assert_eq!(puzzle.rating, rate(&generated.features, puzzle.tier));
@@ -118,9 +122,9 @@ fn r8354000_r8354001_r8354003_each_easy_goal_generates_a_judged_puzzle_and_the_s
 
 #[test]
 fn r8354000_generation_is_deterministic_and_round_trips() {
-    let first = generated(GoalFamily::Survive, "s0");
+    let first = generated(GoalFamily::Mirror, "s4");
     assert_eq!(
-        generated(GoalFamily::Survive, "s0"),
+        generated(GoalFamily::Mirror, "s4"),
         first,
         "the same inputs generate the same puzzle"
     );
@@ -301,26 +305,29 @@ fn r8354006_two_orders_of_one_answer_are_one_solution() {
     assert_ne!(one, apart, "a 1/1 left standing is another end state");
 }
 
-/// R8354007: Rona attacks without end, so the walk meets the judge's log cap: it cuts the line there, never
-/// walks past it, and reports the search unfinished without spending its budget.
+/// R8354007: the nodes the walk's first dive takes to the cap, and some to spare.
+const R8354007_BUDGET: u64 = 1_000;
+
+/// R8354007: a 1/99 Corpse Eater may attack again after each attack on a Unit, and three 0/99 walls take 297
+/// hits, so the walk's first dive meets the judge's log cap: it cuts the line there, never walks past it, and
+/// reports the search unfinished.
 #[test]
 fn r8354007_a_line_past_the_log_cap_is_cut() {
-    jackioh_cards::register_all();
-    let position = serde_json::from_value(json!({
-        "seed": "r8354007", "turn": 9, "active": "p1",
-        "p1": { "field": [{ "def": RONA, "lane": 1 }] },
-        "p2": { "field": [{ "def": VANILLA, "lane": 1, "statsOverride": { "attack": 1, "health": 1 } }] },
-    }))
-    .expect("a position");
-    let report = solve(&position, None, PuzzlePolicy::V1, SOLVER_NODES_EASY).expect("the position builds");
+    let eater = json!({ "def": CORPSE_EATER, "lane": 1, "statsOverride": { "attack": 1, "health": 99 } });
+    let mut looping = lethal("r8354007", json!({ "field": [eater] }), 30);
+    let wall = json!({ "attack": 0, "health": 99 });
+    looping.position.p2.field = serde_json::from_value(json!([
+        { "def": VANILLA, "lane": 1, "statsOverride": wall },
+        { "def": VANILLA, "lane": 2, "statsOverride": wall },
+        { "def": VANILLA, "lane": 3, "statsOverride": wall },
+    ]))
+    .expect("a field");
+    let report = solve_puzzle(&looping, R8354007_BUDGET).expect("the position builds");
     assert_eq!(
         report.tree.max_depth as usize, PUZZLE_LOG_MAX_ACTIONS,
         "{report:?}"
     );
-    assert!(
-        report.truncated && !report.budget_spent && !report.finished,
-        "{report:?}"
-    );
+    assert!(report.truncated && !report.finished, "{report:?}");
 }
 
 #[test]

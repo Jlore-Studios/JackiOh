@@ -289,7 +289,7 @@ pub fn generate(seed: &str, tier: Tier, family: GoalFamily, version: &str) -> Re
                 Ok((goal, position, report, line, features)) => {
                     let mut puzzle = Puzzle {
                         id: format!("puzzle-{seed}-{tier_word}-{}", family.name()),
-                        catalog_version: catalog_version().to_string(),
+                        catalog_version: version.to_string(),
                         generator_version: PUZZLE_GENERATOR_VERSION,
                         policy_version: PuzzlePolicy::V1,
                         tier,
