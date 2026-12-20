@@ -17,7 +17,7 @@ import {
   zoneId,
 } from "./testids.ts";
 import type { Action, ActionBody, Lane, PlayerId, Row, Selection, Side } from "./types.ts";
-import { isPicked } from "./ux.ts";
+import { ANY_PROMPT_OPTION, isPicked } from "./ux.ts";
 import { tutorialTestid } from "../../apps/web/src/tutorial/testids.ts";
 import { testid as gameTestid } from "../../apps/web/src/game/contract.ts";
 
@@ -299,8 +299,6 @@ export function waitForMoment(timeout = MOMENT_TIMEOUT): Cypress.Chainable<Momen
 }
 
 // Acting through the UI
-
-const ANY_PROMPT_OPTION = `[data-testid^="${promptOptionId("")}"]`;
 
 function optionKey($option: JQuery<HTMLElement>): string {
   return ($option.attr("data-testid") ?? "").slice(promptOptionId("").length);

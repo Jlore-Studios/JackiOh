@@ -10,7 +10,7 @@
 > **As written for the build.** This file
 > reads the designer's complete list against the engine on `main`, names the engine pieces the cards still need
 > and who builds them, gives the reading the build takes wherever the list is silent or ambiguous, lists
-> what the designer still owes, and splits the cards into slices. A part that builds a card or a piece may
+> what the owner ratified (VG4), and splits the cards into slices. A part that builds a card or a piece may
 > change a reading here; it records its choice as a ruling note in its own issue's block (CLAUDE.md rule 3), and
 > the ruling is what binds. `docs/felinors-vs-humans-set.md` is the model.
 >
@@ -25,7 +25,7 @@
 - [VG1. The set in numbers, and its ids](#vg1-the-set-in-numbers-and-its-ids)
 - [VG2. Readings](#vg2-readings)
 - [VG3. The engine surface](#vg3-the-engine-surface)
-- [VG4. What the designer still owes](#vg4-what-the-designer-still-owes)
+- [VG4. What the owner ratified](#vg4-what-the-owner-ratified)
 - [VG5. The parts and the card slices](#vg5-the-parts-and-the-card-slices)
 - [VG6. The road to staging](#vg6-the-road-to-staging)
 
@@ -97,7 +97,7 @@ order:
 | #180.3 | Big Minion | `#Token` | as #180.1 |
 | #180.4 | Minion Captain | `#Token` | as #180.1 |
 
-Two tokens the list names but never writes out are ours to design until the designer writes them (VG4), numbered
+Two tokens the list names but never writes out are ours to design, a reading the owner ratified (VG4), numbered
 under their maker: **#191.1 Rupture Cascade** and **#191.2 Halcyon Missiles** (#191 Vain Crystal's Activate casts
 them). #220 The Forgotten's "Echoes of the Forgotten" is Core #40, a Field Spell its Death summons.
 
@@ -105,7 +105,7 @@ Every sub-numbered entry is a token, with `"token": true`, `"rarity": "Token"`, 
 as `printedRarity`: #192.1 Vain Golem and #192.2 Glory Golem print Legendary with no Token, and are read as tokens.
 #82 DC Glitch prints "Token" but no card makes it: a collectible Legendary card (v5).
 
-**Types.** Read where the type line disagrees with the text, each a VG4 confirmation: **#131 Brazen Billy**, **#185
+**Types.** Read where the type line disagrees with the text, each a reading the owner ratified (VG4): **#131 Brazen Billy**, **#185
 Armory** and **#215.6 Hrimthurr** print Spell with a Unit's stats and are **Units**; **#190 Deal with the Devil** prints
 Unit with no stats and casts itself when discarded, a **Spell**; **#195 Black Hands** is a **Field Trap**, the existing
 type (§2.2), and **#215.7 Fimbulwinter**, **#151.1 Goo Puddle**, **#97.2 build-a-companion** Field Spells.
@@ -544,13 +544,13 @@ reviews against the complete list; #214 Capacitor Plate's are v5's #92's.
 | 14 | Bounce: to its owner's hand (Radiant: to the caster's, as theirs); it is made Radiant and keeps Rush (Radiant: Charge) in hand (Keyword for good). |
 | 15 | A Utility-Item. Activate (once a turn) on any Unit, spending Durability. |
 | 16 | "Whenever your enemy plays a Power-Item or Crystal-Item": the opponent's played card with either tag; Lance is then Allured by the opponent (§6.3 Allure: stolen at the start of their next turn). |
-| 18 | Celeste. Activate (Radiant: Activate 2) names a zone of the **enemy's** side, either row, the Fallen Star being Flexible: if empty, a Fallen Star is summoned there, on the enemy's side (R5865707); if a Fallen Star stands there, it is Tributed and deals 4 damage to every Unit in the zones beside it in its row (N−1 and N+1). The designer should confirm (VG4). |
+| 18 | Celeste. Activate (Radiant: Activate 2) names a zone of the **enemy's** side, either row, the Fallen Star being Flexible: if empty, a Fallen Star is summoned there, on the enemy's side (R5865707); if a Fallen Star stands there, it is Tributed and deals 4 damage to every Unit in the zones beside it in its row (N−1 and N+1). Ratified (VG4). |
 | 19 | Activate ♾️ on both faces (the Radiant face's plain "Activate" is read as the base's ♾️, §5.2's never weaker), each use spending Durability (base 3; Radiant prints none and has none). "Your next card has Lucky +1": the next card its controller plays gains Lucky 1 per use (summed). Aura: Cards have Crit 5 (FvH's `cards_have_aura`). |
 | 20 | Units have +1 Attack (Radiant +2); whenever one of its controller's Units attacks, their hero heals 2 (Radiant 6). |
 | 21 | Grants until end of turn. Radiant prints no Durability and has none. |
 | 22, 23 | Sorrow Blade, Bonesaw. A Field Spell with stats and Animated on your turn. Played, its controller chooses (R81): **as itself**, it stands animated with First Strike and Rush (Radiant also Frenzy); or **Equip** onto one of their Units (§6.1 Equip): the host gains the stats and keywords and **becomes a Field Spell with Animated on your turn**, returning to a backrow zone at its controller's cleanup (with none open, it stays a Unit, R383's rule). Bonesaw counts its own attacks; at the third it gains Ignores Taunt (R3560007) for good. |
 | 24 | Units have Frenzy. "After your units attack" (base) / "When your units attack" (Radiant): the attacker gains +1 Attack and Armor 1 for good (Radiant +2 and 2), after (before) its combat. |
-| 25 | Activate: one of its controller's Units attacks three times (Radiant four), each at a random enemy target it may attack (forced attacks). Radiant first gives it First Strike until end of turn. Radiant keeps the Crit 25 aura its face does not reprint (§5.2); the designer should confirm (VG4). |
+| 25 | Activate: one of its controller's Units attacks three times (Radiant four), each at a random enemy target it may attack (forced attacks). Radiant first gives it First Strike until end of turn. Radiant keeps the Crit 25 aura its face does not reprint (§5.2); ratified (VG4). |
 | 28 | "Your first attack each turn": the first attack its controller declares each turn, a Unit's or the hero's; its strike is a sure crit (E1). Radiant: it also deals 1 more (before the doubling) and has Trample. |
 | 29 | Counts the health its controller's Units' Lifesteal heals while it acts; at 20 (Radiant 10) it is Tributed and a random card of its controller's hand that is not Radiant is made Radiant. The Radiant face's "tribute make" reads as the base's "tribute this and make". |
 | 30 | Start of its controller's turn: each card in the backrow zones beside it (N−1, N+1) is exiled and a random backrow Item is put into that zone for its controller, a Trap face-down (Radiant: Radiant Items). An empty zone beside it gets nothing. |
@@ -567,7 +567,7 @@ reviews against the complete list; #214 Capacitor Plate's are v5's #92's.
 | 41 | Activate (once a turn): a Cast of #31 VG Flare (Radiant: its Radiant face). |
 | 42 | #28's "first attack each turn": it deals 5 more (Radiant 10) and has Pierce and First Strike (Radiant also Trample), for that combat. |
 | 43 | Each of its controller's Units Freezes the Unit it attacks as it declares the attack (Radiant: Frozen forever, R1848000). The hero is not Frozen by it. |
-| 44 | Catherine. Heroic. "When attacking, freeze and vanilla the target": as the attack is declared, the defender is Frozen and Vanilla'd (it loses its text and keywords, §6.3). Mighty: Tribute 3 (Radiant Tribute 1) as its extra price. Radiant stats 4/24: the list's "12/12" is read as a copy of Miho's line (VG4 asks). Captain of the Guard counts its controller's Freezes and Vanillas of enemy cards this game. Stormguard: each instance of damage it takes is also dealt to the attacker of that combat (not a spell's caster). |
+| 44 | Catherine. Heroic. "When attacking, freeze and vanilla the target": as the attack is declared, the defender is Frozen and Vanilla'd (it loses its text and keywords, §6.3). Mighty: Tribute 3 (Radiant Tribute 1) as its extra price. Radiant stats 4/24: the list's "12/12" is read as a copy of Miho's line (ratified, VG4). Captain of the Guard counts its controller's Freezes and Vanillas of enemy cards this game. Stormguard: each instance of damage it takes is also dealt to the attacker of that combat (not a spell's caster). |
 | 45 to 48 | Drakes. "Card in your hand" counts its controller's hand as the Cry resolves (the Drake itself is on the field by then); "missing card" is the hand size (`query::hand_cap_of`, Meditative #79's) less the cards in hand. Midnight Drake's Radiant stats are 2/8: the list's "8/2" is read as Twilight's line, swapped (VG4). |
 | 49 | Drake Breeder. Start of its controller's turn: two random Drakes of #45 to #48 (Radiant: Radiant) are fused (Classic+ #43's `fuse_generated`, R77) into one hand card at (3). Radiant stats 8/8 (the list's Radiant face repeats 4/4; §5.2). |
 | 50 | Conjure Drakes. The hand size is 12 for the rest of the game (`set_hand_cap`, Meditative #79); "one of each Drake" is #45 to #48 (GIGA Drake is not one of the four the list's braces name). |
@@ -576,7 +576,7 @@ reviews against the complete list; #214 Capacitor Plate's are v5's #92's.
 | 53, 55, 57, 58 | Crystal Field Spells with Spell Damage (§6.1: their controller's Spell Damage). "Activate: Deal 1 damage. Affected by Spell Damage": a chosen target, enemy or friendly, hero or Unit; the activate's hit is raised by its controller's Spell Damage as a Spell's is (Engine A). |
 | 54 | Viola. Heroic. Cry: Immune (to all damage) until its controller's next turn starts, and 3 notes, each a Harmony Note or a Discord Note at 50%. Radiant: one of each note and one of each Radiant note, each costing (0). Mighty: discard your hand as its extra price. Power Ballad's songs are its own effects (Engine B): Fleeting Song (3 Harmony), Tempo (2 Harmony 1 Discord), Dissonance (1 Harmony 2 Discord: Burn 5 to all enemies), Lullaby (3 Discord: enemy Units Dormant 2). |
 | 54.1, 54.2 | Harmony Note and Discord Note are Spells. Radiant Echo 2 gives the 3 copies Power Ballad counts. Discord Note's Pierce is printed. |
-| 56 | Healing Flask. "Book of Healing" is read as **Classic #3 Book of Heal** (Heal a target), cast by the Activate (VG4 asks). |
+| 56 | Healing Flask. "Book of Healing" is read as **Classic #3 Book of Heal** (Heal a target), cast by the Activate (ratified, VG4). |
 | 59, 60, 65 | "Improved by Spell Damage": the number the text names grows by its controller's Spell Damage: #59's (1) more (and its cap of (4) does not move), #60's "(1) or less", #65's "3 times" (Engine B). |
 | 61 | Churnwalker (VG). Shipped Stinkyscape+ #7's chains (R3554007) as an aura while it stands. Radiant: a chained enemy takes twice the hit; the friendly split goes first to Armored Units ("smartly"), then evenly, rounded down. |
 | 62, 62.1 | Alternating Current: Activate Tributes one of its controller's Units and adds a Second Jolt stamped with that Unit's cost, Attack and Health as it stood. Second Jolt costs the stamp's cost, deals its Attack to a chosen target and heals its caster's hero its Health (Radiant: twice both). |
@@ -693,7 +693,7 @@ reviews against the complete list; #214 Capacitor Plate's are v5's #92's.
 | 189 | Blackclaw. Tribute 3; played only into lane 3 (E24). "Damage dealt also burns": each hit it deals Burns its target by that amount too (E30). Attacks down its lane at each end of turn (E23). |
 | 190 | Deal with the Devil. A **Spell** (VG1) with Cast on Discard (E2) and "End of turn: Discard this" (a hand trigger, E14). Its four options: one at random ("{Random outcome}"). Metal Flesh: its controller's hero Health is set to 1 and gains Armor 15 (Radiant 30). Midas's Touch: its controller's Units become Radiant and gain Fragile (Radiant: every card of theirs becomes Radiant). Crowdsourced Help: S #147.2 Wardrum Blob summoned, whose each helpful act after the first has a 20% chance (Radiant 10%) more each time to be a harmful one. Payday Loan: max mana set to 8 (Radiant 10), then one less at the end of each of their turns (E15). |
 | 191 | Vain Crystal. Losecon, with its win piece (R7053000). Can't attack. Cry: its controller chooses an Infusion: none, 40%, 80% or all of their hero's current Health lost (rounded down; "all" is Losecon: it loses them the game), and the Crystal takes that level's stats, Armor and keywords. Activate: casts #191.1 or #191.2 (the none level), both (40% and 80%), or both with Activate 2 (all). |
-| 191.1, 191.2 | Rupture Cascade and Halcyon Missiles, **ours** until the designer writes them (VG4): 2 damage to every enemy Unit (Radiant 4); 1 damage to a random enemy 3 times (Radiant 6). |
+| 191.1, 191.2 | Rupture Cascade and Halcyon Missiles, **ours**, a reading the owner ratified (VG4): 2 damage to every enemy Unit (Radiant 4); 1 damage to a random enemy 3 times (Radiant 6). |
 | 192 | Call to Chaos (Vain Edition). Its Call to Chaos tag comes with its table (R5698000: every tagged card names a Call to Chaos table in the engine), which slice VG-V writes; the foundation leaves it off. One of its ten at random (Radiant: three different ones). 1: #191 summoned at the 40% level with no Cry and no health lost. 4: the hand size 15 (`set_hand_cap`), then #45 to #48. 6: #149 or #189 into lane 3, the card there exiled first. 7: Traces whose cards always cost (0). 8: #192.1 or #192.2. 9: grants Disenchant, and each later Disenchant of its caster's casts a random Call to Chaos 25% of the time. 10: a random Call to Chaos card of any set, cast. |
 | 192.1, 192.2 | Vain Golem: after each attack, its Death summons one Minion more and it gains Lucky +1. Glory Golem: whenever it attacks, a random backrow Item summoned (Radiant: Radiant). |
 | 193 | Call to Chaos (Glorious Edition). As #192, its tag and table slice VG-T's. 1: a random Heroic card made Mighty (its terms held met) costing (0). 3: two random Disciples costing (0). 4: random backrow Items into every open backrow zone. 7: a Cast of a random Vainglorious card costing (5) or more. 8: a random Quest (as #122) and S #6 Tylannt to hand. 9: Crit +10 on its caster's cards for good, and each crit of theirs casts a random Call to Chaos (bounded per action). |
@@ -982,10 +982,13 @@ count, `transform` on the turn count; #151 `summon` into a chosen enemy zone; #1
 - Shipped cards (fragment `vainglorious-mechanics-on-shipped-cards`): Temporal Rift prints Once Per Game,
   Travertine Stack has Cast on Discard (R7760001).
 
-## VG4. What the designer still owes
+## VG4. What the owner ratified
 
-Carried from #7316 (v5's questions) where the complete list did not settle them, and the complete list's own. Each is
-the build's reading until the designer answers; an answer that changes one is a change to its card (and its ruling).
+**The owner ratified every reading below on 2026-12-20 (#8435, R8435000), closing #7316.** Each stands as Vainglorious's
+ruling of record, Healing Flask casting Classic #3 Book of Heal for "Book of Healing" (R5865659) among them. A
+designer's later answer that differs is an ordinary balance patch to that card, with its own fragment and ruling.
+
+Carried from #7316 (v5's questions) where the complete list did not settle them, and the complete list's own.
 
 1. **Text the list names but never writes**: **Book of Healing** (#56 Healing Flask): still no card; read as Classic #3
    **Book of Heal**. **Rupture Cascade** and **Halcyon Missiles** (#191 Vain Crystal): ours, #191.1 and #191.2 (VG1): 2 damage to every
@@ -995,7 +998,7 @@ the build's reading until the designer answers; an answer that changes one is a 
 2. **The owner's call on ICE** (#98), **decided 2026-12-16** (#7753): "Yes it should act like a "pack" in ranked
    games". After a ranked game between two people, the opener who wins keeps their packs' cards, credited as a pack
    opening credits them (R7769025); the roll stays the game's, pity from 0 (Radiant +5), and the account's pity
-   counters are neither read nor moved (R7769026, for the designer to revisit).
+   counters are neither read nor moved (R7769026; a designer's later answer is a balance patch).
 3. **Types the type line contradicts** (VG1): #131 Brazen Billy, #185 Armory and #215.6 Hrimthurr Units; #190 Deal with the
    Devil a Spell; #192.1 and #192.2 tokens.
 4. **Tags the rules refuse**: #150 Munion Seed's Fruit (no Field Spell is a Fruit, R1837000) and #151.1 Goo Puddle's Flexible (a Unit's keyword, R3828000) are left off. #192's and #193's Call to Chaos tag waits for their tables (VG2), and #191's Losecon came
@@ -1031,13 +1034,13 @@ the build's reading until the designer answers; an answer that changes one is a 
    Slice VG-T's (#7782): #107's helpful Books (R7782007); #124's "next Viola" (R7782004); #178's Death reaching Malene
    in hand or deck (R7782002); #179's Dormant for 1 turn (R7782001); #193's crit watcher capped at 5 casts a turn
    (R7782009); #177's hand hits as a Health loss and a landing Freeze (R7782010).
-7. **v5's confirmations still open** (#7316), part 2's to settle where the list now does: #44 Catherine's Radiant 4/24, #46
+7. **v5's confirmations** (#7316), part 2's settled where the list now does: #44 Catherine's Radiant 4/24, #46
    Midnight Drake's Radiant 2/8, #49 Drake Breeder's Radiant 8/8, #19's Radiant Activate ♾️, #18 Celeste's target zones,
    #25's Radiant aura, #13's Radiant stats, #9's Radiant cap, #50's four Drakes, #71 Mr. Wide's Radiant 15/33.
    From part 2's review (#7759): #69 Yates's letters read in a card's name and text together, as Profe Yates reads
    them (R7759000); #80.3 to #80.5 named "mk1" to "mk3", not the list's "v1" to "v3" (R7759002); #74 and #75's
    Lifesteal rider a 1-damage hit of its own (R5865700); #80.3 and #80.4's "a unit" one of the caster's (R5865963).
-8. **Readings #7760 took** (rulings to confirm): only Temporal Rift among the shipped cards prints Once Per Game (the
+8. **Readings #7760 took** (ratified): only Temporal Rift among the shipped cards prints Once Per Game (the
    "first time this" cards are a copy's own stay, R7619000); a Once Per Game card still plays once spent; a Disenchant
    is no discard (VG #198 prints both), costs nothing and has no limit a turn, and a unit token cannot be
    Disenchanted; "Add X to your hand" takes X from the deck before the graveyard.
@@ -1045,13 +1048,13 @@ the build's reading until the designer answers; an answer that changes one is a 
    Death opening them (R7777001); #153 Rona's "where it stood", the foe's lane as its fight was declared (R7777000);
    #162 Joule's "for the rest of your turn", back to Defense at its end only if it was in Defense (R7777002); #187's and
    #219's "per turn the game has gone on", the game's player turns, the current one included (R7777003).
-10. **Readings #7778 (slice VG-P) took** (rulings to confirm): #113 Pound Packer eats on the count every Shawarma Law
+10. **Readings #7778 (slice VG-P) took** (ratified): #113 Pound Packer eats on the count every Shawarma Law
    keeps, by the Law's base numbers, and stops at three (R7778000); #198 Stinky Coder's "highest cost" ties go to the
    leftmost card and its copies are Radiant when the discarded card was (R7778001); #220 The Forgotten exiles the oldest
    card of your graveyard (R7778002); #161 Ocean Tracenami adds a Trace for each card discarded (R7778004); #197 Tempo
    Discard's end-of-turn card is chosen, not random (R7778005).
 
-9. **Readings slice VG-V took** (#7784, rulings to confirm): #190's harmful Wardrum Blob act casts its pool's least
+9. **Readings slice VG-V took** (#7784, ratified): #190's harmful Wardrum Blob act casts its pool's least
    helpful card (R7784009), and Radiant Midas's Touch reaches the hand, field and deck (R7784010); #192's "max hand
    size to 15" lands on the game's largest, 14 (R1143), its Disenchant watchers stack to 3 (R7784005), its 40% Crystal
    runs no Cry (R7784008); #192.1 Vain Golem's attack it dies in adds no Minion (R7784001); #213 Ranked Lobby holds
@@ -1068,7 +1071,7 @@ the build's reading until the designer answers; an answer that changes one is a 
    entry, §8.16 row, census, fixture row, radiant-audit row, text, sound and FX placeholders, art placeholder and a
    `STUB (#7758):` script; Capacitor Plate moved to #214; #91.1 to #91.4 retired, Coronation adding the Heroic card alone
    until slice VG-T builds the Disciples (R5865453).
-2. **Part 2 (#7759): #1 to #91 against the complete list** (VG0's changed entries; v5's open confirmations).
+2. **Part 2 (#7759): #1 to #91 against the complete list** (VG0's changed entries; v5's confirmations).
 3. **Part 3 (#7760): the mechanics**, E5 to E9, and the shipped cards' balance fragment (Travertine Stack's Cast on
    Discard, Once Per Game).
 4. **The engine parts**, one sub-issue each: Engine C (E10 to E15), Engine D (E16 to E19), Engine E (E20 to E22),

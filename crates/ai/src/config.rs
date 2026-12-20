@@ -2601,6 +2601,16 @@ pub const AI_PIECE_GRANT_PROBE_NODES: usize = 24;
 /// probes', for a board with a few engines on both sides and the hand's.
 pub const AI_TURN_HOOK_PROBE_NODES: usize = 24;
 
+/// R7981005: the Field Spells whose turn hook reads the backrow zones beside them, so a hand copy is priced
+/// in each open backrow zone of its controller's beside a taken one, each price keyed by that lane
+/// (`evaluate::lane_hook_probes`), rather than once in the first entry zone: VG #30 Thieves Gloves, which
+/// exiles the cards beside it and summons a random Item into each of those zones (R5865704).
+pub const AI_LANE_HOOKS: &[&str] = &["vainglorious-030"];
+
+/// R7981005: the nodes `AI_TURN_HOOK_PROBE_NODES` grows by for each hand card of `AI_LANE_HOOKS`: a spawn
+/// and a firing for each of the four zones its play can take beside a taken one.
+pub const AI_LANE_HOOK_PROBE_NODES: usize = 8;
+
 /// R7391001: the firings of a staying card's turn hooks a root probes in a chain, the first included.
 pub const AI_STAY_FIRING_PROBES: usize = 4;
 

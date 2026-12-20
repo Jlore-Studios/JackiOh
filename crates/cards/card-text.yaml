@@ -13321,8 +13321,8 @@ vainglorious-006: # Reflex Block
     cast: Rebuffed!
   zh:
     name: "反射格挡"
-    base: "当你的对手施放一个伤害法术时揭示：直到本回合结束，你的单位和英雄获得+{armor}点护甲。"
-    radiant: "当你的对手施放一个伤害法术时揭示：直到你的下个回合结束，你的单位和英雄获得+{armor}点护甲。"
+    base: "当你的对手施放一个伤害法术时揭示：在本回合中，你的英雄和单位获得+{armor}点护甲。"
+    radiant: "当你的对手施放一个伤害法术时揭示：直到你的下个回合结束，你的英雄和单位获得+{armor}点护甲。"
 vainglorious-007: # Metal Jacket
   flavour: Full metal, fully paid for.
   voice:
@@ -13353,16 +13353,16 @@ vainglorious-010: # Lifespring
     cast: Spring flows.
   zh:
     name: "生命之泉"
-    base: "回合结束时：为你的英雄和自你上个回合以来未受到伤害的每个单位恢复其已损失生命值{percent}%的生命值。"
-    radiant: "回合结束时：为你的英雄和自你上个回合以来未受到伤害的每个单位恢复其最大生命值{percent}%的生命值。"
+    base: "回合结束时：自你上个回合以来未受到伤害的你的英雄和单位恢复其已损失生命值{percent}%的生命值。"
+    radiant: "回合结束时：自你上个回合以来未受到伤害的你的英雄和单位恢复其最大生命值{percent}%的生命值。"
 vainglorious-011: # Fountain of Renewal
   flavour: Every team fight ends here, one way or another.
   voice:
     cast: Renew!
   zh:
     name: "复苏之泉"
-    base: "回合结束时：为你的英雄和自你上个回合以来未受到伤害的每个单位恢复其已损失生命值{percent}%的生命值。\n激活：为你的英雄和单位恢复其已损失生命值{percent}%的生命值。拥有额外一回合的冷却。"
-    radiant: "回合结束时：为你的英雄和自你上个回合以来未受到伤害的每个单位恢复其最大生命值{percent}%的生命值。\n激活：为你的英雄和单位恢复其最大生命值{percent}%的生命值。拥有额外一回合的冷却。"
+    base: "回合结束时：自你上个回合以来未受到伤害的你的英雄和单位恢复其已损失生命值{percent}%的生命值。\n激活：你的英雄和单位恢复其已损失生命值{percent}%的生命值。拥有额外一回合的冷却。"
+    radiant: "回合结束时：自你上个回合以来未受到伤害的你的英雄和单位恢复其最大生命值{percent}%的生命值。\n激活：你的英雄和单位恢复其最大生命值{percent}%的生命值。拥有额外一回合的冷却。"
 vainglorious-012: # Atlas Pauldron
   flavour: It holds the sky up, and your enemies still.
   voice:
@@ -13379,8 +13379,8 @@ vainglorious-013: # Ishtar
     death: My blades fall.
   zh:
     name: "伊什塔尔"
-    base: "远程\n战吼：召唤4个活体之刃。\n每当此单位攻击时，你的活体之刃随之攻击。"
-    radiant: "远程\n战吼：召唤4个光辉活体之刃。\n每当此单位攻击时，你的活体之刃随之攻击。"
+    base: "远程\n战吼：召唤{blades}个活体之刃。\n每当此单位攻击时，你的活体之刃随之攻击。"
+    radiant: "远程\n战吼：召唤{blades}个光辉活体之刃。\n每当此单位攻击时，你的活体之刃随之攻击。"
 vainglorious-013-1: # Living Blade
   flavour: It flies where she looks.
   voice:
@@ -13435,8 +13435,8 @@ vainglorious-018: # Celeste
     death: Light fades.
   zh:
     name: "瑟莱斯特"
-    base: "激活：在一个空区域召唤一颗陨落之星。如果那里已有一颗，献祭它并对其旁边的区域造成4点伤害。"
-    radiant: "激活2：在一个空区域召唤一颗陨落之星。如果那里已有一颗，献祭它并对其旁边的区域造成4点伤害。"
+    base: "激活：在一个空区域召唤一颗陨落之星。如果那里已有一颗，献祭它并对其旁边的区域造成{damage}点伤害。"
+    radiant: "激活2：在一个空区域召唤一颗陨落之星。如果那里已有一颗，献祭它并对其旁边的区域造成{damage}点伤害。"
 vainglorious-018-1: # Fallen Star
   flavour: Still warm from the sky.
   voice:
@@ -13469,8 +13469,8 @@ vainglorious-021: # Blazing Salvo
     cast: Open fire!
   zh:
     name: "炽焰齐射"
-    base: "耐久3\n激活：直到回合结束，使一个单位获得暴怒和先攻。"
-    radiant: "激活：直到回合结束，使一个单位获得暴怒、先攻和风怒。"
+    base: "耐久3\n激活：在本回合中，使一个单位获得暴怒和先攻。"
+    radiant: "激活：在本回合中，使一个单位获得暴怒、先攻和风怒。"
 vainglorious-022: # Sorrow Blade
   flavour: Forged from regret, sharpened on grief.
   voice:
@@ -13502,7 +13502,7 @@ vainglorious-025: # Tornado Trigger
   zh:
     name: "龙卷扳机"
     base: "激活：你的一个单位随机攻击{attacks}次。\n光环：你的单位拥有暴击+25。"
-    radiant: "激活：直到回合结束，使你的一个单位获得先攻。它随机攻击{attacks}次。\n光环：你的单位拥有暴击+25。"
+    radiant: "激活：在本回合中，使你的一个单位获得先攻。它随机攻击{attacks}次。\n光环：你的单位拥有暴击+25。"
 vainglorious-026: # Tyrant's Monocle
   flavour: One lens, zero mercy.
   voice:
@@ -13577,7 +13577,7 @@ vainglorious-034: # Taka
     death: Unseen... no more.
   zh:
     name: "塔卡"
-    base: "暴怒，剧毒\n战吼：获得闪避，持续一个回合。"
+    base: "暴怒，剧毒\n战吼：获得闪避，直到你的下个回合。"
     radiant: "闪避，暴怒，剧毒"
 vainglorious-035: # Grumpjaw
   flavour: It swallows its problems whole.
@@ -13617,8 +13617,8 @@ vainglorious-038: # Miho
     death: Unlucky me.
   zh:
     name: "美穗"
-    base: "英勇：雷斩、新月、月读或无防。\n当这张牌在你的手牌中时，你遭遇厄运{unlucky}次后，它变为强力。\n雷斩：获得冲锋和圣盾。\n新月：标记你对手手牌中的4张牌，在你的下个回合开始时偷取它们。\n月读：诱惑一个敌方单位及其旁边的单位。\n无防：所有将在之后回合发生的效果提前一个回合发生。"
-    radiant: "英勇：雷斩、新月、月读或无防。\n当这张牌在你的手牌中时，你遭遇厄运{unlucky}次后，它变为强力。\n雷斩：获得冲锋和圣盾。\n新月：标记你对手手牌中的4张牌，在你的下个回合开始时偷取它们。\n月读：诱惑一个敌方单位及其旁边的单位。\n无防：所有将在之后回合发生的效果提前一个回合发生。"
+    base: "英勇：雷斩、新月、月读或无防。\n当这张牌在你的手牌中时，你遭遇厄运{unlucky}次后，它变为强力。\n雷斩：获得冲锋和圣盾。\n新月：标记你对手手牌中的{steal}张随机牌，在你的下个回合开始时偷取它们。\n月读：诱惑一个敌方单位及其旁边的单位。\n无防：所有将在之后回合发生的效果提前一个回合发生。"
+    radiant: "英勇：雷斩、新月、月读或无防。\n当这张牌在你的手牌中时，你遭遇厄运{unlucky}次后，它变为强力。\n雷斩：获得冲锋和圣盾。\n新月：标记你对手手牌中的{steal}张随机牌，在你的下个回合开始时偷取它们。\n月读：诱惑一个敌方单位及其旁边的单位。\n无防：所有将在之后回合发生的效果提前一个回合发生。"
 vainglorious-039: # Coldlight Joracle
   flavour: It knows the future and shares it with everyone.
   voice:
@@ -13627,8 +13627,8 @@ vainglorious-039: # Coldlight Joracle
     death: Didn't see it.
   zh:
     name: "寒光神谕"
-    base: "战吼：每个玩家抽2张牌。"
-    radiant: "闪回\n战吼：每个玩家抽2张牌。"
+    base: "战吼：每个玩家抽{draw}张牌。"
+    radiant: "闪回\n战吼：每个玩家抽{draw}张牌。"
 vainglorious-040: # Alpha
   flavour: Lead the pack, fall, return to lead it again.
   voice:
@@ -13637,8 +13637,8 @@ vainglorious-040: # Alpha
     death: I'll be back.
   zh:
     name: "阿尔法"
-    base: "激活：献祭此单位并对一个随机敌人造成{damage}点伤害。\n亡语：休眠2个回合，然后重新召唤此单位。"
-    radiant: "突袭\n激活：献祭此单位并对一个随机敌人造成{damage}点伤害。\n亡语：休眠2个回合，然后重新召唤此单位。"
+    base: "激活：献祭此单位并对一个随机敌人造成{damage}点伤害。\n亡语：休眠{turns}个回合，然后重新召唤此单位。"
+    radiant: "突袭\n激活：献祭此单位并对一个随机敌人造成{damage}点伤害。\n亡语：休眠{turns}个回合，然后重新召唤此单位。"
 vainglorious-041: # Flare Gun
   flavour: One shot, and the whole map lights up.
   voice:
@@ -13671,8 +13671,8 @@ vainglorious-044: # Catherine
     death: Guard... fallen.
   zh:
     name: "凯瑟琳"
-    base: "英勇：卫队长、无情追击、风暴守卫或爆裂震荡。\n强力：献祭{tribute}。\n当此单位攻击时，冻结并白板其目标。\n卫队长：在本局对战中你每冻结或白板一个敌人一次，获得+1点护甲。\n无情追击：获得突袭、风怒和先攻。\n风暴守卫：获得法术免疫和“此单位受到的伤害也会对其攻击者造成。”\n爆裂震荡：白板所有敌人，然后对它们每个造成2点伤害。"
-    radiant: "英勇：卫队长、无情追击、风暴守卫或爆裂震荡。\n强力：献祭{tribute}。\n当此单位攻击时，冻结并白板其目标。\n卫队长：在本局对战中你每冻结或白板一个敌人一次，获得+1点护甲。\n无情追击：获得突袭、风怒和先攻。\n风暴守卫：获得法术免疫和“此单位受到的伤害也会对其攻击者造成。”\n爆裂震荡：白板所有敌人，然后对它们每个造成2点伤害。"
+    base: "英勇：卫队长、无情追击、风暴守卫或爆裂震荡。\n强力：献祭{tribute}。\n当此单位攻击时，冻结并白板其目标。\n卫队长：在本局对战中你每冻结或白板一个敌人一次，获得+{armor}点护甲。\n无情追击：获得突袭、风怒和先攻。\n风暴守卫：获得法术免疫和“此单位受到的伤害也会对其攻击者造成。”\n爆裂震荡：白板所有敌人，然后对它们每个造成{damage}点伤害。"
+    radiant: "英勇：卫队长、无情追击、风暴守卫或爆裂震荡。\n强力：献祭{tribute}。\n当此单位攻击时，冻结并白板其目标。\n卫队长：在本局对战中你每冻结或白板一个敌人一次，获得+{armor}点护甲。\n无情追击：获得突袭、风怒和先攻。\n风暴守卫：获得法术免疫和“此单位受到的伤害也会对其攻击者造成。”\n爆裂震荡：白板所有敌人，然后对它们每个造成{damage}点伤害。"
 vainglorious-045: # Twilight Drake
   flavour: It grows fat on a full hand.
   voice:
@@ -13767,16 +13767,16 @@ vainglorious-054: # Viola
     death: Final note.
   zh:
     name: "维奥拉"
-    base: "英勇：悠扬之曲、和谐、不和或力量民谣。\n强力：弃掉你的手牌。\n战吼：获得免疫，持续一个回合。将{notes}张随机和谐音符或不和音符置入你的手牌。\n悠扬之曲：获得“在你施放一个法术后，获得+1法术伤害。”\n和谐：获得“激活：施放一个和谐音符。”\n不和：获得“激活：施放一个不和音符。”\n力量民谣：获得“激活：消耗你最近的3个音符，演奏它们组合对应的乐曲。”"
-    radiant: "英勇：悠扬之曲、和谐、不和或力量民谣。\n强力：弃掉你的手牌。\n战吼：获得免疫，持续一个回合。将一张和谐音符、一张不和音符、一张光辉和谐音符和一张光辉不和音符置入你的手牌。它们的法力值消耗为(0)。\n悠扬之曲：获得“在你施放一个法术后，获得+1法术伤害。”\n和谐：获得“激活：施放一个和谐音符。”\n不和：获得“激活：施放一个不和音符。”\n力量民谣：获得“激活：消耗你最近的3个音符，演奏它们组合对应的乐曲。”"
+    base: "英勇：悠扬之曲、和谐、不和或力量民谣。\n强力：弃掉你的手牌。\n战吼：获得免疫，直到你的下个回合。将{notes}张随机和谐音符或不和音符置入你的手牌。\n悠扬之曲：获得“在你施放一个法术后，获得+{spellDamage}法术伤害。”\n和谐：获得“激活：施放一个和谐音符。”\n不和：获得“激活：施放一个不和音符。”\n力量民谣：获得“激活：消耗你最近的3个音符，演奏它们组合对应的乐曲。”"
+    radiant: "英勇：悠扬之曲、和谐、不和或力量民谣。\n强力：弃掉你的手牌。\n战吼：获得免疫，直到你的下个回合。将一张和谐音符、一张不和音符、一张光辉和谐音符和一张光辉不和音符置入你的手牌。它们的法力值消耗为(0)。\n悠扬之曲：获得“在你施放一个法术后，获得+{spellDamage}法术伤害。”\n和谐：获得“激活：施放一个和谐音符。”\n不和：获得“激活：施放一个不和音符。”\n力量民谣：获得“激活：消耗你最近的3个音符，演奏它们组合对应的乐曲。”"
 vainglorious-054-1: # Harmony Note
   flavour: A chord that mends.
   voice:
     cast: Harmony.
   zh:
     name: "和谐音符"
-    base: "为你的友方角色恢复{heal}点生命值，并使其获得+{armor}点护甲，直到你的下个回合开始。受法术伤害加成。"
-    radiant: "回响2\n为你的友方角色恢复{heal}点生命值，并使其获得+{armor}点护甲，直到你的下个回合开始。受法术伤害加成。"
+    base: "为你的友方角色恢复{heal}点生命值，并使其获得+{armor}点护甲，直到你的下个回合。受法术伤害加成。"
+    radiant: "回响2\n为你的友方角色恢复{heal}点生命值，并使其获得+{armor}点护甲，直到你的下个回合。受法术伤害加成。"
 vainglorious-054-2: # Discord Note
   flavour: A chord that cuts.
   voice:
@@ -13867,7 +13867,7 @@ vainglorious-063: # Kestrel
     death: Grounded.
   zh:
     name: "红隼"
-    base: "战吼：获得闪避，持续一个回合。\n攻击激活：对其路径上的每个敌人造成等同于此单位攻击力的伤害。"
+    base: "战吼：获得闪避，直到你的下个回合。\n攻击激活：对其路径上的每个敌人造成等同于此单位攻击力的伤害。"
     radiant: "闪避\n攻击激活：对其路径上的每个敌人造成等同于此单位攻击力的伤害。"
 vainglorious-064: # Void Battery
   flavour: Plug it in and something dangerous comes out.
@@ -13883,8 +13883,8 @@ vainglorious-065: # Clockwork
     cast: Wind it up.
   zh:
     name: "发条"
-    base: "法术伤害+1\n回合结束时：3次，使你手牌中的一张随机牌的法力值消耗减少(1)点。受法术伤害提升。"
-    radiant: "法术伤害+2\n回合结束时：3次，使你手牌中的一张随机牌的法力值消耗减少(1)点。受法术伤害提升。"
+    base: "法术伤害+1\n回合结束时：{times}次，使你手牌中的一张随机牌的法力值消耗减少(1)点。受法术伤害提升。"
+    radiant: "法术伤害+2\n回合结束时：{times}次，使你手牌中的一张随机牌的法力值消耗减少(1)点。受法术伤害提升。"
 vainglorious-066: # Baron
   flavour: His shots arrive fashionably late.
   voice:
@@ -13923,8 +13923,8 @@ vainglorious-069: # Yates
     death: Pack scatters.
   zh:
     name: "耶茨"
-    base: "英勇：毁灭连枷、狼之颚、压制或铁律。\n当这张牌在你的手牌中时，你打出一张名称和文本共同包含字母M、O、U、S和E的牌后，它变为强力。\n毁灭连枷：获得“每回合可以攻击单位3次，每次攻击比上一次多造成15%的伤害。攻击英雄会结束其本回合的攻击。”\n狼之颚：获得“激活：将一个敌方单位拉到此单位面前并转为守备表示。直到回合结束，其攻击力为0。”\n压制：冻结所有敌方单位并对每个造成2点伤害，此纵列中的为5点。\n铁律：将此单位堆叠在你的一个单位上。此单位和其下方的单位获得“激活：轮换此牌堆。新的顶部单位获得冲锋，但本回合无法攻击英雄。”"
-    radiant: "英勇：毁灭连枷、狼之颚、压制或铁律。\n当这张牌在你的手牌中时，任意玩家打出一张名称和文本共同包含字母M、O、U、S和E的牌后，它变为强力。\n毁灭连枷：获得“每回合可以攻击单位3次，每次攻击比上一次多造成15%的伤害。攻击英雄会结束其本回合的攻击。”\n狼之颚：获得“激活：将一个敌方单位拉到此单位面前并转为守备表示。直到回合结束，其攻击力为0。”\n压制：冻结所有敌方单位并对每个造成2点伤害，此纵列中的为5点。\n铁律：将此单位堆叠在你的一个单位上。此单位和其下方的单位获得“激活：轮换此牌堆。新的顶部单位获得冲锋，但本回合无法攻击英雄。”"
+    base: "英勇：毁灭连枷、狼之颚、压制或铁律。\n当这张牌在你的手牌中时，你打出一张名称和文本共同包含字母M、O、U、S和E的牌后，它变为强力。\n毁灭连枷：获得“每回合可以攻击单位{attacks}次，每次攻击比上一次多造成{percent}%的伤害。攻击英雄会结束其本回合的攻击。”\n狼之颚：获得“激活：将一个敌方单位拉到此单位面前并转为守备表示。直到回合结束，其攻击力为0。”\n压制：冻结所有敌方单位并对每个造成{damage}点伤害，此纵列中的为{laneDamage}点。\n铁律：将此单位堆叠在你的一个单位上。此单位和其下方的单位获得“激活：轮换此牌堆。新的顶部单位获得冲锋，但本回合无法攻击英雄。”"
+    radiant: "英勇：毁灭连枷、狼之颚、压制或铁律。\n当这张牌在你的手牌中时，任意玩家打出一张名称和文本共同包含字母M、O、U、S和E的牌后，它变为强力。\n毁灭连枷：获得“每回合可以攻击单位{attacks}次，每次攻击比上一次多造成{percent}%的伤害。攻击英雄会结束其本回合的攻击。”\n狼之颚：获得“激活：将一个敌方单位拉到此单位面前并转为守备表示。直到回合结束，其攻击力为0。”\n压制：冻结所有敌方单位并对每个造成{damage}点伤害，此纵列中的为{laneDamage}点。\n铁律：将此单位堆叠在你的一个单位上。此单位和其下方的单位获得“激活：轮换此牌堆。新的顶部单位获得冲锋，但本回合无法攻击英雄。”"
 vainglorious-070: # Windmill
   flavour: It grinds grain, and sometimes sheep.
   voice:
@@ -13969,7 +13969,7 @@ vainglorious-074: # Unstable Potion
     cast: What's in it?
   zh:
     name: "不稳定药水"
-    base: "造成{damage}点伤害，然后随机一项：冻结它一个回合；燃烧{burn}；毒素{toxic}；额外造成{extra}点伤害并拥有吸血；削弱它；或诱惑它。"
+    base: "造成{damage}点伤害，然后随机一项：冻结它；燃烧{burn}；毒素{toxic}；额外造成{extra}点伤害并拥有吸血；削弱它；或诱惑它。"
     radiant: "造成{damage}点伤害，然后随机一项：永久冻结它；燃烧{burn}；毒素{toxic}；额外造成{extra}点伤害并拥有吸血；削弱它；或诱惑它。"
 vainglorious-075: # Stable Potion
   flavour: The label is honest, for once.
@@ -13977,7 +13977,7 @@ vainglorious-075: # Stable Potion
     cast: As labelled.
   zh:
     name: "稳定药水"
-    base: "造成{damage}点伤害，然后执行它显示的一项，在制作时随机确定：冻结它一个回合；燃烧{burn}；毒素{toxic}；额外造成{extra}点伤害并拥有吸血；削弱它；或诱惑它。"
+    base: "造成{damage}点伤害，然后执行它显示的一项，在制作时随机确定：冻结它；燃烧{burn}；毒素{toxic}；额外造成{extra}点伤害并拥有吸血；削弱它；或诱惑它。"
     radiant: "造成{damage}点伤害，然后执行它显示的一项，在制作时随机确定：永久冻结它；燃烧{burn}；毒素{toxic}；额外造成{extra}点伤害并拥有吸血；削弱它；或诱惑它。"
 vainglorious-076: # Potion Launcher
   flavour: A potion delivered at muzzle velocity.
@@ -13995,8 +13995,8 @@ vainglorious-077: # Potion of Madness
     cast: Drink up.
   zh:
     name: "疯狂药水"
-    base: "直到回合结束，获得一个攻击力为{attack}或更低的敌方单位的控制权。使其获得突袭。"
-    radiant: "直到回合结束，获得一个攻击力为{attack}或更低的敌方单位的控制权。使其获得突袭。"
+    base: "在本回合中，获得一个攻击力为{attack}或更低的敌方单位的控制权。使其获得突袭。"
+    radiant: "在本回合中，获得一个攻击力为{attack}或更低的敌方单位的控制权。使其获得突袭。"
 vainglorious-078: # Otherworldly Potions
   flavour: Bottled somewhere far stranger than here.
   voice:
@@ -14047,8 +14047,8 @@ vainglorious-079-1: # Arch Astrologist Prime
     death: Back to dust.
   zh:
     name: "大星象师·究极"
-    base: "战吼：弃掉你的手牌，并用随机异源牌将其填满。\n加码(+3)：它们的法力值消耗减少(2)点。"
-    radiant: "战吼：弃掉你的手牌，并用随机光辉异源牌将其填满。\n加码(+3)：它们的法力值消耗减少(2)点。"
+    base: "战吼：弃掉你的手牌，并用随机异源牌将其填满。\n加码(+3)：它们的法力值消耗减少({discount})点。"
+    radiant: "战吼：弃掉你的手牌，并用随机光辉异源牌将其填满。\n加码(+3)：它们的法力值消耗减少({discount})点。"
 vainglorious-080: # Yile, Mechanical Anomaly
   flavour: Every bug he finds becomes a feature.
   voice:
@@ -14145,8 +14145,8 @@ vainglorious-081-3: # Mimicked Shadowreaper
     cast: Reap.
   zh:
     name: "仿造暗影收割者"
-    base: "不可摧毁，不可变\n战吼：消灭所有攻击力为5或更高的单位。\n激活：造成{damage}点伤害。\n光环：在你打出一张牌后，刷新此牌。"
-    radiant: "不可摧毁，不可变\n战吼：消灭所有攻击力为5或更高的敌方单位。\n激活：造成{damage}点穿透伤害。\n光环：在你打出一张牌后，刷新此牌。"
+    base: "不可摧毁，不可变\n战吼：消灭所有攻击力为{minAttack}或更高的单位。\n激活：造成{damage}点伤害。\n光环：在你打出一张牌后，刷新此牌。"
+    radiant: "不可摧毁，不可变\n战吼：消灭所有攻击力为{minAttack}或更高的敌方单位。\n激活：造成{damage}点穿透伤害。\n光环：在你打出一张牌后，刷新此牌。"
 vainglorious-081-4: # Mimicked The Hollow
   flavour: A hollow of nothing that repeats everything.
   voice:
@@ -14169,8 +14169,8 @@ vainglorious-082: # DC Glitch
     cast: Lagging...
   zh:
     name: "断线漏洞"
-    base: "可交易\n结束回合并利用断线漏洞：有{ban}%的几率你被封禁并输掉对战，{nothing}%的几率无事发生，{immune}%的几率你的英雄在你对手的接下来两个回合中对伤害免疫。\n加码(+3)：幸运3。"
-    radiant: "可交易\n利用断线漏洞：有{ban}%的几率你被封禁并输掉对战，{nothing}%的几率无事发生，{immune}%的几率你的英雄在你对手的接下来两个回合中对伤害免疫。\n加码(+3)：幸运3。"
+    base: "可交易\n结束回合并利用断线漏洞：有{ban}%的几率你被封禁并输掉对战，{nothing}%的几率无事发生，{immune}%的几率你的英雄在你对手的接下来{turns}个回合中对伤害免疫。\n加码(+3)：幸运3。"
+    radiant: "可交易\n利用断线漏洞：有{ban}%的几率你被封禁并输掉对战，{nothing}%的几率无事发生，{immune}%的几率你的英雄在你对手的接下来{turns}个回合中对伤害免疫。\n加码(+3)：幸运3。"
 vainglorious-083: # Make-a-Wish Felinor
   flavour: Blow out the candles and she brings exactly what you wished.
   voice:
@@ -14309,8 +14309,8 @@ vainglorious-096-1: # The Last Hero
     death: The song ends.
   zh:
     name: "最后的英雄"
-    base: "不可摧毁，不可变\n英勇：翠绿咏叹调、星光奏鸣曲、钢铁安魂曲或静电摇篮曲。\n你的牌库为空后，它变为强力。\n战吼：放逐你的手牌、牌库、墓地和场上。\n翠绿咏叹调：召唤玉美人。\n星光奏鸣曲：召唤无人战列舰，包括每个部件。\n钢铁安魂曲：召唤巨毒蛛并触发其战吼。\n静电摇篮曲：将3张随机的衍生物终点牌置入你的手牌。"
-    radiant: "不可摧毁，不可变\n英勇：翠绿咏叹调、星光奏鸣曲、钢铁安魂曲或静电摇篮曲。\n始终强力。\n战吼：放逐你的手牌、牌库、墓地和场上。\n翠绿咏叹调：召唤玉美人。\n星光奏鸣曲：召唤无人战列舰，包括每个部件。\n钢铁安魂曲：召唤巨毒蛛并触发其战吼。\n静电摇篮曲：将3张随机的衍生物终点牌置入你的手牌。"
+    base: "不可摧毁，不可变\n英勇：翠绿咏叹调、星光奏鸣曲、钢铁安魂曲或静电摇篮曲。\n你的牌库为空后，它变为强力。\n战吼：放逐你的手牌、牌库、墓地和场上。\n翠绿咏叹调：召唤玉美人。\n星光奏鸣曲：召唤无人战列舰，包括每个部件。\n钢铁安魂曲：召唤巨毒蛛并触发其战吼。\n静电摇篮曲：将{tokens}张随机的衍生物终点牌置入你的手牌。"
+    radiant: "不可摧毁，不可变\n英勇：翠绿咏叹调、星光奏鸣曲、钢铁安魂曲或静电摇篮曲。\n始终强力。\n战吼：放逐你的手牌、牌库、墓地和场上。\n翠绿咏叹调：召唤玉美人。\n星光奏鸣曲：召唤无人战列舰，包括每个部件。\n钢铁安魂曲：召唤巨毒蛛并触发其战吼。\n静电摇篮曲：将{tokens}张随机的衍生物终点牌置入你的手牌。"
 vainglorious-096-2: # Heir of the Last Light
   flavour: Born after the last dawn and raised on the stories that outlived it.
   voice:
@@ -14329,8 +14329,8 @@ vainglorious-097: # Deathstalker Dario
     death: The hunt ends.
   zh:
     name: "死亡追猎者达里奥"
-    base: "闪避，远程，穿透\n耶茨的门徒：将耶茨置入你的手牌并去狩猎。如果耶茨已经是强力，改为进行永恒狩猎。\n去狩猎：将3个MOUSE置入你的手牌。\n永恒狩猎：对所有敌方单位造成2点伤害。在本局对战的剩余时间内，在你对手的回合开始时，为其召唤一个MOUSE。召唤一个拼装伙伴。"
-    radiant: "闪避，突袭，远程，穿透\n耶茨的门徒：将一张光辉耶茨置入你的手牌并去狩猎。如果耶茨已经是强力，改为进行永恒狩猎。\n去狩猎：为你的对手召唤3个光辉MOUSE。\n永恒狩猎：对所有敌方单位造成4点伤害。现在以及在本局对战剩余时间内你对手的每个回合开始时，为你的对手召唤一个光辉MOUSE。召唤一个光辉拼装伙伴。"
+    base: "闪避，远程，穿透\n耶茨的门徒：将耶茨置入你的手牌并去狩猎。如果耶茨已经是强力，改为进行永恒狩猎。\n去狩猎：将{mice}个MOUSE置入你的手牌。\n永恒狩猎：对所有敌方单位造成{damage}点伤害。在本局对战的剩余时间内，在你对手的回合开始时，为其召唤一个MOUSE。召唤一个拼装伙伴。"
+    radiant: "闪避，突袭，远程，穿透\n耶茨的门徒：将一张光辉耶茨置入你的手牌并去狩猎。如果耶茨已经是强力，改为进行永恒狩猎。\n去狩猎：为你的对手召唤{mice}个光辉MOUSE。\n永恒狩猎：对所有敌方单位造成{damage}点伤害。现在以及在本局对战剩余时间内你对手的每个回合开始时，为你的对手召唤一个光辉MOUSE。召唤一个光辉拼装伙伴。"
 vainglorious-097-1: # MOUSE
   flavour: Small, gray and always on whichever side has the cheese.
   voice:
@@ -14399,8 +14399,8 @@ vainglorious-103: # Crystal Hoarder
     death: Who took them?
   zh:
     name: "水晶囤积者"
-    base: "你每有1点法术伤害，此单位拥有+1/+1。\n战吼：将一件随机水晶装备置入你的手牌。"
-    radiant: "你每有1点法术伤害，此单位拥有+2/+2。\n战吼：将一件随机光辉水晶装备置入你的手牌。"
+    base: "你每有1点法术伤害，此单位拥有+{buff}/+{buff}。\n战吼：将一件随机水晶装备置入你的手牌。"
+    radiant: "你每有1点法术伤害，此单位拥有+{buff}/+{buff}。\n战吼：将一件随机光辉水晶装备置入你的手牌。"
 vainglorious-104: # Spell Casting Initiate
   flavour: First lesson, point the glowing end away from your face.
   voice:
@@ -14409,8 +14409,8 @@ vainglorious-104: # Spell Casting Initiate
     death: Wrong incantation.
   zh:
     name: "施法学徒"
-    base: "战吼：在本局对战的剩余时间内，获得法术伤害+2。\n亡语：将2张能受法术伤害加成的随机牌置入你的手牌。"
-    radiant: "战吼：在本局对战的剩余时间内，获得法术伤害+3。\n亡语：将2张能受法术伤害加成的随机光辉牌置入你的手牌。"
+    base: "战吼：在本局对战的剩余时间内，获得法术伤害+{spellDamage}。\n亡语：将{cards}张能受法术伤害加成的随机牌置入你的手牌。"
+    radiant: "战吼：在本局对战的剩余时间内，获得法术伤害+{spellDamage}。\n亡语：将{cards}张能受法术伤害加成的随机光辉牌置入你的手牌。"
 vainglorious-105: # High Rolling Initiate
   flavour: Tuition paid in dice, and the dice keep the change.
   voice:
@@ -14419,8 +14419,8 @@ vainglorious-105: # High Rolling Initiate
     death: Snake eyes.
   zh:
     name: "豪赌学徒"
-    base: "战吼：在本局对战的剩余时间内，获得幸运+2。\n亡语：将2张随机与运气相关的牌置入你的手牌。"
-    radiant: "战吼：在本局对战的剩余时间内，获得幸运+3。\n亡语：将2张随机光辉与运气相关的牌置入你的手牌。"
+    base: "战吼：在本局对战的剩余时间内，获得幸运+{lucky}。\n亡语：将{cards}张随机与运气相关的牌置入你的手牌。"
+    radiant: "战吼：在本局对战的剩余时间内，获得幸运+{lucky}。\n亡语：将{cards}张随机光辉与运气相关的牌置入你的手牌。"
 vainglorious-106: # Lyra
   flavour: She grades your homework, then rewrites it in starlight.
   voice:
@@ -14429,8 +14429,8 @@ vainglorious-106: # Lyra
     death: Office hours over.
   zh:
     name: "莱拉"
-    base: "飞行，远程\n英勇：奥术通道、首席奥秘、帝国符印或光明壁垒。\n你在本局对战中施放3张书牌后，它变为强力。\n奥术通道：将此单位移动到任意区域。\n首席奥秘：获得风怒和“在此单位攻击后，冻结其目标。”\n帝国符印：在3个回合内，在每个回合结束时，对一条纵列中的敌人造成4点伤害，并为你在那里的单位恢复4点生命值。\n光明壁垒：在3个回合内，此单位周围区域中的其他牌被白板化。"
-    radiant: "飞行，远程\n英勇：奥术通道、首席奥秘、帝国符印或光明壁垒。\n你在本局对战中施放一张书牌后，它变为强力。\n奥术通道：将此单位移动到任意区域。\n首席奥秘：获得风怒和“在此单位攻击后，冻结其目标。”\n帝国符印：在3个回合内，在每个回合结束时，对一条纵列中的敌人造成4点伤害，并为你在那里的单位恢复4点生命值。\n光明壁垒：在3个回合内，此单位周围区域中的其他牌被白板化。"
+    base: "飞行，远程\n英勇：奥术通道、首席奥秘、帝国符印或光明壁垒。\n你在本局对战中施放3张书牌后，它变为强力。\n奥术通道：将此单位移动到任意区域。\n首席奥秘：获得风怒和“在此单位攻击后，冻结其目标。”\n帝国符印：在{sigilTurns}个回合内，在每个回合结束时，对一条纵列中的敌人造成{damage}点伤害，并为你在那里的单位恢复{heal}点生命值。\n光明壁垒：在{bulwarkTurns}个回合内，此单位周围区域中的其他牌被白板化。"
+    radiant: "飞行，远程\n英勇：奥术通道、首席奥秘、帝国符印或光明壁垒。\n你在本局对战中施放一张书牌后，它变为强力。\n奥术通道：将此单位移动到任意区域。\n首席奥秘：获得风怒和“在此单位攻击后，冻结其目标。”\n帝国符印：在{sigilTurns}个回合内，在每个回合结束时，对一条纵列中的敌人造成{damage}点伤害，并为你在那里的单位恢复{heal}点生命值。\n光明壁垒：在{bulwarkTurns}个回合内，此单位周围区域中的其他牌被白板化。"
 vainglorious-107: # Professor's Pet
   flavour: First seat, raised hand, apple polished to a mirror shine.
   voice:
@@ -14439,8 +14439,8 @@ vainglorious-107: # Professor's Pet
     death: Detention again.
   zh:
     name: "教授的宠儿"
-    base: "莱拉的门徒：将莱拉置入你的手牌，并将3张具有抽到时施放的随机有益书牌洗入你的牌库。如果莱拉已经是强力，改为以(4)的法力值消耗施放拨款法案，并选择文化。"
-    radiant: "莱拉的门徒：将一张光辉莱拉置入你的手牌，并将6张具有抽到时施放的随机有益书牌洗入你的牌库。如果莱拉已经是强力，改为以(4)的法力值消耗施放一张光辉拨款法案，并选择文化。"
+    base: "莱拉的门徒：将莱拉置入你的手牌，并将{books}张具有抽到时施放的随机有益书牌洗入你的牌库。如果莱拉已经是强力，改为以(4)的法力值消耗施放拨款法案，并选择文化。"
+    radiant: "莱拉的门徒：将一张光辉莱拉置入你的手牌，并将{books}张具有抽到时施放的随机有益书牌洗入你的牌库。如果莱拉已经是强力，改为以(4)的法力值消耗施放一张光辉拨款法案，并选择文化。"
 vainglorious-108: # War Treads
   flavour: Heavy soles, heavy steps, and nobody steps on your toes.
   voice:
@@ -14457,8 +14457,8 @@ vainglorious-109: # Super Evil GIGAcorp
     death: Servers shutting down.
   zh:
     name: "超级邪恶巨型公司"
-    base: "巨型\n当这张牌在你的手牌中时：当你获得法力值以外的资源时，此牌的法力值消耗减少(1)点。\n激活：召唤3个随机Vainglorious单位。"
-    radiant: "巨型\n当这张牌在你的手牌中时：当你获得法力值以外的资源时，此牌的法力值消耗减少(1)点。\n激活：召唤3个随机光辉Vainglorious单位。"
+    base: "巨型\n当这张牌在你的手牌中时：当你获得法力值以外的资源时，此牌的法力值消耗减少({discount})点。\n激活：召唤{units}个随机Vainglorious单位。"
+    radiant: "巨型\n当这张牌在你的手牌中时：当你获得法力值以外的资源时，此牌的法力值消耗减少({discount})点。\n激活：召唤{units}个随机光辉Vainglorious单位。"
 vainglorious-110: # Baron's Power Play
   flavour: He takes his time lining it up, then takes everyone with it.
   voice:
@@ -14475,8 +14475,8 @@ vainglorious-111: # Jacobi Trash Plebian
     death: Trash collected.
   zh:
     name: "雅各比垃圾平民"
-    base: "对传送豆免疫。\n战吼：对场上的每个单位施放传送豆。"
-    radiant: "对传送豆免疫。\n战吼：对场上的每个敌方单位施放传送豆，并对每个友方单位施放一个光辉传送豆。"
+    base: "对传送豆免疫。\n战吼：对每个单位施放传送豆。"
+    radiant: "对传送豆免疫。\n战吼：对每个敌方单位施放传送豆，并对每个友方单位施放光辉传送豆。"
 vainglorious-112: # Level Juice
   flavour: One swig and you skip the whole grind.
   voice:
@@ -14501,16 +14501,16 @@ vainglorious-114: # Scout Trap
     cast: Peekaboo, found you.
   zh:
     name: "侦察陷阱"
-    base: "你对手手牌中帕累托最优的牌向你展示。\n当他们打出它时揭示，如果它是一个单位：对其造成{damage}点伤害。"
-    radiant: "你对手手牌中帕累托最优的牌向你展示。\n当他们打出它时揭示，如果它是一个单位：对其造成{damage}点伤害，具有顺劈。"
+    base: "你能看到你对手手牌中帕累托最优的牌。\n当他们打出它时揭示，如果它是一个单位：对其造成{damage}点伤害。"
+    radiant: "你能看到你对手手牌中帕累托最优的牌。\n当他们打出它时揭示，如果它是一个单位：对其造成{damage}点伤害，具有顺劈。"
 vainglorious-115: # Scout Mine
   flavour: Buried exactly where they were always going to step.
   voice:
     cast: Watch your step.
   zh:
     name: "侦察地雷"
-    base: "你对手手牌中帕累托最优的牌向你展示。\n当他们打出它时揭示，如果它是一张后场牌：使其获得易碎1。"
-    radiant: "你对手手牌中帕累托最优的牌向你展示。\n当他们打出它时揭示，如果它是一张后场牌：使他们的每张后场牌获得易碎1。"
+    base: "你能看到你对手手牌中帕累托最优的牌。\n当他们打出它时揭示，如果它是一张后场牌：使其获得易碎{brittle}。"
+    radiant: "你能看到你对手手牌中帕累托最优的牌。\n当他们打出它时揭示，如果它是一张后场牌：使他们的每张后场牌获得易碎{brittle}。"
 vainglorious-116: # Contraption
   flavour: Nobody knows what it does, including the engineer.
   voice:
@@ -14549,16 +14549,16 @@ vainglorious-120: # Rivershop
     cast: Gold by the river.
   zh:
     name: "河道商店"
-    base: "不可摧毁，不可变，法术免疫\n光环：市场向双方玩家出售装备和Vainglorious牌。\n光环：在每个玩家的回合开始时，其获得{credits}信用点；当一名玩家消灭一个单位时，其获得{killCredits}信用点。"
-    radiant: "不可摧毁，不可变，法术免疫\n光环：市场向你出售装备和Vainglorious牌。\n光环：在每个玩家的回合开始时，其获得{credits}信用点；当一名玩家消灭一个单位时，其获得{killCredits}信用点。\n光环：你获得的信用点增加{creditBonus}%。"
+    base: "不可摧毁，不可变，法术免疫\n光环：市场向双方玩家出售装备和Vainglorious牌。\n光环：每个玩家在其回合开始时获得{credits}信用点，在其消灭一个单位时获得{killCredits}信用点。"
+    radiant: "不可摧毁，不可变，法术免疫\n光环：市场向你出售装备和Vainglorious牌。\n光环：每个玩家在其回合开始时获得{credits}信用点，在其消灭一个单位时获得{killCredits}信用点。\n光环：你获得的信用点增加{creditBonus}%。"
 vainglorious-121: # Cull
   flavour: Thin the herd, fatten the purse.
   voice:
     cast: Cull the weak.
   zh:
     name: "收割"
-    base: "不可摧毁\n任务：消灭{kills}个单位。每当你消灭一个单位时，获得{credits}信用点并为你的英雄恢复{heal}点生命值。\n奖励：获得{reward}信用点，然后献祭此牌。"
-    radiant: "不可摧毁\n任务：消灭{kills}个单位。每当你消灭一个单位时，获得{credits}信用点并为你的英雄恢复{heal}点生命值。\n奖励：获得{reward}信用点，然后献祭此牌。"
+    base: "不可摧毁\n任务：消灭{kills}个单位。每消灭一个后，获得{credits}信用点并为你的英雄恢复{heal}点生命值。\n奖励：获得{reward}信用点，然后献祭此牌。"
+    radiant: "不可摧毁\n任务：消灭{kills}个单位。每消灭一个后，获得{credits}信用点并为你的英雄恢复{heal}点生命值。\n奖励：获得{reward}信用点，然后献祭此牌。"
 vainglorious-122: # Questing Adventurer
   flavour: He takes every job on the board, then asks what it pays.
   voice:
@@ -14577,8 +14577,8 @@ vainglorious-123: # Commander of the Guard
     death: Hold them, lads.
   zh:
     name: "卫队指挥官"
-    base: "无法守备，护甲6\n凯瑟琳的门徒：将凯瑟琳置入你的手牌并召唤2个绵羊衍生物。如果凯瑟琳已经是强力，改为获得“在凯瑟琳造成伤害后，此单位也攻击她的攻击者。”"
-    radiant: "无法守备，护甲12\n凯瑟琳的门徒：将一张光辉凯瑟琳置入你的手牌并召唤2个绵羊衍生物。如果凯瑟琳已经是强力，改为白板化你对手手牌中的每个单位，并获得“在凯瑟琳造成伤害后，此单位也攻击她的攻击者。”"
+    base: "无法守备，护甲6\n凯瑟琳的门徒：将凯瑟琳置入你的手牌并召唤{sheep}个绵羊衍生物。如果她已经是强力，改为获得“在凯瑟琳造成伤害后，此单位也攻击她的攻击者。”"
+    radiant: "无法守备，护甲12\n凯瑟琳的门徒：将一张光辉凯瑟琳置入你的手牌并召唤{sheep}个绵羊衍生物。如果她已经是强力，改为白板化你对手手牌中的每个单位，并获得“在凯瑟琳造成伤害后，此单位也攻击她的攻击者。”"
 vainglorious-124: # Songbird
   flavour: She only knows one tune, and it changes every verse.
   voice:
@@ -14587,8 +14587,8 @@ vainglorious-124: # Songbird
     death: Song cut short.
   zh:
     name: "鸣禽"
-    base: "维奥拉的门徒：将维奥拉置入你的手牌，并施放一个和谐音符或一个不和音符；你的下一张维奥拉会带有该音符。如果维奥拉已经是强力，改为将一张和谐音符和一张不和音符置入你的手牌。它们的法力值消耗为(0)。"
-    radiant: "维奥拉的门徒：将一张光辉维奥拉置入你的手牌，并施放一个光辉和谐音符或一个光辉不和音符；你的下一张维奥拉会带有该音符。如果维奥拉已经是强力，改为将一张和谐音符、一张光辉和谐音符、一张不和音符和一张光辉不和音符置入你的手牌。它们的法力值消耗为(0)。"
+    base: "维奥拉的门徒：将维奥拉置入你的手牌，并施放一个和谐音符或一个不和音符；你的下一张维奥拉会带有该音符。如果她已经是强力，改为将{notes}张和谐音符和{notes}张不和音符置入你的手牌。它们的法力值消耗为(0)。"
+    radiant: "维奥拉的门徒：将一张光辉维奥拉置入你的手牌，并施放一个光辉和谐音符或一个光辉不和音符；你的下一张维奥拉会带有该音符。如果她已经是强力，改为将{notes}张和谐音符和{notes}张不和音符置入你的手牌，每种各有一张为光辉。它们的法力值消耗为(0)。"
 vainglorious-125: # Blackfeather
   flavour: A rose in one hand, a rapier in the other and your heart in his pocket.
   voice:
@@ -14615,8 +14615,8 @@ vainglorious-127: # Silvernail
     death: Tripped up.
   zh:
     name: "银钉"
-    base: "远程\n战吼：在敌方单位区或后场区上拉起一条绊线。当你的对手将一张牌打出到其沿线的区域时，锁定该区域。"
-    radiant: "远程\n战吼：在敌方单位区和后场区上拉起一条绊线。当你的对手将一张牌打出到其沿线的区域时，锁定该区域。"
+    base: "远程\n战吼：在敌方单位区或后场区上拉起一条绊线。当你的对手将一张牌打出到其中一个区域时，锁定该区域。"
+    radiant: "远程\n战吼：在敌方单位区和后场区上拉起一条绊线。当你的对手将一张牌打出到其中一个区域时，锁定该区域。"
 vainglorious-128: # Ultimate Bravery
   flavour: Random build, zero regrets, mild panic.
   voice:
@@ -14659,8 +14659,8 @@ vainglorious-132: # Turret
     death: Tower down.
   zh:
     name: "防御塔"
-    base: "灵活，远程\n当此单位对面没有敌方单位时，拥有护甲5。"
-    radiant: "灵活，远程\n当此单位对面没有敌方单位时，拥有护甲10。"
+    base: "灵活，远程\n当此单位对面没有敌方单位时，拥有护甲{armor}。"
+    radiant: "灵活，远程\n当此单位对面没有敌方单位时，拥有护甲{armor}。"
 vainglorious-133: # Disenchant Button
   flavour: Turn your treasures into dust, and your dust into profit.
   voice:
@@ -14703,8 +14703,8 @@ vainglorious-137: # Small Shopper
     death: Receipt, please...
   zh:
     name: "小买家"
-    base: "过载(1)。\n战吼：施放一张随机消耗品，其目标经过精心挑选。"
-    radiant: "过载(1)。\n战吼：施放一张随机光辉消耗品，其目标经过精心挑选。"
+    base: "过载({overload})。\n战吼：施放一张随机消耗品，其目标经过精心挑选。"
+    radiant: "过载({overload})。\n战吼：施放一张随机光辉消耗品，其目标经过精心挑选。"
 vainglorious-138: # Big Haul
   flavour: Buy in bulk, use it before it spoils.
   voice:
@@ -14729,8 +14729,8 @@ vainglorious-140: # Scrappy Inventor
     death: Bolts everywhere...
   zh:
     name: "拼凑发明家"
-    base: "战吼：召唤一件随机功能装备永久物。使其获得易碎2。"
-    radiant: "战吼：召唤一件随机功能装备永久物。使其获得易碎2。"
+    base: "战吼：召唤一件随机功能装备永久物。使其获得易碎{brittle}。"
+    radiant: "战吼：召唤一件随机功能装备永久物。使其获得易碎{brittle}。"
 vainglorious-141: # Gold Treant
   flavour: Its bark is gilded, and whoever chops it down gets rich.
   voice:
@@ -14813,8 +14813,8 @@ vainglorious-149: # The Kraken
     death: Back to the abyss.
   zh:
     name: "克拉肯"
-    base: "献祭2，不可变，无法攻击，无法守备\n每个玩家的回合结束时：沿此纵列攻击：先攻击对面的单位，然后是其后方的后场牌，然后是英雄，无视嘲讽。"
-    radiant: "献祭2，不可变，无法攻击，无法守备\n每个玩家的回合结束时：沿此纵列攻击：先攻击对面的单位，然后是其后方的后场牌，然后是英雄，无视嘲讽。"
+    base: "献祭2，不可变，无法攻击，无法守备\n每个回合结束时：攻击对面的单位，若没有则攻击其后方的后场牌，再没有则攻击英雄，无视嘲讽。"
+    radiant: "献祭2，不可变，无法攻击，无法守备\n每个回合结束时：攻击对面的单位，若没有则攻击其后方的后场牌，再没有则攻击英雄，无视嘲讽。"
 vainglorious-150: # Munion Seed
   flavour: Plant one in your pocket and it sprouts anyway.
   voice:
@@ -14869,8 +14869,8 @@ vainglorious-153-1: # Ruptured Ground
     death: Ground settles.
   zh:
     name: "破裂之地"
-    base: "不可变，闪避，无法攻击，无法守备，易碎2\n任何单位都可以堆叠在此牌上，并受到3点伤害。"
-    radiant: "不可变，闪避，无法攻击，无法守备，易碎3\n任何单位都可以堆叠在此牌上，并受到6点伤害。"
+    base: "不可变，闪避，无法攻击，无法守备，易碎2\n任何单位都可以堆叠在此牌上，并受到{damage}点伤害。"
+    radiant: "不可变，闪避，无法攻击，无法守备，易碎3\n任何单位都可以堆叠在此牌上，并受到{damage}点伤害。"
 vainglorious-154: # Petal
   flavour: Her garden fights for her, and grows faster when you get careless.
   voice:
@@ -14879,8 +14879,8 @@ vainglorious-154: # Petal
     death: Wilted petals.
   zh:
     name: "佩塔尔"
-    base: "战吼：将4张苗兵种子置入你的手牌。你的手牌已满时每烧掉一张牌，都会使你手牌中的苗兵种子提前一个回合生长。"
-    radiant: "战吼：将4张光辉苗兵种子置入你的手牌。你的手牌已满时每烧掉一张牌，都会使你手牌中的苗兵种子提前一个回合生长。"
+    base: "战吼：将{seeds}张苗兵种子置入你的手牌。你的手牌已满时每烧掉一张牌，都会使你手牌中的苗兵种子提前一个回合生长。"
+    radiant: "战吼：将{seeds}张光辉苗兵种子置入你的手牌。你的手牌已满时每烧掉一张牌，都会使你手牌中的苗兵种子提前一个回合生长。"
 vainglorious-155: # Common Trace
   flavour: A smudge on the map that could be anything, and soon is.
   voice:
@@ -14947,8 +14947,8 @@ vainglorious-162: # Joule
     death: Mech overheated.
   zh:
     name: "焦耳"
-    base: "堆叠\n光环：对来自其所在纵列或相邻纵列攻击它的单位，此单位拥有护甲+5。\n激活：跳到另一个纵列，被锁定的纵列也可以，并在你的回合剩余时间内转为攻击表示。\n激活：对此纵列中的每个单位造成4点伤害，具有穿透。"
-    radiant: "堆叠\n光环：对来自其所在纵列或相邻纵列攻击它的单位，此单位拥有护甲+10。\n激活：跳到另一个纵列，被锁定的纵列也可以。\n激活：对此纵列中的每个单位造成8点伤害，具有穿透。"
+    base: "堆叠\n光环：对来自其所在纵列或相邻纵列攻击它的单位，此单位拥有护甲+{nearArmor}。\n激活：跳到另一个纵列，被锁定的纵列也可以，并在你的回合剩余时间内转为攻击表示。\n激活：对此纵列中的每个单位造成{damage}点伤害，具有穿透。"
+    radiant: "堆叠\n光环：对来自其所在纵列或相邻纵列攻击它的单位，此单位拥有护甲+{nearArmor}。\n激活：跳到另一个纵列，被锁定的纵列也可以。\n激活：对此纵列中的每个单位造成{damage}点伤害，具有穿透。"
 vainglorious-163: # Roll Lock: Top
   flavour: Top lane is lonely, so bring six friends who also refuse to rotate.
   voice:
@@ -15029,8 +15029,8 @@ vainglorious-172: # Crystal Miner
     death: Mine's tapped out.
   zh:
     name: "水晶矿工"
-    base: "战吼：市场现在出售Vainglorious卡牌。\n攻击激活：将3张随机资源牌置入你的手牌。"
-    radiant: "战吼：市场现在出售Vainglorious卡牌。\n攻击激活：将3张随机光辉资源牌置入你的手牌。"
+    base: "战吼：市场现在出售Vainglorious卡牌。\n攻击激活：将{resources}张随机资源牌置入你的手牌。"
+    radiant: "战吼：市场现在出售Vainglorious卡牌。\n攻击激活：将{resources}张随机光辉资源牌置入你的手牌。"
 vainglorious-173: # One Trick
   flavour: Ten thousand matches on a single pick, and she still reads the patch notes.
   voice:
@@ -15063,8 +15063,8 @@ vainglorious-177: # Malene
     death: Ribbons unravel.
   zh:
     name: "玛琳"
-    base: "闪回\n英勇：光之丝带、暗影触须、皇家赦免或邪恶冒险。\n当你闪回这张牌时，它变为强力。\n光之丝带：对场上或其手牌中的4个随机敌方单位造成4点伤害。冻结存活者。\n暗影触须：对场上或其手牌中的4个随机敌方单位造成4点伤害。存活者获得脆弱。\n皇家赦免：获得+4/+4和圣盾。\n邪恶冒险：获得复生，并发现另一项作为亡语获得。"
-    radiant: "分解，闪回\n英勇：光之丝带、暗影触须、皇家赦免或邪恶冒险。\n当你闪回这张牌时，它变为强力。\n光之丝带：对场上或其手牌中的4个随机敌方单位造成4点伤害。冻结存活者。\n暗影触须：对场上或其手牌中的4个随机敌方单位造成4点伤害。存活者获得脆弱。\n皇家赦免：获得+4/+4和圣盾。\n邪恶冒险：获得复生，并发现另一项作为亡语获得。"
+    base: "闪回\n英勇：光之丝带、暗影触须、皇家赦免或邪恶冒险。\n当你闪回这张牌时，它变为强力。\n光之丝带：对场上或其手牌中的{hits}个随机敌方单位造成{damage}点伤害。冻结存活者。\n暗影触须：对场上或其手牌中的{hits}个随机敌方单位造成{damage}点伤害。存活者获得脆弱。\n皇家赦免：获得+{buff}/+{buff}和圣盾。\n邪恶冒险：获得复生，并发现另一项作为亡语获得。"
+    radiant: "分解，闪回\n英勇：光之丝带、暗影触须、皇家赦免或邪恶冒险。\n当你闪回这张牌时，它变为强力。\n光之丝带：对场上或其手牌中的{hits}个随机敌方单位造成{damage}点伤害。冻结存活者。\n暗影触须：对场上或其手牌中的{hits}个随机敌方单位造成{damage}点伤害。存活者获得脆弱。\n皇家赦免：获得+{buff}/+{buff}和圣盾。\n邪恶冒险：获得复生，并发现另一项作为亡语获得。"
 vainglorious-178: # Manor Attendant
   flavour: She dusts the portraits and remembers who left the manor angry.
   voice:
@@ -15073,8 +15073,8 @@ vainglorious-178: # Manor Attendant
     death: Dust the halls.
   zh:
     name: "庄园侍从"
-    base: "玛琳的门徒：将玛琳置入你的手牌，并获得“亡语：玛琳的法力值消耗减少(1)点。”如果玛琳已在你的墓地中，下回合敌方单位的法力值消耗增加(1)点。"
-    radiant: "玛琳的门徒：将一张光辉玛琳置入你的手牌，并获得“亡语：玛琳的法力值消耗减少(2)点。”如果玛琳已在你的墓地中，下回合敌方单位的法力值消耗增加(2)点。"
+    base: "玛琳的门徒：将玛琳置入你的手牌，并获得“亡语：玛琳的法力值消耗减少({discount})点。”如果玛琳已在你的墓地中，下回合敌方单位的法力值消耗增加({tax})点。"
+    radiant: "玛琳的门徒：将一张光辉玛琳置入你的手牌，并获得“亡语：玛琳的法力值消耗减少({discount})点。”如果玛琳已在你的墓地中，下回合敌方单位的法力值消耗增加({tax})点。"
 vainglorious-179: # Miho Main
   flavour: Owns every skin, knows every frame, has never once picked anything else.
   voice:
@@ -15263,8 +15263,8 @@ vainglorious-192-1: # Vain Golem
     death: Minions, avenge me!
   zh:
     name: "虚荣魔像"
-    base: "突袭，暴怒\n此单位攻击后，其亡语多召唤一个小兵，并且它获得幸运+1。\n亡语：召唤3个随机小兵。"
-    radiant: "突袭，暴怒\n此单位攻击后，其亡语多召唤一个小兵，并且它获得幸运+1。\n亡语：召唤3个随机光辉小兵。"
+    base: "突袭，暴怒\n此单位攻击后，其亡语多召唤一个小兵，并且它获得幸运+{lucky}。\n亡语：召唤{units}个随机小兵。"
+    radiant: "突袭，暴怒\n此单位攻击后，其亡语多召唤一个小兵，并且它获得幸运+{lucky}。\n亡语：召唤{units}个随机光辉小兵。"
 vainglorious-192-2: # Glory Golem
   flavour: A walking shop that hands out stock with every punch.
   voice:
@@ -15297,8 +15297,8 @@ vainglorious-195: # Black Hands
     cast: Turn on each other!
   zh:
     name: "黑手"
-    base: "当你的对手在一回合中首次打出第二个单位时揭示。\n光环：你的对手每回合打出的前两个单位立即互相攻击。"
-    radiant: "当你的对手在一回合中首次打出第二个单位时揭示。\n光环：你的对手每回合打出的前两个单位获得脆弱并立即互相攻击。"
+    base: "当你的对手在一回合中打出第二个单位时揭示。\n光环：你的对手每回合打出的前两个单位立即互相攻击。"
+    radiant: "当你的对手在一回合中打出第二个单位时揭示。\n光环：你的对手每回合打出的前两个单位获得脆弱并立即互相攻击。"
 vainglorious-196: # Certified Throwcon
   flavour: Every match is decided before it starts, and the paperwork is flawless.
   voice:
@@ -15323,16 +15323,16 @@ vainglorious-198: # Stinky Coder
     death: Restore from backup.
   zh:
     name: "臭臭程序员"
-    base: "战吼：弃掉你手牌中法力值消耗最高的牌。\n亡语：将它的3张复制置入你的手牌。"
-    radiant: "战吼：弃掉你手牌中法力值消耗最高的牌。\n亡语：将它的3张光辉复制置入你的手牌。"
+    base: "战吼：弃掉你手牌中法力值消耗最高的牌。\n亡语：将它的{copies}张复制置入你的手牌。"
+    radiant: "战吼：弃掉你手牌中法力值消耗最高的牌。\n亡语：将它的{copies}张光辉复制置入你的手牌。"
 vainglorious-199: # A Dance with Fate
   flavour: Fate leads, you follow, and every misstep stings a little more than the last.
   voice:
     cast: Fate, take my hand.
   zh:
     name: "与命运共舞"
-    base: "光环：每当你未暴击时，受到{damage}点伤害，之后每次多受到1点。\n光环：你的单位拥有暴击+{crit}。\n激活：献祭这张牌。\n任务：连续暴击{streak}次。\n奖励：你的单位从此牌获得的暴击变为100。"
-    radiant: "光环：每当你未暴击时，受到{damage}点伤害，之后每次多受到1点。\n光环：你的单位拥有暴击+{crit}和幸运+1。\n激活：献祭这张牌。\n任务：连续暴击{streak}次。\n奖励：你的单位从此牌获得的暴击变为100。"
+    base: "光环：每当你未暴击时，受到{damage}点伤害，之后每次多受到{ramp}点。\n光环：你的单位拥有暴击+{crit}。\n激活：献祭这张牌。\n任务：连续暴击{streak}次。\n奖励：你的单位从此牌获得的暴击变为100。"
+    radiant: "光环：每当你未暴击时，受到{damage}点伤害，之后每次多受到{ramp}点。\n光环：你的单位拥有暴击+{crit}和幸运+{lucky}。\n激活：献祭这张牌。\n任务：连续暴击{streak}次。\n奖励：你的单位从此牌获得的暴击变为100。"
 vainglorious-200: # In Pursuit of Arcane Dust
   flavour: Grind the whole collection down to glitter and hope the glitter is worth it.
   voice:
@@ -15347,16 +15347,16 @@ vainglorious-201: # Learning to Spell
     cast: Spell it out!
   zh:
     name: "学习施法"
-    base: "你的法术每再消灭{kills}个单位，获得法术伤害+1。\n激活：将一张随机伤害法术置入你的手牌。"
-    radiant: "你的法术每再消灭{kills}个单位，获得法术伤害+1。\n激活：将一张随机光辉伤害法术置入你的手牌。"
+    base: "你的法术每再消灭{kills}个单位，获得法术伤害+{spellDamage}。\n激活：将一张随机伤害法术置入你的手牌。"
+    radiant: "你的法术每再消灭{kills}个单位，获得法术伤害+{spellDamage}。\n激活：将一张随机光辉伤害法术置入你的手牌。"
 vainglorious-202: # Paper Weights
   flavour: Heavy enough to hold your luck down when the wind picks up.
   voice:
     cast: Weigh the odds.
   zh:
     name: "纸镇"
-    base: "你每再消灭{kills}个单位，你的一方获得幸运+1。\n激活：将一张随机运气类牌置入你的手牌。"
-    radiant: "你每再消灭{kills}个单位，你的一方获得幸运+1。\n激活：将一张随机光辉运气类牌置入你的手牌。"
+    base: "你每再消灭{kills}个单位，你的一方获得幸运+{lucky}。\n激活：将一张随机运气类牌置入你的手牌。"
+    radiant: "你每再消灭{kills}个单位，你的一方获得幸运+{lucky}。\n激活：将一张随机光辉运气类牌置入你的手牌。"
 vainglorious-203: # Snom Bunny Water
   flavour: One sip and the bunny multiplies. Nobody knows what is in the bottle.
   voice:
@@ -15428,7 +15428,7 @@ vainglorious-211: # Unbalanced 5-Stack
   zh:
     name: "失衡五排"
     base: "牌受虚荣之耀段位系统影响。你的单位被代练提升{boost}个段位。\n回合结束时：削弱你段位最高的单位并使其段位降低1。强化你的其他单位并使其段位提升1。"
-    radiant: "牌受虚荣之耀段位系统影响。你的单位被代练提升{boost}个段位。\n回合结束时：削弱你段位最高的单位并使其段位降低1。强化你的其他单位3次并使其段位提升1。"
+    radiant: "牌受虚荣之耀段位系统影响。你的单位被代练提升{boost}个段位。\n回合结束时：削弱你段位最高的单位并使其段位降低1。强化你的其他单位{buffs}次并使其段位提升1。"
 vainglorious-212: # Boosting Session
   flavour: Hand over the password and wake up three tiers higher.
   voice:
@@ -15451,8 +15451,8 @@ vainglorious-214: # Capacitor Plate
     cast: Charged.
   zh:
     name: "电容板甲"
-    base: "可交易\n光环：你的治疗效果多恢复{healBonus}%。你治疗的你的单位直到回合结束获得突袭。"
-    radiant: "可交易\n光环：你的治疗效果多恢复{healBonus}%。你治疗的你的单位直到回合结束获得突袭和风怒。"
+    base: "可交易\n光环：你的治疗效果多恢复{healBonus}%。你治疗的你的单位在本回合获得突袭。"
+    radiant: "可交易\n光环：你的治疗效果多恢复{healBonus}%。你治疗的你的单位在本回合获得突袭和风怒。"
 vainglorious-215: # Frozen Through Time
   flavour: Three winters stand between you and the end of the world.
   voice:
@@ -15491,8 +15491,8 @@ vainglorious-215-4: # Coldsnap
     cast: Sudden chill!
   zh:
     name: "骤寒"
-    base: "将你的所有永久牌冻结一个回合，并使它们获得易碎{brittle}。"
-    radiant: "将你的所有永久牌冻结一个回合，并使它们获得易碎{brittle}。"
+    base: "冻结你的所有永久牌，并使它们获得易碎{brittle}。"
+    radiant: "冻结你的所有永久牌，并使它们获得易碎{brittle}。"
 vainglorious-215-5: # Permafrost
   flavour: The ice in your hand gets cheaper the longer it waits.
   voice:
@@ -15549,8 +15549,8 @@ vainglorious-219: # Sovereigns Rise
     cast: Sovereigns, rise up!
   zh:
     name: "君王崛起"
-    base: "本局对战每进行一个回合，此牌的法力值消耗减少(1)点。\n在各自最合适的位置召唤{turrets}座防御塔、{armories}个军械库的复制、一个虚荣水晶、一个黑爪和一个幽灵之翼。"
-    radiant: "本局对战每进行一个回合，此牌的法力值消耗减少(1)点。\n在各自最合适的位置召唤{turrets}座光辉防御塔、{armories}个军械库的光辉复制、一个光辉虚荣水晶、一个光辉黑爪和一个光辉幽灵之翼。"
+    base: "本局对战每进行一个回合，此牌的法力值消耗减少(1)点。\n在各自最合适的位置召唤{turrets}座防御塔、{armories}个军械库、一个虚荣水晶、一个黑爪和一个幽灵之翼。"
+    radiant: "本局对战每进行一个回合，此牌的法力值消耗减少(1)点。\n在各自最合适的位置召唤{turrets}座光辉防御塔、{armories}个光辉军械库、一个光辉虚荣水晶、一个光辉黑爪和一个光辉幽灵之翼。"
 vainglorious-220: # The Forgotten
   flavour: Nobody remembers its name, and soon nobody will remember theirs either.
   voice:
@@ -15559,8 +15559,8 @@ vainglorious-220: # The Forgotten
     death: Only echoes linger.
   zh:
     name: "被遗忘者"
-    base: "分解\n弃牌时施放。\n被分解时，你的对手随机弃掉2张牌。\n回合结束时：放逐你墓地中的一张牌。\n亡语：召唤一个遗忘之回响。"
-    radiant: "分解\n弃牌时施放。\n被分解时，你的对手随机弃掉4张牌。\n回合结束时：放逐你墓地中的一张牌。\n亡语：召唤一个光辉遗忘之回响。"
+    base: "分解\n弃牌时施放。\n被分解时，你的对手随机弃掉{discards}张牌。\n回合结束时：放逐你墓地中的一张牌。\n亡语：召唤一个遗忘之回响。"
+    radiant: "分解\n弃牌时施放。\n被分解时，你的对手随机弃掉{discards}张牌。\n回合结束时：放逐你墓地中的一张牌。\n亡语：召唤一个光辉遗忘之回响。"
 infiniteassault-001: # Seed Drone
   flavour: Seed 42. Everything after this is deterministic, allegedly.
   voice:

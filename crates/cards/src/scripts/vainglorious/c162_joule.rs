@@ -148,7 +148,10 @@ fn joule(radiant: bool, locked_ok: bool) -> Script {
                 BLAST,
                 "Deal damage with Pierce to every Unit in this lane",
                 vec![],
-                hook(move |ctx| blast(ctx, amount)),
+                hook(move |ctx| {
+                    let amount = param_or(&*ctx, "damage", amount);
+                    blast(ctx, amount)
+                }),
             ),
         ],
         target_checks: IndexMap::from([(

@@ -185,6 +185,7 @@ fn r2477000_an_enemy_face_down_card_is_priced_as_before() {
                 opponent_turn: 0.0,
                 later: Vec::new(),
                 priced_on: (0, PlayerId::P1),
+                lane: None,
             })
             .to_vec()
     };
@@ -469,6 +470,7 @@ fn r2565000_an_enemy_face_up_field_spell_is_priced_a_face_down_trap_is_not() {
         opponent_turn: 0.0,
         later: Vec::new(),
         priced_on: (0, PlayerId::P1),
+        lane: None,
     }];
     close(eval_with(&state, trap), bare);
 }

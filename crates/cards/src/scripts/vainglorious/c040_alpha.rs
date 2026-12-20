@@ -36,7 +36,7 @@ fn alpha() -> Script {
             vec![summon(json_as(json!({
                 "defId": ID,
                 "radiant": ctx.radiant,
-                "dormantTurns": DORMANT_TURNS,
+                "dormantTurns": param_or(&*ctx, "turns", DORMANT_TURNS),
             })))]
         })),
         ..Script::default()
