@@ -3,14 +3,12 @@
 // UI and the DOM.
 
 import { timeouts } from "./config.ts";
-import { ANIMATING, PROMPT, PROMPT_SUBMIT, promptOf, promptOptionId, ts } from "./testids.ts";
-import { isPicked } from "./ux.ts";
+import { ANIMATING, PROMPT, PROMPT_SUBMIT, promptOf, ts } from "./testids.ts";
+import { ANY_PROMPT_OPTION, isPicked, keepEveryCard } from "./ux.ts";
 import { testid as gameTestid } from "../../apps/web/src/game/contract.ts";
 
 /** Prompts the human may meet on the way to its main phase: a rare cast-on-draw card's (R58), a card's own question, a Discover. */
 const PROMPT_BUDGET = 10;
-
-const ANY_PROMPT_OPTION = `[data-testid^="${promptOptionId("")}"]`;
 
 /** The AI can take whole turns between board settlements. */
 export function settledThroughAiTurn(): void {
@@ -23,13 +21,7 @@ export function settledThroughAiTurn(): void {
  */
 export function keepWholeHand(bootTimeout: number): void {
   cy.get(promptOf("mulligan"), { timeout: bootTimeout }).should("be.visible");
-  cy.get(promptOf("mulligan")).within(() => {
-    cy.get(ANY_PROMPT_OPTION).each(($option) => {
-      if (isPicked($option)) return;
-      cy.wrap($option, { log: false }).click();
-    });
-    cy.get(ts(PROMPT_SUBMIT)).click();
-  });
+  keepEveryCard();
   cy.get(promptOf("mulligan"), { timeout: timeouts.game }).should("not.exist");
   settledThroughAiTurn();
 }
