@@ -26,6 +26,8 @@ export function screenNameFor(path: string): string | null {
       return "Account";
     case paths.practice:
       return "Practice";
+    case paths.tutorial:
+      return "Tutorial";
     case paths.privacy:
       return "Privacy policy";
     case paths.terms:
@@ -56,6 +58,10 @@ export function screenNameFor(path: string): string | null {
       return "Dungeon run";
     case paths.dungeonStats:
       return "Dungeon run stats";
+    case paths.tower:
+      return "The Tower";
+    case paths.towerInfiniteAssault:
+      return "Infinite Assault";
     case paths.hotseat:
       // Read here, not at load: Vite's config loader runs this file with no `import.meta.env`.
       return import.meta.env.MODE !== "production" ? "Hotseat" : null;

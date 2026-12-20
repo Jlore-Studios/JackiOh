@@ -8,7 +8,17 @@ import { PRACTICE_PRESETS } from "../../practice/decks.ts";
 import type { SavedDecks } from "../../practice/PracticeSetup.tsx";
 import type { Assault } from "../store.ts";
 import { assaultTestid } from "../testids.ts";
-import { CONSTANTS, CONTENT, DAY, RECORD, bindingFixtures, setupOf } from "../test/fixtures.ts";
+import {
+  CONSTANTS,
+  CONTENT,
+  DAY,
+  RECORD,
+  TOWER_CONSTANTS,
+  TOWER_DAY,
+  bindingFixtures,
+  setupOf,
+  towerRecord,
+} from "../test/fixtures.ts";
 import { DayScreen } from "./DayScreen.tsx";
 
 vi.mock("../../wasm/index.ts", async (importOriginal) => ({
@@ -49,7 +59,7 @@ afterEach(() => {
   resetLocaleForTests();
 });
 
-it("the ladder names every level, its enemy and its commander marks", () => {
+it("the tower names every level, its enemy and its commander marks", () => {
   render(<DayScreen assault={assault()} saved={NO_SAVED} />);
 
   expect(screen.getByTestId(assaultTestid.level(1))).toHaveTextContent("Packet Filter");
@@ -336,4 +346,38 @@ it("R7047000 the day screen says an open attempt is not being kept", () => {
   expect(screen.queryByTestId(assaultTestid.attemptUnkept)).toBeNull();
   rerender(<DayScreen assault={assault()} saved={NO_SAVED} onResume={vi.fn()} />);
   expect(screen.queryByTestId(assaultTestid.attemptUnkept)).toBeNull();
+});
+
+it("#8350 the day screen draws the 20-floor tower from the record, the climber on the next floor", () => {
+  const record = towerRecord(6, { checkpoints: [6] });
+  render(
+    <DayScreen
+      assault={assault({ constants: TOWER_CONSTANTS, day: TOWER_DAY, record, records: { [TOWER_DAY.date]: record } })}
+      saved={NO_SAVED}
+    />,
+  );
+  expect(screen.getAllByTestId(/^assault-level-\d+$/u)).toHaveLength(20);
+  expect(screen.getByTestId(assaultTestid.level(6))).toHaveAttribute("data-beaten", "true");
+  expect(screen.getByTestId(assaultTestid.level(7))).not.toHaveAttribute("data-beaten");
+  expect(screen.getByTestId(assaultTestid.level(7))).toContainElement(screen.getByTestId(assaultTestid.climber));
+  expect(screen.getByTestId(assaultTestid.towerHeight)).toHaveTextContent("Floor 7 of 20");
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("The Tower");
+});
+
+it("#8350 an open attempt's climber stands on its level", () => {
+  const record = towerRecord(9);
+  render(
+    <DayScreen
+      assault={assault({
+        constants: TOWER_CONSTANTS,
+        day: TOWER_DAY,
+        record,
+        records: { [TOWER_DAY.date]: record },
+        state: { setup: setupOf(), level: 10, phase: "fight", beaten: [], turns: 0 },
+      })}
+      saved={NO_SAVED}
+      onResume={() => undefined}
+    />,
+  );
+  expect(screen.getByTestId(assaultTestid.level(10))).toContainElement(screen.getByTestId(assaultTestid.climber));
 });

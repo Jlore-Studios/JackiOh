@@ -8,7 +8,7 @@ import { loginTestid } from "../../../apps/web/src/auth/testids.ts";
 const LOGIN_CONFIRMED = loginTestid.confirmed;
 const LOGIN_LINK_ERROR = loginTestid.linkError;
 import type { TutorialData } from "../../support/tasks/lessons.ts";
-import { PRACTICE_PATH, TUTORIAL_BOOT_TIMEOUT, storedProgress, visitTutorial } from "../../support/tutorial.ts";
+import { TUTORIAL_BOOT_TIMEOUT, TUTORIAL_PATH, storedProgress, visitTutorial } from "../../support/tutorial.ts";
 import { tutorialTestid } from "../../../apps/web/src/tutorial/testids.ts";
 
 /** `TutorialProgressView` response from `crates/server/src/api/tutorial.rs`. */
@@ -64,7 +64,7 @@ function firstLesson(): Cypress.Chainable<string> {
 
 function visitPractice(completed: string[] | null): void {
   cy.signIn(account());
-  visitTutorial(PRACTICE_PATH, {
+  visitTutorial(TUTORIAL_PATH, {
     progress: completed === null ? null : { v: TUTORIAL_PROGRESS_VERSION, completed },
   });
 }

@@ -10,7 +10,6 @@ import { paths } from "../net/navigate.ts";
 import { formatNumber, t } from "../i18n/i18n.ts";
 import { yourMoveWord } from "../game/countWords.ts";
 import { playTestid } from "./playTestids.ts";
-import { TUTORIAL_LESSONS } from "../tutorial/lessons.ts";
 import { dailyConstants } from "../wasm/index.ts";
 import { ASSAULT_OPEN } from "../assault/config.ts";
 
@@ -111,12 +110,6 @@ function dailyTime(): string {
   return t("A move every {min} to {max} days", { min: formatNumber(min), max: formatNumber(max) });
 }
 
-/** The tutorial's card opens its first lesson, which starts at once (`routes/practice.tsx`, `?lesson=`). */
-function tutorialHref(): string {
-  const first = TUTORIAL_LESSONS[0];
-  return first === undefined ? paths.practice : `${paths.practice}?lesson=${first.id}`;
-}
-
 export type PlayCardsOptions = {
   /** A visitor with no account sees the solo cards only: the rest ask for an account. */
   signedIn: boolean;
@@ -155,12 +148,13 @@ export function playCards({ signedIn, dailyWaiting }: PlayCardsOptions): readonl
           {
             id: "assault" as const,
             group: "solo" as const,
-            name: t("Infinite Assault"),
-            line: t("Climb a ladder of AI-made bosses. New every day."),
+            // #8350: the card opens The Tower, whose first version is the Infinite Assault.
+            name: t("The Tower"),
+            line: t("Climb a tower of AI-made bosses. New every day."),
             time: minutesText(GAME_MINUTES.assault),
             needs: t("Nothing to bring"),
             testid: PLAY_CARD_TESTID.assault,
-            action: { kind: "link" as const, href: paths.assault },
+            action: { kind: "link" as const, href: paths.tower },
           },
         ]
       : []),
@@ -172,7 +166,7 @@ export function playCards({ signedIn, dailyWaiting }: PlayCardsOptions): readonl
       time: minutesText(GAME_MINUTES.tutorial),
       needs: t("Nothing to bring"),
       testid: PLAY_CARD_TESTID.tutorial,
-      action: { kind: "link", href: tutorialHref() },
+      action: { kind: "link", href: paths.tutorial },
     },
   ];
   if (!signedIn) return solo;

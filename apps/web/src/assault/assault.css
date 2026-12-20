@@ -32,19 +32,11 @@
   margin: 0;
 }
 
-.assault-ladder,
 .assault-history,
 .assault-card-list,
 .assault-upgrades {
   margin: 0;
   padding-inline-start: var(--space-8);
-}
-
-.assault-ladder > li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) repeat(3, auto);
-  gap: var(--space-4);
-  padding-block: var(--space-2);
 }
 
 .assault-upgrades > li[data-new="true"]::marker {
@@ -100,12 +92,192 @@
 }
 
 @media (max-width: 600px) {
-  .assault-ladder > li {
-    grid-template-columns: 1fr;
-    gap: var(--space-2);
+  .assault-tower-wrap {
+    flex-direction: column;
   }
 
   .assault-card-list {
     columns: 1;
+  }
+}
+
+/* The Tower's version picker (#8350). */
+.tower-versions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tower-version {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--hit-min);
+  padding: var(--space-4);
+  text-align: start;
+  border: 1px solid var(--line-bright);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+}
+
+.tower-version__name {
+  color: var(--selected);
+}
+
+.tower-version__line {
+  color: var(--text-dim);
+}
+
+/* The tower (#8350): floors stacked level 1 at the foot, drawn in the palette's tokens alone. The list is
+   written summit first and scrolls on its own, so 20 floors never need a sideways scroll. */
+.assault-tower-wrap {
+  display: flex;
+  flex-direction: row;
+  gap: var(--space-4);
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.assault-tower-height {
+  flex: 0 0 auto;
+  margin: 0;
+  color: var(--selected);
+}
+
+.assault-tower-frame {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.assault-battlements {
+  display: block;
+  width: 100%;
+  height: var(--space-3);
+  fill: var(--line-bright);
+}
+
+.assault-tower {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  max-height: 28rem;
+  margin: 0;
+  padding: var(--space-2);
+  overflow-x: hidden;
+  overflow-y: auto;
+  list-style: none;
+  border-inline: var(--space-2) solid var(--line-bright);
+  background: var(--bg);
+}
+
+.assault-floor {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  min-width: 0;
+  padding: var(--space-2) var(--space-4);
+  padding-inline-end: var(--space-8);
+  margin-inline: var(--space-4);
+  color: var(--text-dim);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--bg-sunken);
+  opacity: 0.7;
+}
+
+/* A Commander's floor is a wider landing. */
+.assault-floor[data-commander="true"] {
+  margin-inline: 0;
+  border-color: var(--line-bright);
+  border-width: var(--space-1);
+}
+
+.assault-floor[data-beaten="true"] {
+  color: var(--text);
+  border-color: var(--selected);
+  background: color-mix(in srgb, var(--selected) 18%, var(--bg-sunken));
+  opacity: 1;
+}
+
+.assault-floor[data-next="true"],
+.assault-floor[data-standing="true"] {
+  color: var(--text);
+  border-color: var(--legal);
+  opacity: 1;
+}
+
+.assault-floor[data-summit="true"] {
+  border-style: double;
+  border-color: var(--radiant);
+}
+
+.assault-floor__name {
+  flex: 1 1 8rem;
+  min-width: 0;
+}
+
+.assault-floor__badge {
+  padding-inline: var(--space-2);
+  color: var(--bg);
+  border-radius: var(--radius-sm);
+  background: var(--selected);
+}
+
+.assault-floor__flag {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+}
+
+.assault-flag {
+  width: 1em;
+  height: 1em;
+  fill: var(--legal);
+  stroke: var(--legal);
+}
+
+.assault-climber {
+  position: absolute;
+  inset-inline-end: var(--space-2);
+  inset-block: 0;
+  display: inline-flex;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-block: auto;
+  color: var(--legal);
+}
+
+.assault-climber svg {
+  width: 100%;
+  height: 100%;
+  fill: currentcolor;
+  stroke: currentcolor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+/* A won level: the climber rises into the next floor from the one below. Reduced motion, in the system or the
+   settings, renders `data-motion="still"` and `--anim-scale` zeroes the duration, so it simply stands there. */
+.assault-climber[data-motion="climb"] {
+  animation: assault-climb calc(var(--motion-slow) * var(--anim-scale, 1)) var(--ease-out) both;
+}
+
+@keyframes assault-climb {
+  from {
+    transform: translateY(150%);
+    opacity: 0;
+  }
+
+  to {
+    transform: translateY(0);
+    opacity: 1;
   }
 }

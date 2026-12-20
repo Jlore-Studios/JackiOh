@@ -453,6 +453,42 @@ describe("R4039001 the inbox's Recent section", () => {
   );
 });
 
+describe("#7860 a bot token's standing in the feed", () => {
+  it(
+    "R7860019 a botStanding row renders its token and standing",
+    async () => {
+      signIn("tok-feed");
+      const standing = (id: number, payload: Record<string, unknown>): FeedNotification =>
+        row(id, "botStanding", { actor: null, subject: "tok-7", payload: { tokenId: "tok-7", tokenName: "Night Owl", reasons: [], ...payload } });
+      serve(
+        world({
+          feed: [standing(3, { standing: "throttled" }), standing(2, { standing: "good" }), standing(1, { standing: "banished" })],
+        }),
+      );
+      shell();
+      const panel = await openPanel();
+      await waitFor(() => {
+        expect(recentRows(panel)).toHaveLength(3);
+      }, SOON);
+      const [throttled, good, unknown] = recentRows(panel);
+      const first = must(throttled, "the throttled row");
+      expect(first).toHaveAttribute("data-kind", "botStanding");
+      expect(first).toHaveTextContent("Your bot token “Night Owl” is now throttled.");
+      expect(first.textContent, "no actor's name is drawn").not.toContain("Someone");
+      expect(within(first).queryByTestId(inboxTestid.recentOpen), "no page shows a token's standing").toBeNull();
+      expect(good).toHaveTextContent("Your bot token “Night Owl” is now in good standing.");
+      expect(unknown).toHaveTextContent("Your bot token “Night Owl” changed standing.");
+
+      const bare = row(4, "botStanding", { actor: null, payload: { standing: "disabled" } });
+      expect(feedLine(bare)).toBe("Your bot token's standing changed.");
+      expect(feedPath(bare)).toBeNull();
+      // A name that holds the actor's placeholder is the token's, drawn as it reads.
+      expect(feedLine(standing(5, { tokenName: "{name}", standing: "suspended" }))).toBe("Your bot token “{name}” is now suspended.");
+    },
+    TEST_MS,
+  );
+});
+
 describe("R4039001 a row in words and where it opens", () => {
   it("R4039001 each kind says what happened, with the actor's name, and opens where it happened", () => {
     const cases: [FeedNotification, string, string | null][] = [

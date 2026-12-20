@@ -4,7 +4,7 @@
 // mounted boards play one duel's cues. Rule 7: pass and concede are live when `legal` lists them (B19, B11);
 // the board's Concede is the team's (B10); Game's R345 is pinned off (B9); draw offers are refused (B10). Only
 // the own hand card's pass control passes (B62; R2095000, #2619), not a drop on the portal or the teammate's
-// board; the Trade control (R1838000) rides beside it. Pings (B64) mark the board showing their duel, else flash
+// board; the Trade control (R1838000) rides beside it with drag to play off (R8377000). Pings (B64) mark the board showing their duel, else flash
 // the portal. #965: `replay` draws a finished game's step for `DuosReplay.tsx`, both Games read-only.
 // #1755: the result folds to the rail. R2092000: the panel decides nothing.
 // R3731002: every part reads the seat off `view.seat`, so team B sees its own duel as its Player 2.
@@ -38,7 +38,7 @@ import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import type { PingKind, PingTarget, ReceivedPing } from "../net/duos.ts";
 import { useBoardBusy } from "../replay/ReplayPlayer.tsx";
 import type { GameSideline } from "../sideline/useSideline.ts";
-import { tradeOfferFor } from "../game/TradeControl.tsx";
+import { useTradeControlOffer } from "../game/TradeControl.tsx";
 import { CardActions, type PingMarker } from "./CardActions.tsx";
 import { DUOS_BOTH_KEY } from "./config.ts";
 import { DuosChromeContext, type DuosPlayAgain } from "./context.ts";
@@ -481,6 +481,8 @@ export function DuosBoard({
     },
     [duelLegal, sendDuel],
   );
+  // R8377000: with drag to play on, the card bar offers no Trade; the card is dragged onto the Deck (R5705000).
+  const ownTrade = useTradeControlOffer(view.own, duelLegal);
 
   usePingSounds(pings, seat);
   const now = usePingNow(pings);
@@ -624,7 +626,7 @@ export function DuosBoard({
               enabled={!over}
               pass={{ legal: passLegal, cost: view.team.passCost, left: view.team.passesLeft[slot] ?? 0 }}
               onPass={sendPass}
-              trade={tradeOfferFor(view.own, duelLegal)}
+              trade={ownTrade}
               onTrade={sendTrade}
               onPing={onPing}
               markers={markersOwn}
@@ -694,7 +696,7 @@ export function DuosBoard({
           enabled={!over}
           pass={showing === "own" ? { legal: passLegal, cost: view.team.passCost, left: view.team.passesLeft[slot] ?? 0 } : null}
           onPass={sendPass}
-          trade={showing === "own" ? tradeOfferFor(view.own, duelLegal) : null}
+          trade={showing === "own" ? ownTrade : null}
           onTrade={sendTrade}
           onPing={onPing}
           markers={markers}

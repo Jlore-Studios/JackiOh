@@ -18,10 +18,11 @@ use crate::actor::{engine, registry};
 use crate::api::game_records::{Finished, Folded, read_finished, record_finished_game};
 use crate::api::http::{ApiError, ApiErrorCode};
 use crate::api::queue::{forget_e2e_holds, json_list};
-use crate::api::ranked::{RankedGameInput, RankedSideInput, rate_ranked_game};
+use crate::api::ranked::{RankedGameInput, RankedSideInput, RankedToken, rate_ranked_game};
 use crate::api::rematch::sweep_rematch_offers;
 use crate::api::series::{SeriesGameResult, advance_series_in_tx, resume_series};
 use crate::app::{App, now_ms};
+use crate::bot_api::people_store::PeopleSeatKind;
 use crate::bug_reports::{Finding, FoundIn, refused_rows};
 use crate::config::{
     MATCH_REAPER_INTERVAL_SECONDS, OPEN_MATCH_REAP_GRACE_MS, RATING_START, RESULT_WRITE_ATTEMPTS,
@@ -164,6 +165,14 @@ async fn write_result(
                     // R3213000: the result moved the series on: its games' seats are told.
                     crate::api::series::tell_series(app, series).await;
                 }
+                // R7860012: each token that drove a seat is judged on its games once they have landed.
+                let mut judged: Vec<&str> = Vec::new();
+                for row in &input.conduct {
+                    if !judged.contains(&row.token_id.as_str()) {
+                        judged.push(&row.token_id);
+                        crate::bot_api::conduct::reassess(app, &row.token_id, now_ms()).await;
+                    }
+                }
                 return Ok((written, finished));
             }
             // `results_get_by_match` cannot see a concurrent first writer's uncommitted row, so two writers
@@ -194,12 +203,22 @@ async fn write_once(
             economy: PerPlayer::new(None, None),
         });
     }
+    // R7860001: each bot token's conduct lands with the result, and a repeat (above) writes none.
+    if !input.conduct.is_empty() {
+        tx.bot_conduct_record(&input.conduct).await.map_err(failed)?;
+    }
 
     // R262: a Conquest series game is recorded but not rated: the series moves the rating once, when it
     // ends. R604: a match the queue did not pair (a room challenge), or whose row is gone, is never rated.
     let series = tx.series_by_match(&input.match_id).await.map_err(failed)?;
     let match_row: Option<MatchRow> = tx.matches_get(&input.match_id).await.map_err(failed)?;
     let ranked_match = match_row.as_ref().is_some_and(|row| row.ranked == Some(true));
+    // R7861007, R7861008: a qualifier or arena match (`bot_arena_matches`), read only while the Bot API is.
+    let arena = if app.bot_api_live {
+        tx.bot_arena_matches_get(&input.match_id).await.map_err(failed)?
+    } else {
+        None
+    };
     let rating_policy = if series.is_none() && ranked_match {
         input_policy
     } else {
@@ -240,9 +259,31 @@ async fn write_once(
         RATING_START
     };
 
+    // R7862004: a seat a bot token played in ranked is rated as the token, on its own rows, never its
+    // owner's; read only while the Bot API is.
+    let tokens: Vec<RankedToken> = if app.bot_api_live && rating_policy == RatingPolicy::Rated {
+        crate::bot_api::people::bindings_of(tx, &input.match_id)
+            .await
+            .map_err(failed)?
+            .into_iter()
+            .filter(|binding| binding.kind == PeopleSeatKind::Ranked)
+            .map(|binding| RankedToken {
+                token_id: binding.token_id,
+                owner_id: binding.profile_id,
+            })
+            .collect()
+    } else {
+        Vec::new()
+    };
+
     // R610, R611, R1452: a ladder bot's side is rated as the bot, on its own `bot_ratings` row.
     let side_of = |seat: &MatchSeat| -> RankedSideInput {
         let profile_id = seat.profile_id.clone();
+        if let Some(token) = tokens.iter().find(|token| token.owner_id == profile_id) {
+            return RankedSideInput::Player {
+                profile_id: token.token_id.clone(),
+            };
+        }
         match by_id.get(&seat.profile_id).map(|profile| profile.kind) {
             Some(ProfileKind::Bot) => RankedSideInput::Bot { bot_id: profile_id },
             _ => RankedSideInput::Player { profile_id },
@@ -268,6 +309,7 @@ async fn write_once(
                 // R672: a double-or-nothing rematch's stakes ride on its row.
                 stake: if match_row.stake == Some(2) { Some(2) } else { None },
                 ladder,
+                tokens: tokens.clone(),
             },
         )
         .await
@@ -300,7 +342,9 @@ async fn write_once(
     // Each seat's actions count from its own log (R1302004); nothing pays while `ECONOMY_LIVE` is off
     // (§14.12, R1302006). The hook also moves quests (§14.9, R1304001).
     let mut economy = PerPlayer::new(None, None);
+    // R7861008: a qualifier pays nothing; an arena game pays as an unranked one, under the account's cap.
     if app.economy_live
+        && crate::bot_api::arena::pays(arena.as_ref())
         && let Some(mode) = match_row
             .as_ref()
             .map(|row| game_mode_of(series.is_some(), row.ranked == Some(true)))
@@ -397,13 +441,26 @@ async fn write_once(
         }
     }
 
+    // R7861007: an arena result moves the arena's own ladder, never a person's (the match is unranked).
+    if let Some(arena) = &arena {
+        if input_policy == RatingPolicy::Rated {
+            crate::bot_api::arena::rate_result(tx, arena, row.winner_profile_id.as_deref(), input.at)
+                .await
+                .map_err(failed)?;
+        }
+        tx.bot_arena_matches_finish(&input.match_id, input.at)
+            .await
+            .map_err(failed)?;
+    }
+
     // R3727004: a daily game holds no seat and sets no flag, so a player may be queued for a live game
-    // meanwhile; its ending leaves their ticket alone.
-    let daily = tx
-        .daily_games_get(&input.match_id)
-        .await
-        .map_err(failed)?
-        .is_some();
+    // meanwhile; its ending leaves their ticket alone. R7861010: nor does a qualifier or arena game.
+    let daily = arena.is_some()
+        || tx
+            .daily_games_get(&input.match_id)
+            .await
+            .map_err(failed)?
+            .is_some();
     for seat in [seat_a, seat_b] {
         // §9.5: "Every ending records a result and clears both players' in-match state" (M7-T1). R1896000:
         // only a flag that still names this match is cleared, so a late result leaves a newer one alone.
@@ -619,6 +676,7 @@ pub fn ceiling_draw_input(match_row: &MatchRow, at: i64) -> RecordResultInput {
         at,
         last_boards: None,
         final_hash: None,
+        conduct: Vec::new(),
     }
 }
 
@@ -750,6 +808,7 @@ async fn fold_terminal_input(app: &Arc<App>, match_row: &MatchRow, now: i64) -> 
         at: now,
         last_boards: Some(engine::last_boards(&folded.state)),
         final_hash: Some(engine::hash_state(&folded.state)),
+        conduct: Vec::new(),
     })
 }
 

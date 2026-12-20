@@ -420,10 +420,17 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: training
-      - uses: actions/download-artifact@v8
+      # Each by name into its own folder: a pattern that matches one artifact unpacks it into `path` itself.
+      - if: ${{ contains(needs.file.outputs.stats, 'staging') }}
+        uses: actions/download-artifact@v8
         with:
-          pattern: stats-*
-          path: ${{ runner.temp }}/stats
+          name: stats-staging
+          path: ${{ runner.temp }}/stats/stats-staging
+      - if: ${{ contains(needs.file.outputs.stats, 'production') }}
+        uses: actions/download-artifact@v8
+        with:
+          name: stats-production
+          path: ${{ runner.temp }}/stats/stats-production
       - name: force-push each site's files as one commit
         env:
           GH_TOKEN: ${{ github.token }}

@@ -122,6 +122,7 @@ async fn record_on_at(app: &Arc<App>, match_id: &str, outcome: TerminalOutcome, 
             at,
             last_boards: None,
             final_hash: None,
+            conduct: Vec::new(),
         },
     )
     .await
@@ -772,6 +773,7 @@ mod no_payout {
                 at,
                 last_boards: None,
                 final_hash: None,
+                conduct: Vec::new(),
             },
         )
         .await
@@ -957,6 +959,7 @@ mod joint_commit {
                 at: now_ms(),
                 last_boards: None,
                 final_hash: None,
+                conduct: Vec::new(),
             },
         )
         .await
@@ -1614,6 +1617,7 @@ mod the_answer_carries_what_it_paid {
                 at: now_ms(),
                 last_boards: None,
                 final_hash: None,
+                conduct: Vec::new(),
             },
         )
         .await

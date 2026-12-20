@@ -1,5 +1,11 @@
 # The Infinite Assault: the plan
 
+> **#8350: The Tower.** The player-facing mode is now **The Tower** (`/tower`), which shows a version picker
+> before any day screen, and the Infinite Assault is its first version (`/tower/infinite-assault`). `/assault`
+> is kept and redirects there. The card set, the `assault` module, the `ASSAULT_*` constants and the device's
+> keys keep their names. §16 and R8350000, R8350001 hold it; where this file says "the Assault" of the mode
+> it means that version.
+
 2026-11-23 · written in a Claude session from the owner's request of the same day
 
 > **Status: live.** The Infinite Assault and its set opened to players in the release (issue #4597, tracker #4576); this was the plan of record for the issues. SPEC is still the only source of rules (CLAUDE.md). This
@@ -63,7 +69,8 @@
   Beating level 20 *repels the Assault* for the day. Tomorrow the Assault is new.
 - **It is a practice mode:** it plays in the browser's practice worker, needs no account, records nothing on
   the server and earns nothing. The device keeps the records of the last `ASSAULT_HISTORY_DAYS` days.
-- **It sits in the Play hub's solo group** beside Practice, Dungeon run and the Tutorial, at `/assault`.
+- **It sits in the Play hub's solo group** beside Practice, Dungeon run and the Tutorial, as The Tower's
+  first version, at `/tower/infinite-assault` (`/assault` redirects there).
 - **No card and no game rule knows about the Assault**, as no card knows about a dungeon run (§15): each
   level is an ordinary practice game whose setup the Assault writes (decks, handicaps and deck marks).
 
@@ -205,15 +212,19 @@ id, rank, doctrine and signature card (compile time, `include_str!`, CLAUDE.md r
 
 ## IA7. The screens
 
-All in `apps/web/src/assault/`, at `/assault`, words through translations (`apps/web/WRITING.md`), with
-its Chinese.
+All in `apps/web/src/assault/`, at `/tower` (the version picker) and `/tower/infinite-assault` (the version),
+words through translations (`apps/web/WRITING.md`), with its Chinese. `/assault` is kept and redirects (R8350001).
 
-- **The Play hub:** a card `assault` in the `solo` group, after Dungeon run: "Infinite Assault", its line
-  "20 levels against AI-made bosses. New every day.", the minutes of one level, and the command menu's
-  entry. It needs no account. Until the release (IA13, R) the card and the command entry are off behind
+- **The Play hub:** a card `assault` in the `solo` group, after Dungeon run: "The Tower", its line
+  "Climb a tower of AI-made bosses. New every day.", the minutes of one level, and the command menu's
+  entry; both open `/tower`. It needs no account. Until the release (IA13, R) the card and the command entry are off behind
   `ASSAULT_OPEN` (false), and `/assault` is reachable only in a dev build and the e2e build.
-- **The day screen:** the day's date and the time to the next day; the ladder of 20 levels, each with its
-  number, enemy name, doctrine mark and Commander badge, those beaten today ticked, the checkpoints marked;
+- **The version picker** (`/tower`): the versions as a list, each with its name and one line, shown with one
+  version too (R8350000); picking the Infinite Assault opens its day screen.
+- **The day screen:** the day's date and the time to the next day; the tower of 20 floors, level 1 at the
+  foot and the summit at the top, each floor with its number, enemy name, doctrine mark and Commander badge
+  (a wider landing), those beaten today lit, the checkpoints flagged, a climber on the floor the player stands
+  on next and a "Floor n of 20" readout;
   the Assault's strength at the next level to play (its upgrades and its deck's rarity mix); the deck
   picker (saved, preset, the day's Assault deck, with the chosen deck's cards and curve as practice's
   setup shows them); Start, from level 1 or the highest checkpoint reached; the day's record; and the
@@ -224,9 +235,12 @@ its Chinese.
 - **The fight:** a practice game on the board every game uses, its AI paced as practice's (§9.9), Menu
   leaving to the day screen after asking. The rail lists every modifier (R3912000). The lethal hint works
   as in every game against the AI (R2102000, IA8).
-- **After a level:** a win shows the next level's briefing with what it adds; a loss shows the attempt's
-  end, the record and Try again (from the highest checkpoint) or Back.
-- **Repelled:** beating level 20 shows the day's victory, the attempt's turns and the record.
+- **After a level:** a win shows the tower with the climber moving up one floor (still under reduced motion),
+  then the next level's briefing with what it adds; a loss shows the attempt's end, the record, the tower at
+  the highest floor beaten with the checkpoint Try again starts from marked, and Try again (from the highest
+  checkpoint) or Back.
+- **Repelled:** beating level 20 shows the day's victory, the attempt's turns, the record and the climber on
+  the summit.
 
 ## IA8. The AI
 
@@ -788,7 +802,7 @@ pub struct AssaultConstants { pub levels: u8, pub commander_levels: Vec<u8>, pub
 
 The WebAssembly module also exports `assault_content()` (the content the browser deals from:
 `assault_placeholder_content` until the release, then `assault_catalog_content`), `assault_content_at(version)`
-and `assault_day_deck(date)` (IA5). The web: route `/assault` (`paths.assault`); the device store's keys
+and `assault_day_deck(date)` (IA5). The web: routes `/tower` and `/tower/infinite-assault` (`paths.tower`, `paths.towerInfiniteAssault`; `/assault`, `paths.assault`, redirects); the device store's keys
 `jackioh.assault.attempt` (the open attempt's file and its kept fight) and `jackioh.assault.records` (the
 days' records); `ASSAULT_OPEN` in `apps/web/src/assault/config.ts`; part D's
 `apps/web/src/assault/fight/FightScreen.tsx` exports `AssaultFightScreen({ state, day, onAction })`, which

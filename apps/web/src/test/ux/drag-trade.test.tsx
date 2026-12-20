@@ -1,13 +1,15 @@
 // R5705000 (#5705): a Tradable hand card dragged onto the viewer's own Deck pile, through `<Game/>`.
 // The drop sends the `trade` `legal` lists, exactly as the Trade control does (R1838000), or reports the
 // engine's `tradeReason` and sends nothing (R3768000). jsdom's `elementsFromPoint` is stubbed, as in
-// `drag-layer.test.tsx`; presses target elements and moves/releases target `window`.
+// `drag-layer.test.tsx`; presses target elements and moves/releases target `window`. R8377000: with drag to
+// play on, this drag is the only Trade; the Trade bar is drag to play off's.
 
 import type { ActionBody, GameEvent, PlayerView } from "@jackioh/shared";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import Game from "../../game/Game.tsx";
+import { testid } from "../../game/contract.ts";
 import { DRAG_THRESHOLD_PX, TRADE_DROP_TESTID } from "../../game/drag/model.ts";
 import { __resetSettingsForTests, writeSettings } from "../../settings/index.ts";
 import { baseView, card, emptySide, withEvents } from "../fixtures.ts";
@@ -126,6 +128,17 @@ describe("R5705000 dragging a Tradable card onto your Deck Trades it", () => {
     dropOn(el("board"));
     expect(onAction).toHaveBeenCalledTimes(1);
     expect(onAction).toHaveBeenCalledWith(PLAY_S1);
+  });
+
+  it("R8377000 with drag to play on, the card shows no Trade bar and the drag onto the Deck is its Trade", () => {
+    const onAction = vi.fn();
+    render(<Game view={tradeView()} legal={[TRADE_T1]} onAction={onAction} />);
+    fireEvent.pointerOver(el("hand-card-t1"), { pointerType: "mouse" });
+    expect(screen.queryByTestId(testid.tradeBar)).toBeNull();
+    lift(el("hand-card-t1"));
+    dropOn(...deck());
+    expect(onAction).toHaveBeenCalledTimes(1);
+    expect(onAction).toHaveBeenCalledWith(TRADE_T1);
   });
 
   it("R5705000 with drag-to-play off, a press-and-move lifts nothing and the Deck stays unlit", () => {

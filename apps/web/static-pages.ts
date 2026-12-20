@@ -105,7 +105,7 @@ export const PAGE_TEXT: Readonly<Partial<Record<string, string>>> = {
     ) +
     section(
       "The tutorial",
-      "<p>New to JackiOh? The tutorial at the top of the page teaches the game in short lessons, each a " +
+      "<p>New to JackiOh? The tutorial, on a page of its own, teaches the game in short lessons, each a " +
         "game against the AI with a coach beside the board, and this browser remembers the lessons you finish.</p>",
     ),
   [paths.login]: section(

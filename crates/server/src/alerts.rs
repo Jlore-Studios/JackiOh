@@ -437,6 +437,11 @@ pub fn meaning(event: &str) -> &'static str {
             "One player had more match actions refused than any player should (R835000): a modified or \
              broken client."
         }
+        "bot.disabled" => {
+            "A bot token reached its review strike for spam conduct (R7860018): it is revoked and its account \
+             waits on the admin dashboard's Moderation tab. The email names the token, the account and the \
+             reasons in figures."
+        }
         "ranked.profile_missing" => {
             "A rated game named a profile the database does not hold, and was rated from the starting rating."
         }
@@ -896,6 +901,7 @@ mod tests {
             "loop.returned",
             "api.rejections.unusual",
             "match.rejections.unusual",
+            "bot.disabled",
             "ranked.profile_missing",
             "game_records.fold_poison",
             "bug.reports.refused",

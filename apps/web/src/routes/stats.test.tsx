@@ -5184,7 +5184,9 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
     expect(optionsOf()).not.toContain("date");
     expect(address().get("sort")).toBe("date");
 
-    // The state kept Date: Experimental still sorts by it.
+    // The state kept Date: Experimental still sorts by it. R8230000: Experimental reads the same Tokens group, so Hide
+    // lists its deck cards.
+    fireEvent.click(screen.getByTestId(statsTestid.tokensHide));
     fireEvent.click(screen.getByTestId(statsTestid.tabExperimental));
     const again = await screen.findByTestId(statsTestid.runningTable, undefined, SLOW);
     expect(screen.getByTestId(statsTestid.sortSelect)).toHaveValue("date");
@@ -5745,6 +5747,137 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
     const older = await screen.findByTestId(statsTestid.runningTable, undefined, SLOW);
     expect(decisivenessCells(older)).toEqual(["—", "—", "—"]);
     expect(within(older).getByRole("columnheader", { name: /^Decisiveness/ })).toHaveAttribute("title", decisivenessTip("—"));
+  });
+
+  /** R8230000: a Created card's row on the Cards tab's response. */
+  function madeRow(id: string, name: string, games: number) {
+    return {
+      id,
+      name,
+      cost: 1,
+      rarity: "Token",
+      set: "Core",
+      games,
+      hasEnoughGames: games >= 20,
+      tier: "B",
+      adjustedWinRate: 0.52,
+      window: { from: "0.2.0", liveGames: 412, source: "provisional", counted: ["0.2.0"] },
+    };
+  }
+
+  /** R8230000: the play versions with the tokens' after them, marked, read against their own typical Decisiveness. */
+  const TOKEN_VERSIONS = {
+    ...VERSIONS,
+    decisiveness: 0.137,
+    createdDecisiveness: 0.2,
+    versions: [
+      ...VERSIONS.versions.map((row) => ({ ...row, token: false })),
+      playVersion("core-t-rush", "Rush Token", "v0.0.1", false, { token: true, games: 30, adjustedWinRate: 0.5, tier: "C", hasEnoughGames: true }),
+      playVersion("core-t-rush", "Rush Token", "v0.1.0", true, { token: true, games: 55, adjustedWinRate: 0.521, tier: "B", hasEnoughGames: true }),
+      playVersion("core-t-sheep", "Sheep Token", "v0.1.5", true, { token: true, games: 40, adjustedWinRate: 0.533, tier: "A", hasEnoughGames: true }),
+      // A token the Cards tab lists no Created row of: no row either.
+      playVersion("core-t-ghoul", "Ghoul Token", "v0.1.0", true, { token: true, games: 25, adjustedWinRate: 0.6, tier: "S", hasEnoughGames: true }),
+    ],
+  };
+
+  /** R8230000: Running's answers, the Cards tab's with `created` as its Created rows and `versions` as the play versions. */
+  function serveTokens(created: unknown[], versions: unknown = TOKEN_VERSIONS): void {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) => {
+        const url = new URL(String(input), window.location.origin);
+        if (url.pathname === "/api/stats/versions") return Promise.resolve(json(versions));
+        if (url.pathname === "/api/stats/hall-of-fame") return Promise.resolve(new Response("{}", { status: 500 }));
+        if (url.pathname.startsWith("/api/stats/cards/")) return Promise.resolve(json(MOCK_DRILL_DOWN));
+        if (url.pathname !== "/api/stats/cards") return Promise.resolve(json({}));
+        const tiers = { center: 0, spread: 0.05, cards: 3, bandLow: 0.45, bandHigh: 0.55 };
+        return Promise.resolve(json({ ...MOCK_CARD_STATS_PROVISIONAL, tiers, patches: PATCHES, created }));
+      }),
+    );
+  }
+
+  const RUSH_ROW = madeRow("core-t-rush", "Rush Token", 55);
+  const SHEEP_ROW = madeRow("core-t-sheep", "Sheep Token", 40);
+  /** A Created copy of a deck card, Spark Pup's. */
+  const COPY_ROW = madeRow("core-001", "Spark Pup", 30);
+  const RUNNING_DECK = ["core-001", "core-002", "core-003"];
+
+  it("R8230000 Experimental's Advanced has the Tokens group; Hide, Show and Only on Major patch running, Historical and Versions", async () => {
+    at("/stats?tab=experimental");
+    serveTokens([RUSH_ROW, SHEEP_ROW]);
+    render(<StatsRoute />);
+    await screen.findByTestId(statsTestid.runningTable, undefined, SLOW);
+    await openAdvanced();
+    const group = screen.getByRole("group", { name: "Tokens" });
+    expect(screen.getByTestId(statsTestid.advancedPanel)).toContainElement(group);
+    expect(within(group).getAllByRole("button").map((button) => button.textContent)).toEqual(["Hide", "Show", "Only"]);
+    expect(screen.getByTestId(statsTestid.tokensHide)).toHaveAttribute("aria-pressed", "true");
+    const tip = (): string | null =>
+      within(screen.getByTestId(statsTestid.runningTable)).getByRole("columnheader", { name: /^Decisiveness/ }).getAttribute("title");
+
+    for (const view of [statsTestid.experimentalRunning, statsTestid.experimentalHistorical]) {
+      fireEvent.click(screen.getByTestId(view));
+      fireEvent.click(screen.getByTestId(statsTestid.tokensHide));
+      const table = await screen.findByTestId(statsTestid.runningTable, undefined, SLOW);
+      expect(rowsOf(table).ids.toSorted(), view).toEqual(RUNNING_DECK);
+      expect(tip()).toBe(decisivenessTip("±13.7%"));
+      fireEvent.click(screen.getByTestId(statsTestid.tokensShow));
+      expect(rowsOf(table).ids.toSorted(), view).toEqual([...RUNNING_DECK, "core-t-rush", "core-t-sheep"]);
+      expect(tip()).toBe(decisivenessTip("±13.7%"));
+      fireEvent.click(screen.getByTestId(statsTestid.tokensOnly));
+      // Each token on its live play version, with its own figures.
+      expect(rowsOf(table).ids.toSorted(), view).toEqual(["core-t-rush", "core-t-sheep"]);
+      expect(rowsOf(table).cells.map((cells) => cells.slice(1, 5))).toEqual([
+        ["Sheep Token", "40", "A", "53.3%"],
+        ["Rush Token", "55", "B", "52.1%"],
+      ]);
+      // The header names the token rows' typical Decisiveness.
+      expect(tip()).toBe(decisivenessTip("±20.0%"));
+      await waitFor(() => expect(address().get("tokens")).toBe("only"), SLOW);
+    }
+
+    fireEvent.click(screen.getByTestId(statsTestid.experimentalVersions));
+    const versions = await screen.findByTestId(statsTestid.versionsTable, undefined, SLOW);
+    const versionIds = (): (string | null)[] =>
+      [...versions.querySelectorAll("tbody tr")].map((row) => row.getAttribute("data-version-id")).toSorted();
+    // Every play version of each token listed, its closed one included.
+    const TOKEN_IDS = ["core-t-rush~v0.0.1", "core-t-rush~v0.1.0", "core-t-sheep~v0.1.5"];
+    expect(versionIds()).toEqual(TOKEN_IDS);
+    fireEvent.click(screen.getByTestId(statsTestid.tokensHide));
+    const DECK_IDS = ["core-001~v0.1.0", "core-001~v0.1.5", "core-002~v0.0.1", "core-003~v0.2.0"];
+    expect(versionIds()).toEqual(DECK_IDS);
+    fireEvent.click(screen.getByTestId(statsTestid.tokensShow));
+    expect(versionIds()).toEqual([...DECK_IDS, ...TOKEN_IDS].toSorted());
+
+    // The Hall of Fame lists no token, so it offers no Tokens group.
+    fireEvent.click(screen.getByTestId(statsTestid.experimentalHall));
+    await waitFor(() => expect(screen.queryByRole("group", { name: "Tokens" })).toBeNull(), SLOW);
+  });
+
+  it("R8230000 a Created copy of a deck card adds no Experimental row", async () => {
+    at("/stats?tab=experimental&tokens=only");
+    serveTokens([RUSH_ROW, COPY_ROW]);
+    render(<StatsRoute />);
+    const table = await screen.findByTestId(statsTestid.runningTable, undefined, SLOW);
+    // Spark Pup's Created copy is no token's row; the token its own.
+    expect(rowsOf(table).ids).toEqual(["core-t-rush"]);
+    await openAdvanced();
+    fireEvent.click(screen.getByTestId(statsTestid.tokensShow));
+    expect(rowsOf(table).ids.filter((id) => id === "core-001")).toHaveLength(1);
+    expect(rowsOf(table).ids.toSorted()).toEqual([...RUNNING_DECK, "core-t-rush"]);
+    // Versions: each of Spark Pup's play versions once.
+    fireEvent.click(screen.getByTestId(statsTestid.experimentalVersions));
+    const versions = await screen.findByTestId(statsTestid.versionsTable, undefined, SLOW);
+    const sparkPup = [...versions.querySelectorAll('tbody tr[data-card-id="core-001"]')];
+    expect(sparkPup).toHaveLength(VERSIONS.versions.filter((row) => row.card === "core-001").length);
+    cleanup();
+
+    // An older server sends no marker: every row a deck card's, so Only lists none and says so.
+    at("/stats?tab=experimental&tokens=only");
+    serveTokens([RUSH_ROW, COPY_ROW], { ...VERSIONS, versions: [...VERSIONS.versions, playVersion("core-t-rush", "Rush Token", "v0.1.0", true)] });
+    render(<StatsRoute />);
+    expect(await screen.findByText("No token or created card has games on this patch yet.", undefined, SLOW)).toBeInTheDocument();
+    expect(screen.queryByTestId(statsTestid.runningTable)).toBeNull();
   });
 });
 

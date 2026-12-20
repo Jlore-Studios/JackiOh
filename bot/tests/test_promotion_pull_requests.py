@@ -12,9 +12,9 @@ merge_pr refuses a commit `vet` did not pass in the same run.
 promote-production.yml's jobs that read a `workflow_run` act only on a run of this repository's own
 branches: `github.event.workflow_run.head_repository.full_name == github.repository`.
 
-The cases run the real script in a throwaway clone, against a `gh` stand-in that keeps its state in
-JSON, runs each --jq through the real jq and merges for real with git; and they evaluate the
-workflow's `if:` expressions for runs of this repository and of a fork."""
+The cases run the real script in a throwaway clone of main alone, as the workflow checks out, against
+a `gh` stand-in that keeps its state in JSON, runs each --jq through the real jq and merges for real
+with git; and they evaluate the workflow's `if:` expressions for runs of this repository and of a fork."""
 
 from __future__ import annotations
 
@@ -217,6 +217,17 @@ class WorkflowTests(unittest.TestCase):
                         context["needs"] = {"promote": {"result": promote, "outputs": {"refused": ""}},
                                             "deploy": {"result": "skipped"}}
                         self.assertFalse(evaluate(job_if(self.text, job), context))
+
+    def test_the_promote_job_checks_out_mains_history_alone_without_its_blobs(self):
+        # #8384: every branch with every blob took seven to ten minutes of the job's ten, and a run cut
+        # off after it merged never deployed. The throwaway world's runner clones main alone to match.
+        block = job_block(self.text, "promote")
+        self.assertNotIn("fetch-depth: 0", block)
+        checkout = block[block.index("        with:\n          ref: main\n"):]
+        checkout = checkout[:checkout.index("\n\n")]
+        self.assertIn("          fetch-depth: 2147483647\n", checkout)
+        self.assertIn("          filter: blob:none\n", checkout)
+        self.assertGreaterEqual(int(re.search(r"(?m)^    timeout-minutes: (\d+)$", block).group(1)), 10)
 
     def test_the_evaluation_sees_the_check_it_is_about(self):
         # Without the head_repository clause, the fork's super run on a promote/ branch would wake the
@@ -487,7 +498,8 @@ class World:
     def run(self, event: str, **extra: str) -> subprocess.CompletedProcess:
         self.runs += 1
         runner = self.root / f"runner-{self.runs}"
-        self.git(self.root, "clone", "-q", str(self.origin), str(runner))
+        # main's alone, as the workflow checks out: the script fetches staging and production itself.
+        self.git(self.root, "clone", "-q", "--single-branch", "--branch", "main", str(self.origin), str(runner))
         env = {**self.env(), "GITHUB_REPOSITORY": REPO, "GITHUB_STEP_SUMMARY": "/dev/null",
                "GITHUB_OUTPUT": str(self.root / f"output-{self.runs}"), "EVENT": event, "NOW": str(NOW),
                "GH_TOKEN": ACTIONS_TOKEN, "PROMOTE_TOKEN": BOT_TOKEN, "MERGE_RETRY_SECONDS": "0", "ACTOR": "maintainer",

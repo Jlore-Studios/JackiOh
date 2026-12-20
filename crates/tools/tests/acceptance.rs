@@ -6393,14 +6393,15 @@ fn every_catalog_note_is_read_by_the_radiant_stats_test() {
     );
 }
 
-// B33 (DR14, #2709): the dungeon run's and the Infinite Assault's spec sections (§15, §16, #4584)
-// hold one row per `pub const` of the run's `config.rs`, and the spec's map links both.
+// B33 (DR14, #2709): the dungeon run's, the Infinite Assault's and the puzzles' spec sections (§15, §16,
+// #4584; §17, #8352) hold one row per `pub const` of the run's `config.rs`, and the spec's map links each.
 #[test]
 fn dungeon_the_spec_section_tables_every_run_constant_and_the_map_links_it() {
     let root = repo();
     let config = fs::read_to_string(root.join("crates/run/src/config.rs")).expect("the run's config.rs");
     let section = fs::read_to_string(root.join("spec/15-dungeon-run.md")).expect("spec/15-dungeon-run.md")
-        + &fs::read_to_string(root.join("spec/16-infinite-assault.md")).expect("spec/16-infinite-assault.md");
+        + &fs::read_to_string(root.join("spec/16-infinite-assault.md")).expect("spec/16-infinite-assault.md")
+        + &fs::read_to_string(root.join("spec/17-puzzles.md")).expect("spec/17-puzzles.md");
     let map = fs::read_to_string(root.join("spec/README.md")).expect("spec/README.md");
     let constants: BTreeSet<String> = config_constants(&config).into_iter().collect();
     let rows: BTreeSet<String> = spec_table_constants(&section).into_iter().collect();
@@ -6413,9 +6414,13 @@ fn dungeon_the_spec_section_tables_every_run_constant_and_the_map_links_it() {
     let stale: Vec<&String> = rows.difference(&constants).collect();
     assert!(
         missing.is_empty() && stale.is_empty(),
-        "spec/15-dungeon-run.md's and spec/16-infinite-assault.md's constants tables and crates/run/src/config.rs disagree: rows to add {missing:?}, rows naming no constant {stale:?}"
+        "spec/15-dungeon-run.md's, spec/16-infinite-assault.md's and spec/17-puzzles.md's constants tables and crates/run/src/config.rs disagree: rows to add {missing:?}, rows naming no constant {stale:?}"
     );
-    for (id, note) in [("§15", "15-dungeon-run.md"), ("§16", "16-infinite-assault.md")] {
+    for (id, note) in [
+        ("§15", "15-dungeon-run.md"),
+        ("§16", "16-infinite-assault.md"),
+        ("§17", "17-puzzles.md"),
+    ] {
         assert!(
             map.lines()
                 .any(|line| line.starts_with(&format!("- [[{id}]]")) && line.contains(&format!("({note})"))),

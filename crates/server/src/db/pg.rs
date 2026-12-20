@@ -5501,8 +5501,20 @@ fn tally_columns() -> Vec<(String, TallyColumn)> {
         columns.push((format!("{part}_made"), TallyColumn::Json));
         columns.push((format!("{part}_held"), TallyColumn::Turns));
     }
-    columns.push(("choices".to_string(), TallyColumn::Json));
+    columns.push((CHOICES_COLUMN.to_string(), TallyColumn::Json));
     columns
+}
+
+/// `tally_columns`' last, R4672003's choices.
+const CHOICES_COLUMN: &str = "choices";
+
+/// R8340001: a column only the Cards tab reads (`CardRows::reads_cards_tab_parts`): the choices and each
+/// swing part's made cards' turns.
+fn cards_tab_column(name: &str) -> bool {
+    name == CHOICES_COLUMN
+        || SWING_PARTS
+            .iter()
+            .any(|part| name.strip_prefix(part) == Some("_made"))
 }
 
 /// R5366000: a sums column's `[turns, Σq]` buckets in slot order, `-N..=-1` then `1..=N`
@@ -6014,9 +6026,20 @@ pub enum Beside {
 /// `card_totals`' `turns` and `co`. `$1` is the sources, then each filter named, in `where_clause`'s order
 /// (R5174000's patch list among them; R5369000). R5368000: in the same statement, so the read sees one
 /// snapshot, the rolled-up rows `beside` names: `card_rollups`' own, or `card_thin_tallies`' breakdowns.
-pub fn card_tallies_load_sql(drills: bool, filters: StatsFilters, beside: Beside) -> String {
+/// R8340001: without `cards_tab`, `cards_tab_column`s are read null in both.
+pub fn card_tallies_load_sql(drills: bool, cards_tab: bool, filters: StatsFilters, beside: Beside) -> String {
     let columns = tally_columns();
-    let tallied: Vec<String> = columns.iter().map(|(name, _)| format!("t.{name}")).collect();
+    let unread = |name: &str| !cards_tab && cards_tab_column(name);
+    let tallied: Vec<String> = columns
+        .iter()
+        .map(|(name, _)| {
+            if unread(name) {
+                "null::jsonb".to_string()
+            } else {
+                format!("t.{name}")
+            }
+        })
+        .collect();
     let (alias, table) = match beside {
         Beside::Thin => ("h", "card_thin_tallies"),
         Beside::Rollups => ("r", "card_rollups"),
@@ -6024,6 +6047,7 @@ pub fn card_tallies_load_sql(drills: bool, filters: StatsFilters, beside: Beside
     let rolled: Vec<String> = columns
         .iter()
         .map(|(name, kind)| match (beside, kind) {
+            _ if unread(name) => "null::jsonb".to_string(),
             (Beside::Rollups, _) | (Beside::Thin, TallyColumn::Count) => format!("{alias}.{name}"),
             (Beside::Thin, TallyColumn::Sums) => "null::int8[]".to_string(),
             (Beside::Thin, TallyColumn::Json) => "null::jsonb".to_string(),
@@ -6123,6 +6147,7 @@ pub async fn stats_totals_load(
     filters.patches = only.is_some();
     let mut read = sqlx::query(AssertSqlSafe(card_tallies_load_sql(
         query.drills,
+        query.cards.reads_cards_tab_parts(),
         filters,
         beside,
     )))
@@ -10784,10 +10809,10 @@ mod tests {
             let list = &branch[branch.find("select ").expect("a select") + "select ".len()..];
             list[..list.find(" from ").expect("a from")].split(", ").count()
         };
-        for drills in [false, true] {
+        for (drills, cards_tab) in [(false, true), (true, true), (false, false)] {
             for filters in StatsFilters::shapes(true) {
                 for beside in [Beside::Thin, Beside::Rollups] {
-                    let sql = card_tallies_load_sql(drills, filters, beside).replace('\n', " ");
+                    let sql = card_tallies_load_sql(drills, cards_tab, filters, beside).replace('\n', " ");
                     let (own, rolled) = sql.split_once("union all").expect("two branches");
                     let width = CARD_TALLIES_KEY_COLUMNS + TALLY_COLUMN_COUNT + if drills { 2 } else { 0 };
                     assert_eq!(selected(own), width, "{sql}");
@@ -10798,6 +10823,34 @@ mod tests {
                         2 * (1 + usize::from(filters.patches)),
                         "{sql}"
                     );
+                }
+            }
+        }
+    }
+
+    /// SPEC §11 R8340001: a load without the Cards tab's parts reads the choices and the made cards' turns
+    /// null, each at its own place in both branches, and is otherwise the load with them.
+    #[test]
+    fn r8340001_a_load_without_the_cards_tabs_parts_reads_them_null_in_place() {
+        let unread: Vec<String> = tally_columns()
+            .into_iter()
+            .map(|(name, _)| name)
+            .filter(|name| cards_tab_column(name))
+            .collect();
+        assert_eq!(unread, ["swing_made", "created_swing_made", CHOICES_COLUMN]);
+        for filters in StatsFilters::shapes(true) {
+            for beside in [Beside::Thin, Beside::Rollups] {
+                let read = card_tallies_load_sql(false, true, filters, beside);
+                let without = card_tallies_load_sql(false, false, filters, beside);
+                let nulled = unread.iter().fold(read.clone(), |sql, name| {
+                    ["t", "r"].iter().fold(sql, |sql, alias| {
+                        sql.replace(&format!("{alias}.{name}"), "null::jsonb")
+                    })
+                });
+                assert_ne!(read, without, "{read}");
+                assert_eq!(without, nulled, "{without}");
+                for name in &unread {
+                    assert!(!without.contains(&format!(".{name}")), "{without}");
                 }
             }
         }
@@ -10860,9 +10913,9 @@ mod tests {
                 game_totals_load_sql(filters),
                 game_records_list_sql(filters),
             ];
-            for drills in [false, true] {
+            for (drills, cards_tab) in [(false, true), (true, true), (false, false)] {
                 for beside in [Beside::Thin, Beside::Rollups] {
-                    statements.push(card_tallies_load_sql(drills, filters, beside));
+                    statements.push(card_tallies_load_sql(drills, cards_tab, filters, beside));
                 }
             }
             for sql in statements {
@@ -10876,7 +10929,7 @@ mod tests {
                     2 + given
                 );
             }
-            let sql = card_tallies_load_sql(false, filters, Beside::Thin);
+            let sql = card_tallies_load_sql(false, true, filters, Beside::Thin);
             assert_eq!(sql.matches("where ").count(), 2, "one where a branch: {sql}");
             assert_eq!(sql.matches(&filters.where_clause("t.")).count(), 1, "{sql}");
             assert_eq!(sql.matches(&filters.where_clause("h.")).count(), 1, "{sql}");

@@ -105,6 +105,8 @@ describe("public/_redirects", () => {
       "/dev/fx",
       "/dev/replays",
       "/assault/extra",
+      "/tower/extra",
+      "/tower/infinite-assault/extra",
       "/Login",
       "/loginx",
       "/almanac/extra",

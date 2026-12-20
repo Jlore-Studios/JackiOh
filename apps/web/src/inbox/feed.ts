@@ -14,7 +14,7 @@ import { t } from "../i18n/i18n.ts";
 import { attempt } from "../net/errors.ts";
 import { readFailureOf, type ReadFailure } from "../net/gate.ts";
 import { paths } from "../net/navigate.ts";
-import { getNotifications, markNotificationsRead, type FeedNotification } from "../net/notifications.ts";
+import { botStandingNews, getNotifications, markNotificationsRead, type FeedNotification } from "../net/notifications.ts";
 import { readSession } from "../net/session.ts";
 import { friendsSectionPath, sharedWithMePath } from "../together/anchors.ts";
 import { reloadSocial } from "../together/socialPoll.ts";
@@ -135,7 +135,41 @@ export function feedName(row: FeedNotification): string {
   return row.actor?.username ?? t("Someone");
 }
 
-/** The row's sentence with `{name}` left in it, for `together/words.tsx`'s `Named` to draw the username (R1436). */
+/**
+ * Whether a player did what the row says. A kind no player did (a bot token's standing, #7860, which the server
+ * judged) has no `{name}` in its sentence, which reads as it is, never through `Named`.
+ */
+export function feedHasActor(row: FeedNotification): boolean {
+  return row.kind !== "botStanding";
+}
+
+/** #7860: the token by the name its owner gave it, and its new standing; a payload it cannot read says less. */
+function botStandingSentence(row: FeedNotification): string {
+  const { tokenName, standing } = botStandingNews(row.payload);
+  if (tokenName === null) return t("Your bot token's standing changed.");
+  const token = { token: tokenName };
+  switch (standing) {
+    case "probation":
+      return t("Your bot token “{token}” is now on probation.", token);
+    case "good":
+      return t("Your bot token “{token}” is now in good standing.", token);
+    case "watch":
+      return t("Your bot token “{token}” is now on watch.", token);
+    case "throttled":
+      return t("Your bot token “{token}” is now throttled.", token);
+    case "suspended":
+      return t("Your bot token “{token}” is now suspended.", token);
+    case "disabled":
+      return t("Your bot token “{token}” is now disabled.", token);
+    case null:
+      return t("Your bot token “{token}” changed standing.", token);
+  }
+}
+
+/**
+ * The row's sentence with `{name}` left in it, for `together/words.tsx`'s `Named` to draw the username (R1436);
+ * a kind with no actor (`feedHasActor`) has its sentence complete.
+ */
 export function feedSentence(row: FeedNotification): string {
   const { payload } = row;
   switch (row.kind) {
@@ -160,11 +194,14 @@ export function feedSentence(row: FeedNotification): string {
       return t("{name} invited you to their lobby");
     case "replayShared":
       return t("{name} shared a replay with you");
+    case "botStanding":
+      return botStandingSentence(row);
   }
 }
 
 export function feedLine(row: FeedNotification): string {
-  return feedSentence(row).split("{name}").join(feedName(row));
+  const sentence = feedSentence(row);
+  return feedHasActor(row) ? sentence.split("{name}").join(feedName(row)) : sentence;
 }
 
 export function feedPath(row: FeedNotification): string | null {
@@ -185,5 +222,8 @@ export function feedPath(row: FeedNotification): string | null {
       return subject === null ? null : paths.lobby(subject);
     case "replayShared":
       return subject === null ? sharedWithMePath() : sharedWithMePath(subject);
+    case "botStanding":
+      // No page shows a bot token's standing.
+      return null;
   }
 }

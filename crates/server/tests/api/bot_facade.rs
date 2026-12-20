@@ -13,8 +13,9 @@ use serde_json::{Value, json};
 use crate::support::common::{api_expect, bot_app, bot_call, code_is, mint_bot, now_ms};
 use crate::support::store::{Account, fake, uuid};
 
-/// Every route a bot scope may reach (#7857's allowed list as part 1 builds it), method and path.
-const BOT_ROUTES: [(&str, &str); 10] = [
+/// Every route a bot scope may reach (#7857's allowed list as part 1 builds it, and part 3's standing
+/// read, R7860020), method and path.
+const BOT_ROUTES: [(&str, &str); 27] = [
     ("GET", "/api/bot/v1/me"),
     ("GET", "/api/bot/v1/collection"),
     ("GET", "/api/bot/v1/wallet"),
@@ -25,6 +26,25 @@ const BOT_ROUTES: [(&str, &str); 10] = [
     ("GET", "/api/bot/v1/trios"),
     ("PUT", "/api/bot/v1/trios/:id"),
     ("POST", "/api/bot/v1/packs/open"),
+    ("GET", "/api/bot/v1/standing"),
+    // #7861: the qualifier and the Bot Arena (`api/bot_arena.rs`).
+    ("POST", "/api/bot/v1/qualify"),
+    ("GET", "/api/bot/v1/qualify"),
+    ("POST", "/api/bot/v1/arena/queue"),
+    ("GET", "/api/bot/v1/arena/queue"),
+    ("DELETE", "/api/bot/v1/arena/queue"),
+    ("GET", "/api/bot/v1/arena/rating"),
+    // #7862: bots meeting people (`api/bot_people.rs`).
+    ("POST", "/api/bot/v1/ranked/queue"),
+    ("DELETE", "/api/bot/v1/ranked/queue"),
+    ("POST", "/api/bot/v1/casual/queue"),
+    ("DELETE", "/api/bot/v1/casual/queue"),
+    ("GET", "/api/bot/v1/queue"),
+    ("GET", "/api/bot/v1/match"),
+    ("GET", "/api/bot/v1/ranked"),
+    ("GET", "/api/bot/v1/series/:id"),
+    ("POST", "/api/bot/v1/series/:id/pick"),
+    ("POST", "/api/bot/v1/challenges"),
 ];
 
 /// What no bot token may ever reach: email, password, username, second factor, deletion, tokens, friend

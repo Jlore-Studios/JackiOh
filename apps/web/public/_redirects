@@ -22,6 +22,8 @@
 /account / 200
 /account/ / 200
 /practice /practice/ 200
+/tutorial / 200
+/tutorial/ / 200
 /privacy /privacy/ 200
 /terms /terms/ 200
 /copyright /copyright/ 200
@@ -45,6 +47,10 @@
 /dungeon/stats/ / 200
 /assault / 200
 /assault/ / 200
+/tower / 200
+/tower/ / 200
+/tower/infinite-assault / 200
+/tower/infinite-assault/ / 200
 /stats /stats/ 200
 /match/:id / 200
 /match/:id/ / 200

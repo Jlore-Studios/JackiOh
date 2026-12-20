@@ -1,9 +1,9 @@
 // A hand that springs (#3347): when a card leaves or arrives, the fan reflows and each card that moved
 // slides from where it was to where it now sits, on board.css's `translate` transition (an overshoot at
-// full card motion), instead of jumping. FLIP: read each slot's layout place after every render, set the
+// full card motion), instead of jumping. FLIP: read each slot's layout place after a render that changes the hand, set the
 // slot back at its old place with no transition, force a layout, and let go. View state only (CLAUDE.md rule 7).
 
-import { useLayoutEffect, useRef, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 
 import { HAND_SPRING_MIN_PX } from "./config.ts";
 
@@ -27,28 +27,32 @@ export function flipDeltas(
   return deltas;
 }
 
+/** #8397: joins `keys` into the one string the hook compares. */
+const KEY_JOIN = "\u0000";
+
 /**
- * Springs the `.hand-slot`s under `root` after each render. `keys[i]` names slot i (a card's instance id,
- * or a back's index), so no attribute is added to the DOM. The place is `offsetLeft`, the layout's own, which
- * the slot's tilt, lift and spring leave alone, so a hover or a spring in flight is never mistaken for a move.
+ * Springs the `.hand-slot`s under `root` after each render whose `keys` differ from the last. `keys[i]` names slot i (a
+ * card's instance id, or a back's index), so no attribute is added to the DOM. The place is `offsetLeft`, the layout's
+ * own, which the slot's tilt, lift and spring leave alone, so a hover or a spring in flight is never mistaken for a move.
+ * #8397: a read forces a layout, and both hands render on every commit, so equal keys (by value) read nothing.
  */
 export function useHandSpring(root: RefObject<HTMLElement | null>, keys: readonly string[]): void {
   const places = useRef<Map<string, number>>(new Map());
-  // No dependency list: the hand reflows on any render (a card leaving, arriving, the fan's step changing).
+  const placed = useRef<string | null>(null);
+  const joined = keys.join(KEY_JOIN);
+
   useLayoutEffect(() => {
     const element = root.current;
-    if (element === null) return;
+    if (element === null || joined === placed.current) return;
+    placed.current = joined;
+    const named = keysOf(joined);
     const slots = Array.from(element.querySelectorAll<HTMLElement>(".hand-slot"));
-    const after = new Map<string, number>();
-    keys.forEach((key, i) => {
-      const slot = slots[i];
-      if (slot !== undefined) after.set(key, slot.offsetLeft);
-    });
+    const after = placesOf(slots, named);
     const moved = flipDeltas(places.current, after, HAND_SPRING_MIN_PX);
     places.current = after;
     if (moved.size === 0) return;
     const sprung: HTMLElement[] = [];
-    keys.forEach((key, i) => {
+    named.forEach((key, i) => {
       const slot = slots[i];
       const delta = moved.get(key);
       if (slot === undefined || delta === undefined) return;
@@ -62,5 +66,32 @@ export function useHandSpring(root: RefObject<HTMLElement | null>, keys: readonl
       slot.style.transition = "";
       slot.style.translate = "";
     }
+  }, [root, joined]);
+
+  // #8397: a resize moves the slots with no change of keys: forget the stale places, so the next change springs nothing.
+  // (A ResizeObserver re-reading them forced a layout on every change of the hand's width.)
+  useEffect(() => {
+    const forget = (): void => {
+      places.current = new Map();
+    };
+    window.addEventListener("resize", forget);
+    return () => {
+      window.removeEventListener("resize", forget);
+    };
+  }, []);
+}
+
+/** The keys `joined` was joined from. */
+function keysOf(joined: string): string[] {
+  return joined === "" ? [] : joined.split(KEY_JOIN);
+}
+
+/** Each key's slot's `offsetLeft`: slot i is named by `keys[i]`. */
+function placesOf(slots: readonly HTMLElement[], keys: readonly string[]): Map<string, number> {
+  const after = new Map<string, number>();
+  keys.forEach((key, i) => {
+    const slot = slots[i];
+    if (slot !== undefined) after.set(key, slot.offsetLeft);
   });
+  return after;
 }

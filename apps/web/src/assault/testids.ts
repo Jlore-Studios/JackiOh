@@ -25,4 +25,11 @@ export const assaultTestid = {
   /** R7047000: an open attempt the device could not keep, on the day screen; role="status". */
   attemptUnkept: "assault-attempt-unkept",
   refusal: "assault-refusal",
+  /** #8350, R8350000: The Tower's version picker, and one row of it. */
+  picker: "tower-picker",
+  version: (id: string): string => `tower-version-${id}`,
+  /** #8350: the tower graphic, its height readout and its climber. */
+  tower: "assault-tower",
+  towerHeight: "assault-tower-height",
+  climber: "assault-climber",
 } as const;

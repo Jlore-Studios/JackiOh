@@ -22,6 +22,8 @@ pub enum NotificationKind {
     FriendAccepted,
     LobbyInvite,
     ReplayShared,
+    /// R7860019: a bot token's standing changed; no actor, the token's id its subject, never replaced.
+    BotStanding,
 }
 
 impl NotificationKind {
@@ -35,6 +37,7 @@ impl NotificationKind {
             NotificationKind::FriendAccepted => "friendAccepted",
             NotificationKind::LobbyInvite => "lobbyInvite",
             NotificationKind::ReplayShared => "replayShared",
+            NotificationKind::BotStanding => "botStanding",
         }
     }
 }
@@ -68,7 +71,9 @@ pub struct NotificationRow {
 
 impl NotificationRow {
     fn replaced_by(&self, new: &NewNotification) -> bool {
-        self.read_at.is_none()
+        // R7860019: each change of a bot's standing is a row of its own.
+        new.kind != NotificationKind::BotStanding
+            && self.read_at.is_none()
             && self.profile_id == new.profile_id
             && self.kind == new.kind
             && self.actor_id == new.actor_id
@@ -93,7 +98,8 @@ macro_rules! notifications_dispatch {
 
 impl Tx<'_> {
     /// R4039000: writes `new` and answers the row. Its recipient's unread row of the same kind, actor and
-    /// subject goes first (a newer daily move replaces the one before), and the recipient then keeps
+    /// subject goes first (a newer daily move replaces the one before; never a `botStanding`, R7860019), and
+    /// the recipient then keeps
     /// only its newest `keep` rows.
     pub async fn notifications_add(
         &mut self,
@@ -237,7 +243,7 @@ mod pg {
         run_as(t, None).await?;
         sqlx::query(
             "delete from public.notifications
-              where profile_id = $1::uuid and kind = $2::text and read_at is null
+              where profile_id = $1::uuid and kind = $2::text and read_at is null and $2::text <> 'botStanding'
                 and actor_id is not distinct from $3::uuid and subject is not distinct from $4::text",
         )
         .bind(new.profile_id.as_str())
@@ -584,7 +590,8 @@ mod fake {
             NotificationKind::DailyMove
             | NotificationKind::DailyEnded
             | NotificationKind::DailyAnswered
-            | NotificationKind::FriendAccepted => true,
+            | NotificationKind::FriendAccepted
+            | NotificationKind::BotStanding => true,
         }
     }
 

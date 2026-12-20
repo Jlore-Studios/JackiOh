@@ -4,6 +4,7 @@
 use std::sync::Arc;
 
 use jackioh_shared::bot_api::BotScope;
+use jackioh_shared::bot_conduct::BotStanding;
 use serde_json::{Value, json};
 
 use super::store::{BotToken, BotTokenView};
@@ -14,8 +15,7 @@ use crate::api::http::{
 };
 use crate::app::App;
 use crate::config::{
-    BOT_ACCOUNT_MIN_AGE_DAYS, BOT_DAY_MS, BOT_STANDING_START, BOT_TOKEN_MAX_DAYS, BOT_TOKEN_NAME_MAX_CHARS,
-    BOT_TOKENS_MAX,
+    BOT_ACCOUNT_MIN_AGE_DAYS, BOT_DAY_MS, BOT_TOKEN_MAX_DAYS, BOT_TOKEN_NAME_MAX_CHARS, BOT_TOKENS_MAX,
 };
 
 fn name_of(body: &Value) -> Result<String, ApiError> {
@@ -92,7 +92,7 @@ pub async fn post_bot(app: &Arc<App>, req: Req) -> ApiResult {
         revoked_at: None,
         last_used_at: None,
         last_ip_hash: None,
-        standing: BOT_STANDING_START.to_string(),
+        standing: BotStanding::Probation.as_str().to_string(),
     };
     let mut tx = app.db.begin(Some(&profile_id)).await?;
     // Two mints at once count one after the other.

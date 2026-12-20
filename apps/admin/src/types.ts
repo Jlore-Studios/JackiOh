@@ -83,6 +83,49 @@ export type AdminPlayer = {
 /** `GET /api/admin/players?name=…`: `more` when the server found more than it answered. */
 export type PlayersResponse = { players: AdminPlayer[]; more: boolean };
 
+/** #7860: crates/shared/src/bot_conduct.rs `ConductSignal`. */
+export type ConductSignal =
+  | "refused"
+  | "tooFast"
+  | "clockTurns"
+  | "idleTurns"
+  | "abandons"
+  | "earlyConcedes"
+  | "objections"
+  | "gameRefused"
+  | "gameTooFast"
+  | "gameMalformed"
+  | "hourRefusals"
+  | "hourQueueChurn";
+
+/** #7860: `ConductLevel`; `clear` whenever the signal is not judged yet. */
+export type ConductLevel = "clear" | "watch" | "breach";
+
+/** #7860: `ConductReading`; a hard limit has `of` and `watch` null. */
+export type ConductReading = {
+  signal: ConductSignal;
+  value: number;
+  of: number | null;
+  watch: number | null;
+  limit: number;
+  judged: boolean;
+  level: ConductLevel;
+};
+
+/** #7860: a disabled bot token's account (epoch ms). */
+export type ModerationAccount = {
+  profileId: string;
+  username: string;
+  tokenId: string;
+  tokenName: string;
+  strikes: number;
+  disabledAt: number;
+  reasons: ConductReading[];
+};
+
+/** #7860: `GET /api/admin/moderation`, newest first. */
+export type ModerationResponse = { accounts: ModerationAccount[] };
+
 /** A seat a deleted account left is the empty id and name, of no kind. */
 export type MatchOpponent = { profileId: string; username: string; kind: "person" | "bot" | null };
 

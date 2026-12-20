@@ -269,6 +269,7 @@ async fn record(app: &Arc<App>, inputs: &[Value]) -> ResultRow {
             at: now_ms(),
             last_boards: None,
             final_hash: None,
+            conduct: Vec::new(),
         },
     )
     .await
@@ -454,6 +455,7 @@ mod results_m7_t2 {
                     at: now_ms(),
                     last_boards: None,
                     final_hash: None,
+                    conduct: Vec::new(),
                 },
             )
             .await
@@ -541,6 +543,7 @@ mod results_m7_t2 {
                 at: now_ms() + 1,
                 last_boards: None,
                 final_hash: None,
+                conduct: Vec::new(),
             },
         )
         .await
@@ -559,7 +562,67 @@ mod results_m7_t2 {
             at,
             last_boards: None,
             final_hash: Some(final_hash.to_owned()),
+            conduct: Vec::new(),
         }
+    }
+
+    /// R7860001: one bot seat's conduct, as the actor hands it to the results writer.
+    fn conduct(refused: i32) -> jackioh_server::bot_api::store::BotConductRow {
+        jackioh_server::bot_api::store::BotConductRow {
+            match_id: MATCH_ID.to_owned(),
+            seat: PlayerId::P1,
+            token_id: "b0000000-0000-4000-8000-000007860001".to_owned(),
+            refused,
+            too_fast: 0,
+            expired: 0,
+            malformed: 0,
+            recorded_at: 1_000,
+            actions_sent: 30,
+            turns: 4,
+            clock_turns: 1,
+            idle_turns: 0,
+            ending: Some(jackioh_shared::bot_conduct::GameEnding::Win),
+            ended_turn: Some(3),
+            vs_person: true,
+            objected: false,
+        }
+    }
+
+    /// R7860001: the conduct lands in the result's transaction: with it, never twice, and never without it.
+    #[tokio::test]
+    async fn r7860001_the_conduct_row_lands_in_the_results_transaction_and_a_repeat_writes_none() {
+        install_test_cards();
+        let app = scenario(ScenarioOptions::default()).await;
+        let rows = |app: Arc<App>| async move {
+            fake_read(&app, |data| {
+                json!(data.tables.bot_conduct.iter().map(|row| row.refused).collect::<Vec<_>>())
+            })
+            .await
+        };
+        let mut first = hashed("hash-1", now_ms());
+        first.conduct = vec![conduct(2)];
+        record_result(&app, first).await.expect("the result is written");
+        assert_eq!(rows(app.clone()).await, json!([2]));
+        let mut again = hashed("hash-2", now_ms() + 1);
+        again.conduct = vec![conduct(5)];
+        record_result(&app, again).await.expect("a repeat answers the first row");
+        assert_eq!(rows(app.clone()).await, json!([2]), "a repeat writes no conduct");
+
+        // A conduct write that fails takes the result with it.
+        let app = scenario(ScenarioOptions::default()).await;
+        fake_ref(&app).lock().await.on_call = Some(Arc::new(|method: &str| -> Result<(), StoreError> {
+            if method == "botConduct.record" {
+                Err(StoreError::from("the conduct write fails".to_owned()))
+            } else {
+                Ok(())
+            }
+        }));
+        let mut failing = hashed("hash-1", now_ms());
+        failing.conduct = vec![conduct(2)];
+        assert!(record_result(&app, failing).await.is_err());
+        fake_ref(&app).lock().await.on_call = None;
+        assert_eq!(fake_read(&app, |data| json!(data.tables.results.len())).await, json!(0));
+        assert_eq!(rows(app.clone()).await, json!([]));
     }
 
     /// R768: the final state's hash is written with the result, and a second write of the same match
@@ -649,6 +712,7 @@ mod results_m7_t2 {
                 at: now_ms(),
                 last_boards: None,
                 final_hash: None,
+                conduct: Vec::new(),
             },
         )
         .await
@@ -1154,6 +1218,7 @@ mod results_m7_t2 {
                     at: now_ms(),
                     last_boards: None,
                     final_hash: None,
+                    conduct: Vec::new(),
                 },
             )
             .await
@@ -1371,6 +1436,7 @@ mod one_fold_per_result {
             at: now_ms(),
             last_boards: None,
             final_hash: None,
+            conduct: Vec::new(),
         }
     }
 

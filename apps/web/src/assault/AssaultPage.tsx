@@ -1,9 +1,11 @@
-// `/assault`: the screen the Assault state selects. Its fight's Menu comes back to the day screen, the
+// The Tower's screens (#8350): `/tower` its version picker, `/tower/infinite-assault` the Infinite Assault version,
+// the screen the Assault state selects, and `/assault`, the kept old address that goes there (R8350001). Its fight's Menu comes back to the day screen, the
 // attempt still on its fight (IA7, R4582001), until Resume.
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactElement } from "react";
 
 import { t, useLocale } from "../i18n/i18n.ts";
+import { navigate, paths, usePathname } from "../net/navigate.ts";
 import { getDecks, type DecksResponse } from "../net/api.ts";
 import type { StatusLine } from "../statusLine.ts";
 import { readFailureOf, useAccount, type Account } from "../net/gate.ts";
@@ -19,6 +21,7 @@ import {
 } from "./day/ResultScreens.tsx";
 import { AssaultFightScreen } from "./fight/FightScreen.tsx";
 import { useAssault } from "./store.ts";
+import { TowerPicker } from "./TowerPicker.tsx";
 import { assaultTestid } from "./testids.ts";
 import "./assault.css";
 
@@ -71,7 +74,8 @@ function useSavedDecks(account: Account, loadDecks: (token: string) => Promise<D
   return savedDecksFor(account, token, loaded, retry);
 }
 
-export default function AssaultPage(): ReactElement {
+/** The Infinite Assault version of The Tower (R8350000): the day screen, the briefing, the fight and the results. */
+function InfiniteAssault(): ReactElement {
   // R711000: the refusal follows a live language change.
   useLocale();
   const assault = useAssault();
@@ -81,6 +85,7 @@ export default function AssaultPage(): ReactElement {
   /** R4582001: the fight its Menu left (`attempt-level`). */
   const [away, setAway] = useState<string | null>(null);
   const { state } = assault;
+  const tower = { day: assault.day, content: assault.content, constants: assault.constants, record: assault.record };
   const fight = state === null ? null : `${String(state.setup.attempt)}-${String(state.level)}`;
 
   let screen: ReactElement;
@@ -110,16 +115,17 @@ export default function AssaultPage(): ReactElement {
     screen = (
       <LostScreen
         record={assault.record}
+        tower={tower}
         onTryAgain={() => { setRefusal(assault.tryAgain()); }}
         onBack={assault.dismiss}
       />
     );
   } else if (state.phase === "repelled") {
-    screen = <RepelledScreen record={assault.record} turns={state.turns} onBack={assault.dismiss} />;
+    screen = <RepelledScreen record={assault.record} tower={tower} turns={state.turns} onBack={assault.dismiss} />;
   } else if (state.phase === "abandoned") {
     screen = <AbandonedScreen record={assault.record} onBack={assault.dismiss} />;
   } else if (afterLevel !== null) {
-    screen = <AfterLevelScreen beaten={afterLevel} next={state.level} onContinue={() => { setAfterLevel(null); }} />;
+    screen = <AfterLevelScreen beaten={afterLevel} next={state.level} tower={tower} onContinue={() => { setAfterLevel(null); }} />;
   } else {
     const level = assault.day.levels.find((candidate) => candidate.level === state.level);
     screen = level === undefined ? (
@@ -140,4 +146,20 @@ export default function AssaultPage(): ReactElement {
       {refusal === null ? null : <p className="notice" role="alert" data-testid={assaultTestid.refusal}>{refusal.say()}</p>}
     </div>
   );
+}
+
+/** R8350001: `/assault` is kept and goes to the version; the effect, not the render, navigates. */
+function KeptAssaultAddress(): null {
+  useEffect(() => {
+    navigate(paths.towerInfiniteAssault, { replace: true });
+  }, []);
+  return null;
+}
+
+/** `/tower` (R8350000) is the version picker, `/tower/infinite-assault` the version, `/assault` the old address. */
+export default function AssaultPage(): ReactElement | null {
+  const path = usePathname();
+  if (path === paths.assault) return <KeptAssaultAddress />;
+  if (path === paths.tower) return <TowerPicker />;
+  return <InfiniteAssault />;
 }

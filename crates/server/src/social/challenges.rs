@@ -14,6 +14,8 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use indexmap::IndexMap;
+use jackioh_shared::bot_api::BotBadge;
 use serde::Serialize;
 use serde_json::json;
 
@@ -24,6 +26,7 @@ use crate::api::http::{
 };
 use crate::api::queue::new_uuid;
 use crate::app::App;
+use crate::bot_api::people_store::BotChallengeRow;
 use crate::config::{CHALLENGE_SWEEP_INTERVAL_SECONDS, CHALLENGE_TTL_MS};
 use crate::db::store::{ChallengeRow, ChallengeState, QueueMode, StoreError, Tx};
 use crate::loops::FailingStreak;
@@ -41,9 +44,18 @@ pub struct Challenge {
     pub room_code: String,
     pub mode: QueueMode,
     pub expires_at: String,
+    /// R7862008: a challenge one of `from`'s bot tokens made: the token's name and its owner's username.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub from_bot: Option<BotBadge>,
 }
 
 pub async fn create(app: &Arc<App>, req: Req) -> ApiResult {
+    create_as(app, req, None).await
+}
+
+/// A challenge from the caller's account, or (R7862008) from one of its bot tokens, `token_id`: the same
+/// friend, rate and room rules, its token recorded beside the row in the row's own transaction.
+pub async fn create_as(app: &Arc<App>, req: Req, token_id: Option<String>) -> ApiResult {
     let me = caller_profile(&req)?.id;
     let friend_id = str(&req.body, "friendId")?.to_ascii_lowercase();
     let now = now_ms();
@@ -109,6 +121,14 @@ pub async fn create(app: &Arc<App>, req: Req) -> ApiResult {
         tx.commit().await?;
         return refused(409, "already_challenged", "You've already challenged them.");
     }
+    if let Some(token_id) = &token_id {
+        tx.bot_challenges_insert(&BotChallengeRow {
+            challenge_id: challenge.id.clone(),
+            token_id: token_id.clone(),
+            created_at: now,
+        })
+        .await?;
+    }
     tx.commit().await?;
     push_social(app, &[&me, &friend.id]).await;
     push_social_after(
@@ -123,6 +143,7 @@ pub async fn create(app: &Arc<App>, req: Req) -> ApiResult {
             "fromProfileId": me,
             "toProfileId": friend.id,
             "mode": challenge.mode,
+            "tokenId": token_id,
         }),
     );
     Ok(created(
@@ -142,6 +163,30 @@ pub(crate) async fn open_challenges(
         .flat_map(|row| [row.from_profile.clone(), row.to_profile.clone()])
         .collect();
     let profiles = profiles_by_id(tx, &named).await?;
+    // R7862008: which of them a bot token made, and its badge.
+    let ids: Vec<String> = open.iter().map(|row| row.id.clone()).collect();
+    let by_token = tx.bot_challenges_of(&ids).await?;
+    let mut badges: IndexMap<String, BotBadge> = IndexMap::new();
+    for row in &by_token {
+        let Some(owner) = open
+            .iter()
+            .find(|challenge| challenge.id == row.challenge_id)
+            .and_then(|challenge| profiles.get(&challenge.from_profile))
+        else {
+            continue;
+        };
+        let tokens = tx.bot_tokens_list(&owner.id).await?;
+        let Some(token) = tokens.into_iter().find(|token| token.id == row.token_id) else {
+            continue;
+        };
+        badges.insert(
+            row.challenge_id.clone(),
+            BotBadge {
+                token_name: token.name,
+                owner_username: owner.username(),
+            },
+        );
+    }
 
     let challenge_of = |row: &ChallengeRow| -> Option<Challenge> {
         Some(Challenge {
@@ -151,6 +196,7 @@ pub(crate) async fn open_challenges(
             room_code: row.room_code.clone(),
             mode: row.mode,
             expires_at: iso(row.expires_at),
+            from_bot: badges.get(&row.id).cloned(),
         })
     };
     let incoming: Vec<Challenge> = open

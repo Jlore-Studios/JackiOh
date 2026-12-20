@@ -414,6 +414,7 @@ pub const TRUNCATE: &str = "truncate
   public.game_totals, public.stats_answers,
   public.stats_totals_generation,
   public.practice_claim_counts, public.daily_email_days, public.run_daily, public.admin_daily,
+  public.bot_hour_counts, public.bot_arena_ratings, public.bot_arena_tickets, public.bot_arena_matches,
   public.tutorial_progress, public.player_settings,
   public.rated_games, public.bot_ratings, public.season_ranks, public.seasons,
   public.series, public.results, public.match_checkpoints, public.match_actions, public.tickets,
@@ -15374,6 +15375,14 @@ mod r7859005_bot_conduct {
             expired,
             malformed,
             recorded_at,
+            actions_sent: 0,
+            turns: 0,
+            clock_turns: 0,
+            idle_turns: 0,
+            ending: None,
+            ended_turn: None,
+            vs_person: false,
+            objected: false,
         }
     }
 
@@ -15431,4 +15440,750 @@ mod r7859005_bot_conduct {
     }
 
     both_stores!(r7859005_bot_conduct_rows_round_trip);
+}
+
+mod r7860000_bot_standing {
+    //! SPEC §9.14, Conduct (migration 0119): a conduct row's new columns, the window a judgement reads, a
+    //! block's objection, a token's standing and the moderation list, and the hour counts, through both
+    //! stores.
+
+    use super::*;
+    use jackioh_server::bot_api::store::{BotConductRow, BotHourCountsRow, BotStandingUpdate, BotToken};
+    use jackioh_server::bot_api::{mint_token, token_hash};
+    use jackioh_shared::bot_api::BotScope;
+    use jackioh_shared::bot_conduct::{BotStanding, ConductLevel, ConductReading, ConductSignal, GameEnding};
+
+    const TOKEN: &str = "b0000000-0000-4000-8000-000007860000";
+    const OTHER_TOKEN: &str = "b0000000-0000-4000-8000-000007860009";
+
+    fn token_row(id: &str, profile_id: &str) -> BotToken {
+        BotToken {
+            id: id.to_string(),
+            profile_id: profile_id.to_string(),
+            name: "runner".to_string(),
+            token_hash: token_hash(&mint_token()),
+            scopes: vec![BotScope::PlayRanked],
+            created_at: 1_000,
+            expires_at: now_ms() + 86_400_000,
+            revoked_at: None,
+            last_used_at: None,
+            last_ip_hash: None,
+            standing: BotStanding::Probation.as_str().to_string(),
+        }
+    }
+
+    fn game(match_id: &str, token_id: &str, recorded_at: i64, vs_person: bool) -> BotConductRow {
+        BotConductRow {
+            match_id: match_id.to_string(),
+            seat: PlayerId::P1,
+            token_id: token_id.to_string(),
+            refused: 1,
+            too_fast: 2,
+            expired: 3,
+            malformed: 4,
+            recorded_at,
+            actions_sent: 40,
+            turns: 10,
+            clock_turns: 2,
+            idle_turns: 1,
+            ending: Some(GameEnding::Concede),
+            ended_turn: Some(7),
+            vs_person,
+            objected: false,
+        }
+    }
+
+    fn reading() -> ConductReading {
+        ConductReading {
+            signal: ConductSignal::ClockTurns,
+            value: 45,
+            of: Some(100),
+            watch: Some(200),
+            limit: 400,
+            judged: true,
+            level: ConductLevel::Breach,
+        }
+    }
+
+    async fn r7860000_conduct_rows_window_and_objection_read_the_same_in_both_stores(harness: &StoreHarness) {
+        let [owner, rival] = active_profiles::<2>(harness).await;
+        let [stranger] = active_profiles::<1>(harness).await;
+        q!(harness, bot_tokens_insert(&token_row(TOKEN, &owner.id)));
+        let now = harness.now();
+        let (older, newer, arena, other) = (id(), id(), id(), id());
+        for match_id in [&older, &newer, &arena] {
+            q!(harness, matches_create(&match_row(match_id, &owner.id, &rival.id, harness, now)));
+        }
+        q!(harness, matches_create(&match_row(&other, &owner.id, &stranger.id, harness, now)));
+        let mut legacy = game(&other, TOKEN, 400, true);
+        legacy.ending = None;
+        legacy.ended_turn = None;
+        q!(
+            harness,
+            bot_conduct_record(&[
+                game(&older, TOKEN, 100, true),
+                game(&newer, TOKEN, 200, true),
+                game(&arena, TOKEN, 300, false),
+                legacy.clone(),
+            ])
+        );
+        let all = q!(harness, bot_conduct_for_token(TOKEN));
+        assert_eq!(all.len(), 4, "{}", harness.name);
+        assert_eq!(all[1], game(&arena, TOKEN, 300, false), "{}: every column reads back", harness.name);
+        assert_eq!(all[0], legacy, "{}: a row before 0119 reads back with no ending", harness.name);
+
+        // The window: after `since`, never a row with no ending, newest first, at most `limit`.
+        let window = q!(harness, bot_conduct_window(TOKEN, 100, 10));
+        let at: Vec<i64> = window.iter().map(|row| row.recorded_at).collect();
+        assert_eq!(at, vec![300, 200], "{}", harness.name);
+        assert_eq!(q!(harness, bot_conduct_window(TOKEN, 0, 1)).len(), 1, "{}", harness.name);
+        assert_eq!(q!(harness, bot_conduct_window("not-a-uuid", 0, 10)), Vec::new(), "{}", harness.name);
+        assert_eq!(q!(harness, bot_conduct_arena_since(TOKEN, 0)), 1, "{}", harness.name);
+        assert_eq!(q!(harness, bot_conduct_arena_since(TOKEN, 301)), 0, "{}", harness.name);
+
+        // A block by the rival marks its newest game; the stranger's only game has no ending, so it marks none.
+        assert_eq!(
+            q!(harness, bot_conduct_object(&owner.id, &rival.id, 0)),
+            Some(TOKEN.to_string()),
+            "{}",
+            harness.name
+        );
+        assert_eq!(q!(harness, bot_conduct_object(&owner.id, &stranger.id, 0)), None, "{}", harness.name);
+        assert_eq!(
+            q!(harness, bot_conduct_object(&owner.id, &rival.id, 250)),
+            None,
+            "{}: too old",
+            harness.name
+        );
+        let objected: Vec<(i64, bool)> = q!(harness, bot_conduct_for_token(TOKEN))
+            .iter()
+            .map(|row| (row.recorded_at, row.objected))
+            .collect();
+        assert_eq!(objected, vec![(400, false), (300, false), (200, true), (100, false)], "{}", harness.name);
+    }
+
+    async fn r7860012_a_tokens_standing_and_the_moderation_list_read_the_same_in_both_stores(
+        harness: &StoreHarness,
+    ) {
+        let [owner] = active_profiles::<1>(harness).await;
+        q!(harness, bot_tokens_insert(&token_row(TOKEN, &owner.id)));
+        q!(harness, bot_tokens_insert(&token_row(OTHER_TOKEN, &owner.id)));
+        let fresh = must(q!(harness, bot_standing_get(TOKEN)), "the token's standing");
+        assert_eq!(
+            (fresh.standing, fresh.strikes, fresh.suspended_until, fresh.standing_since, fresh.reasons.len()),
+            (BotStanding::Probation, 0, None, 1_000, 0),
+            "{}: a minted token's standing began at its mint",
+            harness.name
+        );
+        assert_eq!(q!(harness, bot_standing_get("not-a-uuid")), None, "{}", harness.name);
+        assert!(q!(harness, bot_standing_disabled(10)).is_empty(), "{}", harness.name);
+
+        let suspended = BotStandingUpdate {
+            standing: BotStanding::Suspended,
+            strikes: 2,
+            suspended_until: Some(9_000),
+            standing_since: 5_000,
+            reasons: vec![reading()],
+        };
+        q!(harness, bot_standing_set(TOKEN, &suspended));
+        let read = must(q!(harness, bot_standing_get(TOKEN)), "the token's standing");
+        assert_eq!(
+            (read.standing, read.strikes, read.suspended_until, read.standing_since, read.reasons),
+            (BotStanding::Suspended, 2, Some(9_000), 5_000, vec![reading()]),
+            "{}",
+            harness.name
+        );
+        assert_eq!(
+            q!(harness, bot_tokens_list(&owner.id))
+                .iter()
+                .find(|token| token.id == TOKEN)
+                .map(|token| token.standing.clone()),
+            Some("suspended".to_string()),
+            "{}: the token's own standing column",
+            harness.name
+        );
+        for (token, since) in [(TOKEN, 6_000), (OTHER_TOKEN, 7_000)] {
+            let disabled = BotStandingUpdate {
+                standing: BotStanding::Disabled,
+                strikes: 3,
+                suspended_until: None,
+                standing_since: since,
+                reasons: vec![reading()],
+            };
+            q!(harness, bot_standing_set(token, &disabled));
+        }
+        let listed: Vec<String> =
+            q!(harness, bot_standing_disabled(10)).into_iter().map(|row| row.token_id).collect();
+        assert_eq!(
+            listed,
+            vec![OTHER_TOKEN.to_string(), TOKEN.to_string()],
+            "{}: newest first",
+            harness.name
+        );
+        assert_eq!(q!(harness, bot_standing_disabled(1)).len(), 1, "{}", harness.name);
+    }
+
+    async fn r7860010_hour_counts_add_up_in_both_stores(harness: &StoreHarness) {
+        let row = |refusals, queue_churn| BotHourCountsRow {
+            token_id: TOKEN.to_string(),
+            hour_start: 3_600_000,
+            refusals,
+            queue_churn,
+        };
+        assert_eq!(q!(harness, bot_hour_counts_get(TOKEN, 3_600_000)), row(0, 0), "{}", harness.name);
+        q!(harness, bot_hour_counts_add(&row(2, 1)));
+        q!(harness, bot_hour_counts_add(&row(3, 0)));
+        assert_eq!(q!(harness, bot_hour_counts_get(TOKEN, 3_600_000)), row(5, 1), "{}", harness.name);
+        assert_eq!(
+            q!(harness, bot_hour_counts_get(TOKEN, 0)).refusals,
+            0,
+            "{}: another hour is its own row",
+            harness.name
+        );
+        assert!(
+            call!(harness, bot_hour_counts_add(&row(-1, 0))).is_err(),
+            "{}: no count is negative",
+            harness.name
+        );
+    }
+
+    async fn r7860022_a_lapse_clears_its_hours_counts_alone_in_both_stores(harness: &StoreHarness) {
+        let row = |hour_start| BotHourCountsRow {
+            token_id: TOKEN.to_string(),
+            hour_start,
+            refusals: 4,
+            queue_churn: 2,
+        };
+        q!(harness, bot_hour_counts_add(&row(0)));
+        q!(harness, bot_hour_counts_add(&row(3_600_000)));
+        q!(harness, bot_hour_counts_clear(TOKEN, 3_600_000));
+        let cleared = q!(harness, bot_hour_counts_get(TOKEN, 3_600_000));
+        assert_eq!((cleared.refusals, cleared.queue_churn), (0, 0), "{}", harness.name);
+        assert_eq!(
+            q!(harness, bot_hour_counts_get(TOKEN, 0)),
+            row(0),
+            "{}: another hour stays",
+            harness.name
+        );
+        q!(harness, bot_hour_counts_clear(TOKEN, 3_600_000));
+    }
+
+    both_stores!(
+        r7860000_conduct_rows_window_and_objection_read_the_same_in_both_stores,
+        r7860012_a_tokens_standing_and_the_moderation_list_read_the_same_in_both_stores,
+        r7860010_hour_counts_add_up_in_both_stores,
+        r7860022_a_lapse_clears_its_hours_counts_alone_in_both_stores
+    );
+}
+
+mod r7861000_bot_arena {
+    //! SPEC §9.14, The qualifier and The Bot Arena (migration 0120): a qualifier or arena match's row and what
+    //! an owner holds and started, the qualifier window, the arena tickets' single-shot claim, the arena
+    //! ratings and the leaderboard, through both stores.
+
+    use super::*;
+    use jackioh_server::bot_api::arena_store::{ArenaMatchRow, ArenaRatingRow, ArenaSeat, ArenaTicketRow};
+    use jackioh_server::bot_api::store::{BotConductRow, BotToken};
+    use jackioh_server::bot_api::{mint_token, token_hash};
+    use jackioh_shared::bot_api::BotScope;
+    use jackioh_shared::bot_arena::{ARENA_START, ArenaKind, ArenaTicketStatus};
+    use jackioh_shared::bot_conduct::GameEnding;
+    use jackioh_shared::deck::FrozenDeck;
+
+    fn token_row(id: &str, profile_id: &str, name: &str, revoked_at: Option<i64>) -> BotToken {
+        BotToken {
+            id: id.to_string(),
+            profile_id: profile_id.to_string(),
+            name: name.to_string(),
+            token_hash: token_hash(&mint_token()),
+            scopes: vec![BotScope::PlayArena],
+            created_at: 1_000,
+            expires_at: now_ms() + 86_400_000,
+            revoked_at,
+            last_used_at: None,
+            last_ip_hash: None,
+            standing: "good".to_string(),
+        }
+    }
+
+    fn seat(token_id: &str, owner_id: &str) -> ArenaSeat {
+        ArenaSeat { token_id: token_id.to_string(), owner_id: owner_id.to_string() }
+    }
+
+    fn arena_row(
+        match_id: &str,
+        kind: ArenaKind,
+        seats: (Option<ArenaSeat>, Option<ArenaSeat>),
+        at: i64,
+    ) -> ArenaMatchRow {
+        ArenaMatchRow {
+            match_id: match_id.to_string(),
+            kind,
+            seats,
+            house_bot_id: None,
+            created_at: at,
+            finished_at: None,
+        }
+    }
+
+    fn won(match_id: &str, token_id: &str, recorded_at: i64) -> BotConductRow {
+        BotConductRow {
+            match_id: match_id.to_string(),
+            seat: PlayerId::P1,
+            token_id: token_id.to_string(),
+            refused: 0,
+            too_fast: 0,
+            expired: 0,
+            malformed: 0,
+            recorded_at,
+            actions_sent: 40,
+            turns: 10,
+            clock_turns: 0,
+            idle_turns: 0,
+            ending: Some(GameEnding::Win),
+            ended_turn: Some(20),
+            vs_person: false,
+            objected: false,
+        }
+    }
+
+    fn ticket(harness: &StoreHarness, id: &str, token_id: &str, owner_id: &str, at: i64) -> ArenaTicketRow {
+        ArenaTicketRow {
+            id: id.to_string(),
+            token_id: token_id.to_string(),
+            profile_id: owner_id.to_string(),
+            rating: 1_000.0,
+            deck: FrozenDeck {
+                name: "Arena".to_string(),
+                cards: deck_of(harness, 0),
+                portrait: None,
+                slots: None,
+            },
+            ip_hash: Some("ip-a".to_string()),
+            enqueued_at: at,
+            status: ArenaTicketStatus::Open,
+            match_id: None,
+            closed_at: None,
+        }
+    }
+
+    async fn r7861003_arena_matches_round_trip_and_count_for_their_owners(harness: &StoreHarness) {
+        let [owner, house, rival] = active_profiles::<3>(harness).await;
+        let token = id();
+        let now = harness.now();
+        let (qualifier, arena, plain) = (id(), id(), id());
+        let mut row =
+            arena_row(&qualifier, ArenaKind::Qualifier, (Some(seat(&token, &owner.id)), None), 5_000);
+        row.house_bot_id = Some(house.id.clone());
+        // Before its start: the row writes the skeleton the start promotes.
+        q!(
+            harness,
+            bot_arena_matches_insert(&row, &(owner.id.clone(), house.id.clone()), &harness.catalog_version)
+        );
+        q!(harness, matches_create(&match_row(&qualifier, &owner.id, &house.id, harness, now)));
+        let other = arena_row(&arena, ArenaKind::Arena, (None, Some(seat(&id(), &owner.id))), 6_000);
+        q!(
+            harness,
+            bot_arena_matches_insert(&other, &(rival.id.clone(), owner.id.clone()), &harness.catalog_version)
+        );
+        q!(harness, matches_create(&match_row(&arena, &rival.id, &owner.id, harness, now)));
+        q!(harness, matches_create(&match_row(&plain, &owner.id, &rival.id, harness, now)));
+
+        assert_eq!(q!(harness, bot_arena_matches_get(&qualifier)), Some(row.clone()), "{}", harness.name);
+        assert_eq!(q!(harness, bot_arena_matches_get(&plain)), None, "{}", harness.name);
+        assert_eq!(q!(harness, bot_arena_matches_get("not-a-uuid")), None, "{}", harness.name);
+        assert_eq!(q!(harness, bot_arena_held(&owner.id)), 2, "{}", harness.name);
+        assert_eq!(q!(harness, bot_arena_held(&rival.id)), 0, "{}: no token of theirs sits", harness.name);
+        assert_eq!(q!(harness, bot_arena_started_since(&owner.id, 5_000)), 2, "{}", harness.name);
+        assert_eq!(q!(harness, bot_arena_started_since(&owner.id, 5_001)), 1, "{}", harness.name);
+
+        q!(harness, bot_arena_matches_finish(&qualifier, 7_000));
+        q!(harness, bot_arena_matches_finish(&qualifier, 8_000));
+        let finished = must(q!(harness, bot_arena_matches_get(&qualifier)), "the finished row");
+        assert_eq!(finished.finished_at, Some(7_000), "{}: the first finish stands", harness.name);
+        assert_eq!(q!(harness, bot_arena_held(&owner.id)), 1, "{}", harness.name);
+        assert_eq!(
+            q!(harness, bot_arena_started_since(&owner.id, 5_000)),
+            2,
+            "{}: started stays",
+            harness.name
+        );
+
+        let again = call!(
+            harness,
+            bot_arena_matches_insert(&row, &(owner.id.clone(), house.id.clone()), &harness.catalog_version)
+        );
+        assert!(again.is_err(), "{}: one row per match", harness.name);
+        let seatless = arena_row(&id(), ArenaKind::Arena, (None, None), 9_000);
+        let refused = call!(
+            harness,
+            bot_arena_matches_insert(
+                &seatless,
+                &(owner.id.clone(), rival.id.clone()),
+                &harness.catalog_version
+            )
+        );
+        assert!(refused.is_err(), "{}: a token drives a seat", harness.name);
+
+        // The qualifier window: the token's qualifier games after `since` only, newest first.
+        q!(harness, bot_conduct_record(&[won(&qualifier, &token, 100), won(&plain, &token, 200)]));
+        let window = q!(harness, bot_arena_qualifier_window(&token, 0, 10));
+        assert_eq!(window, vec![won(&qualifier, &token, 100)], "{}", harness.name);
+        assert!(q!(harness, bot_arena_qualifier_window(&token, 100, 10)).is_empty(), "{}", harness.name);
+        assert!(q!(harness, bot_arena_qualifier_window("not-a-uuid", 0, 10)).is_empty(), "{}", harness.name);
+    }
+
+    async fn r7861004_arena_tickets_are_claimed_once_and_one_open_per_token(harness: &StoreHarness) {
+        let [a, b] = active_profiles::<2>(harness).await;
+        let (a1, a2, b1) = (id(), id(), id());
+        q!(harness, bot_tokens_insert(&token_row(&a1, &a.id, "first", None)));
+        q!(harness, bot_tokens_insert(&token_row(&a2, &a.id, "second", None)));
+        q!(harness, bot_tokens_insert(&token_row(&b1, &b.id, "rival", None)));
+        let (ta1, ta2, tb1) = (id(), id(), id());
+        q!(harness, bot_arena_tickets_insert(&ticket(harness, &ta1, &a1, &a.id, 100)));
+        let second = call!(harness, bot_arena_tickets_insert(&ticket(harness, &id(), &a1, &a.id, 150)));
+        assert!(second.is_err(), "{}: one open ticket per token", harness.name);
+        q!(harness, bot_arena_tickets_insert(&ticket(harness, &tb1, &b1, &b.id, 200)));
+        q!(harness, bot_arena_tickets_insert(&ticket(harness, &ta2, &a2, &a.id, 300)));
+        let open: Vec<String> = q!(harness, bot_arena_tickets_open()).into_iter().map(|t| t.id).collect();
+        assert_eq!(open, vec![ta1.clone(), tb1.clone(), ta2.clone()], "{}: oldest first", harness.name);
+        assert_eq!(q!(harness, bot_arena_held(&a.id)), 2, "{}: open tickets are held", harness.name);
+        assert_eq!(
+            q!(harness, bot_arena_tickets_latest(&a1)),
+            Some(ticket(harness, &ta1, &a1, &a.id, 100)),
+            "{}: every column reads back",
+            harness.name
+        );
+
+        let match_id = id();
+        assert!(q!(harness, bot_arena_tickets_cancel(&ta2, 400)), "{}", harness.name);
+        assert!(!q!(harness, bot_arena_tickets_cancel(&ta2, 450)), "{}: once", harness.name);
+        assert!(
+            !q!(harness, bot_arena_tickets_claim(&[ta1.clone(), ta2.clone()], &match_id, 500)),
+            "{}: one not open claims neither",
+            harness.name
+        );
+        assert_eq!(
+            must(q!(harness, bot_arena_tickets_latest(&a1)), "a1's").status,
+            ArenaTicketStatus::Open,
+            "{}",
+            harness.name
+        );
+        assert!(
+            q!(harness, bot_arena_tickets_claim(&[ta1.clone(), tb1.clone()], &match_id, 500)),
+            "{}",
+            harness.name
+        );
+        assert!(
+            !q!(harness, bot_arena_tickets_claim(&[ta1.clone(), tb1.clone()], &match_id, 600)),
+            "{}",
+            harness.name
+        );
+        let claimed = must(q!(harness, bot_arena_tickets_latest(&b1)), "b1's");
+        assert_eq!(
+            (claimed.status, claimed.match_id.as_deref(), claimed.closed_at),
+            (ArenaTicketStatus::Matched, Some(match_id.as_str()), Some(500)),
+            "{}",
+            harness.name
+        );
+        let cancelled = must(q!(harness, bot_arena_tickets_latest(&a2)), "a2's");
+        assert_eq!(
+            (cancelled.status, cancelled.closed_at),
+            (ArenaTicketStatus::Cancelled, Some(400)),
+            "{}",
+            harness.name
+        );
+        assert!(q!(harness, bot_arena_tickets_open()).is_empty(), "{}", harness.name);
+        assert_eq!(q!(harness, bot_arena_held(&a.id)), 0, "{}", harness.name);
+        // A closed ticket frees its token for another.
+        q!(harness, bot_arena_tickets_insert(&ticket(harness, &id(), &a1, &a.id, 700)));
+    }
+
+    async fn r7861009_arena_ratings_and_the_leaderboard(harness: &StoreHarness) {
+        let [a, b, banned] = active_profiles::<3>(harness).await;
+        let (best, second, revoked, unplayed, outlawed) = (id(), id(), id(), id(), id());
+        q!(harness, bot_tokens_insert(&token_row(&best, &a.id, "best", None)));
+        q!(harness, bot_tokens_insert(&token_row(&second, &b.id, "second", None)));
+        q!(harness, bot_tokens_insert(&token_row(&revoked, &a.id, "gone", Some(5_000))));
+        q!(harness, bot_tokens_insert(&token_row(&unplayed, &b.id, "fresh", None)));
+        q!(harness, bot_tokens_insert(&token_row(&outlawed, &banned.id, "outlaw", None)));
+        let rating = |token: &str, owner: &str, value: f64, games: i32| ArenaRatingRow {
+            token_id: token.to_string(),
+            profile_id: owner.to_string(),
+            glicko: Glicko { rating: value, ..ARENA_START },
+            games,
+            wins: games,
+            losses: 0,
+            draws: 0,
+            updated_at: 9_000,
+        };
+        assert_eq!(q!(harness, bot_arena_ratings_get(&best)), None, "{}", harness.name);
+        for row in [
+            rating(&best, &a.id, 1_400.0, 3),
+            rating(&second, &b.id, 1_100.0, 1),
+            rating(&revoked, &a.id, 2_000.0, 5),
+            rating(&unplayed, &b.id, 1_900.0, 0),
+            rating(&outlawed, &banned.id, 2_100.0, 4),
+        ] {
+            q!(harness, bot_arena_ratings_put(&row));
+        }
+        q!(harness, bot_arena_ratings_put(&rating(&best, &a.id, 1_500.0, 4)));
+        assert_eq!(
+            q!(harness, bot_arena_ratings_get(&best)),
+            Some(rating(&best, &a.id, 1_500.0, 4)),
+            "{}: the later write stands",
+            harness.name
+        );
+        let negative = call!(harness, bot_arena_ratings_put(&rating(&second, &b.id, 1_000.0, -1)));
+        assert!(negative.is_err(), "{}: no count is negative", harness.name);
+        q!(harness, profiles_set_status(&banned.id, status("banned")));
+
+        let board = q!(harness, bot_arena_leaderboard(now_ms(), 10));
+        let shown: Vec<(String, f64)> =
+            board.iter().map(|row| (row.token_name.clone(), row.rating.glicko.rating)).collect();
+        assert_eq!(
+            shown,
+            vec![("best".to_string(), 1_500.0), ("second".to_string(), 1_100.0)],
+            "{}: live tokens that have played, of accounts not banned, best first",
+            harness.name
+        );
+        assert_eq!(q!(harness, bot_arena_leaderboard(now_ms(), 1)).len(), 1, "{}", harness.name);
+    }
+
+    both_stores!(
+        r7861003_arena_matches_round_trip_and_count_for_their_owners,
+        r7861004_arena_tickets_are_claimed_once_and_one_open_per_token,
+        r7861009_arena_ratings_and_the_leaderboard,
+    );
+}
+
+mod r7862000_bot_people {
+    //! SPEC §9.14, Meeting people and Ranked (migration 0121): a ticket's terms, a seat's binding, a token's own
+    //! ladder rows and standings, Report bot's one row and its objection, and a challenge's token, through both
+    //! stores.
+
+    use super::*;
+    use jackioh_server::bot_api::people_store::{
+        BotChallengeRow, BotReportRow, PeopleRankRow, PeopleRatingRow, PeopleSeatKind, PeopleSeatRow,
+        QueueTerms,
+    };
+    use jackioh_server::bot_api::store::{BotConductRow, BotToken};
+    use jackioh_server::bot_api::{mint_token, token_hash};
+    use jackioh_server::db::store::ChallengeRow;
+    use jackioh_server::ranked::glicko2::START_GLICKO;
+    use jackioh_shared::bot_api::BotScope;
+    use jackioh_shared::bot_conduct::GameEnding;
+
+    fn token_row(id: &str, profile_id: &str, name: &str, revoked_at: Option<i64>) -> BotToken {
+        BotToken {
+            id: id.to_string(),
+            profile_id: profile_id.to_string(),
+            name: name.to_string(),
+            token_hash: token_hash(&mint_token()),
+            scopes: vec![BotScope::PlayRanked, BotScope::PlayCasual],
+            created_at: 1_000,
+            expires_at: now_ms() + 86_400_000,
+            revoked_at,
+            last_used_at: None,
+            last_ip_hash: None,
+            standing: "good".to_string(),
+        }
+    }
+
+    fn played(match_id: &str, token_id: &str, vs_person: bool) -> BotConductRow {
+        BotConductRow {
+            match_id: match_id.to_string(),
+            seat: PlayerId::P1,
+            token_id: token_id.to_string(),
+            refused: 0,
+            too_fast: 0,
+            expired: 0,
+            malformed: 0,
+            recorded_at: 100,
+            actions_sent: 40,
+            turns: 10,
+            clock_turns: 0,
+            idle_turns: 0,
+            ending: Some(GameEnding::Loss),
+            ended_turn: Some(20),
+            vs_person,
+            objected: false,
+        }
+    }
+
+    async fn r7862009_seat_bindings_and_ticket_terms_round_trip(harness: &StoreHarness) {
+        let [owner, rival] = active_profiles::<2>(harness).await;
+        let (token, game) = (id(), id());
+        let now = harness.now();
+        q!(harness, bot_tokens_insert(&token_row(&token, &owner.id, "runner", None)));
+        q!(harness, matches_create(&match_row(&game, &owner.id, &rival.id, harness, now)));
+        let bound = PeopleSeatRow {
+            match_id: Some(game.clone()),
+            series_id: None,
+            profile_id: owner.id.clone(),
+            token_id: token.clone(),
+            kind: PeopleSeatKind::Ranked,
+            created_at: 5_000,
+        };
+        q!(harness, bot_people_seats_insert(&bound));
+        assert_eq!(q!(harness, bot_people_seats_of_match(&game)), vec![bound.clone()], "{}", harness.name);
+        assert!(q!(harness, bot_people_seats_of_match(&id())).is_empty(), "{}", harness.name);
+        assert!(q!(harness, bot_people_seats_of_match("not-a-uuid")).is_empty(), "{}", harness.name);
+        let again =
+            call!(harness, bot_people_seats_insert(&PeopleSeatRow { created_at: 6_000, ..bound.clone() }));
+        assert!(again.is_err(), "{}: one binding per seat", harness.name);
+
+        // A ticket's terms: none for a person's ranked one, a row for a token's or the unranked queue's.
+        assert_eq!(q!(harness, queue_terms_latest_for_token(&token)), None, "{}", harness.name);
+        let (first, second) = (id(), id());
+        for (ticket_id, at) in [(&first, 1_000), (&second, 2_000)] {
+            let ticket: Ticket = from(json!({
+                "id": ticket_id,
+                "profileId": owner.id,
+                "rating": 1000,
+                "mode": "random",
+                "deck": [],
+                "portrait": null,
+                "trio": null,
+                "catalogVersion": harness.catalog_version,
+                "enqueuedAt": at,
+                "status": "open",
+                "matchId": null,
+            }));
+            q!(harness, tickets_insert(&ticket));
+            let terms = QueueTerms {
+                ticket_id: ticket_id.clone(),
+                ranked: false,
+                token_id: Some(token.clone()),
+                ip_hash: Some("ip-a".to_string()),
+            };
+            q!(harness, queue_terms_insert(&terms));
+            q!(harness, tickets_cancel(ticket_id, at + 1));
+        }
+        let held = q!(harness, queue_terms_of(&[first.clone(), id()]));
+        assert_eq!(held.len(), 1, "{}", harness.name);
+        assert_eq!((held[0].ranked, held[0].ip_hash.as_deref()), (false, Some("ip-a")), "{}", harness.name);
+        let latest = must(q!(harness, queue_terms_latest_for_token(&token)), "the newest terms");
+        assert_eq!(latest.ticket_id, second, "{}: the newest ticket's", harness.name);
+    }
+
+    async fn r7862004_a_tokens_ladder_rows_and_standings(harness: &StoreHarness) {
+        let [owner, other] = active_profiles::<2>(harness).await;
+        let (live, revoked) = (id(), id());
+        q!(harness, bot_tokens_insert(&token_row(&live, &owner.id, "live", None)));
+        q!(harness, bot_tokens_insert(&token_row(&revoked, &other.id, "gone", Some(5_000))));
+        let rating = |token: &str, owner: &str, value: f64, games: i32| PeopleRatingRow {
+            token_id: token.to_string(),
+            ladder: Ladder::Random,
+            profile_id: owner.to_string(),
+            glicko: Glicko { rating: value, ..START_GLICKO },
+            games,
+            updated_at: 9_000,
+        };
+        assert_eq!(q!(harness, bot_people_rating_get(&live, Ladder::Random)), None, "{}", harness.name);
+        q!(harness, bot_people_rating_put(&rating(&live, &owner.id, 1_100.0, 1)));
+        q!(harness, bot_people_rating_put(&rating(&live, &owner.id, 1_200.0, 2)));
+        q!(harness, bot_people_rating_put(&rating(&revoked, &other.id, 1_300.0, 1)));
+        assert_eq!(
+            q!(harness, bot_people_rating_get(&live, Ladder::Random)),
+            Some(rating(&live, &owner.id, 1_200.0, 2)),
+            "{}: the later write stands",
+            harness.name
+        );
+        assert_eq!(q!(harness, bot_people_rating_get(&live, Ladder::Constructed)), None, "{}", harness.name);
+        assert_eq!(q!(harness, bot_people_ratings_of_ladder(Ladder::Random)).len(), 2, "{}", harness.name);
+
+        let season = "s-7862";
+        let rank = |token: &str, owner: &str| {
+            let mut rank = fresh_rank(season, token, 0);
+            rank.format = Ladder::Random;
+            PeopleRankRow { rank, profile_id: owner.to_string() }
+        };
+        q!(harness, bot_people_rank_put(&rank(&live, &owner.id)));
+        q!(harness, bot_people_rank_put(&rank(&revoked, &other.id)));
+        assert_eq!(
+            q!(harness, bot_people_rank_get(season, Ladder::Random, &live)),
+            Some(rank(&live, &owner.id)),
+            "{}",
+            harness.name
+        );
+        assert_eq!(
+            q!(harness, bot_people_rank_get(season, Ladder::Constructed, &live)),
+            None,
+            "{}",
+            harness.name
+        );
+        let standings = q!(harness, bot_people_standings(season, Ladder::Random, now_ms()));
+        let shown: Vec<(String, String, Option<f64>)> = standings
+            .iter()
+            .map(|row| (row.row.rank.profile_id.clone(), row.token_name.clone(), row.rating))
+            .collect();
+        assert_eq!(
+            shown,
+            vec![(live.clone(), "live".to_string(), Some(1_200.0))],
+            "{}: a live token's row, its name and rating",
+            harness.name
+        );
+    }
+
+    async fn r7862007_one_report_per_match_and_reporter_and_its_objection(harness: &StoreHarness) {
+        let [owner, reporter] = active_profiles::<2>(harness).await;
+        let (token, game, other_game) = (id(), id(), id());
+        let now = harness.now();
+        q!(harness, bot_tokens_insert(&token_row(&token, &owner.id, "runner", None)));
+        q!(harness, matches_create(&match_row(&game, &owner.id, &reporter.id, harness, now)));
+        q!(harness, matches_create(&match_row(&other_game, &owner.id, &reporter.id, harness, now)));
+        let report = BotReportRow {
+            match_id: game.clone(),
+            reporter_id: reporter.id.clone(),
+            token_id: token.clone(),
+            created_at: 5_000,
+        };
+        assert!(q!(harness, bot_reports_insert(&report)), "{}", harness.name);
+        assert!(!q!(harness, bot_reports_insert(&report)), "{}: once per match and reporter", harness.name);
+
+        q!(harness, bot_conduct_record(&[played(&game, &token, true), played(&other_game, &token, false)]));
+        assert!(q!(harness, bot_conduct_object_match(&token, &game)), "{}", harness.name);
+        assert!(
+            !q!(harness, bot_conduct_object_match(&token, &other_game)),
+            "{}: a game against no person is never objected",
+            harness.name
+        );
+        assert!(!q!(harness, bot_conduct_object_match(&token, &id())), "{}", harness.name);
+    }
+
+    async fn r7862008_a_challenges_token(harness: &StoreHarness) {
+        let [owner, friend] = active_profiles::<2>(harness).await;
+        let token = id();
+        let now = harness.now();
+        q!(harness, bot_tokens_insert(&token_row(&token, &owner.id, "runner", None)));
+        let challenge: ChallengeRow = from(json!({
+            "id": id(),
+            "fromProfile": owner.id,
+            "toProfile": friend.id,
+            "roomCode": "BOT786",
+            "mode": "random",
+            "createdAt": now,
+            "expiresAt": now + 60_000,
+            "state": "open",
+        }));
+        assert!(q!(harness, challenges_create(&challenge, now)), "{}", harness.name);
+        let row =
+            BotChallengeRow { challenge_id: challenge.id.clone(), token_id: token.clone(), created_at: now };
+        q!(harness, bot_challenges_insert(&row));
+        assert_eq!(
+            q!(harness, bot_challenges_of(&[challenge.id.clone(), id()])),
+            vec![row],
+            "{}",
+            harness.name
+        );
+        assert!(q!(harness, bot_challenges_of(&["not-a-uuid".to_string()])).is_empty(), "{}", harness.name);
+    }
+
+    both_stores!(
+        r7862009_seat_bindings_and_ticket_terms_round_trip,
+        r7862004_a_tokens_ladder_rows_and_standings,
+        r7862007_one_report_per_match_and_reporter_and_its_objection,
+        r7862008_a_challenges_token,
+    );
 }

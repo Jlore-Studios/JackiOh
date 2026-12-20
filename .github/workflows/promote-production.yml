@@ -163,7 +163,8 @@ jobs:
       group: promote-production
       cancel-in-progress: false
     runs-on: ubuntu-latest
-    # Ten: its checkout of every branch takes four to five minutes, and five cut runs off (#7044).
+    # Ten. Its checkout of every branch with every blob grew to seven to ten minutes and cut off a
+    # run that had merged before its deploy (#8384); main's history alone takes seconds.
     timeout-minutes: 10
     outputs:
       promoted: ${{ steps.promote.outputs.promoted }}
@@ -185,10 +186,14 @@ jobs:
       # The script pushes with the checkout's credentials. Moving production past a change to
       # .github/workflows is refused to the Actions token, so the bot's token (it has the `workflow`
       # scope) does the moving: here, and as PROMOTE_TOKEN below. The script's header says more.
+      # main's whole history without its blobs, as promote-staging.yml's (#7044): seconds, where
+      # every branch with every blob took most of the job's ten minutes. The script fetches staging
+      # and production by name itself.
       - uses: actions/checkout@v7
         with:
           ref: main
-          fetch-depth: 0
+          fetch-depth: 2147483647
+          filter: blob:none
           token: ${{ secrets.BOT_GITHUB_TOKEN || github.token }}
 
       - name: promote production and keep its issue

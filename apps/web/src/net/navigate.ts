@@ -259,6 +259,8 @@ export const paths = {
   play: "/play",
   account: "/account",
   practice: "/practice",
+  /** R8375000 */
+  tutorial: "/tutorial",
   privacy: "/privacy",
   terms: "/terms",
   /** #757 */
@@ -290,8 +292,12 @@ export const paths = {
   dungeon: "/dungeon",
   /** #2705: on the device. */
   dungeonStats: "/dungeon/stats",
-  /** #4581: offline against the AI. */
+  /** #4581: offline against the AI. Since #8350 (R8350001) a redirect to `towerInfiniteAssault`. */
   assault: "/assault",
+  /** #8350, R8350000: The Tower's version picker. */
+  tower: "/tower",
+  /** #8350: the Infinite Assault version of The Tower, the day screen and its levels. */
+  towerInfiniteAssault: "/tower/infinite-assault",
   hotseat: "/dev/hotseat",
   match: (matchId: string): string => `/match/${matchId}`,
   /** R338 */
@@ -351,6 +357,7 @@ export function isBoardPath(path: string): boolean {
     duosIdOf(path) !== null ||
     dailyIdOf(path) !== null ||
     path === paths.practice ||
+    path === paths.tutorial ||
     path === paths.hotseat ||
     path === paths.duosDev
   );

@@ -5,12 +5,12 @@ import { setAssaultOpenForTests } from "./config.ts";
 
 afterEach(() => { setAssaultOpenForTests(true); });
 
-it("the command menu lists Assault since the release, and not while a test closes ASSAULT_OPEN", () => {
+it("the command menu lists The Tower since the release, and not while a test closes ASSAULT_OPEN", () => {
   expect(commandActions()).toContainEqual({
     id: "action-assault",
     kind: "action",
-    label: "Infinite Assault",
-    path: "/assault",
+    label: "The Tower",
+    path: "/tower",
   });
   setAssaultOpenForTests(false);
   expect(commandActions().some((entry) => entry.id === "action-assault")).toBe(false);

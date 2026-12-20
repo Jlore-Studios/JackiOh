@@ -89,6 +89,35 @@ export const RECORD: AssaultRecord = {
   repelledOn: null,
 };
 
+/** #8350: the real mode's shape, 20 floors with Commanders on 5, 10, 15 and 20 and checkpoints on 6, 11 and 16. */
+export const TOWER_CONSTANTS: AssaultConstants = {
+  levels: 20,
+  commanderLevels: [5, 10, 15, 20],
+  checkpoints: [6, 11, 16],
+  historyDays: 7,
+};
+
+/** A day of `TOWER_CONSTANTS.levels` levels, each naming its own enemy. */
+export const TOWER_DAY: AssaultDay = {
+  ...DAY,
+  levels: Array.from({ length: TOWER_CONSTANTS.levels }, (_, index) => {
+    const level = index + 1;
+    const [first] = DAY.levels;
+    if (first === undefined) throw new Error("the fixture day holds no level");
+    return {
+      ...first,
+      level,
+      enemy: `Enemy ${String(level)}`,
+      commander: TOWER_CONSTANTS.commanderLevels.includes(level) ? "bastion" : null,
+    };
+  }),
+};
+
+/** A record of `TOWER_DAY` with the given highest level beaten. */
+export function towerRecord(best: number, over: Partial<AssaultRecord> = {}): AssaultRecord {
+  return { date: TOWER_DAY.date, best, checkpoints: [], attempts: 1, repelledOn: null, ...over };
+}
+
 export function setupOf(over: Partial<AssaultSetup> = {}): AssaultSetup {
   return {
     date: DAY.date,

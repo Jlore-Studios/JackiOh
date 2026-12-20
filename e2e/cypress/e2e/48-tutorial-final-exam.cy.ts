@@ -7,7 +7,7 @@ import { TUTORIAL_PROGRESS_KEY, TUTORIAL_PROGRESS_VERSION, timeouts } from "../.
 import { ACTION_ERROR, fieldGuideEntryId, ts, tutorialLessonId, tutorialStartId } from "../../support/testids.ts";
 import type { TutorialData } from "../../support/tasks/lessons.ts";
 import {
-  PRACTICE_PATH,
+  TUTORIAL_PATH,
   TUTORIAL_BOOT_TIMEOUT,
   debugSnapshot,
   storedProgress,
@@ -50,7 +50,7 @@ describe("48 — tutorial lesson 5, the final exam, played to a win by following
       expect(lesson.number, "the final exam is the last lesson").to.eq(data.lessons.length);
       const before = data.lessons.filter((each) => each.number < lesson.number).map((each) => each.id);
 
-      visitTutorial(PRACTICE_PATH, { progress: { v: TUTORIAL_PROGRESS_VERSION, completed: before }, reducedMotion: true });
+      visitTutorial(TUTORIAL_PATH, { progress: { v: TUTORIAL_PROGRESS_VERSION, completed: before }, reducedMotion: true });
       cy.get(ts(tutorialLessonId(LESSON_ID)), { timeout: TUTORIAL_BOOT_TIMEOUT })
         .should("have.attr", "data-status", "unlocked")
         .and("have.attr", "data-next", "true");
@@ -109,7 +109,7 @@ describe("48 — tutorial lesson 5, the final exam, played to a win by following
       });
 
       // The Field guide: what the exam found is there with its rule.
-      cy.visit(PRACTICE_PATH);
+      cy.visit(TUTORIAL_PATH);
       cy.get(ts(tutorialTestid.fieldGuidePath), { timeout: TUTORIAL_BOOT_TIMEOUT }).click();
       cy.get(ts(tutorialTestid.fieldGuide)).should("be.visible");
       cy.get(ts(fieldGuideEntryId("quickdraw"))).should("have.attr", "data-found", "true");

@@ -19,7 +19,7 @@ import { Toast } from "../toast/Toast.tsx";
 import { onNotificationGonePush, onNotificationPush } from "../together/socialPoll.ts";
 import { Named } from "../together/words.tsx";
 import { notifyDesktop } from "./desktop.ts";
-import { feedName, feedPath, feedSentence } from "./feed.ts";
+import { feedHasActor, feedLine, feedName, feedPath, feedSentence } from "./feed.ts";
 import { inboxTestid } from "./testids.ts";
 
 export function NotificationToast(): ReactElement | null {
@@ -49,7 +49,7 @@ export function NotificationToast(): ReactElement | null {
       label={t("Notification")}
       testid={inboxTestid.toast}
       data={{ "data-kind": pending.kind }}
-      title={<Named text={feedSentence(pending)} name={feedName(pending)} />}
+      title={feedHasActor(pending) ? <Named text={feedSentence(pending)} name={feedName(pending)} /> : feedLine(pending)}
       actions={
         path === null ? undefined : (
           <button
