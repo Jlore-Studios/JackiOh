@@ -53132,6 +53132,15 @@
       },
       "failures": 0,
       "forced": false,
+      "handoff": {
+        "at": "2026-12-20T13:50:55Z",
+        "family": "claude",
+        "kind": "plan",
+        "notes": "# Plan (sonnet, medium)\n\nRating: hard. Rule 5 (Big) decides it. The issue edits up to about 90 spec files across `e2e/cypress/component/` and `e2e/cypress/e2e/`, plus two new support modules, five existing ones and `spec-map.json`. That is well past the 40-file line. Even if it lands in two parts, each part is large.\n\n<!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 5 (Big): the issue edits up to ~90 spec files plus new and existing support modules and spec-map.json, well past the ~40-file line.\"} -->\n\n# Notes\n\n",
+        "provider": "claude-3",
+        "reason": "planned on sonnet",
+        "trail": "- said: Rating: hard. Rule 5 (Big) decides it. The issue edits up to about 90 spec files across `e2e/cypress/component/` and `e2e/cypress/e2e/`, plus two new support modules, five existing ones and `spec-map.json`. That is well past the 40-file line. Even if it lands in two parts, each part is large. <!-- \u2026"
+      },
       "interruptions": 0,
       "kind": "build",
       "live": "planning",
