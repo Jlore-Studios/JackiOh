@@ -49083,9 +49083,11 @@
         "by": "`claude` (strong)",
         "sha": "fc1d2fae94c146d576df728d127110657ebc48de"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-19T23:59:59Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-20T00:13:08Z",
         "family": "claude",
@@ -49095,6 +49097,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -50; cat apps/admin/src/Players.tsx; cat apps/admin/src/testids.ts | grep -n -i player\"}\n- Bash: {\"command\": \"cd apps/admin; sed -n 148,166p src/testids.ts; grep -n \\\"export\\\" src/Game.tsx | head -20; sed -n 95,140p src/Live.tsx; sed -n 130,140p README.md; grep -n -i \\\"playerMatch\\\\|visually\\\" R\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8415/apps/admin; sed -n 150,215p src/Players.test.tsx; grep -n \\\"replay\\\" src/Live.test.tsx | head -20; grep -n \\\"REPLAY_PAGE\\\" src/test/canned.ts; g\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8415/apps/admin; sed -n 225,246p src/Live.test.tsx; sed -n 1,30p src/Live.test.tsx | grep -n import; grep -n \\\"admin-player\\\" README.md\"}\n- said: Now the edits.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8415/apps/admin; python3 - <<'EOF'\\nimport re\\np='src/Players.tsx'\\ns=open(p).read()\\ns=s.replace('''// An answer a newer search or choice has overta\u2026\n- Bash: {\"command\": \"pnpm exec prettier --check apps/admin/src apps/admin/README.md 2>&1 | tail -5; pnpm --dir apps/admin typecheck 2>&1 | tail -5; pnpm exec eslint apps/admin 2>&1 | tail -10; pnpm exec vite\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a player's match row on the dashboard's Players tab opens its replay\"} --> On the Players tab, each match whose log is kept now has an Open button. It shows that match's replay in place of the tab's body. Back returns to the list as it was. ## What chan\u2026"
       },
+      "interruptions": 0,
       "issue": 8415,
       "kind": "review",
       "live": "reviewing",
