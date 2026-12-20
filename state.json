@@ -51775,9 +51775,10 @@
     "8468": {
       "action": "revise",
       "asks": [],
+      "audit_tier": "",
       "difficulty": "hard",
       "failures": 0,
-      "feedback_since": "2026-12-20T04:21:26Z",
+      "feedback_since": "2026-12-20T08:34:03Z",
       "handoff": {
         "at": "2026-12-20T06:53:32Z",
         "family": "claude",
@@ -51789,10 +51790,13 @@
       },
       "issue": 7996,
       "kind": "revise",
+      "last_findings": [],
       "live": "resolving",
       "pending_request": false,
       "provider": "claude-8",
+      "question": "",
       "queued_at": "2026-12-20T07:51:41Z",
+      "round_tier": "strong",
       "run_id": "50602498651",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -51812,10 +51816,11 @@
         "provider": "claude-7",
         "run": "50580317725"
       },
-      "source": "conflict",
+      "source": "",
       "started_at": "2026-12-20T08:34:03Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [],
         "builder": "claude",
