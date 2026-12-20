@@ -36708,7 +36708,7 @@
       "provider": "claude-8",
       "queued_at": "2026-12-17T08:15:10Z",
       "requested_by": "jgoetzmann",
-      "run_id": "pending:4e354c06-1797761330",
+      "run_id": "50611593210",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-20T10:09:29Z",
       "stop_requested": false,
