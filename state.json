@@ -54411,6 +54411,8 @@
       }
     },
     "8529": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-20T18:01:22Z",
@@ -54424,8 +54426,11 @@
         "trail": "item-8355 && cat spec/rulings/R8352004.md; ls spec/pending | head; cat spec/pending/$(ls spec/pending | head -1) | head -20; grep -n \\\"Adding a ruling\\\" -\u2026\n- Bash: {\"command\": \"sed -n 56,75p spec/README.md; grep -n \\\"^### 17.6\\\" -A12 spec/17-puzzles.md | tail -8; wc -l spec/17-puzzles.md\"}\n- said: Now the spec: three ruling notes, \u00a717.7, the pending paragraph.\n- Bash: {\"command\": \"cargo jackioh spec next 8355 2>&1 | tail -1; cat > spec/rulings/R8355000.md <<'EOF'\\n---\\nid: R8355000\\ntitle: \\\"A puzzle on the practice machine: what it is built from, which catalog it\u2026\n- Bash: {\"command\": \"echo \\\"[[R8355999]]\\\" >> spec/pending/8355.md && cargo jackioh spec check 2>&1 | tail -3; sed -i '$ d' spec/pending/8355.md; tail -c 200 spec/pending/8355.md; echo $CARGO_TARGET_DIR\"}\n- Bash: {\"command\": \"grep -n \\\"runReport\\\\|RunReport\\\\|assaultReport\\\" crates/shared/README.md | head; grep -n \\\"dev/hotseat\\\\|hotseat.tsx\\\\|dev/fx\\\\|fx.tsx\\\" apps/web/README.md | head\"}\n- Bash: {\"command\": \"sed -n 455,485p crates/shared/README.md; sed -n 690,705p apps/web/README.md; sed -n 1095,1120p apps/web/README.md\"}\n- Bash: {\"command\": \"grep -n \\\"^ /dev/\\\\|^routes/\\\\| /dev/hotseat\\\\|dev/hotseat.tsx\\\" apps/web/README.md | head -20; grep -n \\\"Three files hold\\\\|files that hold a game\\\" apps/web/README.md | head\"}\n- Bash: {\"command\": \"sed -n 1320,1335p apps/web/README.md; sed -n 1640,1650p apps/web/README.md\"}\n- Bash: {\"command\": \"sed -n 1300,1320p apps/web/README.md\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\ndef edit(p, a, b):\\n s=open(p).read()\\n assert s.count(a)==1,(p,a,s.count(a))\\n s=s.replace(a,b)\\n open(p,'w').write(s)\\nedit('apps/web/README.md','''`/dev/fx` (`route\u2026\n- Bash: {\"command\": \"echo \\\"- run 2: spec notes R8355000-2, \\u00a717.7, pending, READMEs done; spec check + comments check ok. next: acceptance wasm_, fmt, clippy, broader tests\\\" >> .bot-notes.md; timeout 1\u2026\n- Bash: {\"command\": \"cargo fmt --check 2>&1 | head -5; timeout 2400 cargo test -p jackioh-tools --test acceptance 2>&1 | grep -E \\\"^test .*FAILED|test result|panicked\\\" | head -30\", \"timeout\": 2500000}\n- Bash: {\"command\": \"timeout 2400 cargo clippy -p jackioh-shared -p jackioh-wasm-core -p jackioh-wasm --all-targets -- -D warnings 2>&1 | grep -E \\\"^(warning|error)\\\" -A8 | head -60; echo done\", \"timeout\": 2\u2026\n- Bash: {\"command\": \"timeout 2400 cargo test -p jackioh-shared --features jackioh-engine/testkit 2>&1 | grep -E \\\"FAILED|test result|panicked\\\" | head -20\", \"timeout\": 2500000}\n- Bash: {\"command\": \"timeout 2400 cargo test -p jackioh-wasm-core 2>&1 | grep -E \\\"FAILED|test result|panicked\\\" | head; timeout 2400 cargo check -p jackioh-server --tests 2>&1 | grep -E \\\"^(error|warning)\\\"\u2026\n- Bash: {\"command\": \"grep -rn \\\"isModeFight\\\" apps/web/src --include=*.ts --include=*.tsx | grep -v test | head\"}\n- Bash: {\"command\": \"git fetch -q origin main 2>/dev/null; git rev-parse origin/main 2>/dev/null | head -1; echo \\\"- run 2: acceptance (158), shared (773+340), wasm-core, clippy, fmt green. running web --cha\u2026\n- Bash: {\"command\": \"(timeout 3000 pnpm exec vitest run --project web --changed 7769fb3c7bd53cf1ebc4544bc41c56a1552fdde1 --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/conve\u2026\n- Bash: {\"command\": \"git diff crates/shared/src/host/practice/host.rs | head -300\"}\n- Bash: {\"command\": \"grep -rn \\\"runReport\\\\|assaultReport\\\" docs/v0.3.0/SURFACE.md docs/architecture.md | head\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ni=s.index(\\\"## State\\\")\\nj=s.index(\\\"## Log\\\")\\nstate=\\\"\\\"\\\"## State\\n\\n- Run 2 (build, opus): everything in the plan is built and\u2026\n- Bash: {\"command\": \"cargo jackioh patches check 2>&1 | tail -2; cargo jackioh catalog check 2>&1 | tail -2\"}\n- said: Waiting on the web sweep.\n- Bash: {\"command\": \"sleep 600; tail -15 /tmp/webchanged.log\", \"timeout\": 700000}\n- Bash: {\"command\": \"sleep 900; grep -E \\\"FAIL|Test Files|Tests |EXIT\\\" /tmp/webchanged.log | head -20\", \"timeout\": 1000000}\n- Bash: {\"command\": \"grep -E \\\"FAIL|Test Files|Tests |EXIT\\\" /tmp/webchanged.log | head -20; grep -c \\\"\\u2713\\\\|passed\\\" /tmp/webchanged.log\"}\n- Bash: {\"command\": \"sleep 540; grep -E \\\"FAIL|Test Files|Tests |EXIT\\\" /tmp/webchanged.log | head -20\", \"timeout\": 600000}\n- Bash: {\"command\": \"sleep 500; grep -E \\\"FAIL|Test Files|Tests |EXIT\\\" /tmp/webchanged.log | head -20; ps aux | grep -c \\\"[v]itest\\\"\", \"timeout\": 600000}\n- said: Two failures to fix: the deploy redirect table and the JSON.parse listing.\n- Bash: {\"command\": \"grep -n \\\"FAIL\\\\|AssertionError\\\\|Expected\\\\|Received\\\\|+ \\\\|- \\\" /tmp/webchanged.log | grep -v \\\"Not implemented\\\" | head -40; grep -n \\\"dev/hotseat\\\\|dev/fx\\\\|dev/duos\\\" apps/web/publi\u2026\n- Bash: {\"command\": \"sed -n 40,75p apps/web/src/net/deploy-routes.test.ts; grep -n \\\"dev\\\" apps/web/public/_redirects | head; sed -n 20,60p apps/web/src/net/storageReads.test.ts\"}\n- Bash: {\"command\": \"sed -n 1,40p apps/web/public/_redirects; ls apps/edge/src | head -30\"}\n- Bash: {\"command\": \"grep -rn '\\\"fxGallery\\\"' apps/web/src apps/edge/src e2e --include=*.ts --include=*.tsx | head\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/web/src/net/deploy-routes.test.ts'\\ns=open(p).read()\\ns=s.replace(''' // Production serves a genuine 404 at /dev/hotseat, /dev/duos and /dev/fx (and /dev/repla\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8355 && git status --short; files=$(git status --short | awk '{print $2}' | grep -E '^apps/.*\\\\.(ts|tsx)$' | grep -v wire/generated); timeout 900 pnp\u2026\n- Bash: {\"command\": \"cargo fmt --check && cargo jackioh spec check 2>&1 | tail -1 && cargo jackioh comments check 2>&1 | tail -1; echo \\\"- run 2: fixed deploy-routes + storageReads lists after the --changed \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch (part 4 of 16): puzzles in the browser: the practice host's puzzle game and the WebAssembly bindings\"} --> ## Summary A puzzle now plays on the same practice machine that runs practice games, dungeon fights and Assault fights, inside the practice Web Wor\u2026"
       },
       "issue": 8355,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-20T20:46:52Z",
         "from_run": "50660316875",
         "gates": [
           {
@@ -54552,7 +54557,11 @@
         "source": "build",
         "until": "2026-12-20T21:15:24Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-20T20:45:24Z",
+      "run_id": "pending:01325e02-1797799569",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17386349871,
@@ -54570,6 +54579,9 @@
         "provider": "claude-8",
         "run": "50660316875"
       },
+      "started_at": "2026-12-20T20:46:52Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -54583,9 +54595,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-20T20:42:17Z",
+    "at": "2026-12-20T20:46:52Z",
     "url": "",
-    "what": "review #8474 on claude-4"
+    "what": "review #8529 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-20T20:27:01Z",
