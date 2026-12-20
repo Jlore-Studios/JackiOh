@@ -83544,7 +83544,8 @@
     "runs": [
       "2026-12-20T21:26:42Z,50677905389,claude-8,opus,review,8529,hard,approved,,36.9,100,24077,5830498,2.7292,40,46,,,1.5,,none,,1,,,",
       "2026-12-20T21:35:24Z,50682872831,claude-1,opus,suggest,,,interrupted,5-hour cap,0,0,0,0,,90,90,,,,,none,,0,0,0,4",
-      "2026-12-20T21:36:19Z,50682965851,claude-1,opus,suggest,,,interrupted,5-hour cap,0,0,0,0,,90,90,,,,,none,,0,0,0,4"
+      "2026-12-20T21:36:19Z,50682965851,claude-1,opus,suggest,,,interrupted,5-hour cap,0,0,0,0,,90,90,,,,,none,,0,0,0,4",
+      "2026-12-20T21:42:21Z,50678308494,claude-4,opus,revise,8474,hard,interrupted,5-hour cap,49.5,0,0,0,,54,57,,,1.3,claude-4,fresh,,1,,,"
     ]
   },
   "version": 1
