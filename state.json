@@ -52212,24 +52212,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
-        "built_by": "claude-4",
+        "built_by": "claude-3",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-4",
-            "run": "50605496273",
-            "tier": "strong"
-          }
-        ],
-        "sha": "55b31bc22ce9cbb29769f82e1135d43b1faaa3d3",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "daa643f09bb23f6f9528cc13894b5d6b42b3f58a",
+        "tiers": {}
       }
     },
     "8476": {
