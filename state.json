@@ -53503,6 +53503,24 @@
       "action": "plan",
       "asks": [],
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8403,
+          8402,
+          8091
+        ],
+        "building": [],
+        "ends": "2026-12-20T22:19:26Z",
+        "paths": [
+          "crates/shared/src/face/live.rs",
+          "crates/shared/src/face/types.rs",
+          "crates/shared/src/face/model.rs",
+          "apps/web/src/wire/generated/LiveCard.ts",
+          "crates/shared/src/face/mod.rs",
+          "crates/shared/tests/face.rs"
+        ],
+        "since": "2026-12-20T20:19:26Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-20T18:38:57Z",
