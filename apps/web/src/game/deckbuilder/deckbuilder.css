@@ -75,19 +75,19 @@
 }
 
 :where(.db-chip, .db-card, .db-tile, .db-tile-pip)[data-rarity="Rare"] {
-  --db-rarity: var(--rarity-rare, #3b8cff);
+  --db-rarity: var(--rarity-rare);
 }
 
 :where(.db-chip, .db-card, .db-tile, .db-tile-pip)[data-rarity="Epic"] {
-  --db-rarity: var(--rarity-epic, #a855f7);
+  --db-rarity: var(--rarity-epic);
 }
 
 :where(.db-chip, .db-card, .db-tile, .db-tile-pip)[data-rarity="Legendary"] {
-  --db-rarity: var(--rarity-legendary, #f59e0b);
+  --db-rarity: var(--rarity-legendary);
 }
 
 :where(.db-chip, .db-card, .db-tile, .db-tile-pip)[data-rarity="Mythic"] {
-  --db-rarity: var(--rarity-mythic, #f472b6);
+  --db-rarity: var(--rarity-mythic);
 }
 
 :where(.db-chip, .db-card, .db-tile, .db-tile-pip)[data-rarity="Token"] {
