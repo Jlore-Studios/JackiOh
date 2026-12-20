@@ -48666,15 +48666,6 @@
       "failures": 0,
       "feedback_since": "2026-12-20T16:39:10Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-20T17:41:00Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State\nCI revision for #8402 (2nd, after a no-change rerun failed again): e2e smoke shard 2/3, spec 53 hooks get ECONNREFUSED :8787.\nShard 2 per scripts/shard-specs.mjs (JACKIOH_CHANGED_PATHS = branch diff): 05,09,15,19,26,37,51,53,60 (53 is only in smoke because apps/web/src/game/ is mapped to it).\nReproduced locally: fresh release server + build:e2e client, ran those 9 specs in order: all 38 tests pass; server log clean (no WARN/ERROR/panic), RSS 171 MB, stays up >9 min. crates/server never uses shared::face; server exits only on SIGTERM/SIGINT.\nNot found: why the CI server stops listening. The artifact cypress-smoke-2-of-3 (server.log) would say; no GitHub access here.\nNo code change made. Dead ends: IPv6/IPv4 bind, OOM, timers, panic=abort (none apply).\n## Log\n- rebuilt server/client, ran shard 2's specs in order: green.\n## State (update)\nDecision from @jgoetzmann: leave branch unchanged; spec 53 ECONNREFUSED is shared with #8400/#8463/#8465/#8495, fixed on main separately. Merge of main was clean. No code change made.\n",
-        "provider": "claude-3",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- Bash: {\"command\": \"git status --short | head; git grep -n -E '^(<<<<<<<|=======|>>>>>>>)' -- spec | head -3; git log --oneline -1; cat >> .bot-notes.md <<'EOF'\\n## State (update)\\nDecision from @jgoetzmann\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Heroic choice shows each option's words, and the card face names the options only\", \"ci_local\": \"passed\"} --> I changed nothing on this branch, as @jgoetzmann decided. The e2e smoke failure (spec 53 getting `ECONNREFUSED 127.0.0.1:8787`) is shared w\u2026"
-      },
       "interruptions": 0,
       "issue": 8395,
       "kind": "review",
