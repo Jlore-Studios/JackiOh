@@ -53745,10 +53745,10 @@
       "votes": {
         "approvals": [],
         "builder": "claude",
-        "built_by": "claude-1",
+        "built_by": "claude-4",
         "rejections": [],
         "reviews": [],
-        "sha": "75e4205683ae0358ed87544fe628b16b686cb4d5",
+        "sha": "73c2162dfac9f17fb8d89019da9e6b2d49a8701f",
         "tiers": {}
       }
     },
