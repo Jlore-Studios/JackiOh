@@ -51139,7 +51139,16 @@
       "failures": 0,
       "feedback_since": "2026-12-20T04:14:55Z",
       "issue": 7990,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-3",
+        "rejections": [],
+        "reviews": [],
+        "sha": "9c66b0970256847c140d9fc853623991848acb12",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
