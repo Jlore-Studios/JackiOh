@@ -47388,9 +47388,7 @@
       "source": "",
       "started_at": "2026-12-20T00:23:24Z",
       "stop_requested": false,
-      "taken_asks": [
-        "c:7877310518"
-      ],
+      "taken_asks": [],
       "verdict_rounds": 1
     },
     "8393": {
