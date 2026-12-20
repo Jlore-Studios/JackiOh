@@ -36590,6 +36590,21 @@
       "action": "plan",
       "asks": [],
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8464,
+          8450,
+          8403
+        ],
+        "building": [],
+        "ends": "2026-12-20T07:55:05Z",
+        "paths": [
+          "crates/ai/src/config.rs",
+          "crates/ai/tests/ai/mod.rs",
+          "crates/engine/src/damage.rs"
+        ],
+        "since": "2026-12-20T05:55:05Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-20T04:52:58Z",
