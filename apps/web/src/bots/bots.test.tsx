@@ -101,7 +101,7 @@ describe("#7863 /account/bots", () => {
     const signals = within(shown).getAllByTestId(botsTestid.signal);
     expect(signals.map((signal) => signal.getAttribute("data-signal"))).toEqual(["refused", "gameMalformed"]);
     expect(signals[1]?.textContent).toContain(`${formatNumber(3)} of at most ${formatNumber(20)}`);
-    expect(within(shown).getByTestId(botsTestid.qualifier).textContent).toContain(`${formatNumber(2)} of ${formatNumber(3)} wins`);
+    expect(within(shown).getByTestId(botsTestid.qualifier).textContent).toContain(`won ${formatNumber(2)} of the ${formatNumber(3)} needed`);
     expect(within(shown).getByTestId(botsTestid.arena).textContent).toContain(formatNumber(1042));
     // A revoked token is listed, with no standing read and no Revoke.
     expect(within(rows[1] as HTMLElement).queryByTestId(botsTestid.revoke)).toBeNull();
@@ -141,7 +141,7 @@ describe("#7863 /account/bots", () => {
     expect(screen.getByTestId(botsTestid.mintForm)).toBeTruthy();
   });
 
-  it("shows the server's refusal of a mint in its words", async () => {
+  it("shows the server's refusal of a mint in its words and drops it once the mint changes", async () => {
     stubServer((call) => {
       if (call.method === "GET" && call.path === "/api/account/bots") return { status: 200, body: { bots: [] } };
       if (call.method === "POST") return refusal(403, "forbidden", "This account is too new to mint a bot token.");
@@ -153,6 +153,9 @@ describe("#7863 /account/bots", () => {
     fireEvent.click(screen.getByTestId(botsTestid.mintSubmit));
     expect((await screen.findByTestId(botsTestid.mintError)).textContent).toContain("too new");
     expect(screen.queryByTestId(botsTestid.minted)).toBeNull();
+    // #6959: the refusal was about what it sent; changing that drops it.
+    fireEvent.change(screen.getByTestId(botsTestid.mintName), { target: { value: "Later" } });
+    expect(screen.queryByTestId(botsTestid.mintError)).toBeNull();
   });
 
   it("revokes only after the confirmation, and Keep it sends nothing", async () => {

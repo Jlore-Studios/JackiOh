@@ -70,3 +70,10 @@
 .bots-signals [data-level="breach"] {
   color: var(--burn);
 }
+
+/* #5748: a field a touch screen focuses is 16 px, the size under which iOS zooms in. */
+@media (pointer: coarse) {
+  .bots-field {
+    font-size: var(--type-lg);
+  }
+}

@@ -288,6 +288,8 @@ const PROPER_NAMES = [
   "Parallel Inference",
   // Core #65's name before #5865 (R5865030), which its prompt titles keep on the catalogs the build carries.
   "Masochism Mask",
+  // The players' bots' own ladder (SPEC §9.14, R7863000), as /arena and the bots page name it.
+  "Bot Arena",
 ];
 const ASSAULT_NAMES = ((content) => [
   ...content.doctrines.flatMap((doctrine) => doctrine.enemies),

@@ -839,6 +839,9 @@ const ACTION = "a one-press action with no pick beside it: pressing it again cle
  */
 const EXEMPT: Record<string, string> = {
   "auth/ConsentPrompt.tsx": FORM,
+  "bots/BotsPage.tsx":
+    "the mint form's refusal drops as its name, scopes or life change (bots/bots.test.tsx), and Revoke is a one-press action: pressing it again clears the last answer",
+  "bots/ReportBot.tsx": ACTION,
   "auth/LinkedAccounts.tsx": FORM,
   "auth/MoveToExisting.tsx": FORM,
   "auth/TwoStepSettings.tsx": FORM,

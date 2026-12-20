@@ -142,7 +142,7 @@ function Health({ health }: { health: BotTokenHealth }): ReactElement {
       <p data-testid={botsTestid.qualifier} data-qualified={qualifier.qualified ? "true" : "false"}>
         {qualifier.qualified
           ? t("Qualified")
-          : t("Qualifier: {wins} of {needed} wins needed, over {games} of {window} games", {
+          : t("Qualifier: won {wins} of the {needed} needed; played {games} of the last {window}", {
               wins: formatNumber(qualifier.wins),
               needed: formatNumber(qualifier.winsNeeded),
               games: formatNumber(qualifier.games),
@@ -150,7 +150,7 @@ function Health({ health }: { health: BotTokenHealth }): ReactElement {
             })}
       </p>
       <p data-testid={botsTestid.arena}>
-        {t("Arena rating {rating} over {games} games", { rating: formatNumber(arena.rating), games: formatNumber(arena.games) })}
+        {t("Arena rating {rating}; arena games played: {games}", { rating: formatNumber(arena.rating), games: formatNumber(arena.games) })}
       </p>
     </div>
   );
@@ -275,12 +275,14 @@ function MintForm({ token, onMinted }: { token: string; onMinted: (minted: Minte
       <label htmlFor={nameId}>{t("Name")}</label>
       <input
         id={nameId}
+        className="bots-field"
         data-testid={botsTestid.mintName}
         value={name}
         maxLength={BOT_TOKEN_NAME_MAX_CHARS}
         required
         onChange={(event) => {
           setName(event.currentTarget.value);
+          setError(null);
         }}
       />
       <fieldset className="bots-scopes">
@@ -295,6 +297,7 @@ function MintForm({ token, onMinted }: { token: string; onMinted: (minted: Minte
               onChange={(event) => {
                 const on = event.currentTarget.checked;
                 setScopes((before) => (on ? [...before, scope] : before.filter((held) => held !== scope)));
+                setError(null);
               }}
             />{" "}
             <code>{scope}</code> {scopeLine(scope)}
@@ -304,6 +307,7 @@ function MintForm({ token, onMinted }: { token: string; onMinted: (minted: Minte
       <label htmlFor={daysId}>{t("Expires after (days, at most {days})", { days: formatNumber(BOT_TOKEN_MAX_DAYS) })}</label>
       <input
         id={daysId}
+        className="bots-field"
         type="number"
         data-testid={botsTestid.mintDays}
         min={1}
@@ -311,6 +315,7 @@ function MintForm({ token, onMinted }: { token: string; onMinted: (minted: Minte
         value={days}
         onChange={(event) => {
           setDays(Number(event.currentTarget.value));
+          setError(null);
         }}
       />
       <p>
