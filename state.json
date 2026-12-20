@@ -79535,6 +79535,10 @@
       "8491": {
         "at": "2026-12-20T13:32:10Z",
         "why": "Confirmed: WatchRoute.tsx:206 and :226 set refused on any forbidden frame and its close handler returns at :235, so 4401, 4429 and 1011 strand a watcher, while net.ts:1066 and duos/socket.ts:409 already retry once per renewed token (R1115000). No open work touches the watch socket."
+      },
+      "8492": {
+        "at": "2026-12-20T13:32:13Z",
+        "why": "Confirmed: on a 4412 close, net.ts:1061 and duos/socket.ts:403 keep the old clock frame, and Clock.tsx:420-426 beats and buzzes on it whatever the connection. Build the 1v1 and co-op parts; leave the watch clock alone, since R7241000 deliberately keeps it in elsewhere."
       }
     },
     "auto_approved": [
