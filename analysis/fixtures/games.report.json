@@ -31,7 +31,8 @@
         "voted-out": 0,
         "both-voted-out": 0,
         "fled": 0,
-        "fled-decisive": 0
+        "fled-decisive": 0,
+        "puzzle-submitted": 0
       },
       "turnQuartiles": [
         12,
@@ -74,7 +75,8 @@
         "voted-out": 0,
         "both-voted-out": 0,
         "fled": 0,
-        "fled-decisive": 0
+        "fled-decisive": 0,
+        "puzzle-submitted": 0
       },
       "turnQuartiles": [
         10,
@@ -117,7 +119,8 @@
         "voted-out": 0,
         "both-voted-out": 0,
         "fled": 0,
-        "fled-decisive": 0
+        "fled-decisive": 0,
+        "puzzle-submitted": 0
       },
       "turnQuartiles": [
         10,
@@ -160,7 +163,8 @@
         "voted-out": 0,
         "both-voted-out": 0,
         "fled": 0,
-        "fled-decisive": 0
+        "fled-decisive": 0,
+        "puzzle-submitted": 0
       },
       "turnQuartiles": [
         13,
@@ -203,7 +207,8 @@
         "voted-out": 0,
         "both-voted-out": 0,
         "fled": 0,
-        "fled-decisive": 0
+        "fled-decisive": 0,
+        "puzzle-submitted": 0
       },
       "turnQuartiles": [
         13,

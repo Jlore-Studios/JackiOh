@@ -133,7 +133,10 @@ with "Paused. Click to refresh", never overlaps two reads, and stops when its vi
   never again when `revision` moves, unlike the other tabs. An answer a newer search or choice has
   overtaken is dropped. The tab holds Search disabled while the base under the last `#` is shorter
   than `USERNAME_MIN_LENGTH` (named under the box), and the server's refusal (a tag that is not a number, a
-  name too long) is shown word for word; the server still refuses the short bases too. A match row shows its id until #6024's replay route lands. A
+  name too long) is shown word for word; the server still refuses the short bases too. A match row whose log is kept has an Open button: it shows that match's
+  replay in place of the tab's body (`GET /api/admin/replays/{matchId}`, one audit row per read, as the Live
+  tab's id box does), and Back returns to the list with its pages, Older cursor and chosen account as they
+  were, reading nothing; a purged row has no button. A
   person seat's name on the Live tab links here (`#/players?name=<name#tag>`): the name fills the box, and
   the dev's own submit sends it, as an exact lookup since a seat's name carries its tag.
 - **Moderation** (`src/tabs/moderation.tsx`, order 67; `src/Moderation.tsx`, #7860): the accounts whose bot
@@ -374,7 +377,7 @@ the opened game `admin-game` (with `data-kind`, `data-match-id`) with `admin-gam
 (`admin-news-row` with `data-post-id`, `data-taken-down`), `admin-players`, `admin-players-name`,
 `admin-players-search`, `admin-players-error`, `admin-players-more`, `admin-player-row` (with
 `data-profile-id`, `data-banned`), `admin-player-choose`, `admin-player-matches`, `admin-player-match-row`
-(with `data-match-id`, `data-log-kept`), `admin-player-matches-older`, the Moderation `admin-moderation` with `admin-moderation-row` (with
+(with `data-match-id`, `data-log-kept`), `admin-player-match-open`, `admin-player-matches-older`, the Moderation `admin-moderation` with `admin-moderation-row` (with
 `data-profile-id`, `data-token-id`) holding `admin-moderation-reason` (with `data-signal`, `data-level`), and
 `admin-moderation-empty`, `admin-audit-row` (with `data-action-id`),
 `admin-audit-refresh`, `admin-audit-profile`, `admin-audit-route`, `admin-audit-since`, `admin-audit-until`, `admin-audit-apply`, `admin-audit-clear`, `admin-audit-date-error`,

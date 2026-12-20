@@ -613,9 +613,9 @@ mod tests {
     use crate::wire::catalog_types::{PerPlayer, PlayerId};
     use crate::wire::events::{GameOverReason, Winner};
     use crate::wire::stats::{
-        CardStatsFilter, CreatedUse, GameRecord, GameSummary, PatchTier, Pilot, RecordsKey, SeatSummary,
-        SourceFilter, SwingReport, SwingTurn, WindowQuery, WindowRequest, card_stats_of, swing_report,
-        swing_rows_of, windowed_card_stats, windowed_swing_rows,
+        CardStatsFilter, CreatedUse, FaceTally, GameRecord, GameSummary, OfferTally, PatchTier, Pilot,
+        RecordsKey, SeatSummary, SourceFilter, Sparse, SwingReport, SwingTurn, WindowQuery, WindowRequest,
+        card_stats_of, swing_report, swing_rows_of, windowed_card_stats, windowed_swing_rows,
     };
 
     const A: &str = "core-001";
@@ -1413,6 +1413,48 @@ mod tests {
                 row.id
             );
         }
+    }
+
+    // R8340001: the server's folding load drops the choices and the made cards' turns; no figure moves.
+    #[test]
+    fn r8340001_the_figures_read_neither_the_choices_nor_the_made_cards_turns() {
+        let versions = [version(A, &["v1"], true), version(B, &["v1"], true)];
+        let mut totals = folded(&[
+            swung("m1", "v1", &[A, B], true, &[A], [0, 30_000]),
+            swung("m2", "v1", &[A, B], false, &[B], [0, -20_000]),
+            swung("m3", "v1", &[A, B], true, &[A, B], [5_000, 10_000]),
+        ]);
+        let tally = Tally {
+            games: 3,
+            wins: 1,
+            draws: 0,
+        };
+        let face = FaceTally {
+            radiant: tally,
+            normal: tally,
+        };
+        for total in totals.cards.values_mut().flat_map(IndexMap::values_mut) {
+            for part in [&mut total.stats.swing, &mut total.stats.created_swing] {
+                part.get_mut().made_acting.insert(COIN_DEF_ID.to_string(), 4);
+            }
+            let offer = OfferTally {
+                offered: face,
+                picked: face,
+            };
+            total.stats.choices.get_mut().offers.insert(C.to_string(), offer);
+        }
+        let with = play_version_figures(&totals, &query(&versions, 1));
+        assert!(
+            with.versions.iter().all(|row| row.decisiveness.is_some()),
+            "{with:?}"
+        );
+        for total in totals.cards.values_mut().flat_map(IndexMap::values_mut) {
+            total.stats.choices = Sparse::default();
+            for part in [&mut total.stats.swing, &mut total.stats.created_swing] {
+                part.get_mut().made_acting.clear();
+            }
+        }
+        assert_eq!(play_version_figures(&totals, &query(&versions, 1)), with);
     }
 
     // R5036000: two versions sum (R1044000), against every counted record's baseline.

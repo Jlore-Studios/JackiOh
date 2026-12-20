@@ -418,10 +418,10 @@
     },
     "stinkyscapeplus-007": {
       "base": {
-        "en": "Tribute 1, Armor 4\nCry: Choose one: chain enemy Units, so damage to one hits all; or chain friendly Units, so damage is split among them."
+        "en": "Tribute 1, Armor 4\nCry: Chain enemy Units: a hit is dealt again, split among them. Or chain yours to split a hit."
       },
       "radiant": {
-        "en": "Tribute 1, Armor 8\nCry: Choose one: chain enemy Units, so damage to one hits all; or chain friendly Units, so damage is split among them."
+        "en": "Tribute 1, Armor 8\nCry: Chain enemy Units: a hit is dealt again, split among them. Or chain yours to split a hit."
       }
     },
     "stinkyscapeplus-024": {
@@ -737,6 +737,14 @@
         "zh": "英勇：悠扬之曲、和谐、不和或力量民谣。\n强力：弃掉你的手牌。\n战吼：免疫直到你的下个回合。置入4张法力值消耗为(0)的音符。"
       }
     },
+    "vainglorious-061": {
+      "base": {
+        "en": "Armor 2\nAura: Chain enemy Units: a hit is dealt again, split among them. Chain yours to split it, rounded down."
+      },
+      "radiant": {
+        "en": "Armor 4\nAura: Chain enemy Units: a hit is dealt twice again, split among them. Chain yours to split it, Armored first."
+      }
+    },
     "vainglorious-069": {
       "base": {
         "en": "Heroic: Devastation Flail, Wolf's Maw, Overwhelm or Iron Mandate.\nMighty once you play a card holding M, O, U, S and E."
@@ -747,7 +755,7 @@
     },
     "vainglorious-072": {
       "base": {
-        "en": "Rush, Ranged, Crit 25\nAttacks {attacks|time|times} a turn; Crits Freeze.\nEmbiggened (+1): Durability 1, \"Activate: Burn {burn} a weak enemy.\""
+        "en": "Ranged, Crit 25\nAttacks {attacks|time|times} a turn; Crits Freeze.\nEmbiggened (+1): Durability 1, \"Activate: Burn {burn} a weak enemy.\""
       },
       "radiant": {
         "en": "Rush, Ranged, Crit 25\nAttacks {attacks|time|times} a turn; Crits Freeze.\nEmbiggened (+1): Durability 1, \"Activate: Burn {burn} a weak enemy.\""
@@ -775,6 +783,11 @@
       },
       "radiant": {
         "en": "Choose one: State of the Game and The Rock; API Key Fishing, Dice of Doom and infinite luck; a Fusatron-3000 and its Cry; or the strongest Units."
+      }
+    },
+    "vainglorious-081": {
+      "radiant": {
+        "en": "Choose a Radiant Mimicked Frost Lich, Shadowreaper, The Hollow or Bloodreaver to add to your hand."
       }
     },
     "vainglorious-081-3": {
@@ -873,10 +886,10 @@
     },
     "vainglorious-162": {
       "base": {
-        "en": "Stack. Aura: Armor +{nearArmor} vs attacks from nearby lanes.\nActivate: Jump lanes; Attack Position this turn.\nActivate: {damage} Pierce damage to this lane's Units."
+        "en": "Stack\nAura: Armor +{nearArmor} against attacks from nearby lanes.\nActivate: Jump, even Locked.\nActivate: {damage} Pierce damage to this lane's Units."
       },
       "radiant": {
-        "en": "Stack\nAura: Armor +{nearArmor} against attacks from nearby lanes.\nActivate: Jump lanes.\nActivate: {damage} Pierce damage to this lane's Units."
+        "en": "Stack\nAura: Armor +{nearArmor} against attacks from nearby lanes.\nActivate: Jump, even Locked.\nActivate: {damage} Pierce damage to this lane's Units."
       }
     },
     "vainglorious-163": {
@@ -891,7 +904,7 @@
     },
     "vainglorious-165": {
       "radiant": {
-        "en": "Summon Radiant Mid Loser and Mid Mobile Loser. Add Radiant Ishtar, Petal, Celeste, Baron, Skaarf and Lyra."
+        "en": "Summon Radiant Mid Loser and Mid Mobile Loser, triggering their Cries. Add Radiant Ishtar, Petal, Celeste, Baron, Skaarf and Lyra."
       }
     },
     "vainglorious-166": {
@@ -938,18 +951,18 @@
     },
     "vainglorious-190": {
       "base": {
-        "en": "Cast on Discard.\nEnd of turn: Discard this.\nRandom: Health 1, Armor {armor}; Units Radiant, Fragile; odd Wardrum Blob; or max mana {mana}, -1 a turn."
+        "en": "Cast on Discard, at random.\nEnd of turn: Discard this.\nChoose: Health 1, Armor {armor}; Units Radiant, Fragile; odd Wardrum Blob; or max mana {mana}, -1 a turn."
       },
       "radiant": {
-        "en": "Cast on Discard.\nEnd of turn: Discard this.\nRandom: Health 1, Armor {armor}; cards Radiant, Units Fragile; odd Wardrum Blob; or max mana {mana}, -1 a turn."
+        "en": "Cast on Discard, at random.\nEnd of turn: Discard this.\nChoose: Health 1, Armor {armor}; cards Radiant, Units Fragile; odd Wardrum Blob; or max mana {mana}, -1 a turn."
       }
     },
     "vainglorious-191": {
       "base": {
-        "en": "Can't attack.\nCry: Lose 0/40/80/100% Health to grow, up to 8/20, Armor 8, Immune to Spells.\nActivate: Rupture Cascade or Halcyon Missiles, or both."
+        "en": "Can't attack.\nCry: Infuse 0-100% Health, lost on Death: up to 8/20, Armor 8, Immune to Spells.\nActivate: Rupture Cascade, Halcyon Missiles or both."
       },
       "radiant": {
-        "en": "Can't attack.\nCry: Lose 0/40/80/100% Health to grow, up to 16/40, Armor 16, Immune to Spells.\nActivate: Radiant Rupture Cascade or Halcyon Missiles."
+        "en": "Can't attack.\nCry: Infuse 0-100% Health, lost on Death: up to 16/40, Armor 16, Immune to Spells.\nActivate: Radiant Rupture Cascade or Halcyon Missiles."
       }
     },
     "vainglorious-192": {
@@ -1051,11 +1064,6 @@
       },
       "radiant": {
         "en": "Cast on Discard. Disenchant: they discard {discards|random card|random cards}.\nEnd of turn: Exile a card in your graveyard.\nDeath: Summon a Radiant Echoes of the Forgotten."
-      }
-    },
-    "vainglorious-081": {
-      "radiant": {
-        "en": "Choose a Radiant Mimicked Frost Lich, Shadowreaper, The Hollow or Bloodreaver to add to your hand."
       }
     }
   },

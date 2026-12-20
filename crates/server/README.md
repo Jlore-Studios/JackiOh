@@ -234,6 +234,15 @@ while `BOT_API_LIVE` is false.
 | `GET` | `/api/bot/v1/arena/queue` | bot account:read | `BotApiArenaTicket`: the token's newest ticket, `status` `none`, `open`, `matched` (with `matchId`) or `cancelled` |
 | `DELETE` | `/api/bot/v1/arena/queue` | bot play:arena | leaves the queue, a ticket it cancels counting one queue churn (R7861010); answers `BotApiArenaTicket` |
 | `GET` | `/api/bot/v1/arena/rating` | bot account:read | `BotApiArenaRating`: the token's arena rating and deviation in whole points and its record (R7861007) |
+| `POST` | `/api/bot/v1/ranked/queue` | bot play:ranked | the queue's own body (`POST /api/queue`'s); the token's ticket as its account's one ticket, at its own rating (R7862004), the sweep run at once, answering `BotApiPeopleTicket`; 403 `bot_forbidden` below the entry bar (R7862000), 409 while its account is queued or in a game, its person included (R7862002) |
+| `POST` | `/api/bot/v1/casual/queue` | bot play:casual | as the ranked one, in the unranked queue, which pairs a person with it only when their `matchPlayerBots` is on (R7862003) |
+| `DELETE` | `/api/bot/v1/ranked/queue` | bot play:ranked | leaves that queue: cancels only the token's own open ticket of it, counting one queue churn (R7862010); answers `BotApiPeopleTicket` |
+| `DELETE` | `/api/bot/v1/casual/queue` | bot play:casual | as the ranked one, for the unranked queue (R7862010) |
+| `GET` | `/api/bot/v1/queue` | bot account:read | `BotApiPeopleTicket`: the token's newest human-facing ticket (`queue` `ranked` or `casual`), `status` `none`, `open`, `matched` (with `matchId`, or `seriesId` for Conquest) or `cancelled`; an open one's read keeps it alive |
+| `GET` | `/api/bot/v1/match` | bot account:read | `{ matchId, seriesId }`: the game its account's seat is in while this token drives it, nulls for none (R7862009) |
+| `GET` | `/api/bot/v1/ranked` | bot account:read | `?ladder=` `constructed` (the default) or `random`: `BotApiRank`, the token's own season row, never its rating (R7862004) |
+| `GET`, `POST` | `/api/bot/v1/series/:id`, `/api/bot/v1/series/:id/pick` | bot play:ranked | the Conquest series the token plays, and its pick, as `/api/series/:id` and its pick answer its account; 404 to a token not bound to it (R7862009) |
+| `POST` | `/api/bot/v1/challenges` | bot play:casual | `{ friendId, mode }` as `POST /api/challenges`, from the owner's account, counted in its `CHALLENGES_PER_HOUR`: Best of 1 or All Random only (400 for Conquest), 403 `bot_forbidden` below the entry bar; the friend sees `fromBot` (R7862008) |
 | `POST` | `/api/account/consent` | user | `{ termsVersion, birthYear?, birthMonth? }`: the age screen's answer (an account under `MIN_ACCOUNT_AGE_YEARS` is deleted, 403 `under_age`) and agreement to `TERMS_VERSION` (409 `update_required` for any other); stores only that the age check passed, never the birth date (R757000, R757001) |
 | `GET` | `/api/catalog` | none | `{ version, defs }`, the bytes the client ships (R163); `x-deployed-commit` |
 | `GET` | `/api/catalog/:version` | none | the snapshot shipped patch `version` left, in `/api/catalog`'s shape; 404 for a version never shipped (SPEC §9.4, R388) |
@@ -290,7 +299,7 @@ while `BOT_API_LIVE` is false.
 | `GET`, `POST` | `/api/decks/:id/versions`, `/api/decks/:id/versions/:versionId/restore` | active | the caller's deck's earlier versions, newest first, `{ versions }`, each `{ id, name, cards, savedAt }`, which every save keeps (R2100000); a restore, `{ catalogVersion }`, saves one's name and cards as the deck's, checked as a `PUT` is, and as a new version, answering `{ deck, versions }`; another account's deck is 404 `not_found`, as a missing one |
 | `PUT`, `DELETE` | `/api/trios/:id` | active | trios (R252) |
 | `POST` | `/api/trios/import` | active | a trio code's decks and trio in one transaction (R340, R341) |
-| `POST`, `DELETE` | `/api/queue` | active | enqueue `{ mode: "bo1", deckId }`, `{ mode: "bo3", trioId }` or `{ mode: "random", leanSet?, format? }` (R257, R253; `format` `"all"`, `"random"` or a format's id, pairing only with a pick `formats_pair` admits, R6370000), or leave; a ticket unheard from for `QUEUE_TICKET_STALE_MS` is canceled before it can pair (R897000); a ticket stamped with an earlier catalog version, one that waited through a card patch, is canceled at the next sweep, fenced by the seat epoch (R5159000); 409 `already_in_match` in a live match, a series or a co-op match (R264, R1065000); 409 `already_queued` for a caller already queued, its open ticket's id as `details.ticketId`; a pair's start fails, through its failed-start cleanup, for a seat the ledger finds taken, and a sweep on an older epoch claims no pair, leaving both tickets open (R1523000); the pairing sweep an enqueue runs is on its own task, so a cut-off request still ends with each claimed pair started or undone (R5418000) |
+| `POST`, `DELETE` | `/api/queue` | active | enqueue (with `ranked: false`, the unranked queue while `BOT_API_LIVE` is on, else 400, R7862003) `{ mode: "bo1", deckId }`, `{ mode: "bo3", trioId }` or `{ mode: "random", leanSet?, format? }` (R257, R253; `format` `"all"`, `"random"` or a format's id, pairing only with a pick `formats_pair` admits, R6370000), or leave; a ticket unheard from for `QUEUE_TICKET_STALE_MS` is canceled before it can pair (R897000); a ticket stamped with an earlier catalog version, one that waited through a card patch, is canceled at the next sweep, fenced by the seat epoch (R5159000); 409 `already_in_match` in a live match, a series or a co-op match (R264, R1065000); 409 `already_queued` for a caller already queued, its open ticket's id as `details.ticketId`; a pair's start fails, through its failed-start cleanup, for a seat the ledger finds taken, and a sweep on an older epoch claims no pair, leaving both tickets open (R1523000); the pairing sweep an enqueue runs is on its own task, so a cut-off request still ends with each claimed pair started or undone (R5418000) |
 | `GET` | `/api/queue/population` | user | the queue readout: each mode's expected wait and the last hour's games (R640002), counted at most once per `QUEUE_READOUT_CACHE_TTL_SECONDS` and kept for every caller (R1996000) |
 | `GET`, `POST`, `DELETE` | `/api/rooms`, `/api/rooms/:code`, `/api/rooms/:code/join` | active | a room code in a mode, and its atomic claim (R264); 409 `already_in_match` for a caller in a match, a series or a co-op match, `conflict` for a host in one (R264, R1065000), the ledger's answer to a join racing another door (R1523000); 503 `unavailable` while a newer server holds the seats (R1523000); the caller's open rooms, newest first, never a challenge's; the host's cancel of a room nobody has joined, `200 {cancelled}`, idempotent, 404 for another's room and 409 for a challenge's (R1075000); a code past R4008000's allowance is 429 `rate_limited`; a join runs on its own task from its claim on, so a cut-off request still ends with the game started or the join undone (R5352000) |
 | `GET`, `POST` | `/api/series/:id`, `/pick`, `/forfeit` | active | a Conquest series as its player may see it, a sealed pick, a forfeit (R330–R336); the game's id is named only once the caller's in-match flag names it, and the game's start outlives the pick's request (R5417000) |
@@ -316,6 +325,7 @@ while `BOT_API_LIVE` is false.
 | `GET` | `/api/notifications?before=<id>&limit=<n>` | active | the caller's notification feed (`notifications/`, R4039000), newest first: `{notifications: [{id, kind, actor, subject, payload, createdAt, read}], nextBefore, unread}`, `limit` from 1 to `NOTIFICATIONS_PAGE_MAX` (`NOTIFICATIONS_PAGE` without it) and `nextBefore` the next page's `before` or null; any other `before` or `limit` is 400. A `lobbyInvite` whose lobby is gone, started or expired is deleted as it is read |
 | `POST` | `/api/notifications/read` | active | `{upTo?}`: marks the caller's unread rows up to that id, inclusive, or all of them, read: `{unread}`; nobody else's; an `upTo` that is no positive whole number is 400 |
 | `POST`, `DELETE` | `/api/challenges`, `/:id/decline`, `/api/challenges/:id` | active | challenge an online, idle friend with `POST /api/rooms`'s body plus `friendId`, making the room and the challenge (409 `busy`, `offline`, `already_challenged`); a challenge's room joined by its friend alone, while the two are still friends, anyone else getting an unknown code's 404 (R1689000); decline, cancel; `CHALLENGE_TTL_MS` frees an unanswered one's room, and the sweeper then deletes every challenge row that old; past `CHALLENGES_PER_HOUR` an hour a challenger gets 429 |
+| `POST` | `/api/matches/:matchId/report-bot` | active | Report bot: 204 once the match has ended, only to the person on the other seat of a token's seat, once per match (409 again), `BOT_REPORTS_PER_HOUR` attempts an hour per account (429 past it); marks the token's game objected as a block does (R7862007); 404 while `BOT_API_LIVE` is off |
 | `GET`, `POST` | `/api/chat/:friendId`, `/api/chat/messages/:id/report` | active | a page of a conversation (`CHAT_PAGE`, newest last, marked read, `nextCursor` the opaque cursor of the page before it, R1384000), a message to a friend (1 to `CHAT_MAX_CHARS` once trimmed, 422 `empty` or `too_long`, masked, `CHAT_MESSAGES_PER_MINUTE` a sender), a report |
 | `GET`, `POST`, `DELETE` | `/api/replays/shared`, `/api/replays/:matchId/shares`, `/api/replays/:matchId/shares/:friendId` | active | the newest `SHARED_REPLAYS_LIST_MAX` replays shared with the caller; the friends the caller shared a finished match it held a seat in with (`GET`, R1435000), share it with a friend, and unshare it; a share counts against `REPLAY_SHARES_PER_HOUR` (R4391000), the next is 429, and a share already held answers 204 and tells the friend nothing |
 | `POST`, `GET`, `DELETE` | `/api/duos/rooms`, `/api/duos/rooms/:code`, `/api/duos/rooms/:code/join` | active | a co-op room with a difficulty and the host's deck or a random one (`201 {code}`); the room; the guest's join, which starts the match (host A1, guest A2, the AI B1 and B2; 409 `full`, `own_room`, `update_required` for a host's deck frozen under another catalog; `conflict` for a host's fourth open room, R1047002; `already_in_match` for a guest in a game and `conflict` for a host in one, R1065000, the ledger's answer to a join racing another door, and 503 `unavailable` while a newer server holds the seats, R1523000); the host's cancel before anyone joins. A room nobody joins lapses after `DUOS_ROOM_TTL_MS`; to a blocked pair, and once joined to anyone but its two people, a room reads as an unknown code (404) (§13.9); a code past R4008000's allowance is 429 `rate_limited` |
@@ -487,6 +497,17 @@ probation to good once `arena::judge_qualifier` finds it qualified (R7861000, R7
 arena's tickets on each enqueue and each matchmaker beat while `BOT_API_LIVE` is on (R7861004, R7861005).
 The results writer rates an arena result on the arena's own ladder (`arena::rate_result`, R7861007), pays it as
 unranked and a qualifier nothing (`arena::pays`, R7861008), and leaves the owner's tickets alone.
+
+Bots meeting people (SPEC §9.14, #7862) are `bot_api/people.rs`'s over `jackioh_shared::bot_people`, their rows
+`bot_api/people_store.rs`'s (`queue_ticket_terms`, `bot_people_seats`, `bot_people_ratings`, `bot_people_ranks`,
+`bot_reports`, `bot_challenges`, migration 0121). A token's ticket goes through `api::queue::enqueue_ticket` with
+its `TicketTerms` as its account's one ticket (R7862002); `try_pair` reads `people::people_tickets` and pairs only
+what `may_meet` admits (R7862001, R7862003), binding each token's seat in the start's transaction
+(`people::bind_seats`, R7862009), as `actor::rooms` binds a token's challenge (R7862008). The registry's seat check
+reads the binding (`seat_binding`). The results writer and the series rate a bound ranked seat as its token on its
+own rows (`RankedGameInput.tokens`, R7862004); the leaderboard merges `people::token_standings` and marks them
+(R7862005); a token's Jlorious grant goes to its account once (R7862006). `POST /api/matches/:matchId/report-bot`
+marks the token's game objected (`bot_conduct_object_match`, R7862007).
 
 What the actor holds, each with a test named after it:
 
@@ -713,7 +734,7 @@ target/release/jackioh-server stats-fold --dir stats/ --batch-name gather-day:20
 DEV_TOTALS_URL=stats/ target/release/jackioh-server stats-cards --source=dev # the development games read from the directory, the live ones from the database (R8150003)
 ```
 
-### The development lanes' statistics files (R8150000–R8150004, #8150)
+### The development lanes' statistics files (R8150000–R8150005, #8150)
 
 The databases move to AWS Amplify, billed while awake (#8149), so gather's games leave them. A site's
 development totals are a directory of gzipped JSON parts (`db::stats_files`, R8150000): `index.json` (the
@@ -727,7 +748,9 @@ Each site's directory is the one commit of `_stats-<site>`, which gather's filin
 serves at `/stats/dev/` (R8150004). With `DEV_TOTALS_URL` naming it, every totals read
 (`db::stats_files::TotalsSource`) reads the development games from the files a version at a time and the
 live ones from the database, and adds the two: no key holds both, so every route answers as one database
-holding both would (R8150003). The kept answers' generation is then the database's plus the files'.
+holding both would (R8150003). The kept answers' generation is then the database's plus the files'. Both sites read
+theirs since 2026-12-19, and migration 0122 deleted every development row and batch the databases held
+(R8150005), so a server with no `DEV_TOTALS_URL` reads live games alone.
 
 Every figure, `stats-cards`, `balance-watch`, the public routes and the ladder bots' decks, reads the
 totals each record is folded into as it is written (migration 0041: `record_totals`, `card_totals`,
@@ -754,7 +777,8 @@ total per card and key. Only the play versions' table and the Hall of Fame read 
 deck card's held as one total per play version cut at the newest major and the build's windows, and only
 when asked (R5174000, R7748000). That snapshot keeps the cards with play versions alone (`CardFolds::plays`),
 dropping the created tokens' rows that are most of the table, in a cell of its own beside the build's,
-kept on its own time, and never cut for the cards (R8340000). Each other patch's window is kept beside the snapshot with each card's
+kept on its own time, and never cut for the cards (R8340000), and reads the choices and made cards' turns only the
+Cards tab reads null (`CardRows::reads_cards_tab_parts`, R8340001). Each other patch's window is kept beside the snapshot with each card's
 Decisiveness worked out when it is cut and its turn rows let go, and those windows weigh at most
 `CARD_STATS_KEPT_WINDOWS_BYTES` together, by their JSON's bytes; past it the one kept longest ago goes, to be
 cut again when next read (R8053000). After each load of the totals the server hands what it let go back to
@@ -1894,9 +1918,9 @@ heap included, to a budget, and the count would slow every other test in the bin
 cross threads: it seeds about 630,000 card totals into the fake store, reads what the bot's card-sets reader
 and a `/stats` reader read, and holds what the statistics hold and peak at above the store under
 `CARD_STATS_MEMORY_BUDGET_BYTES`. `tests/stats_memory_versions.rs` (#8340), one test likewise, seeds the
-same store and production's created tokens beside it, about 576,000 more card totals, and holds what the
-play versions' tables and the Hall of Fame hold and peak at under the same budget, their answers the same as
-with no token; both seed through `tests/support/stats_fixture.rs`, which holds the counting allocator. The
+same store and production's created tokens beside it, about 576,000 more card totals, gives the newest
+version's deck cards choices of production's weight (R8340001), and holds what the play versions' tables and
+the Hall of Fame hold and peak at under the same budget, their answers the same as with neither; both seed through `tests/support/stats_fixture.rs`, which holds the counting allocator. The
 fake store shares its statistics totals with a transaction's snapshot
 (`Arc`), and its load files each row as it reads it, as Postgres does, so neither copies the table. CI's four
 server groups split the suite by test name (.github/ci/rust-test.toml says how), so only

@@ -14,6 +14,7 @@ import { pileCountWord } from "../game/countWords.ts";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { practiceTestid } from "./testids.ts";
 import { printedPrice } from "../game/deckbuilder/filters.ts";
+import "./deck-preview.css";
 
 /** One column per cost up to the last, which holds the rest. */
 const CURVE_COLUMNS = ["0", "1", "2", "3", "4", "5+"] as const;

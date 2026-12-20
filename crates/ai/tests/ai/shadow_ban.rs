@@ -3353,9 +3353,35 @@ mod r390_the_analysis_loader_judges_as_the_sweep_does {
                 row["halfFlags"],
                 "{label}: halfFlags"
             );
+        }
 
-            let verdict = sweep_verdict(&[empty_pass1(card, row["tier"].as_str().expect("tier"))], &pass2);
-            let status = if verdict.reason.is_some() {
+        // The verdict is the card's: its rows' flags together, and the first status of these they hold.
+        let cards: IndexSet<&str> = expected
+            .iter()
+            .map(|row| row["card"].as_str().expect("card"))
+            .collect();
+        for card in cards {
+            let rows: Vec<&Value> = expected
+                .iter()
+                .filter(|row| row["card"].as_str() == Some(card))
+                .collect();
+            let held = |key: &str, value: &str| {
+                rows.iter().any(|row| match &row[key] {
+                    Value::Array(items) => items.iter().any(|item| item.as_str() == Some(value)),
+                    other => other.as_str() == Some(value),
+                })
+            };
+            let flags: Vec<&str> = FLAGS.iter().copied().filter(|flag| held("flags", flag)).collect();
+            let status = ["banned", "watched", "cleared", "unswept"]
+                .into_iter()
+                .find(|status| held("status", status))
+                .expect("a status");
+
+            let verdict = sweep_verdict(
+                &[empty_pass1(card, rows[0]["tier"].as_str().expect("tier"))],
+                &pass2,
+            );
+            let judged = if verdict.reason.is_some() {
                 "banned"
             } else if verdict.watch.is_some() {
                 "watched"
@@ -3364,12 +3390,8 @@ mod r390_the_analysis_loader_judges_as_the_sweep_does {
             } else {
                 "cleared"
             };
-            assert_eq!(status, row["status"], "{label}: status");
-            assert_eq!(
-                names(&verdict.flags),
-                row["flags"],
-                "{label}: the verdict's flags"
-            );
+            assert_eq!(judged, status, "{card}: status");
+            assert_eq!(names(&verdict.flags), js(flags), "{card}: the verdict's flags");
         }
 
         // The rows leave no flag, half flag or status unexercised, so a fixture thinned out cannot pass.
@@ -3396,5 +3418,189 @@ mod r390_the_analysis_loader_judges_as_the_sweep_does {
         for status in ["banned", "watched", "cleared", "unswept"] {
             assert!(seen("status").contains(status), "no row is {status}");
         }
+    }
+}
+
+/// R8416000: a face never played is banned only when `(1 - p)^n <= neverPlayedOdds` at its other face's rate.
+mod r8416000_a_never_played_ban_needs_its_games_to_tell {
+    use super::*;
+
+    /// M #26 Alternate Fate forced at `tier` on `face`.
+    fn line(tier: &str, face: &str, playable: i32, plays: i32) -> Value {
+        pass2_of(
+            "meditative-026",
+            tier,
+            vec![json!({
+                "face": face, "affordableTurns": playable, "plays": plays, "evalDeltaCount": plays,
+            })],
+            json!([]),
+        )
+    }
+
+    fn judged(lines: &[Value]) -> SweepVerdict {
+        sweep_verdict(&[], &passes(lines))
+    }
+
+    fn hard_flags(lines: &[Value], face: SweepFace) -> Vec<SweepFlag> {
+        face_flags("meditative-026", &[], &passes(lines), Difficulty::Hard, face)
+    }
+
+    const RADIANT_22: &str = "neverPlayed: hard (Radiant): affordable in hand on 22 turns and playable on 22 over 24 pass-2 games, never played";
+
+    #[test]
+    fn r8416000_never_played_odds_is_0_05() {
+        assert_eq!(AI_SWEEP.never_played_odds, 0.05); // R8416000
+        assert_eq!(AI_SWEEP.ban_affordable_turns, 6); // R390, R8416000: the other face's floor for a rate
+    }
+
+    // The 12-15 sweep of record's numbers for M #26 at Hard.
+    #[test]
+    fn r8416000_m26s_radiant_face_22_turns_no_play_against_13_of_441_is_watched_with_odds_0_52() {
+        let lines = [line("hard", "base", 441, 13), line("hard", "radiant", 22, 0)];
+        let verdict = judged(&lines);
+        assert_eq!(verdict.reason, None);
+        assert!(verdict.flags.is_empty());
+        assert_eq!(
+            verdict.watch.as_deref(),
+            Some(
+                "at risk: hard (Radiant): pass 2 affordable on 22 turns and playable on 22 over 24 games, never played, \
+                 no play had odds 0.52 at its base face's 13 play(s) on 441 playable turns, above 0.05"
+            )
+        );
+        assert!(hard_flags(&lines, SweepFace::Radiant).is_empty());
+        assert!(hard_flags(&lines, SweepFace::Base).is_empty());
+    }
+
+    #[test]
+    fn r8416000_a_rate_putting_the_odds_at_0_04_bans_it() {
+        let odds = (1.0 - 60.0 / 441.0_f64).powf(22.0);
+        assert!((0.0395..0.0405).contains(&odds), "{odds}");
+        let lines = [line("hard", "base", 441, 60), line("hard", "radiant", 22, 0)];
+        let verdict = judged(&lines);
+        assert_eq!(verdict.reason.as_deref(), Some(RADIANT_22));
+        assert_eq!(verdict.watch, None);
+        assert_eq!(
+            hard_flags(&lines, SweepFace::Radiant),
+            vec![SweepFlag::NeverPlayed]
+        );
+    }
+
+    // 0.75^n: 0.056 on 10 turns, 0.042 on 11.
+    #[test]
+    fn r8416000_the_odds_bound_bans_from_the_first_turn_count_at_or_below_it() {
+        let status = |turns: i32| {
+            let verdict = judged(&[line("hard", "base", 12, 3), line("hard", "radiant", turns, 0)]);
+            (verdict.reason.is_some(), verdict.watch.is_some())
+        };
+        assert_eq!(status(10), (false, true));
+        assert_eq!(status(11), (true, false));
+        assert_eq!(status(12), (true, false));
+    }
+
+    #[test]
+    fn r8416000_with_no_rate_the_verdict_is_todays() {
+        assert_eq!(
+            judged(&[line("hard", "radiant", 22, 0)]).reason.as_deref(),
+            Some(RADIANT_22)
+        );
+        assert_eq!(
+            judged(&[line("hard", "base", 441, 0), line("hard", "radiant", 22, 0)])
+                .reason
+                .as_deref(),
+            Some(
+                "neverPlayed: hard: affordable in hand on 441 turns and playable on 441 over 24 pass-2 games, never played; \
+                 hard (Radiant): affordable in hand on 22 turns and playable on 22 over 24 pass-2 games, never played"
+            )
+        );
+        let short = AI_SWEEP.ban_affordable_turns - 1;
+        assert_eq!(
+            judged(&[line("hard", "base", short, short), line("hard", "radiant", 22, 0)])
+                .reason
+                .as_deref(),
+            Some(RADIANT_22)
+        );
+        // (5/6)^22 is 0.018, (5/6)^10 is 0.16.
+        let at = AI_SWEEP.ban_affordable_turns;
+        assert_eq!(
+            judged(&[line("hard", "base", at, 1), line("hard", "radiant", 22, 0)])
+                .reason
+                .as_deref(),
+            Some(RADIANT_22)
+        );
+        assert_eq!(
+            judged(&[line("hard", "base", at, 1), line("hard", "radiant", 10, 0)]).reason,
+            None
+        );
+    }
+
+    #[test]
+    fn r8416000_a_base_face_is_spared_by_its_radiant_faces_rate_alike() {
+        // (1 - 2/24)^30 is 0.074.
+        let lines = [line("hard", "base", 30, 0), line("hard", "radiant", 24, 2)];
+        let verdict = judged(&lines);
+        assert_eq!(verdict.reason, None);
+        assert_eq!(
+            verdict.watch.as_deref(),
+            Some(
+                "at risk: hard: pass 2 affordable on 30 turns and playable on 30 over 24 games, never played, \
+                 no play had odds 0.07 at its radiant face's 2 play(s) on 24 playable turns, above 0.05"
+            )
+        );
+        assert!(hard_flags(&lines, SweepFace::Base).is_empty());
+    }
+
+    #[test]
+    fn r8416000_the_rate_is_read_at_the_same_tier_only() {
+        let lines = [line("easy", "base", 441, 13), line("hard", "radiant", 22, 0)];
+        assert_eq!(judged(&lines).reason.as_deref(), Some(RADIANT_22));
+        assert_eq!(
+            hard_flags(&lines, SweepFace::Radiant),
+            vec![SweepFlag::NeverPlayed]
+        );
+    }
+
+    #[test]
+    fn r8416000_the_other_faces_filler_games_count_toward_its_rate() {
+        // 8 forced turns and 433 as filler: 13 plays on 441.
+        let filler = pass2_of(
+            "core-030",
+            "hard",
+            vec![
+                json!({ "defId": "core-030", "affordableTurns": 9, "plays": 4, "evalDeltaCount": 4 }),
+                json!({ "defId": "meditative-026", "affordableTurns": 433, "plays": 13, "evalDeltaCount": 13 }),
+            ],
+            json!([]),
+        );
+        let lines = [line("hard", "base", 8, 0), line("hard", "radiant", 22, 0), filler];
+        let verdict = judged(&lines);
+        assert_eq!(verdict.reason, None);
+        assert!(
+            verdict
+                .watch
+                .as_deref()
+                .is_some_and(|watch| watch.contains("odds 0.52"))
+        );
+    }
+
+    #[test]
+    fn r8416000_a_spared_face_stays_out_of_a_ban_another_flag_raised() {
+        let lines = [
+            pass2_of(
+                "meditative-026",
+                "hard",
+                vec![json!({
+                    "affordableTurns": 441, "plays": 13, "evalDeltaCount": 13,
+                    "losingPlays": AI_SWEEP.ban_losing_plays,
+                })],
+                json!([]),
+            ),
+            line("hard", "radiant", 22, 0),
+        ];
+        let verdict = judged(&lines);
+        assert_eq!(verdict.flags, vec![SweepFlag::SelfKill]);
+        let reason = verdict.reason.unwrap_or_default();
+        assert!(reason.starts_with("selfKill: hard: "), "{reason}");
+        assert!(!reason.contains("Radiant"), "{reason}");
+        assert!(hard_flags(&lines, SweepFace::Radiant).is_empty());
     }
 }

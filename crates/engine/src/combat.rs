@@ -263,10 +263,15 @@ pub fn exertion_unspent(state: &GameState, unit: &CardInstance, kind: ExertionKi
 /// R636: the attacks a Unit has left this turn, `attacks_per_turn_in` less those made, never below 0 (a
 /// Windfury lost after its second attack leaves none, not minus one).
 pub(crate) fn attacks_left_in(auras: &AuraTable<'_>, unit: &CardInstance) -> i32 {
+    if unit.memory.get(ATTACKS_ENDED_TURN_KEY) == Some(&Value::from(auras.state().turn)) {
+        return 0;
+    }
     let spent = &unit.exertion;
     let attacks = spent.attacks.unwrap_or(if spent.attacked { 1 } else { 0 });
     (attacks_per_turn_in(auras, unit) - attacks).max(0)
 }
+
+pub const ATTACKS_ENDED_TURN_KEY: &str = "attacksEndedTurn";
 
 pub fn exertion_unspent_in(auras: &AuraTable<'_>, unit: &CardInstance, kind: ExertionKind) -> bool {
     let spent = &unit.exertion;
@@ -594,6 +599,11 @@ pub fn why_cannot_attack_in(
         && !auras.unit_has(attacker, KeywordKind::Charge)
     {
         return Err(EngineError::new("Rush cannot hit the hero on its summon turn"));
+    }
+    if matches!(target, DamageTarget::Hero { .. })
+        && attacker.memory.get(crate::effects::NO_HERO_ATTACK_TURN_KEY) == Some(&Value::from(state.turn))
+    {
+        return Err(EngineError::new("it cannot attack a hero this turn"));
     }
 
     // Step 3: an attackable Taunt must be the target, unless it Ignores Taunt (R3560007; given, R5865963).
@@ -1409,6 +1419,9 @@ pub fn declare_attack(
 
     // Step 4's first sentence (R44). R1202: Windfast's substitute declares nothing.
     spend_attack(sink.state, &attacker, false);
+    if matches!(target, DamageTarget::Hero { .. }) {
+        spend_every_attack_on_hero(sink.state, &attacker);
+    }
     // R5865217: the first attack its side declares this turn takes its riders.
     crate::items::ride_first_attack(sink, &attacker);
 
@@ -1422,6 +1435,20 @@ pub fn declare_attack(
     }
 
     declare_instead(sink, &attacker, &target, None, false)
+}
+
+fn spend_every_attack_on_hero(state: &mut GameState, unit: &CardInstance) {
+    let Some(live) = find_instance(state, &unit.id) else {
+        return;
+    };
+    if live.attack_ramp.and_then(|ramp| ramp.ends_on_hero) != Some(true) {
+        return;
+    }
+    let turn = state.turn;
+    if let Some(live) = find_instance_mut(state, &unit.id) {
+        live.memory
+            .insert(ATTACKS_ENDED_TURN_KEY.to_string(), Value::from(turn));
+    }
 }
 
 /// §4.2 step 4: `unit` spends one attack (R44), declared or forced (R7167000: only while attacks are left,

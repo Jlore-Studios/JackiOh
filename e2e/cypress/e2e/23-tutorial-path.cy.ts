@@ -14,7 +14,7 @@ import {
 import type { TutorialData, TutorialLessonData } from "../../support/tasks/lessons.ts";
 import type { PlayerId } from "../../support/types.ts";
 import {
-  PRACTICE_PATH,
+  TUTORIAL_PATH,
   TUTORIAL_BOOT_TIMEOUT,
   coachMarkIn,
   debugSnapshot,
@@ -33,7 +33,7 @@ import { testid as gameTestid } from "../../../apps/web/src/game/contract.ts";
 
 const LATER_LESSON = "casting";
 
-const FAST_LOBBY = `${PRACTICE_PATH}?pace=fast`;
+const FAST_LOBBY = `${TUTORIAL_PATH}?pace=fast`;
 
 const PHONE = { width: 390, height: 844 } as const;
 
@@ -232,9 +232,9 @@ function phoneMoments(remaining: number): void {
 }
 
 describe("23 — the tutorial's lesson path: progress, no Skip step and Exit, a lesson's fixed deck, the phone (§9.10)", () => {
-  it("R294 anonymous /practice: the path tops the page, lesson 1 is open, the others are locked and start nothing", () => {
+  it("R294 R8375000 anonymous /tutorial: the path is the page, lesson 1 is open, the others are locked and start nothing", () => {
     lessons().then((data) => {
-      visitTutorial(PRACTICE_PATH, { progress: null });
+      visitTutorial(TUTORIAL_PATH, { progress: null });
       const first = data.lessons[0] as TutorialLessonData;
       expectPath(
         data,
@@ -243,21 +243,17 @@ describe("23 — the tutorial's lesson path: progress, no Skip step and Exit, a 
       );
       cy.get(ts(tutorialTestid.continue)).should("not.exist");
 
-      cy.get(ts(practiceTestid.setup)).should("be.visible");
+      cy.get(ts(practiceTestid.setup)).should("not.exist");
       cy.document().then((doc) => {
         const path = doc.querySelector(ts(tutorialTestid.path));
-        const setup = doc.querySelector(ts(practiceTestid.setup));
         expect(doc.querySelector("section"), "the path is the page's first section").to.eq(path);
-        if (path === null || setup === null) return;
-        expect(path.compareDocumentPosition(setup) & Node.DOCUMENT_POSITION_FOLLOWING, "the setup comes after the path").to.not.eq(0);
-        expect(path.getBoundingClientRect().bottom, "the path sits above the setup").to.be.at.most(setup.getBoundingClientRect().top);
       });
 
       for (const locked of data.lessons.slice(1)) {
         cy.get(ts(tutorialStartId(locked.id))).click();
         cy.get(ts(practiceTestid.loading)).should("not.exist");
         cy.get(ts(tutorialTestid.hud)).should("not.exist");
-        cy.get(ts(practiceTestid.setup)).should("be.visible");
+        cy.get(ts(tutorialTestid.path)).should("be.visible");
         cy.get(ts(tutorialLessonId(locked.id))).should("have.attr", "data-status", "locked");
       }
       cy.window().then((win) => {
@@ -274,7 +270,7 @@ describe("23 — the tutorial's lesson path: progress, no Skip step and Exit, a 
       const done = { v: TUTORIAL_PROGRESS_VERSION, completed: [first.id] };
       const afterOne: Status[] = data.lessons.map((_lesson, at) => (at === 0 ? "completed" : at === 1 ? "unlocked" : "locked"));
 
-      visitTutorial(PRACTICE_PATH, { progress: done });
+      visitTutorial(TUTORIAL_PATH, { progress: done });
       expectPath(data, afterOne, second.id);
       cy.get(ts(tutorialStartId(first.id))).should("contain.text", "Replay");
       cy.get(ts(tutorialStartId(second.id))).should("contain.text", "Start");
@@ -284,14 +280,13 @@ describe("23 — the tutorial's lesson path: progress, no Skip step and Exit, a 
       expectPath(data, afterOne, second.id);
       storedProgress().should("deep.eq", done);
 
-      visitTutorial(PRACTICE_PATH, { progress: "{bad json" });
+      visitTutorial(TUTORIAL_PATH, { progress: "{bad json" });
       expectPath(
         data,
         data.lessons.map((_lesson, at) => (at === 0 ? "unlocked" : "locked")),
         first.id,
       );
       cy.get(ts(tutorialTestid.continue)).should("not.exist");
-      cy.get(ts(practiceTestid.setup)).should("be.visible");
       cy.get(ts(practiceTestid.error)).should("not.exist");
     });
   });
@@ -332,7 +327,7 @@ describe("23 — the tutorial's lesson path: progress, no Skip step and Exit, a 
       });
 
       exitLesson();
-      cy.get(ts(practiceTestid.setup)).should("be.visible");
+      cy.location("pathname").should("eq", TUTORIAL_PATH);
       expectPath(data, afterOne, second.id);
       storedProgress().should("deep.eq", done);
     });
@@ -373,7 +368,7 @@ describe("23 — the tutorial's lesson path: progress, no Skip step and Exit, a 
   it("the phone: the path lists every lesson with no horizontal scroll, and the coach keeps off End turn up to the first turn", () => {
     cy.viewport(PHONE.width, PHONE.height);
     lessons().then((data) => {
-      visitTutorial(PRACTICE_PATH, { progress: null });
+      visitTutorial(TUTORIAL_PATH, { progress: null });
       cy.get(ts(tutorialTestid.path), { timeout: TUTORIAL_BOOT_TIMEOUT }).should("be.visible");
       for (const lesson of data.lessons) {
         cy.get(ts(tutorialLessonId(lesson.id))).scrollIntoView();

@@ -2,17 +2,23 @@
 //! The pool is the non-token Jlockeed cards but this one, from the shipped sets. The card is given
 //! Starship Piece as it reaches the hand (the `addRandomFromCatalog` keywords rider), kept until it leaves
 //! the field, so played as a Unit its death fuses a copy into a Dormant Starship; a Spell never dies, so
-//! fuses nothing. Radiant: Radiant and costs `discount` less, never below (0).
+//! fuses nothing. Radiant: Radiant and costs `discount` less, never below (0). Issue #8389 narrowed the pool
+//! to the Jlockeed Units; `script_before_balance_vg_i` keeps every Jlockeed card for replays (R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-130";
 
-fn retrofit(radiant: bool) -> Script {
+fn retrofit(radiant: bool, units_only: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
+            let pool = if units_only {
+                crate::query::jlockeed_units()
+            } else {
+                crate::query::jlockeed_cards()
+            };
             let mut args = AddRandomFromCatalogArgs {
-                query: Some(crate::query::jlockeed_cards()),
+                query: Some(pool),
                 keywords: Some(vec![Keyword::StarshipPiece]),
                 ..AddRandomFromCatalogArgs::default()
             };
@@ -28,8 +34,15 @@ fn retrofit(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: retrofit(false),
-        radiant: retrofit(true),
+        base: retrofit(false, true),
+        radiant: retrofit(true, true),
+    }
+}
+
+pub fn script_before_balance_vg_i() -> CardScripts {
+    CardScripts {
+        base: retrofit(false, false),
+        radiant: retrofit(true, false),
     }
 }
 
@@ -74,6 +87,7 @@ mod tests {
             assert!(crate::card_def(&card.def_id).tags.contains(&Tag::Jlockeed), "{}", card.def_id);
             assert_ne!(card.def_id, PROGRAM);
             assert!(!crate::card_def(&card.def_id).is_token());
+            assert_eq!(crate::card_def(&card.def_id).type_, CardType::Unit, "{}", card.def_id);
             assert_eq!(card.granted_keywords, vec![Keyword::StarshipPiece], "{}", card.def_id);
             assert!(!card.radiant);
         }
@@ -81,23 +95,35 @@ mod tests {
 
     #[test]
     fn r1878003_r1852000_played_as_a_unit_it_is_a_starship_piece_and_its_death_fuses_it_into_the_dormant_starship() {
-        // A Unit it can play with a Tribute-free field and still afford the Hit Job after.
+        let offered_play = |s: &Scenario, id: &str| {
+            s.plays_of(id).into_iter().find(|play| {
+                matches!(
+                    play,
+                    ActionBody::Play { zone: Some(ZoneChoice { row: Row::Units, lane: 1, player: None }), targets: None, modes: None, .. }
+                )
+            })
+        };
         let seed = seed_where("retrofit-unit", |seed| {
             let mut s = holding(false, seed, 1);
             s.play(PROGRAM, json!({}));
-            let left = s.state().players.p1.mana.current;
-            added(&s).is_some_and(|card| {
-                let def = crate::card_def(&card.def_id);
-                def.type_ == CardType::Unit
-                    && tribute_cost(&card.def_id) == 0
-                    && left - jackioh_engine::catalog::query_cost(&def)
-                        >= jackioh_engine::catalog::query_cost(&crate::card_def(HIT_JOB))
-            })
+            let Some(card) = added(&s) else {
+                return false;
+            };
+            let def = crate::card_def(&card.def_id);
+            if def.type_ != CardType::Unit || tribute_cost(&card.def_id) != 0 {
+                return false;
+            }
+            let Some(play) = offered_play(&s, card.id.as_str()) else {
+                return false;
+            };
+            s.act(play, P1, "the Jlockeed Unit");
+            s.can_play(HIT_JOB) && pick::instance_ids(&s.play_targets(HIT_JOB)).contains(&card.id)
         });
         let mut s = holding(false, &seed, 1);
         s.play(PROGRAM, json!({}));
         let card = added(&s).expect("a Jlockeed Unit");
-        s.play(card.id.as_str(), json!({ "zone": 1 }));
+        let play = offered_play(&s, card.id.as_str()).expect("offered into zone 1");
+        s.act(play, P1, "the Jlockeed Unit");
         let unit = s.unit(P1, 1).expect("the Unit").id;
         assert_eq!(unit, card.id);
         assert!(has_keyword(&s.stats(unit.as_str()).keywords, KeywordKind::StarshipPiece));

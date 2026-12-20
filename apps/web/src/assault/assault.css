@@ -11,8 +11,7 @@
 
 .assault-panel,
 .assault-picker,
-.assault-block,
-.assault-deck-preview {
+.assault-block {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -33,7 +32,6 @@
 }
 
 .assault-history,
-.assault-card-list,
 .assault-upgrades {
   margin: 0;
   padding-inline-start: var(--space-8);
@@ -45,8 +43,7 @@
 
 .assault-start-levels,
 .assault-deck-options,
-.assault-actions,
-.assault-curve {
+.assault-actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-4);
@@ -75,18 +72,6 @@
   color: var(--text-dim);
 }
 
-.assault-card-list {
-  columns: 2;
-}
-
-.assault-curve > span {
-  flex: 1 1 0;
-  min-width: 0;
-  padding: var(--space-3);
-  text-align: center;
-  border-block-end: var(--space-2) solid var(--selected);
-}
-
 .app-shell .assault-start {
   align-self: flex-start;
 }
@@ -94,10 +79,6 @@
 @media (max-width: 600px) {
   .assault-tower-wrap {
     flex-direction: column;
-  }
-
-  .assault-card-list {
-    columns: 1;
   }
 }
 

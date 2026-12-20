@@ -758,6 +758,13 @@ pub const CLIENT_ERROR_TRIGGERS: &[&str] = &["boundary", "error", "unhandledreje
 /// R678: how many other players' last server boards a match samples as it is created, one per seat, for a
 /// Glitch's boards outcome.
 pub const GLITCH_BOARDS_SAMPLED: usize = 2;
+/// SPEC §11 R148: the close code of a socket refused for want of a verified token, read as HTTP's 401. The
+/// client reads it (`apps/web/src/game/net.ts`) to settle on the refusal rather than reconnect (R1115000).
+pub const WS_CLOSE_UNAUTHORIZED: u16 = 4401;
+/// SPEC §11 R148: the close code of a socket refused for not being allowed to see its game, read as HTTP's 403.
+pub const WS_CLOSE_FORBIDDEN: u16 = 4403;
+/// SPEC §11 R148: the close code of a socket refused for naming no such game, read as HTTP's 404.
+pub const WS_CLOSE_NOT_FOUND: u16 = 4404;
 /// R679: the WebSocket close code a voided match's sockets get, beside `MATCH_VOIDED_CLOSE_REASON`
 /// (`actor/protocol.rs`): 4000–4999 is the application range, read as HTTP's 410 Gone.
 pub const MATCH_VOIDED_CLOSE_CODE: u16 = 4410;
@@ -1546,6 +1553,11 @@ pub use jackioh_shared::config::{
     BOT_ARENA_HOUSE_DEVIATION, BOT_ARENA_PAIR_GAP, BOT_ARENA_WAIT_MS, BOT_QUALIFY_GAMES,
     BOT_QUALIFY_MIN_WINS, BOT_QUALIFY_STRENGTH,
 };
+// SPEC §9.14, Meeting people and Ranked (#7862): `jackioh_shared::bot_people`'s numbers.
+pub use jackioh_shared::config::{BOT_HUMAN_QUEUE_MIN_ARENA_GAMES, BOT_HUMAN_QUEUE_MIN_RATING};
+/// R7862007: the Report bot requests one account may send an hour, as `CHALLENGES_PER_HOUR` bounds a
+/// challenger: far above any honest use (a report needs a finished game against a bot).
+pub const BOT_REPORTS_PER_HOUR: usize = 10;
 /// R7860008: how long after a game a person's block of the bot's account counts as objecting to it.
 pub const BOT_OBJECTION_WINDOW_MS: i64 = BOT_DAY_MS;
 /// R7860018: the most accounts the dashboard's moderation list shows.
