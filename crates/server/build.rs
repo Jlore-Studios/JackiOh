@@ -2,7 +2,8 @@
 //! path and the bytes of every file under `RULES`, walked in path order. `actor::checkpoint` stamps it
 //! on every checkpoint it writes and refuses one stamped with another, so a checkpoint written under
 //! different rules (an engine or card change, the catalog's data, the server's own fold and recorder)
-//! is never resumed: the match folds its whole log instead. Every root must exist: Cargo takes a missing `rerun-if-changed` path for changed on every build, which recompiled this crate on every `cargo` call (#3436; tests/actor/checkpoints.rs holds the list to it).
+//! is not resumed: the match folds its whole log instead, unless that fold refuses a row the match was
+//! played with (R8433000). Every root must exist: Cargo takes a missing `rerun-if-changed` path for changed on every build, which recompiled this crate on every `cargo` call (#3436; tests/actor/checkpoints.rs holds the list to it).
 
 use std::fs;
 use std::path::{Path, PathBuf};
