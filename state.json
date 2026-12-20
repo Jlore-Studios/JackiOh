@@ -48438,6 +48438,19 @@
         "why": "Tooling only (crates/tools/src/sweep.rs plus two READMEs): no engine, AI decision or search change, one crate, about 3 files, no migration, so none of rules 1-5 holds."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8372,
+          8091
+        ],
+        "building": [],
+        "ends": "2026-12-20T02:08:17Z",
+        "paths": [
+          "crates/tools/README.md",
+          "crates/ai/README.md"
+        ],
+        "since": "2026-12-20T00:08:17Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-19T23:21:23Z",
