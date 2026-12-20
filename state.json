@@ -54562,6 +54562,24 @@
           "claude": "strong"
         }
       }
+    },
+    "8534": {
+      "difficulty_by": {
+        "at": "2026-12-20T22:31:35Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "the after-merge spot-check's follow-up of #8529, a hard change"
+      },
+      "failures": 0,
+      "forced": false,
+      "interruptions": 0,
+      "kind": "build",
+      "pending_request": false,
+      "queued_at": "2026-12-20T22:31:35Z",
+      "requested_by": "jgoetzmann-bot",
+      "spot_check_of": 8529,
+      "stop_requested": false
     }
   },
   "labels_synced": "0aed8839a3551c80",
