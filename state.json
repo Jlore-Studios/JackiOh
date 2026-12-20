@@ -48731,11 +48731,14 @@
         ],
         "building": [],
         "ends": "2026-12-20T02:41:53Z",
+        "lifted": true,
+        "lifted_at": "2026-12-20T02:44:52Z",
         "paths": [
           "apps/web/src/palette.test.ts",
           "apps/web/src/cards/cards.css"
         ],
-        "since": "2026-12-20T00:41:53Z"
+        "since": "2026-12-20T00:41:53Z",
+        "why": "it waited 120 minutes behind #8400 and #8448, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
