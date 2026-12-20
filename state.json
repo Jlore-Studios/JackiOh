@@ -52483,7 +52483,7 @@
       "planned_tier": "medium",
       "provider": "claude-6",
       "round_tier": "",
-      "run_id": "pending:32548e4f-1797783924",
+      "run_id": "50650144157",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-20T16:26:03Z",
       "stop_requested": false,
