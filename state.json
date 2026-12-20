@@ -48530,13 +48530,7 @@
           "claude": "medium"
         }
       },
-      "waiting_comment": 7881917199,
-      "wip": {
-        "at": "2026-12-20T06:29:09Z",
-        "provider": "claude-1",
-        "sha": "df7acb3b9f38d885e9f791c85d95a654d30bee70",
-        "start": "3c24336214c69e4f4a2296510af371b45ffbf4b5"
-      }
+      "waiting_comment": 7881917199
     },
     "8403": {
       "action": "review",
