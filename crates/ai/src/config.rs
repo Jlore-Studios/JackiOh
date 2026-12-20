@@ -399,6 +399,13 @@ pub struct AiSearch {
     pub expensive_def_ids: &'static [&'static str],
     /// Nodes a Play of an `expensive_def_ids` card pays beyond the one every `simulate` takes.
     pub expensive_def_nodes: i32,
+    /// R8417000: the `expensive_def_ids` cards whose ranking also tries every ranked card for a play (R7407000's
+    /// `playableFirst` deal: C+ #27 Zephrys Zealotism). A fused card holding one counts (`stands_for_any`).
+    /// Test-pinned: each is an `expensive_def_ids` card.
+    pub playable_first_def_ids: &'static [&'static str],
+    /// R8417000: the nodes a Play, reveal or unpaid cast of a `playable_first_def_ids` card pays on top of
+    /// `expensive_def_nodes`, sized from the sweep of 2026-12-15's replays.
+    pub playable_first_nodes: i32,
     /// R5679000: cards whose Start of turn ranks every shipped card (S #147.2 Wardrum Blob, VG #83): a step that
     /// starts a turn pays `expensive_def_nodes` for each its player's field holds.
     /// Test-pinned: a Start of turn on each face; and every catalog card with one on each face is listed or
@@ -534,6 +541,8 @@ pub const AI_SEARCH: AiSearch = AiSearch {
     fat_budget_nodes: 600,
     expensive_def_ids: &["core-097", "classicplus-027"],
     expensive_def_nodes: 100,
+    playable_first_def_ids: &["classicplus-027"],
+    playable_first_nodes: 100,
     turn_scorer_def_ids: &["stinkyscape-147-2", "vainglorious-083"],
     memo_steps: 8,
     ai_turn_trap_ids: &["core-096"],
@@ -4369,6 +4378,17 @@ mod tests {
             assert!(
                 either_face_reads(id, perfect),
                 "expensive_def_ids lists {id}, whose text says no \"perfect\""
+            );
+        }
+    }
+
+    /// R8417000: a playable-first charge is paid only on top of a ranking's.
+    #[test]
+    fn every_playable_first_card_is_an_expensive_card() {
+        for id in AI_SEARCH.playable_first_def_ids {
+            assert!(
+                AI_SEARCH.expensive_def_ids.contains(id),
+                "playable_first_def_ids lists {id}, which expensive_def_ids does not"
             );
         }
     }

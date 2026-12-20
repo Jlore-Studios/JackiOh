@@ -651,6 +651,12 @@ and once a step has run, for each such card it cast without playing it, from a g
 Once it has run, a step also pays `AI_SEARCH.catalog_discover_nodes` for each whole-catalog Discover of a
 `catalog_discover_def_ids` card (Half-True Craft a Card) it ran: once for a Discover it left open, and
 `catalog_cast_discovers` times for each cast of one it announced without playing it (R8127000).
+A Play or reveal of a `playable_first_def_ids` card (Zephrys Zealotism) pays `playable_first_nodes` up front on top of
+the ranking's, and an unpaid cast of one after the step, for the playable-first deal (R8417000). A step that leaves a
+new Discover of an `expensive_def_ids` card open, when neither its action's up-front charge nor an announced cast
+paid for the ranking (an answer to a Zephyrs' half prompt or to its Discover), pays `expensive_def_nodes` after it
+(R8417001). A decision's turn-hook probes fire a `turn_scorer_def_ids` card's Start of turn once for each controller,
+noted in its `SimMemo`: the stay probe's chained firings and later probes leave it unfired (R8417002).
 A step whose surcharge the counter cannot pay is refused in the beam (`simulate` answers `Some(Err)` and
 the beam tries the next), but cuts the opponent's reply (`simulate_reply` answers `None`, as for a spent
 counter: `reduce_for`, `best_try`), since a skipped reply step reads as an opponent who passed it up
