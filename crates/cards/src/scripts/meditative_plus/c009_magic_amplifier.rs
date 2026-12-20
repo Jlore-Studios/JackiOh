@@ -4,6 +4,8 @@
 //! R1748001, R380, R60, §2.4). Keeps script_v0_5_2 (R767000).
 //! R1175000: an embiggen card, its Embiggened Cry adding the random damage Spell. R5700001: its prices, (0) and
 //! Embiggened (2) since issue #5700, are catalog data.
+//! Since #8341 the Embiggened Cry adds a damage Field Spell, then a damage Spell (one from either pool
+//! before).
 
 use jackioh_engine::prelude::*;
 
@@ -29,7 +31,27 @@ fn damage_dealers() -> Value {
 /// The printed "a random": one card per Cry.
 const CARDS: i32 = 1;
 
-fn amplifier(radiant: bool, embiggened_cry: bool) -> Script {
+/// What the Embiggened Cry adds.
+#[derive(Clone, Copy)]
+enum Cry {
+    /// Through v0.5.2: no Cry.
+    None,
+    /// Before #8341: one card, a Spell or a Field Spell.
+    Either,
+    /// Since: a Field Spell, then a Spell.
+    Both,
+}
+
+/// One random card from `types` that deals damage, Radiant on the Radiant face.
+fn add_dealer(types: Value, radiant: bool) -> Effect {
+    let mut args = json!({ "query": { "type": types, "dealsDamage": true }, "count": CARDS });
+    if radiant {
+        args["radiant"] = json!(true);
+    }
+    add_random_from_catalog(json_as(args))
+}
+
+fn amplifier(radiant: bool, embiggened_cry: Cry) -> Script {
     Script {
         static_flags: Some(StaticFlags {
             spell_damage_aura: Some(SpellDamageAura {
@@ -38,8 +60,9 @@ fn amplifier(radiant: bool, embiggened_cry: bool) -> Script {
             }),
             ..StaticFlags::default()
         }),
-        cry: embiggened_cry.then(|| {
-            hook(move |ctx| {
+        cry: match embiggened_cry {
+            Cry::None => None,
+            Cry::Either => Some(hook(move |ctx| {
                 if !ctx.embiggened {
                     return vec![];
                 }
@@ -48,24 +71,37 @@ fn amplifier(radiant: bool, embiggened_cry: bool) -> Script {
                     args["radiant"] = json!(true);
                 }
                 vec![add_random_from_catalog(json_as(args))]
-            })
-        }),
+            })),
+            Cry::Both => Some(hook(move |ctx| {
+                if !ctx.embiggened {
+                    return vec![];
+                }
+                vec![add_dealer(json!(["Field Spell"]), radiant), add_dealer(json!(["Spell"]), radiant)]
+            })),
+        },
         ..Script::default()
     }
 }
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: amplifier(false, true),
-        radiant: amplifier(true, true),
+        base: amplifier(false, Cry::Both),
+        radiant: amplifier(true, Cry::Both),
+    }
+}
+
+pub fn script_before_balance_vi() -> CardScripts {
+    CardScripts {
+        base: amplifier(false, Cry::Either),
+        radiant: amplifier(true, Cry::Either),
     }
 }
 
 /// R767000: through v0.5.2 it had one price and no Cry; `KEPT_SCRIPTS`.
 pub fn script_v0_5_2() -> CardScripts {
     CardScripts {
-        base: amplifier(false, false),
-        radiant: amplifier(true, false),
+        base: amplifier(false, Cry::None),
+        radiant: amplifier(true, Cry::None),
     }
 }
 
@@ -113,18 +149,18 @@ mod tests {
         use super::*;
 
     #[test]
-    fn r1180000_your_spells_deal_2_more_per_hit() {
+    fn r1180000_your_spells_deal_3_more_per_hit() {
         let mut s = game(
             "m+009-yours",
             json!({ "backrow": [ID], "hand": [TRUE_STRIKE] }),
             json!({}),
         );
         s.play(TRUE_STRIKE, json!({ "targets": pick::hero(P2) }));
-        assert_eq!(health(&s, P2), 24);
+        assert_eq!(health(&s, P2), 23);
     }
 
     #[test]
-    fn r1180000_the_opponents_spells_deal_2_more_too() {
+    fn r1180000_the_opponents_spells_deal_3_more_too() {
         let mut s = game(
             "m+009-theirs",
             json!({ "backrow": [ID] }),
@@ -132,7 +168,7 @@ mod tests {
         );
         s.end_turn();
         s.play(TRUE_STRIKE, json!({ "targets": pick::hero(P1) }));
-        assert_eq!(health(&s, P1), 24);
+        assert_eq!(health(&s, P1), 23);
     }
 
     #[test]
@@ -142,9 +178,9 @@ mod tests {
             json!({ "backrow": [ID], "field": [SOLARIUS], "hand": [TRUE_STRIKE] }),
             json!({}),
         );
-        assert_eq!(spell_damage_of(s.state(), P1), 4);
+        assert_eq!(spell_damage_of(s.state(), P1), 5);
         s.play(TRUE_STRIKE, json!({ "targets": pick::hero(P2) }));
-        assert_eq!(health(&s, P2), 22);
+        assert_eq!(health(&s, P2), 21);
     }
 
     #[test]
@@ -215,26 +251,43 @@ mod tests {
         let mut s = game("m+009-plain", json!({ "hand": [ID, FILLER] }), json!({}));
         s.play(ID, json!({}));
         assert!(added(&s).is_empty());
-        assert_eq!(spell_damage_of(s.state(), P1), 2);
+        assert_eq!(spell_damage_of(s.state(), P1), 3);
     }
 
     #[test]
-    fn r81_r1748001_embiggened_its_cry_adds_one_random_spell_or_field_spell_that_deals_damage() {
-        let mut types: Vec<CardType> = Vec::new();
-        for n in 0..30 {
+    fn r81_r1748001_embiggened_its_cry_adds_a_random_field_spell_and_a_random_spell_that_deal_damage() {
+        for n in 0..12 {
             let mut s = game(&format!("m+009-embiggened-{n}"), json!({ "hand": [ID, FILLER] }), json!({}));
             s.play(ID, json!({ "embiggen": true }));
             let made = added(&s);
-            assert_eq!(made.len(), 1);
-            assert!(deals_damage(&made[0]), "{}", made[0].def_id);
-            assert!(!made[0].radiant);
-            assert_eq!(spell_damage_of(s.state(), P1), 2);
-            let type_ = crate::card_def(&made[0].def_id).type_;
-            if !types.contains(&type_) {
-                types.push(type_);
+            let types: Vec<CardType> = made.iter().map(|card| crate::card_def(&card.def_id).type_).collect();
+            assert_eq!(types, vec![CardType::FieldSpell, CardType::Spell]);
+            for card in &made {
+                assert!(deals_damage(card), "{}", card.def_id);
+                assert!(!card.radiant);
             }
+            assert_eq!(spell_damage_of(s.state(), P1), 3);
         }
-        assert!(types.contains(&CardType::Spell), "{types:?}");
+    }
+
+    #[test]
+    fn r767000_before_balance_vi_embiggened_its_cry_added_one_random_spell_or_field_spell_that_deals_damage() {
+        crate::under_kept(ID, super::super::script_before_balance_vi(), || {
+            let mut types: Vec<CardType> = Vec::new();
+            for n in 0..30 {
+                let mut s = game(&format!("m+009-embiggened-{n}"), json!({ "hand": [ID, FILLER] }), json!({}));
+                s.play(ID, json!({ "embiggen": true }));
+                let made = added(&s);
+                assert_eq!(made.len(), 1);
+                assert!(deals_damage(&made[0]), "{}", made[0].def_id);
+                assert!(!made[0].radiant);
+                let type_ = crate::card_def(&made[0].def_id).type_;
+                if !types.contains(&type_) {
+                    types.push(type_);
+                }
+            }
+            assert!(types.contains(&CardType::Spell), "{types:?}");
+        });
     }
 
     #[test]
@@ -246,10 +299,10 @@ mod tests {
         });
     }
 
-    /// R767000: the script kept for v0.5.2 still gives both players its Spell Damage.
+    /// R767000: the script kept for v0.5.2 still gives both players its Spell Damage, the catalog's.
     #[test]
     fn r767000_r1180000_a_game_on_v0_5_2_keeps_the_aura_for_both_players() {
-        for (radiant, amount) in [(false, 2), (true, 4)] {
+        for (radiant, amount) in [(false, 3), (true, 6)] {
             crate::under_kept(ID, super::super::script_v0_5_2(), || {
                 let mut s = game(
                     "m+009-kept-aura",
@@ -268,19 +321,19 @@ mod tests {
         use super::*;
 
     #[test]
-    fn radiant_both_players_have_spell_damage_4() {
+    fn radiant_both_players_have_spell_damage_6() {
         let mut s = game(
             "m+009-radiant",
             json!({ "backrow": [card_spec(ID, true)], "hand": [TRUE_STRIKE] }),
             json!({}),
         );
-        assert_eq!(spell_damage_of(s.state(), P2), 4);
+        assert_eq!(spell_damage_of(s.state(), P2), 6);
         s.play(TRUE_STRIKE, json!({ "targets": pick::hero(P2) }));
-        assert_eq!(health(&s, P2), 22);
+        assert_eq!(health(&s, P2), 20);
     }
 
     #[test]
-    fn r81_radiant_embiggened_the_card_is_radiant() {
+    fn r81_radiant_embiggened_both_cards_are_radiant() {
         let mut s = game(
             "m+009-radiant-embiggened",
             json!({ "hand": [card_spec(ID, true), FILLER] }),
@@ -288,10 +341,12 @@ mod tests {
         );
         s.play(ID, json!({ "embiggen": true }));
         let made = added(&s);
-        assert_eq!(made.len(), 1);
-        assert!(made[0].radiant);
-        assert!(deals_damage(&made[0]));
-        assert_eq!(spell_damage_of(s.state(), P1), 4);
+        assert_eq!(made.len(), 2);
+        for card in &made {
+            assert!(card.radiant);
+            assert!(deals_damage(card), "{}", card.def_id);
+        }
+        assert_eq!(spell_damage_of(s.state(), P1), 6);
     }
     }
 }

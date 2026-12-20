@@ -26,6 +26,7 @@ pub mod bot_api;
 pub mod bot_arena;
 pub mod bot_conduct;
 pub mod bot_people;
+pub mod bot_play;
 pub mod bots;
 pub mod config;
 pub mod cosmetics;

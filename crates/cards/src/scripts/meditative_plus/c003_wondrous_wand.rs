@@ -1,6 +1,8 @@
 //! Meditative+ #3 Wondrous Wand (SPEC §8.9 row 3, §6.3, §2.4, R58, R386, R1748003, R767000).
 //! C #79 Risky Die pattern: library noted in remember, draws run (R81, R58, §2.4), then drawn cards get
-//! costOverride (R766). Declared parameters via param (R386, R1748003). Keeps script_v0_4_4b (R767000).
+//! costOverride (R766). Declared parameters via param (R386, R1748003). Since
+//! #8341 Embiggened draws at `embiggenedSetCost` and the Radiant face makes each drawn card Radiant;
+//! `script_before_balance_vi` and `script_v0_4_4b` keep the old faces (R767000).
 
 use jackioh_engine::effects::{ForEachCardArgs, draw, for_each_card, remember, set_cost_override};
 use jackioh_engine::prelude::*;
@@ -12,6 +14,17 @@ const LIBRARY_KEY: &str = "wandLibrary";
 
 /// The drawn cards' price: (0) as v0.4.4b printed it, before the declared `setCost` (R1748003).
 const DRAWN_COST: i32 = 0;
+
+/// Which version of the face runs.
+#[derive(Clone, Copy, PartialEq)]
+enum Era {
+    /// Through v0.4.4b: the printed (0).
+    Printed,
+    /// Until issue #8341: `setCost` whether Embiggened or not, nothing made Radiant.
+    Declared,
+    /// Since #8341.
+    BalanceVi,
+}
 
 fn drawn_into_hand(ctx: &EffectContext<'_>) -> Vec<CardInstance> {
     let noted = recalled(ctx, LIBRARY_KEY);
@@ -27,18 +40,19 @@ fn drawn_into_hand(ctx: &EffectContext<'_>) -> Vec<CardInstance> {
         .collect()
 }
 
-fn cry(ctx: &mut EffectContext<'_>, declared: bool) -> Vec<Effect> {
+fn cry(ctx: &mut EffectContext<'_>, era: Era, radiant: bool) -> Vec<Effect> {
     let library: Vec<String> = zone_cards(&*ctx.state, ctx.controller, OffFieldZone::Library)
         .iter()
         .map(|card| card.id.clone())
         .collect();
     let key = if ctx.embiggened { "embiggenedDraw" } else { "draw" };
     let count = param(&*ctx, key);
-    let cost = if declared {
-        param(&*ctx, "setCost")
-    } else {
-        DRAWN_COST
+    let cost = match era {
+        Era::Printed => DRAWN_COST,
+        Era::BalanceVi if ctx.embiggened => param(&*ctx, "embiggenedSetCost"),
+        _ => param(&*ctx, "setCost"),
     };
+    let radiates = radiant && era == Era::BalanceVi;
     vec![
         remember(json_as(json!({ "key": LIBRARY_KEY, "value": library }))),
         draw(json_as(json!({ "count": count }))),
@@ -53,29 +67,45 @@ fn cry(ctx: &mut EffectContext<'_>, declared: bool) -> Vec<Effect> {
                 })))
             }),
         }),
+        for_each_card(ForEachCardArgs {
+            cards: Arc::new(move |now: &mut EffectContext<'_>| {
+                if !radiates {
+                    return Vec::new();
+                }
+                drawn_into_hand(now).into_iter().map(|card| card.id).collect()
+            }),
+            each: Arc::new(|instance_id: &str| set_radiant(json_as(json!({ "instanceId": instance_id })))),
+        }),
     ]
 }
 
-pub fn script() -> CardScripts {
-    let base = Script {
-        cry: Some(hook(|ctx| cry(ctx, true))),
+fn face(era: Era, radiant: bool) -> Script {
+    Script {
+        cry: Some(hook(move |ctx| cry(ctx, era, radiant))),
         ..Script::default()
-    };
+    }
+}
 
-    // Same script: the Radiant face differs only in its declared counts.
-    let radiant = base.clone();
+pub fn script() -> CardScripts {
+    CardScripts {
+        base: face(Era::BalanceVi, false),
+        radiant: face(Era::BalanceVi, true),
+    }
+}
 
-    CardScripts { base, radiant }
+pub fn script_before_balance_vi() -> CardScripts {
+    CardScripts {
+        base: face(Era::Declared, false),
+        radiant: face(Era::Declared, true),
+    }
 }
 
 /// R767000: through v0.4.4b its drawn cards' (0) was printed; `KEPT_SCRIPTS`.
 pub fn script_v0_4_4b() -> CardScripts {
-    let base = Script {
-        cry: Some(hook(|ctx| cry(ctx, false))),
-        ..Script::default()
-    };
-    let radiant = base.clone();
-    CardScripts { base, radiant }
+    CardScripts {
+        base: face(Era::Printed, false),
+        radiant: face(Era::Printed, true),
+    }
 }
 
 #[cfg(test)]
@@ -105,16 +135,17 @@ mod tests {
     }
 
     #[test]
-    fn played_embiggened_at_3_draws_2_both_cost_1() {
+    fn played_embiggened_at_4_draws_2_both_cost_0() {
         crate::register_all();
         // Mana to spare, so the (1) cards leave a turn something to do (R82).
         let mut s = scenario(json!({ "p1": { "hand": [WAND, VANILLA], "library": [FILLER, FILLER, FILLER], "mana": 10 } }));
         s.play(WAND, json!({ "embiggen": true }));
-        s.expect_mana(P1, 7);
+        s.expect_mana(P1, 6);
         assert_eq!(drawn_ids(s.last_events(), P1).len(), 2);
         for card in s.hand(P1) {
             if card.def_id == FILLER {
-                assert_eq!(card.cost_override, Some(1));
+                assert_eq!(card.cost_override, Some(0));
+                assert!(!card.radiant);
             }
         }
         assert_eq!(s.hand(P1).into_iter().filter(|card| card.def_id == FILLER).count(), 2);
@@ -139,7 +170,7 @@ mod tests {
         s.play(WAND, json!({ "embiggen": true }));
         s.expect_in_zone(FILLER, "hand");
         s.expect_in_zone(MENACE, "graveyard");
-        assert_eq!(s.card(FILLER).cost_override, Some(1));
+        assert_eq!(s.card(FILLER).cost_override, Some(0));
         assert_eq!(s.card(MENACE).cost_override, None);
     }
 
@@ -195,20 +226,18 @@ mod tests {
         use super::*;
 
     #[test]
-    fn radiant_draws_2_each_costing_0() {
+    fn radiant_draws_1_costing_1_and_makes_it_radiant() {
         let mut s = scenario(json!({ "p1": { "hand": [card_spec(WAND, true), VANILLA], "library": [FILLER, FILLER, FILLER] } }));
         s.play(WAND, json!({}));
-        assert_eq!(drawn_ids(s.last_events(), P1).len(), 2);
-        assert_eq!(s.hand(P1).into_iter().filter(|card| card.def_id == FILLER).count(), 2);
-        for card in s.hand(P1) {
-            if card.def_id == FILLER {
-                assert_eq!(card.cost_override, Some(0));
-            }
-        }
+        assert_eq!(drawn_ids(s.last_events(), P1).len(), 1);
+        let drawn: Vec<CardInstance> = s.hand(P1).into_iter().filter(|card| card.def_id == FILLER).collect();
+        assert_eq!(drawn.len(), 1);
+        assert!(drawn.iter().all(|card| card.cost_override == Some(1) && card.radiant));
+        assert!(s.hand(P1).iter().all(|card| card.def_id == FILLER || !card.radiant), "only the drawn card");
     }
 
     #[test]
-    fn radiant_embiggened_draws_4_each_costing_0() {
+    fn radiant_embiggened_draws_2_costing_0_both_radiant() {
         let mut s = scenario(json!({
             "p1": {
                 "hand": [card_spec(WAND, true), VANILLA],
@@ -216,13 +245,33 @@ mod tests {
             },
         }));
         s.play(WAND, json!({ "embiggen": true }));
-        assert_eq!(drawn_ids(s.last_events(), P1).len(), 4);
-        assert_eq!(s.hand(P1).into_iter().filter(|card| card.def_id == FILLER).count(), 4);
-        for card in s.hand(P1) {
-            if card.def_id == FILLER {
-                assert_eq!(card.cost_override, Some(0));
+        assert_eq!(drawn_ids(s.last_events(), P1).len(), 2);
+        let drawn: Vec<CardInstance> = s.hand(P1).into_iter().filter(|card| card.def_id == FILLER).collect();
+        assert_eq!(drawn.len(), 2);
+        assert!(drawn.iter().all(|card| card.cost_override == Some(0) && card.radiant));
+    }
+
+    #[test]
+    fn r767000_kept_before_balance_vi_radiant_draws_4_at_set_cost_without_making_radiant() {
+        let old = |def: &mut CardDef| {
+            def.params = serde_json::from_value(json!([
+                { "key": "draw", "base": 1, "radiant": 2, "better": "up", "step": 1, "min": 1 },
+                { "key": "embiggenedDraw", "base": 2, "radiant": 4, "better": "up", "step": 1, "min": 1 },
+                { "key": "setCost", "base": 1, "radiant": 0, "better": "down", "step": 1, "min": 0 },
+            ]))
+            .unwrap();
+        };
+        crate::under_kept_as(WAND, super::super::script_before_balance_vi(), old, || {
+            let library = vec![FILLER; 6];
+            let mut s = scenario(json!({ "p1": { "hand": [card_spec(WAND, true), VANILLA], "library": library } }));
+            s.play(WAND, json!({ "embiggen": true }));
+            let drawn: Vec<CardInstance> = s.hand(P1).into_iter().filter(|card| card.def_id == FILLER).collect();
+            assert_eq!(drawn.len(), 4);
+            for card in drawn {
+                assert_eq!(card.cost_override, Some(0), "the kept script reads setCost Embiggened too");
+                assert!(!card.radiant);
             }
-        }
+        });
     }
     }
 }

@@ -1,12 +1,16 @@
 //! Meditative+ #4 Jlockeed's Supply Drop (SPEC §8.9 row 4, R1181000, R1181001, R81,
-//! R1431).
+//! R1431, R767000).
 //! Modes `combat` and `supplies` are declared in play (R81); arms a delayed "in N turns" (R1181000).
 //! Combat hits each enemy Unit and hero with Pierce and Lifesteal in one state check (R1181001, R59).
 //! Supplies adds random Radiant Jlockeed cards (R387, M #77); Radiant Embiggened fills the hand.
 //! R458: the delayed effect counts the caster's own turns started, an extra turn included, before the draw. R346, R85:
 //! each combat hit is Pierce and Lifesteal.
-//! R386: its damage, wait, supplies and costs read through `param`.
+//! R386: its damage, wait, supplies and costs read through `param`. Since #8341 the
+//! Radiant face Buffs each card the supplies add `SUPPLY_BUFFS` times (R8341009); `script_before_balance_vi`
+//! keeps it without.
 
+use indexmap::IndexSet;
+use jackioh_engine::effects::{ForEachCardArgs, for_each_card, upgrade};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditativeplus-004";
@@ -14,6 +18,9 @@ pub const ID: &str = "meditativeplus-004";
 /// The two modes, in the order the card prints them (R81); each is also its delayed step.
 const COMBAT: &str = "combat";
 const SUPPLIES: &str = "supplies";
+
+/// R8341009: "Buffed 3 times", a printed number (R1748003).
+const SUPPLY_BUFFS: i32 = 3;
 
 fn modes() -> Vec<ModeDecl> {
     vec![ModeDecl {
@@ -74,7 +81,7 @@ fn combat_step(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
 }
 
 /// Supplies: random Radiant Jlockeed cards at the stored price, never this card (R387).
-fn supplies_step(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
+fn supplies_step(ctx: &mut EffectContext<'_>, buffs: i32) -> Vec<Effect> {
     let Some(cost) = stored(ctx, "cost") else {
         return vec![];
     };
@@ -86,7 +93,11 @@ fn supplies_step(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     if count <= 0 {
         return vec![];
     }
-    vec![add_random_from_catalog(json_as(json!({
+    let held: IndexSet<String> = zone_cards(&*ctx.state, ctx.controller, OffFieldZone::Hand)
+        .iter()
+        .map(|card| card.id.clone())
+        .collect();
+    let mut effects = vec![add_random_from_catalog(json_as(json!({
         "query": crate::query::CardQuery {
             exclude_def_id: Some(OneOrMany::One(ID.to_string())),
             ..crate::query::jlockeed_cards()
@@ -94,10 +105,26 @@ fn supplies_step(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
         "count": count,
         "radiant": true,
         "costOverride": cost,
-    })))]
+    })))];
+    if buffs > 0 {
+        // R8341009: each card that arrived, in the order it did; a burned one is Buffed nowhere (§2.4).
+        effects.push(for_each_card(ForEachCardArgs {
+            cards: Arc::new(move |now: &mut EffectContext<'_>| {
+                zone_cards(&*now.state, now.controller, OffFieldZone::Hand)
+                    .iter()
+                    .filter(|card| !held.contains(&card.id))
+                    .map(|card| card.id.clone())
+                    .collect()
+            }),
+            each: Arc::new(move |instance_id: &str| {
+                upgrade(json_as(json!({ "instanceId": instance_id, "times": buffs })))
+            }),
+        }));
+    }
+    effects
 }
 
-fn supply_drop(radiant: bool) -> Script {
+fn supply_drop(radiant: bool, buffs: i32) -> Script {
     Script {
         modes: modes(),
         cry: Some(hook(move |ctx| {
@@ -116,21 +143,31 @@ fn supply_drop(radiant: bool) -> Script {
                 "label": label,
             })))]
         })),
-        resume: IndexMap::from([(COMBAT, hook(combat_step)), (SUPPLIES, hook(supplies_step))]),
+        resume: IndexMap::from([
+            (COMBAT, hook(combat_step)),
+            (SUPPLIES, hook(move |ctx| supplies_step(ctx, buffs))),
+        ]),
         ..Script::default()
     }
 }
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: supply_drop(false),
-        radiant: supply_drop(true),
+        base: supply_drop(false, 0),
+        radiant: supply_drop(true, SUPPLY_BUFFS),
+    }
+}
+
+pub fn script_before_balance_vi() -> CardScripts {
+    CardScripts {
+        base: supply_drop(false, 0),
+        radiant: supply_drop(true, 0),
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{COMBAT, ID, SUPPLIES};
+    use super::{COMBAT, ID, SUPPLIES, SUPPLY_BUFFS, script_before_balance_vi};
     use crate::testing::*;
 
     const FILLER: &str = "core-008";
@@ -194,6 +231,13 @@ mod tests {
 
     fn health(s: &Scenario, player: PlayerId) -> i32 {
         s.state().players[player].hero.health
+    }
+
+    fn buffed(s: &Scenario, id: &str) -> usize {
+        s.last_events()
+            .iter()
+            .filter(|event| matches!(event, GameEvent::Upgraded { instance_id, .. } if instance_id == id))
+            .count()
     }
 
     fn assert_supplies(cards: &[CardInstance], cost: i32) {
@@ -301,7 +345,7 @@ mod tests {
         }
 
         #[test]
-        fn r1181001_supplies_adds_a_radiant_jlockeed_card_at_2_never_supply_drop() {
+        fn r1181001_supplies_adds_a_radiant_jlockeed_card_at_0_never_supply_drop() {
             let mut s = game("m+004-supplies", false, json!({}), json!({}));
             cast(&mut s, SUPPLIES, false);
             pass_own_turns(&mut s, 2);
@@ -309,7 +353,8 @@ mod tests {
             pass_own_turns(&mut s, 1);
             let added = supplies(&s);
             assert_eq!(added.len(), 1);
-            assert_supplies(&added, 2);
+            assert_supplies(&added, 0);
+            assert_eq!(buffed(&s, &added[0].id), 0, "the base face Buffs nothing");
         }
 
         #[test]
@@ -348,7 +393,7 @@ mod tests {
             pass_own_turns(&mut s, 1);
             let added = supplies(&s);
             assert_eq!(added.len(), 5);
-            assert_supplies(&added, 2);
+            assert_supplies(&added, 0);
         }
 
         #[test]
@@ -369,7 +414,7 @@ mod tests {
             let mut s = game("m+004-tuned-supplies", false, json!({}), json!({}));
             let drop = s.hand(P1)[0].id.clone();
             assert_eq!(crate::upgrade_number(&mut s, &drop, "cards"), 2);
-            assert_eq!(crate::upgrade_number(&mut s, &drop, "suppliesCost"), 1);
+            assert_eq!(crate::degrade_number(&mut s, &drop, "suppliesCost"), 1);
             cast(&mut s, SUPPLIES, false);
             pass_own_turns(&mut s, 3);
             let added = supplies(&s);
@@ -402,7 +447,7 @@ mod tests {
             pass_own_turns(&mut s, 1);
             let added = supplies(&s);
             assert_eq!(added.len(), 4);
-            assert_supplies(&added, 2);
+            assert_supplies(&added, 0);
         }
     }
 
@@ -429,13 +474,28 @@ mod tests {
         }
 
         #[test]
-        fn supplies_adds_2_cards_at_0() {
+        fn r8341009_supplies_adds_2_cards_at_0_each_buffed_3_times() {
             let mut s = game("m+004-radiant-supplies", true, json!({}), json!({}));
             cast(&mut s, SUPPLIES, false);
             pass_own_turns(&mut s, 3);
             let added = supplies(&s);
             assert_eq!(added.len(), 2);
             assert_supplies(&added, 0);
+            for card in &added {
+                assert_eq!(buffed(&s, &card.id), SUPPLY_BUFFS as usize, "R8341009: {}", card.def_id);
+            }
+        }
+
+        #[test]
+        fn r767000_kept_before_balance_vi_radiant_supplies_buff_nothing() {
+            crate::under_kept(ID, script_before_balance_vi(), || {
+                let mut s = game("m+004-radiant-kept", true, json!({}), json!({}));
+                cast(&mut s, SUPPLIES, false);
+                pass_own_turns(&mut s, 3);
+                let added = supplies(&s);
+                assert_eq!(added.len(), 2);
+                assert!(added.iter().all(|card| buffed(&s, &card.id) == 0));
+            });
         }
 
         #[test]

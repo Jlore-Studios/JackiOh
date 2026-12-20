@@ -53,6 +53,7 @@ import { dropStaleSignUpConsent } from "./auth/consent.ts";
 import ConsentPrompt from "./auth/ConsentPrompt.tsx";
 import { shellTestid } from "./auth/testids.ts";
 import UsernamePrompt from "./auth/UsernamePrompt.tsx";
+import { botApiLive } from "./bots/api.ts";
 import { useCardPicksAccountSync } from "./cards/cardPicksSync.ts";
 import { useProficiencyAccountSync } from "./cards/proficiencySync.ts";
 import { ViewerAccountCosmetics, ViewerFullArt } from "./cards/ownedFullArt.ts";
@@ -135,6 +136,9 @@ const LeaderboardRoute = routeChunks.leaderboard.Screen;
 const CollectionRoute = routeChunks.collection.Screen;
 const ShopRoute = routeChunks.shop.Screen;
 const AccountRoute = routeChunks.account.Screen;
+const AccountBotsRoute = routeChunks.accountBots.Screen;
+const ArenaRoute = routeChunks.arena.Screen;
+const DevelopersRoute = routeChunks.developers.Screen;
 const StatsRoute = routeChunks.stats.Screen;
 const TogetherRoute = routeChunks.together.Screen;
 const DailyRoute = routeChunks.daily.Screen;
@@ -555,6 +559,18 @@ export function App(): ReactElement {
         </Gated>
       );
     }
+
+    // #7863: the account's bot tokens, and the Bot Arena's public leaderboard; a 404 while the Bot API is off.
+    if (path === paths.accountBots) {
+      if (!botApiLive) return <NotFound path={path} />;
+      return <Gated key={path}>{(account) => <AccountBotsRoute token={account.token} />}</Gated>;
+    }
+    if (path === paths.arena) {
+      if (!botApiLive) return <NotFound path={path} />;
+      return <ArenaRoute />;
+    }
+    // #7864: the Bot API's documentation is public and static; while the API is off it says so and nothing links it.
+    if (path === paths.developers) return <DevelopersRoute />;
 
     // R8375000: keyed, so a move between the two remounts.
     if (path === paths.practice || path === paths.tutorial) {

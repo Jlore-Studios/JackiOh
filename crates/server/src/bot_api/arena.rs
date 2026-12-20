@@ -21,8 +21,8 @@ use jackioh_shared::bot_api::{
     BotApiQualifierMatch,
 };
 use jackioh_shared::bot_arena::{
-    ARENA_START, ArenaKind, ArenaTicket, ArenaTicketStatus, HouseBot, cap_refusal, choose_house, day_start,
-    house_glicko, plan_arena, qualifier_progress, rate_arena_game, shown,
+    ARENA_START, ArenaKind, ArenaTicket, ArenaTicketStatus, HouseBot, QualifierProgress, cap_refusal,
+    choose_house, day_start, house_glicko, plan_arena, qualifier_progress, rate_arena_game, shown,
 };
 use jackioh_shared::bot_conduct::{BotPlayMode, BotStanding, GameConduct, admits};
 use jackioh_shared::deck::FrozenDeck;
@@ -313,13 +313,23 @@ pub async fn get_qualify(app: &Arc<App>, req: Req) -> ApiResult {
         .bot_standing_get(&token_id)
         .await?
         .ok_or_else(super::token_refused)?;
-    let window = qualifier_window(&mut tx, &token_id, row.standing_since).await?;
+    let progress = progress_since(&mut tx, &token_id, row.standing_since).await?;
     tx.commit().await?;
     ok_of(&BotApiQualifier {
         token_id,
         standing: row.standing,
-        progress: qualifier_progress(&window),
+        progress,
     })
+}
+
+/// R7861001: `token_id`'s qualifier progress over its window since `since` (its standing's start), as
+/// `GET /api/bot/v1/qualify` and its person's bots page (R7863000) read it.
+pub(crate) async fn progress_since(
+    tx: &mut Tx<'_>,
+    token_id: &str,
+    since: i64,
+) -> Result<QualifierProgress, StoreError> {
+    Ok(qualifier_progress(&qualifier_window(tx, token_id, since).await?))
 }
 
 /// R7861000: the strength a house bot plays at in `match_id`: `BOT_QUALIFY_STRENGTH` in a qualifier, else
@@ -708,13 +718,19 @@ pub async fn rate_result(
 /// that has played no arena game reads at `ARENA_START`.
 pub async fn get_rating(app: &Arc<App>, req: Req) -> ApiResult {
     let (_, token_id) = super::token_of(&req)?;
+    ok_of(&rating_of(app, &token_id).await?)
+}
+
+/// R7861007: `token_id`'s arena rating, rounded, and its record; the arena's start before its first game.
+/// `GET /api/bot/v1/arena/rating` and its person's bots page (R7863000) read it.
+pub(crate) async fn rating_of(app: &App, token_id: &str) -> Result<BotApiArenaRating, StoreError> {
     let mut tx = app.db.begin(None).await?;
-    let row = tx.bot_arena_ratings_get(&token_id).await?;
+    let row = tx.bot_arena_ratings_get(token_id).await?;
     tx.commit().await?;
     let count = |n: i32| u32::try_from(n).unwrap_or(0);
     let glicko = row.as_ref().map_or(ARENA_START, |row| row.glicko);
-    ok_of(&BotApiArenaRating {
-        token_id,
+    Ok(BotApiArenaRating {
+        token_id: token_id.to_string(),
         rating: shown(glicko.rating),
         deviation: shown(glicko.deviation),
         games: row.as_ref().map_or(0, |row| count(row.games)),

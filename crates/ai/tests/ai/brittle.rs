@@ -361,8 +361,8 @@ fn hard_casts(state: &GameState) -> String {
     casts
 }
 
-/// On mirrored boards the base face's Brittle takes as much off the enemy as off the AI: the cast scores
-/// exactly the hand card spent, never the own side's weakening as a cost of its own.
+/// On mirrored boards a count above `BRITTLE_TICK` takes as much off the enemy as off the AI: the cast scores
+/// exactly the hand card spent. The Radiant face's Brittle 1 (#8341) crumbles the AI's unit first (R3793000).
 #[test]
 fn psy_ops_own_side_weakening_nets_against_the_enemys() {
     for radiant in [false, true] {
@@ -377,10 +377,14 @@ fn psy_ops_own_side_weakening_nets_against_the_enemys() {
             active_brittle_count(unit(&cast, AI, VANILLA)),
             active_brittle_count(unit(&cast, HUMAN, VANILLA))
         );
-        assert!(active_brittle_count(unit(&cast, AI, VANILLA)).is_some());
+        let count = active_brittle_count(unit(&cast, AI, VANILLA)).expect("Brittle");
         let mut spent = s.clone();
         spent.players[AI].hand.retain(|card| card.def_id != PSY_OP);
-        close(score(&cast), score(&spent));
+        if count > jackioh_engine::BRITTLE_TICK {
+            close(score(&cast), score(&spent));
+        } else {
+            assert!(score(&cast) < score(&spent), "radiant {radiant}");
+        }
     }
 }
 

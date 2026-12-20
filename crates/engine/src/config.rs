@@ -858,6 +858,8 @@ pub const FROZEN_MARK: MarkSpec = MarkSpec {
 /// R1848000 (Stinkyscape #2): a forever freeze's thaw turn (`CardInstance.frozen`), past R2's
 /// `TURN_CAP_PLAYER_TURNS`, so only leaving the field or a Vanilla thaws it.
 pub const FROZEN_FOREVER: i32 = i32::MAX;
+/// R8341003: the player-turns from one seat's turn to its next, "Freeze for N turns"'s step.
+pub const TURNS_PER_ROUND: i32 = 2;
 /// R1848005 (Stinkyscape #120): the most attacks one melee makes.
 pub const MELEE_MAX_ATTACKS: i32 = 20;
 /// R1848006 (Stinkyscape #153): Inflation's printed hit chance, in percent.

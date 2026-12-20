@@ -412,6 +412,10 @@ pub enum Enchantment {
         group: String,
         amount: i32,
     },
+    /// R8341006: "Overload (`amount`)" given to a card, paid as it resolves.
+    Overload {
+        amount: i32,
+    },
 }
 
 /// R437: a mark on a card, and the color key the client draws it with ("purple").
