@@ -686,6 +686,107 @@ async fn a_checkpoint_that_fails_a_check_is_refused_and_the_whole_log_is_folded(
     }
 }
 
+/// R8433000: rewrites the logged row `seq` as an attack by no unit under its own nonce, so the log's fold
+/// refuses it, as a build whose rules changed refuses a row the match was played with.
+async fn plant_refused_row(app: &App, seq: i64) {
+    let mut fake = fake_ref(app).lock().await;
+    let row = fake
+        .tables
+        .match_actions
+        .iter_mut()
+        .find(|row| row.match_id == MATCH_ID && row.seq == seq)
+        .expect("the logged row");
+    row.action = from(json!({
+        "type": "attack", "attackerId": "no-such-card", "targetId": "hero-p2",
+        "playerId": "p1", "nonce": row.action.nonce,
+    }));
+}
+
+const OTHER_RULES: &str = "0000000000000000";
+const PLANTED: i64 = 3;
+
+/// R8433000: the drained match, its checkpoint stamped with another rules build.
+async fn drained_under_other_rules(app: &std::sync::Arc<App>) -> (MatchRow, Vec<Action>, MatchCheckpointRow) {
+    let (row, actions) = drained(app).await;
+    let good = checkpoints(app).await.pop().expect("the drained checkpoint");
+    let other = MatchCheckpointRow { rules: OTHER_RULES.to_string(), ..good };
+    set_checkpoint(app, Some(other.clone())).await;
+    (row, actions, other)
+}
+
+#[tokio::test(start_paused = true)]
+async fn r8433000_a_rebuild_whose_whole_fold_refuses_resumes_from_a_checkpoint_of_other_rules() {
+    install_test_cards();
+    let logs = record_logs();
+    let app = empty_test_app().await;
+    let (row, actions, _other) = drained_under_other_rules(&app).await;
+    plant_refused_row(&app, PLANTED).await;
+
+    let rebuilt = actor_of(&app).await;
+    assert_eq!(
+        hash_state(&rebuilt.engine_state()),
+        hash_state(&folded(&row, &actions[..LOGGED])),
+        "the state the drain stored, as its players saw it"
+    );
+    assert_eq!(from_seq(&logs), json!(LOGGED));
+    assert!(logs.named("match.checkpoint.refused").is_empty());
+    let resumed = logs.named("match.checkpoint.resumed");
+    assert_eq!(resumed.len(), 1);
+    assert_eq!(
+        resumed[0].data,
+        json!({ "matchId": MATCH_ID, "seq": LOGGED, "reason": "rules" }),
+        "only the seq and the reason, never the body"
+    );
+    let reports = app.bug_reports.recorded();
+    assert_eq!(reports.len(), 1, "{reports:?}");
+    assert!(reports[0].title.contains("(Rebuild/"), "{}", reports[0].title);
+    assert!(reports[0].body.contains(&format!("| {PLANTED} | p1 | `attack` |")), "{}", reports[0].body);
+    assert!(!reports[0].body.contains("no-such-card"), "{}", reports[0].body);
+
+    // The match plays on from it: the next logged row lands after the log's head.
+    let next = &actions[LOGGED];
+    assert_eq!(
+        to_json(&rebuilt.submit(next.player_id, next.nonce.clone(), next.body.clone()).await),
+        json!({ "type": "ack", "nonce": next.nonce, "seq": LOGGED + 1 })
+    );
+    assert_eq!(hash_state(&rebuilt.engine_state()), hash_state(&folded(&row, &actions[..=LOGGED])));
+}
+
+#[tokio::test(start_paused = true)]
+async fn r8433000_a_rebuild_whose_whole_fold_is_clean_folds_it_over_a_checkpoint_of_other_rules() {
+    install_test_cards();
+    let logs = record_logs();
+    let app = empty_test_app().await;
+    let (row, actions, other) = drained_under_other_rules(&app).await;
+
+    let rebuilt = actor_of(&app).await;
+    assert_eq!(hash_state(&rebuilt.engine_state()), hash_state(&folded(&row, &actions[..LOGGED])));
+    assert_eq!(from_seq(&logs), json!(0), "#1169: the whole log, folded under this build");
+    let refused = logs.named("match.checkpoint.refused");
+    assert_eq!(refused.len(), 1);
+    assert_eq!(refused[0].data, json!({ "matchId": MATCH_ID, "seq": other.seq, "reason": "rules" }));
+    assert!(logs.named("match.checkpoint.resumed").is_empty());
+    assert!(app.bug_reports.recorded().is_empty());
+}
+
+#[tokio::test(start_paused = true)]
+async fn r8433000_a_checkpoint_failing_a_check_besides_the_rules_is_never_resumed() {
+    install_test_cards();
+    let logs = record_logs();
+    let app = empty_test_app().await;
+    let (_row, _actions, other) = drained_under_other_rules(&app).await;
+    set_checkpoint(&app, Some(MatchCheckpointRow { body_hash: "00000000".to_string(), ..other })).await;
+    plant_refused_row(&app, PLANTED).await;
+
+    actor_of(&app).await;
+    assert_eq!(from_seq(&logs), json!(0));
+    assert_eq!(logs.named("match.checkpoint.refused").len(), 1);
+    assert!(logs.named("match.checkpoint.resumed").is_empty());
+    let reports = app.bug_reports.recorded();
+    assert_eq!(reports.len(), 1, "{reports:?}");
+    assert!(reports[0].body.contains(&format!("| {PLANTED} | p1 | `attack` |")), "{}", reports[0].body);
+}
+
 #[tokio::test(start_paused = true)]
 async fn a_short_match_writes_no_checkpoint() {
     install_test_cards();

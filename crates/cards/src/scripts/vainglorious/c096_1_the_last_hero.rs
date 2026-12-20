@@ -26,7 +26,7 @@ fn toxopid_of(ctx: &EffectContext<'_>) -> Vec<String> {
         .collect()
 }
 
-fn option(option: &str, radiant: bool) -> Vec<Effect> {
+fn option(option: &str, radiant: bool, lullaby_cards: i32) -> Vec<Effect> {
     match option {
         VERDANT_ARIA => vec![summon(SummonArgs {
             def_id: Some(JADE_BEAUTY.to_string()),
@@ -50,7 +50,7 @@ fn option(option: &str, radiant: bool) -> Vec<Effect> {
                 }),
             }),
         ],
-        STATIC_LULLABY => (0..LULLABY_CARDS)
+        STATIC_LULLABY => (0..lullaby_cards)
             .map(|_| {
                 add_random_from_catalog(json_as(json!({
                     "query": crate::query::terminus_tokens(),
@@ -69,8 +69,9 @@ fn cry(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
             json!({ "side": "self", "rows": ["units", "backrow"], "excludeSelf": true }),
         )),
     ];
+    let lullaby_cards = param_or(&*ctx, "tokens", LULLABY_CARDS);
     effects.extend(heroic_option_effects(ctx, &OPTIONS, |picked| {
-        option(picked, radiant)
+        option(picked, radiant, lullaby_cards)
     }));
     effects
 }

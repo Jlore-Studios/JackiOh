@@ -18,7 +18,7 @@ const OPTIONS: [&str; 4] = [REIZAN, SHINGETSU, TSUKUYOMI, UNGUARDED];
 
 const UNLUCKY: i32 = 5;
 const RADIANT_UNLUCKY: i32 = 1;
-const MARKS: usize = 4;
+const STEAL: i32 = 4;
 const STEAL_STEP: &str = "shingetsu";
 
 /// R437: the pending steal's purple mark, as Meditative #76's.
@@ -70,7 +70,8 @@ fn cry(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
             .into_iter()
             .map(|card| card.id)
             .collect();
-        ctx.rng.shuffle(&hand).into_iter().take(MARKS).collect()
+        let marks = usize::try_from(param_or(&*ctx, "steal", STEAL)).unwrap_or_default();
+        ctx.rng.shuffle(&hand).into_iter().take(marks).collect()
     } else {
         Vec::new()
     };
@@ -124,6 +125,8 @@ mod tests {
     use jackioh_engine::heroic::HeroicMemory;
 
     use super::*;
+
+    const MARKS: usize = 4;
 
     fn board(radiant: bool, theirs: Value, their_hand: Value) -> Scenario {
         let mut s = scenario(json!({

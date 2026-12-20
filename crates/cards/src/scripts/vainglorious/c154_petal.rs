@@ -13,10 +13,10 @@ const SEEDS: i32 = 4;
 
 fn petal(radiant: bool) -> Script {
     Script {
-        cry: Some(hook(move |_ctx| {
+        cry: Some(hook(move |ctx| {
             vec![add_to_hand_growing_sooner(AddToHandGrowingSoonerArgs {
                 add: json_as(json!({ "defId": MUNION_SEED, "radiant": radiant })),
-                count: SEEDS,
+                count: param_or(&*ctx, "seeds", SEEDS),
             })]
         })),
         ..Script::default()

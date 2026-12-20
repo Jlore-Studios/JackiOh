@@ -176,6 +176,7 @@ fn r7319000_a_unit_and_a_trap_count_one_firing_whatever_the_stay() {
                 opponent_turn: 0.0,
                 later: Vec::new(),
                 priced_on: (0, PlayerId::P1),
+                lane: None,
             }],
             ..Prices::default()
         };
