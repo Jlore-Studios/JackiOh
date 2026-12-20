@@ -2823,9 +2823,10 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
 
     /// R5679005: wave 3's unban lane lifted S++ #5, #16, #18 and #37 (`neverPlayed` at Hard on one face
     /// alone), so the shadow ban holds no Stinkyscape++ card. R7563000: a later sweep of record watches the
-    /// four, so they leave the unban lane and stay out of the ban.
+    /// four, so they leave the unban lane and stay out of the ban. R8388000: the 2026-12-19 sweep of record
+    /// left the four alone and bans four other Stinkyscape++ cards, so those four are the set's only bans.
     #[test]
-    fn r5679005_r7563000_no_stinkyscape_plus_plus_card_is_banned_after_the_four_were_swept_again() {
+    fn r5679005_r7563000_r8388000_the_four_swept_again_stay_out_and_only_the_2026_12_19_bans_hold() {
         jackioh_cards::register_all();
         for def_id in [
             "stinkyscapeplusplus-005",
@@ -2844,16 +2845,31 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
                 "{def_id}: watched by the 2026-12-15 sweep"
             );
         }
-        assert_eq!(banned_in(SetName::StinkyscapePlusPlus), 0, "{SHADOW_BAN_IDS:?}");
+        let banned: Vec<&str> = SHADOW_BAN_IDS
+            .iter()
+            .copied()
+            .filter(|def_id| def_of(None, def_id).set == SetName::StinkyscapePlusPlus)
+            .collect();
+        assert_eq!(
+            banned,
+            [
+                "stinkyscapeplusplus-006",
+                "stinkyscapeplusplus-009",
+                "stinkyscapeplusplus-024",
+                "stinkyscapeplusplus-041",
+            ],
+            "the 2026-12-19 sweep's Stinkyscape++ bans (R8388000)"
+        );
     }
 
     /// R7563000: the 2026-12-15 sweep of record swept every lifted card again, so the unban lane is empty and
-    /// the ban is that report's 14 rows, Doomsayer's among them.
+    /// the ban was that report's 14 rows, Doomsayer's among them. R8388000: the 2026-12-19 sweep of record
+    /// lifts nothing and keeps 10 of those rows beside its own 50 bans, Doomsayer's among them again.
     #[test]
-    fn r7563000_a_sweep_of_record_that_sweeps_every_lifted_card_empties_the_unban_lane() {
+    fn r7563000_r8388000_a_sweep_of_record_that_sweeps_every_lifted_card_empties_the_unban_lane() {
         jackioh_cards::register_all();
         assert!(SHADOW_UNBANNED.is_empty(), "{SHADOW_UNBANNED:?}");
-        assert_eq!(SHADOW_BAN.len(), 14, "{SHADOW_BAN_IDS:?}");
+        assert_eq!(SHADOW_BAN.len(), 10 + 50, "{SHADOW_BAN_IDS:?}");
         for def_id in [
             "meditative-021",
             "meditative-033",
@@ -2874,6 +2890,46 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
             SHADOW_BAN_IDS.contains(&"stinkyscapeplus-081"),
             "Doomsayer: banned again"
         );
+    }
+
+    /// R8388000: the 2026-12-19 sweep of record stands as `sweep --write` wrote it, its 30 `error` bans (every
+    /// one the AI's search or greedy seat panicking on a redacted card, `ai:hidden`) among them, each set held
+    /// to its ceiling (R3114001) and none of a set the ban never takes.
+    #[test]
+    fn r8388000_the_2026_12_19_sweep_stands_its_error_bans_among_them_each_set_within_its_ceiling() {
+        jackioh_cards::register_all();
+        let errors: Vec<&str> = SHADOW_BAN
+            .iter()
+            .filter(|(_, reason)| reason.starts_with("error: "))
+            .map(|(def_id, _)| *def_id)
+            .collect();
+        assert_eq!(errors.len(), 30, "{errors:?}");
+        for def_id in [
+            "felinorsvshumans-063",
+            "stinkyscapeplusplus-024",
+            "vainglorious-103",
+        ] {
+            assert!(
+                errors.contains(&def_id),
+                "{def_id}: banned for an error: {errors:?}"
+            );
+        }
+        let mut sets: Vec<SetName> = SHADOW_BAN
+            .iter()
+            .map(|(def_id, _)| def_of(None, def_id).set)
+            .collect();
+        sets.dedup();
+        for set in sets {
+            let cards = non_token_cards(set);
+            let ceiling = shadow_ban_ceiling(set, cards)
+                .unwrap_or_else(|| panic!("{set}: the ban never takes it, yet holds a card of it"));
+            assert!(
+                banned_in(set) <= ceiling,
+                "{set}: {} banned, more than {ceiling}",
+                banned_in(set)
+            );
+        }
+        assert_eq!(banned_in(SetName::Vainglorious), 27, "{SHADOW_BAN_IDS:?}");
     }
 
     #[test]
