@@ -49523,7 +49523,9 @@
     "8441": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "failures": 0,
+      "forced": false,
       "handoff": {
         "at": "2026-12-20T01:28:38Z",
         "family": "claude",
