@@ -398,7 +398,10 @@ it could set now, set first (R923001), and on a sandbox copy within `AI_TRAP_PRO
 an attack by a Mr. Vanilla of the opponent's, a Mr. Vanilla and a Vanilla Rapid Replenish cast by the
 opponent, one of its own destroyed, the Trap's `chance` tuned to certain and the prompts its reveal opens
 answered by their first answer (at most `AI_TRAP_PROBE_ANSWERS`), each beside the same event with the Trap as
-its hookless twin; its price is the mean over the events that revealed it. After every Trap's other events it
+its hookless twin; its price is the mean over the events that revealed it. A Mr. Vanilla cast by the opponent
+that leaves the Trap armed is followed by another, at most `AI_TRAP_PROBE_ENEMY_UNIT_PLAYS` in a row, the twin
+staged with as many, so a Trap that reveals on the second Unit play of a turn (VG #195 Black Hands) is priced
+and one the first reveals keeps its price (R7992000). After every Trap's other events it
 stages the seat's own casts (R7470000): Mr. Vanillas, and apart Vanilla Rapid Replenishes, one at a time from
 a fresh turn log, up to as many of its hand's cards (a hand Trap's own aside) as its next refresh's crystals
 pay cheapest first, at most `AI_TRAP_PROBE_OWN_PLAYS`, the revealing cast priced against the twin's from the

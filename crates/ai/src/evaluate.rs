@@ -59,8 +59,9 @@ use crate::config::{
     AI_LANE_HOOK_PROBE_NODES, AI_LANE_HOOKS, AI_LOCKED_PLAYS, AI_PIECE_GRANT_PROBE_NODES, AI_PLAGUE_BOMBS,
     AI_PLAY_TRIGGER_PROBE_NODES, AI_PROMPT_ACTIVATION_PROBE_NODES, AI_SEARCH, AI_STAY_FIRING_PROBE_NODES,
     AI_STAY_FIRING_PROBES, AI_STAY_FIRING_REPEAT, AI_TAXED_PLAYS, AI_TRADED_UNFREED, AI_TRAP_PROBE_ANSWERS,
-    AI_TRAP_PROBE_NODES, AI_TRIGGER_PROBE_DAMAGE, AI_TRIGGER_PROBE_NODES, AI_TRIGGER_PROBE_SPELL,
-    AI_TRIGGER_PROBE_UNIT, AI_TURN_HOOK_PROBE_NODES, AI_YARD_LAUNCH_PROBE_NODES, AI_YARD_PROBES, EvalWeights,
+    AI_TRAP_PROBE_ENEMY_UNIT_PLAYS, AI_TRAP_PROBE_NODES, AI_TRIGGER_PROBE_DAMAGE, AI_TRIGGER_PROBE_NODES,
+    AI_TRIGGER_PROBE_SPELL, AI_TRIGGER_PROBE_UNIT, AI_TURN_HOOK_PROBE_NODES, AI_YARD_LAUNCH_PROBE_NODES,
+    AI_YARD_PROBES, EvalWeights,
 };
 use crate::crits::{crit_expected_share, crit_odds, crit_strike, printed_crit_odds, strike_pierces};
 use crate::reply::{Known, answered_activation, hidden_card_ids};
@@ -5690,27 +5691,50 @@ fn trap_event_price(
             vec![(1.0, tuned)]
         }
     };
+    // R7992000: a second enemy Unit cast while the first left it armed; the twin takes as many.
+    let most = if event == TrapEvent::PlayedUnit {
+        AI_TRAP_PROBE_ENEMY_UNIT_PLAYS.max(1)
+    } else {
+        1
+    };
     let mut hooked = Vec::with_capacity(stagings.len());
     for (weight, tuned) in &stagings {
-        let Some(staged) = stage_trap_event(tuned, seat, event, probe.as_deref(), counter)? else {
-            return Some(None);
-        };
+        let mut staged = tuned.clone();
+        let mut casts = 0;
+        while casts < most {
+            let Some(next) = stage_trap_event(&staged, seat, event, probe.as_deref(), counter)? else {
+                return Some(None);
+            };
+            staged = next;
+            casts += 1;
+            if !armed(&staged, &trap.id) {
+                break;
+            }
+        }
         if armed(&staged, &trap.id) {
             return Some(None);
         }
-        hooked.push((*weight, staged));
+        hooked.push((*weight, staged, casts));
     }
     let (twin, granted) = hookless_twin(&base, &trap);
-    let Some(plain) = stage_trap_event(&twin, seat, event, probe.as_deref(), counter)? else {
-        return Some(None);
-    };
-    let plain = with_text_back(plain, &trap, &granted);
-    Some(Some(
-        hooked
-            .iter()
-            .map(|(weight, staged)| weight * gain_over(staged, &plain, seat))
-            .sum(),
-    ))
+    let mut plains: Vec<GameState> = Vec::new();
+    let mut lead = twin;
+    let needed = hooked.iter().map(|(_, _, casts)| *casts).max().unwrap_or(1);
+    for _ in 0..needed {
+        let Some(next) = stage_trap_event(&lead, seat, event, probe.as_deref(), counter)? else {
+            return Some(None);
+        };
+        plains.push(with_text_back(next.clone(), &trap, &granted));
+        lead = next;
+    }
+    let mut total = 0.0;
+    for (weight, staged, casts) in &hooked {
+        let Some(plain) = plains.get(casts - 1) else {
+            return Some(None);
+        };
+        total += weight * gain_over(staged, plain, seat);
+    }
+    Some(Some(total))
 }
 
 /// R7322000: a Trap's reveal prices so far, summed, and how many.

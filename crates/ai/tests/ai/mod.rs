@@ -150,6 +150,7 @@ pub mod unstoppable_lethal;
 pub mod vainglorious_a;
 pub mod vainglorious_b;
 pub mod vainglorious_drakes_potions;
+pub mod vainglorious_o;
 pub mod vg_activate_attack;
 pub mod vg_crit;
 pub mod vg_defense_items;
