@@ -36991,6 +36991,34 @@
       "action": "plan",
       "asks": [],
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8480,
+          8474,
+          8473,
+          8472,
+          8450,
+          8091,
+          7986,
+          7987,
+          7988,
+          7989
+        ],
+        "building": [
+          7986,
+          7987,
+          7988,
+          7989
+        ],
+        "ends": "2026-12-20T13:36:42Z",
+        "paths": [
+          "crates/ai/tests/ai/mod.rs",
+          "crates/ai/src/evaluate.rs",
+          "crates/ai/src/config.rs",
+          "crates/ai/README.md"
+        ],
+        "since": "2026-12-20T11:36:42Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-20T06:48:15Z",
