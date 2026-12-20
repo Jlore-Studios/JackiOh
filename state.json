@@ -49035,7 +49035,7 @@
       "started_at": "2026-12-20T12:30:05Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 2,
+      "verdict_rounds": 3,
       "votes": {
         "approvals": [],
         "builder": "claude",
