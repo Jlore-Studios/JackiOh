@@ -81959,7 +81959,7 @@
         "why": "closed unbuilt by a person (not planned)"
       }
     ],
-    "idle_since": "2026-12-20T12:28:55Z",
+    "idle_since": null,
     "last_area": "ai",
     "last_run": "2026-12-20T12:28:55Z",
     "provider": null,
