@@ -496,6 +496,24 @@ mod r5865401_mighty_unlocks {
         assert_eq!(card.heroic, None);
     }
 
+    /// R7782008 (handicapped fuzz seed 4034): the Mighty mark is a hand card's, so a marked card leaving the
+    /// hand (a Trade into the deck) keeps none, and its Mighty play is shut again where it lands.
+    #[test]
+    fn r7782008_the_mighty_mark_ends_with_the_hand_stay() {
+        let s = board("r7782008-mark", "p1", json!({ "hand": [GAMBLER] }), json!({}));
+        let id = in_hand(&s, P1, GAMBLER);
+        let mut state = s.state().clone();
+        let marked = find_instance_mut(&mut state, &id).expect("the Gambler");
+        marked.heroic = Some(jackioh_engine::heroic::HeroicMemory {
+            mighty: Some(true),
+            ..Default::default()
+        });
+        let mut card = marked.clone();
+        assert!(jackioh_engine::heroic::mighty_open(&state, &card));
+        remove_from_any_zone(&mut state, &mut card);
+        assert_eq!(card.heroic, None);
+    }
+
     #[test]
     fn r5865401_a_play_spelling_the_letters_opens_the_mighty_play() {
         assert!(spells("Mouse Squeak", LETTERS));

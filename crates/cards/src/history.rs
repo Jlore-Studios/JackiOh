@@ -321,6 +321,17 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:the-power-to-punish-s-radiant-doom-takes-only-the-units",
         c020_the_power_to_punish::script_before_8148,
     ),
+    // #8486 (R8486000): through v0.9.0b the Last Hero declared no `tokens`.
+    (
+        crate::scripts::vainglorious::c096_1_the_last_hero::ID,
+        "v0.9.0b",
+        crate::scripts::vainglorious::c096_1_the_last_hero::script_v0_9_0b,
+    ),
+    (
+        crate::scripts::vainglorious::c096_1_the_last_hero::ID,
+        "fragment:a-radiant-the-last-hero-summons-and-adds-the-plain-cards-its",
+        crate::scripts::vainglorious::c096_1_the_last_hero::script_before_8486,
+    ),
     // #7370 (R7370001).
     (
         c074_corpse_plantation::ID,

@@ -7,10 +7,11 @@
 //! For the fuzz monitor: `record_target_draw` keeps random `target` picks made with no prompt open (R452,
 //! R1200), for I22; the run record, what pushed each event (a card's effect list or a game step, innermost
 //! winning) and which lists marked a killerless `destroyed`'s card, for I19 and I21 (R5432000, R5500000), and
-//! each declaration's allowance, for I2 (R5646000); `record_hook_run`, the attack hooks, `wouldDie` and
-//! `lethalHit` replacements and Tributes run, which no event marks, for I18 (R5453000). A record keeps
-//! anything only while the monitor's `before` has it open, so with no monitor (`cargo jackioh gate`, an AI
-//! search: `jackioh-tools` links the testkit) a call is one thread-local read. A dry run, or a sink over a list not its step's own, records no run.
+//! each declaration's allowance, for I2 (R5646000), and each `cardPlayed`'s facts, for I32;
+//! `record_hook_run`, the attack hooks, `wouldDie` and `lethalHit` replacements and Tributes run, which no
+//! event marks, for I18 (R5453000). A record keeps anything only while the monitor's `before` has it open,
+//! so with no monitor (`cargo jackioh gate`, an AI search: `jackioh-tools` links the testkit) a call is one
+//! thread-local read. A dry run, or a sink over a list not its step's own, records no run.
 
 use std::cell::Cell;
 use std::ops::Range;
@@ -379,8 +380,27 @@ impl AttackAllowance {
     }
 }
 
-/// One step's record: the events `reduce` or `begin_game` returned for game `seed`, with spans, marks and
-/// allowances.
+/// What a `cardPlayed` at event `at` does not say (I32, R5865401): whether it was a cast (R70), set as a
+/// Trap (R1040) and Radiant.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PlayFacts {
+    pub at: usize,
+    pub cast: bool,
+    pub set_as: bool,
+    pub radiant: bool,
+}
+
+impl PlayFacts {
+    fn offset(&self, by: usize) -> PlayFacts {
+        PlayFacts {
+            at: self.at + by,
+            ..self.clone()
+        }
+    }
+}
+
+/// One step's record: the events `reduce` or `begin_game` returned for game `seed`, with spans, marks,
+/// allowances and plays.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RunStream {
     pub seed: String,
@@ -388,6 +408,7 @@ pub struct RunStream {
     pub spans: Vec<RunSpan>,
     pub marks: Vec<DestroyMark>,
     pub allowances: Vec<AttackAllowance>,
+    pub plays: Vec<PlayFacts>,
 }
 
 impl RunStream {
@@ -398,6 +419,7 @@ impl RunStream {
             spans: Vec::new(),
             marks: Vec::new(),
             allowances: Vec::new(),
+            plays: Vec::new(),
         }
     }
 
@@ -414,6 +436,11 @@ impl RunStream {
 
     pub fn with_allowances(mut self, allowances: &[AttackAllowance]) -> RunStream {
         self.allowances.extend(allowances.iter().cloned());
+        self
+    }
+
+    pub fn with_plays(mut self, plays: &[PlayFacts]) -> RunStream {
+        self.plays.extend(plays.iter().cloned());
         self
     }
 
@@ -483,6 +510,7 @@ pub struct RunLog {
     pub spans: Vec<RunSpan>,
     pub marks: Vec<DestroyMark>,
     pub allowances: Vec<AttackAllowance>,
+    pub plays: Vec<PlayFacts>,
 }
 
 impl RunLog {
@@ -543,6 +571,7 @@ struct OpenStream {
     spans: Vec<RunSpan>,
     marks: Vec<DestroyMark>,
     allowances: Vec<AttackAllowance>,
+    plays: Vec<PlayFacts>,
     child: Option<Nested>,
 }
 
@@ -553,6 +582,7 @@ struct Nested {
     spans: Vec<RunSpan>,
     marks: Vec<DestroyMark>,
     allowances: Vec<AttackAllowance>,
+    plays: Vec<PlayFacts>,
 }
 
 /// This thread's open run record: kept streams and steps under way, innermost last.
@@ -585,6 +615,7 @@ impl RunRecord {
             log.marks.extend(stream.marks.iter().map(|mark| mark.offset(at)));
             log.allowances
                 .extend(stream.allowances.iter().map(|allowance| allowance.offset(at)));
+            log.plays.extend(stream.plays.iter().map(|play| play.offset(at)));
             end = at;
         }
         log
@@ -646,6 +677,7 @@ pub fn open_stream(seed: &str, events: *const Vec<GameEvent>) -> Option<usize> {
             spans: Vec::new(),
             marks: Vec::new(),
             allowances: Vec::new(),
+            plays: Vec::new(),
             child: None,
         });
         record.stack.len() - 1
@@ -675,14 +707,20 @@ pub fn close_stream(depth: Option<usize>, events: &[GameEvent], accepted: bool) 
                 spans: closed.spans,
                 marks: closed.marks,
                 allowances: closed.allowances,
+                plays: closed.plays,
             });
-        } else if !closed.spans.is_empty() || !closed.marks.is_empty() || !closed.allowances.is_empty() {
+        } else if !closed.spans.is_empty()
+            || !closed.marks.is_empty()
+            || !closed.allowances.is_empty()
+            || !closed.plays.is_empty()
+        {
             record.streams.push(RunStream {
                 seed: closed.seed,
                 events: events.to_vec(),
                 spans: closed.spans,
                 marks: closed.marks,
                 allowances: closed.allowances,
+                plays: closed.plays,
             });
         }
     });
@@ -700,6 +738,7 @@ pub fn adopt_nested_stream(sink: &EngineSink<'_>) {
         open.marks.extend(child.marks.iter().map(|mark| mark.offset(at)));
         open.allowances
             .extend(child.allowances.iter().map(|allowance| allowance.offset(at)));
+        open.plays.extend(child.plays.iter().map(|play| play.offset(at)));
         if child.len > 0 {
             open.spans
                 .push(RunSpan::game(at..at + child.len, GameStep::Playout));
@@ -714,6 +753,7 @@ pub fn truncate_run(sink: &EngineSink<'_>, events_at: usize) {
         open.spans.retain(|span| span.to <= events_at);
         open.marks.retain(|mark| mark.at < events_at);
         open.allowances.retain(|allowance| allowance.at < events_at);
+        open.plays.retain(|play| play.at < events_at);
         open.child = None;
     });
 }
@@ -781,6 +821,20 @@ pub fn close_game_span(sink: &EngineSink<'_>, from: Option<usize>, step: GameSte
     with_stream(sink, |open| {
         open.spans.push(RunSpan::game(from..to, step));
     });
+}
+
+/// I32: the facts of the `cardPlayed` `sink` pushes next, for `card` (R70, R1040, R5865401).
+pub fn record_play_facts(sink: &EngineSink<'_>, card: &CardInstance, cast: bool) {
+    if !recording() {
+        return;
+    }
+    let facts = PlayFacts {
+        at: sink.events.len(),
+        cast,
+        set_as: card.set_as.is_some(),
+        radiant: card.radiant,
+    };
+    with_stream(sink, |open| open.plays.push(facts));
 }
 
 /// `ctx`'s effect list marked `instance_id` destroyed (§6.3 Destroy).

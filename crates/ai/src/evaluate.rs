@@ -54,8 +54,9 @@ use crate::candidates::{Side, action_key, blow, cleaved_neighbours_with, side_of
 use crate::config::AI_TRAP_PROBE_OWN_PLAYS;
 use crate::config::{
     AI_ACTIVATION_PROBE_NODES, AI_AFFLICTION_TICKS, AI_ATTACK_HOOK_PROBE_NODES, AI_AWAKEN_PROBE_NODES,
-    AI_CLEAVE_BASE_SHARE, AI_CLEAVE_NEIGHBOUR_SHARE, AI_DEATH_PROBE_NODES, AI_EVAL, AI_EVOLVE_PROBE_NODES,
-    AI_FENG_SHUI_ROCK, AI_FRAGILE_KEPT_HEALTH, AI_HAND_ACTIVATION_PROBE_NODES, AI_INFINITE_MANA_MIN_FREED,
+    AI_CLEAVE_BASE_SHARE, AI_CLEAVE_NEIGHBOUR_SHARE, AI_DEATH_PROBE_NODES, AI_DISENCHANT_WATCH_CREDIT_KEYS,
+    AI_DISENCHANT_WATCH_DISENCHANTS, AI_EVAL, AI_EVOLVE_PROBE_NODES, AI_FENG_SHUI_ROCK,
+    AI_FRAGILE_KEPT_HEALTH, AI_HAND_ACTIVATION_PROBE_NODES, AI_INFINITE_MANA_MIN_FREED,
     AI_LANE_HOOK_PROBE_NODES, AI_LANE_HOOKS, AI_LOCKED_PLAYS, AI_PIECE_GRANT_PROBE_NODES, AI_PLAGUE_BOMBS,
     AI_PLAY_TRIGGER_PROBE_NODES, AI_PROMPT_ACTIVATION_PROBE_NODES, AI_SEARCH, AI_STAY_FIRING_PROBE_NODES,
     AI_STAY_FIRING_PROBES, AI_STAY_FIRING_REPEAT, AI_TAXED_PLAYS, AI_TRADED_UNFREED, AI_TRAP_PROBE_ANSWERS,
@@ -1798,6 +1799,31 @@ fn start_of_turn_effects(side: &PlayerState) -> i32 {
         .count() as i32
 }
 
+/// R7998002 to R7998004: `side`'s `never` player modifiers: Spell Damage and Lucky a point each, and an own
+/// Disenchant watch (R1853002) its mean Credits.
+fn lasting_mods_worth(side: &PlayerState, own: bool, w: &EvalWeights) -> f64 {
+    side.mods
+        .iter()
+        .filter(|held| matches!(held.expiry, ModifierExpiry::Never))
+        .map(|held| match &held.kind {
+            ModifierKind::SpellDamage { amount } => w.spell_damage * f64::from((*amount).max(0)),
+            ModifierKind::PlayerLucky { amount } => w.keyword.lucky * f64::from(*amount),
+            ModifierKind::DisenchantWatch { resume, .. } if own => {
+                let credits: Vec<f64> = AI_DISENCHANT_WATCH_CREDIT_KEYS
+                    .iter()
+                    .filter_map(|key| resume.data.get(*key).and_then(serde_json::Value::as_f64))
+                    .collect();
+                if credits.is_empty() {
+                    return 0.0;
+                }
+                let mean = credits.iter().sum::<f64>() / credits.len() as f64;
+                w.market_credit * mean * AI_DISENCHANT_WATCH_DISENCHANTS
+            }
+            _ => 0.0,
+        })
+        .sum()
+}
+
 /// R848, R849: `player`'s progress toward a held alternative win in [0, 1]: `condition_met`'s measure (hero
 /// health, graveyard count, `board_totals`' lesser acting-Unit total) over the threshold (met at ≤ 0).
 fn alt_win_progress(state: &GameState, player: PlayerId, condition: AltWinCondition, threshold: i32) -> f64 {
@@ -2126,6 +2152,9 @@ fn material(state: &GameState, player: PlayerId, seat: PlayerId, w: &EvalWeights
     // Its public player modifiers (R169): start-of-turn effects (R458) and closest alt win (R848).
     value += w.start_of_turn_effect * f64::from(start_of_turn_effects(side));
     value += alt_win_worth(state, player, w);
+    if w.lasting_player_mods_read {
+        value += lasting_mods_worth(side, player == seat, w);
+    }
     // R1225: on its controller's turn an unused base-face Jlarna is tributed at end of turn: worth nothing.
     let lapsing: Vec<String> = if state.active == player {
         credit_lapsing(state, player)
