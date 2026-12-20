@@ -53445,7 +53445,7 @@
       "pr": 8530,
       "provider": "claude-4",
       "question": "",
-      "round_tier": "strong",
+      "round_tier": "",
       "run_id": "50661753985",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-20T18:14:36Z",
