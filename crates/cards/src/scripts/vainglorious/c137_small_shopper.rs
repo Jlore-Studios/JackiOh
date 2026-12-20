@@ -13,7 +13,7 @@ const OVERLOAD: i32 = 1;
 
 fn face(radiant: bool) -> Script {
     Script {
-        cry: Some(hook(move |_ctx| {
+        cry: Some(hook(move |ctx| {
             vec![
                 cast_random(json_as(json!({
                     "query": { "tags": [Tag::ConsumableItem] },
@@ -21,7 +21,7 @@ fn face(radiant: bool) -> Script {
                     "radiant": radiant,
                     "targetEnemies": true,
                 }))),
-                next_turn_mana(json_as(json!({ "amount": -OVERLOAD }))),
+                next_turn_mana(json_as(json!({ "amount": -param_or(&*ctx, "overload", OVERLOAD) }))),
             ]
         })),
         ..Script::default()

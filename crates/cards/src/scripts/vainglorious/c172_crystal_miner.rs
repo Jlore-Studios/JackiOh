@@ -27,9 +27,9 @@ fn miner(radiant: bool) -> Script {
             modes: vec![],
             can_activate: None,
             has: None,
-            run: hook(move |_ctx| {
+            run: hook(move |ctx| {
                 vec![gain_resources(GainResourcesArgs {
-                    count: RESOURCES,
+                    count: param_or(&*ctx, "resources", RESOURCES),
                     radiant: radiant.then_some(true),
                     ..GainResourcesArgs::default()
                 })]

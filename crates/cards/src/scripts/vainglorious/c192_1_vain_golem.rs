@@ -10,7 +10,8 @@ use crate::query::roll_minion;
 
 pub const ID: &str = "vainglorious-192-1";
 
-const DEATH_MINIONS: i64 = 3;
+const DEATH_MINIONS: i32 = 3;
+const LUCKY: i32 = 1;
 const ATTACKS: &str = "attacks";
 
 fn golem_attacks(card: Option<&CardInstance>) -> i64 {
@@ -21,16 +22,19 @@ fn golem(radiant: bool) -> Script {
     Script {
         after_attack: Some(hook(|ctx| {
             let attacks = golem_attacks(ctx.live_self()) + 1;
+            let lucky = param_or(&*ctx, "lucky", LUCKY);
             vec![
                 remember(json_as(json!({ "key": ATTACKS, "value": attacks }))),
-                grant_keyword(json_as(json!({ "target": { "of": "self" }, "keyword": { "kind": "Lucky", "n": 1 } }))),
+                grant_keyword(json_as(
+                    json!({ "target": { "of": "self" }, "keyword": { "kind": "Lucky", "n": lucky } }),
+                )),
             ]
         })),
         death: Some(hook(move |ctx| {
             let Some(golem) = ctx.self_.clone() else {
                 return vec![];
             };
-            let count = DEATH_MINIONS + golem_attacks(Some(&golem));
+            let count = i64::from(param_or(&*ctx, "units", DEATH_MINIONS)) + golem_attacks(Some(&golem));
             let lucky = lucky_on(&*ctx.state, &golem) + luck_of(&*ctx.state, ctx.controller);
             (0..count)
                 .map(|_| roll_minion(&mut *ctx.sink.rng, lucky))
@@ -84,8 +88,11 @@ mod tests {
     }
 
     #[test]
-    fn declares_no_tuned_numbers() {
-        assert!(crate::card_def(ID).params.is_none());
+    fn declares_its_death_minions_and_lucky_at_the_printed_values() {
+        let params = crate::card_def(ID).params.clone().unwrap_or_default();
+        let printed: Vec<(&str, i32, i32)> =
+            params.iter().map(|param| (param.key.as_str(), param.base, param.radiant)).collect();
+        assert_eq!(printed, vec![("units", DEATH_MINIONS, DEATH_MINIONS), ("lucky", LUCKY, LUCKY)]);
     }
 
     #[test]

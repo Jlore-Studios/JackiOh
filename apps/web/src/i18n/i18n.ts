@@ -266,8 +266,15 @@ function onLocaleStorage(event: StorageEvent): void {
   if (typeof event.key === "string" && event.key !== LOCALE_STORAGE_KEY) return;
   const stored = readStored();
   if (stored === null) return;
-  // Already in force, or already loading it: no second load.
-  if (stored === (localeSwitch.switching ?? state.locale)) return;
+  // Already in force, or already loading it: no second load. Storage now holding the language in
+  // force means storage and memory agree again (R6984000), so a refused persist is owed no more.
+  if (stored === (localeSwitch.switching ?? state.locale)) {
+    if (localeSwitch.switching === null && localeUnsaved) {
+      localeUnsaved = false;
+      notify();
+    }
+    return;
+  }
   // `remember=false`: no persist, no visits restart, so the settled-visits count stays in the
   // tab where the change was made (R1916000). `deadline=true` reuses the timed loader, the busy
   // state and the failed state, and `latest` lets a later choice win. Never `setLocale` here:

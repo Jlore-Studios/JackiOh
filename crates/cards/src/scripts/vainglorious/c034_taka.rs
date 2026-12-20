@@ -6,7 +6,7 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-034";
 
-/// "For a turn" (R5237001).
+/// "Until your next turn" (R5237001).
 const TURNS: i32 = 1;
 
 pub fn script() -> CardScripts {

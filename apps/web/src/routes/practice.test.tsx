@@ -2465,6 +2465,28 @@ describe("R765 leaving a practice game: Save and leave, or Leave without saving"
     expect(readPracticeResumeState()).toBeNull();
   });
 
+  // #8441 (docs/implicit-states.md, K27): the tutorial's page reads a free game left unsaved as saved, for
+  // the page only, so it is offered on the banner rather than picked up, and /practice still picks it up.
+  it("R8375000 a free game left unsaved is offered on the tutorial page's banner, not picked up, and /practice still picks it up", async () => {
+    keep(KEPT, false);
+    visit("", "/tutorial");
+    const tutorial = routeHost();
+    renderRoute(tutorial);
+    await screen.findByTestId(T.resumeBanner);
+    await settle({ ticks: 10 });
+    expect(resumes(tutorial)).toEqual([]);
+    expect(tutorial.starts()).toEqual([]);
+    expect(screen.queryByTestId("game")).toBeNull();
+    expect(readPracticeResumeState(), "the page's saved mark is never written").toEqual({ config: KEPT, saved: false });
+    cleanup();
+
+    visit("", "/practice");
+    const practice = routeHost();
+    renderRoute(practice);
+    await screen.findByTestId("game");
+    expect(resumes(practice)).toEqual([KEPT]);
+  });
+
   it("R765 a Resume the worker cannot fold says so on the setup, and the banner is gone", async () => {
     keep(KEPT, true);
     renderRoute(routeHost({ resume: "failed" }));

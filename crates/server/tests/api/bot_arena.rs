@@ -597,3 +597,25 @@ async fn r7861010_leaving_the_arena_queue_counts_as_churn() {
         bot_call(&app, "POST", "/api/bot/v1/qualify", &reader, json!({ "deckId": o.deck_id }), None).await;
     assert_eq!(status, 403);
 }
+
+// #8441, docs/implicit-states.md state 39 (AR5): a ticket whose token is no longer live is cancelled by the
+// sweep (R7861005) before any pairing or house fill, no churn counted, its status `cancelled` with no match.
+#[tokio::test]
+async fn r7861005_the_sweep_cancels_a_ticket_whose_token_its_owner_revoked() {
+    let (app, o) = bench().await;
+    set_standing(&app, &o.token_id, BotStanding::Good).await;
+    house(&app, 1, 0).await;
+    let (status, body) = enqueue(&app, &o).await;
+    assert_eq!((status, body["status"].as_str()), (200, Some("open")), "{body}");
+    let enqueued = q!(app, bot_arena_tickets_open())[0].enqueued_at;
+    let path = format!("/api/account/bots/{}", o.token_id);
+    let (status, _, _) = call(&app, "DELETE", &path, Some(&o.account.token), json!({})).await;
+    assert_eq!(status, 200);
+    let report = sweep(&app, enqueued + BOT_ARENA_WAIT_MS).await.expect("a sweep");
+    assert!(report.started.is_empty(), "no house bot for a revoked token: {report:?}");
+    let ticket = q!(app, bot_arena_tickets_latest(&o.token_id)).expect("the ticket");
+    assert_eq!((ticket.status, ticket.match_id), (ArenaTicketStatus::Cancelled, None));
+    assert_eq!(report.cancelled, vec![ticket.id.clone()]);
+    assert!(q!(app, bot_arena_tickets_open()).is_empty());
+    assert!(app.bot_tally.take(&o.token_id).is_empty(), "the sweep's cancel is no churn");
+}

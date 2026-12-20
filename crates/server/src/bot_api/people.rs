@@ -26,20 +26,10 @@ use jackioh_shared::ranked::glicko2::{Glicko, START_GLICKO};
 use jackioh_shared::ranked::ladder::{Ladder, jlorious_floor, jlorious_order};
 use serde_json::json;
 
-use super::Via;
 use super::people_store::{BotReportRow, PeopleSeatKind, PeopleSeatRow, PeopleStanding, QueueTerms};
 use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, caller_of, ok_of, rate_limited};
 use crate::app::{App, now_ms};
 use crate::db::store::{PlayerSettingValue, QueueMode, StoreError, Ticket, TicketStatus, Tx, ladder_of_mode};
-
-/// The token a `Bot` route's caller acts as, and its account's id.
-fn token_of(req: &Req) -> Result<(String, String), ApiError> {
-    let caller = caller_of(req)?;
-    match &caller.via {
-        Via::Bot { token_id, .. } => Ok((caller.profile.id.clone(), token_id.clone())),
-        Via::Person => Err(super::token_refused()),
-    }
-}
 
 /// R7862000: refuses a token below the entry bar with 403 `bot_forbidden` (a refusal its hour counts,
 /// R7860010).
@@ -120,7 +110,7 @@ async fn ticket_view(app: &App, owner_id: &str, token_id: &str) -> Result<BotApi
 /// entry bar; R7862002: 409 when its account is in a game or queued, its person's included. The sweep this
 /// runs may pair it at once.
 pub async fn post_queue(app: &Arc<App>, req: Req, queue: PeopleQueue) -> ApiResult {
-    let (owner_id, token_id) = token_of(&req)?;
+    let (owner_id, token_id) = super::token_of(&req)?;
     entry_check(app, &token_id).await?;
     let profile = caller_of(&req)?.profile.clone();
     let choice = crate::api::decks::read_mode_choice(&req.body)?;
@@ -141,7 +131,7 @@ pub async fn post_queue(app: &Arc<App>, req: Req, queue: PeopleQueue) -> ApiResu
 /// `GET /api/bot/v1/queue` (`account:read`): the token's newest human-facing ticket, `status` `none` for none.
 /// A read keeps an open ticket alive, as a person's account read does (R897000).
 pub async fn get_queue(app: &Arc<App>, req: Req) -> ApiResult {
-    let (owner_id, token_id) = token_of(&req)?;
+    let (owner_id, token_id) = super::token_of(&req)?;
     let view = ticket_view(app, &owner_id, &token_id).await?;
     if view.status == ArenaTicketStatus::Open {
         app.queue_presence.touch(&owner_id, now_ms());
@@ -152,7 +142,7 @@ pub async fn get_queue(app: &Arc<App>, req: Req) -> ApiResult {
 /// `DELETE /api/bot/v1/ranked/queue` and `.../casual/queue`: leaves that queue. A ticket it cancels counts
 /// toward the token's queue churn (R7860010); its person's ticket is never touched.
 pub async fn delete_queue(app: &Arc<App>, req: Req, queue: PeopleQueue) -> ApiResult {
-    let (owner_id, token_id) = token_of(&req)?;
+    let (owner_id, token_id) = super::token_of(&req)?;
     let mut tx = app.db.begin(None).await?;
     let open = tx.tickets_open_for_profile(&owner_id).await?;
     let terms = match &open {
@@ -294,7 +284,7 @@ pub async fn seat_binding(
 /// `GET /api/bot/v1/match` (`account:read`): the match (or series) the token's account is in when this token
 /// drives its seat, so a bot finds the game a paired ticket or an accepted challenge started.
 pub async fn get_match(app: &Arc<App>, req: Req) -> ApiResult {
-    let (owner_id, token_id) = token_of(&req)?;
+    let (owner_id, token_id) = super::token_of(&req)?;
     let mut tx = app.db.begin(None).await?;
     let profile = tx.profiles_get_by_id(&owner_id).await?;
     let series = tx.series_active_for(&owner_id).await?;
@@ -373,7 +363,7 @@ pub async fn badges_of(
 /// for (Constructed when none is), never its hidden rating (R612).
 pub async fn get_rank(app: &Arc<App>, req: Req) -> ApiResult {
     use crate::api::ranked::{SeasonDeps, build_season_id};
-    let (_, token_id) = token_of(&req)?;
+    let (_, token_id) = super::token_of(&req)?;
     let ladder = match req.query.get("ladder").map(String::as_str) {
         None | Some("constructed") => Ladder::Constructed,
         Some("random") => Ladder::Random,
@@ -440,7 +430,7 @@ pub async fn delete_casual_queue(app: &Arc<App>, req: Req) -> ApiResult {
 
 /// R7862009: 404 unless this token drives its account's side of series `:id`.
 async fn series_check(app: &App, req: &Req) -> Result<(), ApiError> {
-    let (owner_id, token_id) = token_of(req)?;
+    let (owner_id, token_id) = super::token_of(req)?;
     let series_id = req.params.get("id").cloned().unwrap_or_default();
     let mut tx = app.db.begin(None).await?;
     let bound = tx.bot_people_seats_of_series(&series_id).await?;
@@ -473,7 +463,7 @@ pub async fn post_series_pick(app: &Arc<App>, req: Req) -> ApiResult {
 /// person's (`{ friendId }` and the room's mode choice), behind the entry bar. Counts in its owner's
 /// `CHALLENGES_PER_HOUR`. A token's challenge plays one game: Best of 1 or All Random.
 pub async fn post_challenge(app: &Arc<App>, req: Req) -> ApiResult {
-    let (_, token_id) = token_of(&req)?;
+    let (_, token_id) = super::token_of(&req)?;
     entry_check(app, &token_id).await?;
     if matches!(
         crate::api::decks::read_mode_choice(&req.body)?,
