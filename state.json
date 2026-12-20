@@ -79408,7 +79408,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8486": {
+        "at": "2026-12-20T12:43:44Z",
+        "why": "Confirmed: row 96.1's Radiant text (8.16-vainglorious.md:129) names no Radiant summon, and \u00a75.2 makes a made card Radiant only when its effect says so, yet c096_1_the_last_hero.rs:33,38,43,57 pass the face's flag. R7781013, which its test cites, rules only the exile order."
+      }
+    },
     "auto_approved": [
       "2026-12-19T22:42:15Z",
       "2026-12-19T22:42:15Z",
