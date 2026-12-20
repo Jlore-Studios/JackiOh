@@ -54239,6 +54239,8 @@
       }
     },
     "8528": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-20T18:18:01Z",
@@ -54252,8 +54254,11 @@
         "trail": "1 \\\"classicplus-029\\\\|meditativeplus\\\" /tmp/r8417/rt-final.txt | grep -o \\\"yardstick {[^}]*}\\\\|ranks-once ([0-9, ]*)\\\" | sed 's/,\\\"replied[^}]*//'; tail -1 /tmp/r8417/rt\u2026\n- Bash: {\"command\": \"sed 's/## after/## before/; s#OUT=/tmp/r8417/rt-final.txt#OUT=/tmp/r8417/rt-final-before.txt#; s# SWEEP_RETIME=\\\\$f# NO8417_1=1 NO8417_2=1 PF_NODES=0 SWEEP_RETIME=$f#' /tmp/r8417/after-o\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n- clippy -p jackioh-ai clean (fixed const assert), fmt ok, spec/comments/patches/catalog check ok (main release target cleaned of old-tree artifacts first: \u2026\n- Bash: {\"command\": \"sleep 90; grep -o \\\"^## .*\\\\|yardstick {[^}]*}\\\" /tmp/r8417/rt-final-before.txt | sed 's#/tmp/r8417/dumps/##;s/,\\\"replied[^}]*//;s/\\\"rawMs\\\":[0-9.]*,//'\"}\n- Bash: {\"command\": \"sleep 120; grep -o \\\"^## .*\\\\|yardstick {[^}]*}\\\" /tmp/r8417/rt-final-before.txt | sed 's#/tmp/r8417/dumps/##;s/,\\\"replied[^}]*//;s/\\\"rawMs\\\":[0-9.]*,//'\"}\n- Bash: {\"command\": \"grep -o \\\"^## .*\\\\|yardstick {[^}]*}\\\" /tmp/r8417/rt-final-before.txt | sed 's#/tmp/r8417/dumps/##;s/,\\\"replied[^}]*//;s/\\\"rawMs\\\":[0-9.]*,//'; date\"}\n- Bash: {\"command\": \"sleep 100; grep -o \\\"^## .*\\\\|yardstick {[^}]*}\\\" /tmp/r8417/rt-final-before.txt | sed 's#/tmp/r8417/dumps/##;s/,\\\"replied[^}]*//;s/\\\"rawMs\\\":[0-9.]*,//' | tail -6\"}\n- Bash: {\"command\": \"sleep 110; grep -o \\\"^## .*\\\\|yardstick {[^}]*}\\\" /tmp/r8417/rt-final-before.txt | sed 's#/tmp/r8417/dumps/##;s/,\\\"replied[^}]*//;s/\\\"rawMs\\\":[0-9.]*,//' | tail -5\"}\n- Bash: {\"command\": \"sleep 100; tail -2 /tmp/r8417/rt-final-before.txt | grep -o \\\"yardstick {[^}]*}\\\\|DONE\\\" | sed 's/,\\\"replied[^}]*//'\"}\n- Bash: {\"command\": \"sleep 90; tail -2 /tmp/r8417/rt-final-before.txt | grep -o \\\"yardstick {[^}]*}\\\\|DONE\\\" | sed 's/,\\\"replied[^}]*//'\"}\n- Bash: {\"command\": \"pkill -f before-only.sh; pkill -f \\\"jackioh-after2 sweep\\\"; sleep 1; cd /home/runner/work/_temp/work/item-8417 && (timeout 1500 cargo jackioh gate > /tmp/r8417/gate.log 2>&1; echo EXIT $\u2026\n- said: Gate is running alone. Meanwhile, removing the throwaway worktree (its binaries are copied, the gate doesn't need it).\n- Bash: {\"command\": \"git worktree remove --force ../jackioh-wt/old && git branch -D wt/old && git worktree list; rmdir ../jackioh-wt 2>/dev/null; git status --short\"}\n- Bash: {\"command\": \"git diff crates/ai/src/config.rs crates/ai/src/simulate.rs | sed -n '1,400p' | grep \\\"^[+-]\\\" | head -120\"}\n- Bash: {\"command\": \"sleep 30; tail -5 /tmp/r8417/gate.log | cut -c1-200\"}\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n- QUIET before (rt-final-before.txt): C+22 2753/545, M+22 2591/65, S22 2284/545, 183 2714/1020, 173 c2499 2472/1186, 114 2276/997, 115 2494/1131; C+29 befor\u2026\n- Bash: {\"command\": \"sleep 100; grep -v \\\"^\\\\s*\\\\(Finished\\\\|Running\\\\)\\\" /tmp/r8417/gate.log | grep -v slowest | cut -c1-200 | tail -6\"}\n- Bash: {\"command\": \"sleep 115; grep -v slowest /tmp/r8417/gate.log | cut -c1-200 | tail -4\"}\n- Bash: {\"command\": \"sleep 110; grep -v slowest /tmp/r8417/gate.log | cut -c1-250 | tail -4; date\"}\n- Bash: {\"command\": \"sleep 115; grep -v slowest /tmp/r8417/gate.log | cut -c1-250 | tail -4\"}\n- Bash: {\"command\": \"sleep 115; grep -v slowest /tmp/r8417/gate.log | cut -c1-250 | tail -4\"}\n- Bash: {\"command\": \"sleep 60; grep -v slowest /tmp/r8417/gate.log | cut -c1-300 | tail -4\"}\n- Bash: {\"command\": \"grep \\\"pinned\\\\|perf\\\" /tmp/r8417/gate.log | cut -c1-250 | head -30; cd /home/runner/work/_temp/work/item-8417 && grep -rn \\\"improve-dev-200\\\" crates/ai/src crates/tools/src --include=*.\u2026\n- Bash: {\"command\": \"f=crates/ai/tests/fixtures/pinned-improve-dev-200.json; grep -o 'stinkyscape-147-[12]\\\\|core-097\\\\|classicplus-027\\\\|vainglorious-083' $f | sort | uniq -c; sed -n 1090,1112p crates/tools\u2026\n- Bash: {\"command\": \"grep -n \\\"\\\\\\\"perf\\\\\\\"\\\\|Perf\\\\b\\\\|fn run_perf\\\\|pinned\\\" crates/tools/src/main.rs crates/tools/src/gate.rs | head -12; sed -n 120,140p crates/ai/tests/ai/pinned.rs\"}\n- Bash: {\"command\": \"sed -n 90,120p crates/ai/tests/ai/pinned.rs; grep -n \\\"FUSED_ZEPHYRS\\\" crates/ai/tests/ai/pinned.rs | head -2\"}\n- Bash: {\"command\": \"grep -n \\\"pub struct Args\\\" -A30 crates/tools/src/gate.rs | grep -n \\\"long\\\\|pub \\\" | head -20\"}\n- Bash: {\"command\": \"grep -n \\\"pub enum GateCommand\\\" -A20 crates/tools/src/gate.rs | head -24\"}\n- Bash: {\"command\": \"sed -n 1,30p crates/tools/src/perf.rs | grep \\\"//!\\\" | head -12; grep -n \\\"pinned\\\" crates/tools/src/perf.rs | head -3\"}\n- Bash: {\"command\": \"mkdir -p /tmp/r8417/keep && cp crates/ai/src/simulate.rs crates/tools/src/gate.rs /tmp/r8417/keep/ && grep -n \\\"pub fn run(args: Args)\\\" crates/tools/src/gate.rs | head -2; grep -n \\\"fn \u2026\n- Bash: {\"command\": \"sed -n 1477,1482p crates/tools/src/gate.rs; grep -n \\\"pinned_position(\\\" crates/tools/src/gate.rs | head; grep -n \\\"AI_BUDGET\\\\b\\\" crates/tools/src/gate.rs | head -3\"}\n- Bash: {\"command\": \"sed -n 1400,1420p crates/tools/src/gate.rs\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/tools/src/gate.rs'\\ns=open(p).read()\\nold=\\\"\\\"\\\"pub fn run(args: Args) -> Result<()> {\\n\\\"\\\"\\\"\\nnew=\\\"\\\"\\\"pub fn run(args: Args) -> Result<()> {\\n if std::en\u2026\n- Bash: {\"command\": \"B=/home/runner/work/JackiOh/JackiOh/target/release/jackioh; echo \\\"== mine\\\"; PIN_ONLY=1 $B gate 2>&1 | grep \\\"\\\\[pin\\\\]\\\" | cut -c1-140; echo \\\"== base (all off)\\\"; NO0=1 NO1=1 NO2=1 PI\u2026\n- Bash: {\"command\": \"cp /tmp/r8417/keep/simulate.rs crates/ai/src/simulate.rs && cp /tmp/r8417/keep/gate.rs crates/tools/src/gate.rs && git status --short && grep -c 'env::var' crates/ai/src/simulate.rs; git\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ni=s.index('## State'); j=s.index('## Log')\\nstate='''## State\\n\\nRun 12 DONE (report written). All code/tests/rulings/docs in plac\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the AI charges the slow steps behind the last sweep's eight remaining timeouts\"} --> ## What changed I replayed all eight games on the sweep's tree (`6de93df`) and found three uncharged expensive steps behind them. Each now has a charge, a ruling and `h\u2026"
       },
       "issue": 8417,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-20T20:47:51Z",
         "from_run": "50662134769",
         "gates": [
           {
@@ -54382,7 +54387,11 @@
         "source": "build",
         "until": "2026-12-20T21:14:14Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-20T20:44:14Z",
+      "run_id": "pending:5f05592c-1797799627",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17386128234,
@@ -54400,6 +54409,9 @@
         "provider": "claude-3",
         "run": "50662134769"
       },
+      "started_at": "2026-12-20T20:47:51Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -54595,9 +54607,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-20T20:46:52Z",
+    "at": "2026-12-20T20:47:51Z",
     "url": "",
-    "what": "review #8529 on claude-8"
+    "what": "review #8528 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-20T20:27:01Z",
