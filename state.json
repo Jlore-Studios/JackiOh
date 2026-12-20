@@ -52726,6 +52726,13 @@
     "8486": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-20T14:22:42Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "medium",
+        "why": "the planner gave no rating line"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
