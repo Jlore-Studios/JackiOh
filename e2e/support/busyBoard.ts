@@ -8,6 +8,7 @@ import type { KeywordKind } from "@jackioh/shared";
 
 import { KEYWORD_VISUALS } from "../../apps/web/src/cards/keywordVisuals.ts";
 import { constants, seedFor } from "./config.ts";
+import { ensureSeat } from "./hotseat.ts";
 import { cardId, handCountId, handRegionId, ts, zoneId } from "./testids.ts";
 import type { ActionInput, GameStateLike, Lane, PlayerId } from "./types.ts";
 
@@ -190,12 +191,6 @@ function plannedPlays(
     takenLanes.add(lane);
   }
   return plays;
-}
-
-function ensureSeat(player: PlayerId): void {
-  cy.jackioh().then((handle) => {
-    if (handle.seat !== player) cy.handOver();
-  });
 }
 
 /** One setup turn: play what is still missing and affordable, then hand over. */

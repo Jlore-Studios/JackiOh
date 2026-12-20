@@ -12,7 +12,7 @@ const RADIANT_PER: i32 = 2;
 fn aura(per: i32) -> AuraHook {
     aura_hook(move |a| {
         let me = a.self_.id.clone();
-        let gain = per * spell_damage_before_auras(a.state, a.self_.controller);
+        let gain = param_or(&a, "buff", per) * spell_damage_before_auras(a.state, a.self_.controller);
         if gain == 0 {
             return vec![];
         }

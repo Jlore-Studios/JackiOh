@@ -8,7 +8,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CATALOG } from "@jackioh/cards";
-import type { ActionBody, ActivationView, PendingOption, PendingView, PlayerView } from "@jackioh/shared";
+import { fillParams, type ActionBody, type ActivationView, type PendingOption, type PendingView, type PlayerView } from "@jackioh/shared";
 
 import { CARD_SETTINGS_DEFAULTS, INSPECT_HOVER, INSPECT_SHEET, closeInspect, writeCardSettings } from "../cards/index.ts";
 import { HOVER_DELAY_MS, LONG_PRESS_MS } from "../cards/inspect/constants.ts";
@@ -455,11 +455,11 @@ describe("R8395000 the Heroic choice shows each option's name and words", () => 
     resetLocaleForTests();
   });
 
-  /** The English `Name: words` lines under a Heroic card's `Heroic:` line, in order. */
+  /** The English `Name: words` lines (their `{key}` numbers filled in) under a Heroic card's `Heroic:` line, in order. */
   function printedOptions(defId: string, radiant: boolean): { name: string; words: string }[] {
     const def = CATALOG[defId];
     if (def === undefined) throw new Error(`no ${defId}`);
-    const lines = (radiant ? def.radiant.text : def.base.text).split("\n");
+    const lines = fillParams(def, radiant ? "radiant" : "base").split("\n");
     const at = lines.findIndex((line) => line.startsWith("Heroic: "));
     const names = (lines[at] ?? "").slice("Heroic: ".length).replace(/\.$/, "").split(/, | or /);
     return names.map((name) => {

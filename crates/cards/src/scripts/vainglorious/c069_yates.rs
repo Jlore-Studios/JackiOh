@@ -47,7 +47,11 @@ fn overwhelm(ctx: &EffectContext<'_>) -> Vec<Effect> {
         .map(|unit| freeze(json_as(json!({ "target": instance(&unit.id) }))))
         .collect();
     for unit in &enemies {
-        let amount = if stands_across(ctx.state, this, unit) { OVERWHELM_FACING } else { OVERWHELM_DAMAGE };
+        let amount = if stands_across(ctx.state, this, unit) {
+            param_or(ctx, "laneDamage", OVERWHELM_FACING)
+        } else {
+            param_or(ctx, "damage", OVERWHELM_DAMAGE)
+        };
         effects.push(damage(json_as(json!({ "to": instance(&unit.id), "amount": amount }))));
     }
     effects
@@ -55,8 +59,12 @@ fn overwhelm(ctx: &EffectContext<'_>) -> Vec<Effect> {
 
 fn cry(ctx: &mut EffectContext<'_>, balanced: bool) -> Vec<Effect> {
     heroic_option_effects(ctx, &OPTIONS, |option| match option {
-        FLAIL if balanced => vec![ramp_attacks_units(json_as(json!({ "of": "self" })), FLAIL_ATTACKS, FLAIL_PERCENT)],
-        FLAIL => vec![ramp_attacks(json_as(json!({ "of": "self" })), FLAIL_ATTACKS, FLAIL_PERCENT)],
+        FLAIL => {
+            let of = json_as(json!({ "of": "self" }));
+            let attacks = param_or(&*ctx, "attacks", FLAIL_ATTACKS);
+            let percent = param_or(&*ctx, "percent", FLAIL_PERCENT);
+            if balanced { vec![ramp_attacks_units(of, attacks, percent)] } else { vec![ramp_attacks(of, attacks, percent)] }
+        }
         OVERWHELM => overwhelm(ctx),
         MANDATE => vec![stack_onto(StackOntoArgs {
             target: json_as(json!({ "of": "chosen" })),
@@ -82,7 +90,7 @@ fn wolfs_maw(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
 fn maw_activate() -> ActivationDecl {
     ActivationDecl {
         id: MAW.to_string(),
-        label: "Pull an enemy Unit into Defense Position in front of this. Its Attack is 0 until end of turn"
+        label: "Pull an enemy Unit into Defense Position in front of this. Its Attack is 0 this turn"
             .to_string(),
         uses: ActivationUses::Count(1),
         cost: None,

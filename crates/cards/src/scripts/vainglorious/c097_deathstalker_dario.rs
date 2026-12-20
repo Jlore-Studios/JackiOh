@@ -14,7 +14,7 @@ pub const ID: &str = "vainglorious-097";
 const YATES: &str = "vainglorious-069";
 const MOUSE: &str = "vainglorious-097-1";
 const COMPANION: &str = "vainglorious-097-2";
-const MICE: usize = 3;
+const MICE: i32 = 3;
 const HUNT_DAMAGE: i32 = 2;
 const RADIANT_HUNT_DAMAGE: i32 = 4;
 const ETERNAL_HUNT: &str = "eternalHunt";
@@ -27,9 +27,9 @@ fn mouse_for_opponent(radiant: bool) -> Effect {
     summon(json_as(json!({ "defId": MOUSE, "player": "enemy", "radiant": radiant })))
 }
 
-fn eternal_hunt(radiant: bool) -> Vec<Effect> {
+fn eternal_hunt(radiant: bool, amount: i32) -> Vec<Effect> {
     let mut effects = vec![damage_all(json_as(json!({
-        "amount": if radiant { RADIANT_HUNT_DAMAGE } else { HUNT_DAMAGE },
+        "amount": amount,
         "side": "enemy",
         "heroes": false,
     })))];
@@ -48,11 +48,12 @@ fn eternal_hunt(radiant: bool) -> Vec<Effect> {
 
 fn cry(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     if heroic_mighty(ctx.state, ctx.controller, YATES) {
-        return eternal_hunt(radiant);
+        let amount = param_or(&*ctx, "damage", if radiant { RADIANT_HUNT_DAMAGE } else { HUNT_DAMAGE });
+        return eternal_hunt(radiant, amount);
     }
     let mut effects =
         vec![add_wherever(AddWhereverArgs { def_id: YATES.to_string(), radiant: radiant.then_some(true) })];
-    effects.extend((0..MICE).map(|_| {
+    effects.extend((0..param_or(&*ctx, "mice", MICE)).map(|_| {
         if radiant {
             mouse_for_opponent(true)
         } else {

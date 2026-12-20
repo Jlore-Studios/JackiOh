@@ -22,6 +22,7 @@ const OPTIONS: [&str; 4] = [CAPTAIN, PURSUIT, STORMGUARD, TREMOR];
 const TRIBUTE: i32 = 3;
 const RADIANT_TRIBUTE: i32 = 1;
 const TREMOR_DAMAGE: i32 = 2;
+const CAPTAIN_ARMOR: i32 = 1;
 fn instance(id: &str) -> Value {
     json!({ "of": "instance", "instanceId": id })
 }
@@ -53,7 +54,7 @@ fn blast_tremor(ctx: &EffectContext<'_>) -> Vec<Effect> {
         .map(|id| vanilla(json_as(json!({ "instanceId": id }))))
         .collect();
     effects.push(damage_all(json_as(json!({
-        "amount": TREMOR_DAMAGE,
+        "amount": param_or(ctx, "damage", TREMOR_DAMAGE),
         "side": "enemy",
         "heroes": true,
     }))));
@@ -64,7 +65,8 @@ fn option_keywords() -> ConditionalKeywordsHook {
     Arc::new(|args: HookArgs<'_>| {
         let mut keywords = Vec::new();
         if has_option(args.self_, CAPTAIN) {
-            let armor = subdued_count(args.state, args.self_.controller);
+            let armor =
+                param_or(&args, "armor", CAPTAIN_ARMOR) * subdued_count(args.state, args.self_.controller);
             if armor > 0 {
                 keywords.push(Keyword::Armor { n: armor });
             }
