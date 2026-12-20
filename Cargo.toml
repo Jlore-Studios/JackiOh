@@ -92,6 +92,9 @@ opt-level = 2
 [profile.test.package.indexmap]
 opt-level = 2
 
+# The dungeon run and the puzzles at opt-level 2 too (#8354): the puzzle solver keys every state it walks by
+# serializing it, and `serde_json`'s `GameState` serializer is instantiated in this crate, so at 0 the key
+# took about 270 µs a node against `reduce`'s 230; at 2 it takes about 25.
 [profile.test.package.jackioh-run]
 opt-level = 2
 

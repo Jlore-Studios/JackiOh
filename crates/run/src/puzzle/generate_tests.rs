@@ -488,7 +488,7 @@ fn r8354005_the_last_hit_does_not_split_a_solution() {
 }
 
 /// R8354000: Easy's acceptance over a wider sweep of seeds, with what each tier's seeds spent. Medium and Hard
-/// are left to issue #FOLLOWUP: at today's solver speed one of their candidates' searches alone takes minutes.
+/// are left to issue #8445: at today's solver speed one of their candidates' searches alone takes minutes.
 #[test]
 #[ignore = "daily: every goal family over DAILY_SWEEP_SEEDS; r8354000_r8354001_r8354003_each_easy_goal_generates_a_judged_puzzle_and_the_sweep_is_pinned keeps the generator's rules per pull request"]
 fn daily_generator_acceptance_rates() {
