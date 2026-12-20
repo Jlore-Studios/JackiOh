@@ -74,10 +74,7 @@ runs:
         # Spec 49 (R3074000): the dev dashboard's client on :5174, proxying /api to the server
         # (apps/admin/vite.config.ts).
         nohup pnpm --dir apps/admin exec vite preview > "$RUNNER_TEMP/admin.log" 2>&1 &
-        # TEMPORARY (#8465): under gdb, so a stack overflow prints the overflowing thread's frames.
-        command -v gdb >/dev/null || sudo apt-get install -y -qq gdb >/dev/null
-        nohup gdb -q -batch -ex "set print thread-events off" -ex "handle SIGPIPE nostop noprint pass" -ex run -ex "bt -60" -ex "bt 60" \
-          --args target/release/jackioh-server > "$RUNNER_TEMP/server.log" 2>&1 &
+        nohup target/release/jackioh-server > "$RUNNER_TEMP/server.log" 2>&1 &
 
     # /api/catalog is the one route R163 makes unauthenticated, so a 200 means the catalog really
     # registered. `localhost`, not `127.0.0.1`: `vite preview` may bind the IPv6 loopback only, and
@@ -134,7 +131,7 @@ runs:
     - name: the server's last lines when it fails
       if: failure()
       shell: bash
-      run: tail -n 260 "$RUNNER_TEMP/server.log" || true
+      run: tail -n 150 "$RUNNER_TEMP/server.log" || true
 
     # e2e/artifacts/*: e2e/cypress.config.ts puts screenshots under `artifacts/screenshots`. `warn`
     # rather than `ignore`, because a red run with no screenshot is itself a finding
