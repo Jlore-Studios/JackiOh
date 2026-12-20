@@ -83062,7 +83062,7 @@
         "why": "closed unbuilt by a person (completed)"
       }
     ],
-    "idle_since": null,
+    "idle_since": "2026-12-20T20:36:55Z",
     "last_area": "tests",
     "last_run": "2026-12-20T13:24:17Z",
     "provider": null,
