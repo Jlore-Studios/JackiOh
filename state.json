@@ -48751,11 +48751,11 @@
           {
             "family": "claude",
             "provider": "claude-3",
-            "run": "50658564206",
+            "run": "50672811214",
             "tier": "strong"
           }
         ],
-        "sha": "3c95a37668df9ebe9cc6ecc6e97f6fa29bbdb0f0",
+        "sha": "3cc2f3dfff3d44536784a794f2549588b26fee78",
         "tiers": {
           "claude": "strong"
         }
