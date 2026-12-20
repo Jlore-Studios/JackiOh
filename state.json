@@ -48495,7 +48495,7 @@
         "provider": "claude-1",
         "round_tier": "strong",
         "rounds_on": 8403,
-        "rounds_used": 0,
+        "rounds_used": 1,
         "since": "2026-12-20T03:49:56Z",
         "source": "ci",
         "until": "2026-12-20T06:36:45Z"
