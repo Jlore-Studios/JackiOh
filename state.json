@@ -50079,6 +50079,13 @@
           "claude": "medium"
         }
       }
+    },
+    "8451": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-20T01:21:12Z",
+      "issue": 8433,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
