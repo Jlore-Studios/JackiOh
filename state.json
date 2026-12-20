@@ -51180,6 +51180,7 @@
         "by": "`claude` (strong)",
         "sha": "07b1c2d0d3e495390a34d85449a06e46b5036f8b"
       },
+      "closed_at": "2026-12-20T09:35:12Z",
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -51191,6 +51192,7 @@
       "last_findings": [],
       "live": "reviewing",
       "merge_owner": "claude-8",
+      "merged": true,
       "pending_request": false,
       "provider": "claude-8",
       "question": "",
