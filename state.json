@@ -37279,7 +37279,7 @@
       "started_at": "2026-12-20T04:33:04Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 3
     },
     "7999": {
       "action": "plan",
