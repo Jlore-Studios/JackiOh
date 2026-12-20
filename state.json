@@ -36611,19 +36611,15 @@
           8457,
           8450,
           8403,
-          8091,
-          7982
+          8091
         ],
-        "building": [
-          7982
-        ],
+        "building": [],
         "ends": "2026-12-20T07:55:09Z",
         "paths": [
           "crates/ai/src/config.rs",
           "crates/ai/tests/ai/mod.rs",
           "crates/ai/README.md",
-          "crates/engine/src/damage.rs",
-          "crates/cards/src/scripts/vainglorious/c103_crystal_hoarder.rs"
+          "crates/engine/src/damage.rs"
         ],
         "since": "2026-12-20T05:55:09Z"
       },
