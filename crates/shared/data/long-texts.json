@@ -1862,6 +1862,12 @@
         "en": "Tradable, Starship Piece.\nWhen the Starship this is fused into launches, summon {matrices|copy|copies} of that Starship, each already launched and holding a copy of every piece it holds, into your open Starship zones. A copy does not launch, so its own When launched effects don't happen."
       }
     },
+    "vainglorious-072": {
+      "base": {
+        "en": "Rush, Ranged, Crit 25.\nThis can attack {attacks|time|times} each turn. Each target of its critical strikes is Frozen.\nEmbiggened (+1): Durability 1, and it gains \"Activate: Burn {burn} an enemy, a Unit or the hero, that has {burn} or less Health.\"",
+        "zh": "突袭，远程，暴击25。\n此单位每回合可以攻击{attacks}次。其暴击的每个目标都会被冻结。\n加码(+1)：耐久1，并获得“激活：对一个生命值为{burn}或更低的敌人（单位或英雄）施加燃烧{burn}。”"
+      }
+    },
     "vainglorious-203": {
       "base": {
         "en": "Deal {damage} damage to any Unit or hero, yours or the enemy's. If that destroys a Unit, summon a fresh copy of it on your side."

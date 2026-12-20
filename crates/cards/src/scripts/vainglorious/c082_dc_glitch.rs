@@ -16,12 +16,13 @@ fn face(ends_turn: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
             let weights = [param(&*ctx, "ban"), param(&*ctx, "nothing"), param(&*ctx, "immune")];
+            let turns = param_or(&*ctx, "turns", IMMUNE_OWN_TURNS);
             let own = ctx.self_.as_ref().map_or(0, |card| lucky_on(ctx.state, card));
             let lucky = own + if ctx.embiggened { EMBIGGENED_LUCKY } else { 0 };
             let outcome = ctx.sink.rng.lucky_outcome(&weights, lucky);
             let mut effects = match outcome {
                 BANNED => vec![lose_game(json_as(json!({})))],
-                IMMUNE => vec![make_hero_immune(json_as(json!({ "ownTurns": IMMUNE_OWN_TURNS })))],
+                IMMUNE => vec![make_hero_immune(json_as(json!({ "ownTurns": turns })))],
                 _ => vec![],
             };
             if ends_turn {

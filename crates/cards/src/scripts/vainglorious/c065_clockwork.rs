@@ -13,7 +13,8 @@ const DISCOUNT: i32 = 1;
 fn face() -> Script {
     Script {
         end_of_turn: Some(hook(|ctx| {
-            let times = improved_by_spell_damage(ctx.state, ctx.controller, TIMES);
+            let printed = param_or(&*ctx, "times", TIMES);
+            let times = improved_by_spell_damage(ctx.state, ctx.controller, printed);
             (0..times)
                 .map(|_| discount_random_in_hand(json_as(json!({ "amount": DISCOUNT }))))
                 .collect()
