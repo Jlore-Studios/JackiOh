@@ -49451,7 +49451,7 @@
       "verdict_rounds": 1
     },
     "8417": {
-      "action": "build",
+      "action": "plan",
       "asks": [],
       "audit_tier": "",
       "died": 0,
@@ -49467,7 +49467,7 @@
       "interruptions": 0,
       "kind": "build",
       "last_findings": [],
-      "live": "building",
+      "live": "planning",
       "owner": "claude-3",
       "owner_since": "2026-12-20T09:35:43Z",
       "owner_why": "its final audit of `de81dc54fe47` asked for changes, and the auditor fixes its own findings",
@@ -49480,14 +49480,14 @@
       "previous_branch": "bot/old/issue-8417-20261220-1221",
       "previous_pr": 8450,
       "previous_why": "it failed 3 times at `difficulty:medium` (`claude-3` (claude, opus) rejected it: `task`: Three of the eight cards (S #22 Gatinsir, C+ #22 Blood Moon, M+ #22 Mountaintop Garden) were reached but their slow step was not found or ch; `claude-3` (claude, opus) rejected it: `crates/ai/src/simulate.rs:1028`: The new `turn_scorer_forecast` refusal makes an End turn into a Wardrum Blob's turn impossible on any slice under 201 nodes, an; `claude-3` (claude, opus) rejected it: `task`: Three of the eight c",
-      "provider": "claude-4",
+      "provider": "claude-3",
       "question": "",
       "queued_at": "2026-12-20T12:21:35Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "",
-      "run_id": "50556864014",
+      "run_id": "pending:fd332d5c-1797769516",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-20T00:00:46Z",
+      "started_at": "2026-12-20T12:25:57Z",
       "stop_requested": false,
       "strike_log": [],
       "strikes": 0,
@@ -52962,9 +52962,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-20T12:25:04Z",
+    "at": "2026-12-20T12:25:57Z",
     "url": "",
-    "what": "revise #8472 on claude-3"
+    "what": "plan #8417 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-20T12:07:56Z",
