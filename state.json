@@ -51145,6 +51145,13 @@
         "sha": "9c66b0970256847c140d9fc853623991848acb12",
         "tiers": {}
       }
+    },
+    "8466": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-20T05:55:16Z",
+      "issue": 8461,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
