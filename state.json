@@ -48693,7 +48693,7 @@
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-20T13:04:07Z",
+      "feedback_since": "2026-12-20T16:39:10Z",
       "forced": false,
       "handoff": {
         "at": "2026-12-20T14:47:28Z",
@@ -48712,7 +48712,7 @@
       "merge_owner": "claude-7",
       "pending_request": false,
       "provider": "claude-3",
-      "question": "What do you want done about the e2e smoke failure? A person can read `server.log` in the `cypress-smoke-2-of-3` artifact of CI run 50626639221 (and its `client.log`) to see why the server stopped, or CI can simply be run again.",
+      "question": "",
       "queued_at": "2026-12-20T16:38:17Z",
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
@@ -48737,7 +48737,7 @@
         "provider": "claude-7",
         "run": "50635927637"
       },
-      "source": "decision",
+      "source": "",
       "started_at": "2026-12-20T16:39:10Z",
       "stop_requested": false,
       "taken_asks": [],
