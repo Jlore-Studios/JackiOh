@@ -1418,7 +1418,7 @@ impl FuzzFailure {
 
 /// The step a failing seed stopped at, printed under its `message:`: the action, those before it and one
 /// step's events, capped by `TRACE_EVENTS_SHOWN`. Built only on a failure, outside `signature_of`. The Duos
-/// waves build it over their own log and event types (`StepTrace::new` is generic over both, #7386).
+/// waves build it over their own log and events (#7386).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct StepTrace {
     /// Which step: `step 12`, `before step 12`, `step 12 (refused)`, `setup` or `I14 branch after step 12`.
@@ -1437,7 +1437,6 @@ pub(crate) struct StepTrace {
 }
 
 impl StepTrace {
-    /// The trace of one step over any action and event types; `event_type` names an event in `by_type`.
     pub(crate) fn new<A: Serialize, E: Serialize>(
         label: String,
         acting: Option<&A>,
@@ -1584,7 +1583,6 @@ impl StepTrace {
     }
 }
 
-/// A 1v1 event's type name in `by_type`.
 fn game_event_type(event: &GameEvent) -> String {
     event.event_type().as_str().to_string()
 }
