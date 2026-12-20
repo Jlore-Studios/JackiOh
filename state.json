@@ -36396,6 +36396,7 @@
           "crates/ai/src/config.rs",
           "crates/ai/tests/ai/mod.rs",
           "crates/ai/README.md",
+          "crates/ai/src/evaluate.rs",
           "crates/ai/src/simulate.rs"
         ],
         "since": "2026-12-20T04:21:11Z"
