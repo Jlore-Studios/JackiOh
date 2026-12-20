@@ -2500,7 +2500,7 @@
   display: flex;
   flex-direction: row-reverse;
   align-items: center;
-  gap: 1px;
+  gap: 0.125em;
   line-height: 1;
   pointer-events: none;
 }
@@ -2525,7 +2525,7 @@
   display: flex;
   align-items: center;
   gap: 0.1em;
-  padding: 0 1px;
+  padding: 0 0.125em;
   background: var(--pal-slate-900);
   color: var(--pal-slate-100);
   font-weight: 800;
