@@ -48952,9 +48952,11 @@
         "by": "`claude` (strong)",
         "sha": "7933f81273b12b41f38b9c07561490bf4037b88d"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-19T23:01:51Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-19T23:39:41Z",
         "family": "claude",
@@ -48964,6 +48966,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/engine/tests/rules/keyword_sums_view.rs'\\ns=open(p).read()\\ns=s.replace('''const FIELD: &str = \\\"ks-field\\\";\\n''','''const FIELD: &str = \\\"ks-field\\\";\\n/// A\u2026\n- Bash: {\"command\": \"cp crates/engine/src/view_for.rs /tmp/view_for.bak && python3 - <<'EOF'\\np='crates/engine/src/view_for.rs'\\ns=open(p).read()\\na=''' .or_else(|| crate::instance_view::durability_keywords_\u2026\n- said: The new test fails without the fold and `view_for.rs` is restored. Now the remaining checks.\n- Bash: {\"command\": \"cargo fmt --check && cargo clippy -p jackioh-engine --all-targets --features testkit -- -D warnings 2>&1 | tail -3; cargo jackioh spec check 2>&1 | tail -3; git status --short\", \"timeout\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: follow-up to #8406 from the after-merge spot-check\"} --> This adds the missing proving test for R8396000's face-up backrow fold. It is a test-only change in `crates/engine/tests/rules/keyword_sums_view.rs`, and `view_for.rs` and the spec are untouched. \u2026"
       },
+      "interruptions": 0,
       "issue": 8419,
       "kind": "review",
       "live": "reviewing",
