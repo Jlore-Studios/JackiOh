@@ -36295,6 +36295,7 @@
       "asks": [],
       "file_wait": {
         "behind": [
+          8464,
           8457,
           8450,
           8400,
@@ -36303,8 +36304,9 @@
         "building": [],
         "ends": "2026-12-20T06:01:34Z",
         "paths": [
-          "crates/ai/README.md",
+          "crates/ai/tests/ai/mod.rs",
           "crates/ai/src/config.rs",
+          "crates/ai/README.md",
           "crates/cards/src/scripts/vainglorious/"
         ],
         "since": "2026-12-20T04:01:34Z"
