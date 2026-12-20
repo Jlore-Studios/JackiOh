@@ -775,7 +775,7 @@
         "en": "Choose one. It happens at the start of your turn {turns|turn|turns} from now, counting only your own turns, before you draw:\nDeal {damage} damage to every enemy Unit and then to the enemy hero, each hit with Pierce and Lifesteal.\nOr add {cards|random Radiant Jlockeed card|random Radiant Jlockeed cards} to your hand, and each costs ({suppliesCost}).\nEmbiggened (+1): It happens {embiggenedTurns|turn|turns} from now instead, and deals {embiggenedDamage} damage or adds {embiggenedCards} such cards."
       },
       "radiant": {
-        "en": "Choose one. It happens at the start of your turn {turns|turn|turns} from now, counting only your own turns, before you draw:\nDeal {damage} damage to every enemy Unit and then to the enemy hero, each hit with Pierce and Lifesteal.\nOr add {cards|random Radiant Jlockeed card|random Radiant Jlockeed cards} to your hand, and each costs ({suppliesCost}) and is Buffed 3 times.\nEmbiggened (+1): It happens {embiggenedTurns|turn|turns} from now instead, and deals {embiggenedDamage} damage or fills your hand with such cards, each costing ({suppliesCost}) and Buffed 3 times."
+        "en": "Choose one. It happens at the start of your turn {turns|turn|turns} from now, counting only your own turns, before you draw:\nDeal {damage} damage to every enemy Unit and then to the enemy hero, each hit with Pierce and Lifesteal.\nOr add {cards|random Radiant Jlockeed card|random Radiant Jlockeed cards} to your hand at ({suppliesCost}), and Buff each 3 times.\nEmbiggened (+1): It happens {embiggenedTurns|turn|turns} from now instead, and deals {embiggenedDamage} damage or fills your hand with such cards, each costing ({suppliesCost}) and Buffed 3 times."
       }
     },
     "meditativeplus-016": {

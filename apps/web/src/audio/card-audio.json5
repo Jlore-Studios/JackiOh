@@ -5109,7 +5109,7 @@
       hit: { voice: "plain", effect: ["poisonRelease", "poisonTail"] },
     },
     "stinkyscapeplus-154": { // Chaos Accelerator
-      play: { voice: "wobble" },
+      play: { voice: "wobble", effect: "engineRev" },
       attack: { voice: "wobble" },
       death: { voice: "wobble" },
       hurt: { voice: "wobble", effect: "metalClank" },

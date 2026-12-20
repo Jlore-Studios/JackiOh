@@ -182,10 +182,10 @@
     },
     "meditativeplus-004": {
       "base": {
-        "en": "Choose one: in {turns|turn|turns}, deal {damage} Pierce Lifesteal damage to each enemy; or add {cards} Radiant Jlockeed cards at ({suppliesCost}).\nEmbiggened (+2): Bigger, later."
+        "en": "Choose one: in {turns|turn|turns}, deal {damage} Pierce Lifesteal damage to each enemy; or add {cards} Radiant Jlockeed cards at ({suppliesCost}).\nEmbiggened (+1): Bigger, later."
       },
       "radiant": {
-        "en": "Choose one: in {turns|turn|turns}, deal {damage} Pierce Lifesteal damage to each enemy; or add {cards} Radiant Jlockeed cards at ({suppliesCost}).\nEmbiggened (+2): Bigger, later."
+        "en": "Choose one: in {turns|turn|turns}, deal {damage} Pierce Lifesteal damage to each enemy; or add {cards} Radiant Jlockeed cards at ({suppliesCost}) and Buff them 3 times.\nEmbiggened (+1): Bigger."
       }
     },
     "meditativeplus-020": {
