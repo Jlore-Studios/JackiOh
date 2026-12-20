@@ -50784,7 +50784,7 @@
       }
     },
     "8450": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "audit_tier": "",
       "ci_early": true,
@@ -50810,9 +50810,9 @@
       },
       "interruptions": 0,
       "issue": 8417,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "fixing-ci",
+      "live": "reviewing",
       "pending_request": false,
       "provider": "claude-3",
       "question": "",
@@ -50821,7 +50821,7 @@
       "review_floor": "",
       "review_notes": "",
       "round_tier": "",
-      "run_id": "50607008930",
+      "run_id": "pending:bda4885b-1797758871",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "review",
@@ -50841,7 +50841,7 @@
         "run": "50575178835"
       },
       "source": "",
-      "started_at": "2026-12-20T09:21:41Z",
+      "started_at": "2026-12-20T09:28:24Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -52537,9 +52537,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-20T09:24:42Z",
+    "at": "2026-12-20T09:28:24Z",
     "url": "",
-    "what": "plan #8477 on claude-3"
+    "what": "review #8450 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-20T09:14:49Z",
