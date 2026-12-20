@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 
 import { adminApi } from "./api.ts";
 import { Players } from "./Players.tsx";
+import { REPLAY_PAGE } from "./test/canned.ts";
 import { fakeFetch, type Route } from "./test/fakes.ts";
 import { testids } from "./testids.ts";
 import { USERNAME_MIN_LENGTH } from "./wire.ts";
@@ -198,5 +199,74 @@ describe("Players", () => {
     expect(screen.getAllByTestId(testids.playerRow).map((row) => row.getAttribute("data-profile-id"))).toEqual([
       "p-maxine",
     ]);
+  });
+
+  it("R6080000 a kept match shows Open and a purged one none", async () => {
+    const { fake, user } = open({
+      "GET /api/admin/players?name=max": { body: { players: [MAX], more: false } },
+      "GET /api/admin/players/p-max/matches": { body: { matches: [match("m-1"), match("m-2", false)], nextBefore: null } },
+    });
+    await search(user, "max");
+    await user.click(await screen.findByTestId(testids.playerChoose));
+    const rows = await screen.findAllByTestId(testids.playerMatchRow);
+    const [kept, purged] = rows;
+    if (kept === undefined || purged === undefined) throw new Error("both rows");
+    expect(within(kept).getByTestId(testids.playerMatchOpen)).toBeInTheDocument();
+    expect(within(purged).queryByTestId(testids.playerMatchOpen)).toBeNull();
+    expect(screen.getAllByTestId(testids.playerMatchOpen)).toHaveLength(1);
+    expect(fake.calls.filter((call) => call.url.includes("/replays/"))).toHaveLength(0);
+  });
+
+  it("R6024000 Open shows the match's replay in place of the list", async () => {
+    const replay = "/api/admin/replays/m-1?seat=p1&from=0";
+    const { fake, user } = open({
+      "GET /api/admin/players?name=max": { body: { players: [MAX], more: false } },
+      "GET /api/admin/players/p-max/matches": { body: { matches: [match("m-1")], nextBefore: null } },
+      [`GET ${replay}`]: { body: REPLAY_PAGE },
+    });
+    await search(user, "max");
+    await user.click(await screen.findByTestId(testids.playerChoose));
+    await user.click(await screen.findByTestId(testids.playerMatchOpen));
+    const game = await screen.findByTestId(testids.game);
+    expect(game).toHaveAttribute("data-kind", "replay");
+    expect(game).toHaveAttribute("data-match-id", "m-1");
+    expect(fake.sent("GET", replay)).toHaveLength(1);
+    expect(screen.queryByTestId(testids.playerMatches)).toBeNull();
+    expect(screen.queryByTestId(testids.playerMatchRow)).toBeNull();
+  });
+
+  it("R6080000 Back returns to the list with its pages and cursor and reads nothing", async () => {
+    const { fake, user } = open({
+      "GET /api/admin/players?name=max": { body: { players: [MAX], more: false } },
+      "GET /api/admin/players/p-max/matches": { body: { matches: [match("m-1"), match("m-2")], nextBefore: CURSOR } },
+      [`GET /api/admin/players/p-max/matches?before=${CURSOR}`]: {
+        body: { matches: [match("m-3")], nextBefore: CURSOR },
+      },
+      "GET /api/admin/replays/m-3?seat=p1&from=0": { body: REPLAY_PAGE },
+    });
+    await search(user, "max");
+    await user.click(await screen.findByTestId(testids.playerChoose));
+    await screen.findAllByTestId(testids.playerMatchRow);
+    await user.click(screen.getByTestId(testids.playerMatchesOlder));
+    await waitFor(() => {
+      expect(screen.getAllByTestId(testids.playerMatchRow)).toHaveLength(3);
+    });
+    const third = screen.getAllByTestId(testids.playerMatchRow)[2];
+    if (third === undefined) throw new Error("the third row");
+    await user.click(within(third).getByTestId(testids.playerMatchOpen));
+    expect(await screen.findByTestId(testids.game)).toHaveAttribute("data-match-id", "m-3");
+    const players = fake.calls.filter((call) => call.url.includes("/api/admin/players")).length;
+    await user.click(screen.getByTestId(testids.gameBack));
+    expect(screen.queryByTestId(testids.game)).toBeNull();
+    expect(screen.getAllByTestId(testids.playerMatchRow).map((row) => row.getAttribute("data-match-id"))).toEqual([
+      "m-1",
+      "m-2",
+      "m-3",
+    ]);
+    expect(screen.getByTestId(testids.playerMatchesOlder)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Max's matches" })).toBeInTheDocument();
+    expect(fake.calls.filter((call) => call.url.includes("/api/admin/players"))).toHaveLength(players);
+    expect(fake.sent("GET", "/api/admin/players/p-max/matches")).toHaveLength(1);
+    expect(fake.sent("GET", `/api/admin/players/p-max/matches?before=${CURSOR}`)).toHaveLength(1);
   });
 });

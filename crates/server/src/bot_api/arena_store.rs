@@ -125,7 +125,8 @@ impl Tx<'_> {
         arena_dispatch!(self, held(owner_id))
     }
 
-    /// R7861006: the qualifier and arena matches `owner_id`'s tokens started at or after `since`.
+    /// R7861006: the qualifier and arena matches `owner_id`'s tokens started at or after `since`, plus its open
+    /// tickets (a place in the queue counts from the moment it is taken, on whatever day the check runs).
     pub async fn bot_arena_started_since(&mut self, owner_id: &str, since: i64) -> StoreResult<i64> {
         arena_dispatch!(self, started_since(owner_id, since))
     }
@@ -325,8 +326,9 @@ mod pg {
             return Ok(0);
         };
         let n: i64 = sqlx::query_scalar(
-            "select count(*) from public.bot_arena_matches
-              where created_at >= $2 and $1 in (p1_owner_id, p2_owner_id)",
+            "select (select count(*) from public.bot_arena_matches
+                      where created_at >= $2 and $1 in (p1_owner_id, p2_owner_id))
+                  + (select count(*) from public.bot_arena_tickets where status = 'open' and profile_id = $1)",
         )
         .bind(id)
         .bind(since)
@@ -654,13 +656,18 @@ mod fake {
 
     pub fn started_since(f: &mut FakeTx<'_>, owner_id: &str, since: i64) -> Result<i64, StoreError> {
         crate::db::fake::call(f, "botArena.startedSince")?;
-        Ok(count(
-            f.tables()
-                .bot_arena_matches
-                .iter()
-                .filter(|row| row.created_at >= since && row.holds(owner_id))
-                .count(),
-        ))
+        let tables = f.tables();
+        let started = tables
+            .bot_arena_matches
+            .iter()
+            .filter(|row| row.created_at >= since && row.holds(owner_id))
+            .count();
+        let open = tables
+            .bot_arena_tickets
+            .iter()
+            .filter(|row| row.status == ArenaTicketStatus::Open && row.profile_id == owner_id)
+            .count();
+        Ok(count(started + open))
     }
 
     pub fn qualifier_window(

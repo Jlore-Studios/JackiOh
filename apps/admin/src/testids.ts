@@ -160,6 +160,7 @@ export const testids = {
   playerChoose: "admin-player-choose",
   playerMatches: "admin-player-matches",
   playerMatchRow: "admin-player-match-row",
+  playerMatchOpen: "admin-player-match-open",
   playerMatchesOlder: "admin-player-matches-older",
 
   // #7860 Moderation: rows carry profile and token ids, reasons their signal and level.
