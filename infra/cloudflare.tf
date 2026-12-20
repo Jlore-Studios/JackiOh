@@ -273,6 +273,28 @@ import {
   id = "accounts/${local.cloudflare_account_id}/e196957e-0899-490e-9471-1f8d84c69d55"
 }
 
+# R8150006 (#8150): staging's development statistics files, which its server fetches from its own
+# site (DEV_TOTALS_URL, R8150003) with no Access token, answer without a sign-in. A path's application
+# takes its requests from the site's; the files are public already, the one commit of `_stats-staging`
+# in this public repository. Without it Access sent the server's fetch to its sign-in page, and the
+# Statistics page answered 500 (2026-12-19).
+resource "cloudflare_zero_trust_access_policy" "staging_stats_files" {
+  account_id = local.cloudflare_account_id
+  name       = "JackiOh staging: statistics files, public"
+  decision   = "bypass"
+  include    = [{ everyone = {} }]
+}
+
+resource "cloudflare_zero_trust_access_application" "staging_stats_files" {
+  account_id = local.cloudflare_account_id
+  name       = "JackiOh staging: statistics files"
+  type       = "self_hosted"
+  domain     = "staging.jackioh.com/stats/dev"
+  policies = [
+    { id = cloudflare_zero_trust_access_policy.staging_stats_files.id, precedence = 1 },
+  ]
+}
+
 # The dev dashboard (apps/admin, R3074000): a Worker of its own per environment, `jackioh-admin`
 # at admin.jackioh.com and `jackioh-admin-staging` at admin-staging.jackioh.com (one label deep, so
 # the zone's own certificate covers it), each behind Access for the dev accounts' addresses alone,

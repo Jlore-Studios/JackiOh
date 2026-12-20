@@ -540,7 +540,9 @@ build:
    force-pushes `_stats-<site>`. From then on every filing folds that site's days into its files.
 2. Deploy the site (deploy-staging.yml, or promote-production.yml). The deploy copies `_stats-<site>`
    into the site's files at `/stats/dev/` and passes `DEV_TOTALS_URL` to its server, which then reads
-   the development games from them and the live games from its database. The files are as fresh as
+   the development games from them and the live games from its database, fetching them with no
+   sign-in: staging's Access lets `/stats/dev/` through (R8150006, `infra/cloudflare.tf`), and the
+   deploy fails by name when the files' stamp does not answer so. The files are as fresh as
    the site's last deploy; `wrangler.jsonc` keeps `DEV_TOTALS_URL` empty, which sends nothing, so a
    site with no branch reads its database whole.
 3. Once both sites read their files, migration 0122 deletes the databases' development rows and
