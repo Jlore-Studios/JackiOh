@@ -52862,6 +52862,7 @@
       "run_id": "50666698575",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 1310,
       "started_at": "2026-12-20T19:00:44Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -80410,9 +80411,33 @@
         "title": "Patch: Vainglorious wave 2, the AI on VG-U's Disenchant, luck and Spell Damage",
         "tries": 0,
         "verdict": "findings"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-7"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "f4fde9f457ec97649977c7979d1480a5647f7003",
+        "issue": 8492,
+        "merged_at": "2026-12-20T20:13:16Z",
+        "n": 1310,
+        "pr": 8495,
+        "queued_at": "2026-12-20T20:13:16Z",
+        "sha": "2df228bed7fbc21790465706cffd3c362facfc6f",
+        "status": "queued",
+        "title": "Patch: a tab whose seat moved to another device, or whose match is gone, stops its turn clock, its warning beats and its Your turn title",
+        "tries": 0
       }
     ],
-    "count": 1309
+    "count": 1310
   },
   "statistics": {
     "at": "2026-12-20T20:02:39Z"
