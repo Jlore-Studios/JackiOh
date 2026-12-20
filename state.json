@@ -51790,6 +51790,7 @@
       "run_id": "50630170097",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 1305,
       "started_at": "2026-12-20T13:17:25Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -80347,9 +80348,33 @@
         "title": "Patch: the card you drag shows its cost and stats as the hand does, so an X card reads X and a discount stays green",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-3"
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "90af4601d33ff3d2c1296cf1656610bdcaaf4988",
+        "issue": 7998,
+        "merged_at": "2026-12-20T17:18:56Z",
+        "n": 1305,
+        "pr": 8472,
+        "queued_at": "2026-12-20T17:18:56Z",
+        "sha": "fe3b3860d90581f4ecca013b6a8c193ac1f80e8e",
+        "status": "queued",
+        "title": "Patch: Vainglorious wave 2, the AI on VG-U's Disenchant, luck and Spell Damage",
+        "tries": 0
       }
     ],
-    "count": 1304
+    "count": 1305
   },
   "statistics": {
     "at": "2026-12-20T17:11:18Z"
