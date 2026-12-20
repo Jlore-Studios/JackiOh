@@ -52391,6 +52391,7 @@
     "8477": {
       "action": "build",
       "asks": [],
+      "failures": 0,
       "file_wait": {
         "behind": [
           8403
@@ -52428,8 +52429,10 @@
       "planned_by_id": "claude-3",
       "planned_model": "sonnet",
       "planned_tier": "medium",
+      "pr": 8512,
       "provider": "claude-6",
-      "round_tier": "",
+      "question": "",
+      "round_tier": "medium",
       "run_id": "50650144157",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-20T16:26:03Z",
