@@ -53811,8 +53811,9 @@
     "what": "spot-check #8484 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-20T15:16:45Z",
+    "at": "2026-12-20T15:24:20Z",
     "notes": [
+      "#8498: `rust (classify)` red in CI run 50640165328; its other early jobs have until 2026-12-20T15:26:32Z to report",
       "#8477 is held for `claude-6` until 10:20 (5-hour usage is 65%, too close to its 70% cap to start a long run (it starts under 65%))",
       "#8495 is held for `claude-6` until 10:20 (5-hour usage is 65%, too close to its 70% cap to start a long run (it starts under 65%))"
     ],
@@ -54520,7 +54521,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-20T15:16:45Z",
+  "loop_tick": "2026-12-20T15:24:20Z",
   "machine_disk": {
     "issue": null,
     "reading": {
