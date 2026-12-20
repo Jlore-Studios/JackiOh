@@ -52597,6 +52597,17 @@
     "8477": {
       "action": "plan",
       "asks": [],
+      "file_wait": {
+        "behind": [
+          8403
+        ],
+        "building": [],
+        "ends": "2026-12-20T13:37:02Z",
+        "paths": [
+          "crates/cards/catalog.json"
+        ],
+        "since": "2026-12-20T11:37:02Z"
+      },
       "handoff": {
         "at": "2026-12-20T09:28:01Z",
         "family": "claude",
