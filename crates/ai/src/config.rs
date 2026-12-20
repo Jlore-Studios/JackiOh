@@ -670,10 +670,6 @@ pub const TURN_SCORER_WAIVED: &[(&str, &str)] = &[
 const VG_B_ACTIVATE: &str = "a one-step Activate (a Freeze, a keyword, a cast or a Discover) the walk reaches \
      unlisted: vainglorious_b.rs's Boots, Flask and Battery scenes (R5865662); the sweep is the release's";
 
-/// #7774 (slice VG-L): its Activate came after its set's last sweep, so no sweep has flagged it.
-const VG_L_ACTIVATE: &str = "unjudged: its Activate came in #7774 (2026-12-16), after its set's last sweep \
-     (sweep-2026-12-15.md), so no sweep flag lists it yet";
-
 /// Test-pinned: sorted by id, each reason given, no listed card, an Activate on each face; and every
 /// catalog card with an Activate on each face is listed or here.
 pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
@@ -1146,20 +1142,38 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
         "vainglorious-097-2",
         "unjudged: #7782's build-a-companion, a token with no sweep yet (sweep-2026-12-15.md)",
     ),
-    ("vainglorious-108", VG_L_ACTIVATE),
+    (
+        "vainglorious-108",
+        "Hard plays it: sweep-2026-12-19.md pass 2, its Activate used 8 times in 4 plays and 17 playable turns (Radiant 10 in 6 and 37) (R7989000)",
+    ),
     (
         "vainglorious-109",
         "Hard plays it: no flag in pass 1 of sweep-2026-12-19.md at either tier or face",
     ),
-    ("vainglorious-116", VG_L_ACTIVATE),
-    ("vainglorious-117", VG_L_ACTIVATE),
+    (
+        "vainglorious-116",
+        "Hard plays it: sweep-2026-12-19.md pass 2, its Activate used 4 times in 3 plays and 25 playable turns (Radiant 4 in 4 and 41) (R7989000)",
+    ),
+    (
+        "vainglorious-117",
+        "Hard plays it: sweep-2026-12-19.md pass 2, its Activate used 8 times in 6 plays and 28 playable turns (Radiant 12 in 9 and 30) (R7989000)",
+    ),
     (
         "vainglorious-126",
         "Hard plays it: pass 2 of sweep-2026-12-19.md, Hard's 7 plays over 24 games with its Activate used 1 time (Radiant 9 plays, 8 uses); its Activate only Tributes it, undoing its own Lock, which the walk reaches in one step",
     ),
-    ("vainglorious-134", VG_L_ACTIVATE),
-    ("vainglorious-135", VG_L_ACTIVATE),
-    ("vainglorious-152", VG_L_ACTIVATE),
+    (
+        "vainglorious-134",
+        "Hard plays it: sweep-2026-12-19.md pass 1, its Activate used 8 times in 4 plays and 6 playable turns; its error flag there was the placeholder panic R7985001 removed (R7989000)",
+    ),
+    (
+        "vainglorious-135",
+        "Hard plays it: sweep-2026-12-19.md pass 2, its Activate used 11 times in 6 plays and 31 playable turns (Radiant 15 in 8 and 35) (R7989000)",
+    ),
+    (
+        "vainglorious-152",
+        "Hard plays it: sweep-2026-12-19.md pass 2, its Activate used 8 times in 6 plays and 15 playable turns (Radiant 24 in 8 and 13) (R7989000)",
+    ),
     (
         "vainglorious-162",
         "Hard plays it: no flag in pass 1 of sweep-2026-12-19.md at either tier or face; its Activates are one step each (a Jump to a lane, a Pierce hit on its own lane), which the walk reaches unlisted",
@@ -1209,7 +1223,10 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
         "vainglorious-215-7",
         "token summoned onto the field only (VG #215 Frozen Through Time's last reward), never played from a hand",
     ),
-    ("vainglorious-216", VG_L_ACTIVATE),
+    (
+        "vainglorious-216",
+        "Hard plays it: sweep-2026-12-19.md pass 2, its Activate used 12 times in 5 plays and 26 playable turns (Radiant 10 in 7 and 34) (R7989000)",
+    ),
 ];
 
 /// #6879: the cards with a `starshipLaunched` trigger on both faces (a Piece's "When launched" or an answer
@@ -2252,7 +2269,7 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ),
     ("vainglorious-109", DISCOUNT_OFF_PLAY),
     ("vainglorious-124", DISCOUNT_UNFOUND),
-    ("vainglorious-136", VG_STUB_UNJUDGED),
+    ("vainglorious-136", DISCOUNT_UNFOUND),
     (
         "vainglorious-139",
         "one (0) Consumable-Item lands on the play and the rest at its caster's turns' starts, and Hard casts it \
