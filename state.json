@@ -53189,6 +53189,9 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "8493": {
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -79611,13 +79614,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T10:36:36Z",
-        "number": 6197,
-        "title": "Patch: a forced-card comparison can deal the card on its Radiant face",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T09:15:27Z",
         "number": 6193,
         "title": "Patch: Cast on Discard shares the GIGA-aware room check",
@@ -81007,6 +81003,13 @@
         "at": "2026-12-20T13:32:30Z",
         "number": 8492,
         "title": "Patch: a tab whose seat moved to another device, or whose match is gone, stops its turn clock, its warning beats and its Your turn title",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-20T13:42:02Z",
+        "number": 8493,
+        "title": "Patch: the e2e and component specs import the helpers they copy from one another, each kept once under e2e/support",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
