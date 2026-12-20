@@ -1,5 +1,4 @@
-//! R8393000 (§4.4 step 0, §10.8): a hand Spell shows its Spell Damage on its marked numbers (R8393001),
-//! the number a hit then deals to a plain target.
+//! R8393000: a hand Spell's marked numbers (R8393001) show its Spell Damage, as step 0 deals it.
 
 use jackioh_engine::damage::hero_armor_of;
 use jackioh_engine::params::step_param;
@@ -9,19 +8,14 @@ use jackioh_engine::wire::{CardView, GameOverReason, GameResult, HandView, Winne
 const P1: PlayerId = PlayerId::P1;
 const P2: PlayerId = PlayerId::P2;
 
-/// Magic Inclined Felinor: a 3/5 Unit with Spell Damage +1.
+/// Spell Damage +1.
 const FELINOR: &str = "felinorsvshumans-096";
-/// Lunar Eclipse: "Deal {damage} damage." (3), `spellDamage: ["damage"]`.
 const ECLIPSE: &str = "core-035";
-/// Halcyon Missiles: "Deal {damage} damage to a random enemy {missiles} times." (1 a hit, 3 hits).
 const MISSILES: &str = "vainglorious-191-2";
-/// Harmony Note: heals {heal} and gives +{armor} Armor, both raised by Spell Damage (3 each).
 const HARMONY: &str = "vainglorious-054-1";
-/// Introspection: a Field Spell whose text deals damage.
+/// A Field Spell, a Trap and a Unit, each with damage text.
 const INTROSPECTION: &str = "meditative-007";
-/// Explosive Runes: a Trap whose text deals {damage} damage.
 const RUNES: &str = "traininggrounds-013";
-/// Twisted Sorcerer: a Unit whose Cry deals {damage} damage.
 const SORCERER: &str = "core-068";
 const FILLER: &str = "core-005";
 const VANILLA: &str = "core-008";
@@ -69,14 +63,14 @@ fn r8393000_two_spell_damage_units_raise_a_hand_spell_by_two() {
         assert_eq!(shown(&s, unchanged), [None], "{unchanged} stays as printed");
     }
     assert!(matches!(s.view(P2).opponent.hand, HandView::Count { .. }));
-    // The first Eclipse deals the 3 + 2 it showed, killing a Felinor: the other shows 1.
+    // Killing a Felinor drops the other Eclipse to 1.
     let doomed = s.unit_at(P1, 1);
     let target = json!({ "pick": "instance", "instanceId": doomed.id });
     s.play(ECLIPSE, json!({ "targets": [target] }));
     assert_eq!(hits_on(&s, &doomed.id), [5]);
     s.expect_in_zone(&doomed, "graveyard");
     assert_eq!(shown(&s, ECLIPSE), [Some(1)]);
-    // A hand revealed at the game's end shows its cards but no Spell Damage (R280's reach).
+    // A hand revealed at game end shows none (R280).
     s.state_mut().result = Some(GameResult { winner: Winner::P1, reason: GameOverReason::Concede });
     let HandView::Cards(revealed) = &s.view(P2).opponent.hand else {
         panic!("a finished game shows the opponent's hand (R434)");

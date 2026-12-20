@@ -37,7 +37,7 @@ pub const WORDING_FIELDS: &[&str] = &[
     "printedRarity",
     "index",
     "flavor",
-    // R8393001: which numbers a Spell's face shows raised by Spell Damage; how it reads, not how it plays.
+    // R8393001: how a Spell's face reads.
     "spellDamage",
 ];
 
