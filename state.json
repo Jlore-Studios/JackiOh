@@ -60141,10 +60141,10 @@
       "usage": {
         "five_hour": {
           "resets_at": "2026-12-20T22:30:00Z",
-          "utilization": 0.41
+          "utilization": 0.9
         },
-        "observed_at": "2026-12-20T19:10:37Z",
-        "status": "allowed"
+        "observed_at": "2026-12-20T21:35:53Z",
+        "status": "allowed_warning"
       }
     },
     "claude-2": {
@@ -83551,7 +83551,8 @@
       "2026-12-20T20:51:41Z,claude-8,stream,call,50677905389,43,2026-12-20T22:00:00Z,,,allowed,85,,",
       "2026-12-20T20:58:12Z,claude-8,stream,call,50677905389,44,2026-12-20T22:00:00Z,,,allowed,85,,",
       "2026-12-20T21:09:12Z,claude-8,stream,call,50677905389,45,2026-12-20T22:00:00Z,,,allowed,100,,",
-      "2026-12-20T21:21:13Z,claude-8,stream,call,50677905389,46,2026-12-20T22:00:00Z,,,allowed,100,,"
+      "2026-12-20T21:21:13Z,claude-8,stream,call,50677905389,46,2026-12-20T22:00:00Z,,,allowed,100,,",
+      "2026-12-20T21:35:24Z,claude-1,ping,before,50682872831,90,2026-12-20T22:30:00Z,,,allowed_warning,40,,"
     ],
     "runs": [
       "2026-12-20T21:26:42Z,50677905389,claude-8,opus,review,8529,hard,approved,,36.9,100,24077,5830498,2.7292,40,46,,,1.5,,none,,1,,,"
