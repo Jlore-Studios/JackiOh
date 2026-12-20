@@ -57562,10 +57562,6 @@
       "refused_until": "2026-12-14T13:40:00Z",
       "spent": [
         {
-          "at": "2026-12-16T21:00:53Z",
-          "minutes": 4.8
-        },
-        {
           "at": "2026-12-16T21:11:32Z",
           "minutes": 1.1
         },
@@ -58360,16 +58356,13 @@
         {
           "at": "2026-12-20T05:51:25Z",
           "minutes": 119.5
+        },
+        {
+          "at": "2026-12-20T06:10:12Z",
+          "minutes": 5.4
         }
       ],
       "tokens_spent": [
-        {
-          "at": "2026-12-16T21:35:52Z",
-          "cache": 223148,
-          "cost": 0.2502,
-          "input": 12,
-          "output": 4953
-        },
         {
           "at": "2026-12-16T21:47:59Z",
           "cache": 381549,
@@ -59762,14 +59755,21 @@
           "cost": 6.8275,
           "input": 346,
           "output": 115582
+        },
+        {
+          "at": "2026-12-20T06:10:12Z",
+          "cache": 209507,
+          "cost": 0.125,
+          "input": 14,
+          "output": 2773
         }
       ],
       "usage": {
         "five_hour": {
           "resets_at": "2026-12-20T06:20:00Z",
-          "utilization": 0.97
+          "utilization": 0.99
         },
-        "observed_at": "2026-12-20T05:51:25Z",
+        "observed_at": "2026-12-20T06:10:12Z",
         "status": "allowed_warning"
       }
     },
@@ -80164,6 +80164,11 @@
   "usage_issue": {
     "issue": 2890,
     "pinned": true
+  },
+  "usage_spool": {
+    "readings": [
+      "2026-12-20T05:58:28Z,claude-3,stream,call,50588359589,99,2026-12-20T06:20:00Z,,,allowed_warning,,,"
+    ]
   },
   "version": 1
 }
