@@ -50578,15 +50578,6 @@
       "failures": 0,
       "feedback_since": "2026-12-20T06:38:21Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-20T07:23:49Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "",
-        "provider": "claude-6",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- Bash: {\"command\": \"cargo test -p jackioh-tools --test acceptance comments_density 2>&1 | grep -E \\\"ceiling|test result|bytes\\\"\", \"timeout\": 900000}\n- Bash: {\"command\": \"git diff origin/main -- crates/tools/src | grep -E '^[+-]\\\\s*//'\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/tools/src/fuzz.rs'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\" outside `signature_of`. The Duos\\n/// waves build it over their own log and events (#7386).\\n\\\"\\\"\\\",\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/tools/src/duos_fuzz.rs'\\ns=open(p).read()\\nold=\\\"\\\"\\\"/// The game as it stood after the last action of `log`, whose `events` it emitted; `what` names the\\n//\u2026\n- Bash: {\"command\": \"cargo clippy -p jackioh-tools --all-targets -- -D warnings 2>&1 | tail -2; cargo test -p jackioh-tools --bin jackioh step_trace 2>&1 | grep \\\"test result\\\"; cargo test -p jackioh-tools -\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the 1v1 and Duos fuzz waves print their failing step from one step trace\"} --> The comment-density check was failing locally on this branch, so I fixed it by trimming comments. `comments_density_stays_under_each_ceiling` passes now. ## CI fix - **Cause:\u2026"
-      },
       "interruptions": 0,
       "issue": 8421,
       "kind": "review",
