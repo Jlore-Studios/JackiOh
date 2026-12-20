@@ -49324,6 +49324,13 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -50; cat e2e/support/noFixedWait.ts; sed -n 1085,1115p e2e/scripts/spec-map.json; ls e2e/node_modules 2>/dev/null | head; ls node_modules/.bin | grep -i cypress\"}\n- Bash: {\"command\": \"sed -n 255,320p e2e/cypress/component/stats-header.cy.tsx; head -30 e2e/support/component.tsx\"}\n- Bash: {\"command\": \"cd e2e && python3 - <<'EOF'\\np='support/noFixedWait.ts'\\ns=open(p).read()\\ns=s.replace('''const refuseFixedWait = (originalFn: (...args: unknown[]) => unknown, ...args: unknown[]): unkno\u2026\n- Bash: {\"command\": \"cd e2e && (pnpm typecheck && pnpm typecheck:component) 2>&1 | tail -8; cd .. && pnpm exec eslint e2e 2>&1 | tail -10; pnpm --dir apps/web test src/net/e2e-smoke-selection.test.ts 2>&1 | \u2026\n- Bash: {\"command\": \"cd e2e && sed -i 's|expect(caught, \\\"the guard refused cy.wait(1)\\\").to.exist;|expect(caught?.message, \\\"the guard refused cy.wait(1)\\\").to.contain(M8_MESSAGE);|' cypress/component/no-fi\u2026\n- said: Typecheck and eslint pass. Now I'll try running the spec, on the new guard and then on the old one.\n- Bash: {\"command\": \"cd e2e && timeout 500 pnpm exec cypress run --component --spec cypress/component/no-fixed-wait.cy.tsx 2>&1 | tail -30\", \"timeout\": 560000}\n- said: It runs. Next I'll check it fails on the old guard: swap the slot temporarily, run, and restore.\n- Bash: {\"command\": \"cp support/noFixedWait.ts /tmp/new-guard.ts && sed -i 's|const \\\\[, msOrAlias\\\\] = args;|const msOrAlias = args[0];|' support/noFixedWait.ts && timeout 500 pnpm exec cypress run --compon\u2026\n- Bash: {\"command\": \"printf '\\\\n## State\\\\nDone: guard fixed, spec added, spec-map entry. Verified: spec passes on new guard, both cases fail on old guard; typecheck, typecheck:component, eslint, e2e-smoke-s\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the fixed-wait guard reads the wait's own argument, so a spec that sleeps really fails\"} --> The fixed-wait guard now reads the wait's own argument, so `cy.wait(500)` fails with the BUILD M8 message. The new spec failed on the old guard and passes on th\u2026"
       },
+      "hold": {
+        "ends": "2026-12-20T02:36:55Z",
+        "owner": "claude-1",
+        "since": "2026-12-20T00:36:55Z",
+        "until": "2026-12-20T01:30:00Z",
+        "why": "5-hour usage is 41%, too close to its 40% cap outside its hours to start a long run (it starts under 35%)"
+      },
       "issue": 8420,
       "kind": "review",
       "live": "reviewing",
