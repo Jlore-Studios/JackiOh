@@ -36247,6 +36247,22 @@
     "7982": {
       "action": "plan",
       "asks": [],
+      "file_wait": {
+        "behind": [
+          8457,
+          8450,
+          8400,
+          8091
+        ],
+        "building": [],
+        "ends": "2026-12-20T06:01:34Z",
+        "paths": [
+          "crates/ai/README.md",
+          "crates/ai/src/config.rs",
+          "crates/cards/src/scripts/vainglorious/"
+        ],
+        "since": "2026-12-20T04:01:34Z"
+      },
       "handoff": {
         "at": "2026-12-20T03:55:49Z",
         "family": "claude",
