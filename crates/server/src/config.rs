@@ -678,13 +678,14 @@ pub const MATCH_RECORD_RESULT_BACKOFF_MS: i64 = 250;
 /// The fewest logged actions a match must hold for the restart drain to checkpoint it
 /// (`actor::checkpoint`): a shorter log is cheap to fold whole. A co-op or 2v2 match's too, whose actor
 /// also stores one at every seq that is a multiple of it, so a crash costs at most this many rows' fold.
+/// A daily game reads none: it stores one after every action it logs (R8433001).
 pub const MATCH_CHECKPOINT_MIN_ACTIONS: i64 = 32;
 /// The shape of a checkpoint's body and of what the server folds a log to; a checkpoint stamped with
 /// another is refused and the whole log folded. Bump it when a server change alters the body
 /// (`actor::checkpoint::CheckpointBody`, `duos::checkpoint::DuosCheckpointBody`), a rebuild's setup
 /// (`Registry::rebuild`, `DuosRegistry::rebuild`) or the bot turns it reads (`bot_moved_turns`). A change
 /// to the engine, the cards, `actor/engine.rs`, `actor/telemetry.rs` or `duos/engine.rs` needs none: the
-/// rules fingerprint (`build.rs`) refuses those.
+/// rules fingerprint (`build.rs`) refuses those, unless the whole log's fold refuses a row too (R8433000).
 pub const MATCH_CHECKPOINT_VERSION: i32 = 1;
 
 // ---- Bug reports (`bug_reports.rs`) ----
@@ -758,6 +759,13 @@ pub const CLIENT_ERROR_TRIGGERS: &[&str] = &["boundary", "error", "unhandledreje
 /// R678: how many other players' last server boards a match samples as it is created, one per seat, for a
 /// Glitch's boards outcome.
 pub const GLITCH_BOARDS_SAMPLED: usize = 2;
+/// SPEC §11 R148: the close code of a socket refused for want of a verified token, read as HTTP's 401. The
+/// client reads it (`apps/web/src/game/net.ts`) to settle on the refusal rather than reconnect (R1115000).
+pub const WS_CLOSE_UNAUTHORIZED: u16 = 4401;
+/// SPEC §11 R148: the close code of a socket refused for not being allowed to see its game, read as HTTP's 403.
+pub const WS_CLOSE_FORBIDDEN: u16 = 4403;
+/// SPEC §11 R148: the close code of a socket refused for naming no such game, read as HTTP's 404.
+pub const WS_CLOSE_NOT_FOUND: u16 = 4404;
 /// R679: the WebSocket close code a voided match's sockets get, beside `MATCH_VOIDED_CLOSE_REASON`
 /// (`actor/protocol.rs`): 4000–4999 is the application range, read as HTTP's 410 Gone.
 pub const MATCH_VOIDED_CLOSE_CODE: u16 = 4410;

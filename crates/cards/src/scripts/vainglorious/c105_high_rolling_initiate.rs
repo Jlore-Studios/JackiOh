@@ -19,15 +19,16 @@ const CARDS: i32 = 2;
 fn face(radiant: bool) -> Script {
     let amount = if radiant { RADIANT_LUCKY } else { LUCKY };
     Script {
-        cry: Some(hook(move |_ctx| {
+        cry: Some(hook(move |ctx| {
+            let amount = param_or(&*ctx, "lucky", amount);
             vec![add_player_modifier(json_as(json!({
                 "mod": { "expiry": { "until": "never" }, "kind": "playerLucky", "amount": amount },
             })))]
         })),
-        death: Some(hook(move |_ctx| {
+        death: Some(hook(move |ctx| {
             vec![add_random_from_catalog(AddRandomFromCatalogArgs {
                 query: Some(crate::query::benefit_from_luck()),
-                count: Some(CARDS),
+                count: Some(param_or(&*ctx, "cards", CARDS)),
                 radiant: radiant.then_some(true),
                 ..AddRandomFromCatalogArgs::default()
             })]

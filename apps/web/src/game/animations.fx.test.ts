@@ -194,6 +194,7 @@ const SAMPLES: { [K in GameEventType]: Extract<GameEvent, { type: K }> } = {
   // Issue #2783 (R2783000).
   hookResolving: { type: "hookResolving", sourceId: "c1", defId: "core-001", controller: "p1", hook: "cry" },
   heroicOption: { type: "heroicOption", player: "p1", instanceId: "c1", defId: "core-001", option: "one" },
+  optionTaken: { type: "optionTaken", player: "p1", instanceId: "c1", defId: "vainglorious-190", option: "Payday Loan" },
   unlucky: { type: "unlucky", player: "p1", instanceId: "c4", defId: "core-004", count: 1 },
   critRolled: { type: "critRolled", player: "p1", instanceId: "c4", defId: "core-004", crit: false },
   unitMoved: { type: "unitMoved", instanceId: "c4", player: "p1", row: "units", fromLane: 1, toLane: 2 },
@@ -369,6 +370,7 @@ const S4_RECIPES: Record<GameEventType, string | null> = {
   // Issue #2783 (R2783000): a marker; the hook's own events carry the effects.
   hookResolving: null,
   heroicOption: null,
+  optionTaken: "option",
   unlucky: null,
   critRolled: null,
   unitMoved: null,
@@ -415,6 +417,7 @@ const FX_RECIPES = [
   "nullify",
   "curve",
   "line",
+  "option",
 ];
 
 /** Each row's `animation`, `durationMs` and `testid`, which S4 keeps byte for byte. */
@@ -521,6 +524,7 @@ const KEPT: Record<GameEventType, readonly [string, number, string]> = {
   rolled: ["jk-banner", 1200, "turn-banner"],
   hookResolving: ["jk-loss-pop", 0, "hero-<side>"],
   heroicOption: ["jk-loss-pop", 0, "hero-<side>"],
+  optionTaken: ["jk-banner", 900, "turn-banner"],
   unlucky: ["jk-loss-pop", 0, "hero-<side>"],
   critRolled: ["jk-loss-pop", 0, "hero-<side>"],
   unitMoved: ["jk-lane-slide", 400, "card-<instanceId>"],
@@ -528,11 +532,11 @@ const KEPT: Record<GameEventType, readonly [string, number, string]> = {
 };
 
 describe("B1 the fx column of ANIMATIONS", () => {
-  it("B1 exactly the 71 rows of S4, patch v0.2.0, Glitch (R676), the discard guard (R800), MN05 (R1363), Feng Shui (R983), KY's Papaya's curve (R831003), the autopilot (R1183002), the awakening (R1839002), the evolution (R3536005), the Trade (R1838001), the Disenchant (R7760020), the launch (R1852003), #1843's two endings (R1843000, R1843002) and #2652's rolls (R2652001) and the drawn line (R3554005) and the Armor gain (R3857000) and the loop cap (R3925000) and a pool's soak (R5045000) carry fx with the listed recipe and the other 28 carry none", async () => {
+  it("B1 exactly the 72 rows of S4, patch v0.2.0, Glitch (R676), the discard guard (R800), MN05 (R1363), Feng Shui (R983), KY's Papaya's curve (R831003), the autopilot (R1183002), the awakening (R1839002), the evolution (R3536005), the Trade (R1838001), the Disenchant (R7760020), the launch (R1852003), #1843's two endings (R1843000, R1843002) and #2652's rolls (R2652001) and the drawn line (R3554005) and the Armor gain (R3857000) and the loop cap (R3925000) and a pool's soak (R5045000) and the deal shown (R8389003) carry fx with the listed recipe and the other 28 carry none", async () => {
     const table = await freshTable();
     const actual = Object.fromEntries(GAME_EVENT_TYPES.map((t) => [t, table[t].fx?.recipe ?? null]));
     expect(actual).toEqual(S4_RECIPES);
-    expect(GAME_EVENT_TYPES.filter((t) => table[t].fx !== undefined)).toHaveLength(71);
+    expect(GAME_EVENT_TYPES.filter((t) => table[t].fx !== undefined)).toHaveLength(72);
   });
 
   it("B1 an fx descriptor is data only: one recipe field and nothing else", async () => {

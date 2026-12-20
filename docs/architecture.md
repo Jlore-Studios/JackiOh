@@ -500,8 +500,9 @@ as a match is played is its checkpoint. Each
 live match's actor stores one checkpoint every `MATCH_CHECKPOINT_MIN_ACTIONS` rows as played, and
 the restart drain stores one per live match as before (`match_checkpoints`, migration 0042,
 #1169, #4224), which the very next boot's rebuild resumes when every check passes, folding only
-the rows after it, and otherwise ignores for the whole log; a finished match drops it, and no
-replay reads it.
+the rows after it, and otherwise ignores for the whole log, unless that fold refuses a row and the
+checkpoint failed for its rules build alone (R8433000); a daily game stores one after every action
+it logs (R8433001); a finished match drops it, and no replay reads it.
 
 `match_actions` is append-only as a **database** property: `app.deny_row_mutation()` is attached
 `before update or delete`. `collection_grants` gets the same trigger for the same reason.

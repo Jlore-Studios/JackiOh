@@ -30,4 +30,8 @@ plague?: boolean,
  * A predicate in the script's `targetChecks`, for what no field above says; a name, so a declaration
  * stays JSON.
  */
-check?: string, };
+check?: string, 
+/**
+ * R8389004 (VG #162 Joule's Jump): a `zone` pick may also be an empty Locked zone, as a move may enter.
+ */
+lockedOk?: boolean, };
