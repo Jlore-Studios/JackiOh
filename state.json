@@ -48673,10 +48673,13 @@
         ],
         "building": [],
         "ends": "2026-12-20T02:41:50Z",
+        "lifted": true,
+        "lifted_at": "2026-12-20T02:44:49Z",
         "paths": [
           "e2e/scripts/spec-map.json"
         ],
-        "since": "2026-12-20T00:41:50Z"
+        "since": "2026-12-20T00:41:50Z",
+        "why": "it waited 120 minutes behind #8436, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
