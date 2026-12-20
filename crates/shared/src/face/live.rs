@@ -11,7 +11,8 @@ use indexmap::IndexMap;
 use jackioh_engine::state::{Slumber, StarshipMemory};
 use jackioh_engine::wire::{
     AnimatedView, BackrowView, CardDef, CardElement, CardMark, CardType, CardView, CopiedTextView,
-    Enchantment, Keyword, PlayerView, PreviewValue, QuestView, SideView, Tag, TallyView, Tuning, UnitView,
+    Enchantment, HeroicView, Keyword, PlayerView, PreviewValue, QuestView, SideView, Tag, TallyView, Tuning,
+    UnitView,
 };
 use serde::{Deserialize, Serialize};
 
@@ -151,6 +152,9 @@ pub struct LiveCard {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub play_reason: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub heroic: Option<HeroicView>,
 }
 
 impl From<&CardView> for LiveCard {
@@ -228,6 +232,7 @@ impl From<&UnitView> for LiveCard {
             attack_reason: unit.attack_reason.clone(),
             switch_reason: unit.switch_reason.clone(),
             tallies: unit.tallies.clone(),
+            heroic: unit.heroic.clone(),
             ..LiveCard::default()
         }
     }
@@ -382,6 +387,7 @@ pub fn live_source(
     }
     in_play.created_by = card.created_by.clone();
     if unit {
+        in_play.heroic = card.heroic.clone();
         in_play.grants = card.grants.clone().filter(|list| !list.is_empty());
         in_play.attack_reason = card.attack_reason.clone();
         // R3821000: and why it cannot switch, said once where it repeats the attack reason.

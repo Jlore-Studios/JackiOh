@@ -51,6 +51,7 @@ import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
 import { termsIn } from "../test/faceData.ts";
 import { rulePairs } from "../test/cssSheet.ts";
 import { def } from "../test/catalog.ts";
+import { withoutHeroicOptions } from "../test/heroicText.ts";
 
 const TOKEN_WORD = "Token";
 const SUMMIT_DEF_ID = "meditative-008";
@@ -571,7 +572,7 @@ describe("B10: RulesText marks terms in bold", () => {
           // Its whole text, or the short form that starts it (#1017).
           expect(one(cf, ".cf-text-base").textContent, card.id).toBe(faceText(model).shown.full);
           // The face's catalog text, its `{key}` numbers filled in with its printed values (B3.4 rule 5).
-          expect(text.full, card.id).toBe(fillParams(card, radiant ? "radiant" : "base"));
+          expect(text.full, card.id).toBe(withoutHeroicOptions(fillParams(card, radiant ? "radiant" : "base")));
           cleanup();
         }
       }
