@@ -47,7 +47,7 @@ export type SfxId =
   | "silasScratch" | "crucibleChoir" | "hatchWeld" | "pocketZip" | "stadiumCheer" | "jackpotReels" | "pawnWaltz"
   | "wishWind" | "heroicFanfare" | "forgeAnvil"
   // R3407001: Stinkyscape's signatures.
-  | "ballotBeep" | "lullabySigh" | "compactTut" | "glitchDrop" | "harpGliss" | "markerThunder" | "stampTrill" | "tillRattle"
+  | "ballotBeep" | "lullabySigh" | "compactTut" | "glitchDrop" | "levelUpArp" | "markerThunder" | "stampTrill" | "tillRattle"
   | "gavelSlam" | "dockingChime" | "keyboardPing" | "synthSnap" | "blobDrum" | "warpSparkle" | "tearChoir" | "cackleThunder"
   | "kazooRatchet" | "thrusterSniff" | "marbleGong" | "sanctumBell" | "cashWhistle" | "whisperClink" | "crystalRise"
   // R3405001: Meditative's signatures.

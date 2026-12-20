@@ -6542,17 +6542,17 @@ stinkyscape-109: # xxFreshJack
     base: "献祭3\n结余使献祭需求减少1。\n战吼：施放一张来自游戏代码中任意位置的随机BUSTED牌。"
     radiant: "献祭3\n结余使献祭需求减少1。\n战吼：从游戏代码中的任意位置发现一张光辉BUSTED牌，并施放它。"
 stinkyscape-110: # iKwzki
-  flavour: Everyone shines brighter standing next to her.
+  flavour: Hasn't blinked in four hours, and hasn't lost a round in four years.
   voice:
     play:
-      - Duo up, bestie!
-      - Squad up, bestie!
+      - Duo up. I'll carry.
+      - Squad up. Easy clap.
     attack: Let's go!
     death:
-      - Solo queue again...
-      - Bestie, carry me...
-    hurt: Ow, rude!
-    hit: Duo diff!
+      - Ping spike, I swear...
+      - Controller drift, honestly...
+    hurt: Lucky shot, bro.
+    hit: Diff.
   zh:
     name: iKwzki
     base: 战吼：与一个你控制的永久物结为双人组，并使其在下个回合变为光辉。

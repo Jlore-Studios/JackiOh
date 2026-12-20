@@ -89,7 +89,7 @@ export const AURA_SIGNATURE_LOOK_NAMES = [
   "stadium",
   "pedestal",
   // R3407000: Stinkyscape part two's: the MAGI's scan line, heartbeat and glint, xxFreshJack's pixel crawl,
-  // iKwzki's halo, Shockwave447's arcs, Job Application's step lights, Scornboi's searchlight, Megabase's
+  // iKwzki's glow, Shockwave447's arcs, Job Application's step lights, Scornboi's searchlight, Megabase's
   // rings, IN33DH3's wisp, Prime's crown, the Wardrum Blob's drumbeat, Alteran Reach's star path, the
   // Stinkyscape Golem's vapour and Sanctum's pages.
   "scanline",
@@ -255,7 +255,7 @@ export const AURA_SIGNATURE_LOOKS: Readonly<Record<AuraSignatureLook, AuraLookSp
   glint: { vx: [14, 24], vy: [-6, -2], size: [2, 3], life: [1400, 2400], alpha: 0.75, tint: 0.07, glow: 12, edge: 0.5, blend: L },
   // xxFreshJack's pixel shimmer crawling up his edge, like an unstable patch.
   pixelcrawl: { vx: [-2, 2], vy: [-30, -16], size: [2, 2.5], life: [700, 1300], alpha: 0.7, tint: 0.06, glow: 8, edge: 0.5, blend: L },
-  // iKwzki's slow halo of motes.
+  // iKwzki's slow RGB glow of motes, like a monitor's backlight.
   duohalo: { vx: [-6, 6], vy: [-6, 6], size: [2.5, 4], life: [3000, 4600], alpha: 0.65, tint: 0.08, glow: 16, edge: 0.55, blend: L },
   // Shockwave447's thin arcs flicking between his keywords.
   arcflick: { vx: [-40, 40], vy: [-30, 30], size: [1, 2], life: [250, 600], alpha: 0.8, tint: 0.06, glow: 12, edge: 0.65, blend: L },
