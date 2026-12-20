@@ -1974,6 +1974,7 @@ the card and deck slot cosmetics, the full arts and the portraits, the registry 
 - A socket's address carries no secret in a log: no line holds a request's query (#4017), and the server
   reads no credential from it (R1379000, #7257).
 - Anything the spec does not decide is marked `// NOT IN SPEC:` where it is decided.
+- An awaited future larger than `clippy.toml`'s `future-size-threshold` (16 KiB) is boxed (`Box::pin(…).await`); `clippy::large_futures` (`src/lib.rs`) fails CI's clippy on one that isn't. CI's e2e server is built at opt-level 0 (`ci.yml`'s `rust (release build jackioh-server)`), where a handler's stack frame holds each future it awaits inline, and the daily sweep's chain of 60 KB futures overflowed a tokio thread's 2 MiB stack in `53-daily-time-up.cy.ts` (#8504).
 - Symmetric encryption is an AEAD (AES-GCM or ChaCha20-Poly1305, through `ring`), never CBC or another
   bare block mode, whose padding errors decrypt a ciphertext byte by byte; today Web Push's
   `aes128gcm` (`daily/webpush.rs`) is the only one. Nothing parses XML from a player or another

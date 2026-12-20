@@ -1,6 +1,8 @@
 // #2646: a short choice's options are choice cards, and a choice card's text is its option's detail
-// (modeText.ts). A card's Choose one of DISCOVER_OPTION_LIMIT options or fewer whose option has no
-// words in MODE_TEXT would draw a card that says nothing, so these hold the map to every such option:
+// (modeText.ts). A Choose one whose option has no words in MODE_TEXT would draw a card that says nothing,
+// so these hold the map to every option, whatever its list's length (#8460: a Heroic card declares its four
+// options and Mighty, five, yet the picker offers the four as choice cards, and a long list's rows show the
+// detail too):
 // the ones the card scripts declare, which crates/tools/tests/export_card_modes.rs writes into
 // cardModes.json, and the ones an engine prompt asks as a card resolves, built at run time and so
 // listed here by hand, each from its script.
@@ -15,7 +17,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import zhCN from "../i18n/zh-CN.json";
 import CARD_MODES from "./cardModes.json";
-import { DISCOVER_OPTION_LIMIT } from "./contract.ts";
+import { MIGHTY_OPTION } from "./contract.ts";
 import { faceModel } from "../cards/model.ts";
 import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { MODE_TEXT, RADIANT_MODE_TEXT, heroicText, modeText } from "./modeText.ts";
@@ -39,7 +41,7 @@ function drawnOtherwise(options: readonly string[]): boolean {
 /** Every option of `lists` that a choice card would draw with no words: `"<id> <face> <option>"`. */
 function wordless(id: string, face: Face, lists: readonly (readonly string[])[]): string[] {
   return lists
-    .filter((options) => options.length <= DISCOVER_OPTION_LIMIT && !drawnOtherwise(options))
+    .filter((options) => !drawnOtherwise(options))
     .flatMap((options) => options.filter((option) => modeText(id, option, face === "radiant").detail === undefined).map((option) => `${id} ${face} ${option}`));
 }
 
@@ -111,7 +113,7 @@ describe("declared numbers in mode words", () => {
 });
 
 describe("#2646 every short choice card has its words", () => {
-  it("#2646 every declared Choose one of DISCOVER_OPTION_LIMIT options or fewer has MODE_TEXT's words", () => {
+  it("#2646 #8460 every declared Choose one, at any length, has MODE_TEXT's words", () => {
     const missing = Object.entries(DECLARED).flatMap(([id, faces]) =>
       typeof faces === "string" ? [] : (["base", "radiant"] as const).flatMap((face) => wordless(id, face, faces[face] ?? [])),
     );
@@ -124,7 +126,7 @@ describe("#2646 every short choice card has its words", () => {
         ? []
         : (["base", "radiant"] as const).flatMap((face) =>
             (faces[face] ?? []).flatMap((options) =>
-              options.length <= DISCOVER_OPTION_LIMIT && !drawnOtherwise(options)
+              !drawnOtherwise(options)
                 ? options.flatMap((option) => {
                     const text = modeText(id, option, face === "radiant");
                     const words = text.detail === undefined ? [text.label] : [text.label, text.detail];
@@ -135,6 +137,34 @@ describe("#2646 every short choice card has its words", () => {
           ),
     );
     expect(untranslated).toEqual([]);
+  });
+
+  it("#8460 a Heroic card's options each say what they do, as its text prints them", () => {
+    // Lyra (VG #106): the picker had drawn `ArcanePassage` and three more with no words under them.
+    const heroic = DECLARED["vainglorious-106"];
+    expect(heroic).toMatchObject({ base: [["arcanePassage", "principalArcanum", "imperialSigil", "brightBulwark", MIGHTY_OPTION]] });
+    for (const radiant of [false, true]) {
+      expect(modeText("vainglorious-106", "arcanePassage", radiant)).toEqual({ label: "Arcane Passage", detail: "Move this to any zone." });
+      // A number stays the card's placeholder here, filled from the card as the picker draws it (Prompt.test.tsx).
+      expect(modeText("vainglorious-106", "brightBulwark", radiant).detail).toBe("For {bulwarkTurns|turn|turns}, the other cards in the zones around this are Vanilla.");
+    }
+    // Every Heroic card's option is a line of its printed text, "<label>: <detail>", so none is left wordless.
+    const heroes = Object.entries(DECLARED).flatMap(([id, faces]) =>
+      typeof faces === "string" ? [] : (faces.base ?? []).filter((options) => options.includes(MIGHTY_OPTION)).map((options) => [id, options] as const),
+    );
+    expect(heroes.length).toBeGreaterThanOrEqual(7);
+    const unprinted = heroes.flatMap(([id, options]) =>
+      options
+        .filter((option) => option !== MIGHTY_OPTION)
+        .filter((option) => {
+          const text = modeText(id, option);
+          // The words set a quote in curly marks where the catalog's text has straight ones.
+          const line = `${text.label}: ${text.detail ?? ""}`.replace(/[“”]/gu, '"');
+          return !(CATALOG[id]?.base.text ?? "").split("\n").includes(line);
+        })
+        .map((option) => `${id} ${option}`),
+    );
+    expect(unprinted).toEqual([]);
   });
 
   it("#2646 every option an engine Choose one offers has MODE_TEXT's words", () => {
