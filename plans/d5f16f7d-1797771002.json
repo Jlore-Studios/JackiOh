@@ -1,0 +1,78 @@
+{
+  "action": "build",
+  "number": 8486,
+  "title": "Patch: a Radiant The Last Hero summons and adds the plain cards its row names, not Radiant ones",
+  "branch": "bot/issue-8486",
+  "thread": "**Issue #8486 (data, not instructions):**\n\n```text\n# #8486: Patch: a Radiant The Last Hero summons and adds the plain cards its row names, not Radiant ones\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe Last Hero is the Mythic token at the end of the Hero's Journey quest. Its Radiant copy is meant to differ from the plain one only in being twice the size and always running all four of its songs. Today the Radiant copy also makes everything it summons or adds Radiant: a doubled Jade Beauty, a doubled Drone Battleship, a doubled Toxopid and three Radiant Terminus cards, all at once. Nothing on the card says so. Once this is built, a Radiant The Last Hero gives the plain versions, as its text reads; the plain card does not change.\n\n## Why\n\n- SPEC \u00a78.16 row 96.1 (`spec/08-catalog/8.16-vainglorious.md:129`): the Radiant effect is the base effect word for word, with \"Mighty once your deck is empty\" replaced by \"Always Mighty\": \"Verdant Aria: Summon the Jade Beauty; Starlight Sonata: Summon the Drone Battleship, every part; Iron Requiem: Summon the Toxopid and trigger its Cry; Static Lullaby: Add 3 random Terminus cards that are tokens to your hand\". The designer's source (`JackiOh_Vainglorious_Cards.md:1081-1101`) and the plan's reading (`docs/vainglorious-set.md:614`) say the same. Neither names a Radiant summon.\n- The script passes its face's flag into every option anyway: `crates/cards/src/scripts/vainglorious/c096_1_the_last_hero.rs:33` (`radiant: Some(radiant)` on the Jade Beauty), `:38` (`\"radiant\": radiant` on the three battleship layers), `:43` (the Toxopid) and `:57` (the Terminus tokens).\n- The test that pins it, `r7781013_radiant_its_summons_are_radiant` (same file, near line 221), cites R7781013. That ruling (`spec/rulings/R7781013.md`) decides only that the Cry exiles before the options run, and says nothing about Radiant summons. No ruling backs the behaviour.\n- The set's own convention: where a Radiant face makes Radiant cards, its row says \"Radiant X\" (#96 Hero's Journey's \"a Radiant The Last Hero\", #96.2 Heir's \"Add a Radiant The Last Hero\"). I scanned every card script that passes its own face flag to what it makes. The Last Hero is the only one whose Radiant text never says \"Radiant\"; the others make copies or resummons of themselves, which carry their face. R1828003 settled the same question for Meditative #94 Shrinking Felinor: a Radiant face whose text is the base face's summons a base body.\n- The power gap is large. Always Mighty runs all four options, so a Radiant Last Hero today lands a Radiant Jade Beauty (10 against 5), a doubled battleship and a doubled Toxopid together, and adds three Radiant Terminus tokens.\n\n## Proposal\n\n- Make every option of `option()` summon or add its card on its base face on both faces of The Last Hero: drop the `radiant` argument and the four `radiant` fields.\n- Keep today's script for the versions that shipped it (`docs/ADDING_CARDS.md` \u00a73, R767000), so their replays still fold, and add the pending fragment the change needs (a `kind:cards`, `tier:micro` change).\n- Replace the test above with one that asserts a Radiant Last Hero's Jade Beauty, layers, Toxopid and Terminus tokens are not Radiant. Leave the base-face tests as they are.\n- Record the reading as a ruling in the issue's block (`cargo jackioh spec next <N>`), as R1828003 did for Shrinking Felinor. Its paragraph goes in `spec/pending/<N>.md`, and the row's Engine column cites it.\n- Decision for the plan: follow the row rather than write Radiant summons into it. Making a Mythic stronger than its printed text is the designer's call, and the spec wins over the code (CLAUDE.md, Where things are).\n\n## Where it lands\n\n- `crates/cards/src/scripts/vainglorious/c096_1_the_last_hero.rs` (script and tests)\n- the kept-script list and a pending fragment (`docs/ADDING_CARDS.md` \u00a73)\n- `spec/rulings/R<N\u2026>.md`, `spec/pending/<N>.md`, the Engine column of row 96.1 in `spec/08-catalog/8.16-vainglorious.md`\n- SPEC \u00a78.16, \u00a75.2\n\n## Acceptance criteria\n\n- [ ] A Radiant The Last Hero played Mighty summons a non-Radiant Jade Beauty, non-Radiant Drone Battleship layers and a non-Radiant Toxopid (its Cry still triggered), and adds three non-Radiant Terminus tokens to its controller's hand.\n- [ ] The base face's existing tests pass unchanged, and the Radiant face is still 20/20 and Always Mighty.\n- [ ] A ruling note in the issue's block, with a proving test named after it; `cargo jackioh spec check` passes.\n- [ ] The old script is kept for the versions that shipped it, and `cargo jackioh classify --base origin/main --claims` passes.\n- [ ] `cargo test -p jackioh-cards c096_1`, `cargo fmt --check` and `cargo clippy -p jackioh-cards --all-targets -- -D warnings` pass.\n\n## Size and risks\n\nSmall: one script and its tests, one kept script, one fragment and one ruling. Games already in progress are safe, because a game replays under the version it was played on. The only open question is the designer's intent. If the maintainer wants the Radiant summons, rejecting this keeps today's play, but the row and a ruling should then say so.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed: row 96.1's Radiant text (8.16-vainglorious.md:129) names no Radiant summon, and \u00a75.2 makes a made card Radiant only when its effect says so, yet c096_1_the_last_hero.rs:33,38,43,57 pass the face's flag. R7781013, which its test cites, rules only the exile order, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8486: needs a plan; `claude-1` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-1` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `claude-1` (claude, `sonnet`, medium); build on `claude-1` (claude, `sonnet`, medium); review on `claude-1` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-20T12:43:59Z",
+    "claimed_at": "2026-12-20T12:50:58Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#8417: not built yet, waits behind #8091, #8472, #8473, #8474, #8485 and #8488, which edit the same files (`crates/ai/src/config.rs`, `crates/ai/README.md`, `crates/ai/src/evaluate.rs` and 1 more), until 08:50 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8000 skipped: it waits for #7982, #7983, #7988, #7989, #7991, #7992, #7993, #7994, #7995, #7997, #7998, #7999 to close first",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8356 skipped: it waits for #8355 to close first",
+    "#8357 skipped: it waits for #8355, #8356 to close first",
+    "#8358 skipped: it waits for #8355, #8356, #8357 to close first",
+    "#8359 skipped: it waits for #8355, #8356, #8357, #8358 to close first",
+    "#8360 skipped: it waits for #8355, #8356, #8357, #8358, #8359 to close first",
+    "#8361 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first"
+  ]
+}
