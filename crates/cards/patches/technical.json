@@ -2598,5 +2598,18 @@
   {"version":"v0.9.0","commit":"9b43ac0bd5ccf8c8a588687d5570d8cff517bbdd","pr":8456,"title":"bot: build pass 1 for #8435","kind":"internal"},
   {"version":"v0.9.0","commit":"5bb594e8573ce8f7afa4c667a95ab2494562faf9","pr":8453,"title":"audit the codebase for dead code, duplicates and zombie routes, 2026-12-20","kind":"app"},
   {"version":"v0.9.0","commit":"2d72b1a41d2c1768c9d9cf616ee4c0fb65ea82a8","pr":8446,"title":"the puzzle generator and rating model: tiers, goals set at the optimum, pinning and the serve check","kind":"internal"},
-  {"version":"v0.9.0","commit":"e21eca1acef6414e7dcdc3bbcf91e772c0ac06d3","pr":8462,"title":"patches ship: v0.9.0b, v0.9.0c","kind":"app"}
+  {"version":"v0.9.0","commit":"e21eca1acef6414e7dcdc3bbcf91e772c0ac06d3","pr":8462,"title":"patches ship: v0.9.0b, v0.9.0c","kind":"app"},
+  {"version":"v0.9.1","commit":"d84072a8426019f7d5b33ed9d57b980625aacc04","pr":8466,"title":"bot: build pass 1 for #8461","kind":"internal"},
+  {"version":"v0.9.1","commit":"bd7b7209a237573b6f07a8021b52c47a2811bedb","pr":8467,"title":"bot: build pass 1 for #7981","kind":"ai"},
+  {"version":"v0.9.1","commit":"26c9de4d76bef44b2be12b1972a03bc09c6367be","pr":8471,"title":"patches log: 8e6c2ca..e21eca1","kind":"app"},
+  {"version":"v0.9.1","commit":"8b7a560a5b5dffbab6c48294aaf728cb2e997fca","pr":8457,"title":"a sweep report's second-pass failing game can be replayed from the report alone","kind":"internal"},
+  {"version":"v0.9.1","commit":"d780c7a070cdbea6e7f6f89399b9c08affc592b5","pr":8469,"title":"bot: build pass 1 for #7985","kind":"ai"},
+  {"version":"v0.9.1","commit":"929aa3244d87762559fddbca6e5e788b3f7f22d6","pr":8444,"title":"the 1v1 and Duos fuzz waves print their failing step from one step trace","kind":"internal"},
+  {"version":"v0.9.1","commit":"7dbaf28dea900383e5b8b651bcfcee8f7890cc08","pr":8458,"title":"the tools' unit tests share one scratch folder and scratch git repository, and the classifier's carry the process id","kind":"internal"},
+  {"version":"v0.9.1","commit":"f7186acf3b4ba2f8e0ccf6a438dbc4f018375d51","pr":8475,"title":"the play versions' table sums one shipped version's figures at a time","kind":"app"},
+  {"version":"v0.9.1","commit":"362a6809d7f03b4251c77788d1c65aa8eabe0881","pr":8464,"title":"Vainglorious wave 2, the AI on VG-M's Treants, Credits and miners","kind":"ai"},
+  {"version":"v0.9.1","commit":"443f7c5c2a07c82718f498d112b8f74d2c079e5a","pr":8476,"title":"bot: build pass 1 for #7980","kind":"ai"},
+  {"version":"v0.9.1","commit":"2cf77192dc56ab3f44473824697496e9e42e2d80","pr":8478,"title":"patches cut: v0.9.1","kind":"app"},
+  {"version":"v0.9.1","commit":"b954327954601275842db21dba4f427f5a6b1884","pr":8468,"title":"bot: build pass 1 for #7996","kind":"ai"},
+  {"version":"v0.9.1","commit":"3f6a6b201c1bf58ff22670b17480efde29be94f4","pr":8480,"title":"bot: build pass 1 for #7984","kind":"internal"}
 ]

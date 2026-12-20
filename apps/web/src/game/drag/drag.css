@@ -205,6 +205,20 @@
   text-shadow: 0 1px 2px color-mix(in srgb, var(--pal-black) 70%, transparent);
 }
 
+/* #8424: the cost's tone and three-digit step, as the hand's gem has them (cards.css's tone tokens). */
+.drag-ghost-cost[data-tone="down"] {
+  color: var(--tone-green);
+}
+
+.drag-ghost-cost[data-tone="up"] {
+  color: var(--tone-cost-red);
+}
+
+.drag-ghost-cost[data-digits="3"] {
+  font-size: var(--type-sm);
+  letter-spacing: -0.04em;
+}
+
 /* The rules text, in a darker box across the lower card as on a printed card. A diamond used to sit
    there, which is what a card back shows, so the ghost read as a face-down card. Four lines at
    most, ended with an ellipsis; the whole text is in the hand and on the field. */
@@ -265,6 +279,37 @@
 
 .drag-ghost-health {
   background: var(--pal-red-600);
+}
+
+/* #8424: a stat's tone, as the face draws it (cards.css, "Tones"): green above the printed number, a deep
+   red with a pale halo below it on the attack gem, and on the health badge the ember number over the
+   darkened wounded gem, since a red number cannot read on the flat red. */
+.drag-ghost-attack[data-tone="buffed"],
+.drag-ghost-health[data-tone="buffed"] {
+  color: var(--tone-green);
+}
+
+.drag-ghost-attack[data-tone="reduced"] {
+  color: var(--tone-reduced);
+  text-shadow:
+    0 0 3px var(--tone-halo),
+    0 0 5px var(--pal-black),
+    0 2px 3px var(--pal-black);
+}
+
+.drag-ghost-attack[data-tone="damaged"],
+.drag-ghost-health[data-tone="reduced"],
+.drag-ghost-health[data-tone="damaged"] {
+  color: var(--pal-ember-500);
+  text-shadow:
+    0 0 5px var(--pal-black),
+    0 0 3px var(--pal-black),
+    0 2px 3px var(--pal-black);
+}
+
+.drag-ghost-health[data-tone="reduced"],
+.drag-ghost-health[data-tone="damaged"] {
+  background: var(--tone-wounded-gem);
 }
 
 /* Only the first line steps clear of the cost gem, through a float, so a first word too long to
