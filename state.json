@@ -50597,6 +50597,7 @@
       "run_id": "50600099360",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 1290,
       "started_at": "2026-12-20T08:08:35Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -79025,9 +79026,33 @@
         "title": "Patch: the owner ratifies Vainglorious's readings of record, closing the designer's open questions",
         "tries": 0,
         "verdict": "findings"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "sonnet",
+          "provider": "claude-7",
+          "tier": "medium"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-6"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "5ad21e5e313b6fc03ad34ecd270ee7fe38eb935c",
+        "issue": 8421,
+        "merged_at": "2026-12-20T09:17:25Z",
+        "n": 1290,
+        "pr": 8444,
+        "queued_at": "2026-12-20T09:17:25Z",
+        "sha": "929aa3244d87762559fddbca6e5e788b3f7f22d6",
+        "status": "queued",
+        "title": "Patch: the 1v1 and Duos fuzz waves print their failing step from one step trace",
+        "tries": 0
       }
     ],
-    "count": 1289
+    "count": 1290
   },
   "statistics": {
     "at": "2026-12-20T09:08:00Z"
