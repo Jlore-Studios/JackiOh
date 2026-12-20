@@ -861,9 +861,9 @@ impl MatchActor {
                     self.enqueue(Task::Checkpoint(None));
                 }
             }
-            DuelOutput::Record { request } => self.on_record(request, answers).await,
+            DuelOutput::Record { request } => Box::pin(self.on_record(request, answers)).await,
             DuelOutput::Voided { at } => self.on_void(at).await,
-            DuelOutput::CeilingDraw { at } => self.end_as_ceiling_draw(at).await,
+            DuelOutput::CeilingDraw { at } => Box::pin(self.end_as_ceiling_draw(at)).await,
             DuelOutput::LetGo { reason } => match reason {
                 LetGo::Diverged => self.let_go_diverged(),
             },
@@ -1128,7 +1128,7 @@ impl MatchActor {
         };
         // The write finishes the match row in the same transaction. R1437: a write that never lands leaves
         // the match `live` for the next socket.
-        let Some(mut economy) = self.record_result_with_retries(input, true).await else {
+        let Some(mut economy) = Box::pin(self.record_result_with_retries(input, true)).await else {
             self.let_go_unrecorded();
             return;
         };
@@ -1321,13 +1321,19 @@ impl MatchActor {
         let mut wait_ms = MATCH_RECORD_RESULT_BACKOFF_MS;
         for attempt in 1..=MATCH_RECORD_RESULT_ATTEMPTS {
             let written = if rated {
-                crate::api::results::record_result_with_economy(&self.shared.deps, input.clone())
-                    .await
-                    .map(|recorded| recorded.economy)
+                Box::pin(crate::api::results::record_result_with_economy(
+                    &self.shared.deps,
+                    input.clone(),
+                ))
+                .await
+                .map(|recorded| recorded.economy)
             } else {
-                crate::api::results::record_ceiling_draw(&self.shared.deps, input.clone())
-                    .await
-                    .map(|_| PerPlayer::new(None, None))
+                Box::pin(crate::api::results::record_ceiling_draw(
+                    &self.shared.deps,
+                    input.clone(),
+                ))
+                .await
+                .map(|_| PerPlayer::new(None, None))
             };
             match written {
                 Ok(economy) => return Some(economy),
@@ -1349,7 +1355,10 @@ impl MatchActor {
         let mut input = crate::api::results::ceiling_draw_input(&self.shared.match_row, at);
         // R7860001: written in the result's transaction.
         input.conduct = self.conduct_rows(Some(&input.outcome), input.turns, at);
-        if self.record_result_with_retries(input, false).await.is_none() {
+        if Box::pin(self.record_result_with_retries(input, false))
+            .await
+            .is_none()
+        {
             self.let_go_unrecorded();
             return;
         }

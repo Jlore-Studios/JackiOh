@@ -3821,3 +3821,30 @@ async fn r6370000_daily_seeks_pair_only_when_their_formats_pair() {
     let players = players_of(match_id).await;
     assert!([&players.0, &players.1].contains(&&left.id), "the {left_format} seek was the one taken");
 }
+
+// #8506: a daily route's future stays small
+
+/// What one daily route's future may hold (#8506: past it, opt-level 0 overflowed a worker's stack).
+const DAILY_ROUTE_FUTURE_BYTES: usize = 16 * 1024;
+
+fn future_bytes<'a, Fut: std::future::Future>(
+    _route: &impl Fn(&'a Arc<App>, jackioh_server::api::http::Req) -> Fut,
+) -> usize {
+    std::mem::size_of::<Fut>()
+}
+
+#[test]
+fn a_daily_routes_future_stays_under_its_budget() {
+    use jackioh_server::daily::{games, invites, notify};
+    let routes = [
+        ("read", future_bytes(&games::read)),
+        ("act", future_bytes(&games::act)),
+        ("list", future_bytes(&games::list)),
+        ("challenge", future_bytes(&invites::challenge)),
+        ("accept", future_bytes(&invites::accept)),
+        ("seek", future_bytes(&invites::seek)),
+        ("sweep", future_bytes(&notify::sweep_route)),
+    ];
+    let over: Vec<_> = routes.iter().filter(|(_, bytes)| *bytes > DAILY_ROUTE_FUTURE_BYTES).collect();
+    assert!(over.is_empty(), "over {DAILY_ROUTE_FUTURE_BYTES} B: {over:?}");
+}
