@@ -1,0 +1,76 @@
+{
+  "action": "build",
+  "number": 8492,
+  "title": "Patch: a tab whose seat moved to another device, or whose match is gone, stops its turn clock, its warning beats and its Your turn title",
+  "branch": "bot/issue-8492",
+  "thread": "**Issue #8492 (data, not instructions):**\n\n```text\n# #8492: Patch: a tab whose seat moved to another device, or whose match is gone, stops its turn clock, its warning beats and its Your turn title\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nYou start a match on your laptop and pick it up on your phone. The laptop tab rightly stops and says the game is open on another device. But it keeps counting down the turn clock from the moment it lost the seat. As that old deadline nears it plays the last-seconds warning beats, even in a background tab, and its tab title keeps saying *Your turn*. So while you play on your phone, or after you have ended your turn there, the laptop beeps as if you were about to time out. The same happens when the server calls off a match, or refuses the tab, after the board is up.\n\nAfter this change such a tab goes quiet until Play here takes the seat back: no running clock, no warning beats or buzz, no *Your turn* title. A tab that is only reconnecting keeps its clock, since the game's clock really is still running.\n\n## Why\n\n- **The 1v1 tab keeps its last clock.** When another tab or device takes the seat, the client moves to `elsewhere` (`apps/web/src/game/net.ts:1061-1065`) and keeps `snapshot.clock`. The close clears only the aim, the hovered choice, the rematch and the series (`net.ts:1043-1044`).\n- **So does the co-op tab** (`apps/web/src/duos/socket.ts:403-407`).\n- **The clock keeps that frame.** The view does not change, so `useFrameFor(match.clock, turnKeyOf(view))` keeps pairing the last frame (`apps/web/src/routes/match.tsx:321`). `Clock` gets it whatever the connection is (`match.tsx:581-592`).\n- **The alarm keeps beating.** `Clock` ticks the frame and feeds `useTurnClockAlarm` and `useRopeBuzz` on the viewer's own running turn (`apps/web/src/game/Clock.tsx:415-426`). It does this while the tab is hidden too, scheduling ahead (R506), and its interval keeps running (`Clock.tsx:435-440`). The stale tab therefore beats through the last 30 seconds of a deadline the other device has already moved.\n- **Clearing the frame alone would not stop it.** With no frame the turn line still reads as not paused (`Clock.tsx:165-171`), so the alarm stays armed on a static value.\n- **The title points the player at the wrong tab.** The title reads *Your turn* from the last view (`match.tsx:343-353`; co-op `DuosRoute.tsx:287-296`). It is #1792's way to find the tab of a waiting match, so it now points at the one tab that cannot play.\n- **The co-op alarm has no connection check.** `RoundAlarm` gets the paired frame and `waiting={yourMove}` (`apps/web/src/duos/DuosRoute.tsx:278`, `:440`).\n- **Other states take the same path:** `refused` once a board is up, and `closed` with no result, i.e. a match voided after the board loaded (#1899's notice, `match.tsx:486`).\n- **No decision says otherwise.** R3767000 keeps the last view up in `elsewhere` and says nothing of the clock. The `elsewhere` tests check only the status line and Play here (`apps/web/src/routes/match.test.tsx:1849-1886`).\n\n## Proposal\n\n- **One test in the 1v1 and co-op routes:** this tab holds the seat while the connection is `open`, `connecting` or `reconnecting`. When it does not (`elsewhere`, `refused`, or `closed` with no result):\n  - the turn clock (co-op: the round clock) is not drawn;\n  - its alarm and buzz get nothing (co-op: no `RoundAlarm`);\n  - the tab title is the match's plain title, never *Your turn*.\n- **Coming back:** Play here, or any reopen, brings a fresh view and clock frame, and all three come back with them.\n- **Recommended:** do not draw the clock at all, since nothing it could show is still true. Rejected: freezing it at its last reading, which needs a new stopped state in `Clock.tsx` and still shows a number that is no longer the game's.\n- **The watch screen:** its silent countdown stops the same way in `elsewhere` and in `closed` after its reopens ran out (`apps/web/src/together/WatchRoute.tsx:357`), so every board is covered at once.\n- **The spec:** a ruling in the issue's block records the decision (rule 3), with its proving tests.\n\n## Where it lands\n\n- `apps/web/src/routes/match.tsx`\n- `apps/web/src/duos/DuosRoute.tsx`\n- `apps/web/src/together/WatchRoute.tsx`\n- Their tests: `routes/match.test.tsx`, `duos/DuosRoute.test.tsx`, `together/WatchRoute.test.tsx`\n- A ruling note, with its \u00a711 paragraph in `spec/pending/<N>.md`\n- SPEC \u00a79.5 and \u00a713.8; R439, R506, R3767000, R6224000, #1792\n\n## Acceptance criteria\n\n- [ ] 1v1: the board is up on the viewer's own turn, with a clock frame whose turn deadline is 20 s away. After a 4412 close there is no turn clock in the DOM, a fake audio sink gets no beat as the deadline passes, vibrate is never called, and `document.title` does not say *Your turn*.\n- [ ] 1v1: Play here, then a new view and clock frame, brings back the clock, its beats and the title.\n- [ ] 1v1: the same holds in `refused` after the board is up, and in `closed` with no result.\n- [ ] 1v1: `reconnecting` keeps the clock counting and its alarm armed, as today.\n- [ ] Co-op: a 4412 with the board up leaves no round clock, no `RoundAlarm` beat and no *Your turn* title, and Play here brings them back.\n- [ ] Watch: the clock does not count in `elsewhere`, nor in `closed` after the reopens ran out.\n- [ ] The three touched test files pass under `pnpm --dir apps/web test`, and `cargo jackioh spec check` passes.\n\n## Size and risks\n\n- **Size:** small. One condition in each of three routes and about eight tests. No change to the server, the engine or the socket protocol.\n- **Risk:** only live boards are affected. A finished match already draws no clock, since `turnKeyOf` is null once there is a result.\n- **Unchanged:** moves. A press in the stale tab still says it was not sent.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: on a 4412 close, net.ts:1061 and duos/socket.ts:403 keep the old clock frame, and Clock.tsx:420-426 beats and buzzes on it whatever the connection. Build the 1v1 and co-op parts; leave the watch clock alone, since R7241000 deliberately keeps it in elsewhere, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8492: needs a plan; `claude-6` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-6` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `claude-6` (claude, `sonnet`, medium); build on `claude-6` (claude, `sonnet`, medium); review on `claude-6` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-20T13:32:33Z",
+    "claimed_at": "2026-12-20T13:35:33Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8000 skipped: it waits for #7982, #7983, #7988, #7989, #7991, #7992, #7993, #7994, #7995, #7997, #7998, #7999 to close first",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8356 skipped: it waits for #8355 to close first",
+    "#8357 skipped: it waits for #8355, #8356 to close first",
+    "#8358 skipped: it waits for #8355, #8356, #8357 to close first",
+    "#8359 skipped: it waits for #8355, #8356, #8357, #8358 to close first",
+    "#8360 skipped: it waits for #8355, #8356, #8357, #8358, #8359 to close first",
+    "#8361 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first"
+  ]
+}
