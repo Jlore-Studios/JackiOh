@@ -14,7 +14,7 @@ use axum::body::Body;
 use indexmap::IndexMap;
 use jackioh_server::api::catalog::load_patch_versions;
 use jackioh_server::app::{self, App};
-use jackioh_server::config::CARD_STATS_MEMORY_BUDGET_BYTES;
+use jackioh_server::config::PLAY_VERSIONS_MEMORY_BUDGET_BYTES;
 use jackioh_server::db::store::Db;
 use tower::ServiceExt;
 
@@ -86,7 +86,7 @@ async fn seeded(versions: &[String], cards: &[String], tokens: usize, offers: us
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn r8340000_the_play_versions_load_stays_under_the_budget_and_answers_as_with_no_tokens() {
+async fn r8340000_r8340002_the_play_versions_load_stays_under_its_budget_and_answers_as_with_no_tokens() {
     let versions = load_patch_versions().await;
     let current = versions
         .iter()
@@ -135,19 +135,19 @@ async fn r8340000_the_play_versions_load_stays_under_the_budget_and_answers_as_w
         assert_eq!(read, answer, "{path} answered otherwise beside the created tokens and the choices");
     }
     let after = held() - baseline;
-    let budget = isize::try_from(CARD_STATS_MEMORY_BUDGET_BYTES).expect("the budget fits an isize");
+    let budget = isize::try_from(PLAY_VERSIONS_MEMORY_BUDGET_BYTES).expect("the budget fits an isize");
     eprintln!("held after {:.1} MiB, peak {:.1} MiB, budget {:.1} MiB", mib(after), mib(most), mib(budget));
     assert!(
         most < budget,
-        "the play versions' load peaked at {:.1} MiB above the store, over CARD_STATS_MEMORY_BUDGET_BYTES \
-         ({:.1} MiB): does it keep the created tokens or the choices? The server would not fit a 1 GiB container \
-         (#8340)",
+        "the play versions' load peaked at {:.1} MiB above the store, over PLAY_VERSIONS_MEMORY_BUDGET_BYTES \
+         ({:.1} MiB): does it keep the created tokens or the choices, or a table every version's parts \
+         (R8340002)? The server would not fit a 1 GiB container (#8340)",
         mib(most),
         mib(budget),
     );
     assert!(
         after < budget,
-        "the play versions' snapshot holds {:.1} MiB, over CARD_STATS_MEMORY_BUDGET_BYTES ({:.1} MiB)",
+        "the play versions' snapshot holds {:.1} MiB, over PLAY_VERSIONS_MEMORY_BUDGET_BYTES ({:.1} MiB)",
         mib(after),
         mib(budget),
     );
