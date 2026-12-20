@@ -355,8 +355,9 @@ pub const PAST_ID_MARK: char = '@';
 /// `jackioh_cards::register_all()`.
 #[derive(Clone, Copy)]
 pub struct PastVersions {
-    /// Past ids before `version`, oldest first.
-    pub ids: fn(card: &str, version: &str) -> Vec<String>,
+    /// Past ids before `version`, oldest first; `past` when asked for the past id `<card>@<version>`
+    /// (R8459000).
+    pub ids: fn(card: &str, version: &str, past: bool) -> Vec<String>,
     /// A past id's definition, its `id` the past id.
     pub def: fn(past_id: &str) -> Option<&'static CardDef>,
     /// The script kept for a past id (R767000's covering rule).
@@ -392,9 +393,9 @@ pub fn past_card_of(def_id: &str) -> &str {
 
 /// R3538002: the past ids of `def_id`'s card, oldest first (a past id lists earlier ones only).
 pub fn past_ids_of(def_id: &str) -> Vec<String> {
-    let (card, version) = match split_past_id(def_id) {
-        Some((card, version)) => (card, version),
-        None => (def_id, catalog_version()),
+    let (card, version, past) = match split_past_id(def_id) {
+        Some((card, version)) => (card, version, true),
+        None => (def_id, catalog_version(), false),
     };
     #[cfg(feature = "testkit")]
     if let Some(defs) = crate::testkit::scenario::past_defs_override() {
@@ -411,7 +412,7 @@ pub fn past_ids_of(def_id: &str) -> Vec<String> {
         return ids;
     }
     match PAST_VERSIONS.get() {
-        Some(versions) => (versions.ids)(card, version),
+        Some(versions) => (versions.ids)(card, version, past),
         None => Vec::new(),
     }
 }
@@ -1824,8 +1825,8 @@ mod tests {
     fn provide() {
         register_shipped(|version| (version == SHIPPED_VERSION).then(provided_catalog));
         register_past_versions(PastVersions {
-            ids: |card, version| {
-                if card == CARD && version == "v2" {
+            ids: |card, version, past| {
+                if card == CARD && version == "v2" && past {
                     vec![format!("{CARD}@v1")]
                 } else {
                     Vec::new()

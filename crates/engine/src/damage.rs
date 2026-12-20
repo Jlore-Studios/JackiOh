@@ -379,7 +379,10 @@ fn spell_damage_reading(
         }
     }
     for card in acting_texts_of(state, player) {
-        if units.iter().any(|unit| unit.id == card.id) {
+        // R7985001: a card with no definition (the AI's redacted hidden card) has no keyword to lend.
+        if units.iter().any(|unit| unit.id == card.id)
+            || crate::catalog::find_def(Some(state), &card.def_id).is_none()
+        {
             continue;
         }
         for keyword in crate::layers::card_keywords(state, &card) {

@@ -236,6 +236,35 @@ mod r1180000_spell_damage_is_one_sum {
     }
 }
 
+// R7985001: a backrow card with no definition lends no Spell Damage
+
+mod r7985001_a_card_with_no_definition_lends_no_spell_damage {
+    use super::*;
+    use jackioh_engine::damage::spell_damage_before_auras;
+
+    /// The AI's redacted copy of a state names a hidden card by a placeholder id no catalog holds.
+    const PLACEHOLDER: &str = "ai:hidden";
+
+    #[test]
+    fn r7985001_a_face_down_card_read_as_a_placeholder_is_skipped_not_a_panic() {
+        let mut s = game(
+            "sp-hidden-backrow",
+            json!({ "field": [WIZARD], "backrow": [TRAP] }),
+            json!({}),
+        );
+        assert_eq!(spell_damage_of(s.state(), P1), 1, "the Wizard's, before");
+        let trap = s.card(TRAP).id.clone();
+        s.card_mut(&trap).def_id = PLACEHOLDER.to_string();
+        assert_eq!(spell_damage_of(s.state(), P1), 1, "the Wizard's alone");
+        assert_eq!(
+            spell_damage_before_auras(s.state(), P1),
+            1,
+            "read before the auras too"
+        );
+        assert_eq!(spell_damage_of(s.state(), P2), 0);
+    }
+}
+
 // R1180001: "Spell Damage +N this turn"
 
 mod r1180001_spell_damage_this_turn {
