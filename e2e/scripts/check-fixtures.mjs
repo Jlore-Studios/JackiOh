@@ -39,7 +39,7 @@ import path from "node:path";
 import process from "node:process";
 import { isFixtureDeckableDef } from "./fixture-deckable.mjs";
 import { BEGIN_MARKER, catalogSegments, END_MARKER } from "./refresh-e2e-prefixes.mjs";
-import { fixtureSpecs, namesDeck } from "./shard-specs.mjs";
+import { fixtureSpecs, importedSupport, namesDeck } from "./shard-specs.mjs";
 
 const here = path.dirname(new URL(import.meta.url).pathname);
 const decksDir = process.argv[2] === undefined ? path.join(here, "..", "fixtures", "decks") : path.resolve(process.argv[2]);
@@ -433,19 +433,10 @@ for (const { base, derived } of DECK_PAIRS) {
  * seeds and spec slugs share the key shape. The `seed:`/`preview:` values inside a
  * `seedGame` list are excluded by name for the same reason (`seedFor("03-sheep-19")`).
  * Support sources count through the spec importing them, as `fixtureSpecs` resolves them
- * (its `importedSupport` mapping is repeated below); every spec file counts, including
- * the daily-only ones smoke selection skips, since a dangling reference still fails the
- * run. Each reported key is re-checked with the shared `namesDeck`, so the pass can never
+ * (its `importedSupport` mapping, imported above); every spec file counts, including the
+ * daily-only ones smoke selection skips, since a dangling reference still fails the run. Each reported key is re-checked with the shared `namesDeck`, so the pass can never
  * name a reference the smoke selection would not count as quoted.
  */
-function importedSupport(text, support) {
-  const found = [];
-  for (const match of text.matchAll(/from\s*["']\.\.\/\.\.\/support\/([\w.-]+?)(?:\.ts)?["']/g)) {
-    const source = support[`${match[1]}.ts`];
-    if (source !== undefined) found.push(source);
-  }
-  return found;
-}
 
 /** A deck key's shape: the spec number, the slug, the seat (`01-aggro-a`). */
 const DECK_KEY_SHAPE = /^\d{2}-[A-Za-z0-9-]+$/;
