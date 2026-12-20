@@ -54007,17 +54007,25 @@
           "claude"
         ],
         "builder": "claude",
-        "built_by": "claude-4",
+        "built_by": "claude-6",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "crates/ai/src/config.rs"
+          ],
+          "from": "73c2162dfac9f17fb8d89019da9e6b2d49a8701f",
+          "main": "617b1e7adff113dd945189538791c731571ef766"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-4",
-            "run": "50674931198",
+            "provider": "claude-6",
+            "run": "50681732000",
             "tier": "strong"
           }
         ],
-        "sha": "73c2162dfac9f17fb8d89019da9e6b2d49a8701f",
+        "sha": "da0784753c7ab663aacdf8d2b9d6b03673f9ffa4",
         "tiers": {
           "claude": "strong"
         }
