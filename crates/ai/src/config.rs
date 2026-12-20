@@ -1057,7 +1057,7 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ),
     (
         "vainglorious-054",
-        "listing candidate: #5865's sweep of 2026-12-15 (pass 1): Hard played it 2 times in 10 playable turns and never used an Activate, which only its Harmony, Discord or Power Ballad option grants; listing it is that Heroic choice's question",
+        "Hard plays it: sweep-2026-12-19.md pass 2, 3 plays in 20 playable turns (Radiant 10 in 14), the Activate its Harmony, Discord or Power Ballad option grants used 7 times (R7985000)",
     ),
     (
         "vainglorious-055",
