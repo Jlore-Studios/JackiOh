@@ -50862,6 +50862,7 @@
       "queued_at": "2026-12-20T03:45:03Z",
       "run_id": "50577318949",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1285,
       "started_at": "2026-12-20T03:46:20Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -77426,9 +77427,33 @@
         "title": "Patch: the board's aura layer measures the zones only when an aura or the board moved, not on every render",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-3"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "a0c0908720e8f87797437dda3e5c179ebb01214d",
+        "issue": 8435,
+        "merged_at": "2026-12-20T04:58:16Z",
+        "n": 1285,
+        "pr": 8456,
+        "queued_at": "2026-12-20T04:58:16Z",
+        "sha": "9b43ac0bd5ccf8c8a588687d5570d8cff517bbdd",
+        "status": "queued",
+        "title": "Patch: the owner ratifies Vainglorious's readings of record, closing the designer's open questions",
+        "tries": 0
       }
     ],
-    "count": 1284
+    "count": 1285
   },
   "statistics": {
     "at": "2026-12-20T04:53:49Z"
