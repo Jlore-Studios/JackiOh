@@ -53639,8 +53639,7 @@
           8529,
           8403,
           8402,
-          8400,
-          8091
+          8400
         ],
         "building": [],
         "ends": "2026-12-20T22:19:12Z",
@@ -53648,8 +53647,7 @@
           "docs/v0.3.0/SURFACE.md",
           "apps/web/src/game/Prompt.tsx",
           "spec/06-keywords/6.3-actions-and-verbs.md",
-          "crates/cards/src/scripts/vainglorious/c177_malene.rs",
-          "crates/cards/src/history.rs"
+          "crates/cards/src/scripts/vainglorious/c177_malene.rs"
         ],
         "since": "2026-12-20T20:19:12Z"
       },
