@@ -260,6 +260,8 @@ pub struct AiSearch {
     /// (Replenish 3, every card (1) less this turn) and FvH #3 KY's Pocket Galaxy (every card in hand and deck
     /// now costs (2); its Radiant face Replenishes all). R8152000: and FvH #92 KY's Patented Log 2 Utility, a
     /// Field Spell whose Aura counts a cost of (3) or more as its binary digits (its Radiant face only yours).
+    /// R7988000: and VG #128 Ultimate Bravery, whose five Items reach the hand at (0), as #34's fused card
+    /// does, and which the 2026-12-19 sweep of record found Hard never casting on its base face.
     /// Test-pinned: Spells, and each Unit and Field Spell cheapens its scope alone on both faces
     /// (`DISCOUNT_SHAPES`); and each card of the shape is here or in `DISCOUNT_WAIVED` (#7155).
     pub discount_def_ids: &'static [&'static str],
@@ -452,6 +454,8 @@ pub const AI_SEARCH: AiSearch = AiSearch {
         // (-0.008 to +0.048), 2 decided (2–0) vs control 0f9b698ab: inconclusive (R4319000); discount_lines.rs's
         // r8152000_ tests settle it.
         "felinorsvshumans-092",
+        // R7988000: unscreened, as R5224002's listing; vg_k.rs's r7988000_ tests settle it.
+        "vainglorious-128",
     ],
     // R5679001, R6340000, R6420000, R6495000: unscreened, as R5224002's listing; discount_lines.rs's
     // r5679001_, r6340000_, r6420000_ and r6495000_ tests settle it.
@@ -2207,13 +2211,24 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-097-1", DISCOUNT_OFF_PLAY),
     ("vainglorious-097-2", DISCOUNT_OFF_PLAY),
     ("vainglorious-099", VG_STUB_UNJUDGED),
-    ("vainglorious-100", VG_K_UNJUDGED),
-    ("vainglorious-102", VG_K_UNJUDGED),
+    (
+        "vainglorious-100",
+        "its (0) Item lands on the play itself, read at the better of holding and playing it (R7321001), and Hard \
+         plays it after a card for its Combo: vg_k.rs's scene (R7988001)",
+    ),
+    (
+        "vainglorious-102",
+        "its (0) Items land at its caster's turns' starts, off the step that plays it (the Radiant face's first on \
+         the play), and Hard casts it on an open turn on both faces: vg_k.rs's scene (R7988001)",
+    ),
     ("vainglorious-109", DISCOUNT_OFF_PLAY),
     ("vainglorious-124", DISCOUNT_UNFOUND),
-    ("vainglorious-128", VG_K_UNJUDGED),
     ("vainglorious-136", VG_STUB_UNJUDGED),
-    ("vainglorious-139", VG_K_UNJUDGED),
+    (
+        "vainglorious-139",
+        "one (0) Consumable-Item lands on the play and the rest at its caster's turns' starts, and Hard casts it \
+         on an open turn on both faces: vg_k.rs's scene (R7988001)",
+    ),
     (
         "vainglorious-145",
         "it prices only the Treant it adds, the base face's above that card's printed (1), and Hard plays it: no \
@@ -2234,11 +2249,6 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
 const VG_STUB_UNJUDGED: &str = "unjudged: a held Vainglorious stub (#7758), whose script and AI judgment its slice \
      owes (docs/vainglorious-set.md VG5)";
 
-/// #7773: a slice VG-K card, built after the last sweep; the AI's pass over the set (docs/vainglorious-set.md
-/// VG5) lists it or gives the reason it is not listed.
-const VG_K_UNJUDGED: &str = "unjudged: slice VG-K (#7773) built it after the last sweep, so no sweep or scene has \
-     judged it yet";
-
 const CLEAR_NO_REMOVAL: &str =
     "it takes no Unit off the board and damages none, so no clear is read one step in";
 /// #7155: a clear R5858000 leaves alone.
@@ -2252,6 +2262,10 @@ const CLEAR_CAST_BY_VG_191: &str = "a token Spell that only VG #191 Vain Crystal
 /// R5865662: a sure clear, scored as it lands.
 const VG_B_CLEAR: &str = "a sure clear, its board scored one step in: vainglorious_b.rs's scenes cast and hold it \
      unlisted (R5865662)";
+
+/// R7988001: VG #110 Baron's Power Play, a sure clear (every Unit, or the Radiant face's enemy Units).
+const VG_K_CLEAR: &str = "a sure clear, its board scored one step in: vg_k.rs's scenes cast it on both faces and \
+     hold its base face unlisted (R7988001)";
 
 /// #7155: the Spells of the test module's `clears` shape that `AI_SEARCH.clear_def_ids` leaves out, each with
 /// its reason. The AI never reads it. A listing (R5858000) changes which line takes `clear_lines`' slot in
@@ -2376,7 +2390,7 @@ pub const CLEAR_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-078-2", CLEAR_UNLISTED),
     ("vainglorious-087-1", CLEAR_NO_REMOVAL),
     ("vainglorious-091", CLEAR_NO_REMOVAL),
-    ("vainglorious-110", VG_K_UNJUDGED),
+    ("vainglorious-110", VG_K_CLEAR),
     // R7783002: the ARAMs' "random Vainglorious Units" are summoned, not taken off the board.
     ("vainglorious-129", CLEAR_NO_REMOVAL),
     ("vainglorious-130", CLEAR_NO_REMOVAL),
@@ -3185,7 +3199,7 @@ mod tests {
         }
     }
 
-    const DISCOUNT_SHAPES: [(&str, DiscountShape); 13] = [
+    const DISCOUNT_SHAPES: [(&str, DiscountShape); 14] = [
         ("infiniteassault-072", DiscountShape::Spell),
         ("felinorsvshumans-034", DiscountShape::Spell),
         // The Trickster's Cry: the next Trap, Field Trap or Field Spell.
@@ -3245,6 +3259,8 @@ mod tests {
                 full: A_UNIT,
             },
         ),
+        // R7988000: Ultimate Bravery, whose five Items it adds cost (0).
+        ("vainglorious-128", DiscountShape::Spell),
     ];
 
     /// R7036000: `play_cost` (what `discount_played` reads) of the held cards at `cheapened` and `full`,

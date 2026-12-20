@@ -156,6 +156,7 @@ pub mod vg_defense_items;
 pub mod vg_hand_luck;
 pub mod vg_heroes;
 pub mod vg_humans_catalysts;
+pub mod vg_k;
 pub mod vg_mechanics;
 pub mod vg_minions;
 pub mod vg_potions_grab_bags;
