@@ -2324,6 +2324,37 @@ mod b20_what_a_pass_does {
     }
 
     #[test]
+    fn r5865401_a_pass_ends_the_mighty_progress_held_in_hand() {
+        let mut state = begun("r5865401-pass");
+        give(&mut state, A1, NOOP); // A1 keeps a move once the pass has spent its mana
+        let card_id = seat_hand_ids(&state, A1)[0].clone();
+        if let Some(card) = side_mut(&mut state, A1)
+            .hand
+            .iter_mut()
+            .find(|card| card.id == card_id)
+        {
+            card.heroic = Some(heroic::HeroicMemory {
+                unlucky: Some(2),
+                spelled: Some(true),
+                options: Some(vec![heroic::MIGHTY.to_string()]),
+                mighty: Some(true),
+            });
+        }
+        let result = duos_act(&state, A1, pass(&card_id));
+        assert!(result.error.is_none());
+        // R1140: the pass leaves A1's hand, so the stay ends, its Mighty mark with it (R7782008); the
+        // recorded options stay, as every other hand leave keeps them.
+        let moved = side(&result.state, A2).hand.last().expect("the passed card");
+        assert_eq!(moved.heroic.as_ref().and_then(|memory| memory.unlucky), None);
+        assert_eq!(moved.heroic.as_ref().and_then(|memory| memory.spelled), None);
+        assert_eq!(moved.heroic.as_ref().and_then(|memory| memory.mighty), None);
+        assert_eq!(
+            moved.heroic.as_ref().and_then(|memory| memory.options.clone()),
+            Some(vec![heroic::MIGHTY.to_string()])
+        );
+    }
+
+    #[test]
     fn b20_a_passed_fused_card_takes_its_match_made_definitions_and_their_ingredients_along() {
         // A Fuse with a crafted part, minted in duel 0 (R77, R102): both live only in its `transient_defs`.
         let crafted = "craft:#duos";

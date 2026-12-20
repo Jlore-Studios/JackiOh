@@ -82,9 +82,9 @@ function zone(row: "units" | "backrow", lane: number, child?: ReactElement): Rea
   );
 }
 
-function Board(props: { onAction?: (body: ActionBody) => void }): ReactElement {
+function Board(props: { onAction?: (body: ActionBody) => void; view?: PlayerView }): ReactElement {
   // One view for the whole test, as a board shows until the next arrives (a landed card waits for a newer one).
-  const [view] = useState(dragView);
+  const [view] = useState(() => props.view ?? dragView());
   const [interaction, setInteraction] = useState<Interaction>(IDLE);
   return (
     <div data-testid="board">
@@ -437,5 +437,62 @@ describe("#7125 a move re-renders exactly when what it draws changes", () => {
     el("board").append(target);
     moveOver([target]);
     expect(reticleBox()).toEqual({ left: "0px", top: "0px", translate: "140px 110px", width: "80px", height: "120px" });
+  });
+});
+
+describe("#8424 the ghost shows the card's cost and stats as the hand's face does", () => {
+  /** A hand of the one card `over` describes (core-008 prints 1 mana, 4/4; core-024 costs X; core-100 costs 100), lifted. */
+  function ghostOf(defId: string, over: Parameters<typeof card>[0]): HTMLElement {
+    const view = dragView();
+    view.you.hand = [card({ instanceId: "h1", defId, ...over })];
+    render(<Board view={view} />);
+    lift(el("hand-card-h1"));
+    return el("drag-ghost");
+  }
+  const part = (ghost: HTMLElement, name: string): Element => {
+    const found = ghost.querySelector(`.drag-ghost-${name}`);
+    if (found === null) throw new Error(`the ghost has no ${name}`);
+    return found;
+  };
+
+  it("#8424 an X-cost card reads X on its ghost, not 0", () => {
+    const cost = part(ghostOf("core-024", { cost: 0 }), "cost");
+    expect(cost.textContent).toBe("X");
+  });
+
+  it("#8424 a discounted card's ghost cost is data-tone down, a raised one's up", () => {
+    expect(part(ghostOf("core-008", { cost: 0 }), "cost").getAttribute("data-tone")).toBe("down");
+    cleanup();
+    expect(part(ghostOf("core-008", { cost: 3 }), "cost").getAttribute("data-tone")).toBe("up");
+    cleanup();
+    expect(part(ghostOf("core-008", { cost: 1 }), "cost").getAttribute("data-tone")).toBe("base");
+  });
+
+  it("#8424 a buffed unit's ghost attack carries data-tone buffed, a reduced one's reduced", () => {
+    // A hand unit's view carries its attack and health (printed plus what it gained in hand); the face compares
+    // them with the printed 4/4. Only `damaged` is out of reach: a hand card has no wounds.
+    const buffed = ghostOf("core-008", { attack: 6, health: 5 });
+    expect(part(buffed, "attack").getAttribute("data-tone")).toBe("buffed");
+    expect(part(buffed, "attack").textContent).toBe("6");
+    expect(part(buffed, "health").getAttribute("data-tone")).toBe("buffed");
+    expect(part(buffed, "health").textContent).toBe("5");
+    cleanup();
+    const reduced = ghostOf("core-008", { attack: 2, health: 3 });
+    expect(part(reduced, "attack").getAttribute("data-tone")).toBe("reduced");
+    expect(part(reduced, "attack").textContent).toBe("2");
+    expect(part(reduced, "health").getAttribute("data-tone")).toBe("reduced");
+    expect(part(reduced, "health").textContent).toBe("3");
+    cleanup();
+    const plain = ghostOf("core-008", {});
+    expect(part(plain, "attack").getAttribute("data-tone")).toBe("base");
+    expect(part(plain, "health").getAttribute("data-tone")).toBe("base");
+  });
+
+  it("#8424 a three-digit cost carries data-digits 3 on the ghost", () => {
+    const cost = part(ghostOf("core-100", { cost: 100 }), "cost");
+    expect(cost.textContent).toBe("100");
+    expect(cost.getAttribute("data-digits")).toBe("3");
+    cleanup();
+    expect(part(ghostOf("core-008", { cost: 1 }), "cost").hasAttribute("data-digits")).toBe(false);
   });
 });
