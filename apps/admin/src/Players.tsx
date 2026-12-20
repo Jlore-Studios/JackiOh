@@ -1,11 +1,14 @@
 // R6080000: find a player by username, then list the chosen account's matches, newest first. Every read
 // is sent from a dev's own submit or click, never from an effect or a `revision` move: each answered
 // lookup writes an audit row on the server, and StrictMode runs an effect twice in development builds.
-// An answer a newer search or choice has overtaken is dropped, as the Audit's Older is.
+// An answer a newer search or choice has overtaken is dropped, as the Audit's Older is. A kept match's Open
+// shows its replay in place of the tab's body (R6024000, the replay read is the dev's own click too); Back
+// shows the body again as it was, with the same state, and reads nothing.
 
 import { useId, useRef, useState, type FormEvent, type ReactElement } from "react";
 
 import { messageOf, type AdminApi } from "./api.ts";
+import { Game, type Opened } from "./Game.tsx";
 import { shown, when } from "./section.ts";
 import { testids } from "./testids.ts";
 import type { AdminPlayer, AdminPlayerMatch, MatchOpponent, PlayersResponse } from "./types.ts";
@@ -37,6 +40,7 @@ export function Players({ api, initialName = "" }: { api: AdminApi; initialName?
   const [next, setNext] = useState<string | null>(null);
   const [listing, setListing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [opened, setOpened] = useState<Opened | null>(null);
   // Each search and each choice of account starts a generation; an answer from an older one is dropped.
   const searchGeneration = useRef(0);
   const matchesGeneration = useRef(0);
@@ -91,6 +95,22 @@ export function Players({ api, initialName = "" }: { api: AdminApi; initialName?
       },
     );
   };
+
+  // The tab stays mounted while a replay shows, so Back finds its pages, cursor and chosen account as left.
+  if (opened !== null) {
+    return (
+      <section data-testid={testids.players} aria-labelledby={`${ids}-heading`}>
+        <h2 id={`${ids}-heading`}>Players</h2>
+        <Game
+          api={api}
+          opened={opened}
+          back={() => {
+            setOpened(null);
+          }}
+        />
+      </section>
+    );
+  }
 
   return (
     <section data-testid={testids.players} aria-labelledby={`${ids}-heading`}>
@@ -192,6 +212,7 @@ export function Players({ api, initialName = "" }: { api: AdminApi; initialName?
                     <th scope="col">Ended</th>
                     <th scope="col">Turns</th>
                     <th scope="col">Log</th>
+                    <th scope="col">Replay</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -211,6 +232,19 @@ export function Players({ api, initialName = "" }: { api: AdminApi; initialName?
                       <td>{when(match.endedAt)}</td>
                       <td>{match.turns}</td>
                       <td>{match.logKept ? "Kept" : "Purged"}</td>
+                      <td>
+                        {match.logKept ? (
+                          <button
+                            type="button"
+                            data-testid={testids.playerMatchOpen}
+                            onClick={() => {
+                              setOpened({ kind: "replay", matchId: match.matchId, names: [] });
+                            }}
+                          >
+                            Open
+                          </button>
+                        ) : null}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
