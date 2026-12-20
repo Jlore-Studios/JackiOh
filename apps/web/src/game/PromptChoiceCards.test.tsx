@@ -465,7 +465,8 @@ describe("R8395000 the Heroic choice shows each option's name and words", () => 
     return names.map((name) => {
       const line = lines.slice(at + 1).find((candidate) => candidate.startsWith(`${name}: `));
       if (line === undefined) throw new Error(`${defId} has no line for ${name}`);
-      return { name, words: line.slice(name.length + 2) };
+      // MODE_TEXT sets a quote in curly marks where the catalog's text has straight ones.
+      return { name, words: line.slice(name.length + 2).replace(/"([^"]*)"/gu, "“$1”") };
     });
   }
 

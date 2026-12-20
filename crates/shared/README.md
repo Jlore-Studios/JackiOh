@@ -200,8 +200,8 @@ never state, so a hidden card cannot be named by it.
   (a Quest's one stage, R2450000) and `clamp`. Whether the text fits its box is the client's layout.
 - **A Heroic face** (R8395000) prints its `Heroic:` line and not its options' lines, except the lines of the
   options a card on the field kept (`InPlay.heroic`, R5865403). The words of the others are `heroicOptions` (a
-  `key`, the `name` and the `words`, from the catalog text, `face/heroic.rs`), which the Heroic choice and the
-  inspect glossary read.
+  `key`, the `name` and the `words`, from the catalog text, `face/heroic.rs`), which the inspect glossary reads
+  (the Heroic choice's words are `MODE_TEXT`'s, held to the same catalog lines by `modeText.test.ts`).
 - **A long description** (`long`, R5693000) is a shorthand card's rules in whole sentences, for the detail view:
   `data/long-texts.json` by card id, filled and marked as `text` is, on a collection face printing the build's
   catalog text only (`face/long.rs`, which says how to write one). `long_text_problems` is its check: an unknown

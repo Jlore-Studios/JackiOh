@@ -10,7 +10,6 @@
 
 import { SHIPPED_SETS, type CardDef } from "@jackioh/shared";
 
-import type { FaceModel } from "../cards/model.ts";
 import { formatNumber, t } from "../i18n/i18n.ts";
 import { MIGHTY_OPTION } from "./contract.ts";
 
@@ -586,16 +585,6 @@ export function mightyLabel(printed: CardDef["cost"] | undefined): string {
   if (typeof printed !== "object") return t("Mighty");
   const premium = printed.embiggen - printed.base;
   return premium > 0 ? t("Mighty (+{premium})", { premium: formatNumber(premium) }) : t("Mighty");
-}
-
-/**
- * R8395000: a Heroic option's printed name and words, off the face model of the card offering it (its text prints
- * the names only; `heroicOptions` holds the words of the others, in the reader's language already), or undefined
- * for an option the face does not list.
- */
-export function heroicText(face: FaceModel, option: string): { label: string; detail: string } | undefined {
-  const found = face.heroicOptions?.find((candidate) => candidate.key === option);
-  return found === undefined ? undefined : { label: found.name, detail: found.words };
 }
 
 /** A mode's words in the reader's language. */

@@ -83,7 +83,7 @@ import { CardBack, CardFace, useInspectTrigger, type FaceModel } from "../cards/
 import { OwnCopy } from "../cards/fullArt.ts";
 import { chineseName, drawnInChinese } from "../cards/chinese.ts";
 import { setMarkOf } from "../cards/setMark.ts";
-import { formatNumber, formatSeconds, getLocale, isZhCn, t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, formatSeconds, isZhCn, t, useLocale } from "../i18n/i18n.ts";
 import {
   CatalogContext,
   MatchCardsProvider,
@@ -116,7 +116,7 @@ import { abilityLabel, usesWords } from "./ActivateControl.tsx";
 import { ChoiceCard, choiceSeed, type ChoiceArt } from "./ChoiceCard.tsx";
 import { useChoiceHoverEmitter, type ChoiceHover } from "./choiceHover.ts";
 import LanePick, { neighbourZone, type LaneChoice } from "./LanePick.tsx";
-import { heroicText, mightyLabel, modeText } from "./modeText.ts";
+import { mightyLabel, modeText } from "./modeText.ts";
 import OpponentChoice from "./OpponentChoice.tsx";
 import { useWearerSeat } from "./wearer.ts";
 import "./prompt.css";
@@ -412,9 +412,6 @@ function filledModeText(
   const text = modeText(defId, option, radiant);
   const def = defId === undefined ? undefined : lookup?.(defId, radiant)?.def;
   if (def === undefined) return text;
-  // R8395000: a Heroic option's name and words are the card's own, in the reader's language, off its face model.
-  const heroic = text.detail === undefined && defId !== undefined ? heroicText(faceModelIn({ defId, def, radiant, ...(card?.params === undefined ? {} : { inPlay: { params: card.params } }) }, getLocale()), option) : undefined;
-  if (heroic !== undefined) return heroic;
   const face = radiant ? "radiant" : "base";
   const fill = (words: string): string =>
     fillParams(

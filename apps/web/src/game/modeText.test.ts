@@ -13,14 +13,12 @@ import { fileURLToPath } from "node:url";
 
 import { CATALOG } from "@jackioh/cards";
 import { SHIPPED_SETS } from "@jackioh/shared";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import zhCN from "../i18n/zh-CN.json";
 import CARD_MODES from "./cardModes.json";
 import { MIGHTY_OPTION } from "./contract.ts";
-import { faceModel } from "../cards/model.ts";
-import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
-import { MODE_TEXT, RADIANT_MODE_TEXT, heroicText, modeText } from "./modeText.ts";
+import { MODE_TEXT, RADIANT_MODE_TEXT, modeText } from "./modeText.ts";
 
 type Face = "base" | "radiant";
 
@@ -222,58 +220,5 @@ describe("#2646 every short choice card has its words", () => {
   it("#2646 an option nobody wrote words for still has none, so the tests above can fail", () => {
     expect(modeText("core-087", "no-such-option").detail).toBeUndefined();
     expect(modeText(undefined, "health").detail).toBeUndefined();
-  });
-});
-
-describe("R8395000 every Heroic option has its name and words", () => {
-  afterEach(() => {
-    resetLocaleForTests();
-  });
-
-  /** Every Heroic declaration (a mode list holding `mighty`, R5865551), by card and face: its options. */
-  const HEROIC = Object.entries(DECLARED).flatMap(([id, faces]) =>
-    typeof faces === "string"
-      ? []
-      : (["base", "radiant"] as const).flatMap((face) =>
-          (faces[face] ?? []).filter((options) => options.includes("mighty")).map((options) => ({ id, face, options: options.filter((option) => option !== "mighty") })),
-        ),
-  );
-
-  /** `"<id> <face> <option>"` for each option the card's face model gives no name or no words. */
-  function wordlessHeroic(): string[] {
-    return HEROIC.flatMap(({ id, face, options }) => {
-      const def = CATALOG[id];
-      if (def === undefined) return [`${id} is not in the catalog`];
-      const model = faceModel({ defId: id, def, radiant: face === "radiant" });
-      return options.flatMap((option) => {
-        const text = heroicText(model, option);
-        return text !== undefined && text.label !== "" && text.detail !== "" ? [] : [`${id} ${face} ${option}`];
-      });
-    });
-  }
-
-  it("R8395000 the seven Heroic cards' declarations are read, four options each, and each has words in English", () => {
-    expect(new Set(HEROIC.map(({ id }) => id))).toEqual(
-      new Set(["vainglorious-038", "vainglorious-044", "vainglorious-054", "vainglorious-069", "vainglorious-096-1", "vainglorious-106", "vainglorious-177"]),
-    );
-    for (const { id, face, options } of HEROIC) expect(options, `${id} ${face}`).toHaveLength(4);
-    expect(wordlessHeroic()).toEqual([]);
-    // Catherine's first option, as the issue gives it.
-    const def = CATALOG["vainglorious-044"];
-    if (def === undefined) throw new Error("no Catherine");
-    expect(heroicText(faceModel({ defId: def.id, def, radiant: false }), "captainOfTheGuard")).toEqual({
-      label: "Captain of the Guard",
-      detail: "Gain +1 Armor for each time this game you've Frozen or Vanilla'd an enemy.",
-    });
-    // The check can fail: an option the card does not have has no words.
-    expect(heroicText(faceModel({ defId: def.id, def, radiant: false }), "noSuchOption")).toBeUndefined();
-  });
-
-  it("R8395000 and in Chinese", async () => {
-    await setLocale("zh-CN");
-    expect(wordlessHeroic()).toEqual([]);
-    const def = CATALOG["vainglorious-044"];
-    if (def === undefined) throw new Error("no Catherine");
-    expect(heroicText(faceModel({ defId: def.id, def, radiant: false }), "captainOfTheGuard")?.label).toBe("卫队长");
   });
 });
