@@ -13,8 +13,11 @@ fn middling() -> RatingFeatures {
     }
 }
 
-/// Each feature stepped up alone, and whether the rating should rise (or else fall) with it.
-fn steps() -> Vec<(&'static str, fn(&mut RatingFeatures), bool)> {
+/// A feature's name, how to step it up, and whether the rating should rise (or else fall) with it.
+type Step = (&'static str, fn(&mut RatingFeatures), bool);
+
+/// Each feature stepped up alone.
+fn steps() -> Vec<Step> {
     vec![
         ("solution actions", |f| f.solution_actions += 1, true),
         ("tree states", |f| f.tree_states *= 2, true),
