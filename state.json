@@ -54553,6 +54553,7 @@
           }
         ],
         "head": "d5d3e1f0eef8d8524fb573b03ee48ea5d4fd0397",
+        "interruptions": 0,
         "kind": "build",
         "model": "opus",
         "provider": "claude-4",
