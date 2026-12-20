@@ -1,8 +1,5 @@
-//! Vainglorious wave 2's Crystal Items (#7983): a face-up backrow card's own Spell Damage counts for its
-//! controller, and Hard still spends Crystal Bit's last Durability where it wins (R7983000); the Hard AI
-//! plays the Items the sweep of record watched and spends their Activates, none listed in `AI_SEARCH`
-//! (R7983001); a staying card's later firings follow its controller's turn draw, so Radiant Clockwork's
-//! discounts meet a refilled hand (R7983002).
+//! Vainglorious wave 2's Crystal Items (#7983): backrow Spell Damage (R7983000), the unlisted Activates
+//! (R7983001) and the turn's draw between chained firings (R7983002).
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -202,8 +199,7 @@ fn r7983001_hard_plays_clockwork() {
     assert!(plays(&line, &state, CLOCKWORK), "{line:?}");
 }
 
-/// Radiant Clockwork's 5 discounts empty a (3) and a (1) in one firing; the turn's draw refills the hand
-/// before the next, so no later firing reads as nothing.
+/// One firing empties the hand; the turn's draw refills it before the next.
 #[test]
 fn r7983002_radiant_clockworks_later_firings_meet_the_turns_draw() {
     let state = scene(
@@ -242,8 +238,7 @@ fn r7983002_hard_plays_radiant_clockwork_over_an_affordable_four_drop() {
     assert!(plays(&line, &state, CLOCKWORK), "{line:?}");
 }
 
-/// Its hand of a (3) and a (1), which one firing empties, read as a Clockwork worth less than its base face
-/// before the turn's draw was counted.
+/// A hand of a (3) and a (1), which one firing empties.
 #[test]
 fn r7983002_hard_plays_radiant_clockwork_on_a_short_hand() {
     let seed = "crystal-clockwork-short-hand";
@@ -346,8 +341,7 @@ fn r7983001_hard_plays_void_battery_from_hand() {
     assert!(plays(&line, &state, VOID_BATTERY), "{line:?}");
 }
 
-/// R7405000 reads a staying Field Spell with a `resume` as one that may fuse; Void Battery's Discover fuses
-/// nothing, and its hand price is kept.
+/// Void Battery's Discover `resume` fuses nothing (R7405000), so its hand price is kept.
 #[test]
 fn r7983001_void_batterys_discover_is_priced_from_the_hand() {
     let state = scene(

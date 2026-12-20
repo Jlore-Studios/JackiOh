@@ -2161,8 +2161,7 @@ fn material(state: &GameState, player: PlayerId, seat: PlayerId, w: &EvalWeights
                 if w.animated_share != 0.0 && animated_with_stats(state, card).is_some() {
                     value += w.animated_share * unit_worth(state, card, w, prices);
                 } else {
-                    // R7983000: the Spell Damage it lends its controller's Spells (§4.4 step 0), inside its
-                    // Brittle share, unless `unit_worth` read its keywords.
+                    // R7983000: its Spell Damage, inside its Brittle share.
                     if w.spell_damage != 0.0 {
                         value += kept * w.spell_damage * f64::from(backrow_spell_damage(state, card));
                     }
@@ -2230,9 +2229,7 @@ fn material(state: &GameState, player: PlayerId, seat: PlayerId, w: &EvalWeights
     value + w.library_card * (side.library.len() as f64).min(w.library_comfort)
 }
 
-/// R7983000: the Spell Damage a backrow card lends its controller, as the engine sums it (§4.4 step 0,
-/// R1563002): its own keywords while its text acts, so never a face-down Trap's (R1487000), though its
-/// controller can read it.
+/// R7983000: a backrow card's Spell Damage while its text acts, as the engine sums it (§4.4 step 0).
 fn backrow_spell_damage(state: &GameState, card: &CardInstance) -> i32 {
     if lasting_text_off(state, card) {
         return 0;
@@ -4164,8 +4161,7 @@ fn chained_firings(
     let mut state = before.clone();
     let mut gains = Vec::new();
     for firing in 0..AI_STAY_FIRING_PROBES {
-        // R7983002: its controller's turn draw comes between two firings (§2.2), so a text that spends the
-        // hand (VG #65 Clockwork's discounts) meets a refilled one; the draw's own worth is no gain of it.
+        // R7983002: the turn's draw comes between two firings (§2.2); its own worth is no gain of the text.
         if firing > 0 {
             let Some(Some(drawn)) = settled_once(&state, counter, |sink| {
                 draw(sink, owner, DRAWS_PER_TURN);
