@@ -52047,7 +52047,7 @@
       "failures": 0,
       "feedback_since": "2026-12-20T20:07:04Z",
       "forced": false,
-      "interruptions": 0,
+      "interruptions": 1,
       "issue": 7983,
       "kind": "revise",
       "last_findings": [
