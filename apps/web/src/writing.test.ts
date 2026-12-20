@@ -10,6 +10,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import { CATALOG } from "@jackioh/cards";
 import { assaultContent } from "./wasm/index.ts";
+import flavourTable from "../../../crates/cards/flavour.json";
 import glossary from "../../../crates/shared/data/glossary.json";
 import zhCN from "./i18n/zh-CN.json";
 
@@ -99,6 +100,15 @@ const MARKS: readonly { word: string; pattern: RegExp }[] = [
 const BRITISH =
   /colour|behaviour|centre|honour|favour|armour|licence|defence|catalogue|labell(ed|ing)|cancell(ed|ing)|modell(ed|ing)|travell(ed|ing)|(serial|normal|recogn|optim|organ)is[eai]/i;
 
+/**
+ * BRITISH and the words only a card's flavour line has used (#8005). A flavour line is prose with no
+ * name on the wire or in storage, so it needs no shipped spelling, which some client keys keep.
+ */
+const BRITISH_FLAVOUR = new RegExp(
+  `${BRITISH.source}|neighbour|rumour|apologis|sceptre|flavours?\\b|travell(ed|ing|ers?)|\\bgrey`,
+  "i",
+);
+
 let cachedTexts: { at: string; text: string }[] | undefined;
 
 /** Parsing every source is the slow part, so the file's tests share one pass. */
@@ -151,6 +161,23 @@ describe("WRITING.md the client's words for players", () => {
     expect(BRITISH.test("Favourite card")).toBe(true);
     expect(BRITISH.test("Room canceled. Its code no longer works.")).toBe(false);
     expect(BRITISH.test("Read that edge as optimistic.")).toBe(false);
+  });
+
+  it("no card's flavour line spells a word the British way (#8005)", () => {
+    const found = Object.entries(flavourTable)
+      .flatMap(([id, entry]) => {
+        const line = typeof entry === "object" && "flavour" in entry ? entry.flavour : undefined;
+        return typeof line === "string" && BRITISH_FLAVOUR.test(line) ? [`${id}: ${JSON.stringify(line)}`] : [];
+      })
+      .sort();
+    expect(found).toEqual([]);
+    expect(BRITISH_FLAVOUR.test("Bot lane, where the carries live and the supports apologise.")).toBe(true);
+    expect(BRITISH_FLAVOUR.test("A little spore of encouragement for the neighbours.")).toBe(true);
+    expect(BRITISH_FLAVOUR.test("Small, grey, and rather pleased with the whole thing.")).toBe(true);
+    expect(BRITISH_FLAVOUR.test("Pre-worn, well travelled and smelling faintly of victory.")).toBe(true);
+    expect(BRITISH_FLAVOUR.test("Bot lane, where the carries live and the supports apologize.")).toBe(false);
+    expect(BRITISH_FLAVOUR.test("Small, gray, and rather pleased with the whole thing.")).toBe(false);
+    expect(BRITISH_FLAVOUR.test("Something under the river has been waiting all match to stretch.")).toBe(false);
   });
 
   it("the guards flag the old words and marks and pass the new ones", () => {
