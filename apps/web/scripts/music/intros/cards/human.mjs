@@ -30,7 +30,7 @@ export const CARDS = [
   { card: "stinkyscape-037", family: "human", sub: "rogue", name: "Kwzka", set: "Stinkyscape", type: "Unit", tags: ["Human",  "Acclaimed"], rarity: "Legendary" },
   { card: "stinkyscape-088", family: "human", sub: "jester", name: "Siva 2", set: "Stinkyscape", type: "Unit", tags: ["Human",  "Acclaimed"], rarity: "Legendary" },
   { card: "stinkyscape-109", family: "human", sub: "rogue", name: "xxFreshJack", set: "Stinkyscape", type: "Unit", tags: ["Human",  "Acclaimed"], rarity: "Mythic" },
-  // iKwzki, a cracked gamer at the top of the ladder: the knight's heraldic brass over timpani, a champion's fanfare, calm and cocky (the peasant fiddle was the navigator's folk; the rogue is FreshJack's).
+  // iKwzki, a cracked gamer at the top of the ladder: the knight's heraldic brass over timpani, a champion's fanfare, calm and cocky (the rogue is FreshJack's).
   { card: "stinkyscape-110", family: "human", sub: "knight", name: "iKwzki", set: "Stinkyscape", type: "Unit", tags: ["Human",  "Acclaimed"], rarity: "Mythic" },
   { card: "stinkyscape-111", family: "human", sub: "rogue", name: "Shockwave447", set: "Stinkyscape", type: "Unit", tags: ["Human",  "Acclaimed"], rarity: "Mythic" },
   { card: "stinkyscape-115", family: "human", sub: "rogue", name: "Scornboi", set: "Stinkyscape", type: "Unit", tags: ["Human",  "Acclaimed"], rarity: "Legendary" },
