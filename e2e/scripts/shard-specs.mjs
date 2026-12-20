@@ -128,15 +128,21 @@ function quotes(text, word) {
   return ['"', "'", "`"].some((quote) => text.includes(`${quote}${word}${quote}`));
 }
 
+/** The value after the flag `name` in `args`, else `fallback`. Shared by the scripts that read their own command line. */
+export function option(args, name, fallback) {
+  const at = args.indexOf(name);
+  return at === -1 ? fallback : args[at + 1];
+}
+
 /** True when `text` quotes the deck key (`"09-deckbuilder-a"`) or names its fixture path (`decks/09-deckbuilder-b.json`, as `cy.fixture` takes it). Shared with the pre-flight's inverse pass (#7730), so the two arms of "quoted" cannot drift between the passes. */
 export function namesDeck(text, key) {
   return quotes(text, key) || text.includes(`decks/${key}.json`);
 }
 
 /** The `support/*.ts` sources a spec source imports directly, from `"../../support/<name>"` with or without `.ts`; `support` maps file name (`busyBoard.ts`) to source. Not transitive. */
-function importedSupport(text, support) {
+export function importedSupport(text, support) {
   const found = [];
-  for (const match of text.matchAll(/from\s+["']\.\.\/\.\.\/support\/([\w.-]+?)(?:\.ts)?["']/g)) {
+  for (const match of text.matchAll(/from\s*["']\.\.\/\.\.\/support\/([\w.-]+?)(?:\.ts)?["']/g)) {
     const source = support[`${match[1]}.ts`];
     if (source !== undefined) found.push(source);
   }
@@ -293,7 +299,7 @@ function changedCards(root) {
     });
     const changed = JSON.parse(out);
     if (!Array.isArray(changed.ids) || !Array.isArray(changed.notes)) throw new Error("no ids and notes in its output");
-    if (changed.specs !== undefined && !Array.isArray(changed.specs)) throw new Error("no ids and notes in its output");
+    if (changed.specs !== undefined && !Array.isArray(changed.specs)) throw new Error("specs is no array");
     if (changed.fixtures !== undefined && !Array.isArray(changed.fixtures)) throw new Error("fixtures is no array");
     return changed;
   } catch (error) {

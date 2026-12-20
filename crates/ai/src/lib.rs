@@ -13,6 +13,7 @@ pub mod config;
 pub mod crits;
 pub mod decide;
 pub mod deck;
+pub mod defense_items;
 pub mod determinize;
 pub mod dev_run;
 pub mod duos;

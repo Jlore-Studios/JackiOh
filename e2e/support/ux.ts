@@ -3,6 +3,7 @@
 // point is read; `isPrimary` and `pointerType` stay at their defaults.
 
 import { timeouts } from "./config.ts";
+import { PROMPT_SUBMIT, promptOf, promptOptionId, ts } from "./testids.ts";
 
 // S9: Drag overlay
 
@@ -42,6 +43,23 @@ export function isPicked($option: JQuery<HTMLElement>): boolean {
   const marked = $option.closest("[aria-pressed], [data-selected]");
   const element = marked.length > 0 ? marked : $option;
   return element.attr("aria-pressed") === "true" || element.attr("data-selected") === "true";
+}
+
+/** Any `prompt-option-<key>`, so a picker can be answered without naming a key. */
+export const ANY_PROMPT_OPTION = `[data-testid^="${promptOptionId("")}"]`;
+
+/**
+ * R9: in the open mulligan, select every card not yet picked, then confirm. The mulligan is per-card toggles plus a
+ * confirm, whatever its max (BUILD M5-T2); the answer names the cards kept.
+ */
+export function keepEveryCard(): void {
+  cy.get(promptOf("mulligan")).within(() => {
+    cy.get(ANY_PROMPT_OPTION).each(($option) => {
+      if (isPicked($option)) return;
+      cy.wrap($option, { log: false }).click();
+    });
+    cy.get(ts(PROMPT_SUBMIT)).click();
+  });
 }
 
 // S8: Settings panel

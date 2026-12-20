@@ -382,6 +382,7 @@ fn spell_damage_reading(
         }
     }
     for card in acting_texts_of(state, player) {
+        // R7985001: a card with no definition (the AI's redacted hidden card) has no keyword to lend.
         if units.iter().any(|unit| unit.id == card.id) || !defined(&card) {
             continue;
         }

@@ -1015,9 +1015,12 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ),
     (
         "vainglorious-011",
-        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 0 times in 0 plays and 2 playable turns (Radiant 2 in 2 and 5)",
+        "Hard plays it: sweep-2026-12-19.md pass 2, its Activate landed 5 times in 5 plays and 28 playable turns (Radiant 7 in 7 and 15); its End of turn is priced as a Field Spell's (R7980005)",
     ),
-    ("vainglorious-012", VG_B_ACTIVATE),
+    (
+        "vainglorious-012",
+        "sweep-2026-12-19.md cleared it (no flag on either face in pass 1): its Activate is one Freeze (Radiant: of a permanent), a step the walk reaches unlisted as vainglorious_b.rs's Activate scenes show (R5865662)",
+    ),
     ("vainglorious-015", VG_B_ACTIVATE),
     (
         "vainglorious-018",
@@ -1053,7 +1056,7 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ),
     (
         "vainglorious-054",
-        "listing candidate: #5865's sweep of 2026-12-15 (pass 1): Hard played it 2 times in 10 playable turns and never used an Activate, which only its Harmony, Discord or Power Ballad option grants; listing it is that Heroic choice's question",
+        "Hard plays it: sweep-2026-12-19.md pass 2, 3 plays in 20 playable turns (Radiant 10 in 14), the Activate its Harmony, Discord or Power Ballad option grants used 7 times (R7985000)",
     ),
     (
         "vainglorious-055",
@@ -1136,7 +1139,7 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-108", VG_L_ACTIVATE),
     (
         "vainglorious-109",
-        "unjudged: its Activate came in #7775 (2026-12-16), after the set's last sweep (sweep-2026-12-15.md); the AI's deck use waits for wave 2",
+        "Hard plays it: no flag in pass 1 of sweep-2026-12-19.md at either tier or face",
     ),
     ("vainglorious-116", VG_L_ACTIVATE),
     ("vainglorious-117", VG_L_ACTIVATE),
@@ -1158,7 +1161,7 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ),
     (
         "vainglorious-172",
-        "unjudged: its Activate Attack came in #7775 (2026-12-16), after the set's last sweep (sweep-2026-12-15.md); the AI's deck use waits for wave 2",
+        "an Activate Attack (R5865208), barred the turn it lands as an attack is, for it has no Rush: no line uses it the turn it lands, so a listing (R5679001) would mark none",
     ),
     (
         "vainglorious-180",
@@ -1518,6 +1521,10 @@ pub struct EvalWeights {
     /// Per grade step a readable backrow card's counter has climbed past E (§10.1, R27/R62:
     /// Combo-Index's cascade), plus one for a rise this turn's plays already arm.
     pub grade_counter: f64,
+    /// R7980000: per hit of the enemy's hardest-hitting Unit that one of the side's Units survives under its
+    /// side's hit cap (VG #9 Slumbering Husk, R5865200) beyond those it survives without it
+    /// (`defense_items::capped_hits`, at most `AI_HIT_CAP_HITS_MAX` a Unit).
+    pub hit_cap_hit: f64,
     /// B3.4, R65: taken off an own hand card per crystal its `costMod` (a Degrade's +1, an Upgrade's −1)
     /// moves its cost; a cheaper card gains it.
     pub hand_cost_delta: f64,
@@ -1840,6 +1847,9 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     radiant_face_share: 0.5,
     plague_counter: 0.5,
     grade_counter: 1.5,
+    // R7980000: by reasoning, unscreened (#7980): a hit survived keeps the Unit a turn longer, priced at half a
+    // point of health so that the cap tips a Husk over a small Unit only against a board that hits past it.
+    hit_cap_hit: 0.5,
     hand_cost_delta: 0.5,
     // #1086: untuned starts: a Jade step as a grade step, a mark as `animated_share`, a Temporary card at
     // Brittle 1's half, an extra turn about a turn's mana at MAX_MANA (4 × unspent_mana) plus a draw.
@@ -2014,6 +2024,12 @@ pub const AI_INFINITE_MANA_MIN_FREED: f64 = 2.0;
 const _: () = assert!(AI_INFINITE_MANA_MIN_FREED >= 0.0);
 const _: () = assert!(AI_EVAL.infinite_mana >= 0.0);
 const _: () = assert!(AI_EVAL.library_marks >= 0.0 && AI_EVAL.library_marks < 1.0);
+
+/// R7980000: the most hits a Unit counts surviving under its side's hit cap (`defense_items::capped_hits`):
+/// the Radiant Husk's 40% gives a full Unit two, and a lower cap, or a cap of 0, counts at most one more.
+pub const AI_HIT_CAP_HITS_MAX: i32 = 3;
+const _: () = assert!(AI_HIT_CAP_HITS_MAX > 0);
+const _: () = assert!(AI_EVAL.hit_cap_hit >= 0.0);
 
 /// R5223001: the health a Fragile unit's worth keeps whole (`keyword.fragile` takes the rest): its first point,
 /// which takes the one hit that damages it, as a 1-health body's does.
@@ -2225,7 +2241,11 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-128", VG_K_UNJUDGED),
     ("vainglorious-136", VG_STUB_UNJUDGED),
     ("vainglorious-139", VG_K_UNJUDGED),
-    ("vainglorious-145", VG_STUB_UNJUDGED),
+    (
+        "vainglorious-145",
+        "it prices only the Treant it adds, the base face's above that card's printed (1), and Hard plays it: no \
+         flag in pass 1 of sweep-2026-12-19.md at either tier or face",
+    ),
     ("vainglorious-173", DISCOUNT_UNFOUND),
     ("vainglorious-174", DISCOUNT_UNFOUND),
     ("vainglorious-178", DISCOUNT_OFF_PLAY),
@@ -2627,6 +2647,16 @@ pub const AI_PIECE_GRANT_PROBE_NODES: usize = 24;
 /// probes', for a board with a few engines on both sides and the hand's.
 pub const AI_TURN_HOOK_PROBE_NODES: usize = 24;
 
+/// R7981005: the Field Spells whose turn hook reads the backrow zones beside them, so a hand copy is priced
+/// in each open backrow zone of its controller's beside a taken one, each price keyed by that lane
+/// (`evaluate::lane_hook_probes`), rather than once in the first entry zone: VG #30 Thieves Gloves, which
+/// exiles the cards beside it and summons a random Item into each of those zones (R5865704).
+pub const AI_LANE_HOOKS: &[&str] = &["vainglorious-030"];
+
+/// R7981005: the nodes `AI_TURN_HOOK_PROBE_NODES` grows by for each hand card of `AI_LANE_HOOKS`: a spawn
+/// and a firing for each of the four zones its play can take beside a taken one.
+pub const AI_LANE_HOOK_PROBE_NODES: usize = 8;
+
 /// R7391001: the firings of a staying card's turn hooks a root probes in a chain, the first included.
 pub const AI_STAY_FIRING_PROBES: usize = 4;
 
@@ -2786,6 +2816,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     radiant_face_share: 0.0,
     plague_counter: 0.0,
     grade_counter: 0.0,
+    hit_cap_hit: 0.0,
     hand_cost_delta: 0.0,
     temporary_discount: 0.0,
     dead_tradable_discount: 0.0,
@@ -3449,6 +3480,7 @@ mod tests {
             radiant_face_share,
             plague_counter,
             grade_counter,
+            hit_cap_hit,
             hand_cost_delta,
             temporary_discount,
             dead_tradable_discount,
@@ -3554,6 +3586,7 @@ mod tests {
         assert_eq!(radiant_face_share, 0.0, "radiant_face_share");
         assert_eq!(plague_counter, 0.0, "plague_counter");
         assert_eq!(grade_counter, 0.0, "grade_counter");
+        assert_eq!(hit_cap_hit, 0.0, "hit_cap_hit");
         assert_eq!(hand_cost_delta, 0.0, "hand_cost_delta");
         assert_eq!(temporary_discount, 0.0, "temporary_discount");
         assert_eq!(dead_tradable_discount, 0.0, "dead_tradable_discount");
