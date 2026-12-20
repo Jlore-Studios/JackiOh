@@ -49271,6 +49271,8 @@
       "stop_requested": false
     },
     "8434": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-19T23:21:48Z",
@@ -49284,8 +49286,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; grep -n \\\"started_since\\\" -r crates/server/src | head -20\"}\n- Bash: {\"command\": \"cd crates/server/src/bot_api; sed -n 120,135p arena_store.rs; sed -n 300,340p arena_store.rs; sed -n 625,670p arena_store.rs; sed -n 60,90p arena.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8414 && python3 - <<'E'\\np='crates/server/src/bot_api/arena_store.rs'\\ns=open(p).read()\\ns=s.replace(''' \\\"select count(*) from public.bot_arena_matc\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\ndef sub(p,a,b):\\n s=open(p).read(); assert a in s; open(p,'w').write(s.replace(a,b,1))\\nsub('spec/rulings/R7861006.md','and starts at most `BOT_ARENA_GAMES_PER_DAY` (200\u2026\n- Bash: {\"command\": \"sed -n 120,200p crates/server/tests/api/bot_arena.rs; grep -n \\\"async fn mint_bot\\\" -A25 crates/server/tests/support/common.rs; grep -n \\\"r7861003_arena_matches_round_trip\\\" crates/serve\u2026\n- Bash: {\"command\": \"grep -n \\\"async fn qualify\\\\|async fn enqueue\\\" -A12 crates/server/tests/api/bot_arena.rs\"}\n- Bash: {\"command\": \"grep -n \\\"pub struct Account\\\" -B3 -A8 crates/server/tests/support/store.rs; grep -n \\\"BotStanding::Good\\\" crates/server/tests/api/bot_arena.rs | head -3\"}\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/server/tests/api/bot_arena.rs'\\ns=open(p).read()\\nmarker='''#[tokio::test]\\nasync fn r7861007_an_arena_result_moves'''\\nnew='''/// A second token of `o`'s acco\u2026\n- Bash: {\"command\": \"git diff crates/server/tests/store/contract.rs | tail -20; cargo test -p jackioh-server --test server r7861006 2>&1 | tail -30\", \"timeout\": 600000}\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/server/tests/api/bot_arena.rs'\\ns=open(p).read()\\ns=s.replace('''/// A second token of `o`'s account, in good standing, on the same deck.''','''/// Another tok\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/server/tests/api/bot_arena.rs'\\ns=open(p).read()\\ns=s.replace(''' let second = sibling(&app, &first).await;\\n for (what, (status, body)) in\\n [(\\\"queue\\\", enqu\u2026\n- Bash: {\"command\": \"grep -n \\\"this token has qualified\\\" -B12 crates/server/src/bot_api/arena.rs | head -40; grep -n \\\"Unqualified\\\\|Qualifying\\\" crates/shared/src/bot_conduct.rs | head\"}\n- Bash: {\"command\": \"grep -rn \\\"it plays the arena, not the qualifier\\\" crates/ | head; grep -n \\\"pub enum BotStanding\\\" -A12 crates/shared/src/*.rs\"}\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/server/tests/api/bot_arena.rs'\\ns=open(p).read()\\ns=s.replace(\\\"async fn sibling(app: &Arc<App>, o: &Owner) -> Owner {\\\",\\\"async fn sibling(app: &Arc<App>, o: \u2026\n- Bash: {\"command\": \"sed -n 480,500p crates/shared/src/bot_conduct.rs; grep -n \\\"fn post_qualify\\\" -A40 crates/server/src/bot_api/arena.rs | head -70\"}\n- Bash: {\"command\": \"grep -n \\\"fn admit\\\\b\\\" -A30 crates/server/src/bot_api/conduct.rs | head -50\"}\n- Bash: {\"command\": \"sed -n 405,432p crates/server/tests/api/bot_arena.rs; sed -n 436,450p crates/server/tests/api/bot_arena.rs\"}\n- said: My edit to the helper didn't remove the `set_standing` inside it (my earlier replace didn't match after fmt). Remove it.\n- bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8414 && python3 - <<'E'\\np='crates/server/tests/api/bot_arena.rs'\\ns=open(p).read()\\na=\\\" set_standing(app, &token_id, BotStanding::Good).await;\\\\n l\u2026\n- tool error: <tool_use_error>Error: No such tool available: bash. Tool names are case-sensitive: call Bash instead.</tool_use_error>\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/server/tests/api/bot_arena.rs'\\ns=open(p).read()\\na=\\\" set_standing(app, &token_id, BotStanding::Good).await;\\\\n let account =\\\\n\\\"\\nassert a in s\\ns=s.replace\u2026\n- Bash: {\"command\": \"cp crates/server/src/bot_api/arena_store.rs /tmp/as.rs && git checkout crates/server/src/bot_api/arena_store.rs && cargo test -p jackioh-server --test server --test server_store r7861006\u2026\n- Bash: {\"command\": \"git status --short && cargo fmt --check && cargo clippy -p jackioh-server --all-targets -- -D warnings 2>&1 | tail -5; cargo test -p jackioh-server --test server_store r7861006 2>&1 | gr\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: an account's open arena tickets count toward its daily arena cap, so it never starts more than 200 games a day\"} --> An account's open arena tickets now count toward its 200-a-day cap, so one account can no longer queue several bots at 199 and end the d\u2026"
       },
       "issue": 8414,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-20T00:19:21Z",
         "from_run": "50553204985",
         "gates": [
           {
@@ -49410,7 +49415,11 @@
         "source": "build",
         "until": "2026-12-20T00:48:14Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-20T00:18:14Z",
+      "run_id": "pending:ac97a994-1797725928",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17338435203,
@@ -49428,6 +49437,9 @@
         "provider": "claude-8",
         "run": "50553204985"
       },
+      "started_at": "2026-12-20T00:19:21Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -49451,9 +49463,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-20T00:15:19Z",
+    "at": "2026-12-20T00:19:21Z",
     "url": "",
-    "what": "review #8432 on claude-3"
+    "what": "review #8434 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-20T00:07:37Z",
