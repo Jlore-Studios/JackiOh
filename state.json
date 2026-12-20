@@ -48804,30 +48804,13 @@
       "taken_asks": [],
       "verdict_rounds": 4,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
-        "built_by": "claude-8",
-        "carried": {
-          "by": "`claude` (strong)",
-          "conflicts": [],
-          "from": "d2f1762196b2e313b0e7b55a3fa7d53bf8afb3f3",
-          "main": "c1448c16fbe7f7e0c962585ab4d6c55efc5172c9"
-        },
+        "built_by": "claude-6",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-8",
-            "run": "50650253499",
-            "tier": "strong"
-          }
-        ],
-        "sha": "c8e8d0965f0472c6c80cb4f91a15ea14b597937c",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "08108e4adada0e4ef30fbc452881f79c38efe4ee",
+        "tiers": {}
       },
       "waiting_comment": 7878430899
     },
