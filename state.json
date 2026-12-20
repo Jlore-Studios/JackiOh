@@ -51648,6 +51648,13 @@
         "sha": "e47a66c91073b3f8b17a1eda9264e17bb7cfc91f",
         "tiers": {}
       }
+    },
+    "8468": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-20T04:21:26Z",
+      "issue": 7996,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
