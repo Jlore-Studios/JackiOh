@@ -52602,12 +52602,13 @@
       "merge_owner": "claude-4",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-4",
+      "provider": "claude-6",
       "queued_at": "2026-12-20T10:37:38Z",
-      "run_id": "50614486873",
+      "run_id": "pending:3ab6b79d-1797769088",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1295,
-      "started_at": "2026-12-20T10:39:17Z",
+      "started_at": "2026-12-20T12:18:48Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -52809,9 +52810,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-20T12:14:48Z",
+    "at": "2026-12-20T12:18:48Z",
     "url": "",
-    "what": "review #8450 on claude-3"
+    "what": "spot-check #8480 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-20T12:07:56Z",
@@ -79210,7 +79211,15 @@
         "n": 1295,
         "pr": 8480,
         "queued_at": "2026-12-20T12:15:31Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "run_id": "pending:3ab6b79d-1797769088",
         "sha": "3f6a6b201c1bf58ff22670b17480efde29be94f4",
+        "started_at": "2026-12-20T12:18:48Z",
         "status": "queued",
         "title": "Patch: Vainglorious wave 2, the AI on the heroes of #13 to #40",
         "tries": 0
