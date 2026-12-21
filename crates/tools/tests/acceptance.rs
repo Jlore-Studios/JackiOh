@@ -85,6 +85,8 @@
 //!    `BOTH_ROWS`' home.
 //!  - Format coverage (#7930): every `Format::ALL` variant holds one `START_FIXTURE_LABELS` entry and
 //!    one `START_FIXTURES` row, so the next format ships its golden fixture in the same patch.
+//!  - Gate shapes (#8559): every shape the fuzz waves play holds a golden fixture `golden check` folds and
+//!    a replay test in `tests/golden.rs`, so the next wave shape ships its pin in the same patch.
 //!  - AI catches (#7920): every `catch_unwind` under `crates/ai/src`, outside a `#[cfg(test)] mod`, has an
 //!    `AI_CATCHES` entry for its `fn` naming the counting call its handler makes (CLAUDE.md rule 15).
 //!  - One-shot drivers (#8030): every plain one-shot `Command::new(BIN)` under `crates/tools/tests`
@@ -9996,6 +9998,181 @@ const START_FIXTURES: [StartFixture; 2] = [
     let gaps = format_coverage_gaps(&["core"], &["core", "core"], &["core"]);
     assert_eq!(gaps.len(), 1, "{gaps:?}");
     assert!(gaps[0].contains("not one"), "{gaps:?}");
+}
+
+/// #8559: every shape the fuzz waves play holds a golden fixture, in `golden check` report order.
+/// A new wave shape joins this list with its fixture and its replay test in the same patch.
+const GATE_SHAPE_FIXTURES: [&str; 13] = [
+    "hotseat",
+    "duos",
+    "duos-played",
+    "handicap",
+    "run-start",
+    "endings-channel",
+    "dealt",
+    "last-boards",
+    "glitch-boards",
+    "core",
+    "classic",
+    "meditative",
+    "stinkyscape",
+];
+
+/// #8559: the labels `golden check` with no `--file` reports, in order, without the rows
+/// `report_start_fixtures` prints.
+fn no_file_fixture_labels(source: &str) -> Vec<String> {
+    let mut labels = Vec::new();
+    for part in source.split("report_fixture(\"").skip(1) {
+        let label = part.split('"').next().unwrap_or_default().to_string();
+        if !label.is_empty() && !labels.contains(&label) {
+            labels.push(label);
+        }
+    }
+    labels
+}
+
+/// #8559: the labels `tests/golden.rs` holds a replay for: the `START_FIXTURES` rows plus each
+/// literal `"folds to"` assertion.
+fn golden_tested_labels(rows: &[String], tests: &str, expected: &[&str]) -> Vec<String> {
+    let mut labels = rows.to_vec();
+    for label in expected {
+        if tests.contains(&format!("{label} fixture: folds to")) && !labels.iter().any(|row| row == label) {
+            labels.push((*label).to_string());
+        }
+    }
+    labels
+}
+
+/// #8559: each expected shape the reports and the replay tests do not both cover, and each reported
+/// label with no inventory entry.
+fn gate_shape_gaps(
+    expected: &[&str],
+    reported: &[String],
+    start_labels: &[String],
+    tested: &[String],
+) -> Vec<String> {
+    let mut gaps = Vec::new();
+    for name in expected.iter().copied() {
+        let reported = reported.iter().any(|label| label == name);
+        let started = start_labels.iter().any(|label| label == name);
+        if !reported && !started {
+            gaps.push(format!(
+                "gate shape `{name}` holds no `report_fixture` line or `START_FIXTURE_LABELS` entry in crates/tools/src/golden.rs, so `golden check` folds no fixture for it (#8559)"
+            ));
+        }
+        if !tested.iter().any(|label| label == name) {
+            gaps.push(format!(
+                "gate shape `{name}` holds no `START_FIXTURES` row or `folds to` assertion in crates/tools/tests/golden.rs, so no replay pins it (#8559)"
+            ));
+        }
+    }
+    for label in reported.iter().chain(start_labels) {
+        if !expected.contains(&label.as_str()) {
+            gaps.push(format!(
+                "fixture `{label}` is wired into `golden check` with no `GATE_SHAPE_FIXTURES` entry in crates/tools/tests/acceptance.rs (#8559)"
+            ));
+        }
+    }
+    gaps
+}
+
+#[test]
+fn every_gate_shape_holds_a_golden_fixture() {
+    let golden =
+        fs::read_to_string(repo().join("crates/tools/src/golden.rs")).expect("crates/tools/src/golden.rs");
+    let tests = fs::read_to_string(repo().join("crates/tools/tests/golden.rs"))
+        .expect("crates/tools/tests/golden.rs");
+    let fuzz = fs::read_to_string(repo().join("crates/tools/src/fuzz.rs")).expect("crates/tools/src/fuzz.rs");
+    let duos = fs::read_to_string(repo().join("crates/tools/src/duos_fuzz.rs"))
+        .expect("crates/tools/src/duos_fuzz.rs");
+    // The shapes only the new pins cover: the gates play them, so the inventory must hold them (#1572).
+    for (source, marker, shape, wave) in [
+        (
+            &fuzz,
+            "ENDINGS_TERMINAL_REASONS",
+            "endings-channel",
+            "crates/tools/src/fuzz.rs",
+        ),
+        (
+            &duos,
+            "fn play_duos_game_inner",
+            "duos-played",
+            "crates/tools/src/duos_fuzz.rs",
+        ),
+    ] {
+        assert!(
+            !source.contains(marker) || GATE_SHAPE_FIXTURES.contains(&shape),
+            "the gate plays {shape} ({marker} in {wave}) with no `GATE_SHAPE_FIXTURES` entry (#8559)"
+        );
+    }
+    let reported = no_file_fixture_labels(&golden);
+    let start_labels = start_fixture_labels(&golden);
+    let rows = start_fixture_rows(&tests);
+    let tested = golden_tested_labels(&rows, &tests, &GATE_SHAPE_FIXTURES);
+    let expected: Vec<String> = GATE_SHAPE_FIXTURES
+        .iter()
+        .map(|shape| (*shape).to_string())
+        .collect();
+    let mut ordered: Vec<String> = reported.clone();
+    ordered.extend(start_labels.clone());
+    assert_eq!(
+        ordered, expected,
+        "`golden check` reports its fixtures in another order than `GATE_SHAPE_FIXTURES` (#8559)"
+    );
+    let gaps = gate_shape_gaps(&GATE_SHAPE_FIXTURES, &reported, &start_labels, &tested);
+    assert!(
+        gaps.is_empty(),
+        "a gate shape with no golden fixture: each holds a `golden check` report line and a replay test (#8559): {gaps:#?}"
+    );
+}
+
+#[test]
+fn the_gate_shape_scan_finds_each_gap() {
+    let reported = no_file_fixture_labels(
+        "report_fixture(\"duos\", &duos);\nreport_fixture(\"duos-played\", &duos_played);\nreport_fixture(\"duos\", &duos);\n",
+    );
+    assert_eq!(reported, ["duos", "duos-played"]);
+    let rows = ["dealt".to_string()];
+    let tests = "out.contains(\"endings-channel fixture: folds to {ENDINGS_CHANNEL_HASH}\")";
+    assert_eq!(
+        golden_tested_labels(&rows, tests, &["dealt", "endings-channel"]),
+        ["dealt", "endings-channel"]
+    );
+    let start = ["dealt".to_string()];
+    assert!(
+        gate_shape_gaps(
+            &["duos-played", "dealt"],
+            &["duos-played".to_string()],
+            &start,
+            &["duos-played".to_string(), "dealt".to_string()],
+        )
+        .is_empty()
+    );
+    let gaps = gate_shape_gaps(&["duos-played", "dealt"], &[], &start, &["dealt".to_string()]);
+    assert_eq!(gaps.len(), 2, "{gaps:?}");
+    assert!(
+        gaps[0].contains("`duos-played`") && gaps[0].contains("report"),
+        "{gaps:?}"
+    );
+    assert!(
+        gaps[1].contains("`duos-played`") && gaps[1].contains("replay"),
+        "{gaps:?}"
+    );
+    let gaps = gate_shape_gaps(
+        &["dealt"],
+        &["duos-played".to_string()],
+        &[],
+        &["duos-played".to_string(), "dealt".to_string()],
+    );
+    assert_eq!(gaps.len(), 2, "{gaps:?}");
+    assert!(
+        gaps[0].contains("`dealt`") && gaps[0].contains("report"),
+        "{gaps:?}"
+    );
+    assert!(
+        gaps[1].contains("`duos-played`") && gaps[1].contains("no `GATE_SHAPE_FIXTURES`"),
+        "{gaps:?}"
+    );
 }
 
 /// Whether `statement` passes a non-literal path to a singular `.arg(`: the arena `--out`

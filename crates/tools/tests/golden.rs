@@ -1,15 +1,19 @@
 //! `golden record` then `golden check` on the built `jackioh` (#1641, #2578): five recorded games replay
 //! clean, and a state hash doctored in the first is named by seed, step, hash and action, with exit 1;
 //! `--force` puts the cards named in both decks of every game recorded (#559); `golden check` with no file
-//! folds the hotseat, co-op, handicapped, run-start, dealt, last-boards, Glitch-boards, core, classic, meditative and stinkyscape fixtures alone; `--start` and `--format` record a dungeon
+//! folds the hotseat, co-op, duos-played, handicapped, run-start, endings-channel, dealt, last-boards,
+//! Glitch-boards, core, classic, meditative and stinkyscape fixtures alone; `--start` and `--format` record a dungeon
 //! fight, dealt seats, last boards, Glitch boards or a format game that replays clean and names a doctored hash
-//! (#7332); and `golden bless`, retired, fails pointing to `golden record`.
+//! (#7332); `--endings` records a game through the endings channel and `--duos-played` the full-policy co-op
+//! record, each regenerating its fixture byte for byte (#8559); and `golden bless`, retired, fails pointing to
+//! `golden record`.
 
 use std::fs;
 use std::path::Path;
 
 use serde_json::Value;
 
+use jackioh_engine::DuosReplayInput;
 use jackioh_engine::testkit::golden::{DUOS_HASH, HOTSEAT_HASH};
 
 #[path = "fixtures/hashes.rs"]
@@ -19,7 +23,8 @@ pub mod hashes;
 pub mod support;
 
 use hashes::{
-    CLASSIC_HASH, CORE_HASH, DEALT_HASH, GLITCH_BOARDS_HASH, HANDICAP_HASH, HANDICAP_SEED, LAST_BOARDS_HASH,
+    CLASSIC_HASH, CORE_HASH, DEALT_HASH, DUOS_PLAYED_HASH, DUOS_PLAYED_SEED, ENDINGS_CHANNEL_HASH,
+    ENDINGS_CHANNEL_SEED, GLITCH_BOARDS_HASH, HANDICAP_HASH, HANDICAP_SEED, LAST_BOARDS_HASH,
     MEDITATIVE_HASH, RUN_START_HASH, RUN_START_SEED, START_FIXTURE_SEED, STINKYSCAPE_FIXTURE_SEED,
     STINKYSCAPE_HASH,
 };
@@ -229,7 +234,7 @@ fn golden_check_names_a_record_outside_the_golden_seed_range_and_exits_1() {
 }
 
 #[test]
-fn golden_check_with_no_file_folds_the_eleven_pinned_fixtures_alone_and_exits_0() {
+fn golden_check_with_no_file_folds_the_thirteen_pinned_fixtures_alone_and_exits_0() {
     let output = jackioh(&["golden", "check"]);
     let out = stdout(&output);
     assert!(output.status.success(), "{out}{}", stderr(&output));
@@ -242,11 +247,21 @@ fn golden_check_with_no_file_folds_the_eleven_pinned_fixtures_alone_and_exits_0(
         "{out}"
     );
     assert!(
+        out.contains(&format!("duos-played fixture: folds to {DUOS_PLAYED_HASH}")),
+        "{out}"
+    );
+    assert!(
         out.contains(&format!("handicap fixture: folds to {HANDICAP_HASH}")),
         "{out}"
     );
     assert!(
         out.contains(&format!("run-start fixture: folds to {RUN_START_HASH}")),
+        "{out}"
+    );
+    assert!(
+        out.contains(&format!(
+            "endings-channel fixture: folds to {ENDINGS_CHANNEL_HASH}"
+        )),
         "{out}"
     );
     for fixture in &START_FIXTURES {
@@ -439,8 +454,9 @@ struct StartCase {
     keys: &'static [&'static str],
 }
 
-/// Each start of the gate, a format game, and a start and format over the handicapped wave's seed 224.
-const START_CASES: [StartCase; 6] = [
+/// Each start of the gate, a format game, an endings-channel game (plain, so no new `args` key), and a
+/// start and format over the handicapped wave's seed 224.
+const START_CASES: [StartCase; 7] = [
     StartCase {
         name: "run",
         flags: &["--start", "run", "--core"],
@@ -470,6 +486,12 @@ const START_CASES: [StartCase; 6] = [
         flags: &["--format", "classic"],
         seeds: "4..4",
         keys: &["format"],
+    },
+    StartCase {
+        name: "endings",
+        flags: &["--endings", "--core"],
+        seeds: "26..26",
+        keys: &[],
     },
     StartCase {
         name: "handicapped-dealt-core-format",
@@ -670,6 +692,167 @@ fn golden_record_duos_regenerates_the_duos_fixture_byte_for_byte() {
         fs::read_to_string(DUOS).unwrap(),
         "regenerate with: cargo jackioh golden record --duos --out crates/tools/tests/fixtures/duos-golden.json"
     );
+    let _ = fs::remove_dir_all(&dir);
+}
+
+const DUOS_PLAYED_FIXTURE: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/tests/fixtures/duos-played-golden.json"
+);
+const ENDINGS_CHANNEL_FIXTURE: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/tests/fixtures/endings-channel-golden.json"
+);
+
+#[test]
+fn each_new_duos_record_replays_and_ends_on_its_pinned_hash() {
+    use jackioh_engine::duos_fold;
+    jackioh_cards::register_all();
+    let text = fs::read_to_string(DUOS_PLAYED_FIXTURE).expect("the duos-played fixture");
+    let game: DuosReplayInput = serde_json::from_str(&text).expect("a co-op record");
+    assert_eq!(
+        game.options.seed,
+        format!("jackioh-duos-fuzz-{DUOS_PLAYED_SEED}"),
+        "the fixture is the pinned seed's record"
+    );
+    let folded = duos_fold(&game);
+    assert_eq!(folded.refused_at, None, "the fold refuses an action");
+    assert_eq!(folded.hash, DUOS_PLAYED_HASH, "ends on its pinned hash");
+    assert_eq!(
+        folded.state.result.as_ref().map(|result| result.reason.as_str()),
+        Some("ceiling"),
+        "the channel ends it"
+    );
+}
+
+#[test]
+fn each_new_channel_record_replays_and_ends_on_its_pinned_hash() {
+    let output = jackioh(&["golden", "check", "--file", ENDINGS_CHANNEL_FIXTURE]);
+    let out = stdout(&output);
+    assert!(output.status.success(), "{out}{}", stderr(&output));
+    assert!(out.contains("1 of 1 games replayed identically"), "{out}");
+    assert!(
+        out.contains(&format!(
+            "endings-channel fixture: folds to {ENDINGS_CHANNEL_HASH}"
+        )),
+        "{out}"
+    );
+    let game: Value =
+        serde_json::from_str(fs::read_to_string(ENDINGS_CHANNEL_FIXTURE).unwrap().trim()).unwrap();
+    assert_eq!(
+        game["seed"].as_str(),
+        Some(format!("jackioh-fuzz-{ENDINGS_CHANNEL_SEED}").as_str())
+    );
+    assert!(
+        ["concede", "draw-accepted", "disconnect", "match-ceiling"]
+            .contains(&game["end"]["reason"].as_str().unwrap_or_default()),
+        "ends through the channel: {}",
+        game["end"]
+    );
+}
+
+#[test]
+fn golden_record_each_new_fixture_regenerates_its_fixture_byte_for_byte() {
+    let dir = scratch("golden", "duos-played-record");
+    let file = dir.join("duos-played.json");
+    let output = jackioh(&[
+        "golden",
+        "record",
+        "--duos-played",
+        "--out",
+        file.to_str().unwrap(),
+    ]);
+    assert!(output.status.success(), "{}{}", stdout(&output), stderr(&output));
+    assert_eq!(
+        fs::read_to_string(&file).unwrap(),
+        fs::read_to_string(DUOS_PLAYED_FIXTURE).unwrap(),
+        "regenerate with: cargo jackioh golden record --duos-played --out crates/tools/tests/fixtures/duos-played-golden.json"
+    );
+    let _ = fs::remove_dir_all(&dir);
+
+    let dir = scratch("golden", "endings-channel-record");
+    let file = dir.join("endings-channel.json");
+    let range = format!("{ENDINGS_CHANNEL_SEED}..{ENDINGS_CHANNEL_SEED}");
+    let output = jackioh(&[
+        "golden",
+        "record",
+        "--seeds",
+        &range,
+        "--core",
+        "--endings",
+        "--out",
+        file.to_str().unwrap(),
+    ]);
+    assert!(output.status.success(), "{}{}", stdout(&output), stderr(&output));
+    assert_eq!(
+        fs::read_to_string(&file).unwrap(),
+        fs::read_to_string(ENDINGS_CHANNEL_FIXTURE).unwrap(),
+        "regenerate with: cargo jackioh golden record --seeds {range} --core --endings --out crates/tools/tests/fixtures/endings-channel-golden.json"
+    );
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn golden_check_names_a_doctored_endings_channel_hash_by_seed_and_both_hashes() {
+    let dir = scratch("golden", "doctor-endings-channel");
+    let file = dir.join("endings-channel.jsonl");
+    let range = format!("{ENDINGS_CHANNEL_SEED}..{ENDINGS_CHANNEL_SEED}");
+    let recorded = jackioh(&[
+        "golden",
+        "record",
+        "--seeds",
+        &range,
+        "--core",
+        "--endings",
+        "--out",
+        file.to_str().unwrap(),
+    ]);
+    assert!(
+        recorded.status.success(),
+        "{}{}",
+        stdout(&recorded),
+        stderr(&recorded)
+    );
+    let mut game: Value = serde_json::from_str(fs::read_to_string(&file).unwrap().trim()).unwrap();
+    let seed = game["seed"].as_str().unwrap().to_string();
+    let hash = game["steps"][2]["s"].as_str().unwrap().to_string();
+    game["steps"][2]["s"] = Value::from("00000000");
+    let action = game["steps"][2]["a"].to_string();
+    fs::write(&file, serde_json::to_string(&game).unwrap() + "\n").unwrap();
+
+    let output = jackioh(&["golden", "check", "--file", file.to_str().unwrap()]);
+    let out = stdout(&output);
+    assert_eq!(output.status.code(), Some(1), "{out}{}", stderr(&output));
+    let named = format!("seed {seed} step 2: `s` expected 00000000, Rust has {hash}\n    action: {action}\n");
+    assert!(out.contains(&named), "{out}");
+    assert!(out.contains("1 diverged"), "{out}");
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn golden_record_endings_and_duos_played_conflict_with_the_other_modes() {
+    let dir = scratch("golden", "new-modes-conflicts");
+    let file = dir.join("x.json");
+    let out = file.to_str().unwrap();
+    for stray in [
+        vec!["--duos", "--endings"],
+        vec!["--duos-played", "--endings"],
+        vec!["--duos-played", "--seeds", "1..1"],
+        vec!["--duos-played", "--core"],
+        vec!["--duos-played", "--start", "run"],
+        vec!["--duos-played", "--format", "core"],
+    ] {
+        let mut args = vec!["golden", "record", "--out", out];
+        args.extend(stray.iter());
+        let output = jackioh(&args);
+        assert!(!output.status.success(), "{stray:?}: {}", stdout(&output));
+        assert!(
+            stderr(&output).contains("cannot be used with"),
+            "{stray:?}: {}",
+            stderr(&output)
+        );
+    }
+    assert!(!file.exists());
     let _ = fs::remove_dir_all(&dir);
 }
 

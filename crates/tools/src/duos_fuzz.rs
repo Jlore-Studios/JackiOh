@@ -30,9 +30,9 @@
 use std::panic::{self, AssertUnwindSafe};
 use std::time::Instant;
 
-use anyhow::bail;
+use anyhow::{Result, bail};
 use indexmap::{IndexMap, IndexSet};
-use jackioh_cards::register_all;
+use jackioh_cards::{CATALOG, register_all};
 use jackioh_engine::subsystems::AI_SKIPPED_ACTIONS;
 use jackioh_engine::testkit::{
     DuosInvariantMonitor, I6_GATE_STRIDE, create_duos_invariant_monitor, malformed_actions,
@@ -43,9 +43,9 @@ use jackioh_engine::{
     DUOS_HUMAN_TEAM, DUOS_NONCE_PREFIX, DUOS_REASON_CEILING, DUOS_REASON_CONCEDE, DUOS_REASON_DUEL_RESULT,
     DUOS_REASON_POOL_EMPTIED, DUOS_REASON_TURN_CAP, DUOS_REASON_VOIDED, DUOS_SEATS, Difficulty, DuosAction,
     DuosActionBody, DuosCreateOptions, DuosDecks, DuosEvent, DuosHandicaps, DuosReduceResult,
-    DuosReplayInput, DuosSeat, DuosState, GameEvent, HUMAN_HANDICAP, PerTeam, Rng, TURN_CAP_PLAYER_TURNS,
-    duos_ai_team, duos_begin, duos_create, duos_fold, duos_hash, duos_legal_actions, duos_reduce,
-    duos_seats_to_act,
+    DuosReplayInput, DuosSeat, DuosState, GameEvent, HUMAN_HANDICAP, PerTeam, Rng, SetName,
+    TURN_CAP_PLAYER_TURNS, duos_ai_team, duos_begin, duos_create, duos_fold, duos_hash, duos_legal_actions,
+    duos_reduce, duos_seats_to_act,
 };
 
 use crate::agent::panic_message;
@@ -54,9 +54,9 @@ use crate::fuzz::{
     CHECKPOINT_TIME_BOUND_MS, COVERAGE_SHOWN, DUOS_GROWTH_EVENTS_BOUND, DUOS_GROWTH_INSTANCES_BOUND,
     DUOS_GROWTH_NUMBER_BOUND, ENDINGS_ACT_CHANCE, ENDINGS_ANSWER_CHANCE, ENDINGS_SHARE, FUZZ_POOL, Forcing,
     Heaviest, Heavy, MALFORMED_ACTION_PROBE, MALFORMED_ANSWER_PROBE, MEASURES, PROMPT_OPEN_PROBE,
-    REUSED_NONCE_PROBE, WRONG_SEAT_PROBE, blank_message, checkpoint_step, duos_acting_card,
-    duos_growth_breach, duos_heaviest_lines, join_state_diff, listed_stride, probe_stride, round_trip,
-    state_paused, unlisted_stride, verify_round_trip, weigh_duos,
+    REUSED_NONCE_PROBE, SHIPPED_FUZZ_POOL, WRONG_SEAT_PROBE, blank_message, checkpoint_step,
+    duos_acting_card, duos_growth_breach, duos_heaviest_lines, join_state_diff, listed_stride, probe_stride,
+    round_trip, state_paused, unlisted_stride, verify_round_trip, weigh_duos,
 };
 
 /// B25: the seeds `cargo jackioh fuzz --duos` plays when `--seeds` is not given.
@@ -265,6 +265,102 @@ fn duos_options_for_seed_forced(seed: u32, forcing: &Forcing) -> DuosCreateOptio
         dealt: (!setup.dealt.is_empty()).then(|| setup.dealt.to_vec()),
         ..DuosCreateOptions::default()
     }
+}
+
+/// The full-policy co-op record `golden record --duos-played` writes for `seed` (#8559): the gate's own
+/// setup and streams with Core-only decks (R1420), played by `choose` with `duos_endings_action` in its
+/// place (#1572). No monitor or probe runs; a refused action and a game with no ending inside
+/// `max_duos_actions` are errors.
+pub(crate) fn record_duos_game(seed: u32) -> Result<DuosReplayInput> {
+    register_all();
+    let mut options = duos_options_for_seed_forced(seed, &Forcing::default());
+    let pool: Vec<String> = SHIPPED_FUZZ_POOL
+        .iter()
+        .filter(|id| {
+            CATALOG
+                .get(id.as_str())
+                .is_some_and(|def| def.set == SetName::Core)
+        })
+        .cloned()
+        .collect();
+    let handicaps = options.handicaps.clone().unwrap_or_default();
+    options.decks = duos_decks_from(seed, &handicaps, &pool);
+    let decks = [
+        (DuosSeat::A1, &options.decks.a1),
+        (DuosSeat::A2, &options.decks.a2),
+        (DuosSeat::B1, &options.decks.b1),
+        (DuosSeat::B2, &options.decks.b2),
+    ];
+    for (seat, deck) in decks {
+        let want = usize::try_from(
+            handicaps
+                .get(seat)
+                .map_or(DECK_SIZE, |handicap| handicap.deck_size),
+        )
+        .unwrap_or(0);
+        if deck.len() != want {
+            bail!(
+                "jackioh-duos-fuzz-{seed}: {seat}'s Core deck holds {} of {want} cards: the pool is short",
+                deck.len()
+            );
+        }
+    }
+    let begun = duos_begin(&duos_create(&options));
+    if let Some(error) = begun.error {
+        bail!("jackioh-duos-fuzz-{seed}: begin refused: {error}");
+    }
+    let mut state = begun.state;
+    let mut policy = Rng::new(&format!("jackioh-duos-fuzz-policy-{seed}"), 0);
+    let mut order = Rng::new(&format!("jackioh-duos-fuzz-order-{seed}"), 0);
+    let mut endings =
+        duos_takes_endings(seed).then(|| Rng::new(&format!("jackioh-duos-fuzz-endings-steps-{seed}"), 0));
+    let mut log: Vec<DuosAction> = Vec::new();
+    while state.result.is_none() {
+        if log.len() >= max_duos_actions() {
+            bail!(
+                "jackioh-duos-fuzz-{seed}: no ending within {} actions (round {})",
+                max_duos_actions(),
+                state.round
+            );
+        }
+        let seats = duos_seats_to_act(&state);
+        let Some(&seat) = order.pick(&seats) else {
+            bail!(
+                "jackioh-duos-fuzz-{seed}: no seat may act in round {} while the game is live: a stall",
+                state.round
+            );
+        };
+        let sent = endings
+            .as_mut()
+            .and_then(|rng| duos_endings_action(&state, &seats, rng));
+        let (seat, body) = match sent {
+            Some(sent) => sent,
+            None => {
+                let Some(body) = choose(&state, seat, &mut policy) else {
+                    bail!(
+                        "jackioh-duos-fuzz-{seed}: {seat} was waited on but chose nothing in round {}",
+                        state.round
+                    );
+                };
+                (seat, body)
+            }
+        };
+        let action = DuosAction {
+            seat,
+            nonce: format!("golden-{}", log.len()),
+            body,
+        };
+        let result = duos_reduce(&state, &action);
+        if let Some(error) = result.error {
+            bail!(
+                "jackioh-duos-fuzz-{seed} step {}: the policy's action was refused: {error}",
+                log.len()
+            );
+        }
+        log.push(action);
+        state = result.state;
+    }
+    Ok(DuosReplayInput { options, log })
 }
 
 /// Actions one Duos game may take before it is non-terminating: the 1v1 gate's bound for each duel (R2's
