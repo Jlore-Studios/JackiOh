@@ -47499,6 +47499,13 @@
     "8627": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-21T10:54:34Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "two-file e2e pin-list cleanup matching none of the hard lines (engine rules, AI, cross-crate design, migration, ~40 files)"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
