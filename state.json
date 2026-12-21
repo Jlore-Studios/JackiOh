@@ -73420,13 +73420,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T18:08:48Z",
-        "number": 6242,
-        "title": "Patch: the seven Alt art and four scene component specs share one body each, and their copied pixel helpers live once in e2e/support",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T18:08:41Z",
         "number": 6241,
         "title": "Patch: the daily scene and Alt art component specs read each set's pass and counts from the module the per-pull-request art tests hold, as set-scenes now does",
@@ -74819,15 +74812,17 @@
         "title": "Patch: the last raw e2e timeouts read named knobs, held by a scan",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-21T08:27:25Z",
+        "number": 8614,
+        "reason": "It adds a cross-support duplicate-name scan (handOf in e2e/support/tutorial.ts:140 differs from e2e/support/commands.ts:692) when the proposal admits TypeScript already catches a wrong import, so no bug it would catch has happened",
+        "title": "Patch: same-named e2e support helpers with different bodies get their own names, held by a scan",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
-      {
-        "at": "2026-12-09T19:20:55Z",
-        "number": 6251,
-        "title": "Patch: an edited e2e spec too heavy for one smoke shard fails the smoke list instead of sitting it out",
-        "why": "closed unbuilt by a person (not planned)"
-      },
       {
         "at": "2026-12-09T18:08:48Z",
         "number": 6242,
@@ -76022,6 +76017,14 @@
         "reason": "It adds a scan holding raw e2e timeouts to the timeouts table (e2e/support/replays.ts:14 still uses 10_000) when no such literal has caused a failure, so it is a guard against something that hasn't happened",
         "salvage": "Replace the raw literals with named timeouts keeping values identical, e.g. e2e/support/replays.ts:14 to timeouts.view and e2e/support/fxLayer.tsx:63 to timeouts.task, without adding a scan.",
         "title": "Patch: the last raw e2e timeouts read named knobs, held by a scan",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-21T08:27:25Z",
+        "number": 8614,
+        "reason": "It adds a cross-support duplicate-name scan (handOf in e2e/support/tutorial.ts:140 differs from e2e/support/commands.ts:692) when the proposal admits TypeScript already catches a wrong import, so no bug it would catch has happened",
+        "salvage": "Rename the view-based handOf in e2e/support/tutorial.ts:140 and the exact-rect overlaps in e2e/support/boardBoxes.ts:37 to distinct names and update importers, without adding a scan.",
+        "title": "Patch: same-named e2e support helpers with different bodies get their own names, held by a scan",
         "why": "rejected by the judge"
       }
     ],
