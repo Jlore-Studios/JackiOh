@@ -17,6 +17,8 @@ import { MENU_SIZES, accounts, apiUrl, bearerHeaders, routes, timeouts, type E2E
 import { expectNoRefusal, watchRefusals } from "../../support/refusals.ts";
 import { heroId, ts } from "../../support/testids.ts";
 import { challengeToastTestid, friendsTestid } from "../../../apps/web/src/together/testids.ts";
+import { friendsOf, me } from "../../support/daily.ts";
+import type { PlayerRef } from "../../support/daily.ts";
 
 const MATCH_PATH = /^\/match\/([^/]+)$/;
 
@@ -24,22 +26,10 @@ const MATCH_PATH = /^\/match\/([^/]+)$/;
 const SOCIAL_TIMEOUT_MS = SOCIAL_POLL_MS + timeouts.view;
 const FRIENDS_TIMEOUT_MS = PRESENCE_HEARTBEAT_MS + timeouts.view;
 
-type PlayerRef = { profileId: string; username: string };
-type RequestBody = { requestId: string; from: PlayerRef; to: PlayerRef };
-type FriendsBody = { friends: PlayerRef[]; incoming: RequestBody[]; outgoing: RequestBody[] };
 type ChallengeBody = { challengeId: string; from: PlayerRef; to: PlayerRef; roomCode: string };
 type ChallengesBody = { incoming: ChallengeBody[]; outgoing: ChallengeBody[] };
-type MeBody = { profile: { id: string }; username?: { name: string } };
 /** Two seats: seat two sends, seat one's browser answers. The ids and seat one's name are read in `before`. */
 type Pair = { one: () => E2EAccount; two: () => E2EAccount; oneId: string; oneName: string; twoId: string };
-
-function me(account: E2EAccount): Cypress.Chainable<MeBody> {
-  return cy.request<MeBody>({ method: "GET", url: apiUrl("/api/auth/me"), headers: bearerHeaders(account.token) }).its("body");
-}
-
-function friendsOf(account: E2EAccount): Cypress.Chainable<FriendsBody> {
-  return cy.request<FriendsBody>({ method: "GET", url: apiUrl("/api/friends"), headers: bearerHeaders(account.token) }).its("body");
-}
 
 function challengesOf(account: E2EAccount): Cypress.Chainable<ChallengesBody> {
   return cy.request<ChallengesBody>({ method: "GET", url: apiUrl("/api/social"), headers: bearerHeaders(account.token) }).its("body");

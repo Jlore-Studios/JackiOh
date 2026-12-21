@@ -14,7 +14,7 @@ export type PracticeHost = {
  */
 config: PracticeConfig, options: CreateGameOptions, 
 /**
- * The catalog version played on (R767000), named in its save and kept game.
+ * The catalog version played on (R767000), named in its save and kept game; a puzzle's own (R8355000).
  */
 catalog: string, 
 /**

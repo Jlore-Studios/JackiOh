@@ -18,6 +18,8 @@ import type { PracticeDebug } from "../wire/generated/PracticeDebug.ts";
 import type { PracticeReplayListing } from "../wire/generated/PracticeReplayListing.ts";
 import type { PracticeReplaySummary } from "../wire/generated/PracticeReplaySummary.ts";
 import type { PracticeSnapshot } from "../wire/generated/PracticeSnapshot.ts";
+import type { Puzzle } from "../wire/generated/Puzzle.ts";
+import type { PuzzleVerdict } from "../wire/generated/PuzzleVerdict.ts";
 
 export type PracticeDeckChoice =
   /**
@@ -77,11 +79,16 @@ export type PracticeStartConfig = {
    * save slot while in progress but never kept for replay.
    */
   assault?: AssaultFightSetup;
+  /**
+   * R8355000: a puzzle (§17.7), built from its position under its catalog version instead of dealt. The solver
+   * is the position's active player; there is no AI seat, no save, no kept game and no lethal hint.
+   */
+  puzzle?: Puzzle;
 };
 
-/** R2706000, R4582000: no last board, and the free game's memory stays as it was. */
+/** R2706000, R4582000, R8355000: no last board, and the free game's memory stays as it was. */
 export function isModeFight(config: PracticeStartConfig): boolean {
-  return config.run !== undefined || config.assault !== undefined;
+  return config.run !== undefined || config.assault !== undefined || config.puzzle !== undefined;
 }
 
 /**
@@ -128,6 +135,11 @@ export type PracticeRequest =
    * game that is no Assault fight. Only the attempt's action crosses, never the log.
    */
   | { id: number; type: "assaultReport" }
+  /** R8355001: a puzzle's last accepted action taken back, or the puzzle back at its position; a finished one reopens. */
+  | { id: number; type: "undo" }
+  | { id: number; type: "reset" }
+  /** R8355002: a finished puzzle's verdict, the judge's on its log. */
+  | { id: number; type: "puzzleReport" }
   /** R1563006: a timer the machine set came due (`timers` of an earlier answer); `timer` is its id. */
   | { id: number; type: "timerFired"; key: TimerKey; timer: number };
 
@@ -145,6 +157,7 @@ export type PracticeResponse =
   /** R4582000: the attempt's `fightOver`, or the Assault's refusal to read the fight. */
   | { id: number; type: "assaultReport"; action: AssaultAction }
   | { id: number; type: "assaultReport"; error: string }
+  | { id: number; type: "puzzleReport"; verdict: PuzzleVerdict }
   | { id: number; type: "failed"; message: string };
 
 export type PracticeRequestBody = DistributiveOmit<PracticeRequest, "id">;

@@ -106,6 +106,13 @@ export const CARD_NAMES: Record<number, string> = {
 
 export const CORE_CARD_COUNT = Object.keys(CARD_NAMES).length;
 
+/** SPEC §8's name for card #index, as the client prints it (BUILD M5-T1). */
+export function nameOf(index: number): string {
+  const name = CARD_NAMES[index];
+  if (name === undefined) throw new Error(`no SPEC §8 card #${String(index)}`);
+  return name;
+}
+
 export function cardId(index: number): string {
   return `core-${String(index).padStart(3, "0")}`;
 }

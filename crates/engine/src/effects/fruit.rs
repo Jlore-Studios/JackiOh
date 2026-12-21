@@ -238,6 +238,9 @@ pub struct DrawPricedArgs {
     /// R1185004 (M+ #24): then copies of the drawn card fill the hand.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fill_with_copies: Option<bool>,
+    /// R8341004: Buffs on the drawn card before its copies are made.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub upgrades: Option<i32>,
 }
 
 /// C+ #65.2 / #65.3: ONE draw (§2.4: "draw N" is N, so a cast-on-draw prompt pauses the rest, R113), its card
@@ -277,16 +280,34 @@ pub fn draw_priced(args: DrawPricedArgs) -> Effect {
             });
             (price.apply)(ctx);
         }
+        let cost_mod_of = |ctx: &EffectContext<'_>| {
+            crate::state::find_instance(ctx.state, &card.id).map_or(0, |live| live.cost_mod)
+        };
+        let before = cost_mod_of(ctx);
+        if let Some(times) = args.upgrades.filter(|times| *times > 0) {
+            let buffed = crate::effects::tune::upgrade(crate::effects::tune::TuneArgs {
+                instance_id: Some(card.id.clone()),
+                times: Some(times),
+                ..crate::effects::tune::TuneArgs::default()
+            });
+            (buffed.apply)(ctx);
+        }
         if args.fill_with_copies == Some(true) {
-            fill_hand_with_copies(ctx, player, &card.id);
+            // R8341004: a Cost row is a `cost_mod`, which no copy carries (R1242).
+            let bought = if args.upgrades.is_some_and(|times| times > 0) {
+                cost_mod_of(ctx) - before
+            } else {
+                0
+            };
+            fill_hand_with_copies(ctx, player, &card.id, bought);
         }
     })
 }
 
 /// R1185004: copies of `source` (`addToHand`'s `copyOf`, R1242's riders, never a price) into `player`'s hand
 /// while it has room (§2.4, `room_in`), at most the starting room, none burned. A vanished source adds
-/// nothing.
-fn fill_hand_with_copies(ctx: &mut EffectContext<'_>, player: PlayerId, source: &str) {
+/// nothing. R8341004: `bought` rides each copy as its `costMod`.
+fn fill_hand_with_copies(ctx: &mut EffectContext<'_>, player: PlayerId, source: &str, bought: i32) {
     let room =
         |ctx: &EffectContext<'_>| crate::query::room_in(ctx.state, player, crate::zones::OffFieldZone::Hand);
     let mut left = room(ctx);
@@ -299,6 +320,7 @@ fn fill_hand_with_copies(ctx: &mut EffectContext<'_>, player: PlayerId, source: 
         let copy = add_to_hand(AddToHandArgs {
             copy_of: Some(source.to_string()),
             player: Some(player_spec),
+            cost_mod: (bought != 0).then_some(bought),
             ..AddToHandArgs::default()
         });
         (copy.apply)(ctx);

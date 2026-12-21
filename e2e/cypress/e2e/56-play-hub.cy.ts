@@ -10,6 +10,7 @@ import { menuShellTestid } from "../../../apps/web/src/shell/testids.ts";
 import { MENU_SIZES, accounts, apiUrl, bearerHeaders, routes, timeouts } from "../../support/config.ts";
 import { openQueuePanel } from "../../support/play.ts";
 import { PLAY_HUB, PLAY_QUEUE, PLAY_QUEUE_PANEL, PLAY_STATUS, playGroupId, ts } from "../../support/testids.ts";
+import { navItem } from "../../support/shell.ts";
 
 /** Seat two is free of the other lobby specs' queues; R109's request budget is per account. */
 const ACCOUNT = accounts.p2;
@@ -21,11 +22,6 @@ const FLOW_SIZES = MENU_SIZES.filter((size) => size.label === "desktop-1440x900"
 const PLAY_BODY = ".play-body";
 /** A scroll height this far past the region's own still counts as fitting (a rounded height). */
 const FIT_SLACK_PX = 1;
-
-/** An item of the shell's navigation. */
-function navItem(testid: string): Cypress.Chainable<JQuery> {
-  return cy.get(ts(menuShellTestid.nav), { timeout: timeouts.view }).find(ts(testid), { timeout: timeouts.view });
-}
 
 /** Queues All random from its card, the panel's one primary action, and waits for the banner. */
 function queueAllRandom(): void {

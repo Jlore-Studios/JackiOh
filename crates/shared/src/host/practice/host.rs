@@ -25,13 +25,15 @@ use serde::{Deserialize, Serialize};
 use jackioh_ai::{AiOptions, SearchBudget, ai_to_act};
 use jackioh_engine::{
     Action, ActionBody, CreateGameOptions, GameOverReason, GameState, PlayerId, ReplayInput, Rng,
-    VERSIONS_SCHEME, outcome_for,
+    ShippedCatalog, VERSIONS_SCHEME, outcome_for,
 };
+use jackioh_run::puzzle::Verdict;
 
 use super::super::clock::{ClockExpiry, MatchClock};
 use super::super::snapshot::{clock_view_for, snapshot as match_snapshot};
 use super::super::timer::{Fx, TimerCommand, TimerKey};
 use super::deal::deal;
+use super::puzzle;
 use super::types::{
     AiAsk, AiMove, KeptAs, KeptAssault, LethalAsk, PracticeClaim, PracticeConfig, PracticeDebug,
     PracticeRecord, PracticeReplay, PracticeReplaySetup, PracticeReplaySummary, PracticeSave,
@@ -72,6 +74,12 @@ pub enum PracticeEvent {
     RunReport,
     /// Dev builds only: the raw game, for the e2e replay check.
     Debug,
+    /// R8355001: a puzzle's last accepted action taken back, its position folded again without it.
+    Undo,
+    /// R8355001: a puzzle back at its position.
+    Reset,
+    /// R8355002: a finished puzzle's verdict.
+    PuzzleReport,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -112,6 +120,8 @@ pub enum PracticeOutput {
     RunReport { report: Box<RunReport> },
     /// Dev builds only.
     Debug { debug: Box<PracticeDebug> },
+    /// R8355002: the judge's verdict on the puzzle's log.
+    PuzzleReport { verdict: Box<Verdict> },
     /// The event was refused and nothing changed: the page is told this reason.
     Failed { message: String },
 }
@@ -127,7 +137,7 @@ pub struct PracticeHost {
     /// The config played under (a run fight's seed replaces the asked one, R2706000).
     config: PracticeConfig,
     options: CreateGameOptions,
-    /// The catalog version played on (R767000), named in its save and kept game.
+    /// The catalog version played on (R767000), named in its save and kept game; a puzzle's own (R8355000).
     catalog: String,
     /// The seat the AI began in; after a Glitch swap it plays the other (R677).
     ai_seat: PlayerId,
@@ -186,6 +196,15 @@ impl PracticeHost {
         kept: Option<Vec<u32>>,
         now: i64,
     ) -> Result<(PracticeHost, Vec<PracticeOutput>), String> {
+        if let Some(asked) = &config.puzzle {
+            let shipped = puzzle::catalog_at_start(config, asked, catalog)?;
+            return puzzle::under(shipped, || {
+                let mut host = PracticeHost::open_puzzle(config, asked)?;
+                host.began(now);
+                let outputs = host.take_out();
+                Ok((host, outputs))
+            });
+        }
         let mut host = PracticeHost::open(config, catalog, kept)?;
         host.began(now);
         let outputs = host.take_out();
@@ -201,6 +220,10 @@ impl PracticeHost {
         kept: Option<Vec<u32>>,
         now: i64,
     ) -> Result<(PracticeHost, Vec<PracticeOutput>), String> {
+        // R8355000: a puzzle leaves no save.
+        if asked.is_puzzle() {
+            return Err("a puzzle is never saved, so none resumes".to_string());
+        }
         let Some(save) = save else {
             return Err("no practice game is saved on this device".to_string());
         };
@@ -218,7 +241,10 @@ impl PracticeHost {
         // R3476000: a free game never resumes a run fight's save, nor a run fight a free game's; two run
         // fights rest on the seed (the run's seed, row and column). R4582001: likewise for Assault, whose
         // seed names the day, level and attempt.
-        if kept_config.is_run() != asked.is_run() || kept_config.is_assault() != asked.is_assault() {
+        if kept_config.is_run() != asked.is_run()
+            || kept_config.is_assault() != asked.is_assault()
+            || kept_config.is_puzzle()
+        {
             return Err("the saved practice game is not the one the page remembers".to_string());
         }
         let saved_on = catalog_of(&save.catalog, save.versions);
@@ -270,7 +296,58 @@ impl PracticeHost {
         })
     }
 
+    /// R8355000: a puzzle's game, built from its position and never dealt.
+    fn open_puzzle(
+        config: &PracticeConfig,
+        asked: &jackioh_run::puzzle::Puzzle,
+    ) -> Result<PracticeHost, String> {
+        let game = puzzle::refold(asked, &[])?;
+        let config = puzzle::kept_config(config, asked);
+        Ok(PracticeHost {
+            ai_seat: config.human_seat.opponent(),
+            options: puzzle::placeholder_options(asked),
+            catalog: asked.catalog_version.clone(),
+            config,
+            game,
+            log: Vec::new(),
+            ai_cursor: 0,
+            human_count: 0,
+            ai_count: 0,
+            error: None,
+            ended: false,
+            kept_games: None,
+            kept_as: None,
+            clock: MatchClock::new(0),
+            fx: Fx::default(),
+            out: Vec::new(),
+        })
+    }
+
+    /// R767000, R8355000: a puzzle on a carried version steps under it.
+    fn shipped(&self) -> Option<&'static ShippedCatalog> {
+        puzzle::shipped_of(&self.config, &self.catalog)
+    }
+
     pub fn step(&mut self, event: PracticeEvent, now: i64) -> Vec<PracticeOutput> {
+        puzzle::under(self.shipped(), || self.step_now(event, now))
+    }
+
+    fn step_now(&mut self, event: PracticeEvent, now: i64) -> Vec<PracticeOutput> {
+        if self.config.is_puzzle()
+            && matches!(
+                event,
+                PracticeEvent::AiTurn
+                    | PracticeEvent::Decided { .. }
+                    | PracticeEvent::Fold { .. }
+                    | PracticeEvent::Debug
+            )
+        {
+            // R8355000: no AI seat (the engine plays a Survive puzzle's enemy turn), and nothing dealt to fold.
+            self.emit(PracticeOutput::Failed {
+                message: "a puzzle has no AI seat and folds no dealt game".to_string(),
+            });
+            return self.take_out();
+        }
         match event {
             PracticeEvent::Act { body } => {
                 self.error = self.apply(body, true).err();
@@ -296,6 +373,9 @@ impl PracticeHost {
                 let debug = Box::new(self.debug());
                 self.emit(PracticeOutput::Debug { debug });
             }
+            PracticeEvent::Undo => self.on_rewind(true, now),
+            PracticeEvent::Reset => self.on_rewind(false, now),
+            PracticeEvent::PuzzleReport => self.on_puzzle_report(),
         }
         self.take_out()
     }
@@ -427,6 +507,10 @@ impl PracticeHost {
     /// own slot); none for a lesson (its coach reads the game from its first snapshot, so it restarts) and
     /// a finished game clears the slot.
     fn save(&mut self) {
+        // R8355000: a puzzle writes no save and clears none.
+        if self.config.is_puzzle() {
+            return;
+        }
         let save = (!self.config.is_lesson() && !self.is_over()).then(|| {
             Box::new(PracticeSave {
                 catalog: self.catalog.clone(),
@@ -458,7 +542,7 @@ impl PracticeHost {
             self.emit(PracticeOutput::Voided { at: now });
             return;
         }
-        if keep && !self.config.is_lesson() && !self.config.is_run() {
+        if keep && !self.config.is_lesson() && !self.config.is_run() && !self.config.is_puzzle() {
             self.keep(now);
         }
         let human = self.human_seat();
@@ -542,6 +626,10 @@ impl PracticeHost {
         let snapshot = Box::new(self.snapshot_now());
         let seat = self.human_seat();
         self.emit(PracticeOutput::Snapshot { snapshot });
+        // R8355000: the hint would give a Lethal puzzle away.
+        if self.config.is_puzzle() {
+            return;
+        }
         self.emit(PracticeOutput::Lethal {
             ask: LethalAsk {
                 seat,
@@ -553,6 +641,10 @@ impl PracticeHost {
     /// The page's window onto the game as it stands now (rule 7): what a snapshot output holds, for a host
     /// that is asked for it again (a page that reloads).
     pub fn snapshot_now(&self) -> PracticeSnapshot {
+        puzzle::under(self.shipped(), || self.snapshot_here())
+    }
+
+    fn snapshot_here(&self) -> PracticeSnapshot {
         // R677: the human sees, and acts from, the seat it plays now.
         let human = self.human_seat();
         // R508: the board the human takes away once a free game is over; none for R679's voided game,
@@ -567,7 +659,7 @@ impl PracticeHost {
         PracticeSnapshot {
             view: jackioh_engine::view_for(&self.game, human),
             legal: jackioh_engine::legal_actions(&self.game, human),
-            ai_to_act: ai_to_act(&self.game, self.ai_seat()),
+            ai_to_act: !self.config.is_puzzle() && ai_to_act(&self.game, self.ai_seat()),
             error: self.error.clone(),
             last_board: keeps_board.then(|| jackioh_engine::last_board_for(&self.game, human)),
             replay: self.kept_as,
@@ -672,6 +764,55 @@ impl PracticeHost {
             .into_iter()
             .partition(|body| matches!(body, ActionBody::EndTurn));
         end_turn.into_iter().chain(rest).collect()
+    }
+
+    /// R8355001: undo folds the position again without the last accepted action, reset with none; either
+    /// reopens a finished puzzle. The clock starts afresh but `fx` counts on, so a stale timer never matches.
+    fn on_rewind(&mut self, undo: bool, now: i64) {
+        let Some(asked) = &self.config.puzzle else {
+            return self.emit(PracticeOutput::Failed {
+                message: "only a puzzle is undone or reset".to_string(),
+            });
+        };
+        let kept = if undo {
+            let Some(kept) = self.log.len().checked_sub(1) else {
+                return self.emit(PracticeOutput::Failed {
+                    message: "there is no action to undo".to_string(),
+                });
+            };
+            kept
+        } else {
+            0
+        };
+        let game = match puzzle::refold(asked, &self.log[..kept]) {
+            Ok(game) => game,
+            Err(message) => return self.emit(PracticeOutput::Failed { message }),
+        };
+        self.game = game;
+        self.log.truncate(kept);
+        self.human_count = u32::try_from(kept).unwrap_or(u32::MAX);
+        self.error = None;
+        self.ended = false;
+        self.clock.stop(&mut self.fx);
+        self.flush_timers();
+        self.clock = MatchClock::new(0);
+        self.answered(now);
+    }
+
+    /// R8355002: the judge's verdict on the log, once the puzzle is over.
+    fn on_puzzle_report(&mut self) {
+        let Some(asked) = &self.config.puzzle else {
+            return self.emit(PracticeOutput::Failed {
+                message: "this practice game is not a puzzle".to_string(),
+            });
+        };
+        if !self.is_over() {
+            return self.emit(PracticeOutput::Failed {
+                message: "a puzzle is judged only once its game is over".to_string(),
+            });
+        }
+        let verdict = Box::new(puzzle::verdict(asked, &self.log));
+        self.emit(PracticeOutput::PuzzleReport { verdict });
     }
 
     fn on_claim(&mut self) {

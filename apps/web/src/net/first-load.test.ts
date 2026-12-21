@@ -26,12 +26,13 @@ const SOURCE = join(SRC, "patches/source.ts");
  * measurement (`vite build --mode development`, as CI builds it); the exact guards are the content
  * tests below. Putting `patches.json` back would add ~107.5 KB gzipped. A change that crosses it
  * raises it on purpose, with its measurement in the commit or pull request. Raised by #3394, #3596,
- * #4039 and #6984 (the preference stores' refused-write notice, ~1.1 KB gzipped across the entry's
- * chunks: 377,449 bytes measured, `main` fit 376,832; now 47 × 8192); lowered by #4130, #4180, #4222,
+ * #4039, #6984 (the preference stores' refused-write notice, ~1.1 KB gzipped across the entry's
+ * chunks: 377,449 bytes measured, `main` fit 376,832) and #7863 (the Automated badge, Report bot and
+ * the bot opt-in on screens the entry draws: 385,243 bytes measured in CI; now 48 × 8192); lowered by #4130, #4180, #4222,
  * #4435, #4428, #4444, #4517 and #4714 (368,845 bytes), each of which would cross it again if its
  * moved data came back.
  */
-const FIRST_LOAD_GZIP_BUDGET_BYTES = 385_024;
+const FIRST_LOAD_GZIP_BUDGET_BYTES = 393_216;
 
 function sources(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {

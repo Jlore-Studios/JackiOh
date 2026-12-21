@@ -28,10 +28,11 @@ import { SIGNATURE_FACES, signatureFaceOf } from "../../../apps/web/src/cards/si
 import { VERSION_FULL_ART_SIGNED_ID } from "../../../apps/web/src/cards/versions.ts";
 import { __resetSettingsForTests, writeSettings } from "../../../apps/web/src/settings/index.ts";
 import { realTimePasses } from "../../support/noFixedWait.ts";
+import { pixelAt, screenshot } from "../../support/pixels.ts";
+import type { Point, Shot } from "../../support/pixels.ts";
+import { must } from "../../support/layout.ts";
 
 type CardDef = (typeof CATALOG)[string];
-type Shot = { width: number; height: number; data: Uint8ClampedArray; scale: number };
-type Point = { x: number; y: number };
 
 /** Two Mythics of different sets, each signed in its set's hand. */
 const CARDS = [
@@ -61,11 +62,6 @@ const FEATHER_GAP_PX = 14;
 const SETTLE_TIMEOUT_MS = 8_000;
 /** The wait under Reduce motion between the first frame and a later one. */
 const STILL_GAP_MS = 1_000;
-
-function must<T>(found: T | null | undefined, what: string): T {
-  if (found === null || found === undefined) throw new Error(`no ${what}`);
-  return found;
-}
 
 function Mythics() {
   return (
@@ -97,42 +93,6 @@ function holdAt(doc: Document, ms: number): void {
       animation.currentTime = ms;
     }
   }
-}
-
-/** The viewport as Chrome painted it, decoded to RGBA, with the device pixels per CSS pixel. */
-function screenshot(name: string): Cypress.Chainable<Shot> {
-  let path = "";
-  return cy
-    .screenshot(name, {
-      capture: "viewport",
-      overwrite: true,
-      disableTimersAndAnimations: false,
-      onAfterScreenshot: (_el, props) => {
-        path = props.path;
-      },
-    })
-    .then(() => cy.readFile(path, null))
-    .then((bytes: Uint8Array) => cy.window().then((win) => ({ bytes, innerWidth: win.innerWidth })))
-    .then(({ bytes, innerWidth }) =>
-      cy.wrap(
-        (async (): Promise<Shot> => {
-          const bitmap = await createImageBitmap(new Blob([new Uint8Array(bytes)], { type: "image/png" }));
-          const canvas = document.createElement("canvas");
-          canvas.width = bitmap.width;
-          canvas.height = bitmap.height;
-          const ctx = canvas.getContext("2d");
-          if (ctx === null) throw new Error("this browser has no 2D canvas");
-          ctx.drawImage(bitmap, 0, 0);
-          return { width: bitmap.width, height: bitmap.height, data: ctx.getImageData(0, 0, bitmap.width, bitmap.height).data, scale: bitmap.width / innerWidth };
-        })(),
-        { log: false },
-      ),
-    );
-}
-
-function pixelAt(shot: Shot, { x, y }: Point): [number, number, number] {
-  const at = (Math.round(y * shot.scale) * shot.width + Math.round(x * shot.scale)) * 4;
-  return [shot.data[at] ?? -1, shot.data[at + 1] ?? -1, shot.data[at + 2] ?? -1];
 }
 
 /** The points of `box`'s part between `from` and `to` along x, on the sampling grid. */

@@ -7,6 +7,7 @@ import { ensureSeat } from "../../support/hotseat.ts";
 import { ts } from "../../support/testids.ts";
 import type { GameStateLike, PlayerId } from "../../support/types.ts";
 import { testid as gameTestid } from "../../../apps/web/src/game/contract.ts";
+import { peek } from "../../support/commands.ts";
 
 /** BUILD M8 seed; `--expose seed=…` overrides it. */
 const SEED = seedFor("08-turn-cap-26");
@@ -18,17 +19,6 @@ const INFINITE_RESERVES = "core-075";
 
 /** Bounds the recursion so a stalled game fails. */
 const STEP_BUDGET = CAP + 6;
-
-type SidePeek = {
-  hero?: { health: number };
-  mana?: { current: number; max: number };
-  hand?: { id: string; defId: string }[];
-  turnsStarted?: number;
-};
-
-function peek(state: GameStateLike, player: PlayerId): SidePeek {
-  return state.players[player] as SidePeek;
-}
 
 function holdsReserves(state: GameStateLike, player: PlayerId): boolean {
   return (peek(state, player).hand ?? []).some((card) => card.defId === INFINITE_RESERVES);

@@ -368,6 +368,7 @@ const NO_ZOOM_FIELDS: Readonly<Record<string, readonly string[]>> = {
   "practice/practice.css": [".practice-select select"],
   "routes/lobby.css": [".lobby .lobby-select", ".tavern.play-screen .lobby-select"],
   "settings/changeEmail.css": [".settings-email__input"],
+  "bots/bots.css": [".bots-field"],
 };
 
 describe("#5748 #5759 the fields a touch screen focuses are 16 px, the size under which iOS zooms in", () => {
@@ -425,6 +426,7 @@ const FIELD_FILES: Readonly<Record<string, FieldEntry>> = {
   "auth/CodeField.tsx": { exempt: "`.code-field__input` is 16 px at its base (auth/code-field.css)" },
   "auth/ConsentFields.tsx": { exempt: "`.consent-birth select` is `max(16px, 1em)` at its base (auth/consent.css)" },
   "auth/UsernameField.tsx": { exempt: FORM_CARD },
+  "bots/BotsPage.tsx": { sizedBy: [".bots-field"] },
   "cards/inspect/VoicePreview.tsx": { sizedBy: [".voice-preview select"] },
   "collection/CosmeticsFilters.tsx": { sizedBy: [".db-search", ".db-sort-select"] },
   "daily/DailyFields.tsx": { sizedBy: [".dialog.daily-dialog .lobby-select"] },
@@ -452,6 +454,7 @@ const FIELD_FILES: Readonly<Record<string, FieldEntry>> = {
   "routes/QueuePanel.tsx": { sizedBy: LOBBY_SELECTS },
   "routes/account.tsx": { exempt: FORM_CARD },
   "routes/dev/fx.tsx": { exempt: "a dev-only route" },
+  "routes/dev/puzzle.tsx": { exempt: "a dev-only route" },
   "routes/login.tsx": { exempt: FORM_CARD },
   "routes/reset-password.tsx": { exempt: FORM_CARD },
   "routes/stats.tsx": { sizedBy: [".stats-search-input", ".stats-select"] },

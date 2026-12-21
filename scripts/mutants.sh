@@ -49,13 +49,18 @@ ROOT=$(pwd)
 
 # Mutants per shard, sized so one shard fits mutants.yml's five-hour step on a runner's four cores,
 # two mutants at a time. A mutant's time is mostly compiling its package and its tests again. In the
-# run crate it is 3 s (259 mutants in 13 minutes on #3512's branch), so one shard holds the whole
-# crate; in shared about a minute (243 mutants in 1 h 46 min, shard 16/21 on #3813's branch) and in
+# run crate it was 3 s (259 mutants in 13 minutes on #3512's branch), so one shard held the whole
+# crate, until the puzzle generator (#8378, #8407, #8446) grew its mutants past a shard and its tests:
+# shard 1/2 reached 347 of its 716 before the five hours ended (mutants.yml run 50606596864, week
+# 2972), about 52 s a mutant two at a time, so a run shard holds 250, about 3.6 hours; in shared about
+# a minute (243 mutants in 1 h 46 min, shard 16/21 on #3813's branch) and in
 # the AI 3 minutes (118 in 2 h 52 min, shard 1/30 on main, 2026-11-12), but twice that in policy.rs
 # and observe.rs (shard 24/32 reached 98 of its 118 before the five hours ended, main, 2026-11-15),
 # so an AI shard held 70, until lethal.rs's mutants took about 10 job-minutes each, each running the AI
 # suite's 10.5 minutes (386 s of them in tests/ai.rs): shard 45/65 reached 59 of its 70 (mutants.yml
-# run 46259341847, week 2969), so an AI shard holds 50. The engine's are 6 minutes'
+# run 46259341847, week 2969), so an AI shard held 50, until shard 48/117 (evaluate.rs) reached 36 of
+# its 50 (mutants.yml run 50606596864, week 2972), about 8.3 minutes a mutant: it holds 30, about 4.2
+# hours after the baseline. The engine's are 6 minutes'
 # build, since the cards are its tests' dev-dependency and are built again with it, and 2.5 minutes'
 # tests, and the server's 8 to 12 minutes' tests: at 150 and 80 a shard, their first shards on main
 # (2026-11-12) reached about 35 and 25 mutants before the step's five hours ended, so they hold 40 and
@@ -79,8 +84,8 @@ SIZE_ENGINE=40
 SIZE_CARDS=80
 # cards-lib's mutants one at a time (JOBS_CARDS_LIB, below), at about 3 minutes each.
 SIZE_CARDS_LIB=80
-SIZE_AI=50
-SIZE_RUN=1000
+SIZE_AI=30
+SIZE_RUN=250
 SIZE_SHARED=250
 SIZE_SERVER=14
 SIZE_TOOLS=8
@@ -98,8 +103,12 @@ SIZE_WASM=200
 # (Stryker's `file:a-b`), so one long file never holds a shard past the step. A mutant whose code
 # crosses a cut (a whole function's body, say) falls in neither range.
 SIZE_WEB_LINES=400
+# web-cards' third shard of 45 (CardFace.tsx's lines 401 to 800, the face's render, which nearly every
+# test renders) wrote no report (mutants.yml run 50606596864, week 2972), which Stryker writes only when
+# the shard ends inside the step, so web-cards' shards hold half the lines.
+SIZE_WEB_LINES_CARDS=200
 # cargo-mutants' --jobs: mutants tested at once, each in its own copy of the tree. The server's one at a
-# time, since its test binary alone takes 8 GB of a runner's 16 (TEST_MEMORY_SERVER, below).
+# time, since its test binary alone takes 10 GB of a runner's 16 (TEST_MEMORY_SERVER, below).
 JOBS=${MUTANTS_JOBS:-2}
 JOBS_SERVER=${MUTANTS_JOBS:-1}
 # The memory, in bytes, one test binary may take: 4 GiB of data (its heap and its other private
@@ -123,7 +132,11 @@ TEST_MEMORY=${MUTANTS_TEST_MEMORY:-4294967296}
 # times 11 minutes after the baseline's build and run. Under that cap week 2971's shard passed its baseline
 # and tested 19 of its 20 before the step's five hours ended (mutants.yml run 49141101407): about 15
 # minutes a mutant, so a server shard holds 14 (SIZE_SERVER), about 3.5 hours after the baseline.
-TEST_MEMORY_SERVER=${MUTANTS_TEST_MEMORY:-11811160064}
+# At 2,365 tests 11 GiB failed every baseline in turn: week 2972's shard tested none of its 14
+# (mutants.yml run 50606596864). Under a 13.5 GiB cap the binary passed, its data at 13.41 GiB at most
+# and 9.75 GiB resident (sampled every 2 to 3 s; #8510, 2026-12-20, mutants.toml's flags, on a loaded
+# 4-core box). It takes 14.5 GiB: that peak and 1.1 GiB more, one binary at a time under the runner's 16 GB.
+TEST_MEMORY_SERVER=${MUTANTS_TEST_MEMORY:-15569256448}
 # The engine's `rules` test binary runs its 3,014 tests in one process, and each test's testkit
 # registers its catalog and scripts afresh (tests/rules/fixtures/harness.rs, setup_catalog) and leaks
 # them (testkit/scenario.rs), so its data grows past 4 GiB though its resident peak is 3.4 GB: under the
@@ -132,6 +145,13 @@ TEST_MEMORY_SERVER=${MUTANTS_TEST_MEMORY:-11811160064}
 # binaries at 6 GiB, two mutants at a time, beside a build stay under the runner's 16 GB, where 8 GiB
 # each would not.
 TEST_MEMORY_ENGINE=${MUTANTS_TEST_MEMORY:-6442450944}
+# The cards' `cards` test binary (tests/cards.rs) grew past the 4 GiB cap too: every baseline of week
+# 2972's cards-stinkyscape_plus shard aborted on an allocation past it, and the shard tested none of its
+# 79 (mutants.yml run 50606596864). With mutants.toml's flags its 1,416 tests passed with their data at
+# 4.22 GiB at most, 2.85 GB resident (sampled every 2 s; #8510, 2026-12-20), so it takes the engine's 6
+# GiB, for the same two binaries beside a build. Every area that tests a card file takes it: each
+# cards-<set>, cards-lib and a branch's changed card lines.
+TEST_MEMORY_CARDS=${MUTANTS_TEST_MEMORY:-6442450944}
 host=
 if command -v prlimit >/dev/null 2>&1; then
   host=$(rustc -vV 2>/dev/null | sed -n 's/^host: //p' | tr 'a-z-' 'A-Z_')
@@ -164,6 +184,11 @@ JOBS_CARDS_LIB=${MUTANTS_JOBS:-1}
 # .github/actions/setup runs, sets CARGO_INCREMENTAL=0): an incremental one from cargo-mutants' fresh
 # copy of the tree takes more memory and is no faster there.
 export CARGO_INCREMENTAL=0
+# Each copy of the tree cargo-mutants tests in takes `.git` too (--copy-vcs), since tests read the
+# repository through git: the tools' `sweep --due HEAD` (tests/sweep_output.rs) fails with no
+# repository, and with it every baseline of the tools' shard of week 2972 (mutants.yml run 50606596864,
+# #8510), as a `git ls-files` had failed week 2971's (#7162). A card set's copy (cards_tree) has none.
+COPY_VCS="--copy-vcs true"
 # The heap, in MiB, of each Node process a web area starts (Stryker and its test runners). A stryker job
 # lost its runner, and every log with it, 73 minutes into web-cards' shard 25/27 (tallies.ts and
 # tilt.ts, main, 2026-11-15). Nothing else of a web shard comes near the runner's 16 GB: a narrowed run
@@ -304,9 +329,11 @@ rust_area() {
     cards-lib)
       FILTER="-p jackioh-cards -e crates/cards/src/scripts/**" SIZE=$SIZE_CARDS_LIB
       AREA_JOBS=$JOBS_CARDS_LIB AREA_MEMORY=$BUILD_MEMORY
+      cap_tests "$TEST_MEMORY_CARDS"
       ;;
     cards-?*)
       [ -d "crates/cards/src/scripts/${1#cards-}" ] || return 1
+      cap_tests "$TEST_MEMORY_CARDS"
       cards_tree
       FILTER="--dir $TREE -p jackioh-cards -f crates/cards/src/scripts/${1#cards-}/**" SIZE=$SIZE_CARDS
       ;;
@@ -336,9 +363,10 @@ web_files() {
     grep -vE '\.test\.tsx?$|\.d\.ts$|/test/|/generated/|/pkg/|/wire/(engineConfig|serverConfig)\.ts$|/cards/art/' || true
 }
 
-# The Worker's source files.
+# The Worker's source files, not its tests' fakes (network.fake.ts, container.fake.ts), which
+# stryker.config.mjs leaves out too: the --mutate list run_web passes replaces the config's.
 edge_files() {
-  git ls-files -- apps/edge/src | grep -E '\.ts$' | grep -vE '\.test\.ts$' || true
+  git ls-files -- apps/edge/src | grep -E '\.ts$' | grep -vE '\.test\.ts$|\.fake\.ts$' || true
 }
 
 # Shards in an area of `count` items at `size` each: at least one.
@@ -375,7 +403,7 @@ run_rust() {
   printf 'shard=%s\nmutants=%s\nexcluded=%s\n' "$label" "$mine" "$((all - total))" >"$out/area.env"
   echo "mutants: $area shard $label, $mine of the area's $total mutants ($((all - total)) left out)"
   code=0
-  capped cargo mutants $FILTER $shard --jobs "$AREA_JOBS" --output "$out" "$@" || code=$?
+  capped cargo mutants $FILTER $shard $COPY_VCS --jobs "$AREA_JOBS" --output "$out" "$@" || code=$?
   case $code in
     0 | 2 | 3) return 0 ;;
     *) return "$code" ;;
@@ -383,22 +411,24 @@ run_rust() {
 }
 
 # An area's files as Stryker shards: "<shard> <pattern>" per line, each pattern a file or a range of
-# its lines, packed in order to at most SIZE_WEB_LINES lines a shard.
+# its lines, packed in order to at most the area's lines a shard (SIZE_WEB_LINES; web-cards', SIZE_WEB_LINES_CARDS).
 web_shards() {
+  most=$SIZE_WEB_LINES
+  [ "$2" != web-cards ] || most=$SIZE_WEB_LINES_CARDS
   echo "$1" | while IFS= read -r file; do
     lines=$(count_lines <"$file")
-    if [ "$lines" -le "$SIZE_WEB_LINES" ]; then
+    if [ "$lines" -le "$most" ]; then
       echo "$lines $file"
     else
       from=1
       while [ "$from" -le "$lines" ]; do
-        to=$((from + SIZE_WEB_LINES - 1))
+        to=$((from + most - 1))
         [ "$to" -le "$lines" ] || to=$lines
         echo "$((to - from + 1)) $file:$from-$to"
         from=$((to + 1))
       done
     fi
-  done | awk -v most="$SIZE_WEB_LINES" '
+  done | awk -v most="$most" '
     { if (lines > 0 && lines + $1 > most) { shard++; lines = 0 } lines += $1; print shard + 0, $2 }'
 }
 
@@ -412,7 +442,7 @@ run_web() {
   esac
   [ -n "$files" ] || die "$area has no source files"
   total=$(echo "$files" | count_lines)
-  packed=$(web_shards "$files")
+  packed=$(web_shards "$files" "$area")
   n=$(($(echo "$packed" | tail -n 1 | cut -d' ' -f1) + 1))
   label="1/1"
   mine=$(echo "$packed" | cut -d' ' -f2)
@@ -477,10 +507,14 @@ in_diff() {
     return 0
   fi
   dir=
-  # A changed engine line is tested by the engine's `rules` binary, which takes its own cap (above), and
-  # a changed server line by the server's, whose cap is higher still.
+  # A changed engine line is tested by the engine's `rules` binary, which takes its own cap (above), a
+  # changed card line by the cards' `cards` binary, and a changed server line by the server's, whose cap
+  # is higher still.
   if grep -q '^+++ b/crates/engine/' "$out/diff.patch"; then
     cap_tests "$TEST_MEMORY_ENGINE"
+  fi
+  if grep -q '^+++ b/crates/cards/' "$out/diff.patch"; then
+    cap_tests "$TEST_MEMORY_CARDS"
   fi
   if grep -q '^+++ b/crates/server/' "$out/diff.patch"; then
     JOBS=$JOBS_SERVER
@@ -490,12 +524,16 @@ in_diff() {
   AREA_MEMORY=
   if grep -q '^+++ b/crates/cards/src/code_lines.rs' "$out/diff.patch"; then
     JOBS=$JOBS_CARDS_LIB AREA_MEMORY=$BUILD_MEMORY
+    # Never under the server's test cap, above BUILD_MEMORY, which the runner's prlimit cannot raise.
+    if grep -q '^+++ b/crates/server/' "$out/diff.patch"; then
+      AREA_MEMORY=$TEST_MEMORY_SERVER
+    fi
   fi
   if grep -q '^+++ b/crates/cards/src/scripts/' "$out/diff.patch"; then
     cards_tree
     dir="--dir $TREE"
   fi
-  capped cargo mutants $dir --in-diff "$out/diff.patch" --jobs "$JOBS" --output "$out" "$@"
+  capped cargo mutants $dir --in-diff "$out/diff.patch" $COPY_VCS --jobs "$JOBS" --output "$out" "$@"
 }
 
 # Every area, one per line, as a run's summary table names it (`cards` reports as its week's set).
@@ -530,7 +568,7 @@ list_areas() {
         ;;
     esac
     total=$(echo "$files" | count_lines)
-    echo "| $area | $total files | | $(($(web_shards "$files" | tail -n 1 | cut -d' ' -f1) + 1)) |"
+    echo "| $area | $total files | | $(($(web_shards "$files" "$area" | tail -n 1 | cut -d' ' -f1) + 1)) |"
   done
   # A pattern that matches no mutant of any Rust area leaves nothing out; the run fails on one.
   if unmatched=$(stale "$LIST") && [ -z "$unmatched" ]; then

@@ -5,8 +5,8 @@
 use indexmap::IndexMap;
 use jackioh_engine::catalog::Complexity;
 use jackioh_engine::wire::{
-    CardDef, CardElement, CardMark, CardType, Enchantment, Keyword, KeywordKind, PreviewValue, PrintedRarity,
-    QuestView, Rarity, SetName, Tag, Tuning,
+    CardDef, CardElement, CardMark, CardType, Enchantment, HeroicView, Keyword, KeywordKind, PreviewValue,
+    PrintedRarity, QuestView, Rarity, SetName, Tag, Tuning,
 };
 use serde::{Deserialize, Serialize};
 
@@ -262,6 +262,9 @@ pub struct HandStats {
 )]
 #[serde(rename_all = "camelCase")]
 pub struct InPlay {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub heroic: Option<HeroicView>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub hand_stats: Option<HandStats>,
@@ -697,6 +700,7 @@ pub enum StateBadgeKind {
     Trace,
     CastOnDiscard,
     DisenchantDiscount,
+    Overload,
     Animated,
     Berserk,
     Frozen,
@@ -749,6 +753,20 @@ pub struct StateBadge {
 pub struct QuestBox {
     pub text: RichText,
     pub less: bool,
+}
+
+/// R8395000: a Heroic option: its mode string, printed name and words.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct HeroicOption {
+    pub key: String,
+    pub name: String,
+    pub words: String,
 }
 
 /// What a card face prints (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, Surface B), final and in the reader's words, computed
@@ -859,6 +877,10 @@ pub struct FaceModel {
     pub badges: Vec<StateBadge>,
     /// The glossary entries the face names: its text's terms, then its keywords, then its states'.
     pub glossary: Vec<GlossaryEntry>,
+    /// R8395000: the options its text does not print, in the order printed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub heroic_options: Option<Vec<HeroicOption>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub chinese: Option<bool>,

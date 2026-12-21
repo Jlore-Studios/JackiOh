@@ -6,6 +6,7 @@ import type { CopiesIn } from "./CopiesIn";
 import type { DormantFace } from "./DormantFace";
 import type { Enchantment } from "./Enchantment";
 import type { HandStats } from "./HandStats";
+import type { HeroicView } from "./HeroicView";
 import type { Keyword } from "./Keyword";
 import type { NamedTally } from "./NamedTally";
 import type { PreviewValue } from "./PreviewValue";
@@ -19,7 +20,7 @@ import type { Tuning } from "./Tuning";
  * says about the card (CLAUDE.md rule 7); the states are R385, R404, R437, R752, R943, R980, R1174000,
  * R1848000 and R3536005.
  */
-export type InPlay = { handStats?: HandStats, 
+export type InPlay = { heroic?: HeroicView, handStats?: HandStats, 
 /**
  * B5 E38, R1438: a hand card's keywords as the view gives them.
  */

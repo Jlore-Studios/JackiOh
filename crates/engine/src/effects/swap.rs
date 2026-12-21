@@ -395,6 +395,8 @@ pub fn swap_hands(args: SwapHandsArgs) -> Effect {
         std::mem::swap(&mut mine_hand, &mut theirs_hand);
         ctx.state.players[mine].hand = mine_hand;
         ctx.state.players[theirs].hand = theirs_hand;
+        // R7599000: no card is seen where it now sits.
+        crate::revealed_hand::forget_both(ctx.state);
         for player in [mine, theirs] {
             for card in ctx.state.players[player].hand.clone() {
                 if let Some(live) = crate::state::find_instance_mut(ctx.sink.state, &card.id) {

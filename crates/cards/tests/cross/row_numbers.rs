@@ -11,7 +11,6 @@ use super::aura_label::{SectionEightRow, section_eight_rows};
 use super::radiant_stats::{CATALOG_NOTE, TABLE_HEADER};
 
 const PARAPHRASED: &[(&str, &str)] = &[
-    ("core-099", "\"Discover a Unit, then Discover another\" for \"Discover 2 Units\""),
     ("classic-058", "\"draw the bottom card\" for \"Draw 1 card\" (`{cards|card|cards}` is 1)"),
     ("classic-079", "\"(1) or more\" for \"more than (0)\""),
     ("meditative-008", "\"6 to 9\" for the climb's steps 6, 7, 8 and 9"),
@@ -779,10 +778,6 @@ const PARAPHRASED_RADIANT: &[(&str, &str)] = &[
     (
         "stinkyscapeplusplus-009",
         "the cell names the enemy-only without the Dormant 3; it lives in the Base cell",
-    ),
-    (
-        "stinkyscapeplusplus-012",
-        "the cell names the Brittle 2 without the Embiggened (+1); it lives in the Base cell",
     ),
     (
         "stinkyscapeplusplus-014",

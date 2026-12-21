@@ -2909,6 +2909,148 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:radiant-tempo-discard-s-lucky-2-rerolls-its-random-discard",
         crate::scripts::vainglorious::c197_tempo_discard::script_before_lucky_discard,
     ),
+    // #8341 Stinkyscape++ Balance Changes VI (R8341000 to R8341010).
+    (
+        crate::scripts::classic::c035_prep::ID,
+        "fragment:stinkyscape-balance-changes-vi",
+        crate::scripts::classic::c035_prep::script_before_balance_vi,
+    ),
+    (
+        crate::scripts::classic::c042_transmutable_toxins::ID,
+        "fragment:stinkyscape-balance-changes-vi",
+        crate::scripts::classic::c042_transmutable_toxins::script_before_balance_vi,
+    ),
+    (
+        crate::scripts::classic_plus::c034_memory_leak::ID,
+        "fragment:stinkyscape-balance-changes-vi",
+        crate::scripts::classic_plus::c034_memory_leak::script_before_balance_vi,
+    ),
+    (
+        crate::scripts::classic_plus::c040_appropriations::ID,
+        "fragment:stinkyscape-balance-changes-vi",
+        crate::scripts::classic_plus::c040_appropriations::script_before_balance_vi,
+    ),
+    (
+        crate::scripts::classic_plus::c073_call_to_chaos_classic_edition::ID,
+        "fragment:stinkyscape-balance-changes-vi",
+        crate::scripts::classic_plus::c073_call_to_chaos_classic_edition::script_before_balance_vi,
+    ),
+    (
+        crate::scripts::core::c099_craft_a_card::ID,
+        "fragment:stinkyscape-balance-changes-vi",
+        crate::scripts::core::c099_craft_a_card::script_before_balance_vi,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c029_book_of_legends::ID,
+        "fragment:stinkyscape-balance-changes-vi",
+        crate::scripts::felinors_vs_humans::c029_book_of_legends::script_before_balance_vi,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c083_maomao::ID,
+        "fragment:stinkyscape-balance-changes-vi",
+        crate::scripts::felinors_vs_humans::c083_maomao::script_before_balance_vi,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c138_burning_ambition::ID,
+        "fragment:stinkyscape-balance-changes-vi",
+        crate::scripts::felinors_vs_humans::c138_burning_ambition::script_before_balance_vi,
+    ),
+    // R7239000: through v0.8.5i it declared no `times`, which the same script reads with its fallback.
+    (
+        crate::scripts::felinors_vs_humans::c154_patch_tuesday_exploit::ID,
+        "v0.8.5i",
+        crate::scripts::felinors_vs_humans::c154_patch_tuesday_exploit::script_before_balance_vi,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c154_patch_tuesday_exploit::ID,
+        "fragment:stinkyscape-balance-changes-vi",
+        crate::scripts::felinors_vs_humans::c154_patch_tuesday_exploit::script_before_balance_vi,
+    ),
+    (
+        crate::scripts::meditative::c043_cn_jade_market::ID,
+        "fragment:stinkyscape-balance-changes-vi",
+        crate::scripts::meditative::c043_cn_jade_market::script_before_balance_vi,
+    ),
+    (
+        crate::scripts::meditative_plus::c003_wondrous_wand::ID,
+        "fragment:stinkyscape-balance-changes-vi",
+        crate::scripts::meditative_plus::c003_wondrous_wand::script_before_balance_vi,
+    ),
+    (
+        crate::scripts::meditative_plus::c004_supply_drop::ID,
+        "fragment:stinkyscape-balance-changes-vi",
+        crate::scripts::meditative_plus::c004_supply_drop::script_before_balance_vi,
+    ),
+    (
+        crate::scripts::meditative_plus::c009_magic_amplifier::ID,
+        "fragment:stinkyscape-balance-changes-vi",
+        crate::scripts::meditative_plus::c009_magic_amplifier::script_before_balance_vi,
+    ),
+    (
+        crate::scripts::meditative_plus::c014_potion_pouch::ID,
+        "fragment:stinkyscape-balance-changes-vi",
+        crate::scripts::meditative_plus::c014_potion_pouch::script_before_balance_vi,
+    ),
+    (
+        crate::scripts::meditative_plus::c015_book_of_potions::ID,
+        "fragment:stinkyscape-balance-changes-vi",
+        crate::scripts::meditative_plus::c015_book_of_potions::script_before_balance_vi,
+    ),
+    (
+        crate::scripts::meditative_plus::c024_bob_wisconsins_strongest_soldier::ID,
+        "fragment:stinkyscape-balance-changes-vi",
+        crate::scripts::meditative_plus::c024_bob_wisconsins_strongest_soldier::script_before_balance_vi,
+    ),
+    (
+        crate::scripts::stinkyscape::c129_jlockeeds_missile_pod::ID,
+        "fragment:stinkyscape-balance-changes-vi",
+        crate::scripts::stinkyscape::c129_jlockeeds_missile_pod::script_before_balance_vi,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c057_phase_weaver::ID,
+        "fragment:stinkyscape-balance-changes-vi",
+        crate::scripts::stinkyscape_plus::c057_phase_weaver::script_before_balance_vi,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c064_surge_wall::ID,
+        "fragment:stinkyscape-balance-changes-vi",
+        crate::scripts::stinkyscape_plus::c064_surge_wall::script_before_balance_vi,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c065_thorium_wall::ID,
+        "fragment:stinkyscape-balance-changes-vi",
+        crate::scripts::stinkyscape_plus::c065_thorium_wall::script_before_balance_vi,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c066_plastanium_wall::ID,
+        "fragment:stinkyscape-balance-changes-vi",
+        crate::scripts::stinkyscape_plus::c066_plastanium_wall::script_before_balance_vi,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c067_phase_wall::ID,
+        "fragment:stinkyscape-balance-changes-vi",
+        crate::scripts::stinkyscape_plus::c067_phase_wall::script_before_balance_vi,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c150_scorching_rounds::ID,
+        "fragment:stinkyscape-balance-changes-vi",
+        crate::scripts::stinkyscape_plus::c150_scorching_rounds::script_before_balance_vi,
+    ),
+    (
+        crate::scripts::stinkyscape_plus_plus::c016_strip_miner_mk5::ID,
+        "fragment:stinkyscape-balance-changes-vi",
+        crate::scripts::stinkyscape_plus_plus::c016_strip_miner_mk5::script_before_balance_vi,
+    ),
+    (
+        crate::scripts::training_grounds::c013_explosive_runes::ID,
+        "fragment:stinkyscape-balance-changes-vi",
+        crate::scripts::training_grounds::c013_explosive_runes::script_before_balance_vi,
+    ),
+    (
+        crate::scripts::training_grounds::c025_trigor::ID,
+        "fragment:stinkyscape-balance-changes-vi",
+        crate::scripts::training_grounds::c025_trigor::script_before_balance_vi,
+    ),
 ];
 
 /// R767000, R7373000: S #144 before #7373, a card made to fuse revealing it too, here to keep its file under
@@ -2977,19 +3119,19 @@ pub(crate) fn anti_magic_monkey_before_5700() -> CardScripts {
 
 pub(crate) fn plastanium_wall_before_5700() -> CardScripts {
     use crate::scripts::stinkyscape_plus::{
-        c065_thorium_wall::embiggened_wall, c066_plastanium_wall::plastanium_wall,
+        c065_thorium_wall::embiggened_wall_before_balance_vi, c066_plastanium_wall::plastanium_wall,
     };
     CardScripts {
-        base: plastanium_wall(embiggened_wall(), false),
-        radiant: plastanium_wall(embiggened_wall(), false),
+        base: plastanium_wall(embiggened_wall_before_balance_vi(), false),
+        radiant: plastanium_wall(embiggened_wall_before_balance_vi(), false),
     }
 }
 
 pub(crate) fn thorium_wall_before_5700() -> CardScripts {
-    use crate::scripts::stinkyscape_plus::c065_thorium_wall::embiggened_wall;
+    use crate::scripts::stinkyscape_plus::c065_thorium_wall::embiggened_wall_before_balance_vi;
     CardScripts {
-        base: embiggened_wall(),
-        radiant: embiggened_wall(),
+        base: embiggened_wall_before_balance_vi(),
+        radiant: embiggened_wall_before_balance_vi(),
     }
 }
 
@@ -3383,6 +3525,11 @@ struct History {
     /// shipped version.
     #[serde(skip)]
     kept_at: Vec<Option<usize>>,
+    /// `kept_row`'s indexes: each version's place in `order`, each id's `KEPT_SCRIPTS` rows.
+    #[serde(skip)]
+    order_at: IndexMap<String, usize>,
+    #[serde(skip)]
+    kept_rows: IndexMap<&'static str, Vec<usize>>,
 }
 
 /// R2173000: a `card_metrics/<version>.json`: the BUSTED and complicated lists, and the Involved,
@@ -3436,6 +3583,12 @@ static HISTORY: LazyLock<History> = LazyLock::new(|| {
         .iter()
         .map(|(_, key, _)| resolve_kept_key(key, &history.order, &history.fragments))
         .collect();
+    for (at, version) in history.order.iter().enumerate() {
+        history.order_at.entry(version.clone()).or_insert(at);
+    }
+    for (at, (id, _, _)) in KEPT_SCRIPTS.iter().enumerate() {
+        history.kept_rows.entry(*id).or_default().push(at);
+    }
     history
 });
 
@@ -3643,6 +3796,7 @@ fn patched(version: &str, id: &str, raw: Option<&Value>, patch: &DefPatch) -> Ca
 /// at or after it in `order`, since a script is kept under the last version that ran it. R4779000:
 /// `keys` holds each row's resolved key. R3538002: an index, so a kept script builds once. `None` when
 /// none is or `order` lacks `version`.
+#[cfg(test)]
 fn covering_at<T>(
     order: &[String],
     kept: &[(&str, &str, T)],
@@ -3651,19 +3805,26 @@ fn covering_at<T>(
     id: &str,
 ) -> Option<usize> {
     let from = order.iter().position(|listed| listed == version)?;
-    kept.iter()
-        .zip(keys)
+    let rows = kept
+        .iter()
         .enumerate()
-        .filter(|(_, ((kept_id, _, _), _))| *kept_id == id)
-        .filter_map(|(at, (_, key))| Some(((*key)?, at)))
+        .filter(|(_, (kept_id, _, _))| *kept_id == id);
+    covering_in(from, rows.map(|(at, _)| at), keys)
+}
+
+/// `covering_at` over one id's `rows`.
+fn covering_in(from: usize, rows: impl Iterator<Item = usize>, keys: &[Option<usize>]) -> Option<usize> {
+    rows.filter_map(|at| Some((keys[at]?, at)))
         .filter(|(key, _)| *key >= from)
         .min_by_key(|(key, _)| *key)
         .map(|(_, at)| at)
 }
 
-/// R767000, R4779000: by every row's key as `HISTORY` resolved it.
+/// R767000, R4779000: by every row's key as `HISTORY` resolved it, through its indexes.
 fn kept_row(version: &str, id: &str) -> Option<usize> {
-    covering_at(&HISTORY.order, KEPT_SCRIPTS, &HISTORY.kept_at, version, id)
+    let from = *HISTORY.order_at.get(version)?;
+    let rows = HISTORY.kept_rows.get(id)?;
+    covering_in(from, rows.iter().copied(), &HISTORY.kept_at)
 }
 
 /// R1266000, R1329000: its `win_rates/<version>.json`, or with no file the empty table every version
@@ -4004,6 +4165,22 @@ mod tests {
             }
         }
         assert!(wrong.is_empty(), "{wrong:#?}");
+    }
+
+    /// R767000: the indexed `kept_row` agrees with the scan.
+    #[test]
+    fn r767000_kept_row_agrees_with_the_scan_on_every_version() {
+        let ids: IndexSet<&str> = KEPT_SCRIPTS.iter().map(|(id, _, _)| *id).collect();
+        for version in &HISTORY.order {
+            for id in ids.iter().copied().chain(["no-such-card"]) {
+                assert_eq!(
+                    kept_row(version, id),
+                    covering_at(&HISTORY.order, KEPT_SCRIPTS, &HISTORY.kept_at, version, id),
+                    "{id} on {version}"
+                );
+            }
+        }
+        assert_eq!(kept_row("v99.99.99", ids[0]), None);
     }
 
     #[test]

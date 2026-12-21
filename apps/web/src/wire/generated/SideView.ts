@@ -54,13 +54,14 @@ carried?: Array<UnitView | null>,
  */
 handCap?: number, 
 /**
- * R1141: on the opponent's seat, how many of their hand cards carry a mark, never which. Absent when
- * none, on the viewer's own seat and after the game (hands revealed, R434).
+ * R1141: on the opponent's seat, how many of their hand cards carry a mark, never which, a card in
+ * `revealed_hand` left out (R7599000). Absent when none, on the viewer's own seat and after the game
+ * (hands revealed, R434).
  */
 handMarked?: number, 
 /**
  * R5865300: on the opponent's seat while their hand is a count, the cards in it revealed one at a time,
- * each with its place in that hand. Absent when none.
+ * each with its place in that hand; R7599000: each card the viewer saw there too. Absent when none.
  */
 revealedHand?: Array<RevealedHandCard>, 
 /**
