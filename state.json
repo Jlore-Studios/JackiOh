@@ -46788,6 +46788,15 @@
       "failures": 0,
       "feedback_since": "2026-12-21T08:01:25Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-21T08:07:03Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "",
+        "provider": "claude-8",
+        "reason": "the failing CI check passed locally and nothing needed changing, so CI runs again on the same head, with no commit",
+        "trail": "- Bash: {\"command\": \"git status --short | head && (pnpm exec vitest run --project web src/routes/command-menu.test.tsx -t \\\"R2118000 a card's result opens its inspect detail\\\" 2>&1 | tail -25)\", \"timeout\": 6\u2026\n- said: Need the wasm build first.\n- Bash: {\"command\": \"sh scripts/build-wasm.sh 2>&1 | tail -5 && (pnpm exec vitest run --project web src/routes/command-menu.test.tsx 2>&1 | tail -25)\", \"timeout\": 600000}\n- said: The whole `command-menu.test.tsx` file passes locally, including the test that timed out in CI. My change doesn't touch the web app or anything it reads (server crate, its README and one ruling note), so the CI failure is a slow-runner timeout, not a defect on this branch. <!-- bot: {\"status\": \"don\u2026"
+      },
       "interruptions": 0,
       "issue": 8586,
       "kind": "revise",
