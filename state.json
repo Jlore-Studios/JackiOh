@@ -46391,6 +46391,13 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "8603": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-21T05:38:19Z",
+      "issue": 8585,
+      "kind": "revise"
     }
   },
   "labels_synced": "8af3bafc6a14f9f3",
