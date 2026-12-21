@@ -1,4 +1,4 @@
-//! SPEC §8.13 IA #84 Distributed Mind (R4577000).
+//! SPEC §8.13 IA #84 Distributed Mind (R4577000, R2476000, R8686001).
 //! TG #35 Corpse Recycler's `destroyed` trigger on another friendly Unit's death (`is_unit_death`,
 //! R4423000); draws counted in the card's own memory under this turn (R4588002), one per death
 //! (R2271000), lost on leaving the field (R78).
@@ -15,10 +15,15 @@ const ONCE: i32 = 1;
 const TWICE: i32 = 2;
 
 fn draws_this_turn(ctx: &EffectContext<'_>) -> i32 {
-    let Some(remembered) = recalled(ctx, DRAWN_KEY) else {
+    draws_in(recalled(ctx, DRAWN_KEY).as_ref(), ctx.state.turn)
+}
+
+/// The draws `remembered` counts on `turn`; a count from an earlier turn is none.
+fn draws_in(remembered: Option<&Value>, turn: i32) -> i32 {
+    let Some(remembered) = remembered else {
         return 0;
     };
-    if remembered.get("turn").and_then(Value::as_i64) != Some(i64::from(ctx.state.turn)) {
+    if remembered.get("turn").and_then(Value::as_i64) != Some(i64::from(turn)) {
         return 0;
     }
     remembered
@@ -26,6 +31,19 @@ fn draws_this_turn(ctx: &EffectContext<'_>) -> i32 {
         .and_then(Value::as_i64)
         .and_then(|draws| i32::try_from(draws).ok())
         .unwrap_or(0)
+}
+
+/// R8686001, R2476000: on the field, this turn's draws of its cap, after "Once per turn" ("Twice" on the
+/// Radiant face); R78 forgets them off the field. Each draw's death was public.
+fn preview(cap: i32) -> PreviewHook {
+    condition_hook(move |ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
+        if ctx.zone != ConditionZone::Field {
+            return vec![];
+        }
+        let drawn = draws_in(ctx.self_.memory.get(DRAWN_KEY), ctx.state.turn);
+        let label = if cap == ONCE { "Once per turn" } else { "Twice per turn" };
+        vec![PreviewValue { label: label.to_string(), value: drawn, display: Some(format!("{drawn}/{cap}")), ids: None }]
+    })
 }
 
 /// Another friendly Unit's death with draws left: its controller's (R172), by what the card was as
@@ -64,6 +82,7 @@ fn distributed_mind(cap: i32) -> Script {
     .with_when(move |ctx, event| answers(ctx, event, cap));
     Script {
         triggers: vec![trigger],
+        preview: Some(preview(cap)),
         ..Script::default()
     }
 }
@@ -140,6 +159,36 @@ mod tests {
             assert_eq!(kill(&mut s), 3, "the first death draws");
             assert_eq!(kill(&mut s), 3, "the second death draws");
             assert_eq!(kill(&mut s), 2, "the third this turn draws nothing");
+        }
+    }
+
+    /// R8686001 (R2476000): what the card remembers, shown in its text.
+    mod r8686001_shows_what_it_remembers {
+        use super::*;
+        fn board(def: Value) -> Scenario {
+            scenario(json!({
+                "seed": "remembered",
+                "p1": { "field": [def], "hand": [FILLER, FILLER], "library": crate::filler(4), "mana": 10 },
+                "p2": idle(),
+            }))
+        }
+
+        fn shown(label: &str, used: i32, cap: i32) -> Vec<(String, i32, Option<String>)> {
+            vec![(label.to_string(), used, Some(format!("{used}/{cap}")))]
+        }
+
+        #[test]
+        fn r8686001_it_shows_this_turns_uses_of_its_cap_and_forgets_an_earlier_turns() {
+            for (radiant, label, cap) in [(false, "Once per turn", 1), (true, "Twice per turn", 2)] {
+                let mut s = board(json!({ "def": super::super::ID, "lane": 1, "radiant": radiant }));
+                let id = s.card(super::super::ID).id.clone();
+                assert_eq!(crate::preview_seen(&s, P1, &id), shown(label, 0, cap));
+                let turn = s.state().turn;
+                crate::remembering(&mut s, &id, super::super::DRAWN_KEY, json!({ "turn": turn, "draws": 1 }));
+                assert_eq!(crate::preview_seen(&s, P2, &id), shown(label, 1, cap));
+                crate::remembering(&mut s, &id, super::super::DRAWN_KEY, json!({ "turn": turn - 1, "draws": 1 }));
+                assert_eq!(crate::preview_seen(&s, P1, &id), shown(label, 0, cap));
+            }
         }
     }
 }

@@ -1,5 +1,5 @@
 //! SPEC §8.14 FvH #170 Plagiarized: Checkpoint Daemon, a frozen copy of IA #106 (R2195003, R4577000, FV4;
-//! §8.13, R5235001, R5691005, R767000).
+//! §8.13, R5235001, R5691005, R767000, R2476000, R8686001).
 //! A copy, not a re-export, so later IA patches do not move it.
 //! `remember` keeps the hero's Health at each of its end of turns and the Death reads it back with `recalled`
 //! (latest wins, R4589005). With no snapshot the Death sets nothing, though the Radiant face still gains
@@ -35,8 +35,26 @@ fn daemon(radiant: bool) -> Script {
             }
             effects
         })),
+        preview: Some(preview()),
         ..Script::default()
     }
+}
+
+/// R8686001, R2476000: on the field, the Health its last end snapshot, after "that snapshot", the dash before
+/// its first end (R78 forgets it off the field). Hero Health is public.
+fn preview() -> PreviewHook {
+    condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
+        if ctx.zone != ConditionZone::Field {
+            return vec![];
+        }
+        let snapshot = ctx.self_.memory.get(SNAPSHOT_KEY).and_then(Value::as_i64).map(|health| health as i32);
+        vec![PreviewValue {
+            label: "that snapshot".to_string(),
+            value: snapshot.unwrap_or(0),
+            display: Some(snapshot.map_or_else(|| NOTHING_REMEMBERED.to_string(), |health| health.to_string())),
+            ids: None,
+        }]
+    })
 }
 
 pub fn script() -> CardScripts {
@@ -111,6 +129,23 @@ mod tests {
             s.play(HIT_JOB, pick::targets(pick::instance(&daemon)));
             s.expect_health(P1, 20);
             assert_eq!(s.state().players[P1].hero.armor, 5);
+        }
+    }
+
+    /// R8686001 (R2476000): what the card remembers, shown in its text.
+    mod r8686001_shows_what_it_remembers {
+        use super::*;
+        #[test]
+        fn r8686001_it_shows_its_last_snapshot_and_the_dash_before_one() {
+            let mut s = scenario(json!({
+                "p1": { "field": [{ "def": super::super::ID, "lane": 1 }], "hand": [FILLER], "library": crate::filler(3), "health": 25 },
+                "p2": idle(),
+            }));
+            let id = s.card(super::super::ID).id.clone();
+            let shown = |health: i32, display: &str| vec![("that snapshot".to_string(), health, Some(display.to_string()))];
+            assert_eq!(crate::preview_seen(&s, P1, &id), shown(0, "—"));
+            s.end_turn();
+            assert_eq!(crate::preview_seen(&s, P2, &id), shown(25, "25"));
         }
     }
 }

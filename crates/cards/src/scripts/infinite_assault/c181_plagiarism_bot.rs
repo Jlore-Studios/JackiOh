@@ -1,4 +1,4 @@
-//! SPEC §8.13 IA #181 Plagiarism Bot (R4577000, R4592000, R4592002, R783005).
+//! SPEC §8.13 IA #181 Plagiarism Bot (R4577000, R4592000, R4592002, R783005, R2476000, R8686001).
 
 use jackioh_engine::catalog::def_of;
 use jackioh_engine::effects::{RememberArgs, add_to_hand, remember};
@@ -13,13 +13,36 @@ const TWICE: i64 = 2;
 
 /// The copies made this turn, from the card's own memory; a count from an earlier turn is no count.
 fn copies_this_turn(ctx: &EffectContext<'_>) -> i64 {
-    let Some(remembered) = recalled(ctx, MEMORY_KEY) else {
+    copies_in(recalled(ctx, MEMORY_KEY).as_ref(), ctx.state.turn)
+}
+
+/// The copies `remembered` counts on `turn`; a count from an earlier turn is none.
+fn copies_in(remembered: Option<&Value>, turn: i32) -> i64 {
+    let Some(remembered) = remembered else {
         return 0;
     };
-    if remembered.get("turn").and_then(Value::as_i64) != Some(i64::from(ctx.state.turn)) {
+    if remembered.get("turn").and_then(Value::as_i64) != Some(i64::from(turn)) {
         return 0;
     }
     remembered.get("count").and_then(Value::as_i64).unwrap_or(0)
+}
+
+/// R8686001, R2476000: on the field, this turn's copies of its cap, after "Once per turn" ("Twice" on the
+/// Radiant face); R78 forgets them off the field. Each Spell was played in public.
+fn preview(cap: i64) -> PreviewHook {
+    condition_hook(move |ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
+        if ctx.zone != ConditionZone::Field {
+            return vec![];
+        }
+        let copies = copies_in(ctx.self_.memory.get(MEMORY_KEY), ctx.state.turn);
+        let label = if cap == ONCE { "Once per turn" } else { "Twice per turn" };
+        vec![PreviewValue {
+            label: label.to_string(),
+            value: copies as i32,
+            display: Some(format!("{copies}/{cap}")),
+            ids: None,
+        }]
+    })
 }
 
 fn plagiarism(cap: i64) -> Script {
@@ -51,6 +74,7 @@ fn plagiarism(cap: i64) -> Script {
                 _ => false,
             }),
         ],
+        preview: Some(preview(cap)),
         ..Script::default()
     }
 }
@@ -238,6 +262,36 @@ mod tests {
             assert_eq!(copies(&s), 4);
             s.play(SPELL, json!({}));
             assert_eq!(copies(&s), 4);
+        }
+    }
+
+    /// R8686001 (R2476000): what the card remembers, shown in its text.
+    mod r8686001_shows_what_it_remembers {
+        use super::*;
+        fn board(def: Value) -> Scenario {
+            scenario(json!({
+                "seed": "remembered",
+                "p1": { "field": [def], "hand": [FILLER, FILLER], "library": crate::filler(4), "mana": 10 },
+                "p2": idle(),
+            }))
+        }
+
+        fn shown(label: &str, used: i32, cap: i32) -> Vec<(String, i32, Option<String>)> {
+            vec![(label.to_string(), used, Some(format!("{used}/{cap}")))]
+        }
+
+        #[test]
+        fn r8686001_it_shows_this_turns_uses_of_its_cap_and_forgets_an_earlier_turns() {
+            for (radiant, label, cap) in [(false, "Once per turn", 1), (true, "Twice per turn", 2)] {
+                let mut s = board(json!({ "def": super::super::ID, "lane": 1, "radiant": radiant }));
+                let id = s.card(super::super::ID).id.clone();
+                assert_eq!(crate::preview_seen(&s, P1, &id), shown(label, 0, cap));
+                let turn = s.state().turn;
+                crate::remembering(&mut s, &id, super::super::MEMORY_KEY, json!({ "turn": turn, "count": 1 }));
+                assert_eq!(crate::preview_seen(&s, P2, &id), shown(label, 1, cap));
+                crate::remembering(&mut s, &id, super::super::MEMORY_KEY, json!({ "turn": turn - 1, "count": 1 }));
+                assert_eq!(crate::preview_seen(&s, P1, &id), shown(label, 0, cap));
+            }
         }
     }
 }

@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #148 Gold Miner (R5865100, R7775003, R1840005, R78).
+//! SPEC §8.16 VG #148 Gold Miner (R5865100, R7775003, R1840005, R78, R2476000, R8686001).
 //! At the end of its controller's turn it remembers `mine` more Credits (R7775003), kept on it while it
 //! stays (R78); its Death gains `credits` and what it mined. From player-turn 11 (`GameState.turn` past
 //! `PAST_TURN`) it transforms into VG #149 The Kraken, its face kept, as that turn starts or as it lands.
@@ -34,6 +34,19 @@ fn becomes_the_kraken() -> TriggerDef {
     .with_when(|ctx, _event| ctx.state.turn > PAST_TURN)
 }
 
+/// R8686001, R2476000: on the field, the Credits its Death gives now, after "Death: Gain {credits} Credits":
+/// those and what it has mined (R78 forgets that off the field). Each end was public.
+fn preview() -> PreviewHook {
+    condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
+        if ctx.zone != ConditionZone::Field {
+            return vec![];
+        }
+        let mined = ctx.self_.memory.get(MINED).and_then(Value::as_i64).unwrap_or(0) as i32;
+        let credits = param(&ctx, "credits");
+        vec![count_preview(&format!("Death: Gain {credits} Credits"), credits + mined)]
+    })
+}
+
 pub fn script() -> CardScripts {
     let base = Script {
         end_of_turn: Some(hook(|ctx| {
@@ -47,6 +60,7 @@ pub fn script() -> CardScripts {
             })]
         })),
         triggers: vec![becomes_the_kraken()],
+        preview: Some(preview()),
         ..Script::default()
     };
     // The Radiant face's Kraken is Radiant: the transform keeps its face.
@@ -140,5 +154,20 @@ mod tests {
         assert!(matches!(s.card(KRAKEN).zone, Zone::Field { .. }));
         assert!(s.state().players[P1].graveyard.is_empty(), "no Death ran");
         assert_eq!(market_credits_of(s.state(), P1), 0);
+    }
+
+    /// R8686001 (R2476000): what the card remembers, shown in its text.
+    mod r8686001_shows_what_it_remembers {
+        use super::*;
+        #[test]
+        fn r8686001_it_shows_the_credits_its_death_gives_now() {
+            let mut s = miner_board(false, 1);
+            s.play(ID, json!({}));
+            let id = s.card(ID).id.clone();
+            let shown = |credits: i32| vec![("Death: Gain 20 Credits".to_string(), credits, None)];
+            assert_eq!(crate::preview_seen(&s, P1, &id), shown(20));
+            s.end_turn();
+            assert_eq!(crate::preview_seen(&s, P2, &id), shown(40));
+        }
     }
 }

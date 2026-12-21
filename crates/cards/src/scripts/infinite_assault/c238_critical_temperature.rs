@@ -1,4 +1,4 @@
-//! IA #238 Critical Temperature (SPEC §8.13 row 238, R4577000, R4594013).
+//! IA #238 Critical Temperature (SPEC §8.13 row 238, R4577000, R4594013, R2476000, R8686001).
 //! The count rides on the card's own memory as `{turn, seen}`, bumped once a turn (an extra
 //! firing in the same turn, Meditative #9 Joint Filing, deals the same amount again); a card that
 //! left and came back counts from its first start (R4594013).
@@ -10,6 +10,28 @@ pub const ID: &str = "infiniteassault-238";
 
 const SEEN: &str = "seen";
 
+/// R62: the starts its memory has counted before now, 0 for none.
+fn seen_before(memory: Option<&Value>) -> i64 {
+    memory.and_then(|done| done.get("seen")).and_then(Value::as_i64).unwrap_or(0).max(0)
+}
+
+/// The damage of the start that counts `seen` starts (1 for the first).
+fn amount_at<C: ParamContext + ?Sized>(ctx: &C, seen: i64) -> i32 {
+    param(ctx, "damage") + param(ctx, "growth") * (seen as i32 - 1)
+}
+
+/// R8686001, R2476000: on the field, what its next start deals, after "Deal {damage} damage": one start more
+/// than its memory has counted (R78 forgets them off it). Each start was public.
+fn preview() -> PreviewHook {
+    condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
+        if ctx.zone != ConditionZone::Field {
+            return vec![];
+        }
+        let next = amount_at(&ctx, seen_before(ctx.self_.memory.get(SEEN)) + 1);
+        vec![count_preview(&format!("Deal {} damage", param(&ctx, "damage")), next)]
+    })
+}
+
 fn critical(radiant: bool) -> Script {
     Script {
         start_of_turn: Some(hook(move |ctx| {
@@ -18,10 +40,9 @@ fn critical(radiant: bool) -> Script {
                 Some(done) if done.get("turn").and_then(Value::as_i64) == Some(turn) => {
                     done.get("seen").and_then(Value::as_i64).unwrap_or(1).max(1)
                 }
-                Some(done) => done.get("seen").and_then(Value::as_i64).unwrap_or(0).max(0) + 1,
-                None => 1,
+                done => seen_before(done.as_ref()) + 1,
             };
-            let amount = param(&*ctx, "damage") + param(&*ctx, "growth") * (seen as i32 - 1);
+            let amount = amount_at(&*ctx, seen);
             let mut effects = vec![remember(json_as(json!({
                 "key": SEEN,
                 "value": { "turn": turn, "seen": seen },
@@ -38,6 +59,7 @@ fn critical(radiant: bool) -> Script {
             }))));
             effects
         })),
+        preview: Some(preview()),
         ..Script::default()
     }
 }
@@ -129,6 +151,22 @@ mod tests {
             s.end_turn();
             s.end_turn();
             assert_eq!(s.state().players[P2].hero.health, 30 - 2 - 3);
+        }
+    }
+
+    /// R8686001 (R2476000): what the card remembers, shown in its text.
+    mod r8686001_shows_what_it_remembers {
+        use super::*;
+        #[test]
+        fn r8686001_it_shows_what_its_next_start_deals() {
+            let mut s = standing("critical-preview", json!([{ "def": super::super::ID }]), json!([STOCKPILE]));
+            let id = s.card(super::super::ID).id.clone();
+            let shown = |amount: i32| vec![("Deal 2 damage".to_string(), amount, None)];
+            assert_eq!(crate::preview_seen(&s, P1, &id), shown(2));
+            s.start_turn();
+            assert_eq!(s.state().players[P1].hero.health, 30 - 2);
+            assert_eq!(crate::preview_seen(&s, P1, &id), shown(3));
+            assert_eq!(crate::preview_seen(&s, P2, &id), shown(3));
         }
     }
 }

@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #198 Stinky Coder (R7778001, R396, R16).
+//! SPEC §8.16 VG #198 Stinky Coder (R7778001, R396, R16, R2476000, R8686001).
 //! The Cry discards the hand card whose cost now is highest (R396), the leftmost of a tie, and remembers its
 //! definition and face on this Unit; its Death adds that many copies, each Radiant when the discarded card was
 //! or on the Radiant face. An empty hand discards nothing, and its Death adds nothing.
@@ -28,8 +28,25 @@ fn highest(ctx: &EffectContext<'_>) -> Option<CardInstance> {
     best.map(|(_, card)| card.clone())
 }
 
+/// R8686001, R2476000: on the field, the card its Cry discarded, after "Discard the highest Cost card in your
+/// hand", the dash when it discarded none (R78 forgets it off the field). The discard was public.
+fn preview() -> PreviewHook {
+    condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
+        if ctx.zone != ConditionZone::Field {
+            return vec![];
+        }
+        let coded = ctx.self_.memory.get(CODED);
+        let named = coded.and_then(|coded| {
+            let def_id = coded.get("defId").and_then(Value::as_str)?;
+            Some((def_id, coded.get("radiant").and_then(Value::as_bool) == Some(true)))
+        });
+        vec![card_preview(ctx.state, "Discard the highest Cost card in your hand", named)]
+    })
+}
+
 fn coder(radiant: bool) -> Script {
     Script {
+        preview: Some(preview()),
         cry: Some(hook(|ctx| {
             let Some(card) = highest(ctx) else {
                 return Vec::new();
@@ -136,6 +153,30 @@ mod tests {
             assert!(s.hand(P1).is_empty());
             kill(&mut s);
             assert_eq!(hand_defs(&s), vec![(CHEAP.to_string(), true); 3]);
+        }
+    }
+
+    /// R8686001 (R2476000): what the card remembers, shown in its text.
+    mod r8686001_shows_what_it_remembers {
+        use super::*;
+        fn board(def: Value) -> Scenario {
+            scenario(json!({
+                "seed": "remembered",
+                "p1": { "field": [def], "hand": [FILLER, FILLER], "library": crate::filler(4), "mana": 10 },
+                "p2": idle(),
+            }))
+        }
+
+        const LABEL: &str = "Discard the highest Cost card in your hand";
+
+        #[test]
+        fn r8686001_it_names_the_card_its_cry_discarded_and_the_dash_for_none() {
+            let mut s = board(json!({ "def": super::super::ID, "lane": 1 }));
+            let id = s.card(super::super::ID).id.clone();
+            assert_eq!(crate::preview_seen(&s, P1, &id), vec![(LABEL.to_string(), 0, Some("—".to_string()))]);
+            crate::remembering(&mut s, &id, super::super::CODED, json!({ "defId": FILLER, "radiant": true }));
+            let name = jackioh_engine::catalog::def_of(Some(s.state()), FILLER).name.clone();
+            assert_eq!(crate::preview_seen(&s, P2, &id), vec![(LABEL.to_string(), 1, Some(format!("Radiant {name}")))]);
         }
     }
 }

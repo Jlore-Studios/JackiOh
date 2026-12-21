@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #118 Eve of Harvest (R5865100, R7774005, R1180002, R5865803, R60).
+//! SPEC §8.16 VG #118 Eve of Harvest (R5865100, R7774005, R1180002, R5865803, R60, R2476000, R8686001).
 //! A Field Spell; its Spell Damage is catalog data. Aura: its controller's Spells have Lifesteal (R1180002).
 //! It counts what their hits heal, each hit's amount as Serpent Mask counts its Units' (R5865803, R7774005);
 //! at the declared `heal`, 15 (Radiant 10), it is Tributed and a random non-Radiant card in its controller's
@@ -45,10 +45,23 @@ fn watcher() -> TriggerDef {
     .with_when(|ctx, event| spell_healed(ctx, event).is_some())
 }
 
+/// R8686001, R2476000: on the field, the Health its controller's Spells have healed so far, after "After your Spells
+/// heal {heal} in all" (R78 forgets it off the field). Each hit was public.
+fn preview() -> PreviewHook {
+    condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
+        if ctx.zone != ConditionZone::Field {
+            return vec![];
+        }
+        let counted = ctx.self_.memory.get(HEALED_KEY).and_then(Value::as_i64).unwrap_or(0) as i32;
+        vec![count_preview(&format!("After your Spells heal {} in all", param(&ctx, "heal")), counted)]
+    })
+}
+
 fn harvest() -> Script {
     Script {
         aura: Some(spells_have_aura(Keyword::Lifesteal)),
         triggers: vec![watcher()],
+        preview: Some(preview()),
         ..Script::default()
     }
 }
@@ -140,6 +153,21 @@ mod tests {
             eclipse_wall(&mut s);
             assert!(!stands(&s));
             assert_eq!(radiant_in_hand(&s), 1);
+        }
+    }
+
+    /// R8686001 (R2476000): what the card remembers, shown in its text.
+    mod r8686001_shows_what_it_remembers {
+        use super::*;
+        #[test]
+        fn r8686001_it_shows_the_health_its_spells_have_healed() {
+            let mut s = harvest(false, 1);
+            let id = s.card(ID).id.clone();
+            assert_eq!(crate::preview_seen(&s, P1, &id), vec![("After your Spells heal 15 in all".to_string(), 0, None)]);
+            eclipse_wall(&mut s);
+            let healed = s.state().players[P1].hero.health - 1;
+            assert!(healed > 0);
+            assert_eq!(crate::preview_seen(&s, P2, &id), vec![("After your Spells heal 15 in all".to_string(), healed, None)]);
         }
     }
 }

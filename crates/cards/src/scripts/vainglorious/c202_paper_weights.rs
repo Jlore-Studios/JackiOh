@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #202 Paper Weights (R5865100, R7758000, R7783008, R7783000, R7768001, R384, R74).
+//! SPEC §8.16 VG #202 Paper Weights (R5865100, R7758000, R7783008, R7783000, R7768001, R384, R74, R2476000, R8686001).
 //! Aura: a `destroyed` trigger counts each Unit that dies its controller's opponent's, by any cause
 //! (R7783008), on the Field Spell's own memory (R78: a returned card starts again). Each `kills` (R386)
 //! counted give its controller a `PlayerLucky` +`lucky` that never expires (R7783000), so it outlasts the
@@ -40,9 +40,22 @@ fn count() -> TriggerDef {
     .with_when(|ctx, event| enemy_unit_died(&*ctx.state, event, ctx.controller))
 }
 
+/// R8686001, R2476000: on the field, the kills counted toward its next gain, after "Each time you have destroyed {kills}
+/// more Units" (R78 forgets them off the field). Each death was public.
+fn preview() -> PreviewHook {
+    condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
+        if ctx.zone != ConditionZone::Field {
+            return vec![];
+        }
+        let counted = ctx.self_.memory.get(KILLS).and_then(Value::as_i64).unwrap_or(0) as i32;
+        vec![count_preview(&format!("Each time you have destroyed {} more Units", param(&ctx, "kills")), counted)]
+    })
+}
+
 fn face(radiant: bool) -> Script {
     Script {
         triggers: vec![count()],
+        preview: Some(preview()),
         activations: vec![ActivationDecl {
             id: "luck".to_string(),
             label: "Add a random luck-based card to your hand".to_string(),
@@ -149,6 +162,30 @@ mod tests {
             assert_eq!(added.len(), 1);
             assert!(crate::query::benefits_from_luck(&card_def(&added[0].def_id)));
             assert!(added[0].radiant);
+        }
+    }
+
+    /// R8686001 (R2476000): what the card remembers, shown in its text.
+    mod r8686001_shows_what_it_remembers {
+        use super::*;
+        fn board(def: Value) -> Scenario {
+            scenario(json!({
+                "seed": "remembered",
+                "p1": { "backrow": [def], "hand": [FILLER, FILLER], "library": crate::filler(4), "mana": 10 },
+                "p2": idle(),
+            }))
+        }
+
+        #[test]
+        fn r8686001_it_shows_the_kills_counted_toward_its_next_gain() {
+            let mut s = board(json!({ "def": super::super::ID, "faceUp": true }));
+            let id = s.card(super::super::ID).id.clone();
+            let seen = crate::preview_seen(&s, P1, &id);
+            assert_eq!(seen.len(), 1);
+            assert!(seen[0].0.starts_with("Each time you have destroyed ") && seen[0].0.ends_with(" more Units"), "{seen:?}");
+            assert_eq!(seen[0].1, 0);
+            crate::remembering(&mut s, &id, super::super::KILLS, json!(2));
+            assert_eq!(crate::preview_seen(&s, P2, &id), vec![(seen[0].0.clone(), 2, None)]);
         }
     }
 }

@@ -1,4 +1,4 @@
-//! IA #212 Inevitable (SPEC §8.13 row 212, R4577000, R4593008).
+//! IA #212 Inevitable (SPEC §8.13 row 212, R4577000, R4593008, R2476000, R8686001).
 //! A Field Spell's `end_of_turn` hook: memory `turns` rises by one (this end included), then a
 //! `buff_all_units` of `buff` times it (R78 resets the count when it leaves the field).
 
@@ -20,8 +20,21 @@ fn inevitable() -> Script {
                 buff_all_units(json_as(json!({ "attack": gain, "health": gain }))),
             ]
         })),
+        preview: Some(preview()),
         ..Script::default()
     }
+}
+
+/// R8686001, R2476000: on the field, the turns its next end counts (this one included), after "for each turn
+/// this has been on the field"; R78 forgets them off it. Its stay is public.
+fn preview() -> PreviewHook {
+    condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
+        if ctx.zone != ConditionZone::Field {
+            return vec![];
+        }
+        let turns = ctx.self_.memory.get(TURNS).and_then(Value::as_i64).unwrap_or(0) as i32 + 1;
+        vec![count_preview("for each turn this has been on the field", turns)]
+    })
 }
 
 pub fn script() -> CardScripts {
@@ -85,6 +98,33 @@ mod tests {
             s.end_turn();
             s.end_turn();
             assert_eq!(stats(&s), (10, 10));
+        }
+    }
+
+    /// R8686001 (R2476000): what the card remembers, shown in its text.
+    mod r8686001_shows_what_it_remembers {
+        use super::*;
+        fn board(def: Value) -> Scenario {
+            scenario(json!({
+                "seed": "remembered",
+                "p1": { "backrow": [def], "hand": [FILLER, FILLER], "library": crate::filler(4), "mana": 10 },
+                "p2": idle(),
+            }))
+        }
+
+        fn shown(turns: i32) -> Vec<(String, i32, Option<String>)> {
+            vec![("for each turn this has been on the field".to_string(), turns, None)]
+        }
+
+        #[test]
+        fn r8686001_it_shows_the_turns_its_next_end_counts_and_the_opponents_end_counts_none() {
+            let mut s = board(json!({ "def": super::super::ID, "faceUp": true }));
+            let id = s.card(super::super::ID).id.clone();
+            assert_eq!(crate::preview_seen(&s, P1, &id), shown(1));
+            s.end_turn();
+            assert_eq!(crate::preview_seen(&s, P2, &id), shown(2));
+            s.end_turn();
+            assert_eq!(crate::preview_seen(&s, P1, &id), shown(2));
         }
     }
 }

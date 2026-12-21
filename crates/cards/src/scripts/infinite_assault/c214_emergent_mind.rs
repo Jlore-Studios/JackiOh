@@ -1,4 +1,4 @@
-//! IA #214 Emergent Mind (SPEC §8.13 row 214, R4577000, R4593009).
+//! IA #214 Emergent Mind (SPEC §8.13 row 214, R4577000, R4593009). R2476000, R8686001.
 //! At each of its controller's ends of turn memory `played` keeps `cards_played_this_turn` (itself
 //! included); at their next start a `buff` times it lands on itself. Arriving on the opponent's
 //! turn remembers nothing.
@@ -28,8 +28,26 @@ fn mind() -> Script {
                 "health": gain,
             })))]
         })),
+        preview: Some(preview()),
         ..Script::default()
     }
+}
+
+/// R8686001, R2476000: on the field, the plays its next start counts, after "for each card you played last
+/// turn": on its controller's turn the plays so far, which their end remembers; on the opponent's, what that
+/// end remembered (none for a card that arrived since). Each play was public.
+fn preview() -> PreviewHook {
+    condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
+        if ctx.zone != ConditionZone::Field {
+            return vec![];
+        }
+        let played = if ctx.your_turn {
+            cards_played_this_turn(ctx.state, ctx.controller)
+        } else {
+            ctx.self_.memory.get(PLAYED).and_then(Value::as_i64).unwrap_or(0) as i32
+        };
+        vec![count_preview("for each card you played last turn", played)]
+    })
 }
 
 pub fn script() -> CardScripts {
@@ -98,6 +116,36 @@ mod tests {
             s.end_turn();
             s.end_turn();
             assert_eq!(stats(&s), (12, 12));
+        }
+    }
+
+    /// R8686001 (R2476000): what the card remembers, shown in its text.
+    mod r8686001_shows_what_it_remembers {
+        use super::*;
+        fn board(def: Value) -> Scenario {
+            scenario(json!({
+                "seed": "remembered",
+                "p1": { "field": [def], "hand": [FILLER, FILLER], "library": crate::filler(4), "mana": 10 },
+                "p2": idle(),
+            }))
+        }
+
+        fn shown(plays: i32) -> Vec<(String, i32, Option<String>)> {
+            vec![("for each card you played last turn".to_string(), plays, None)]
+        }
+
+        #[test]
+        fn r8686001_it_shows_the_plays_its_next_start_counts() {
+            let mut s = board(json!({ "def": super::super::ID, "lane": 1 }));
+            let id = s.card(super::super::ID).id.clone();
+            assert_eq!(crate::preview_seen(&s, P1, &id), shown(0));
+            s.play(FILLER, json!({}));
+            assert_eq!(crate::preview_seen(&s, P1, &id), shown(1));
+            s.end_turn();
+            // On the opponent's turn, what its controller's end remembered.
+            assert_eq!(crate::preview_seen(&s, P2, &id), shown(1));
+            s.end_turn();
+            assert_eq!(crate::preview_seen(&s, P1, &id), shown(0));
         }
     }
 }
