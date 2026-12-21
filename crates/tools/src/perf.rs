@@ -8,9 +8,9 @@
 //! PERF_HANDICAP_SEED_FIRST..=PERF_HANDICAP_SEED_LAST, one run-start game (§15), one seeded Duos co-op
 //! game (§13), and one game of each other shape the fuzz gate plays (§10.7, #8182): dealt seats (R433),
 //! last boards (R417), Glitch boards (R678) and one game in each `Format::ALL` format (R6369000), at the
-//! golden seeds PERF_SHAPE_SEED_FIRST onward, plus two endings-channel games (#1572). Each game is played from its record's decks under fixed streams, never dealt from the live
-//! pools, so a new card re-deals none of it; `--pin` writes a missing record, the only deal from the live
-//! pools. On each 1v1 state a pass times `legal_actions`, `view_for` and `combat_forecast` for each seat,
+//! golden seeds PERF_SHAPE_SEED_FIRST onward, plus two endings-channel games (#1572). Each game is played from its record's decks under fixed
+//! streams, never dealt from the live pools, so a new card re-deals none of it; `--pin` writes a missing
+//! record, the only deal from the live pools. On each 1v1 state a pass times `legal_actions`, `view_for` and `combat_forecast` for each seat,
 //! `hash_state`, and `reduce` of PERF_ACTIONS_PER_SEAT evenly spread listed actions of each seat; on each
 //! Duos state it times `duos_legal_actions` and `duos_view_for` for all four seats, `combat_forecast` on
 //! each seat's underlying duel, and `duos_reduce` of PERF_ACTIONS_PER_SEAT evenly spread listed actions;
@@ -71,6 +71,8 @@ pub const PERF_HEAVIEST_PER_MEASURE: usize = 5;
 /// golden seed.
 pub const PERF_RUN_START_SEED: u32 = 0;
 pub const PERF_COOP_SEED: u32 = 1;
+/// The co-op endings game's seed (#8676): `PERF_COOP_SEED`'s channel stays silent, so it would replay its twin.
+pub const PERF_COOP_ENDINGS_SEED: u32 = 14;
 /// The golden seed of the dealt-seats game (R433); the last-boards game (R417) and the Glitch-boards game
 /// (R678) take the two after it, then one seed per `Format::ALL` entry, in its order (R6369000). Seeds
 /// 101 and on are plain fuzz games (§13.1) no other kind of the corpus pins.
@@ -491,7 +493,7 @@ fn wanted() -> Vec<(PerfKind, u32, bool)> {
         .chain(shape_games().into_iter().map(|(kind, seed)| (kind, seed, false)))
         .chain([
             (PerfKind::Plain, PERF_SEED_FIRST, true),
-            (PerfKind::Coop, PERF_COOP_SEED, true),
+            (PerfKind::Coop, PERF_COOP_ENDINGS_SEED, true),
         ])
         .collect()
 }
@@ -984,7 +986,6 @@ fn play_seed(record: &PerfRecord) -> Result<Played> {
     let policy = Rng::new(&policy_stream, 0);
     // R265: the stream that picks which seat answers first while both mulligans are open.
     let order = Rng::new(&order_stream, 0);
-    // #8676: the choice stream is never drawn.
     let endings = record
         .endings
         .then(|| Rng::new(&endings_steps_stream(record.kind, record.seed), 0));
@@ -1088,7 +1089,6 @@ fn play_coop_game(record: &PerfRecord) -> Result<PlayedDuos> {
             .and_then(|rng| duos_endings_action(&state, &seats, rng));
         let from_channel = sent.is_some();
         let (seat, body) = if let Some(sent) = sent {
-            // The policy's Concede filter below does not bind the channel, as in the Duos fuzz wave.
             sent
         } else {
             let Some(&seat) = rng.pick(&seats) else { break };
@@ -1279,7 +1279,6 @@ fn corpus() -> Result<Corpus> {
     let shapes = shape_states.len();
     states.extend(shape_states);
 
-    // Both co-op records play (#8676).
     let coop_games: Vec<PlayedDuos> = pinned
         .of(PerfKind::Coop)
         .into_par_iter()
@@ -1302,7 +1301,6 @@ fn corpus() -> Result<Corpus> {
         })
         .ok_or_else(|| anyhow!("perf-corpus: no co-op game was played"))?;
 
-    // The channel games played (#8676).
     let endings = pinned.games.iter().filter(|(_, record)| record.endings).count();
 
     // The longest 1v1 game, the lower seed on a tie (the channel-off twin comes first).
@@ -1824,16 +1822,17 @@ mod tests {
             (plain + handicapped) as usize + 2 + PerfKind::SHAPE_STARTS as usize + Format::ALL.len() + 2,
             "{games:?}"
         );
-        // Channel games variant existing seeds, not new ones.
         assert_eq!(games[games.len() - 2], (PerfKind::Plain, PERF_SEED_FIRST, true));
-        assert_eq!(games[games.len() - 1], (PerfKind::Coop, PERF_COOP_SEED, true));
+        assert_eq!(
+            games[games.len() - 1],
+            (PerfKind::Coop, PERF_COOP_ENDINGS_SEED, true)
+        );
         for (kind, seed, endings) in games {
             let record = dealt(kind, seed, endings);
             assert_eq!(record.endings, endings, "{kind:?} seed {seed}");
             assert_eq!(lint_record(&record), Vec::<String>::new(), "{kind:?} seed {seed}");
             let text = serde_json::to_string_pretty(&record).expect("a record serializes");
             let value: serde_json::Value = serde_json::from_str(&text).expect("a record parses to JSON");
-            // Older records stay byte-identical: the flag is skipped when false.
             assert_eq!(value.get("endings").is_some(), endings, "{kind:?} seed {seed}");
             let back: PerfRecord = serde_json::from_str(&text).expect("a record parses");
             assert_eq!(back, record, "{kind:?} seed {seed}");
@@ -1934,40 +1933,22 @@ mod tests {
         assert!(folded.errors.is_empty(), "{:?}", folded.errors.first());
         assert_eq!(hash_state(&folded.state), played.hash);
 
-        // The pinned co-op stream stays silent over the bound, so it folds like its twin; the first
-        // firing game past seed 1 holds the branch itself.
-        let off = dealt(PerfKind::Coop, PERF_COOP_SEED, false);
-        let on = dealt(PerfKind::Coop, PERF_COOP_SEED, true);
-        assert_eq!(on.duos_decks, off.duos_decks);
+        let on = dealt(PerfKind::Coop, PERF_COOP_ENDINGS_SEED, true);
+        let off = PerfRecord {
+            duos_decks: on.duos_decks.clone(),
+            ..unpinned(PerfKind::Coop, PERF_COOP_ENDINGS_SEED, false)
+        };
         let played = play_coop_game(&on).unwrap_or_else(|error| panic!("{error:#}"));
-        assert!(!played.input.log.is_empty());
-        let folded = duos_fold(&played.input);
-        assert!(folded.refused_at.is_none(), "{:?}", folded.refused_at);
-        assert_eq!(folded.hash, played.hash);
-
-        let mut firing: Option<(PerfRecord, PlayedDuos)> = None;
-        for seed in 2..=20u32 {
-            let record = PerfRecord {
-                duos_decks: Some(duos_decks_for_seed_from(seed, &SHIPPED_FUZZ_POOL)),
-                ..unpinned(PerfKind::Coop, seed, true)
-            };
-            let played = play_coop_game(&record).unwrap_or_else(|error| panic!("{error:#} seed {seed}"));
-            if played
+        let off_played = play_coop_game(&off).unwrap_or_else(|error| panic!("{error:#}"));
+        assert!(
+            played
                 .input
                 .log
                 .iter()
-                .any(|action| is_duos_channel_only(&action.body))
-            {
-                firing = Some((record, played));
-                break;
-            }
-        }
-        let (record, played) = firing.expect("no channel game in seeds 2..=20 sent a channel-only action");
-        let off_record = PerfRecord {
-            duos_decks: record.duos_decks.clone(),
-            ..unpinned(record.kind, record.seed, false)
-        };
-        let off_played = play_coop_game(&off_record).unwrap_or_else(|error| panic!("{error:#}"));
+                .any(|action| is_duos_channel_only(&action.body)),
+            "no channel-only action in {} steps",
+            played.input.log.len()
+        );
         assert_ne!(played.hash, off_played.hash);
         let folded = duos_fold(&played.input);
         assert!(folded.refused_at.is_none(), "{:?}", folded.refused_at);
@@ -2319,7 +2300,6 @@ mod tests {
                 record.seed
             );
         }
-        // Only plain and coop take the channel.
         for (kind, seed) in [
             (PerfKind::Plain, PERF_SEED_FIRST),
             (PerfKind::Coop, PERF_COOP_SEED),

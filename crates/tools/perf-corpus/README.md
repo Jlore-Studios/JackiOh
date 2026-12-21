@@ -14,7 +14,7 @@ writes `…-2.json`, `…-3.json` and on when the name is taken.
 | Field | Holds |
 | --- | --- |
 | `kind` | `plain`, `handicapped`, `run-start`, `coop`, `dealt`, `last-boards`, `glitch-boards` or `format`. |
-| `seed` | Which game of its kind. A `plain` game is golden seed `PERF_SEED_FIRST`–`PERF_SEED_LAST` and a `handicapped` one golden seed `PERF_HANDICAP_SEED_FIRST`–`PERF_HANDICAP_SEED_LAST`, whose seed names its game's, policy's and mulligan order's streams as `spec_for_seed` names them (`jackioh-fuzz-<seed>`, `jackioh-fuzz-handicap-<seed>`). The `coop` game is `PERF_COOP_SEED`, which names its streams (`perf-duos-<seed>`). The four shapes the fuzz gate plays beyond those (§10.7, #8182) are plain golden seeds from `PERF_SHAPE_SEED_FIRST` on, which name their streams as a `plain` game's do: `dealt` is the first, `last-boards` the second, `glitch-boards` the third, then one `format` game per `Format::ALL` entry, in its order, so a `format` record's seed is its format's slot (a new format has no record until `perf --pin` deals one). The `run-start` game is `PERF_RUN_START_SEED`, a label: its streams are `perf-run-start`'s own. |
+| `seed` | Which game of its kind. A `plain` game is golden seed `PERF_SEED_FIRST`–`PERF_SEED_LAST` and a `handicapped` one golden seed `PERF_HANDICAP_SEED_FIRST`–`PERF_HANDICAP_SEED_LAST`, whose seed names its game's, policy's and mulligan order's streams as `spec_for_seed` names them (`jackioh-fuzz-<seed>`, `jackioh-fuzz-handicap-<seed>`). The `coop` game is `PERF_COOP_SEED`, and its endings-channel game `PERF_COOP_ENDINGS_SEED`; the seed names its streams (`perf-duos-<seed>`). The four shapes the fuzz gate plays beyond those (§10.7, #8182) are plain golden seeds from `PERF_SHAPE_SEED_FIRST` on, which name their streams as a `plain` game's do: `dealt` is the first, `last-boards` the second, `glitch-boards` the third, then one `format` game per `Format::ALL` entry, in its order, so a `format` record's seed is its format's slot (a new format has no record until `perf --pin` deals one). The `run-start` game is `PERF_RUN_START_SEED`, a label: its streams are `perf-run-start`'s own. |
 | `catalogVersion` | What `cargo jackioh catalog-version` printed the day it was pinned; a version in `crates/cards/patches/patches.json`. |
 | `decks` | Every kind but `coop`: p1's deck then p2's. |
 | `duosDecks` | `coop` alone: the four seats' decks, `a1`, `a2`, `b1` and `b2`. |
@@ -39,12 +39,15 @@ record under its fixed streams on every run, so an engine change still moves the
 
 ## The endings-channel games (#8676)
 
-Two records replay their twin's game with the fuzz's endings channel on: the `plain` game of `PERF_SEED_FIRST`
-and the `coop` game of `PERF_COOP_SEED`, each with `"endings": true`. They play from their twin's decks under
-their twin's game, policy and mulligan-order streams plus the channel's steps stream
+Two records play a game with the fuzz's endings channel on: the `plain` game of `PERF_SEED_FIRST`, a variant of
+its twin's game, and the `coop` game of `PERF_COOP_ENDINGS_SEED`, each with `"endings": true`. The co-op game has
+a seed of its own, because the channel's stream stays silent over the 200-step bound at `PERF_COOP_SEED`, so a
+variant of that game would replay its twin and time no endings handling; at `PERF_COOP_ENDINGS_SEED` the
+channel sends a seat's concede inside a full-length game (a unit test holds that it sends one). They play from
+their decks under the game and policy streams (and the plain game's mulligan-order stream) plus the channel's steps stream
 (`jackioh-fuzz-endings-steps-<seed>` for the 1v1 game, `jackioh-duos-fuzz-endings-steps-<seed>` for the co-op
 game, as the fuzz waves name them); the choice stream (`endings-`) is never drawn, because the flag replaces
-the draw. Only `plain` and `coop` may set it. A channel variant shares its twin's
+the draw. Only `plain` and `coop` may set it. The `plain` channel variant shares its twin's
 `<kind>-<seed>-<catalogVersion>` stem, so `--pin` writes it under the next free suffix (`…-2.json` while the
 stem is taken, a fresh stem when the catalog version moved on).
 
