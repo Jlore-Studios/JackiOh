@@ -48480,6 +48480,7 @@
           }
         ],
         "head": "f162f8e13a3b142b675baab8dfa9501ca2d70087",
+        "interruptions": 0,
         "kind": "revise",
         "model": "opus",
         "provider": "claude-1",
