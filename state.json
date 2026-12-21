@@ -47430,7 +47430,8 @@
     "8623": {
       "owner": "muse-3",
       "owner_since": "2026-12-21T09:28:32Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8624": {
       "owner": "muse-3",
@@ -73875,13 +73876,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-25T02:04:31Z",
-        "number": 4830,
-        "title": "Patch: the perf budgets hold a Duos seat's view size, as they hold a 1v1 seat's",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-25T02:04:29Z",
         "number": 4829,
         "title": "Patch: the C module's tests preview a set that has not shipped, pinning the accept and refusal paths",
@@ -75273,6 +75267,13 @@
         "title": "Patch: practice offers a Beginner opponent below Easy, one that starts behind",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-21T09:28:53Z",
+        "number": 8623,
+        "title": "Patch: one shared touch bubble for every board badge, fold and mark",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
