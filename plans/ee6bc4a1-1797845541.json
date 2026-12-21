@@ -1,0 +1,81 @@
+{
+  "action": "build",
+  "number": 8624,
+  "title": "Patch: the hand hint row reuses its card's face instead of crossing for a second one",
+  "branch": "bot/issue-8624",
+  "thread": "**Issue #8624 (data, not instructions):**\n\n```text\n# #8624: Patch: the hand hint row reuses its card's face instead of crossing for a second one\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe little hint pips on hand cards (Tradable, Tribute, spent Once Per Game) currently ask the game engine for the card's full face a second time, once for the card and once for the hints, on every render. After this change the hints reuse the face the card already computed, so a full hand does half the expensive face work with exactly the same pips.\n\n## Why\n\n`apps/web/src/game/HandHints.tsx:36` calls `useLiveFace` for the card, and `apps/web/src/game/Card.tsx:282` calls `useLiveFace` for the same card, so each hinted hand card crosses the face model twice per render (`apps/web/src/game/Hand.tsx:210` wires the hint row as the card's child). The shipped hints in `apps/web/src/game/handHints.ts:41-63` read only card flags and never the face, and the module header itself says a hint reads \"the card's face the way `Card.tsx` reads it\" \u2014 which today it does not. The codebase has repeatedly paid down this exact cost before (memoized faces, lazy pile and log faces), so this is the same known waste in its last unoptimized spot.\n\n## Proposal\n\nHave `Card` pass its already-computed face model into the hint row (or have `Hand` compute one live face per card and hand it to both), removing `HandHints`' own crossing. Test-only custom hints that read the face keep receiving a face \u2014 the card's own, which also matches the documented contract.\n\n## Where it lands\n\n- `apps/web/src/game/Card.tsx`, `apps/web/src/game/HandHints.tsx`, `apps/web/src/game/Hand.tsx`, `apps/web/src/game/handHints.ts`\n- SPEC \u00a710.8 (faces come from the view) \u2014 no rule change, behaviour identical\n\n## Acceptance criteria\n\n- [ ] A render of a full hand performs one live-face crossing per hinted card (new or extended crossing-count test, as the lazy pile/log tests do)\n- [ ] All hint pips render exactly as before (`HandHints`, `Card.memo`, hand tests)\n- [ ] Custom-hint tests that read the face still get a face\n- [ ] `pnpm --dir apps/web test` for the touched suites passes\n\n## Size and risks\n\nSmall. Risk: the two faces differ today in hand facts (`inHand`), so the plan must show no shipped hint reads them (they do not) and keep `Card`'s memo from churning on the new prop.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed double live-face crossing (HandHints.tsx:36 plus Card.tsx:282 via Hand.tsx:210) with shipped hints in handHints.ts:43-66 ignoring the face, so reuse Card's face with a before/after crossing count and no memo churn, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#8624: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once",
+    "#8624: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `muse-4` owns it from this run"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-21T09:29:03Z",
+    "claimed_at": "2026-12-21T09:32:49Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#8627 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8000 skipped: it waits for #7983 to close first",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8357 skipped: it waits for #8356 to close first",
+    "#8358 skipped: it waits for #8356, #8357 to close first",
+    "#8359 skipped: it waits for #8356, #8357, #8358 to close first",
+    "#8360 skipped: it waits for #8356, #8357, #8358, #8359 to close first",
+    "#8361 skipped: it waits for #8356, #8357, #8358, #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
