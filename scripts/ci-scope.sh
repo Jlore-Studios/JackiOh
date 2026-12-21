@@ -127,7 +127,12 @@
 #    and frozen decks the store writes and whose build the image copies, #3098); the rest of tests/db/,
 #    tests/store/ and what they compile with (tests/server_store.rs
 #    and tests/support/test_app.rs, the one support module it takes) and what its seed test reads
-#    (the real catalog.json and the shipped sets, catalog_types.rs) the store contract; the server's
+#    (the real catalog.json and the shipped sets, catalog_types.rs) the store contract; so does every
+#    server source outside src/db/ that runs SQL on Postgres (#8554): each module's store.rs and
+#    *_store.rs (the admin, Bot API, Duos, economy, lobby and notifications stores), admin/daily.rs,
+#    runs.rs, cli/seed_accounts.rs and the catalog's seeding, cli/seed_catalog.rs (acceptance.rs
+#    holds every file under crates/server/src that names `sqlx::query` or `sqlx::raw_sql` to
+#    db_store); the server's
 #    boot path (main.rs, app.rs, env.rs, the catalog's seeding, and its route, which the deploys'
 #    live check polls), the Dockerfile, wrangler.jsonc (the image, its build context and the
 #    server's settings, which the rehearsal reads as wrangler builds and runs them),
@@ -207,7 +212,10 @@
 #    raises that unit's density without adding a line (the merge queue runs this script too, so nothing
 #    else would catch it before main's push). R5715000's scan also reads every source under
 #    crates/server/src for a password that reaches a log, a message, a bind or a debug print, so a
-#    line added there that names `password` (in any case) or holds `derive(` runs tools, wasm (#5863).
+#    line added there that names `password` (in any case) or holds `derive(` runs tools, wasm (#5863);
+#    its db scan holds every source there that runs SQL through sqlx to db_store's map (#8554), so a
+#    line added there that names `sqlx::query`, `sqlx::raw_sql` or `sqlx::Executor`, or starts a
+#    `use sqlx::` import, runs tools, wasm too.
 #    A text line added inside a block comment that starts
 #    with no `*` and no marker is the one rise this does not see; the daily run is its backstop.
 #  - web runs for everything but what no web test, build or typecheck reads: the server's and the
@@ -457,7 +465,12 @@ for file in $files; do
       crates/shared/src/* | crates/shared/Cargo.toml) on db_store db_deploy ;;
     crates/server/tests/db/* | crates/server/tests/store/* | crates/server/tests/support/test_app.rs | crates/server/tests/server_store.rs) on db_store ;;
     crates/cards/catalog.json | crates/engine/src/wire/catalog_types.rs) on db_store ;;
-    crates/server/src/env.rs | crates/server/src/main.rs | crates/server/src/app.rs | crates/server/src/cli/seed_catalog.rs | \
+    # The store's SQL outside src/db/ (#8554): acceptance.rs holds every server source that runs
+    # SQL to db_store (ci_scope_runs_the_store_suite_for_every_server_source_with_sql).
+    crates/server/src/cli/seed_catalog.rs) on db_store db_deploy ;;
+    crates/server/src/*/store.rs | crates/server/src/*_store.rs | crates/server/src/admin/daily.rs | \
+      crates/server/src/runs.rs | crates/server/src/cli/seed_accounts.rs) on db_store ;;
+    crates/server/src/env.rs | crates/server/src/main.rs | crates/server/src/app.rs | \
       crates/server/src/api/catalog.rs | crates/server/Dockerfile | wrangler.jsonc | crates/server/.env.example | \
       crates/server/tests/deploy/*) on db_deploy ;;
     # The three db jobs' `pre-pull postgres` (#6611).
@@ -692,6 +705,14 @@ fi
 # bind or a debug print (#5863): an added line there that names a password (in any case) or derives a
 # trait runs it.
 if git diff --no-renames -U0 "$base...$head" -- crates/server/src 2>/dev/null | grep -qiE '^\+.*(password|derive\()'; then
+  on rust_tools_wasm
+fi
+
+# acceptance.rs holds every source under crates/server/src that runs SQL through sqlx to db_store's map
+# above (#8554): an added line there that runs SQL, or imports what does, runs it, so a store that starts
+# running SQL in a file the map does not name fails on its own pull request.
+if git diff --no-renames -U0 "$base...$head" -- crates/server/src 2>/dev/null |
+  grep -qE '^\+(.*sqlx::(query|raw_sql|Executor)|[[:space:]]*(pub(\([a-z]+\))? )?use sqlx::)'; then
   on rust_tools_wasm
 fi
 
