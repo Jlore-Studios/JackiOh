@@ -50688,6 +50688,13 @@
         "sha": "ac7935ea4fd98df18bcbd04c4aced8333efe359c",
         "tiers": {}
       }
+    },
+    "8696": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-21T15:48:08Z",
+      "issue": 8679,
+      "kind": "revise"
     }
   },
   "labels_synced": "8af3bafc6a14f9f3",
