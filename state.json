@@ -45613,7 +45613,11 @@
       "issue": 8545,
       "kind": "review",
       "live": "reviewing",
-      "merge_owner": "claude-6",
+      "merge_owner_gave_up": {
+        "at": "2026-12-21T03:36:18Z",
+        "provider": "claude-6",
+        "sha": "6b9a3b16bc624425d6df3c29da2c4fd41ef6b74b"
+      },
       "pending_request": false,
       "provider": "claude-6",
       "queued_at": "2026-12-21T03:10:03Z",
