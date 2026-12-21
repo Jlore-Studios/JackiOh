@@ -47744,9 +47744,11 @@
         "by": "`claude` (strong)",
         "sha": "48704a6ba6182e0efbcb9825baf59762ec7a67a6"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-21T09:39:43Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-21T10:14:47Z",
         "family": "claude",
@@ -47756,6 +47758,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8625/apps/web/src; grep -n \\\"^import\\\\|useLocale\\\" game/Game.tsx | grep -n \\\"shortcuts\\\\|Kbd\\\\|SHORTCUTS\\\\|useLocale\\\"; grep -n \\\"const hints\\\\|setPi\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8625/apps/web/src; sed -n 374,382p game/Game.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8625/apps/web/src; python3 - <<'E'\\nimport re\\np='game/Game.tsx'; s=open(p).read()\\ns=s.replace('''import { SHORTCUTS } from \\\"../shortcuts/shortcuts\u2026\n- said: Now the tests.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8625/apps/web/src; python3 - <<'E'\\np='shortcuts/shortcuts.test.tsx'; s=open(p).read()\\ns=s.replace(''' expect(shortcutText(SHORTCUTS.replayBackTurn,\u2026\n- Monitor: {\"command\": \"until grep -qE \\\"Tests +[0-9]|ERR|Error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-8625/3550fcb8-b6b0-4116-ad9b-86766e262fae/tasks/bkqjyid6r.output; do sleep 10; done; tail -40\u2026\n- tool error: <tool_use_error>Error: No such tool available: Monitor. Monitor is disabled for this session, in subagents as well as here.</tool_use_error>\n- Bash: {\"command\": \"f=/tmp/claude-1001/-home-runner-work--temp-work-item-8625/3550fcb8-b6b0-4116-ad9b-86766e262fae/tasks/bkqjyid6r.output; for i in $(seq 1 50); do grep -qE \\\"Tests +[0-9]|ELIFECYCLE\\\" $f &&\u2026\n- said: Tests pass. Typecheck and lint:\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8625; (pnpm --dir apps/web typecheck 2>&1 | tail -8; pnpm exec eslint apps/web/src/game/Game.tsx apps/web/src/game/SetPieceBoard.test.tsx apps/web/sr\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the set-piece skip hint names Space where a key exists\"} --> The set-piece skip hint now reads \"Tap or press Space to skip\" on devices that have keys. Touch-only devices still read exactly \"Tap to skip\". The hold timing (`SET_PIECE_SKIP_HINT_MS`) is unc\u2026"
       },
+      "interruptions": 0,
       "issue": 8625,
       "kind": "review",
       "live": "reviewing",
