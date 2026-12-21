@@ -45053,7 +45053,16 @@
       "failures": 0,
       "feedback_since": "2026-12-21T00:24:57Z",
       "issue": 8537,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-3",
+        "rejections": [],
+        "reviews": [],
+        "sha": "4931402c15b6fbe3c52036e1c98f2eee66dbc802",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
