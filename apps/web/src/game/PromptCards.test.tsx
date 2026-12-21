@@ -411,6 +411,47 @@ describe("R1183005: Meditative+ #25 KY's Intuition's Discover offers code", () =
   });
 });
 
+describe("R8688000 a place-keyed Discover (FvH #113 Ball Knower) draws its options as cards", () => {
+  const UNITS = ["core-043", "core-055", "core-066"] as const;
+  const PAST_ATTACK = 9;
+
+  /** The view a Ball Knower offer reaches its chooser in: places for keys, each with its face; the middle one a past version's. */
+  function placeView(): PlayerView {
+    return baseView({
+      you: emptySide("p1", { hand: [card({ instanceId: "h1", defId: "core-002" })] }),
+      opponent: emptySide("p2", { hand: { count: 3 } }),
+      pending: pendingFor(
+        "discover",
+        UNITS.map((defId, at) => {
+          const def = CATALOG[defId];
+          if (def === undefined) throw new Error(`the catalog has no ${defId}`);
+          const face = at === 1 ? { ...def, base: { ...def.base, attack: PAST_ATTACK } } : def;
+          return { key: `mode:offer-${at}`, label: def.name, defId, face };
+        }),
+        { prompt: "Discover a Unit, one of them from the past" },
+      ),
+    });
+  }
+
+  it("R8688000 draws each place as its card, the face's own stats over the catalog's", () => {
+    renderPrompt(placeView());
+    UNITS.forEach((defId, at) => {
+      const option = screen.getByTestId(`prompt-option-mode:offer-${at}`);
+      expect(option.querySelector(".cf"), defId).not.toBeNull();
+      expect(option).toHaveAccessibleName(expect.stringContaining(nameOf(defId)));
+      const attack = option.querySelector("[data-face-attack]")?.getAttribute("data-face-attack");
+      expect(attack, defId).toBe(String(at === 1 ? PAST_ATTACK : CATALOG[defId]?.base.attack));
+    });
+  });
+
+  it("R8688000 picking a card answers with its place in the offer", () => {
+    const onAction = vi.fn();
+    renderPrompt(placeView(), onAction);
+    fireEvent.click(screen.getByTestId("prompt-option-mode:offer-1"));
+    expect(onAction).toHaveBeenCalledWith({ type: "answer", choiceId: "ch1", selection: [{ pick: "mode", option: "offer-1" }] });
+  });
+});
+
 describe("#492 one card picker, front and center, for every short choice", () => {
   const AURA = "core-084"; // Going Long, "2 embiggen 4" (Unbiased Immigration was until #8341 made it "1 embiggen 4")
   const APPROPRIATIONS = "classicplus-040"; // an X Spell with a "Choose one" of four

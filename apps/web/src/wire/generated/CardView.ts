@@ -121,6 +121,11 @@ preview?: Array<PreviewValue>,
  */
 modePreview?: Array<ModePreview>, 
 /**
+ * R8688001: on the viewer's own card, the card each of its declared modes stands for (mode, def id),
+ * which the play or Activate picker draws as that card (`Script.mode_cards`).
+ */
+modeCards?: { [key in string]: string }, 
+/**
  * R8393000: absent at 0.
  */
 spellDamage?: number, 

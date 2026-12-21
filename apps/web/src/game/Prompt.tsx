@@ -88,6 +88,7 @@ import {
   CatalogContext,
   MatchCardsProvider,
   useCardInfo,
+  useOptionCardInfo,
   useCopiedDef,
   useFieldPower,
   type CardLookup,
@@ -244,6 +245,11 @@ type PickerItem = {
   key: string;
   label: string;
   defId?: string;
+  /**
+   * R8688000: the definition the option is drawn as when the view hands it over whole (`PendingOption.face`,
+   * a past version under its card's id), which wins over the catalog's.
+   */
+  face?: CardDef;
   radiant?: boolean;
   /** R1301: the option says the card is shown in Chinese (`PendingOption.chinese`). */
   chinese?: boolean;
@@ -513,6 +519,7 @@ function pickerForPending(
       base.label = option.label;
     }
     if (option.defId !== undefined) base.defId = option.defId;
+    if (option.face !== undefined) base.face = option.face;
     // B5 E17, E18: a card the view lists nowhere (the opponent's hand, C #11) is drawn from the
     // option itself, Radiant and at its cost where the option says so.
     if (option.radiant === true) base.radiant = true;
@@ -929,6 +936,9 @@ function pickerForNeed(need: PlayNeed, interaction: Interaction, view: PlayerVie
           const arrow = DIRECTIONS.find((d) => d === option);
           if (arrow !== undefined) return { key: option, label: t(option), arrow };
           const text = filledModeText(lookup, source, option, radiant, played?.card);
+          // R8688001: a mode that stands for a card (Superscout 2000's Scout Mine) is drawn as that card.
+          const card = played?.card.modeCards?.[option];
+          if (card !== undefined) return { key: option, label: text.label, defId: card, ...(radiant ? { radiant } : {}) };
           const detail = boards.get(modesKey([option])) ?? text.detail;
           return detail === undefined ? { key: option, label: text.label } : { key: option, label: text.label, detail };
         }),
@@ -1037,7 +1047,7 @@ function CardOption(props: {
 }) {
   // A language change rebuilds the face, as CardFace's labels redraw (R711000).
   const locale = useLocale();
-  const info = useCardInfo(props.item.defId ?? "", props.item.radiant === true);
+  const info = useOptionCardInfo(props.item.defId ?? "", props.item.radiant === true, props.item.face);
   const fieldPower = useFieldPower(props.item.card?.instanceId);
   const copied = useCopiedDef(props.item.card);
   // faceModel reads the reader's language itself (R711000), so the face gets the raw flag.
@@ -1184,7 +1194,7 @@ function ChoiceOption(props: { item: PickerItem; seed: string; pressed: boolean;
 }
 
 function ListOption(props: { item: PickerItem; pressed: boolean; readOnly?: boolean; onPick: () => void }) {
-  const info = useCardInfo(props.item.defId ?? "", props.item.radiant === true);
+  const info = useOptionCardInfo(props.item.defId ?? "", props.item.radiant === true, props.item.face);
   const name =
     props.item.defId === undefined
       ? props.item.label

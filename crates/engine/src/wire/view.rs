@@ -163,6 +163,11 @@ pub struct CardView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub mode_preview: Option<Vec<ModePreview>>,
+    /// R8688001: on the viewer's own card, the card each of its declared modes stands for (mode, def id),
+    /// which the play or Activate picker draws as that card (`Script.mode_cards`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub mode_cards: Option<IndexMap<String, String>>,
     /// R8393000: absent at 0.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
@@ -629,6 +634,10 @@ pub struct UnitView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub activations: Option<Vec<ActivationView>>,
+    /// R8688001: `CardView.modeCards`, on its controller's view.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub mode_cards: Option<IndexMap<String, String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub quest: Option<QuestView>,
@@ -876,6 +885,10 @@ pub struct PublicBackrowView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub activations: Option<Vec<ActivationView>>,
+    /// R8688001: `CardView.modeCards`, on its controller's view.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub mode_cards: Option<IndexMap<String, String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub quest: Option<QuestView>,
@@ -1541,6 +1554,12 @@ pub struct PendingOption {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub at: Option<BoardPlace>,
+    /// R8688000: the card an option stands for as it is drawn, when no client catalog holds it as it is
+    /// (a past version, a place-keyed Discover's card): its definition whole, under its card's own id
+    /// (`defId`), so no past id or version travels. Only on the chooser's own prompt.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub face: Option<Box<CardDef>>,
 }
 
 /// R265, R266: the concurrent mulligan as one seat may see it.

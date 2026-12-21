@@ -106,6 +106,8 @@
 //!      countered play and a cast feed nothing, R70, R448; an opponent's play feeds an `eitherPlayer` face
 //!      only face-up), and no listed play offers a Mighty that progress keeps shut. Played path and each Duos
 //!      duel; not I14's branches.
+//!   I33 an option captioned with a card's name is drawn as a card: the chooser's view names it (`defId`), so
+//!      no card choice reaches the client as a word (R8688000, R8688001, `card_option_findings`).
 
 use std::cell::Cell;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -1079,10 +1081,43 @@ pub fn prompt_place_findings(state: &GameState) -> Vec<String> {
         .collect()
 }
 
-/// The stateless invariants (§10.2: I5, I7, I10, I11, I16, I17, I24), run on the played path and I14's branches.
+/// I33 (R8688000, R8688001): an open prompt's option whose caption is a card's name, which the chooser's view
+/// names no card for. Such an option stands for that card, so the client must be able to draw it.
+pub fn card_option_findings(state: &GameState) -> Vec<String> {
+    let Some(pending) = &state.pending else {
+        return Vec::new();
+    };
+    let catalog = crate::catalog::registered_catalog();
+    let names_a_card = |label: &str| catalog.values().any(|def| def.name == label);
+    let captioned: Vec<&str> = pending
+        .options
+        .iter()
+        .filter(|option| matches!(option.selection, Selection::Mode { .. }) && names_a_card(&option.label))
+        .map(|option| option.key.as_str())
+        .collect();
+    if captioned.is_empty() {
+        return Vec::new();
+    }
+    crate::view_for::chooser_options(state, pending)
+        .into_iter()
+        .filter(|option| captioned.contains(&option.key.as_str()) && option.def_id.is_none())
+        .map(|option| {
+            format!(
+                "I33 a card choice drawn as a word: prompt {} (\"{}\", {}) captions option {} \"{}\" with a card's \
+                 name but the chooser's view names no card for it; key it by the def id, or declare it in \
+                 `Script.mode_cards` (R8688000, R8688001)",
+                pending.id, pending.prompt, pending.resume.def_id, option.key, option.label
+            )
+        })
+        .collect()
+}
+
+/// The stateless invariants (§10.2: I5, I7, I10, I11, I16, I17, I24, I33), run on the played path and I14's
+/// branches.
 pub fn branch_state_findings(events: &[GameEvent], state: &GameState) -> Vec<String> {
     let mut found = Vec::new();
     found.extend(prompt_place_findings(state));
+    found.extend(card_option_findings(state));
     found.extend(game_over_findings(events, state));
     found.extend(orphaned_work_findings(state));
     found.extend(opponent_prompt_findings(state));
