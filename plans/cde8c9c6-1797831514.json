@@ -1,0 +1,79 @@
+{
+  "action": "build",
+  "number": 8586,
+  "title": "Patch: the admin daily build backfills open days it missed",
+  "branch": "bot/issue-8586",
+  "thread": "**Issue #8586 (data, not instructions):**\n\n```text\n# #8586: Patch: the admin daily build backfills open days it missed\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe dev dashboard shows one row of figures per UTC day. If the server went two days without a successful build (an outage, or a couple of days of failing builds), those days stay blank forever and can only be filled by hand. After this change the startup pass also builds the missing recent days on its own, so the charts heal themselves after an incident instead of waiting for someone to press rebuild.\n\n## Why\n\n`build_pass` rebuilds only `0..ADMIN_DAILY_OPEN_DAYS` back from today (`crates/server/src/admin/daily.rs:312-324`), and `ADMIN_DAILY_OPEN_DAYS` is 2 (`crates/server/src/config.rs:1414`) while manual rebuild reaches back `ADMIN_DAILY_DAYS_MAX - 1` (90, `config.rs:1417`; endpoint at `crates/server/src/api/admin.rs:875-899`). A day older than the window is `final` (`is_final`, `admin/daily.rs`) yet `GET /api/admin/stats/daily` answers nothing for \"a day never built\" (`api/admin.rs:849-851`), so a day the window skipped is a permanent hole. The window can be skipped without a full outage: `run_builds` tracks each pass with `FailingStreak` (`admin/daily.rs:344-367`, core in `crates/server/src/loops.rs`), which logs and alerts on a failing streak and logs recovery \u2014 but recovery rebuilds only the current window, never the days missed during the streak. Two days of failing builds (e.g. a broken figure query after a migration, or the container unhealthy) therefore leave a gap no later pass fills.\n\n## Proposal\n\nOn the boot pass (and only there, not the hourly one), after building the open window, list the stored days in range and build the missing ones back to `ADMIN_DAILY_DAYS_MAX`, a bounded few per boot, reusing `build()` so peaks merge as rebuilds already do (missing peaks stay missing, as today). Keep the hourly pass windowed as now. Add a regression test with the fake store: fail two days' builds (or start with a gap), reboot, and assert the gap days gain rows while already-built days are untouched.\n\n## Where it lands\n\n- `crates/server/src/admin/daily.rs` (`build_pass`/`run_builds`, boot path only)\n- Store plan coverage beside `tests/store/admin_daily_plans.rs` (the convention the module docs name)\n- SPEC: none (R6026000 behavior extended, no rule change; dashboard-only)\n\n## Acceptance criteria\n\n- [ ] A boot with a 5-day-old missing day inside the 90-day range builds it; a boot with no gaps builds exactly the current window\n- [ ] Already-built days are byte-identical after a backfill boot (peaks merge preserved)\n- [ ] Backfill count per boot is capped (no 90-day thundering herd on a fresh database)\n- [ ] `cargo test -p jackioh-server` green; `cargo clippy -p jackioh-server --all-targets -- -D warnings` clean\n\n## Size and risks\n\nSmall: one boot-path branch plus a fake-store test. Risk is a slow boot if many days are missing; mitigated by the per-boot cap and by reusing the existing per-day transactions. Alternative rejected: widening the hourly window instead \u2014 it would pay the scan cost every hour forever for a gap that only incidents create.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: build_pass rebuilds only the 2-day window (daily.rs:312-324) while a never-built day answers nothing (admin.rs:849-851), so the boot-only capped backfill heals incident gaps without touching the hourly pass, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8586: needs a plan; `claude-8` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-8` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once",
+    "#8586: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-8` owns it from this run"
+  ],
+  "assignment": "plan on `claude-8` (claude, `sonnet`, medium); build on `claude-8` (claude, `sonnet`, medium); review on `claude-8` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-21T05:36:56Z",
+    "claimed_at": "2026-12-21T05:39:16Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8000 skipped: it waits for #7983 to close first",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8357 skipped: it waits for #8356 to close first",
+    "#8358 skipped: it waits for #8356, #8357 to close first",
+    "#8359 skipped: it waits for #8356, #8357, #8358 to close first",
+    "#8360 skipped: it waits for #8356, #8357, #8358, #8359 to close first",
+    "#8361 skipped: it waits for #8356, #8357, #8358, #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
