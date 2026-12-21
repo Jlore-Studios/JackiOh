@@ -722,6 +722,7 @@ function Card(props: CardProps): ReactElement {
           keywords={face.keywords}
           words={face.keywordWords}
           join={face.keywordJoin}
+          cost={face.cost}
           highlight={props.highlight}
           animating={props.animating}
           onClick={props.onClick}

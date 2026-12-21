@@ -337,8 +337,26 @@ describe("#2932 a phone held upright draws field cards in a card shape that grow
     expect(phone).not.toContain("--switch-clear");
     expect(phone).not.toMatch(/\.board \.zone\[data-lane="1"\]\s*>\s*\.field-badges/);
     // The marks are flex items that keep their size, and the cost steps aside under them.
-    const items = /\.board \.field-badges :is\(\.activate-control, \.keyword, \.cf-kw-more\)\s*\{([\s\S]*?)\}/.exec(phone)?.[1] ?? "";
+    const items = /\.board \.field-badges :is\(\.activate-control, \.keyword, \.cf-kw-more, \.field-cost\)\s*\{([\s\S]*?)\}/.exec(phone)?.[1] ?? "";
     expect(items).toContain("flex: none;");
+    const cost = /\.board \.zone:has\(>\s*\.field-badges :is\(\.activate-control, \.keyword, \.cf-kw-more\)\)\s*>\s*\.card \.cost-gem\s*\{([\s\S]*?)\}/.exec(phone)?.[1] ?? "";
+    expect(cost).toContain("visibility: hidden;");
+  });
+
+  it("#8557 the stack carries the cost as a head chip while the gem still steps aside", () => {
+    const phone = phoneBlock();
+    // The chip's own rule: a static flex item of the stack, gem-toned, in the phone block.
+    const chip = /\.board \.field-badges \.field-cost\s*\{([\s\S]*?)\}/.exec(phone)?.[1];
+    expect(chip, "the phone block styles `.field-cost`").toBeDefined();
+    if (chip === undefined) return;
+    expect(chip).toContain("display: block;");
+    expect(chip).not.toContain("position:");
+    expect(chip).not.toContain("max-height:");
+    expect(chip).not.toContain("visibility: hidden;");
+    // It measures with the marks and never squeezes.
+    const items = /\.board \.field-badges :is\(\.activate-control, \.keyword, \.cf-kw-more, \.field-cost\)\s*\{([\s\S]*?)\}/.exec(phone)?.[1] ?? "";
+    expect(items).toContain("flex: none;");
+    // #3257 untouched: the gem still steps aside under marks and control alone; the chip adds no trigger.
     const cost = /\.board \.zone:has\(>\s*\.field-badges :is\(\.activate-control, \.keyword, \.cf-kw-more\)\)\s*>\s*\.card \.cost-gem\s*\{([\s\S]*?)\}/.exec(phone)?.[1] ?? "";
     expect(cost).toContain("visibility: hidden;");
   });

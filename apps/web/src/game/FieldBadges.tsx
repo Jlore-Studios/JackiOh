@@ -2,7 +2,8 @@
 // top-left inner corner of the card's own zone instead of sitting on its face, so the face keeps its
 // whole width for the name, art, attack and health (board.css, "Phone portrait"; the card is not made
 // wider). The stack never leaves its zone: nothing of it reaches into the lane beside it. It may cover
-// the card's art and its cost, whose gem board.css hides while a mark is there (#3257).
+// the card's art and its cost, whose gem board.css hides while a mark is there (#3257); a unit's cost
+// then reads as the stack's head chip instead (#8557).
 //
 // The stack is a sibling of the card root, as the switch (`SwitchButton`, Card.tsx) is, so DEF's
 // rotation never turns or moves it: it starts at the same corner in ATK and DEF. It stops above the
@@ -12,7 +13,8 @@
 // room cannot hold. The Activate control and, while the unit has a mark to draw, the "+n" always stay:
 // where the room is shorter than they are (a DEF card on any phone), they hang over the turned card's
 // top-left by the difference, which extends #3268's call on the control to the "+n", so a unit's marks
-// never vanish with no sign. A named mark is drawn only where it fits. It draws view data only
+// never vanish with no sign. The cost chip folds before any mark does (#8557), into the "+n" words.
+// A named mark is drawn only where it fits. It draws view data only
 // (CLAUDE.md rule 7): the control is `ActivateControls`, which decides nothing, and the marks are the
 // face's own (`KeywordIcons`' markup, which cards.css styles by class). Card.tsx renders it only for a
 // field card on the phone layout (`usePhonePortrait`); every other card keeps both on its face.
@@ -21,15 +23,19 @@ import { useLayoutEffect, useRef, useState, type ReactElement } from "react";
 
 import { keywordKey, type CardView, type Keyword, type UnitView } from "@jackioh/shared";
 
-import { KEYWORD_MARK } from "../cards/index.ts";
+import { costDigits } from "../cards/CardFace.tsx";
+import { KEYWORD_MARK, type FaceCost } from "../cards/index.ts";
 import { formatNumber } from "../i18n/i18n.ts";
 import { keywordChips } from "../cards/MinionFace.tsx";
 import ActivateControls from "./ActivateControl.tsx";
 import FoldedKeywords from "./FoldedKeywords.tsx";
 import type { AnimatingMap, ClickTarget, Highlight } from "./contract.ts";
 
-/** What the stack holds: the Activate control and the marks, each a flex item of it (board.css). */
-const MARKS = ".activate-control, .keyword, .cf-kw-more";
+/**
+ * What the stack holds: the cost chip, the Activate control and the marks, each a flex item of it
+ * (board.css). The cost chip is measured like a mark so it never pushes one off: it folds first.
+ */
+const MARKS = ".activate-control, .keyword, .cf-kw-more, .field-cost";
 
 /** Half a pixel of rounding in the layout does not count as running out. */
 const SLACK_PX = 0.5;
@@ -47,6 +53,11 @@ function overflows(stack: HTMLElement): boolean {
   return bottom > room + SLACK_PX;
 }
 
+/** R432: the folded cost's words, "(N) Cost" as card text writes a specific cost. */
+export function costWords(cost: FaceCost): string {
+  return `(${cost.text}) Cost`;
+}
+
 export type FieldBadgesProps = {
   /** The card as the view lists it: the `UnitView` of a unit, else the face-up `BackrowView`; its `activations` are the control's. */
   card: CardView;
@@ -57,21 +68,24 @@ export type FieldBadgesProps = {
   words: readonly string[];
   /** What joins a list of them (`FaceModel.keywordJoin`). */
   join: string;
+  /** The face's cost (`FaceModel.cost`, SPEC §10.10): a unit's chip while its gem steps aside (#3257, #8557). */
+  cost: FaceCost;
   highlight?: Highlight;
   animating?: AnimatingMap;
   onClick?: (target: ClickTarget) => void;
 };
 
 export default function FieldBadges(props: FieldBadgesProps): ReactElement | null {
-  const { card, unit, keywords } = props;
+  const { card, unit, keywords, cost } = props;
   // A unit whose keywords the face draws as states (Taunt's frame, a Divine Shield's bubble) or that do nothing on the field has no mark to draw.
   // R4747000: the marks run in the face's order, not the view's arrival order.
   const { shown, folded } = keywordChips(keywords, unit?.armor ?? 0);
   const activations = (card.activations ?? []).length;
+  // #8557: never a stack just for the cost: the chip only joins one the control or a mark already drew.
   if (activations === 0 && shown.length === 0 && folded.length === 0) return null;
   const chips = [...shown, ...folded];
   // Keyed by what it draws and by the card's position (a DEF card's room is shorter, board.css), so a change of either starts a fresh measure.
-  return <Stack key={`${unit?.position}:${activations > 0}:${chips.map(keywordKey).join("|")}`} {...props} chips={chips} drawn={shown.length} />;
+  return <Stack key={`${unit?.position}:${activations > 0}:${chips.map(keywordKey).join("|")}:${cost.value}`} {...props} chips={chips} drawn={shown.length} />;
 }
 
 function Stack({
@@ -80,6 +94,7 @@ function Stack({
   keywords: faceKeywords,
   words,
   join,
+  cost,
   highlight,
   animating,
   onClick,
@@ -94,11 +109,13 @@ function Stack({
   const stack = useRef<HTMLSpanElement>(null);
   // `room` counts the named marks drawn, from the face's own cap down to 0, where the "+n" alone stands for every mark. The "+n" is
   // never dropped while the unit has a mark to draw, as the control is not, so the measure stops at 0 even if it still overflows.
-  // A new object forces a measure.
-  const [fit, setFit] = useState({ room: drawn });
+  // `price` is the cost chip: #8557 folds it before any mark, so a glance still reads the cost where the gem stepped
+  // aside (#3257), and never at a mark's expense. A new object forces a measure.
+  const [fit, setFit] = useState({ room: drawn, price: true });
   useLayoutEffect(() => {
     const element = stack.current;
-    if (element !== null && fit.room > 0 && overflows(element)) setFit({ room: fit.room - 1 });
+    if (element !== null && fit.price && overflows(element)) setFit({ room: fit.room, price: false });
+    else if (element !== null && !fit.price && fit.room > 0 && overflows(element)) setFit({ room: fit.room - 1, price: false });
   }, [fit]);
   // A zone that changes size measures again, from the face's cap.
   useLayoutEffect(() => {
@@ -109,7 +126,7 @@ function Stack({
       const now = `${zone.clientWidth}x${zone.clientHeight}`;
       if (now === size) return;
       size = now;
-      setFit({ room: drawn });
+      setFit({ room: drawn, price: true });
     });
     observer.observe(zone);
     return () => observer.disconnect();
@@ -118,8 +135,18 @@ function Stack({
   const keywords = faceKeywords;
   const wordsOf = (keyword: Keyword): string => words[keywords.indexOf(keyword)] ?? keywordKey(keyword);
   const rest = chips.slice(fit.room);
+  // The chip joins a unit's stack only: a face-up backrow card's cost is its own rule (SPEC §10.10, R370).
+  const priced = unit != null && fit.price;
+  // Folded with a mark, the cost reads in the "+n" bubble and title, ahead of the keywords; with no mark
+  // folded there is no "+n" to carry it, so it reads nowhere but the long-press sheet till room returns.
+  const folded = rest.length > 0 && !priced && unit != null ? [costWords(cost), ...rest.map(wordsOf)] : rest.map(wordsOf);
   return (
     <span className="field-badges" ref={stack}>
+      {priced && (
+        <span className="field-cost" data-cost={cost.value} data-tone={cost.tone} data-digits={costDigits(cost.text)}>
+          {cost.text}
+        </span>
+      )}
       <ActivateControls card={card} highlight={highlight} animating={animating} onClick={onClick} />
       {unit != null && chips.length > 0 && (
         <span className="keywords">
@@ -137,7 +164,7 @@ function Stack({
               {"n" in keyword && keyword.n !== undefined ? ` ${formatNumber(keyword.n)}` : ""}
             </span>
           ))}
-          {rest.length > 0 && <FoldedKeywords words={rest.map(wordsOf)} join={join} />}
+          {rest.length > 0 && <FoldedKeywords words={folded} join={join} count={rest.length} />}
         </span>
       )}
     </span>

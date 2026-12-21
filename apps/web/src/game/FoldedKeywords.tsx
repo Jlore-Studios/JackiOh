@@ -15,9 +15,11 @@ export function foldedBubbleTestid(): string {
   return "folded-keywords-full";
 }
 
-export default function FoldedKeywords({ words, join }: { words: readonly string[]; join: string }): ReactElement {
+export default function FoldedKeywords({ words, join, count }: { words: readonly string[]; join: string; count?: number }): ReactElement {
   const { at, open, bubbleId, badge, bubble, toggle, onBlur } = useBubble<HTMLButtonElement>();
   const list = words.join(join);
+  // #8557: the phone's stack folds a unit's cost ahead of its keywords, naming it in the bubble while the
+  // count stays the keywords' own (R4747000); a face's own fold names and counts the same words.
   return (
     <>
       <button
@@ -35,7 +37,7 @@ export default function FoldedKeywords({ words, join }: { words: readonly string
         }}
         onBlur={onBlur}
       >
-        +{formatNumber(words.length)}
+        +{formatNumber(count ?? words.length)}
       </button>
       {at === null
         ? null

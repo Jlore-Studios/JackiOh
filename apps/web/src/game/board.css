@@ -4122,7 +4122,7 @@ button.modifier-badge[data-open="true"] {
   }
 
   /* Flex items shrink by default: the control was squeezed to 12px in a short column. */
-  .board .field-badges :is(.activate-control, .keyword, .cf-kw-more) {
+  .board .field-badges :is(.activate-control, .keyword, .cf-kw-more, .field-cost) {
     flex: none;
   }
 
@@ -4130,6 +4130,40 @@ button.modifier-badge[data-open="true"] {
      of showing under them. */
   .board .zone:has(> .field-badges :is(.activate-control, .keyword, .cf-kw-more)) > .card .cost-gem {
     visibility: hidden;
+  }
+
+  /* #8557: the unit's cost as the stack's head chip, while the face's gem steps aside (above). A
+     static flex item of the stack in the marks' chip shape, gem-toned like the face's gem, so the
+     same glance that reads a mark reads a cost-keyed removal's number. The stack's `max-height`
+     caps it with the rest, so like them it may cover art only, never the name, the attack or the
+     health; where it does not fit it folds into the "+n" words (FieldBadges.tsx). */
+  .board .field-badges .field-cost {
+    display: block;
+    min-width: 2.1em;
+    padding: max(1.5px, 0.8cqmin) max(2.5px, 1.4cqmin);
+    border: 0;
+    border-radius: var(--radius-card-chip);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--mana) 88%, #fff), color-mix(in srgb, var(--mana) 80%, var(--pal-black)));
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--pal-black) 75%, transparent),
+      0 1px 2px color-mix(in srgb, var(--pal-black) 50%, transparent);
+    color: #fff;
+    font-size: var(--type-xs);
+    font-variant-numeric: tabular-nums;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    line-height: 1;
+    text-align: center;
+    text-shadow: 0 1px 1px color-mix(in srgb, var(--pal-black) 80%, transparent);
+    white-space: nowrap;
+  }
+
+  .board .field-badges .field-cost[data-tone="down"] {
+    color: var(--tone-green);
+  }
+
+  .board .field-badges .field-cost[data-tone="up"] {
+    color: var(--tone-cost-red);
   }
 
   /* The marks' wrapper is no box: each mark is a flex item of the stack (the Activate control's

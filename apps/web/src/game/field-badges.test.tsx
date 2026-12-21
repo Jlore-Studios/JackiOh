@@ -198,8 +198,10 @@ describe("#2932 a phone's field unit stands its Activate control and keyword mar
  * mark 12px, and the gap 2px, as on a phone. The stack's marks are laid out one under the other.
  */
 function stubLayout(maxHeight: string): void {
-  const marks = (element: Element): Element[] => [...(element.closest(".field-badges")?.querySelectorAll(".activate-control, .keyword, .cf-kw-more") ?? [])];
-  const heightOf = (element: Element): number => (element.matches(".activate-control") ? 16 : element.matches(".keyword, .cf-kw-more") ? 12 : 0);
+  // #8557: the stack's head cost chip measures like a mark, so it folds before any mark does.
+  const marks = (element: Element): Element[] => [...(element.closest(".field-badges")?.querySelectorAll(".activate-control, .keyword, .cf-kw-more, .field-cost") ?? [])];
+  const heightOf = (element: Element): number =>
+    element.matches(".activate-control") ? 16 : element.matches(".keyword, .cf-kw-more, .field-cost") ? 12 : 0;
   const computed = window.getComputedStyle.bind(window);
   vi.spyOn(window, "getComputedStyle").mockImplementation((element: Element, pseudo?: string | null) =>
     element.classList.contains("field-badges") ? ({ maxHeight } as CSSStyleDeclaration) : computed(element, pseudo),
@@ -291,7 +293,8 @@ describe("#6896 the phone stack's +n opens the keywords it folds", () => {
     fireEvent.click(more());
     const bubble = screen.getByTestId("folded-keywords-full");
     expect(bubble.textContent).toBe(more().getAttribute("title"));
-    expect(bubble.textContent).toMatch(/^Can't Defend.+Rush$/);
+    // #8557: the folded cost reads first, ahead of the keywords in the face's order.
+    expect(bubble.textContent).toMatch(/^\(.+\) Cost.+Can't Defend.+Rush$/);
     expect(more().getAttribute("aria-expanded")).toBe("true");
     fireEvent.pointerDown(document.body);
     expect(screen.queryByTestId("folded-keywords-full")).toBeNull();
@@ -307,5 +310,86 @@ describe("#6896 the phone stack's +n opens the keywords it folds", () => {
     fireEvent.keyDown(more(), { key: " " });
     fireEvent.click(screen.getByTestId("folded-keywords-full"));
     expect(onAction).not.toHaveBeenCalled();
+  });
+});
+
+describe("#8557 the stack carries the unit's cost while its gem steps aside", () => {
+  const gemOf = (id: string): HTMLElement | null => el(id).querySelector(".cost-gem");
+  const chip = (): HTMLElement | null => document.querySelector<HTMLElement>(".field-badges .field-cost");
+  const more = (): HTMLElement | null => document.querySelector<HTMLElement>(".field-badges .cf-kw-more");
+
+  it("an unmarked phone field unit keeps the face gem and gets no stack", () => {
+    restore = stubPhonePortrait(true);
+    renderGame();
+    // `t1` wears only Taunt, drawn as a frame: nothing stands in its zone's corner (b1's stack nearby still carries its own chip).
+    expect(el("card-t1").parentElement?.querySelector(".field-badges")).toBeNull();
+    expect(el("card-t1").parentElement?.querySelector(".field-cost")).toBeNull();
+    expect(gemOf("card-t1")?.getAttribute("data-cost")).toBe("3");
+  });
+
+  it("a marked phone field unit shows its cost in the stack, as the face's gem does", () => {
+    restore = stubPhonePortrait(true);
+    renderGame();
+    const gem = gemOf("card-b1");
+    const cost = chip();
+    expect(gem, "the face gem stays in the DOM; board.css hides it").not.toBeNull();
+    expect(cost, "the stack carries the cost").not.toBeNull();
+    expect(cost?.textContent).toBe(gem?.textContent);
+    expect(cost?.getAttribute("data-cost")).toBe(gem?.getAttribute("data-cost"));
+    expect(cost?.getAttribute("data-tone")).toBe(gem?.getAttribute("data-tone"));
+    // The chip stands at the head of the stack, above the Activate control.
+    expect(cost?.parentElement?.firstElementChild).toBe(cost);
+  });
+
+  it("the same card off phone portrait is unchanged: gem on the face, no stack chip", () => {
+    restore = stubPhonePortrait(false);
+    renderGame();
+    expect(el("card-b1").parentElement?.querySelector(".field-badges")).toBeNull();
+    expect(chip()).toBeNull();
+    expect(gemOf("card-b1")?.getAttribute("data-cost")).toBe("3");
+  });
+
+  it("a DEF unit with no room folds cost into the +n, naming it ahead of the marks", () => {
+    restore = stubPhonePortrait(true);
+    stubLayout("3.7px");
+    renderGame("DEF");
+    expect([...document.querySelectorAll(".field-badges .keyword-icon")]).toHaveLength(0);
+    expect(chip(), "no room: the chip folds").toBeNull();
+    expect(document.querySelector(".field-badges .activate-control"), "the control stays").not.toBeNull();
+    // The count stays the keywords' own: cost folds into the words, not the number.
+    expect(more()?.textContent).toBe("+2");
+    const gem = gemOf("card-b1");
+    expect(more()?.getAttribute("title")).toBe(`(${gem?.textContent}) Cost, Can't Defend, Rush`);
+  });
+
+  it("the opponent's marked unit reads its own cost the same way", () => {
+    restore = stubPhonePortrait(true);
+    const view = baseView({
+      you: emptySide("p1"),
+      opponent: emptySide("p2", {
+        hand: { count: 0 },
+        units: [
+          unit("p2", {
+            instanceId: "e1",
+            defId: "classicplus-076-1",
+            keywords: [{ kind: "Rush" }, { kind: "Can't Defend" }],
+            activations: [PING],
+          }),
+          null,
+          null,
+          null,
+          null,
+        ],
+      }),
+    });
+    render(
+      <CatalogContext.Provider value={lookup}>
+        <Game view={view} legal={[]} onAction={() => undefined} />
+      </CatalogContext.Provider>,
+    );
+    const gem = gemOf("card-e1");
+    const cost = el("card-e1").parentElement?.querySelector<HTMLElement>(":scope > .field-badges .field-cost");
+    expect(cost?.textContent).toBe(gem?.textContent);
+    expect(cost?.getAttribute("data-cost")).toBe(gem?.getAttribute("data-cost"));
   });
 });

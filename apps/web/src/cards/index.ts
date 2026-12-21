@@ -3,7 +3,7 @@
 // files import each other by path, never through this barrel, so it cannot create an import cycle.
 
 export { faceModel, upgradeLines } from "./model.ts";
-export type { FaceModel, InPlay, RolledPower } from "./model.ts";
+export type { FaceCost, FaceModel, InPlay, RolledPower } from "./model.ts";
 export { ALL_TRIBES } from "./frame.ts";
 
 export { CardDefsProvider } from "./refContext.tsx";
