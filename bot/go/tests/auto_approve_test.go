@@ -207,6 +207,8 @@ func TestAutoApprove_WithNoWaitTheJudgesApprovalQueuesItAsItOpens(t *testing.T) 
 	assertIn(t, config.LabelBuild, labels)
 	assertIn(t, config.LabelPriorityLow, labels)
 	assertNotIn(t, config.LabelSuggestion, labels)
+	assertIn(t, config.LabelOriginSuggestion, labels) // #8575: it stays once `bot:suggestion` is off
+	assertNotIn(t, config.LabelOriginSuggestion, h.gh.LabelNames(person.Int("number")))
 	replies := flowBotReplies(h, approve.Int("number"))
 	assertTrue(t, strings.HasPrefix(replies[len(replies)-1],
 		"Approved by itself: the judge, which argues against every suggestion before it approves one, "+
@@ -466,6 +468,7 @@ func TestAutoApprove_ALaterSurveyJudgesASuggestionOpenedWithoutAVerdict(t *testi
 	labels := h.gh.LabelNames(70)
 	assertIn(t, config.LabelBuild, labels)
 	assertNotIn(t, config.LabelSuggestion, labels)
+	assertIn(t, config.LabelOriginSuggestion, labels) // #8575
 	assertEqual(t, len(plan.Unjudged(h.ctx, nil)), 0)
 }
 
@@ -677,4 +680,18 @@ func TestAutoApprove_ALaterSurveyTakesUpThePartWorthBuildingAlone(t *testing.T) 
 	assertEqual(t, declined.Entry(state, 40).Get("salvaged_by"), joy.Get("number"))
 	assertEqual(t, declined.SalvageLines(state), "(none)")
 	assertEqual(t, declined.Salvaged(state, 40, 99), false) // once
+}
+
+// #8575: the pull request built from a judge-approved suggestion carries `origin: suggestion` from its
+// issue, as it carries its difficulty and priority.
+func TestAutoApprove_ThePullRequestOfAnApprovedSuggestionCarriesItsOrigin(t *testing.T) {
+	h := newFlowHarness(t)
+	h.gh.AddIssue(12, fakes.Issue{Labels: flowLabels(config.LabelBuild, config.LabelOriginSuggestion)})
+	_, result := h.night(workFake(map[string]any{"build": workBuilder(map[string]any{"src/game.txt": "v2\n"}),
+		"review": workReviewer(workApprove)}))
+	assertEqual(t, result.Get("status"), "approved")
+	pull := h.gh.ListPulls("open", "bot/issue-12", 200)[0]
+	labels := h.gh.LabelNames(pull.Int("number"))
+	assertIn(t, config.LabelPR, labels)
+	assertIn(t, config.LabelOriginSuggestion, labels)
 }
