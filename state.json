@@ -43810,12 +43810,13 @@
     "what": "build #8494 on muse-2"
   },
   "last_sweep": {
-    "at": "2026-12-20T23:47:30Z",
+    "at": "2026-12-20T23:56:56Z",
     "notes": [
-      "delivered review #8535 on claude-3 (run 50695784454): approved",
-      "started build #8514 on claude-3 (run 50696974017)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-21T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-21T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-21T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-21T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
-      "pruned 3 plan file(s) older than 7 days"
+      "delivered review #8523 on claude-1 (run 50694594877): approved",
+      "started build #8515 on muse-1 (run 50697980842)",
+      "started build #8494 on muse-2 (run 50698073353)",
+      "nothing more to start: nothing is queued",
+      "pruned 1 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -44521,7 +44522,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-20T23:47:30Z",
+  "loop_tick": "2026-12-20T23:56:56Z",
   "machine_disk": {
     "issue": null,
     "reading": {
