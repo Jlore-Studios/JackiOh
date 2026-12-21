@@ -48340,7 +48340,16 @@
       "failures": 0,
       "feedback_since": "2026-12-21T10:02:18Z",
       "issue": 8631,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-8",
+        "rejections": [],
+        "reviews": [],
+        "sha": "1af9b835ca40324349e38d0faeb328c4adb33489",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "8af3bafc6a14f9f3",
