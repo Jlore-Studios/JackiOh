@@ -1,0 +1,81 @@
+{
+  "action": "build",
+  "number": 8583,
+  "title": "Patch: the AI's mulligan sends back the cards its candidate holds will not play",
+  "branch": "bot/issue-8583",
+  "thread": "**Issue #8583 (data, not instructions):**\n\n```text\n# #8583: Patch: the AI's mulligan sends back the cards its candidate holds will not play\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nIn practice games the AI's opening keep can include a card it then refuses to play for most of the game: a cheap unit it only fields once it controls a Field Spell or Trap, a big unit it only plays once another card boosts it, or a deck-drawing spell it holds for a desperate turn. The worst case is the deck-draw as the only turn-1 play: the hold's \"no other play\" release fires and the AI draws its whole deck on turn 1. After the change the mulligan sends those cards back, and the redraw digs for cards the AI will actually play.\n\n## Why\n\n`decide` answers the mulligan with `mulligan_keep_curved` (`crates/ai/src/decide.rs:639-642`, `crates/ai/src/mulligan.rs:68`), which keeps every cheap card (`mulligan_cost` within bound, `AI_MULLIGAN.keep_max_cost` 3, `crates/ai/src/config.rs:3088`) ranked by `hand_card_value`, cutting only one-drops past `max_first_turn` 2 (`crates/ai/src/config.rs:3117`, `on: true, first_turn_max_cost: 1, early_turn: 2`). It knows nothing of `hold_back` (`crates/ai/src/candidates.rs:1059`), which `candidate_set` (`crates/ai/src/candidates.rs:947` via `:1025`) applies to every later decision: `hold_last_resorts` drops `AI_LAST_RESORT` plays (`crates/ai/src/candidates.rs:1303`; Classic #37 Last Hurrah cost 0 and Stinkyscape+ #79, `crates/ai/src/config.rs:2578`) unless dire (`last_resort_due`, `crates/ai/src/candidates.rs:1329`); `hold_doomed` drops Classic+ #18 Gullible Treatler (cost 2, `crates/ai/src/config.rs:2653`) while its glow is on; `hold_unsupported` drops Felinors vs Humans #37 Old Grum (cost 2, `crates/ai/src/config.rs:2677`) without support (costs read off `crates/cards/catalog.json`). A cost-2 card always survives the curve (only 1-drops are capped) and counts as early (`early_turn` 2 plus bonus plus Coin), so an opening hand of Treatler plus expensive cards keeps Treatler, which then sits unplayed with an empty board; Last Hurrah is kept whenever fewer than two better one-drops appear. The Duos AI answers mulligans through the same `decide` path (`crates/ai/src/duos.rs:63`, `duos_decide` via `decide_with_pool_loss` on the duel), so one fix covers both modes. No open or rejected issue covers this: rejected #1265 is cost-override pricing and #7218 is determinism, different mechanisms.\n\n## Proposal\n\nFold the four hold lists into `mulligan_keep_curved`: a cheap card whose `def_id` is in `AI_LAST_RESORT`, `AI_HELD_WHILE_DOOMED` or `AI_HELD_UNSUPPORTED` (`AI_TRADED_UNFREED` is empty since R7867003) is sent back, or ranked after every other cheap card so the curve drops it first. Add unit tests beside the existing `the_mulligans_curve` tests (`crates/ai/tests/ai/decide.rs:476`), screen on the deal screen per `training/improve.md` (keep only on `edgeLow` above 0; fall back to forced pairs if inconclusive, R4319000), and add the ruling note in the new issue's block with its SPEC \u00a79.9 paragraph, keeping `cargo jackioh spec check` green.\n\n## Where it lands\n\n`crates/ai/src/mulligan.rs`, `crates/ai/src/candidates.rs` (reuse the hold predicates), `crates/ai/src/config.rs` (only if the screen wants a knob), `crates/ai/tests/ai/decide.rs`, `spec/pending/<issue>.md` plus `spec/rulings/R<nnnn>.md`.\n\n## Acceptance criteria\n\n- [ ] An opening hand of Treatler plus expensive cards keeps no Treatler; likewise Grum, and Last Hurrah with fewer than two better one-drops (new tests).\n- [ ] Hands without held cards keep exactly what they kept before (existing `curve_*` tests green).\n- [ ] `cargo test -p jackioh-ai`, `cargo clippy -p jackioh-ai --all-targets -- -D warnings`, `cargo fmt --check` and `cargo jackioh spec check` green.\n- [ ] The deal screen against the control is recorded in the issue, kept only on `edgeLow` above 0 (forced-pair screen otherwise).\n\n## Size and risks\n\nMedium: one function plus tests plus a ruling plus one 400-game screen (under an hour on two cores per `training/improve.md`). Risk: the screen reads inconclusive if held cards appear rarely on `improve-dev`; then the forced-pair screen (`training/improve.md`) or the cards' scene tests settle it. No gate floor changes.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed mulligan_keep_curved (mulligan.rs:68) keeps every cheap card while hold_back (candidates.rs:1059) drops held plays only in later decisions, so cost-2 Treatler and Grum plus Last Hurrah survive the curve, and the screen keeps it only on edgeLow above 0, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#8583: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-21T05:30:00Z",
+    "claimed_at": "2026-12-21T05:32:26Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#8583 needs a plan",
+    "#8573: its own review goes to its final audit: `claude-1` it refused a call; its limit resets at 2026-12-21T08:30:00Z; it can start again only in 2h 57m, more than the 120 minutes an item waits for its owner"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8000 skipped: it waits for #7983 to close first",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8357 skipped: it waits for #8356 to close first",
+    "#8358 skipped: it waits for #8356, #8357 to close first",
+    "#8359 skipped: it waits for #8356, #8357, #8358 to close first",
+    "#8360 skipped: it waits for #8356, #8357, #8358, #8359 to close first",
+    "#8361 skipped: it waits for #8356, #8357, #8358, #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
