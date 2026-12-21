@@ -1,0 +1,68 @@
+{
+  "action": "plan",
+  "number": 8620,
+  "title": "Patch: an arena re-queue that loses the race answers already_queued, not a 500",
+  "branch": "bot/issue-8620",
+  "thread": "**Issue #8620 (data, not instructions):**\n\n```text\n# #8620: Patch: an arena re-queue that loses the race answers already_queued, not a 500\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA bot owner's token queues for the Bot Arena. When two queue requests for the same token overlap, only one should win: the loser is documented to get a 409 `already_queued` naming the open ticket. Today the loser can instead get a 500 `internal` error, which looks like the server broke and invites a blind retry. After the fix the loser always gets the documented 409, so a double-click, a retry after a cut connection, or two processes overlapping during a deploy handover all end in the same clear answer.\n\n## Why\n\n`post_queue` in `crates/server/src/bot_api/arena.rs:367` reads the token's latest ticket and refuses an open one with 409 (`:374`-`:383`, as its doc comment at `:363`-`:366` promises), then inserts the new ticket with a plain insert (`:385`-`:405`, insert at `:403`) and no error path. The table has a partial unique index as the race-proof half, `bot_arena_tickets_open_key` (`crates/server/migrations/0120_bot_arena.sql:69`-`:70`), so the loser's insert fails: Postgres surfaces the violation from `tickets_insert` (`crates/server/src/bot_api/arena_store.rs:395`-`:414`; the fake answers `StoreError::Duplicate`, `:708`-`:721`), and `?` turns it into a 500 (`crates/server/src/api/http.rs:230`-`:241`, every non-fenced `StoreError` is `internal`). The person's queue had the same shape and fixed it the same way: its `tickets_profile_queued_key` (migration 0004) plus a catch that re-reads the open ticket and answers 409 (`crates/server/src/api/queue.rs:414`-`:427`). Same-process doubles are serialized by the account's spend turn (`crates/server/src/config.rs:1305`, `RUNNING_MAX = 1`), so the hole is the deploy handover, when two processes keep their own turns (`crates/server/src/economy/spend_slots.rs:10`-`:12`) \u2014 the exact overlap the surrounding code already fences for (`seats_fence` in `start_house_game`, `arena.rs:163`; the fenced `cancel_outdated`, `:589`-`:611`; `cancel_fenced` in the person queue). SPEC \u00a79.14 and R7861004 already promise the 409, so this enforces documented behavior, not a new rule.\n\n## Proposal\n\nMirror the person queue's race-proof half in `post_queue`: wrap the arena ticket insert so that when it fails, the handler re-reads the token's latest ticket; an open ticket answers 409 `already_queued` with its `ticketId`, and only a genuinely missing ticket answers `internal`. No new store method is needed; the unique index already exists. Add a proving test beside the arena suite that makes the insert lose the race (an open ticket committed between the check and the insert) and holds the answer to 409 with no second open row.\n\n## Where it lands\n\n- `crates/server/src/bot_api/arena.rs` (`post_queue`), following `crates/server/src/api/queue.rs` (`enqueue_ticket`)\n- `crates/server/tests/api/bot_arena.rs` (the race test)\n- SPEC \u00a79.14 (no spec change: R7861004 already documents the 409)\n\n## Acceptance criteria\n\n- [ ] Two overlapping `POST /api/bot/v1/arena/queue` calls for one token produce exactly one open ticket: one 200 and one 409 `already_queued` naming it, never a 500.\n- [ ] A lost race during a deploy handover (insert rejected by `bot_arena_tickets_open_key`) answers 409 with the winning `ticketId`.\n- [ ] The existing 409 path (open ticket visible at the read check) and all current `bot_arena.rs` tests still pass.\n- [ ] `cargo test -p jackioh-server --test server actor:: bot_api::` (or the repo's documented subset) is green for the touched areas.\n\n## Size and risks\n\nSmall: one error path in one handler plus one test; no migration, no route or wire change. Risk is low: the catch only converts an `internal` 500 into the already-documented 409, and the re-read runs only when the insert already failed. The main review point is keeping the answer's `ticketId` the winner's, as the person queue does.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed the race: post_queue checks for an open ticket at arena.rs:374-383 then inserts bare at :403, so a lost race on bot_arena_tickets_open_key (0120_bot_arena.sql:70-71) becomes a 500 via http.rs:230-241 instead of R7861004's promised 409, as queue.rs:412-424 already handles, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8620: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it on the planning lane",
+    "#8620: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-21T08:56:12Z",
+    "claimed_at": "2026-12-21T08:58:00Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8000 skipped: it waits for #7983 to close first",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8357 skipped: it waits for #8356 to close first",
+    "#8358 skipped: it waits for #8356, #8357 to close first",
+    "#8359 skipped: it waits for #8356, #8357, #8358 to close first",
+    "#8360 skipped: it waits for #8356, #8357, #8358, #8359 to close first",
+    "#8361 skipped: it waits for #8356, #8357, #8358, #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
