@@ -72568,6 +72568,10 @@
       "8601": {
         "at": "2026-12-21T07:08:17Z",
         "why": "Confirmed on main: Backdrop.tsx:35-41 draws 18 looping particles per half with no shed subscription while motionSlots.ts:237 sheds loops first; freezing past the loops stage with recovery keeps reduced-motion and Low-graphics unchanged."
+      },
+      "8602": {
+        "at": "2026-12-21T07:08:21Z",
+        "why": "Confirmed on main: TradeControl.tsx builds the same offer and button twice (:43-56 vs :80-91, :116-147 vs :158-192) behind one generic send; a shared implementation keeping testids and offer shapes is behavior-identical dedup."
       }
     },
     "auto_approved": [
