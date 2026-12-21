@@ -48681,21 +48681,18 @@
     "what": "build #8000 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-21T11:28:02Z",
+    "at": "2026-12-21T11:42:05Z",
     "notes": [
-      "#8474: approved and green, so its strikes are cleared",
-      "delivered review #8639 on claude-8 (run 50790180668): reviewed",
-      "delivered review #8637 on claude-4 (run 50790048119): reviewed",
-      "delivered review #8636 on claude-7 (run 50789098287): reviewed",
-      "delivered review #8632 on claude-1 (run 50788843003): approved",
-      "started revise #8637 on claude-4 (run 50791388790)",
-      "started review #8616 on claude-7 (run 50791507534)",
-      "started build #8645 on claude-8 (run 50791663995)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is idle, but nothing queued is for it; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #8557 behind #8636 (`apps/web/src/game/Card.tsx`), until 07:34 at most",
+      "delivered review #8643 on claude-1 (run 50792515912): reviewed",
+      "delivered build #8645 on claude-8 (run 50791663995): planned",
+      "delivered review #8616 on claude-7 (run 50791507534): reviewed",
+      "delivered build #8559 on claude-1 (run 50776723290): built",
+      "started review #8647 on claude-1 (run 50793755271)",
+      "started build #8645 on claude-8 (run 50793890876)",
+      "started build #8000 on claude-7 (run 50794025053)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is idle, but nothing queued is for it; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is idle, but nothing queued is for it; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #8557 behind #8636 (`apps/web/src/game/Card.tsx`), until 07:34 at most",
       "pruned 1 plan file(s) older than 7 days",
-      "#8645: typed it Feature",
-      "#8644: typed it Feature",
-      "runner gate: started 0 of 7 waiting run(s); 7 wait for room (89 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "runner gate: started 0 of 7 waiting run(s); 7 wait for room (57 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -49399,7 +49396,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-21T11:28:02Z",
+  "loop_tick": "2026-12-21T11:42:05Z",
   "machine_disk": {
     "issue": null,
     "reading": {
