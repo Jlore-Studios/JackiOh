@@ -44946,9 +44946,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-1",
-      "owner_since": "2026-12-21T04:50:33Z",
-      "owner_why": "its turn came (#8572, which it waited behind, closed), and the lane that approved it resolves it",
+      "owner": "muse-2",
+      "owner_since": "2026-12-21T05:46:15Z",
+      "owner_why": "handed off from `claude-1`: `claude-1` it refused a call; its limit resets at 2026-12-21T08:30:00Z; it can start again only in 2h 43m, more than the 120 minutes an item waits for its owner",
       "pending_request": false,
       "planned_at": "2026-12-21T03:39:53Z",
       "planned_by": "`claude-1` (claude, `sonnet`, medium)",
@@ -45644,10 +45644,10 @@
         "provider": "claude-1"
       },
       "pending_request": false,
-      "provider": "claude-1",
+      "provider": "muse-2",
       "queued_at": "2026-12-21T04:50:33Z",
       "round_tier": "medium",
-      "run_id": "50731018342",
+      "run_id": "pending:8e3120dc-1797831934",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -45667,7 +45667,7 @@
         "run": "50714820132"
       },
       "source": "conflict",
-      "started_at": "2026-12-21T04:51:40Z",
+      "started_at": "2026-12-21T05:46:15Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -46035,9 +46035,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-21T05:45:18Z",
+    "at": "2026-12-21T05:46:15Z",
     "url": "",
-    "what": "revise #8541 on claude-8"
+    "what": "revise #8570 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-21T05:29:19Z",
