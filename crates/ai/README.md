@@ -780,7 +780,9 @@ ships before the AI is trained on it is listing it there. It held the Stinkyscap
 (issue #3573) until fullsend 2's sweep of record measured the AI on it (issue #3574, R3574000), and the
 Felinors vs Humans set from its release (issue #5222, R5222000) until wave 2's sweep of record measured the
 AI on it (issue #5223, R5223002), and the Stinkyscape++ set from its release (issue #5677, R5677000) until
-wave 2's sweep of record measured the AI on it (issue #5678, R5678002); the list is empty. `format`
+wave 2's sweep of record measured the AI on it (issue #5678, R5678002), and the Vainglorious set from its
+release (issue #8144, R8144000) until wave 2's sweep of record measured the AI on it (issue #8000,
+R8000000); the list is empty. `format`
 (R6368000) names a format of the engine's `FORMAT_TABLE`: only its sets' cards are dealt, on top of the
 gate, exactly the deck and rng cursor that gating every shipped set outside it would deal, and absent it
 deals from every set as before. A `lean_set` or an `include` outside the format is refused (a panic), and
@@ -1103,11 +1105,12 @@ weighs each with no list; a premium paid as the Mighty version resolves is the s
 
 **Its release.** No pool or deck deals a held set's card (`query` leaves it out, R380), so the AI deals itself
 none before the set ships and its determinizations sample none. The release that turns the row `Shipped` adds
-the set to `AI_DECK_GATED_SETS` beside it, as R5677000 did for Stinkyscape++ and R8144000 does for Vainglorious
-(`tests/ai/deck.rs`'s R8144000 test pins the list, Vainglorious alone, and changes with it): players' decks hold the set and the AI answers every card,
+the set to `AI_DECK_GATED_SETS` beside it, as R5677000 did for Stinkyscape++ and R8144000 for Vainglorious
+(`tests/ai/deck.rs`'s gate test pins the list, empty since R8000000, and changes with it): players' decks hold the set and the AI answers every card,
 while the AI's own randomized decks deal none of it until the sweep of record the release sets off
 (`.github/workflows/sweep.yml`, R1678000) measures the AI on it; the issue that reads that sweep empties the
-list, `cargo jackioh sweep --write` writing its bans within the set's shadow-ban share, as R5678002 did.
+list, `cargo jackioh sweep --write` writing its bans within the set's shadow-ban share, as R5678002 and
+R8000000 did.
 
 ## Commands
 

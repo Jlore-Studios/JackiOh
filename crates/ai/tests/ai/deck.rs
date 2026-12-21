@@ -1653,26 +1653,32 @@ mod r1390_the_ai_decks_soft_gate {
         }
     }
 
-    /// R8144000, R1390: Vainglorious ships gated (#8144) until its wave 2's sweep of record measures the AI on
-    /// it: at every tier the AI's own decks deal none of it, a lean on it leans on Stinkyscape++, the newest
-    /// set the gate leaves, and a player's random deck deals it.
+    /// R8000000, R8144000, R1390: Vainglorious shipped gated (#8144) until its wave 2's sweep of record
+    /// measured the AI on it (#8000); now the AI's decks are dealt from it at every tier, every card the
+    /// shadow ban leaves, a lean on it leans on it, and a player's random deck still deals it.
     #[test]
-    fn r8144000_r1390_vainglorious_ships_gated_and_the_ai_decks_deal_none_of_it() {
+    fn r8000000_r8144000_r1390_the_gate_is_lifted_and_the_ai_decks_are_dealt_vainglorious_cards() {
         register_cards();
         assert!(SHIPPED_SETS.contains(&SetName::Vainglorious));
-        assert_eq!(AI_DECK_GATED_SETS.to_vec(), vec![SetName::Vainglorious]);
+        assert!(AI_DECK_GATED_SETS.is_empty(), "{AI_DECK_GATED_SETS:?}");
         assert_eq!(
             ungated_lean(Some(SetName::Vainglorious), AI_DECK_GATED_SETS),
-            Some(SetName::StinkyscapePlusPlus)
+            Some(SetName::Vainglorious)
         );
+        let mut dealt = 0;
         for (tier, size, base) in ai_rules() {
             for n in 1..=GATE_SEEDS {
-                let seed = format!("r8144000:{tier}:{n}");
+                let seed = format!("r8000000:{tier}:{n}");
                 let deck = build_ai_deck(&mut create_rng(&seed, 0), size, &options(base.clone()));
                 assert_eq!(deck.len(), size as usize, "{seed}");
-                assert_eq!(of_set(&deck, SetName::Vainglorious), 0, "{seed}: {deck:?}");
+                assert!(
+                    deck.iter().all(|id| !SHADOW_BAN_IDS.contains(&id.as_str())),
+                    "{seed}: a shadow-banned card dealt: {deck:?}"
+                );
+                dealt += of_set(&deck, SetName::Vainglorious);
             }
         }
+        assert!(dealt > 0, "no AI deck held a Vainglorious card");
         let mut player_dealt = 0;
         for n in 1..=GATE_SEEDS {
             let seed = format!("r8144000:player:{n}");
@@ -1688,15 +1694,14 @@ mod r1390_the_ai_decks_soft_gate {
             "no player's random deck held a Vainglorious card"
         );
         for n in 1..=GATE_SEEDS {
-            let seed = format!("r8144000:lean:{n}");
+            let seed = format!("r8000000:lean:{n}");
             let leaning = build_ai_deck(
                 &mut create_rng(&seed, 0),
                 DECK_SIZE,
                 &options(json!({ "leanSet": "Vainglorious" })),
             );
-            assert_eq!(of_set(&leaning, SetName::Vainglorious), 0, "{seed}: {leaning:?}");
             assert!(
-                of_set(&leaning, SetName::StinkyscapePlusPlus) >= lean_floor(DECK_SIZE),
+                of_set(&leaning, SetName::Vainglorious) >= lean_floor(DECK_SIZE),
                 "{seed}: {leaning:?}"
             );
         }
@@ -2134,8 +2139,8 @@ mod r6368000_a_deck_dealt_in_a_format {
         json!({})
     }
 
-    /// An AI deck under a gate on Stinkyscape++ (R1390); `AI_DECK_GATED_SETS` holds Vainglorious alone today
-    /// (R8144000), which no format holds.
+    /// An AI deck under a gate on Stinkyscape++ (R1390); `AI_DECK_GATED_SETS` is empty since R8000000 lifted
+    /// Vainglorious, so this is the one AI deck here a gate holds back.
     fn gated_ai() -> Value {
         json!({ "gatedSets": ["Stinkyscape++"] })
     }

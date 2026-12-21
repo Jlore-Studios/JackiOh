@@ -3151,8 +3151,9 @@ pub const AI_DETERMINIZE: AiDeterminize = AiDeterminize {
 /// thread previews (R1420): `build_ai_deck`'s default `gated_sets`, while a player's random deck
 /// (`gated_sets: Some(vec![])`) is dealt from every set. A lean on a gated set leans on the newest
 /// ungated set instead. A set stays gated until a sweep measures the AI on it (#732, R1885000, R3574000,
-/// R5223002, R5678002). R8144000: Vainglorious ships gated (#8144) until its wave 2's sweep of record.
-pub const AI_DECK_GATED_SETS: &[SetName] = &[SetName::Vainglorious];
+/// R5223002, R5678002). R8144000: Vainglorious shipped gated (#8144) until its wave 2's sweep of record
+/// lifted it (#8000, R8000000), so no set is gated.
+pub const AI_DECK_GATED_SETS: &[SetName] = &[];
 
 /// The most times the AI plays one card instance in a turn; past it the card is no candidate until the
 /// next turn. Only a card that comes back after each play reaches it (#1885: Classic #90 In Too Deep's

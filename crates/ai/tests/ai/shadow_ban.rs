@@ -2821,6 +2821,23 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
         assert!(!AI_DECK_GATED_SETS.contains(&SetName::StinkyscapePlusPlus));
     }
 
+    /// R8000000: wave 2's sweep of record bans at most a fifth of the Vainglorious set's 219 cards, and the
+    /// gate holds none of it.
+    #[test]
+    fn r8000000_the_shadow_ban_holds_at_most_a_fifth_of_the_vainglorious_cards() {
+        jackioh_cards::register_all();
+        let cards = non_token_cards(SetName::Vainglorious);
+        assert_eq!(cards, 219, "the set's numbered cards");
+        let ceiling = shadow_ban_ceiling(SetName::Vainglorious, cards).expect("Vainglorious takes bans");
+        assert_eq!(ceiling, 43, "a fifth of its {cards} cards (R3114001)");
+        let banned = banned_in(SetName::Vainglorious);
+        assert!(
+            banned <= ceiling,
+            "{banned} Vainglorious cards banned, more than {ceiling} (R8000000)"
+        );
+        assert!(!AI_DECK_GATED_SETS.contains(&SetName::Vainglorious));
+    }
+
     /// R5679005: wave 3's unban lane lifted S++ #5, #16, #18 and #37 (`neverPlayed` at Hard on one face
     /// alone), so the shadow ban holds no Stinkyscape++ card. R7563000: a later sweep of record watches the
     /// four, so they leave the unban lane and stay out of the ban. R8388000: the 2026-12-19 sweep of record
@@ -2935,8 +2952,9 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
     #[test]
     fn r732000_the_gate_is_lifted_and_generation_json_counts_the_table() {
         // Generation 9 lifted R1390's gate (#1884, #1885); each later set's lifted with its sweep (R3574000,
-        // R5223002, R5678002); the Vainglorious release (#8144, R8144000) gates that set alone until its wave 2.
-        assert_eq!(AI_DECK_GATED_SETS.to_vec(), vec![SetName::Vainglorious]);
+        // R5223002, R5678002); the Vainglorious release (#8144, R8144000) gated that set alone until its wave
+        // 2's sweep of record lifted it (#8000, R8000000), so no set is gated.
+        assert!(AI_DECK_GATED_SETS.is_empty(), "{AI_DECK_GATED_SETS:?}");
         let record: Value = serde_json::from_str(GENERATION_JSON).expect("generation.json is JSON");
         assert_eq!(record["shadowBan"].as_u64(), Some(SHADOW_BAN.len() as u64));
         assert!(record["generation"].as_i64().unwrap_or_default() >= 9, "{record}");
