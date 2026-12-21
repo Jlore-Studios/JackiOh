@@ -67,8 +67,7 @@ fn first_unit() -> TriggerDef {
     })
 }
 
-/// R8686001, R2476000: on the field, whether this turn's buff is spent, after "The first Unit you play each turn" ("1/1" once it is);
-/// R78 forgets it off the field. Each play was public.
+/// R8686001: whether this turn's buff is spent.
 fn preview() -> PreviewHook {
     condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
         if ctx.zone != ConditionZone::Field {
@@ -288,7 +287,6 @@ mod tests {
         );
     }
 
-    /// R8686001 (R2476000): what the card remembers, shown in its text.
     mod r8686001_shows_what_it_remembers {
         use super::*;
         fn board(def: Value) -> Scenario {

@@ -66,9 +66,7 @@ fn end_of_turn(radiant: bool) -> Hook {
     })
 }
 
-/// R8686001, R2476000: on the field, the card its ends of turn print, after "the printed card": the Warhero
-/// Tokens if its Cry chose them, else The Coin (R3551001), Radiant on the Radiant face. The play's choice was
-/// declared in public (R81) and each shuffle names it (R311).
+/// R8686001: the card its ends of turn print.
 fn preview() -> PreviewHook {
     condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
         if ctx.zone != ConditionZone::Field {
@@ -602,7 +600,6 @@ mod tests {
         }
     }
 
-    /// R8686001 (R2476000): what the card remembers, shown in its text.
     mod r8686001_shows_what_it_remembers {
         use super::*;
         fn board(def: Value) -> Scenario {

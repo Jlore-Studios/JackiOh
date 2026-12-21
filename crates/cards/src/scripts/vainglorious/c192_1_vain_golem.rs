@@ -18,8 +18,7 @@ fn golem_attacks(card: Option<&CardInstance>) -> i64 {
     card.and_then(|card| card.memory.get(ATTACKS)).and_then(Value::as_i64).unwrap_or(0)
 }
 
-/// R8686001, R2476000: on the field, the Minions its Death summons now, after "Death: Summon {units}": those
-/// and one per attack counted (R78 forgets them off the field). Each attack was public.
+/// R8686001: the Minions its Death summons now.
 fn preview() -> PreviewHook {
     condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
         if ctx.zone != ConditionZone::Field {
@@ -163,7 +162,6 @@ mod tests {
         assert_eq!(minions_of(&s, P1).len(), 3, "no after-attack once it is gone");
     }
 
-    /// R8686001 (R2476000): what the card remembers, shown in its text.
     mod r8686001_shows_what_it_remembers {
         use super::*;
         fn board(def: Value) -> Scenario {

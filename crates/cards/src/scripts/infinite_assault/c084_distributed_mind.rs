@@ -33,8 +33,7 @@ fn draws_in(remembered: Option<&Value>, turn: i32) -> i32 {
         .unwrap_or(0)
 }
 
-/// R8686001, R2476000: on the field, this turn's draws of its cap, after "Once per turn" ("Twice" on the
-/// Radiant face); R78 forgets them off the field. Each draw's death was public.
+/// R8686001: this turn's draws of its cap.
 fn preview(cap: i32) -> PreviewHook {
     condition_hook(move |ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
         if ctx.zone != ConditionZone::Field {
@@ -162,7 +161,6 @@ mod tests {
         }
     }
 
-    /// R8686001 (R2476000): what the card remembers, shown in its text.
     mod r8686001_shows_what_it_remembers {
         use super::*;
         fn board(def: Value) -> Scenario {

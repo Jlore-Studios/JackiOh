@@ -82,8 +82,7 @@ fn pick_of(ctx: &EffectContext) -> Option<String> {
     chosen_options(ctx).into_iter().next()
 }
 
-/// R8686001, R2476000: on the field, the downsides taken since the hand last became Radiant, after "from
-/// this" (R78 forgets them off the field). Each pick was public.
+/// R8686001: the downsides taken since the hand last became Radiant.
 fn preview() -> PreviewHook {
     condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
         if ctx.zone != ConditionZone::Field {
@@ -547,7 +546,6 @@ mod tests {
         }
     }
 
-    /// R8686001 (R2476000): what the card remembers, shown in its text.
     mod r8686001_shows_what_it_remembers {
         use super::*;
         fn board(def: Value) -> Scenario {

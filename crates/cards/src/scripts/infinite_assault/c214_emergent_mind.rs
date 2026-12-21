@@ -33,9 +33,7 @@ fn mind() -> Script {
     }
 }
 
-/// R8686001, R2476000: on the field, the plays its next start counts, after "for each card you played last
-/// turn": on its controller's turn the plays so far, which their end remembers; on the opponent's, what that
-/// end remembered (none for a card that arrived since). Each play was public.
+/// R8686001: the plays its next start counts.
 fn preview() -> PreviewHook {
     condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
         if ctx.zone != ConditionZone::Field {
@@ -119,7 +117,6 @@ mod tests {
         }
     }
 
-    /// R8686001 (R2476000): what the card remembers, shown in its text.
     mod r8686001_shows_what_it_remembers {
         use super::*;
         fn board(def: Value) -> Scenario {

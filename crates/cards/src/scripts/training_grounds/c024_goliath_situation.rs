@@ -62,9 +62,7 @@ fn goliath(radiant: bool) -> Script {
     }
 }
 
-/// R8686000, R2476000: the first firing's cost after "that Unit", the dash before it has fired; asked where
-/// its viewer may read the card (face-up, or its controller's own face-down one), and each firing was a
-/// public play at a public price (R56).
+/// R8686000: the first firing's cost after "that Unit", the dash before it has fired.
 fn preview() -> PreviewHook {
     condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
         let first = ctx.self_.memory.get(FIRST).and_then(Value::as_i64).and_then(|cost| i32::try_from(cost).ok());

@@ -20,8 +20,7 @@ fn amount_at<C: ParamContext + ?Sized>(ctx: &C, seen: i64) -> i32 {
     param(ctx, "damage") + param(ctx, "growth") * (seen as i32 - 1)
 }
 
-/// R8686001, R2476000: on the field, what its next start deals, after "Deal {damage} damage": one start more
-/// than its memory has counted (R78 forgets them off it). Each start was public.
+/// R8686001: what its next start deals.
 fn preview() -> PreviewHook {
     condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
         if ctx.zone != ConditionZone::Field {
@@ -154,7 +153,6 @@ mod tests {
         }
     }
 
-    /// R8686001 (R2476000): what the card remembers, shown in its text.
     mod r8686001_shows_what_it_remembers {
         use super::*;
         #[test]

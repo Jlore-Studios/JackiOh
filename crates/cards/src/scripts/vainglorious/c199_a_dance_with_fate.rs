@@ -106,8 +106,7 @@ fn tribute_this() -> ActivationDecl {
     }
 }
 
-/// R8686001, R2476000: on the field, what its next miss deals, after "take {damage} damage", and the streak
-/// it has counted, after "in a row" (R78 forgets both off the field). Each roll was public.
+/// R8686001: what its next miss deals.
 fn preview() -> PreviewHook {
     condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
         if ctx.zone != ConditionZone::Field {
@@ -282,7 +281,6 @@ mod tests {
         assert!(def_ids(&s.pile(P1, "graveyard")).contains(&ID.to_string()));
     }
 
-    /// R8686001 (R2476000): what the card remembers, shown in its text.
     mod r8686001_shows_what_it_remembers {
         use super::*;
         fn board(def: Value) -> Scenario {

@@ -28,8 +28,7 @@ fn highest(ctx: &EffectContext<'_>) -> Option<CardInstance> {
     best.map(|(_, card)| card.clone())
 }
 
-/// R8686001, R2476000: on the field, the card its Cry discarded, after "Discard the highest Cost card in your
-/// hand", the dash when it discarded none (R78 forgets it off the field). The discard was public.
+/// R8686001: the card its Cry discarded.
 fn preview() -> PreviewHook {
     condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
         if ctx.zone != ConditionZone::Field {
@@ -156,7 +155,6 @@ mod tests {
         }
     }
 
-    /// R8686001 (R2476000): what the card remembers, shown in its text.
     mod r8686001_shows_what_it_remembers {
         use super::*;
         fn board(def: Value) -> Scenario {

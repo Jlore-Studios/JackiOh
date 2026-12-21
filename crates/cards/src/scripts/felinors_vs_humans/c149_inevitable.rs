@@ -27,8 +27,7 @@ fn inevitable() -> Script {
     }
 }
 
-/// R8686001, R2476000: on the field, the turns its next end counts (this one included), after "for each turn
-/// this has been on the field"; R78 forgets them off it. Its stay is public.
+/// R8686001: the turns its next end counts.
 fn preview() -> PreviewHook {
     condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
         if ctx.zone != ConditionZone::Field {
@@ -104,7 +103,6 @@ mod tests {
         }
     }
 
-    /// R8686001 (R2476000): what the card remembers, shown in its text.
     mod r8686001_shows_what_it_remembers {
         use super::*;
         fn board(def: Value) -> Scenario {

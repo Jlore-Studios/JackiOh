@@ -40,8 +40,7 @@ fn count() -> TriggerDef {
     .with_when(|ctx, event| enemy_unit_died(&*ctx.state, event, ctx.controller))
 }
 
-/// R8686001, R2476000: on the field, the kills counted toward its next gain, after "Each time you have destroyed {kills}
-/// more Units" (R78 forgets them off the field). Each death was public.
+/// R8686001: the kills counted toward its next gain.
 fn preview() -> PreviewHook {
     condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
         if ctx.zone != ConditionZone::Field {
@@ -165,7 +164,6 @@ mod tests {
         }
     }
 
-    /// R8686001 (R2476000): what the card remembers, shown in its text.
     mod r8686001_shows_what_it_remembers {
         use super::*;
         fn board(def: Value) -> Scenario {

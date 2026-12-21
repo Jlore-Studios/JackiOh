@@ -30,9 +30,7 @@ fn pool(ctx: &EffectContext<'_>) -> (usize, &'static [&'static str]) {
     (done, &ASTEROIDS[..(done + 1).min(ASTEROIDS.len())])
 }
 
-/// R8686001, R2476000: on the field, the largest Asteroid its next trigger may summon, after "incrementally
-/// better", Radiant on the Radiant face: the next pool's last (R78 forgets the triggers off the field). Each
-/// trigger summoned in public.
+/// R8686001: the largest Asteroid its next trigger may summon.
 fn preview() -> PreviewHook {
     condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
         if ctx.zone != ConditionZone::Field {
@@ -279,7 +277,6 @@ mod tests {
         }
     }
 
-    /// R8686001 (R2476000): what the card remembers, shown in its text.
     mod r8686001_shows_what_it_remembers {
         use super::*;
         fn board(def: Value) -> Scenario {

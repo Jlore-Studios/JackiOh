@@ -68,8 +68,7 @@ fn stance_aura() -> AuraHook {
     })
 }
 
-/// R8686001, R2476000: on the field, a check after the stance it holds, as C+ #34 marks its chosen line;
-/// Immune to Spells before any is remembered (R78 forgets it off the field). The stance is on its Units.
+/// R8686001: a check after the stance it holds, as C+ #34 marks its chosen line.
 fn preview() -> PreviewHook {
     condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
         if ctx.zone != ConditionZone::Field {
@@ -367,7 +366,6 @@ mod tests {
         assert!(stances(&s, P2).is_empty());
     }
 
-    /// R8686001 (R2476000): what the card remembers, shown in its text.
     mod r8686001_shows_what_it_remembers {
         use super::*;
         fn board(def: Value) -> Scenario {

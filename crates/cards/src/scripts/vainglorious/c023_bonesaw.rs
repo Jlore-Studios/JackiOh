@@ -17,8 +17,7 @@ const ATTACKS: &str = "attacks";
 /// "The third time".
 const IGNORES_TAUNT_AT: i64 = 3;
 
-/// R8686001, R2476000: on the field, the attacks it has counted toward "The third time" (R78 forgets them off the
-/// field). Each attack was public.
+/// R8686001: the attacks it has counted toward "The third time".
 fn preview() -> PreviewHook {
     condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
         if ctx.zone != ConditionZone::Field {
@@ -178,7 +177,6 @@ mod tests {
         }
     }
 
-    /// R8686001 (R2476000): what the card remembers, shown in its text.
     mod r8686001_shows_what_it_remembers {
         use super::*;
         fn board(def: Value) -> Scenario {

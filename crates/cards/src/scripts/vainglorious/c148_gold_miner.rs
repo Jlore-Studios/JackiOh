@@ -34,8 +34,7 @@ fn becomes_the_kraken() -> TriggerDef {
     .with_when(|ctx, _event| ctx.state.turn > PAST_TURN)
 }
 
-/// R8686001, R2476000: on the field, the Credits its Death gives now, after "Death: Gain {credits} Credits":
-/// those and what it has mined (R78 forgets that off the field). Each end was public.
+/// R8686001: the Credits its Death gives now.
 fn preview() -> PreviewHook {
     condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
         if ctx.zone != ConditionZone::Field {
@@ -156,7 +155,6 @@ mod tests {
         assert_eq!(market_credits_of(s.state(), P1), 0);
     }
 
-    /// R8686001 (R2476000): what the card remembers, shown in its text.
     mod r8686001_shows_what_it_remembers {
         use super::*;
         #[test]

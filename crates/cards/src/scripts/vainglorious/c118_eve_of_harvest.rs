@@ -45,8 +45,7 @@ fn watcher() -> TriggerDef {
     .with_when(|ctx, event| spell_healed(ctx, event).is_some())
 }
 
-/// R8686001, R2476000: on the field, the Health its controller's Spells have healed so far, after "After your Spells
-/// heal {heal} in all" (R78 forgets it off the field). Each hit was public.
+/// R8686001: the Health its controller's Spells have healed so far.
 fn preview() -> PreviewHook {
     condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
         if ctx.zone != ConditionZone::Field {
@@ -156,7 +155,6 @@ mod tests {
         }
     }
 
-    /// R8686001 (R2476000): what the card remembers, shown in its text.
     mod r8686001_shows_what_it_remembers {
         use super::*;
         #[test]

@@ -40,8 +40,7 @@ fn daemon(radiant: bool) -> Script {
     }
 }
 
-/// R8686001, R2476000: on the field, the Health its last end snapshot, after "that snapshot", the dash before
-/// its first end (R78 forgets it off the field). Hero Health is public.
+/// R8686001: the Health its last end snapshot.
 fn preview() -> PreviewHook {
     condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
         if ctx.zone != ConditionZone::Field {
@@ -132,7 +131,6 @@ mod tests {
         }
     }
 
-    /// R8686001 (R2476000): what the card remembers, shown in its text.
     mod r8686001_shows_what_it_remembers {
         use super::*;
         #[test]
