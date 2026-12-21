@@ -44912,9 +44912,11 @@
     "8548": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-21T00:24:57Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-21T01:21:01Z",
         "family": "muse",
@@ -44924,6 +44926,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Spec check is still building; I'll report once it lands.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the perf smoke holds the Duos corpus to a richest forecast\"} -->\n- ## What changed\n- The perf smoke now guards the co-op corpus the way it already guards the 1v1 one:\n- - [`crates/tools/src/perf.rs`](/home/runner/work/_temp/work/item-8537/crates/tools/src/perf.rs): `Samples` tracks a per-seat peak of `forecast.attacks.len()` over the Duos states, merged across passes with `max`; `CorpusCounts` reports it as `maxDuosForecastAttacks`; `measure` fills it without divi\u2026\n- - [`crates/tools/tests/perf.rs`](/home/runner/work/_temp/work/item-8537/crates/tools/tests/perf.rs): new `MIN_DUOS_FORECAST_ATTACKS = 1` floor asserted against `corpus[\"maxDuosForecastAttacks\"]` through an `assert_duos_forecast_floor` helper whose failure names the field and the floor value, plus a\u2026\n- - Same file in `src`: a scratch corpus holding every live record but the co-op one fails `pinned_games` naming `coop seed 1`, the error `corpus()` propagates and the smoke binary exits on.\n- - [`crates/tools/README.md`](/home/runner/work/_temp/work/item-8537/crates/tools/README.md): the `perf` row now says the header and `--json` report the largest 1v1 and Duos lists.\n- No budget constant moved and no daily-only test moved.\n- ## How I tested it\n- One local `perf --smoke --json` run measured the peak at `maxDuosForecastAttacks: 2`, so the floor is half rounded down, minimum 1. Then:\n- - `cargo test -p jackioh-tools --bin jackioh perf::` \u2014 22 passed, including the new missing-co-op test.\n- - `cargo test -p jackioh-tools --test perf` \u2014 2 passed (smoke on the pinned corpus plus the below-floor test), daily test ignored as before.\n- - `cargo fmt --check` clean, `cargo clippy -p jackioh-tools --all-targets -- -D warnings` clean.\n- - `cargo jackioh spec check` \u2014 3994 rulings, 8747 proofs, ok (no ruling added, as planned).\n- ## Decisions the task left open\n- - Floor value `1` from the plan's formula (half the measured peak of 2, rounded down, minimum 1) rather than today's exact peak, so a re-dealt co-op game doesn't flake the smoke. The 1v1 floor line was left untouched.\n- - The below-floor proof is a synthetic report against the assertion helper, since the binary reads only the compiled-in corpus dir and takes no corpus override; the removal case is proved one layer down through `pinned_games`, the same error the binary exits on.\n- A reviewer should look twice at the floor constant: if the co-op game is ever re-recorded with a richer or poorer peak, the `1` may deserve remeasuring, but by design it absorbs that variance.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8537 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8537/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 8537,
       "kind": "review",
       "live": "reviewing",
