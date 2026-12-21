@@ -47444,7 +47444,8 @@
     "8624": {
       "owner": "muse-3",
       "owner_since": "2026-12-21T09:28:37Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8625": {
       "owner": "muse-3",
@@ -73884,13 +73885,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-25T02:04:29Z",
-        "number": 4829,
-        "title": "Patch: the C module's tests preview a set that has not shipped, pinning the accept and refusal paths",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-25T02:18:47Z",
         "number": 4819,
         "title": "Patch: a 1v1 replay's viewer offers Download JSON for the game's own replays, as its list rows and the Duos viewer already do",
@@ -75280,6 +75274,13 @@
         "at": "2026-12-21T09:28:53Z",
         "number": 8623,
         "title": "Patch: one shared touch bubble for every board badge, fold and mark",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-21T09:29:01Z",
+        "number": 8624,
+        "title": "Patch: the hand hint row reuses its card's face instead of crossing for a second one",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
