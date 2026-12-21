@@ -48483,7 +48483,7 @@
         "kind": "revise",
         "model": "opus",
         "provider": "claude-1",
-        "round_tier": "strong",
+        "round_tier": "",
         "rounds_on": 8647,
         "rounds_used": 0,
         "since": "2026-12-21T16:36:50Z",
