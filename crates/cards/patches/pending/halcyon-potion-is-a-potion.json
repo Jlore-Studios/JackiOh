@@ -1,0 +1,18 @@
+{
+  "title": "Halcyon Potion is a Potion",
+  "sources": "#8341",
+  "notes": "The owner's answer to the question Stinkyscape++ Balance Changes VI (#8341) left open: Halcyon Potion (VG #32) carries the Potion tag beside Item and Consumable-Item (R8341011, amending R8341007), so the random Potion pools of Potion Pouch, Book of Potions and Maomao can add it. Card data alone: no script changes, and a replay on an earlier version folds under that version's catalog (R767000).",
+  "player": {
+    "title": "Halcyon Potion is a Potion",
+    "new": [],
+    "balance": [],
+    "changes": [
+      "Halcyon Potion is now a Potion, so a card that adds a random Potion can add it."
+    ],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [
+    "vainglorious-032"
+  ]
+}
