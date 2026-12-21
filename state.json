@@ -48988,6 +48988,8 @@
       }
     },
     "8652": {
+      "action": "build",
+      "asks": [],
       "difficulty_by": {
         "at": "2026-12-21T12:12:51Z",
         "difficulty": "medium",
@@ -48999,11 +49001,20 @@
       "forced": false,
       "interruptions": 0,
       "kind": "build",
+      "live": "building",
+      "owner": "muse-3",
+      "owner_since": "2026-12-21T12:19:37Z",
+      "owner_why": "it took it up",
       "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-21T12:12:51Z",
       "requested_by": "jgoetzmann-bot",
+      "run_id": "pending:086ee0da-1797855536",
+      "runs_on": "ubuntu-latest",
       "spot_check_of": 8639,
-      "stop_requested": false
+      "started_at": "2026-12-21T12:19:37Z",
+      "stop_requested": false,
+      "taken_asks": []
     },
     "8653": {
       "failures": 0,
@@ -49036,9 +49047,9 @@
   },
   "labels_synced": "8af3bafc6a14f9f3",
   "last_run": {
-    "at": "2026-12-21T12:16:19Z",
+    "at": "2026-12-21T12:19:37Z",
     "url": "",
-    "what": "revise #8643 on claude-1"
+    "what": "build #8652 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-21T12:00:23Z",
