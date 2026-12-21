@@ -47162,7 +47162,8 @@
     "8620": {
       "owner": "muse-2",
       "owner_since": "2026-12-21T08:56:01Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "8af3bafc6a14f9f3",
@@ -73578,13 +73579,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T18:57:51Z",
-        "number": 4769,
-        "title": "Patch: the AI reads its Tipsy-blurred cards as blurred",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-24T18:42:59Z",
         "number": 4767,
         "title": "Patch: seedGame checks the route resolved its fixture decks",
@@ -74974,6 +74968,13 @@
         "at": "2026-12-21T08:50:51Z",
         "number": 8619,
         "title": "Patch: tune the standing face-down price the trap-wait fix left untuned",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-21T08:56:09Z",
+        "number": 8620,
+        "title": "Patch: an arena re-queue that loses the race answers already_queued, not a 500",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
