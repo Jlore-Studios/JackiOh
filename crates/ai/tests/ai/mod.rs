@@ -53,6 +53,7 @@ pub mod float_discount;
 pub mod fragile;
 pub mod freeze;
 pub mod fused_activations;
+pub mod fvh_bomb_whisperer_bans;
 pub mod gauntlet;
 pub mod giga_hand;
 pub mod graveyard_plays;
