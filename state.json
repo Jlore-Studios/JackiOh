@@ -48495,7 +48495,7 @@
       "question": "",
       "queued_at": "2026-12-21T16:36:50Z",
       "requested_by": "jgoetzmann-bot",
-      "round_tier": "strong",
+      "round_tier": "",
       "run_id": "50848269044",
       "runs_on": "ubuntu-latest",
       "session": {
