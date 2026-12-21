@@ -48842,6 +48842,13 @@
     "8655": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-21T13:46:42Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "Single-crate tooling change in crates/tools/src/fuzz.rs, so none of the hard lines (engine rules, AI, cross-crate, migration, ~40 files) holds."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
