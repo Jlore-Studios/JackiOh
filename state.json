@@ -45049,11 +45049,11 @@
       "action": "build",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-21T02:20:23Z",
+        "at": "2026-12-21T03:49:44Z",
         "difficulty": "hard",
-        "provider": "muse-1",
-        "tier": "medium",
-        "why": "A migration: the issue proposes a new column plus migration for the arena ticket catalog version"
+        "provider": "claude-6",
+        "tier": "strong",
+        "why": "Rule line 4 (a migration): the change adds migration 0123 with a new catalog_version column on bot_arena_tickets"
       },
       "failures": 0,
       "forced": false,
