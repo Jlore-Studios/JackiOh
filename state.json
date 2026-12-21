@@ -48461,6 +48461,15 @@
       },
       "failures": 0,
       "forced": false,
+      "handoff": {
+        "at": "2026-12-21T11:37:52Z",
+        "family": "claude",
+        "kind": "draft",
+        "notes": "",
+        "provider": "claude-8",
+        "reason": "rated difficulty:hard, which needs a stronger model than this run's to plan it",
+        "trail": "- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (The AI): the change edits an evaluation weight in crates/ai/src/config.rs, which shifts the AI's decisions, and keeping it depends on a 400-game arena screen.\"} -->"
+      },
       "interruptions": 0,
       "kind": "build",
       "live": "building",
