@@ -77,6 +77,12 @@ export const RIFFLE_LEAVES = 6;
 export const HAND_SPRING_MIN_PX = 2;
 
 /**
+ * #8546: how long past a hand card's spring's own end handSpring.ts waits before it ends one still in flight. A browser that
+ * draws frames has ended it by then, so the wait only ends a spring no frame moved, and never cuts one short.
+ */
+export const HAND_SPRING_GRACE_MS = 100;
+
+/**
  * #3341: each board layout's card height, `clamp(minPx, (100cqh - fixedPx) / rows, maxPx)`: `fixedPx`
  * is what the layout spends on everything but cards (gaps, seats, controls, padding), `rows` how many
  * card heights it stacks (the field's four rows and the hand's share). Mirrored in `game/board.css`
