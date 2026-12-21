@@ -190,6 +190,7 @@ fn run(s: &mut Scenario, effect: Effect, controller: PlayerId) {
     state.applied.push(AppliedAction {
         nonce,
         events: bench.events,
+        causes: Vec::new(),
     });
 }
 

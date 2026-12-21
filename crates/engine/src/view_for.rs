@@ -61,9 +61,9 @@ use crate::subsystems::quests::quest_view_of;
 use crate::turn::standing_draw_offer;
 use crate::wire::{
     ActionBody, AnimatedView, BackrowCounters, BackrowView, BlackHoleView, CardDef, CardMark, CardType,
-    CardView, CopiedTextView, CreditView, DrawOfferView, FaceDownBackrowView, GameEvent, GameEventType,
-    GameResult, GlitchOutcome, HandView, HeroPowerView, HeroView, HiddenTargetView, Keyword, KeywordKind,
-    LibraryOverflowOutcome, ManaView, ModePreview, ModifierView, MulliganView, PLAYER_IDS,
+    CardView, CopiedTextView, CreditView, DrawOfferView, EventCause, FaceDownBackrowView, GameEvent,
+    GameEventType, GameResult, GlitchOutcome, HandView, HeroPowerView, HeroView, HiddenTargetView, Keyword,
+    KeywordKind, LibraryOverflowOutcome, ManaView, ModePreview, ModifierView, MulliganView, PLAYER_IDS,
     PendingElsewhereView, PendingOption, PendingPromptView, PendingView, PlayerId, PlayerView, PreviewValue,
     PromptKind, PublicBackrowView, RevealedHandCard, Row, RowFlags, Selection, SideView, TuningChange,
     UnitView, Zone, ZoneName, ZoneRef, opponent_of,
@@ -3063,7 +3063,9 @@ pub fn viewed_of_newest(state: &GameState, viewer: PlayerId, fresh: usize) -> us
 /// §10.8's "last N events for animation": the tail of `state.applied` (the only history, §9.3).
 /// `VIEW_EVENT_LIMIT` is a floor (SPEC §11 R168): the window holds the whole newest action, which can emit
 /// more (#96 plus the §10.7 AI turn), as events are the client's only §10.3 animation channel (BUILD M5-T4).
-fn recent_events(state: &GameState, viewer: PlayerId) -> Vec<GameEvent> {
+///
+/// R8517001: with the window's causes (`causes::view_causes`), a source judged as its event's cards are.
+fn recent_events(state: &GameState, viewer: PlayerId) -> (Vec<GameEvent>, Vec<EventCause>) {
     let all: Vec<&GameEvent> = state
         .applied
         .iter()
@@ -3126,8 +3128,9 @@ fn recent_events(state: &GameState, viewer: PlayerId) -> Vec<GameEvent> {
         voided: true,
         ..replaced.clone()
     };
-    read.iter()
-        .filter(|at| **at >= from)
+    let kept: Vec<usize> = read.iter().copied().filter(|at| *at >= from).collect();
+    let events = kept
+        .iter()
         .map(|&at| {
             redact_event(
                 state,
@@ -3136,7 +3139,16 @@ fn recent_events(state: &GameState, viewer: PlayerId) -> Vec<GameEvent> {
                 if at < voided_until { &earlier } else { &replaced },
             )
         })
-        .collect()
+        .collect();
+    let causes = crate::causes::view_causes(&crate::causes::flatten(&state.applied), &kept, |at, source| {
+        may_read(
+            state,
+            viewer,
+            source,
+            if at < voided_until { &earlier } else { &replaced },
+        )
+    });
+    (events, causes)
 }
 
 // §10.8
@@ -3151,6 +3163,7 @@ pub fn view_for_with_clock(state: &GameState, player_id: PlayerId, clock_ms: Opt
     // One aura table and one Feng Shui judgement for the whole view.
     let auras = AuraTable::new(state);
     let judging = crate::subsystems::feng_shui::judging(state);
+    let (events, causes) = recent_events(state, player_id);
     let mut view = PlayerView {
         viewer: player_id,
         turn: state.turn,
@@ -3159,7 +3172,7 @@ pub fn view_for_with_clock(state: &GameState, player_id: PlayerId, clock_ms: Opt
         you: side_view(state, &auras, judging, player_id, player_id),
         opponent: side_view(state, &auras, judging, opponent_of(player_id), player_id),
         pending: pending_view(state, player_id),
-        events: recent_events(state, player_id),
+        events,
         result: state.result.as_ref().map(|result| GameResult {
             winner: result.winner,
             reason: result.reason,
@@ -3200,6 +3213,8 @@ pub fn view_for_with_clock(state: &GameState, player_id: PlayerId, clock_ms: Opt
         slashed_lane: state.slashed_lane,
         // R3777001: face-down cards the viewer's actions target, with zones.
         hidden_targets: hidden_targets_of(state, player_id),
+        // R8517001: index for index with `events`.
+        causes,
     };
     let defs = match_defs_in(state, &view);
     if !defs.is_empty() {

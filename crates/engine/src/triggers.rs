@@ -519,6 +519,8 @@ pub fn queue_trigger(
         data.insert(crate::trade::TRADED_ID_KEY.to_string(), Value::String(traded));
     }
     data.insert(crate::work::RUN_MARKS_KEY.to_string(), marks);
+    // R8517000: the latest event, until the dispatch names the one that queued it.
+    crate::causes::note_trigger(sink, seq, None);
     let entry = QueuedTrigger {
         id,
         seq,
@@ -552,6 +554,8 @@ pub fn queue_hook(sink: &mut EngineSink<'_>, holder: &TriggerHolder, hook: HookN
         Value::String(holder.zone.as_str().to_string()),
     );
     data.insert("controller".to_string(), player_value(holder.controller));
+    // R8517000: the latest event at queue time.
+    crate::causes::note_trigger(sink, seq, None);
     let entry = QueuedTrigger {
         id,
         seq,
@@ -914,7 +918,24 @@ pub fn dispatch_event(sink: &mut EngineSink<'_>, event: &GameEvent) -> Vec<Queue
     dispatch_event_at(sink, &event.as_rules_read(), at)
 }
 
+/// R8517000: each entry the event queues answers it (`causes::note_trigger`).
 fn dispatch_event_at(sink: &mut EngineSink<'_>, event: &GameEvent, at: Option<usize>) -> Vec<QueuedTrigger> {
+    let queued: IndexSet<u32> = sink.state.trigger_queue.iter().map(|entry| entry.seq).collect();
+    let woken = dispatch_event_now(sink, event, at);
+    let fresh: Vec<u32> = sink
+        .state
+        .trigger_queue
+        .iter()
+        .map(|entry| entry.seq)
+        .filter(|seq| !queued.contains(seq))
+        .collect();
+    for seq in fresh {
+        crate::causes::note_trigger(sink, seq, at);
+    }
+    woken
+}
+
+fn dispatch_event_now(sink: &mut EngineSink<'_>, event: &GameEvent, at: Option<usize>) -> Vec<QueuedTrigger> {
     // R63: a hit of 0 is a report, answered by nothing; R1361: so is a `damageAbsorbed`, an absorbed fatigue
     // draw's included (R240, R1362).
     if let GameEvent::Damage { amount, .. } = event
@@ -1514,6 +1535,7 @@ pub fn run_queued_trigger(sink: &mut EngineSink<'_>, entry: &QueuedTrigger) {
             &entry.resume,
             crate::prompts::ResumeOptions {
                 controller: Some(owner),
+                parent: crate::causes::trigger_parent(sink, entry.seq),
                 ..Default::default()
             },
         );
@@ -1564,6 +1586,7 @@ pub fn run_queued_trigger(sink: &mut EngineSink<'_>, entry: &QueuedTrigger) {
             hook.as_str(),
             crate::prompts::HookResumableOptions {
                 controller: Some(holder.controller),
+                parent: crate::causes::trigger_parent(sink, entry.seq),
                 ..Default::default()
             },
         );
@@ -1608,6 +1631,8 @@ pub fn run_queued_trigger(sink: &mut EngineSink<'_>, entry: &QueuedTrigger) {
         crate::resolve::HookOptions {
             controller: Some(controller),
             data: Some(crate::work::card_data(&entry.resume.data)),
+            // R8517000: the run answers the event that queued it.
+            parent: crate::causes::trigger_parent(sink, entry.seq),
             ..Default::default()
         },
     );
@@ -1704,6 +1729,8 @@ pub struct Frontier {
     pub interaction: Option<(PlayerId, ActionType)>,
     /// R3925000: the interaction hit the loop cap: nothing more offered, text off until the next.
     pub capped: bool,
+    /// R8517000: the action's event causes so far (`causes.rs`), boxed as `death_via` is.
+    pub causes: Box<crate::causes::Causes>,
 }
 
 /// A sink's `Frontier`: its own in an action's first sink, else the parent's, so every loop shares one.

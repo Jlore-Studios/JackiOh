@@ -376,6 +376,7 @@ mod b5_e22_flicker {
         state.applied.push(AppliedAction {
             nonce: "flicker-trap".to_string(),
             events: sink.events.clone(),
+            causes: Vec::new(),
         });
         let theirs = view_for(&state, P1);
         expect_match_object(

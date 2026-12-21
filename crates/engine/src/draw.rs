@@ -866,6 +866,8 @@ pub fn draw_one(sink: &mut EngineSink, player: PlayerId, link: Option<ChainLinkO
         // R68's order.
         let before = sink.events.len();
         // R5928000: the hit is no card's in the fuzz monitor's run record, though a Spell's draw dealt it.
+        // R8517000: a step of the game in the action's causes, where the draw hangs.
+        let frame = crate::causes::open_game(sink, crate::causes::Step::Fatigue);
         #[cfg(feature = "testkit")]
         let run_from = crate::testkit::seams::open_span(sink);
         let dealt = crate::damage::deal_damage(
@@ -879,6 +881,7 @@ pub fn draw_one(sink: &mut EngineSink, player: PlayerId, link: Option<ChainLinkO
         );
         #[cfg(feature = "testkit")]
         crate::testkit::seams::close_source_span(sink, run_from, None);
+        crate::causes::close(sink, frame);
         // The hit's report is its last event (`damage::land_hit`) but the `armorWorn` after it (R5183000).
         let at = (before..sink.events.len())
             .rev()

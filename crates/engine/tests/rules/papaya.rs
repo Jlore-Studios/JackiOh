@@ -388,6 +388,7 @@ mod r831003_each_cell_is_discovered_among_3_random_cells {
         state.applied = vec![AppliedAction {
             nonce: "pp".into(),
             events: events.clone(),
+            causes: Vec::new(),
         }];
         for viewer in [P1, P2] {
             assert_eq!(
@@ -475,6 +476,7 @@ mod r422_every_card_on_the_curve_is_exiled {
         state.applied = vec![AppliedAction {
             nonce: "pp".into(),
             events: answered.events.clone(),
+            causes: Vec::new(),
         }];
         for viewer in [P1, P2] {
             let seen: Vec<Value> = events_json(&view_for(&state, viewer).events, GameEventType::Exiled)

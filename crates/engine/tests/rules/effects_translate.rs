@@ -34,6 +34,7 @@ fn sent(state: &mut GameState, events: Vec<GameEvent>, viewer: PlayerId) -> Valu
     state.applied = vec![AppliedAction {
         nonce: "t".to_string(),
         events,
+        causes: Vec::new(),
     }];
     json_of(&view_for(state, viewer).events)
 }

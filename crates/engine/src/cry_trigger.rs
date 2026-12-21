@@ -548,6 +548,7 @@ fn run_cry_once(sink: &mut EngineSink, run: &CryRun, card: &CardInstance, exits_
                 modes: Some(run.modes.clone()),
                 data: Some(data),
                 exits_from: Some(exits_from),
+                parent: None,
             },
         );
         // ME-ALTPLAY, R1045: fresh-prompt Echo repeats after the parked tail (R113).

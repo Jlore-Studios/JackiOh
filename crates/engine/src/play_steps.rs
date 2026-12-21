@@ -1015,6 +1015,7 @@ fn gifted_hook_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
                 modes: None,
                 data: Some(data),
                 exits_from: None,
+                parent: None,
             },
         );
         if paused(sink) {
@@ -1500,6 +1501,9 @@ fn played_events(sink: &mut EngineSink<'_>, run: &PlayRun, card: &CardInstance, 
     // I32: what the `cardPlayed` does not say, for the fuzz monitor (R70, R5865401).
     #[cfg(feature = "testkit")]
     crate::testkit::seams::record_play_facts(sink, card, run.cast == Some(true));
+    // R8517000: its Cry and Echo runs answer it.
+    let played_at = sink.events.len();
+    crate::causes::note_played(sink, &card.id, played_at);
     sink.events.push(GameEvent::CardPlayed {
         player: run.player,
         instance_id: card.id.clone(),
@@ -2291,6 +2295,8 @@ fn run_script_cry(sink: &mut EngineSink<'_>, run: &PlayRun, face: &CardInstance)
             data: Some(cry_data(run)),
             // R174: step 1's stays (or the cast's).
             exits_from: run.exits_from,
+            // R8517000: the Cry answers its play's `cardPlayed`.
+            parent: crate::causes::played_at(sink, &run.instance_id),
         },
     );
 }
@@ -2961,6 +2967,8 @@ fn resolve_repeat(sink: &mut EngineSink<'_>, run: &mut PlayRun) -> bool {
                         modes: Some(repeat.modes),
                         data,
                         exits_from: repeat.exits_from,
+                        // R8517000: an Echo repeat answers the play's `cardPlayed` too.
+                        parent: crate::causes::played_at(sink, &run.instance_id),
                     },
                 );
             }
@@ -3019,6 +3027,8 @@ fn finish_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
         let judge = find_instance(sink.state, &verdict.source_id).cloned();
         // R5344007: the hit is the judge's, a Field Spell's, in the fuzz monitor's run record, not the
         // effect list of a Spell the play is nested in.
+        // R8517000: and in the action's causes.
+        let frame = crate::causes::open_card(sink, judge.as_ref().map(|card| card.id.clone()), None);
         #[cfg(feature = "testkit")]
         let run_from = crate::testkit::seams::open_span(sink);
         deal_damage(
@@ -3032,6 +3042,7 @@ fn finish_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
         );
         #[cfg(feature = "testkit")]
         crate::testkit::seams::close_source_span(sink, run_from, judge.as_ref());
+        crate::causes::close(sink, frame);
     }
     // R1086: Equip fuses once resolved, no trigger.
     fuse_equip(sink, run);

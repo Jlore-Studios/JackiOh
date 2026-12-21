@@ -1130,6 +1130,7 @@ mod b5_turn_end_sync {
         state.duels[0].applied.push(AppliedAction {
             nonce: format!("{DUOS_NONCE_PREFIX}end:r1:d0:{closing}"),
             events: Vec::new(),
+            causes: Vec::new(),
         });
         let state = ok(&state, A2, end_turn());
 

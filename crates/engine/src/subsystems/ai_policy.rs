@@ -183,13 +183,23 @@ pub fn play_out_turn(sink: &mut EngineSink<'_>, player: PlayerId, options: Polic
 
         // R3925000: `reduce` counted the action as an interaction; count on after its events.
         crate::loop_cap::begin_interaction(sink, Some((player, action.action_type())));
+        // R8517000: the step's own causes, kept with its events in its `applied` entry.
+        let nested_causes = result
+            .state
+            .applied
+            .last()
+            .filter(|entry| entry.events == result.events)
+            .map(|entry| entry.causes.clone())
+            .unwrap_or_default();
         adopt_state(sink, result.state);
         // §10.3: already run; reported (R168's window), not offered again.
         let delivered = result.events.clone();
         // R5432000: the step's fuzz run record joins this one's.
         #[cfg(feature = "testkit")]
         crate::testkit::seams::adopt_nested_stream(sink);
+        let base = sink.events.len();
         sink.events.extend(result.events);
+        crate::causes::adopt_nested(sink, base, &nested_causes);
         crate::triggers::mark_dispatched(sink, &delivered);
         crate::loop_cap::skip_nested(sink);
         actions.push(action);

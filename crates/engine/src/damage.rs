@@ -896,6 +896,7 @@ fn land(
         // R5865000: the client's "!".
         crit: flags.and_then(|flags| flags.crit),
     });
+    let damage_at = sink.events.len() - 1;
     // R5183000: past step 4a, its Armor wears (a canceled or moved hit spent no pool either, R4022000).
     wear_hero_armor(sink, target, absorbed, wears);
 
@@ -932,6 +933,16 @@ fn land(
                 card.last_damaged_by = Some(killer);
             }
             note_death_via(sink, &live.id, KeywordKind::Fragile);
+        }
+    }
+
+    // R8517000: a hit that dooms the unit (lethal, Poisonous, Fragile) is what its `destroyed` answers.
+    if let Some(live) = &unit {
+        let doomed = find_instance(sink.state, &live.id).is_some_and(|card| {
+            card.marked_destroyed == Some(true) || crate::layers::unit_view(sink.state, card).health <= 0
+        });
+        if doomed {
+            crate::causes::note_doomed(sink, &live.id, damage_at);
         }
     }
 

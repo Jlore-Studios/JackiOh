@@ -169,6 +169,8 @@ pub struct ResumeOptions {
     pub hook_card: Option<String>,
     /// R5189000: the kind to mark a run no hook name marks (a delayed effect's step); never stored.
     pub mark: Option<HookKind>,
+    /// R8517000: the event, in the action's list, this run answers (`HookOptions.parent`); never stored.
+    pub parent: Option<usize>,
 }
 
 // The stored records
@@ -641,6 +643,7 @@ pub fn continue_answer(sink: &mut EngineSink<'_>, pending: &PendingChoice, picks
             chosen_from: Some(chosen_from),
             hook_card: None,
             mark: None,
+            parent: None,
         },
     );
     drain_work(sink);
@@ -1090,6 +1093,7 @@ fn run_resume_now(sink: &mut EngineSink<'_>, resume: &Resume, options: ResumeOpt
     if paused.is_none()
         && let Some(kind) = kind
     {
+        let marked_from = sink.events.len();
         match instance.as_ref() {
             Some(card) => {
                 let controller = options.controller.unwrap_or(card.controller);
@@ -1102,6 +1106,10 @@ fn run_resume_now(sink: &mut EngineSink<'_>, resume: &Resume, options: ResumeOpt
                     crate::hook_marks::mark_cardless_hook(sink, card, &resume.def_id, controller, kind);
                 }
             }
+        }
+        // R8517000: the marker answers what its run answers.
+        if options.parent.is_some() && sink.events.len() == marked_from + 1 {
+            crate::causes::anchor_last(sink, options.parent);
         }
     }
 
@@ -1125,8 +1133,14 @@ fn run_resume_now(sink: &mut EngineSink<'_>, resume: &Resume, options: ResumeOpt
             targets: Some(targets),
             modes: Some(modes),
             data: Some(data.clone()),
+            parent: options.parent,
         },
     );
+    // R8517000, R3182000: a run whose card is gone is still named by it.
+    if instance.is_none() {
+        let named = options.hook_card.clone().or(resume.instance_id.clone());
+        crate::causes::name_source(&mut ctx.sink, ctx.frame_at, named);
+    }
     ctx.radiant = resume.radiant;
     // R127: the named script, asked again even with no instance.
     ctx.def_id = Some(resume.def_id.clone());
@@ -1194,6 +1208,9 @@ pub struct HookResumableOptions {
     /// R174: the stays of a play's declared targets (§10.5 step 1), so a card that left the field by the hook
     /// (step 2's Tribute, step 4's trap) is gone for it.
     pub exits_from: Option<u32>,
+    /// R8517000: the event, in the action's list, this run answers (`HookOptions.parent`); never stored.
+    #[serde(skip)]
+    pub parent: Option<usize>,
 }
 
 /// `resolve::run_hook` for a card's own hook whose effects may open a prompt (a Cry, a trigger, an activate);
@@ -1232,6 +1249,7 @@ pub fn run_hook_resumable(
             chosen_from: None,
             hook_card: None,
             mark: None,
+            parent: options.parent,
         },
     )
 }
@@ -1468,6 +1486,7 @@ fn answer_at_random(sink: &mut EngineSink<'_>, args: &OpenPromptArgs, luck: i32)
             chosen_from: Some(chosen_from),
             hook_card: None,
             mark: None,
+            parent: None,
         },
     );
 }

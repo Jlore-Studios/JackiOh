@@ -397,6 +397,7 @@ mod tests {
                     .map(|i| AppliedAction {
                         nonce: format!("earlier-{i}"),
                         events: vec![json_as(json!({ "type": "manaChanged", "player": "p2", "current": i, "max": 4 }))],
+                        causes: Vec::new(),
                     })
                     .collect();
                 for game in [&mut s, &mut plain] {

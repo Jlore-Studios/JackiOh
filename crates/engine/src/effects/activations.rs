@@ -210,6 +210,7 @@ pub fn run_activation(args: ActivationOfArgs) -> Effect {
                 modes: Some(Vec::new()),
                 data: Some(data),
                 exits_from: None,
+                parent: None,
             },
         );
     })

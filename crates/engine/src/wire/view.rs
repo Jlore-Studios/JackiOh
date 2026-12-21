@@ -1803,6 +1803,12 @@ pub struct PlayerView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub hidden_targets: Option<Vec<HiddenTargetView>>,
+    /// R8517000, R8517001: each of `events`' causes, index for index, `parent` an index into `events`; a
+    /// source the viewer may not read is withheld with its parent (the event shows as a root). Empty, and off
+    /// the wire, when every cause in the window is a root's `{}` (D14), so read a missing entry as `{}`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<crate::wire::EventCause>>", optional))]
+    pub causes: Vec<crate::wire::EventCause>,
 }
 
 #[cfg(test)]

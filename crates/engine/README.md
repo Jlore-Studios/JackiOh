@@ -76,6 +76,17 @@ drops `via`, so neither moves a hash. `effects::gain_hero_armor` reports `armorG
 same way (R3857000), and so does `damage::spend_pool` each pool's soak, `damageNullified` (R5045000),
 and `damage::wear_hero_armor` each wear of a hero's own Armor, `armorWorn` (R5183000).
 
+Each event's cause (R8517000) rides beside it, never in it: `causes.rs` keeps a stack of frames in the
+action's `Frontier.causes`, one opened wherever the fuzz monitor's run record opens a span (an
+`EffectContext`, whose `Drop` closes it in every build; a hit a card deals with no list; each game step),
+and stamps the events pushed since with the top frame's source and parent whenever a frame opens or
+closes. The code that runs a list passes the event it answers (`HookOptions.parent`,
+`HookResumableOptions.parent`, `ResumeOptions.parent`: a Cry's `cardPlayed`, a Death's `destroyed`, a
+trigger's queuing event, an Activate's `activated`, a trap's `trapFired`); `causes::anchor_last` gives a
+`trapFired` or a `destroyed` its own. `reduce` hands the list to `AppliedAction.causes`, `view_for`
+redacts it into `PlayerView.causes` (R8517001), and the fuzz monitor's I33 holds it to the run record.
+A dry run keeps none.
+
 ## Purity (CLAUDE.md rule 4)
 
 No clock, no I/O, no environment, no threads, no OS randomness, no hash-ordered collection, no

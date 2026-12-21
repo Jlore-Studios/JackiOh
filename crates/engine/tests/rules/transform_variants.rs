@@ -286,6 +286,7 @@ mod e24_a_card_becomes_a_random_card_of_a_pool_classic_plus_73_1 {
         state.applied.push(AppliedAction {
             nonce: "transform-view".to_string(),
             events,
+            causes: Vec::new(),
         });
         let theirs = events_json(&view_for(state, P2).events, GameEventType::Transformed).pop();
         assert!(theirs.is_some_and(|event| matches_object(

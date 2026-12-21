@@ -252,16 +252,19 @@ pub(crate) fn passes_by(state: &GameState, top: &CardInstance) -> bool {
 /// R7905000: `exile_zone` for the hole; a hole swallowing Dormant piles opens the fuzz monitor's
 /// `GameStep::BlackHole` span around it, which I19 reads as lawful.
 fn swallow_zone(sink: &mut EngineSink<'_>, slot: ZoneSlot) -> bool {
+    // R8517000: and in the action's causes.
+    let swallows = sink.state.black_hole.is_some_and(|hole| hole.swallows_dormant());
+    let frame = if swallows {
+        crate::causes::open_game(sink, crate::causes::Step::Root)
+    } else {
+        None
+    };
     #[cfg(feature = "testkit")]
-    let run_from = sink
-        .state
-        .black_hole
-        .is_some_and(|hole| hole.swallows_dormant())
-        .then(|| crate::testkit::seams::open_span(sink))
-        .flatten();
+    let run_from = swallows.then(|| crate::testkit::seams::open_span(sink)).flatten();
     let swallowed = exile_zone(sink, slot);
     #[cfg(feature = "testkit")]
     crate::testkit::seams::close_game_span(sink, run_from, crate::testkit::seams::GameStep::BlackHole);
+    crate::causes::close(sink, frame);
     swallowed
 }
 

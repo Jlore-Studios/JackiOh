@@ -34,6 +34,8 @@ pub(crate) fn mark_destroyed(state: &mut GameState, card: &CardInstance) {
 /// (R5432000).
 pub(crate) fn mark_destroyed_by(ctx: &mut EffectContext<'_>, card: &CardInstance) {
     mark_destroyed(&mut *ctx.state, card);
+    // R8517000: its death answers what this list answers.
+    crate::causes::note_marked(&mut ctx.sink, &card.id);
     #[cfg(feature = "testkit")]
     crate::testkit::seams::record_destroy_mark(ctx, &card.id);
 }

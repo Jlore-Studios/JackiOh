@@ -235,6 +235,7 @@ fn i6_a_hook_marker_naming_a_readable_card_s_former_definition_hides_nothing() {
             hook: HookKind::Cry,
             hidden_from: None,
         }],
+        causes: Vec::new(),
     });
     let view = view_for(&state, P2);
     assert!(

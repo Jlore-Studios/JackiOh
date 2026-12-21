@@ -580,6 +580,7 @@ fn derive_context<'b>(ctx: &'b mut EffectContext<'_>) -> EffectContext<'b> {
         // R5432000: events are the running card's, in its context's span.
         #[cfg(feature = "testkit")]
         run_from: None,
+        frame_at: None,
     }
 }
 

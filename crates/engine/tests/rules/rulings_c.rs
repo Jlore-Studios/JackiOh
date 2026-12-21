@@ -3739,6 +3739,7 @@ mod spec_11_r150_and_r154_summing_reads_and_the_trapfired_payload_m3_gate {
         state.applied = vec![AppliedAction {
             nonce: seed.to_string(),
             events: sink.events.clone(),
+            causes: Vec::new(),
         }];
         let raw = raw_fired(&sink.events);
         (state, trap, raw)
@@ -3771,6 +3772,7 @@ mod spec_11_r150_and_r154_summing_reads_and_the_trapfired_payload_m3_gate {
         state.applied = vec![AppliedAction {
             nonce: nonce.to_string(),
             events: sink.events.clone(),
+            causes: Vec::new(),
         }];
         raw_fired(&sink.events)
     }
@@ -3845,6 +3847,7 @@ mod spec_11_r150_and_r154_summing_reads_and_the_trapfired_payload_m3_gate {
         state.applied = vec![AppliedAction {
             nonce: "r154".to_string(),
             events: sink.events.clone(),
+            causes: Vec::new(),
         }];
 
         // §10.8's redaction (R97): in its owner's graveyard, public to both (R2734000).
@@ -3867,6 +3870,7 @@ mod spec_11_r150_and_r154_summing_reads_and_the_trapfired_payload_m3_gate {
         state.applied = vec![AppliedAction {
             nonce: "r763".to_string(),
             events: sink.events.clone(),
+            causes: Vec::new(),
         }];
 
         // The control: a fired trap in a public pile reads to both (R2734000).
@@ -3958,6 +3962,7 @@ mod spec_11_r150_and_r154_summing_reads_and_the_trapfired_payload_m3_gate {
         state.applied.push(AppliedAction {
             nonce: "r2734000-restored".to_string(),
             events: sink.events.clone(),
+            causes: Vec::new(),
         });
         assert_eq!(
             seen_by(&view_for::view_for(&state, P1)),

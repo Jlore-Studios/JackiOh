@@ -39,7 +39,7 @@ use crate::subsystems::hero_power::power_ability_of;
 use crate::triggers::{SettleOptions, settle};
 use crate::turn::{answer_draw, can_offer_draw, concede, end_turn, has_standing_draw_offer, offer_draw};
 use crate::wire::{
-    Action, ActionBody, ActionType, GameEvent, GameOverReason, NON_ACTIVE_ACTION_TYPES,
+    Action, ActionBody, ActionType, EventCause, GameEvent, GameOverReason, NON_ACTIVE_ACTION_TYPES,
     PROMPT_OPEN_ACTION_TYPES, Phase, PlayerId, Winner, opponent_of,
 };
 use crate::zones::{BOTH_ROWS, active_units_of, card_at, carried_units_of, slots_of, standing_units_of};
@@ -651,6 +651,7 @@ fn puzzle_policy_step(sink: &mut EngineSink<'_>, action: &Action) -> Result<(), 
     if let Err(error) = apply_action(sink, action) {
         *sink.state = saved;
         sink.events.truncate(events_at);
+        crate::causes::truncate(sink, events_at);
         #[cfg(feature = "testkit")]
         crate::testkit::seams::truncate_run(sink, events_at);
         *sink.rng = rng;
@@ -704,11 +705,14 @@ fn run_autopilot(sink: &mut EngineSink<'_>, player: PlayerId) {
 /// copy or log nonce: it is part of the action that handed the turn over. A refused one changes nothing.
 fn autopilot_step(sink: &mut EngineSink<'_>, action: &Action) -> Result<(), EngineError> {
     // R5432000: the fuzz monitor's run record (a turn played out).
+    // R8517000: and in the action's causes.
+    let frame = crate::causes::open_game(sink, crate::causes::Step::Root);
     #[cfg(feature = "testkit")]
     let run_from = crate::testkit::seams::open_span(sink);
     let stepped = autopilot_step_now(sink, action);
     #[cfg(feature = "testkit")]
     crate::testkit::seams::close_game_span(sink, run_from, crate::testkit::seams::GameStep::Playout);
+    crate::causes::close(sink, frame);
     stepped
 }
 
@@ -720,6 +724,7 @@ fn autopilot_step_now(sink: &mut EngineSink<'_>, action: &Action) -> Result<(), 
     if let Err(error) = apply_action(sink, action) {
         *sink.state = saved;
         sink.events.truncate(events_at);
+        crate::causes::truncate(sink, events_at);
         #[cfg(feature = "testkit")]
         crate::testkit::seams::truncate_run(sink, events_at);
         *sink.rng = rng;
@@ -754,10 +759,11 @@ fn auto_end_due(state: &GameState) -> bool {
     walk.is_continue()
 }
 
-fn remember_nonce(state: &mut GameState, nonce: &str, events: &[GameEvent]) {
+fn remember_nonce(state: &mut GameState, nonce: &str, events: &[GameEvent], causes: Vec<EventCause>) {
     state.applied.push(AppliedAction {
         nonce: nonce.to_string(),
         events: events.to_vec(),
+        causes,
     });
     if state.applied.len() > NONCE_HISTORY {
         let excess = state.applied.len() - NONCE_HISTORY;
@@ -831,6 +837,7 @@ fn reduce_held(state: &GameState, action: &Action, drive_autopilot: bool) -> Red
     #[cfg(feature = "testkit")]
     let stream = crate::testkit::seams::open_stream(&next.seed, &events);
     let mut rng = Rng::new(&next.seed, next.rng_cursor);
+    let causes;
     {
         let mut sink = EngineSink::new(&mut next, &mut events, &mut rng);
         // R3925000: an interaction, counted against the loop cap.
@@ -857,6 +864,8 @@ fn reduce_held(state: &GameState, action: &Action, drive_autopilot: bool) -> Red
             reset_match(&mut sink);
         }
         loop_cap::end_interaction(&sink);
+        // R8517000: the action's causes, kept beside its events.
+        causes = crate::causes::take(&mut sink);
     }
     // R7774010: a Scout's reveal, once the action has settled.
     crate::subsystems::pareto::reveal_scouted(&mut next);
@@ -864,7 +873,7 @@ fn reduce_held(state: &GameState, action: &Action, drive_autopilot: bool) -> Red
     next.rng_cursor = rng.cursor();
     #[cfg(feature = "testkit")]
     crate::testkit::seams::close_stream(stream, &events, true);
-    remember_nonce(&mut next, &action.nonce, &events);
+    remember_nonce(&mut next, &action.nonce, &events, causes);
     ReduceResult {
         state: next,
         events,

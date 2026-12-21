@@ -288,11 +288,13 @@ pub fn start_turn(sink: &mut EngineSink, player: PlayerId) {
 /// R845: one turn's start, extra or not; an extra turn is a whole §2.2 turn.
 fn begin_turn(sink: &mut EngineSink, player: PlayerId, extra: bool) {
     // R5432000: what a turn's start pushes is the game's, in the fuzz monitor's run record.
+    let frame = crate::causes::open_game(sink, crate::causes::Step::Root);
     #[cfg(feature = "testkit")]
     let run_from = crate::testkit::seams::open_span(sink);
     begin_turn_now(sink, player, extra);
     #[cfg(feature = "testkit")]
     crate::testkit::seams::close_game_span(sink, run_from, crate::testkit::seams::GameStep::Turn);
+    crate::causes::close(sink, frame);
 }
 
 fn begin_turn_now(sink: &mut EngineSink, player: PlayerId, extra: bool) {
@@ -672,11 +674,13 @@ fn owe_end_of_turn(sink: &mut EngineSink, player: PlayerId, step: &str, due_befo
 /// closes the log before its last traps.
 pub fn end_turn(sink: &mut EngineSink) {
     // R5432000: what a turn's end pushes is the game's, in the fuzz monitor's run record.
+    let frame = crate::causes::open_game(sink, crate::causes::Step::Root);
     #[cfg(feature = "testkit")]
     let run_from = crate::testkit::seams::open_span(sink);
     end_turn_now(sink);
     #[cfg(feature = "testkit")]
     crate::testkit::seams::close_game_span(sink, run_from, crate::testkit::seams::GameStep::Turn);
+    crate::causes::close(sink, frame);
 }
 
 fn end_turn_now(sink: &mut EngineSink) {

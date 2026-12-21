@@ -1356,6 +1356,41 @@ fn is_zero(value: &i32) -> bool {
     *value == 0
 }
 
+/// `skip_serializing_if` for a depth off the wire at 0 (D14).
+fn is_root_depth(value: &u32) -> bool {
+    *value == 0
+}
+
+/// R8517000: what caused the event beside it in its action's list (`AppliedAction.causes`,
+/// `PlayerView.causes`), never part of the event, so no event serializes differently and no hash moves.
+///
+/// - `sourceId`: the instance whose effect list, trigger, Death, aura or Activate pushed it; absent for a
+///   step of the game (a turn's stage, the state check, combat, fatigue) and the action itself.
+/// - `parent`: the index, in the same list, of the earlier event it answers; absent for a direct result of
+///   the action (a root).
+/// - `depth`: the parent's depth plus one; 0 at a root.
+///
+/// Each field is off the wire at rest (D14), so a root's cause is `{}`. R8517001: a view withholds a source
+/// its viewer may not read, and the parent with it.
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq, Hash)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct EventCause {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub source_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub parent: Option<u32>,
+    #[serde(default, skip_serializing_if = "is_root_depth")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<u32>", optional))]
+    pub depth: u32,
+}
+
 /// B3.4, R386: what one Degrade or Upgrade changed: a `cost` (`costMod`) step, `stats`, a `keyword` added or
 /// removed, an `x` step of a numbered keyword or X (`key` names it), a declared `number`'s step (`key`: the
 /// catalog `params` key) or `plague` counters placed (+) or removed (−), R1748002. `none`: R440's cue on an

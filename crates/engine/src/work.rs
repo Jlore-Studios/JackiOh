@@ -636,13 +636,29 @@ pub fn can_resume(state: &GameState, resume: &Resume) -> bool {
 /// Run one owed item: its sequence's module, or the card-continuation runner (R113). An unknown hook panics:
 /// an item that cannot resume is a lost sequence, never dropped in silence.
 pub fn run_work_item(sink: &mut EngineSink<'_>, item: &WorkItem) {
-    // R5432000: a game step's owed item is that step's in the fuzz monitor's record.
+    // R5432000: a game step's owed item is that step's in the fuzz monitor's record; R8517000: and in the
+    // action's causes.
+    let frame = step_frame_of(&item.resume.hook).and_then(|step| crate::causes::open_game(sink, step));
     #[cfg(feature = "testkit")]
     let run_from = crate::testkit::seams::open_span(sink);
     run_owed_item(sink, item);
     #[cfg(feature = "testkit")]
     if let Some(step) = game_step_of(&item.resume.hook) {
         crate::testkit::seams::close_game_span(sink, run_from, step);
+    }
+    crate::causes::close(sink, frame);
+}
+
+/// R8517000: how a game step's owed item hangs in the action's causes, as `game_step_of` names its step;
+/// `None` for a card's or the play's list.
+fn step_frame_of(hook: &str) -> Option<crate::causes::Step> {
+    use crate::causes::Step;
+    match hook {
+        "@deaths" | "@startOfTurn" | "@endOfTurn" | "@aiTurn" => Some(Step::Root),
+        "@attackWindow" | "@attackSummon" | "@forcedRun" | "@forcedRandom" | "@whenAttacks"
+        | "@afterAttack" | "@combatCopies" | "@afterAttacked" | "@allyAttacked" | "@allyAttack"
+        | "@melee" => Some(Step::Combat),
+        _ => None,
     }
 }
 

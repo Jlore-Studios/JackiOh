@@ -269,6 +269,7 @@ fn r4592003_r5909000_an_event_names_a_card_in_a_revealed_hand_until_the_reveal_e
     state.applied.push(AppliedAction {
         nonce: "scraper-revealed-events".to_string(),
         events: bench.events,
+        causes: Vec::new(),
     });
     assert!(state.players.p2.hand.iter().any(|card| card.id == theirs.id));
 

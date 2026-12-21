@@ -574,10 +574,12 @@ mod r7769005_a_gain_of_a_resource_other_than_mana_is_reported {
         state.applied.push(AppliedAction {
             nonce: "golden".into(),
             events: vec![credits.clone(), gained],
+            causes: Vec::new(),
         });
         bare.applied.push(AppliedAction {
             nonce: "golden".into(),
             events: vec![credits],
+            causes: Vec::new(),
         });
         assert_eq!(view_texts(&state), view_texts(&bare));
     }
@@ -631,10 +633,12 @@ mod r7769005_a_gain_of_a_resource_other_than_mana_is_reported {
                     .filter(|event| !matches!(event, GameEvent::ResourceGained { .. }))
                     .cloned()
                     .collect(),
+                causes: Vec::new(),
             });
             state.applied.push(AppliedAction {
                 nonce: nonce.into(),
                 events,
+                causes: Vec::new(),
             });
         }
         for viewer in [P1, P2] {

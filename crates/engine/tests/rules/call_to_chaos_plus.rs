@@ -315,6 +315,7 @@ mod r423_c_plus_73s_table {
         state.applied = vec![AppliedAction {
             nonce: "upgrade-hidden".into(),
             events,
+            causes: Vec::new(),
         }];
         for viewer in [P1, P2] {
             let upgrades: Vec<Value> = view_for(&state, viewer)

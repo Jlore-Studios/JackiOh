@@ -101,12 +101,18 @@ pub struct EffectContext<'a> {
     /// R5432000: where this list's span begins in the fuzz monitor's run record, closed as the context drops.
     #[cfg(feature = "testkit")]
     pub(crate) run_from: Option<usize>,
+    /// R8517000: this list's frame in the action's causes (`causes::open_card`), closed as the context drops;
+    /// `None` for a context that opened none (a copy's, a dry run's).
+    pub(crate) frame_at: Option<usize>,
 }
 
 impl<'a> EffectContext<'a> {
     /// A context at rest, for tests; the engine's is `resolve::make_context`.
     pub fn new(sink: EngineSink<'a>, controller: PlayerId) -> EffectContext<'a> {
+        let mut sink = sink;
         let events_from = sink.events.len();
+        // R8517000: a test's context names no card.
+        let frame_at = crate::causes::open_card(&mut sink, None, None);
         #[cfg(feature = "testkit")]
         let run_from = crate::testkit::seams::open_span(&sink);
         EffectContext {
@@ -130,6 +136,7 @@ impl<'a> EffectContext<'a> {
             mana_before_play: None,
             #[cfg(feature = "testkit")]
             run_from,
+            frame_at,
         }
     }
 
@@ -143,12 +150,16 @@ impl<'a> EffectContext<'a> {
     }
 }
 
-/// R5432000: events pushed while the context lived are its card's in the fuzz monitor's run record.
-#[cfg(feature = "testkit")]
+/// R5432000: events pushed while the context lived are its card's in the fuzz monitor's run record; R8517000:
+/// and in the action's causes.
 impl Drop for EffectContext<'_> {
     fn drop(&mut self) {
+        #[cfg(feature = "testkit")]
         if let Some(from) = self.run_from.take() {
             crate::testkit::seams::close_card_span(self, from);
+        }
+        if let Some(frame) = self.frame_at.take() {
+            crate::causes::close(&mut self.sink, Some(frame));
         }
     }
 }

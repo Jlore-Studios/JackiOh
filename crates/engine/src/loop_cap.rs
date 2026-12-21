@@ -28,6 +28,8 @@ use crate::wire::{ActionType, GameEvent, PlayerId};
 /// A new interaction (`by`: seat and kind; `None` for setup or a Glitch's reset) restarts the count; a capped
 /// one's leftovers are not offered.
 pub fn begin_interaction(sink: &mut EngineSink<'_>, by: Option<(PlayerId, ActionType)>) {
+    // R8517000: the last one's events take their causes inside it.
+    crate::causes::stamp(sink);
     note_peak(sink);
     if capped(sink) {
         offer_nothing(sink);
@@ -42,6 +44,7 @@ pub fn begin_interaction(sink: &mut EngineSink<'_>, by: Option<(PlayerId, Action
 
 /// A nested `reduce`'s copied-in events (an AI turn's, `ai_policy.rs`) count there, not here.
 pub fn skip_nested(sink: &mut EngineSink<'_>) {
+    crate::causes::stamp(sink);
     let from = sink.events.len();
     let frontier = sink.frontier.get_mut();
     frontier.interaction_from = from;

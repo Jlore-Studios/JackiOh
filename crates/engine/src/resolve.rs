@@ -20,6 +20,9 @@ pub struct HookOptions {
     pub targets: Option<Vec<Selection>>,
     pub modes: Option<Vec<String>>,
     pub data: Option<IndexMap<String, Value>>,
+    /// R8517000: the event, in the action's list, this run answers (a Cry's `cardPlayed`, a Death's
+    /// `destroyed`, a trigger's queuing event); `None` leaves it to `causes::open_card`.
+    pub parent: Option<usize>,
 }
 
 /// A Cry's mana as the play began, kept in the card's data across pauses.
@@ -56,7 +59,9 @@ pub fn make_context<'b>(
     // B2.7, B3.4: its X as Degrade and Upgrade tuned it (`tuning.xOf`), at most `X_CEILING` (R7372001).
     let x = self_.map_or(0, |card| crate::mana::counted_x(sink.state, card));
     let embiggened = self_.and_then(|card| card.embiggened).unwrap_or(false);
-    let sink = sink.reborrow();
+    let mut sink = sink.reborrow();
+    // R8517000: this list's frame in the action's causes, its card the source.
+    let frame_at = crate::causes::open_card(&mut sink, self_.map(|card| card.id.clone()), options.parent);
     // R5432000: the fuzz monitor's run record (`testkit::seams`).
     #[cfg(feature = "testkit")]
     let run_from = crate::testkit::seams::open_span(&sink);
@@ -81,6 +86,7 @@ pub fn make_context<'b>(
         mana_before_play,
         #[cfg(feature = "testkit")]
         run_from,
+        frame_at,
     }
 }
 

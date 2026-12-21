@@ -1946,6 +1946,11 @@ pub struct GameCounters {
 pub struct AppliedAction {
     pub nonce: String,
     pub events: Vec<GameEvent>,
+    /// R8517000: each event's cause, index for index; empty for an entry recorded with none (an older state,
+    /// a search's copy of a view), and off the wire then, so such an entry serializes as before (D14).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<crate::wire::EventCause>>", optional))]
+    pub causes: Vec<crate::wire::EventCause>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]

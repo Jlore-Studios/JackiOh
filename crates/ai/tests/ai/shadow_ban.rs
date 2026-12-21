@@ -2371,6 +2371,7 @@ mod draw_casts_r6622000 {
                 answer: None,
                 on_draw: Some(true),
             }],
+            causes: Vec::new(),
         });
         assert_eq!(draw_casts(&held, &cast, &["core-008"]), vec![0]);
     }

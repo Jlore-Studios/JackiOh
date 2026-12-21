@@ -1164,6 +1164,11 @@ fn run_effect(sink: &mut EngineSink<'_>, run: &ActivationRun) {
         ACTIVATION_DATA_KEY.to_string(),
         serde_json::to_value(&paid).unwrap_or(Value::Null),
     );
+    // R8517000: the ability's effects answer its `activated`.
+    let activated = crate::causes::latest(
+        sink,
+        |event| matches!(event, GameEvent::Activated { instance_id, .. } if *instance_id == run.instance_id),
+    );
     run_hook_resumable(
         sink,
         HookInstance {
@@ -1179,6 +1184,7 @@ fn run_effect(sink: &mut EngineSink<'_>, run: &ActivationRun) {
             modes: Some(run.modes.clone()),
             data: Some(data),
             exits_from: Some(run.exits_from),
+            parent: activated,
         },
     );
     if !paused(sink) {

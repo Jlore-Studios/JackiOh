@@ -73,6 +73,7 @@ fn seen(state: &mut GameState, events: &[GameEvent]) -> PerPlayer<Vec<Value>> {
     state.applied = vec![AppliedAction {
         nonce: "overflow".to_string(),
         events: events.to_vec(),
+        causes: Vec::new(),
     }];
     PerPlayer {
         p1: values(&view_for(state, P1).events),

@@ -1510,6 +1510,8 @@ pub(crate) fn declare_instead(
     };
     let at = sink.events.len();
     sink.events.push(event.clone());
+    // R8517000: inside a Combat step, the attack's events answer its declaration.
+    crate::causes::declared(sink, at);
     withhold_from_frontier(sink, at);
     // The interposer's events stay on the frontier (R100), the declaration the window's alone. Marked always:
     // where a replacement parked behind a prompt (`attack_summon`) the cursor no longer stands at it;
@@ -1582,11 +1584,13 @@ pub(crate) fn force_attack_with(
     allies: bool,
 ) {
     // R5432000: what an attack pushes is the game's, in the fuzz monitor's run record (R4508002).
+    let frame = crate::causes::open_game(sink, crate::causes::Step::Combat);
     #[cfg(feature = "testkit")]
     let run_from = crate::testkit::seams::open_span(sink);
     force_attack_with_now(sink, attacker, target, allies);
     #[cfg(feature = "testkit")]
     crate::testkit::seams::close_game_span(sink, run_from, crate::testkit::seams::GameStep::Combat);
+    crate::causes::close(sink, frame);
 }
 
 fn force_attack_with_now(
@@ -1702,6 +1706,9 @@ pub(crate) fn force_attack_instead(
         forced: true,
         instead_of: instead_of.map(str::to_string),
     });
+    // R8517000: the forced attack's events answer its declaration.
+    let declared_at = sink.events.len() - 1;
+    crate::causes::declared(sink, declared_at);
 
     forced_combat(sink, attacker, target);
 }
@@ -1761,11 +1768,13 @@ pub fn force_attacks_on(
     since: Option<u32>,
 ) {
     // R5432000: the events are the game's, in the fuzz monitor's run record (R4508002).
+    let frame = crate::causes::open_game(sink, crate::causes::Step::Combat);
     #[cfg(feature = "testkit")]
     let run_from = crate::testkit::seams::open_span(sink);
     force_attacks_on_now(sink, attackers, target, since);
     #[cfg(feature = "testkit")]
     crate::testkit::seams::close_game_span(sink, run_from, crate::testkit::seams::GameStep::Combat);
+    crate::causes::close(sink, frame);
 }
 
 fn force_attacks_on_now(
@@ -1907,11 +1916,13 @@ pub fn force_attacks_random(
     since: Option<u32>,
 ) {
     // R5432000: the events are the game's, in the fuzz monitor's run record (R4508002).
+    let frame = crate::causes::open_game(sink, crate::causes::Step::Combat);
     #[cfg(feature = "testkit")]
     let run_from = crate::testkit::seams::open_span(sink);
     force_attacks_random_now(sink, attacker, among, times, since);
     #[cfg(feature = "testkit")]
     crate::testkit::seams::close_game_span(sink, run_from, crate::testkit::seams::GameStep::Combat);
+    crate::causes::close(sink, frame);
 }
 
 fn force_attacks_random_now(
@@ -1990,11 +2001,13 @@ pub fn run_owed_forced_random(sink: &mut EngineSink<'_>, item: &WorkItem) {
 /// restrictions hold.
 pub fn force_attack_own_hero(sink: &mut EngineSink<'_>, attacker: &CardInstance) {
     // R5432000: the events are the game's, in the fuzz monitor's run record (R4508002).
+    let frame = crate::causes::open_game(sink, crate::causes::Step::Combat);
     #[cfg(feature = "testkit")]
     let run_from = crate::testkit::seams::open_span(sink);
     force_attack_own_hero_now(sink, attacker);
     #[cfg(feature = "testkit")]
     crate::testkit::seams::close_game_span(sink, run_from, crate::testkit::seams::GameStep::Combat);
+    crate::causes::close(sink, frame);
 }
 
 fn force_attack_own_hero_now(sink: &mut EngineSink<'_>, attacker: &CardInstance) {
@@ -2023,11 +2036,13 @@ fn force_attack_own_hero_now(sink: &mut EngineSink<'_>, attacker: &CardInstance)
 /// a question owes the rest (R113).
 pub fn run_melee(sink: &mut EngineSink<'_>, attacks: i32) {
     // R5432000: the events are the game's, in the fuzz monitor's run record (R4508002).
+    let frame = crate::causes::open_game(sink, crate::causes::Step::Combat);
     #[cfg(feature = "testkit")]
     let run_from = crate::testkit::seams::open_span(sink);
     run_melee_now(sink, attacks);
     #[cfg(feature = "testkit")]
     crate::testkit::seams::close_game_span(sink, run_from, crate::testkit::seams::GameStep::Combat);
+    crate::causes::close(sink, frame);
 }
 
 fn run_melee_now(sink: &mut EngineSink<'_>, attacks: i32) {

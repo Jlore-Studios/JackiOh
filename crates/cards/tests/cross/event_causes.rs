@@ -1,0 +1,234 @@
+//! R8517000: every event names its cause (its source, its parent, its depth), shown on the issue's four
+//! chains with shipped cards: a Radiant Jogg's Box (C+ #47), a Death that kills a Unit with a Death (IA #17
+//! Cluster Drone), a trap answering an attack (TG #13 Explosive Trap) and a board wipe (Core #17 Flood's
+//! Radiant destroy mode).
+
+use jackioh_engine::PlayerId::{P1, P2};
+use jackioh_engine::testkit::*;
+
+use super::scenario;
+
+const BOX: &str = "classicplus-047";
+const RADIANT_CASTS: usize = 16;
+const DRONE: &str = "infiniteassault-017";
+const HIT_JOB: &str = "core-016";
+const FLOOD: &str = "core-017";
+const DESTROY_ENEMY: &str = "destroy all enemy units";
+const EXPLOSIVE_TRAP: &str = "traininggrounds-013";
+const VANILLA: &str = "core-008";
+const MENACE: &str = "core-019";
+const FILLER: &str = "core-010";
+
+/// The newest action's events and causes, one cause per event, each parent before its child and each depth
+/// its parent's plus one (0 at a root).
+fn caused(s: &Scenario) -> (Vec<GameEvent>, Vec<EventCause>) {
+    let entry = s.state().applied.last().expect("an action was remembered");
+    assert_eq!(entry.events, s.last_events(), "the newest entry is the step's");
+    assert_eq!(entry.causes.len(), entry.events.len(), "one cause per event");
+    for (at, cause) in entry.causes.iter().enumerate() {
+        match cause.parent {
+            Some(parent) => {
+                let parent = parent as usize;
+                assert!(parent < at, "event {at}'s parent {parent} comes after it");
+                assert_eq!(cause.depth, entry.causes[parent].depth + 1, "event {at}'s depth");
+            }
+            None => assert_eq!(cause.depth, 0, "root {at}'s depth"),
+        }
+    }
+    (entry.events.clone(), entry.causes.clone())
+}
+
+fn source_of(cause: &EventCause) -> Option<&str> {
+    cause.source_id.as_deref()
+}
+
+fn played_at(events: &[GameEvent], id: &str) -> usize {
+    events
+        .iter()
+        .position(|event| matches!(event, GameEvent::CardPlayed { instance_id, .. } if instance_id == id))
+        .expect("the card was played")
+}
+
+fn destroyed_at(events: &[GameEvent], id: &str) -> usize {
+    events
+        .iter()
+        .position(|event| matches!(event, GameEvent::Destroyed { instance_id, .. } if instance_id == id))
+        .expect("the unit was destroyed")
+}
+
+/// The `damage` events `source` dealt, by place.
+fn hits_by(events: &[GameEvent], source: &str) -> Vec<usize> {
+    events
+        .iter()
+        .enumerate()
+        .filter(|(_, event)| {
+            matches!(event, GameEvent::Damage { source_id: Some(from), amount, .. } if from == source && *amount > 0)
+        })
+        .map(|(at, _)| at)
+        .collect()
+}
+
+#[test]
+fn r8517000_radiant_joggs_box_casts_hang_under_the_box_and_their_effects_under_each_cast() {
+    for i in 0..60 {
+        let mut s = scenario(json!({
+            "seed": format!("event-causes-box-{i}"),
+            "p1": {
+                "hand": [{ "def": BOX, "radiant": true }, FILLER],
+                "library": [VANILLA, VANILLA, VANILLA],
+                "field": [VANILLA],
+            },
+            "p2": { "hand": [FILLER, FILLER], "field": [VANILLA], "library": [VANILLA, VANILLA] },
+        }));
+        let box_id = s.card(BOX).id.clone();
+        s.play(BOX, json!({}));
+        if s.state().pending.is_some() || s.state().result.is_some() {
+            continue;
+        }
+        let (events, causes) = caused(&s);
+        let opened = played_at(&events, &box_id);
+        assert_eq!(causes[opened], EventCause::default(), "the Box's play is the action's own");
+        let casts: Vec<(usize, String)> = events
+            .iter()
+            .enumerate()
+            .filter_map(|(at, event)| match event {
+                GameEvent::CardPlayed { instance_id, .. } if causes[at].parent == Some(opened as u32) => {
+                    Some((at, instance_id.clone()))
+                }
+                _ => None,
+            })
+            .collect();
+        if casts.len() != RADIANT_CASTS {
+            continue;
+        }
+        let mut effects = 0;
+        for (cast_at, cast_id) in &casts {
+            // Each cast hangs under the Box's play, the Box's doing.
+            assert_eq!(causes[*cast_at].depth, 1);
+            assert_eq!(source_of(&causes[*cast_at]), Some(box_id.as_str()));
+            let resolved = events
+                .iter()
+                .position(|event| matches!(event, GameEvent::CardResolved { instance_id, .. } if instance_id == cast_id));
+            if let Some(resolved) = resolved {
+                assert_eq!(causes[resolved].parent, Some(opened as u32), "{cast_id}'s `cardResolved`");
+                assert_eq!(source_of(&causes[resolved]), Some(box_id.as_str()));
+            }
+            // Its own effects hang under its play, its doing, one deeper.
+            for (at, cause) in causes.iter().enumerate() {
+                if cause.parent == Some(*cast_at as u32) && source_of(cause) == Some(cast_id.as_str()) {
+                    assert_eq!(cause.depth, 2, "event {at} of {cast_id}");
+                    effects += 1;
+                }
+            }
+        }
+        assert!(effects > 0, "some cast did something");
+        return;
+    }
+    panic!("no seed cast all 16 Spells quietly");
+}
+
+#[test]
+fn r8517000_a_death_that_kills_runs_its_death_under_the_destroyed() {
+    let mut s = scenario(json!({
+        "p1": { "hand": [HIT_JOB], "field": [DRONE], "library": [FILLER], "mana": 10 },
+        "p2": { "field": [DRONE, MENACE], "library": [FILLER] },
+    }));
+    let mine = s.unit_at(P1, 1);
+    let theirs = s.unit_at(P2, 1);
+    let menace = s.unit_at(P2, 2);
+    let job = s.card(HIT_JOB).id.clone();
+    s.play(HIT_JOB, json!({ "targets": pick::instance(&theirs) }));
+    let (events, causes) = caused(&s);
+
+    // Hit Job destroys their drone: its death answers the play.
+    let played = played_at(&events, &job);
+    let first = destroyed_at(&events, &theirs.id);
+    assert_eq!(causes[first].parent, Some(played as u32));
+    assert_eq!(causes[first].depth, 1);
+    // Its Death hits my drone, under its `destroyed`, its doing.
+    let hit = hits_by(&events, &theirs.id)
+        .into_iter()
+        .find(|at| matches!(&events[*at], GameEvent::Damage { target_id, .. } if *target_id == mine.id))
+        .expect("the first Death hits my drone");
+    assert_eq!(causes[hit].parent, Some(first as u32));
+    assert_eq!(causes[hit].depth, 2);
+    // My drone's death answers that hit, and its Death hangs under it.
+    let second = destroyed_at(&events, &mine.id);
+    assert_eq!(causes[second].parent, Some(hit as u32));
+    assert_eq!(causes[second].depth, 3);
+    let back = hits_by(&events, &mine.id)
+        .into_iter()
+        .find(|at| matches!(&events[*at], GameEvent::Damage { target_id, .. } if *target_id == menace.id))
+        .expect("the second Death hits their Menace");
+    assert_eq!(source_of(&causes[back]), Some(mine.id.as_str()));
+    assert_eq!(causes[back].parent, Some(second as u32));
+    assert_eq!(causes[back].depth, 4);
+}
+
+#[test]
+fn r8517000_a_trap_answering_an_attack_hangs_under_attack_declared() {
+    let mut s = scenario(json!({
+        "active": "p2",
+        "p1": {
+            "hand": [FILLER],
+            "library": [FILLER, FILLER],
+            "backrow": [{ "def": EXPLOSIVE_TRAP, "faceUp": false, "lane": 2 }],
+        },
+        "p2": { "hand": [FILLER], "field": [VANILLA, MENACE], "library": [FILLER, FILLER] },
+    }));
+    let trap = s.card(EXPLOSIVE_TRAP).id.clone();
+    let attacker = s.unit_at(P2, 1);
+    s.attack(&attacker, "hero");
+    let (events, causes) = caused(&s);
+
+    let declared = events
+        .iter()
+        .position(|event| matches!(event, GameEvent::AttackDeclared { .. }))
+        .expect("the attack is declared");
+    assert_eq!(causes[declared], EventCause::default(), "the attack is the action's own");
+    let fired = events
+        .iter()
+        .position(|event| matches!(event, GameEvent::TrapFired { instance_id, .. } if *instance_id == trap))
+        .expect("the trap fires");
+    assert_eq!(causes[fired].parent, Some(declared as u32));
+    assert_eq!(causes[fired].depth, 1);
+    let hits = hits_by(&events, &trap);
+    assert_eq!(hits.len(), 2, "it hits every enemy Unit");
+    for hit in hits {
+        assert_eq!(source_of(&causes[hit]), Some(trap.as_str()));
+        assert_eq!(causes[hit].parent, Some(fired as u32));
+        assert_eq!(causes[hit].depth, 2);
+    }
+}
+
+#[test]
+fn r8517000_a_board_wipe_hangs_each_destroyed_under_the_wipe_and_each_death_under_its_destroyed() {
+    let mut s = scenario(json!({
+        "p1": {
+            "hand": [{ "def": FLOOD, "radiant": true }],
+            "field": [MENACE],
+            "library": [FILLER, FILLER],
+            "mana": 10,
+        },
+        "p2": { "field": [DRONE, DRONE], "library": [FILLER] },
+    }));
+    let flood = s.card(FLOOD).id.clone();
+    let menace = s.unit_at(P1, 1);
+    let drones = [s.unit_at(P2, 1), s.unit_at(P2, 2)];
+    s.play(FLOOD, json!({ "modes": [DESTROY_ENEMY] }));
+    let (events, causes) = caused(&s);
+
+    let wipe = played_at(&events, &flood);
+    assert_eq!(causes[wipe], EventCause::default());
+    for drone in &drones {
+        let died = destroyed_at(&events, &drone.id);
+        assert_eq!(causes[died].parent, Some(wipe as u32), "{}'s death answers the wipe", drone.id);
+        assert_eq!(causes[died].depth, 1);
+        let hit = hits_by(&events, &drone.id)
+            .into_iter()
+            .find(|at| matches!(&events[*at], GameEvent::Damage { target_id, .. } if *target_id == menace.id))
+            .expect("each Death hits the Menace");
+        assert_eq!(causes[hit].parent, Some(died as u32), "{}'s Death", drone.id);
+        assert_eq!(causes[hit].depth, 2);
+    }
+}

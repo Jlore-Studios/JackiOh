@@ -42,9 +42,17 @@ pub fn on_random_deck_unit(effects: DeckUnitEffects) -> Effect {
         for effect in effects(ctx, &id) {
             (effect.apply)(ctx);
         }
+        // R8517000: the causes follow the events kept.
+        crate::causes::stamp(&mut ctx.sink);
         let reported: Vec<GameEvent> = ctx.sink.events.split_off(from.min(ctx.sink.events.len()));
-        ctx.sink
-            .events
-            .extend(reported.into_iter().filter(|event| !names_card(event, &id)));
+        let kept: Vec<bool> = reported.iter().map(|event| !names_card(event, &id)).collect();
+        ctx.sink.events.extend(
+            reported
+                .into_iter()
+                .zip(kept.iter())
+                .filter(|(_, keep)| **keep)
+                .map(|(event, _)| event),
+        );
+        crate::causes::retain_since(&mut ctx.sink, from, &kept);
     })
 }
