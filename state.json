@@ -47641,6 +47641,15 @@
       "failures": 0,
       "feedback_since": "2026-12-21T10:33:21Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-21T11:10:35Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "",
+        "provider": "claude-1",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null | head -40; sed -n 60,175p apps/web/src/routes/SeriesBanner.tsx\"}\n- Bash: {\"command\": \"python3 - <<'E'\\np='apps/web/src/routes/SeriesBanner.tsx'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\" const stopPolling = pollWhileVisible(() => read(1), SERIES_POLL_SECONDS * MS_PER_SECOND);\\\u2026\n- Bash: {\"command\": \"sed -n 288,336p apps/web/src/routes/SeriesBanner.test.tsx; sed -n 440,470p apps/web/src/routes/SeriesBanner.test.tsx\"}\n- Bash: {\"command\": \"python3 - <<'E'\\np='apps/web/src/routes/SeriesBanner.test.tsx'\\ns=open(p).read()\\nanchor=\\\"\\\"\\\" await advance(PERIOD * 3);\\n expect(reads()).toBe(1);\\n });\\n});\\n\\\"\\\"\\\"\\nnew=\\\"\\\"\\\" await\u2026\n- Bash: {\"command\": \"sleep 240; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8632/897c8655-9e98-403d-a3e2-172617e05780/tasks/bul2gaw14.output | tail -30\", \"timeout\": 300000}\n- Bash: {\"command\": \"cd apps/web && sed -i 's/read(SERIES_BANNER_READ_ATTEMPTS), SERIES_POLL/read(1), SERIES_POLL/' src/routes/SeriesBanner.tsx && pnpm exec vitest run src/routes/SeriesBanner.test.tsx 2>&1 |\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a failed Conquest series read tries again, as the post-game ranks read does\"} --> The review's one finding held, and I fixed it. A failing poll tick no longer starts its own retry chain. **The finding (`SeriesBanner.tsx:145`).** Every tick of the period\u2026"
+      },
       "interruptions": 0,
       "issue": 8622,
       "kind": "revise",
