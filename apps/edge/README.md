@@ -20,7 +20,7 @@ stored file again. It costs one Worker request per download of the module, which
 for a year (`MODULE_CACHE_CONTROL`). Those two prefixes reach
 `src/index.ts`, which hands a request the server routes (below) to the `Server` Durable Object, which runs one container of
 `crates/server/Dockerfile`'s image (`jackioh-server release`: migrate, seed the catalog, serve). The
-custom domains and Access are `infra/cloudflare.tf`'s.
+custom domains and Access are `infra/cloudflare.json`'s.
 
 ## How it behaves
 

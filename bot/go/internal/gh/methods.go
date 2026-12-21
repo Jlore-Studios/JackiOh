@@ -421,7 +421,7 @@ func (x *GitHub) QueueRemoval(nodeID string) map[string]string {
 	}
 }
 
-// Dequeue takes a pull request out of `main`'s merge queue (infra/github.tf); GitHub errors when
+// Dequeue takes a pull request out of `main`'s merge queue (infra/github.json); GitHub errors when
 // it is not in the queue.
 func (x *GitHub) Dequeue(nodeID string) {
 	x.Graphql(
@@ -448,7 +448,7 @@ func (x *GitHub) QueueRefs(branch string) []string {
 
 // QueueEntry is a pull request in a merge queue: its number, and the head commit of its build's
 // `gh-readonly-queue` ref and when the queue made it ("" and zero while it has none: the queue
-// makes one only for the entries it builds, `max_entries_to_build` at once, infra/github.tf).
+// makes one only for the entries it builds, `max_entries_to_build` at once, infra/github.json).
 type QueueEntry struct {
 	Number int
 	Head   string

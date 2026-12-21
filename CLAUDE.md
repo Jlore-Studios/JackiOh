@@ -29,9 +29,9 @@ trap backrow. This file binds every agent, not only Claude.
   the bug.
 - Each crate's and app's `README.md` (`crates/*`, `apps/admin`, `apps/edge`, `apps/web`, `e2e`) is its
   contract: read it before you change that code. So are `infra/README.md` (the hosts' dashboard settings as
-  Terraform) and `bot/go/README.md` (the bots' harness). Also: `docs/issues-and-patches.md` (titles, labels,
-  patch and ruling numbers), `docs/architecture.md`, `training/README.md` and `docs/v0.3.0/SURFACE.md` (every
-  boundary between the crates and the client). Read `docs/repository-secrets.md` before you ask for a secret.
+  JSON records a session applies) and `bot/go/README.md` (the bots' harness). Also:
+  `docs/issues-and-patches.md` (titles, labels, patch and ruling numbers), `docs/architecture.md`,
+  `training/README.md` and `docs/v0.3.0/SURFACE.md` (every boundary between the crates and the client). Read `docs/repository-secrets.md` before you ask for a secret.
 - `CONTRIBUTING.md` is the short form of `docs/issues-and-patches.md`, and it sets American English (#2445).
 - The designer's source notes (`JackiOh_*.md`, `ARCHITECTURE-CCG.md`, the design briefs `docs/*-set*.md`) are
   what REVIEW Part A checks the spec against; read them only when the task is about them.
@@ -165,7 +165,7 @@ built client while you edit; a plain `build` strips `window.__jackioh` and every
 ### CI
 
 - `main` requires five checks, all jobs of `ci.yml`: `rust`, `web`, `e2e smoke`, `db` and `bot selftest`
-  (`infra/github.tf`). Pull requests land through its merge queue: merge `main` into one only when GitHub
+  (`infra/github.json`). Pull requests land through its merge queue: merge `main` into one only when GitHub
   shows a conflict or the queue took it out, and turn auto-merge on once it is ready. A run that shows
   "Waiting" is held by the runner gate (`bot/README.md`, The runner gate).
 - A pull request runs only the jobs that read what it changes (`scripts/ci-scope.sh`'s header): a file a test

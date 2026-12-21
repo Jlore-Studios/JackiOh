@@ -28,7 +28,9 @@ without them.
 ## Changing a setting
 
 A change is one pull request that edits the record, and the session that opens it applies the
-change through the host's API and reads it back. Each host has its own route:
+change through the host's API and reads it back. The session reaches each host through the owner's
+accounts connected to it, so no token sits in a file, a variable or an output. Each host has its own
+route:
 
 | Record | Apply with | Read back with |
 | --- | --- | --- |

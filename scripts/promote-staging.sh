@@ -49,7 +49,7 @@
 # It pushes CAND to staging with the checkout's credentials, which the workflow sets to
 # BOT_GITHUB_TOKEN: GitHub refuses the Actions token a push that changes .github/workflows, and a push
 # the Actions token makes starts no workflow, so deploy-staging.yml would never hear of it. The push
-# is a fast-forward (the `staging` ruleset refuses any other, infra/github.tf). It writes
+# is a fast-forward (the `staging` ruleset refuses any other, infra/github.json). It writes
 # `moved=true` and `sha=<CAND>` to GITHUB_OUTPUT when staging moved.
 #
 # apps/web/src/net/promote-staging.test.ts holds it, against a throwaway repository and a stand-in
