@@ -48427,11 +48427,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-21T11:36:04Z",
+        "at": "2026-12-21T11:51:05Z",
         "difficulty": "hard",
-        "provider": "muse-3",
-        "tier": "medium",
-        "why": "Rule 2 (The AI: its decisions or its search (crates/ai/src/)) decides it: the change retunes AI_EVAL.hero_affliction pricing in crates/ai/src/."
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "Rule 2 (The AI: its decisions or its search, crates/ai/src/) decides it: the change retunes AI_EVAL.hero_affliction, which the AI's evaluation and reply valuation read"
       },
       "failures": 0,
       "forced": false,
