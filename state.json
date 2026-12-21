@@ -48679,6 +48679,13 @@
     "8650": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-21T12:52:51Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "medium",
+        "why": "No rule line holds: a web-only rename that touches 4 files, with no engine, AI, cross-crate or migration change."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
