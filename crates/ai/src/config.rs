@@ -2035,7 +2035,7 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // R8571000: set by the standing_traps scenes (three Mr. Vanillas against 30 health and a (4), 16 seeds):
     // fresh, the AI swings on 8; four of its turns on it swung on 8 at 0, 12 at 2.0 and 15 at 3.0. #8619, at
     // 6.0: 400 games on improve-dev, 202-198, edge +0.010 (-0.010 to +0.030), 4 decided (3–1), 30 diverged
-    // vs control 92d10ce46: inconclusive (R4319000), kept at 3.0.
+    // vs control 92d10ce46: inconclusive, kept at 3.0.
     standing_face_down: 3.0,
     library_card: 0.1,
     library_comfort: 10.0,
@@ -2834,11 +2834,9 @@ pub const AI_TRIGGER_PROBE_DAMAGE: i32 = 1;
 pub const AI_PLAY_TRIGGER_PROBE_NODES: usize = 8;
 
 /// R8571000: the most turns of the seat's an enemy face-down card's standing price counts
-/// (`AI_EVAL.standing_face_down` each, `evaluate::standing_face_down`).
-/// #8619, at 4: 400 games on improve-dev, 200-200, edge 0.000 (0.000 to 0.000), 0 decided (0–0), 1
-/// diverged vs control 92d10ce46: inconclusive (R4319000), kept at 8. #8619, at 16: 400 games on
-/// improve-dev, 200-200, edge 0.000 (0.000 to 0.000), 0 decided (0–0), 0 diverged vs control
-/// 92d10ce46: inconclusive (R4319000), kept at 8.
+/// (`evaluate::standing_face_down`). #8619, at 4 and at 16: each 400 games on improve-dev, 200-200, edge
+/// 0.000 (0.000 to 0.000), 0 decided (0–0), 1 and 0 diverged vs control 92d10ce46: inconclusive
+/// (R4319000), kept at 8.
 pub const AI_STANDING_FACE_DOWN_TURNS: i32 = 8;
 
 /// R7322000: the most nodes a decision's Trap reveal probes (`evaluate::trap_prices`) spend: about two
