@@ -45976,9 +45976,11 @@
     "8598": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-21T06:21:44Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-21T06:46:59Z",
         "family": "muse",
@@ -45988,6 +45990,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a failed post-game ranks read tries again before giving up on the rank moves\"} -->\n- What changed: `useMatchRanks` in [match.tsx](/home/runner/work/_temp/work/item-8589/apps/web/src/routes/match.tsx) no longer drops its retry on the two failure legs. A rejected `GET /api/matches/:id/ranks` and an answer that parses to no ranks body now schedule the same bounded retry the unrecorded\u2026\n- How I tested it:\n- - `pnpm --dir apps/web test src/routes/match.test.tsx` \u2014 105 passed (102 existing plus 3 new), including the new rejection-retries case (first two post-game reads reject, moves appear on the third, 4 reads total), the malformed-body case (garbled post-game answer keeps pre-game ranks visible, moves\u2026\n- - `pnpm --dir apps/web typecheck` clean; `eslint` on both touched files clean; `cargo jackioh spec check` ok (4005 rulings, 8771 proofs); `cargo fmt --check` clean. No Rust touched, so no clippy/testkit run applied.\n- Decisions the issue didn't settle:\n- - A garbled post-game body keeps the last good ranks on screen instead of calling `setRanks(null)`, because blanking the `match-ranks` banner for a beat would be worse than showing slightly stale ranks; the initial-load `null` behavior is unchanged.\n- - Failed and garbled attempts count against the same `reads` budget rather than a separate failure budget, so total reads after game over never exceed `1 + MATCH_RANKS_READ_ATTEMPTS`.\n- - No new ruling or spec change: R2388000 already describes this retry budget, and the fix stays inside it.\n- Reviewers should look twice at the `scheduleRetry`/`read` mutual recursion in the effect (function declarations, so no use-before-define issue) and the `stubReads` change (an `Error` entry now rejects instead of resolving).\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8589 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8589/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 8589,
       "kind": "review",
       "live": "reviewing",
