@@ -26,6 +26,7 @@ import {
   treatedKinds,
   type KeywordLayer,
 } from "./keywordVisuals.ts";
+import { CardFace } from "./CardFace.tsx";
 import { MinionFace, keywordChips } from "./MinionFace.tsx";
 import { faceModel } from "./model.ts";
 import { readSheet } from "../test/setup.ts";
@@ -751,5 +752,70 @@ describe("R5357000 a GIGA unit's frame already shows GIGA, so the board draws no
     expect(cf.querySelector(".cf-kw-more")).toBeNull();
     expect(cf.querySelectorAll(".keywords > [data-keyword]")).toHaveLength(chips.length);
     expect(cf.querySelector('.keywords > [data-keyword="GIGA"]')?.getAttribute("data-chip")).toBe("hidden");
+  });
+});
+
+describe("R8394000 the Death and Durability icons are marks apart from the keyword chips", () => {
+  const THREE: Keyword[] = [{ kind: "Rush" }, { kind: "Lifesteal" }, { kind: "Windfury" }];
+  const visibleChips = (cf: HTMLElement): HTMLElement[] => [...cf.querySelectorAll<HTMLElement>(".keywords > [data-keyword]:not([data-chip='hidden'])")];
+  const mark = (cf: HTMLElement, kind: "death" | "durability"): HTMLElement | null => cf.querySelector<HTMLElement>(`.board-marks > [data-mark="${kind}"]`);
+
+  it("R8394000 a unit whose view says it has a Death ability shows the Death icon, and one without shows none", () => {
+    const withDeath = mark(renderUnit({ hasDeath: true }), "death");
+    expect(withDeath?.getAttribute("aria-label")).toBe("Death");
+    expect(withDeath?.getAttribute("title")).toBe("Death");
+    expect(mark(renderUnit({}), "death")).toBeNull();
+  });
+
+  it("R8394000 the Death icon follows the view's flag alone, never a guess from the card's text", () => {
+    // A card that prints Death text, its view saying the unit has lost the ability (Vanilla, R115): no icon.
+    const cf = renderUnit({ vanilla: true, keywords: [] });
+    expect(mark(cf, "death")).toBeNull();
+    expect(cf.querySelector(".board-marks")).toBeNull();
+  });
+
+  it("R8394000 three on-field keywords and a Death ability show all three chips, no +n, and the Death icon", () => {
+    const cf = renderUnit({ keywords: THREE, hasDeath: true });
+    expect(visibleChips(cf)).toHaveLength(3);
+    expect(cf.querySelector(".cf-kw-more")).toBeNull();
+    expect(mark(cf, "death")).not.toBeNull();
+    expect(cf.querySelector(".keywords [data-mark]")).toBeNull();
+  });
+
+  it("R8394000 Durability is no chip: it reads the count left, 3, then 2, then 0, and keeps its hidden badge", () => {
+    expect(keywordChips([{ kind: "Durability", n: 3 }], 0)).toEqual({ shown: [], folded: [] });
+    for (const left of [3, 2, 0]) {
+      const cf = renderUnit({ keywords: [{ kind: "Durability", n: left }] });
+      const icon = mark(cf, "durability");
+      expect(icon?.getAttribute("data-n")).toBe(String(left));
+      expect(icon?.textContent).toContain(String(left));
+      expect(icon?.getAttribute("aria-label")).toBe(`Durability ${left}`);
+      expect(icon?.getAttribute("title")).toBe(`Durability ${left}`);
+      expect(visibleChips(cf)).toHaveLength(0);
+      expect(cf.querySelector(".keywords > [data-keyword='Durability']")?.getAttribute("data-chip")).toBe("hidden");
+    }
+  });
+
+  it("R8394000 Durability beside three other on-field keywords leaves the three chips and no +n", () => {
+    const keywords: Keyword[] = [...THREE, { kind: "Durability", n: 3 }];
+    expect(keywordChips(keywords, 0).folded).toEqual([]);
+    const cf = renderUnit({ keywords, hasDeath: true });
+    expect(visibleChips(cf).map((chip) => chip.getAttribute("data-keyword")).sort()).toEqual(["Lifesteal", "Rush", "Windfury"]);
+    expect(cf.querySelector(".cf-kw-more")).toBeNull();
+    expect(mark(cf, "durability")?.getAttribute("data-n")).toBe("3");
+    expect(mark(cf, "death")).not.toBeNull();
+  });
+
+  it("R8394000 a face-up backrow card with Durability wears the Durability icon with its count left, and its hand card none", () => {
+    const defId = "core-020";
+    const source = { defId, def: CATALOG[defId], radiant: false, live: { attack: 0, health: 0, maxHealth: 0, keywords: [{ kind: "Durability", n: 2 }] as Keyword[] } };
+    const { container } = render(<CardFace face={faceModel(source)} layout="compact" onBoard />);
+    expect(container.querySelector('.board-marks > [data-mark="durability"]')?.getAttribute("data-n")).toBe("2");
+    cleanup();
+    const inHand = render(<CardFace face={faceModel(source)} layout="compact" />);
+    expect(inHand.container.querySelector(".board-marks")).toBeNull();
+    cleanup();
+    const full = render(<CardFace face={faceModel(source)} />);
+    expect(full.container.querySelector(".board-marks")).toBeNull();
   });
 });

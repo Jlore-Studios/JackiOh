@@ -13,12 +13,11 @@
 // room cannot hold. The Activate control and, while the unit has a mark to draw, the "+n" always stay:
 // where the room is shorter than they are (a DEF card on any phone), they hang over the turned card's
 // top-left by the difference, which extends #3268's call on the control to the "+n", so a unit's marks
-// never vanish with no sign. The cost chip folds into the "+n" words before any mark vanishes, and
-// only where a folded mark carries it (#8557), so the cost never leaves the stack while the gem steps
-// aside (#3257). A named mark is drawn only where it fits. It draws view data only
+// never vanish with no sign. A named mark is drawn only where it fits. It draws view data only
 // (CLAUDE.md rule 7): the control is `ActivateControls`, which decides nothing, and the marks are the
 // face's own (`KeywordIcons`' markup, which cards.css styles by class). Card.tsx renders it only for a
-// field card on the phone layout (`usePhonePortrait`); every other card keeps both on its face.
+// field card on the phone layout (`usePhonePortrait`); every other card keeps both on its face. R8394000: `BoardMarks` ride beside
+// them, outside the measure and the fold.
 
 import { useLayoutEffect, useRef, useState, type ReactElement } from "react";
 
@@ -27,6 +26,7 @@ import { keywordKey, type CardView, type Keyword, type UnitView } from "@jackioh
 import { costDigits } from "../cards/CardFace.tsx";
 import { KEYWORD_MARK, type FaceCost } from "../cards/index.ts";
 import { formatNumber } from "../i18n/i18n.ts";
+import { BoardMarks, boardMarksOf } from "../cards/BoardMarks.tsx";
 import { keywordChips } from "../cards/MinionFace.tsx";
 import ActivateControls from "./ActivateControl.tsx";
 import FoldedKeywords from "./FoldedKeywords.tsx";
@@ -83,11 +83,14 @@ export default function FieldBadges(props: FieldBadgesProps): ReactElement | nul
   // R4747000: the marks run in the face's order, not the view's arrival order.
   const { shown, folded } = keywordChips(keywords, unit?.armor ?? 0);
   const activations = (card.activations ?? []).length;
+  // R8394000: no chips.
+  const marks = boardMarksOf(keywords, props.words, unit?.hasDeath);
+  const hasMarks = marks.hasDeath || marks.durability !== null;
   // #8557: never a stack just for the cost: the chip only joins one the control or a mark already drew.
-  if (activations === 0 && shown.length === 0 && folded.length === 0) return null;
+  if (activations === 0 && shown.length === 0 && folded.length === 0 && !hasMarks) return null;
   const chips = [...shown, ...folded];
   // Keyed by what it draws and by the card's position (a DEF card's room is shorter, board.css), so a change of either starts a fresh measure.
-  return <Stack key={`${unit?.position}:${activations > 0}:${chips.map(keywordKey).join("|")}:${cost.value}`} {...props} chips={chips} drawn={shown.length} />;
+  return <Stack key={`${unit?.position}:${activations > 0}:${chips.map(keywordKey).join("|")}:${cost.value}`} {...props} chips={chips} drawn={shown.length} marks={marks} />;
 }
 
 function Stack({
@@ -102,11 +105,14 @@ function Stack({
   onClick,
   chips,
   drawn,
+  marks,
 }: FieldBadgesProps & {
   /** Every mark the unit may draw, in order: the face's `shown`, then its `folded`. */
   chips: Keyword[];
   /** How many of them the face itself draws before its "+n". */
   drawn: number;
+  /** R8394000 */
+  marks: ReturnType<typeof boardMarksOf>;
 }): ReactElement {
   const stack = useRef<HTMLSpanElement>(null);
   // `room` counts the named marks drawn, from the face's own cap down to 0, where the "+n" alone stands for every mark. The "+n" is
@@ -151,6 +157,7 @@ function Stack({
         </span>
       )}
       <ActivateControls card={card} highlight={highlight} animating={animating} onClick={onClick} />
+      <BoardMarks {...marks} />
       {unit != null && chips.length > 0 && (
         <span className="keywords">
           {chips.slice(0, fit.room).map((keyword, index) => (

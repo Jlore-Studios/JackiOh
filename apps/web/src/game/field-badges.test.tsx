@@ -434,3 +434,61 @@ describe("#8557 the stack carries the unit's cost while its gem steps aside", ()
     expect(cost?.getAttribute("data-cost")).toBe(gem?.getAttribute("data-cost"));
   });
 });
+
+describe("R8394000 a phone's field badges draw the Death and Durability icons apart from the chips", () => {
+  function renderMarks(units: PlayerView["you"]["units"], backrow: PlayerView["you"]["backrow"] = [null, null, null, null, null]): void {
+    render(
+      <CatalogContext.Provider value={lookup}>
+        <Game view={baseView({ you: emptySide("p1", { units, backrow }), opponent: emptySide("p2", { hand: { count: 0 } }) })} legal={[]} onAction={() => undefined} />
+      </CatalogContext.Provider>,
+    );
+  }
+  const THREE = [{ kind: "Rush" }, { kind: "Lifesteal" }, { kind: "Windfury" }] as const;
+  const marksOf = (): HTMLElement | null => document.querySelector<HTMLElement>(".field-badges > .board-marks");
+
+  it("R8394000 three keywords, Durability and a Death ability: three chips, no +n, both icons outside the chips", () => {
+    restore = stubPhonePortrait(true);
+    stubLayout("60px");
+    renderMarks([
+      unit("p1", { instanceId: "b1", defId: "classicplus-076-1", keywords: [...THREE, { kind: "Durability", n: 3 }], hasDeath: true }),
+      null,
+      null,
+      null,
+      null,
+    ]);
+    expect([...document.querySelectorAll(".field-badges .keyword-icon")].map((mark) => mark.getAttribute("data-keyword")).sort()).toEqual(["Lifesteal", "Rush", "Windfury"]);
+    expect(document.querySelector(".field-badges .cf-kw-more")).toBeNull();
+    expect(marksOf()?.querySelector('[data-mark="death"]')?.getAttribute("aria-label")).toBe("Death");
+    expect(marksOf()?.querySelector('[data-mark="durability"]')?.getAttribute("aria-label")).toBe("Durability 3");
+    expect(marksOf()?.querySelector(".keyword")).toBeNull();
+    // The face draws neither: the phone draws both off it.
+    expect(el("card-b1").querySelector(".board-marks")).toBeNull();
+  });
+
+  it("R8394000 the icons add nothing to the fold: a short stack folds the same marks with or without them", () => {
+    restore = stubPhonePortrait(true);
+    stubLayout("30.6px");
+    renderMarks([unit("p1", { instanceId: "b1", defId: "classicplus-076-1", keywords: [...THREE], hasDeath: true }), null, null, null, null]);
+    const folded = document.querySelector(".field-badges .cf-kw-more")?.getAttribute("aria-label");
+    const drawn = document.querySelectorAll(".field-badges .keyword-icon").length;
+    expect(marksOf()?.querySelector('[data-mark="death"]')).not.toBeNull();
+    cleanup();
+    stubLayout("30.6px");
+    renderMarks([unit("p1", { instanceId: "b1", defId: "classicplus-076-1", keywords: [...THREE] }), null, null, null, null]);
+    expect(document.querySelector(".field-badges .cf-kw-more")?.getAttribute("aria-label")).toBe(folded);
+    expect(document.querySelectorAll(".field-badges .keyword-icon")).toHaveLength(drawn);
+  });
+
+  it("R8394000 a unit with only a Death ability, and a face-up backrow card with only Durability, still draw their icon", () => {
+    restore = stubPhonePortrait(true);
+    stubLayout("60px");
+    renderMarks(
+      [unit("p1", { instanceId: "b1", defId: "classicplus-076-1", keywords: [], hasDeath: true }), null, null, null, null],
+      [faceUpBackrow("p1", { instanceId: "fs1", defId: "classic-020", keywords: [{ kind: "Durability", n: 2 }] }), null, null, null, null],
+    );
+    expect(el("card-b1").parentElement?.querySelector(':scope > .field-badges [data-mark="death"]')).not.toBeNull();
+    const backrow = el("card-fs1").parentElement?.querySelector<HTMLElement>(':scope > .field-badges [data-mark="durability"]');
+    expect(backrow?.getAttribute("data-n")).toBe("2");
+    expect(el("card-fs1").querySelector(".board-marks")).toBeNull();
+  });
+});
