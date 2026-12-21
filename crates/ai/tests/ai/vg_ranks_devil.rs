@@ -111,6 +111,36 @@ mod r7999000_payday_loan_upkeep_counts_against_a_late_max {
         }
     }
 
+    /// Once the upkeep has drained the base loan's holder to the floor (count 4, `perm_mod` at −4 or
+    /// below), the engine's maximum is 0 now and at every refresh ahead, whatever `perm_mod` holds or a
+    /// later `changeMaxMana` +1 moves it to: 4 crystals a turn below the count alone over 21 turns (−84).
+    /// The maximum less `perm_mod` would read the count as 6 at −6 and 10 at −10, and price the gap. With 7
+    /// crystals moved away (count 2) the count alone gives 3, then 4 for the other 20 refreshes (−83), where
+    /// the maximum less `perm_mod` would read a count of 4 or more from the first.
+    #[test]
+    fn r7999000_a_drained_holder_reads_its_floor_not_its_offset() {
+        let state = loaned("r7999000-drained", LONG_GAME_TURN, false);
+        for (moved, perm_mod, crystals) in [
+            (None, -4, -84.0),
+            (None, -5, -84.0),
+            (None, -6, -84.0),
+            (None, -10, -84.0),
+            (Some(-7), -4, -83.0),
+            (Some(-7), -6, -83.0),
+        ] {
+            let mut drained = state.clone();
+            let side = &mut drained.players[AI];
+            side.mana_crystals = moved;
+            side.mana.perm_mod = perm_mod;
+            side.mana.max = jackioh_engine::mana::max_mana_for(side);
+            side.mana.current = side.mana.max;
+            let what = format!("moved {moved:?}, perm_mod {perm_mod}");
+            assert_eq!(drained.players[AI].mana.max, 0, "{what}: drained");
+            assert_eq!(expected_turns_left(&drained), 21);
+            close(read_adds(&drained, AI), crystals * AI_EVAL.max_mana_upkeep, &what);
+        }
+    }
+
     #[test]
     fn r7999000_a_seat_holding_the_upkeep_is_worth_less_than_the_same_seat_without_it() {
         let state = loaned("r7999000-without", LONG_GAME_TURN, false);
