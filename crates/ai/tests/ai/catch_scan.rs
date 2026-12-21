@@ -266,11 +266,9 @@ fn every_decision_path_catch_counts_what_it_swallows() {
         );
         for site in found.iter().filter(|site| !site.counted) {
             let text = source.lines().nth(site.line - 1).unwrap_or("").trim();
-            let exemption = EXEMPT.iter().position(
-                |(exempt_file, func, line, _)| {
-                    exempt_file == file && site.func == *func && text == *line
-                },
-            );
+            let exemption = EXEMPT.iter().position(|(exempt_file, func, line, _)| {
+                exempt_file == file && site.func == *func && text == *line
+            });
             match exemption {
                 Some(index) => exempt_hits[index] += 1,
                 None => offenders.push(format!("{file}:{}: {text}", site.line)),
@@ -362,8 +360,7 @@ fn the_catch_scan_flags_a_silent_catch_on_samples() {
     );
 
     // Two identical catch lines in different fns keep their own fn, so an exemption tells them apart.
-    let apart =
-        "fn a() {\n    match catch_unwind(AssertUnwindSafe(compute)) {\n        _ => x,\n    }\n}\nfn b() {\n    match catch_unwind(AssertUnwindSafe(compute)) {\n        _ => y,\n    }\n}\n";
+    let apart = "fn a() {\n    match catch_unwind(AssertUnwindSafe(compute)) {\n        _ => x,\n    }\n}\nfn b() {\n    match catch_unwind(AssertUnwindSafe(compute)) {\n        _ => y,\n    }\n}\n";
     assert_eq!(
         sites(apart),
         vec![

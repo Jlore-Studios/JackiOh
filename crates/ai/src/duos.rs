@@ -1329,10 +1329,6 @@ fn duos_gate_options(seed: &str, subject: Team) -> DuosCreateOptions {
     }
 }
 
-fn trial_silent_catch() {
-    let _ = catch_unwind(AssertUnwindSafe(|| 1 + 1));
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

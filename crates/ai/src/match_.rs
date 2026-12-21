@@ -639,10 +639,6 @@ pub fn play_ai_turn(state: &GameState, seat: PlayerId, options: &mut AiOptions) 
     }
 }
 
-fn trial_silent_catch() {
-    let _ = catch_unwind(AssertUnwindSafe(|| 1 + 1));
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
