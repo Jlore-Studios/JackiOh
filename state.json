@@ -50705,6 +50705,8 @@
       "pending_request": false,
       "provider": "claude-3",
       "queued_at": "2026-12-21T21:12:26Z",
+      "review_floor": "",
+      "review_notes": "",
       "run_id": "50900331807",
       "runs_on": "ubuntu-latest",
       "session": {
