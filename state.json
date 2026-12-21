@@ -46061,6 +46061,13 @@
     "8586": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-21T07:38:54Z",
+        "difficulty": "medium",
+        "provider": "claude-8",
+        "tier": "medium",
+        "why": "Rules 1-5 don't hold: the change is one boot-path branch in crates/server/src/admin/daily.rs, a new config constant, a test and small doc edits (about 5 files), with no engine, AI, migration or cross-crate change."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
