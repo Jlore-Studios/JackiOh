@@ -1,0 +1,17 @@
+{
+  "title": "I inspects the hovered card, and a long hold pins a card's full text on a phone",
+  "sources": "#8685",
+  "notes": "",
+  "player": {
+    "title": "",
+    "new": [],
+    "balance": [],
+    "changes": [
+      "Press I over any card to inspect it, and on a phone keep holding a card to pin its full text open."
+    ],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [],
+  "visual": true
+}
