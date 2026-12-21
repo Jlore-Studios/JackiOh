@@ -1,5 +1,3 @@
-// DRAFT — needs owner and legal review
-//
 // `/privacy`: the privacy policy. Public, like the landing page, and linked from the site footer
 // and from under the sign-up button. It is the owner's short text (R3110000), by category: what the
 // code collects stays the same, and the words leave out how it works inside. The minimum age is

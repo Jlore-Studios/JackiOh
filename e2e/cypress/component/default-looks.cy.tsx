@@ -28,6 +28,7 @@ import { CatalogContext, lookupFromDefs } from "../../../apps/web/src/game/catal
 import Game from "../../../apps/web/src/game/Game.tsx";
 import { __resetSettingsForTests } from "../../../apps/web/src/settings/index.ts";
 import { baseView, card, emptySide, resetIds, unit } from "../../../apps/web/src/test/fixtures.ts";
+import { must } from "../../support/layout.ts";
 
 type CardDef = (typeof CATALOG)[string];
 
@@ -55,11 +56,6 @@ function defOf(id: string): CardDef {
   const def = CATALOG[id];
   if (def === undefined) throw new Error(`the catalog has no ${id}`);
   return def;
-}
-
-function must<T extends Element>(found: T | null | undefined, what: string): T {
-  if (found === null || found === undefined) throw new Error(`no ${what}`);
-  return found;
 }
 
 function clean(): void {

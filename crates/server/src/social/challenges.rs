@@ -166,23 +166,35 @@ pub(crate) async fn open_challenges(
     // R7862008: which of them a bot token made, and its badge.
     let ids: Vec<String> = open.iter().map(|row| row.id.clone()).collect();
     let by_token = tx.bot_challenges_of(&ids).await?;
+    let owner_of = |challenge_id: &str| {
+        open.iter()
+            .find(|challenge| challenge.id == challenge_id)
+            .and_then(|challenge| profiles.get(&challenge.from_profile))
+    };
+    let mut owners: Vec<String> = Vec::new();
+    for row in &by_token {
+        if let Some(owner) = owner_of(&row.challenge_id)
+            && !owners.contains(&owner.id)
+        {
+            owners.push(owner.id.clone());
+        }
+    }
+    let tokens_of = tx.bot_tokens_list_of(&owners).await?;
     let mut badges: IndexMap<String, BotBadge> = IndexMap::new();
     for row in &by_token {
-        let Some(owner) = open
-            .iter()
-            .find(|challenge| challenge.id == row.challenge_id)
-            .and_then(|challenge| profiles.get(&challenge.from_profile))
-        else {
+        let Some(owner) = owner_of(&row.challenge_id) else {
             continue;
         };
-        let tokens = tx.bot_tokens_list(&owner.id).await?;
-        let Some(token) = tokens.into_iter().find(|token| token.id == row.token_id) else {
+        let Some(token) = tokens_of
+            .get(&owner.id)
+            .and_then(|tokens| tokens.iter().find(|token| token.id == row.token_id))
+        else {
             continue;
         };
         badges.insert(
             row.challenge_id.clone(),
             BotBadge {
-                token_name: token.name,
+                token_name: token.name.clone(),
                 owner_username: owner.username(),
             },
         );
