@@ -47353,6 +47353,13 @@
     "8625": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-21T10:17:21Z",
+        "difficulty": "medium",
+        "provider": "claude-8",
+        "tier": "medium",
+        "why": "Web-only change to one hint in apps/web (Game.tsx, shortcuts.ts, one i18n entry and tests); it touches no engine, AI, migration or cross-crate contract, and it changes about 6 files."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
