@@ -44938,7 +44938,7 @@
       "waiting_comment": 7899528438
     },
     "8557": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "audit_tier": "",
       "died": 0,
@@ -44977,10 +44977,10 @@
       "interruptions": 0,
       "kind": "build",
       "last_findings": [],
-      "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-12-21T10:21:34Z",
-      "owner_why": "handed off from `claude-8`: `claude-8` is busy: its lanes are all taken",
+      "live": "building",
+      "owner": "claude-7",
+      "owner_since": "2026-12-21T11:57:16Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-21T10:32:09Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
@@ -44990,14 +44990,14 @@
       "previous_branch": "bot/old/issue-8557-20261221-0958",
       "previous_pr": 8567,
       "previous_why": "it failed 3 times at `difficulty:medium` (`claude-8` (claude, opus) rejected it: `apps/web/src/game/board.css:4150`: The new `.field-cost` rule adds two raw `#fff` color literals to board.css, which fails palette.test.ts \"#2105 the board's st; `claude-8` (claude, opus) rejected it: `apps/web/src/game/FieldBadges.tsx:123-128`: For a unit with an Activate control and no keyword mark, the cost chip is never folded. On a DEF card, or any short ; `claude-8` (claude, opus) rejected it: `apps/web/src/g",
-      "provider": "claude-3",
+      "provider": "claude-7",
       "question": "",
       "queued_at": "2026-12-21T09:58:54Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "",
-      "run_id": "50779344591",
+      "run_id": "pending:88875d27-1797854185",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-21T10:21:34Z",
+      "started_at": "2026-12-21T11:57:16Z",
       "stop_requested": false,
       "strike_log": [],
       "strikes": 0,
@@ -48705,9 +48705,9 @@
   },
   "labels_synced": "8af3bafc6a14f9f3",
   "last_run": {
-    "at": "2026-12-21T11:48:57Z",
+    "at": "2026-12-21T11:57:16Z",
     "url": "",
-    "what": "build #8000 on claude-7"
+    "what": "build #8557 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-21T11:52:43Z",
