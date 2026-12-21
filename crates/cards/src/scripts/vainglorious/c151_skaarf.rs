@@ -67,7 +67,6 @@ mod tests {
     fn summons_a_puddle_into_the_chosen_enemy_backrow_zone(radiant: bool) {
         let mut s = board(radiant, json!([{ "def": TRAP, "lane": 1 }]));
         let zones = offered(&s);
-        // R8566020: a unit zone too, the Puddle a Flexible Unit.
         assert!(zones.contains(&(Row::Units, 2)) && zones.contains(&(Row::Backrow, 3)), "{zones:?}");
         assert!(
             !zones.contains(&(Row::Backrow, 1)),
@@ -93,7 +92,6 @@ mod tests {
         summons_a_puddle_into_the_chosen_enemy_backrow_zone(true);
     }
 
-    /// R8566020: into an empty enemy unit zone, a 0/1 Unit there.
     #[test]
     fn r8566020_summons_a_goo_puddle_into_a_chosen_enemy_unit_zone() {
         let mut s = board(false, json!([]));

@@ -107,13 +107,9 @@ mod tests {
 
     use super::{HALO, ID, PHALANX, WARP_DISRUPTOR};
 
-    /// The Weapons each Phalanx and each Halo Discovers (their `weapons`).
     const PHALANX_PICKS: usize = 2;
-    /// A Halo's one Discover, its pick fused in twice (R4285003).
     const HALO_PICKS: usize = 1;
-    /// A Phalanx and two Halos.
     const CRIERS: usize = 3;
-    /// Their Discovers: the Phalanx's two and a Halo's one each.
     const DISCOVERS: usize = PHALANX_PICKS + 2 * HALO_PICKS;
     const CHANCE: i32 = 30;
 
@@ -170,7 +166,6 @@ mod tests {
         collect_events!(s.last_events(), GameEvent::Summoned { instance_id, def_id, .. } if def_id == PHALANX => instance_id.clone())
     }
 
-    /// The Phalanxes and Halos the last step summoned, in arrival order: each runs its Cry (R2176000).
     fn summoned_criers(s: &Scenario) -> Vec<String> {
         collect_events!(s.last_events(), GameEvent::Summoned { instance_id, def_id, .. } if def_id == PHALANX || def_id == HALO => instance_id.clone())
     }
@@ -201,7 +196,6 @@ mod tests {
         answered
     }
 
-    /// Each Weapon a Phalanx or Halo fused in the last step (R1862002).
     fn phalanx_fusions(s: &Scenario) -> Vec<(String, Vec<String>)> {
         let phalanxes = summoned_criers(s);
         s.last_events()
@@ -217,7 +211,6 @@ mod tests {
             .collect()
     }
 
-    /// How many Weapons each Phalanx and Halo the last step summoned took, in arrival order.
     fn picks_per_phalanx(s: &Scenario) -> Vec<usize> {
         let fusions = phalanx_fusions(s);
         summoned_criers(s)
@@ -267,7 +260,6 @@ mod tests {
             s.expect_health(P2, HERO_HEALTH - 4);
         }
 
-        /// R5710000: the six Discovers are drawn from the match rng: the same seed arms them alike.
         #[test]
         fn r5710000_its_phalanxes_discovers_are_answered_at_random_inside_the_attack_the_same_seed_drawing_the_same()
         {

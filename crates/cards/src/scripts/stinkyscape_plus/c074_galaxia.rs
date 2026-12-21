@@ -192,7 +192,6 @@ mod tests {
 
     #[test]
     fn r4826000_first_unit_dying_to_its_cry_spends_the_buff_so_second_unit_gets_nothing() {
-        // Occidental destroys itself only on its kept script since issue #8566 (R8566008).
         crate::under_kept(OCCIDENTAL, crate::scripts::training_grounds::c028_occidental::script_before_balance_vg_ii(), || {
             let mut s = scenario(json!({
                 "p1": {
@@ -245,7 +244,6 @@ mod tests {
 
     #[test]
     fn r174_r4826000_first_unit_with_reborn_dying_to_its_cry_is_not_buffed() {
-        // Occidental destroys itself only on its kept script since issue #8566 (R8566008).
         crate::under_kept(OCCIDENTAL, crate::scripts::training_grounds::c028_occidental::script_before_balance_vg_ii(), || {
             let mut s = scenario(json!({
                 "p1": {
@@ -257,7 +255,6 @@ mod tests {
                 "p2": { "hand": [FILLER], "library": [FILLER, FILLER] },
             }));
             s.card_mut(OCCIDENTAL).granted_keywords.push(Keyword::Reborn);
-            // Occidental destroys lane 5 and itself on arrival; Reborn returns it as a new arrival (R174/R83).
             s.play(OCCIDENTAL, json!({ "zone": 5 }));
             let occ_id = s.unit_at(P1, 5).id;
             assert_eq!(

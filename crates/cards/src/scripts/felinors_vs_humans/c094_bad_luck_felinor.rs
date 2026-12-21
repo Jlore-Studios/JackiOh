@@ -85,7 +85,6 @@ mod tests {
             let mut s = board(true);
             kill(&mut s);
             assert_eq!(tokens_in(&s, P2).len(), 3);
-            // Reborn returned it; its second death shuffles three more.
             kill(&mut s);
             let shuffled = nonempty(tokens_in(&s, P2), "Felinor Tokens in p2's deck");
             assert_eq!(shuffled.len(), 6);

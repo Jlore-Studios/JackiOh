@@ -156,7 +156,6 @@ mod tests {
             #[test]
             fn r1225_a_line_borrowed_on_then_unused_lapses() {
                 let mut s = fielded("jlarna-full", false);
-                // Owe 4 of the 5: the turn's borrowing keeps Jlarna this time...
                 s.play(VANILLA, json!({ "zone": 1 }));
                 s.play(VANILLA, json!({ "zone": 2 }));
                 s.play(VANILLA, json!({ "zone": 3 }));
@@ -165,7 +164,6 @@ mod tests {
                 assert_eq!(credit_available(s.state(), P1), 1);
                 s.end_turn();
                 s.expect_in_zone(ID, "field");
-                // The 1 of the 5 not owed is still spendable.
                 assert_eq!(spendable_mana(s.state(), P1), s.state().players.p1.mana.current + 1);
                 s.end_turn();
                 // ...and the instalment p1's refresh takes frees 1 of the limit again. Unused, the
@@ -185,7 +183,6 @@ mod tests {
                 assert_eq!(s.state().players.p1.mana.current, 0);
                 assert_eq!(owed_mana_of(s.state(), P1), 4);
                 assert_eq!(credit_available(s.state(), P1), 1);
-                // The (3) Hit Job is past the 1 left.
                 s.expect_refused(|s| s.play(FILLER, json!({})));
             }
 

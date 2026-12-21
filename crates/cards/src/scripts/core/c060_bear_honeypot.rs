@@ -650,15 +650,11 @@ mod tests {
             let mut g = scenario(json!({
                 "active": "p2",
                 "p1": { "backrow": [armed(true)] },
-                // Big D-fender (2-cost 0/6 since issue #8566): R63 makes its 0-attack strike-back no damage instance, so
-                // every token survives.
                 "p2": merged(spare(), json!({ "hand": ["core-001", "core-005"] })),
             }));
 
             g.play("core-001", json!({ "zone": 1 }));
 
-            // Combat 1 leaves it at 3 health, combat 2 kills it, and tokens 3 to 5 never attack because the
-            // target has left the field (R53's last clause).
             assert_eq!(count_of(&g, "attackDeclared"), 2);
             g.expect_in_zone("core-001", "graveyard");
             assert_eq!(units_of(&g, P1), vec!["core-t-rush"; 5]);

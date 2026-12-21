@@ -2003,7 +2003,8 @@ fn r5710000_the_silent_probe_meets_a_board_that_once_asked_the_seat_not_on_turn_
         // Its Weapons fuse into it (R77).
         .filter(|card| card.def_id.contains("stinkyscape-082"))
         .count();
-    assert_eq!(phalanxes, 2, "PREMISE: Gatinsir revealed and summoned its Phalanxes");
+    // Issue #8566: one Phalanx, then two Halos.
+    assert_eq!(phalanxes, 1, "PREMISE: Gatinsir revealed and summoned its Phalanx");
     assert_eq!(
         (game.active, game.pending.as_ref().map(|pending| pending.player_id)),
         (P1, None),

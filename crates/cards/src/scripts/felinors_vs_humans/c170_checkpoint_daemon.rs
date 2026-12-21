@@ -68,7 +68,6 @@ mod tests {
     use super::{ID, script_before_balance_vg_ii};
     use crate::testing::*;
 
-    /// p1 plays the Daemon, which snaps with its Cry, takes a hit, then p2 kills it.
     fn snapped(radiant: bool, health: i32) -> Scenario {
         let mut s = scenario(json!({
             "p1": {
@@ -80,7 +79,6 @@ mod tests {
             "p2": { "hand": [HIT_JOB], "library": crate::filler(3), "mana": 10 },
         }));
         s.play(ID, json!({ "zone": 1 }));
-        // The Daemon's Cry snapshots 30; on p2's turn it takes a hit, then p2 kills it.
         s.end_turn();
         s.state_mut().players[P1].hero.health = health;
         let daemon = s.unit_at(P1, 1);

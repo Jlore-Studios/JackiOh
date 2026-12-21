@@ -231,7 +231,6 @@ mod tests {
         }
     }
 
-    /// R8566003: its Cry gives the hero 3 Armor, Radiant 6; the kept script none.
     #[test]
     fn r8566003_its_cry_gives_your_hero_3_armor_radiant_6() {
         use crate::scripts::vainglorious::c081_the_mimicked_otherworld::armor_from_cry;

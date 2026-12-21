@@ -211,8 +211,7 @@ pub struct DrawFromOpponentArgs {
 
 /// B5 E16: the controller's draw (cap, cast on draw, counters) from the other library, bottom by default, no
 /// fatigue; one per effect, so a prompting cast on draw pauses the list (R113). R8566001: a `discount` lowers
-/// the drawn card's price as a cost mod, only when it reached the hand (a cast on draw, a burn or a limit
-/// gives none).
+/// the drawn card's price once it reached the hand.
 pub fn draw_from_opponent(args: DrawFromOpponentArgs) -> Effect {
     Effect::new("drawFromOpponent", move |ctx| {
         let drawer = ctx.controller;

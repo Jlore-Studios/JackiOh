@@ -288,8 +288,6 @@ mod tests {
         subsystems::quest_memory_of(heist).and_then(|line| line.stage)
     }
 
-    /// An Acclaimed Unit to die; since issue #8566 its Cry asks a Choose One (R8566000), and embarking leaves
-    /// the standing Heist's stage alone.
     fn tylannt(s: &mut Scenario, lane: i32) {
         s.play(
             TYLANNT,

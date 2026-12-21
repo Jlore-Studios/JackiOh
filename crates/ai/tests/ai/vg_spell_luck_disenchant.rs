@@ -204,8 +204,11 @@ mod r7998001_the_waived_field_spells_are_played_and_activated {
         }
     }
 
-    /// The quest done (12 Disenchants, Radiant 8) through the leftmost card's Disenchant, Hard uses the
-    /// reward's Activate.
+    /// R8566014: In Pursuit of Arcane Dust's Disenchants a turn.
+    const DUSTS_A_TURN: usize = 5;
+
+    /// The quest done (12 Disenchants, Radiant 8) through the leftmost card's Disenchant, five a turn, Hard
+    /// uses the reward's Activate.
     #[test]
     fn r7998001_hard_uses_in_pursuit_of_arcane_dusts_reward() {
         assert!(!AI_SEARCH.activation_line_def_ids.contains(&PURSUIT));
@@ -220,7 +223,12 @@ mod r7998001_the_waived_field_spells_are_played_and_activated {
                     "mana": 6,
                 }),
             );
-            for _ in 0..disenchants {
+            // R8566014: at most `DUSTS_A_TURN` of its Disenchants a turn, so the quest runs over turns.
+            for done in 0..disenchants {
+                if done > 0 && done % DUSTS_A_TURN == 0 {
+                    s.end_turn();
+                    s.end_turn();
+                }
                 let leftmost = s.state().players[AI].hand[0].id.clone();
                 s.disenchant(leftmost.as_str());
             }
@@ -229,9 +237,15 @@ mod r7998001_the_waived_field_spells_are_played_and_activated {
                 !s.activations_of(id.as_str()).is_empty(),
                 "the reward's Activate, radiant {radiant}"
             );
+            // The Rush Tokens its Unit Disenchants summoned go, so no swing stands in for the Activate.
+            let mut state = s.state().clone();
+            for zone in &mut state.players[AI].units {
+                *zone = None;
+            }
             assert!(
-                line_has(s.state(), seed, |action| is_activate_of(action, &id)),
-                "radiant {radiant}"
+                line_has(&state, seed, |action| is_activate_of(action, &id)),
+                "radiant {radiant}: {:?}",
+                line_of(&state, seed)
             );
         }
     }

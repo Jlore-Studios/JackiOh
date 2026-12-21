@@ -126,7 +126,6 @@ mod tests {
                     "library": filler(6),
                 },
             }));
-            // Two attacks into the limiter's strike-back; each 1/1 dies.
             for lane in 1..=2 {
                 let attacker = s.unit_at(P2, lane);
                 s.attack(&attacker, s.unit_at(P1, 1));
@@ -154,13 +153,11 @@ mod tests {
                     "library": filler(6),
                 },
             }));
-            // The Windfury unit survives the limiter's strike-back twice (7 - 1 - 1).
             let windy = s.unit_at(P2, 1);
             let target = s.unit_at(P1, 1);
             s.attack(&windy, &target);
             s.attack(&windy, &target);
             // R4591002: the limit counts Units, so the Windfury unit's second attack spends nothing
-            // and one more Unit may still attack.
             let second = s.unit_at(P2, 2);
             s.attack(&second, &target);
             assert_eq!(attacks(&s, P2).len(), 0, "two Units fill the count");
@@ -173,7 +170,6 @@ mod tests {
         use super::*;
 
         const MUTATE: &str = "classic-078";
-        /// C #78's counter-removing Activate, beside the placing one #8566 gave it.
         const MUTATE_ABILITY: &str = crate::scripts::classic::c078_mutate_spell::REMOVE_ABILITY;
 
         /// p2's turn: lane 1 carries the Plague Counter C #78 Mutate Spell's Activate takes, forcing it to
@@ -212,7 +208,6 @@ mod tests {
 
         #[test]
         fn r7167001_r4591002_a_forced_attacker_counts_toward_the_limit_and_is_never_refused() {
-            // Forced first: it counts, so it alone fills the limit of one.
             let mut s = mutate_board("rate-limiter-forced-first");
             let forced = s.unit_at(P2, 1);
             s.activate(MUTATE, json!({ "ability": MUTATE_ABILITY, "targets": pick::instance(&forced) }));

@@ -4,9 +4,8 @@
 //! modes (R81): a play names one, and a cast that names none rolls one (R7784010), its discard cast asking
 //! none (`discardCastRollsModes`, R8389003); an `optionTaken` cue names the deal as it begins (R8389003). Crowdsourced Help's Wardrum Blob
 //! holds its off step in memory (S #147.2, R7784009). `script_before_balance_vg_i` rolls on every cast.
-//! Since issue #8566 (R8566015, R8566016): Payday Loan also stops its controller's crystals growing, and
-//! Midas's Touch lasts: each Unit they summon or play later (Radiant: each card) becomes Radiant too, a Unit
-//! gaining Fragile; `script_before_balance_vg_ii` keeps the deals before.
+//! Since #8566 (R8566015, R8566016): Payday Loan stops crystal growth, and Midas's Touch lasts;
+//! `script_before_balance_vg_ii` keeps the deals before.
 
 use jackioh_engine::effects::chosen_options;
 use jackioh_engine::prelude::*;
@@ -238,8 +237,7 @@ pub fn script_before_balance_vg_i() -> CardScripts {
     }
 }
 
-/// Before Vainglorious Balance Changes II (#8566): Payday Loan let crystals grow, and Midas's Touch reached
-/// the cards of the moment alone; kept for replays.
+/// Before #8566, kept for replays.
 pub fn script_before_balance_vg_ii() -> CardScripts {
     CardScripts {
         base: face(false, true, false),
@@ -464,9 +462,6 @@ mod tests {
         assert_eq!(s.state().players[P1].mana.max, 10);
     }
 
-    /// p2 passes, so p1's next turn starts.
-    /// Few turns started, so a turn's start would grow a crystal (a scenario starts at the cap); max mana
-    /// stays where it is.
     fn room_to_grow(s: &mut Scenario) {
         let side = &mut s.state_mut().players[P1];
         let before = jackioh_engine::mana::mana_crystal_count(side).min(jackioh_engine::mana::mana_cap_of(side));
@@ -476,7 +471,6 @@ mod tests {
         assert!(after < jackioh_engine::mana::mana_cap_of(side), "a crystal can grow");
     }
 
-    /// Turns started in `room_to_grow`: well under the cap.
     const ROOM_TO_GROW: i32 = 3;
 
     fn to_my_next_turn(s: &mut Scenario) {

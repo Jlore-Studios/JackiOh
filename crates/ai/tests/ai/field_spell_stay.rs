@@ -9,7 +9,7 @@ const MANA_WELL: &str = "core-006";
 const CN_JADE_WELL: &str = "meditative-044";
 const FRUIT_TREE: &str = "classicplus-063";
 const TWINSPELL: &str = "core-079";
-const ACE_IN_THE_HOLE: &str = "classic-065";
+const SHEEPISH: &str = "core-041";
 const GATLING_PEA: &str = "meditative-013";
 const ONE: &str = "stand-in (1) 1/2";
 const TWO: &str = "stand-in (2) 2/3";
@@ -161,8 +161,8 @@ fn r7319000_a_unit_and_a_trap_count_one_firing_whatever_the_stay() {
     for (state, def_id) in [
         (board(json!([]), json!([GATLING_PEA]), json!([])), GATLING_PEA),
         (
-            board(json!([ACE_IN_THE_HOLE]), json!([]), json!([])),
-            ACE_IN_THE_HOLE,
+            board(json!([SHEEPISH]), json!([]), json!([])),
+            SHEEPISH,
         ),
     ] {
         // A made-up price of 10, as R2477000's own face-down card has.

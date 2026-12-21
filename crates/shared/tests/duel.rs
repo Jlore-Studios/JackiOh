@@ -2404,8 +2404,8 @@ mod the_seat_not_on_turn {
     use super::*;
     use jackioh_engine::testkit::{cursor_where, json, scenario};
 
-    /// S #22 Gatinsir, a Trap: on an enemy attack, 30%: Summon 2 Warp Disruptors, then 2 Phalanxes, whose
-    /// Cries run for Gatinsir's controller (R2176000).
+    /// S #22 Gatinsir, a Trap: on an enemy attack, 30%: Summon 2 Warp Disruptors, then a Phalanx and 2 Halos
+    /// (two Phalanxes before issue #8566), whose Cries run for Gatinsir's controller (R2176000).
     const GATINSIR: &str = "stinkyscape-022";
     /// S #82 Phalanx: "Cry: Discover 2 Rare Weapons and Equip them into this", two Discovers in turn.
     const PHALANX: &str = "stinkyscape-082";
@@ -2451,7 +2451,7 @@ mod the_seat_not_on_turn {
             // Its Weapons fuse into it (R77), so the Phalanx's definition is named inside the fused one.
             .filter(|card| card.def_id.contains(PHALANX))
             .count();
-        assert_eq!(phalanxes, 2, "PREMISE: Gatinsir revealed and summoned its Phalanxes");
+        assert_eq!(phalanxes, 1, "PREMISE: Gatinsir revealed and summoned its Phalanx");
         table
     }
 

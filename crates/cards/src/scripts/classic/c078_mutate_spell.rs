@@ -144,15 +144,12 @@ mod tests {
             .collect()
     }
 
-    /// Whether the counter-removing Activate is legal now (R8566004's placing one aside).
     fn can_remove(s: &Scenario) -> bool {
         legal_actions(s.state(), P1)
             .iter()
             .any(|action| js(action)["type"] == json!("activate") && js(action)["ability"] == json!(super::REMOVE_ABILITY))
     }
 
-    /// The instance ids Mutate's counter-removing activation is offered as targets, each once, in offer order
-    /// (R8566004's placing one targets any permanent).
     fn offered(s: &Scenario) -> Vec<String> {
         let targets: Vec<Selection> = s
             .activations_of(MUTATE)
@@ -195,7 +192,6 @@ mod tests {
         }
     }
 
-    /// R8566004: pay 3 (Radiant 2) to place a Plague Counter on any permanent, once a turn.
     fn places(radiant: bool, price: i32) {
         let mut s = scenario(json!({
             "p1": { "hand": [FILLER], "backrow": [card_spec(MUTATE, radiant)], "mana": 5 },
@@ -552,7 +548,6 @@ mod tests {
             let turn = s.state().turn;
             must(find_instance_mut(s.state_mut(), &mutate), "Mutate Spell").memory.insert(
                 subsystems::ACTIVATIONS_MEMORY_KEY.to_string(),
-                // R1751000: per ability, the card holding two since issue #8566.
                 json!({ "turn": turn, "count": ACTIVATE_UNLIMITED_CAP, "abilities": { "mutate": ACTIVATE_UNLIMITED_CAP } }),
             );
 

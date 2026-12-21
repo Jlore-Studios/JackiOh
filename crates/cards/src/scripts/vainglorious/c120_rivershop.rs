@@ -159,7 +159,6 @@ mod tests {
         assert_eq!(credits(true), [23, 10]);
     }
 
-    /// p1's own effect destroys its 9/9: no kill by p2, yet an enemy Unit of p2's died.
     fn own_unit_destroyed() -> [i32; 2] {
         let mut s = scenario(json!({
             "seed": "rivershop-own",

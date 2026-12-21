@@ -258,10 +258,7 @@ pub fn credits_per_kill(amount: i32, key: &'static str, to: CreditsTo) -> Trigge
     )
 }
 
-/// R8566012 (VG #120 Rivershop since #8566): `amount` Credits (declared `key`) to a reached player each time
-/// a Unit their opponent controlled as it died dies, whatever killed it (combat, either side's effects, a
-/// Sacrifice, Fragile): every enemy Unit as if it had "Death: give your opponent Credits", though no Death
-/// (nothing that doubles or silences a Death touches it). A trade pays both players.
+/// R8566012: `amount` Credits (declared `key`) each time an enemy Unit dies, whatever killed it; no Death.
 pub fn credits_per_enemy_death(amount: i32, key: &'static str, to: CreditsTo) -> TriggerDef {
     TriggerDef::new(
         "credits-per-enemy-death",

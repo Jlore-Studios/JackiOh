@@ -104,8 +104,7 @@ fn replace_warhero_token(sink: &mut EngineSink, instance: &mut CardInstance) {
     }
 }
 
-/// R8566018: a Drone Core reaching a hand undrawn may become a Drone Core XXX on its face, off its side stream
-/// (R8190000); a catalog without Drone Core XXX rolls nothing.
+/// R8566018: a Drone Core reaching a hand undrawn may become a Drone Core XXX (R8190000).
 fn replace_drone_core(sink: &mut EngineSink, instance: &mut CardInstance) {
     use crate::config::{DRONE_CORE_XXX_DEF_ID, DRONE_CORE_XXX_ODDS_DENOMINATOR, DRONE_CORE_XXX_STREAM};
     if instance.def_id == DRONE_CORE_XXX_DEF_ID

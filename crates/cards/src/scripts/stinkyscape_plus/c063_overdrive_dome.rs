@@ -223,7 +223,6 @@ mod tests {
         }
     }
 
-    /// R8566009: Jay Sharpshooter's "Activate: Pay (1) to deal 3 Pierce damage" on each side.
     const JAY: &str = "felinorsvshumans-053";
 
     fn jays() -> Scenario {

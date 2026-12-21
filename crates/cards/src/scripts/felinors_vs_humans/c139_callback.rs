@@ -1,5 +1,5 @@
 //! SPEC §8.14 FvH #139 Plagiarized: Callback (R2195003, R4577000, R4589000, R4589002, R129, R5235001,
-//! R5237013, R7087000).
+//! R5237013, R7087000, R1175000).
 //! A copy of IA #105 as of the set's founding (FV4), not a re-export; no change. The Death takes the newest
 //! entry of the controller's `played_this_game` log (R4589000) that is a Spell (a Field Spell is none, R4589002)
 //! and adds it on the face it was played with, twice on Radiant. No such entry: nothing (R129).
@@ -131,7 +131,6 @@ mod tests {
         assert_eq!(spells_back(&s), 0, "R129: the log opened after the Spell");
     }
 
-    /// Issue #8566: played Embiggened, it gains Reborn on either face; played plainly, none.
     fn played(radiant: bool, embiggen: bool) -> Scenario {
         let mut s = scenario(json!({
             "p1": { "hand": [card_spec(ID, radiant), FILLER], "library": crate::filler(3), "mana": 10 },

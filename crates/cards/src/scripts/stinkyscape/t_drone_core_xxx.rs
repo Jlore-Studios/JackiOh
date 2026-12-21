@@ -51,7 +51,6 @@ mod tests {
         s
     }
 
-    /// Each unit zone's pile, as Drone Core X's tests read it, with each layer's face.
     fn piles(s: &Scenario) -> Vec<Vec<(String, bool)>> {
         (1..=UNIT_ZONES)
             .filter_map(|lane| {
@@ -101,7 +100,6 @@ mod tests {
         assert_eq!(piles(&s), vec![battleship(); UNIT_ZONES as usize]);
     }
 
-    /// p1's hand after one effect adds a Drone Core II, on `seed`.
     fn added(seed: &str) -> (Vec<String>, String, u32) {
         let mut s = scenario(json!({ "seed": seed, "p1": { "hand": [FILLER] }, "p2": { "hand": [FILLER] } }));
         run_as(
@@ -118,12 +116,9 @@ mod tests {
 
     #[test]
     fn r8566018_a_drone_core_added_to_a_hand_is_rarely_a_drone_core_xxx_in_its_place() {
-        // The roll is keyed by the added card and the match rng's cursor, off a side stream (R8190000), so a
-        // seed that hits is found from the key alone.
         let (held, id, cursor) = added("r8566018-key");
         assert_eq!(held.last().map(String::as_str), Some(DRONE_CORE_II), "a miss adds it as it is");
         let key = format!("{id}:{cursor}");
-        // Hashing alone, so far past `SEED_SEARCH_BOUND`: the odds are 1 in 10000.
         let seed = (0..20 * DRONE_CORE_XXX_ODDS_DENOMINATOR)
             .map(|n| format!("r8566018-xxx-{n}"))
             .find(|seed| {

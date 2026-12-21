@@ -1,7 +1,7 @@
 {
   "title": "Vainglorious Balance Changes II",
   "sources": "issue #8566",
-  "notes": "Issue #8566, the designer's second Vainglorious balance pass: rarities (Alternating Current, Frostburn, Healing Flask and Void Battery Rare; Storm Crown and Ringo Epic), costs, stats and keywords across the sets, and new behavior on Tylannt, Common Resources, Plagiarized: Core Dump, the four Mimicked Field Spells, Mutate Spell, Ace in the Hole (a Field Trap), Plagiarized: Ouroboros Engine, Professor Curvature, Occidental, Overdrive Dome, Rivershop, In Pursuit of Arcane Dust, Deal with the Devil, Gatinsir, Alteran Reach (a dealt map, Activate 4) and Star Chart, Great Paperclip Theory I, plus two rule-made tokens, Drone Core XXX and the Map to the Ancient Fleet (R8566000 to R8566019). Mechanic Breaks print the effect they were made with, and the Scouts reveal on their controller's turn too.",
+  "notes": "Issue #8566, the designer's second Vainglorious balance pass: rarities (Alternating Current, Frostburn, Healing Flask and Void Battery Rare; Storm Crown and Ringo Epic), costs, stats and keywords across the sets, and new behavior on Tylannt, Common Resources, Plagiarized: Core Dump, the four Mimicked Field Spells, Mutate Spell, Ace in the Hole (a Field Trap), Plagiarized: Ouroboros Engine, Professor Curvature, Occidental, Overdrive Dome, Rivershop, In Pursuit of Arcane Dust, Deal with the Devil, Gatinsir, Alteran Reach (a dealt map, Activate 4) and Star Chart, Great Paperclip Theory I, plus two rule-made tokens, Drone Core XXX and the Map to the Ancient Fleet and Goo Puddle, now a Unit (R8566000 to R8566020). Mechanic Breaks print the effect they were made with, and the Scouts reveal on their controller's turn too.",
   "player": {
     "title": "Vainglorious Balance Changes II",
     "new": [
@@ -106,6 +106,18 @@
     "vainglorious-080-4",
     "vainglorious-080-5",
     "stinkyscape-044",
-    "vainglorious-151"
-  ]
+    "vainglorious-151",
+    "classicplus-031",
+    "classicplus-043",
+    "felinorsvshumans-114",
+    "meditative-059",
+    "stinkyscape-109",
+    "stinkyscape-111",
+    "stinkyscapeplus-005",
+    "stinkyscapeplus-006",
+    "stinkyscapeplus-017",
+    "stinkyscapeplus-018",
+    "stinkyscapeplusplus-042"
+  ],
+  "visual": true
 }

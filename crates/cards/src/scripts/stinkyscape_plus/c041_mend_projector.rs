@@ -126,7 +126,6 @@ mod tests {
     }
 
     const BODY_HEALTH: i32 = 4;
-    /// The declared `health` (2, Radiant 4 since issue #8566).
     const GAIN: i32 = 2;
     const RADIANT_GAIN: i32 = 4;
 
@@ -183,7 +182,6 @@ mod tests {
             assert_enemies_untouched(&s);
         }
 
-        /// R4353024: after the heal each of its controller's Units gets +2 Health, every end of turn.
         #[test]
         fn r4353024_end_of_turn_gives_every_friendly_unit_plus_2_health_after_the_heal() {
             let mut s = projected(false, "s41-health");

@@ -39,7 +39,6 @@ mod tests {
     const UNIT: &str = "stand-in (1) 2/30";
     const STRIKER: &str = "stand-in (1) 1/30";
 
-    /// p2's Goo Puddle (`radiant` its face) in unit lane 2, a Unit to play onto it in hand; p1's striker.
     fn board(radiant: bool) -> Scenario {
         let mut s = crate::scenario(json!({
             "seed": "goo-puddle",
@@ -78,7 +77,6 @@ mod tests {
         a_unit_stacked_on_it_burns_when_attacked(true, RADIANT_BURN);
     }
 
-    /// R8566020: a Flexible, Immutable 0/1 Unit (Radiant 0/2) that can neither attack nor defend.
     #[test]
     fn r8566020_it_is_a_unit_that_neither_attacks_nor_defends() {
         crate::register_all();
@@ -94,7 +92,6 @@ mod tests {
         }
     }
 
-    /// R8566020, R7770002: standing in a backrow zone it is a Unit, which no Unit is played onto.
     #[test]
     fn r8566020_standing_in_the_backrow_it_takes_no_unit_on_top() {
         let mut s = crate::scenario(json!({

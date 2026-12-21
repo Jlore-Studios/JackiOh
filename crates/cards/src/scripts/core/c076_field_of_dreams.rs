@@ -127,7 +127,6 @@ mod tests {
 
             s.play(FIELD_OF_DREAMS, json!({}));
 
-            // N = 4: Field of Dreams never counts itself (§10.5 step 4); one more since #8566.
             assert_eq!(def_ids(&s.pile(P1, "hand")), [REMINISCE; 5]);
             assert_eq!(sorted_owned(def_ids(&s.pile(P1, "graveyard"))), sorted(&FILLER));
         }

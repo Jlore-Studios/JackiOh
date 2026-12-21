@@ -244,10 +244,10 @@
     },
     "classic-058": {
       "base": {
-        "en": "At the start of each of your turns, before you draw, draw {cards|card|cards} from the bottom of your opponent's deck. They become yours. With your opponent's deck empty, nothing happens."
+        "en": "At the start of each of your turns, before you draw, draw {cards|card|cards} from the bottom of your opponent's deck. They become yours and cost ({discount}) less. With your opponent's deck empty, nothing happens."
       },
       "radiant": {
-        "en": "At the start of each of your turns, before you draw, and again at the end of each of your turns, draw {cards|card|cards} from the bottom of your opponent's deck. They become yours. With your opponent's deck empty, nothing happens."
+        "en": "At the start of each of your turns, before you draw, and again at the end of each of your turns, draw {cards|card|cards} from the bottom of your opponent's deck. They become yours and cost ({discount}) less. With your opponent's deck empty, nothing happens."
       }
     },
     "classic-059": {

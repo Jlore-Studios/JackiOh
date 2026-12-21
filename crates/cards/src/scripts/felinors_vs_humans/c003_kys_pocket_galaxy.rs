@@ -155,7 +155,6 @@ mod tests {
                 assert_eq!(card.cost_override, Some(2), "{}", card.def_id);
                 assert_eq!(price(&s, &card), 2, "{}", card.def_id);
             }
-            // No Replenish on the base face: 4 less the (2).
             s.expect_mana(P1, 2);
         }
 
@@ -252,7 +251,6 @@ mod tests {
             for card in nonempty(mine(&s), "p1's hand and deck") {
                 assert_eq!(price(&s, &card), 2, "{}", card.def_id);
             }
-            // The (2) paid, then Replenished.
             s.expect_mana(P1, MAX_MANA);
         }
     }

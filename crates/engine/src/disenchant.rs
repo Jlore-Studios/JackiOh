@@ -63,8 +63,7 @@ pub fn disenchanted_card(event: &GameEvent) -> Option<(PlayerId, &str)> {
     }
 }
 
-/// R7760020; R7760021: no unit token, which would cease (R11), unless a card of `player`'s lets it
-/// (R8566013).
+/// R7760020; R7760021: no unit token (R11) unless a card of `player`'s lets it (R8566013).
 pub fn why_disenchant_refused(
     state: &GameState,
     player: PlayerId,

@@ -217,7 +217,6 @@ mod tests {
             let mut s = charting("star-chart-dealt", false, None);
             s.play(ID, json!({}));
             let map = s.state().players.p1.starscape.clone().expect("the first travel charts a map");
-            // Each dealt copy is there, unless it rolled the rare Ancient Fleet in its place.
             let fleets = map.nodes.iter().filter(|node| **node == StarscapeReward::AncientFleet).count();
             let mut missing = 0;
             for ((reward, held), &(_, copies)) in counts(&map.nodes).into_iter().zip(jackioh_engine::config::STARSCAPE_DEALT_NODES) {

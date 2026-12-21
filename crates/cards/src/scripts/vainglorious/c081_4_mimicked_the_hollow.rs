@@ -98,7 +98,6 @@ mod tests {
     fn board(radiant: bool, seed: &str, mana: i32) -> Scenario {
         scenario(json!({
             "seed": seed,
-            // A library, so no fatigue eats the Cry's Armor (R8566003) before the attack it is read on.
             "p1": { "hand": [THREE, { "def": ID, "radiant": radiant }, FILLER], "library": crate::filler(4), "mana": mana },
             "p2": { "hand": [FILLER], "field": ["stand-in (1) 6/6"] },
         }))
@@ -124,7 +123,6 @@ mod tests {
         s.end_turn();
         let then = s.state().players.p1.hero.health;
         s.attack(attacker.as_str(), "hero");
-        // R8566003: the Cry's Armor (3, Radiant 6) takes its share of the 6.
         let armor = if radiant { 6 } else { 3 };
         assert_eq!(s.state().players.p1.hero.health, then - (6 - armor), "radiant {radiant}: no longer immune");
     }
@@ -214,7 +212,6 @@ mod tests {
         }
     }
 
-    /// R8566003: its Cry gives the hero 3 Armor, Radiant 6; the kept script none.
     #[test]
     fn r8566003_its_cry_gives_your_hero_3_armor_radiant_6() {
         use crate::scripts::vainglorious::c081_the_mimicked_otherworld::armor_from_cry;

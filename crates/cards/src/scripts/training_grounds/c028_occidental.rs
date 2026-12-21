@@ -46,8 +46,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// Before Vainglorious Balance Changes II (#8566): base swept both sides' rightmost lane, Radiant the
-/// enemy's; kept for replays.
+/// Before #8566 (R2196003), kept for replays.
 pub fn script_before_balance_vg_ii() -> CardScripts {
     CardScripts {
         base: sweep(ScopeSide::Any, BASE_LANES),

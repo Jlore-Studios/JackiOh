@@ -7,9 +7,8 @@
 //! §2.4). First travels each turn may be free (R1847002; R4154203: one base, two Radiant), via two abilities
 //! `has` switches between (R752).
 //!
-//! R8566017: a map is dealt (`StarscapeChart::Dealt`): `STARSCAPE_DEALT_NODES` shuffled, each node before the
-//! edge the Ancient Fleet once in `STARSCAPE_ANCIENT_FLEET_ODDS_DENOMINATOR`; Alteran Reach's travels are
-//! "Activate 4", the free and the paid travel sharing their uses (`starscape_abilities_dealt`).
+//! R8566017: a map is dealt (`StarscapeChart::Dealt`), its travels sharing "Activate 4"
+//! (`starscape_abilities_dealt`).
 
 use crate::config::{
     STARSCAPE_ANCIENT_FLEET_ODDS_DENOMINATOR, STARSCAPE_CHART, STARSCAPE_CHART_BEFORE_5347,
@@ -50,8 +49,7 @@ pub(crate) fn chart(rng: &mut Rng, charted: &[StarscapeReward]) -> Vec<Starscape
     nodes
 }
 
-/// R8566017: the dealt map, edge last: every `STARSCAPE_DEALT_NODES` copy in a shuffled order, then a rare
-/// roll per node for the Ancient Fleet.
+/// R8566017: the dealt map, edge last.
 pub(crate) fn deal(rng: &mut Rng) -> Vec<StarscapeReward> {
     let deck: Vec<StarscapeReward> = STARSCAPE_DEALT_NODES
         .iter()
@@ -104,8 +102,7 @@ pub fn starscape_traveled_this_turn(state: &GameState, player: PlayerId) -> bool
         .is_some_and(|map| map.travelled_on == state.turn)
 }
 
-/// A travel ability while a node is left (R1847001), charting as `how` (R5347010, R8566017): Activate ♾️, or
-/// with `shared` uses (R8566017) an Activate N whose every use spends one of `shared.1`'s too.
+/// A travel ability while a node is left (R1847001), charting as `how` (R5347010, R8566017).
 fn travel_ability(
     id: &str,
     label: &str,
@@ -147,8 +144,7 @@ fn spend_sibling_use(sibling: &'static str) -> Effect {
     })
 }
 
-/// R8566017: whether `card`'s travel abilities share their uses (an Activate N, each use spending both). Read
-/// from the declarations themselves: their `has` hooks read this count, so `abilities_of` would recurse.
+/// R8566017: whether `card`'s travel abilities share their uses, read from the declarations (no recursion).
 fn shares_travel_uses(state: &GameState, card: &crate::state::CardInstance) -> bool {
     crate::script::activation_decls(&crate::scripts::script_of(state, card))
         .iter()
@@ -210,8 +206,7 @@ pub fn starscape_abilities_charting(
     travel_abilities(free, edge_def_id, StarscapeChart::Uniform(charted), None)
 }
 
-/// R8566017: the travels on a dealt map, "Activate `uses`" a turn shared by the free and the paid travel
-/// (a "Your Activates +N" aura adding to both, R8566009).
+/// R8566017: the travels on a dealt map, sharing "Activate `uses`".
 pub fn starscape_abilities_dealt(free: i32, uses: i32, edge_def_id: &'static str) -> Vec<ActivationDecl> {
     travel_abilities(free, edge_def_id, StarscapeChart::Dealt, Some(uses))
 }

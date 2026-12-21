@@ -288,8 +288,6 @@ mod tests {
         let text = crate::card_def(THEORY).radiant.text;
         assert_eq!(s.view(P1).you.modifiers[0].label, text);
     }
-    /// Over `seeds` seeds, the Drone Core XXXs (their faces) the first Drone Core X adds after a Theory on
-    /// `radiant`.
     fn xxx_after_x(seeds: usize, radiant: bool) -> Vec<Vec<bool>> {
         (0..seeds)
             .map(|n| {

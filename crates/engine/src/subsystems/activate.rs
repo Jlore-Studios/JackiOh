@@ -340,10 +340,8 @@ pub fn uses_allowed(card: &CardInstance, decl: &ActivationDecl) -> i32 {
 /// Declared number tuning a "Your Activates +N" aura (R8566009).
 pub const ACTIVATE_USES_PARAM: &str = "activateUses";
 
-/// R8566009: the uses a turn `decl` allows now: `uses_allowed` and every "Your Activates +N" aura on its
-/// controller's side, for a numbered Activate printed or granted on a card (never an Activate ♾️, an
-/// Activate Attack, a hero power or an engine ability such as a Cloaked reveal or a launch), within
-/// `ACTIVATE_UNLIMITED_CAP` (R884000).
+/// R8566009: the uses a turn `decl` allows now, its side's "Your Activates +N" auras added to a numbered
+/// Activate on a card, within `ACTIVATE_UNLIMITED_CAP` (R884000).
 pub fn uses_allowed_now(state: &GameState, card: &CardInstance, decl: &ActivationDecl) -> i32 {
     let printed = uses_allowed(card, decl);
     let numbered = matches!(decl.uses, ActivationUses::Count(_)) && !crate::items::is_attack_ability(decl);

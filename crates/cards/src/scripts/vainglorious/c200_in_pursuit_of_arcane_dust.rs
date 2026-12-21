@@ -2,9 +2,8 @@
 //! R8566013, R8566014).
 //! Aura: the leftmost hand card has Disenchant; a Disenchant from that slot runs the line for the card's
 //! printed type (R7783005). Quest: Disenchants, printed counts; reward: a once-a-turn Activate taking the
-//! opponent's leftmost hand card (R7783006). Since #8566 (R8566014): at most `MAX_DUSTS_A_TURN` of its
-//! Disenchants a turn; a token counts as the card type it is, a Unit token Disenchanted too (R8566013); and
-//! the reward runs the line for the card it takes, for its controller. `script_before_balance_vg_ii` keeps
+//! opponent's leftmost hand card (R7783006). Since #8566 (R8566014): capped a turn, Unit tokens
+//! too (R8566013), and the reward runs the taken card's line. `script_before_balance_vg_ii` keeps
 //! the card before (R767000).
 
 use jackioh_engine::effects::{
@@ -214,7 +213,6 @@ pub fn script_before_balance_vg_ii() -> CardScripts {
 mod tests {
     use super::{DISENCHANTS, ID, RADIANT_DISENCHANTS, script_before_balance_vg_ii};
 
-    /// R8566014's cap, as a count of loop steps.
     const MAX_DUSTS_A_TURN: i32 = super::MAX_DUSTS_A_TURN as i32;
     use crate::testing::*;
 
@@ -257,15 +255,12 @@ mod tests {
         s.disenchant(id.as_str());
     }
 
-    /// To p1's next turn, p2 passing (R8566014's cap is a turn's).
     fn next_turn(s: &mut Scenario) {
         s.end_turn();
         s.end_turn();
         assert_eq!(s.state().active, P1);
     }
 
-    /// `count` Disenchants over as many turns as the cap needs, then the reward, which takes p2's leftmost
-    /// card, a Field Spell, and runs its line for p1: The Coin (R8566014).
     fn rewarded(radiant: bool, count: i32) {
         let hand: Vec<Value> = (0..count).map(|_| json!(FIELD_SPELL)).collect();
         let mut s = scenario(json!({
@@ -290,8 +285,6 @@ mod tests {
         assert!(!s.activations_of(ID).is_empty(), "the reward's Activate");
         let target = s.hand(P2)[0].id.clone();
         let held = s.hand(P2).len();
-        // The Coins the dusts made, over the turns the cap spread them across, fill p1's hand (R317 would burn
-        // the reward's): clear them first.
         s.state_mut().players.p1.hand.retain(|card| card.def_id != COIN);
         let coins = |s: &Scenario| s.hand(P1).iter().filter(|card| card.def_id == COIN).count();
         let before = coins(&s);

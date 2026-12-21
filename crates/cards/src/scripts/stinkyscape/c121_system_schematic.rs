@@ -113,7 +113,6 @@ mod tests {
         }
     }
 
-    /// Issue #8566: (0), and Overload 1 off its caster's next turn, on both faces.
     #[test]
     fn it_costs_0_and_overloads_1_on_both_faces() {
         for radiant in [false, true] {
@@ -162,7 +161,6 @@ mod tests {
         }
     }
 
-    /// Since issue #8566 it has no Flashback: once played, the graveyard offers it no play.
     #[test]
     fn played_it_is_not_offered_from_the_graveyard() {
         for radiant in [false, true] {

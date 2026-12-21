@@ -209,7 +209,6 @@ mod tests {
         lucky_on(s.state(), &rock)
     }
 
-    /// The Rock's own Lucky (none on its base face; its Radiant face prints some).
     fn printed_rock_lucky(radiant: bool) -> i32 {
         let def = crate::card_def(ROCK);
         let face = if radiant { &def.radiant } else { &def.base };

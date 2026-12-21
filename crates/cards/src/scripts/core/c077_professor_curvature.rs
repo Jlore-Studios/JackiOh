@@ -103,7 +103,6 @@ mod tests {
         js(&s.state().players.p1.mods.first())
     }
 
-    /// The script before #8566 (R48's next-turn discount), which the tests below this module's `current` hold.
     fn kept(run: impl FnOnce()) {
         crate::under_kept(super::ID, super::script_before_balance_vg_ii(), run);
     }
@@ -135,11 +134,9 @@ mod tests {
         side.modifiers.iter().map(|modifier| modifier.label.clone()).collect()
     }
 
-    /// R8566007: the next (4)+ Cost card its controller plays costs (1) less (Radiant 2), this turn or later.
     mod current {
         use super::*;
 
-        /// The mana p1 paid to play `card`.
         fn spent(s: &mut Scenario, card: &str) -> i32 {
             let before = s.state().players.p1.mana.current;
             s.play(card, json!({}));
@@ -242,7 +239,6 @@ mod tests {
                 assert_eq!(hand_cost(&s, COST_4), 4);
                 assert_eq!(hand_cost(&s, COST_3), 3);
                 assert_eq!(hand_cost(&s, COST_6), 6);
-                // Installed all the same: R48 is `modifier_is_live`'s "not on `from_turn`".
                 assert_eq!(discounts(&s).len(), 1);
                 assert!(matches_object(
                     &first_mod(&s),
@@ -277,7 +273,6 @@ mod tests {
                 s.play(CURVATURE, json!({}));
                 to_my_next_turn(&mut s);
 
-                // Mana refreshed to MAX_MANA at turn start (§2.3).
                 s.expect_mana(P1, 4);
                 s.play(COST_4, json!({}));
                 s.expect_mana(P1, 1);
@@ -330,7 +325,6 @@ mod tests {
                     badges.first().map(|badge| badge.label.as_str()),
                     Some("(4)+ Cost cards cost (1) less (next turn)")
                 );
-                // §10.3: the badge is named by id, so the animation lands on it.
                 assert_eq!(
                     badges.first().map(|badge| badge.id.clone()),
                     s.state().players.p1.mods.first().map(|modifier| modifier.id.clone())
@@ -347,7 +341,6 @@ mod tests {
                 to_my_next_turn(&mut s);
 
                 assert_eq!(labels(&s.view(P1), true), ["(4)+ Cost cards cost (1) less"]);
-                // R48: the cleanup that ends the discount ends the badge.
                 s.end_turn();
                 assert!(s.view(P1).you.modifiers.is_empty());
             });

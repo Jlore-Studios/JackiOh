@@ -32,8 +32,7 @@ pub fn scouting(state: &GameState, player: PlayerId) -> bool {
 
 /// R7774010: the hand cards of `viewer`'s opponent that `viewer`'s Scouts would reveal now: in the
 /// opponent's main phase, every playable card `judge_play` calls optimal (`optimal_play_ids`). R8566011: in
-/// `viewer`'s own main phase too, judged as if the opponent's main phase began now (`as_their_main_phase`),
-/// so the Scout shows the card before its holder plays it. None otherwise.
+/// `viewer`'s own main phase too (`as_their_main_phase`). None otherwise.
 pub fn scouted_ids(state: &GameState, viewer: PlayerId) -> Vec<String> {
     let player = opponent_of(viewer);
     if !scouting(state, viewer) {
@@ -49,9 +48,7 @@ pub fn scouted_ids(state: &GameState, viewer: PlayerId) -> Vec<String> {
     ids
 }
 
-/// R8566011: `state` as `player`'s main phase would open on it: theirs to act, their mana refilled to its
-/// most (§2.3). `None` while a prompt waits, a game is over or `player`'s opponent is outside their main
-/// phase, when nothing is judged.
+/// R8566011: `state` as `player`'s main phase would open on it (§2.3), or `None` when nothing is judged.
 fn as_their_main_phase(state: &GameState, player: PlayerId) -> Option<GameState> {
     if state.result.is_some() || state.pending.is_some() || state.phase != crate::wire::Phase::Main {
         return None;

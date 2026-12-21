@@ -2,9 +2,8 @@
 //! One seeded coin in the `endOfTurn` hook, at its controller's end of turn only (R62, before the trap window). The hook flips once, remembers a heads on the instance under the turn's number, and on the Radiant's tails recruits there and then (no `trapFired`, the trap stays face-down). The window's check (R99) only reads that memory, so no predicate draws from the rng; a memory from another turn or stay (R78) arms nothing.
 //! Heads is better on both faces (R1440): the trap's own Lucky (`lucky_on`, R1438) flips that many more coins, heads kept.
 //! Coins are reported as they land (`report_rolls`, R2652001). The base face flips face-down, so the opponent sees the flip only on heads, when the trap fires in the same action; Radiant is Revealed first, so both see every flip (R2652000).
-//! Since issue #8566 (R8566005) it is a Field Trap on both faces, so a fired one stays to fire again; every card it
-//! recruits is Buffed once (§6.3, `upgrade`) as it lands, and the base face, once it has recruited on heads,
-//! Tributes itself (a Sacrifice, §6.3), so it fires once as a Trap did; the Radiant face stays. `script_before_balance_vg_ii`
+//! Since #8566 (R8566005) a Field Trap whose recruits are Buffed once (§6.3); the base face Tributes itself
+//! after a heads recruit. `script_before_balance_vg_ii`
 //! keeps the Trap's script (R767000).
 
 use jackioh_engine::effects::{SacrificeArgs, TargetSpec, TuneArgs, recruit, remember, reveal, sacrifice, upgrade};
@@ -228,7 +227,6 @@ mod tests {
                 );
             }
 
-            /// R8566005: the base face recruits 1, Buffs it, then Tributes itself to the graveyard.
             #[test]
             fn r8566005_base_heads_buffs_the_recruit_and_tributes_itself() {
                 crate::register_all();
@@ -241,7 +239,6 @@ mod tests {
                 s.expect_in_zone(&ace, "graveyard");
             }
 
-            /// R8566005: both faces are Field Traps.
             #[test]
             fn r8566005_it_is_a_field_trap() {
                 crate::register_all();
@@ -596,7 +593,6 @@ mod tests {
         mod radiant {
             use super::*;
 
-            /// R8566005: a Field Trap, it fires, recruits 3 and stays to flip again.
             #[test]
             fn r8566005_heads_it_fires_recruits_3_and_stays() {
                 crate::register_all();
@@ -611,7 +607,6 @@ mod tests {
                 s.expect_in_zone(ACE, "field");
             }
 
-            /// R767000: the kept script's heads recruits unbuffed (its Trap type is the catalog's, folded by version).
             #[test]
             fn r8566005_the_kept_script_recruits_unbuffed() {
                 crate::register_all();
@@ -696,7 +691,6 @@ mod tests {
                 assert!(live.error.is_none());
                 assert_eq!(frozen.state, live.state);
                 assert_eq!(frozen.events, live.events);
-                // One coin; since issue #8566 the recruit's Buff draws from the rng too (R8566005).
                 let rolled: Vec<Value> =
                     live.events.iter().map(js).filter(|event| event["type"] == "rolled").collect();
                 assert_eq!(rolled.len(), 1, "{rolled:?}");

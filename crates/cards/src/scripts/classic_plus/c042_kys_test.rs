@@ -392,8 +392,6 @@ mod tests {
             assert_eq!(gained(&s), vec![coin.clone(), coin.clone(), coin]);
         }
 
-        /// The 2-cost KY cards (Conjure KY, Core #82, C+ #62, M+ #20, M+ #25, Stinkyscape #25, FvH #92, and FvH #3
-        /// KY's Pocket Galaxy since issue #8566): the seeds show the whole pool rather than one pick.
         #[test]
         fn r420_easy_a_random_2_cost_ky_card_conjure_ky_among_them() {
             const TWO_COST_KY: [&str; 8] = [

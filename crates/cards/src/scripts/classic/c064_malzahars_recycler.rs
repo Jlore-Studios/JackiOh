@@ -365,7 +365,6 @@ mod tests {
                     "p1": {
                         "hand": [MENACE, FILLER],
                         "backrow": [RECYCLER],
-                        // Two exiles of 3 (R8566000's Pickle) leave 2 to draw.
                         "library": [VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA],
                     },
                     "p2": { "hand": [PICKLE, FILLER], "library": [VANILLA, VANILLA] },

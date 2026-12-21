@@ -125,8 +125,6 @@ mod tests {
             assert_eq!(shown, vec![big]);
         }
 
-        /// R8566011: on its controller's own turn it shows the card their opponent would play best, before
-        /// that opponent's turn comes.
         #[test]
         fn r8566011_on_its_controllers_turn_it_reveals_the_card_the_opponent_would_play_best() {
             let mut s = scenario(json!({

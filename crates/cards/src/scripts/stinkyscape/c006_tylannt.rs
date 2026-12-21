@@ -2,13 +2,9 @@
 //! Tradable is a catalog keyword the engine plays (R1838000). `complete_quests` (R1854001) completes what is
 //! open on each Quest-tagged card its controller has acting on the field, in lane order, staged or not, each
 //! reward given at the next state check; the opponent's Quests and untagged cards are passed by. Embarking is
-//! VG #122's (R7781006): a random Quest summoned and its Cry run (R1873003), whatever Quests its controller is
-//! already on. Since issue #8566 (R8566000) the base face's Cry is a Choose One declared with the play (R81):
-//! embark on a quest, or complete the current stage on all your Quests; a Cry run with no option declared
-//! rolls one, as R7784010's casts do. The Radiant face embarks, then completes them all, the new Quest's open
-//! stage included. Kept for replays (R767000): `script_before_balance_vg_ii` (on no Quest the base face
-//! embarked, then completed; the Radiant face summoned S #7 The Greatest Heist, R1873000, R7867000) and
-//! `script_before_balance_v`.
+//! VG #122's (R7781006, R1873003). Since #8566 (R8566000) the base face is a Choose One (R81, rolled
+//! when undeclared, R7784010): embark or complete; Radiant embarks, then completes. Kept for replays
+//! (R767000): `script_before_balance_vg_ii` (R1873000, R7867000) and `script_before_balance_v`.
 
 use jackioh_engine::effects::chosen_options;
 use jackioh_engine::prelude::*;
@@ -87,8 +83,7 @@ fn radiant_before_balance_vg_ii() -> Script {
     }
 }
 
-/// R767000: Stinkyscape++ Balance Changes V to issue #8566: on no Quest the base face embarked, then completed;
-/// the Radiant face summoned the Heist (R1873000, R7867000).
+/// R767000: Balance Changes V to #8566 (R1873000, R7867000).
 pub fn script_before_balance_vg_ii() -> CardScripts {
     CardScripts {
         base: Script {
@@ -364,9 +359,6 @@ mod tests {
         subsystems::quests_of(s.state(), P1).into_iter().map(|id| s.card(id.as_str()).clone()).collect()
     }
 
-    /// The Quests summoned since the scenario began, read off the summons: a Quest whose reward Tributes it
-    /// (VG #121 Cull, R8144000) may have left by now.
-    /// The Quests the last action summoned (the setup's Heists are earlier).
     fn embarked(s: &Scenario) -> Vec<CardInstance> {
         collect_events!(
             s.last_events(),

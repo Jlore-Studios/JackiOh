@@ -269,7 +269,6 @@ mod tests {
                             if *instance_id == mutate && ability.as_deref() == Some("mutate"))
                     })
                     .collect();
-                // R682: one action, carrying no discards (Mutate's counter-removing Activate; R8566004 adds a placing one).
                 assert_eq!(offered.len(), 1);
                 assert!(offered.iter().all(carries_no_discards));
                 let mut nonce = 0;
