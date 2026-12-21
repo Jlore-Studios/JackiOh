@@ -46341,6 +46341,13 @@
     "8602": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-21T07:17:04Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Rules 1-5 don't hold: the change is a dedup of one web file, `TradeControl.tsx`, plus one registry line in `touchTitles.registry.ts`. It touches no engine, AI, cross-crate contract or migration, and it is about 2 files."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
