@@ -46985,11 +46985,11 @@
       "action": "build",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-21T08:31:18Z",
+        "at": "2026-12-21T09:54:10Z",
         "difficulty": "hard",
-        "provider": "muse-2",
-        "tier": "medium",
-        "why": "rule 1 engine rules: the only file changed is crates/engine/src/revealed_hand.rs inside crates/engine/src/"
+        "provider": "claude-1",
+        "tier": "strong",
+        "why": "rule 1 engine rules: the change sits in crates/engine/src/ (revealed_hand.rs and subsystems/pareto.rs), the R7599000/R5865300 mark bookkeeping"
       },
       "failures": 0,
       "forced": false,
