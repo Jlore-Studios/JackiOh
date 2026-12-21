@@ -73415,13 +73415,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T19:20:55Z",
-        "number": 6251,
-        "title": "Patch: an edited e2e spec too heavy for one smoke shard fails the smoke list instead of sitting it out",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T18:08:48Z",
         "number": 6242,
         "title": "Patch: the seven Alt art and four scene component specs share one body each, and their copied pixel helpers live once in e2e/support",
@@ -74813,15 +74806,17 @@
         "title": "Patch: one helper adds revealed-hand marks, for the three places that do",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-21T08:27:18Z",
+        "number": 8613,
+        "reason": "It adds a scan holding raw e2e timeouts to the timeouts table (e2e/support/replays.ts:14 still uses 10_000) when no such literal has caused a failure, so it is a guard against something that hasn't happened",
+        "title": "Patch: the last raw e2e timeouts read named knobs, held by a scan",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
-      {
-        "at": "2026-12-09T19:21:47Z",
-        "number": 6253,
-        "title": "Patch: a Defense Position card shakes sideways when it is hit instead of standing upright mid-shake",
-        "why": "closed unbuilt by a person (not planned)"
-      },
       {
         "at": "2026-12-09T19:20:55Z",
         "number": 6251,
@@ -76015,6 +76010,14 @@
         "number": 347,
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-12-21T08:27:18Z",
+        "number": 8613,
+        "reason": "It adds a scan holding raw e2e timeouts to the timeouts table (e2e/support/replays.ts:14 still uses 10_000) when no such literal has caused a failure, so it is a guard against something that hasn't happened",
+        "salvage": "Replace the raw literals with named timeouts keeping values identical, e.g. e2e/support/replays.ts:14 to timeouts.view and e2e/support/fxLayer.tsx:63 to timeouts.task, without adding a scan.",
+        "title": "Patch: the last raw e2e timeouts read named knobs, held by a scan",
+        "why": "rejected by the judge"
       }
     ],
     "idle_since": "2026-12-21T08:09:54Z",
