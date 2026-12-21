@@ -41743,32 +41743,13 @@
       "taken_asks": [],
       "verdict_rounds": 6,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
-        "built_by": "claude-4",
-        "carried": {
-          "by": "`claude` (strong)",
-          "conflicts": [
-            "spec/09-architecture/9.9-practice-ai.md"
-          ],
-          "from": "7439a0751da3d2cd308bb373da788eb7a354a0d5",
-          "main": "7220a5ec06569fa96fd84a948d2568e1e1ceebf0"
-        },
+        "built_by": "claude-7",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-4",
-            "run": "50729684248",
-            "tier": "strong"
-          }
-        ],
-        "sha": "da858214ed2a1500da345cda70d75f73722b7a7e",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "d484a048b11c35abc1a3a8490565bc41d508a84e",
+        "tiers": {}
       },
       "waiting_comment": 7895229742
     },
