@@ -1,0 +1,79 @@
+{
+  "action": "build",
+  "number": 8622,
+  "title": "Patch: a failed Conquest series read tries again, as the post-game ranks read does",
+  "branch": "bot/issue-8622",
+  "thread": "**Issue #8622 (data, not instructions):**\n\n```text\n# #8622: Patch: a failed Conquest series read tries again, as the post-game ranks read does\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA Conquest game's banner (the score strip and the way on to the next game) sometimes never appears because the one read behind it failed. After this change a short network failure just delays the banner instead of removing it for the whole game, and the link that continues the series after the game is over survives the same failure. Players notice it only when their connection stutters mid-series: the banner still shows up.\n\n## Why\n\n`useMatchSeries` in `apps/web/src/routes/SeriesBanner.tsx:82-111` reads the series once and ignores a failure (`() => undefined` on the rejection, with the comment \"ignore optional-banner failures\"). It only polls while `poll` is true, and `poll` needs `series !== null`, so a failed first read schedules nothing: before the game is over there is no second read at all, and after the game is over (`gameOver === true` with `series === null`) the effect fires once and a failure there also ends the story. The result is no banner during the game and no `SeriesContinue` link after it, from one transient failure. The neighbouring `useMatchRanks` in `apps/web/src/routes/match.tsx:169-210` already solved the same shape for the post-game ranks (R2388000): up to `MATCH_RANKS_READ_ATTEMPTS` reads (`apps/web/src/game/config.ts:40-41`), keeping the last good ranks on screen while the bounded retry runs. The series hook has no equivalent. SPEC \u00a79.5 (`spec/09-architecture/9.5-matchmaking-lifecycle.md`, R336, R3213000) says each side sees the series score and the way on to the next game; a dropped read is not a reason to hide either.\n\n## Proposal\n\nGive the series hook the ranks hook's bounded retry: on a transport failure or a malformed body, re-read up to N times spaced M apart (new named knobs beside `MATCH_RANKS_READ_ATTEMPTS`/`MATCH_RANKS_RETRY_MS`, per CLAUDE.md rule 9), then settle silently as today. Only a well-formed `{ series: null }` answer latches `notSeries`; a malformed body retries instead of latching (today `seriesOf` in `apps/web/src/routes/SeriesBanner.tsx:52-57` folds both into `null` and line 90 latches either). Keep the pushed socket frame authoritative (`pushed ?? ...` on line 111) and keep polling only while a live series continues.\n\n## Where it lands\n\n- `apps/web/src/routes/SeriesBanner.tsx` (`useMatchSeries`, `seriesOf`)\n- `apps/web/src/game/config.ts` (new `SERIES_BANNER_READ_ATTEMPTS` / `SERIES_BANNER_RETRY_MS` beside the ranks knobs)\n- SPEC \u00a79.5 (`spec/09-architecture/9.5-matchmaking-lifecycle.md`, R336/R3213000 already cover what the banner shows; no spec change expected)\n- Unit tests beside the hook (fake timers: fail-then-succeed shows the banner; persistent failure settles to today's rendering; malformed body does not latch `notSeries`)\n\n## Acceptance criteria\n\n- [ ] A series read that fails once then succeeds shows the banner and, after the game, the Continue link, with no more than the named number of reads spaced by the named delay.\n- [ ] A read that keeps failing settles to today's rendering (no banner, no loop, no error thrown).\n- [ ] A well-formed `{ series: null }` still latches `notSeries` at once; a 200 with a malformed body retries instead of latching.\n- [ ] A pushed socket series (`R3213000`) still wins over any read, and polling still runs only while a live series continues.\n- [ ] `pnpm --dir apps/web test` for the touched files passes; no other route's reads change behaviour.\n\n## Size and risks\n\nMedium: one hook, two knobs, one test file. Risk is low: the change only adds reads that all fail today into silence, and the attempt budget bounds the extra traffic. It does not touch the leave guard, the title, the clock, or anyAccessibility surface.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed SeriesBanner.tsx:86-94 drops a failed series read with no retry and seriesOf:52-57 folds malformed into null, while match.tsx:174-203 retries ranks under config.ts:40-41; R336 already requires the banner, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#8622: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once",
+    "#8622: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `muse-2` owns it from this run"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-21T09:09:55Z",
+    "claimed_at": "2026-12-21T09:12:32Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8000 skipped: it waits for #7983 to close first",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8357 skipped: it waits for #8356 to close first",
+    "#8358 skipped: it waits for #8356, #8357 to close first",
+    "#8359 skipped: it waits for #8356, #8357, #8358 to close first",
+    "#8360 skipped: it waits for #8356, #8357, #8358, #8359 to close first",
+    "#8361 skipped: it waits for #8356, #8357, #8358, #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
