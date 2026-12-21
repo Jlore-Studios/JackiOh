@@ -397,6 +397,72 @@ async fn a_sweep_reads_every_owners_tokens_once_and_decides_as_before() {
     assert_eq!((reads("botTokens.list"), reads("botTokens.listOf")), (0, 2));
 }
 
+/// R7861004: an insert that loses the race on `bot_arena_tickets_open_key` answers the documented 409
+/// with the winner's ticket, never a 500.
+#[tokio::test]
+async fn r7861004_a_queue_insert_that_loses_the_race_answers_already_queued_with_the_winners_ticket() {
+    use jackioh_server::bot_api::arena_store::ArenaTicketRow;
+    use jackioh_server::db::fake::{CallOutcome, FakeTables};
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    let (app, o) = bench().await;
+    set_standing(&app, &o.token_id, BotStanding::Good).await;
+    let rival_id = uuid(7_861_999);
+    let profile_id = o.account.id.clone();
+    let catalog_version = app.catalog.version.clone();
+    let deck_cards = a_deck(0);
+    let raced = Arc::new(AtomicBool::new(false));
+    {
+        let mut data = fake_lock(&app).await;
+        let raced = Arc::clone(&raced);
+        let hook_rival = rival_id.clone();
+        let (token_id, profile_id, catalog_version, deck_cards) =
+            (o.token_id.clone(), profile_id.clone(), catalog_version.clone(), deck_cards.clone());
+        data.before_call = Some(Arc::new(move |method: &str, tables: &mut FakeTables| {
+            // `check_caps`'s own transaction: it commits, after the open-ticket read check and before
+            // the insert, so the rival is the committed winner the insert loses to.
+            if method == "botArena.held" && !raced.swap(true, Ordering::SeqCst) {
+                tables.bot_arena_tickets.push(ArenaTicketRow {
+                    id: hook_rival.clone(),
+                    token_id: token_id.clone(),
+                    profile_id: profile_id.clone(),
+                    rating: ARENA_START.rating,
+                    deck: jackioh_shared::deck::FrozenDeck {
+                        name: "Arena".to_string(),
+                        cards: deck_cards.clone(),
+                        portrait: None,
+                        slots: None,
+                    },
+                    catalog_version: catalog_version.clone(),
+                    ip_hash: None,
+                    enqueued_at: now_ms(),
+                    status: ArenaTicketStatus::Open,
+                    match_id: None,
+                    closed_at: None,
+                });
+            }
+            CallOutcome::Proceed
+        }));
+    }
+
+    let (status, body) = enqueue(&app, &o).await;
+    fake_lock(&app).await.before_call = None;
+
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["error"]["code"], json!("already_queued"), "{body}");
+    assert_eq!(body["error"]["details"]["ticketId"], json!(rival_id), "{body}");
+    let open = q!(app, bot_arena_tickets_open());
+    assert_eq!(open.len(), 1, "no second open row: {open:?}");
+    assert_eq!(open[0].id, rival_id);
+    let latest = q!(app, bot_arena_tickets_latest(&o.token_id)).expect("the ticket");
+    assert_eq!((latest.id, latest.status), (rival_id.clone(), ArenaTicketStatus::Open));
+    let (status, _, body) =
+        bot_call(&app, "GET", "/api/bot/v1/arena/queue", &o.token, Value::Null, None).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["status"], json!("open"), "{body}");
+    assert_eq!(body["ticketId"], json!(rival_id), "{body}");
+}
+
 #[tokio::test]
 async fn r7861005_a_house_bot_fills_the_seat_after_the_wait() {
     let (app, o) = bench().await;
