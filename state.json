@@ -48489,6 +48489,8 @@
       "taken_asks": []
     },
     "8647": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-21T10:06:35Z",
@@ -48502,8 +48504,11 @@
         "trail": "ad -60; git diff crates/tools/tests/acceptance.rs | grep '^-' | head\", \"description\": \"Inspect fmt impact on fuzz.rs and ac\u2026\n- said: Fixtures pinned and formatted. Now running the golden and acceptance subsets.\n- Bash: {\"command\": \"echo \\\"- Running golden unit tests + tests/golden.rs + acceptance gate_shape\\\" >> .bot-notes.md; cargo test -p jackioh-tools --bin jackioh golden:: 2>&1 | grep -E '^test |test result|pan\u2026\n- Bash: {\"command\": \"git diff crates/tools/src/golden.rs | grep -n -B3 -A8 'fn ids' | head -30\", \"description\": \"Confirm ids helper removal\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-8559/crates/tools/src/golden.rs\", \"old_string\": \" use super::*;\\n\\n #[test]\\n fn the_pinned_duos_record_folds_without_a_refusal_\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-tools --bin jackioh golden:: 2>&1 | grep -E '^test |test result|panicked|^error|^warning' | grep -v ' ok$' | head -30\", \"description\": \"Run golden unit tests\", \"tim\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-tools --test golden 2>&1 | grep -E '^test |test result|panicked|^error|^warning' | grep -v ' ok$' | head -30; cargo test -p jackioh-tools --test acceptance gate_sha\u2026\n- said: All green. Checking that the completeness scan really fails: I'll temporarily drop the endings row.\n- Bash: {\"command\": \"cp crates/tools/src/golden.rs /tmp/golden.bak && sed -i '/ (\\\"endings\\\", &\\\\[\\\"endings\\\"\\\\]),/d' crates/tools/src/golden.rs && grep -c '(\\\"endings\\\", &\\\\[\\\"endings\\\"\\\\])' crates/tools/sr\u2026\n- said: The scan fails with the row gone, and the file is restored. Now clippy, fmt and the repo checks.\n- Bash: {\"command\": \"echo \\\"- golden unit 44 ok, tests/golden 24 ok, acceptance gate_shape 2 ok; mutation (drop endings row) fails the scan as wanted. Next: clippy/fmt/spec/comments + full tools tests\\\" >> .\u2026\n- Bash: {\"command\": \"cargo jackioh spec check 2>&1 | tail -3; cargo jackioh comments check 2>&1 | tail -5; cargo jackioh catalog check 2>&1 | tail -1; cargo jackioh patches check 2>&1 | tail -2\", \"descriptio\u2026\n- said: `comments check` fails: `crates/tools` comment density went over its ceiling (about 3.1 KB over). I'll trim comments in my own additions.\n- Bash: {\"command\": \"git diff -U0 -- crates/tools | grep '^+' | grep -v '^+++' | grep -E '^\\\\+\\\\s*//' | awk '{n+=length($0)} END {print n}'; git diff -U0 -- crates/tools | grep '^-' | grep -v '^---' | grep -\u2026\n- Bash: {\"command\": \"for f in crates/tools/src/golden.rs crates/tools/src/duos_fuzz.rs crates/tools/tests/acceptance.rs crates/tools/tests/golden.rs crates/tools/tests/fixtures/hashes.rs crates/tools/src/fuz\u2026\n- Bash: {\"command\": \"git diff -U0 -- crates/tools/src/golden.rs | grep '^+' | grep -v '^+++' | grep -E '^\\\\+\\\\s*//' \", \"description\": \"List added comment lines in golden.rs\"}\n- said: Condensing my own comments in `golden.rs`.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/tools/src/golden.rs'\\ns=open(p).read()\\ndef rep(a,b):\\n global s\\n assert s.count(a)==1, a\\n s=s.replace(a,b)\\nrep('''//! which must replay identically and e\u2026\n- Bash: {\"command\": \"cargo fmt -p jackioh-tools && cargo jackioh comments check 2>&1 | grep -v Compiling | tail -4\", \"description\": \"Re-run comments check\", \"timeout\": 600000}\n- Bash: {\"command\": \"./../../../JackiOh/JackiOh/target/release/jackioh comments report --json 2>/dev/null | python3 -c \\\"import json,sys;d=json.load(sys.stdin);print(d['units']['crates/tools'])\\\"; grep -A2 '\u2026\n- said: Under the ceiling, but only just. Trimming the acceptance helper docs for some margin.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/tools/tests/acceptance.rs'\\ns=open(p).read()\\ndef rep(a,b):\\n global s\\n assert s.count(a)==1, a\\n s=s.replace(a,b)\\nrep('''/// #8559: the shapes the fuzz ga\u2026\n- Bash: {\"command\": \"grep -n 'tools' -B2 -A6 .github/ci/rust-test.toml | head -60\", \"description\": \"Read rust-test groups for tools\"}\n- said: Running the whole `jackioh-tools` suite in the background (it plays games, so it takes a while).\n- Bash: {\"command\": \"echo \\\"- comments check ok (127424 vs 127522 ppm after trimming). Running full cargo test -p jackioh-tools\\\" >> .bot-notes.md; (cargo test -p jackioh-tools > /tmp/full.log 2>&1; echo EXI\u2026\n- said: While that runs, I'm reading over the diff.\n- Bash: {\"command\": \"git diff crates/tools/src/golden.rs | sed -n 1,200p\", \"description\": \"Review golden.rs diff part 1\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\na=s.index('## State')\\nb=s.index('## Log')\\ns=s[:a]+'''## State\\n\\nBuilt (opus). All code in place; awaiting full `cargo test -p j\u2026\n- Bash: {\"command\": \"for i in $(seq 1 55); do grep -q '^EXIT' /tmp/full.log && break; sleep 10; done; grep -E 'test result|FAILED|panicked|^EXIT' /tmp/full.log | head -40\", \"description\": \"Wait for full test\u2026\n- Bash: {\"command\": \"for i in $(seq 1 55); do grep -q '^EXIT' /tmp/full.log && break; sleep 10; done; grep -E 'test result|FAILED|panicked|^EXIT|Running' /tmp/full.log | head -60\", \"description\": \"Keep waiti\u2026\n- Bash: {\"command\": \"for i in $(seq 1 57); do grep -q '^EXIT' /tmp/full.log && break; sleep 10; done; grep -E 'test result|FAILED|panicked|^EXIT|Running' /tmp/full.log | head -60\", \"description\": \"Keep waiti\u2026\n- said: Full `jackioh-tools` suite passes (exit 0). Final fmt and clippy pass after the last trim.\n- Bash: {\"command\": \"cargo fmt --check && echo FMT-OK; cargo clippy -p jackioh-tools --all-targets -- -D warnings 2>&1 | grep -E '^(error|warning)|Finished' | head; git status --porcelain\", \"description\": \"F\u2026\n- Bash: {\"command\": \"echo \\\"- Full cargo test -p jackioh-tools: EXIT 0 (unit 939 ok, acceptance 165 ok, golden 24 ok, rest ok). fmt/clippy clean. DONE.\\\" >> .bot-notes.md && sed -i 's/^Built (opus). All code\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: golden pins a played Duos game and an endings-channel 1v1 game\"} --> `golden check` now pins two more game shapes: a Duos game where cards are actually played, against an AI team, and a 1v1 game that ends through the endings channel. A new acceptance te\u2026"
       },
       "issue": 8559,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-21T11:47:16Z",
         "from_run": "50776723290",
         "gates": [
           {
@@ -48622,7 +48627,11 @@
         "source": "build",
         "until": "2026-12-21T12:15:59Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-21T11:45:59Z",
+      "run_id": "pending:7a6ea5ca-1797853602",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17434555437,
@@ -48640,6 +48649,9 @@
         "provider": "claude-1",
         "run": "50776723290"
       },
+      "started_at": "2026-12-21T11:47:16Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -48653,9 +48665,9 @@
   },
   "labels_synced": "8af3bafc6a14f9f3",
   "last_run": {
-    "at": "2026-12-21T11:41:35Z",
+    "at": "2026-12-21T11:47:16Z",
     "url": "",
-    "what": "suggestions (ui) on muse-2"
+    "what": "review #8647 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-21T11:28:02Z",
