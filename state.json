@@ -78333,7 +78333,8 @@
       "2026-12-21T13:03:21Z,claude-3,stream,call,50806405698,4,2026-12-21T17:20:00Z,,,allowed,,,"
     ],
     "runs": [
-      "2026-12-21T12:53:43Z,50798602536,claude-1,sonnet+opus,revise,8643,medium,built,,14.6,34,4564,729972,0.2745,90,91,,,2.1,claude-1,fresh,,1,,,"
+      "2026-12-21T12:53:43Z,50798602536,claude-1,sonnet+opus,revise,8643,medium,built,,14.6,34,4564,729972,0.2745,90,91,,,2.1,claude-1,fresh,,1,,,",
+      "2026-12-21T13:03:21Z,50806405698,claude-3,opus,plan,8659,medium,planned,,0.1,2,156,23085,0.0662,4,4,,,3.4,,fresh,other,1,,,"
     ]
   },
   "version": 1
