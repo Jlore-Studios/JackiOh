@@ -171,21 +171,35 @@ function useMatchRanks(token: string, matchId: string, gameOver: boolean): Match
   useEffect(() => {
     let canceled = false;
     let retry: ReturnType<typeof setTimeout> | undefined;
-    const read = (reads: number): void => {
+    function scheduleRetry(reads: number): void {
+      if (canceled || !gameOver || reads >= MATCH_RANKS_READ_ATTEMPTS) return;
+      retry = setTimeout(() => {
+        read(reads + 1);
+      }, MATCH_RANKS_RETRY_MS);
+    }
+    function read(reads: number): void {
+      if (canceled) return;
       getMatchRanks(token, matchId).then(
         (answer) => {
           if (canceled) return;
           const body = asMatchRanks(answer);
-          setRanks(body);
-          if (gameOver && body !== null && body.ranked && !recorded(body) && reads < MATCH_RANKS_READ_ATTEMPTS) {
-            retry = setTimeout(() => {
-              read(reads + 1);
-            }, MATCH_RANKS_RETRY_MS);
+          if (body === null) {
+            // Not a ranks body: before the result this leaves no banner; once the game is
+            // over the last good ranks stay on screen while the bounded retry runs (R2388000).
+            if (!gameOver) setRanks(null);
+            else scheduleRetry(reads);
+            return;
           }
+          setRanks(body);
+          if (body.ranked && !recorded(body)) scheduleRetry(reads);
         },
-        () => undefined,
+        () => {
+          // A failed read after game over retries within the same budget (R2388000); the
+          // initial load and a spent budget settle silently, sending nothing further.
+          if (!canceled) scheduleRetry(reads);
+        },
       );
-    };
+    }
     read(1);
     return () => {
       canceled = true;
