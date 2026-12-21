@@ -45524,10 +45524,14 @@
         "approvals": [],
         "builder": "claude",
         "built_by": "claude-8",
-        "rejections": [],
+        "rejections": [
+          "claude"
+        ],
         "reviews": [],
         "sha": "254db90b9abf26493955c3a99012431dd7fdbc66",
-        "tiers": {}
+        "tiers": {
+          "claude": "medium"
+        }
       }
     },
     "8570": {
