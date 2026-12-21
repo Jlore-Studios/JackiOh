@@ -11,7 +11,7 @@ import { formatNumber, t } from "../../i18n/i18n.ts";
 import { navigate, paths } from "../../net/navigate.ts";
 import { followInApp } from "../../routes/nav.tsx";
 import { runEmbers, runScore } from "../../wasm/index.ts";
-import { formatRunTime } from "../fight/RunTimer.tsx";
+import { formatElapsedTime } from "../elapsed.ts";
 import type { Dungeon } from "../store.ts";
 import { dungeonMapTestid } from "./testids.ts";
 import { cardName, PassiveChoice } from "./RunDisplay.tsx";
@@ -67,7 +67,7 @@ export function RunOverScreen({ dungeon, run, content, won }: RunOverScreenProps
       </p>
       {dungeon.timeMs === null ? null : (
         <p className="dungeon-run-end__time" data-testid={dungeonMapTestid.endTime}>
-          {t("Time: {time}", { time: formatRunTime(dungeon.timeMs) })}
+          {t("Time: {time}", { time: formatElapsedTime(dungeon.timeMs) })}
         </p>
       )}
       <p className="dungeon-run-end__turns" data-testid={dungeonMapTestid.endTurns}>
