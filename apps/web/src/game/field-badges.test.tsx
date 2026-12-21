@@ -362,6 +362,47 @@ describe("#8557 the stack carries the unit's cost while its gem steps aside", ()
     expect(more()?.getAttribute("title")).toBe(`(${gem?.textContent}) Cost, Can't Defend, Rush`);
   });
 
+  it("a marked ATK unit with room for its marks but not its cost folds one mark so the +n carries the cost", () => {
+    restore = stubPhonePortrait(true);
+    // The control and both marks fit (44px) but the head chip does not (58px): the chip folds, and one
+    // mark folds with it so the +n exists to carry the cost words. The count stays the keywords' own.
+    stubLayout("50px");
+    renderGame();
+    const stack = el("card-b1").parentElement?.querySelector<HTMLElement>(":scope > .field-badges");
+    expect(stack?.querySelector(".field-cost"), "no room for the chip: it folds").toBeNull();
+    expect([...(stack?.querySelectorAll(".keyword-icon") ?? [])].map((mark) => mark.getAttribute("data-keyword"))).toEqual([
+      "Can't Defend",
+    ]);
+    const folded = stack?.querySelector<HTMLElement>(".cf-kw-more");
+    expect(folded?.textContent).toBe("+1");
+    const gem = gemOf("card-b1");
+    expect(folded?.getAttribute("title")).toBe(`(${gem?.textContent}) Cost, Rush`);
+  });
+
+  it("a unit with an Activate control but no mark keeps its cost chip: no +n exists to fold into", () => {
+    restore = stubPhonePortrait(true);
+    stubLayout("3.7px");
+    const controlOnly = baseView({
+      you: emptySide("p1", {
+        units: [unit("p1", { instanceId: "b1", defId: "classicplus-076-1", keywords: [{ kind: "Taunt" }], activations: [PING] }), null, null, null, null],
+      }),
+      opponent: emptySide("p2", { hand: { count: 0 } }),
+    });
+    render(
+      <CatalogContext.Provider value={lookup}>
+        <Game view={controlOnly} legal={[]} onAction={() => undefined} />
+      </CatalogContext.Provider>,
+    );
+    const stack = el("card-b1").parentElement?.querySelector<HTMLElement>(":scope > .field-badges");
+    expect(stack, "the control still draws a stack").not.toBeNull();
+    const gem = gemOf("card-b1");
+    const cost = stack?.querySelector<HTMLElement>(".field-cost");
+    expect(cost, "nothing carries a fold: the chip stays").not.toBeNull();
+    expect(cost?.textContent).toBe(gem?.textContent);
+    expect(cost?.getAttribute("data-cost")).toBe(gem?.getAttribute("data-cost"));
+    expect(stack?.querySelector(".cf-kw-more"), "no folded mark, no +n").toBeNull();
+  });
+
   it("the opponent's marked unit reads its own cost the same way", () => {
     restore = stubPhonePortrait(true);
     const view = baseView({

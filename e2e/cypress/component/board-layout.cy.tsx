@@ -503,8 +503,8 @@ describe("#2876, #2932 phone portrait cards keep a card shape and the field keep
   const CORNER_PX = 4;
   /** The lanes that carry a badged unit in the specs of #3257: the first, a middle one and the last. */
   const BADGED_LANES = [1, 3, 5] as const;
-  /** A badge stack's items: the Activate control, the keyword marks and the "+n" (`FieldBadges.tsx`). */
-  const MARKS = ".activate-control, .keyword-icon, .cf-kw-more";
+  /** A badge stack's items: the cost chip, the Activate control, the keyword marks and the "+n" (`FieldBadges.tsx`, #8557). */
+  const MARKS = ".activate-control, .keyword-icon, .cf-kw-more, .field-cost";
   /** B29's touch floor. */
   const TOUCH_PX = 44;
   /** How much of current `main`'s seat a plate may still be: #2932 asks for at least 20% off. */
@@ -918,7 +918,7 @@ describe("#2876, #2932 phone portrait cards keep a card shape and the field keep
                 if (other !== zone) expect(overlaps(box, other.getBoundingClientRect()), `a mark overlaps another zone: ${at}`).to.eq(false);
               }
             }
-            // The first mark starts at the zone's inner top-left corner.
+            // The first item (the cost chip, #8557) starts at the zone's inner top-left corner.
             const style = getComputedStyle(zone);
             const first = boxes[0];
             expect(first, `a first mark: ${at}`).to.not.eq(undefined);

@@ -13,8 +13,9 @@
 // room cannot hold. The Activate control and, while the unit has a mark to draw, the "+n" always stay:
 // where the room is shorter than they are (a DEF card on any phone), they hang over the turned card's
 // top-left by the difference, which extends #3268's call on the control to the "+n", so a unit's marks
-// never vanish with no sign. The cost chip folds before any mark does (#8557), into the "+n" words.
-// A named mark is drawn only where it fits. It draws view data only
+// never vanish with no sign. The cost chip folds into the "+n" words before any mark vanishes, and
+// only where a folded mark carries it (#8557), so the cost never leaves the stack while the gem steps
+// aside (#3257). A named mark is drawn only where it fits. It draws view data only
 // (CLAUDE.md rule 7): the control is `ActivateControls`, which decides nothing, and the marks are the
 // face's own (`KeywordIcons`' markup, which cards.css styles by class). Card.tsx renders it only for a
 // field card on the phone layout (`usePhonePortrait`); every other card keeps both on its face.
@@ -33,7 +34,8 @@ import type { AnimatingMap, ClickTarget, Highlight } from "./contract.ts";
 
 /**
  * What the stack holds: the cost chip, the Activate control and the marks, each a flex item of it
- * (board.css). The cost chip is measured like a mark so it never pushes one off: it folds first.
+ * (board.css). The cost chip is measured like a mark so it never pushes one off: it folds into the
+ * "+n" where a folded mark carries it, else a mark folds first and the chip stays.
  */
 const MARKS = ".activate-control, .keyword, .cf-kw-more, .field-cost";
 
@@ -109,14 +111,15 @@ function Stack({
   const stack = useRef<HTMLSpanElement>(null);
   // `room` counts the named marks drawn, from the face's own cap down to 0, where the "+n" alone stands for every mark. The "+n" is
   // never dropped while the unit has a mark to draw, as the control is not, so the measure stops at 0 even if it still overflows.
-  // `price` is the cost chip: #8557 folds it before any mark, so a glance still reads the cost where the gem stepped
-  // aside (#3257), and never at a mark's expense. A new object forces a measure.
+  // `price` is the cost chip: #8557 folds it into the "+n" words ahead of the keywords, but only where a folded mark
+  // carries it (`room < chips.length`, so the "+n" exists); with no folded mark the chip stays, since folding it
+  // would leave no cost anywhere while the gem steps aside (#3257). A new object forces a measure.
   const [fit, setFit] = useState({ room: drawn, price: true });
   useLayoutEffect(() => {
     const element = stack.current;
-    if (element !== null && fit.price && overflows(element)) setFit({ room: fit.room, price: false });
-    else if (element !== null && !fit.price && fit.room > 0 && overflows(element)) setFit({ room: fit.room - 1, price: false });
-  }, [fit]);
+    if (element !== null && fit.price && fit.room < chips.length && overflows(element)) setFit({ room: fit.room, price: false });
+    else if (element !== null && fit.room > 0 && overflows(element)) setFit({ room: fit.room - 1, price: fit.price });
+  }, [fit, chips.length]);
   // A zone that changes size measures again, from the face's cap.
   useLayoutEffect(() => {
     const zone = stack.current?.parentElement;
@@ -137,8 +140,8 @@ function Stack({
   const rest = chips.slice(fit.room);
   // The chip joins a unit's stack only: a face-up backrow card's cost is its own rule (SPEC §10.10, R370).
   const priced = unit != null && fit.price;
-  // Folded with a mark, the cost reads in the "+n" bubble and title, ahead of the keywords; with no mark
-  // folded there is no "+n" to carry it, so it reads nowhere but the long-press sheet till room returns.
+  // Folded with a mark, the cost reads in the "+n" bubble and title, ahead of the keywords; the measure
+  // above never folds the chip without one, so a unit's cost is always in the stack while the gem steps aside.
   const folded = rest.length > 0 && !priced && unit != null ? [costWords(cost), ...rest.map(wordsOf)] : rest.map(wordsOf);
   return (
     <span className="field-badges" ref={stack}>
