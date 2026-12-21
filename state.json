@@ -43778,18 +43778,26 @@
       }
     },
     "8536": {
+      "action": "build",
+      "asks": [],
       "failures": 0,
       "forced": false,
       "interruptions": 0,
       "kind": "build",
+      "live": "building",
       "owner": "muse-4",
       "owner_since": "2026-12-21T00:21:12Z",
       "owner_why": "it suggested it (`suggestions.survey_on`)",
       "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-21T00:21:26Z",
       "requested_by": "jgoetzmann-bot",
+      "run_id": "pending:3c3d2dbd-1797812615",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-21T00:24:11Z",
       "stop_requested": false,
-      "suggestion": true
+      "suggestion": true,
+      "taken_asks": []
     },
     "8537": {
       "failures": 0,
@@ -43836,9 +43844,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-21T00:04:04Z",
+    "at": "2026-12-21T00:24:11Z",
     "url": "",
-    "what": "suggestions (tests) on muse-4"
+    "what": "build #8536 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-21T00:15:43Z",
