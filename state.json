@@ -45969,6 +45969,8 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "8598": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-21T06:21:44Z",
@@ -45982,8 +45984,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a failed post-game ranks read tries again before giving up on the rank moves\"} -->\n- What changed: `useMatchRanks` in [match.tsx](/home/runner/work/_temp/work/item-8589/apps/web/src/routes/match.tsx) no longer drops its retry on the two failure legs. A rejected `GET /api/matches/:id/ranks` and an answer that parses to no ranks body now schedule the same bounded retry the unrecorded\u2026\n- How I tested it:\n- - `pnpm --dir apps/web test src/routes/match.test.tsx` \u2014 105 passed (102 existing plus 3 new), including the new rejection-retries case (first two post-game reads reject, moves appear on the third, 4 reads total), the malformed-body case (garbled post-game answer keeps pre-game ranks visible, moves\u2026\n- - `pnpm --dir apps/web typecheck` clean; `eslint` on both touched files clean; `cargo jackioh spec check` ok (4005 rulings, 8771 proofs); `cargo fmt --check` clean. No Rust touched, so no clippy/testkit run applied.\n- Decisions the issue didn't settle:\n- - A garbled post-game body keeps the last good ranks on screen instead of calling `setRanks(null)`, because blanking the `match-ranks` banner for a beat would be worse than showing slightly stale ranks; the initial-load `null` behavior is unchanged.\n- - Failed and garbled attempts count against the same `reads` budget rather than a separate failure budget, so total reads after game over never exceed `1 + MATCH_RANKS_READ_ATTEMPTS`.\n- - No new ruling or spec change: R2388000 already describes this retry budget, and the fix stays inside it.\n- Reviewers should look twice at the `scheduleRetry`/`read` mutual recursion in the effect (function declarations, so no use-before-define issue) and the `stubReads` change (an `Error` entry now rejects instead of resolving).\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8589 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8589/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 8589,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-21T06:50:53Z",
         "from_run": "50742292721",
         "gates": [
           {
@@ -46108,7 +46113,14 @@
         "source": "build",
         "until": "2026-12-21T07:18:45Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-21T06:48:45Z",
+      "run_id": "pending:77ee5da6-1797835827",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-21T06:50:53Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -46122,9 +46134,9 @@
   },
   "labels_synced": "8af3bafc6a14f9f3",
   "last_run": {
-    "at": "2026-12-21T06:43:55Z",
+    "at": "2026-12-21T06:50:53Z",
     "url": "",
-    "what": "review #8542 on claude-7"
+    "what": "review #8598 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-21T06:42:36Z",
