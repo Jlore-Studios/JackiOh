@@ -46974,6 +46974,7 @@
         "why": "None of the twelve cards times out on main any more, so there is no slow step left to charge and this pull request has no diff. The twelve bans come off only through a sweep of record. To get the cards back before the next AI promotion, start the sweep workflow by hand: Actions \u2192 `.github/workflows/sweep.yml` \u2192 Run workflow on `main`, with the `ids` input set to `felinorsvshumans-193 stinkyscapeplus-123 stinkyscapeplusplus-006 stinkyscapeplusplus-009 vainglorious-036 vainglorious-039 vainglorious-080 vainglorious-083 vainglorious-104 vainglorious-123 vainglorious-138 vainglorious-198`. Its record pull request will update `SHADOW_BAN` by `sweep --write`. Otherwise close this issue and let the next sweep of record clear them."
       },
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-21T11:23:28Z",
         "difficulty": "hard",
@@ -46981,6 +46982,7 @@
         "tier": "strong",
         "why": "Rule 2 (The AI: its decisions or its search) holds: the change charges search steps in crates/ai/src/simulate.rs, evaluate.rs and config.rs, measured by re-sweeping on HEAD"
       },
+      "forced": false,
       "handoff": {
         "at": "2026-12-21T08:57:02Z",
         "family": "muse",
@@ -46994,6 +46996,7 @@
       "last_findings": [],
       "live": "building",
       "owner": "",
+      "pending_request": false,
       "planned_at": "2026-12-21T11:23:30Z",
       "planned_by": "`claude-4` (claude, `opus`, strong)",
       "planned_by_id": "claude-4",
