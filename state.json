@@ -44666,6 +44666,18 @@
       "asks": [],
       "ci_fixed_head": "d1c2556600889ed015e1d9dbf568402ede053e59",
       "ci_fixes": 1,
+      "cleared": {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "at": "2026-12-21T02:40:27Z",
+        "built_by": "claude-3",
+        "by": "`claude` (strong)",
+        "sha": "d1c2556600889ed015e1d9dbf568402ede053e59"
+      },
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-20T23:50:02Z",
@@ -44681,6 +44693,7 @@
       "issue": 8514,
       "kind": "review",
       "live": "reviewing",
+      "merge_owner": "claude-3",
       "pending_request": false,
       "provider": "claude-3",
       "queued_at": "2026-12-21T01:16:13Z",
