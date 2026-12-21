@@ -47425,18 +47425,26 @@
       "verdict_rounds": 0
     },
     "8626": {
+      "action": "build",
+      "asks": [],
       "failures": 0,
       "forced": false,
       "interruptions": 0,
       "kind": "build",
-      "owner": "muse-3",
-      "owner_since": "2026-12-21T09:28:47Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "live": "building",
+      "owner": "muse-1",
+      "owner_since": "2026-12-21T10:28:31Z",
+      "owner_why": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken",
       "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-21T09:29:19Z",
       "requested_by": "jgoetzmann-bot",
+      "run_id": "pending:3edd9b49-1797848880",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-21T10:28:31Z",
       "stop_requested": false,
-      "suggestion": true
+      "suggestion": true,
+      "taken_asks": []
     },
     "8627": {
       "failures": 0,
@@ -47972,9 +47980,9 @@
   },
   "labels_synced": "8af3bafc6a14f9f3",
   "last_run": {
-    "at": "2026-12-21T10:24:18Z",
+    "at": "2026-12-21T10:28:31Z",
     "url": "",
-    "what": "review #8632 on claude-1"
+    "what": "build #8626 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-21T10:16:55Z",
