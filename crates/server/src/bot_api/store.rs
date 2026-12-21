@@ -4,6 +4,7 @@
 //! shaped: each method is a `Tx` method `bot_tokens_<verb>`, `bot_conduct_<verb>`, `bot_standing_<verb>` or
 //! `bot_hour_counts_<verb>`. Times are epoch ms.
 
+use indexmap::IndexMap;
 use jackioh_engine::wire::PlayerId;
 use jackioh_shared::bot_api::BotScope;
 use jackioh_shared::bot_conduct::{BotStanding, ConductReading, GameConduct, GameEnding};
@@ -204,6 +205,24 @@ impl Tx<'_> {
     /// Every token of the account, revoked and expired ones too, newest first.
     pub async fn bot_tokens_list(&mut self, profile_id: &str) -> StoreResult<Vec<BotToken>> {
         bot_dispatch!(self, list(profile_id))
+    }
+
+    /// [`Self::bot_tokens_list`] for each of `profile_ids` in one read: the owners that hold a token, each with
+    /// its tokens in that read's order (newest first). An owner with none, or an id that is no account's, is
+    /// left out.
+    pub async fn bot_tokens_list_of(
+        &mut self,
+        profile_ids: &[String],
+    ) -> StoreResult<IndexMap<String, Vec<BotToken>>> {
+        let mut by_owner: IndexMap<String, Vec<BotToken>> = IndexMap::new();
+        if profile_ids.is_empty() {
+            return Ok(by_owner);
+        }
+        let rows: Vec<BotToken> = bot_dispatch!(self, list_of(profile_ids))?;
+        for token in rows {
+            by_owner.entry(token.profile_id.clone()).or_default().push(token);
+        }
+        Ok(by_owner)
     }
 
     /// Sets `revoked_at` on the account's token `id` unless already set; false when it holds no such token.
@@ -409,6 +428,22 @@ pub(super) mod pg {
             " from public.bot_tokens where profile_id = $1::uuid order by created_at desc, id desc"
         ))
         .bind(profile_id)
+        .fetch_all(&mut **t)
+        .await?;
+        rows.iter().map(token_of).collect()
+    }
+
+    pub async fn list_of(t: &mut PgTx<'_>, profile_ids: &[String]) -> Result<Vec<BotToken>, StoreError> {
+        let owners: Vec<uuid::Uuid> = profile_ids
+            .iter()
+            .filter_map(|id| uuid::Uuid::parse_str(id).ok())
+            .collect();
+        let rows = sqlx::query(concat!(
+            "select ",
+            columns!(),
+            " from public.bot_tokens where profile_id = any($1) order by profile_id, created_at desc, id desc"
+        ))
+        .bind(owners)
         .fetch_all(&mut **t)
         .await?;
         rows.iter().map(token_of).collect()
@@ -838,6 +873,17 @@ mod fake {
             .cloned()
             .collect();
         mine.sort_by(|a, b| (b.created_at, &b.id).cmp(&(a.created_at, &a.id)));
+        Ok(mine)
+    }
+
+    pub fn list_of(f: &mut FakeTx<'_>, profile_ids: &[String]) -> Result<Vec<BotToken>, StoreError> {
+        let rows = call(f, "botTokens.listOf")?;
+        let mut mine: Vec<BotToken> = rows
+            .iter()
+            .filter(|row| profile_ids.contains(&row.profile_id))
+            .cloned()
+            .collect();
+        mine.sort_by(|a, b| (&a.profile_id, b.created_at, &b.id).cmp(&(&b.profile_id, a.created_at, &a.id)));
         Ok(mine)
     }
 

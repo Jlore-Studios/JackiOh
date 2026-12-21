@@ -1,5 +1,5 @@
 //! SPEC §8.16 VG #106 Lyra (R5865100, R5865020, R5865403, R7758000, R7760030, R7770009, R7770010, R7770011,
-//! R7782011; §6.3).
+//! R7782011, R8513000; §6.3).
 //! Heroic (E3), Mighty once its controller has played 3 Books this game (Radiant 1: E9's `books` term,
 //! R7760030). Options, by key: Arcane Passage asks a zone of either side (`ask_move_zone`) and moves her there
 //! (`move_to_any_zone`, R7770009); Principal Arcanum grants Windfury and Freezes the Unit she attacks; Imperial
@@ -107,13 +107,18 @@ pub fn script() -> CardScripts {
     }
 }
 
+/// R767000, R8513000.
+pub fn script_before_8513() -> CardScripts {
+    optional_mighty(script())
+}
+
 #[cfg(test)]
 mod tests {
     use jackioh_engine::heroic::MIGHTY;
 
     use crate::testing::*;
 
-    use super::{ARCANUM, BULWARK, ID, PASSAGE, SIGIL};
+    use super::{ARCANUM, BULWARK, ID, PASSAGE, SIGIL, script_before_8513};
 
     const WALL: &str = "stand-in (1) 1/9";
     const BOOK: &str = "classic-024";
@@ -231,6 +236,39 @@ mod tests {
         s.answer(zone("p1", 2));
         let held = lyra(&s);
         assert!(held.heroic.and_then(|memory| memory.options).is_some_and(|options| options.len() == 4));
+    }
+
+    #[test]
+    fn r8513000_books_played_play_only_mighty() {
+        for (radiant, books) in [(false, 3), (true, 1)] {
+            let mut s = board(radiant, vec![json!(BOOK); books]);
+            let id = lyra(&s).id;
+            assert_eq!(embiggens_in(s.state(), P1, &id), vec![false], "radiant {radiant}: shut");
+            for _ in 0..books {
+                let book = s.hand(P1).into_iter().find(|card| card.def_id == BOOK).expect("a Book");
+                s.play(book.id.as_str(), json!({}));
+            }
+            assert_eq!(embiggens_in(s.state(), P1, &id), vec![true], "radiant {radiant}: only Mighty");
+            s.expect_refused_with(|s| s.play(id.as_str(), json!({ "modes": [BULWARK], "zone": 3 })), "is played Mighty now");
+            s.play(id.as_str(), json!({ "embiggen": true, "modes": [MIGHTY], "zone": 1 }));
+            s.answer(zone("p1", 5));
+            s.answer(zone("p1", 2));
+            let options = lyra(&s).heroic.and_then(|memory| memory.options).unwrap_or_default();
+            assert_eq!(options.len(), 4, "radiant {radiant}: every option");
+        }
+    }
+
+    #[test]
+    fn r8513000_the_script_kept_for_before_8513_offers_the_choice() {
+        crate::under_kept(ID, script_before_8513(), || {
+            let mut s = board(true, vec![json!(BOOK)]);
+            let id = lyra(&s).id;
+            let book = s.hand(P1).into_iter().find(|card| card.def_id == BOOK).expect("a Book");
+            s.play(book.id.as_str(), json!({}));
+            assert_eq!(embiggens_in(s.state(), P1, &id), vec![false, true]);
+            s.play(id.as_str(), json!({ "modes": [BULWARK], "zone": 3 }));
+            assert!(s.unit_at(P1, 4).vanilla);
+        });
     }
 
     #[test]

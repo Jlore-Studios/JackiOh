@@ -32,7 +32,7 @@ use jackioh_shared::bot_conduct::{BotStanding, GameEnding};
 use jackioh_shared::ranked::glicko2::Glicko;
 
 use crate::support::common::{api, bot_app, bot_call, mint_bot};
-use crate::support::store::{Account, account, befriend, fake_lock, from, q, to_json, uuid};
+use crate::support::store::{Account, account, befriend, fake_lock, from, q, record_calls, to_json, uuid};
 
 const PEOPLE: &[&str] = &["play:ranked", "play:casual", "account:read"];
 
@@ -309,6 +309,81 @@ async fn r7862001_a_token_never_meets_a_ticket_of_its_ip_cluster_in_ranked_and_t
     let row = match_of(&app, &match_id).await;
     assert!(automated(&row, &a.owner.id) && automated(&row, &b.owner.id));
     assert_eq!(in_match(&app, &linked.owner.id).await, None);
+}
+
+/// Pairing reads every open ticket's owner's tokens in one query, and what it reads is what one query per
+/// ticket did: each owner's tokens' last addresses and the ticket's own, sorted and without repeats.
+#[tokio::test]
+async fn people_tickets_read_every_owners_tokens_once_and_in_full() {
+    let (app, _) = bot_app().await;
+    let a = bot_of(&app, account(&app, 2, "Ada").await).await;
+    let b = bot_of(&app, account(&app, 3, "Bea").await).await;
+    let c = bot_of(&app, account(&app, 4, "Cy").await).await;
+    let dee = person(&app, 5, "Dee").await;
+    for bot in [&a, &b, &c] {
+        admit(&app, bot).await;
+    }
+    // Ada holds a second token and Bea one with no address yet.
+    mint_bot(&app, &a.owner, PEOPLE).await;
+    opt_in(&app, &dee, true).await;
+    for bot in [&a, &b, &c] {
+        assert_eq!(bot_queue(&app, bot, "ranked").await.0, 200);
+    }
+    let (status, body) = person_queue(&app, &dee, false).await;
+    assert_eq!(status, 200, "{body}");
+    {
+        let mut data = fake_lock(&app).await;
+        let hashes = [(&a.owner.id, ["ip-a2", "ip-a1"].as_slice()), (&c.owner.id, ["ip-c"].as_slice())];
+        for (owner, hashes) in hashes {
+            let mut mine = data.tables.bot_tokens.iter_mut().filter(|token| &token.profile_id == owner);
+            for hash in hashes {
+                if let Some(token) = mine.next() {
+                    token.last_ip_hash = Some((*hash).to_string());
+                }
+            }
+        }
+        for token in data.tables.bot_tokens.iter_mut().filter(|token| token.profile_id == b.owner.id) {
+            token.last_ip_hash = None;
+        }
+    }
+
+    let open = q!(app, tickets_list_open());
+    assert_eq!(open.len(), 4, "{open:?}");
+    let calls = record_calls(&app).await;
+    let read = jackioh_server::bot_api::people::people_tickets(&app, &open).await.expect("the tickets");
+    let tokens_read = |name: &str| calls.lock().expect("the log").iter().filter(|call| *call == name).count();
+    assert_eq!((tokens_read("botTokens.list"), tokens_read("botTokens.listOf")), (0, 1));
+
+    let terms = q!(app, queue_terms_of(&open.iter().map(|ticket| ticket.id.clone()).collect::<Vec<_>>()));
+    let mut expected = indexmap::IndexMap::new();
+    for ticket in &open {
+        let held = terms.iter().find(|terms| terms.ticket_id == ticket.id);
+        let mut ip_hashes: Vec<String> = q!(app, bot_tokens_list(&ticket.profile_id))
+            .into_iter()
+            .filter_map(|token| token.last_ip_hash)
+            .chain(held.and_then(|terms| terms.ip_hash.clone()))
+            .collect();
+        ip_hashes.sort();
+        ip_hashes.dedup();
+        expected.insert(
+            ticket.id.clone(),
+            jackioh_shared::bot_people::PeopleTicket {
+                owner_id: ticket.profile_id.clone(),
+                token_id: held.and_then(|terms| terms.token_id.clone()),
+                ip_hashes,
+                ranked: held.is_none_or(|terms| terms.ranked),
+                match_player_bots: ticket.profile_id == dee.id,
+            },
+        );
+    }
+    assert_eq!(read, expected);
+    // Pinned by hand, so the expectation above is no copy of the code under test.
+    let ticket_of = |owner: &str| read.values().find(|ticket| ticket.owner_id == owner).expect("a ticket");
+    let ada = &ticket_of(&a.owner.id).ip_hashes;
+    assert!(ada.contains(&"ip-a1".to_string()) && ada.contains(&"ip-a2".to_string()), "{ada:?}");
+    assert!(ticket_of(&c.owner.id).ip_hashes.contains(&"ip-c".to_string()));
+    assert!(!ticket_of(&b.owner.id).ip_hashes.contains(&"ip-c".to_string()));
+    assert!(ticket_of(&dee.id).match_player_bots && !ticket_of(&a.owner.id).match_player_bots);
 }
 
 #[tokio::test]
@@ -698,6 +773,51 @@ async fn r7862008_a_tokens_challenge_reaches_only_a_friend_and_shows_as_from_a_b
     );
     let found = bot_get(&app, &bot, "/api/bot/v1/match").await;
     assert_eq!(found["matchId"].as_str(), Some(match_id.as_str()), "{found}");
+}
+
+/// The social list badges every token-made challenge with its owner's tokens read in one query.
+#[tokio::test]
+async fn the_social_list_reads_challenge_owners_tokens_once_and_badges_each() {
+    let (app, _) = bot_app().await;
+    let ada = bot_of(&app, account(&app, 2, "Ada").await).await;
+    let bea = bot_of(&app, account(&app, 3, "Bea").await).await;
+    let friend = person(&app, 4, "Friend").await;
+    for bot in [&ada, &bea] {
+        befriend(&app, &bot.owner, &friend).await;
+        admit(&app, bot).await;
+        let (status, body) = api(&app, "POST", "/api/presence", &bot.owner.token, Value::Null).await;
+        assert_eq!(status, 204, "{body}");
+    }
+    let (status, body) = api(&app, "POST", "/api/presence", &friend.token, Value::Null).await;
+    assert_eq!(status, 204, "{body}");
+    for bot in [&ada, &bea] {
+        let body = json!({ "friendId": friend.id, "mode": "random" });
+        let (status, _, answer) =
+            bot_call(&app, "POST", "/api/bot/v1/challenges", &bot.token, body, None).await;
+        assert_eq!(status, 201, "{answer}");
+    }
+
+    let calls = record_calls(&app).await;
+    let (status, social) = api(&app, "GET", "/api/social", &friend.token, Value::Null).await;
+    assert_eq!(status, 200, "{social}");
+    let count = |name: &str| calls.lock().expect("the log").iter().filter(|call| *call == name).count();
+    assert_eq!((count("botTokens.list"), count("botTokens.listOf")), (0, 1));
+    let mut badges: Vec<(String, String, String)> = social["incoming"]
+        .as_array()
+        .expect("the incoming list")
+        .iter()
+        .map(|row| {
+            (
+                row["from"]["username"].as_str().unwrap_or_default().to_string(),
+                row["fromBot"]["tokenName"].as_str().unwrap_or_default().to_string(),
+                row["fromBot"]["ownerUsername"].as_str().unwrap_or_default().to_string(),
+            )
+        })
+        .collect();
+    badges.sort();
+    let expected =
+        [&ada, &bea].map(|bot| (bot.owner.name.clone(), "runner".to_string(), bot.owner.name.clone()));
+    assert_eq!(badges, expected.to_vec(), "{social}");
 }
 
 /// A saved Conquest trio of `profile_id`: three legal decks sharing no card.
