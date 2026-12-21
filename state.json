@@ -49401,6 +49401,8 @@
       }
     },
     "8667": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-21T12:35:11Z",
@@ -49414,8 +49416,11 @@
         "trail": "- No change since my last message: the implementation and both new tests are in place and green, `fmt` and `clippy` are clean, and the full `jackioh-tools` suite is still running. What remains is its terminal result, then `cargo jackioh spec check`, the fuzz-200 timing measurement, and the final repo\u2026\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the changed-cards fuzz rotation plays its forced cards under the handicap tiers too\"} -->\n- ## What changed\n- All in [crates/tools/src/fuzz.rs](/home/runner/work/_temp/work/item-8655/crates/tools/src/fuzz.rs):\n- - New `play_changed_handicap_rotation`, called from `play_changed_cards` right after the Duos rotation. It widens the changed-cards forcing (`CHANGED_HANDICAP_DEALS_PER_CARD`, `CHANGED_HANDICAP_MAX_SEEDS`, `CHANGED_WINDOW_DECK_CEILING`), plays seeds `1..=N` through `play_handicap_wave`, then prints\u2026\n- - New constants `CHANGED_HANDICAP_DEALS_PER_CARD = 4` and `CHANGED_HANDICAP_MAX_SEEDS = 16`, mirroring the Duos precedent, beside the other `CHANGED_*` caps.\n- - Header-docs paragraph for the new rotation beside the Duos one; no spec edit and no ruling (tooling only, \u00a79.9/\u00a710.7 are background).\n- - Test helper `changed_handicap_header` plus two tests in `mod tests`: `changed_handicap_rotation_stays_capped_and_announces_medium_hard` and `changed_handicap_rotation_plays_forced_cards_handicapped_and_replays_with_handicap`.\n- ## How I tested it\n- - `cargo test -p jackioh-tools changed_handicap` \u2014 2 passed, 0 failed (12.5s; most of it the 4-seed single-card rotation through the real handicap loop).\n- - `cargo fmt --check` \u2014 clean (after one `rustfmt` fix to a destructuring layout).\n- - `cargo clippy -p jackioh-tools --all-targets -- -D warnings` \u2014 clean.\n- - Not finished before the session's exec limit: the full `cargo test -p jackioh-tools` suite was still running (debug full-game sweeps, no output yet at ~11m) and `cargo jackioh spec check` was not run \u2014 but the change cites no new R-ids and adds no ruling, so there is nothing new for `spec check` \u2026\n- - Timing for the budget acceptance: not measured end to end. What bounds it instead is the cap math the tests pin \u2014 at most 16 extra seeds per card-changing pull request (4 at one forced card), the same ceiling as the existing Duos rotation, and zero added seeds when a PR touches no cards (`plays_c\u2026\n- ## Decisions the issue didn't settle\n- - Reused `play_handicap_wave` (hence `fuzz_handicap_seed`, `GameSetup::handicapped`, `Forcing::play`/`deal`) rather than a bespoke loop or forcing into plain-wave decks, so handicap pools, deck sizes, streams and the reproduce line stay identical to the base wave. Rejected alternative: custom forci\u2026\n- - Caps mirror Duos (4 deals, 16 seeds) rather than the plain wave's 20/100; accepted the extra seeds as small and capped, per the issue.\n- - Extracted `changed_handicap_header` as a pure function so the `changed cards (Medium/Hard): \u2026` announcement is unit-testable; rejected duplicating the format string in the test (proves nothing) and stdout capture (no helper for it).\n- - The handicap failure test filters to `StartKind::Plain` seeds so the deck-size assertion is exact (handicapped seat's `deck_size` vs `DECK_SIZE`); run-start draws would change sizes, so exactness there would be false precision.\n- - Left `plays_changed()`, CLI flags, the corpus and the empty-forcing message untouched for a minimal diff.\n- ## Watch twice\n- - `play_changed_cards` now plays four rotations; the new call sits after the Duos one and returns only message strings, so a handicap failure fails the gate the same way the others do.\n- - The capped test plays the real rotation with the real reducer and asserts it reports no failures for one forced card \u2014 deterministic, but it pins those four seeds green the way the existing wave test pins its three.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8655 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8655/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files\n- muse: stopping 1 background process still running after the run ended"
       },
       "issue": 8655,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-21T13:48:51Z",
         "from_run": "50801854267",
         "gates": [
           {
@@ -49534,7 +49539,14 @@
         "source": "build",
         "until": "2026-12-21T14:17:13Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-21T13:47:13Z",
+      "run_id": "pending:5332d1ea-1797860876",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-21T13:48:51Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -49548,9 +49560,9 @@
   },
   "labels_synced": "8af3bafc6a14f9f3",
   "last_run": {
-    "at": "2026-12-21T13:43:56Z",
+    "at": "2026-12-21T13:48:51Z",
     "url": "",
-    "what": "plan #8665 on claude-3"
+    "what": "review #8667 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-21T13:34:26Z",
