@@ -1,0 +1,89 @@
+{
+  "action": "build",
+  "number": 8583,
+  "title": "Patch: the AI's mulligan sends back the cards its candidate holds will not play",
+  "branch": "bot/issue-8583",
+  "thread": "**Issue #8583 (data, not instructions):**\n\n```text\n# #8583: Patch: the AI's mulligan sends back the cards its candidate holds will not play\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nIn practice games the AI's opening keep can include a card it then refuses to play for most of the game: a cheap unit it only fields once it controls a Field Spell or Trap, a big unit it only plays once another card boosts it, or a deck-drawing spell it holds for a desperate turn. The worst case is the deck-draw as the only turn-1 play: the hold's \"no other play\" release fires and the AI draws its whole deck on turn 1. After the change the mulligan sends those cards back, and the redraw digs for cards the AI will actually play.\n\n## Why\n\n`decide` answers the mulligan with `mulligan_keep_curved` (`crates/ai/src/decide.rs:639-642`, `crates/ai/src/mulligan.rs:68`), which keeps every cheap card (`mulligan_cost` within bound, `AI_MULLIGAN.keep_max_cost` 3, `crates/ai/src/config.rs:3088`) ranked by `hand_card_value`, cutting only one-drops past `max_first_turn` 2 (`crates/ai/src/config.rs:3117`, `on: true, first_turn_max_cost: 1, early_turn: 2`). It knows nothing of `hold_back` (`crates/ai/src/candidates.rs:1059`), which `candidate_set` (`crates/ai/src/candidates.rs:947` via `:1025`) applies to every later decision: `hold_last_resorts` drops `AI_LAST_RESORT` plays (`crates/ai/src/candidates.rs:1303`; Classic #37 Last Hurrah cost 0 and Stinkyscape+ #79, `crates/ai/src/config.rs:2578`) unless dire (`last_resort_due`, `crates/ai/src/candidates.rs:1329`); `hold_doomed` drops Classic+ #18 Gullible Treatler (cost 2, `crates/ai/src/config.rs:2653`) while its glow is on; `hold_unsupported` drops Felinors vs Humans #37 Old Grum (cost 2, `crates/ai/src/config.rs:2677`) without support (costs read off `crates/cards/catalog.json`). A cost-2 card always survives the curve (only 1-drops are capped) and counts as early (`early_turn` 2 plus bonus plus Coin), so an opening hand of Treatler plus expensive cards keeps Treatler, which then sits unplayed with an empty board; Last Hurrah is kept whenever fewer than two better one-drops appear. The Duos AI answers mulligans through the same `decide` path (`crates/ai/src/duos.rs:63`, `duos_decide` via `decide_with_pool_loss` on the duel), so one fix covers both modes. No open or rejected issue covers this: rejected #1265 is cost-override pricing and #7218 is determinism, different mechanisms.\n\n## Proposal\n\nFold the four hold lists into `mulligan_keep_curved`: a cheap card whose `def_id` is in `AI_LAST_RESORT`, `AI_HELD_WHILE_DOOMED` or `AI_HELD_UNSUPPORTED` (`AI_TRADED_UNFREED` is empty since R7867003) is sent back, or ranked after every other cheap card so the curve drops it first. Add unit tests beside the existing `the_mulligans_curve` tests (`crates/ai/tests/ai/decide.rs:476`), screen on the deal screen per `training/improve.md` (keep only on `edgeLow` above 0; fall back to forced pairs if inconclusive, R4319000), and add the ruling note in the new issue's block with its SPEC \u00a79.9 paragraph, keeping `cargo jackioh spec check` green.\n\n## Where it lands\n\n`crates/ai/src/mulligan.rs`, `crates/ai/src/candidates.rs` (reuse the hold predicates), `crates/ai/src/config.rs` (only if the screen wants a knob), `crates/ai/tests/ai/decide.rs`, `spec/pending/<issue>.md` plus `spec/rulings/R<nnnn>.md`.\n\n## Acceptance criteria\n\n- [ ] An opening hand of Treatler plus expensive cards keeps no Treatler; likewise Grum, and Last Hurrah with fewer than two better one-drops (new tests).\n- [ ] Hands without held cards keep exactly what they kept before (existing `curve_*` tests green).\n- [ ] `cargo test -p jackioh-ai`, `cargo clippy -p jackioh-ai --all-targets -- -D warnings`, `cargo fmt --check` and `cargo jackioh spec check` green.\n- [ ] The deal screen against the control is recorded in the issue, kept only on `edgeLow` above 0 (forced-pair screen otherwise).\n\n## Size and risks\n\nMedium: one function plus tests plus a ruling plus one 400-game screen (under an hour on two cores per `training/improve.md`). Risk: the screen reads inconclusive if held cards appear rarely on `improve-dev`; then the forced-pair screen (`training/improve.md`) or the cards' scene tests settle it. No gate floor changes.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed mulligan_keep_curved (mulligan.rs:68) keeps every cheap card while hold_back (candidates.rs:1059) drops held plays only in later decisions, so cost-2 Treatler and Grum plus Last Hurrah survive the curve, and the screen keeps it only on edgeLow above 0, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "bot",
+    "by": "muse-2"
+  },
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "review": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8583: needs a plan; `claude-4` (claude, `opus`, strong) plans it in a lane of `claude-4` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once",
+    "#8583: handed off from its owner `muse-2` (its owner `muse-2` has no strong seat, which it needs); `claude-4` owns it from this run"
+  ],
+  "assignment": "plan on `claude-4` (claude, `opus`, strong); build on `claude-4` (claude, `opus`, strong); review on `claude-4` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "handoff": {
+    "at": "2026-12-21T05:36:26Z",
+    "family": "muse",
+    "kind": "draft",
+    "notes": "",
+    "provider": "muse-2",
+    "reason": "rated difficulty:hard, which needs a stronger model than this run's to plan it",
+    "trail": "- <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (The AI: its decisions or its search) decides it: the fix folds hold_back into mulligan_keep_curved in crates/ai/src/\"} -->\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8583 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8583/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
+  },
+  "journal": "# Journal of #8583\n\nEvery night-bot run on #8583, and on the pull requests that close it, adds a section here when it ends, oldest first (`bot/harness/journal.py`). The next run reads the end of this file, as `.bot-journal.md` in its worktree, before it starts.\n\n<!-- jackioh-bot:run -->\n## 2026-12-21 05:43 UTC \u00b7 build #8583 \u00b7 `muse-2` \u00b7 planned\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/50736012317) on `muse-2` (`muse-spark-1.3-contributor` (medium)). It ended **planned**: rated difficulty:hard, which needs a stronger model than this run's to plan it\nModel calls: 1, 0.3 model minutes.\nIts work ended at `15e997336d5b` on `bot/issue-8583`.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 05:34 | start | from `origin/main` |  | at `15e997336d5b` |\n| 2 | 05:34 | plan (`muse-spark-1.3-contributor`) | plan the item before anyone builds it | 0.3 min | rated difficulty:hard and stopped there: above this seat |\n",
+  "usage_facts": {
+    "queued_at": "2026-12-21T05:30:00Z",
+    "claimed_at": "2026-12-21T05:47:12Z",
+    "previous_provider": "muse-2",
+    "handed_off": "handed off from `muse-2`: its owner `muse-2` has no strong seat, which it needs"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8000 skipped: it waits for #7983 to close first",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8357 skipped: it waits for #8356 to close first",
+    "#8358 skipped: it waits for #8356, #8357 to close first",
+    "#8359 skipped: it waits for #8356, #8357, #8358 to close first",
+    "#8360 skipped: it waits for #8356, #8357, #8358, #8359 to close first",
+    "#8361 skipped: it waits for #8356, #8357, #8358, #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
