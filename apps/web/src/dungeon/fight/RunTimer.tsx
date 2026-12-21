@@ -11,11 +11,6 @@ import { FIGHT_TIMER_TICK_MS } from "./config.ts";
 import { fightTestid } from "./testids.ts";
 import "./fight.css";
 
-/** Floored whole seconds, never below zero: M:SS below the hour, H:MM:SS past it. */
-export function formatRunTime(elapsedMs: number): string {
-  return formatElapsedTime(elapsedMs);
-}
-
 /** R3502000: `resumedAt` in `Date.now()` terms, null while paused; a run with no time kept reads 0:00. */
 export function RunTimer({ elapsedMs, resumedAt }: { elapsedMs: number | null; resumedAt: number | null }): ReactElement {
   // The run's clock stops while the page is hidden (`store.ts`), so a hidden tick would draw the same.
@@ -23,7 +18,7 @@ export function RunTimer({ elapsedMs, resumedAt }: { elapsedMs: number | null; r
   return (
     <span className="run-timer" data-testid={fightTestid.timer}>
       <span className="run-timer__label">{t("Run time")}</span>{" "}
-      <span className="run-timer__value">{formatRunTime(elapsedMs === null ? 0 : playedMs(elapsedMs, resumedAt, now))}</span>
+      <span className="run-timer__value">{formatElapsedTime(elapsedMs === null ? 0 : playedMs(elapsedMs, resumedAt, now))}</span>
     </span>
   );
 }
