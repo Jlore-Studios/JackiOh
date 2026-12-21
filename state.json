@@ -73551,12 +73551,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "8620": {
-        "at": "2026-12-21T08:56:03Z",
-        "why": "Confirmed the race: post_queue checks for an open ticket at arena.rs:374-383 then inserts bare at :403, so a lost race on bot_arena_tickets_open_key (0120_bot_arena.sql:70-71) becomes a 500 via http.rs:230-241 instead of R7861004's promised 409, as queue.rs:412-424 already handles."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-20T12:43:49Z",
       "2026-12-20T12:43:49Z",
@@ -73583,7 +73578,8 @@
       "2026-12-21T08:22:29Z",
       "2026-12-21T08:50:34Z",
       "2026-12-21T08:50:34Z",
-      "2026-12-21T08:50:34Z"
+      "2026-12-21T08:50:34Z",
+      "2026-12-21T08:56:06Z"
     ],
     "decided": [
       {
