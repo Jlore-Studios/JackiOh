@@ -44664,6 +44664,8 @@
     "8547": {
       "action": "review",
       "asks": [],
+      "ci_fixed_head": "d1c2556600889ed015e1d9dbf568402ede053e59",
+      "ci_fixes": 1,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-20T23:50:02Z",
