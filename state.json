@@ -48906,6 +48906,13 @@
     "8653": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-21T12:28:08Z",
+        "difficulty": "hard",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "Engine rules: the change edits crates/engine/src/testkit/invariants.rs, inside crates/engine/src/"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
