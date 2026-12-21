@@ -45329,7 +45329,16 @@
       "failures": 0,
       "feedback_since": "2026-12-21T02:42:05Z",
       "issue": 8539,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-3",
+        "rejections": [],
+        "reviews": [],
+        "sha": "ec12776873616d82cad9565d9dab47079c18c62c",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
