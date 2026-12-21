@@ -72321,6 +72321,10 @@
       "8585": {
         "at": "2026-12-21T05:36:33Z",
         "why": "Confirmed on main: try_pair's busy check pulls full profile rows plus an unscoped series_active scan every 3s sweep and enqueue (queue.rs:897-914, pg.rs:4591), so the scoped-read refactor lands with measured fewer reads and an identical-busy-set test."
+      },
+      "8586": {
+        "at": "2026-12-21T05:36:39Z",
+        "why": "Confirmed on main: build_pass rebuilds only the 2-day window (daily.rs:312-324) while a never-built day answers nothing (admin.rs:849-851), so the boot-only capped backfill heals incident gaps without touching the hourly pass."
       }
     },
     "auto_approved": [
