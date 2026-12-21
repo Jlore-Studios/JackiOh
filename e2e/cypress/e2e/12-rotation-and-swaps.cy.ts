@@ -3,18 +3,17 @@
 // R81 declared `direction` and `mode` choices travel in `play`, with no §10.6 prompt.
 // Fixtures: #1, #20, #32, #45, #56, #91 and #96.
 
-import { CARDS, CARD_NAMES, cardId as catalogId } from "../../support/cards.ts";
-import type { PlayCardOptions } from "../../support/commands.ts";
+import { CARDS, cardId as catalogId, nameOf } from "../../support/cards.ts";
+import { handOf, peek, type PlayCardOptions } from "../../support/commands.ts";
 import { seedFor } from "../../support/config.ts";
 import { ensureSeat } from "../../support/hotseat.ts";
 import { cardId, ts, zoneId } from "../../support/testids.ts";
 import type { GameStateLike, Lane, PlayerId, Side, ZoneRef } from "../../support/types.ts";
 import { testid as gameTestid } from "../../../apps/web/src/game/contract.ts";
+import { advanceUntil } from "../../support/hotseat.ts";
 
 /** BUILD M8 seed supplies the ordered trap and unit plays before R2's cap (SPEC §8). */
 const SEED = seedFor("12-rotation-4");
-
-const TURN_BUDGET = 34;
 
 const BEAR_HONEYPOT = catalogId(60);
 
@@ -72,50 +71,6 @@ function acrossTheLine(zone: ZoneRef): ZoneRef {
 /** The owner of each side in seat 1's view (ASSUMPTION A3). */
 function seatOf(side: Side): PlayerId {
   return side === "you" ? "p1" : "p2";
-}
-
-/** SPEC §8 card names are what BUILD M5-T1 renders. */
-function nameOf(index: number): string {
-  const name = CARD_NAMES[index];
-  if (name === undefined) throw new Error(`no SPEC §8 card #${index}`);
-  return name;
-}
-
-type Held = { id: string; defId: string; costMod?: number };
-type SidePeek = {
-  mana?: { current: number };
-  hand?: Held[];
-  units?: ({ id: string }[] | null)[];
-  backrow?: ({ id: string } | null)[];
-};
-
-function peek(state: GameStateLike, player: PlayerId): SidePeek {
-  return state.players[player] as SidePeek;
-}
-
-function handOf(state: GameStateLike, player: PlayerId): Held[] {
-  return peek(state, player).hand ?? [];
-}
-
-function passTurn(): void {
-  cy.gameState().then((state) => {
-    if (state.result !== null) return;
-    ensureSeat(state.active);
-    cy.endTurn();
-  });
-}
-
-function advanceUntil(label: string, ready: (state: GameStateLike) => boolean): void {
-  const step = (left: number): void => {
-    cy.gameState().then((state) => {
-      expect(state.result, `${label}: the game ended first`).to.eq(null);
-      if (ready(state)) return;
-      expect(left, `${label}: not reached inside ${TURN_BUDGET} player-turns`).to.be.greaterThan(0);
-      passTurn();
-      step(left - 1);
-    });
-  };
-  step(TURN_BUDGET);
 }
 
 function canPay(state: GameStateLike, player: PlayerId, cost: number): boolean {

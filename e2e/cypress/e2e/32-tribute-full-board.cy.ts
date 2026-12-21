@@ -3,7 +3,7 @@
 
 import { constants, seedFor } from "../../support/config.ts";
 import { cardId, handCardId, healthIs, heroId, ts, zoneId } from "../../support/testids.ts";
-import type { PlayerId } from "../../support/types.ts";
+import { ensureSeat } from "../../support/hotseat.ts";
 
 const SEED = seedFor("32-tribute-18");
 
@@ -16,12 +16,6 @@ const NEVER = [1, 2] as const;
 const INTO = 4;
 
 const GLOWING = '[data-glow="ready"]';
-
-function ensureSeat(player: PlayerId): void {
-  cy.jackioh().then((handle) => {
-    if (handle.seat !== player) cy.handOver();
-  });
-}
 
 describe("BUILD M9 32: a Tribute card on a full unit row (R391)", () => {
   it("R391: only the zones a Tribute empties are offered, and the card lands in the one it paid for", () => {

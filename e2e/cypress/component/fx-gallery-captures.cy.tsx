@@ -25,12 +25,11 @@ import {
   unit,
   withEvents,
 } from "../../../apps/web/src/test/fixtures.ts";
+import { LAYER, waitLitByFrame } from "../../support/fxLayer.tsx";
 
 type PlayerView = ReturnType<typeof fullBoardView>;
 type GameEvent = Parameters<typeof withEvents>[1][number];
 
-const LAYER = '[data-testid="fx-layer"]';
-const CANVAS = '[data-testid="fx-canvas"]';
 const FX_DOM = '[data-testid="fx-dom"]';
 const GAME = '[data-testid="game"]';
 const BOARD = '[data-testid="board"]';
@@ -67,43 +66,6 @@ function mountShown(initial: PlayerView, shown: PlayerView, before?: (win: Cypre
     if (before !== undefined) cy.window().then(before);
     cy.then(() => rerender(board(shown)));
   });
-}
-
-/** True once the effects canvas has drawn anything. */
-function canvasLit(win: Window): boolean {
-  const canvas = win.document.querySelector<HTMLCanvasElement>(CANVAS);
-  if (canvas === null || canvas.width === 0 || canvas.height === 0) return false;
-  const ctx = canvas.getContext("2d");
-  if (ctx === null) return false;
-  const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-  // Every pixel's alpha: small single-target effects (a mend, a tithe) light only a few pixels.
-  for (let i = 3; i < data.length; i += 4) {
-    if ((data[i] ?? 0) > 0) return true;
-  }
-  return false;
-}
-
-/**
- * Samples frames until the canvas has drawn anything. The window outlasts slow software
- * frames; the director repaints while cues live and clears right after, so a mid-flight
- * effect always lights at least one sampled frame.
- */
-function waitLit(): Cypress.Chainable<boolean> {
-  return cy.window({ timeout: 20_000 }).then(
-    (win) =>
-      new Cypress.Promise<boolean>((resolve) => {
-        const start = win.performance.now();
-        const tick = (): void => {
-          if (canvasLit(win)) {
-            resolve(true);
-            return;
-          }
-          if (win.performance.now() - start > 15_000) resolve(false);
-          else win.requestAnimationFrame(tick);
-        };
-        win.requestAnimationFrame(tick);
-      }),
-  );
 }
 
 /** Where `watchGhosts` keeps its count on the page's window. */
@@ -201,7 +163,7 @@ describe("R2803000 the gallery captures every motif mid-flight", () => {
       };
       const events = galleryCardEvents(defId, play, view, 1);
       mountShown(view, withEvents(galleryFieldView(defId, staged), events));
-      waitLit().then((lit) => {
+      waitLitByFrame().then((lit) => {
         expect(lit, `${motif} by ${defId} draws`).to.eq(true);
       });
       cy.screenshot(`gallery-motif-${motif}-mid`, { capture: "viewport", overwrite: true });

@@ -767,6 +767,7 @@ mod banked_state_1086 {
             f64::from(JADE_ASCEND_AT - 1 - JADE_BEAUTY_AT) * AI_EVAL.jade_step,
             9,
         );
+        assert_close(eval(&at_jade(&plain, JADE_ASCEND_AT), AI), eval(&plain, AI), 9);
         assert_close(
             eval(&at_jade(&plain, JADE_ASCEND_AT + 2), AI),
             eval(&plain, AI),

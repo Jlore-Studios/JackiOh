@@ -14,6 +14,7 @@ import { searchMatches } from "../game/deckbuilder/filters.ts";
 import { CardFace } from "./CardFace.tsx";
 import { CardDetail } from "./inspect/CardDetail.tsx";
 import { faceModel } from "./model.ts";
+import { withoutHeroicOptions } from "../test/heroicText.ts";
 import { CardDefsProvider } from "./refContext.tsx";
 
 // #6162: the art draws no text, and painting ~3,000 ran a case past its minute.
@@ -103,11 +104,17 @@ describe("R386 no placeholder reaches the screen", () => {
           expect(model.text.full, `${def.id} ${face}`).toBe("???");
           continue;
         }
+        // R8395000: a Heroic face prints its `Heroic:` line and not its option lines, whose words ride in
+        // `heroicOptions`; the numbers of each are held to the place that prints them.
+        const shown = paramPlaceholders(withoutHeroicOptions(def[face].text));
+        const optionWords = (model.heroicOptions ?? []).map((option) => option.words).join("\n");
         for (const placeholder of paramPlaceholders(def[face].text)) {
           const value = values[placeholder.key];
           if (value === undefined) continue;
           const word = placeholder.one === undefined ? "" : ` ${value === 1 ? placeholder.one : (placeholder.many ?? "")}`;
-          expect(model.text.full, `${def.id} ${face} ${placeholder.key}`).toContain(`${String(value)}${word}`);
+          const inShown = shown.some((candidate) => candidate.key === placeholder.key && candidate.one === placeholder.one);
+          const where = inShown ? model.text.full : optionWords;
+          expect(where, `${def.id} ${face} ${placeholder.key}`).toContain(`${String(value)}${word}`);
         }
         // The collection's words stay beside a face whose numbers moved, for the inspect overlays.
         if (Object.keys(values).length > 0 && model.text.full !== faceModel({ defId: def.id, def, radiant: face === "radiant" }).text.full) {

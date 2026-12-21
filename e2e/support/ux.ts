@@ -2,8 +2,9 @@
 // coordinates and drops are hit-tested by `elementsFromPoint`, so Cypress scrolling stays disabled after a
 // point is read; `isPrimary` and `pointerType` stay at their defaults.
 
-import { timeouts } from "./config.ts";
+import { routes, timeouts, type E2EAccount } from "./config.ts";
 import { PROMPT_SUBMIT, promptOf, promptOptionId, ts } from "./testids.ts";
+import { WORKSHOP } from "../../apps/web/src/game/deckbuilder/testids.ts";
 
 // S9: Drag overlay
 
@@ -180,4 +181,16 @@ export function dragTo(source: string, target: string | "outside"): void {
   hoverOver(target);
   releaseOver(target);
   cy.settled();
+}
+
+export function openWorkshop(account: E2EAccount): void {
+  cy.visitAs(account, routes.deckbuilder());
+  cy.get(ts(WORKSHOP), { timeout: timeouts.view }).should("exist");
+}
+
+export function stored<T>(key: string): Cypress.Chainable<T | null> {
+  return cy.window({ log: false }).then((win) => {
+    const raw = win.localStorage.getItem(key);
+    return cy.wrap<T | null>(raw === null ? null : (JSON.parse(raw) as T), { log: false });
+  });
 }

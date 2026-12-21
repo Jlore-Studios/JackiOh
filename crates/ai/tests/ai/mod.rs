@@ -168,6 +168,7 @@ pub mod vg_quests;
 pub mod vg_r_losers_shop;
 pub mod vg_roll_locks;
 pub mod vg_slice_c;
+pub mod vg_slice_t;
 pub mod vg_spell_luck_disenchant;
 pub mod vg_traces_hand;
 pub mod vg_treants_miners;

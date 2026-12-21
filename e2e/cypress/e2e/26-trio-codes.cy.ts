@@ -5,7 +5,7 @@
 
 import { MAX_SAVED_DECKS, MAX_SAVED_TRIOS } from "../../../apps/web/src/wire/serverConfig.ts";
 import { INSTALLED_DECK_NAMES, INSTALLED_TRIO_NAME, mintId, type InstalledLoadout } from "../../support/commands.ts";
-import { accounts, apiUrl, bearerHeaders, constants, routes, timeouts, type E2EAccount } from "../../support/config.ts";
+import { accounts, apiUrl, bearerHeaders, constants, timeouts } from "../../support/config.ts";
 import { deckRowId, trioImportSlotId, trioRowId, ts } from "../../support/testids.ts";
 import {
   DECK_LIST,
@@ -21,19 +21,14 @@ import {
   TRIO_IMPORT_SUBMIT,
   TRIO_NAME_INPUT,
   TRIO_VERDICT,
-  WORKSHOP,
 } from "../../../apps/web/src/game/deckbuilder/testids.ts";
+import { openWorkshop } from "../../support/ux.ts";
 
 const DECK_SIZE = constants.DECK_SIZE;
 
 const DECK_ROWS = `${ts(DECK_LIST)} [data-testid^="${deckRowId("")}"]`;
 
 type ErrorBody = { error: { code: string; message: string; details?: unknown } };
-
-function openWorkshop(account: E2EAccount): void {
-  cy.visitAs(account, routes.deckbuilder());
-  cy.get(ts(WORKSHOP), { timeout: timeouts.view }).should("exist");
-}
 
 function copiedTrioCode(): Cypress.Chainable<{ code: string; installed: InstalledLoadout }> {
   const exporter = accounts.p2();

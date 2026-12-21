@@ -5,6 +5,7 @@
 
 import AccountRoute, { accountTestid } from "../../../apps/web/src/routes/account.tsx";
 import { MENU_SIZES } from "../../support/config.ts";
+import { ts as byTestid } from "../../support/testids.ts";
 
 type Size = (typeof MENU_SIZES)[number];
 
@@ -59,10 +60,6 @@ const BODIES: Record<string, unknown> = {
   },
   "/api/daily/settings": { emailOn: true, hasEmail: true, vapidPublicKey: null, pushDevices: 0 },
 };
-
-function byTestid(testid: string): string {
-  return `[data-testid="${testid}"]`;
-}
 
 /** Answers each read the screen makes; other requests go on to the network. */
 function serveFixtures(): void {

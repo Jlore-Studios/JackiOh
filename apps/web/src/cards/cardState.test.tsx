@@ -61,6 +61,7 @@ import {
 } from "./inspect/testids.ts";
 import { faceModel, type FaceModel } from "./model.ts";
 import { def } from "../test/catalog.ts";
+import { withoutHeroicOptions } from "../test/heroicText.ts";
 import { hover } from "../test/ui.ts";
 
 // R1017001: a full-art face prints none of its words, so full art is off here (fullArt.test.tsx).
@@ -237,13 +238,13 @@ describe("R386 R513 a Nerf and a Buff: what changed, marked better or worse", ()
       for (const radiant of [false, true]) {
         const face = radiant ? "radiant" : "base";
         const printed = faceModel({ defId: card.id, def: card, radiant });
-        expect(printed.text.full, `${card.id} ${face}`).toBe(fillParams(card, face));
+        expect(printed.text.full, `${card.id} ${face}`).toBe(withoutHeroicOptions(fillParams(card, face)));
         expect(legacyText(printed.text).tuned ?? [], `${card.id} ${face}`).toEqual([]);
         // A Call to Chaos card reads "???" in play (jackioh-shared `face/power.rs`): its numbers show nowhere.
         if (card.tags.includes("Call to Chaos")) continue;
         const values = Object.fromEntries((card.params ?? []).map((param) => [param.key, param[face] + 2]));
         const filled = faceModel({ defId: card.id, def: card, radiant, inPlay: { params: values } });
-        expect(filled.text.full, `${card.id} ${face} moved`).toBe(fillParams(card, face, values));
+        expect(filled.text.full, `${card.id} ${face} moved`).toBe(withoutHeroicOptions(fillParams(card, face, values)));
         for (const range of legacyText(filled.text).tuned ?? []) {
           expect(filled.text.full.slice(range.start, range.end), `${card.id} ${face} ${range.key}`).toMatch(/^-?\d+$/u);
           moved += 1;

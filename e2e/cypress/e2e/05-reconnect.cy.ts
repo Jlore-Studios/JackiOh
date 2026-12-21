@@ -9,7 +9,7 @@ import {
   PROMPT_CLOCK_SECONDS,
   TURN_CLOCK_SECONDS,
 } from "../../../apps/web/src/wire/serverConfig.ts";
-import { CARD_NAMES } from "../../support/cards.ts";
+import { nameOf } from "../../support/cards.ts";
 import { accounts, apiUrl, bearerHeaders, routes, seedFor, server, timeouts } from "../../support/config.ts";
 import {
   GRACE_OPPONENT,
@@ -28,12 +28,11 @@ import {
   zoneId,
 } from "../../support/testids.ts";
 import type { ActionInput, Lane, PlayerId, Side } from "../../support/types.ts";
-import { testid as gameTestid } from "../../../apps/web/src/game/contract.ts";
+import { SEAT_TWO } from "../../support/online.ts";
+import { waitForMyTurn } from "../../support/online.ts";
 
 // Local scaffolding; ASK items belong in `e2e/support/**`.
 
-/** Seat 2 lives in Node for the whole file; `tasks/index.ts` resets the sockets per spec. */
-const SEAT_TWO = "seat-two";
 const SEAT_TWO_ID: PlayerId = "p2";
 
 const LANES: readonly Lane[] = [1, 2, 3, 4, 5];
@@ -42,17 +41,11 @@ const SIDES: readonly Side[] = ["you", "opponent"];
 /** `promptOptionId("")` is the prefix, so no spec spells a testid format. */
 const OPTION_PREFIX = promptOptionId("");
 
-function spec8Name(index: number): string {
-  const name = CARD_NAMES[index];
-  if (name === undefined) throw new Error(`no SPEC §8 card #${String(index)}`);
-  return name;
-}
-
 /** SPEC §8 #65: the Quickdraw Field Spell whose start-of-turn choice this spec reloads on. */
-const ANGUISH_AMULET = spec8Name(65);
+const ANGUISH_AMULET = nameOf(65);
 
 /** SPEC §8 #77 installs the modifier the reload must rebuild. */
-const PROFESSOR_CURVATURE = spec8Name(77);
+const PROFESSOR_CURVATURE = nameOf(77);
 
 /** R48/R65's live discount has no `(next turn)` suffix. */
 const CURVATURE_LIVE_LABEL = "(4)+ Cost cards cost (1) less";
@@ -114,11 +107,6 @@ function seatTwoKeepsMulligan(): void {
 function seatTwoEndsTurn(): void {
   cy.wsPlayer({ action: "awaitView", name: SEAT_TWO, where: { active: SEAT_TWO_ID } });
   cy.wsPlayer({ action: "send", name: SEAT_TWO, body: { type: "endTurn", playerId: SEAT_TWO_ID } });
-}
-
-/** The turn is seat 1's again when the client re-enables its own `end-turn` (BUILD M5-T1). */
-function waitForMyTurn(): void {
-  cy.get(ts(gameTestid.endTurn), { timeout: timeouts.view }).should("not.be.disabled");
 }
 
 // The view fingerprint.

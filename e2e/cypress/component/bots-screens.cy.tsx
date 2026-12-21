@@ -7,6 +7,7 @@ import { AutomatedBadge } from "../../../apps/web/src/bots/AutomatedBadge.tsx";
 import BotsPage from "../../../apps/web/src/bots/BotsPage.tsx";
 import { automatedTestid, botsTestid } from "../../../apps/web/src/bots/testids.ts";
 import { MENU_SIZES } from "../../support/config.ts";
+import { ts as byTestid } from "../../support/testids.ts";
 
 type Size = (typeof MENU_SIZES)[number];
 
@@ -30,10 +31,6 @@ const HEALTH = {
   qualifier: { games: 4, wins: 2, breached: 0, winsNeeded: 3, window: 10, qualified: false },
   arena: { tokenId: "t1", rating: 1042, deviation: 120, games: 7, wins: 4, losses: 3, draws: 0 },
 };
-
-function byTestid(testid: string): string {
-  return `[data-testid="${testid}"]`;
-}
 
 /** Answers the page's reads and its mint; other requests go on to the network. */
 function serveFixtures(): void {

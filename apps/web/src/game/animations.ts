@@ -1135,11 +1135,7 @@ export function isShuffle(event: GameEvent): boolean {
 
 /** #3347: the last shuffle of one action's events, the one its riffle follows; null when it shuffles nothing. */
 export function lastShuffleOf(events: readonly GameEvent[]): GameEvent | null {
-  for (let i = events.length - 1; i >= 0; i -= 1) {
-    const event = events[i];
-    if (event !== undefined && isShuffle(event)) return event;
-  }
-  return null;
+  return events.findLast(isShuffle) ?? null;
 }
 
 /**
@@ -1167,7 +1163,7 @@ export function riffleEntries(
       if (!sides.includes(side)) sides.push(side);
     }
   }
-  sides.sort((a, b) => (a === b ? 0 : a === "you" ? -1 : 1));
+  if (sides[0] === "opponent") sides.reverse();
   const ms = options.reduced ? 0 : Math.round(RIFFLE_MS / normalizeSpeed(options.speed));
   const riffle: EntryRiffle = { sides, delayMs: marked.durationMs, ms };
   return entries.map((entry, i) => (i === last ? { ...entry, riffle, durationMs: entry.durationMs + ms } : entry));

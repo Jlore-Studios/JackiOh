@@ -4,16 +4,17 @@
 // BUILD M5-T4: use `radiantSet` for the animation; `contain.text` is necessary until testids has stat selectors.
 // `cy.playByName` settles before the animation; Knockoff Temu's click is expanded to observe it.
 
-import { CARDS, CARD_NAMES, cardId as catalogId } from "../../support/cards.ts";
+import { CARDS, cardId as catalogId, nameOf } from "../../support/cards.ts";
 import { seedFor } from "../../support/config.ts";
 import { ensureSeat } from "../../support/hotseat.ts";
 import { RADIANT, cardId, handCardId, ts } from "../../support/testids.ts";
 import type { GameStateLike, Lane, PlayerId } from "../../support/types.ts";
+import { handOf, peek, type FieldUnit } from "../../support/commands.ts";
+import { advanceUntil } from "../../support/hotseat.ts";
 
 /** BUILD M8 seed: seat 2 holds #31 from its opening hand; seat 1's three cards are its opening hand. */
 const SEED = seedFor("11-radiant-442");
 
-const TURN_BUDGET = 34;
 const UNIT_LANE: Lane = 1;
 
 const MATH_EQUATION = catalogId(31);
@@ -32,32 +33,6 @@ const COSTS: Record<string, number> = {
   [MATH_EQUATION]: 1,
 };
 
-/** SPEC §8 card names are what BUILD M5-T1 renders. */
-function nameOf(index: number): string {
-  const name = CARD_NAMES[index];
-  if (name === undefined) throw new Error(`no SPEC §8 card #${index}`);
-  return name;
-}
-
-/** The state peek drives actions; visible assertions use `viewFor` (CLAUDE.md rule 7). */
-type Held = { id: string; defId: string; radiant?: boolean };
-type FieldUnit = Held & { damage?: number; buffs?: { attack: number; health: number } };
-type SidePeek = {
-  mana?: { current: number };
-  hand?: Held[];
-  library?: Held[];
-  units?: (FieldUnit[] | null)[];
-  backrow?: (Held | null)[];
-};
-
-function peek(state: GameStateLike, player: PlayerId): SidePeek {
-  return state.players[player] as SidePeek;
-}
-
-function handOf(state: GameStateLike, player: PlayerId): Held[] {
-  return peek(state, player).hand ?? [];
-}
-
 /** §3.2: only a unit pile's top card is active. */
 function unitsOf(state: GameStateLike, player: PlayerId): FieldUnit[] {
   return (peek(state, player).units ?? []).flatMap((pile) => {
@@ -70,27 +45,6 @@ function unitById(state: GameStateLike, player: PlayerId, instanceId: string): F
   const unit = unitsOf(state, player).find((candidate) => candidate.id === instanceId);
   expect(unit, `${instanceId} is on ${player}'s field`).to.not.eq(undefined);
   return unit ?? { id: instanceId, defId: "" };
-}
-
-function passTurn(): void {
-  cy.gameState().then((state) => {
-    if (state.result !== null) return;
-    ensureSeat(state.active);
-    cy.endTurn();
-  });
-}
-
-function advanceUntil(label: string, ready: (state: GameStateLike) => boolean): void {
-  const step = (left: number): void => {
-    cy.gameState().then((state) => {
-      expect(state.result, `${label}: the game ended first`).to.eq(null);
-      if (ready(state)) return;
-      expect(left, `${label}: not reached inside ${TURN_BUDGET} player-turns`).to.be.greaterThan(0);
-      passTurn();
-      step(left - 1);
-    });
-  };
-  step(TURN_BUDGET);
 }
 
 function waitToPlay(player: PlayerId, defId: string): void {
