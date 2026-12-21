@@ -48653,7 +48653,8 @@
         "tiers": {
           "claude": "strong"
         }
-      }
+      },
+      "waiting_comment": 7913098606
     },
     "8649": {
       "action": "build",
