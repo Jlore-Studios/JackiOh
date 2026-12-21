@@ -45058,7 +45058,7 @@
       "waiting_comment": 7899528438
     },
     "8557": {
-      "action": "build",
+      "action": "plan",
       "asks": [],
       "audit_tier": "",
       "died": 0,
@@ -45074,10 +45074,10 @@
       "interruptions": 0,
       "kind": "build",
       "last_findings": [],
-      "live": "building",
-      "owner": "claude-8",
-      "owner_since": "2026-12-21T09:46:36Z",
-      "owner_why": "its final audit of `254db90b9abf` asked for changes, and the auditor fixes its own findings",
+      "live": "planning",
+      "owner": "claude-3",
+      "owner_since": "2026-12-21T10:21:34Z",
+      "owner_why": "handed off from `claude-8`: `claude-8` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-21T03:18:00Z",
       "planned_by": "`muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
@@ -45086,14 +45086,14 @@
       "previous_branch": "bot/old/issue-8557-20261221-0958",
       "previous_pr": 8567,
       "previous_why": "it failed 3 times at `difficulty:medium` (`claude-8` (claude, opus) rejected it: `apps/web/src/game/board.css:4150`: The new `.field-cost` rule adds two raw `#fff` color literals to board.css, which fails palette.test.ts \"#2105 the board's st; `claude-8` (claude, opus) rejected it: `apps/web/src/game/FieldBadges.tsx:123-128`: For a unit with an Activate control and no keyword mark, the cost chip is never folded. On a DEF card, or any short ; `claude-8` (claude, opus) rejected it: `apps/web/src/g",
-      "provider": "muse-3",
+      "provider": "claude-3",
       "question": "",
       "queued_at": "2026-12-21T09:58:54Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "",
-      "run_id": "50714024691",
+      "run_id": "pending:ae1f6c4b-1797848465",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-21T02:24:12Z",
+      "started_at": "2026-12-21T10:21:34Z",
       "stop_requested": false,
       "strike_log": [],
       "strikes": 0,
@@ -48211,9 +48211,9 @@
   },
   "labels_synced": "8af3bafc6a14f9f3",
   "last_run": {
-    "at": "2026-12-21T10:20:52Z",
+    "at": "2026-12-21T10:21:34Z",
     "url": "",
-    "what": "review #8636 on muse-4"
+    "what": "plan #8557 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-21T10:10:00Z",
