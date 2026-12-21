@@ -48169,6 +48169,8 @@
       }
     },
     "8639": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-21T10:34:08Z",
@@ -48182,8 +48184,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: drop Chrome 155 from the e2e pin's broken list\"} -->\n- Drops Chrome 155 from the e2e pin's broken list, since runners now ship Chrome 156 or later and 155 never appears there.\n- What changed and why:\n- - [chrome-pin.ts](/home/runner/work/_temp/work/item-8627/e2e/support/chrome-pin.ts): `BROKEN_CHROME_MAJORS` is now `[158, 159]`. The header's retirement note and the list's doc comment no longer instruct removing 155; both keep the 158/159 guidance, the Cypress-smoke condition, and the \"file goes w\u2026\n- - [README.md](/home/runner/work/_temp/work/item-8627/e2e/README.md): the Chrome-pin section's spent \"Drop 155 \u2026 ships 156 and later\" clause is now a 158-only condition tied to the Cypress in `e2e/package.json`. The Chrome-155 background paragraph stays, since it explains why the pin exists.\n- - Nothing else changed: `PINNED_CHROME_MILESTONE`, the `CFT_*` knobs, `pinChrome` logic, and the web pin test are untouched, and no SPEC section or ruling was needed because no rule changes.\n- How I tested it (commands I ran, output I saw):\n- - `pnpm --dir apps/web test src/net/chrome-pin.test.ts` \u2014 4 passed, file unmodified. The pretest built the WASM bindings first.\n- - `pnpm --dir e2e typecheck` \u2014 passes (`tsc` plus `45 deck fixture(s) OK`). Its first run failed only on missing generated WASM bindings, which the test's pretest then built; no error ever named `chrome-pin.ts`.\n- - `git status --porcelain` shows only the two intended files modified.\n- Decisions the issue didn't settle, with the rejected alternative:\n- - Kept past-tense 155 history in both comments instead of deleting every mention, because erasing why the pin exists would leave the 158/159 entries unexplained; the issue only retires the removal instruction.\n- - Kept the README's 158-only condition rather than expanding it to 158-and-159 to match `chrome-pin.ts`, because the issue explicitly says to keep the README's 158 condition as-is.\n- A reviewer should look twice at the remaining 155 mentions (both historical, both intentional) and at nothing else \u2014 the diff is a few lines across two files.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8627 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8627/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 8627,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-21T10:56:26Z",
         "from_run": "50781469770",
         "gates": [
           {
@@ -48308,7 +48313,14 @@
         "source": "build",
         "until": "2026-12-21T11:25:08Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-21T10:55:08Z",
+      "run_id": "pending:dd9d628d-1797850550",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-21T10:56:26Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -48322,9 +48334,9 @@
   },
   "labels_synced": "8af3bafc6a14f9f3",
   "last_run": {
-    "at": "2026-12-21T10:48:58Z",
+    "at": "2026-12-21T10:56:26Z",
     "url": "",
-    "what": "review #8638 on claude-6"
+    "what": "review #8639 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-21T10:45:59Z",
