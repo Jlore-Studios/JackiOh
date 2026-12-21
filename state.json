@@ -70163,7 +70163,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8536": {
+        "at": "2026-12-21T00:21:14Z",
+        "why": "Approved because the Rust defined-once table at crates/tools/tests/acceptance.rs:2212 covers only Rust trees while the #8493 browser homes at e2e/README.md:287 have no holding test after the twin one-day dedup passes #8455 and #8533, and upkeep is one table row per new family."
+      }
+    },
     "auto_approved": [
       "2026-12-19T22:42:15Z",
       "2026-12-19T22:42:15Z",
