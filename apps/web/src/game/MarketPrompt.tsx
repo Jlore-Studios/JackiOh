@@ -3,10 +3,11 @@ import { useEffect, useRef, type KeyboardEvent } from "react";
 import type { ActionBody, PendingOption, PendingView, PlayerView } from "@jackioh/shared";
 
 import { chineseName, drawnInChinese } from "../cards/chinese.ts";
-import { CardFace, faceModel, useInspectTrigger } from "../cards/index.ts";
+import { CardFace, useInspectTrigger } from "../cards/index.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { answerAction } from "./actions.ts";
 import { useCardInfo } from "./catalog.ts";
+import { useFaceModel } from "./faces.ts";
 import "./market.css";
 
 /** ME-MARKET (Meditative #42 CN Flea Market, R1000–R1002): the night market's stall. The engine
@@ -47,13 +48,14 @@ function priced(amount: number, money: Money): string {
  * swallowed (`useInspectTrigger`), and only a tap buys (#552).
  */
 function Lot(props: { option: PendingOption; money: Money; onPick: () => void }) {
-  useLocale();
   const defId = props.option.defId ?? "";
   // R831002: every lot is also sold on its Radiant face, at its Radiant price.
   const radiant = props.option.radiant === true;
   const info = useCardInfo(defId, radiant);
   const price = props.option.cost ?? 0;
-  const face = faceModel({ defId, def: info.def, name: info.name, radiant, chinese: false, inPlay: {} });
+  // #8678: the lot's printed face memoized on what it prints (#4511): a re-render with the same
+  // options builds no face. The reader's language stays a key (R711000), as `useFaceModel` keeps it.
+  const face = useFaceModel({ defId, def: info.def, name: info.name, radiant, chinese: false, inPlay: {} });
   const caption = drawnInChinese(props.option.chinese === true) ? chineseName(defId, info.name, info.def) : props.option.label;
   const testId = `prompt-option-${props.option.key}`;
   // Lines of code is a hidden stat in matches.
