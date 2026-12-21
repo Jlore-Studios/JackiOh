@@ -49047,7 +49047,8 @@
     "8655": {
       "owner": "muse-1",
       "owner_since": "2026-12-21T12:21:11Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "8af3bafc6a14f9f3",
@@ -75482,13 +75483,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T18:07:11Z",
-        "number": 6239,
-        "title": "Patch: the ladder bots are calibrated again now that the AI deals itself Stinkyscape++",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T16:49:12Z",
         "number": 6237,
         "title": "Patch: Felinors vs Humans cards sound when they are hit and when their turn hooks and Activates fire, as every other set's cards do",
@@ -76878,6 +76872,13 @@
         "at": "2026-12-21T12:18:16Z",
         "number": 8654,
         "title": "Patch: one engine roll_minion helper deals every random Minion",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-21T12:21:20Z",
+        "number": 8655,
+        "title": "Patch: the changed-cards fuzz rotation plays its forced cards under the handicap tiers too",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
