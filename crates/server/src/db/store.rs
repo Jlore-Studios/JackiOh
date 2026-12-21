@@ -1957,8 +1957,7 @@ impl Tx<'_> {
         dispatch!(self, profiles_seated())
     }
 
-    /// §9.5 pairing's busy check (R264): those named already in a match, in the order named. A
-    /// non-uuid id names nobody, as `profiles_get_many` reads it.
+    /// (R264): those named in a match, in order.
     pub async fn profiles_in_match(&mut self, profile_ids: &[String]) -> StoreResult<Vec<String>> {
         dispatch!(self, profiles_in_match(profile_ids))
     }

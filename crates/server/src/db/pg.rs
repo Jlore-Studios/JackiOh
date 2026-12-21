@@ -2276,9 +2276,8 @@ pub async fn profiles_seated(t: &mut PgTx<'_>) -> Result<Vec<SeatedProfile>, Sto
         .collect()
 }
 
-/// §9.5 pairing's busy check (R264): those named already in a match, in the order named.
+/// (R264): those named in a match, in order.
 pub async fn profiles_in_match(t: &mut PgTx<'_>, profile_ids: &[String]) -> Result<Vec<String>, StoreError> {
-    // A non-uuid id (a deleted seat's empty id) names no profile and Postgres would refuse it.
     let ids: Vec<String> = profile_ids.iter().filter(|id| is_uuid(id)).cloned().collect();
     if ids.is_empty() {
         return Ok(Vec::new());

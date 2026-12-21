@@ -894,10 +894,9 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
     // §9.5's "not in a match" holds at pairing too: a ticket whose owner joined a room match, a series
     // (R264) or a live co-op match (R1065000) must not become a second match.
     let owners: Vec<String> = open.iter().map(|ticket| ticket.profile_id.clone()).collect();
-    // Scoped to the owners under judgment: an id-only in-match read, so no full profile rows.
+    // Scoped to the owners (R264).
     let mut busy: IndexSet<String> = tx.profiles_in_match(&owners).await?.into_iter().collect();
-    // R641000: the sides of every series not over holding an owner, which no bot claim may seat;
-    // scoped to the owners, so no unscoped series scan.
+    // R641000, scoped to the owners.
     let in_series: IndexSet<String> = tx.presence_in_series(&owners).await?.into_iter().collect();
     busy.extend(in_series.iter().cloned());
     // R1065000: a live co-op match sets no in-match flag, so it is read apart.
@@ -1041,7 +1040,7 @@ async fn pair_with_bots(
     if due.is_empty() {
         return Ok(0);
     }
-    // R641000: the bots a series not over holds, scoped to the roster, so no unscoped series scan.
+    // R641000, scoped to the roster.
     let (bots, bot_busy): (Vec<BotRow>, Vec<String>) = one_tx!(app.db, |t| {
         let bots = t.bots_list().await?;
         let ids: Vec<String> = bots.iter().map(|bot| bot.profile_id.clone()).collect();
@@ -1389,7 +1388,7 @@ pub async fn kick_off_bot_match(app: &Arc<App>, now: i64) -> Result<Option<Strin
     let (bots, busy) = {
         let mut tx = app.db.begin(None).await?;
         let bots = tx.bots_list().await?;
-        // R641000: the bots a series not over holds, scoped to the roster, so no unscoped series scan.
+        // R641000, scoped to the roster.
         let ids: Vec<String> = bots.iter().map(|bot| bot.profile_id.clone()).collect();
         let busy: IndexSet<String> = tx.presence_in_series(&ids).await?.into_iter().collect();
         tx.commit().await?;

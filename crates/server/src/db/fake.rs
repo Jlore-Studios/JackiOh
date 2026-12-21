@@ -1081,7 +1081,7 @@ pub fn profiles_seated(f: &mut FakeTx<'_>) -> Result<Vec<SeatedProfile>, StoreEr
     Ok(rows)
 }
 
-/// §9.5 pairing's busy check (R264): those named already in a match, in the order named.
+/// (R264): those named in a match, in order.
 pub fn profiles_in_match(f: &mut FakeTx<'_>, profile_ids: &[String]) -> Result<Vec<String>, StoreError> {
     call(f, "profiles.inMatch")?;
     let tables = f.tables();

@@ -797,8 +797,7 @@ mod profiles {
         assert_eq!(q!(harness, collection_get(&profile.id)), granted);
     }
 
-    /// §9.5 pairing's busy check (R264): only the named owners already in a match, in the order
-    /// named; a cleared flag and a non-uuid id name nobody.
+    /// (R264): only named owners in a match, in order.
     async fn scoped_in_match_read_returns_only_busy_owners(harness: &StoreHarness) {
         let [busy_a, idle, busy_b] = active_profiles(harness).await;
         let match_id = id();
@@ -9005,17 +9004,13 @@ mod social {
         assert!(q!(harness, presence_duos_blocked("not-a-uuid", &games)).is_empty());
     }
 
-    /// The queue sweep's series read (R264): only the named owners a live series holds, on either
-    /// side; live series wholly outside the owners and over series change nothing.
+    /// (R264): only named owners a live series holds.
     async fn scoped_series_membership_ignores_outside_owners(harness: &StoreHarness) {
         let [owner_a, owner_b, idle, out_a, out_b, out_c, out_d, out_e] = active_profiles(harness).await;
         let now = harness.now();
-        // Wholly outside the owners: never named back.
         q!(harness, series_create(&super::series::series_row(harness, &out_a.id, &out_b.id, json!({}))));
-        // Touching a named owner on each side: p1 and p2 both count.
         q!(harness, series_create(&super::series::series_row(harness, &owner_a.id, &out_c.id, json!({}))));
         q!(harness, series_create(&super::series::series_row(harness, &out_d.id, &owner_b.id, json!({}))));
-        // Over: holds nobody.
         q!(
             harness,
             series_create(&super::series::series_row(
