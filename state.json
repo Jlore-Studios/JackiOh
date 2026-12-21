@@ -73631,42 +73631,6 @@
     "checks": [
       {
         "approver": {
-          "family": "muse",
-          "model": "muse-spark-1.3-contributor",
-          "provider": "muse-3",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse-3"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-13T21:22:28Z",
-        "every": 5,
-        "findings": 2,
-        "follow_up": 7101,
-        "head": "c5f5633994dc26a9647d910e97d8498cd2f3b4d3",
-        "issue": 7052,
-        "merged_at": "2026-12-13T21:15:16Z",
-        "n": 860,
-        "pr": 7092,
-        "queued_at": "2026-12-13T21:15:16Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49165057654",
-        "sha": "224b5f9966336a6258db3a464206d6f53d9b8fbd",
-        "started_at": "2026-12-13T21:17:24Z",
-        "status": "done",
-        "title": "Patch: buy up to 100 packs at once and Open all every held pack",
-        "tries": 0,
-        "verdict": "findings"
-      },
-      {
-        "approver": {
           "family": "claude",
           "model": "opus",
           "provider": "claude-4",
@@ -77145,7 +77109,9 @@
           "provider": "muse-3"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-21T19:20:21Z",
         "every": 5,
+        "findings": 0,
         "head": "7a3d7d2c2914cf1d26682ff8d4c364e7db562b49",
         "issue": 8674,
         "merged_at": "2026-12-21T18:20:58Z",
@@ -77158,12 +77124,13 @@
           "provider": "claude-1",
           "tier": "strong"
         },
-        "run_id": "pending:93756faa-1797880427",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50878124064",
         "sha": "7f302a7210ef20db6b4e4e7f9f58786cf65ad1ab",
         "started_at": "2026-12-21T19:14:24Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the Minion summoners share one roll helper",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1363
