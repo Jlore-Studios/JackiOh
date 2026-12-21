@@ -48687,11 +48687,11 @@
       "action": "build",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-21T12:12:51Z",
+        "at": "2026-12-21T13:16:56Z",
         "difficulty": "medium",
-        "provider": "claude-1",
-        "tier": "strong",
-        "why": "the after-merge spot-check's follow-up of #8639, a medium change"
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "No hard line holds: a two-comment reword in e2e plus one scan \u2014 not engine rules, AI, cross-crate design, migration, or big."
       },
       "failures": 0,
       "forced": false,
