@@ -14,15 +14,13 @@ package queue
 // resolution that changes only the conflicted files (`deliver.Carry`), so it then goes ready and
 // auto-merges with no further review.
 //
-// A pull request a person merges (`ready for merge`, `person merges`) gives up its precedence once
-// its CI is green (`PersonMerges`, `deliver.ahead`): no other waits behind it, and its merge owner
-// gives up its lane's claim on it (`sweep`'s `person_merges`).
+// No person merges a bot pull request (#8695). A record from before that may still say its merge owner
+// gave up its claim once it waited for a person (`GaveUpKey`); `MergeOwner` still reads it.
 
 import (
 	"time"
 
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/clock"
-	"github.com/Jlore-Studios/JackiOh/bot/go/internal/config"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/py"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 )
@@ -88,11 +86,6 @@ func TurnReserved(record *pyjson.Object, now time.Time) bool {
 	}
 	until := clock.ParseISOValue(found.Get("until"))
 	return !until.IsZero() && now.Before(until)
-}
-
-// PersonMerges is: a person merges the pull request with these labels, not auto-merge.
-func PersonMerges(names map[string]bool) bool {
-	return names[config.LabelReady] || names[config.LabelPersonMerges]
 }
 
 func GaveUp(record *pyjson.Object, head string) bool {

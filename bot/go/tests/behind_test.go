@@ -168,9 +168,7 @@ func TestBehind_ItWaitsHoldMinutesAtMostAndOnlyOnce(t *testing.T) {
 	assertEqual(t, len(behindComments(gh, 4)), 1)
 }
 
-// A pull request that does not change the file after all (the table is a plan, not the diff) holds nothing,
-// and one a person merges (`queue.PersonMerges`) is never waited behind, as no pull request waits its turn
-// behind one.
+// A pull request that does not change the file after all (the table is a plan, not the diff) holds nothing.
 func TestBehind_OnlyAPullRequestThatChangesTheFileIsWaitedBehind(t *testing.T) {
 	gh, ctx := behindSiblings(behindShared)
 	first := flowMake(ctx)
@@ -180,15 +178,6 @@ func TestBehind_OnlyAPullRequestThatChangesTheFileIsWaitedBehind(t *testing.T) {
 	behindDelivered(gh, ctx, "apps/web/src/audio/classic.ts") // not the shared file
 	built := flowMake(ctx)
 	needsPlanIs(t, built, []string{"action", "number"}, "build", 4)
-
-	gh, ctx = behindSiblings(behindShared)
-	first = flowMake(ctx)
-	needsPlanRunning(gh, ctx, first)
-	behindDelivered(gh, ctx, behindShared)
-	gh.AddLabels(40, []string{config.LabelPersonMerges})
-	built = flowMake(ctx)
-	needsPlanIs(t, built, []string{"action", "number"}, "build", 4)
-	assertIsNone(t, behindWait(ctx, 4))
 }
 
 // One forced (`/harness run`, `--force`) is never held, a config with `hold_minutes` 0 (Squishy's) holds

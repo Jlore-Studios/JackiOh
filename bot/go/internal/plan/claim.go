@@ -244,14 +244,18 @@ func Claim(ctx *hctx.Context, candidate *queue.Candidate, assignment *Assignment
 			default:
 				decision = nil
 			}
-			if source == "cross-review" && record.Truthy("last_findings") {
+			if (source == "cross-review" || source == queue.SourceLoosened) && record.Truthy("last_findings") {
 				var lines []string
 				for _, f := range pyjson.List(record.Get("last_findings")) {
 					finding := pyjson.Obj(f)
 					lines = append(lines, fmt.Sprintf("- `%s`: %s (%s)", py.Str(finding.GetOr("where", "?")),
 						py.Str(finding.GetOr("claim", "")), py.Str(finding.GetOr("evidence", ""))))
 				}
-				feedback += "\n\n" + prompts.Data(strings.Join(lines, "\n"), "The second review's blocking findings")
+				what := "The second review's blocking findings"
+				if source == queue.SourceLoosened {
+					what = "The check the change loosened (#8695), which it must put back"
+				}
+				feedback += "\n\n" + prompts.Data(strings.Join(lines, "\n"), what)
 			}
 			chains = Chains(cfg, candidate, assignment, names, record)
 			planned = pyjson.New(

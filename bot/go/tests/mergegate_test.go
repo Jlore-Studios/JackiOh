@@ -5,12 +5,18 @@
 package tests
 
 import (
+	"fmt"
+	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/config"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/fakes"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/mergegate"
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/py"
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/queue"
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/sweep"
 )
 
 func TestMergegate_AMigrationThatLosesDataIsFound(t *testing.T) {
@@ -164,7 +170,7 @@ func TestMergegate_ACargoManifestsDependencies(t *testing.T) {
 // and returns the pull request's number and what the bot said on the issue last.
 func mergegateBuild(t *testing.T, onMain map[string]string, files map[string]any) (*flowHarness, int, string) {
 	t.Helper()
-	h := newFlowHarness(t)
+	h := newFlowHarness(t, flowHarnessOpts{Env: crossAll}) // every subscription set up: another can audit it
 	if len(onMain) > 0 {
 		fakes.PushBranch(h.origin, h.root, "main", onMain)
 		fakes.Git(h.clone, "fetch", "-q", "origin")
@@ -185,20 +191,33 @@ func mergegateBuild(t *testing.T, onMain map[string]string, files map[string]any
 func mergegateMerges(t *testing.T, h *flowHarness, number int, said string) {
 	t.Helper()
 	assertIn(t, h.gh.GetPull(number).Str("node_id"), h.gh.AutoMerge)
-	assertFalse(t, h.gh.LabelNames(number)[config.LabelReady], said)
+	assertFalse(t, h.gh.LabelNames(number)[config.LabelCross], said)
 	assertIn(t, "Auto-merge is on", said)
 }
 
-// mergegateWaits is: the pull request waits for a person, labelled `ready for merge`, and the
-// comment says why.
+// mergegateWaits is: no person merges it (#8695), so the pull request waits for a strong model's final
+// audit (`review_floor` strong, `bot:cross-review`), and the comment says why.
 func mergegateWaits(t *testing.T, h *flowHarness, number int, said string, why ...string) {
 	t.Helper()
 	assertNotIn(t, h.gh.GetPull(number).Str("node_id"), h.gh.AutoMerge)
-	assertTrue(t, h.gh.LabelNames(number)[config.LabelReady], said)
-	assertIn(t, "labelled `ready for merge`: @jgoetzmann, it waits for you to merge it", said)
+	assertTrue(t, h.gh.LabelNames(number)[config.LabelCross], said)
+	assertEqual(t, dig(t, h.ctx.Store.Load(), "items", strconv.Itoa(number), "review_floor"), "strong")
+	assertIn(t, "so a strong model audits it first", said)
 	for _, w := range why {
 		assertIn(t, w, said)
 	}
+}
+
+// mergegateSentBack is: the change loosened a check that judges it, so it goes back for a revision that puts
+// the check back (#8695), and never merges as it is.
+func mergegateSentBack(t *testing.T, h *flowHarness, number int, said string, why string) {
+	t.Helper()
+	assertNotIn(t, h.gh.GetPull(number).Str("node_id"), h.gh.AutoMerge)
+	assertTrue(t, h.gh.LabelNames(number)[config.LabelRevise], said)
+	record := crossObj(t, h.ctx.Store.Load(), "items", strconv.Itoa(number))
+	assertEqual(t, record.Get("source"), queue.SourceLoosened)
+	assertIn(t, why, said)
+	assertIn(t, why, py.Str(pyjson.Obj(pyjson.List(record.Get("last_findings"))[0]).Get("claim")))
 }
 
 func TestMergegate_AMigrationWithNothingDataLosingOrAccessChangingMergesItself(t *testing.T) {
@@ -210,7 +229,7 @@ func TestMergegate_AMigrationWithNothingDataLosingOrAccessChangingMergesItself(t
 		"a migration with no data-losing or access-changing statement.", said)
 }
 
-func TestMergegate_AMigrationThatLosesDataOrChangesAccessWaitsForAPerson(t *testing.T) {
+func TestMergegate_AMigrationThatLosesDataOrChangesAccessWaitsForAStrongAudit(t *testing.T) {
 	h, number, said := mergegateBuild(t, nil, map[string]any{
 		"crates/server/migrations/0080_drop.sql": "create table public.a (id int);\ndrop table public.decks;\n"})
 	mergegateWaits(t, h, number, said, "the migration `crates/server/migrations/0080_drop.sql` loses data: "+
@@ -222,7 +241,23 @@ func TestMergegate_AMigrationThatLosesDataOrChangesAccessWaitsForAPerson(t *test
 		"read or write what: `alter table public.a enable row level security`")
 }
 
-func TestMergegate_AMigrationThatUpdatesEveryRowWaitsForAPerson(t *testing.T) {
+// The strong audit is a review run on another subscription (`plan.ReviewSeat` puts the builder's last), and its
+// approval merges the change with no person: the builder's own Opus reviewer alone does not (#8695).
+func TestMergegate_AnotherSubscriptionsStrongAuditMergesIt(t *testing.T) {
+	h, number, said := mergegateBuild(t, nil, map[string]any{"scripts/promote-staging.sh": "echo deploy\n"})
+	mergegateWaits(t, h, number, said, "it touches `scripts/promote-staging.sh`")
+	builtBy := dig(t, h.ctx.Store.Load(), "items", strconv.Itoa(number), "votes", "built_by")
+	crossNextRun(h, "778")
+	planned, review := h.night(workFake(map[string]any{"review": workReviewer(workApprove)}))
+	assertEqual(t, []any{planned.Get("action"), dig(t, planned, "seats", "review", "tier")}, []any{"review", "strong"})
+	assertTrue(t, planned.Get("provider") != builtBy)
+	assertEqual(t, review.Get("verdict"), "approve")
+	assertIn(t, h.gh.GetPull(number).Str("node_id"), h.gh.AutoMerge)
+	assertIn(t, "A strong model's final audit approved it, though it touches `scripts/promote-staging.sh`",
+		lastOf(t, h.gh.BotComments(number)))
+}
+
+func TestMergegate_AMigrationThatUpdatesEveryRowWaitsForAStrongAudit(t *testing.T) {
 	h, number, said := mergegateBuild(t, nil, map[string]any{
 		"crates/server/migrations/0080_rank.sql": "alter table public.profiles add column rank int;\n" +
 			"update public.profiles set rank = 0;\n"})
@@ -234,7 +269,7 @@ func TestMergegate_AMigrationThatUpdatesEveryRowWaitsForAPerson(t *testing.T) {
 	mergegateMerges(t, h, number, said)
 }
 
-func TestMergegate_AnEditedOrDeletedMigrationWaitsForAPerson(t *testing.T) {
+func TestMergegate_AnEditedOrDeletedMigrationWaitsForAStrongAudit(t *testing.T) {
 	old := map[string]string{"crates/server/migrations/0001_init.sql": "create table public.a (id int);\n"}
 	h, number, said := mergegateBuild(t, old, map[string]any{
 		"crates/server/migrations/0001_init.sql": "create table public.a (id bigint);\n"})
@@ -244,7 +279,7 @@ func TestMergegate_AnEditedOrDeletedMigrationWaitsForAPerson(t *testing.T) {
 	mergegateWaits(t, h, number, said, "it deletes `crates/server/migrations/0001_init.sql`")
 }
 
-func TestMergegate_ALockThatGainsAPackageWaitsForAPerson(t *testing.T) {
+func TestMergegate_ALockThatGainsAPackageWaitsForAStrongAudit(t *testing.T) {
 	lock := "version = 4\n\n[[package]]\nname = \"memchr\"\nversion = \"2.7.4\"\n"
 	manifest := "[package]\nname = \"x\"\n\n[dependencies]\nmemchr = \"2\"\n"
 	onMain := map[string]string{"Cargo.lock": lock, "Cargo.toml": manifest}
@@ -265,7 +300,7 @@ func TestMergegate_ALockThatGainsAPackageWaitsForAPerson(t *testing.T) {
 	assertIn(t, "`Cargo.toml`: no new package in the locks", said)
 }
 
-func TestMergegate_APnpmLockThatGainsAPackageWaitsForAPerson(t *testing.T) {
+func TestMergegate_APnpmLockThatGainsAPackageWaitsForAStrongAudit(t *testing.T) {
 	lock := "lockfileVersion: '9.0'\n\npackages:\n\n  vitest@3.2.4:\n    resolution: {integrity: y}\n"
 	h, number, said := mergegateBuild(t, map[string]string{"pnpm-lock.yaml": lock, "package.json": "{}\n"},
 		map[string]any{"pnpm-lock.yaml": lock + "\n  '@scope/new@1.0.0':\n    resolution: {integrity: z}\n",
@@ -280,6 +315,92 @@ func TestMergegate_BuildScriptsTheDockerfileAndTheScriptsMergeThemselves(t *test
 	mergegateMerges(t, h, number, said)
 	for _, script := range []string{"scripts/promote-production.sh", "scripts/promote-staging.sh"} {
 		h, number, said = mergegateBuild(t, nil, map[string]any{script: "echo deploy\n"})
-		mergegateWaits(t, h, number, said, "the change touches `"+script+"`, which a person reviews")
+		mergegateWaits(t, h, number, said, "it touches `"+script+"`")
 	}
+}
+
+// A change that loosens a check that judges the bot's own work never merges itself (#8695, CLAUDE.md rules
+// 12 and 15): a ban gone from a `clippy.toml`, an ESLint rule turned off, more suppressions, a strict
+// TypeScript option off. It goes back for a revision that puts the check back.
+func TestMergegate_AChangeThatLoosensACheckGoesBackForARevision(t *testing.T) {
+	clippy := "disallowed-types = [\n  { path = \"std::collections::HashMap\", reason = \"random order\" },\n" +
+		"  { path = \"std::time::Instant\", reason = \"no clocks\" },\n]\n"
+	h, number, said := mergegateBuild(t, map[string]string{"crates/engine/clippy.toml": clippy}, map[string]any{
+		"crates/engine/clippy.toml": strings.Replace(clippy, "  { path = \"std::time::Instant\", reason = \"no clocks\" },\n", "", 1)})
+	mergegateSentBack(t, h, number, said, "`crates/engine/clippy.toml` no longer bans `std::time::Instant`")
+
+	eslint := "export default [{ rules: { \"no-console\": \"error\", eqeqeq: \"error\" } }];\n"
+	h, number, said = mergegateBuild(t, map[string]string{"eslint.config.js": eslint}, map[string]any{
+		"eslint.config.js": strings.Replace(eslint, "eqeqeq: \"error\"", "eqeqeq: \"off\"", 1)})
+	mergegateSentBack(t, h, number, said, "`eslint.config.js` turns off or down 1 more rule setting(s)")
+
+	suppressed := "{\n  \"apps/web/src/a.tsx\": { \"react-hooks/refs\": { \"count\": 1 } }\n}\n"
+	h, number, said = mergegateBuild(t, map[string]string{"eslint-suppressions.json": suppressed}, map[string]any{
+		"eslint-suppressions.json": strings.Replace(suppressed, "\"count\": 1", "\"count\": 2", 1)})
+	mergegateSentBack(t, h, number, said, "`eslint-suppressions.json` suppresses more of apps/web/src/a.tsx: react-hooks/refs (2, was 1)")
+
+	ts := "{ \"compilerOptions\": { \"strict\": true, \"noUncheckedIndexedAccess\": true } }\n"
+	h, number, said = mergegateBuild(t, map[string]string{"tsconfig.base.json": ts}, map[string]any{
+		"tsconfig.base.json": strings.Replace(ts, "\"strict\": true", "\"strict\": false", 1)})
+	mergegateSentBack(t, h, number, said, "`tsconfig.base.json` no longer sets `strict`")
+}
+
+// What only tightens a check, or touches none, loosens nothing (`mergegate.Loosens`).
+func TestMergegate_TighteningACheckLoosensNothing(t *testing.T) {
+	clippy := "disallowed-types = [\n  { path = \"std::collections::HashMap\", reason = \"random order\" },\n]\n"
+	more := strings.Replace(clippy, "]\n", "  { path = \"std::time::Instant\", reason = \"no clocks\" },\n]\n", 1)
+	assertEqual(t, mergegate.Loosens("crates/ai/clippy.toml", clippy, true, more, true), "")
+	assertEqual(t, mergegate.Loosens("crates/ai/clippy.toml", "", false, clippy, true), "")
+	assertEqual(t, mergegate.Loosens("eslint.config.js", "rules: { a: \"warn\" }\n", true, "rules: { a: \"error\" }\n", true), "")
+	assertEqual(t, mergegate.Loosens("eslint.config.js", "// \"off\" here is a comment\n", true,
+		"// \"off\" and \"off\" in a comment\n", true), "")
+	assertEqual(t, mergegate.Loosens("eslint-suppressions.json", "{\"a\": {\"r\": {\"count\": 2}}}", true,
+		"{\"a\": {\"r\": {\"count\": 1}}}", true), "")
+	assertEqual(t, mergegate.Loosens("tsconfig.json", "{\"strict\": false}", true, "{\"strict\": true}", true), "")
+	assertEqual(t, mergegate.Loosens("src/game.txt", "a", true, "", false), "")
+	assertIn(t, "deletes", mergegate.Loosens("crates/ai/clippy.toml", clippy, true, "", false))
+}
+
+// A merge GitHub refused is tried again by the sweep, and after `queue.MergeRetries` tries at one head it goes to
+// a person (`human required`), never to a label that waits for one to merge it (#8695).
+func TestMergegate_AMergeGitHubRefusedIsRetriedThenHandedOver(t *testing.T) {
+	h := newFlowHarness(t)
+	h.gh.AutoMergeError = "Pull request is in unstable status"
+	h.gh.AddIssue(12, fakes.Issue{Title: "Patch: a change", Labels: flowLabels(config.LabelBuild)})
+	h.night(workFake(map[string]any{"build": workBuilder(map[string]any{"src/game.txt": "rules v2\n"}),
+		"review": workReviewer(workApprove)}))
+	pull := h.gh.ListPulls("open", "bot/issue-12", 200)[0]
+	number := pull.Int("number")
+	mergegateAtCleared(t, h, number)
+	assertIn(t, "The sweep tries again, up to 3 times at this commit", lastOf(t, h.gh.BotComments(12)))
+	assertEqual(t, dig(t, h.ctx.Store.Load(), "items", strconv.Itoa(number), queue.MergeRetryKey, "tries"), 1.0)
+	notes := sweep.MergeRetries(h.ctx, h.ctx.Now())
+	assertEqual(t, len(notes), 1)
+	assertIn(t, "try 2 of 3", notes[0])
+	notes = sweep.MergeRetries(h.ctx, h.ctx.Now())
+	assertIn(t, "handed to a person", notes[0])
+	assertTrue(t, h.gh.LabelNames(number)[config.LabelHumanRequired])
+	assertNotIn(t, queue.MergeRetryKey, crossObj(t, h.ctx.Store.Load(), "items", strconv.Itoa(number)))
+
+	h = newFlowHarness(t)
+	h.gh.AutoMergeError = "Pull request is in unstable status"
+	h.gh.AddIssue(12, fakes.Issue{Title: "Patch: a change", Labels: flowLabels(config.LabelBuild)})
+	h.night(workFake(map[string]any{"build": workBuilder(map[string]any{"src/game.txt": "rules v2\n"}),
+		"review": workReviewer(workApprove)}))
+	number = h.gh.ListPulls("open", "bot/issue-12", 200)[0].Int("number")
+	mergegateAtCleared(t, h, number)
+	h.gh.AutoMergeError = ""
+	notes = sweep.MergeRetries(h.ctx, h.ctx.Now())
+	assertEqual(t, notes, []string{fmt.Sprintf("#%d: auto-merge is on at its 2nd try", number)})
+	assertIn(t, h.gh.GetPull(number).Str("node_id"), h.gh.AutoMerge)
+	assertTrue(t, h.gh.LabelNames(number)[config.LabelMerging])
+	assertFalse(t, h.gh.LabelNames(number)[config.LabelHumanRequired])
+}
+
+// mergegateAtCleared puts the fake pull request's head at the commit the reviews cleared, as GitHub has it.
+func mergegateAtCleared(t *testing.T, h *flowHarness, number int) {
+	t.Helper()
+	cleared := dig(t, h.ctx.Store.Load(), "items", strconv.Itoa(number), "cleared", "sha")
+	assertEqual(t, dig(t, h.ctx.Store.Load(), "items", strconv.Itoa(number), queue.MergeRetryKey, "sha"), cleared)
+	h.gh.Threads.Item(number).Obj("head").Set("sha", cleared)
 }
