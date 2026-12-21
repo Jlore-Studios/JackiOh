@@ -44707,13 +44707,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "claude"
+        ],
         "builder": "claude",
         "built_by": "claude-3",
         "rejections": [],
-        "reviews": [],
-        "sha": "fa94ef633653051699fb6f544a3b4f2ea631acff",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-3",
+            "run": "50706534098",
+            "tier": "strong"
+          }
+        ],
+        "sha": "d1c2556600889ed015e1d9dbf568402ede053e59",
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "8548": {
