@@ -49523,14 +49523,15 @@
       "merge_owner": "claude-8",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-8",
+      "provider": "claude-4",
       "queued_at": "2026-12-21T14:22:41Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "50821532730",
+      "run_id": "pending:96b3e5db-1797867309",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1355,
-      "started_at": "2026-12-21T14:23:55Z",
+      "started_at": "2026-12-21T15:35:54Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -50092,9 +50093,9 @@
   },
   "labels_synced": "8af3bafc6a14f9f3",
   "last_run": {
-    "at": "2026-12-21T15:34:52Z",
+    "at": "2026-12-21T15:35:54Z",
     "url": "",
-    "what": "review #8682 on claude-8"
+    "what": "spot-check #8668 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-21T15:16:37Z",
@@ -76484,7 +76485,15 @@
         "n": 1355,
         "pr": 8668,
         "queued_at": "2026-12-21T15:23:14Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "run_id": "pending:96b3e5db-1797867309",
         "sha": "0f639188a7e1149d15fa3942df788358a92f0a89",
+        "started_at": "2026-12-21T15:35:54Z",
         "status": "queued",
         "title": "Patch: the dashboard's Complete quest button re-checks its quest before sending",
         "tries": 0
