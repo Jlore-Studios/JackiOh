@@ -48383,24 +48383,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
         "built_by": "claude-1",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-1",
-            "run": "50793755271",
-            "tier": "strong"
-          }
-        ],
-        "sha": "362b51648e7e9a263f78864e2153081eaa43968f",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "f162f8e13a3b142b675baab8dfa9501ca2d70087",
+        "tiers": {}
       },
       "waiting_comment": 7913098606
     },
