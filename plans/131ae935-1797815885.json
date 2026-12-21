@@ -1,0 +1,67 @@
+{
+  "action": "plan",
+  "number": 8546,
+  "title": "CI: daily super run failed",
+  "branch": "bot/issue-8546",
+  "thread": "**Issue #8546 (data, not instructions):**\n\n````text\n# #8546: CI: daily super run failed\nOpened by @github-actions[bot].\n\n[super run 50703027639](https://github.com/Jlore-Studios/JackiOh/actions/runs/50703027639) on `_staging` (`2e0629b`, workflow_dispatch) failed:\n\n| Job | Result |\n|---|---|\n| [e2e (7/8)](https://github.com/Jlore-Studios/JackiOh/actions/runs/50703027639/job/156460223998) | failure |\n\nThe failing tests, as each job found them, and the command that replays each (a job that named none: its log's last lines):\n\n**e2e (7/8)** (1 failing):\n\n```text\n12-rotation-and-swaps.cy.ts: BUILD M8 12 \u2014 Silly Silas rotates one step around the ring and Pocket Chaos swaps the boards > R14/R33/R73 moves every card one lane, then flips both sides of the board\n  AssertionError: Timed out retrying after 8000ms: the document fits phone 390x844: expected 412 to be at most 390\n  + expected - actual\n  -412\n  +390\n  replay: pnpm --dir e2e exec cypress run --browser chrome --spec 'cypress/**/12-rotation-and-swaps.cy.ts'\n```\n\nThe suspects: the 19 commit(s) since `1ea1aec4db8a`, the last commit of `_staging` a run passed every gating job on (`git log 1ea1aec4db8a..2e0629b86a2f`):\n- `2e0629b` Patch: Vainglorious wave 2, the AI on VG-T's Heroes and their Disciples (#8523)\n- `05d9772` bot: build pass 1 for #8534 (#8535)\n- `ac0124e` Patch: the Heroic choice shows each option's words, and the card face names the options only (#8402)\n- `0bb188b` bot: build pass 1 for #8493 (#8533)\n- `39f8514` bot: build pass 1 for #8417 (#8528)\n- `e8dffb8` patches ship: v0.9.1e, v0.9.1f (#8532)\n- `cef60e9` bot: build pass 1 for #8355 (#8529)\n- `168b056` bot: build pass 1 for #7995 (#8527)\n- `6cdaf4f` patches log: 3f6a6b2..1ea1aec (#8525)\n- `9869a1d` Patch: cards seen in the opponent's hand stay face-up there (#8091)\n- `617b1e7` Patch: Stinkyscape++ Balance Changes VI (#8505)\n- `51fa9c1` bot: build pass 1 for #7993 (#8503)\n- `26db3ce` Patch: Vainglorious wave 2, the AI on VG-L's Utility Items, scouts and boots (#8485)\n- `2df228b` Patch: a tab whose seat moved to another device, or whose match is gone, stops its turn clock, its warning beats and its Your turn title (#8495)\n- `4b0c8ce` Patch (part 6 of 8): the client's bots page and /arena, with part 7's /developers, openapi.json, v1 schema snapshot and reference bot (#8465)\n- `d8dd3bf` Patch: Vainglorious wave 2, the AI on the Utility and Consumable Items, Windmill and Eternal Forge (#8473)\n- `267d32e` Patch: the daily routes box their steps, so the e2e server fits a worker's stack (#8506)\n- `ae5d7ee` patches ship: v0.9.1c, v0.9.1d (#8511)\n- `8e0810b` Patch: every Choose one option shows what it does, and the E2E server keeps its stack in a daily game (#8463)\n\nEach link opens that job's log. This issue stays open while the run is red and the next run that passes every gating job closes it. `gh workflow run super.yml --ref <branch>` runs it again on demand.\n\nNight bot: this run is on `_staging`, so it is yours, and it comes first (`priority:high`, and you take it before every other queued item): production promotes itself only from a run on `_staging` that passes every gating job, so it waits on this fix, and `_staging` holds still until this issue closes (scripts/promote-staging.sh, the freeze). Fix every failed job here, in the one pull request on `main` that closes this: when it closes, `_staging` takes main's first green commit after the close and the super run starts on it at once, and a run still red opens a new issue. Before you start, look for an open pull request or issue already fixing one of these jobs, and build on it instead of fixing the same test twice. Root-cause each failed job from its log and fix it in a pull request: a flake is not a root cause, so make a flaky test robust instead of re-running it, and never skip, disable or quarantine a test to get green. Reproduce it with the job's own command (CLAUDE.md, Commands; one fuzz seed is `cargo jackioh fuzz --from <seed> --seeds 1`, with `--handicap` for the handicapped wave and `--duos` for the Duos wave; a daily test is `cargo test -p <crate> <name> -- --ignored`). A pull request's CI runs only the e2e smoke specs and leaves the tests marked `#[ignore = \"daily: \u2026\"]` out, so say in the pull request which job here the fix makes pass and how you checked it. You cannot change `.github/`: make the part of the fix that lives elsewhere, and when the rest needs a workflow or an action, give the exact lines to change there and ask a person to make them.\n\n---\n_Posted by `.github/workflows/super.yml`._\n````",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "person",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8546: needs a plan; `claude-3` (claude, `opus`, strong) writes it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-21T01:15:58Z",
+    "claimed_at": "2026-12-21T01:18:51Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "production gate",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8000 skipped: it waits for #7983, #7999 to close first",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8357 skipped: it waits for #8356 to close first",
+    "#8358 skipped: it waits for #8356, #8357 to close first",
+    "#8359 skipped: it waits for #8356, #8357, #8358 to close first",
+    "#8360 skipped: it waits for #8356, #8357, #8358, #8359 to close first",
+    "#8361 skipped: it waits for #8356, #8357, #8358, #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
