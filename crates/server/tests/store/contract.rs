@@ -15448,7 +15448,9 @@ mod r7860000_bot_standing {
     //! stores.
 
     use super::*;
-    use jackioh_server::bot_api::store::{BotConductRow, BotHourCountsRow, BotStandingUpdate, BotToken};
+    use jackioh_server::bot_api::store::{
+        BotConductRow, BotHourCountsRow, BotRecordsPurged, BotStandingUpdate, BotToken,
+    };
     use jackioh_server::bot_api::{mint_token, token_hash};
     use jackioh_shared::bot_api::BotScope;
     use jackioh_shared::bot_conduct::{BotStanding, ConductLevel, ConductReading, ConductSignal, GameEnding};
@@ -15668,11 +15670,67 @@ mod r7860000_bot_standing {
         q!(harness, bot_hour_counts_clear(TOKEN, 3_600_000));
     }
 
+    /// R7865001: the bot step deletes old conduct and hour rows, and a token's rows once its `bot_tokens` row
+    /// is gone (`OTHER_TOKEN` has none), and keeps the rest.
+    async fn r7865001_the_bot_records_purge_reads_the_same_in_both_stores(harness: &StoreHarness) {
+        let [owner, rival] = active_profiles::<2>(harness).await;
+        q!(harness, bot_tokens_insert(&token_row(TOKEN, &owner.id)));
+        let now = harness.now();
+        let (old, fresh, orphan) = (id(), id(), id());
+        for match_id in [&old, &fresh, &orphan] {
+            q!(harness, matches_create(&match_row(match_id, &owner.id, &rival.id, harness, now)));
+        }
+        q!(
+            harness,
+            bot_conduct_record(&[
+                game(&old, TOKEN, 100, true),
+                game(&fresh, TOKEN, 900, true),
+                game(&orphan, OTHER_TOKEN, 900, true),
+            ])
+        );
+        let hour = |token_id: &str, hour_start| BotHourCountsRow {
+            token_id: token_id.to_string(),
+            hour_start,
+            refusals: 4,
+            queue_churn: 2,
+        };
+        for row in [hour(TOKEN, 0), hour(TOKEN, 3_600_000), hour(OTHER_TOKEN, 3_600_000)] {
+            q!(harness, bot_hour_counts_add(&row));
+        }
+
+        let purged = q!(harness, bot_records_purge(500, 3_600_000));
+        assert_eq!(purged, BotRecordsPurged { conduct: 2, hours: 2 }, "{}", harness.name);
+        let kept: Vec<String> =
+            q!(harness, bot_conduct_for_token(TOKEN)).into_iter().map(|row| row.match_id).collect();
+        assert_eq!(kept, vec![fresh], "{}: the fresh row stays", harness.name);
+        assert_eq!(q!(harness, bot_conduct_for_token(OTHER_TOKEN)), Vec::new(), "{}", harness.name);
+        assert_eq!(
+            q!(harness, bot_hour_counts_get(TOKEN, 3_600_000)),
+            hour(TOKEN, 3_600_000),
+            "{}",
+            harness.name
+        );
+        assert_eq!(
+            q!(harness, bot_hour_counts_get(TOKEN, 0)).refusals,
+            0,
+            "{}: the old hour goes",
+            harness.name
+        );
+        assert_eq!(q!(harness, bot_hour_counts_get(OTHER_TOKEN, 3_600_000)).refusals, 0, "{}", harness.name);
+        assert_eq!(
+            q!(harness, bot_records_purge(500, 3_600_000)),
+            BotRecordsPurged::default(),
+            "{}: a second pass finds nothing",
+            harness.name
+        );
+    }
+
     both_stores!(
         r7860000_conduct_rows_window_and_objection_read_the_same_in_both_stores,
         r7860012_a_tokens_standing_and_the_moderation_list_read_the_same_in_both_stores,
         r7860010_hour_counts_add_up_in_both_stores,
-        r7860022_a_lapse_clears_its_hours_counts_alone_in_both_stores
+        r7860022_a_lapse_clears_its_hours_counts_alone_in_both_stores,
+        r7865001_the_bot_records_purge_reads_the_same_in_both_stores
     );
 }
 
@@ -15759,6 +15817,7 @@ mod r7861000_bot_arena {
                 portrait: None,
                 slots: None,
             },
+            catalog_version: "v-arena".to_string(),
             ip_hash: Some("ip-a".to_string()),
             enqueued_at: at,
             status: ArenaTicketStatus::Open,

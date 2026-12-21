@@ -76,6 +76,11 @@ describe("dropPointOfTestid", () => {
     expect(dropPointOfTestid("hand-card-instance-2")).toBeNull();
   });
 
+  it("answers null for every slot after a clear that carries a point, hand-card-null included", () => {
+    setLanding(null, { x: 1, y: 2 });
+    expect(dropPointOfTestid("hand-card-null")).toBeNull();
+  });
+
   it("answers null with no landing and hands out a copy, not the kept point", () => {
     expect(dropPointOfTestid("hand-card-instance-1")).toBeNull();
     setLanding("instance-1", { x: 10, y: 20 });

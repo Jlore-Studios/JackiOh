@@ -26,7 +26,6 @@ export function currentLanding(): string | null {
  * (`dropPointOfTestid`) rather than from the card's place in the fan.
  */
 export function setLanding(instanceId: string | null, point?: DropPoint): void {
-  // Stryker disable next-line ConditionalExpression: read only while a card lands
   released = instanceId === null || point === undefined ? null : { x: point.x, y: point.y };
   if (landing === instanceId) return;
   landing = instanceId;
@@ -35,8 +34,7 @@ export function setLanding(instanceId: string | null, point?: DropPoint): void {
 
 /** #3347: where the drag of the card the board is landing let go, when `testid` is that card's hand slot; else null. */
 export function dropPointOfTestid(testid: string): DropPoint | null {
-  // Stryker disable next-line ConditionalExpression: released is null while landing is
-  if (landing === null || released === null || testid !== `hand-card-${landing}`) return null;
+  if (released === null || testid !== `hand-card-${landing}`) return null;
   return { x: released.x, y: released.y };
 }
 
