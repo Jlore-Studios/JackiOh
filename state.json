@@ -44385,6 +44385,8 @@
       }
     },
     "8542": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-20T22:24:46Z",
@@ -44398,8 +44400,11 @@
         "trail": "\\]\\\" | wc -l; grep -n \\\"crates/server\\\" crates/tools/test\u2026\n- Bash: {\"command\": \"sleep 240; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8356/5c0fbd9c-c77e-491e-90dd-d790829deadd/tasks/bxlnu0630.output\", \"timeout\": 300000}\n- Bash: {\"command\": \"sleep 420; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8356/5c0fbd9c-c77e-491e-90dd-d790829deadd/tasks/bxlnu0630.output; ps aux | grep -c \\\"[j]ackioh_server\\\\|[s]erver-\\\"\", \"t\u2026\n- Bash: {\"command\": \"sleep 500; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8356/5c0fbd9c-c77e-491e-90dd-d790829deadd/tasks/bxlnu0630.output; ps aux | grep \\\"target/debug/deps\\\" | grep -v grep | a\u2026\n- said: Still waiting on the full server suite (the `server` test binary is running now; earlier binaries finished). No failures to report yet.\n- Bash: {\"command\": \"sleep 540; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8356/5c0fbd9c-c77e-491e-90dd-d790829deadd/tasks/bxlnu0630.output; ps aux | grep \\\"target/debug/deps\\\" | grep -v grep | a\u2026\n- said: One failure in the server suite: the graceful-shutdown test, which counts the loops. That's probably my new `puzzles.pool` loop. Checking.\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8356/crates/server/tests/actor/ws_server.rs\", \"offset\": 790, \"limit\": 75}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8356; git diff crates/server/src/app.rs | head -120; grep -n \\\"loop.stopped\\\" -r crates/server/src | head\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-8356/crates/server/tests/actor/ws_server.rs\", \"old_string\": \" \\\"admin.daily\\\".to_string(),\\n ]\", \"new_string\": \" \\\"admin.daily\\\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8356; grep -rn '\\\"admin.daily\\\"' crates/server/tests crates/server/src | grep -v \\\"ws_server.rs:859\\\"\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8356; echo \\\"- full server suite: 2392 pass, 1 fail (graceful shutdown loop list) -> added puzzles.pool; rerunning\\\" >> .bot-notes.md; F=\\\"--features\u2026\n- said: All 20 pass, the graceful-shutdown test included. Next: the tools acceptance suite (it scans the server README route tables and the config files), the cards tests and the edge Worker tests.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8356; timeout 2400 cargo test -p jackioh-tools --features jackioh-engine/testkit --config profile.test.package.jackioh-engine.opt-level=1 --config pr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8356; timeout 600 pnpm exec vitest run --project edge 2>&1 | tail -8\", \"timeout\": 700000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8356; git status --porcelain -- apps/web/src/wire; git diff --stat -- apps/ ; git diff apps/web/src/wire/serverConfig.ts | head -40\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8356; grep -n \\\"^## \\\" .bot-notes.md; sed -n '/^## State/,/^## Log/p' .bot-notes.md | head -40\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8356; python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\nold=\\\"Building from the plan above. Started: warm build of jackioh-server tests.\\\\n\\\"\\n\u2026\n- Bash: {\"command\": \"sleep 580; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8356/5c0fbd9c-c77e-491e-90dd-d790829deadd/tasks/bltc5rubj.output\", \"timeout\": 600000}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8356/crates/tools/tests/acceptance.rs\", \"offset\": 6370, \"limit\": 60}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8356; grep -n \\\"fn spec_table_constants\\\" -A30 crates/tools/tests/acceptance.rs; grep -n \\\"PUZZLE_\\\" spec/17-puzzles.md | head -30\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8356; git diff -U0 spec/17-puzzles.md | grep '^+| `'; grep -n \\\"^pub const PUZZLE_\\\" crates/server/src/config.rs; grep -n \\\"fn config_constants\\\" -A1\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8356; grep -n \\\"PUZZLE\\\" crates/server/src/config.rs | grep -v \\\"^15[89][0-9]\\\\|^160\\\" | head\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-8356/crates/tools/tests/acceptance.rs\", \"old_string\": \"// #4584; \\u00a717, #8352) hold one row per `pub const` of the run's `con\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-8356/crates/tools/tests/acceptance.rs\", \"old_string\": \" let constants: BTreeSet<String> = config_constants(&config).into_iter().\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-8356/crates/tools/tests/acceptance.rs\", \"old_string\": \"constants tables and crates/run/src/config.rs disagree: rows to add\", \"ne\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8356; cargo fmt --check && echo FMT_OK; grep -n \\\"server/src/config\\\\|crates/server\\\" scripts/ci-scope.sh | head; timeout 1500 cargo test -p jackioh-\u2026\n- said: Acceptance: 158 passed, 0 failed. Applying rustfmt to that edit and running clippy on the tools crate.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8356; cargo fmt && cargo fmt --check && echo FMT_OK; echo \\\"- acceptance: dungeon/\\u00a717 constants check widened to server PUZZLE* consts; 158 pass\u2026\n- said: Clippy is clean on tools, server and cards. Last check: the cards crate's history tests, since I added a getter there.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8356; timeout 1500 cargo test -p jackioh-cards --config profile.test.package.jackioh-engine.opt-level=1 --config profile.test.package.jackioh-cards.o\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8356; python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ni=s.index(\\\"## State\\\\n\\\")+len(\\\"## State\\\\n\\\")\\nj=s.index(\\\"## Log\\\")\\ns=s[:i]+(\\\"\\\\nD\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch (part 5 of 16): the server's puzzle pool, verified attempts, the puzzle rating and Infinite\"} --> ## What changed and why This PR adds the server's part of Infinite (\u00a717, part 5 of #8351). It is everything the client's puzzle screens will call, kept behi\u2026"
       },
       "issue": 8356,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-21T01:06:30Z",
         "from_run": "50688265057",
         "gates": [
           {
@@ -44530,7 +44535,11 @@
         "source": "build",
         "until": "2026-12-21T01:33:51Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-21T01:03:51Z",
+      "run_id": "pending:4fc0b0bb-1797815146",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17398185190,
@@ -44548,6 +44557,9 @@
         "provider": "claude-7",
         "run": "50688265057"
       },
+      "started_at": "2026-12-21T01:06:30Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -44561,9 +44573,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-21T01:05:31Z",
+    "at": "2026-12-21T01:06:30Z",
     "url": "",
-    "what": "review #8541 on claude-8"
+    "what": "review #8542 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-21T00:53:21Z",
