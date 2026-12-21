@@ -47104,7 +47104,8 @@
     "8618": {
       "owner": "muse-3",
       "owner_since": "2026-12-21T08:50:22Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8619": {
       "owner": "muse-3",
@@ -73530,13 +73531,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-25T02:04:29Z",
-        "number": 4829,
-        "title": "Patch: the C module's tests preview a set that has not shipped, pinning the accept and refusal paths",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-25T02:18:47Z",
         "number": 4819,
         "title": "Patch: a 1v1 replay's viewer offers Download JSON for the game's own replays, as its list rows and the Duos viewer already do",
@@ -74926,6 +74920,13 @@
         "at": "2026-12-21T08:50:36Z",
         "number": 8617,
         "title": "Patch: the AI charges the slow steps behind the new sweep's twelve remaining timeouts",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-21T08:50:43Z",
+        "number": 8618,
+        "title": "Patch: the AI's search no longer panics on its own hidden placeholder",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
