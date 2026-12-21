@@ -47214,6 +47214,8 @@
       }
     },
     "8610": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-21T07:11:53Z",
@@ -47227,8 +47229,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the prompt's Confirm answers an out-of-range tap, from one shared actions bar\"} -->\n- ## What changed\n- One new `PromptActions` component in [Prompt.tsx](/home/runner/work/_temp/work/item-8600/apps/web/src/game/Prompt.tsx) is now rendered by both prompt branches (the board-pick early return and the cards/layout return). The shared submit keeps `data-testid=\"prompt-submit\"`, the `aria-disabled` patter\u2026\n- ## How it was tested\n- - `pnpm --dir apps/web test src/game/Prompt.test.tsx`: 73 passed, including the new out-of-range-words test.\n- - The other eight `Prompt*.test.tsx` suites: 144 passed across 8 files, including one new test per file (board-pick words, lesson-mulligan `Ready` words, bare-mulligan silent `Ready`, bare multi-pick silence, choice-cards/lane-modal no-submit shape, number prompt, pending multi-pick).\n- - `cargo fmt --check` clean, `eslint` clean on all touched files, `pnpm --dir apps/web typecheck` clean.\n- - `cargo jackioh spec check`: 4005 rulings, 8771 proofs, 100261 citations, 42754 links: ok. The WASM pretest rebuilt `apps/web/src/wasm/pkg`, but `git status` shows the wire tree untouched.\n- ## Decisions\n- - One component with `hint: string | null` instead of two edited buttons: the acceptance criterion is structural (one definition, two call sites), so duplicated buttons with copied props would fail it.\n- - `title` plus `aria-describedby` pointing at the count line, rather than a new reason line: the words already sit on screen in both branches, so no translation keys and no new copy (rejected: rendering a separate hint element under the submit).\n- - New tests compare the submit's `title`/describedby text against the visible `.prompt-count` text rather than a hardcoded English string, so locale or dash changes in `pickRange` can't desync them.\n- - Departure from the plan: the mulligan-with-words test lives in `PromptBare.test.tsx` (a lesson mulligan, where the count line renders) with a silent-`Ready` variant in `PromptCards.test.tsx` (a live bare mulligan draws no count line, so there is nothing to surface); `PromptMeditative.test.tsx` go\u2026\n- A reviewer should look twice at the folded-cards case: when folded, the count line is hidden and the submit with it, so the `hint` prop briefly names an unrendered id \u2014 neither element is in the DOM then, and unfolding re-renders both together.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8600 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8600/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 8600,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-21T07:48:14Z",
         "from_run": "50749156456",
         "gates": [
           {
@@ -47353,7 +47358,14 @@
         "source": "build",
         "until": "2026-12-21T08:16:25Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-21T07:46:25Z",
+      "run_id": "pending:cd454b0f-1797839264",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-21T07:48:14Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -47367,9 +47379,9 @@
   },
   "labels_synced": "8af3bafc6a14f9f3",
   "last_run": {
-    "at": "2026-12-21T07:47:31Z",
+    "at": "2026-12-21T07:48:14Z",
     "url": "",
-    "what": "review #8609 on claude-6"
+    "what": "review #8610 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-21T07:37:53Z",
