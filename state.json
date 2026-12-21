@@ -50740,6 +50740,13 @@
           "claude": "medium"
         }
       }
+    },
+    "8711": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-21T19:21:29Z",
+      "issue": 8680,
+      "kind": "revise"
     }
   },
   "labels_synced": "8af3bafc6a14f9f3",
