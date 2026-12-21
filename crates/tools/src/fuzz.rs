@@ -156,6 +156,10 @@
 //! wave's checks with their own summary and coverage line. It fails the gate as the wave does; its
 //! `reproduce:` line names `--duos --cards …`.
 //!
+//! Then the changed-handicap rotation (#8655): `CHANGED_HANDICAP_DEALS_PER_CARD` games for each changed
+//! card, at most `CHANGED_HANDICAP_MAX_SEEDS` seeds, through the handicapped wave, tiers and seats
+//! rotating as there; its `reproduce:` line names `--handicap --cards …`.
+//!
 //! # The daily run's size (#3113, R6079000)
 //!
 //! The daily run deals each pool card `DAILY_DEALS_PER_CARD` deck slots (`daily_seeds(pool)`). super.yml
@@ -365,6 +369,7 @@ fn play_changed_cards(root: &Path) -> Vec<String> {
         }
         failed.extend(play_radiant_rotation(&forcing));
         failed.extend(play_changed_duos_rotation(&forcing));
+        failed.extend(play_changed_handicap_rotation(&forcing));
     }
     if let Err(error) = fused_pairs::play_changed(&changed.ids) {
         failed.push(format!("{error:#}"));
@@ -453,6 +458,46 @@ fn play_changed_duos_rotation(forcing: &Forcing) -> Vec<String> {
         failed.push(format!(
             "the changed cards' Duos rotation: {} of {seeds} seeds failed",
             failures.len()
+        ));
+    }
+    failed
+}
+
+/// The line the changed-handicap rotation announces itself with.
+fn changed_handicap_header(forcing: &Forcing, seeds: u32) -> String {
+    format!(
+        "changed cards (Medium/Hard): {} forced ({} a seed) over seeds 1..{seeds}: {}",
+        forcing.cards.len(),
+        forcing.per_seed,
+        shown_ids(&forcing.cards)
+    )
+}
+
+/// The changed cards' handicap rotation (#8655); the messages of what failed.
+fn play_changed_handicap_rotation(forcing: &Forcing) -> Vec<String> {
+    let forcing = forcing.widened(
+        CHANGED_HANDICAP_DEALS_PER_CARD,
+        CHANGED_HANDICAP_MAX_SEEDS,
+        CHANGED_WINDOW_DECK_CEILING,
+    );
+    let seeds = rotation_seeds(
+        forcing.cards.len(),
+        forcing.per_seed,
+        CHANGED_HANDICAP_DEALS_PER_CARD,
+    )
+    .min(CHANGED_HANDICAP_MAX_SEEDS);
+    println!("{}", changed_handicap_header(&forcing, seeds));
+    if let Some(line) = forcing.dealt_none_line(seeds) {
+        println!("{line}");
+    }
+    let wave = play_handicap_wave(1, seeds, &forcing);
+    print!("{}", wave.summary());
+    let mut failed = Vec::new();
+    if !wave.failures.is_empty() {
+        println!("{}", report(&wave.failures, seeds, wave.elapsed_ms));
+        failed.push(format!(
+            "the changed cards' handicap rotation: {} of {seeds} seeds failed",
+            wave.failures.len()
         ));
     }
     failed
@@ -761,6 +806,12 @@ pub const CHANGED_DUOS_DEALS_PER_CARD: u32 = 4;
 
 /// The most seeds the changed-Duos rotation plays, in the same budget.
 pub const CHANGED_DUOS_MAX_SEEDS: u32 = 16;
+
+/// Handicapped games dealing each changed card into both decks.
+pub const CHANGED_HANDICAP_DEALS_PER_CARD: u32 = 4;
+
+/// The most seeds the changed-handicap rotation plays.
+pub const CHANGED_HANDICAP_MAX_SEEDS: u32 = 16;
 
 /// One seed of a capped plain or Duos rotation forces at most this many cards.
 pub const CHANGED_WINDOW_DECK_CEILING: usize = DECK_SIZE as usize;
@@ -9440,6 +9491,123 @@ pub(crate) mod tests {
             assert_eq!(seeds, CHANGED_DUOS_MAX_SEEDS);
             assert!(forcing.undealt_ids(seeds).is_empty());
             assert_eq!(forcing.dealt_none_line(seeds), None);
+        }
+
+        /// The changed-handicap rotation stays capped and announces its Medium/Hard games.
+        #[test]
+        fn changed_handicap_rotation_stays_capped_and_announces_medium_hard() {
+            const {
+                assert!(CHANGED_HANDICAP_DEALS_PER_CARD <= CHANGED_DEALS_PER_CARD);
+                assert!(CHANGED_HANDICAP_MAX_SEEDS <= CHANGED_WAVE_MAX_SEEDS);
+            }
+            for count in [1, 10, 633] {
+                let per_seed = FORCED_SET_CARDS_PER_SEED.min(count);
+                let seeds = rotation_seeds(count, per_seed, CHANGED_HANDICAP_DEALS_PER_CARD)
+                    .min(CHANGED_HANDICAP_MAX_SEEDS);
+                assert!(
+                    seeds > 0 && seeds <= CHANGED_HANDICAP_MAX_SEEDS,
+                    "{count} cards: {seeds}"
+                );
+            }
+            let count = 216;
+            let window = widened_per_seed(
+                count,
+                CHANGED_HANDICAP_DEALS_PER_CARD,
+                CHANGED_HANDICAP_MAX_SEEDS,
+                CHANGED_WINDOW_DECK_CEILING,
+            );
+            assert!(window <= CHANGED_WINDOW_DECK_CEILING, "{window}");
+            let forcing = synthetic_forcing(count, window);
+            let seeds = rotation_seeds(count, window, CHANGED_HANDICAP_DEALS_PER_CARD)
+                .min(CHANGED_HANDICAP_MAX_SEEDS);
+            assert_eq!(seeds, CHANGED_HANDICAP_MAX_SEEDS);
+            assert!(forcing.undealt_ids(seeds).is_empty());
+            assert_eq!(forcing.dealt_none_line(seeds), None);
+
+            register_all();
+            let forcing = Forcing::from_changed(&ids(&["core-090"]));
+            let widened = forcing.widened(
+                CHANGED_HANDICAP_DEALS_PER_CARD,
+                CHANGED_HANDICAP_MAX_SEEDS,
+                CHANGED_WINDOW_DECK_CEILING,
+            );
+            let seeds = rotation_seeds(
+                widened.cards.len(),
+                widened.per_seed,
+                CHANGED_HANDICAP_DEALS_PER_CARD,
+            )
+            .min(CHANGED_HANDICAP_MAX_SEEDS);
+            assert_eq!(
+                changed_handicap_header(&widened, seeds),
+                "changed cards (Medium/Hard): 1 forced (1 a seed) over seeds 1..4: core-090"
+            );
+            assert!(play_changed_handicap_rotation(&forcing).is_empty());
+        }
+
+        /// A failing handicap seed's report names tier, seat and decks; its `reproduce:` line replays it.
+        #[test]
+        fn changed_handicap_rotation_plays_forced_cards_handicapped_and_replays_with_handicap() {
+            register_all();
+            let _preview = preview_every_set();
+            let forcing = Forcing::from_changed(&ids(&["core-090"]));
+            let play = |seed: u32, forcing: &Forcing| {
+                let decks = GameSetup::handicapped(seed).decks(forcing.for_seed(seed).len());
+                forcing.play(seed, decks, |decks| fuzz_handicap_deal(seed, decks, seatless))
+            };
+            let (seed, failure) = (1..=SWEEP_SEEDS)
+                .filter(|seed| GameSetup::handicapped(*seed).start == StartKind::Plain)
+                .find_map(|seed| play(seed, &forcing).err().map(|failure| (seed, failure)))
+                .expect("a handicapped seed must fail under the seatless probe reducer");
+            let SeedHandicap { seat, tier, handicap } = handicap_for_seed(seed);
+            assert_eq!(failure.rotation, Some((tier, seat)));
+            assert_eq!(failure.forced, ["core-090"]);
+            for deck in [&failure.decks.0, &failure.decks.1] {
+                assert_eq!(deck[0], "core-090");
+            }
+            let big = usize::try_from(handicap.deck_size).unwrap_or(0);
+            let small = usize::try_from(DECK_SIZE).unwrap_or(0);
+            let (p1, p2) = if seat == PlayerId::P1 {
+                (big, small)
+            } else {
+                (small, big)
+            };
+            assert_eq!((failure.decks.0.len(), failure.decks.1.len()), (p1, p2));
+            let text = report(std::slice::from_ref(&failure), 1, 0.0);
+            assert!(
+                text.contains(&format!(
+                    "example: seed {seed} ({tier} {seat}, turn {}, {} actions)",
+                    failure.turn, failure.actions
+                )),
+                "{text}"
+            );
+            assert!(
+                text.contains(&format!("seed {seed} p1 deck: {}", failure.decks.0.join(", "))),
+                "{text}"
+            );
+            assert!(
+                text.contains(&format!("seed {seed} p2 deck: {}", failure.decks.1.join(", "))),
+                "{text}"
+            );
+            assert!(
+                text.contains(&format!(
+                    "  reproduce: cargo jackioh fuzz --from {seed} --seeds 1 --handicap --cards core-090"
+                )),
+                "{text}"
+            );
+            assert!(
+                text.contains(
+                    "Reproduce one seed with: cargo jackioh fuzz --from <seed> --seeds 1 --handicap --cards core-090"
+                ),
+                "{text}"
+            );
+            let replay = Forcing::from_cards(&ids(&["core-090"])).unwrap();
+            let again = play(seed, &replay)
+                .err()
+                .expect("the reproduce line's --handicap --cards must fail the same seed");
+            assert_eq!(again.decks, failure.decks);
+            assert_eq!(again.message, failure.message);
+            assert_eq!(again.forced, failure.forced);
+            assert_eq!(again.rotation, failure.rotation);
         }
 
         #[test]
