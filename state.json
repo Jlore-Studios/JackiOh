@@ -47057,6 +47057,15 @@
       "failures": 0,
       "feedback_since": "2026-12-21T09:10:59Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-21T09:48:12Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "",
+        "provider": "claude-1",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- Bash: {\"command\": \"sed -n 1,60p .bot-notes.md | head -60; grep -n \\\"layer-budgets\\\" -B3 -A12 e2e/scripts/spec-map.json | head -60\"}\n- Bash: {\"command\": \"python3 - <<'E'\\nimport re\\np='e2e/scripts/spec-map.json'\\ns=open(p).read()\\nold=''' \\\"layer-budgets.cy.tsx\\\": [\\n \\\"apps/web/src/cards/\\\",\\n \\\"apps/web/src/emotes/\\\",\\n \\\"apps/web/src/p\u2026\n- said: Needs the WASM build.\n- Bash: {\"command\": \"sh scripts/build-wasm.sh >/tmp/wasm.log 2>&1; tail -3 /tmp/wasm.log; pnpm exec vitest run --project web src/net/e2e-smoke-selection.test.ts 2>&1 | tail -12\", \"timeout\": 600000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the board backdrop holds still while the effects director sheds loops\"} --> CI failed because `layer-budgets.cy.tsx` now imports from `apps/web/src/game/` and `apps/web/src/fx/`. The `e2e-smoke-selection` test requires an e2e spec's entry in `e2e/script\u2026"
+      },
       "interruptions": 0,
       "issue": 8601,
       "kind": "revise",
