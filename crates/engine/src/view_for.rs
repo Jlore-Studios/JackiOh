@@ -993,6 +993,12 @@ fn unit_view_of(
         tracked_plays: top.tracked_plays.clone(),
         // ME-GRANT (MD-D13): granted Death abilities, as its lines read them.
         grants: crate::grants::grant_texts(state, top),
+        // R8394000
+        has_death: if crate::grants::has_death_ability(state, top) {
+            Some(true)
+        } else {
+            None
+        },
         // R849000: sick with neither Rush nor Charge, from public facts.
         sick: if is_asleep(state, top, &layers.keywords) {
             Some(true)

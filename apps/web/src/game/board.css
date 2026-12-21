@@ -4141,6 +4141,16 @@ button.modifier-badge[data-open="true"] {
     pointer-events: none;
   }
 
+  /* R8394000: the Death and Durability icons stand at the zone's right edge, half way down, outside the stack's flow:
+     the keyword marks' room and fold (FieldBadges.tsx) never count them, and they keep clear of the switch (top-right),
+     the stats (the foot) and the face's zzz (the card's upper third). */
+  .board .field-badges .board-marks {
+    position: absolute;
+    top: 48cqh;
+    left: calc(100cqw - 2 * var(--badges-inset));
+    transform: translateX(-100%);
+  }
+
   /* #6896: the "+n" is a button, so index.css gives it a --hit-min band centred on the chip, which in
      this stack would run up over the Activate control above it (taking its taps), left across the
      zone's border and right over the card's middle (R2122000). Its band starts at the chip's own top

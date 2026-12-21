@@ -107,7 +107,7 @@ import { venomStep } from "./cards/stinkyscape/siva2.ts";
 import { alteranDive } from "./cards/stinkyscape/alteranReach.ts";
 import { golemCrash } from "./cards/stinkyscape/chaosCalls.ts";
 import { freshJackVault } from "./cards/stinkyscape/freshJack.ts";
-import { ikwzkiDawn } from "./cards/stinkyscape/ikwzki.ts";
+import { ikwzkiClutch } from "./cards/stinkyscape/ikwzki.ts";
 import { blobPlop, in33dh3Drop, primeCrown } from "./cards/stinkyscape/in33dh3.ts";
 import { resumeTube } from "./cards/stinkyscape/jobApplication.ts";
 import { balthasarLamp, casperMirror, melchiorBoot } from "./cards/stinkyscape/magi.ts";
@@ -202,7 +202,7 @@ export const ENTRANCES: { readonly [K in EntranceKey]: Entrance } = {
   balthasarLamp,
   casperMirror,
   freshJackVault,
-  ikwzkiDawn,
+  ikwzkiClutch,
   shockwaveRing,
   resumeTube,
   scornGate,

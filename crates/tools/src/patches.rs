@@ -3102,6 +3102,11 @@ impl fmt::Display for CheckFailed {
 
 impl std::error::Error for CheckFailed {}
 
+/// Every form `main` below dispatches: the fragment form first, then one `patches <command>`
+/// per arm, in the order the top-level help names them. The bare-call error and `Args`' help
+/// both print this, so the three lists cannot disagree.
+pub const USAGE: &str = "usage: patches \"<title>\" [--source …] [--notes …] [--cards <id,...>] [--plays <id,...>] [--rule] [--visual] [--system <issue>] | patches check | patches ship | patches cut [--production <ref>] | patches retcon | patches encode | patches backfill-simple | patches log <base>..<head> [--bodies <path>]";
+
 fn main(repo_root: &Path, argv: &[String]) -> anyhow::Result<()> {
     let command = argv.first().map(String::as_str);
     if command == Some("check") {
@@ -3181,9 +3186,7 @@ fn main(repo_root: &Path, argv: &[String]) -> anyhow::Result<()> {
         return Ok(());
     }
     if command.is_none() {
-        bail!(
-            "usage: patches \"<title>\" [--source …] [--notes …] [--cards <id,...>] [--plays <id,...>] [--rule] | patches check | patches ship | patches cut [--production <ref>] | patches encode | patches backfill-simple"
-        );
+        bail!(USAGE);
     }
     let args = parse_fragment_args(argv)?;
     if let Some(version) = &args.version {
@@ -3210,12 +3213,11 @@ fn main(repo_root: &Path, argv: &[String]) -> anyhow::Result<()> {
     Ok(())
 }
 
-/// `cargo jackioh patches …` (SURFACE §12). The arguments go to `patches.ts`'s own parser as it read
-/// them, so `check`, `ship` and the fragment form share one positional list.
+/// `cargo jackioh patches …` (SURFACE §12). The arguments go to the hand-written parser below,
+/// so the fragment form and every subcommand share one positional list.
 #[derive(clap::Args)]
 pub struct Args {
-    /// `"<title>" [--source …] [--notes …] [--cards <id,...>] [--plays <id,...>] [--rule]`, or `check`, or `ship`, or `cut [--production <ref>]` (R3944000), or `backfill-simple` (R5558000).
-    #[arg(trailing_var_arg = true, allow_hyphen_values = true, value_name = "ARGS")]
+    #[arg(trailing_var_arg = true, allow_hyphen_values = true, value_name = "ARGS", help = USAGE)]
     pub argv: Vec<String>,
 }
 
@@ -7484,6 +7486,85 @@ mod tests {
             let filled = rows("v-old", WinRateSource::Provisional);
             assert_eq!(carried_table_problem("v-old", &empty, &filled), unlike);
             assert_eq!(carried_table_problem("v-old", &filled, &empty), unlike);
+        }
+    }
+
+    mod usage_lists_every_command {
+        use std::path::Path;
+
+        use crate::patches::{USAGE, main};
+
+        /// A `patches <word>` form of `USAGE`: the word after `patches `, when it is a command.
+        fn is_command_word(token: &str) -> bool {
+            !token.is_empty()
+                && token
+                    .chars()
+                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+        }
+
+        /// The command words of `USAGE`'s `patches <word>` forms, leaving out the title form.
+        fn usage_commands() -> Vec<String> {
+            let mut commands = Vec::new();
+            for segment in USAGE.split('|') {
+                let text = segment.trim().strip_prefix("usage: ").unwrap_or(segment.trim());
+                let Some(forms) = text.strip_prefix("patches ") else {
+                    continue;
+                };
+                let word = forms.split_whitespace().next().unwrap_or_default();
+                if is_command_word(word) {
+                    commands.push(word.to_string());
+                }
+            }
+            commands.sort();
+            commands.dedup();
+            commands
+        }
+
+        /// The words of the dispatcher's `command == Some("…")` arms, read off this file (#8494).
+        fn dispatched_commands() -> Vec<String> {
+            let source = include_str!("patches.rs");
+            let start = source.find("fn main(repo_root").expect("the dispatcher moved");
+            let end = source.find("pub struct Args").expect("Args moved");
+            let needle = "command == Some(\"";
+            let mut commands = Vec::new();
+            let mut rest = &source[start..end];
+            while let Some(at) = rest.find(needle) {
+                let after = &rest[at + needle.len()..];
+                let word: String = after.chars().take_while(|c| *c != '"').collect();
+                commands.push(word.clone());
+                rest = &after[word.len()..];
+            }
+            commands.sort();
+            commands.dedup();
+            commands
+        }
+
+        #[test]
+        fn usage_names_every_dispatched_command() {
+            let dispatched = dispatched_commands();
+            assert!(
+                !dispatched.is_empty(),
+                "no dispatched commands read off patches.rs; the slice moved"
+            );
+            let usage = usage_commands();
+            for command in &dispatched {
+                assert!(
+                    usage.contains(command),
+                    "USAGE names no `patches {command}` for a form `main` dispatches"
+                );
+            }
+            for command in &usage {
+                assert!(
+                    dispatched.contains(command),
+                    "USAGE lists `patches {command}`, which `main` does not dispatch"
+                );
+            }
+        }
+
+        #[test]
+        fn bare_call_prints_usage() {
+            let error = main(Path::new("."), &[]).expect_err("bare `patches` wrote a fragment");
+            assert_eq!(error.to_string(), USAGE);
         }
     }
 }

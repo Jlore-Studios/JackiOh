@@ -409,49 +409,55 @@ const XXFRESHJACK_ALT: SceneRecipe = {
   },
 };
 
-/** iKwzki (Stinkyscape #110, Mythic), Alt art: a close-up portrait of iKwzki in a crowded docking hall, laughing as the shy engineer beside her starts to glow; deep sapphire hall lighting. */
+/** iKwzki (Stinkyscape #110, Mythic), Alt art: a close-up of iKwzki on the stage of a roaring tournament hall, headset on, hands blurring over the controller as the big screen behind him shows the final round and a rival in a red team jacket beside him throws up his arm in disbelief; hot crimson arena lighting under a slate roof. */
 const IKWZKI_ALT: SceneRecipe = {
   family: "stinkyscape",
-  sky: ["blue-700", "blue-600"],
-  light: { x: 70, y: 52, r: 40, paint: "cyan-400", opacity: 0.4 },
-  emblem: { x: 84, y: 30, size: 5, rotate: 0 },
-  figure: { x: 34, y: 112, scale: 1.6, pose: "pose-stand", look: normalLookOf("stinkyscape-110") },
+  sky: ["slate-900", "red-900"],
+  light: { x: 30, y: 48, r: 40, paint: "red-300", opacity: 0.4 },
+  emblem: { x: 86, y: 28, size: 5, rotate: 0 },
+  figure: { x: 34, y: 112, scale: 1.6, pose: "pose-sit", look: normalLookOf("stinkyscape-110") },
   extras: [
     {
       layer: "subject",
-      x: 72,
+      x: 78,
       y: 110,
-      scale: 1.35,
+      scale: 1.2,
       flip: -1,
-      pose: "pose-hold",
-      look: { ...figureLookFor(["Human"]), hair: "goggles", outfit: "outfit-overalls", item: null, skin: "wood-700", cloth: "slate-400" },
+      pose: "pose-kneel",
+      look: { ...figureLookFor(["Human"]), hair: "visor", outfit: "outfit-jacket", item: null, skin: "wood-700", cloth: "red-900" },
     },
   ],
   layers: {
-    sky: [{ part: "ceiling-lights", x: 50, y: 4, scale: 1 }],
+    sky: [
+      { part: "ceiling-lights", x: 50, y: 4, scale: 1 },
+      { part: "spotlight", x: 52, y: 6, scale: 1.4, paint: "white" },
+    ],
     far: [
-      { part: "bulkhead", x: 50, y: 64, paint: "blue-800" },
-      { part: "shuttle", x: 54, y: 28, scale: 0.8 },
-      { part: "shuttle", x: 16, y: 34, scale: 0.45, flip: -1 },
-      { part: "pipes", x: 90, y: 36, scale: 0.8 },
+      { part: "viewport", x: 62, y: 38, scale: 2.4 },
+      { part: "crew-crowd", x: 50, y: 84, scale: 2 },
+      { part: "banner", x: 12, y: 60, scale: 1.1, paint: "red-300" },
+      { part: "banner", x: 92, y: 60, scale: 1.1, flip: -1, paint: "red-300" },
     ],
     mid: [
-      { part: "crew-crowd", x: 52, y: 72, scale: 1.8 },
-      { part: "crew-crowd", x: 18, y: 78, scale: 1.4 },
-      { part: "console", x: 92, y: 82, scale: 0.9 },
+      { part: "code-block", x: 64, y: 40, scale: 1.2, paint: "cyan-400" },
+      { part: "monitors", x: 74, y: 86, scale: 0.9 },
+      { part: "crew-crowd", x: 20, y: 90, scale: 1.4 },
     ],
     near: [
-      { part: "crate", x: 6, y: 102, scale: 1.6, count: 3, spread: [4, 3], paint: "blue-800" },
-      { part: "cable", x: 92, y: 98, scale: 0.9, flip: -1 },
+      { part: "chair", x: 90, y: 106, scale: 1.4, flip: -1, paint: "slate-800" },
+      { part: "cable", x: 8, y: 104, scale: 0.9, paint: "cyan-400" },
     ],
     light: [
-      { part: "halo", x: 72, y: 62, scale: 1.8, paint: "cyan-400" },
-      { part: "rim-light", x: 34, y: 54, scale: 1.2, paint: "sky-300" },
-      { part: "god-rays", x: 54, y: 0, scale: 1, paint: "sky-300" },
+      { part: "halo", x: 62, y: 44, scale: 2.2, paint: "red-300" },
+      { part: "rim-light", x: 34, y: 58, scale: 1.2, paint: "sky-300" },
+      { part: "god-rays", x: 52, y: 0, scale: 1, paint: "red-300" },
+      { part: "alarm-light", x: 8, y: 30, scale: 0.8 },
     ],
     particles: [
-      { part: "motes", x: 72, y: 56, scale: 1.2, paint: "cyan-400" },
-      { part: "sparks", x: 72, y: 48, scale: 1, paint: "white" },
+      { part: "pixels", x: 40, y: 70, scale: 1 },
+      { part: "sparks", x: 26, y: 82, scale: 1.2, count: 3, spread: [14, 10], paint: "white" },
+      { part: "speed-streaks", x: 24, y: 66, scale: 1.2, paint: "white" },
+      { part: "motes", x: 60, y: 30, scale: 1.2, paint: "red-300" },
     ],
   },
 };

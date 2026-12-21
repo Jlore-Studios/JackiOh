@@ -15,7 +15,8 @@
 // never vanish with no sign. A named mark is drawn only where it fits. It draws view data only
 // (CLAUDE.md rule 7): the control is `ActivateControls`, which decides nothing, and the marks are the
 // face's own (`KeywordIcons`' markup, which cards.css styles by class). Card.tsx renders it only for a
-// field card on the phone layout (`usePhonePortrait`); every other card keeps both on its face.
+// field card on the phone layout (`usePhonePortrait`); every other card keeps both on its face. R8394000: `BoardMarks` ride beside
+// them, outside the measure and the fold.
 
 import { useLayoutEffect, useRef, useState, type ReactElement } from "react";
 
@@ -23,6 +24,7 @@ import { keywordKey, type CardView, type Keyword, type UnitView } from "@jackioh
 
 import { KEYWORD_MARK } from "../cards/index.ts";
 import { formatNumber } from "../i18n/i18n.ts";
+import { BoardMarks, boardMarksOf } from "../cards/BoardMarks.tsx";
 import { keywordChips } from "../cards/MinionFace.tsx";
 import ActivateControls from "./ActivateControl.tsx";
 import FoldedKeywords from "./FoldedKeywords.tsx";
@@ -68,10 +70,13 @@ export default function FieldBadges(props: FieldBadgesProps): ReactElement | nul
   // R4747000: the marks run in the face's order, not the view's arrival order.
   const { shown, folded } = keywordChips(keywords, unit?.armor ?? 0);
   const activations = (card.activations ?? []).length;
-  if (activations === 0 && shown.length === 0 && folded.length === 0) return null;
+  // R8394000: no chips.
+  const marks = boardMarksOf(keywords, props.words, unit?.hasDeath);
+  const hasMarks = marks.hasDeath || marks.durability !== null;
+  if (activations === 0 && shown.length === 0 && folded.length === 0 && !hasMarks) return null;
   const chips = [...shown, ...folded];
   // Keyed by what it draws and by the card's position (a DEF card's room is shorter, board.css), so a change of either starts a fresh measure.
-  return <Stack key={`${unit?.position}:${activations > 0}:${chips.map(keywordKey).join("|")}`} {...props} chips={chips} drawn={shown.length} />;
+  return <Stack key={`${unit?.position}:${activations > 0}:${chips.map(keywordKey).join("|")}`} {...props} chips={chips} drawn={shown.length} marks={marks} />;
 }
 
 function Stack({
@@ -85,11 +90,14 @@ function Stack({
   onClick,
   chips,
   drawn,
+  marks,
 }: FieldBadgesProps & {
   /** Every mark the unit may draw, in order: the face's `shown`, then its `folded`. */
   chips: Keyword[];
   /** How many of them the face itself draws before its "+n". */
   drawn: number;
+  /** R8394000 */
+  marks: ReturnType<typeof boardMarksOf>;
 }): ReactElement {
   const stack = useRef<HTMLSpanElement>(null);
   // `room` counts the named marks drawn, from the face's own cap down to 0, where the "+n" alone stands for every mark. The "+n" is
@@ -121,6 +129,7 @@ function Stack({
   return (
     <span className="field-badges" ref={stack}>
       <ActivateControls card={card} highlight={highlight} animating={animating} onClick={onClick} />
+      <BoardMarks {...marks} />
       {unit != null && chips.length > 0 && (
         <span className="keywords">
           {chips.slice(0, fit.room).map((keyword, index) => (
