@@ -48151,6 +48151,13 @@
         "sha": "180d6dc9803a500f4c87abde91b6e542a3872f87",
         "tiers": {}
       }
+    },
+    "8639": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-21T10:34:08Z",
+      "issue": 8627,
+      "kind": "revise"
     }
   },
   "labels_synced": "8af3bafc6a14f9f3",
