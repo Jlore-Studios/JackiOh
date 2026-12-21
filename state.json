@@ -47041,6 +47041,8 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "8616": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-21T07:41:55Z",
@@ -47054,8 +47056,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the board backdrop holds still while the effects director sheds loops\"} -->\n- The backdrop now sheds with the loops stage: past full it freezes in place and drifts again on recovery, while reduced-motion and Low-graphics behavior is unchanged.\n- What changed:\n- - [shed.ts](/home/runner/work/_temp/work/item-8601/apps/web/src/fx/shed.ts) gained `shedStillsBackdrop` (true from `SHED_LOOPS` through `SHED_MAX`), beside `shedLoopBudget`.\n- - [Backdrop.tsx](/home/runner/work/_temp/work/item-8601/apps/web/src/game/Backdrop.tsx) subscribes to the shed and wears `data-shed` past full, on both halves; the boolean snapshot re-renders only on the full\u2194loops edge.\n- - [table.css](/home/runner/work/_temp/work/item-8601/apps/web/src/game/table.css) gained a pause rule inside the `no-preference` gate: a shed board's particles get `animation-play-state: paused`, which keeps each particle where it stands and resumes mid-loop, where `animation-name: none` would snap\u2026\n- - Spec: new [R8601000](/home/runner/work/_temp/work/item-8601/spec/rulings/R8601000.md), [pending/8601.md](/home/runner/work/_temp/work/item-8601/spec/pending/8601.md), and one \u00a710.10 sentence.\n- How it was tested (all commands run, all output seen):\n- - `pnpm --dir apps/web test src/game/` \u2014 207 files, 3456 tests pass, including the new `R8601000` behavior test (attribute on/off on both halves, particle count steady at 18).\n- - `pnpm --dir apps/web test src/fx/ src/settings/ src/cards/cosmetics.test.tsx src/cards/loopBudget.test.tsx src/cards/motionSlots.test.ts` \u2014 2122 pass, including the new `shedStillsBackdrop`, CSS-specificity, and Low-graphics-composition tests; sheet-count suites (motion 27, palette 176, surfaces \u2026\n- - `pnpm --dir e2e test:component --spec cypress/component/layer-budgets.cy.tsx` \u2014 4/4 pass in Chromium with real `getAnimations()` counts on a mounted `field-snow` backdrop: 18 running at full, 0 running + 18 paused past the loops stage, 18 running again at full.\n- - `pnpm --dir apps/web typecheck`, `eslint` on all touched files, `pnpm --dir e2e typecheck:component`, `cargo jackioh spec check` (ok: 4006 rulings, 8776 proofs), `cargo fmt --check` \u2014 all clean.\n- Decisions the issue did not settle, with rejected alternatives:\n- - Stage threshold is `>= SHED_LOOPS`, not `SHED_STILL`: the issue asks for freezing past the full stage, and the loops stage is the shed's first cut. Rejected `SHED_STILL` because the backdrop would keep burning compositor frames through the loops cut.\n- - Froze with `animation-play-state: paused`, never `animation-name: none`: `none` snaps particles to base and restarts on recovery; `paused` resumes mid-loop, and recovery is just the attribute disappearing, so nothing can stick still.\n- - Skipped the optional `layerBudgets.ts` count: those constants are per-effect maxima, not board totals, so a shed-dependent board-layer number does not belong there.\n- - The CSS-specificity test lives in `cards/cosmetics.test.tsx` (where the sheet helpers already are), not `game/cosmetics.test.tsx` as planned; the Low-graphics+shed composition got its own test; the browser case was added after all (Cypress verified runnable here) with a direct `table.css` import,\u2026\n- Reviewer focus: the pause selector's weight relies on `[data-shed][data-backdrop]` plus `:nth-child(n)` outweighing every `animation:` shorthand rule \u2014 the test computes both specificities and asserts the margin per selector. Also note `spec next 8601` printed `R8601001`, but only because it execut\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8601 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8601/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 8601,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-21T08:33:18Z",
         "from_run": "50753451736",
         "gates": [
           {
@@ -47180,7 +47185,14 @@
         "source": "build",
         "until": "2026-12-21T09:02:18Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-21T08:32:18Z",
+      "run_id": "pending:00676a20-1797841971",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-21T08:33:18Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -47194,9 +47206,9 @@
   },
   "labels_synced": "8af3bafc6a14f9f3",
   "last_run": {
-    "at": "2026-12-21T08:29:05Z",
+    "at": "2026-12-21T08:33:18Z",
     "url": "",
-    "what": "revise #8610 on claude-8"
+    "what": "review #8616 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-21T08:21:56Z",
