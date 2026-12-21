@@ -8,6 +8,7 @@
 //! ```text
 //! cargo jackioh patches "<title>" \
 //!   [--source "<issue, PR, commits>"] [--notes "<what changed>"] [--cards <id,...>] [--plays <id,...>] [--rule]
+//!   [--restarts <id,...>]
 //! cargo jackioh patches check
 //! cargo jackioh patches ship
 //! cargo jackioh patches cut [--production <ref>]       # the day's patch (R3944000)
@@ -17,12 +18,15 @@
 //! A branch that changes `catalog.json`, or a card's play some other way, adds one fragment,
 //! `pending/<slug>.json`, with no version: `ship` names it from the patch's tier (R1366000). Its `plays`
 //! and `rule` (R2455000) are never set from the diff, since only the classifier's second stage
-//! (R1365000) tells a refactor from a change. A fragment may carry the win rates of record
+//! (R1365000) tells a refactor from a change. R8341012: its `restarts` name shipped cards whose statistics
+//! the owner restarts though nothing about them changed, which `ship` adds to the patch's `plays`. A
+//! fragment may carry the win rates of record
 //! (`records`, which `cargo jackioh winrates --refresh` writes in, R3882000), and `ship` freezes them
 //! as `records/<version>.json`. Branches never edit `patches.json`, the snapshots, the tables under
 //! `win_rates/` and `records/`, `index.json` or `shipped.json`. `check` fails, naming the card, on an
 //! entry that differs from the newest shipped snapshot without exactly one fragment's claim or is
-//! claimed and does not, a `plays` id that is no shipped card, a fragment that claims nothing (a kept
+//! claimed and does not, a `plays` id that is no shipped card, a `restarts` id that is no shipped card or
+//! whose change a fragment claims (R8341012), a fragment that claims nothing (a kept
 //! script keyed by it counts as a claim, R4844000), carries
 //! win rates of record with no row, or leaves its title, sources or notes empty (R388), a player note
 //! that breaks the note rules (R724001), a carried
@@ -796,9 +800,14 @@ pub mod patches_io {
         /// the version (R105). Absent on patches shipped before it was recorded.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub tier: Option<Tier>,
-        /// R1366000: the sorted card families that play differently in this patch (R1365000).
+        /// R1366000: the sorted card families that play differently in this patch (R1365000), and
+        /// (R8341012) the ones `restarts` names, so their statistics restart too.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub plays: Option<Vec<String>>,
+        /// R8341012: the sorted families in `plays` the owner restarted though nothing about them
+        /// changed. Absent on a patch that restarts none, and on a cut, which restates its micros' plays.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub restarts: Option<Vec<String>>,
         /// R2529000: a system the owner names (`classify::SYSTEM_RELEASES`) alone made this patch one.
         /// Never set since R3944000, which ships a system as a micro.
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -1403,6 +1412,10 @@ pub mod patches_io {
         pub cards: Vec<String>,
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         pub plays: Vec<String>,
+        /// R8341012: shipped cards whose statistics the owner restarts though nothing about them changed
+        /// (`--restarts`); no stage 2 game backs them, and they claim no play.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        pub restarts: Vec<String>,
         /// R1366000: divergences no card explains, a rule every game meets, which makes a patch (R2455000).
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         pub rule: bool,
@@ -1700,6 +1713,7 @@ pub mod patches_io {
             let kept_keys = jackioh_cards::KEPT_SCRIPTS.iter().map(|(_, key, _)| *key);
             if fragment.cards.is_empty()
                 && fragment.plays.is_empty()
+                && fragment.restarts.is_empty()
                 && !fragment.rule
                 && !fragment.visual
                 && fragment.system.is_none()
@@ -1707,7 +1721,7 @@ pub mod patches_io {
                 && !keyed_by_kept_scripts(fragment_stem(name), kept_keys)
             {
                 problems.push(format!(
-                    "pending/{name} claims nothing (no card, no --plays, no --rule, no --visual, no --system, no kept script keyed by it), but a patch ships a change"
+                    "pending/{name} claims nothing (no card, no --plays, no --restarts, no --rule, no --visual, no --system, no kept script keyed by it), but a patch ships a change"
                 ));
             }
             if fragment
@@ -1730,6 +1744,33 @@ pub mod patches_io {
                 if !args.catalog.contains_key(id) {
                     problems.push(format!(
                         "pending/{name} claims \"{id}\" plays differently, but it is no shipped card (R1366000)"
+                    ));
+                }
+            }
+            for id in &fragment.restarts {
+                if !args.newest.contains_key(id) {
+                    problems.push(format!(
+                        "pending/{name} restarts \"{id}\"'s statistics, but it is no shipped card (R8341012)"
+                    ));
+                }
+            }
+        }
+        // R8341012: a restart is for a card nothing changed; a claimed change restarts its statistics already.
+        for NamedFragment { name, fragment } in args.files {
+            for id in &fragment.restarts {
+                let family = crate::classify::family(id);
+                let claimant = args.files.iter().find(|other| {
+                    other
+                        .fragment
+                        .cards
+                        .iter()
+                        .chain(&other.fragment.plays)
+                        .any(|claimed| crate::classify::family(claimed) == family)
+                });
+                if let Some(other) = claimant {
+                    problems.push(format!(
+                        "pending/{name} restarts \"{id}\"'s statistics, but pending/{} claims its change, which restarts them already (R8341012)",
+                        other.name
                     ));
                 }
             }
@@ -1919,6 +1960,9 @@ pub struct FragmentArgs {
     pub plays: Option<Vec<String>>,
     /// `--rule`: a divergence no card explains (R1366000). Left out, a fragment written again keeps it.
     pub rule: Option<bool>,
+    /// `--restarts`: the shipped cards whose statistics the owner restarts though nothing about them
+    /// changed (R8341012). Left out, a fragment written again keeps the ones it holds.
+    pub restarts: Option<Vec<String>>,
     /// `--visual`: a change to how cards look (R2529000). Left out, a fragment written again keeps it.
     pub visual: Option<bool>,
     /// `--system <issue>`: a system the owner names (R2529000). Left out, a fragment written again
@@ -1930,7 +1974,7 @@ pub struct FragmentArgs {
 }
 
 /// Writes (or updates) the fragment `pending/<slug>.json` after its title (R1366000). `cards` defaults
-/// to every catalog id that differs from the newest shipped snapshot; `player`, `plays` and `rule` to
+/// to every catalog id that differs from the newest shipped snapshot; `player`, `plays`, `restarts` and `rule` to
 /// what the fragment holds, or an empty note for `patches check` to name (R724001). It claims no
 /// win-rate table: none ships since #3049 (R3049000).
 pub fn write_fragment(repo_root: &Path, args: &FragmentArgs) -> anyhow::Result<NamedFragment> {
@@ -1963,6 +2007,7 @@ pub fn write_fragment(repo_root: &Path, args: &FragmentArgs) -> anyhow::Result<N
         player: args.player.clone().unwrap_or(held.player),
         cards,
         plays: args.plays.clone().unwrap_or(held.plays),
+        restarts: args.restarts.clone().unwrap_or(held.restarts),
         rule: args.rule.unwrap_or(held.rule),
         visual: args.visual.unwrap_or(held.visual),
         system: args.system.or(held.system),
@@ -2402,7 +2447,8 @@ pub(crate) fn sets_of(catalog: &Catalog) -> Vec<SetName> {
 
 /// R1366000: the classifier's reading of a fragment, its tier and the families that play differently in
 /// it (`classify::read_diff`, `classify::classify`, R1365000); the fragment's `plays` and `rule` count as
-/// stage 2's, which the pull request's `classify` check confirmed. A patch that changes no card (R2529000)
+/// stage 2's, which the pull request's `classify` check confirmed, and so (R8341012) do its `restarts`,
+/// which no game backs, so the families it returns hold them and their statistics restart. A patch that changes no card (R2529000)
 /// reads as a micro. R3944000: `ship_patches` names the version from `classify::shipped_tier` of this
 /// tier, a major or a micro, since only the day's cut (`cut_patch`) makes a patch.
 fn tier_of(previous: &Catalog, snapshot: &Catalog, fragment: &PendingFragment) -> (Tier, Vec<String>) {
@@ -2410,7 +2456,12 @@ fn tier_of(previous: &Catalog, snapshot: &Catalog, fragment: &PendingFragment) -
     let after = classify::Side::of_catalog(snapshot.clone(), sets_of(snapshot));
     let diff = classify::read_diff(&before, &after, &[]);
     let checked = classify::Checked {
-        scripts: fragment.plays.iter().map(|id| classify::family(id)).collect(),
+        scripts: fragment
+            .plays
+            .iter()
+            .chain(&fragment.restarts)
+            .map(|id| classify::family(id))
+            .collect(),
         rule: fragment.rule,
         ..classify::Checked::default()
     };
@@ -2614,6 +2665,9 @@ pub fn ship_patches(repo_root: &Path) -> anyhow::Result<ShipResult> {
         prior = snapshot;
         let shipped_before = prior_version.replace(version.clone());
         let fragment_records = fragment.records;
+        // R8341012: the families restarted with no change, beside the `plays` that hold them.
+        let restarts: std::collections::BTreeSet<String> =
+            fragment.restarts.iter().map(|id| classify::family(id)).collect();
         let timestamp = git(repo_root, &["log", "-1", "--format=%ct", &commit], &[])?;
         let seconds: i64 = timestamp
             .trim()
@@ -2630,6 +2684,7 @@ pub fn ship_patches(repo_root: &Path) -> anyhow::Result<ShipResult> {
             reconstructed: Some(false),
             tier: Some(tier),
             plays: Some(plays),
+            restarts: (!restarts.is_empty()).then(|| restarts.into_iter().collect()),
             system: false,
             includes,
             fragment: Some(fragment_stem(&name).to_string()),
@@ -2887,6 +2942,7 @@ pub fn cut_patch(repo_root: &Path, production: Option<&str>) -> anyhow::Result<C
         reconstructed: Some(false),
         tier: Some(Tier::Patch),
         plays: Some(plays),
+        restarts: None,
         system: false,
         includes: Some(includes.clone()),
         fragment: None,
@@ -3006,7 +3062,7 @@ fn is_iso_date(text: &str) -> bool {
         })
 }
 
-const FRAGMENT_USAGE: &str = "usage: patches \"<title>\" [--source …] [--notes …] [--cards <id,...>] [--plays <id,...>] [--rule] [--visual] [--system <issue>]";
+const FRAGMENT_USAGE: &str = "usage: patches \"<title>\" [--source …] [--notes …] [--cards <id,...>] [--plays <id,...>] [--rule] [--restarts <id,...>] [--visual] [--system <issue>]";
 
 fn is_old_version_argument(text: &str) -> bool {
     let mut chars = text.chars();
@@ -3079,6 +3135,7 @@ fn parse_fragment_args(argv: &[String]) -> anyhow::Result<FragmentArgs> {
         cards: flags.get("cards").map(|cards| id_list(cards)),
         plays: flags.get("plays").map(|plays| id_list(plays)),
         rule,
+        restarts: flags.get("restarts").map(|restarts| id_list(restarts)),
         visual,
         system,
         player: None,
@@ -3105,7 +3162,7 @@ impl std::error::Error for CheckFailed {}
 /// Every form `main` below dispatches: the fragment form first, then one `patches <command>`
 /// per arm, in the order the top-level help names them. The bare-call error and `Args`' help
 /// both print this, so the three lists cannot disagree.
-pub const USAGE: &str = "usage: patches \"<title>\" [--source …] [--notes …] [--cards <id,...>] [--plays <id,...>] [--rule] [--visual] [--system <issue>] | patches check | patches ship | patches cut [--production <ref>] | patches retcon | patches encode | patches backfill-simple | patches log <base>..<head> [--bodies <path>]";
+pub const USAGE: &str = "usage: patches \"<title>\" [--source …] [--notes …] [--cards <id,...>] [--plays <id,...>] [--rule] [--restarts <id,...>] [--visual] [--system <issue>] | patches check | patches ship | patches cut [--production <ref>] | patches retcon | patches encode | patches backfill-simple | patches log <base>..<head> [--bodies <path>]";
 
 fn main(repo_root: &Path, argv: &[String]) -> anyhow::Result<()> {
     let command = argv.first().map(String::as_str);
@@ -3560,7 +3617,7 @@ mod tests {
                 assert_eq!(
                     check(&none, &newest, &newest),
                     strings(&[
-                        "pending/t.json claims nothing (no card, no --plays, no --rule, no --visual, no --system, no kept script keyed by it), but a patch ships a change"
+                        "pending/t.json claims nothing (no card, no --plays, no --restarts, no --rule, no --visual, no --system, no kept script keyed by it), but a patch ships a change"
                     ])
                 );
                 let mut plays = none.clone();
@@ -3601,6 +3658,45 @@ mod tests {
                     check(&files, &newest, &newest),
                     strings(&[
                         "pending/t.json claims \"zzz\" plays differently, but it is no shipped card (R1366000)"
+                    ])
+                );
+            }
+
+            /// R8341012: a fragment of restarts alone claims something; a restart names a card of the newest
+            /// shipped snapshot that no fragment claims a change of, through `cards` or `plays`.
+            #[test]
+            fn r8341012_check_holds_a_restart_to_a_shipped_card_no_fragment_claims_a_change_of() {
+                let newest = catalog_of(vec![card("aaa", 1), card("bbb", 1), card("ccc", 1)]);
+                let mut restart = named("restart.json", "t", "s", "n", &[]);
+                restart.fragment.restarts = strings(&["aaa", "bbb"]);
+                assert_eq!(
+                    check(std::slice::from_ref(&restart), &newest, &newest),
+                    Vec::<String>::new()
+                );
+                let mut unknown = restart.clone();
+                unknown.fragment.restarts = strings(&["aaa", "zzz"]);
+                let catalog = catalog_of(vec![
+                    card("aaa", 1),
+                    card("bbb", 1),
+                    card("ccc", 1),
+                    card("zzz", 1),
+                ]);
+                assert_eq!(
+                    check(&[unknown], &catalog, &newest),
+                    strings(&[
+                        "pending/restart.json restarts \"zzz\"'s statistics, but it is no shipped card (R8341012)",
+                        "\"zzz\" differs from the newest shipped snapshot but no pending fragment claims it",
+                    ])
+                );
+                let mut plays = named("plays.json", "t", "s", "n", &[]);
+                plays.fragment.plays = strings(&["aaa"]);
+                let changed = named("changed.json", "t", "s", "n", &["bbb"]);
+                let catalog = catalog_of(vec![card("aaa", 1), card("bbb", 2), card("ccc", 1)]);
+                assert_eq!(
+                    check(&[restart, plays, changed], &catalog, &newest),
+                    strings(&[
+                        "pending/restart.json restarts \"aaa\"'s statistics, but pending/plays.json claims its change, which restarts them already (R8341012)",
+                        "pending/restart.json restarts \"bbb\"'s statistics, but pending/changed.json claims its change, which restarts them already (R8341012)",
                     ])
                 );
             }
@@ -3895,6 +3991,7 @@ mod tests {
                     reconstructed: None,
                     tier: None,
                     plays: None,
+                    restarts: None,
                     system: false,
                     includes: None,
                     fragment: None,
@@ -4876,6 +4973,65 @@ mod tests {
                 assert_eq!(ship_patches(root).unwrap(), shipped_of(&["v0.1.1c", "v0.1.1d"]));
                 assert_eq!(shipped_patch(&dir, "v0.1.1c").tier, Some(Tier::Micro));
                 assert_eq!(shipped_patch(&dir, "v0.1.1d").plays, Some(ids(bar + 1, bar + 2)));
+            }
+
+            /// R8341012: a fragment of restarts ships as a micro that changes no card: the restarted families
+            /// are its `plays` and its `restarts`, so each starts a play version there (R4675000), and the
+            /// snapshot is the one before. `--restarts` sets them, and writing the fragment again keeps them.
+            #[test]
+            fn r8341012_ships_a_restart_as_a_micro_whose_plays_start_the_cards_over_and_change_nothing() {
+                let base = cards(4);
+                let temp = shipped_repo("jackioh-ship-restarts-", &base);
+                let root = temp.path();
+                let dir = root.join("crates/cards/patches");
+                let parsed = crate::patches::parse_fragment_args(&strings(&[
+                    "Two cards start over",
+                    "--source",
+                    "s",
+                    "--notes",
+                    "n",
+                    "--restarts",
+                    "c02, c01",
+                ]))
+                .unwrap();
+                assert_eq!(parsed.restarts, Some(strings(&["c02", "c01"])));
+                let written = write_fragment(
+                    root,
+                    &FragmentArgs {
+                        player: Some(super::test_note()),
+                        ..parsed
+                    },
+                )
+                .unwrap();
+                assert_eq!(
+                    (written.fragment.cards.clone(), written.fragment.plays.clone()),
+                    (Vec::new(), Vec::new())
+                );
+                let again =
+                    write_fragment(root, &fragment_args("Two cards start over", "s", "n", None)).unwrap();
+                assert_eq!(again.fragment.restarts, strings(&["c02", "c01"]));
+                assert_clean(root);
+                commit_at(root, "two restarts", "2026-10-01T12:00:00+00:00");
+                assert_eq!(ship_patches(root).unwrap(), shipped_of(&["v0.1.1b"]));
+                let micro = shipped_patch(&dir, "v0.1.1b");
+                assert_eq!(
+                    (micro.tier, micro.plays, micro.restarts, micro.changes),
+                    (Some(Tier::Micro), Some(ids(1, 3)), Some(ids(1, 3)), Vec::new())
+                );
+                assert_eq!(read_snapshot("v0.1.1b", &dir).unwrap(), base);
+                assert!(read(&root.join("crates/server/.env.example")).contains("CATALOG_VERSION=v0.1.1b"));
+                let versions = jackioh_cards::play_versions_of(&read(&dir.join("patches.json"))).unwrap();
+                let starts = |id: &str| -> Vec<String> {
+                    versions[id]
+                        .iter()
+                        .map(|version| version.versions[0].clone())
+                        .collect()
+                };
+                assert_eq!(starts("c01"), strings(&["v0.1.1", "v0.1.1b"]));
+                assert_eq!(starts("c02"), strings(&["v0.1.1", "v0.1.1b"]));
+                assert_eq!(starts("c00"), strings(&["v0.1.1"]));
+                assert_eq!(versions["c01"][1].iteration_letters, "b");
+                assert_clean(root);
             }
 
             /// R3944000: a fragment titled `title` whose player note says `lines`, claiming `cards` (or,
