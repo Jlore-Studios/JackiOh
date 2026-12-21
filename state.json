@@ -44752,7 +44752,7 @@
       "pending_request": false,
       "provider": "claude-3",
       "round_tier": "",
-      "run_id": "50706638115",
+      "run_id": "pending:61280b43-1797818952",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "plan",
@@ -44771,7 +44771,7 @@
         "provider": "claude-3",
         "run": "50706638115"
       },
-      "started_at": "2026-12-21T01:18:51Z",
+      "started_at": "2026-12-21T02:09:58Z",
       "stop_requested": false,
       "strike_log": [
         "the run failed: RuntimeError: the planner on opus wrote no plan: its call stopped at its call limit of 45 minutes (`call_timeout_minutes`), not at a usage cap; its draft is kept for the next planner"
@@ -45382,9 +45382,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-21T02:04:19Z",
+    "at": "2026-12-21T02:09:58Z",
     "url": "",
-    "what": "build #8545 on claude-6"
+    "what": "plan #8546 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-21T01:49:28Z",
