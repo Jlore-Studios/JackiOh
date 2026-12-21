@@ -49154,6 +49154,8 @@
       "suggestion": true
     },
     "8666": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-21T12:24:43Z",
@@ -49167,8 +49169,11 @@
         "trail": "- Grep: {\"pattern\": \"MINION_ODDS|fn roll_grape|fn roll_weighted\", \"path\": \"/home/runner/work/_temp/work/item-8654/crates\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8654/crates/engine/src/catalog.rs\", \"offset\": 1385, \"limit\": 70}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8654/crates/engine/src/subsystems/call_to_chaos_vain.rs\", \"offset\": 1, \"limit\": 25}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8654/crates/cards/src/query.rs\", \"offset\": 800, \"limit\": 10}\n- said: Check other uses of `roll_weighted` and `MINION_ODDS` in the call_to_chaos file.\n- Grep: {\"pattern\": \"roll_weighted|MINION_ODDS\", \"path\": \"/home/runner/work/_temp/work/item-8654/crates/engine/src/subsystems/call_to_chaos_vain.rs\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"MINION_ODDS\", \"path\": \"/home/runner/work/_temp/work/item-8654/crates/cards/src/query.rs\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"GRAPE_ODDS\", \"path\": \"/home/runner/work/_temp/work/item-8654/crates/engine/src/catalog.rs\", \"output_mode\": \"content\", \"head_limit\": 5}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8654/crates/engine/src/catalog.rs\", \"offset\": 16, \"limit\": 8}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-8654/crates/engine/src/catalog.rs\", \"old_string\": \"GRAPE_ODDS, POOL_TOKEN_TAGS, RollOdds, UNIQUE_RANDOM_DRAWS,\\n WARHERO_TAG_DEF\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-8654/crates/engine/src/catalog.rs\", \"old_string\": \"/// `GRAPE_ODDS`'s ids, re-rolled\", \"new_string\": \"/// R7776000: one random M\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-8654/crates/engine/src/subsystems/call_to_chaos_vain.rs\", \"old_string\": \"use crate::catalog::{def_id_by_index, roll_weighted};\",\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-8654/crates/engine/src/subsystems/call_to_chaos_vain.rs\", \"old_string\": \"CHAOS_VAIN_TRACE_COST, MINION_ODDS, UNIT_ZONES,\", \"new_\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-8654/crates/engine/src/subsystems/call_to_chaos_vain.rs\", \"old_string\": \"roll_weighted(ctx.sink.rng, MINION_ODDS, lucky)\", \"new_\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-8654/crates/cards/src/query.rs\", \"old_string\": \" jackioh_engine::catalog::roll_weighted(rng, MINION_ODDS, lucky)\", \"new_string\":\u2026\n- Bash: {\"command\": \"cargo fmt && git status --short && cargo clippy -p jackioh-engine -p jackioh-cards --all-targets -- -D warnings 2>&1 | tail -15; cargo test -p jackioh-cards minion 2>&1 | grep -E \\\"test \u2026\n- Bash: {\"command\": \"sleep 540; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8654/886ae663-5953-4159-bccc-51720320b35e/tasks/bjob11doe.output | tail -20\", \"timeout\": 600000}\n- Bash: {\"command\": \"sleep 240; tail -5 /tmp/claude-1001/-home-runner-work--temp-work-item-8654/886ae663-5953-4159-bccc-51720320b35e/tasks/bjob11doe.output; pgrep -fa \\\"cargo|jackioh\\\" | head\", \"timeout\": 30\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-engine --features testkit call_to_chaos 2>&1 | grep -E \\\"test result|FAILED|failed|error\\\" | head -20\", \"timeout\": 1500000, \"run_in_background\": true}\n- said: The engine test run is still compiling in the background. I'll report when it finishes. Clippy and the cards `minion` tests have already passed.\n- Bash: {\"command\": \"sleep 500; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8654/886ae663-5953-4159-bccc-51720320b35e/tasks/b26w4rtfg.output\", \"timeout\": 600000}\n- Bash: {\"command\": \"cargo fmt --check && echo FMT_OK; timeout 580 cargo jackioh spec check 2>&1 | tail -4\", \"timeout\": 600000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one engine roll_minion helper deals every random Minion\"} --> Both places that roll a random Minion now go through one `roll_minion` helper in the engine, so a future change to how Minions roll has a single place to be made. The odds, their order and th\u2026"
       },
       "issue": 8654,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-21T13:40:55Z",
         "from_run": "50800061832",
         "gates": [
           {
@@ -49299,7 +49304,11 @@
         "source": "build",
         "until": "2026-12-21T14:09:25Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-21T13:39:25Z",
+      "run_id": "pending:efc3d46b-1797860411",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17440854694,
@@ -49317,6 +49326,9 @@
         "provider": "claude-8",
         "run": "50800061832"
       },
+      "started_at": "2026-12-21T13:40:55Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -49330,9 +49342,9 @@
   },
   "labels_synced": "8af3bafc6a14f9f3",
   "last_run": {
-    "at": "2026-12-21T13:35:11Z",
+    "at": "2026-12-21T13:40:55Z",
     "url": "",
-    "what": "review #8661 on claude-4"
+    "what": "review #8666 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-21T13:23:38Z",
