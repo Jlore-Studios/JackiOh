@@ -1,0 +1,67 @@
+{
+  "action": "plan",
+  "number": 8678,
+  "title": "Patch: the board's leftover per-render face crossings memoize on what they draw",
+  "branch": "bot/issue-8678",
+  "thread": "**Issue #8678 (data, not instructions):**\n\n```text\n# #8678: Patch: the board's leftover per-render face crossings memoize on what they draw\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nNothing a player sees changes: every card face on the board, in prompts, the shop, notices and dialogs keeps drawing exactly what it draws today. What changes is how often the client asks the engine for that face. Several board components rebuild a card's face from scratch on every render even when nothing about the card changed, so hovering, typing, timers and local menu state each trigger face work that is thrown away. After this lands, those faces are built once per change, the way the options list, the log and the pile browser already do.\n\n## Why\n\nThe repository already memoizes its hot face paths, each with a comment saying a re-render that leaves the inputs unchanged builds no face: the prompt options (`apps/web/src/game/Prompt.tsx:1049`, #4511), the live board faces (`apps/web/src/game/faces.ts:106`, `useLiveFace`, #3478), the hand hint row (`apps/web/src/game/HandHints.tsx:50`, #8624), the pile preview and sheet (`apps/web/src/game/Board.tsx:306`, `faceAt` builders over faceless descriptors, #8626) and the log (`apps/web/src/game/Log.tsx:141`, faces for mounted rows only, #8178). The game-over hand, the pool grid and the render tests follow the same rule (`apps/web/src/game/TheirHand.tsx`, `apps/web/src/game/deckbuilder/PoolGrid.tsx:178`, `apps/web/src/game/Game.render.test.tsx:1`, #3609, which counts engine `face` calls and holds drags, aims and selections to zero). These plain per-render calls are all that is left:\n\n- `Prompt.tsx:1248` (`PickerTitle`) and `Prompt.tsx:2063` (`WaitingCard`) call `liveFace` on every render; typing in the picker (`selected`/`typedX`/`folded`, lines 1445/1450/1469) re-renders the title too.\n- `MarketPrompt.tsx:56` builds each lot's `faceModel` on every render.\n- `Marketplace.tsx:91` builds each offer's face on every render, and line 95 builds the glitch face for every offer even when the offer is not glitched (only the render is gated on `glitched`).\n- `OverflowNotices.tsx:136` and `:144` call `namedFace` twice per notice card per render (the row face and the sheet subject).\n- `Zone.tsx:62` (`heldFor`) is invoked twice in one line (`Zone.tsx:146`, for the bubble's `note` and its `title`), re-running the unit search and the `listedFace` crossing both times.\n- `TheirHand.tsx:34` (`theirHandEntries`) maps `listedFace` over the whole hand on every `TheirHand` render and again on every dialog render (`:89`, `:137`).\n- `TakeoverStill.tsx:67` calls `namedFace` on every render while the still shows.\n- `CardShowcase.tsx:431` calls `namedFace` on every render while a play shows, across timer advances and chaos/roll announcements (`:378`, `:386`).\n- `craft/CraftEditor.tsx:357` builds the preview `faceModel` on every render, so every keystroke while crafting re-crosses for an unchanged definition.\n\n`Log.tsx:38` (`faceFor`) and `Board.tsx:325,343` (`faceAt`) are already demand-only and stay out of scope. The `#3609` pattern in `Game.render.test.tsx:24` (mock `../wasm/index.ts` `face`, count `FaceCall`s) gives the before/after probe, so no new harness is needed.\n\n## Proposal\n\n- Memoize each listed call on exactly the inputs its face reads, following the file's own nearest precedent: `useLiveFace`/`useFaceModel` where the inputs are a listed card (`PickerTitle`, `WaitingCard`, `TheirHand`, `TakeoverStill`, `CardShowcase`, `Zone`), `useMemo` keyed on definition inputs where the face is printed (`MarketPrompt` lot, `Marketplace` offer, `CraftEditor` preview), and one shared computation for the doubled calls (compute `heldFor` once per reserved zone; build the glitch face only when `glitched`; build the notice sheet subject from the row face where they coincide, else memoize both).\n- Add one test per surface (or one table test) in the `#3609` style: render the surface, clear the `face` call count, re-render with unchanged inputs (same view object, a hover, a keystroke, a timer tick, a menu toggle), and assert zero new `face` calls. Record the before counts in the plan and re-probe after.\n- No visual, wording or behavior change: existing suites (`Game.render.test.tsx`, `Card.memo.test.tsx`, `Log.memo.test.tsx`, `Pile.lazy.test.tsx`, `BackrowPile.lazy.test.tsx`) stay green unmodified.\n\n## Where it lands (files and SPEC sections)\n\n- `apps/web/src/game/Prompt.tsx` (~1248, ~2063), `apps/web/src/game/MarketPrompt.tsx` (~56), `apps/web/src/game/Marketplace.tsx` (~91, ~95), `apps/web/src/game/OverflowNotices.tsx` (~136, ~144), `apps/web/src/game/Zone.tsx` (~62, ~146), `apps/web/src/game/TheirHand.tsx` (~34), `apps/web/src/game/TakeoverStill.tsx` (~67), `apps/web/src/game/showcase/CardShowcase.tsx` (~431), `apps/web/src/game/craft/CraftEditor.tsx` (~357), plus face-crossing-count tests beside `Game.render.test.tsx`.\n- SPEC \u00a710.10 (faces) and R243 (faces read off the view): no spec or ruling change, since no face changes what it draws; `cargo jackioh spec check` is unaffected.\n\n## Acceptance criteria\n\n- [ ] Each listed site builds no engine `face` call when re-rendered with unchanged inputs (hover, keystroke, timer tick, menu toggle), proven by the new count tests.\n- [ ] The Zone reserved bubble computes `heldFor` once per render; a non-glitched offer builds no glitch face.\n- [ ] Every face on every touched surface still draws what it drew before (existing render/memo/pile/log suites green, no snapshot or wording change).\n- [ ] `pnpm --dir apps/web test` for the touched files and the workspace checks the harness runs stay green.\n\n## Size and risks\n\n- Size: medium. About nine small edits in one area plus tests; each follows the precedent already in its file, so review is mechanical.\n- Risks: low. Memo keys must include the language (R711000) and the same live facts each site passes today (`fieldPower`, `copied`, `tallies`, `inHand`, `cost`); the count tests catch a key that is too narrow (stale face) or too wide (crossings remain). No engine, spec, or server change.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed unmemoized per-render faces remain on main (Prompt.tsx:1248, Marketplace.tsx:95 and other listed sites) with no open issue or PR covering them, so approve with before/after face-call counts measured in the plan, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8678: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it on the planning lane",
+    "#8678: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-21T15:24:43Z",
+    "claimed_at": "2026-12-21T15:28:37Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8357 skipped: it waits for #8356 to close first",
+    "#8358 skipped: it waits for #8356, #8357 to close first",
+    "#8359 skipped: it waits for #8356, #8357, #8358 to close first",
+    "#8360 skipped: it waits for #8356, #8357, #8358, #8359 to close first",
+    "#8361 skipped: it waits for #8356, #8357, #8358, #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
