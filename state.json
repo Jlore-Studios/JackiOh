@@ -47730,6 +47730,8 @@
       "stop_requested": false
     },
     "8632": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-21T09:12:32Z",
@@ -47743,8 +47745,11 @@
         "trail": "- Test run in progress \u2014 I'll pick this up when its result is delivered.\n- Spec check is still running in the background; its result will wake me and I'll finish the report then.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a failed Conquest series read tries again, as the post-game ranks read does\"} -->\n- The series banner now retries a failed series read instead of dropping it. `useMatchSeries` in [SeriesBanner.tsx](/home/runner/work/_temp/work/item-8622/apps/web/src/routes/SeriesBanner.tsx) mirrors the `useMatchRanks` retry: a transport failure or a malformed body is re-read up to `SERIES_BANNER_R\u2026\n- How I tested it: `pnpm --dir apps/web test src/routes/SeriesBanner.test.tsx` passes 20/20 (11 existing plus 9 new with fake timers and a queued `getSeriesForMatch` mock: fail-once pre-game shows the banner, fail-once post-game shows the Continue link, persistent failure settles with no banner and n\u2026\n- Decisions the issue didn't settle: I kept the ranks hook's exact `reads >= ATTEMPTS` cutoff, so one effect run reads at most 5 times, not 6 \u2014 the plan's `1 + ATTEMPTS` figure conflates the ranks suite's cross-run total (mount read plus post-game run) with a single run's budget, and fidelity to the \u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8622 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8622/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 8622,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-21T10:01:28Z",
         "from_run": "50767388185",
         "gates": [
           {
@@ -47869,7 +47874,14 @@
         "source": "build",
         "until": "2026-12-21T10:30:07Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-21T10:00:07Z",
+      "run_id": "pending:abf8eb94-1797847258",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-21T10:01:28Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -47883,9 +47895,9 @@
   },
   "labels_synced": "8af3bafc6a14f9f3",
   "last_run": {
-    "at": "2026-12-21T09:55:44Z",
+    "at": "2026-12-21T10:01:28Z",
     "url": "",
-    "what": "review #8629 on claude-1"
+    "what": "review #8632 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-21T09:49:08Z",
