@@ -4645,7 +4645,10 @@ mod r1857000_every_stinkyscape_entry_equals_its_fixture_row_while_the_set_is_bui
         let indices =
             |from: usize, to: usize| -> Vec<String> { (from..=to).map(|n| n.to_string()).collect() };
         // R8566018: and the hidden T-Drone Core XXX since issue #8566.
-        assert_eq!(carrying(Tag::DroneCore), [indices(27, 36), vec!["T-drone-core-xxx".to_string()]].concat());
+        assert_eq!(
+            carrying(Tag::DroneCore),
+            [indices(27, 36), vec!["T-drone-core-xxx".to_string()]].concat()
+        );
         assert_eq!(carrying(Tag::Weapon), [indices(50, 61), indices(140, 143)].concat());
         assert_eq!(carrying(Tag::WarDoctrine), ["137.1", "137.2", "137.3", "137.4"]);
         // R7619000: since issue #7619 no card carries the Swarm tag.

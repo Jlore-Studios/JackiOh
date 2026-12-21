@@ -21,7 +21,8 @@
       "Overdrive Dome gives your Activates one more use each turn.",
       "Professor Curvature discounts your next (4)+ Cost card.",
       "Occidental destroys enemy permanents in the rightmost lane (Radiant: two).",
-      "Mechanic Breaks show the effect they were made with; Scout Trap and Scout Mine reveal on your turn too."
+      "Mechanic Breaks show the effect they were made with; Scout Trap and Scout Mine reveal on your turn too.",
+      "Goo Puddle is a Flexible, Immutable 0/1 Unit that can't attack or defend; Skaarf can put it in an enemy unit zone too."
     ],
     "text": [],
     "fixes": []
@@ -104,6 +105,7 @@
     "vainglorious-080-3",
     "vainglorious-080-4",
     "vainglorious-080-5",
-    "stinkyscape-044"
+    "stinkyscape-044",
+    "vainglorious-151"
   ]
 }

@@ -1882,9 +1882,9 @@ fn upkeep_crystals(state: &GameState, player: PlayerId, side: &PlayerState, turn
         .mods
         .iter()
         .filter_map(|held| match held.kind {
-            ModifierKind::MaxManaUpkeep { amount, from_turn, .. } if amount > 0 => {
-                Some((amount, state.active == player && from_turn != Some(state.turn)))
-            }
+            ModifierKind::MaxManaUpkeep {
+                amount, from_turn, ..
+            } if amount > 0 => Some((amount, state.active == player && from_turn != Some(state.turn))),
             _ => None,
         })
         .collect();

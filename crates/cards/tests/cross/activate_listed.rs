@@ -882,7 +882,8 @@ mod c_n78_mutate_spell {
         assert_eq!(s.card(&well).counters.plague.unwrap_or(0), 0);
         let id = s.card(MUTATE_SPELL).id.clone();
         // Issue #8566's second Activate, placing a counter, stays listed.
-        let removes = listed(&s, &id).iter().filter(|action| ability_of(action).as_deref() == Some("mutate")).count();
+        let removes =
+            listed(&s, &id).iter().filter(|action| ability_of(action).as_deref() == Some("mutate")).count();
         assert_eq!(removes, 0, "once per turn");
         let mut s = mutate(false);
         activate_listed(&mut s, MUTATE_SPELL, at(enemy.clone()));
