@@ -2,12 +2,13 @@
 // shows `disenchantReason`, as drag-trade.test.tsx's Trade does (R5705000); `elementsFromPoint` is stubbed.
 
 import type { ActionBody, PlayerView } from "@jackioh/shared";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import Game from "../../game/Game.tsx";
 import { DISENCHANT_DROP_TESTID, DRAG_THRESHOLD_PX } from "../../game/drag/model.ts";
 import { __resetSettingsForTests, writeSettings } from "../../settings/index.ts";
+import { testid } from "../../game/contract.ts";
 import { baseView, card, emptySide } from "../fixtures.ts";
 
 const REASON = "Only in your main phase";
@@ -144,5 +145,89 @@ describe("R7760023 dragging a card with Disenchant onto your Graveyard Disenchan
     lift(el("hand-card-d1"));
     expect(document.documentElement).not.toHaveAttribute("data-dragging");
     expect(el(DISENCHANT_DROP_TESTID)).not.toHaveAttribute("data-glow");
+  });
+});
+
+/** Point at a hand card as a mouse does, the bar's own trigger (cardBar.ts). */
+function pointAt(instanceId: string): void {
+  fireEvent.pointerOver(el(testid.handCard(instanceId)), { pointerType: "mouse" });
+  act(() => {
+    vi.advanceTimersByTime(0);
+  });
+}
+
+describe("R8538000 with drag to play off, the bar is the way to Disenchant", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    writeSettings({ dragToPlay: false });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("R8538000 a card with a listed disenchant shows the bar; its button sends that disenchant once", () => {
+    const onAction = vi.fn();
+    render(<Game view={disenchantView()} legal={[DISENCHANT_D1, PLAY_P1, { type: "endTurn" }]} onAction={onAction} />);
+    pointAt("d1");
+    expect(el(testid.tradeBar)).toBeTruthy();
+    const button = el(testid.disenchant("d1"));
+    expect(button).toHaveAttribute("data-legal", "true");
+    expect(button).not.toHaveAttribute("aria-disabled");
+    expect(button.textContent).toContain("Disenchant");
+    fireEvent.click(button);
+    expect(onAction.mock.calls).toEqual([[DISENCHANT_D1]]);
+  });
+
+  it("R8538000 a card with only a disenchantReason shows the button greyed; a press shows the reason and sends nothing", () => {
+    const onAction = vi.fn();
+    render(<Game view={disenchantView(REASON)} legal={[PLAY_P1]} onAction={onAction} />);
+    pointAt("d1");
+    const button = el(testid.disenchant("d1"));
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).toHaveAttribute("data-legal", "false");
+    expect(button.title).toBe(REASON);
+    expect(screen.queryByTestId("attack-reason")).toBeNull();
+    fireEvent.click(button);
+    expect(el("attack-reason")).toHaveTextContent(REASON);
+    expect(onAction).not.toHaveBeenCalled();
+  });
+
+  it("R8538000 a card with no Disenchant on offer gets no bar", () => {
+    render(<Game view={disenchantView()} legal={[DISENCHANT_D1, PLAY_P1]} onAction={vi.fn()} />);
+    pointAt("p1c");
+    expect(screen.queryByTestId(testid.tradeBar)).toBeNull();
+    expect(screen.queryByTestId(testid.disenchant("p1c"))).toBeNull();
+  });
+
+  it("R8538000 a card that is Tradable and Disenchantable shows both buttons in the one bar, each sending its own action", () => {
+    const view = baseView({
+      you: emptySide("p1", {
+        hand: [card({ instanceId: "b1", defId: "core-005", cost: 1, tradable: true, disenchantable: true })],
+      }),
+      trades: { cost: 0, left: 1 },
+    });
+    const trade: ActionBody = { type: "trade", instanceId: "b1" };
+    const disenchant: ActionBody = { type: "disenchant", instanceId: "b1" };
+    const onAction = vi.fn();
+    render(<Game view={view} legal={[trade, disenchant]} onAction={onAction} />);
+    pointAt("b1");
+    expect(screen.getAllByTestId(testid.tradeBar)).toHaveLength(1);
+    fireEvent.click(el(testid.disenchant("b1")));
+    expect(onAction.mock.calls).toEqual([[disenchant]]);
+    pointAt("b1");
+    fireEvent.click(el(testid.trade("b1")));
+    expect(onAction.mock.calls).toEqual([[disenchant], [trade]]);
+  });
+
+  it("R8538000 with drag to play on there is no bar and the drag onto the graveyard still Disenchants", () => {
+    writeSettings({ dragToPlay: true });
+    const onAction = vi.fn();
+    render(<Game view={disenchantView()} legal={[DISENCHANT_D1]} onAction={onAction} />);
+    pointAt("d1");
+    expect(screen.queryByTestId(testid.tradeBar)).toBeNull();
+    expect(screen.queryByTestId(testid.disenchant("d1"))).toBeNull();
+    lift(el("hand-card-d1"));
+    dropOn(...graveyard());
+    expect(onAction.mock.calls).toEqual([[DISENCHANT_D1]]);
   });
 });

@@ -267,7 +267,7 @@ export type GameProps = {
    * outlines the opponent's hero and End turn and says "You have lethal", never how.
    */
   lethalHint?: boolean;
-  /** R1838000: the board's own Trade bar, shown with drag to play off (R8377000); the Duos board turns it off and puts Trade in its card bar. */
+  /** R1838000: the board's own Trade and Disenchant bar (R8538000), shown with drag to play off (R8377000); the Duos board turns it off and puts both in its card bar. */
   tradeBar?: boolean;
   /** §9.9, R188: the board's Offer draw (Board's `showOfferDraw`); the practice route turns it off, its AI declining every offer. */
   showOfferDraw?: boolean;
