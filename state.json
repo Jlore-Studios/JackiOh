@@ -72340,12 +72340,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "8589": {
-        "at": "2026-12-21T06:20:38Z",
-        "why": "Confirmed on main: useMatchRanks drops the retry on rejection (match.tsx:186) and on a malformed body (match.tsx:178-180), so one blip keeps pre-game ranks; the fix reuses the existing budget."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-20T12:43:49Z",
       "2026-12-20T12:43:49Z",
@@ -72364,7 +72359,8 @@
       "2026-12-21T02:34:53Z",
       "2026-12-21T05:29:55Z",
       "2026-12-21T05:36:41Z",
-      "2026-12-21T05:36:41Z"
+      "2026-12-21T05:36:41Z",
+      "2026-12-21T06:20:46Z"
     ],
     "decided": [
       {
