@@ -77760,7 +77760,8 @@
       "2026-12-21T11:14:58Z,50787974690,claude-8,opus+sonnet,review,8634,medium,reviewed,,0.4,10,2663,181122,0.1769,27,28,,,45.5,muse-1,none,,1,,,",
       "2026-12-21T11:15:02Z,50785299850,muse-3,muse-spark-1.3-contributor,suggest,,,suggested,,13.1,0,0,0,,19,21,63,64,,,none,,2,2,2,4",
       "2026-12-21T11:16:47Z,50766219612,claude-4,opus,build,8617,hard,blocked,,129.4,104,27915,3961748,3.045,0,11,,,14.9,muse-3,fresh,other,2,,,",
-      "2026-12-21T11:27:14Z,50790180668,claude-8,opus+sonnet,review,8639,medium,reviewed,,0.2,6,1628,90673,0.1146,32,32,,,15,muse-2,none,,1,,,"
+      "2026-12-21T11:27:14Z,50790180668,claude-8,opus+sonnet,review,8639,medium,reviewed,,0.2,6,1628,90673,0.1146,32,32,,,15,muse-2,none,,1,,,",
+      "2026-12-21T11:27:08Z,50790048119,claude-4,opus+sonnet,review,8637,medium,reviewed,,0.6,6,4131,119883,0.193,11,12,,,33.3,muse-3,none,,1,,,"
     ]
   },
   "version": 1
