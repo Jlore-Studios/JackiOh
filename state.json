@@ -49916,6 +49916,13 @@
     "8680": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-21T15:51:21Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "The change is scene tests in crates/ai/tests and an evidence note under training/history. It leaves crates/ai/src alone, so no rule 1-5 line holds. The plan flags that #8638's fix is not in this base."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
