@@ -28,6 +28,7 @@ import Game from "../../../apps/web/src/game/Game.tsx";
 import { FAN_CARD_MAX_PX, rotationPool } from "../../../apps/web/src/routes/landingFan.ts";
 import { baseView, card, emptySide, fullBoardView, fusedDef, pendingFor } from "../../../apps/web/src/test/fixtures.ts";
 import { heightFor } from "../../support/artPages.tsx";
+import { overlaps } from "../../support/layout.ts";
 
 type CardDef = (typeof CATALOG)[string];
 
@@ -302,11 +303,6 @@ describe("R503: the set mark, printed rarity and the new families on real faces"
 
   /** What the mark must never cover. */
   const CLEAR_OF = [".cost-gem", ".card-name", ".cf-gem", ".card-text", ".cf-atk", ".cf-hp", ".cf-crest"] as const;
-
-  function overlaps(a: DOMRect, b: DOMRect): boolean {
-    const SLACK = 0.5;
-    return a.left < b.right - SLACK && b.left < a.right - SLACK && a.top < b.bottom - SLACK && b.top < a.bottom - SLACK;
-  }
 
   function Faces({ width, radiant = false }: { width: number; radiant?: boolean }) {
     return (
