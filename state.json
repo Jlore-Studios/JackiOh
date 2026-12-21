@@ -46282,6 +46282,13 @@
     "8600": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-21T07:46:04Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "One app-local component extraction: no engine rule, AI, cross-crate, migration, or large file count is involved."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
