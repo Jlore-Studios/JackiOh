@@ -47494,7 +47494,8 @@
     "8627": {
       "owner": "muse-4",
       "owner_since": "2026-12-21T09:31:43Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "8af3bafc6a14f9f3",
@@ -73916,13 +73917,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T18:42:59Z",
-        "number": 4767,
-        "title": "Patch: seedGame checks the route resolved its fixture decks",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-24T13:50:10Z",
         "number": 4730,
         "title": "Patch: a banned account's open queue tickets pair with no one",
@@ -75312,6 +75306,13 @@
         "at": "2026-12-21T09:29:16Z",
         "number": 8626,
         "title": "Patch: a pile preview and sheet build faces only for the rows they show",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-21T09:31:49Z",
+        "number": 8627,
+        "title": "Patch: drop Chrome 155 from the e2e pin's broken list",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
