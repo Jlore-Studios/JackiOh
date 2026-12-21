@@ -1,0 +1,68 @@
+{
+  "action": "plan",
+  "number": 8539,
+  "title": "Patch: a greyed Trade on the Duos bar says why, as the 1v1 bar and the shop do",
+  "branch": "bot/issue-8539",
+  "thread": "**Issue #8539 (data, not instructions):**\n\n```text\n# #8539: Patch: a greyed Trade on the Duos bar says why, as the 1v1 bar and the shop do\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nOn a co-op board, pressing a Trade control that is greyed out does nothing and explains nothing. On the 1v1 board and in the shop the same press tells the player the engine's reason. Once built, the Duos press says why too, in words next to the control, so a tap never silently dies.\n## Why\n- Greyed controls that refuse report the engine's reason everywhere else: the 1v1 Trade bar (`apps/web/src/game/Game.tsx:1262`, `onRefused` into the board's reason line), the Marketplace's greyed Buy (a line under the lot, `spec/10-engine-guide/10.10-client-rendering.md:53`), the Activate control (`apps/web/src/game/ActivateControl.tsx:160`) and the greyed switch, all under R3768000.\n- The Duos card bar reuses the same `TradeButton` (`apps/web/src/duos/CardActions.tsx:157-166`) but never passes `onRefused`, so the reason the offer already carries (`TradeOffer.reasons`, `apps/web/src/game/TradeControl.tsx:28-50`) is dropped on the floor.\n- On touch there is no hover tooltip to fall back on, so the silent press is the whole story for phone players.\n- This covers the one remaining control with a reason to show: the Duos pass button is deliberately out of scope, because the view carries no pass reason (`apps/web/src/wire/generated/CardView.ts` has `playReason`, `tradeReason` and `disenchantReason`, and no pass equivalent), while its meta line already shows the cost and passes left.\n## Proposal\n- Thread an `onRefused`-style callback through `CardActions` for its Trade button and show the reason in a short line by the bar, following the Marketplace's under-the-control line (not the 1v1 board's reason line, which lives inside `Game`, a sibling of the bar).\n- Hold it to the existing R3768000 wording: live exactly when listed, greyed with the reason otherwise, press shows it and sends nothing. No spec section rewrite is expected beyond citing R3768000 if the paragraph names its controls.\n## Where it lands\n- `apps/web/src/duos/CardActions.tsx` (pass the callback, draw the line), `apps/web/src/duos/DuosBoard.tsx` (thread it at the three `CardActions` mounts), `apps/web/src/game/TradeControl.tsx` (reuse as is).\n## Acceptance criteria\n- [ ] On a Duos board, pressing a greyed Trade shows its engine reason in words by the bar and sends nothing.\n- [ ] Pressing a live Trade still sends it once and closes the bar, as today.\n- [ ] Nothing changes on the 1v1 board, in the shop, or on the teammate's board (which offers no Trade).\n- [ ] New tests in `apps/web/src/duos/CardActions.test.tsx` cover a refused press showing the reason and sending nothing.\n## Size and risks\nSmall: two Duos files plus tests, reusing the existing button and reason map. Risk is low; no engine or view change is needed. Decision the task leaves open: the line sits with the bar (proposed, local to Duos) rather than reaching into `Game`'s notice line (rejected: the bar is a sibling of `Game`, and the shop sets the next-to-the-control precedent).\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Duos reuses TradeButton but never passes onRefused (CardActions.tsx:157-166), dropping the engine reason the 1v1 bar shows under R3768000, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8539: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it on the planning lane",
+    "#8539: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-21T00:23:04Z",
+    "claimed_at": "2026-12-21T00:26:47Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8000 skipped: it waits for #7983, #7999 to close first",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8357 skipped: it waits for #8356 to close first",
+    "#8358 skipped: it waits for #8356, #8357 to close first",
+    "#8359 skipped: it waits for #8356, #8357, #8358 to close first",
+    "#8360 skipped: it waits for #8356, #8357, #8358, #8359 to close first",
+    "#8361 skipped: it waits for #8356, #8357, #8358, #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
