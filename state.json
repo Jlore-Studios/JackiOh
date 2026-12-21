@@ -46085,6 +46085,8 @@
     "8577": {
       "action": "review",
       "asks": [],
+      "audit_tier": "medium",
+      "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -46092,15 +46094,24 @@
       "forced": false,
       "interruptions": 0,
       "issue": 8559,
-      "kind": "review",
+      "kind": "revise",
+      "last_findings": [
+        {
+          "claim": "The new played-Duos pin does not carry AI-team rules, which is the gap issue #8559 names. Seed 76 is the Easy tier (76 % 4 == 0), and Easy is the humans' rules with no handicap.",
+          "evidence": "The issue says the old pin 'builds it from constants under default options, so no pin carries AI-team rules'. It asks for a mode that 'plays a full game through the random policy under AI-team options'. The plan says 'fixed to an AI-team seed' and lists 'team-B rotation with duos_ai_team(tier) plus AI_DIFFICULTY[tier] handicaps'. In crates/engine/src/config.rs:2377, `duos_ai_team(Difficulty::Easy)` returns `DUOS_HUMAN_TEAM`. In duos_fuzz.rs:151, `DuosSetup::handicaps` stores no handicap at Easy. The fixture's options are `teams: {a: {ownHealth 20, poolHealth 20, passCost 1, passCap 10}, b: <identical>}`, `handicaps: {}` and `dealt: [a1, a2]`. That is the same as a 2v2-people game, so none of the AI-team rules (Medium's free pass cost, Hard's `DUOS_POOL_HEALTH_HARD`, the b1/b2 handicaps and their deck sizes) is pinned. The shape test `the_duos_played_fixture_is_an_ai_team_game_\u2026` asserts that all four handicap slots are `None`, which locks the Easy choice in. The PR text never lists 'Easy vs Medium/Hard' among its open decisions. The only seed rationale is the comment on `DUOS_PLAYED_SEED` ('the smallest Easy AI-team seed'). The pin still folds card plays, traps and prompts, but it leaves the stated gap open.",
+          "severity": "blocking",
+          "where": "crates/tools/src/golden.rs:153 (DUOS_PLAYED_SEED = 76) and crates/tools/tests/fixtures/duos-played-golden.json"
+        }
+      ],
       "live": "reviewing",
       "pending_request": false,
       "provider": "claude-6",
-      "queued_at": "2026-12-21T05:04:36Z",
+      "queued_at": "2026-12-21T05:18:16Z",
       "review_floor": "",
       "review_notes": "",
       "run_id": "50732899140",
       "runs_on": "ubuntu-latest",
+      "source": "cross-review",
       "started_at": "2026-12-21T05:08:02Z",
       "stop_requested": false,
       "taken_asks": [],
