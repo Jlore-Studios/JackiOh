@@ -41772,7 +41772,18 @@
           "claude": "strong"
         }
       },
-      "waiting_comment": 7895229742
+      "waiting_comment": 7895229742,
+      "waiting_turn": {
+        "behind": [
+          8526
+        ],
+        "ends": "2026-12-21T06:38:12Z",
+        "from_run": "50703858867",
+        "head": "7439a0751da3d2cd308bb373da788eb7a354a0d5",
+        "model": "opus",
+        "provider": "claude-4",
+        "since": "2026-12-21T04:38:12Z"
+      }
     },
     "8476": {
       "action": "review",
