@@ -171,13 +171,13 @@ const DUOS_PLAYED_NONCE_PREFIX: &str = "golden-duos-";
 /// The pinned endings-channel record: `ENDINGS_FIXTURE_SEED` played by `golden record --endings --core` (#8559).
 const ENDINGS_FIXTURE: &str = include_str!("../tests/fixtures/endings-golden.json");
 
-/// Of 1..=200, eight replay alike with every pool rotated, play a card and end through the channel after its
-/// other actions; 166 (23 steps) is the shortest ending on an accepted draw (an offer and its answer, R36).
+/// Of 1..=200, eighteen replay alike with every pool rotated and end through the channel since #8566; 69 (42
+/// steps) is the one ending on an accepted draw (an offer and its answer, R36) after playing cards.
 #[cfg(test)]
-const ENDINGS_FIXTURE_SEED: u32 = 166;
+const ENDINGS_FIXTURE_SEED: u32 = 69;
 
 /// The state hash `ENDINGS_FIXTURE` ends on.
-pub(crate) const ENDINGS_HASH: &str = "e0117795";
+pub(crate) const ENDINGS_HASH: &str = "90b67071";
 
 /// The co-op record's pinned setup, which `golden record --duos` plays: its seed, then a deck for each seat of
 /// `DUOS_SEATS`, `core-NNN` from `DUOS_RECORD_FIRST_CARD` on, `DUOS_RECORD_DECK_SIZE` cards a seat, in seat order.

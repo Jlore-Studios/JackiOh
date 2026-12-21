@@ -51,7 +51,7 @@ pub const DUOS_PLAYED_SEED: &str = "38";
 pub const DUOS_PLAYED_HASH: &str = "5c739577";
 
 /// The endings-channel record's golden seed (`ENDINGS_FIXTURE_SEED` in the bin, #8559).
-pub const ENDINGS_SEED: &str = "166";
+pub const ENDINGS_SEED: &str = "69";
 
 /// The state hash the endings-channel record ends on.
-pub const ENDINGS_HASH: &str = "e0117795";
+pub const ENDINGS_HASH: &str = "90b67071";
