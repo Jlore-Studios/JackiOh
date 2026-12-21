@@ -48855,6 +48855,24 @@
         "sha": "bee2c6bb32c78edd61fdefa3606d38b629b1b22c",
         "tiers": {}
       }
+    },
+    "8652": {
+      "difficulty_by": {
+        "at": "2026-12-21T12:12:51Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "strong",
+        "why": "the after-merge spot-check's follow-up of #8639, a medium change"
+      },
+      "failures": 0,
+      "forced": false,
+      "interruptions": 0,
+      "kind": "build",
+      "pending_request": false,
+      "queued_at": "2026-12-21T12:12:51Z",
+      "requested_by": "jgoetzmann-bot",
+      "spot_check_of": 8639,
+      "stop_requested": false
     }
   },
   "labels_synced": "8af3bafc6a14f9f3",
