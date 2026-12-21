@@ -41771,13 +41771,7 @@
           "claude": "strong"
         }
       },
-      "waiting_comment": 7895229742,
-      "wip": {
-        "at": "2026-12-20T21:43:31Z",
-        "provider": "claude-4",
-        "sha": "4fe73fe6052362ad68de3e715fbf8a2e87734e2b",
-        "start": "ef6247eaf10cfccb153b473c19963bfd8312f940"
-      }
+      "waiting_comment": 7895229742
     },
     "8476": {
       "action": "review",
