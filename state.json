@@ -49034,6 +49034,32 @@
     "8659": {
       "action": "build",
       "asks": [],
+      "decision": {
+        "asked_at": "2026-12-21T14:02:26Z",
+        "assigned": [
+          "jgoetzmann",
+          "MaxGoetzmann"
+        ],
+        "default": 1,
+        "ends": "2026-12-22T14:02:26Z",
+        "hours": 24,
+        "kind": "build",
+        "model": "muse-spark-1.3-contributor",
+        "options": [
+          {
+            "change": "Resume the screen in a fresh session with the same arena command (the save file replays only the missing deals), then keep or revert by its tally and run the gates and claim fixture",
+            "tradeoff": "Costs roughly one more hour of machine time, but it is the only path that follows the issue's measurement rule"
+          },
+          {
+            "change": "Revert the evaluate.rs change now, keep the scenes adjusted to flat pricing",
+            "tradeoff": "Gives up the change without measuring it; safe for main but wastes the implemented work and its green tests"
+          }
+        ],
+        "problem": "The 400-game improve-dev deal screen this issue requires could not finish inside the run's time budget. The code change and its scene tests are implemented and fully green, but the keep-or-revert decision needs the screen tally (edgeLow), which does not exist yet: 44 of 200 deals are recorded in ./arena-8659.save when the run ends. Merging or keeping the change now would skip the issue's own gate (keep only if edgeLow is above 0).",
+        "provider": "muse-2",
+        "question": "How should the next session finish issue #8659?",
+        "why": "everything needed to finish cheaply is in place: the save file, the control binary, and the exact resume command are recorded in .bot-notes.md and the config comment"
+      },
       "difficulty_by": {
         "at": "2026-12-21T13:05:07Z",
         "difficulty": "medium",
@@ -49065,6 +49091,7 @@
       "planned_model": "sonnet",
       "planned_tier": "medium",
       "provider": "muse-2",
+      "question": "How should the next session finish issue #8659?",
       "queued_at": "2026-12-21T12:58:28Z",
       "requested_by": "jgoetzmann-bot",
       "run_id": "50808115655",
