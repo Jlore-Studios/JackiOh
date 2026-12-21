@@ -50689,7 +50689,7 @@
       }
     },
     "8710": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "medium",
       "cross_rounds": 1,
@@ -50715,13 +50715,13 @@
           "where": "crates/cards/src/scripts/vainglorious/c056_healing_flask.rs:36"
         }
       ],
-      "live": "reviewing",
+      "live": "revising",
       "pending_request": false,
       "provider": "claude-3",
       "queued_at": "2026-12-21T21:18:08Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "50900331807",
+      "run_id": "pending:6a9fed3a-1797887927",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -50741,7 +50741,7 @@
         "run": "50878950359"
       },
       "source": "cross-review",
-      "started_at": "2026-12-21T21:12:42Z",
+      "started_at": "2026-12-21T21:19:18Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -50761,9 +50761,9 @@
   },
   "labels_synced": "8af3bafc6a14f9f3",
   "last_run": {
-    "at": "2026-12-21T21:12:42Z",
+    "at": "2026-12-21T21:19:18Z",
     "url": "",
-    "what": "review #8710 on claude-3"
+    "what": "revise #8710 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-21T21:14:21Z",
