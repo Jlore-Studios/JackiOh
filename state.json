@@ -77614,7 +77614,7 @@
         "why": "the bot could not build it: None of the twelve cards times out on main any more, so there is no slow step left to charge and this pull request has no diff. The twelve bans come off only through a sweep of record. To get the cards back before the next AI promotion, start the sweep workflow by hand: A"
       }
     ],
-    "idle_since": null,
+    "idle_since": "2026-12-21T11:35:32Z",
     "last_area": "server",
     "last_run": "2026-12-21T11:20:11Z",
     "provider": null,
