@@ -48523,25 +48523,33 @@
       }
     },
     "8641": {
+      "action": "build",
+      "asks": [],
       "failures": 0,
       "forced": false,
       "interruptions": 0,
       "kind": "build",
+      "live": "building",
       "owner": "muse-4",
       "owner_since": "2026-12-21T11:06:27Z",
       "owner_why": "it suggested it (`suggestions.survey_on`)",
       "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-21T11:06:36Z",
       "requested_by": "jgoetzmann-bot",
+      "run_id": "pending:dcf9f43a-1797851225",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-21T11:07:36Z",
       "stop_requested": false,
-      "suggestion": true
+      "suggestion": true,
+      "taken_asks": []
     }
   },
   "labels_synced": "8af3bafc6a14f9f3",
   "last_run": {
-    "at": "2026-12-21T11:03:59Z",
+    "at": "2026-12-21T11:07:36Z",
     "url": "",
-    "what": "review #8640 on claude-8"
+    "what": "build #8641 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-21T11:04:44Z",
