@@ -47140,6 +47140,13 @@
     "8619": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-21T08:59:14Z",
+        "difficulty": "hard",
+        "provider": "claude-6",
+        "tier": "medium",
+        "why": "Rule 2 (The AI): the change retunes AI_EVAL.standing_face_down and AI_STANDING_FACE_DOWN_TURNS in crates/ai/src/config.rs, which change the practice AI's decisions in every trap standoff."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
