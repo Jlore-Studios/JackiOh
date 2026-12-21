@@ -551,6 +551,47 @@ describe("R81 inline pickers submit a play with no PendingChoice at all", () => 
     expect(screen.getByTestId("prompt-option-true")).toHaveTextContent("Embiggened");
   });
 
+  it('R5865551 a Tribute or discarded-hand Mighty choice reads "Play the normal or the Mighty version?" with a Mighty card not styled Radiant', () => {
+    // Catherine (VG #44, Mighty: Tribute) and Viola (VG #54, Mighty: Discard your hand) print one price.
+    for (const defId of ["vainglorious-044", "vainglorious-054"]) {
+      const view = viewWith({ you: emptySide("p1", { hand: [card({ instanceId: "hh", defId })] }) });
+      const interaction = playing(
+        [
+          ...["one", "two"].map((mode): ActionBody => ({ type: "play", instanceId: "hh", embiggen: false, modes: [mode] })),
+          { type: "play", instanceId: "hh", embiggen: true, modes: ["mighty"] },
+        ],
+        "hh",
+      );
+
+      render(withCatalog(<Prompt view={view} interaction={interaction} onAction={vi.fn()} />));
+
+      expect(kindOfModal()).toBe("embiggen");
+      expect(screen.getByTestId("prompt-modal").getAttribute("aria-label")).toMatch(/Play the normal or the Mighty version\?$/);
+      const mighty = screen.getByTestId("prompt-option-true");
+      expect(mighty).toHaveTextContent("Mighty");
+      expect(mighty).not.toHaveTextContent("Radiant");
+      expect(mighty.getAttribute("aria-label")).toMatch(/^Mighty: /);
+      expect(mighty.querySelector("[data-radiant-face]")).toBeNull();
+      expect(screen.getByTestId("prompt-option-false")).toHaveTextContent("Normal");
+      cleanup();
+    }
+  });
+
+  it('R5865551 a one-price card under Mountaintop Garden still asks "Play it as it is, or Radiant?"', () => {
+    // Speciesist (Core #2) prints one price and declares no Mighty play: its dearer price is the Garden's Radiant one.
+    const interaction = playing([
+      { type: "play", instanceId: "h1", zone: { row: "units", lane: 1 }, embiggen: false },
+      { type: "play", instanceId: "h1", zone: { row: "units", lane: 1 }, embiggen: true },
+    ]);
+
+    render(withCatalog(<Prompt view={viewWith()} interaction={interaction} onAction={vi.fn()} />));
+
+    expect(screen.getByTestId("prompt-modal").getAttribute("aria-label")).toMatch(/Play it as it is, or Radiant\?$/);
+    const radiant = screen.getByTestId("prompt-option-true");
+    expect(radiant).toHaveTextContent("Radiant");
+    expect(radiant.getAttribute("aria-label")).toMatch(/^Radiant: /);
+  });
+
   it("R1086 the picker sends the choice", () => {
     const onAction = vi.fn();
     const view = viewWith();

@@ -1,5 +1,5 @@
 //! SPEC §8.16 VG #69 Yates (R5865100, R5865020, R5865209, R5865401, R5865403, R5865990, R5865991,
-//! R5865992, R5865993, R5865938, R5865939, R5865941, R5865943, R7759000; §6.3).
+//! R5865992, R5865993, R5865938, R5865939, R5865941, R5865943, R7759000, R8513000; §6.3).
 //! Heroic, in printed order when Mighty, at the normal price but open once its holder plays a card whose
 //! name and text hold M, O, U, S and E (R7759000) with Yates in hand (Radiant: either player's, R5865401).
 //! Options (R5865403): Devastation Flail, 3 attacks a turn, each 15% of his Attack more (R5865209); Wolf's
@@ -126,11 +126,17 @@ pub fn script() -> CardScripts {
     }
 }
 
+/// R767000, R8513000.
 pub fn script_before_balance_vg_i() -> CardScripts {
-    CardScripts {
+    optional_mighty(CardScripts {
         base: face(false, false),
         radiant: face(true, false),
-    }
+    })
+}
+
+/// R767000, R8513000.
+pub fn script_before_8513() -> CardScripts {
+    optional_mighty(script())
 }
 
 #[cfg(test)]
@@ -197,6 +203,35 @@ mod tests {
         assert!(!offers(&s));
         s.card_mut(ID).heroic = Some(HeroicMemory { spelled: Some(true), ..HeroicMemory::default() });
         assert!(offers(&s));
+    }
+
+    #[test]
+    fn r8513000_spelled_letters_play_only_mighty() {
+        for radiant in [false, true] {
+            let mut s = board(radiant, json!([WALL]), json!([]));
+            let id = yates(&s).id;
+            assert_eq!(embiggens_in(s.state(), P1, &id), vec![false], "radiant {radiant}: shut");
+            s.card_mut(ID).heroic = Some(HeroicMemory { spelled: Some(true), ..HeroicMemory::default() });
+            assert_eq!(embiggens_in(s.state(), P1, &id), vec![true], "radiant {radiant}: only Mighty");
+            s.expect_refused_with(|s| s.play(id.as_str(), json!({ "modes": [OVERWHELM] })), "is played Mighty now");
+            let wall = s.unit_at(P1, 1);
+            s.play(id.as_str(), json!({ "embiggen": true, "modes": [MIGHTY], "zone": 2, "targets": pick::instance(&wall) }));
+            let options = yates(&s).heroic.and_then(|memory| memory.options).unwrap_or_default();
+            assert_eq!(options.len(), OPTIONS.len(), "radiant {radiant}: every option");
+        }
+    }
+
+    #[test]
+    fn r8513000_the_script_kept_for_before_8513_offers_the_choice() {
+        for kept in [script_before_8513(), script_before_balance_vg_i()] {
+            crate::under_kept(ID, kept, || {
+                let mut s = board(false, json!([]), json!([]));
+                let id = yates(&s).id;
+                s.card_mut(ID).heroic = Some(HeroicMemory { spelled: Some(true), ..HeroicMemory::default() });
+                assert_eq!(embiggens_in(s.state(), P1, &id), vec![false, true]);
+                s.play(id.as_str(), json!({ "modes": [OVERWHELM] }));
+            });
+        }
     }
 
     /// R7759000: Small Grab Bag's text spells the letters; a textless stand-in's name does not.

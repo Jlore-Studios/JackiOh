@@ -3,4 +3,9 @@
 /**
  * R5865401, R5865403: a Heroic card's progress in hand, then the options it resolved with.
  */
-export type HeroicMemory = { unlucky?: number, spelled?: true, options?: Array<string>, mighty?: true, };
+export type HeroicMemory = { unlucky?: number, spelled?: true, options?: Array<string>, mighty?: true, 
+/**
+ * R8513000: the Mighty mark (`mighty`, in hand) forces the Mighty play when it asks no premium; a mark
+ * without it, which the scripts kept for before #8513 give (R767000), only opens it.
+ */
+forced?: true, };

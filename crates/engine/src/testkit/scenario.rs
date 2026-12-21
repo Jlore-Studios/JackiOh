@@ -559,6 +559,20 @@ pub fn plays_in(state: &GameState, seat: PlayerId, card_id: &str) -> Vec<ActionB
         .collect()
 }
 
+/// R8513000: the embiggen choices `seat`'s legal plays of `card_id` make (`true` Mighty), one of each, in offer
+/// order.
+pub fn embiggens_in(state: &GameState, seat: PlayerId, card_id: &str) -> Vec<bool> {
+    let mut out: Vec<bool> = Vec::new();
+    for action in plays_in(state, seat, card_id) {
+        if let ActionBody::Play { embiggen, .. } = action
+            && !out.contains(&(embiggen == Some(true)))
+        {
+            out.push(embiggen == Some(true));
+        }
+    }
+    out
+}
+
 fn refusal_of(run: impl FnOnce()) -> Option<String> {
     match catch_unwind(AssertUnwindSafe(run)) {
         Ok(()) => None,

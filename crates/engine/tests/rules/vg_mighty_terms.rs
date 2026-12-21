@@ -1,5 +1,5 @@
 //! The Mighty terms #7760 adds (R7760030) on `vg-mt-` fixtures: Books played this game, a Flashback play, an
-//! empty deck and always, each opening the Mighty play at the normal price.
+//! empty deck and always, each opening the Mighty play at the normal price, then the only play (R8513000).
 
 use jackioh_engine::heroic::{MIGHTY, heroic_modes};
 use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -166,4 +166,114 @@ fn r7760030_an_empty_deck_opens_it_and_the_radiant_face_always() {
     let s = board(json!({ "hand": [{ "def": LAST, "radiant": true }] }));
     assert!(mighty_listed(&s, &id_of(&s.hand(P1), LAST)), "always");
     assert!(!heroic_mighty(s.state(), P2, LAST));
+}
+
+/// Each listed play of `id`: its embiggen choice and modes, one of each.
+fn kinds(s: &Scenario, id: &str) -> Vec<(bool, Vec<String>)> {
+    let mut out: Vec<(bool, Vec<String>)> = Vec::new();
+    for action in legal_actions(s.state(), P1) {
+        if let ActionBody::Play {
+            instance_id,
+            embiggen,
+            modes,
+            ..
+        } = action
+            && instance_id == id
+        {
+            let kind = (embiggen == Some(true), modes.unwrap_or_default());
+            if !out.contains(&kind) {
+                out.push(kind);
+            }
+        }
+    }
+    out
+}
+
+fn only_mighty(s: &Scenario, id: &str) -> bool {
+    kinds(s, id) == vec![(true, vec![MIGHTY.to_string()])]
+}
+
+fn only_normal(s: &Scenario, id: &str) -> bool {
+    let normal: Vec<(bool, Vec<String>)> = OPTIONS
+        .iter()
+        .map(|option| (false, vec![option.to_string()]))
+        .collect();
+    kinds(s, id) == normal
+}
+
+/// The refusal of a normal play once the Mighty play is the only one (R8513000).
+const FORCED: &str = "is played Mighty now";
+
+/// A normal play declaring one option is refused, `embiggen` false or omitted.
+fn refuses_normal(s: &mut Scenario, id: &str) {
+    s.expect_refused_with(|s| s.play(id, json!({ "modes": ["two"] })), FORCED);
+    s.expect_refused_with(
+        |s| s.play(id, json!({ "embiggen": false, "modes": ["two"] })),
+        FORCED,
+    );
+}
+
+/// R8513000: a met `books`, `emptyDeck` or `always` term leaves the Mighty play alone; shut, the normal ones.
+#[test]
+fn r8513000_met_books_empty_deck_and_always_terms_list_only_the_mighty_play() {
+    let mut s = board(json!({ "hand": [READER, BOOK, BOOK] }));
+    let reader = id_of(&s.hand(P1), READER);
+    assert!(only_normal(&s, &reader), "{:?}", kinds(&s, &reader));
+    for _ in 0..BOOKS {
+        let book = id_of(&s.hand(P1), BOOK);
+        s.play(book.as_str(), json!({}));
+    }
+    assert!(only_mighty(&s, &reader), "{:?}", kinds(&s, &reader));
+    refuses_normal(&mut s, &reader);
+    s.play(reader.as_str(), json!({ "embiggen": true, "modes": [MIGHTY] }));
+    s.expect_mana(P1, MANA - 3);
+
+    let s = board(json!({ "hand": [LAST] }));
+    let last = id_of(&s.hand(P1), LAST);
+    assert!(only_normal(&s, &last), "a deck left: {:?}", kinds(&s, &last));
+    let mut s = board(json!({ "hand": [LAST], "library": [] }));
+    let last = id_of(&s.hand(P1), LAST);
+    assert!(only_mighty(&s, &last), "an empty deck: {:?}", kinds(&s, &last));
+    refuses_normal(&mut s, &last);
+
+    let mut s = board(json!({ "hand": [{ "def": LAST, "radiant": true }] }));
+    let last = id_of(&s.hand(P1), LAST);
+    assert!(only_mighty(&s, &last), "always: {:?}", kinds(&s, &last));
+    refuses_normal(&mut s, &last);
+    s.play(last.as_str(), json!({ "embiggen": true, "modes": [MIGHTY] }));
+    s.expect_mana(P1, MANA - 2);
+}
+
+/// R8513000: the Flashback play from the graveyard is only Mighty; the hand play only normal.
+#[test]
+fn r8513000_a_flashback_play_is_only_mighty_and_a_hand_play_only_normal() {
+    let mut s = board(json!({ "hand": [FLASHER] }));
+    let flasher = id_of(&s.hand(P1), FLASHER);
+    assert!(only_normal(&s, &flasher), "in hand: {:?}", kinds(&s, &flasher));
+    s.expect_refused(|s| s.play(flasher.as_str(), json!({ "embiggen": true, "modes": [MIGHTY] })));
+    let mut s = board(json!({ "graveyard": [FLASHER] }));
+    let flasher = id_of(&s.pile(P1, "graveyard"), FLASHER);
+    assert!(
+        only_mighty(&s, &flasher),
+        "its Flashback play: {:?}",
+        kinds(&s, &flasher)
+    );
+    let mighty = legal_actions(s.state(), P1)
+        .into_iter()
+        .find(|action| matches!(action, ActionBody::Play { instance_id, .. } if *instance_id == flasher))
+        .expect("its Flashback play");
+    for normal in [Some(false), None] {
+        let mut refused = mighty.clone();
+        if let ActionBody::Play { embiggen, modes, .. } = &mut refused {
+            *embiggen = normal;
+            *modes = Some(vec!["two".to_string()]);
+        }
+        s.expect_refused_with(|s| s.act(refused, P1, "a normal Flashback play"), FORCED);
+    }
+    s.act(mighty, P1, "its Mighty Flashback play");
+    let played = find_instance(s.state(), &flasher)
+        .and_then(|card| card.heroic.clone())
+        .and_then(|memory| memory.options)
+        .expect("kept");
+    assert_eq!(played.len(), OPTIONS.len(), "every option");
 }

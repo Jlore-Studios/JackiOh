@@ -1,5 +1,5 @@
 //! SPEC §8.16 VG #96.1 The Last Hero (R5865020, R5865403, R7760030, R7781010, R7781012, R7781013, R1842000,
-//! R1873003, R8486000). The exiles come before `heroic_option_effects`; Mighty by `emptyDeck`, Radiant `always`.
+//! R1873003, R8486000, R8513000). The exiles come before `heroic_option_effects`; Mighty by `emptyDeck`, Radiant `always`.
 //! Both faces summon and add base cards: the Radiant text names no Radiant card (R8486000). Through the version
 //! before #8486 the Radiant face made Radiant ones; `script_before_8486` keeps that for those versions' replays
 //! (R767000).
@@ -158,20 +158,26 @@ mod before_8486 {
     }
 }
 
+/// R767000, R8513000.
 pub fn script_before_8486() -> CardScripts {
-    CardScripts {
+    optional_mighty(CardScripts {
         base: before_8486::face(false, true),
         radiant: before_8486::face(true, true),
-    }
+    })
 }
 
 /// R767000: `script_before_8486` for the versions before #8454 declared `tokens` (through v0.9.0b), which
 /// add the printed 3.
 pub fn script_v0_9_0b() -> CardScripts {
-    CardScripts {
+    optional_mighty(CardScripts {
         base: before_8486::face(false, false),
         radiant: before_8486::face(true, false),
-    }
+    })
+}
+
+/// R767000, R8513000.
+pub fn script_before_8513() -> CardScripts {
+    optional_mighty(script())
 }
 
 #[cfg(test)]
@@ -292,6 +298,42 @@ mod tests {
         assert!(units.iter().any(|id| id == JADE_BEAUTY));
         assert!(units.iter().any(|id| id == TOXOPID));
         assert_eq!(s.hand(P1).len(), 3, "Static Lullaby's three");
+    }
+
+    #[test]
+    fn r8513000_an_empty_deck_or_always_plays_only_mighty() {
+        for (radiant, library) in [(false, json!([])), (true, json!(filler(2)))] {
+            let mut s = scenario(json!({
+                "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": library, "mana": 10 },
+                "p2": { "library": filler(4) },
+            }));
+            let id = s.card(ID).id.clone();
+            assert_eq!(embiggens_in(s.state(), P1, &id), vec![true], "radiant {radiant}");
+            s.expect_refused_with(|s| s.play(id.as_str(), json!({ "modes": [VERDANT_ARIA] })), "is played Mighty now");
+            s.play(id.as_str(), json!({ "embiggen": true, "modes": [MIGHTY] }));
+            assert!(my_units(&s).iter().any(|def_id| def_id == TOXOPID), "radiant {radiant}: every option");
+        }
+        let s = scenario(json!({
+            "p1": { "hand": [ID, FILLER], "library": filler(2), "mana": 10 },
+            "p2": { "library": filler(4) },
+        }));
+        assert_eq!(embiggens_in(s.state(), P1, &s.card(ID).id), vec![false], "a deck left: the normal plays");
+    }
+
+    #[test]
+    fn r8513000_the_script_kept_for_before_8513_offers_the_choice() {
+        for kept in [script_before_8513(), script_before_8486(), script_v0_9_0b()] {
+            crate::under_kept(ID, kept, || {
+                let mut s = scenario(json!({
+                    "p1": { "hand": [{ "def": ID, "radiant": true }], "library": filler(2), "mana": 10 },
+                    "p2": { "library": filler(4) },
+                }));
+                let id = s.card(ID).id.clone();
+                assert_eq!(embiggens_in(s.state(), P1, &id), vec![false, true]);
+                s.play(id.as_str(), json!({ "modes": [VERDANT_ARIA] }));
+                assert!(my_units(&s).iter().any(|def_id| def_id == JADE_BEAUTY));
+            });
+        }
     }
 
     /// Every Radiant The Last Hero option played at once (Always Mighty), its controller's cards after it.

@@ -58,6 +58,8 @@ struct HandRiders {
     /// R7780004.
     enchantments: Option<Vec<Enchantment>>,
     mighty: Option<bool>,
+    /// R8513000, R767000: the Mighty mark without `forced`.
+    mighty_unforced: Option<bool>,
 }
 
 /// `costMod` adds (R65), the rest replace. Radiant holds everywhere (R74); cost riders go on in the hand
@@ -85,10 +87,13 @@ fn apply_radiant_rider(card: &mut CardInstance, riders: &HandRiders) {
     if let Some(tuning) = &riders.tuning {
         card.tuning = Some(tuning.clone());
     }
-    if riders.mighty == Some(true) {
-        card.heroic
-            .get_or_insert_with(crate::heroic::HeroicMemory::default)
-            .mighty = Some(true);
+    // R8513000: the mark forces a Mighty play asking no premium; before #8513 it only opened it (R767000).
+    if riders.mighty == Some(true) || riders.mighty_unforced == Some(true) {
+        let memory = card
+            .heroic
+            .get_or_insert_with(crate::heroic::HeroicMemory::default);
+        memory.mighty = Some(true);
+        memory.forced = (riders.mighty == Some(true)).then_some(true);
     }
 }
 
@@ -337,6 +342,7 @@ impl AddToHandArgs {
             enters_evolved: None,
             enchantments: None,
             mighty: None,
+            mighty_unforced: None,
         }
     }
 }
@@ -448,9 +454,13 @@ pub struct AddRandomFromCatalogArgs {
     /// R7780004.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub enchantments: Option<Vec<Enchantment>>,
-    /// R7782008: each Heroic card added is marked Mighty.
+    /// R7782008: each Heroic card added is marked Mighty; R8513000: a Mighty play asking no premium is forced.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mighty: Option<bool>,
+    /// R8513000, R767000: marked Mighty as before #8513, the mark only opening the Mighty play; set only by
+    /// the scripts kept for those versions.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mighty_unforced: Option<bool>,
 }
 
 impl AddRandomFromCatalogArgs {
@@ -479,6 +489,7 @@ impl AddRandomFromCatalogArgs {
             enters_evolved: self.enters_evolved,
             enchantments: self.enchantments.clone(),
             mighty: self.mighty,
+            mighty_unforced: self.mighty_unforced,
         }
     }
 }
