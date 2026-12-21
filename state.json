@@ -46678,6 +46678,13 @@
         "sha": "4ebb6019803c5ffe9fbe3a91e25d33b5f39fb63c",
         "tiers": {}
       }
+    },
+    "8606": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-21T05:47:12Z",
+      "issue": 8583,
+      "kind": "revise"
     }
   },
   "labels_synced": "8af3bafc6a14f9f3",
