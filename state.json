@@ -45107,9 +45107,10 @@
       "started_at": "2026-12-21T02:24:12Z",
       "stop_requested": false,
       "strike_log": [
-        "`claude-8` (claude, opus) rejected it: `apps/web/src/game/board.css:4150`: The new `.field-cost` rule adds two raw `#fff` color literals to board.css, which fails palette.test.ts \"#2105 the board's st"
+        "`claude-8` (claude, opus) rejected it: `apps/web/src/game/board.css:4150`: The new `.field-cost` rule adds two raw `#fff` color literals to board.css, which fails palette.test.ts \"#2105 the board's st",
+        "`claude-8` (claude, opus) rejected it: `apps/web/src/game/FieldBadges.tsx:123-128`: For a unit with an Activate control and no keyword mark, the cost chip is never folded. On a DEF card, or any short "
       ],
-      "strikes": 1,
+      "strikes": 2,
       "suggestion": true,
       "taken_asks": [],
       "verdict_rounds": 4
