@@ -47517,6 +47517,13 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "8629": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-21T08:34:00Z",
+      "issue": 8611,
+      "kind": "revise"
     }
   },
   "labels_synced": "8af3bafc6a14f9f3",
