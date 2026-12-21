@@ -29,7 +29,7 @@ use jackioh_shared::bot_conduct::{BotStanding, GameEnding};
 
 use crate::support::common::{bot_app, bot_call, mint_bot};
 use crate::support::deps::call;
-use crate::support::store::{Account, account, fake_lock, from, q, uuid};
+use crate::support::store::{Account, account, fake_lock, from, q, record_calls, uuid};
 
 const ARENA: &[&str] = &["play:arena", "account:read"];
 
@@ -335,6 +335,66 @@ async fn r7861004_the_arena_never_pairs_one_owners_tokens_or_a_linked_cluster() 
     let (_, _, body) = bot_call(&app, "GET", "/api/bot/v1/arena/queue", &b.token, Value::Null, None).await;
     assert_eq!(body["status"], json!("matched"));
     assert_eq!(body["matchId"], json!(report.started[0]));
+}
+
+/// A sweep reads every waiting owner's tokens in one query; what it decides is what a query per owner
+/// decided: an owner's second token joins its cluster, a token that can no longer play is let go.
+#[tokio::test]
+async fn a_sweep_reads_every_owners_tokens_once_and_decides_as_before() {
+    let (app, a) = bench().await;
+    set_standing(&app, &a.token_id, BotStanding::Good).await;
+    let second_token = mint_bot(&app, &a.account, ARENA).await;
+    let second_id = q!(app, bot_tokens_list(&a.account.id))
+        .into_iter()
+        .find(|token| token.id != a.token_id)
+        .expect("the second token")
+        .id;
+    set_standing(&app, &second_id, BotStanding::Good).await;
+    let a2 = Owner {
+        account: Account {
+            id: a.account.id.clone(),
+            name: a.account.name.clone(),
+            token: a.account.token.clone(),
+        },
+        token: second_token,
+        token_id: second_id,
+        deck_id: a.deck_id.clone(),
+    };
+    let b = owner(&app, account(&app, 2, "Bea").await, 2).await;
+    let c = owner(&app, account(&app, 3, "Cy").await, 3).await;
+    set_standing(&app, &b.token_id, BotStanding::Good).await;
+    set_standing(&app, &c.token_id, BotStanding::Good).await;
+    for token in [&a, &a2, &b, &c] {
+        let (status, body) = enqueue(&app, token).await;
+        assert_eq!((status, body["status"].as_str()), (200, Some("open")), "{body}");
+    }
+    // C's only token is revoked after its ticket opened: its ticket is let go.
+    assert!(q!(app, bot_tokens_revoke(&c.account.id, &c.token_id, now_ms())));
+    let calls = record_calls(&app).await;
+    let reads = |name: &str| calls.lock().expect("the log").iter().filter(|call| *call == name).count();
+
+    // One address for A and B: a cluster, so nothing starts; C's ticket is cancelled.
+    let report = sweep(&app, now_ms()).await.expect("a sweep");
+    assert!(report.started.is_empty(), "{report:?}");
+    assert_eq!(report.cancelled.len(), 1, "{report:?}");
+    assert_eq!((reads("botTokens.list"), reads("botTokens.listOf")), (0, 1));
+
+    // B on an address of its own meets A.
+    {
+        let mut data = fake_lock(&app).await;
+        for token in data.tables.bot_tokens.iter_mut().filter(|token| token.profile_id == b.account.id) {
+            token.last_ip_hash = Some("ip-b".to_string());
+        }
+        for ticket in
+            data.tables.bot_arena_tickets.iter_mut().filter(|ticket| ticket.profile_id == b.account.id)
+        {
+            ticket.ip_hash = Some("ip-b".to_string());
+        }
+    }
+    let report = sweep(&app, now_ms()).await.expect("a sweep");
+    assert_eq!(report.started.len(), 1, "{report:?}");
+    assert!(report.cancelled.is_empty(), "{report:?}");
+    assert_eq!((reads("botTokens.list"), reads("botTokens.listOf")), (0, 2));
 }
 
 #[tokio::test]

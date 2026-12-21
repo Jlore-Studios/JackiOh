@@ -465,26 +465,20 @@ pub async fn sweep(app: &Arc<App>, now: i64) -> Result<ArenaSweep, ApiError> {
         .into_iter()
         .partition(|ticket| ticket.catalog_version == app.catalog.version);
     // R7861004: each owner's tokens' last addresses, which link two owners' tickets as one cluster.
-    let mut owners: Vec<(String, Vec<super::store::BotToken>)> = Vec::new();
+    let mut owner_ids: Vec<String> = Vec::new();
     for ticket in &open {
-        if !owners.iter().any(|(owner, _)| owner == &ticket.profile_id) {
-            let tokens = tx.bot_tokens_list(&ticket.profile_id).await?;
-            owners.push((ticket.profile_id.clone(), tokens));
+        if !owner_ids.contains(&ticket.profile_id) {
+            owner_ids.push(ticket.profile_id.clone());
         }
     }
+    let owners = tx.bot_tokens_list_of(&owner_ids).await?;
     tx.commit().await?;
     for ticket in &outdated {
         if cancel_outdated(app, ticket, now).await? {
             report.cancelled.push(ticket.id.clone());
         }
     }
-    let tokens_of = |owner: &str| {
-        owners
-            .iter()
-            .find(|(held, _)| held == owner)
-            .map(|(_, tokens)| tokens.as_slice())
-            .unwrap_or(&[])
-    };
+    let tokens_of = |owner: &str| owners.get(owner).map(Vec::as_slice).unwrap_or(&[]);
     let mut tickets: Vec<ArenaTicket> = Vec::new();
     for ticket in &open {
         let token = tokens_of(&ticket.profile_id)
