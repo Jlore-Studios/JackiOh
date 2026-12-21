@@ -47302,6 +47302,10 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-21T09:12:32Z",
       "stop_requested": false,
+      "strike_log": [
+        "`claude-1` (claude, opus) rejected it: `apps/web/src/routes/SeriesBanner.tsx:145`: Each period-poll tick starts its own full retry chain, so an outage during a live series sends about five times today"
+      ],
+      "strikes": 1,
       "suggestion": true,
       "taken_asks": [],
       "verdict_rounds": 1
