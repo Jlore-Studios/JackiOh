@@ -157,6 +157,9 @@ fn perf_smoke_times_the_corpus_once() {
         Some(endings.len() as u64),
         "{report:#}"
     );
+    // The channel's own sends are timed, not only its games played: each wave must have sent one.
+    assert!(corpus["endingsSteps"].as_u64() >= Some(1), "{report:#}");
+    assert!(corpus["endingsCoopSteps"].as_u64() >= Some(1), "{report:#}");
     let played = names(&corpus["games"]);
     for (name, _) in &endings {
         assert!(played.contains(name), "{report:#}");

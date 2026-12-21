@@ -880,12 +880,30 @@ fn hotseat_states() -> Result<Vec<GameState>> {
     Ok(states)
 }
 
+/// One action the endings channel sent (#8676), timed on the state it met and the one it left.
+struct ChannelStep<S, A> {
+    before: S,
+    action: A,
+    after: S,
+}
+
+impl<S: Clone, A: Clone> ChannelStep<S, A> {
+    fn duplicate(&self) -> Self {
+        Self {
+            before: self.before.clone(),
+            action: self.action.clone(),
+            after: self.after.clone(),
+        }
+    }
+}
+
 struct Played {
     seed: u32,
     input: FoldArgs,
     hash: String,
     /// The channel game flag (#8676).
     endings: bool,
+    channel: Vec<ChannelStep<GameState, Action>>,
     /// For each growth measure (`fuzz::weigh`'s order), the first state that weighed the most by it:
     /// the weight, the step it followed (1-based) and the state.
     heaviest: [Option<(i64, usize, GameState)>; 3],
@@ -910,6 +928,7 @@ fn play_out(
     mut streams: PlayStreams,
 ) -> Result<Played> {
     let mut heaviest: [Option<(i64, usize, GameState)>; 3] = [None, None, None];
+    let mut channel: Vec<ChannelStep<GameState, Action>> = Vec::new();
 
     while state.result.is_none() && input.log.len() < STEP_CAP {
         let n = input.log.len();
@@ -945,6 +964,13 @@ fn play_out(
                 action.action_type()
             );
         }
+        if from_channel {
+            channel.push(ChannelStep {
+                before: state.clone(),
+                action: action.clone(),
+                after: result.state.clone(),
+            });
+        }
         input.log.push(action);
         for (kept, value) in heaviest.iter_mut().zip(weigh(&result.events, &result.state)) {
             if kept.as_ref().is_none_or(|(most, _, _)| value > *most) {
@@ -959,6 +985,7 @@ fn play_out(
         input,
         hash: hash_state(&state),
         endings: streams.endings.is_some(),
+        channel,
         heaviest,
     })
 }
@@ -1059,6 +1086,7 @@ struct PlayedDuos {
     hash: String,
     /// The channel game flag (#8676).
     endings: bool,
+    channel: Vec<ChannelStep<DuosState, DuosAction>>,
     heaviest: [Option<(i64, usize, DuosState)>; 3],
 }
 
@@ -1081,6 +1109,7 @@ fn play_coop_game(record: &PerfRecord) -> Result<PlayedDuos> {
         .then(|| Rng::new(&format!("jackioh-duos-fuzz-endings-steps-{seed}"), 0));
     let mut log: Vec<DuosAction> = Vec::new();
     let mut heaviest: [Option<(i64, usize, DuosState)>; 3] = [None, None, None];
+    let mut channel: Vec<ChannelStep<DuosState, DuosAction>> = Vec::new();
 
     while log.len() < 200 && state.result.is_none() {
         let seats = duos_seats_to_act(&state);
@@ -1122,6 +1151,13 @@ fn play_coop_game(record: &PerfRecord) -> Result<PlayedDuos> {
                 }
             );
         }
+        if from_channel {
+            channel.push(ChannelStep {
+                before: state.clone(),
+                action: action.clone(),
+                after: result.state.clone(),
+            });
+        }
         log.push(action);
         for (kept, value) in heaviest.iter_mut().zip(weigh_duos(&result.events, &result.state)) {
             if kept.as_ref().is_none_or(|(most, _, _)| value > *most) {
@@ -1135,6 +1171,7 @@ fn play_coop_game(record: &PerfRecord) -> Result<PlayedDuos> {
         input: DuosReplayInput { options, log },
         hash: duos_hash(&state),
         endings: endings.is_some(),
+        channel,
         heaviest,
     })
 }
@@ -1211,6 +1248,9 @@ struct Corpus {
     shapes: usize,
     /// The channel games played (#8676).
     endings: usize,
+    /// The channel's 1v1 sends (#8676).
+    channel_steps: Vec<ChannelStep<GameState, Action>>,
+    coop_channel_steps: Vec<ChannelStep<DuosState, DuosAction>>,
     fold: FoldArgs,
     fold_seed: u32,
     fold_hash: String,
@@ -1302,6 +1342,17 @@ fn corpus() -> Result<Corpus> {
         .ok_or_else(|| anyhow!("perf-corpus: no co-op game was played"))?;
 
     let endings = pinned.games.iter().filter(|(_, record)| record.endings).count();
+    // The heaviest states miss the channel, so its own sends are timed too.
+    let channel_steps: Vec<ChannelStep<GameState, Action>> = plain_games
+        .iter()
+        .chain(&handicapped_games)
+        .chain(&shape_games)
+        .flat_map(|game| game.channel.iter().map(ChannelStep::duplicate))
+        .collect();
+    let coop_channel_steps: Vec<ChannelStep<DuosState, DuosAction>> = coop_games
+        .iter()
+        .flat_map(|game| game.channel.iter().map(ChannelStep::duplicate))
+        .collect();
 
     // The longest 1v1 game, the lower seed on a tie (the channel-off twin comes first).
     let longest = plain_games
@@ -1329,6 +1380,8 @@ fn corpus() -> Result<Corpus> {
         coop,
         shapes,
         endings,
+        channel_steps,
+        coop_channel_steps,
         fold: longest.input.clone(),
         fold_seed: longest.seed,
         fold_hash: longest.hash.clone(),
@@ -1408,6 +1461,23 @@ fn timed_pass(corpus: &Corpus, kept: &[Vec<Action>], duos_kept: &[Vec<DuosAction
         }
     }
 
+    // #8676: each channel send through `reduce`, then the state it left through `legal_actions`, `view_for`.
+    for step in &corpus.channel_steps {
+        samples
+            .reduce
+            .push(seconds(|| reduce(&step.before, &step.action)) * US_PER_SECOND);
+        if step.after.result.is_none() {
+            for seat in PLAYER_IDS {
+                samples
+                    .legal_actions
+                    .push(seconds(|| legal_actions(&step.after, seat)) * US_PER_SECOND);
+                samples
+                    .view_for
+                    .push(seconds(|| view_for(&step.after, seat)) * US_PER_SECOND);
+            }
+        }
+    }
+
     let started = Instant::now();
     let folded = std::hint::black_box(fold(&corpus.fold));
     let hash = std::hint::black_box(hash_state(&folded.state));
@@ -1451,6 +1521,22 @@ fn timed_pass(corpus: &Corpus, kept: &[Vec<Action>], duos_kept: &[Vec<DuosAction
             samples
                 .duos_reduce
                 .push(seconds(|| duos_reduce(state, action)) * US_PER_SECOND);
+        }
+    }
+
+    for step in &corpus.coop_channel_steps {
+        samples
+            .duos_reduce
+            .push(seconds(|| duos_reduce(&step.before, &step.action)) * US_PER_SECOND);
+        if step.after.result.is_none() {
+            for seat in DUOS_SEATS {
+                samples
+                    .duos_legal_actions
+                    .push(seconds(|| duos_legal_actions(&step.after, seat)) * US_PER_SECOND);
+                samples
+                    .duos_view_for
+                    .push(seconds(|| duos_view_for(&step.after, seat)) * US_PER_SECOND);
+            }
         }
     }
 
@@ -1523,6 +1609,9 @@ struct CorpusCounts {
     shapes: usize,
     /// The channel games played (#8676).
     endings: usize,
+    /// The channel's 1v1 sends timed, and its Duos sends (#8676).
+    endings_steps: usize,
+    endings_coop_steps: usize,
     forecast_attacks: usize,
     max_forecast_attacks: usize,
     duos_forecast_attacks: usize,
@@ -1663,6 +1752,8 @@ fn measure(smoke: bool) -> Result<Report> {
             coop: corpus.coop,
             shapes: corpus.shapes,
             endings: corpus.endings,
+            endings_steps: corpus.channel_steps.len(),
+            endings_coop_steps: corpus.coop_channel_steps.len(),
             forecast_attacks: samples.forecast_attacks / passes,
             max_forecast_attacks: samples.max_forecast_attacks,
             duos_forecast_attacks: samples.duos_forecast_attacks / passes,
@@ -1719,7 +1810,7 @@ fn judge_smoke(rows: &[Row]) -> Vec<String> {
 fn perf_table(report: &Report) -> String {
     let corpus = &report.corpus;
     let mut out = format!(
-        "perf: {} profile, {} timed pass(es) over {} states ({} hotseat, {} wide, {} plain, {} handicapped, {} run-start, {} co-op, {} shaped) from {} pinned games ({} retired, {} endings-channel); forecast: {} attacks (max {}); duos forecast: {} attacks (max {}); fold: fuzz seed {}, {} actions; duos fold: {} actions",
+        "perf: {} profile, {} timed pass(es) over {} states ({} hotseat, {} wide, {} plain, {} handicapped, {} run-start, {} co-op, {} shaped) from {} pinned games ({} retired, {} endings-channel games: {} 1v1 and {} co-op sends timed); forecast: {} attacks (max {}); duos forecast: {} attacks (max {}); fold: fuzz seed {}, {} actions; duos fold: {} actions",
         report.profile,
         report.passes,
         corpus.states,
@@ -1733,6 +1824,8 @@ fn perf_table(report: &Report) -> String {
         corpus.games.len(),
         corpus.retired.len(),
         corpus.endings,
+        corpus.endings_steps,
+        corpus.endings_coop_steps,
         corpus.forecast_attacks,
         corpus.max_forecast_attacks,
         corpus.duos_forecast_attacks,
@@ -1929,6 +2022,8 @@ mod tests {
             "no channel-only action in {} steps",
             played.input.log.len()
         );
+        assert!(!played.channel.is_empty() && off_played.channel.is_empty());
+        assert!(played.channel.iter().all(|step| step.before != step.after));
         let folded = fold(&played.input);
         assert!(folded.errors.is_empty(), "{:?}", folded.errors.first());
         assert_eq!(hash_state(&folded.state), played.hash);
@@ -1950,6 +2045,7 @@ mod tests {
             played.input.log.len()
         );
         assert_ne!(played.hash, off_played.hash);
+        assert!(!played.channel.is_empty() && off_played.channel.is_empty());
         let folded = duos_fold(&played.input);
         assert!(folded.refused_at.is_none(), "{:?}", folded.refused_at);
         assert_eq!(folded.hash, played.hash);
@@ -2736,6 +2832,8 @@ mod tests {
                 coop: 1,
                 shapes: 1,
                 endings: 2,
+                endings_steps: 3,
+                endings_coop_steps: 1,
                 forecast_attacks: 13,
                 max_forecast_attacks: 14,
                 duos_forecast_attacks: 15,
@@ -2766,7 +2864,7 @@ mod tests {
         );
         assert!(lines[0].contains("fuzz seed 7, 12 actions"), "{table}");
         assert!(
-            lines[0].contains("1 co-op, 1 shaped) from 1 pinned games (0 retired, 2 endings-channel); "),
+            lines[0].contains("1 co-op, 1 shaped) from 1 pinned games (0 retired, 2 endings-channel games: 3 1v1 and 1 co-op sends timed); "),
             "{table}"
         );
         assert!(lines[0].contains("duos fold: 18 actions"), "{table}");

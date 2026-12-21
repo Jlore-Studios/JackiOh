@@ -47,7 +47,8 @@ channel sends a seat's concede inside a full-length game (a unit test holds that
 their decks under the game and policy streams (and the plain game's mulligan-order stream) plus the channel's steps stream
 (`jackioh-fuzz-endings-steps-<seed>` for the 1v1 game, `jackioh-duos-fuzz-endings-steps-<seed>` for the co-op
 game, as the fuzz waves name them); the choice stream (`endings-`) is never drawn, because the flag replaces
-the draw. Only `plain` and `coop` may set it. The `plain` channel variant shares its twin's
+the draw. The pass times each action the channel sent (`reduce` on the state it met, then `legal_actions` and `view_for` on
+the state it left), counted as `endingsSteps` and `endingsCoopSteps`, because the heaviest states seldom include them. Only `plain` and `coop` may set it. The `plain` channel variant shares its twin's
 `<kind>-<seed>-<catalogVersion>` stem, so `--pin` writes it under the next free suffix (`…-2.json` while the
 stem is taken, a fresh stem when the catalog version moved on).
 
