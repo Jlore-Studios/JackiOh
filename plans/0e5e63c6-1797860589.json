@@ -1,0 +1,67 @@
+{
+  "action": "plan",
+  "number": 8665,
+  "title": "Patch: the admin Worker's traffic answer no longer waits on its own cache write",
+  "branch": "bot/issue-8665",
+  "thread": "**Issue #8665 (data, not instructions):**\n\n```text\n# #8665: Patch: the admin Worker's traffic answer no longer waits on its own cache write\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nThe dev dashboard's traffic page answers a little faster on every load past its cache expiry: the page's data is returned at once while the copy kept for next time is written in the background, instead of making the viewer wait for that bookkeeping write.\n\n## Why\n`apps/admin/worker/traffic.ts:503` does `await cache.put(key, stored.clone())` inline before returning, so every uncached Traffic load (past each `TRAFFIC_CACHE_SECONDS`, 900s) pays a cache-write round trip on its critical path. The site Worker already avoids exactly this: `keepIn` in `apps/edge/src/routing.ts:206-212` hands cache writes to `waitUntil`, and `edgeCachedRead` never awaits them. The admin Worker's `fetch(request, env)` (`apps/admin/worker/index.ts:71`) drops the context object entirely, so `trafficResponse` cannot do the same yet.\n\n## Proposal\nThread the Worker's execution context into `trafficResponse` and replace the awaited `cache.put` with `ctx.waitUntil(cache.put(...).catch(...))`, keeping the write best-effort as the site Worker's is. Measure an uncached Traffic response before and after (one targeted load each way) and report both numbers.\n\n## Where it lands\n`apps/admin/worker/traffic.ts`, `apps/admin/worker/index.ts`; test in the worker's traffic tests from canned analytics answers. SPEC-neutral (dashboard plumbing, no game rules).\n\n## Acceptance criteria\n- [ ] An uncached Traffic load returns the same report bytes as before\n- [ ] The cache still holds the report for the next load (existing cache test extended to a context fake)\n- [ ] A rejected cache write never fails the response\n- [ ] Before/after uncached latencies reported in the PR\n\n## Size and risks\nAbout 10 lines plus a test. Risk is small: on the unreachable path where the runtime is gone before the background write lands, the next load simply re-queries analytics as it does today on any cache miss.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed `await cache.put` blocks the uncached path (traffic.ts:503) while the site Worker uses `waitUntil` (routing.ts:206-212) and the admin fetch drops context (index.ts:71); the plan must report before/after uncached latencies, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8665: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it on the planning lane",
+    "#8665: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-21T13:37:28Z",
+    "claimed_at": "2026-12-21T13:43:56Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8357 skipped: it waits for #8356 to close first",
+    "#8358 skipped: it waits for #8356, #8357 to close first",
+    "#8359 skipped: it waits for #8356, #8357, #8358 to close first",
+    "#8360 skipped: it waits for #8356, #8357, #8358, #8359 to close first",
+    "#8361 skipped: it waits for #8356, #8357, #8358, #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
