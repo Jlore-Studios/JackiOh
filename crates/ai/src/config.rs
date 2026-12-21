@@ -1876,7 +1876,9 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
         lucky: 0.2,
         immune_to_spells: 1.0,
         // #841: untuned, conservative starts. R783000: Ranged spares its attacks the strike back, as First
-        // Strike spares a kill's, but guards nothing on defense: half First Strike's worth.
+        // Strike spares a kill's, but guards nothing on defense: half First Strike's worth. #8645: 1.0 on
+        // 400 games on improve-dev, 211-189, edge +0.055 (-0.001 to +0.111), 33 decided (22–11), 103
+        // diverged vs control 6183cae9c: reverted.
         ranged: 0.5,
         // R783002: `face_threat` and the reply already count the reach Flying denies ground attackers, so
         // on its own it is worth what Trample is.

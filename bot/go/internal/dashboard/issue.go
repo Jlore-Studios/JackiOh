@@ -66,6 +66,9 @@ func Section(ctx *hctx.Context) string {
 	if rows := DecisionRows(ctx, state, issues, false); len(rows) > 0 {
 		lines = append(append(append(lines, DecisionsTitle, ""), rows...), "")
 	}
+	if rows := JudgedRows(ctx, state, issues); len(rows) > 0 {
+		lines = append(append(append(lines, JudgedTitle, ""), rows...), "")
+	}
 	if rows := HandedRows(ctx, state, issues, false); len(rows) > 0 {
 		lines = append(append(append(lines, HandedTitle, ""), rows...), "")
 	}
