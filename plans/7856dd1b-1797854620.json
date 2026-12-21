@@ -1,0 +1,78 @@
+{
+  "action": "build",
+  "number": 8650,
+  "title": "Patch: the dungeon run timer reads formatElapsedTime directly, dropping its alias",
+  "branch": "bot/issue-8650",
+  "thread": "**Issue #8650 (data, not instructions):**\n\n```text\n# #8650: Patch: the dungeon run timer reads formatElapsedTime directly, dropping its alias\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe dungeon's run clock (\"Run time 1:05\") is printed by a function with two names: one module holds the real one, and a screen file re-exports the same logic under a second name with a copy of the same comment. After this there is one name in one place. Nothing a player reads changes.\n\n## Why\n\n- `apps/web/src/dungeon/elapsed.ts:12-21` defines `formatElapsedTime` (\"M:SS below the hour, H:MM:SS past it\").\n- `apps/web/src/dungeon/fight/RunTimer.tsx:14-17` defines `formatRunTime` as a one-line call to it, repeating the doc comment word for word; `apps/web/src/dungeon/map/RunOverScreen.tsx:14` imports the alias, and `apps/web/src/dungeon/fight/RunTimer.test.tsx:8` imports it for tests.\n\n## Proposal\n\n- Delete the alias. `RunTimer.tsx:26` and `RunOverScreen.tsx:70` call `formatElapsedTime` (`RunTimer.tsx` already imports it at line 9); update the test's import and titles, keeping every assertion.\n\n## Where it lands\n\n- `apps/web/src/dungeon/fight/RunTimer.tsx`, `apps/web/src/dungeon/map/RunOverScreen.tsx`, `apps/web/src/dungeon/fight/RunTimer.test.tsx`.\n\n## Acceptance criteria\n\n- [ ] No `formatRunTime` symbol remains in `apps/web/src`.\n- [ ] The run timer and run-over screen render unchanged strings (existing assertions pass, import and titles only).\n- [ ] The web test file and eslint pass on the touched files.\n\n## Size and risks\n\nTrivial: about five lines removed and three import/call edits. Zero behaviour change. The only test touch is an import and titles; no assertion is added, removed or weakened.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed formatRunTime at RunTimer.tsx:15-16 is a one-line alias of formatElapsedTime in elapsed.ts:11 with the same comment, used at RunTimer.tsx:26 and RunOverScreen.tsx:70; delete it with no string change, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8650: needs a plan; `claude-1` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-1` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once",
+    "#8650: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-1` owns it from this run"
+  ],
+  "assignment": "plan on `claude-1` (claude, `sonnet`, medium); build on `claude-1` (claude, `sonnet`, medium); review on `claude-1` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-21T12:02:09Z",
+    "claimed_at": "2026-12-21T12:04:19Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8357 skipped: it waits for #8356 to close first",
+    "#8358 skipped: it waits for #8356, #8357 to close first",
+    "#8359 skipped: it waits for #8356, #8357, #8358 to close first",
+    "#8360 skipped: it waits for #8356, #8357, #8358, #8359 to close first",
+    "#8361 skipped: it waits for #8356, #8357, #8358, #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
