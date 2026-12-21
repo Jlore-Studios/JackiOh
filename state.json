@@ -78260,17 +78260,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "1": {
-        "area": "ai",
-        "count": 4,
-        "last_run": "2026-12-21T12:40:40Z",
-        "provider": "muse-4",
-        "rejudge": [],
-        "run_id": "50802795127",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "survey_on_at": "2026-12-21T12:40:40Z",
     "taken_asks": []
   },
