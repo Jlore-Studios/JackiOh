@@ -50273,10 +50273,13 @@
         ],
         "building": [],
         "ends": "2026-12-21T18:42:12Z",
+        "lifted": true,
+        "lifted_at": "2026-12-21T19:02:22Z",
         "paths": [
           "crates/cards/src/history.rs"
         ],
-        "since": "2026-12-21T16:42:12Z"
+        "since": "2026-12-21T16:42:12Z",
+        "why": "it waited 120 minutes behind #8542, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
