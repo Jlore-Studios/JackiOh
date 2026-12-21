@@ -5,6 +5,7 @@
 //! by one Asteroid per trigger, in size order; the trigger count is its own memory, which leaving the field
 //! resets (R78), and a trigger with no open zone still counts. `script_before_5382` keeps all four from the
 //! first trigger for replays (R767000).
+//! R8686001 (R2476000): the largest Asteroid its next trigger may summon shows after "incrementally better".
 
 use jackioh_engine::prelude::*;
 
@@ -29,6 +30,18 @@ fn pool(ctx: &EffectContext<'_>) -> (usize, &'static [&'static str]) {
     (done, &ASTEROIDS[..(done + 1).min(ASTEROIDS.len())])
 }
 
+/// R8686001: the largest Asteroid its next trigger may summon.
+fn preview() -> PreviewHook {
+    condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
+        if ctx.zone != ConditionZone::Field {
+            return vec![];
+        }
+        let done = ctx.self_.memory.get(TRIGGERS).and_then(Value::as_u64).and_then(|done| usize::try_from(done).ok());
+        let top = ASTEROIDS[done.unwrap_or(0).min(ASTEROIDS.len() - 1)];
+        vec![card_preview(ctx.state, "incrementally better", Some((top, ctx.radiant)))]
+    })
+}
+
 /// `grows`: the grown pool, else all four.
 fn face(radiant: bool, grows: bool) -> Script {
     Script {
@@ -48,6 +61,7 @@ fn face(radiant: bool, grows: bool) -> Script {
                 remember(json_as(json!({ "key": TRIGGERS, "value": done + 1 }))),
             ]
         })),
+        preview: grows.then(preview),
         ..Script::default()
     }
 }
@@ -260,6 +274,33 @@ mod tests {
                 assert!(summoned[0].2, "{seed}: a Radiant Asteroid");
                 assert_eq!(summoned[0].0, P1, "{seed}");
             }
+        }
+    }
+
+    mod r8686001_shows_what_it_remembers {
+        use super::*;
+        fn board(def: Value) -> Scenario {
+            scenario(json!({
+                "seed": "remembered",
+                "p1": { "backrow": [def], "hand": [FILLER, FILLER], "library": crate::filler(4), "mana": 10 },
+                "p2": idle(),
+            }))
+        }
+
+        fn named(s: &Scenario, def_id: &str) -> Vec<(String, i32, Option<String>)> {
+            let name = jackioh_engine::catalog::def_of(Some(s.state()), def_id).name.clone();
+            vec![("incrementally better".to_string(), 1, Some(name))]
+        }
+
+        #[test]
+        fn r8686001_it_shows_the_largest_asteroid_its_next_trigger_may_summon() {
+            let mut s = board(json!({ "def": super::super::ID, "faceUp": true }));
+            let id = s.card(super::super::ID).id.clone();
+            assert_eq!(crate::preview_seen(&s, P1, &id), named(&s, super::super::ASTEROIDS[0]));
+            crate::remembering(&mut s, &id, super::super::TRIGGERS, json!(2));
+            assert_eq!(crate::preview_seen(&s, P2, &id), named(&s, super::super::ASTEROIDS[2]));
+            crate::remembering(&mut s, &id, super::super::TRIGGERS, json!(9));
+            assert_eq!(crate::preview_seen(&s, P1, &id), named(&s, super::super::ASTEROIDS[3]));
         }
     }
 }

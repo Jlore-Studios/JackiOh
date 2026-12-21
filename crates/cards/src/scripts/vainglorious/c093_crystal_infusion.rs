@@ -1,5 +1,6 @@
 //! SPEC §8.16 VG #93 Crystal Infusion (R5865100, R71, R2179002, R7773002).
 //! S+ #74's first-play trigger: a fresh copy of its controller's first damaging Spell each turn, cheaper.
+//! R8686001 (R2476000): whether this turn's copy is spent shows after "your first damaging Spell each turn".
 
 use jackioh_engine::prelude::*;
 
@@ -49,9 +50,26 @@ fn first_damaging_spell(radiant: bool) -> TriggerDef {
     })
 }
 
+/// R8686001: whether this turn's copy is spent.
+fn preview() -> PreviewHook {
+    condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
+        if ctx.zone != ConditionZone::Field {
+            return vec![];
+        }
+        let spent = i32::from(ctx.self_.memory.get(COPIED_TURN) == Some(&json!(ctx.state.turn)));
+        vec![PreviewValue {
+            label: "your first damaging Spell each turn".to_string(),
+            value: spent,
+            display: Some(format!("{spent}/1")),
+            ids: None,
+        }]
+    })
+}
+
 fn face(radiant: bool) -> Script {
     Script {
         triggers: vec![first_damaging_spell(radiant)],
+        preview: Some(preview()),
         ..Script::default()
     }
 }
@@ -166,6 +184,30 @@ mod tests {
         #[test]
         fn it_gives_spell_damage_1_from_the_backrow() {
             adds_spell_damage(true);
+        }
+    }
+
+    mod r8686001_shows_what_it_remembers {
+        use super::*;
+        fn board(def: Value) -> Scenario {
+            scenario(json!({
+                "seed": "remembered",
+                "p1": { "backrow": [def], "hand": [FILLER, FILLER], "library": crate::filler(4), "mana": 10 },
+                "p2": idle(),
+            }))
+        }
+
+        #[test]
+        fn r8686001_it_shows_whether_this_turns_offer_is_spent() {
+            let mut s = board(json!({ "def": super::super::ID, "faceUp": true }));
+            let id = s.card(super::super::ID).id.clone();
+            let shown = |spent: i32| vec![("your first damaging Spell each turn".to_string(), spent, Some(format!("{spent}/1")))];
+            assert_eq!(crate::preview_seen(&s, P1, &id), shown(0));
+            let turn = s.state().turn;
+            crate::remembering(&mut s, &id, super::super::COPIED_TURN, json!(turn));
+            assert_eq!(crate::preview_seen(&s, P2, &id), shown(1));
+            crate::remembering(&mut s, &id, super::super::COPIED_TURN, json!(turn - 1));
+            assert_eq!(crate::preview_seen(&s, P1, &id), shown(0));
         }
     }
 }
