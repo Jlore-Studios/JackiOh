@@ -49793,7 +49793,8 @@
     "8678": {
       "owner": "muse-1",
       "owner_since": "2026-12-21T15:24:33Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "8af3bafc6a14f9f3",
@@ -76250,13 +76251,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T18:42:59Z",
-        "number": 4767,
-        "title": "Patch: seedGame checks the route resolved its fixture decks",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-24T13:50:10Z",
         "number": 4730,
         "title": "Patch: a banned account's open queue tickets pair with no one",
@@ -77647,6 +77641,13 @@
         "at": "2026-12-21T15:23:46Z",
         "number": 8677,
         "title": "Patch: the Duos-less WASM stubs answer their refusal test in the workspace build",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-21T15:24:40Z",
+        "number": 8678,
+        "title": "Patch: the board's leftover per-render face crossings memoize on what they draw",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
