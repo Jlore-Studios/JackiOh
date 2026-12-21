@@ -10,13 +10,15 @@ import { fileURLToPath } from "node:url";
 
 import { CATALOG } from "@jackioh/cards";
 import type { GameEvent, PlayerId } from "@jackioh/shared";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ANIMATIONS, SET_PIECE_SKIP_HINT_MS, TAKEOVER_HOLD_MS, TAKEOVER_SET_PIECE } from "./animations.ts";
 import { CatalogContext, lookupFromDefs } from "./catalog.ts";
 import Game, { type GameProps } from "./Game.tsx";
 import { resetFxSettingsForTests, setFxSettings } from "../fx/settings.ts";
+import { KBD_TESTID } from "../shortcuts/Kbd.tsx";
+import { TOUCH_ONLY_QUERY } from "../shortcuts/shortcuts.ts";
 import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
 import { baseView, withEvents } from "../test/fixtures.ts";
 import { readRootVar } from "./rootVars.ts";
@@ -63,7 +65,7 @@ describe("R2785000 a set piece on the board", () => {
   it("R2785000 a click on the board skips the hold and the board catches up at once; the click reaches no control", () => {
     const game = playOut(ZEPHRYS);
     expect(game).toHaveAttribute("data-set-piece", TAKEOVER_SET_PIECE);
-    expect(screen.getByTestId(SKIP_HINT)).toHaveTextContent("Tap to skip");
+    expect(screen.getByTestId(SKIP_HINT)).toHaveTextContent("Tap or press Space to skip");
     expect(animating()).not.toBeNull();
 
     const zone = screen.getByTestId("zone-you-units-1");
@@ -104,6 +106,37 @@ describe("R2785000 a set piece on the board", () => {
     expect(fireEvent.keyUp(document, { key: " " })).toBe(false);
     expect(fireEvent.keyDown(document, { key: " " })).toBe(true);
     expect(fireEvent.keyUp(document, { key: " " })).toBe(true);
+  });
+
+  it("R2785000 the skip hint names Space where a key exists", () => {
+    playOut(ZEPHRYS);
+    const hint = screen.getByTestId(SKIP_HINT);
+    expect(hint).toHaveTextContent("Tap or press Space to skip");
+    expect(within(hint).getByTestId(KBD_TESTID)).toHaveTextContent(/^Space$/u);
+  });
+
+  it("R2785000 a touch-only device keeps the Tap to skip hint", () => {
+    vi.spyOn(window, "matchMedia").mockImplementation(
+      (query: string) =>
+        ({
+          media: query,
+          matches: query === TOUCH_ONLY_QUERY,
+          onchange: null,
+          addListener: () => undefined,
+          removeListener: () => undefined,
+          addEventListener: () => undefined,
+          removeEventListener: () => undefined,
+          dispatchEvent: () => false,
+        }) as unknown as MediaQueryList,
+    );
+    try {
+      playOut(ZEPHRYS);
+      const hint = screen.getByTestId(SKIP_HINT);
+      expect(hint).toHaveTextContent(/^Tap to skip$/u);
+      expect(within(hint).queryByTestId(KBD_TESTID)).toBeNull();
+    } finally {
+      vi.restoreAllMocks();
+    }
   });
 
   it("R2785000 data-animating stays on through the hold", () => {

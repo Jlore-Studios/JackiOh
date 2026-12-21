@@ -50,7 +50,7 @@ import GigaPlacement from "./GigaPlacement.tsx";
 import { glowAttr, hasMovesLeft, type GlowAttr } from "./glow.ts";
 import { HoveredHandCardProvider } from "./hoveredHandCard.tsx";
 import { revealedOpponentHand } from "./reveal.ts";
-import { CardListPreview, CardListSheet, useInspectTrigger, type CardListEntry, type InspectOverlayState } from "../cards/index.ts";
+import { CardListPreview, CardListSheet, useInspectTrigger, type CardListDescriptor, type CardListEntry, type CardListSource, type FaceModel, type InspectOverlayState } from "../cards/index.ts";
 import { SettingsButton, useSetting } from "../settings/index.ts";
 import AudioToggle from "../audio/AudioToggle.tsx";
 import { getAudioEngine } from "../audio/engine.ts";
@@ -281,7 +281,7 @@ function pileLabel(title: string, count: number, order: string | undefined): str
 }
 
 /**
- * #5136: whether `browseEntries` lists anything, decided without building a face. A long game's piles
+ * #5136: whether `browseSource` lists anything, decided without building a face. A long game's piles
  * hold dozens of cards and each face is a call into the face model, so the list itself is built only
  * when it is drawn (the preview or the sheet), never on each render of the board.
  */
@@ -297,32 +297,52 @@ function orderOf(browse: PileBrowse): string | undefined {
   return browse.kind === "library" ? t(LIBRARY_ORDER) : undefined;
 }
 
-/** The pile's list as drawn; `listsAny` says, without building it, whether it holds an entry. */
-function browseEntries(lookup: CardLookup | null, browse: PileBrowse, plays?: PilePlays): CardListEntry[] {
-  const entries: CardListEntry[] = [];
+/**
+ * #8626: the pile's lazy list as drawn: faceless descriptors for the whole pile plus a face
+ * builder over them. `listsAny` says, without building a face, whether it holds an entry;
+ * the preview builds faces for at most its capped rows and the sheet for its mounted rows.
+ */
+function browseSource(lookup: CardLookup | null, browse: PileBrowse, plays?: PilePlays): CardListSource {
   if (browse.kind === "library") {
+    const descriptors: CardListDescriptor[] = [];
+    const faced: ({ defId: string; radiant: boolean; created: boolean } | null)[] = [];
     for (const entry of browse.library.cards) {
-      const face = namedFace(lookup, browse.view, { defId: entry.defId, radiant: entry.radiant });
-      if (face !== null) {
-        if (entry.created === true) face.created = true;
-        const created = entry.created === true ? ":created" : "";
-        entries.push({ key: `${entry.defId}:${entry.radiant ? "radiant" : "base"}${created}`, face, count: entry.count });
-      }
+      if (!hasFace(entry.defId)) continue;
+      const created = entry.created === true;
+      descriptors.push({
+        key: `${entry.defId}:${entry.radiant ? "radiant" : "base"}${created ? ":created" : ""}`,
+        count: entry.count,
+      });
+      faced.push({ defId: entry.defId, radiant: entry.radiant, created });
     }
     if (browse.library.unknown > 0) {
-      entries.push({ key: "unknown", face: null, count: browse.library.unknown, ...(browse.back === undefined ? {} : { back: browse.back }) });
+      descriptors.push({ key: "unknown", count: browse.library.unknown, ...(browse.back === undefined ? {} : { back: browse.back }) });
+      faced.push(null);
     }
-    return entries;
+    const faceAt = (at: number): FaceModel | null => {
+      const args = faced[at];
+      if (args === undefined || args === null) return null;
+      const face = namedFace(lookup, browse.view, { defId: args.defId, radiant: args.radiant });
+      if (face !== null && args.created) face.created = true;
+      return face;
+    };
+    return { descriptors, faceAt, view: browse.view, lookup };
   }
   // Newest first: a pile grows at its end (the engine appends each card that lands in it).
+  const descriptors: CardListDescriptor[] = [];
+  const faced: CardView[] = [];
   for (let at = browse.cards.length - 1; at >= 0; at -= 1) {
     const card = browse.cards[at];
-    const face = card === undefined ? null : listedFace(lookup, browse.view, card);
-    if (card === undefined || face === null) continue;
+    if (card === undefined || !hasFace(card.defId)) continue;
     const play = playFor(plays, card.instanceId);
-    entries.push(play === undefined ? { key: card.instanceId, face } : { key: card.instanceId, face, play });
+    descriptors.push(play === undefined ? { key: card.instanceId } : { key: card.instanceId, play });
+    faced.push(card);
   }
-  return entries;
+  const faceAt = (at: number): FaceModel | null => {
+    const card = faced[at];
+    return card === undefined ? null : listedFace(lookup, browse.view, card);
+  };
+  return { descriptors, faceAt, view: browse.view, lookup };
 }
 
 function Pile({
@@ -381,11 +401,11 @@ function Pile({
       : {
           key: `pile-${regionId}`,
           render: ({ mode, anchor, close }: InspectOverlayState) => {
-            const entries = browseEntries(lookup, listing, plays);
+            const source = browseSource(lookup, listing, plays);
             return mode === "hover" ? (
-              <CardListPreview title={title} entries={entries} anchor={anchor} {...orderNote} />
+              <CardListPreview title={title} source={source} anchor={anchor} {...orderNote} />
             ) : (
-              <CardListSheet title={title} entries={entries} onClose={close} {...orderNote} />
+              <CardListSheet title={title} source={source} onClose={close} {...orderNote} />
             );
           },
         },

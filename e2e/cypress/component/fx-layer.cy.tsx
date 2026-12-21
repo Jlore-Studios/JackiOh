@@ -262,7 +262,7 @@ describe("R2785000 a set piece is skipped on a real board", () => {
         cy.then(() => rerender(board(withEvents(view, events))));
       });
       cy.get(GAME).should("have.attr", "data-set-piece", "takeover");
-      cy.get('[data-testid="set-piece-skip"]').should("contain.text", "Tap to skip");
+      cy.get('[data-testid="set-piece-skip"]').should("contain.text", "Tap or press Space to skip");
       cy.then(skip);
       // At once: far inside what is left of the hold, the board has caught up and the takeover is gone.
       cy.get("[data-animating]", { timeout: 300 }).should("not.exist");

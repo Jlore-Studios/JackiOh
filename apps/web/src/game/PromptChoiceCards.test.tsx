@@ -375,6 +375,9 @@ describe("#2646 route 1: an engine prompt's short choices are choice cards", () 
     expect(screen.getByTestId(BADGE_BUBBLE_TESTID)).toHaveTextContent(label);
     expect(glyph).toHaveAttribute("title", label);
     expect(onAction, "the tap reads without choosing").not.toHaveBeenCalled();
+    // #8623: a press on the bubble itself stops there too; it crosses no portal to the option beneath.
+    fireEvent.click(screen.getByTestId(BADGE_BUBBLE_TESTID));
+    expect(onAction, "a tap on the bubble picks nothing either").not.toHaveBeenCalled();
   });
 
   it("R2646000 an engine mode prompt names its asking card in its dialog's name and reads each option's words off it", () => {

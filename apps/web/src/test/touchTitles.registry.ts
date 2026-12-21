@@ -168,6 +168,8 @@ export const COMPONENT_TITLES: readonly { tag: string; where: string; forwards?:
   { tag: "BackLink", where: "the top bar's printed page title" },
   { tag: "CardListPreview", where: "the hover list's heading" },
   { tag: "CardListSheet", where: "the list sheet's heading and aria-label" },
+  { tag: "CardListSheetEager", where: "the list sheet's heading and aria-label (CardListSheet's faced-entries path)" },
+  { tag: "CardListSheetLazy", where: "the list sheet's heading and aria-label (CardListSheet's lazy pile path)" },
   { tag: "Chip", forwards: true, where: "the deckbuilder chip passes it to its own button's hover title; FilterBar.tsx registers each call site" },
   { tag: "ConfirmLeaveMatch", where: "the dialog's h2 heading (passed to Dialog's printed title)" },
   { tag: "ControlButton", forwards: true, where: "the board's control passes it to its button's hover title; Board.tsx registers each call site" },

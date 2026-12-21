@@ -90,6 +90,8 @@ describe("R2126000 shortcut hints", () => {
     expect(shortcutText(SHORTCUTS.inspect, true)).toBe("I");
     expect(shortcutText(SHORTCUTS.inspect, false)).toBe("I");
     expect(shortcutText(SHORTCUTS.replayBackTurn, false)).toBe("Shift+←");
+    expect(shortcutText(SHORTCUTS.skipSetPiece, true)).toBe("Space");
+    expect(shortcutText(SHORTCUTS.skipSetPiece, false)).toBe("Space");
 
     render(<Kbd keys={SHORTCUTS.commandMenu} />);
     expect(screen.getByTestId(KBD_TESTID).textContent).toBe("Ctrl+K");

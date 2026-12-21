@@ -40,6 +40,14 @@ export const BACKDROP_PARTICLE_DELAY_STEP_MS = 430;
 export const MATCH_RANKS_READ_ATTEMPTS = 5;
 export const MATCH_RANKS_RETRY_MS = 1000;
 
+/**
+ * R336: a Conquest game's banner reads its series the same bounded way: a transport failure
+ * or a malformed body is read again, this many reads in all, this far apart, then settles
+ * silently. Only a well-formed `{ series: null }` latches "no series" at once.
+ */
+export const SERIES_BANNER_READ_ATTEMPTS = 5;
+export const SERIES_BANNER_RETRY_MS = 1000;
+
 /** #2645: board.css's two phone layouts, where the control bar keeps to one row. */
 export const PHONE_BAR_QUERY = PHONE_SHEET_QUERY;
 

@@ -2,7 +2,7 @@
 //! `add_random_from_catalog { query: { tags: [Potion] }, count }`: picks from the non-token Potion cards
 //! of shipped sets (R380, R1179003), no repeat until the pool runs out (R3563000); a crafted potion is transient and in no pool.
 //! Radiant adds them Radiant; count read via `param` (R386). R8341007: since #8341
-//! the pool takes the Potion tokens too (`withTokens`); R767000 keeps the token-free pool.
+//! the pool takes the Potion tokens too (`withTokens`); R767000 keeps the token-free pool. VG #32 joins it (R8341011).
 
 use jackioh_engine::effects::add_random_from_catalog;
 use jackioh_engine::prelude::*;
@@ -42,13 +42,14 @@ mod tests {
 
     const POUCH: &str = "meditativeplus-014";
     /// The Potion pool of shipped sets (R1179003): M+ #11 to #13, FvH #85, #86 and, since Vainglorious
-    /// ships (R8144000), VG #74, #75, #77 and #78.1 to #78.3 (R8341007).
-    const POTIONS: [&str; 11] = [
+    /// ships (R8144000), VG #74, #75, #77 and #78.1 to #78.3 (R8341007), and #32 (R8341011).
+    const POTIONS: [&str; 12] = [
         "meditativeplus-011",
         "meditativeplus-012",
         "meditativeplus-013",
         "felinorsvshumans-085",
         "felinorsvshumans-086",
+        "vainglorious-032",
         "vainglorious-074",
         "vainglorious-075",
         "vainglorious-077",
@@ -92,8 +93,8 @@ mod tests {
         }
     }
 
-    /// R3563000: one play's picks are different Potions while the pool of eleven lasts (R60's repeats no
-    /// longer stand for generated cards): two picks are two Potions, a Pouch Buffed to eleven brings each once.
+    /// R3563000: one play's picks are different Potions while the pool of twelve lasts (R60's repeats no
+    /// longer stand for generated cards): two picks are two Potions, a Pouch Buffed to twelve brings each once.
     #[test]
     fn r1179003_r3563000_the_picks_are_distinct_until_the_pool_runs_out() {
         crate::register_all();
@@ -113,7 +114,7 @@ mod tests {
                 step_param(s.card_mut(POUCH), "cards", 1);
             }
             s.play(POUCH, json!({}));
-            // Eleven do not fit beside the Filler in a hand of ten: the last two burn (§2.4), each still a pick.
+            // Twelve do not fit beside the Filler in a hand of ten: the last three burn (§2.4), each still a pick.
             let burned = s.last_events().iter().filter_map(|event| match event {
                 GameEvent::Burned { def_id, owner, .. } if *owner == P1 => Some(def_id.clone()),
                 _ => None,
@@ -127,7 +128,7 @@ mod tests {
     }
 
     #[test]
-    fn r8341007_once_the_set_ships_the_pool_is_the_eight_printed_potions_and_the_three_potion_tokens() {
+    fn r8341007_r8341011_once_the_set_ships_the_pool_is_the_nine_printed_potions_and_the_three_potion_tokens() {
         crate::register_all();
         // With no preview the pool is the shipped sets' Potions, tokens included (R1179003, R8341007), so
         // the Pouch adds two of them rather than fizzling.

@@ -656,6 +656,7 @@ describe("#6028 the route in the Worker", () => {
     worker.fetch(
       new Request(`https://admin.jackioh.com${PIPELINE_PATH}`, { method, headers: token === null ? {} : { [ACCESS_TOKEN_HEADER]: token } }) as Parameters<typeof worker.fetch>[0],
       env,
+      { waitUntil: (): void => undefined, passThroughOnException: (): void => undefined } as unknown as ExecutionContext,
     );
 
   it("is never forwarded by `forwards`, whatever the method, though `/api/admin/` is", () => {

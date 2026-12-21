@@ -430,6 +430,14 @@ async function serveKept(kept: Response): Promise<Response> {
   return new Response(await kept.clone().arrayBuffer(), { status: kept.status, headers });
 }
 
+async function keepReport(cache: Cache, key: string, copy: Response): Promise<void> {
+  try {
+    await cache.put(key, copy);
+  } catch (error) {
+    console.warn("admin.traffic_cache_unwritten", error);
+  }
+}
+
 /**
  * Answers `request` (`GET /api/admin/traffic?days=…`): the cached report, or one GraphQL query's.
  * The Access check already ran in `worker/index.ts`, as #6022's does.
@@ -437,6 +445,7 @@ async function serveKept(kept: Response): Promise<Response> {
 export async function trafficResponse(
   request: Request,
   env: { CF_ANALYTICS_TOKEN?: string },
+  ctx: Pick<ExecutionContext, "waitUntil">,
   zoneTag: string = ZONE_TAG,
 ): Promise<Response> {
   const daysParam = new URL(request.url).searchParams.get("days") ?? "7";
@@ -500,6 +509,6 @@ export async function trafficResponse(
     },
   });
   // Successful answers only: a missing token or a failed query retries on the next refresh.
-  await cache.put(key, stored.clone());
+  ctx.waitUntil(keepReport(cache, key, stored.clone()));
   return serveKept(stored);
 }
