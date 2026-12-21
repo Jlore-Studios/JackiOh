@@ -49102,7 +49102,8 @@
     "8665": {
       "owner": "muse-4",
       "owner_since": "2026-12-21T13:37:02Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "8af3bafc6a14f9f3",
@@ -75539,13 +75540,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T18:08:41Z",
-        "number": 6241,
-        "title": "Patch: the daily scene and Alt art component specs read each set's pass and counts from the module the per-pull-request art tests hold, as set-scenes now does",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T18:07:11Z",
         "number": 6239,
         "title": "Patch: the ladder bots are calibrated again now that the AI deals itself Stinkyscape++",
@@ -76935,6 +76929,13 @@
         "at": "2026-12-21T13:37:18Z",
         "number": 8664,
         "title": "Patch: the dashboard's Complete quest button re-checks its quest before sending",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-21T13:37:26Z",
+        "number": 8665,
+        "title": "Patch: the admin Worker's traffic answer no longer waits on its own cache write",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
