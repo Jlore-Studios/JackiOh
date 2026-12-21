@@ -1,0 +1,78 @@
+{
+  "action": "plan",
+  "number": 8644,
+  "title": "Patch: screen the AI's hero-affliction price at full value",
+  "branch": "bot/issue-8644",
+  "thread": "**Issue #8644 (data, not instructions):**\n\n```text\n# #8644: Patch: screen the AI's hero-affliction price at full value\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe practice opponent discounts damage that has not landed yet: a point of Burn or Toxic ticking on a hero counts for half a point of health now. This screens counting it whole instead. A player would notice an opponent that respects its own and the player's ticking heroes more, for example finishing a game with the burn already on the hero rather than trading a unit away first.\n\n## Why\n\n`crates/ai/src/config.rs:2018-2026` (R3822000) says the affliction weights are untuned starts, records that #5006 screened `unit_affliction` at 1.0 (inconclusive, scenes hold 0.5), and states `unit_doomed` and `hero_affliction` are unscreened. The hero knob is a different code path from the screened unit one: `crates/ai/src/evaluate.rs:2062-2167` (`hero_ticks`, `hero_side`) prices the hero's coming ticks in every evaluation, and `crates/ai/src/candidates.rs:2811` prices them again in the reply's hit valuation. This overlaps none of the open AI work (#8631 fixes named weak cards, #8606 the mulligan, #8619 the face-down price, #8617 slow steps, #8618 the placeholder panic) and none of the rejected affliction suggestions (#5006 screened the unit knob, #4338 is attack valuation, #1283 is lethal against traps).\n\n## Proposal\n\nChange `AI_EVAL.hero_affliction` from 0.5 to 1.0 in `crates/ai/src/config.rs` and run one deal screen against a control built from the committed tip (`cargo jackioh arena --a self --b bin:<control> --set improve-dev`, 400 games floor, size fixed in advance per `training/improve.md`). Keep the change only when the paired edge's low end is above 0; otherwise revert. Record the tally, decided split and diverged count in the knob's config comment and the pull request.\n\n## Where it lands\n\n`crates/ai/src/config.rs` (`AI_EVAL.hero_affliction`); SPEC \u00a79.9 with R3822000 and R4064000; scenes in `crates/ai/tests/ai/affliction_threat.rs`.\n\n## Acceptance criteria\n\n- [ ] The screen ran once at the pre-declared size with tally, decided (wonBoth-lostBoth) and diverged counts recorded in the knob comment and the pull request\n- [ ] Kept only if `edgeLow` is above 0, reverted otherwise, never re-screened for a better read\n- [ ] `cargo test -p jackioh-ai` and `cargo clippy -p jackioh-ai --all-targets -- -D warnings` pass\n- [ ] The affliction scenes and the practice-claim fixture still pass (fixture re-recorded with the change if it moves, per `training/README.md`)\n- [ ] The tutorial and practice suites from `training/improve.md` (Beyond the screen) pass\n\n## Size and risks\n\nSmall diff, medium effort: one constant plus a 400-game screen. Main risk is an inconclusive screen if too few dev deals hinge on hero ticks; then the tally is recorded as inconclusive and the change reverted. Rejected arm 0.75: it has no precedent, while 1.0 parallels #5006's screened arm on the sibling knob.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed crates/ai/src/config.rs:2026 leaves hero_affliction 0.5 unscreened and reply.rs:400-423 with evaluate.rs:2160-2168 price it, so the one deal screen decides keep or revert, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "bot",
+    "by": "muse-3"
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8644: needs a plan; `claude-3` (claude, `opus`, strong) writes it on the planning lane",
+    "#8644: handed off from its owner `muse-3` (its owner `muse-3` has no strong seat, which it needs); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "handoff": {
+    "at": "2026-12-21T11:28:52Z",
+    "family": "muse",
+    "kind": "draft",
+    "notes": "",
+    "provider": "muse-3",
+    "reason": "rated difficulty:hard, which needs a stronger model than this run's to plan it",
+    "trail": "- <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (The AI: its decisions or its search (crates/ai/src/)) decides it: the change retunes AI_EVAL.hero_affliction pricing in crates/ai/src/.\"} -->\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8644 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8644/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
+  },
+  "journal": "# Journal of #8644\n\nEvery night-bot run on #8644, and on the pull requests that close it, adds a section here when it ends, oldest first (`bot/harness/journal.py`). The next run reads the end of this file, as `.bot-journal.md` in its worktree, before it starts.\n\n<!-- jackioh-bot:run -->\n## 2026-12-21 11:36 UTC \u00b7 build #8644 \u00b7 `muse-3` \u00b7 planned\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/50790308790) on `muse-3` (`muse-spark-1.3-contributor` (medium)). It ended **planned**: rated difficulty:hard, which needs a stronger model than this run's to plan it\nModel calls: 1, 0.6 model minutes.\nIts work ended at `6dafa42f2715` on `bot/issue-8644`.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 11:27 | start | from `origin/main` |  | at `6dafa42f2715` |\n| 2 | 11:28 | plan (`muse-spark-1.3-contributor`) | plan the item before anyone builds it | 0.6 min | rated difficulty:hard and stopped there: above this seat |\n",
+  "usage_facts": {
+    "queued_at": "2026-12-21T11:22:43Z",
+    "claimed_at": "2026-12-21T11:38:53Z",
+    "previous_provider": "muse-3",
+    "handed_off": "handed off from `muse-3`: its owner `muse-3` has no strong seat, which it needs"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8000 skipped: it waits for #7983 to close first",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8357 skipped: it waits for #8356 to close first",
+    "#8358 skipped: it waits for #8356, #8357 to close first",
+    "#8359 skipped: it waits for #8356, #8357, #8358 to close first",
+    "#8360 skipped: it waits for #8356, #8357, #8358, #8359 to close first",
+    "#8361 skipped: it waits for #8356, #8357, #8358, #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
