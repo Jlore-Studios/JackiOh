@@ -44029,10 +44029,10 @@
       "votes": {
         "approvals": [],
         "builder": "claude",
-        "built_by": "claude-7",
+        "built_by": "claude-8",
         "rejections": [],
         "reviews": [],
-        "sha": "75f4d266d1091e3b342a36196603024f22982ab3",
+        "sha": "c0b1f277a6484a6d449be960c89f3420ee110611",
         "tiers": {}
       }
     },
