@@ -47118,7 +47118,8 @@
     "8619": {
       "owner": "muse-3",
       "owner_since": "2026-12-21T08:50:28Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "8af3bafc6a14f9f3",
@@ -73539,13 +73540,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-25T02:18:47Z",
-        "number": 4819,
-        "title": "Patch: a 1v1 replay's viewer offers Download JSON for the game's own replays, as its list rows and the Duos viewer already do",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-24T18:57:51Z",
         "number": 4769,
         "title": "Patch: the AI reads its Tipsy-blurred cards as blurred",
@@ -74935,6 +74929,13 @@
         "at": "2026-12-21T08:50:43Z",
         "number": 8618,
         "title": "Patch: the AI's search no longer panics on its own hidden placeholder",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-21T08:50:51Z",
+        "number": 8619,
+        "title": "Patch: tune the standing face-down price the trap-wait fix left untuned",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
