@@ -43808,7 +43808,8 @@
     "8538": {
       "owner": "muse-3",
       "owner_since": "2026-12-21T00:22:33Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8539": {
       "owner": "muse-3",
@@ -70218,13 +70219,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T10:36:36Z",
-        "number": 6197,
-        "title": "Patch: a forced-card comparison can deal the card on its Radiant face",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T09:15:27Z",
         "number": 6193,
         "title": "Patch: Cast on Discard shares the GIGA-aware room check",
@@ -71614,6 +71608,13 @@
         "at": "2026-12-21T00:21:31Z",
         "number": 8537,
         "title": "Patch: the perf smoke holds the Duos corpus to a richest forecast, as it holds the 1v1 one",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-21T00:22:50Z",
+        "number": 8538,
+        "title": "Patch: Disenchant stays reachable with drag to play off, through a bar like Trade's",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
