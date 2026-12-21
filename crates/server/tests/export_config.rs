@@ -201,6 +201,11 @@ fn constants() -> Vec<(&'static str, Value)> {
         ("BOT_MIN_ACTION_GAP_MS", json!(c::BOT_MIN_ACTION_GAP_MS)),
         ("BOT_API_DEPRECATION_DAYS", json!(c::BOT_API_DEPRECATION_DAYS)),
         ("BOT_REPORTS_PER_HOUR", json!(c::BOT_REPORTS_PER_HOUR)),
+        // R8356000, R8356001, R8356002, R8356004: what the puzzle screens show and wait on.
+        ("PUZZLE_PICK_SPREAD", json!(c::PUZZLE_PICK_SPREAD)),
+        ("PUZZLE_GUEST_PER_HOUR", json!(c::PUZZLE_GUEST_PER_HOUR)),
+        ("PUZZLE_MIN_MS_PER_ACTION", json!(c::PUZZLE_MIN_MS_PER_ACTION)),
+        ("PUZZLE_PLAYER_START_RATING", json!(c::PUZZLE_PLAYER_START_RATING)),
         ("BOT_CONDUCT_WINDOW_GAMES", json!(c::BOT_CONDUCT_WINDOW_GAMES)),
         ("BOT_CONDUCT_MIN_GAMES", json!(c::BOT_CONDUCT_MIN_GAMES)),
         ("BOT_CONDUCT_MIN_PERSON_GAMES", json!(c::BOT_CONDUCT_MIN_PERSON_GAMES)),
@@ -281,6 +286,7 @@ fn every_name_is_listed_once() {
             + 1
             + 1
             + 44
+            + 4
             - 69,
         "the 50 names the client imported from apps/server/src/config.ts, ROOM_CODE_FORMAT (R767), the \
          four USERNAME_* hints (R1432, R1435), the three WS_* heartbeat numbers (R1441), the play \
@@ -312,7 +318,8 @@ fn every_name_is_listed_once() {
          CLIENT_ERROR_STACK_MAX_CHARS, and #4669's TOTP_CODE_FORMAT (R4669000), and #6026's \
          ADMIN_DAILY_RANGES_DAYS (R6026000), #8412's WS_CLOSE_UNAUTHORIZED, WS_CLOSE_FORBIDDEN and \
          WS_CLOSE_NOT_FOUND (R148) and MATCH_VOIDED_CLOSE_CODE (R679), which the client no longer restates, \
-         and the Bot API's 40 (#7863's bots page and #7864's /developers)"
+         and the Bot API's 40 (#7863's bots page and #7864's /developers), and #8356's four puzzle numbers \
+         (R8356000, R8356001, R8356002, R8356004)"
     );
 }
 

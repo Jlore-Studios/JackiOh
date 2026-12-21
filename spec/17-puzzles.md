@@ -2,9 +2,9 @@
 
 Puzzles are a single-player mode of one-turn problems: a board is laid out mid-game, and the player has one turn to reach a goal on it (win this turn, clear the enemy's units, survive the enemy's reply, and so on). Every puzzle is one ordinary game of JackiOh's rules started from a laid-out position rather than from a deal, and a judge reads whether the turn played reached the goal. Its sub-modes, which later parts build on what is here, are the tiers' puzzles (Easy, Medium and Hard, each rated) and the Hall of Fame (tracker issue #8351).
 
-No card and no game rule knows about a puzzle, as none knows about a dungeon run ([[§15]]): the engine builds a game from a position ([[R8352000]]), stops it where the puzzle ends ([[R8352001]]), plays the enemy's reply by a frozen policy ([[R8352002]]) and shows both players everything ([[R8352003]]); `crates/run`'s module `puzzle` holds the puzzle itself, its judge ([[R8352004]]), its solver ([[§17.4]]), its generator and ratings ([[§17.5]]) and its serve check ([[§17.6]]), and `crates/run/README.md` is the contract. The practice machine plays a puzzle in the browser and asks the judge for its verdict ([[§17.7]]); `cargo jackioh puzzle solve` and `puzzle gen` run the solver and the generator, and nothing else calls them until later parts.
+No card and no game rule knows about a puzzle, as none knows about a dungeon run ([[§15]]): the engine builds a game from a position ([[R8352000]]), stops it where the puzzle ends ([[R8352001]]), plays the enemy's reply by a frozen policy ([[R8352002]]) and shows both players everything ([[R8352003]]); `crates/run`'s module `puzzle` holds the puzzle itself, its judge ([[R8352004]]), its solver ([[§17.4]]), its generator and ratings ([[§17.5]]) and its serve check ([[§17.6]]), and `crates/run/README.md` is the contract. The practice machine plays a puzzle in the browser and asks the judge for its verdict ([[§17.7]]); `cargo jackioh puzzle solve` and `puzzle gen` run the solver and the generator. The server keeps a pool of generated puzzles, serves them, judges each attempt and keeps the puzzle ratings ([[§17.8]], [[§17.9]]).
 
-Every number is a constant of `crates/run/src/config.rs`; a position's bounds and the policy's guard are the engine's, which that file names (`pub use`).
+Every number is a constant of `crates/run/src/config.rs`; a position's bounds and the policy's guard are the engine's, which that file names (`pub use`). The server's numbers for the pool, the attempts and the ratings are `crates/server/src/config.rs`'s, tabled in [[§17.8]].
 
 | Constant | What it holds | Where |
 | --- | --- | --- |
@@ -135,3 +135,35 @@ The generator (`puzzle::generate`, [[R8354000]]) makes a puzzle as a pure functi
 - **Undo and reset** ([[R8355001]]) fold the position again with the log less its last accepted action, or with none; either reopens a finished puzzle.
 - **The report** ([[R8355002]]) is the judge's verdict ([[§17.2]]) on the log, once the game has ended; `puzzle_judge` gives the browser the same verdict on any log.
 - **A dev route**, `/dev/puzzle`, served only in dev and e2e builds as `/dev/hotseat` is, plays a puzzle pasted or loaded as JSON on the normal board, End turn reading Submit, and shows the verdict. Players get nothing new.
+
+### 17.8 The pool and Infinite
+
+Infinite is the tiers' endless mode: the server serves a puzzle, the browser plays it on the practice machine ([[§17.7]]), and the server judges the Submit again and rates it. The server's half is `crates/server/src/puzzles/` and migration 0123's three tables: `puzzles` (every puzzle with its solution, its rating and whether it was retired), `puzzle_attempts` (each stored Submit) and `puzzle_profiles` (each player's puzzle rating and counters, the ones later parts fill among them). All three are server-only.
+
+- **Who** ([[R8356004]]). While `PUZZLES_OPEN` is off, every puzzle route answers 404 and the pool runs nothing, except under `E2E=1`. `/next` and `/attempts` take an active account or a guest, who sends no credential, is limited per address hash and leaves nothing stored. A bot token is refused on every puzzle route ([[§9.14]]).
+- **The pool** ([[R8356003]]). A supervised loop keeps each rating bucket of each tier stocked, generating off the runtime under the server's catalog version from seeds the server draws and stores. A pass runs a fixed number of seeds and keeps what they make, since the generator cannot aim at a bucket.
+- **The pick** ([[R8356000]]). `GET /api/puzzles/next?tier=` serves the account the unretired generated puzzle of the tier it has never attempted, nearest its rating clamped into the band, within ± `PUZZLE_PICK_SPREAD`; asking again serves the same one. Each pick passes the serve check first ([[§17.6]]): a retired puzzle is marked and the next tried, and a changed hash is stored. The solution never leaves with it.
+- **The attempt** ([[R8356001]]). `POST /api/puzzles/attempts` judges the log under the puzzle's catalog version, off the runtime, behind `PUZZLE_VERIFY_CONCURRENCY`. An account's first attempt on a puzzle is the rated one ([[§17.9]]). A solve counts once per puzzle in its tier's solved count. An attempt faster than `PUZZLE_MIN_MS_PER_ACTION` per action is judged but neither counted nor rated, and so is a solve after the solution was seen. `GET /api/puzzles/:id/solution` answers the stored line once the caller has attempted the puzzle, and marks it seen.
+
+| Constant | What it holds | Where |
+| --- | --- | --- |
+| `PUZZLES_OPEN` | Whether the puzzle routes answer and the pool fills outside e2e: false until part 16 of #8351 | [[R8356004]] |
+| `PUZZLE_POOL_BUCKET_WIDTH` | A rating bucket's width inside a band: 100 | [[R8356003]] |
+| `PUZZLE_POOL_LOW_WATER` | The fewest puzzles a bucket holds before the pool makes more, a strawman: 20 | [[R8356003]] |
+| `PUZZLE_GENERATE_CONCURRENCY` | Puzzles generated at once: 1 | [[R8356003]] |
+| `PUZZLE_GENERATE_PER_PASS` | Seeds a pass runs for a tier short of its low water, a strawman: 6 | [[R8356003]] |
+| `PUZZLE_POOL_PASS_MS` | The pool's sleep between passes: 60,000 | [[R8356003]] |
+| `PUZZLE_PICK_SPREAD` | How far from the clamped rating the pick looks: 150 | [[R8356000]] |
+| `PUZZLE_SERVE_TRIES` | Picks one request puts through the serve check before it answers 503: 5 | [[R8356000]] |
+| `PUZZLE_GUEST_PER_HOUR` | Puzzles, and attempts, a guest's address may ask for in an hour: 30 | [[R8356004]] |
+| `PUZZLE_ATTEMPTS_PER_HOUR` | Attempts an account may submit in an hour: 240 | [[R8356004]] |
+| `PUZZLE_VERIFY_CONCURRENCY` | Attempts judged at once: 2 | [[R8356001]] |
+| `PUZZLE_MIN_MS_PER_ACTION` | The least time per action of a counted or rated attempt, a strawman: 400 | [[R8356001]] |
+| `PUZZLE_SERVED_MEMORY_MAX` | The serves the server remembers, to time an attempt by its own clock: 20,000 | [[R8356001]] |
+| `PUZZLE_PLAYER_START_RATING` | A player's puzzle rating before any rated attempt: the ladder's start, 1000 | [[R8356002]] |
+| `PUZZLE_START_DEVIATION` | A new puzzle's rating deviation: the ladder's start, 350 | [[R8356002]] |
+
+### 17.9 Ratings
+
+- **One game per first attempt** ([[R8356001]]). An account's first attempt on a puzzle in Infinite or the Daily is one Glicko-2 game ([[R603]], `rate_game_scored`) between the player and the puzzle: 1 for a solve, 0 otherwise, each rated against the other's rating from before. The player's rating moves in `puzzle_profiles` and the puzzle's in `puzzles`. Every later attempt is unrated, and so is a first one under the speed floor, which still uses up the slot.
+- **Shown** ([[R8356002]]). Puzzle ratings are shown, unlike the ladder's hidden rating ([[R612]]): the player's own and each puzzle's, as whole numbers. A player starts at `PUZZLE_PLAYER_START_RATING`, and a puzzle at its generator's rating ([[§17.5]]) with `PUZZLE_START_DEVIATION`.

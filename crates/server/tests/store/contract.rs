@@ -415,6 +415,7 @@ pub const TRUNCATE: &str = "truncate
   public.stats_totals_generation,
   public.practice_claim_counts, public.daily_email_days, public.run_daily, public.admin_daily,
   public.bot_hour_counts, public.bot_arena_ratings, public.bot_arena_tickets, public.bot_arena_matches,
+  public.puzzle_attempts, public.puzzle_profiles, public.puzzles,
   public.tutorial_progress, public.player_settings,
   public.rated_games, public.bot_ratings, public.season_ranks, public.seasons,
   public.series, public.results, public.match_checkpoints, public.match_actions, public.tickets,
@@ -16215,5 +16216,215 @@ mod r7862000_bot_people {
         r7862004_a_tokens_ladder_rows_and_standings,
         r7862007_one_report_per_match_and_reporter_and_its_objection,
         r7862008_a_challenges_token,
+    );
+}
+
+mod r8356000_puzzles {
+    //! SPEC §17.8, §17.9 (migration 0123): the puzzles, their attempts and each player's row, through both
+    //! stores: the pick, the buckets, one rated and one counted attempt, and the cascade with a profile.
+
+    use super::*;
+    use jackioh_run::puzzle::{Puzzle, PuzzleSolution, Tier};
+    use jackioh_server::puzzles::{
+        AttemptMode, AttemptRow, PickQuery, Prior, PuzzleKind, PuzzleProfile, PuzzleRow,
+    };
+
+    fn puzzle(id: &str, tier: Tier, rating: f64) -> PuzzleRow {
+        let puzzle = Puzzle {
+            id: id.to_string(),
+            catalog_version: "v-test".to_string(),
+            generator_version: 1,
+            policy_version: jackioh_engine::puzzle::PuzzlePolicy::V1,
+            tier,
+            goal: jackioh_run::puzzle::Goal::ReachHealth { n: 7 },
+            position: from(json!({ "seed": "r8356000", "turn": 9, "active": "p1", "p2": { "health": 4 } })),
+            rating: rating.round() as i32,
+            solution: Some(PuzzleSolution { log: Vec::new(), final_hash: "hash".to_string() }),
+        };
+        let mut row = PuzzleRow::generated(puzzle, "seed", 10);
+        row.glicko.rating = rating;
+        row
+    }
+
+    fn attempt(profile_id: &str, puzzle_id: &str, rated: bool, counted: bool) -> AttemptRow {
+        AttemptRow {
+            id: id(),
+            profile_id: profile_id.to_string(),
+            puzzle_id: puzzle_id.to_string(),
+            mode: AttemptMode::Infinite,
+            rated,
+            solved: counted,
+            counted,
+            solution_seen: false,
+            log: Vec::new(),
+            client_ms: 5_000,
+            at: 20,
+            rush_run: None,
+        }
+    }
+
+    fn pick(profile: Option<&str>, offset: Option<i64>) -> PickQuery {
+        PickQuery {
+            tier: Tier::Easy,
+            profile: profile.map(str::to_string),
+            target: 1000.0,
+            low: 400.0,
+            high: 1000.0,
+            spread: 150.0,
+            offset,
+        }
+    }
+
+    fn picked(row: Option<PuzzleRow>) -> Option<String> {
+        row.map(|row| row.puzzle.id)
+    }
+
+    async fn r8356000_pick_skips_attempted_and_retired(harness: &StoreHarness) {
+        let [p1, p2] = active_profiles::<2>(harness).await;
+        for row in [
+            puzzle("p-990", Tier::Easy, 990.0),
+            puzzle("p-950", Tier::Easy, 950.0),
+            puzzle("p-900", Tier::Easy, 900.0),
+            puzzle("p-800", Tier::Easy, 800.0),
+            puzzle("p-medium", Tier::Medium, 1000.0),
+        ] {
+            assert!(q!(harness, puzzles_insert(&row)), "{}", harness.name);
+        }
+        let again = puzzle("p-990", Tier::Easy, 400.0);
+        assert!(!q!(harness, puzzles_insert(&again)), "{}: an id is taken once", harness.name);
+        let kept = q!(harness, puzzles_get("p-990")).expect("stored");
+        assert_eq!(kept, puzzle("p-990", Tier::Easy, 990.0), "{}: a row round-trips", harness.name);
+        assert_eq!(q!(harness, puzzles_get("p-none")), None, "{}", harness.name);
+
+        assert_eq!(picked(q!(harness, puzzles_pick(&pick(None, None)))), Some("p-990".to_string()));
+        assert_eq!(q!(harness, puzzles_pick_count(&pick(None, None))), 3, "{}", harness.name);
+        q!(harness, puzzles_retire("p-990", 30, "rules_changed"));
+        q!(harness, puzzles_retire("p-990", 40, "earlier_patch"));
+        let retired = q!(harness, puzzles_get("p-990")).expect("stored");
+        assert_eq!(
+            (retired.retired_at, retired.retired_reason.as_deref()),
+            (Some(30), Some("rules_changed"))
+        );
+        assert_eq!(picked(q!(harness, puzzles_pick(&pick(Some(&p1.id), None)))), Some("p-950".to_string()));
+        q!(harness, puzzle_profiles_lock(&PuzzleProfile::start(&p1.id, 10)));
+        q!(harness, puzzle_attempts_insert(&attempt(&p1.id, "p-950", true, false)));
+        assert_eq!(picked(q!(harness, puzzles_pick(&pick(Some(&p1.id), None)))), Some("p-900".to_string()));
+        assert_eq!(picked(q!(harness, puzzles_pick(&pick(Some(&p2.id), None)))), Some("p-950".to_string()));
+        assert_eq!(q!(harness, puzzles_pick_count(&pick(Some(&p1.id), None))), 1, "{}", harness.name);
+        // By offset, in id order.
+        assert_eq!(picked(q!(harness, puzzles_pick(&pick(None, Some(1))))), Some("p-950".to_string()));
+        assert_eq!(picked(q!(harness, puzzles_pick(&pick(None, Some(2))))), None, "{}", harness.name);
+
+        q!(harness, puzzles_set_hash("p-950", "rehashed"));
+        let rehashed = q!(harness, puzzles_get("p-950")).and_then(|row| row.puzzle.solution);
+        assert_eq!(rehashed.map(|solution| solution.final_hash), Some("rehashed".to_string()));
+
+        let mut daily = puzzle("p-daily", Tier::Medium, 1200.0);
+        daily.kind = PuzzleKind::Daily;
+        daily.day = Some("2026-12-20".to_string());
+        daily.daily_tier = Some(Tier::Medium);
+        assert!(q!(harness, puzzles_insert(&daily)));
+        assert_eq!(q!(harness, puzzles_get("p-daily")), Some(daily.clone()), "{}", harness.name);
+        daily.puzzle.id = "p-daily-2".to_string();
+        assert!(call!(harness, puzzles_insert(&daily)).is_err(), "{}: one per day and tier", harness.name);
+    }
+
+    async fn r8356003_bucket_counts(harness: &StoreHarness) {
+        let mut retired = puzzle("b-retired", Tier::Easy, 450.0);
+        retired.retired_at = Some(1);
+        retired.retired_reason = Some("rules_changed".to_string());
+        let mut hall = puzzle("b-hall", Tier::Easy, 450.0);
+        hall.kind = PuzzleKind::Hall;
+        for row in [
+            puzzle("b-400", Tier::Easy, 400.0),
+            puzzle("b-499", Tier::Easy, 499.9),
+            puzzle("b-500", Tier::Easy, 500.0),
+            puzzle("b-1000", Tier::Easy, 1000.0),
+            puzzle("b-1001", Tier::Easy, 1001.0),
+            puzzle("b-medium", Tier::Medium, 450.0),
+            retired,
+            hall,
+        ] {
+            assert!(q!(harness, puzzles_insert(&row)));
+        }
+        assert_eq!(
+            q!(harness, puzzles_bucket_counts(Tier::Easy, 400, 1000, 100)),
+            vec![2, 1, 0, 0, 0, 1],
+            "{}",
+            harness.name
+        );
+    }
+
+    async fn r8356001_one_rated_attempt_per_account_and_puzzle(harness: &StoreHarness) {
+        let [p1] = active_profiles::<1>(harness).await;
+        assert!(q!(harness, puzzles_insert(&puzzle("a-1", Tier::Easy, 900.0))));
+        assert_eq!(q!(harness, puzzle_profiles_get(&p1.id)), None, "{}", harness.name);
+        let start = PuzzleProfile::start(&p1.id, 10);
+        assert_eq!(q!(harness, puzzle_profiles_lock(&start)), start, "{}", harness.name);
+        let mut moved = start.clone();
+        moved.puzzle = Glicko { rating: 1010.5, deviation: 300.0, volatility: 0.059 };
+        moved.puzzle_rated = 1;
+        moved.solved.easy = 2;
+        moved.dailies.hard = 1;
+        moved.rush_best.mixed = 9;
+        moved.streak = 3;
+        moved.streak_day = Some("2026-12-19".to_string());
+        moved.hall_solved = 1;
+        moved.updated_at = 11;
+        q!(harness, puzzle_profiles_put(&moved));
+        assert_eq!(
+            q!(harness, puzzle_profiles_lock(&start)),
+            moved,
+            "{}: a lock keeps the row",
+            harness.name
+        );
+        assert_eq!(q!(harness, puzzle_profiles_get(&p1.id)), Some(moved), "{}", harness.name);
+
+        assert_eq!(q!(harness, puzzle_attempts_prior(&p1.id, "a-1")), Prior::default());
+        let first = attempt(&p1.id, "a-1", true, true);
+        q!(harness, puzzle_attempts_insert(&first));
+        assert!(call!(harness, puzzle_attempts_insert(&attempt(&p1.id, "a-1", true, false))).is_err());
+        assert!(call!(harness, puzzle_attempts_insert(&attempt(&p1.id, "a-1", false, true))).is_err());
+        let later = attempt(&p1.id, "a-1", false, false);
+        q!(harness, puzzle_attempts_insert(&later));
+        assert_eq!(
+            q!(harness, puzzle_attempts_prior(&p1.id, "a-1")),
+            Prior { attempted: true, counted: true, solution_seen: false },
+            "{}",
+            harness.name
+        );
+        assert_eq!(q!(harness, puzzle_attempts_mark_seen(&p1.id, "a-1")), 2, "{}", harness.name);
+        assert!(q!(harness, puzzle_attempts_prior(&p1.id, "a-1")).solution_seen);
+        let mut kept = q!(harness, puzzle_attempts_of(&p1.id));
+        kept.sort_by_key(|a| a.rated);
+        assert_eq!(kept.len(), 2, "{}", harness.name);
+        assert!(kept.iter().all(|row| row.solution_seen && row.client_ms == 5_000), "{kept:?}");
+
+        let glicko = Glicko { rating: 880.25, deviation: 320.0, volatility: 0.0601 };
+        q!(harness, puzzles_count_attempt("a-1", true, &glicko));
+        q!(harness, puzzles_count_attempt("a-1", false, &glicko));
+        let counted = q!(harness, puzzles_get("a-1")).expect("stored");
+        assert_eq!((counted.attempts, counted.solves, counted.glicko), (2, 1, glicko), "{}", harness.name);
+    }
+
+    async fn r8356001_account_deletion_drops_puzzle_rows(harness: &StoreHarness) {
+        let [gone, stays] = active_profiles::<2>(harness).await;
+        assert!(q!(harness, puzzles_insert(&puzzle("d-1", Tier::Easy, 900.0))));
+        for profile in [&gone, &stays] {
+            q!(harness, puzzle_profiles_lock(&PuzzleProfile::start(&profile.id, 10)));
+            q!(harness, puzzle_attempts_insert(&attempt(&profile.id, "d-1", true, true)));
+        }
+        assert!(q!(harness, profiles_remove(&gone.id)));
+        assert!(q!(harness, puzzle_attempts_of(&gone.id)).is_empty(), "{}", harness.name);
+        assert_eq!(q!(harness, puzzle_profiles_get(&gone.id)), None, "{}", harness.name);
+        assert_eq!(q!(harness, puzzle_attempts_of(&stays.id)).len(), 1, "{}", harness.name);
+        assert!(q!(harness, puzzles_get("d-1")).is_some(), "{}: the puzzle stays", harness.name);
+    }
+
+    both_stores!(
+        r8356000_pick_skips_attempted_and_retired,
+        r8356003_bucket_counts,
+        r8356001_one_rated_attempt_per_account_and_puzzle,
+        r8356001_account_deletion_drops_puzzle_rows,
     );
 }
