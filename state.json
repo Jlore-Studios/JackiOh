@@ -72587,20 +72587,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "8600": {
-        "at": "2026-12-21T07:08:12Z",
-        "why": "Confirmed on main: both prompt-submit buttons swallow out-of-range taps (Prompt.tsx:1861-1863,1946-1948) while the count line already states the rule; one shared actions bar surfacing those words extends the R3768000 pattern with no new copy."
-      },
-      "8601": {
-        "at": "2026-12-21T07:08:17Z",
-        "why": "Confirmed on main: Backdrop.tsx:35-41 draws 18 looping particles per half with no shed subscription while motionSlots.ts:237 sheds loops first; freezing past the loops stage with recovery keeps reduced-motion and Low-graphics unchanged."
-      },
-      "8602": {
-        "at": "2026-12-21T07:08:21Z",
-        "why": "Confirmed on main: TradeControl.tsx builds the same offer and button twice (:43-56 vs :80-91, :116-147 vs :158-192) behind one generic send; a shared implementation keeping testids and offer shapes is behavior-identical dedup."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-20T12:43:49Z",
       "2026-12-20T12:43:49Z",
@@ -72620,7 +72607,10 @@
       "2026-12-21T05:29:55Z",
       "2026-12-21T05:36:41Z",
       "2026-12-21T05:36:41Z",
-      "2026-12-21T06:20:46Z"
+      "2026-12-21T06:20:46Z",
+      "2026-12-21T07:08:24Z",
+      "2026-12-21T07:08:24Z",
+      "2026-12-21T07:08:24Z"
     ],
     "decided": [
       {
