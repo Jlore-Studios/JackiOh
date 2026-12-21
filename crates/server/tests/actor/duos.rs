@@ -1957,6 +1957,10 @@ mod r3694000_a_finished_coop_match_lets_its_sockets_go_with_its_window {
             .and_then(|actor| actor.finished_at())
             .expect("the concedes finished the game");
 
+        // A pass whose clock was read before the game ended keeps it (R3694000).
+        assert!(held.reap_finished(ended - 1).await.is_empty());
+        assert!(held.has(&h.match_id));
+
         // Inside the window, both sockets and the actor stay.
         assert!(held.reap_finished(ended + REMATCH_OFFER_TTL_MS).await.is_empty());
         assert!(held.has(&h.match_id));

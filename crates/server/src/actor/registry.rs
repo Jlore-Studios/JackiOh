@@ -17,7 +17,7 @@ use indexmap::IndexMap;
 use tokio::sync::OnceCell;
 
 use jackioh_engine::{PLAYER_IDS, PerPlayer, PlayerId, portrait_or_default};
-use jackioh_shared::host::again::in_again_window;
+use jackioh_shared::host::again::again_window_lapsed;
 
 use crate::actor::checkpoint;
 use crate::actor::contracts::one_tx;
@@ -802,7 +802,7 @@ impl Registry {
                 .filter(|(_, actor)| {
                     actor
                         .finished_at()
-                        .is_some_and(|finished_at| !in_again_window(finished_at, now))
+                        .is_some_and(|finished_at| again_window_lapsed(finished_at, now))
                 })
                 .map(|(match_id, _)| match_id.clone())
                 .collect();

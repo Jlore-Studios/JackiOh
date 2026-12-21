@@ -4,7 +4,7 @@
 use jackioh_engine::LeanPick;
 use jackioh_engine::wire::DuosSeat::{A1, A2};
 use jackioh_shared::config::REMATCH_OFFER_TTL_MS;
-use jackioh_shared::host::again::{AgainBook, AgainClaim, in_again_window};
+use jackioh_shared::host::again::{AgainBook, AgainClaim, again_window_lapsed, in_again_window};
 
 const END: i64 = 1_700_000_000_000;
 const FINISHED: &str = "finished";
@@ -15,6 +15,16 @@ fn r1398000_the_window_runs_from_the_end_to_the_ttl_inclusive() {
     assert!(in_again_window(END, END));
     assert!(in_again_window(END, END + REMATCH_OFFER_TTL_MS));
     assert!(!in_again_window(END, END + REMATCH_OFFER_TTL_MS + 1));
+}
+
+/// R3694000: the reapers' retention read lapses only past the window; a clock read before a match ended (a
+/// reaper's `now` precedes the step that ends it) is not past it.
+#[test]
+fn r3694000_the_retention_read_lapses_only_past_the_ttl_never_before_the_end() {
+    assert!(!again_window_lapsed(END, END - 1));
+    assert!(!again_window_lapsed(END, END));
+    assert!(!again_window_lapsed(END, END + REMATCH_OFFER_TTL_MS));
+    assert!(again_window_lapsed(END, END + REMATCH_OFFER_TTL_MS + 1));
 }
 
 #[test]

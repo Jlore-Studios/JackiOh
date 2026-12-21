@@ -21,6 +21,13 @@ pub fn in_again_window(ended_at: i64, now: i64) -> bool {
     now >= ended_at && now - ended_at <= REMATCH_OFFER_TTL_MS
 }
 
+/// R672, R3694000: whether a finished match's window has run out by `now`, for the reapers' retention.
+/// Unlike `!in_again_window`, a `now` read before the match ended is not past it: a reaper reads its clock
+/// before it locks each actor, and a match that ends in between is still inside its window.
+pub fn again_window_lapsed(ended_at: i64, now: i64) -> bool {
+    now - ended_at > REMATCH_OFFER_TTL_MS
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
