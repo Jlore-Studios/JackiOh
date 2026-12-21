@@ -10,7 +10,7 @@
 #   production-auth     JackiOh-Production's sign-in settings, copied from staging's project through
 #                       Supabase's Management API (SUPABASE_ACCESS_TOKEN, a personal access token): email
 #                       confirmations, SMTP, the email templates, rate limits, MFA, sessions, providers,
-#                       with production's own Site URL and Redirect URLs (infra/supabase.tf's) and
+#                       with production's own Site URL and Redirect URLs (infra/supabase.json's) and
 #                       leaked-password protection on. It also adds https://staging.jackioh.com/login to
 #                       staging's Redirect URLs, keeping the rest. A value that names
 #                       staging's project, and a secret the API does not hand back, stay out and are
@@ -20,14 +20,14 @@
 #                       Supabase's own mailer reaches only the project's team, two an hour. With the
 #                       repository secret RESEND_API_KEY (a Full access key): adds jackioh.com to Resend
 #                       and prints the DNS records it asks for; once they are in the zone (and in
-#                       infra/cloudflare.tf), verifies the domain, makes a sending-only key for it and
+#                       infra/cloudflare.json), verifies the domain, makes a sending-only key for it and
 #                       sets it as both projects' SMTP (SUPABASE_ACCESS_TOKEN), then deletes the keys an
 #                       earlier run made, so running it again rotates the key. `dry_run` changes nothing.
 #   email-links         `project`'s four mail templates from infra/email-templates/ (R3024000): a link that
 #                       waits for a press on /login. It refuses a site whose deployed commit does not hold
 #                       those files, since that site has no button and every link would land on nothing.
 #                       `dry_run` prints the templates there now and writes nothing.
-#   manual-linking      turns `project`'s manual linking on (R3025000), as infra/supabase.tf has it, so
+#   manual-linking      turns `project`'s manual linking on (R3025000), as infra/supabase.json has it, so
 #                       /account can link and unlink a provider. `dry_run` prints the setting and
 #                       writes nothing.
 #   stats-logins        JackiOh-Production's two statistics logins, each with a new password of its own
@@ -220,7 +220,7 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           DRY_RUN: ${{ inputs.dry_run }}
-          # infra/supabase.tf's, so Terraform's first full apply finds nothing to change.
+          # infra/supabase.json's, so applying the record finds nothing to change.
           PRODUCTION_SITE: https://jackioh.com
           PRODUCTION_REDIRECTS: https://jackioh.com/login
           STAGING_REDIRECT: https://staging.jackioh.com/login

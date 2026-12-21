@@ -46,7 +46,7 @@ func TestSupplyChain_ThirdPartyActionsArePinnedToACommit(t *testing.T) {
 	}
 }
 
-// The repository's default token is read-only (infra/github.tf), but a workflow without its own
+// The repository's default token is read-only (infra/github.json), but a workflow without its own
 // `permissions:` reads every scope; each names what it needs, and its jobs grant more.
 func TestSupplyChain_EveryWorkflowNamesItsTokensPermissions(t *testing.T) {
 	top := regexp.MustCompile(`(?m)^permissions:`)

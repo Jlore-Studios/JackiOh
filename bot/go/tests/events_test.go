@@ -542,7 +542,7 @@ func TestEvents_ABotPRClosedUnmergedSaysHowToRetry(t *testing.T) {
 	assertIn(t, "closed without merging", lastOf(t, w.gh.BotComments(5)))
 }
 
-// eventsQueueWorld is MergeQueueTests' world: `main`'s merge queue (infra/github.tf): a cleared
+// eventsQueueWorld is MergeQueueTests' world: `main`'s merge queue (infra/github.json): a cleared
 // head its build took out gets a CI fix at once; one still queued is the queue's; one taken out
 // with no failed build goes back once per commit of `main`; a queued pull request is held by
 // taking it out.
