@@ -3778,6 +3778,12 @@
       endOfTurn: { effect: "alarm" },
       hurt: { effect: "metalClank" },
     },
+    "stinkyscape-t-drone-core-xxx": { // Drone Core XXX
+      cast: { voice: "sapi-synth-deep", effect: ["surgeWind", "summonRelease", "sparkleTail"] },
+    },
+    "stinkyscape-t-map-to-the-ancient-fleet": { // Map to the Ancient Fleet
+      cast: { voice: "whisper", effect: ["calmWind", "revealRelease", "sparkleTail"] },
+    },
     "stinkyscape-t-reknite": { // Reknite
       cast: { voice: "digger", effect: "armorRelease" },
     },

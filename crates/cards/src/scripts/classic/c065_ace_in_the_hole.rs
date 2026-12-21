@@ -2,17 +2,51 @@
 //! One seeded coin in the `endOfTurn` hook, at its controller's end of turn only (R62, before the trap window). The hook flips once, remembers a heads on the instance under the turn's number, and on the Radiant's tails recruits there and then (no `trapFired`, the trap stays face-down). The window's check (R99) only reads that memory, so no predicate draws from the rng; a memory from another turn or stay (R78) arms nothing.
 //! Heads is better on both faces (R1440): the trap's own Lucky (`lucky_on`, R1438) flips that many more coins, heads kept.
 //! Coins are reported as they land (`report_rolls`, R2652001). The base face flips face-down, so the opponent sees the flip only on heads, when the trap fires in the same action; Radiant is Revealed first, so both see every flip (R2652000).
+//! Since issue #8566 (R8566005) it is a Field Trap on both faces, so a fired one stays to fire again; every card it
+//! recruits is Buffed once (§6.3, `upgrade`) as it lands, and the base face, once it has recruited on heads,
+//! Tributes itself (a Sacrifice, §6.3), so it fires once as a Trap did; the Radiant face stays. `script_before_balance_vg_ii`
+//! keeps the Trap's script (R767000).
 
-use jackioh_engine::effects::{recruit, remember, reveal};
+use jackioh_engine::effects::{SacrificeArgs, TargetSpec, TuneArgs, recruit, remember, reveal, sacrifice, upgrade};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classic-065";
 
 const HEADS: &str = "headsOnTurn";
 
-fn fire() -> TriggerDef {
-    TriggerDef::new("ace-in-the-hole", &[GameEventType::TurnEnded], |ctx, _event| {
-        vec![recruit(json_as(json!({ "count": param(&*ctx, "recruits") })))]
+/// R8566005: what a recruit does since #8566: Buff each card it brought once.
+fn buff_recruited() -> Effect {
+    for_each_card(ForEachCardArgs {
+        cards: Arc::new(|ctx: &mut EffectContext<'_>| summoned_so_far(ctx)),
+        each: Arc::new(|instance_id: &str| {
+            upgrade(TuneArgs {
+                instance_id: Some(instance_id.to_string()),
+                ..TuneArgs::default()
+            })
+        }),
+    })
+}
+
+/// `count` recruits, each Buffed once when `buffs` (R8566005).
+fn recruits(count: i32, buffs: bool) -> Vec<Effect> {
+    let mut effects = vec![recruit(json_as(json!({ "count": count })))];
+    if buffs {
+        effects.push(buff_recruited());
+    }
+    effects
+}
+
+/// The heads recruit; with `tributes` the card then Tributes itself (R8566005's base face).
+fn fire(buffs: bool, tributes: bool) -> TriggerDef {
+    TriggerDef::new("ace-in-the-hole", &[GameEventType::TurnEnded], move |ctx, _event| {
+        let mut effects = recruits(param(&*ctx, "recruits"), buffs);
+        if tributes {
+            effects.push(sacrifice(SacrificeArgs {
+                target: TargetSpec::SelfCard,
+                allow_enemy: None,
+            }));
+        }
+        effects
     })
     .with_when(|ctx, event| {
         matches!(event, GameEvent::TurnEnded { player, .. } if *player == ctx.controller)
@@ -20,7 +54,7 @@ fn fire() -> TriggerDef {
     })
 }
 
-fn flip(on_tails: bool) -> Hook {
+fn flip(on_tails: bool, buffs: bool) -> Hook {
     hook(move |ctx| {
         // R987: the controller's Luck flips extra times beside the card's own Lucky.
         let lucky = ctx.live_self().map_or(0, |me| lucky_on(&*ctx.state, me)) + luck_of(&*ctx.state, ctx.controller);
@@ -33,32 +67,42 @@ fn flip(on_tails: bool) -> Hook {
                 json!({ "key": HEADS, "value": ctx.state.turn }),
             )));
         } else if on_tails {
-            effects.push(recruit(json_as(json!({}))));
+            effects.extend(recruits(1, buffs));
         }
         effects
     })
 }
 
-pub fn script() -> CardScripts {
+/// `balance_vg_ii`: since #8566 (R8566005), recruits Buffed and the base face Tributing itself.
+fn ace(balance_vg_ii: bool) -> CardScripts {
     let base = Script {
-        end_of_turn: Some(flip(false)),
-        triggers: vec![fire()],
+        end_of_turn: Some(flip(false, balance_vg_ii)),
+        triggers: vec![fire(balance_vg_ii, balance_vg_ii)],
         ..Script::default()
     };
 
     // Radiant is Revealed regardless of the coin (R686): shown to both first, then flipped.
     let radiant = Script {
-        end_of_turn: Some(hook(|ctx| {
-            let tails = flip(true)(ctx);
+        end_of_turn: Some(hook(move |ctx| {
+            let tails = flip(true, balance_vg_ii)(ctx);
             let mut effects = vec![reveal(json_as(json!({})))];
             effects.extend(tails);
             effects
         })),
-        triggers: vec![fire()],
+        triggers: vec![fire(balance_vg_ii, false)],
         ..Script::default()
     };
 
     CardScripts { base, radiant }
+}
+
+pub fn script() -> CardScripts {
+    ace(true)
+}
+
+/// R767000: through issue #8566, the Trap's: recruits unbuffed, and nothing Tributed.
+pub fn script_before_balance_vg_ii() -> CardScripts {
+    ace(false)
 }
 
 // R33, R62, R386: the coin is the match rng's next draw as its controller's turn ends, so each case picks a seed whose next coin is the face it needs (`with_coin`).

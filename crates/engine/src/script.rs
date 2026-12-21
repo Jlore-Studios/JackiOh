@@ -809,6 +809,14 @@ pub struct StaticFlags {
     /// plays or casts resolves N more times; N the declared `spellEcho` (R386).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub spell_echo_aura: Option<SpellEchoAura>,
+    /// R8566009 (Stinkyscape+ #63): "Your Activates +N": each numbered Activate on a card of its side may be
+    /// used N more times a turn (an Activate ♾️ stays one, R884000); N the declared `activateUses` (R386).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub activate_uses_aura: Option<i32>,
+    /// R8566013 (VG #200 In Pursuit of Arcane Dust): its side may Disenchant a Unit token too (R7760021
+    /// refuses one otherwise); the token still ceases in the graveyard (R11).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub disenchants_unit_tokens: Option<bool>,
     // Felinors vs Humans E1 (#5236)
     /// R5236030: Endless Evolve: it evolves each time its condition is met, multiplier as ever (R3536003).
     #[serde(default, skip_serializing_if = "Option::is_none")]

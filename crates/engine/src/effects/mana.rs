@@ -38,6 +38,9 @@ pub struct LoseMaxManaArgs {
     pub amount: i32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub player: Option<PlayerSpec>,
+    /// R8566015 (`loseMaxManaEachTurn` only): the player's crystals stop growing as their turns start.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub no_growth: Option<bool>,
 }
 
 /// R3569008 (S+ #82): "For the rest of the game lose N mana": the persistent max modifier falls by `amount`
@@ -109,6 +112,7 @@ pub fn lose_max_mana_each_turn(args: LoseMaxManaArgs) -> Effect {
             crate::state::ModifierKind::MaxManaUpkeep {
                 amount: args.amount,
                 from_turn,
+                no_growth: args.no_growth.filter(|stops| *stops),
             },
         );
     })

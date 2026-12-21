@@ -22,6 +22,42 @@ const MODES: [&str; 4] = [
     "Mimicked Bloodreaver",
 ];
 
+/// R8566003: since issue #8566 each of the four Field Spells' Cry also gives its controller's hero the declared
+/// `armor` (3, Radiant 6), after the rest of its Cry. Each keeps its Cry without it as
+/// `script_before_balance_vg_ii` (R767000).
+pub(crate) fn with_hero_armor(mut script: Script) -> Script {
+    let inner = script.cry.take();
+    script.cry = Some(hook(move |ctx| {
+        let mut effects = inner.as_ref().map(|cry| cry(ctx)).unwrap_or_default();
+        effects.push(gain_hero_armor(json_as(json!({ "amount": param(&*ctx, "armor") }))));
+        effects
+    }));
+    script
+}
+
+/// R8566003: the hero Armor `def_id`'s Cry gives, played from the hand onto an empty board (`kept` under its
+/// pre-#8566 script).
+#[cfg(test)]
+pub(crate) fn armor_from_cry(def_id: &str, radiant: bool, kept: Option<CardScripts>) -> i32 {
+    use crate::testing::*;
+    let run = || {
+        let mut s = crate::scenario(json!({
+            "seed": "mimicked-armor",
+            "p1": { "hand": [card_spec(def_id, radiant), FILLER], "library": crate::filler(4), "mana": 10 },
+            "p2": { "hand": [FILLER], "library": crate::filler(4) },
+        }));
+        s.state_mut().players.p1.auto_end_turn = Some(false);
+        let before = jackioh_engine::damage::hero_armor_of(s.state(), P1);
+        let id = s.card(def_id).id.clone();
+        s.play(id.as_str(), json!({}));
+        jackioh_engine::damage::hero_armor_of(s.state(), P1) - before
+    };
+    match kept {
+        Some(scripts) => crate::under_kept(def_id, scripts, run),
+        None => run(),
+    }
+}
+
 fn base() -> Script {
     Script {
         cry: Some(hook(|ctx| {

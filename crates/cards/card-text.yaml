@@ -7463,6 +7463,22 @@ stinkyscape-t-meltdown-layer: # Drone Battleship (Meltdown Layer)
     name: 无人战列舰（熔毁层）
     base: "易碎3，冲锋，风怒，飞行，远程，先攻\n回合结束时：此单位受到{selfDamage}点伤害。"
     radiant: "易碎6，冲锋，风怒，飞行，远程，先攻\n回合结束时：此单位受到{selfDamage}点伤害。"
+stinkyscape-t-drone-core-xxx: # Drone Core XXX
+  flavour: Nobody ordered a fleet. It came anyway.
+  voice:
+    cast: Armada awakening.
+  zh:
+    name: 无人机核心XXX
+    base: 召唤{battleships}艘光辉无人战列舰。
+    radiant: 召唤{battleships}艘光辉无人战列舰。
+stinkyscape-t-map-to-the-ancient-fleet: # Map to the Ancient Fleet
+  flavour: X marks the hangar. Three of them, actually.
+  voice:
+    cast: Coordinates recovered.
+  zh:
+    name: 远古舰队地图
+    base: 将一张无人机核心XXX置入你的手牌。
+    radiant: 将一张光辉无人机核心XXX置入你的手牌。
 stinkyscape-t-reknite: # Reknite
   flavour: A dull gray ore that hardens into plating at the first sign of trouble.
   voice:
@@ -7636,7 +7652,7 @@ traininggrounds-003: # Group leader
     base: 光环：你的其他单位拥有+{attack}攻击力。
     radiant: 光环：你的其他单位拥有+{attack}攻击力。
 traininggrounds-004: # Boulder Fist Ogre
-  flavour: Its fists are boulders. Its plan is also boulders.
+  flavour: Good stats for the cost.
   voice:
     play: Ogre smash first, think never!
     attack: Boulder fist!

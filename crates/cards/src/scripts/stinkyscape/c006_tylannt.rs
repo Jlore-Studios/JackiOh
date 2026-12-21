@@ -1,20 +1,29 @@
 //! Stinkyscape #6 Tylannt (SPEC §8.10 row 6).
-//! Tradable is a catalog keyword the engine plays (R1838000). Cry (R1): `complete_quests` (R1854001)
-//! completes what is open on each Quest-tagged card its controller has acting on the field, in lane
-//! order, staged or not, each reward given at the next state check; the opponent's Quests and untagged
-//! cards are passed by. R1873000: the Radiant face first summons S #7 into the leftmost open backrow
-//! zone (R64), naming it, so its Cry runs there (R411; a face-up Field Spell's Cry triggers as a Unit's,
-//! R1873003), and its first stage is then completed with the rest. R7867000: the base face's controller on no
-//! Quest (`on_a_quest`: none of the cards `complete_quests` reaches) first embarks on one as VG #122 does
-//! (R7781006), whose first stage is then completed with the rest. Kept for replays (R767000):
+//! Tradable is a catalog keyword the engine plays (R1838000). `complete_quests` (R1854001) completes what is
+//! open on each Quest-tagged card its controller has acting on the field, in lane order, staged or not, each
+//! reward given at the next state check; the opponent's Quests and untagged cards are passed by. Embarking is
+//! VG #122's (R7781006): a random Quest summoned and its Cry run (R1873003), whatever Quests its controller is
+//! already on. Since issue #8566 (R8566000) the base face's Cry is a Choose One declared with the play (R81):
+//! embark on a quest, or complete the current stage on all your Quests; a Cry run with no option declared
+//! rolls one, as R7784010's casts do. The Radiant face embarks, then completes them all, the new Quest's open
+//! stage included. Kept for replays (R767000): `script_before_balance_vg_ii` (on no Quest the base face
+//! embarked, then completed; the Radiant face summoned S #7 The Greatest Heist, R1873000, R7867000) and
 //! `script_before_balance_v`.
 
+use jackioh_engine::effects::chosen_options;
 use jackioh_engine::prelude::*;
+
+use crate::scripts::vainglorious::c122_questing_adventurer::embark;
 
 pub const ID: &str = "stinkyscape-006";
 
 /// S #7 The Greatest Heist.
 const HEIST: &str = "stinkyscape-007";
+
+/// R8566000: the base face's two options, as the play declares them.
+pub const EMBARK: &str = "Embark on a quest";
+pub const COMPLETE: &str = "Complete your Quests";
+const OPTIONS: [&str; 2] = [EMBARK, COMPLETE];
 
 /// R411, R1873000: the summoned Heist's Cry, if it is still there.
 fn heist_cry() -> Effect {
@@ -29,28 +38,68 @@ fn heist_cry() -> Effect {
     })
 }
 
-fn radiant() -> Script {
+/// R8566000: the base face, a Choose One.
+fn choose_one() -> Script {
     Script {
-        cry: Some(hook(|_ctx| vec![summon(json_as(json!({ "defId": HEIST }))), heist_cry(), complete_quests()])),
+        modes: vec![ModeDecl {
+            kind: PromptKind::Mode,
+            options: OPTIONS.iter().map(|option| option.to_string()).collect(),
+        }],
+        cry: Some(hook(|ctx| {
+            let chosen = chosen_options(ctx)
+                .into_iter()
+                .next()
+                .filter(|name| OPTIONS.contains(&name.as_str()));
+            let option = chosen.unwrap_or_else(|| OPTIONS[ctx.sink.rng.int(OPTIONS.len() as i32) as usize].to_string());
+            if option == EMBARK {
+                embark(false)
+            } else {
+                vec![complete_quests()]
+            }
+        })),
+        ..Script::default()
+    }
+}
+
+/// R8566000: the Radiant face embarks, then completes every stage.
+fn embark_then_complete() -> Script {
+    Script {
+        cry: Some(hook(|_ctx| {
+            let mut effects = embark(false);
+            effects.push(complete_quests());
+            effects
+        })),
         ..Script::default()
     }
 }
 
 pub fn script() -> CardScripts {
     CardScripts {
+        base: choose_one(),
+        radiant: embark_then_complete(),
+    }
+}
+
+fn radiant_before_balance_vg_ii() -> Script {
+    Script {
+        cry: Some(hook(|_ctx| vec![summon(json_as(json!({ "defId": HEIST }))), heist_cry(), complete_quests()])),
+        ..Script::default()
+    }
+}
+
+/// R767000: Stinkyscape++ Balance Changes V to issue #8566: on no Quest the base face embarked, then completed;
+/// the Radiant face summoned the Heist (R1873000, R7867000).
+pub fn script_before_balance_vg_ii() -> CardScripts {
+    CardScripts {
         base: Script {
             cry: Some(hook(|ctx| {
-                let mut effects = if on_a_quest(&*ctx.state, ctx.controller) {
-                    Vec::new()
-                } else {
-                    crate::scripts::vainglorious::c122_questing_adventurer::embark(false)
-                };
+                let mut effects = if on_a_quest(&*ctx.state, ctx.controller) { Vec::new() } else { embark(false) };
                 effects.push(complete_quests());
                 effects
             })),
             ..Script::default()
         },
-        radiant: radiant(),
+        radiant: radiant_before_balance_vg_ii(),
     }
 }
 
@@ -61,7 +110,7 @@ pub fn script_before_balance_v() -> CardScripts {
             cry: Some(hook(|_ctx| vec![complete_quests()])),
             ..Script::default()
         },
-        radiant: radiant(),
+        radiant: radiant_before_balance_vg_ii(),
     }
 }
 
@@ -119,7 +168,7 @@ mod tests {
     fn r1854001_its_cry_completes_the_current_stage_of_your_quests_never_the_opponents() {
         let mut s = heists(false, "tylannt");
         assert_eq!((stage_of(&s, P1, 1), stage_of(&s, P2, 1)), (Some(1), Some(1)));
-        s.play(ID, json!({ "zone": 1 }));
+        s.play(ID, json!({ "zone": 1, "modes": [COMPLETE] }));
         assert_eq!(stage_of(&s, P1, 1), Some(2));
         assert_eq!(stage_of(&s, P2, 1), Some(1));
         assert!(
@@ -211,7 +260,7 @@ mod tests {
         s.play(IN_TOO_DEEP, json!({}));
         let tree = backrow_id(&s, IN_TOO_DEEP);
         assert!(completed(s.events(), &tree).is_empty(), "nothing drawn yet");
-        s.play(ID, json!({ "zone": 1 }));
+        s.play(ID, json!({ "zone": 1, "modes": [COMPLETE] }));
         assert_eq!(completed(s.last_events(), &tree), vec![FIRST_QUEST.to_string()]);
         // Its base face asks for its reward, as any completion of it does (R404).
         let pending = s.state().pending.clone().expect("In Too Deep's reward prompt");
@@ -230,7 +279,7 @@ mod tests {
         );
         let waiting = subsystems::quest_memory_of(s.card(application.as_str())).expect("its line");
         assert!(waiting.hear_back.is_some(), "Stage 1's reward hears back");
-        s.play(ID, json!({ "zone": 1 }));
+        s.play(ID, json!({ "zone": 1, "modes": [COMPLETE] }));
         assert!(completed(s.last_events(), &application).is_empty());
         assert_eq!(
             subsystems::quest_memory_of(s.card(application.as_str())),
@@ -259,7 +308,11 @@ mod tests {
     }
 
     #[test]
-    fn r1873000_radiant_summons_the_greatest_heist_runs_its_cry_then_completes_its_first_stage_with_the_rest() {
+    fn r1873000_kept_radiant_summons_the_greatest_heist_runs_its_cry_then_completes_its_first_stage_with_the_rest() {
+        crate::under_kept(ID, script_before_balance_vg_ii(), kept_radiant_heist);
+    }
+
+    fn kept_radiant_heist() {
         let mut s = heists(true, "tylannt-radiant");
         let hand = s.state().players.p1.hand.len();
         s.play(ID, json!({ "zone": 1 }));
@@ -273,7 +326,11 @@ mod tests {
     }
 
     #[test]
-    fn r1873000_radiant_with_a_full_backrow_summons_nothing_and_completes_the_rest() {
+    fn r1873000_kept_radiant_with_a_full_backrow_summons_nothing_and_completes_the_rest() {
+        crate::under_kept(ID, script_before_balance_vg_ii(), kept_radiant_full);
+    }
+
+    fn kept_radiant_full() {
         let mut s = scenario(json!({
             "seed": "tylannt-full",
             "p1": {
@@ -307,43 +364,85 @@ mod tests {
         subsystems::quests_of(s.state(), P1).into_iter().map(|id| s.card(id.as_str()).clone()).collect()
     }
 
+    /// The Quests summoned since the scenario began, read off the summons: a Quest whose reward Tributes it
+    /// (VG #121 Cull, R8144000) may have left by now.
+    fn embarked(s: &Scenario) -> Vec<CardInstance> {
+        collect_events!(
+            s.events(),
+            GameEvent::Summoned { instance_id, .. } => instance_id.clone()
+        )
+        .into_iter()
+        .map(|id| s.card(id.as_str()).clone())
+        .filter(|card| tags_of(s.state(), card).contains(&Tag::Quest))
+        .collect()
+    }
+
     #[test]
-    fn r7867000_on_no_quest_the_base_face_embarks_on_one_then_completes_its_open_stage() {
-        for n in 0..6 {
-            let mut s = holding(&format!("tylannt-embark-{n}"), json!([ID]));
-            assert!(!on_a_quest(s.state(), P1));
-            s.play(ID, json!({ "zone": 1 }));
-            // Read off the summons, not the field: a Quest whose reward Tributes it (VG #121 Cull, R8144000) has
-            // left by now.
-            let quests: Vec<CardInstance> = collect_events!(
-                s.events(),
-                GameEvent::Summoned { instance_id, .. } => instance_id.clone()
-            )
-            .into_iter()
-            .map(|id| s.card(id.as_str()).clone())
-            .filter(|card| tags_of(s.state(), card).contains(&Tag::Quest))
+    fn r8566000_the_base_face_offers_both_options() {
+        let s = holding("tylannt-offers", json!([ID]));
+        let offered: Vec<Vec<String>> = s
+            .plays_of(ID)
+            .iter()
+            .filter_map(|action| match action {
+                ActionBody::Play { modes, .. } => modes.clone(),
+                _ => None,
+            })
             .collect();
-            assert_eq!(quests.len(), 1, "one Quest embarked on");
-            let quest = &quests[0];
-            assert!(!quest.radiant, "the base face's quest is not Radiant");
-            assert!(!completed(s.events(), &quest.id).is_empty(), "{}: its open stage completed", quest.def_id);
+        for option in [EMBARK, COMPLETE] {
+            assert!(offered.iter().any(|modes| modes == &vec![option.to_string()]), "{option} offered");
         }
     }
 
     #[test]
-    fn r7867000_on_a_quest_it_embarks_on_none() {
-        let mut s = heists(false, "tylannt-on-one");
+    fn r8566000_embark_summons_a_quest_even_while_on_one_and_completes_nothing() {
+        let mut s = heists(false, "tylannt-embark-on-one");
         assert!(on_a_quest(s.state(), P1));
-        s.play(ID, json!({ "zone": 1 }));
-        assert_eq!(quests(&s).len(), 1, "no second Quest");
-        assert_eq!(stage_of(&s, P1, 1), Some(2));
+        s.play(ID, json!({ "zone": 1, "modes": [EMBARK] }));
+        assert_eq!(embarked(&s).len(), 1, "one Quest embarked on");
+        assert!(!embarked(&s)[0].radiant);
+        assert_eq!(stage_of(&s, P1, 1), Some(1), "the Heist's stage is not completed");
     }
 
     #[test]
-    fn r7867000_radiant_on_no_quest_summons_only_the_greatest_heist() {
-        let mut s = holding("tylannt-radiant-embark", json!([card_spec(ID, true)]));
-        s.play(ID, json!({ "zone": 1 }));
-        assert_eq!(def_ids(&quests(&s)), vec![HEIST.to_string()]);
+    fn r8566000_complete_embarks_on_nothing() {
+        let mut s = holding("tylannt-complete", json!([ID]));
+        s.play(ID, json!({ "zone": 1, "modes": [COMPLETE] }));
+        assert!(embarked(&s).is_empty());
+    }
+
+    #[test]
+    fn r8566000_radiant_embarks_then_completes_every_stage_the_new_quests_included() {
+        for n in 0..6 {
+            let mut s = heists(true, &format!("tylannt-radiant-{n}"));
+            s.play(ID, json!({ "zone": 1 }));
+            let quests = embarked(&s);
+            assert_eq!(quests.len(), 1, "one Quest embarked on");
+            let quest = &quests[0];
+            assert!(!quest.radiant, "an embarked quest is not Radiant");
+            assert!(!completed(s.events(), &quest.id).is_empty(), "{}: its open stage completed", quest.def_id);
+            assert_eq!(stage_of(&s, P1, 1), Some(2), "the Heist that stood there");
+        }
+    }
+
+    #[test]
+    fn r7867000_kept_on_no_quest_the_base_face_embarks_on_one_then_completes_its_open_stage() {
+        crate::under_kept(ID, script_before_balance_vg_ii(), || {
+            let mut s = holding("tylannt-embark", json!([ID]));
+            s.play(ID, json!({ "zone": 1 }));
+            let quests = embarked(&s);
+            assert_eq!(quests.len(), 1, "one Quest embarked on");
+            assert!(!completed(s.events(), &quests[0].id).is_empty());
+        });
+    }
+
+    #[test]
+    fn r7867000_kept_on_a_quest_it_embarks_on_none() {
+        crate::under_kept(ID, script_before_balance_vg_ii(), || {
+            let mut s = heists(false, "tylannt-on-one");
+            s.play(ID, json!({ "zone": 1 }));
+            assert_eq!(quests(&s).len(), 1, "no second Quest");
+            assert_eq!(stage_of(&s, P1, 1), Some(2));
+        });
     }
 
     #[test]

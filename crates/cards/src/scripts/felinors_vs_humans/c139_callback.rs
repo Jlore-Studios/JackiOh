@@ -3,8 +3,11 @@
 //! A copy of IA #105 as of the set's founding (FV4), not a re-export; no change. The Death takes the newest
 //! entry of the controller's `played_this_game` log (R4589000) that is a Spell (a Field Spell is none, R4589002)
 //! and adds it on the face it was played with, twice on Radiant. No such entry: nothing (R129).
+//! Since issue #8566 it costs (1), Embiggened (+1), and its Cry gives an Embiggened play Reborn for good, as
+//! VG #72 Ringo's gives Durability (R5865852's shape); `script_before_balance_vg_ii` keeps the Death alone
+//! (R767000).
 
-use jackioh_engine::effects::add_to_hand;
+use jackioh_engine::effects::{GainKeywordForGoodArgs, add_to_hand, gain_keyword_for_good};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-139";
@@ -12,8 +15,19 @@ pub const ID: &str = "felinorsvshumans-139";
 const COPIES: i32 = 1;
 const RADIANT_COPIES: i32 = 2;
 
-fn callback(copies: i32) -> Script {
+fn callback(copies: i32, embiggens: bool) -> Script {
     Script {
+        cry: embiggens.then(|| {
+            hook(|ctx| {
+                if !ctx.embiggened {
+                    return vec![];
+                }
+                vec![gain_keyword_for_good(GainKeywordForGoodArgs {
+                    keyword: Keyword::Reborn,
+                    instance_id: None,
+                })]
+            })
+        }),
         death: Some(hook(move |ctx| {
             let last = played_this_game(&*ctx.state, ctx.controller)
                 .into_iter()
@@ -37,15 +51,23 @@ fn callback(copies: i32) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: callback(COPIES),
-        radiant: callback(RADIANT_COPIES),
+        base: callback(COPIES, true),
+        radiant: callback(RADIANT_COPIES, true),
+    }
+}
+
+/// R767000: through issue #8566 it had no Embiggened text.
+pub fn script_before_balance_vg_ii() -> CardScripts {
+    CardScripts {
+        base: callback(COPIES, false),
+        radiant: callback(RADIANT_COPIES, false),
     }
 }
 
 // FvH #139 — SPEC §8.14 row 139; IA #105's tests (SPEC §8.13 row 105, R4589002), on this card.
 #[cfg(test)]
 mod tests {
-    use super::ID;
+    use super::{ID, script_before_balance_vg_ii};
     use crate::testing::*;
 
     const SPELL: &str = "stand-in (0) Spell";
@@ -107,6 +129,38 @@ mod tests {
     fn r7087000_with_no_maker_it_adds_nothing_played_before_it_arrived() {
         let s = arriving_after_the_spell(json!([FILLER, FILLER, FILLER]));
         assert_eq!(spells_back(&s), 0, "R129: the log opened after the Spell");
+    }
+
+    /// Issue #8566: played Embiggened, it gains Reborn on either face; played plainly, none.
+    fn played(radiant: bool, embiggen: bool) -> Scenario {
+        let mut s = scenario(json!({
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "library": crate::filler(3), "mana": 10 },
+            "p2": { "hand": [FILLER], "library": crate::filler(3) },
+        }));
+        let callback = s.card(ID).id.clone();
+        s.play(callback.as_str(), json!({ "zone": 1, "embiggen": embiggen }));
+        s
+    }
+
+    #[test]
+    fn embiggened_it_gains_reborn_on_either_face() {
+        for radiant in [false, true] {
+            let s = played(radiant, true);
+            let callback = s.unit_at(P1, 1);
+            assert!(keywords_of(s.state(), &callback).contains(&Keyword::Reborn), "radiant {radiant}");
+            let s = played(radiant, false);
+            let callback = s.unit_at(P1, 1);
+            assert!(!keywords_of(s.state(), &callback).contains(&Keyword::Reborn), "radiant {radiant}");
+        }
+    }
+
+    #[test]
+    fn r767000_kept_before_balance_vg_ii_embiggened_it_gains_nothing() {
+        crate::under_kept(ID, script_before_balance_vg_ii(), || {
+            let s = played(false, true);
+            let callback = s.unit_at(P1, 1);
+            assert!(!keywords_of(s.state(), &callback).contains(&Keyword::Reborn));
+        });
     }
 
     mod base {

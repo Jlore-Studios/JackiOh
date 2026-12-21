@@ -169,6 +169,8 @@ pub const CENSUS: &[SetCensus] = &[
             "T-shield-layer",
             "T-propagation-layer",
             "T-meltdown-layer",
+            "T-drone-core-xxx",
+            "T-map-to-the-ancient-fleet",
             "T-reknite",
             "T-korrelite",
             "T-gellium",
@@ -326,8 +328,8 @@ pub const CENSUS: &[SetCensus] = &[
         ],
         shared_tokens: &[],
         rarities: &[
-            ("Common", 48),
-            ("Rare", 71),
+            ("Common", 45),
+            ("Rare", 74),
             ("Epic", 60),
             ("Legendary", 30),
             ("Mythic", 10),
@@ -542,7 +544,8 @@ pub fn tag_count(tag: Tag) -> usize {
                 + shipped_count(SetName::Vainglorious, 2)
         }
         // R1857000, Stinkyscape's four: #27 to #36; #50 to #61, #140 to #143; the four #137 tokens; #91, #92.
-        Tag::DroneCore => shipped_count(SetName::Stinkyscape, 10),
+        // R8566018: and T-drone-core-xxx.
+        Tag::DroneCore => shipped_count(SetName::Stinkyscape, 11),
         Tag::Weapon => {
             shipped_count(SetName::Stinkyscape, 16)
                 + shipped_count(SetName::StinkyscapePlus, 9)

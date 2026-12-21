@@ -1,8 +1,11 @@
 //! SPEC §8.14 FvH #3 KY's Pocket Galaxy (R5235000, R1748003).
 //! `for_each_card` over the caster's hand and deck as it resolves, a `set_cost_override` on each, so a later
 //! price change still moves it (R65) and an Embiggened price follows the normal one (R5109000); a card that
-//! arrives later keeps its own. Radiant: then §6.3 Replenish (R364).
+//! arrives later keeps its own. Radiant: then §6.3 Replenish (R364). Since issue #8566 it costs (2) and pays
+//! Overload (`overload`, 1) as `next_turn_mana` (R5382004's shape); `script_before_balance_vg_ii` keeps it
+//! without (R767000).
 
+use jackioh_engine::play_choices::overload_waived_on;
 use jackioh_engine::effects::{ForEachCardArgs, for_each_card, refresh_mana, set_cost_override};
 use jackioh_engine::prelude::*;
 
@@ -20,11 +23,15 @@ fn hand_and_deck(ctx: &mut EffectContext<'_>) -> Vec<String> {
         .collect()
 }
 
-fn face(replenish: bool) -> Script {
+fn face(replenish: bool, overload: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
             let cost = param(&*ctx, "setCost");
-            let mut effects = vec![for_each_card(ForEachCardArgs {
+            let mut effects = Vec::new();
+            if overload && !ctx.self_.as_ref().is_some_and(overload_waived_on) {
+                effects.push(next_turn_mana(json_as(json!({ "amount": -param(&*ctx, "overload") }))));
+            }
+            effects.push(for_each_card(ForEachCardArgs {
                 cards: Arc::new(hand_and_deck),
                 each: Arc::new(move |instance_id: &str| {
                     set_cost_override(json_as(json!({
@@ -32,7 +39,7 @@ fn face(replenish: bool) -> Script {
                         "cost": cost,
                     })))
                 }),
-            })];
+            }));
             if replenish {
                 effects.push(refresh_mana(json_as(json!({ "amount": ALL_MANA }))));
             }
@@ -44,14 +51,22 @@ fn face(replenish: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(false),
-        radiant: face(true),
+        base: face(false, true),
+        radiant: face(true, true),
+    }
+}
+
+/// R767000: through issue #8566 it paid no Overload.
+pub fn script_before_balance_vg_ii() -> CardScripts {
+    CardScripts {
+        base: face(false, false),
+        radiant: face(true, false),
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::ID;
+    use super::{ID, script_before_balance_vg_ii};
     use crate::testing::*;
 
     const DEAR: &str = "stand-in (5) 5/5";
@@ -140,8 +155,30 @@ mod tests {
                 assert_eq!(card.cost_override, Some(2), "{}", card.def_id);
                 assert_eq!(price(&s, &card), 2, "{}", card.def_id);
             }
-            // No Replenish on the base face: 4 less the (3).
-            s.expect_mana(P1, 1);
+            // No Replenish on the base face: 4 less the (2).
+            s.expect_mana(P1, 2);
+        }
+
+        #[test]
+        fn overload_1_on_both_faces() {
+            for radiant in [false, true] {
+                let mut s = galaxy("fvh003-overload", radiant);
+                s.play(ID, json!({}));
+                crate::next_turn_of(&mut s, P1);
+                let p1 = &s.state().players.p1;
+                assert_eq!(p1.mana.current, p1.mana.max - 1, "radiant {radiant}");
+            }
+        }
+
+        #[test]
+        fn r767000_kept_before_balance_vg_ii_it_paid_no_overload() {
+            crate::under_kept(ID, script_before_balance_vg_ii(), || {
+                let mut s = galaxy("fvh003-kept", false);
+                s.play(ID, json!({}));
+                crate::next_turn_of(&mut s, P1);
+                let p1 = &s.state().players.p1;
+                assert_eq!(p1.mana.current, p1.mana.max);
+            });
         }
 
         #[test]
@@ -215,7 +252,7 @@ mod tests {
             for card in nonempty(mine(&s), "p1's hand and deck") {
                 assert_eq!(price(&s, &card), 2, "{}", card.def_id);
             }
-            // The (3) paid, then Replenished.
+            // The (2) paid, then Replenished.
             s.expect_mana(P1, MAX_MANA);
         }
     }

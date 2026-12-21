@@ -253,7 +253,7 @@
   "vainglorious-197": { cast: { motif: "conjure" }, aura: { look: "arcane", scope: "zone" } }, // Tempo Discard
   "vainglorious-198": { cry: { motif: "conjure" } }, // Stinky Coder
   "vainglorious-199": { cast: { motif: "conjure" }, activate: { motif: "conjure" }, aura: { look: "arcane", scope: "zone" } }, // A Dance with Fate
-  "vainglorious-200": { cast: { motif: "conjure" }, aura: { look: "arcane", scope: "zone" } }, // In Pursuit of Arcane Dust
+  "vainglorious-200": { bespoke: "dustRoulette", aura: { look: "arcane", scope: "zone" } }, // In Pursuit of Arcane Dust
   "vainglorious-201": { cast: { motif: "conjure" }, aura: { look: "arcane", scope: "zone" } }, // Learning to Spell
   "vainglorious-202": { cast: { motif: "conjure" }, aura: { look: "arcane", scope: "zone" } }, // Paper Weights
   "vainglorious-203": { cast: { motif: "bolt" } }, // Snom Bunny Water

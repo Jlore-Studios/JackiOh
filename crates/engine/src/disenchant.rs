@@ -63,7 +63,8 @@ pub fn disenchanted_card(event: &GameEvent) -> Option<(PlayerId, &str)> {
     }
 }
 
-/// R7760020; R7760021: no unit token, which would cease (R11).
+/// R7760020; R7760021: no unit token, which would cease (R11), unless a card of `player`'s lets it
+/// (R8566013).
 pub fn why_disenchant_refused(
     state: &GameState,
     player: PlayerId,
@@ -81,7 +82,9 @@ pub fn why_disenchant_refused(
     if !is_disenchantable(state, card) {
         return Err(EngineError::new(format!("{} does not have Disenchant", name())));
     }
-    if crate::zones::is_unit_token(state, card) {
+    if crate::zones::is_unit_token(state, card)
+        && !crate::query::acting_with_flag(state, player, |flags| flags.disenchants_unit_tokens)
+    {
         return Err(EngineError::new(format!(
             "{} is a Unit token, which would cease to exist instead of staying in your graveyard",
             name()

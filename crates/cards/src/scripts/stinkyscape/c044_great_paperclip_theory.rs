@@ -1,6 +1,8 @@
 //! S #44 Great Paperclip Theory I (SPEC §8.10 row 44; §2.4, §10.1, R70, R127, R169, R640, R767000, R1863000).
 //! Quickdraw deals in opening hand (R640). Adds Drone Core I (S #27). Sets watch_first_plays on caster
 //! (R1863000, S #28-#36): next tier added on first play of each tier.
+//! R8566019: the first play of Drone Core X adds a Drone Core XXX (Radiant on the Radiant face) once in
+//! `XXX_ODDS`, off the match rng; `script_before_balance_vg_ii` watches I to IX alone.
 
 use jackioh_engine::effects::{WatchFirstPlaysArgs, watch_first_plays};
 use jackioh_engine::prelude::*;
@@ -22,11 +24,21 @@ const TIERS: [&str; 10] = [
 
 const NEXT_TIER: &str = "next-tier";
 
+/// R8566019: the first Drone Core X played adds a Drone Core XXX once in this many.
+const XXX_ODDS: i32 = 25;
+
 /// R1863000: the tier after the one the watcher answered (`defId`), Radiant on `radiant`; none after X.
-fn next_tier(ctx: &EffectContext<'_>, radiant: bool) -> Vec<Effect> {
+/// R8566019: after X, once in `XXX_ODDS`, a Drone Core XXX.
+fn next_tier(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     let Some(played) = ctx.data.get("defId").and_then(Value::as_str) else {
         return vec![];
     };
+    if played == TIERS[TIERS.len() - 1] {
+        if !ctx.rng.rare(XXX_ODDS) {
+            return vec![];
+        }
+        return vec![add_to_hand(json_as(json!({ "defId": DRONE_CORE_XXX_DEF_ID, "radiant": radiant })))];
+    }
     let Some(next) = TIERS
         .iter()
         .position(|tier| *tier == played)
@@ -37,7 +49,9 @@ fn next_tier(ctx: &EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     vec![add_to_hand(json_as(json!({ "defId": next, "radiant": radiant })))]
 }
 
-fn face(radiant: bool) -> Script {
+/// `balance_vg_ii`: the watch names X too (R8566019).
+fn face(radiant: bool, balance_vg_ii: bool) -> Script {
+    let watched = if balance_vg_ii { TIERS.len() } else { TIERS.len() - 1 };
     Script {
         static_flags: Some(StaticFlags {
             quickdraw: Some(true),
@@ -49,8 +63,8 @@ fn face(radiant: bool) -> Script {
             vec![
                 add_to_hand(json_as(json!({ "defId": TIERS[0], "radiant": radiant }))),
                 watch_first_plays(WatchFirstPlaysArgs {
-                    // X adds no tier, so the watch names I to IX.
-                    def_ids: TIERS[..TIERS.len() - 1].iter().map(|tier| tier.to_string()).collect(),
+                    // Through #8566 X added no tier, so the watch named I to IX.
+                    def_ids: TIERS[..watched].iter().map(|tier| tier.to_string()).collect(),
                     step: NEXT_TIER.to_string(),
                     label,
                     hook: None,
@@ -65,14 +79,22 @@ fn face(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(false),
-        radiant: face(true),
+        base: face(false, true),
+        radiant: face(true, true),
+    }
+}
+
+/// R767000, R8566019: before #8566 the watch named I to IX; `KEPT_SCRIPTS`.
+pub fn script_before_balance_vg_ii() -> CardScripts {
+    CardScripts {
+        base: face(false, false),
+        radiant: face(true, false),
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{ID, TIERS, script};
+    use super::{ID, TIERS, XXX_ODDS, script, script_before_balance_vg_ii};
     use crate::testing::*;
 
     const THEORY: &str = "stinkyscape-044";
@@ -265,5 +287,42 @@ mod tests {
         assert_eq!(held(&s, P1, CORE_III), vec![true]);
         let text = crate::card_def(THEORY).radiant.text;
         assert_eq!(s.view(P1).you.modifiers[0].label, text);
+    }
+    /// Over `seeds` seeds, the Drone Core XXXs (their faces) the first Drone Core X adds after a Theory on
+    /// `radiant`.
+    fn xxx_after_x(seeds: usize, radiant: bool) -> Vec<Vec<bool>> {
+        (0..seeds)
+            .map(|n| {
+                let mut s = scenario(json!({
+                    "seed": format!("great-paperclip-xxx-{n}"),
+                    "p1": { "hand": [card_spec(THEORY, radiant), TIERS[9], FILLER], "library": filler(6), "mana": 40 },
+                    "p2": { "hand": [FILLER], "library": filler(6) },
+                }));
+                s.play(THEORY, json!({}));
+                s.play(TIERS[9], json!({}));
+                held(&s, P1, DRONE_CORE_XXX_DEF_ID)
+            })
+            .collect()
+    }
+
+    #[test]
+    fn r8566019_the_first_drone_core_x_sometimes_adds_a_drone_core_xxx() {
+        let rolls = xxx_after_x(10 * XXX_ODDS as usize, false);
+        let hits = rolls.iter().filter(|held| !held.is_empty()).count();
+        assert!(hits > 0 && hits < rolls.len(), "{hits} of {}", rolls.len());
+        assert!(rolls.iter().all(|held| held.len() <= 1 && held.iter().all(|radiant| !radiant)));
+    }
+
+    #[test]
+    fn r8566019_radiant_its_drone_core_xxx_is_radiant() {
+        let rolls = xxx_after_x(10 * XXX_ODDS as usize, true);
+        let faces: Vec<bool> = rolls.into_iter().flatten().collect();
+        assert!(!faces.is_empty() && faces.iter().all(|radiant| *radiant), "{faces:?}");
+    }
+
+    #[test]
+    fn r8566019_kept_replays_add_nothing_after_x() {
+        let rolls = crate::under_kept(ID, script_before_balance_vg_ii(), || xxx_after_x(4 * XXX_ODDS as usize, false));
+        assert!(rolls.iter().all(Vec::is_empty));
     }
 }

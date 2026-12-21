@@ -31,36 +31,58 @@ pub fn scouting(state: &GameState, player: PlayerId) -> bool {
 }
 
 /// R7774010: the hand cards of `viewer`'s opponent that `viewer`'s Scouts would reveal now: in the
-/// opponent's main phase, every playable card `judge_play` calls optimal (`optimal_play_ids`); none otherwise.
+/// opponent's main phase, every playable card `judge_play` calls optimal (`optimal_play_ids`). R8566011: in
+/// `viewer`'s own main phase too, judged as if the opponent's main phase began now (`as_their_main_phase`),
+/// so the Scout shows the card before its holder plays it. None otherwise.
 pub fn scouted_ids(state: &GameState, viewer: PlayerId) -> Vec<String> {
     let player = opponent_of(viewer);
-    if state.active != player || !scouting(state, viewer) {
+    if !scouting(state, viewer) {
         return Vec::new();
     }
-    let mut ids = optimal_play_ids(state, player);
+    let mut ids = if state.active == player {
+        optimal_play_ids(state, player)
+    } else {
+        as_their_main_phase(state, player).map_or_else(Vec::new, |theirs| optimal_play_ids(&theirs, player))
+    };
     // R5865300, R7599000: a play from elsewhere (a Flashback card's graveyard) is no hand card to reveal.
     ids.retain(|id| state.players[player].hand.iter().any(|card| &card.id == id));
     ids
 }
 
-/// R7774010, R5865300: after each action, the active player's cards a Scout calls optimal are revealed to
-/// the Scout's controller one at a time, each until it leaves the hand.
+/// R8566011: `state` as `player`'s main phase would open on it: theirs to act, their mana refilled to its
+/// most (§2.3). `None` while a prompt waits, a game is over or `player`'s opponent is outside their main
+/// phase, when nothing is judged.
+fn as_their_main_phase(state: &GameState, player: PlayerId) -> Option<GameState> {
+    if state.result.is_some() || state.pending.is_some() || state.phase != crate::wire::Phase::Main {
+        return None;
+    }
+    let mut theirs = state.clone();
+    theirs.active = player;
+    let mana = &mut theirs.players[player].mana;
+    mana.current = mana.current.max(mana.max);
+    Some(theirs)
+}
+
+/// R7774010, R5865300: after each action, the cards a Scout calls optimal in its controller's opponent's hand
+/// are revealed to the Scout's controller one at a time, each until it leaves the hand: on either player's
+/// turn (R8566011).
 pub fn reveal_scouted(state: &mut GameState) {
-    let player = state.active;
-    let ids = scouted_ids(state, opponent_of(player));
-    if ids.is_empty() {
-        return;
-    }
-    let mut held = state.players[player]
-        .revealed_hand_cards
-        .take()
-        .unwrap_or_default();
-    for id in ids {
-        if !held.contains(&id) {
-            held.push(id);
+    for player in crate::wire::PLAYER_IDS {
+        let ids = scouted_ids(state, opponent_of(player));
+        if ids.is_empty() {
+            continue;
         }
+        let mut held = state.players[player]
+            .revealed_hand_cards
+            .take()
+            .unwrap_or_default();
+        for id in ids {
+            if !held.contains(&id) {
+                held.push(id);
+            }
+        }
+        state.players[player].revealed_hand_cards = Some(held);
     }
-    state.players[player].revealed_hand_cards = Some(held);
 }
 
 /// R7774010: whether `judge_play` called `instance_id` optimal this turn, as it was played; a card set

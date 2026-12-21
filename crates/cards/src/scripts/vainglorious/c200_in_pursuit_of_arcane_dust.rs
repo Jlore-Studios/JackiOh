@@ -1,7 +1,11 @@
-//! SPEC §8.16 VG #200 In Pursuit of Arcane Dust (R5865100, R7758000, R7783005, R7783006, R7760020, R1854000).
+//! SPEC §8.16 VG #200 In Pursuit of Arcane Dust (R5865100, R7758000, R7783005, R7783006, R7760020, R1854000,
+//! R8566013, R8566014).
 //! Aura: the leftmost hand card has Disenchant; a Disenchant from that slot runs the line for the card's
 //! printed type (R7783005). Quest: Disenchants, printed counts; reward: a once-a-turn Activate taking the
-//! opponent's leftmost hand card with no effect (R7783006).
+//! opponent's leftmost hand card (R7783006). Since #8566 (R8566014): at most `MAX_DUSTS_A_TURN` of its
+//! Disenchants a turn; a token counts as the card type it is, a Unit token Disenchanted too (R8566013); and
+//! the reward runs the line for the card it takes, for its controller. `script_before_balance_vg_ii` keeps
+//! the card before (R767000).
 
 use jackioh_engine::effects::{
     AddToHandArgs, RememberArgs, TuneArgs, add_to_hand, cast_random, discard_random, remember, set_radiant,
@@ -22,6 +26,20 @@ const RADIANT_DISENCHANTS: i32 = 8;
 const STAGE: u32 = 1;
 /// Memory: the reward is the card's.
 const REWARDED: &str = "rewarded";
+/// R8566014: "at most 5 Disenchants a turn this way".
+const MAX_DUSTS_A_TURN: i64 = 5;
+/// Memory: this turn's Disenchants through its aura, `{ "turn": t, "count": n }` (R8566014).
+const DUSTED: &str = "dusted";
+
+/// R8566014: how many of its Disenchants `me` has run this turn.
+fn dusted_this_turn(state: &GameState, me: &CardInstance) -> i64 {
+    me.memory
+        .get(DUSTED)
+        .filter(|dusted| dusted.get("turn").and_then(Value::as_i64) == Some(i64::from(state.turn)))
+        .and_then(|dusted| dusted.get("count"))
+        .and_then(Value::as_i64)
+        .unwrap_or(0)
+}
 
 fn stages(count: i32) -> Vec<QuestStage> {
     json_as(json!([{
@@ -29,7 +47,7 @@ fn stages(count: i32) -> Vec<QuestStage> {
         "goals": [{ "id": "dust", "text": format!("Disenchant {count} cards"),
                     "goal": { "kind": "disenchants", "count": count } }],
         "reward": { "id": "dust",
-                    "text": "Gain \"Activate: Disenchant the leftmost card in your opponent's hand.\"" },
+                    "text": "Gain \"Activate: Disenchant the leftmost card in your opponent's hand, for its effect.\"" },
     }]))
 }
 
@@ -72,16 +90,45 @@ fn line(ctx: &mut EffectContext<'_>, card_type: CardType, radiant: bool) -> Vec<
     }
 }
 
-fn dust(radiant: bool) -> TriggerDef {
+/// `capped`: #8566's at most `MAX_DUSTS_A_TURN` a turn, each counted (R8566014).
+fn dust(radiant: bool, capped: bool) -> TriggerDef {
     TriggerDef::new("vg-200-dust", &[GameEventType::Disenchanted], move |ctx, event| {
         let GameEvent::Disenchanted { def_id, .. } = event else {
             return Vec::new();
         };
         let card_type = def_of(Some(&*ctx.state), def_id).type_;
-        line(ctx, card_type, radiant)
+        let mut effects = Vec::new();
+        if capped {
+            let count = ctx.live_self().map_or(0, |me| dusted_this_turn(&*ctx.state, me)) + 1;
+            effects.push(remember(RememberArgs {
+                key: DUSTED.to_string(),
+                value: json!({ "turn": ctx.state.turn, "count": count }),
+            }));
+        }
+        effects.extend(line(ctx, card_type, radiant));
+        effects
     })
-    .with_when(|ctx, event| {
-        disenchanted_leftmost(event) && disenchanted_card(event).is_some_and(|(player, _)| player == ctx.controller)
+    .with_when(move |ctx, event| {
+        disenchanted_leftmost(event)
+            && disenchanted_card(event).is_some_and(|(player, _)| player == ctx.controller)
+            && (!capped || ctx.live_self().is_some_and(|me| dusted_this_turn(&*ctx.state, me) < MAX_DUSTS_A_TURN))
+    })
+}
+
+/// R8566014: the reward's run: the card type of the opponent's leftmost hand card, read before it goes, runs
+/// its line for this card's controller.
+fn take_and_dust(radiant: bool) -> Hook {
+    hook(move |ctx| {
+        let enemy = opponent_of(ctx.controller);
+        let Some(card_type) = zone_cards(ctx.state, enemy, OffFieldZone::Hand)
+            .first()
+            .map(|card| def_of(Some(&*ctx.state), &card.def_id).type_)
+        else {
+            return Vec::new();
+        };
+        let mut effects = vec![send_leftmost_hand_card_to_graveyard(PlayerSpec::Enemy)];
+        effects.extend(line(ctx, card_type, radiant));
+        effects
     })
 }
 
@@ -97,8 +144,12 @@ fn reward() -> TriggerDef {
     })
 }
 
-fn leftmost_aura() -> AuraHook {
-    aura_hook(|args| {
+/// `capped`: none once `MAX_DUSTS_A_TURN` ran this turn (R8566014).
+fn leftmost_aura(capped: bool) -> AuraHook {
+    aura_hook(move |args| {
+        if capped && dusted_this_turn(args.state, args.self_) >= MAX_DUSTS_A_TURN {
+            return Vec::new();
+        }
         let controller = args.self_.controller;
         let Some(leftmost) = zone_cards(args.state, controller, OffFieldZone::Hand).first().map(|card| card.id.clone()) else {
             return Vec::new();
@@ -113,11 +164,16 @@ fn leftmost_aura() -> AuraHook {
     })
 }
 
-fn face(radiant: bool) -> Script {
+/// `balance_vg_ii`: #8566's face (R8566013, R8566014).
+fn face(radiant: bool, balance_vg_ii: bool) -> Script {
     Script {
-        aura: Some(leftmost_aura()),
+        static_flags: balance_vg_ii.then(|| StaticFlags {
+            disenchants_unit_tokens: Some(true),
+            ..StaticFlags::default()
+        }),
+        aura: Some(leftmost_aura(balance_vg_ii)),
         stages: stages(if radiant { RADIANT_DISENCHANTS } else { DISENCHANTS }),
-        triggers: vec![dust(radiant), reward()],
+        triggers: vec![dust(radiant, balance_vg_ii), reward()],
         activations: vec![ActivationDecl {
             id: "dust".to_string(),
             label: "Disenchant the leftmost card in your opponent's hand".to_string(),
@@ -129,7 +185,11 @@ fn face(radiant: bool) -> Script {
             has: Some(Arc::new(|args: HookArgs<'_>| {
                 args.self_.memory.get(REWARDED) == Some(&Value::Bool(true))
             })),
-            run: hook(|_ctx| vec![send_leftmost_hand_card_to_graveyard(PlayerSpec::Enemy)]),
+            run: if balance_vg_ii {
+                take_and_dust(radiant)
+            } else {
+                hook(|_ctx| vec![send_leftmost_hand_card_to_graveyard(PlayerSpec::Enemy)])
+            },
         }],
         ..Script::default()
     }
@@ -137,14 +197,25 @@ fn face(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(false),
-        radiant: face(true),
+        base: face(false, true),
+        radiant: face(true, true),
+    }
+}
+
+/// Before Vainglorious Balance Changes II (#8566), kept for replays (R767000).
+pub fn script_before_balance_vg_ii() -> CardScripts {
+    CardScripts {
+        base: face(false, false),
+        radiant: face(true, false),
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{DISENCHANTS, ID, RADIANT_DISENCHANTS};
+    use super::{DISENCHANTS, ID, RADIANT_DISENCHANTS, script_before_balance_vg_ii};
+
+    /// R8566014's cap, as a count of loop steps.
+    const MAX_DUSTS_A_TURN: i32 = super::MAX_DUSTS_A_TURN as i32;
     use crate::testing::*;
 
     const SPELL: &str = HIT_JOB;
@@ -186,19 +257,45 @@ mod tests {
         s.disenchant(id.as_str());
     }
 
+    /// To p1's next turn, p2 passing (R8566014's cap is a turn's).
+    fn next_turn(s: &mut Scenario) {
+        s.end_turn();
+        s.end_turn();
+        assert_eq!(s.state().active, P1);
+    }
+
+    /// `count` Disenchants over as many turns as the cap needs, then the reward, which takes p2's leftmost
+    /// card, a Field Spell, and runs its line for p1: The Coin (R8566014).
     fn rewarded(radiant: bool, count: i32) {
         let hand: Vec<Value> = (0..count).map(|_| json!(FIELD_SPELL)).collect();
-        let mut s = dusting(radiant, json!(hand), 3);
-        for _ in 0..count - 1 {
+        let mut s = scenario(json!({
+            "seed": "vg-200-reward",
+            "p1": { "backrow": [card_spec(ID, radiant)], "hand": hand, "library": filler(6), "mana": 1 },
+            "p2": { "hand": [FIELD_SPELL, FILLER, FILLER], "library": filler(6) },
+        }));
+        for player in [P1, P2] {
+            s.state_mut().players[player].auto_end_turn = Some(false);
+        }
+        for done in 0..count - 1 {
+            if done > 0 && done % MAX_DUSTS_A_TURN == 0 {
+                next_turn(&mut s);
+            }
             dust_leftmost(&mut s);
+        }
+        if (count - 1) % MAX_DUSTS_A_TURN == 0 {
+            next_turn(&mut s);
         }
         assert!(s.activations_of(ID).is_empty(), "no reward before the last");
         dust_leftmost(&mut s);
         assert!(!s.activations_of(ID).is_empty(), "the reward's Activate");
         let target = s.hand(P2)[0].id.clone();
+        let held = s.hand(P2).len();
+        let coins = |s: &Scenario| s.hand(P1).iter().filter(|card| card.def_id == COIN).count();
+        let before = coins(&s);
         s.activate(ID, json!({}));
         s.expect_in_zone(target.as_str(), "graveyard");
-        assert_eq!(s.hand(P2).len(), 2);
+        assert_eq!(s.hand(P2).len(), held - 1);
+        assert_eq!(coins(&s), before + 1, "R8566014: the Field Spell it took adds The Coin");
     }
 
     /// R7783005: the type and printed Cost of the first card that resolved, the random cast.
@@ -219,6 +316,44 @@ mod tests {
     fn r7783005_only_the_leftmost_card_has_disenchant() {
         let s = dusting(false, json!([FILLER, FILLER, FILLER]), 1);
         assert_eq!(disenchantable(&s), vec![leftmost(&s)]);
+    }
+
+    #[test]
+    fn r8566014_at_most_five_disenchants_a_turn_then_none_until_the_next() {
+        let hand: Vec<Value> = (0..7).map(|_| json!(FIELD_SPELL)).collect();
+        let mut s = dusting(false, json!(hand), 1);
+        for _ in 0..MAX_DUSTS_A_TURN {
+            assert_eq!(disenchantable(&s).len(), 1);
+            dust_leftmost(&mut s);
+        }
+        assert!(disenchantable(&s).is_empty(), "the sixth waits for the next turn");
+        next_turn(&mut s);
+        assert_eq!(disenchantable(&s), vec![leftmost(&s)]);
+    }
+
+    #[test]
+    fn r8566013_a_unit_token_counts_as_a_unit_and_can_be_disenchanted() {
+        let mut s = dusting(false, json!([RUSH, FILLER]), 1);
+        let token = leftmost(&s);
+        assert_eq!(disenchantable(&s), vec![token.clone()]);
+        dust_leftmost(&mut s);
+        let summoned = s.unit_at(P1, 1);
+        assert_eq!(summoned.def_id, RUSH, "the Unit line");
+        assert_ne!(summoned.id, token, "a new Rush Token; the one Disenchanted ceased (R11)");
+    }
+
+    #[test]
+    fn r7783006_the_script_kept_from_before_balance_vg_ii_has_no_cap_and_refuses_a_unit_token() {
+        crate::under_kept(ID, script_before_balance_vg_ii(), || {
+            let hand: Vec<Value> = (0..7).map(|_| json!(FIELD_SPELL)).collect();
+            let mut s = dusting(false, json!(hand), 1);
+            for _ in 0..=MAX_DUSTS_A_TURN {
+                dust_leftmost(&mut s);
+            }
+            let s = dusting(false, json!([RUSH, FILLER]), 1);
+            let token = leftmost(&s);
+            assert!(jackioh_engine::why_disenchant_refused(s.state(), P1, &token).is_err());
+        });
     }
 
     mod base {

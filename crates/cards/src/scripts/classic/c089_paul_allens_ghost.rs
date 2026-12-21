@@ -274,7 +274,7 @@ mod tests {
                     &mut nonce,
                     s.state(),
                     P1,
-                    json!({ "type": "activate", "instanceId": mutate, "targets": [at(&ghost)] }),
+                    json!({ "type": "activate", "instanceId": mutate, "ability": "mutate", "targets": [at(&ghost)] }),
                 );
                 assert!(result.error.is_none());
                 let discarded = discarded_ids(&result.events);
@@ -317,7 +317,7 @@ mod tests {
                         &mut nonce,
                         s.state(),
                         P1,
-                        json!({ "type": "activate", "instanceId": mutate, "targets": [at(&ghost)] }),
+                        json!({ "type": "activate", "instanceId": mutate, "ability": "mutate", "targets": [at(&ghost)] }),
                     )
                     .error
                     .is_some()

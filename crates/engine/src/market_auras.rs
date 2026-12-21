@@ -258,6 +258,31 @@ pub fn credits_per_kill(amount: i32, key: &'static str, to: CreditsTo) -> Trigge
     )
 }
 
+/// R8566012 (VG #120 Rivershop since #8566): `amount` Credits (declared `key`) to a reached player each time
+/// a Unit their opponent controlled as it died dies, whatever killed it (combat, either side's effects, a
+/// Sacrifice, Fragile): every enemy Unit as if it had "Death: give your opponent Credits", though no Death
+/// (nothing that doubles or silences a Death touches it). A trade pays both players.
+pub fn credits_per_enemy_death(amount: i32, key: &'static str, to: CreditsTo) -> TriggerDef {
+    TriggerDef::new(
+        "credits-per-enemy-death",
+        &[GameEventType::Destroyed],
+        move |ctx, event| {
+            let GameEvent::Destroyed { controller, .. } = event else {
+                return Vec::new();
+            };
+            if !destroyed_a_unit(ctx.state, event) {
+                return Vec::new();
+            }
+            let player = opponent_of(*controller);
+            if !to.reaches(ctx.controller, player) {
+                return Vec::new();
+            }
+            let amount = declared(ctx, key, amount);
+            vec![credits_for(ctx.controller, player, amount)]
+        },
+    )
+}
+
 /// R7769005 (VG #109 Super Evil GIGAcorp): whether `event` is `player` gaining a non-mana resource.
 pub fn gained_other_resource(event: &GameEvent, player: PlayerId) -> bool {
     matches!(event, GameEvent::ResourceGained { player: gainer, amount, .. } if *gainer == player && *amount > 0)

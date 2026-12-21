@@ -4,15 +4,21 @@
 //! A static flag capping the Units the opponent attacks with this turn (R4591002): a Unit already counted
 //! may attack again (Windfury), Units that attacked then left still count, the lowest of several limits
 //! holds. The engine's limit serves both copies, so a forced attacker counts but is never refused (R7167001).
+//! Since issue #8566 the limits are two (Radiant one), from three (two), and it is 1/5 (Radiant 2/10);
+//! `script_before_balance_vg_ii` keeps the old limits (R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-160";
 
 /// Base face's limit.
-const BASE_LIMIT: i32 = 3;
+const BASE_LIMIT: i32 = 2;
 /// Radiant face's limit.
-const RADIANT_LIMIT: i32 = 2;
+const RADIANT_LIMIT: i32 = 1;
+/// Through issue #8566, the base face's limit.
+const BASE_LIMIT_BEFORE_BALANCE_VG_II: i32 = 3;
+/// Through issue #8566, the Radiant face's limit.
+const RADIANT_LIMIT_BEFORE_BALANCE_VG_II: i32 = 2;
 
 fn limiter(limit: i32) -> Script {
     Script {
@@ -28,6 +34,14 @@ pub fn script() -> CardScripts {
     CardScripts {
         base: limiter(BASE_LIMIT),
         radiant: limiter(RADIANT_LIMIT),
+    }
+}
+
+/// R767000: through issue #8566, three Units (Radiant two).
+pub fn script_before_balance_vg_ii() -> CardScripts {
+    CardScripts {
+        base: limiter(BASE_LIMIT_BEFORE_BALANCE_VG_II),
+        radiant: limiter(RADIANT_LIMIT_BEFORE_BALANCE_VG_II),
     }
 }
 
@@ -69,18 +83,31 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r4591002_a_fourth_unit_cannot_attack() {
+        fn r4591002_a_third_unit_cannot_attack() {
             let mut s = board(false);
             assert_eq!(attacks(&s, P2).len(), 4);
-            for lane in 1..=3 {
+            for lane in 1..=2 {
                 let attacker = s.unit_at(P2, lane);
                 let target = s.unit_at(P1, 1);
                 s.attack(&attacker, &target);
             }
-            assert_eq!(attacks(&s, P2).len(), 0, "the fourth unit is refused");
-            let fourth = s.unit_at(P2, 4);
+            assert_eq!(attacks(&s, P2).len(), 0, "the third unit is refused");
+            let third = s.unit_at(P2, 3);
             let target = s.unit_at(P1, 1);
-            s.expect_refused(|s| s.attack(&fourth, &target));
+            s.expect_refused(|s| s.attack(&third, &target));
+        }
+
+        #[test]
+        fn r767000_kept_before_balance_vg_ii_a_fourth_unit_cannot_attack() {
+            crate::under_kept(LIMITER, super::super::script_before_balance_vg_ii(), || {
+                let mut s = board(false);
+                for lane in 1..=3 {
+                    let attacker = s.unit_at(P2, lane);
+                    let target = s.unit_at(P1, 1);
+                    s.attack(&attacker, &target);
+                }
+                assert_eq!(attacks(&s, P2).len(), 0, "the fourth unit is refused");
+            });
         }
 
         #[test]
@@ -99,16 +126,16 @@ mod tests {
                     "library": filler(6),
                 },
             }));
-            // Three attacks into the limiter's strike-back; each 1/1 dies.
-            for lane in 1..=3 {
+            // Two attacks into the limiter's strike-back; each 1/1 dies.
+            for lane in 1..=2 {
                 let attacker = s.unit_at(P2, lane);
                 s.attack(&attacker, s.unit_at(P1, 1));
             }
-            assert!(s.unit(P2, 3).is_none(), "the third attacker died");
+            assert!(s.unit(P2, 2).is_none(), "the second attacker died");
             assert_eq!(attacks(&s, P2).len(), 0, "the dead attacker still counts");
-            let fourth = s.unit_at(P2, 4);
+            let third = s.unit_at(P2, 3);
             let target = s.unit_at(P1, 1);
-            s.expect_refused(|s| s.attack(&fourth, &target));
+            s.expect_refused(|s| s.attack(&third, &target));
         }
 
         #[test]
@@ -127,20 +154,18 @@ mod tests {
                     "library": filler(6),
                 },
             }));
-            // The Windfury unit survives the limiter's strike-back twice (7 - 3 - 3).
+            // The Windfury unit survives the limiter's strike-back twice (7 - 1 - 1).
             let windy = s.unit_at(P2, 1);
             let target = s.unit_at(P1, 1);
             s.attack(&windy, &target);
             s.attack(&windy, &target);
             // R4591002: the limit counts Units, so the Windfury unit's second attack spends nothing
-            // and two more Units may still attack.
+            // and one more Unit may still attack.
             let second = s.unit_at(P2, 2);
             s.attack(&second, &target);
+            assert_eq!(attacks(&s, P2).len(), 0, "two Units fill the count");
             let third = s.unit_at(P2, 3);
-            s.attack(&third, &target);
-            assert_eq!(attacks(&s, P2).len(), 0, "three Units fill the count");
-            let fourth = s.unit_at(P2, 4);
-            s.expect_refused(|s| s.attack(&fourth, &target));
+            s.expect_refused(|s| s.attack(&third, &target));
         }
     }
 
@@ -148,6 +173,8 @@ mod tests {
         use super::*;
 
         const MUTATE: &str = "classic-078";
+        /// C #78's counter-removing Activate, beside the placing one #8566 gave it.
+        const MUTATE_ABILITY: &str = crate::scripts::classic::c078_mutate_spell::REMOVE_ABILITY;
 
         /// p2's turn: lane 1 carries the Plague Counter C #78 Mutate Spell's Activate takes, forcing it to
         /// attack a random enemy, the hero or the limiter.
@@ -185,49 +212,43 @@ mod tests {
 
         #[test]
         fn r7167001_r4591002_a_forced_attacker_counts_toward_the_limit_and_is_never_refused() {
-            // Forced first: it counts, so one declared attack fills the limit of two.
+            // Forced first: it counts, so it alone fills the limit of one.
             let mut s = mutate_board("rate-limiter-forced-first");
             let forced = s.unit_at(P2, 1);
-            s.activate(MUTATE, json!({ "targets": pick::instance(&forced) }));
+            s.activate(MUTATE, json!({ "ability": MUTATE_ABILITY, "targets": pick::instance(&forced) }));
             assert_eq!(forced_attackers(s.last_events()), vec![forced.id.clone()]);
             let target = s.unit_at(P1, 1);
+            assert_eq!(attacks(&s, P2).len(), 0, "the forced attacker fills the count");
             let second = s.unit_at(P2, 2);
-            s.attack(&second, &target);
-            assert_eq!(attacks(&s, P2).len(), 0, "the forced attacker and one more fill the count");
-            let third = s.unit_at(P2, 3);
             s.expect_refused_with(
-                |s| s.attack(&third, &target),
+                |s| s.attack(&second, &target),
                 jackioh_engine::effects::firewall::ATTACK_LIMIT_REFUSAL,
             );
 
             // Forced last: the limit already filled refuses nothing forced.
             let mut s = mutate_board("rate-limiter-forced-last");
             let target = s.unit_at(P1, 1);
-            for lane in 2..=3 {
-                let attacker = s.unit_at(P2, lane);
-                s.attack(&attacker, &target);
-            }
+            let attacker = s.unit_at(P2, 2);
+            s.attack(&attacker, &target);
             let forced = s.unit_at(P2, 1);
             s.expect_refused_with(
                 |s| s.attack(&forced, &target),
                 jackioh_engine::effects::firewall::ATTACK_LIMIT_REFUSAL,
             );
-            s.activate(MUTATE, json!({ "targets": pick::instance(&forced) }));
+            s.activate(MUTATE, json!({ "ability": MUTATE_ABILITY, "targets": pick::instance(&forced) }));
             assert_eq!(forced_attackers(s.last_events()), vec![forced.id.clone()]);
         }
 
         #[test]
-        fn r4591002_two_units() {
+        fn r4591002_one_unit() {
             let mut s = board(true);
-            for lane in 1..=2 {
-                let attacker = s.unit_at(P2, lane);
-                let target = s.unit_at(P1, 1);
-                s.attack(&attacker, &target);
-            }
-            assert_eq!(attacks(&s, P2).len(), 0, "the third unit is refused");
-            let third = s.unit_at(P2, 3);
+            let attacker = s.unit_at(P2, 1);
             let target = s.unit_at(P1, 1);
-            s.expect_refused(|s| s.attack(&third, &target));
+            s.attack(&attacker, &target);
+            assert_eq!(attacks(&s, P2).len(), 0, "the second unit is refused");
+            let second = s.unit_at(P2, 2);
+            let target = s.unit_at(P1, 1);
+            s.expect_refused(|s| s.attack(&second, &target));
         }
     }
 }

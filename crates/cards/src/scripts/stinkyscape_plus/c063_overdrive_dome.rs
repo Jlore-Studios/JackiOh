@@ -1,6 +1,8 @@
-//! SPEC §8.12 S+ #63 Overdrive Dome (R3556000, R3556001, R3556008, R4665002; R62, R1420, R386, R767000, §6.2).
+//! SPEC §8.12 S+ #63 Overdrive Dome (R3556000, R3556001, R3556008, R4665002, R8566009; R62, R1420, R386,
+//! R767000, §6.2).
 //! Dormant `dormant` turns (R3556000). Awake (R3556008), every Unit of its controller's gains Charge and
-//! Windfury (as S #23's aura), and their Spells resolve `spellEcho` more times (R3556001). The base
+//! Windfury (as S #23's aura), their Spells resolve `spellEcho` more times (R3556001), and each of their
+//! numbered Activates may be used `activateUses` more times a turn (R8566009, from #8566). The base
 //! face is its controller's alone (R4665002); through v0.6.12c it reached both sides' Units and
 //! Spells (`SpellEchoAura.both`), kept as `script_v0_6_12c` (R767000).
 
@@ -12,6 +14,8 @@ pub const ID: &str = "stinkyscapeplus-063";
 const DORMANT_TURNS: i32 = 2;
 const RADIANT_DORMANT_TURNS: i32 = 1;
 const SPELL_ECHO: i32 = 2;
+/// R8566009: "your Activates +1", the extra uses a turn its declared `activateUses` tunes (R386).
+const ACTIVATE_USES: i32 = 1;
 
 /// R3556008, R4665002: Charge and Windfury on its controller's Units, every Unit with `everyone` (the
 /// v0.6.12c base face), read through the layers while awake.
@@ -31,8 +35,9 @@ fn overdrive_aura(everyone: bool) -> AuraHook {
     })
 }
 
-/// R4665002: `everyone`, both sides' Units and Spells (the v0.6.12c base face); `turns`, the countdown.
-fn overdrive(everyone: bool, turns: i32) -> Script {
+/// R4665002: `everyone`, both sides' Units and Spells (the v0.6.12c base face); `turns`, the countdown;
+/// `activates`, #8566's extra Activate uses (R8566009).
+fn overdrive(everyone: bool, turns: i32, activates: bool) -> Script {
     Script {
         static_flags: Some(StaticFlags {
             slumber: Some(SlumberText {
@@ -43,6 +48,7 @@ fn overdrive(everyone: bool, turns: i32) -> Script {
                 amount: SPELL_ECHO,
                 both: everyone.then_some(true),
             }),
+            activate_uses_aura: activates.then_some(ACTIVATE_USES),
             ..StaticFlags::default()
         }),
         aura: Some(overdrive_aura(everyone)),
@@ -53,16 +59,24 @@ fn overdrive(everyone: bool, turns: i32) -> Script {
 pub fn script() -> CardScripts {
     // R4665002: both faces reach only their controller's, the Radiant face asleep 1 turn.
     CardScripts {
-        base: overdrive(false, DORMANT_TURNS),
-        radiant: overdrive(false, RADIANT_DORMANT_TURNS),
+        base: overdrive(false, DORMANT_TURNS, true),
+        radiant: overdrive(false, RADIANT_DORMANT_TURNS, true),
+    }
+}
+
+/// Before Vainglorious Balance Changes II (#8566): no extra Activate uses (R8566009), kept for replays.
+pub fn script_before_balance_vg_ii() -> CardScripts {
+    CardScripts {
+        base: overdrive(false, DORMANT_TURNS, false),
+        radiant: overdrive(false, RADIANT_DORMANT_TURNS, false),
     }
 }
 
 /// R767000, R4665002: through v0.6.12c the base face reached both sides and the Radiant slept 2 turns.
 pub fn script_v0_6_12c() -> CardScripts {
     CardScripts {
-        base: overdrive(true, DORMANT_TURNS),
-        radiant: overdrive(false, DORMANT_TURNS),
+        base: overdrive(true, DORMANT_TURNS, false),
+        radiant: overdrive(false, DORMANT_TURNS, false),
     }
 }
 
@@ -205,6 +219,83 @@ mod tests {
                 s.answer(json!("hero:p1"));
                 s.answer(json!("hero:p1"));
                 s.expect_health(P1, HERO_HEALTH - 12);
+            });
+        }
+    }
+
+    /// R8566009: Jay Sharpshooter's "Activate: Pay (1) to deal 3 Pierce damage" on each side.
+    const JAY: &str = "felinorsvshumans-053";
+
+    fn jays() -> Scenario {
+        let mut s = weapon_board(
+            "s63-activates",
+            json!({
+                "mana": 10,
+                "hand": [card_spec(ID, true)],
+                "field": [BODY, { "def": JAY, "lane": 2 }],
+                "library": filler(6),
+            }),
+            json!({
+                "mana": 10,
+                "field": [BODY, { "def": JAY, "lane": 2 }],
+                "library": filler(6),
+            }),
+        );
+        s.play(ID, json!({ "zone": 1 }));
+        next_turn_of(&mut s, P1);
+        assert_eq!(slumber_turns_of(s.card(ID)), None, "awake");
+        s
+    }
+
+    fn jay_uses_left(s: &Scenario, player: PlayerId) -> Option<i32> {
+        let jay = s.unit(player, 2).expect("Jay").id;
+        let card = s.card(jay.as_str());
+        jackioh_engine::subsystems::activation_views_for(s.state(), player, &card)
+            .and_then(|views| views.first().and_then(|view| view.uses_left))
+    }
+
+    mod activates {
+        use super::*;
+
+        #[test]
+        fn r8566009_awake_its_controllers_once_a_turn_activate_may_be_used_twice() {
+            let mut s = jays();
+            assert_eq!(jay_uses_left(&s, P1), Some(2));
+            let jay = s.unit(P1, 2).expect("Jay").id;
+            s.activate(jay.as_str(), json!({ "targets": pick::hero(P2) }));
+            s.activate(jay.as_str(), json!({ "targets": pick::hero(P2) }));
+            s.expect_health(P2, HERO_HEALTH - 6);
+            s.expect_refused(|s| s.activate(jay.as_str(), json!({ "targets": pick::hero(P2) })));
+        }
+
+        #[test]
+        fn r8566009_the_enemys_activates_keep_their_printed_uses() {
+            let mut s = jays();
+            s.end_turn();
+            assert_eq!(jay_uses_left(&s, P2), Some(1));
+        }
+
+        #[test]
+        fn r8566009_dormant_it_grants_nothing() {
+            let mut s = weapon_board(
+                "s63-activates-dormant",
+                json!({
+                    "mana": 10,
+                    "hand": [card_spec(ID, false)],
+                    "field": [BODY, { "def": JAY, "lane": 2 }],
+                    "library": filler(6),
+                }),
+                json!({ "field": [BODY], "library": filler(6) }),
+            );
+            s.play(ID, json!({ "zone": 1 }));
+            assert_eq!(jay_uses_left(&s, P1), Some(1));
+        }
+
+        #[test]
+        fn r8566009_the_script_kept_from_before_balance_vg_ii_grants_no_extra_use() {
+            crate::under_kept(ID, script_before_balance_vg_ii(), || {
+                let s = jays();
+                assert_eq!(jay_uses_left(&s, P1), Some(1));
             });
         }
     }

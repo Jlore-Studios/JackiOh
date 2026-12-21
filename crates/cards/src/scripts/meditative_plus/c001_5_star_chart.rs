@@ -7,47 +7,48 @@
 //! keeps Mana for those replays (R767000).
 //! R1178002: an AI generated token, with no printed rarity.
 
-use jackioh_engine::effects::{travel_starscape, travel_starscape_charting};
+use jackioh_engine::config::{STARSCAPE_CHART, STARSCAPE_CHART_BEFORE_5347};
+use jackioh_engine::effects::travel_starscape_with;
 use jackioh_engine::prelude::*;
+use jackioh_engine::subsystems::starscape::StarscapeChart;
 
 pub const ID: &str = "meditativeplus-001-5";
 
 /// S #148.1 Edge of the Universe, the map's edge (R1847001).
 const EDGE_OF_THE_UNIVERSE: &str = "stinkyscape-148-1";
 
-/// R2521008: `nodes` travels, each stopping at the edge; `before_5347`: a map may hold Mana (R5347010).
-fn star_chart(before_5347: bool) -> Script {
+/// R2521008: `nodes` travels, each stopping at the edge, a map charted as `how` (R5347010, R8566017).
+fn star_chart(how: StarscapeChart) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
             (0..param(&*ctx, "nodes").max(0))
-                .map(|_| {
-                    if before_5347 {
-                        travel_starscape_charting(
-                            EDGE_OF_THE_UNIVERSE,
-                            jackioh_engine::config::STARSCAPE_CHART_BEFORE_5347,
-                        )
-                    } else {
-                        travel_starscape(EDGE_OF_THE_UNIVERSE)
-                    }
-                })
+                .map(|_| travel_starscape_with(EDGE_OF_THE_UNIVERSE, how))
                 .collect()
         })),
         ..Script::default()
     }
 }
 
-/// R767000, R5347010: before #5347 a charted map could hold Mana; `KEPT_SCRIPTS` folds those replays.
-pub fn script_kept_5347() -> CardScripts {
-    let base = star_chart(true);
+fn both(how: StarscapeChart) -> CardScripts {
+    let base = star_chart(how);
+    // Same script: the Radiant 4 is its declared `nodes`.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
+/// R767000, R5347010: before #5347 a charted map could hold Mana; `KEPT_SCRIPTS` folds those replays.
+pub fn script_kept_5347() -> CardScripts {
+    both(StarscapeChart::Uniform(STARSCAPE_CHART_BEFORE_5347))
+}
+
+/// R767000, R8566017: before #8566 a map was charted uniformly, not dealt; `KEPT_SCRIPTS`.
+pub fn script_before_balance_vg_ii() -> CardScripts {
+    both(StarscapeChart::Uniform(STARSCAPE_CHART))
+}
+
+/// R8566017: a map it charts is dealt, as Alteran Reach's is.
 pub fn script() -> CardScripts {
-    let base = star_chart(false);
-    // Same script: the Radiant 4 is its declared `nodes`.
-    let radiant = base.clone();
-    CardScripts { base, radiant }
+    both(StarscapeChart::Dealt)
 }
 
 #[cfg(test)]
@@ -198,6 +199,46 @@ mod tests {
             );
             assert_eq!(at(&s), STARSCAPE_EDGE_TRAVELS);
             assert_eq!(edges_in_hand(&s), 1, "one Edge of the Universe, no more");
+        }
+    }
+
+    mod balance_vg_ii {
+        use super::*;
+
+        fn counts(nodes: &[StarscapeReward]) -> Vec<(StarscapeReward, usize)> {
+            jackioh_engine::config::STARSCAPE_DEALT_NODES
+                .iter()
+                .map(|&(reward, _)| (reward, nodes.iter().filter(|node| **node == reward).count()))
+                .collect()
+        }
+
+        #[test]
+        fn r8566017_a_map_it_charts_is_dealt_as_alteran_reachs_is() {
+            let mut s = charting("star-chart-dealt", false, None);
+            s.play(ID, json!({}));
+            let map = s.state().players.p1.starscape.clone().expect("the first travel charts a map");
+            let dealt: Vec<(StarscapeReward, usize)> = jackioh_engine::config::STARSCAPE_DEALT_NODES
+                .iter()
+                .map(|&(reward, copies)| (reward, copies as usize))
+                .collect();
+            assert_eq!(counts(&map.nodes), dealt, "{:?}", map.nodes);
+            assert_eq!(map.nodes.last(), Some(&StarscapeReward::Edge));
+        }
+
+        #[test]
+        fn r8566017_kept_replays_chart_uniformly() {
+            let map = crate::under_kept(ID, script_before_balance_vg_ii(), || {
+                let mut s = charting("star-chart-dealt", false, None);
+                s.play(ID, json!({}));
+                s.state().players.p1.starscape.clone().expect("the first travel charts a map")
+            });
+            assert!(
+                map.nodes[..map.nodes.len() - 1]
+                    .iter()
+                    .all(|node| STARSCAPE_CHART.contains(node)),
+                "{:?}",
+                map.nodes
+            );
         }
     }
 }

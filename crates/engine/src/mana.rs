@@ -37,6 +37,19 @@ pub fn mana_crystal_count(side: &PlayerState) -> i32 {
     side.turns_started + handicap_of(side).mana_bonus + side.mana_crystals.unwrap_or(0)
 }
 
+/// R8566015 (VG #190's Payday Loan): whether `side`'s crystals no longer grow as their turns start.
+pub fn mana_growth_stopped(side: &PlayerState) -> bool {
+    side.mods.iter().any(|modifier| {
+        matches!(
+            modifier.kind,
+            ModifierKind::MaxManaUpkeep {
+                no_growth: Some(true),
+                ..
+            }
+        )
+    })
+}
+
 /// R4331001: the crystals a player stole, which stand on top of the cap.
 pub fn stolen_mana_crystals_of(side: &PlayerState) -> i32 {
     side.stolen_mana_crystals.unwrap_or(0)
@@ -664,7 +677,9 @@ pub fn pay_max_mana_upkeep(sink: &mut EngineSink<'_>, player: PlayerId) {
         .mods
         .iter()
         .map(|modifier| match modifier.kind {
-            ModifierKind::MaxManaUpkeep { amount, from_turn } if from_turn != Some(turn) => amount.max(0),
+            ModifierKind::MaxManaUpkeep {
+                amount, from_turn, ..
+            } if from_turn != Some(turn) => amount.max(0),
             _ => 0,
         })
         .sum();
