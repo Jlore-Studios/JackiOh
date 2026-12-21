@@ -12,6 +12,8 @@
 //!    graph: a change runs every `rust-test` group that tests its crate or one built on it, and no
 //!    other; so does a file included, or read at run time (a literal joined to a root or the crate's
 //!    manifest directory, #5723), from outside its crate's directory;
+//!  - CI scope, db (#8554): every file under `crates/server/src` that runs SQL through sqlx turns on
+//!    `db_store`, the store suite against Postgres;
 //!  - CI scope, e2e (#4219): `crates/tools/src/replay.rs`, outside its `#[cfg(test)]` items, names no
 //!    other module of the crate, since e2e runs only `replay` and `catalog-version`;
 //!  - Daily: every `#[ignore]` under `crates/` reads `#[ignore = "daily: <why>"]`;
@@ -1710,6 +1712,82 @@ pub fn after() {
 }
 "#;
     assert_eq!(module_paths_outside_tests(text), [1, 5, 6, 24]);
+}
+
+/// True for a source that runs SQL through sqlx: a `sqlx::query*`, `sqlx::raw_sql` or
+/// `sqlx::Executor` path, or a `use sqlx::…;` that imports one of them.
+fn runs_sqlx_sql(text: &str) -> bool {
+    let named = |word: &str| word.starts_with("query") || word == "raw_sql" || word == "Executor";
+    if ["sqlx::query", "sqlx::raw_sql", "sqlx::Executor"]
+        .iter()
+        .any(|path| text.contains(path))
+    {
+        return true;
+    }
+    text.match_indices("use sqlx::").any(|(at, _)| {
+        let rest = &text[at..];
+        let statement = &rest[..rest.find(';').unwrap_or(rest.len())];
+        statement
+            .split(|c: char| !(c.is_alphanumeric() || c == '_'))
+            .any(named)
+    })
+}
+
+#[test]
+fn ci_scope_runs_the_store_suite_for_every_server_source_with_sql() {
+    let root = repo();
+    let mut files = Vec::new();
+    rust_sources(&root.join("crates/server/src"), &mut files);
+    files.sort();
+    let mut found: Vec<String> = Vec::new();
+    let mut missed: Vec<String> = Vec::new();
+    for file in files {
+        let Ok(text) = fs::read_to_string(&file) else {
+            continue;
+        };
+        if !runs_sqlx_sql(&text) {
+            continue;
+        }
+        let relative = fold(file.strip_prefix(&root).unwrap_or(&file)).unwrap_or_default();
+        let on = scope_lines(&[(relative.as_str(), "x\n")]);
+        if !on.iter().any(|(name, on)| *on && name == "db_store") {
+            missed.push(relative.clone());
+        }
+        found.push(relative);
+    }
+    for expected in ["crates/server/src/db/pg.rs", "crates/server/src/bot_api/store.rs"] {
+        assert!(
+            found.iter().any(|path| path == expected),
+            "the scan found no SQL in {expected}: {found:?}"
+        );
+    }
+    assert!(
+        missed.is_empty(),
+        "these server sources run SQL on Postgres, but scripts/ci-scope.sh leaves db_store off for them, so a pull request that changes their SQL never runs the store suite (#8554): add each to the db block's db_store case: {missed:#?}"
+    );
+}
+
+#[test]
+fn ci_scope_sql_scan_finds_each_way_to_run_sql() {
+    for text in [
+        "sqlx::query(\"delete from t\")",
+        "sqlx::query_as::<_, Row>(SQL)",
+        "sqlx::query_scalar(SQL)",
+        "sqlx::raw_sql(SQL)",
+        "sqlx::Executor::execute(&mut *conn, SQL)",
+        "use sqlx::query;",
+        "use sqlx::{\n    Row,\n    query_as,\n};",
+        "use sqlx::{Connection, Executor};",
+    ] {
+        assert!(runs_sqlx_sql(text), "{text}");
+    }
+    for text in [
+        "use sqlx::Row;\nuse sqlx::postgres::PgRow;",
+        "let pool = sqlx::postgres::PgPoolOptions::new();",
+        "fn parse_query(query: &str) {}",
+    ] {
+        assert!(!runs_sqlx_sql(text), "{text}");
+    }
 }
 
 fn ignored_without_a_daily_reason(text: &str) -> Vec<usize> {
