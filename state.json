@@ -48349,9 +48349,11 @@
     "8643": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-21T10:28:31Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-21T11:12:39Z",
         "family": "muse",
@@ -48361,6 +48363,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Spec check is still running in the background; I'll report once its result is delivered.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a pile preview and sheet build faces only for the rows they show\"} -->\n- Opening a pile no longer builds a face for every card inside it. The board now passes a lazy pile source (faceless descriptors for the whole pile plus a per-row face builder) to the list UI: the hover preview faces at most its capped rows while its count and `+N more` line still reflect the full pi\u2026\n- How I tested it (all observed, all green):\n- - `pnpm --dir apps/web test src/game/Pile.lazy.test.tsx` \u2014 4 passed: 40-card graveyard preview builds at most 8 faces while its count reads 40, other piles build none; 40-card sheet under a mocked 12-row window builds at most 12 faces while the header still counts 40.\n- - `pnpm --dir apps/web test src/cards/inspect/CardList.virtual.test.tsx` \u2014 6 passed, including the new scroll test: newly mounted tiles match their entry keys, new builds stay within the new window, and the first row unmounts.\n- - Neighbors still pass: PileBrowser (16), sheetClose (6), swipe (21), eagerArt (17), backLayers (15), Game.render (6), Board.render (3), playReason (6), reveal (9), Log.lazy (3).\n- - `pnpm --dir apps/web typecheck` clean, `cargo fmt --check` clean, eslint on the five touched web files clean, `cargo jackioh spec check` ok (4006 rulings, 8780 proofs, 100348 citations).\n- Decisions the issue didn't settle, with the rejected alternative:\n- - Split the sheet into eager and lazy inner components behind one dispatcher instead of branching inside a single component, so the small-caller path (TheirHand, every existing sheet test) keeps its exact behavior; the alternative risked disturbing hook order and existing suites.\n- - Keyed the sheet's face cache on view, lookup, and locale (as the log does) rather than on source identity, because the board rebuilds the source object on every render and identity-keying would empty the cache each render.\n- - For the board-level sheet bound, mocked `usePoolWindow` with a fixed small window rather than mocking layout reads, because the real hook's pre-measurement first paint mounts `POOL_FIRST_CARDS` rows and would pre-fill the cache for a 40-card pile; the real-hook integration for the lazy path is co\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8626 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8626/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 8626,
       "kind": "review",
       "live": "reviewing",
