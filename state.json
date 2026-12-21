@@ -78125,43 +78125,5 @@
     "issue": 2890,
     "pinned": true
   },
-  "usage_spool": {
-    "readings": [
-      "2026-12-21T12:17:33Z,claude-1,ping,before,50798602536,90,2026-12-21T13:30:00Z,,,allowed_warning,100,,",
-      "2026-12-21T12:18:03Z,claude-1,stream,call,50798602536,91,2026-12-21T13:30:00Z,,,allowed_warning,100,,",
-      "2026-12-21T12:32:25Z,claude-1,stream,call,50798602536,91,2026-12-21T13:30:00Z,,,allowed_warning,100,,",
-      "2026-12-21T13:03:21Z,claude-3,stream,call,50806405698,4,2026-12-21T17:20:00Z,,,allowed,,,",
-      "2026-12-21T12:57:34Z,claude-1,ping,before,50805204906,96,2026-12-21T13:30:00Z,,,allowed_warning,100,,",
-      "2026-12-21T12:57:54Z,claude-1,stream,call,50805204906,97,2026-12-21T13:30:00Z,,,allowed_warning,100,,",
-      "2026-12-21T13:04:48Z,claude-1,stream,call,50805204906,98,2026-12-21T13:30:00Z,,,allowed_warning,40,,",
-      "2026-12-21T12:51:52Z,muse-2,usage-command,before,50804228891,73,2026-12-21T15:05:00Z,81,2026-12-28T00:00:00Z,allowed,100,100,",
-      "2026-12-21T13:02:03Z,muse-2,usage-command,call,50804228891,77,2026-12-21T15:05:00Z,83,2026-12-28T00:00:00Z,allowed,100,100,",
-      "2026-12-21T13:10:01Z,muse-4,usage-command,after,50806241496,78,2026-12-21T15:05:00Z,83,2026-12-28T00:00:00Z,allowed,100,100,",
-      "2026-12-21T12:16:53Z,claude-4,ping,before,50798410479,13,2026-12-21T13:30:00Z,,,allowed,70,,",
-      "2026-12-21T12:22:45Z,claude-4,stream,call,50798410479,14,2026-12-21T13:30:00Z,,,allowed,70,,",
-      "2026-12-21T12:25:54Z,claude-4,stream,call,50798410479,15,2026-12-21T13:30:00Z,,,allowed,70,,",
-      "2026-12-21T12:57:21Z,claude-4,stream,call,50798410479,16,2026-12-21T13:30:00Z,,,allowed,100,,",
-      "2026-12-21T13:09:18Z,claude-4,stream,call,50798410479,16,2026-12-21T13:30:00Z,,,allowed,100,,",
-      "2026-12-21T12:21:43Z,muse-3,usage-command,before,50799175726,58,2026-12-21T15:05:00Z,76,2026-12-28T00:00:00Z,allowed,100,100,",
-      "2026-12-21T12:23:49Z,muse-3,usage-command,after,50799175726,61,2026-12-21T15:05:00Z,77,2026-12-28T00:00:00Z,allowed,100,100,",
-      "2026-12-21T12:35:17Z,muse-3,usage-command,after,50799175726,70,2026-12-21T15:05:00Z,80,2026-12-28T00:00:00Z,allowed,100,100,",
-      "2026-12-21T13:17:00Z,claude-4,ping,before,50808858893,17,2026-12-21T13:30:00Z,,,allowed,100,,",
-      "2026-12-21T13:27:48Z,claude-4,ping,before,50810730954,17,2026-12-21T13:30:00Z,,,allowed,100,,",
-      "2026-12-21T13:20:13Z,muse-3,usage-command,before,50809478819,78,2026-12-21T15:05:00Z,83,2026-12-28T00:00:00Z,allowed,100,100,",
-      "2026-12-21T13:28:31Z,muse-3,usage-command,after,50809478819,84,2026-12-21T15:05:00Z,85,2026-12-28T00:00:00Z,allowed,100,100,"
-    ],
-    "runs": [
-      "2026-12-21T12:53:43Z,50798602536,claude-1,sonnet+opus,revise,8643,medium,built,,14.6,34,4564,729972,0.2745,90,91,,,2.1,claude-1,fresh,,1,,,",
-      "2026-12-21T13:03:21Z,50806405698,claude-3,opus,plan,8659,medium,planned,,0.1,2,156,23085,0.0662,4,4,,,3.4,,fresh,other,1,,,",
-      "2026-12-21T13:04:52Z,50805204906,claude-1,sonnet+opus,review,8658,medium,approved,,7.1,14,2640,226864,0.294,96,98,,,1.5,,none,,1,,,",
-      "2026-12-21T13:04:41Z,50804228891,muse-2,muse-spark-1.3-contributor,review,8657,medium,approved,,12.6,0,0,0,,73,77,81,83,2.5,,none,,1,,,",
-      "2026-12-21T13:10:01Z,50806241496,muse-4,muse-spark-1.3-contributor,review,8643,medium,reviewed,,4.8,0,0,0,,78,78,83,83,0.3,claude-1,none,,1,,,",
-      "2026-12-21T13:09:24Z,50798410479,claude-4,sonnet+opus,review,8637,medium,approved,,22.6,60,24085,1458555,1.6064,13,16,,,1.4,claude-4,fresh,,3,,,",
-      "2026-12-21T13:15:33Z,50799175726,muse-3,muse-spark-1.3-contributor,build,8652,medium,built,,13.2,0,0,0,,58,70,76,80,6.8,,none,,2,,,",
-      "2026-12-21T13:17:23Z,50808858893,claude-4,opus+sonnet,review,8651,medium,reviewed,,0.3,6,2043,98618,0.1381,17,17,,,42.5,muse-4,none,,1,,,",
-      "2026-12-21T13:28:08Z,50810730954,claude-4,opus+sonnet,review,8657,medium,reviewed,,0.3,6,2056,106120,0.1403,17,17,,,15.6,muse-2,none,,1,,,",
-      "2026-12-21T13:28:34Z,50809478819,muse-3,muse-spark-1.3-contributor,review,8661,medium,approved,,8.1,0,0,0,,78,84,83,85,1.4,,none,,1,,,"
-    ]
-  },
   "version": 1
 }
