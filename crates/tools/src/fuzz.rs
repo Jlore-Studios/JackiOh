@@ -156,11 +156,9 @@
 //! wave's checks with their own summary and coverage line. It fails the gate as the wave does; its
 //! `reproduce:` line names `--duos --cards …`.
 //!
-//! Then the changed-handicap rotation (#8655): `CHANGED_HANDICAP_DEALS_PER_CARD` handicapped games for
-//! each changed card, at most `CHANGED_HANDICAP_MAX_SEEDS` seeds, the cards forced into both decks,
-//! widened past the cap, through the handicapped wave's checks (`GameSetup::handicapped`, so tiers and
-//! seats rotate exactly as the base handicap wave does) with their own summary and coverage line. It
-//! fails the gate as the wave does; its `reproduce:` line names `--handicap --cards …`.
+//! Then the changed-handicap rotation (#8655): `CHANGED_HANDICAP_DEALS_PER_CARD` games for each changed
+//! card, at most `CHANGED_HANDICAP_MAX_SEEDS` seeds, through the handicapped wave, tiers and seats
+//! rotating as there; its `reproduce:` line names `--handicap --cards …`.
 //!
 //! # The daily run's size (#3113, R6079000)
 //!
@@ -465,8 +463,7 @@ fn play_changed_duos_rotation(forcing: &Forcing) -> Vec<String> {
     failed
 }
 
-/// The line the changed-handicap rotation announces itself with: the forced cards, the window and the
-/// seeds, so the gate's log names the Medium/Hard games a card change plays.
+/// The line the changed-handicap rotation announces itself with.
 fn changed_handicap_header(forcing: &Forcing, seeds: u32) -> String {
     format!(
         "changed cards (Medium/Hard): {} forced ({} a seed) over seeds 1..{seeds}: {}",
@@ -476,9 +473,7 @@ fn changed_handicap_header(forcing: &Forcing, seeds: u32) -> String {
     )
 }
 
-/// The changed cards' handicap rotation (#8655); the messages of what failed. The forced cards play
-/// through the handicapped wave's own loop, so tiers and seats rotate exactly as the base wave's do
-/// and a failure's report and `reproduce:` line name tier, seat, both decks and `--handicap --cards`.
+/// The changed cards' handicap rotation (#8655); the messages of what failed.
 fn play_changed_handicap_rotation(forcing: &Forcing) -> Vec<String> {
     let forcing = forcing.widened(
         CHANGED_HANDICAP_DEALS_PER_CARD,
@@ -812,11 +807,10 @@ pub const CHANGED_DUOS_DEALS_PER_CARD: u32 = 4;
 /// The most seeds the changed-Duos rotation plays, in the same budget.
 pub const CHANGED_DUOS_MAX_SEEDS: u32 = 16;
 
-/// Games dealing each changed card into both decks of a handicapped game, or
-/// `CHANGED_HANDICAP_MAX_SEEDS` seeds if fewer; tiers and seats rotate as the base handicap wave does.
+/// Handicapped games dealing each changed card into both decks.
 pub const CHANGED_HANDICAP_DEALS_PER_CARD: u32 = 4;
 
-/// The most seeds the changed-handicap rotation plays, in the same budget.
+/// The most seeds the changed-handicap rotation plays.
 pub const CHANGED_HANDICAP_MAX_SEEDS: u32 = 16;
 
 /// One seed of a capped plain or Duos rotation forces at most this many cards.
@@ -9494,8 +9488,7 @@ pub(crate) mod tests {
             assert_eq!(forcing.dealt_none_line(seeds), None);
         }
 
-        /// The changed-handicap rotation stays inside its caps, deals every card and announces its
-        /// Medium/Hard games; one forced card plays four seeds through the real rotation.
+        /// The changed-handicap rotation stays capped and announces its Medium/Hard games.
         #[test]
         fn changed_handicap_rotation_stays_capped_and_announces_medium_hard() {
             const {
@@ -9546,8 +9539,7 @@ pub(crate) mod tests {
             assert!(play_changed_handicap_rotation(&forcing).is_empty());
         }
 
-        /// A failing handicap seed's report names its tier, seat and both decks, and its `reproduce:`
-        /// line with `--handicap --cards` replays the identical game.
+        /// A failing handicap seed's report names tier, seat and decks; its `reproduce:` line replays it.
         #[test]
         fn changed_handicap_rotation_plays_forced_cards_handicapped_and_replays_with_handicap() {
             register_all();
