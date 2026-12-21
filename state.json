@@ -43110,7 +43110,7 @@
       "started_at": "2026-12-20T23:50:02Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 2
     },
     "8515": {
       "action": "build",
