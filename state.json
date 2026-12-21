@@ -48023,7 +48023,16 @@
       "failures": 0,
       "feedback_since": "2026-12-21T09:32:49Z",
       "issue": 8624,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-4",
+        "rejections": [],
+        "reviews": [],
+        "sha": "70e7daf2964ae694ce692e27f08898dc2191333f",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "8af3bafc6a14f9f3",
