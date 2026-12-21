@@ -76179,6 +76179,10 @@
       "8676": {
         "at": "2026-12-21T15:23:27Z",
         "why": "The gap is real on main since no PerfKind or record flag takes the endings channel in perf.rs:368 while fuzz deals it to a quarter of seeds in fuzz.rs:1303, so keep the plan to two pinned records."
+      },
+      "8677": {
+        "at": "2026-12-21T15:23:33Z",
+        "why": "The stub test never runs because the wasm dev-dependency forces duos on in every test build (Cargo.toml:34, acceptance.rs:8188), leaving shipped stubs uncompiled, so compile them under test too."
       }
     },
     "auto_approved": [
