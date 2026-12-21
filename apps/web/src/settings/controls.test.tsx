@@ -5,7 +5,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { CARD_SETTINGS_DEFAULTS, CARD_SETTINGS_KEY, readCardSettings } from "../cards/settings.ts";
+import { CARD_SETTINGS_DEFAULTS, CARD_SETTINGS_KEY, isCardSettingsUnsaved, readCardSettings } from "../cards/settings.ts";
 import { FX_INTENSITY_SCALE, FX_SETTINGS_KEY, FX_SPEED_DEFAULT, FX_SPEED_MAX, FX_SPEED_MIN } from "../fx/constants.ts";
 import { getFxSettings, resetFxSettingsForTests } from "../fx/settings.ts";
 import {
@@ -272,6 +272,37 @@ describe("R3339000 the Names on the board select", () => {
     fireEvent.change(screen.getByTestId("setting-boardNames"), { target: { value: "sometimes" } });
     expect(readCardSettings().boardNames).toBe(CARD_SETTINGS_DEFAULTS.boardNames);
     expect(localStorage.getItem(CARD_SETTINGS_KEY)).toBeNull();
+  });
+});
+
+describe("R6984000 the card controls' refused writes", () => {
+  it.each([
+    { setting: "rarityFoil", view: <RarityFoilSwitch />, write: () => fireEvent.click(screen.getByTestId("setting-rarityFoil")) },
+    { setting: "deviceTilt", view: <DeviceTiltSwitch />, write: () => fireEvent.click(screen.getByTestId("setting-deviceTilt")) },
+    {
+      setting: "boardNames",
+      view: <BoardNamesSelect />,
+      write: () => fireEvent.change(screen.getByTestId("setting-boardNames"), { target: { value: "never" } }),
+    },
+  ] as const)("R6984000 a refused $setting write shows its notice with Try again, and retry keeps it", ({ setting, view, write }) => {
+    vi.stubGlobal("DeviceOrientationEvent", undefined);
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("storage setItem is unavailable");
+    });
+    try {
+      render(view);
+      write();
+      expect(readCardSettings()[setting]).not.toBe(CARD_SETTINGS_DEFAULTS[setting]);
+      expect(isCardSettingsUnsaved()).toBe(true);
+      expect(screen.getByTestId(`storage-notice-${setting}`)).toHaveTextContent("This device could not keep this setting");
+    } finally {
+      setItem.mockRestore();
+    }
+    const chosen = readCardSettings()[setting];
+    fireEvent.click(screen.getByTestId(`storage-retry-${setting}`));
+    expect(JSON.parse(localStorage.getItem(CARD_SETTINGS_KEY) ?? "null")).toMatchObject({ [setting]: chosen });
+    expect(isCardSettingsUnsaved()).toBe(false);
+    expect(screen.queryByTestId(`storage-notice-${setting}`)).toBeNull();
   });
 });
 

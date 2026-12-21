@@ -1583,6 +1583,15 @@ describe("#3727 the daily games' hourly sweep", () => {
     ).rejects.toThrow("the server's /daily-sweep answered 500");
   });
 
+  it("fails on a status below 2xx and passes the last 2xx", async () => {
+    await expect(
+      worker.scheduled({ cron: DAILY_SWEEP_CRON } as Parameters<typeof worker.scheduled>[0], sweepEnv(199).env, CRON_CTX),
+    ).rejects.toThrow("the server's /daily-sweep answered 199");
+    await expect(
+      worker.scheduled({ cron: DAILY_SWEEP_CRON } as Parameters<typeof worker.scheduled>[0], sweepEnv(299).env, CRON_CTX),
+    ).resolves.toBeUndefined();
+  });
+
   it("R4691000 a server left asleep is no failure", async () => {
     const { env } = sweepEnv(null);
 
@@ -2209,7 +2218,7 @@ describe("#3618 server.unreachable", () => {
 
       expect(network.calls).toHaveLength(0);
       expect(handle.storage.has(TOLD_AT_KEY)).toBe(false);
-      expect(logged(vi.mocked(console.warn))).toContain("server.alert_held");
+      expect(vi.mocked(console.warn)).toHaveBeenCalledWith("server.alert_held", { cause: "start", reason: "rollout" });
     });
 
     it("tells of a start still failing once the grace has passed", async () => {
@@ -2228,18 +2237,29 @@ describe("#3618 server.unreachable", () => {
       await handle.server.tellUnreachable({ cause: "readyz", message: "503" });
 
       expect(network.calls).toHaveLength(0);
+      expect(vi.mocked(console.warn)).toHaveBeenCalledWith("server.alert_held", { cause: "readyz", reason: "rollout" });
+    });
+
+    it("names an unknown cause when the held notice came with none", async () => {
+      const handle = await afterRollout();
+
+      await handle.server.tellUnreachable({ message: "503" });
+
+      expect(vi.mocked(console.warn)).toHaveBeenCalledWith("server.alert_held", { cause: "unknown", reason: "rollout" });
     });
 
     it("tells when the rollout's time cannot be read", async () => {
       const handle = await afterRollout();
       const read = handle.ctx.storage.get.getMockImplementation();
+      const down = new Error("storage down");
       handle.ctx.storage.get.mockImplementation((key: string) =>
-        key === ROLLOUT_AT_KEY ? Promise.reject(new Error("storage down")) : (read?.(key) ?? Promise.resolve(undefined)),
+        key === ROLLOUT_AT_KEY ? Promise.reject(down) : (read?.(key) ?? Promise.resolve(undefined)),
       );
 
       await failingRequest(handle);
 
       expect(network.to("create")).toHaveLength(1);
+      expect(vi.mocked(console.warn)).toHaveBeenCalledWith("server.rollout_unreadable", down);
     });
   });
 
@@ -2420,6 +2440,7 @@ describe("#6022 whether the server is awake, asked without waking it", () => {
     const answer = await admin(env).fetch(new Request(`https://admin.jackioh.com${AWAKE_PATH}`, { method: "POST" }));
 
     expect(answer.status).toBe(405);
+    expect(await answer.text()).toBe("Method not allowed");
     expect(answer.headers.get("Allow")).toBe("GET");
     for (const [name, value] of Object.entries(SECURITY_HEADERS)) expect(answer.headers.get(name)).toBe(value);
     expect(get).not.toHaveBeenCalled();
