@@ -250,7 +250,7 @@ mod tests {
     fn jay_uses_left(s: &Scenario, player: PlayerId) -> Option<i32> {
         let jay = s.unit(player, 2).expect("Jay").id;
         let card = s.card(jay.as_str());
-        jackioh_engine::subsystems::activation_views_for(s.state(), player, &card)
+        jackioh_engine::subsystems::activation_views_for(s.state(), player, card)
             .and_then(|views| views.first().and_then(|view| view.uses_left))
     }
 

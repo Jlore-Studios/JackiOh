@@ -26,7 +26,7 @@ function rewardWords(node: StarscapeNodeView): string {
       return t("The edge of the universe");
     // R8566017: the dealt map's nodes.
     case "empty":
-      return t("Empty Space");
+      return t("Empty space");
     case "asteroid":
       return t("Asteroids: add {amount} random Stinkyscape Resource to your hand", { amount });
     case "friendlyDrone":

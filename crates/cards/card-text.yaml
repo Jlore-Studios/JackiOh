@@ -1862,7 +1862,7 @@ classic-065: # Ace in the Hole
   zh:
     name: 暗藏王牌
     base: 回合结束时：抛一枚硬币。如果是正面，这张牌揭示：招募{recruits}张牌，并将每张强化一次。然后献祭这张牌。
-    radiant: "已揭示。\n回合结束时：抛一枚硬币。如果是反面，招募一张牌。如果是正面，这张牌揭示：招募{recruits}张牌。将这张牌招募的每张牌强化一次。"
+    radiant: "已揭示。\n回合结束时：抛一枚硬币。如果是反面，招募一张牌。如果是正面，这张牌揭示：招募{recruits}张牌。将以此法召唤的每张牌强化一次。"
 classic-066: # EU Striker
   flavour: He waits for the team, then shows up to every play.
   voice:

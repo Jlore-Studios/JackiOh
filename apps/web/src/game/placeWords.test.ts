@@ -73,6 +73,10 @@ const SRC = dirname(dirname(fileURLToPath(import.meta.url)));
 type Allowed = { file: string; text: string; why: string };
 
 const ALLOW: readonly Allowed[] = [
+  { file: "game/StarscapeMap.tsx", text: "Asteroids: add {amount} random Stinkyscape Resource to your hand", why: "a starscape node's reward words, the card's own text (R8566017)" },
+  { file: "game/StarscapeMap.tsx", text: "Jade Comet: add an Auspicious Rock to your hand", why: "a starscape node's reward words, the card's own text (R8566017)" },
+  { file: "game/StarscapeMap.tsx", text: "Spice Crate: add a Spice that costs (0) to your hand", why: "a starscape node's reward words, the card's own text (R8566017)" },
+  { file: "game/StarscapeMap.tsx", text: "The Ancient Fleet: add a Map to the Ancient Fleet to your hand", why: "a starscape node's reward words, the card's own text (R8566017)" },
   { file: "assault/fight/UpgradeTray.tsx", text: "More cards in its opening hand.", why: "an upgrade's description, not a place the player picks" },
   { file: "assault/fight/UpgradeTray.tsx", text: "More health on its hero.", why: "an upgrade's description, not a place the player picks" },
   { file: "assault/fight/UpgradeTray.tsx", text: "Its hero starts with Armor.", why: "an upgrade's description, not a place the player picks" },
