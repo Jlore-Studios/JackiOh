@@ -45375,24 +45375,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
+        "approvals": [],
         "builder": "muse",
-        "built_by": "muse-1",
+        "built_by": "muse-2",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-1",
-            "run": "50719526203",
-            "tier": "medium"
-          }
-        ],
-        "sha": "2acdc78980474cb0425ab34d9a01f522da4b6be5",
-        "tiers": {
-          "muse": "medium"
-        }
+        "reviews": [],
+        "sha": "9c66cc771ed116aa64805778dc7a48e8e7b7cd18",
+        "tiers": {}
       }
     },
     "8565": {
