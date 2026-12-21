@@ -22,6 +22,7 @@ pub mod quest;
 pub mod refs;
 pub mod short;
 pub mod spans;
+mod stamped;
 pub mod state;
 pub mod text;
 pub mod tuning;

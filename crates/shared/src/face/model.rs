@@ -39,6 +39,7 @@ use super::quest::quest_face_text;
 use super::refs::{RADIANT_WORD, find_refs};
 use super::short::{ascent_level_of, cut_text, in_language, short_form_of, summit_short_text, written_words};
 use super::spans::{Dressing, rich};
+use super::stamped::stamped_def;
 use super::state::{BadgeFacts, state_badges};
 use super::text::{Text, copied_text};
 use super::tuning::{
@@ -100,6 +101,9 @@ pub fn face_model(words: Words, source: &FaceSource, lookup: &Lookup<'_>) -> Fac
 
 fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool) -> FaceModel {
     let given = source.def.clone().or_else(|| lookup.def(&source.def_id));
+    // R5865303: a card made with numbers printed on it words them (`stamped.rs`), in either language.
+    let stamp = source.in_play.as_ref().and_then(|play| play.stamped.as_ref());
+    let given = given.map(|def| stamped_def(def, stamp, false));
     let view_tuning = source.in_play.as_ref().and_then(|play| play.tuning.as_ref());
     let find = |id: &str| lookup.def(id);
     // R1301: a Chinese face fills its parts' Chinese templates (`chinese_def`) as the English fills its own.
@@ -135,7 +139,11 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
     // R1301: a Chinese card's name and texts are the table's; all else stays the definition's.
     let def: Option<CardDef> = match (given, chinese) {
         (Some(given), true) => with_view_params(
-            Some(part_numbers(given, source.radiant, view_params, true)),
+            Some(stamped_def(
+                part_numbers(given, source.radiant, view_params, true),
+                stamp,
+                true,
+            )),
             view_params,
         ),
         // R3941002: a fused face prints its ingredients' keyword lines as one; a Chinese face keeps its lines.

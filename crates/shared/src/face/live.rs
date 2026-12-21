@@ -61,6 +61,10 @@ pub struct LiveCard {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub fixed_x: Option<i32>,
+    /// R5865303: `CardView.stamped`, the numbers printed on the card when it was made.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub stamped: Option<IndexMap<String, i32>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub attack: Option<i32>,
@@ -170,6 +174,7 @@ impl From<&CardView> for LiveCard {
             cost: Some(card.cost),
             embiggen_cost: card.embiggen_cost,
             fixed_x: card.fixed_x,
+            stamped: card.stamped.clone(),
             attack: card.attack,
             health: card.health,
             keywords: card.keywords.clone(),
@@ -339,6 +344,8 @@ pub fn live_source(
     in_play.preview = card.preview.clone().filter(|preview| !preview.is_empty());
     // B3.4, R386: the numbers the card has now fill its text's `{key}`s, and what changed is marked.
     in_play.params = card.params.clone();
+    // R5865303: the numbers it was made with word a card that prints them (`stamped.rs`).
+    in_play.stamped = card.stamped.clone();
     in_play.tuning = card.tuning.clone();
     // B3.3, R385: the Brittle count; B5 E39: the enchantments.
     in_play.brittle = card.brittle;
@@ -696,13 +703,14 @@ mod tests {
         let card: CardView = from_json(view_json(json!({
             "embiggenCost": 6,
             "fixedX": 2,
+            "stamped": { "cost": 3, "damage": 9, "heal": 9 },
             "label": "FO",
             "playReason": "no mana",
             "rank": 4,
         })));
         let keys = [
             &SHARED_KEYS[..],
-            &["embiggenCost", "fixedX", "label", "playReason", "rank"][..],
+            &["embiggenCost", "fixedX", "stamped", "label", "playReason", "rank"][..],
         ]
         .concat();
         carries(&card, &LiveCard::from(&card), &keys);
