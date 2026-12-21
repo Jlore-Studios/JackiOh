@@ -73545,41 +73545,6 @@
     "checks": [
       {
         "approver": {
-          "family": "muse",
-          "model": "muse-spark-1.3-contributor",
-          "provider": "muse-1",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse-1"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-13T23:54:50Z",
-        "every": 5,
-        "findings": 0,
-        "head": "82c2a082f3c0d9d60ba11f2c8d112b6736e9344a",
-        "issue": 7109,
-        "merged_at": "2026-12-13T23:47:32Z",
-        "n": 870,
-        "pr": 7115,
-        "queued_at": "2026-12-13T23:47:32Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-7",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49181291628",
-        "sha": "ede37c59f513bd6fe594558ff0061b66bd481f0c",
-        "started_at": "2026-12-13T23:51:45Z",
-        "status": "done",
-        "title": "Patch: the e2e Core and token name tables are held to the catalog",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
           "family": "claude",
           "model": "opus",
           "provider": "claude-1",
@@ -77057,7 +77022,9 @@
           "provider": "claude-1"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-21T23:07:15Z",
         "every": 5,
+        "findings": 0,
         "head": "d35aeb6d47c9a80f75fbe9721986fb36ec42c225",
         "issue": 8680,
         "merged_at": "2026-12-21T23:00:47Z",
@@ -77070,12 +77037,13 @@
           "provider": "claude-8",
           "tier": "strong"
         },
-        "run_id": "pending:71fa7312-1797894129",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50920776931",
         "sha": "91f32a596407b9d499b0232ae47410b238efda37",
         "started_at": "2026-12-21T23:02:44Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: FvH Bomb and Whisperer of KY are re-proved after the search placeholder fix, for their unban",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1371
