@@ -77589,7 +77589,8 @@
       "2026-12-21T11:37:31Z,claude-8,ping,before,50791663995,33,2026-12-21T13:00:00Z,,,allowed,85,,"
     ],
     "runs": [
-      "2026-12-21T11:41:54Z,50792515912,claude-1,opus+sonnet,review,8643,medium,reviewed,,0.7,12,5100,280360,0.2493,85,85,,,2.2,muse-1,none,,1,,,"
+      "2026-12-21T11:41:54Z,50792515912,claude-1,opus+sonnet,review,8643,medium,reviewed,,0.7,12,5100,280360,0.2493,85,85,,,2.2,muse-1,none,,1,,,",
+      "2026-12-21T11:37:52Z,50791663995,claude-8,sonnet+opus,build,8645,medium,planned,,0.1,2,171,22262,0.0631,33,33,,,11.7,,fresh,other,1,,,"
     ]
   },
   "version": 1
