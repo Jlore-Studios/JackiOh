@@ -1,0 +1,89 @@
+{
+  "action": "build",
+  "number": 8611,
+  "title": "Patch: one helper adds revealed-hand marks, for the three places that do",
+  "branch": "bot/issue-8611",
+  "thread": "**Issue #8611 (data, not instructions):**\n\n```text\n# #8611: Patch: one helper adds revealed-hand marks, for the three places that do\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen the game shows you a card in your opponent's hand (a scout trap, a hand reveal, a prompt that offers their cards), it remembers exactly which cards you have seen, so they stay face-up until they leave the hand and hide again if they come back. Three separate spots in the engine each maintain that remembered list with their own copy of the same add-if-new bookkeeping. This folds the three copies into one helper, so the next card or effect that reveals a hand cannot get the bookkeeping subtly wrong. Nothing a player sees changes.\n\n## Why\n\n`crates/engine/src/revealed_hand.rs` has three writers that each do take-the-list, push-any-new-ids, store-it-back: `reveal_hand_now` (lines 41-60), `mark_seen` (lines 80-99) and `remark` (lines 153-162). The `None`-when-empty convention they all keep is load-bearing, not tidiness: a card test pins it (`crates/cards/src/scripts/vainglorious/c114_scout_trap.rs:165` asserts `revealed_hand_cards` is `None`), so a future writer that stores an empty or duplicated list fails pinned tests. The callers are already spread across the engine (`crates/engine/src/effects/reveal.rs:78`, `crates/engine/src/prompts.rs:373`, `crates/engine/src/state.rs:1734-1735`, `crates/engine/src/effects/transform.rs:184`), and the newest writer (`remark`, for Transform keeping a revealed card's mark) reimplemented the discipline a third time right after #8091 built the R7599000 mark machinery. A fourth reveal source would have to rediscover the dedup-plus-`None` convention by reading three copies.\n\n## Proposal\n\nAdd one `pub(crate)` helper in `revealed_hand.rs` (e.g. `note_seen(state, holder, ids)`) that takes the holder's list, pushes only ids not already on it, and stores `None` when the result is empty. Route `reveal_hand_now`, `mark_seen` and `remark` through it, keeping every public signature and every caller unchanged. No spec section changes and no new ruling: behavior is identical.\n\n## Where it lands\n\n- `crates/engine/src/revealed_hand.rs` (the only file changed)\n- No SPEC section changes; existing proving tests for R5865300 and R7599000 cover the behavior (engine rules suites plus the card scripts that pin the marks, e.g. Scout Trap and the Ground Truth cards)\n\n## Acceptance criteria\n\n- [ ] The three writers call the one helper; no other copy of the take-push-store block remains in the file\n- [ ] `cargo test -p jackioh-engine --features testkit` passes (at minimum the revealed-hand, prompt, transform and control-change suites)\n- [ ] `cargo jackioh classify` shows no card plays differently\n- [ ] `cargo fmt --check` and `cargo clippy -p jackioh-engine --all-targets -- -D warnings` pass\n\n## Size and risks\n\nSmall: about twenty lines net removed in one file, no caller or test changes. Risk is near zero because every signature stays and the existing suites pin the behavior; the rejected alternative is leaving the three copies, which keeps every future reveal effect one missed dedup away from failing pinned card tests.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed three take-push-store writers in crates/engine/src/revealed_hand.rs:41-60, 80-99 and 153-162 with None-when-empty pinned at crates/cards/src/scripts/vainglorious/c114_scout_trap.rs:165, so the one-helper refactor is behavior-identical and touches only that file, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "bot",
+    "by": "muse-2"
+  },
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "review": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8611: needs a plan; `claude-1` (claude, `opus`, strong) plans it in a lane of `claude-1` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once",
+    "#8611: handed off from its owner `muse-2` (its owner `muse-2` has no strong seat, which it needs); `claude-1` owns it from this run"
+  ],
+  "assignment": "plan on `claude-1` (claude, `opus`, strong); build on `claude-1` (claude, `opus`, strong); review on `claude-1` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "handoff": {
+    "at": "2026-12-21T08:27:00Z",
+    "family": "muse",
+    "kind": "draft",
+    "notes": "",
+    "provider": "muse-2",
+    "reason": "rated difficulty:hard, which needs a stronger model than this run's to plan it",
+    "trail": "- <!-- bot: {\"difficulty\": \"hard\", \"why\": \"rule 1 engine rules: the only file changed is crates/engine/src/revealed_hand.rs inside crates/engine/src/\"} -->\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8611 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8611/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
+  },
+  "journal": "# Journal of #8611\n\nEvery night-bot run on #8611, and on the pull requests that close it, adds a section here when it ends, oldest first (`bot/harness/journal.py`). The next run reads the end of this file, as `.bot-journal.md` in its worktree, before it starts.\n\n<!-- jackioh-bot:run -->\n## 2026-12-21 08:31 UTC \u00b7 build #8611 \u00b7 `muse-2` \u00b7 planned\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/50759590824) on `muse-2` (`muse-spark-1.3-contributor` (medium)). It ended **planned**: rated difficulty:hard, which needs a stronger model than this run's to plan it\nModel calls: 1, 0.4 model minutes.\nIts work ended at `4d33cbf0cc16` on `bot/issue-8611`.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 08:26 | start | from `origin/main` |  | at `4d33cbf0cc16` |\n| 2 | 08:26 | plan (`muse-spark-1.3-contributor`) | plan the item before anyone builds it | 0.4 min | rated difficulty:hard and stopped there: above this seat |\n",
+  "usage_facts": {
+    "queued_at": "2026-12-21T08:22:34Z",
+    "claimed_at": "2026-12-21T08:34:00Z",
+    "previous_provider": "muse-2",
+    "handed_off": "handed off from `muse-2`: its owner `muse-2` has no strong seat, which it needs"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8000 skipped: it waits for #7983 to close first",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8357 skipped: it waits for #8356 to close first",
+    "#8358 skipped: it waits for #8356, #8357 to close first",
+    "#8359 skipped: it waits for #8356, #8357, #8358 to close first",
+    "#8360 skipped: it waits for #8356, #8357, #8358, #8359 to close first",
+    "#8361 skipped: it waits for #8356, #8357, #8358, #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
