@@ -47152,7 +47152,7 @@
       "provider": "claude-6",
       "queued_at": "2026-12-21T08:50:54Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "pending:ddf9ac8f-1797843253",
+      "run_id": "50764481850",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-21T08:54:43Z",
       "stop_requested": false,
