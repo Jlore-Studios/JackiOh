@@ -211,6 +211,7 @@ export function Holdings({ api, revision, working, run }: SectionProps): ReactEl
             data-testid={testids.questComplete}
             disabled={working || chosen === ""}
             onClick={() => {
+              if (chosen === "") return;
               run(async () => answered(await api.completeQuest(chosen)));
             }}
           >
