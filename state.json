@@ -28371,6 +28371,7 @@
       },
       "asks": [],
       "interruptions": 0,
+      "last_findings": [],
       "live": "building",
       "owner": "",
       "planned_at": "2026-12-21T11:55:30Z",
