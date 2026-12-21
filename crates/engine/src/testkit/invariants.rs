@@ -20,7 +20,8 @@
 //!   I3 every card on the field arrived by an event (§10.3).
 //!   I4 `summonedTurn` and a spent exertion match the shadow's stint (R171, R424, R1839002, R1869002).
 //!   I5 nothing happens after the game is over (§2.5, R216).
-//!   I6 no seat is sent a card it may not read (§9.1, §10.8, R97, R177), judged off the zones, not `view_for`
+//!   I6 no seat is sent a card it may not read (§9.1, §10.8, R97, R177; a card a script declares for its
+//!      modes, R8688001, is script data and passes), judged off the zones, not `view_for`
 //!      (R763, R764; Glitch resets, R676, R678); and the AI's concealed copy blanks each hand and backrow card
 //!      the hidden set hides and no other (R222, R686, R4592003, R1714000: `concealed_copy_findings`).
 //!   I7 no orphaned work (§9.3, §10.3, R113): `work` is empty in a live game with no prompt open (§10.6,
@@ -3214,6 +3215,31 @@ fn is_hidden_target_instance_id(at: &str) -> bool {
     !index.is_empty() && index.bytes().all(|byte| byte.is_ascii_digit()) && tail == ".instanceId"
 }
 
+/// R8688001: `at` holds a card a script declares for its modes (`Script.mode_cards`): a `modeCards` entry,
+/// or the open prompt's option `defId` its asking face declares. Script data alone, the same whatever the
+/// hidden cards are, so naming one tells the viewer nothing of a hidden card of that definition.
+fn is_declared_mode_card(state: &GameState, text: &str, at: &str) -> bool {
+    if at.split('.').rev().nth(1) == Some("modeCards") {
+        return true;
+    }
+    let Some(rest) = at.strip_prefix("view.pending.options[") else {
+        return false;
+    };
+    let Some((index, tail)) = rest.split_once(']') else {
+        return false;
+    };
+    if index.is_empty() || !index.bytes().all(|byte| byte.is_ascii_digit()) || tail != ".defId" {
+        return false;
+    }
+    let Some(pending) = &state.pending else {
+        return false;
+    };
+    crate::scripts::face_ref(state, &pending.resume.def_id, pending.resume.radiant)
+        .mode_cards
+        .iter()
+        .any(|(_, card)| *card == text)
+}
+
 /// I6 for one seat and state: `view_for` and `legal_actions` name no card it may not read (§10.8) but a
 /// face-down trap's bare id `legal` offers (R177), also in `hiddenTargets` (R3777001).
 pub fn hidden_information_violations(
@@ -3291,6 +3317,10 @@ pub fn hidden_information_violations(
             }
             // R3777001: the view names the zone of a face-down card `legal` offers as a target, by its bare id.
             if bare.contains(text) && offered.contains_key(text) && is_hidden_target_instance_id(at) {
+                return;
+            }
+            // R8688001: a card a script declares for its modes is script data, not the hidden card.
+            if defs.contains_key(text) && is_declared_mode_card(state, text, at) {
                 return;
             }
             if !named.contains_key(text) {
