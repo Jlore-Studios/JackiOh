@@ -49143,7 +49143,16 @@
       "failures": 0,
       "feedback_since": "2026-12-21T12:24:43Z",
       "issue": 8654,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-8",
+        "rejections": [],
+        "reviews": [],
+        "sha": "1a036752d7dfaba73ba7d7a8d2f002af52bcb27c",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "8af3bafc6a14f9f3",
