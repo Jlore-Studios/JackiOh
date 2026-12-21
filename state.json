@@ -44004,32 +44004,13 @@
       "taken_asks": [],
       "verdict_rounds": 2,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
         "built_by": "claude-8",
-        "carried": {
-          "by": "`claude` (strong)",
-          "conflicts": [
-            "docs/v0.3.0/SURFACE.md"
-          ],
-          "from": "40f88d025665bd1556968a35cd7396c39e324bdd",
-          "main": "21ad41c451e7c0f76c14a96a376fd70830ea4858"
-        },
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-8",
-            "run": "50727638417",
-            "tier": "strong"
-          }
-        ],
-        "sha": "df6c8ce056eb5aa17d4f085406829bfb53c7ed9e",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "c727a2b7708422360ad60057960eba01be9649d8",
+        "tiers": {}
       }
     },
     "8542": {
