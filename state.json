@@ -48974,6 +48974,8 @@
       "taken_asks": []
     },
     "8661": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-21T12:19:37Z",
@@ -48987,8 +48989,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: follow-up to #8639 from the after-merge spot-check\"} -->\n- Both `setupNodeEvents` comments in [e2e/cypress.config.ts](/home/runner/work/_temp/work/item-8652/e2e/cypress.config.ts) now give Chrome 158 and Chrome 159 as the reasons `chrome` is pinned to Chrome for Testing 154. Chrome 155 is gone from both comments entirely, which the issue permits (\"only as \u2026\n- Per CLAUDE.md rule 15, the fix lands with a check, not prose alone: `crates/tools/tests/acceptance.rs` gains `e2e_chrome_pin_comments_name_every_broken_major` plus a stale/true unit test. The scan parses `BROKEN_CHROME_MAJORS` out of `chrome-pin.ts` (never hardcoded, so the next unpin moves it), co\u2026\n- How I tested it (commands I ran, what they printed):\n- - `cargo test -p jackioh-tools --test acceptance e2e_chrome_pin` \u2014 2 passed. The unit test feeds the exact pre-fix wording and gets 2 problems (155 named, 159 missing, in both blocks), and the post-fix wording passes clean.\n- - `cargo fmt --check` \u2014 clean; `cargo clippy -p jackioh-tools --all-targets -- -D warnings` \u2014 clean.\n- - `cargo test -p jackioh-tools --test acceptance comments_density` \u2014 passes, so the added test comments stay under the ratchet ceiling.\n- - `pnpm exec eslint e2e/cypress.config.ts` \u2014 clean; `grep -n \"155\\|158\\|159\" e2e/cypress.config.ts` shows only the two fixed lines, both naming 158 and 159.\n- - `pnpm --dir e2e typecheck` fails, but identically on the untouched base (verified via `git stash`: same 3 errors, all in `apps/web/src/wasm/index.ts` from the missing gitignored `pkg/` build output plus one unrelated web type error, none in `cypress.config.ts`). Pre-existing and environmental, no\u2026\n- Decisions the issue did not settle, with the rejected alternative:\n- - Dropped 155 rather than demoting it to history. The 155 history is already told once, accurately, in `chrome-pin.ts`'s header; repeating it in both config comments invites the next drift. Rejected: keeping a \"155, fixed in 156\" clause in each comment.\n- - Parser anchors past the `=` before reading `[...]`, because the first `[` after the identifier sits in the `number[]` type annotation. Rejected: a simpler first-bracket parse (it reads an empty entry and fails).\n- - Did not run `cargo jackioh spec check`: no ruling was added or cited (only `#8652`-style issue refs, as existing scans do), and no spec section governs e2e pin prose.\n- A reviewer should look twice at: `e2e/README.md:145` still states the 155 crash in the present tense, and its \"Drop 158 from the list\" line disagrees with `chrome-pin.ts:12` (\"158 and 159\"). Left alone deliberately \u2014 the issue scopes to the two config comments \u2014 but it is the same drift one line ov\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8652 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8652/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 8652,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-21T13:18:42Z",
         "from_run": "50799175726",
         "gates": [
           {
@@ -49107,7 +49112,14 @@
         "source": "build",
         "until": "2026-12-21T13:47:19Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-21T13:17:19Z",
+      "run_id": "pending:a3b8ea80-1797859082",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-21T13:18:42Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -49121,9 +49133,9 @@
   },
   "labels_synced": "8af3bafc6a14f9f3",
   "last_run": {
-    "at": "2026-12-21T13:15:22Z",
+    "at": "2026-12-21T13:18:42Z",
     "url": "",
-    "what": "review #8651 on claude-4"
+    "what": "review #8661 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-21T13:09:41Z",
