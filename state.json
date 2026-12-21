@@ -45476,6 +45476,7 @@
       "provider": "claude-8",
       "question": "",
       "queued_at": "2026-12-21T09:50:14Z",
+      "rebuilt": true,
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
