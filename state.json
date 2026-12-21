@@ -45842,24 +45842,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
-        "builder": "claude",
-        "built_by": "claude-6",
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-2",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-6",
-            "run": "50744026165",
-            "tier": "strong"
-          }
-        ],
-        "sha": "45488aefb6b511633400295deed7a0cf4698c24a",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "88e25c9eb8c915b2d73c887c747aa0b49793021d",
+        "tiers": {}
       }
     },
     "8583": {
