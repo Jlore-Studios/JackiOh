@@ -46937,15 +46937,6 @@
       "failures": 0,
       "feedback_since": "2026-12-21T08:29:05Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-21T08:56:49Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "",
-        "provider": "claude-8",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null | head -50; sed -n 1,80p apps/web/src/test/touchTitles.registry.ts; grep -n \\\"Prompt.tsx\\\" apps/web/src/test/touchTitles.registry.ts\"}\n- Bash: {\"command\": \"sed -n 195,260p apps/web/src/game/Prompt.tsx\"}\n- Bash: {\"command\": \"python3 - <<'E'\\np='apps/web/src/test/touchTitles.registry.ts'\\ns=open(p).read()\\nanchor=' { file: \\\"game/StarscapeMap.tsx\\\"'\\nnew=' { file: \\\"game/Prompt.tsx\\\", expr: \\\"props.inRange ||\u2026\n- said: WASM package is missing; build it.\n- Bash: {\"command\": \"sh scripts/build-wasm.sh >/tmp/w.log 2>&1; tail -3 /tmp/w.log; pnpm exec vitest run --project web src/game/touchTitles.test.ts 2>&1 | tail -15\", \"timeout\": 600000}\n- Bash: {\"command\": \"pnpm exec eslint apps/web/src/test/touchTitles.registry.ts && echo ok; git status --short\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the prompt's Confirm answers an out-of-range tap, from one shared actions bar\"} --> **Cause.** CI's `web (unit 4/6)` job failed on `touchTitles.test.ts > every title= has a registry entry`. The new `title=` on the shared `PromptActions` submit in `Promp\u2026"
-      },
       "interruptions": 0,
       "issue": 8600,
       "kind": "review",
