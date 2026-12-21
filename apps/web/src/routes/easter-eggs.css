@@ -16,7 +16,7 @@
   overflow-y: auto;
   border: 1px solid var(--tavern-brass);
   border-radius: var(--radius-lg);
-  background: linear-gradient(180deg, var(--tavern-wood-deep), var(--tavern-night));
+  background: var(--tavern-night);
   text-align: start;
 }
 

@@ -5,14 +5,6 @@
         "en": "Cry: Rotate every card on the field one step left or right. Cards crossing to your opponent's side are Bounced and cost (0). Overload ({mana})."
       }
     },
-    "core-065": {
-      "base": {
-        "en": "Start of turn: Choose one: exile your deck's bottom card, lose {loss} health or summon a Spikey Pillow.\nAfter {downsides|downside|downsides}, make your hand Radiant."
-      },
-      "radiant": {
-        "en": "Start of turn: Choose twice: nothing, exile your deck's bottom card, lose {loss} health or a Spikey Pillow.\nAfter {downsides|downside|downsides}, make your hand Radiant."
-      }
-    },
     "core-091": {
       "base": {
         "en": "Rush\nDamage dealt also applies Toxic.\nDamaged: +1 Plague Counter.\nStart of turn: +{mana} mana per Plague Counter."
@@ -24,6 +16,14 @@
     "core-093": {
       "base": 2,
       "radiant": 2
+    },
+    "core-065": {
+      "base": {
+        "en": "Start of turn: Choose one: exile your deck's bottom card, lose {loss} health or summon a Spikey Pillow.\nAfter {downsides|downside|downsides}, make your hand Radiant."
+      },
+      "radiant": {
+        "en": "Start of turn: Choose twice: nothing, exile your deck's bottom card, lose {loss} health or a Spikey Pillow.\nAfter {downsides|downside|downsides}, make your hand Radiant."
+      }
     },
     "core-095": {
       "base": "colon",
@@ -50,14 +50,6 @@
         "en": "Indestructible\nCry: Discard your hand and your deck.\nAura: Your deck and graveyard have Flashback. +{mana} mana per turn."
       }
     },
-    "classic-078": {
-      "base": "clamp",
-      "radiant": "clamp"
-    },
-    "classic-087": {
-      "base": "clamp",
-      "radiant": "clamp"
-    },
     "classicplus-007": {
       "radiant": {
         "en": "Cry: Place {tokens|Plague Counter|Plague Counters} on this.\nActivate: Spend one to summon a Radiant Right-house defender or Wrong-House Attacker."
@@ -73,6 +65,11 @@
         "en": "Can't attack\nEnd of turn: Attack a random enemy Unit. A kill across from your Bot Loser is its kill."
       }
     },
+    "classicplus-042-1": {
+      "radiant": {
+        "en": "Activate: Gain {mana} mana. Heal your hero {heal}. Your opponent discards {discards}. Add a Radiant Book, Radiant KY, Radiant Legendary and Radiant (4) Cost card at ({setCost})."
+      }
+    },
     "classicplus-037": {
       "base": {
         "en": "While this is in your hand or deck: After you play {threshold} non-Units in a turn, summon this.\nEnd of turn: Recast a random non-Unit played this turn."
@@ -81,20 +78,9 @@
         "en": "While this is in your hand or deck: After you play {threshold} non-Units in a turn, summon this.\nEnd of turn: Recast each non-Unit played this turn."
       }
     },
-    "classicplus-042-1": {
-      "radiant": {
-        "en": "Activate: Gain {mana} mana. Heal your hero {heal}. Your opponent discards {discards}. Add a Radiant Book, Radiant KY, Radiant Legendary and Radiant (4) Cost card at ({setCost})."
-      }
-    },
     "classicplus-073": {
       "base": "colon",
       "radiant": "colon"
-    },
-    "classicplus-073-1": {
-      "radiant": {
-        "en": "Lucky 1, Rush, Frenzy, First Strike, Trample\nAttacking a Unit transforms it into a random Classic or Classic+ Unit; Lucky keeps the weaker.",
-        "zh": "幸运1，突袭，暴怒，先攻，践踏\n攻击一个单位时使其变形成为一个随机经典或经典+单位；幸运保留较弱的那个。"
-      }
     },
     "meditative-001": {
       "radiant": {
@@ -120,9 +106,6 @@
     "meditative-022-1": {
       "base": 3,
       "radiant": 2
-    },
-    "meditative-026": {
-      "radiant": "clamp"
     },
     "meditative-039-5": {
       "base": 3,
@@ -240,6 +223,12 @@
         "en": "Reveals when your opponent's turn ends: Lock all lanes but one. Heroes go to 1 health. Spells in hands are discarded. Fill your hand with free Book of Buffs."
       }
     },
+    "stinkyscape-006": {
+      "base": {
+        "en": "Tradable\nCry: If you are on no Quest, embark on one. Then complete the current stage on all your Quests.",
+        "zh": "可交易\n战吼：如果你没有在进行任务，踏上一场任务。然后完成你所有任务的当前阶段。"
+      }
+    },
     "stinkyscape-007": {
       "radiant": "clamp"
     },
@@ -319,9 +308,6 @@
       "base": "clamp",
       "radiant": "clamp"
     },
-    "stinkyscape-121": {
-      "radiant": "clamp"
-    },
     "stinkyscape-139": {
       "base": {
         "en": "Reveals when your opponent aims a Spell only at their own side: Counter it and cast it for yourself, at your side."
@@ -345,10 +331,10 @@
     },
     "stinkyscape-148": {
       "base": {
-        "en": "Indestructible\nAura: Your first travel a turn is free.\nActivate 4: Pay (1) to travel a node of your dealt map. Node 20 is the edge."
+        "en": "Indestructible\nAura: Your first travel a turn is free.\nActivate ♾️: Pay (1) to travel a node. Node 20 is the edge."
       },
       "radiant": {
-        "en": "Indestructible\nAura: First 2 travels a turn are free.\nActivate 4: Pay (1) to travel a node of your dealt map. Node 20 is the edge."
+        "en": "Indestructible\nAura: First 2 travels a turn are free.\nActivate ♾️: Pay (1) to travel a node. Node 20 is the edge."
       }
     },
     "stinkyscape-150": {
@@ -423,6 +409,12 @@
     "traininggrounds-039": {
       "base": "colon",
       "radiant": "colon"
+    },
+    "classicplus-073-1": {
+      "radiant": {
+        "en": "Lucky 1, Rush, Frenzy, First Strike, Trample\nAttacking a Unit transforms it into a random Classic or Classic+ Unit; Lucky keeps the weaker.",
+        "zh": "幸运1，突袭，暴怒，先攻，践踏\n攻击一个单位时使其变形成为一个随机经典或经典+单位；幸运保留较弱的那个。"
+      }
     },
     "stinkyscapeplus-007": {
       "base": {
@@ -500,14 +492,6 @@
         "en": "Exile your hand, deck, graveyard and both boards. Summon {starships|random Terminus Starship|random Terminus Starships}, not launched by hand. Launch the weakest now and each turn end."
       }
     },
-    "stinkyscapeplus-082": {
-      "base": {
-        "en": "Exile your hand. For the rest of the game: ({mana}) less mana, and at the start of every other turn of yours, add a random Terminus card. It costs (3)."
-      },
-      "radiant": {
-        "en": "Exile your hand. For the rest of the game: ({mana}) less mana, and at the start of every other turn of yours, add a random Radiant Terminus card. It costs (3)."
-      }
-    },
     "stinkyscapeplus-098": {
       "base": {
         "en": "Add a random pair to your hand's two ends: iKwzki and Shockwave447, Shadiris and xxFreshJack, or Tylannt and Siva 1. Meeting, both become Radiant."
@@ -559,16 +543,6 @@
         "en": "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant After Burner, Ultralight Chassis, Spacemine, AP Rounds."
       }
     },
-    "stinkyscapeplus-t-terminus-starship-entropys-wake": {
-      "radiant": {
-        "en": "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant Disintegrex, Flak mk4 and Flaming Rounds."
-      }
-    },
-    "stinkyscapeplus-t-terminus-starship-red-giant-requiem": {
-      "radiant": {
-        "en": "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant Cannon mk5, Ultra Capacitor and Scorching Rounds."
-      }
-    },
     "stinkyscapeplus-t-terminus-starship-cold-exodus": {
       "radiant": {
         "en": "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant Frost Module, Reflective Plating and Beam mk4."
@@ -577,6 +551,16 @@
     "stinkyscapeplus-t-terminus-starship-farthest-shore": {
       "radiant": {
         "en": "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant Repeater mk5, Ultra Capacitor and Healing Capsule."
+      }
+    },
+    "stinkyscapeplus-t-terminus-starship-entropys-wake": {
+      "radiant": {
+        "en": "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant Disintegrex, Flak mk4 and Flaming Rounds."
+      }
+    },
+    "stinkyscapeplus-t-terminus-starship-red-giant-requiem": {
+      "radiant": {
+        "en": "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant Cannon mk5, Ultra Capacitor and Scorching Rounds."
       }
     },
     "stinkyscapeplus-t-terminus-starship-nightfall-covenant": {
@@ -659,14 +643,6 @@
         "en": "Exile your hand and board. Fill it with Radiant Weakened Shrinking Felinors. Lose when the last one dies.\nCosts ({surcharge}) more per Felinor in your deck."
       }
     },
-    "felinorsvshumans-087": {
-      "base": {
-        "en": "Draw your deck's (1) Cost cards. Exile every even Cost card, not X, in your deck, hand and graveyard. Odd Cost cards in your hand and deck cost (1) less. Gain {mana} mana."
-      },
-      "radiant": {
-        "en": "Draw your deck's (1) Cost cards. Exile every even Cost card, not X, in your deck, hand and graveyard. Odd Cost cards in your hand and deck cost (1) less. Gain {mana} mana."
-      }
-    },
     "felinorsvshumans-100": {
       "base": "colon",
       "radiant": "colon"
@@ -674,6 +650,14 @@
     "felinorsvshumans-112": {
       "base": 2,
       "radiant": 2
+    },
+    "infiniteassault-235": {
+      "base": {
+        "en": "Immune to Spells\nStart of turn: Get a random Radiant Infinite Assault card, costing ({setCost}).\nDeath: Summon The Prime Generator, Iteration Two."
+      },
+      "radiant": {
+        "en": "Immune to Spells\nStart of turn: Get two random Radiant Infinite Assault cards, costing ({setCost}).\nDeath: Summon The Prime Generator, Iteration Two."
+      }
     },
     "stinkyscapeplusplus-022": {
       "radiant": {
@@ -694,6 +678,22 @@
     "stinkyscapeplusplus-042": {
       "base": 2,
       "radiant": 2
+    },
+    "felinorsvshumans-087": {
+      "base": {
+        "en": "Draw your deck's (1) Cost cards. Exile every even Cost card, not X, in your deck, hand and graveyard. Odd Cost cards in your hand and deck cost (1) less. Gain {mana} mana."
+      },
+      "radiant": {
+        "en": "Draw your deck's (1) Cost cards. Exile every even Cost card, not X, in your deck, hand and graveyard. Odd Cost cards in your hand and deck cost (1) less. Gain {mana} mana."
+      }
+    },
+    "stinkyscapeplus-082": {
+      "base": {
+        "en": "Exile your hand. For the rest of the game: ({mana}) less mana, and at the start of every other turn of yours, add a random Terminus card. It costs (3)."
+      },
+      "radiant": {
+        "en": "Exile your hand. For the rest of the game: ({mana}) less mana, and at the start of every other turn of yours, add a random Radiant Terminus card. It costs (3)."
+      }
     },
     "vainglorious-011": {
       "base": {
@@ -774,24 +774,14 @@
         "en": "Choose a Radiant Mimicked Frost Lich, Shadowreaper, The Hollow or Bloodreaver to add to your hand."
       }
     },
-    "vainglorious-081-1": {
-      "base": "clamp",
-      "radiant": "clamp"
-    },
     "vainglorious-081-3": {
-      "base": "clamp",
       "radiant": {
-        "en": "Indestructible, Immutable\nCry: Destroy {minAttack}+ Attack enemies. Hero +{armor} Armor.\nActivate: {damage} damage, Pierce. Refreshes as you play."
+        "en": "Indestructible, Immutable\nCry: Destroy enemy Units with {minAttack}+ Attack.\nActivate: Deal {damage} damage with Pierce. Refreshes as you play."
       }
     },
-    "vainglorious-081-4": {
-      "base": "clamp",
-      "radiant": "clamp"
-    },
     "vainglorious-081-5": {
-      "base": "clamp",
       "radiant": {
-        "en": "Indestructible, Immutable\nCry: Refill with your best dead Units, +{buff}/+{buff}. Hero +{armor} Armor.\nActivate: {damage} damage. Lifesteal."
+        "en": "Indestructible, Immutable\nCry: Fill your zones with your strongest dead Units, +{buff}/+{buff}.\nActivate: Deal {damage} damage. Lifesteal."
       }
     },
     "vainglorious-082": {
@@ -844,10 +834,10 @@
     },
     "vainglorious-120": {
       "base": {
-        "en": "Indestructible, Immutable, Immune to Spells\nAura: Shops sell Items, Vainglorious cards. All gain {credits} Credits a turn, {killCredits} an enemy death."
+        "en": "Indestructible, Immutable, Immune to Spells\nAura: Marketplaces sell Items, Vainglorious cards.\nAura: Players gain {credits} Credits a turn, {killCredits} a kill."
       },
       "radiant": {
-        "en": "Indestructible, Immutable, Immune to Spells\nAura: Your shop sells Items, Vainglorious cards. All gain {credits} Credits a turn, {killCredits} a foe's death; you +{creditBonus}%."
+        "en": "Indestructible, Immutable, Immune to Spells\nAura: Your Marketplace sells Items, Vainglorious cards. All gain {credits} Credits a turn, {killCredits} a kill; you {creditBonus}% more."
       }
     },
     "vainglorious-123": {
@@ -929,10 +919,10 @@
     },
     "vainglorious-190": {
       "base": {
-        "en": "Cast on Discard. End of turn: Discard this.\nChoose: Health 1, {armor} Armor; Units Radiant, Fragile; odd Wardrum Blob; or max mana {mana}, -1 a turn."
+        "en": "Cast on Discard, at random.\nEnd of turn: Discard this.\nChoose: Health 1, Armor {armor}; Units Radiant, Fragile; odd Wardrum Blob; or max mana {mana}, -1 a turn."
       },
       "radiant": {
-        "en": "Cast on Discard. End of turn: Discard this.\nChoose: Health 1, {armor} Armor; cards Radiant, Units Fragile; odd Blob; or max mana {mana}, -1 a turn."
+        "en": "Cast on Discard, at random.\nEnd of turn: Discard this.\nChoose: Health 1, Armor {armor}; cards Radiant, Units Fragile; odd Wardrum Blob; or max mana {mana}, -1 a turn."
       }
     },
     "vainglorious-191": {
@@ -977,10 +967,10 @@
     },
     "vainglorious-200": {
       "base": {
-        "en": "Aura: Disenchant your leftmost hand card 5 times a turn, for an effect by type.\nQuest: Disenchant 12 cards.\nReward: Activate: Disenchant theirs."
+        "en": "Aura: Your leftmost card in hand can be Disenchanted for an effect by its type.\nQuest: Disenchant 12 cards.\nReward: Activate: Disenchant their leftmost card."
       },
       "radiant": {
-        "en": "Aura: Disenchant your leftmost hand card 5 times a turn, for an effect by type.\nQuest: Disenchant 8 cards.\nReward: Activate: Disenchant theirs."
+        "en": "Aura: Your leftmost card in hand can be Disenchanted for an effect by type, Radiant.\nQuest: Disenchant 8 cards.\nReward: Activate: Disenchant their leftmost card."
       }
     },
     "vainglorious-209": {
@@ -1043,14 +1033,6 @@
       "radiant": {
         "en": "Cast on Discard. Disenchant: they discard {discards|random card|random cards}.\nEnd of turn: Exile a card in your graveyard.\nDeath: Summon a Radiant Echoes of the Forgotten."
       }
-    },
-    "infiniteassault-235": {
-      "base": {
-        "en": "Immune to Spells\nStart of turn: Get a random Radiant Infinite Assault card, costing ({setCost}).\nDeath: Summon The Prime Generator, Iteration Two."
-      },
-      "radiant": {
-        "en": "Immune to Spells\nStart of turn: Get two random Radiant Infinite Assault cards, costing ({setCost}).\nDeath: Summon The Prime Generator, Iteration Two."
-      }
     }
   },
   "long": [
@@ -1072,8 +1054,6 @@
     "core-098 radiant",
     "classicplus-073 base",
     "classicplus-073 radiant",
-    "stinkyscape-148 base",
-    "stinkyscape-148 radiant",
     "stinkyscape-150 base",
     "stinkyscape-150 radiant",
     "stinkyscape-151 base",

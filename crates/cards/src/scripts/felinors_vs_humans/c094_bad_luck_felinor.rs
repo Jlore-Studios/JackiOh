@@ -64,16 +64,16 @@ mod tests {
         use super::*;
 
         #[test]
-        fn its_death_shuffles_3_felinor_tokens_into_the_opponents_deck() {
+        fn its_death_shuffles_2_felinor_tokens_into_the_opponents_deck() {
             let mut s = board(false);
             kill(&mut s);
             let shuffled = nonempty(tokens_in(&s, P2), "Felinor Tokens in p2's deck");
-            assert_eq!(shuffled.len(), 3);
+            assert_eq!(shuffled.len(), 2);
             for token in &shuffled {
                 assert!(!token.radiant, "base face tokens");
             }
             assert!(tokens_in(&s, P1).is_empty(), "its own deck takes none");
-            assert_eq!(s.pile(P2, "library").len(), 4 + 3);
+            assert_eq!(s.pile(P2, "library").len(), 4 + 2);
         }
     }
 
@@ -84,11 +84,11 @@ mod tests {
         fn its_death_shuffles_base_face_tokens_and_the_reborn_bodys_death_shuffles_more() {
             let mut s = board(true);
             kill(&mut s);
-            assert_eq!(tokens_in(&s, P2).len(), 3);
-            // Reborn returned it; its second death shuffles three more.
+            assert_eq!(tokens_in(&s, P2).len(), 2);
+            // Reborn returned it; its second death shuffles two more.
             kill(&mut s);
             let shuffled = nonempty(tokens_in(&s, P2), "Felinor Tokens in p2's deck");
-            assert_eq!(shuffled.len(), 6);
+            assert_eq!(shuffled.len(), 4);
             for token in &shuffled {
                 assert!(!token.radiant, "the text names no Radiant token");
             }

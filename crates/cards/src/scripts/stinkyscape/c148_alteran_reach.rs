@@ -7,9 +7,6 @@
 //! travels per turn are `starscape_abilities_free` (R4154203); `script_v0_6_6h` keeps the older counts
 //! (R767000). R5347010: a map holds no Mana node (each node a heal, a draw or damage, `STARSCAPE_CHART`);
 //! `script_kept_5347` charts as before, Mana among them.
-//! R8566017: the map is dealt (`STARSCAPE_DEALT_NODES` shuffled, each node rarely the Ancient Fleet) and its
-//! travels are "Activate 4" a turn, the free and paid travels sharing them (`starscape_abilities_dealt`);
-//! `script_before_balance_vg_ii` keeps the uniform chart and ♾️ travels.
 
 use jackioh_engine::prelude::*;
 
@@ -32,25 +29,7 @@ fn alteran_reach(activations: Vec<ActivationDecl>) -> Script {
     }
 }
 
-/// R8566017: "Activate 4": travels a turn, free and paid together.
-const TRAVELS_A_TURN: i32 = 4;
-
 pub fn script() -> CardScripts {
-    let dealt = |free: i32| {
-        alteran_reach(subsystems::starscape_abilities_dealt(
-            free,
-            TRAVELS_A_TURN,
-            EDGE_OF_THE_UNIVERSE,
-        ))
-    };
-    CardScripts {
-        base: dealt(FREE_TRAVELS),
-        radiant: dealt(RADIANT_FREE_TRAVELS),
-    }
-}
-
-/// R767000, R8566017: before #8566 a uniform chart and ♾️ travels; `KEPT_SCRIPTS`.
-pub fn script_before_balance_vg_ii() -> CardScripts {
     CardScripts {
         base: alteran_reach(subsystems::starscape_abilities_free(FREE_TRAVELS, EDGE_OF_THE_UNIVERSE)),
         radiant: alteran_reach(subsystems::starscape_abilities_free(RADIANT_FREE_TRAVELS, EDGE_OF_THE_UNIVERSE)),
@@ -82,7 +61,7 @@ pub fn script_v0_6_6h() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use super::{EDGE_OF_THE_UNIVERSE, ID, TRAVELS_A_TURN, script, script_before_balance_vg_ii, script_v0_6_6h};
+    use super::{EDGE_OF_THE_UNIVERSE, ID, script, script_v0_6_6h};
     use jackioh_engine::subsystems::starscape::{
         STARSCAPE_FREE_TRAVEL_ABILITY, STARSCAPE_TRAVEL_ABILITY, starscape_amount,
     };
@@ -229,131 +208,26 @@ mod tests {
                 a_destroy_leaves_it(false);
             }
 
-            /// R5347010, R8566017: a dealt map holds no Mana node: each node before the edge is one of
-            /// `STARSCAPE_DEALT_NODES`'s copies.
+            /// R5347010: a charted map holds no Mana node: each node before the edge is a heal, a draw or damage.
             #[test]
-            fn r8566017_r5347010_a_map_is_dealt_every_copy_once_in_a_seeded_order() {
-                let mut orders: Vec<Vec<StarscapeReward>> = Vec::new();
+            fn r5347010_a_charted_map_holds_no_mana() {
+                let mut seen: Vec<StarscapeReward> = Vec::new();
                 for n in 0..8 {
                     let mut s = board(&format!("s148-no-mana-{n}"), false);
                     travel(&mut s);
                     let map = s.state().players.p1.starscape.clone().expect("charted");
                     assert_eq!(map.nodes.last(), Some(&StarscapeReward::Edge));
-                    let before_edge = &map.nodes[..map.nodes.len() - 1];
-                    for &(reward, copies) in STARSCAPE_DEALT_NODES {
-                        let held = before_edge.iter().filter(|node| **node == reward).count();
-                        assert_eq!(held as i32, copies, "seed {n}: {reward:?} in {:?}", map.nodes);
+                    for node in &map.nodes[..map.nodes.len() - 1] {
+                        assert_ne!(*node, StarscapeReward::Mana, "seed {n}: {:?}", map.nodes);
+                        assert_ne!(*node, StarscapeReward::Edge, "seed {n}: the edge is last");
+                        if !seen.contains(node) {
+                            seen.push(*node);
+                        }
                     }
-                    assert!(!before_edge.contains(&StarscapeReward::Mana));
-                    orders.push(map.nodes);
                 }
-                orders.dedup();
-                assert!(orders.len() > 1, "seeds deal different orders");
-            }
-
-            #[test]
-            fn r8566017_the_dealt_copies_fill_the_map_up_to_the_edge() {
-                let dealt: i32 = STARSCAPE_DEALT_NODES.iter().map(|(_, copies)| copies).sum();
-                assert_eq!(dealt + 1, STARSCAPE_EDGE_TRAVELS, "19 nodes, then the edge");
-            }
-
-            #[test]
-            fn r8566017_each_node_rewards_as_its_kind() {
-                let mut s = board("s148-dealt-rewards", false);
-                s.state_mut().players.p1.mana.current = 10;
-                let mut nodes = vec![
-                    StarscapeReward::Empty,
-                    StarscapeReward::Asteroid,
-                    StarscapeReward::FriendlyDrone,
-                    StarscapeReward::JadeComet,
-                    StarscapeReward::SpiceCrate,
-                    StarscapeReward::AncientFleet,
-                ];
-                nodes.extend(vec![StarscapeReward::Heal; (STARSCAPE_EDGE_TRAVELS - 7) as usize]);
-                nodes.push(StarscapeReward::Edge);
-                set_map(&mut s, nodes, 0);
-
-                let hand = s.hand(P1).len();
-                let health = s.state().players.p1.hero.health;
-                travel(&mut s);
-                assert_eq!(s.hand(P1).len(), hand, "Empty Space gives nothing");
-                assert_eq!(s.state().players.p1.hero.health, health);
-
-                travel(&mut s);
-                let added = s.hand(P1).last().cloned().expect("an Asteroids adds a card");
-                assert!(
-                    crate::card_def(&added.def_id).tags.contains(&Tag::Resource),
-                    "a Stinkyscape Resource: {}",
-                    added.def_id
-                );
-
-                travel(&mut s);
-                assert!(
-                    jackioh_engine::zones::units_on_field_of(s.state(), P1)
-                        .iter()
-                        .any(|unit| unit.def_id == STARSCAPE_DRONE_DEF_ID),
-                    "a Friendly Drone summons a Drone Interceptor"
-                );
-
-                travel(&mut s);
-                assert_eq!(
-                    s.hand(P1).last().map(|card| card.def_id.clone()),
-                    Some(STARSCAPE_JADE_COMET_DEF_ID.to_string()),
-                    "a Jade Comet adds an Auspicious Rock"
-                );
-
-                s.end_turn().end_turn();
-                s.state_mut().players.p1.mana.current = 10;
-                travel(&mut s);
-                let spice = s.hand(P1).last().cloned().expect("a Spice Crate adds Spice");
-                assert_eq!(spice.def_id, STARSCAPE_SPICE_DEF_ID);
-                assert_eq!(jackioh_engine::mana::play_cost(s.state(), &spice), STARSCAPE_SPICE_COST, "it costs (0)");
-
-                travel(&mut s);
-                assert_eq!(
-                    s.hand(P1).last().map(|card| card.def_id.clone()),
-                    Some(ANCIENT_FLEET_MAP_DEF_ID.to_string()),
-                    "the Ancient Fleet adds its Map"
-                );
-            }
-
-            #[test]
-            fn r8566017_a_dealt_node_is_rarely_the_ancient_fleet() {
-                let odds = STARSCAPE_ANCIENT_FLEET_ODDS_DENOMINATOR;
-                let seed = (0..20_000)
-                    .map(|n| format!("s148-fleet-{n}"))
-                    .find(|seed| {
-                        let mut s = board(seed, false);
-                        travel(&mut s);
-                        let map = s.state().players.p1.starscape.clone().expect("charted");
-                        map.nodes.contains(&StarscapeReward::AncientFleet)
-                    })
-                    .expect("one map in some thousands holds the Ancient Fleet");
-                let mut s = board(&seed, false);
-                travel(&mut s);
-                let map = s.state().players.p1.starscape.clone().expect("charted");
-                let fleets = map.nodes.iter().filter(|node| **node == StarscapeReward::AncientFleet).count();
-                assert!(fleets >= 1 && odds > 1, "{:?}", map.nodes);
-            }
-
-            #[test]
-            fn r8566017_the_kept_script_charts_uniformly_and_travels_without_a_limit() {
-                crate::under_kept(ID, script_before_balance_vg_ii(), || {
-                    let mut s = board("s148-kept-8566", false);
-                    s.state_mut().players.p1.mana.current = 10;
-                    for _ in 0..TRAVELS_A_TURN + 1 {
-                        travel(&mut s);
-                    }
-                    let map = s.state().players.p1.starscape.clone().expect("charted");
-                    assert_eq!(map.at, TRAVELS_A_TURN + 1, "no limit a turn");
-                    assert!(
-                        map.nodes[..map.nodes.len() - 1]
-                            .iter()
-                            .all(|node| jackioh_engine::config::STARSCAPE_CHART.contains(node)),
-                        "{:?}",
-                        map.nodes
-                    );
-                });
+                for reward in [StarscapeReward::Heal, StarscapeReward::Draw, StarscapeReward::Damage] {
+                    assert!(seen.contains(&reward), "{reward:?} among {seen:?}");
+                }
             }
 
             /// R767000, R5347010: the kept script for pre-#5347 replays charts Mana nodes too.
@@ -388,9 +262,8 @@ mod tests {
                 assert_eq!(map.nodes.last(), Some(&StarscapeReward::Edge), "the edge is the last node");
                 for node in &map.nodes[..map.nodes.len() - 1] {
                     assert!(
-                        *node == StarscapeReward::AncientFleet
-                            || STARSCAPE_DEALT_NODES.iter().any(|(reward, _)| reward == node),
-                        "{node:?} is a dealt node"
+                        STARSCAPE_REWARDS.iter().any(|(reward, _)| reward == node),
+                        "{node:?} is a node reward"
                     );
                 }
                 assert_eq!(map.at, 1);
@@ -464,41 +337,16 @@ mod tests {
             }
 
             #[test]
-            fn r1847001_travels_a_turn_while_the_mana_lasts() {
+            fn r1847001_any_number_of_travels_a_turn_while_the_mana_lasts() {
                 let mut s = board("s148-many", false);
                 set_map(&mut s, heal_path(), 0);
-                s.state_mut().players.p1.mana.current = 2 * STARSCAPE_TRAVEL_MANA;
-                for _ in 0..3 {
+                let travels = mana(&s) / STARSCAPE_TRAVEL_MANA + 1;
+                for _ in 0..travels {
                     travel(&mut s);
                 }
-                assert_eq!(at(&s, P1), 3, "one free, two paid");
+                assert_eq!(at(&s, P1), travels);
                 assert_eq!(mana(&s), 0);
                 s.expect_refused_with(travel, "more than your mana");
-            }
-
-            #[test]
-            fn r8566017_four_travels_a_turn_free_and_paid_together() {
-                let mut s = board("s148-four", false);
-                set_map(&mut s, heal_path(), 0);
-                s.state_mut().players.p1.mana.current = 10;
-                for _ in 0..TRAVELS_A_TURN {
-                    travel(&mut s);
-                }
-                assert_eq!(at(&s, P1), TRAVELS_A_TURN);
-                assert_eq!(mana(&s), 10 - (TRAVELS_A_TURN - 1) * STARSCAPE_TRAVEL_MANA, "the first was free");
-                s.expect_refused_with(travel, "used 4 times this turn");
-                let view = crate::js(&s.view(P1));
-                assert_eq!(view["you"]["backrow"][0]["activations"][0]["usesLeft"], json!(0));
-
-                s.end_turn().end_turn();
-                s.state_mut().players.p1.mana.current = 10;
-                travel(&mut s);
-                let view = crate::js(&s.view(P1));
-                assert_eq!(
-                    view["you"]["backrow"][0]["activations"][0]["usesLeft"],
-                    json!(TRAVELS_A_TURN - 1),
-                    "a new turn, four again, one spent"
-                );
             }
 
             #[test]
@@ -642,18 +490,6 @@ mod tests {
                     travel(&mut s);
                     assert_eq!(mana(&s), 0, "the second costs its mana");
                 });
-            }
-
-            #[test]
-            fn r8566017_four_travels_a_turn_two_of_them_free() {
-                let mut s = board("s148-radiant-four", true);
-                set_map(&mut s, heal_path(), 0);
-                s.state_mut().players.p1.mana.current = 10;
-                for _ in 0..TRAVELS_A_TURN {
-                    travel(&mut s);
-                }
-                assert_eq!(mana(&s), 10 - (TRAVELS_A_TURN - 2) * STARSCAPE_TRAVEL_MANA, "two were free");
-                s.expect_refused_with(travel, "used 4 times this turn");
             }
 
             #[test]

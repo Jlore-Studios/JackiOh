@@ -204,20 +204,6 @@ describe("R2784000 every system event has its moment", () => {
     expect(kinds(cues)).not.toContain("shake");
   });
 
-  it("R8566017 starscapeTravelled lands by what the node held", () => {
-    const D = ANIMATIONS.starscapeTravelled.durationMs;
-    const landed = (reward: "empty" | "asteroid" | "jadeComet" | "ancientFleet") =>
-      plan([{ type: "starscapeTravelled", player: "p1", node: 1, reward }], D);
-    const burstOf = (cues: FxCue[]) => cues.find((cue) => cue.kind === "burst");
-    expect(burstOf(landed("empty"))).toMatchObject({ preset: "dust" });
-    expect(kinds(landed("empty"))).not.toContain("ring");
-    expect(burstOf(landed("asteroid"))).toMatchObject({ preset: "shard" });
-    expect(burstOf(landed("jadeComet"))).toMatchObject({ preset: "leaf" });
-    expect(burstOf(landed("ancientFleet"))).toMatchObject({ preset: "prismatic" });
-    expect(kinds(landed("ancientFleet"))).toContain("shake");
-    expect(kinds(landed("asteroid"))).not.toContain("shake");
-  });
-
   it("R2784000 starscapeTravelled warps across the board", () => {
     const D = ANIMATIONS.starscapeTravelled.durationMs;
     const cues = plan([{ type: "starscapeTravelled", player: "p1", node: 1, reward: "draw" }], D);

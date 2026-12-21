@@ -89,7 +89,6 @@ export type { SideView } from "./generated/SideView.ts";
 export type { SpawnZone } from "./generated/SpawnZone.ts";
 export type { SplashHit } from "./generated/SplashHit.ts";
 export type { StarscapeNodeView } from "./generated/StarscapeNodeView.ts";
-export type { StarscapeReward } from "./generated/StarscapeReward.ts";
 export type { StarscapeView } from "./generated/StarscapeView.ts";
 export type { Tag } from "./generated/Tag.ts";
 export type { TallyView } from "./generated/TallyView.ts";

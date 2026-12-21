@@ -4174,12 +4174,6 @@
       "attack": "Overload!",
       "death": "Meltdown complete."
     },
-    "stinkyscape-t-drone-core-xxx": {
-      "cast": "Armada awakening."
-    },
-    "stinkyscape-t-map-to-the-ancient-fleet": {
-      "cast": "Coordinates recovered."
-    },
     "stinkyscape-t-reknite": {
       "cast": "Reknite plating. Feel that shell."
     },
@@ -7888,9 +7882,7 @@
       "death": "Wings wilt."
     },
     "vainglorious-151-1": {
-      "play": "Sticky goo, careful!",
-      "attack": "Splish.",
-      "death": "Just a stain now."
+      "cast": "Sticky goo, careful!"
     },
     "vainglorious-152": {
       "play": "The tide rises.",

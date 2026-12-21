@@ -1,16 +1,13 @@
 //! SPEC §8.16 VG #100 Street Magician (R5865100, R380, R382, R4189000).
-//! Combo is S+ #102's `played_earlier`; the Item is non-token, printed at (0) or (1) (`ITEM_MAX_COST`) of any
-//! rarity since issue #8566, priced (0). `script_before_balance_vg_ii` keeps the Common Item (R767000).
+//! Combo is S+ #102's `played_earlier`; the Item is non-token and Common, priced (0).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-100";
 
 const COMBO: i32 = 1;
-/// "a (0) or (1) Cost Item": the dearest printed cost its Item may have.
-const ITEM_MAX_COST: i32 = 1;
 
-fn face(radiant: bool, cheap: bool) -> Script {
+fn face(radiant: bool) -> Script {
     Script {
         condition_met: Some(condition_hook(|ctx: ConditionContext<'_>| {
             ctx.zone == ConditionZone::Hand && played_earlier(ctx.state, ctx.controller, ctx.self_) >= COMBO
@@ -19,13 +16,8 @@ fn face(radiant: bool, cheap: bool) -> Script {
             if played_earlier(ctx.state, ctx.controller, ctx.live_self()) < COMBO {
                 return vec![];
             }
-            let query = if cheap {
-                json!({ "tags": ["Item"], "costRange": { "min": 0, "max": ITEM_MAX_COST } })
-            } else {
-                json!({ "tags": ["Item"], "rarity": "Common" })
-            };
             vec![add_random_from_catalog(json_as(json!({
-                "query": query,
+                "query": { "tags": ["Item"], "rarity": "Common" },
                 "count": 1,
                 "radiant": radiant,
                 "costOverride": 0,
@@ -37,22 +29,14 @@ fn face(radiant: bool, cheap: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(false, true),
-        radiant: face(true, true),
-    }
-}
-
-/// R767000: through issue #8566 its Item was a random Common one.
-pub fn script_before_balance_vg_ii() -> CardScripts {
-    CardScripts {
-        base: face(false, false),
-        radiant: face(true, false),
+        base: face(false),
+        radiant: face(true),
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{ID, ITEM_MAX_COST, script_before_balance_vg_ii};
+    use super::ID;
     use crate::testing::*;
 
     fn added(seed: &str, radiant: bool, earlier: usize) -> (Scenario, Vec<CardInstance>) {
@@ -71,18 +55,14 @@ mod tests {
         (s, hand)
     }
 
-    fn combo_adds_a_free_cheap_item(radiant: bool) {
+    fn combo_adds_a_free_common_item(radiant: bool) {
         for n in 0..8 {
             let (s, added) = added(&format!("street-magician-{radiant}-{n}"), radiant, 1);
             assert_eq!(added.len(), 1);
             let card = &added[0];
             let def = card_def(&card.def_id);
             assert!(def.tags.contains(&Tag::Item) && !def.token, "{}", def.id);
-            let printed = match def.cost {
-                CardCost::Fixed(n) | CardCost::Embiggen { base: n, .. } => n,
-                CardCost::X => 0,
-            };
-            assert!((0..=ITEM_MAX_COST).contains(&printed), "{} costs {printed}", def.id);
+            assert_eq!(def.rarity, Rarity::Common, "{}", def.id);
             assert_eq!(card.radiant, radiant, "{}", def.id);
             assert_eq!(effective_cost(s.state(), card, Default::default()), 0, "{}", def.id);
         }
@@ -108,19 +88,8 @@ mod tests {
         use super::*;
 
         #[test]
-        fn combo_adds_a_random_0_or_1_cost_item_costing_0() {
-            combo_adds_a_free_cheap_item(false);
-        }
-
-        #[test]
-        fn r767000_kept_before_balance_vg_ii_it_adds_a_common_item() {
-            crate::under_kept(ID, script_before_balance_vg_ii(), || {
-                for n in 0..4 {
-                    let (_, added) = added(&format!("street-magician-kept-{n}"), false, 1);
-                    let def = card_def(&added[0].def_id);
-                    assert_eq!(def.rarity, Rarity::Common, "{}", def.id);
-                }
-            });
+        fn combo_adds_a_random_common_item_costing_0() {
+            combo_adds_a_free_common_item(false);
         }
 
         #[test]
@@ -138,8 +107,8 @@ mod tests {
         use super::*;
 
         #[test]
-        fn combo_adds_a_random_radiant_0_or_1_cost_item_costing_0() {
-            combo_adds_a_free_cheap_item(true);
+        fn combo_adds_a_random_radiant_common_item_costing_0() {
+            combo_adds_a_free_common_item(true);
         }
 
         #[test]

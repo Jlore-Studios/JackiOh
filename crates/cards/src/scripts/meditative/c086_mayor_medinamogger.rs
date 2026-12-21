@@ -160,14 +160,13 @@ mod tests {
             use super::*;
 
             #[test]
-            fn r1201_radiant_is_10_8_with_first_strike_and_lucky_1_beside_the_aura() {
+            fn r1201_radiant_is_10_8_with_lucky_1_beside_the_aura() {
                 crate::register_all();
                 let def = crate::card_def(ID);
                 assert_eq!(
                     def.radiant.text,
-                    "Lucky 1, First Strike\nAura: All targets are chosen at random."
+                    "Lucky 1\nAura: All targets are chosen at random."
                 );
-                assert!(def.radiant.keywords.contains(&Keyword::FirstStrike));
                 assert!(def.radiant.keywords.contains(&Keyword::Lucky { n: 1 }));
                 assert!(!def.base.keywords.contains(&Keyword::Lucky { n: 1 }));
                 assert!(

@@ -184,6 +184,47 @@ describe("card options are card faces", () => {
     expect(onAction).toHaveBeenCalledWith({ type: "mulligan", keep: ["h1", "h2"] });
   });
 
+  it("mulligan Ready answers when met and stays silent short of its minimum", () => {
+    const onAction = vi.fn();
+    const view = baseView({
+      you: emptySide("p1", {
+        hand: [card({ instanceId: "h1", defId: "core-002" }), card({ instanceId: "h2", defId: "core-019" })],
+      }),
+      opponent: emptySide("p2", { hand: { count: 3 } }),
+      pending: pendingFor(
+        "mulligan",
+        [
+          { key: "h1", label: "One", instanceId: "h1" },
+          { key: "h2", label: "Two", instanceId: "h2" },
+        ],
+        { min: 2, max: 2, prompt: "Keep which cards?" },
+      ),
+    });
+    render(
+      <CatalogContext.Provider value={lookup}>
+        <Prompt view={view} onAction={onAction} />
+      </CatalogContext.Provider>,
+    );
+    const ready = screen.getByTestId("prompt-submit");
+    expect(ready).toHaveTextContent("Ready");
+    expect(ready).toHaveAttribute("aria-disabled", "false");
+    expect(ready.getAttribute("title")).toBeNull();
+
+    // One short of the minimum: a live mulligan draws no count line, so Ready stays silent.
+    fireEvent.click(screen.getByTestId("prompt-option-h2"));
+    expect(ready).toHaveAttribute("aria-disabled", "true");
+    expect(document.querySelector(".prompt-count")).toBeNull();
+    expect(ready.getAttribute("title")).toBeNull();
+    expect(ready.getAttribute("aria-describedby")).toBeNull();
+    fireEvent.click(ready);
+    expect(onAction).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId("prompt-option-h2"));
+    expect(ready).toHaveAttribute("aria-disabled", "false");
+    fireEvent.click(ready);
+    expect(onAction).toHaveBeenCalledWith({ type: "mulligan", keep: ["h1", "h2"] });
+  });
+
   it("a Discover has no verdicts: nothing is picked before the player picks", () => {
     renderPrompt(discoverView());
     for (const defId of DISCOVER) {

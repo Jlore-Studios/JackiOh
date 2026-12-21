@@ -290,7 +290,7 @@ mod tests {
             let anchor = s.card(ANCHOR).clone();
 
             let chalice = s.card(CHALICE).id.clone();
-            s.activate(MUTATE, json!({ "ability": "mutate", "targets": [{ "pick": "instance", "instanceId": chalice }] }));
+            s.activate(MUTATE, json!({ "targets": [{ "pick": "instance", "instanceId": chalice }] }));
             assert_eq!(s.card(CHALICE).counters.plague, None);
             s.play(&vanilla, json!({}));
             s.play(&anchor, json!({}));

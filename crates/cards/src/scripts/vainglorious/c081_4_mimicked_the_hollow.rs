@@ -2,13 +2,10 @@
 //! A Field Spell token of #81. Cry: its hero Immune until its controller's next turn begins. Activate, once a
 //! turn: `cast_last_played`, a copy of the last Spell or Unit its controller played, at its printed cost less 2
 //! (Radiant: free), on that play's face; offered only while there is one and its price can be paid.
-//! Since issue #8566 its Cry also gives your hero `armor` Armor (3, Radiant 6; `with_hero_armor`, R8566003).
 
 use jackioh_engine::credit::can_pay;
 use jackioh_engine::effects::{CastLastPlayedArgs, cast_last_played, last_played_copy_price};
 use jackioh_engine::prelude::*;
-
-use super::c081_the_mimicked_otherworld::with_hero_armor;
 use jackioh_engine::recursion_log::last_spell_or_unit_played;
 
 pub const ID: &str = "vainglorious-081-4";
@@ -75,14 +72,6 @@ fn hollow(free: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: with_hero_armor(hollow(false)),
-        radiant: with_hero_armor(hollow(true)),
-    }
-}
-
-/// R767000, R8566003: through issue #8566 its Cry gave no Armor.
-pub fn script_before_balance_vg_ii() -> CardScripts {
-    CardScripts {
         base: hollow(false),
         radiant: hollow(true),
     }
@@ -98,8 +87,7 @@ mod tests {
     fn board(radiant: bool, seed: &str, mana: i32) -> Scenario {
         scenario(json!({
             "seed": seed,
-            // A library, so no fatigue eats the Cry's Armor (R8566003) before the attack it is read on.
-            "p1": { "hand": [THREE, { "def": ID, "radiant": radiant }, FILLER], "library": crate::filler(4), "mana": mana },
+            "p1": { "hand": [THREE, { "def": ID, "radiant": radiant }, FILLER], "mana": mana },
             "p2": { "hand": [FILLER], "field": ["stand-in (1) 6/6"] },
         }))
     }
@@ -124,9 +112,7 @@ mod tests {
         s.end_turn();
         let then = s.state().players.p1.hero.health;
         s.attack(attacker.as_str(), "hero");
-        // R8566003: the Cry's Armor (3, Radiant 6) takes its share of the 6.
-        let armor = if radiant { 6 } else { 3 };
-        assert_eq!(s.state().players.p1.hero.health, then - (6 - armor), "radiant {radiant}: no longer immune");
+        assert_eq!(s.state().players.p1.hero.health, then - 6, "radiant {radiant}: no longer immune");
     }
 
     #[test]
@@ -212,14 +198,5 @@ mod tests {
             assert_eq!(threes(&s), 2);
             assert_eq!(mana(&s), before);
         }
-    }
-
-    /// R8566003: its Cry gives the hero 3 Armor, Radiant 6; the kept script none.
-    #[test]
-    fn r8566003_its_cry_gives_your_hero_3_armor_radiant_6() {
-        use crate::scripts::vainglorious::c081_the_mimicked_otherworld::armor_from_cry;
-        assert_eq!(armor_from_cry(super::ID, false, None), 3);
-        assert_eq!(armor_from_cry(super::ID, true, None), 6);
-        assert_eq!(armor_from_cry(super::ID, false, Some(super::script_before_balance_vg_ii())), 0);
     }
 }

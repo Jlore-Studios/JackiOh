@@ -17,7 +17,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::config::{
     COSMIC_JADE_DEF_ID, CRAFT_ID_PREFIX, DORMANT_STARSHIP_DEF_ID, GLITCH_DEF_ID, GLITCH_ODDS_DENOMINATOR,
-    GLITCH_ODDS_PER_SYSTEM_PLAY, GRAPE_ODDS, POOL_TOKEN_TAGS, RollOdds, UNIQUE_RANDOM_DRAWS,
+    GLITCH_ODDS_PER_SYSTEM_PLAY, GRAPE_ODDS, MINION_ODDS, POOL_TOKEN_TAGS, RollOdds, UNIQUE_RANDOM_DRAWS,
     WARHERO_TAG_DEF_ID,
 };
 use crate::rng::Rng;
@@ -962,15 +962,12 @@ pub fn has_several_outcomes(def: &CardDef) -> bool {
 }
 
 /// R674, R1857001: cards only a rule makes, in no deck or unnamed pool: Glitch (R673) and the Dormant
-/// Starship (R1852000); R8190008: the rare rolls' Cosmic Jade and Warhero Token Tag; R8566018: Drone Core
-/// XXX and the Map to the Ancient Fleet.
-pub const RULE_MADE_DEF_IDS: [&str; 6] = [
+/// Starship (R1852000); R8190008: the rare rolls' Cosmic Jade and Warhero Token Tag.
+pub const RULE_MADE_DEF_IDS: [&str; 4] = [
     GLITCH_DEF_ID,
     DORMANT_STARSHIP_DEF_ID,
     COSMIC_JADE_DEF_ID,
     WARHERO_TAG_DEF_ID,
-    crate::config::DRONE_CORE_XXX_DEF_ID,
-    crate::config::ANCIENT_FLEET_MAP_DEF_ID,
 ];
 
 /// R674, R1857001: whether `def` is rule-made.
@@ -1446,6 +1443,12 @@ pub fn roll_weighted(rng: &mut Rng, table: &[RollOdds], lucky: i32) -> String {
 /// R382, BUILD §2: one Grape, rolled on `GRAPE_ODDS`.
 pub fn roll_grape(rng: &mut Rng, lucky: i32) -> String {
     roll_weighted(rng, GRAPE_ODDS, lucky)
+}
+
+/// R7776000: one random Minion's id, a weighted roll of `MINION_ODDS` at net luck `lucky` (worst to best, so
+/// luck above 0 keeps the rarer; R960, R987).
+pub fn roll_minion(rng: &mut Rng, lucky: i32) -> String {
+    roll_weighted(rng, MINION_ODDS, lucky)
 }
 
 /// `GRAPE_ODDS`'s ids, re-rolled when picked (R382).

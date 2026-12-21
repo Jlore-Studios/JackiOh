@@ -24,19 +24,6 @@ function rewardWords(node: StarscapeNodeView): string {
       return t("Deal {amount} damage to the enemy hero", { amount });
     case "edge":
       return t("The edge of the universe");
-    // R8566017: the dealt map's nodes.
-    case "empty":
-      return t("Empty space");
-    case "asteroid":
-      return t("Asteroids: add {amount} random Stinkyscape Resource to your hand", { amount });
-    case "friendlyDrone":
-      return t("Friendly Drone: summon a Drone Interceptor");
-    case "jadeComet":
-      return t("Jade Comet: add an Auspicious Rock to your hand");
-    case "spiceCrate":
-      return t("Spice Crate: add a Spice that costs (0) to your hand");
-    case "ancientFleet":
-      return t("The Ancient Fleet: add a Map to the Ancient Fleet to your hand");
   }
 }
 

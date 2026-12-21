@@ -127,10 +127,9 @@ describe("R2170000: the Stinkyscape set draws its own families", () => {
 
   it("R2170000 every Drone Core is the bare drone core, its mark the count of its nodes, and every drone shares the drone", () => {
     const cores = SET.filter((card) => card.tags.includes("Drone Core"));
-    // R8566018: and the hidden Drone Core XXX, whose XXX reads as the top mark.
-    expect(cores).toHaveLength(11);
+    expect(cores).toHaveLength(10);
     for (const card of cores) expect(subjectOf(card)).toMatchObject({ family: "drone", kind: "core" });
-    expect(cores.map((card) => subjectOf(card).tier)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 10]);
+    expect(cores.map((card) => subjectOf(card).tier)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     for (const name of ["Drone Interceptor", "Drone Corvette", "Drone Battleship (Shield Layer)", "Drone Battleship (Propagation Layer)", "Drone Battleship (Meltdown Layer)", "Drone Hanger"]) {
       expect(subjectOf(byName(name)).family, name).toBe("drone");
     }

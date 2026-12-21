@@ -140,7 +140,7 @@ mod tests {
             let mut s = armed(false, &seed);
             s.attack(ATTACKER, VANILLA);
             assert!(canceled(&s));
-            s.expect_stats(VANILLA, json!({ "health": 6 }));
+            s.expect_stats(VANILLA, json!({ "health": 7 }));
             // A Field Trap stays set and fires again (R2657001).
             s.expect_in_zone(ID, "field");
         }

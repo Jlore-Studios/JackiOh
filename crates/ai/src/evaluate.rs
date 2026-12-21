@@ -39,14 +39,14 @@ use jackioh_engine::{
     freed_by_tribute, frozen_next_turn, gauntlet_acts, giga, has_keyword, heal_multiplier_of, hero_armor_of,
     hero_burn_of, hero_toxic_of, hull_def_of, in_hole, is_asleep, is_dormant_starship, is_extra_turn_card,
     is_giga, is_locked, is_open, is_sick, is_slumbering, is_standing_unit, is_starship_piece,
-    is_temporary_card, is_tradable, is_trap_type, lasting_text_dormant, left_field_after, legal_actions,
-    lost_refreshes_left, luck_of, lucky_on, modifier_is_live, never_played, new_instance, outcome_for,
-    override_of, owed_mana_of, own_cost, param_value, params_of, pays_credits_like_a_resource, pile_at,
-    plague_on, playable_from_graveyard, printed_cost, query_cost, queue_hook, reborn_body_of, reset_instance,
-    script_of, scripts_for, settle, slots_of, starship_pieces_of, start_slumber_on_field, stats_with_buffs,
-    stays_sick, stolen_mana_crystals_of, subsystems, sync_fused_scripts, takes_move, takes_strike_back,
-    toxic_on, tribute_cost_of, trigger_holders_with_hook, unit_damage_cap, unit_has, unit_view,
-    units_on_field_of, why_sandbox_refused, with_pool_hold, yard_at_turn_start,
+    is_temporary_card, is_tradable, is_trap_type, lasting_text_dormant, lasting_text_off, left_field_after,
+    legal_actions, lost_refreshes_left, luck_of, lucky_on, modifier_is_live, never_played, new_instance,
+    outcome_for, override_of, owed_mana_of, own_cost, param_value, params_of, pays_credits_like_a_resource,
+    pile_at, plague_on, playable_from_graveyard, printed_cost, query_cost, queue_hook, reborn_body_of,
+    reset_instance, script_of, scripts_for, settle, slots_of, starship_pieces_of, start_slumber_on_field,
+    stats_with_buffs, stays_sick, stolen_mana_crystals_of, subsystems, sync_fused_scripts, takes_move,
+    takes_strike_back, toxic_on, tribute_cost_of, trigger_holders_with_hook, unit_damage_cap, unit_has,
+    unit_view, units_on_field_of, why_sandbox_refused, with_pool_hold, yard_at_turn_start,
 };
 use serde::{Deserialize, Serialize};
 
@@ -1882,9 +1882,9 @@ fn upkeep_crystals(state: &GameState, player: PlayerId, side: &PlayerState, turn
         .mods
         .iter()
         .filter_map(|held| match held.kind {
-            ModifierKind::MaxManaUpkeep {
-                amount, from_turn, ..
-            } if amount > 0 => Some((amount, state.active == player && from_turn != Some(state.turn))),
+            ModifierKind::MaxManaUpkeep { amount, from_turn } if amount > 0 => {
+                Some((amount, state.active == player && from_turn != Some(state.turn)))
+            }
             _ => None,
         })
         .collect();
@@ -1894,18 +1894,14 @@ fn upkeep_crystals(state: &GameState, player: PlayerId, side: &PlayerState, turn
     let stolen = stolen_mana_crystals_of(side);
     let count = side.turns_started + side.mana_crystals.unwrap_or(0);
     let cap = MAX_MANA + side.mana_cap_bonus.unwrap_or(0);
-    // R8566015: once growth stops, each turn's start takes back the crystal it gives (through `perm_mod`).
-    let stopped = jackioh_engine::mana::mana_growth_stopped(side);
-    let now = count.min(cap) + stolen;
     (1..=turns)
         .map(|ahead| {
             let under_cap = (count + ahead * CRYSTALS_PER_TURN).min(cap) + stolen;
-            let taken_back = if stopped { under_cap - now } else { 0 };
             let paid: i32 = owing
                 .iter()
                 .map(|&(amount, pays_now)| amount * if pays_now { ahead } else { ahead - 1 })
                 .sum();
-            (under_cap + side.mana.perm_mod - taken_back - paid).max(0) - under_cap.max(0)
+            (under_cap + side.mana.perm_mod - paid).max(0) - under_cap.max(0)
         })
         .sum()
 }
@@ -2292,9 +2288,15 @@ fn material(state: &GameState, player: PlayerId, seat: PlayerId, w: &EvalWeights
                 // B3.1: a Unit in waiting (`unit_worth` brings its own Brittle share), with stats (R2280000).
                 if w.animated_share != 0.0 && animated_with_stats(state, card).is_some() {
                     value += w.animated_share * unit_worth(state, card, w, prices);
-                } else if answers_from_backrow(state, card, seat) {
-                    // R7471000: what its text answers, once (not per stay turn), unless `unit_worth` read it.
-                    value += kept * w.trigger * trigger_price(state, card, w, prices);
+                } else {
+                    // R7983000: its Spell Damage, inside its Brittle share.
+                    if w.spell_damage != 0.0 {
+                        value += kept * w.spell_damage * f64::from(backrow_spell_damage(state, card));
+                    }
+                    if answers_from_backrow(state, card, seat) {
+                        // R7471000: what its text answers, once (not per stay turn), unless `unit_worth` read it.
+                        value += kept * w.trigger * trigger_price(state, card, w, prices);
+                    }
                 }
                 // §10.1, R27/R62: a grade counter's banked steps; on the controller's turn a rise this turn's
                 // plays arm counts as banked (`grade_rises`), so the beam prefers lines that set it off.
@@ -2354,6 +2356,20 @@ fn material(state: &GameState, player: PlayerId, seat: PlayerId, w: &EvalWeights
     }
 
     value + w.library_card * (side.library.len() as f64).min(w.library_comfort)
+}
+
+/// R7983000: a backrow card's Spell Damage while its text acts, as the engine sums it (§4.4 step 0).
+fn backrow_spell_damage(state: &GameState, card: &CardInstance) -> i32 {
+    if lasting_text_off(state, card) {
+        return 0;
+    }
+    card_keywords(state, card)
+        .iter()
+        .map(|keyword| match keyword {
+            Keyword::SpellDamage { n } => *n,
+            _ => 0,
+        })
+        .sum()
 }
 
 /// R5413000: the crystals an infinite-mana card frees `player`: its hand's cost above its maximum mana, at

@@ -24,7 +24,7 @@ mod tests {
     /// What each face hits for.
     const ATTACK: i32 = 2;
     const RADIANT_ATTACK: i32 = 4;
-    const RADIANT_HEALTH: i32 = 10;
+    const RADIANT_HEALTH: i32 = 8;
 
     /// Swarmer standing in p1's backrow, p2's five Units across the lanes.
     fn standing(radiant: bool, seed: &str, p2: Value) -> Scenario {

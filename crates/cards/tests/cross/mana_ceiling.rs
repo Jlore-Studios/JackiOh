@@ -114,14 +114,13 @@ fn r7372001_a_crystal_steal_fills_the_thief_past_15() {
 
 #[test]
 fn r7372001_r1223_an_x_stops_at_10_though_more_is_spendable() {
-    // 15 held and 5 more lent (Jlarna's credit since issue #8566): the picker still offers 1 to 10, and a
-    // play for X = 11 is refused.
+    // 15 held and 4 more lent: the picker still offers 1 to 10, and a play for X = 11 is refused.
     let mut s = setup(json!({
         "seed": "r7372001-x",
         "p1": { "hand": [DIVIDEND, FILLER], "backrow": [JLARNA], "mana": 15 },
         "p2": { "hand": [FILLER] },
     }));
-    assert_eq!(jackioh_engine::credit::spendable_mana(s.state(), P1), 20);
+    assert_eq!(jackioh_engine::credit::spendable_mana(s.state(), P1), 19);
     let dividend = s.hand(P1).into_iter().find(|card| card.def_id == DIVIDEND).expect("the Dividend");
     assert_eq!(legal_x_values(s.state(), P1, &dividend), (1..=X_CEILING).collect::<Vec<_>>());
     // The mana mode names no target (R5691009).

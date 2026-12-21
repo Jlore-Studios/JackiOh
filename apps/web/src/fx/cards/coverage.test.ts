@@ -91,9 +91,7 @@ describe("R2803000 the audit's coverage", () => {
       "stinkyscape-039",
       "stinkyscape-112",
       "stinkyscape-148",
-      "stinkyscape-152",
-      // Issue #8566: Vainglorious #200 In Pursuit of Arcane Dust's Disenchant, Jogg's box's opening.
-      "vainglorious-200",]);
+      "stinkyscape-152",]);
     for (const id of recipes) expect(entryAura(entryOf(id)), id).toBeDefined();
   });
 

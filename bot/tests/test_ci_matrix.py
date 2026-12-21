@@ -659,7 +659,7 @@ class JobsTests(unittest.TestCase):
         out = {name: json.dumps(value, separators=(",", ":")) for name, value in matrix.outputs().items()}
         names = ("full clippy rust_engine_rules rust_engine rust_cards_lib rust_cards rust_server rust_ai "
                  "rust_ai_slow rust_tools_wasm jackioh_build jackioh_checks web web_promote web_audio web_fx e2e "
-                 "infra db db_sql db_store db_deploy bot").split()
+                 "db db_sql db_store db_deploy bot").split()
         out.update({name: "true" for name in names})
         out.update({name: value for name, value in changed.items()})
         return out
@@ -677,7 +677,7 @@ class JobsTests(unittest.TestCase):
         # fuzz slice.
         self.assertEqual(matrix.expected_jobs(self.lines(), "push"), full - 2 - 1 + 4)
         off = ("clippy rust_engine_rules rust_engine rust_cards_lib rust_cards rust_ai rust_ai_slow "
-               "rust_tools_wasm web web_audio web_fx e2e infra db db_deploy bot").split()
+               "rust_tools_wasm web web_audio web_fx e2e db db_deploy bot").split()
         server = self.lines(**{name: "false" for name in off})
         servers = sum(1 for job in JOBS if job.startswith("server"))
         server_builds = sum(1 for build in BUILDS if build.startswith("server"))
@@ -686,10 +686,11 @@ class JobsTests(unittest.TestCase):
         self.assertEqual(matrix.expected_jobs(server, "pull_request"), 1 + 1 + server_builds + servers + 2)
         # A push to main builds the browser module for the cache whatever changed (#6032).
         self.assertEqual(matrix.expected_jobs(server, "push"), 1 + 1 + server_builds + servers + 1)
-        # A push the queue built (#6039): the checks are off unless infra's steps run in their job.
+        # A push the queue built (#6039): the checks are off, and a stray `infra` line from before
+        # #8591 starts no job.
         after = dict(server, jackioh_checks="false")
         self.assertEqual(matrix.expected_jobs(after, "push"), 1 + server_builds + servers + 1)
-        self.assertEqual(matrix.expected_jobs(dict(after, infra="true"), "push"), 1 + 1 + server_builds + servers + 1)
+        self.assertEqual(matrix.expected_jobs(dict(after, infra="true"), "push"), 1 + server_builds + servers + 1)
         # The audio and fx tests run on their own lines (#6013), in the promotion tests' job (#6325),
         # which only all three lines off leave out.
         quiet = self.lines(web_audio="false", web_fx="false")

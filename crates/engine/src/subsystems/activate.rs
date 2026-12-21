@@ -337,57 +337,13 @@ pub fn uses_allowed(card: &CardInstance, decl: &ActivationDecl) -> i32 {
     }
 }
 
-/// Declared number tuning a "Your Activates +N" aura (R8566009).
-pub const ACTIVATE_USES_PARAM: &str = "activateUses";
-
-/// R8566009: the uses a turn `decl` allows now: `uses_allowed` and every "Your Activates +N" aura on its
-/// controller's side, for a numbered Activate printed or granted on a card (never an Activate ♾️, an
-/// Activate Attack, a hero power or an engine ability such as a Cloaked reveal or a launch), within
-/// `ACTIVATE_UNLIMITED_CAP` (R884000).
-pub fn uses_allowed_now(state: &GameState, card: &CardInstance, decl: &ActivationDecl) -> i32 {
-    let printed = uses_allowed(card, decl);
-    let numbered = matches!(decl.uses, ActivationUses::Count(_)) && !crate::items::is_attack_ability(decl);
-    if !numbered
-        || is_engine_ability(card, decl)
-        || super::hero_power::power_ability_of(state, card).is_some_and(|power| power.id == decl.id)
-    {
-        return printed;
-    }
-    (printed + activate_uses_aura(state, card.controller)).min(ACTIVATE_UNLIMITED_CAP)
-}
-
-/// R8566009: the extra uses the "Your Activates +N" auras on `player`'s side grant, awake texts only.
-fn activate_uses_aura(state: &GameState, player: PlayerId) -> i32 {
-    crate::damage::acting_texts_of(state, player)
-        .iter()
-        .flat_map(|acting| {
-            crate::scripts::texts_of(state, acting)
-                .into_iter()
-                .filter_map(|text| text.flags.activate_uses_aura)
-                .map(move |amount| {
-                    crate::params::declared_or(state, acting, ACTIVATE_USES_PARAM, amount).max(0)
-                })
-        })
-        .sum()
-}
-
 /// R384, R1751000: counts a use of `ability` this turn (the action's, or a spending run, R2521003,
 /// `spend_use`).
 pub fn mark_use(state: &mut GameState, card_id: &str, ability: &str) {
-    record_use(state, card_id, ability, 1);
-}
-
-/// R8566017: counts a use of `ability` this turn and no use of the card's (`uses_this_turn` unmoved), for an
-/// ability spending another's uses with its own (Alteran Reach's shared travels).
-pub fn mark_ability_use(state: &mut GameState, card_id: &str, ability: &str) {
-    record_use(state, card_id, ability, 0);
-}
-
-fn record_use(state: &mut GameState, card_id: &str, ability: &str, card_uses: i32) {
     let Some(card) = find_instance(state, card_id) else {
         return;
     };
-    let count = uses_this_turn(state, card) + card_uses;
+    let count = uses_this_turn(state, card) + 1;
     let mut abilities_map = card
         .memory
         .get(ACTIVATIONS_MEMORY_KEY)
@@ -726,7 +682,7 @@ fn why_ability_unusable(
     if crate::items::is_attack_ability(decl) {
         crate::combat::why_cannot_declare(state, card)?;
     }
-    let allowed = uses_allowed_now(state, card, decl);
+    let allowed = uses_allowed(card, decl);
     if ability_uses_this_turn(state, card, &decl.id) >= allowed {
         return Err(if allowed == 1 {
             EngineError::new("that ability has already been used this turn")
@@ -1450,9 +1406,7 @@ pub fn activation_views_for(
                 let uses_left = match decl.uses {
                     ActivationUses::Unlimited => None,
                     ActivationUses::Count(_) => Some(
-                        (uses_allowed_now(state, card, &decl)
-                            - ability_uses_this_turn(state, card, &decl.id))
-                        .max(0),
+                        (uses_allowed(card, &decl) - ability_uses_this_turn(state, card, &decl.id)).max(0),
                     ),
                 };
                 ActivationView {

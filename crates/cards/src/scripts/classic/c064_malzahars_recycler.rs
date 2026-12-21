@@ -1,4 +1,4 @@
-//! C #64 Malzahar's Recycler (SPEC §8.6 row 64; §10.3, §6.1, §2.4; R58, R87, R384, R385, R682, R767000, R638, R97).
+//! C #64 Malzahar's Recycler (SPEC §8.6 row 64; §10.3, §6.1, §2.4; R58, R87, R384, R385, R682, R767000).
 //! The Activate pays its discard as its cost: 2 random cards, so a hand of fewer than 2 cannot activate it. "Whenever you discard" answers your own `discarded` events, one draw each, once the discarding effect has finished (queued triggers); the opponent's own discards never count. A Brittle crumble (§6.1, R385) is no discard.
 //! Radiant draws the deck as its size stands then (R58): the first answer takes it all, the rest find it empty, no fatigue (R87); most burns at the hand cap (§2.4).
 //! `script_v0_3_7b` keeps the end-of-turn discard for replays of v0.3.7b and before (R767000).
@@ -362,12 +362,7 @@ mod tests {
             #[test]
             fn c_8_pickle_played_against_you_the_random_discard_is_yours_and_draws_2_behind_the_questions() {
                 let mut s = scenario(json!({
-                    "p1": {
-                        "hand": [MENACE, FILLER],
-                        "backrow": [RECYCLER],
-                        // Two exiles of 3 (R8566000's Pickle) leave 2 to draw.
-                        "library": [VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA],
-                    },
+                    "p1": { "hand": [MENACE, FILLER], "backrow": [RECYCLER], "library": [VANILLA, VANILLA, VANILLA, VANILLA] },
                     "p2": { "hand": [PICKLE, FILLER], "library": [VANILLA, VANILLA] },
                     "active": "p2",
                 }));

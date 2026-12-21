@@ -1,20 +1,10 @@
 //! C #78 Mutate Spell (SPEC §8.6 row 78; §6.2, §4.2; R53, R81, R96, R384, R402, R13, §2.4, §3.2, R77, R177, R386, R1081000).
 //! Activate (once a turn on base, Activate ♾️ on Radiant) removes a Plague Counter; its target is declared in the action (R402, R81). Forced attack (R53, §4.2), spending the unit's exertion (R7167000); the Radiant's second attack happens only if the unit is still on the field (R96).
-//! Since issue #8566 (R8566004) a second Activate, once a turn on both faces, pays `placeCost` mana (3, Radiant 2)
-//! to place a Plague Counter on a declared permanent, either side's, as C #53's Cry places one;
-//! `script_before_balance_vg_ii` keeps the first alone (R767000).
 
-use jackioh_engine::effects::{consume_plague, draw, exile, forced_attack_random, instance_of, place_plague};
+use jackioh_engine::effects::{consume_plague, draw, exile, forced_attack_random, instance_of};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classic-078";
-
-/// The counter-removing Activate's id.
-pub const REMOVE_ABILITY: &str = "mutate";
-/// R8566004: the counter-placing Activate's id.
-pub const PLACE_ABILITY: &str = "place";
-/// R8566004: "place a Plague Counter".
-const PLACED: i32 = 1;
 
 const CHOSEN: TargetSpec = TargetSpec::Chosen { index: None };
 
@@ -37,28 +27,10 @@ fn outcome(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     ))]
 }
 
-/// R8566004: pay `placeCost`, place a Plague Counter on a declared permanent.
-fn place() -> ActivationDecl {
-    ActivationDecl {
-        id: PLACE_ABILITY.into(),
-        label: "Place a Plague Counter".into(),
-        uses: ActivationUses::Count(1),
-        cost: Some(ActivationCost {
-            mana_param: Some("placeCost"),
-            ..ActivationCost::default()
-        }),
-        targets: vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit", "backrow"] }))],
-        modes: vec![],
-        can_activate: None,
-        has: None,
-        run: hook(|_ctx| vec![place_plague(json_as(json!({ "target": CHOSEN, "amount": PLACED })))]),
-    }
-}
-
 /// The base face activates once a turn; the Radiant face runs the base face's text with Activate ♾️.
-fn mutate(uses: ActivationUses, places: bool) -> Script {
+fn mutate(uses: ActivationUses) -> Script {
     let ability = ActivationDecl {
-        id: REMOVE_ABILITY.into(),
+        id: "mutate".into(),
         label: "Remove a Plague Counter".into(),
         uses,
         cost: None,
@@ -78,28 +50,16 @@ fn mutate(uses: ActivationUses, places: bool) -> Script {
             effects
         }),
     };
-    let mut activations = vec![ability];
-    if places {
-        activations.push(place());
-    }
     Script {
-        activations,
+        activations: vec![ability],
         ..Script::default()
     }
 }
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: mutate(ActivationUses::Count(1), true),
-        radiant: mutate(ActivationUses::Unlimited, true),
-    }
-}
-
-/// R767000: through issue #8566, the counter-removing Activate alone.
-pub fn script_before_balance_vg_ii() -> CardScripts {
-    CardScripts {
-        base: mutate(ActivationUses::Count(1), false),
-        radiant: mutate(ActivationUses::Unlimited, false),
+        base: mutate(ActivationUses::Count(1)),
+        radiant: mutate(ActivationUses::Unlimited),
     }
 }
 
@@ -144,23 +104,13 @@ mod tests {
             .collect()
     }
 
-    /// Whether the counter-removing Activate is legal now (R8566004's placing one aside).
-    fn can_remove(s: &Scenario) -> bool {
-        legal_actions(s.state(), P1)
-            .iter()
-            .any(|action| js(action)["type"] == json!("activate") && js(action)["ability"] == json!(super::REMOVE_ABILITY))
-    }
-
-    /// The instance ids Mutate's counter-removing activation is offered as targets, each once, in offer order
-    /// (R8566004's placing one targets any permanent).
+    /// The instance ids Mutate's activations are offered as targets, each once, in offer order.
     fn offered(s: &Scenario) -> Vec<String> {
         let targets: Vec<Selection> = s
             .activations_of(MUTATE)
             .into_iter()
             .flat_map(|activation| match activation {
-                ActionBody::Activate { targets, ability, .. } if ability.as_deref() == Some(super::REMOVE_ABILITY) => {
-                    targets.unwrap_or_default()
-                }
+                ActionBody::Activate { targets, .. } => targets.unwrap_or_default(),
                 _ => Vec::new(),
             })
             .collect();
@@ -168,24 +118,21 @@ mod tests {
     }
 
     #[test]
-    fn r402_r8566004_is_a_field_spell_with_two_activate_abilities_the_first_targets_a_tokened_permanent() {
+    fn r402_is_a_field_spell_with_one_activate_ability_its_target_a_tokened_permanent_and_two_numbers() {
         assert_eq!(def().id, MUTATE);
         assert_eq!(js(&def().type_), json!("Field Spell"));
         assert_eq!(
             js(&def().params),
             json!([
                 { "key": "draw", "base": 2, "radiant": 4, "better": "up", "step": 1, "min": 1 },
-                { "key": "attacks", "base": 1, "radiant": 2, "better": "up", "step": 1, "min": 1 },
-                { "key": "placeCost", "base": 3, "radiant": 2, "better": "down", "step": 1, "min": 0 }
+                { "key": "attacks", "base": 1, "radiant": 2, "better": "up", "step": 1, "min": 1 }
             ])
         );
         let scripts = script();
         assert_eq!(js(&scripts.base.activations[0].uses), json!(1));
         assert_eq!(js(&scripts.radiant.activations[0].uses), json!("unlimited"));
         for face in [&scripts.base, &scripts.radiant] {
-            assert_eq!(face.activations.len(), 2);
-            assert_eq!(face.activations[1].id, super::PLACE_ABILITY);
-            assert_eq!(js(&face.activations[1].uses), json!(1));
+            assert_eq!(face.activations.len(), 1);
             assert_eq!(
                 js(&face.activations[0].targets),
                 json!([
@@ -193,38 +140,6 @@ mod tests {
                 ])
             );
         }
-    }
-
-    /// R8566004: pay 3 (Radiant 2) to place a Plague Counter on any permanent, once a turn.
-    fn places(radiant: bool, price: i32) {
-        let mut s = scenario(json!({
-            "p1": { "hand": [FILLER], "backrow": [card_spec(MUTATE, radiant)], "mana": 5 },
-            "p2": { "hand": [FILLER], "field": [VANILLA] }
-        }));
-        let vanilla = s.unit_at(P2, 1);
-        s.activate(MUTATE, json!({ "ability": super::PLACE_ABILITY, "targets": pick::instance(&vanilla) }));
-        assert_eq!(plague_on(s.card(&vanilla)), 1, "radiant {radiant}");
-        s.expect_mana(P1, 5 - price);
-        s.expect_refused(|s| {
-            s.activate(MUTATE, json!({ "ability": super::PLACE_ABILITY, "targets": pick::instance(&vanilla) }))
-        });
-    }
-
-    #[test]
-    fn r8566004_base_pays_3_to_place_a_plague_counter_once_a_turn() {
-        places(false, 3);
-    }
-
-    #[test]
-    fn r8566004_radiant_pays_2_to_place_a_plague_counter_once_a_turn() {
-        places(true, 2);
-    }
-
-    #[test]
-    fn r767000_kept_before_balance_vg_ii_it_has_one_activate() {
-        let kept = super::script_before_balance_vg_ii();
-        assert_eq!(kept.base.activations.len(), 1);
-        assert_eq!(kept.radiant.activations.len(), 1);
     }
 
     mod base {
@@ -238,7 +153,7 @@ mod tests {
             }));
             let vanilla = s.card(VANILLA).clone();
 
-            s.activate(MUTATE, json!({ "ability": "mutate", "targets": pick::instance(&vanilla) }));
+            s.activate(MUTATE, json!({ "targets": pick::instance(&vanilla) }));
 
             s.expect_in_zone(&vanilla, "exile");
             let kinds: Vec<&str> = s
@@ -266,7 +181,7 @@ mod tests {
 
             assert_eq!(offered(&s), vec![pawn.id.clone()]);
             assert!(!serde_json::to_string(&s.view(P1)).expect("serializable").contains(PAWN));
-            s.activate(MUTATE, json!({ "ability": "mutate", "targets": pick::instance(&pawn) }));
+            s.activate(MUTATE, json!({ "targets": pick::instance(&pawn) }));
 
             s.expect_in_zone(&pawn, "exile");
         }
@@ -286,7 +201,7 @@ mod tests {
             }));
 
             let well = s.card(MANA_WELL).clone();
-            s.activate(MUTATE, json!({ "ability": "mutate", "targets": pick::instance(&well) }));
+            s.activate(MUTATE, json!({ "targets": pick::instance(&well) }));
             assert_eq!(draws_by(s.last_events(), P1), 2);
             assert_eq!(s.card(MANA_WELL).counters.plague, None);
             s.expect_in_zone(MANA_WELL, "field");
@@ -296,7 +211,7 @@ mod tests {
                 "p2": { "hand": [FILLER] }
             }));
             let mutate = t.card(MUTATE).clone();
-            t.activate(MUTATE, json!({ "ability": "mutate", "targets": pick::instance(&mutate) }));
+            t.activate(MUTATE, json!({ "targets": pick::instance(&mutate) }));
             assert_eq!(draws_by(t.last_events(), P1), 2);
         }
 
@@ -308,7 +223,7 @@ mod tests {
             }));
             let vanilla = s.card(VANILLA).clone();
 
-            s.activate(MUTATE, json!({ "ability": "mutate", "targets": pick::instance(&vanilla) }));
+            s.activate(MUTATE, json!({ "targets": pick::instance(&vanilla) }));
 
             assert_eq!(attacks_by(s.last_events(), &vanilla), ["hero-p2"]);
             s.expect_health(P2, 26);
@@ -328,7 +243,7 @@ mod tests {
                     "p2": { "hand": [FILLER], "field": [{ "def": VANILLA, "position": "DEF" }], "health": 30 }
                 }));
                 let menace = s.card(MENACE).clone();
-                s.activate(MUTATE, json!({ "ability": "mutate", "targets": pick::instance(&menace) }));
+                s.activate(MUTATE, json!({ "targets": pick::instance(&menace) }));
                 let targets = attacks_by(s.last_events(), &menace);
                 assert_eq!(targets.len(), 1);
                 seen.insert(if targets[0] == "hero-p2" { "hero" } else { "unit" });
@@ -350,7 +265,7 @@ mod tests {
             }));
 
             let crawler = s.card(CRAWLER).clone();
-            s.activate(MUTATE, json!({ "ability": "mutate", "targets": pick::instance(&crawler) }));
+            s.activate(MUTATE, json!({ "targets": pick::instance(&crawler) }));
 
             assert_eq!(draws_by(s.last_events(), P1), 0);
             let changes: Vec<Value> = s
@@ -372,9 +287,9 @@ mod tests {
                 "p2": { "hand": [FILLER], "field": [MENACE] }
             }));
 
-            assert!(!can_remove(&s));
+            assert!(!legal_actions(s.state(), P1).iter().any(|action| js(action)["type"] == json!("activate")));
             let menace = s.card(MENACE).clone();
-            s.expect_refused(|s| s.activate(MUTATE, json!({ "ability": "mutate", "targets": pick::instance(&menace) })));
+            s.expect_refused(|s| s.activate(MUTATE, json!({ "targets": pick::instance(&menace) })));
             let view = js(&s.view(P1))["you"]["backrow"][0].clone();
             assert!(serde_json::to_string(&view).expect("serializable").contains("\"usable\":false"));
 
@@ -384,7 +299,7 @@ mod tests {
             }));
             assert_eq!(offered(&t), vec![t.card(VANILLA).id.clone()]);
             let menace = t.card(MENACE).clone();
-            t.expect_refused(|t| t.activate(MUTATE, json!({ "ability": "mutate", "targets": pick::instance(&menace) })));
+            t.expect_refused(|t| t.activate(MUTATE, json!({ "targets": pick::instance(&menace) })));
         }
 
         #[test]
@@ -399,7 +314,7 @@ mod tests {
 
             assert!(offered(&s).is_empty());
             let vanilla = s.card(VANILLA).clone();
-            s.expect_refused(|s| s.activate(MUTATE, json!({ "ability": "mutate", "targets": pick::instance(&vanilla) })));
+            s.expect_refused(|s| s.activate(MUTATE, json!({ "targets": pick::instance(&vanilla) })));
         }
 
         #[test]
@@ -419,16 +334,16 @@ mod tests {
             let vanilla = s.card(VANILLA).clone();
             let menace = s.card(MENACE).clone();
 
-            s.activate(MUTATE, json!({ "ability": "mutate", "targets": pick::instance(&vanilla) }));
+            s.activate(MUTATE, json!({ "targets": pick::instance(&vanilla) }));
             s.expect_in_zone(&vanilla, "exile");
-            assert!(!can_remove(&s));
-            s.expect_refused(|s| s.activate(MUTATE, json!({ "ability": "mutate", "targets": pick::instance(&menace) })));
+            assert!(!legal_actions(s.state(), P1).iter().any(|action| js(action)["type"] == json!("activate")));
+            s.expect_refused(|s| s.activate(MUTATE, json!({ "targets": pick::instance(&menace) })));
             assert!(!s.events().iter().any(|event| matches!(event, GameEvent::CardPlayed { .. })));
             assert_eq!(s.state().players.p1.turn_log.cards_played, played);
 
             s.end_turn();
             s.end_turn();
-            s.activate(MUTATE, json!({ "ability": "mutate", "targets": pick::instance(&menace) }));
+            s.activate(MUTATE, json!({ "targets": pick::instance(&menace) }));
             s.expect_in_zone(&menace, "exile");
         }
 
@@ -441,7 +356,7 @@ mod tests {
             }));
 
             let vanilla = s.card(VANILLA).clone();
-            s.expect_refused_with(|s| s.activate(MUTATE, json!({ "ability": "mutate", "targets": pick::instance(&vanilla) })), "not your turn");
+            s.expect_refused_with(|s| s.activate(MUTATE, json!({ "targets": pick::instance(&vanilla) })), "not your turn");
         }
 
         #[test]
@@ -456,7 +371,7 @@ mod tests {
             }));
 
             let mutate = s.card(MUTATE).clone();
-            s.activate(MUTATE, json!({ "ability": "mutate", "targets": pick::instance(&mutate) }));
+            s.activate(MUTATE, json!({ "targets": pick::instance(&mutate) }));
 
             assert_eq!(
                 s.last_events().iter().filter(|event| matches!(event, GameEvent::Burned { .. })).count(),
@@ -483,12 +398,12 @@ mod tests {
 
             let mut s = upgraded();
             let mutate = s.card(MUTATE).clone();
-            s.activate(MUTATE, json!({ "ability": "mutate", "targets": pick::instance(&mutate) }));
+            s.activate(MUTATE, json!({ "targets": pick::instance(&mutate) }));
             assert_eq!(draws_by(s.last_events(), P1), 3);
 
             let mut t = upgraded();
             let vanilla = t.card(VANILLA).clone();
-            t.activate(MUTATE, json!({ "ability": "mutate", "targets": pick::instance(&vanilla) }));
+            t.activate(MUTATE, json!({ "targets": pick::instance(&vanilla) }));
             assert_eq!(attacks_by(t.last_events(), t.card(VANILLA)), ["hero-p2", "hero-p2"]);
             t.expect_health(P2, 22);
         }
@@ -506,7 +421,7 @@ mod tests {
             }));
             let vanilla = s.card(VANILLA).clone();
 
-            s.activate(MUTATE, json!({ "ability": "mutate", "targets": pick::instance(&vanilla) }));
+            s.activate(MUTATE, json!({ "targets": pick::instance(&vanilla) }));
 
             assert_no_prompt(&s);
             s.expect_in_zone(&vanilla, "exile");
@@ -530,7 +445,7 @@ mod tests {
 
             let cards = [s.card(VANILLA).clone(), s.card(MENACE).clone(), s.card(TIMMY).clone()];
             for card in &cards {
-                s.activate(MUTATE, json!({ "ability": "mutate", "targets": pick::instance(card) }));
+                s.activate(MUTATE, json!({ "targets": pick::instance(card) }));
             }
 
             assert_eq!(s.pile(P2, "exile").len(), 3);
@@ -552,13 +467,12 @@ mod tests {
             let turn = s.state().turn;
             must(find_instance_mut(s.state_mut(), &mutate), "Mutate Spell").memory.insert(
                 subsystems::ACTIVATIONS_MEMORY_KEY.to_string(),
-                // R1751000: per ability, the card holding two since issue #8566.
-                json!({ "turn": turn, "count": ACTIVATE_UNLIMITED_CAP, "abilities": { "mutate": ACTIVATE_UNLIMITED_CAP } }),
+                json!({ "turn": turn, "count": ACTIVATE_UNLIMITED_CAP }),
             );
 
-            assert!(!can_remove(&s));
+            assert!(!legal_actions(s.state(), P1).iter().any(|action| js(action)["type"] == json!("activate")));
             let vanilla = s.card(VANILLA).clone();
-            s.expect_refused_with(|s| s.activate(MUTATE, json!({ "ability": "mutate", "targets": pick::instance(&vanilla) })), "100 times");
+            s.expect_refused_with(|s| s.activate(MUTATE, json!({ "targets": pick::instance(&vanilla) })), "100 times");
         }
 
         #[test]
@@ -569,7 +483,7 @@ mod tests {
             }));
 
             let mutate = s.card(MUTATE).clone();
-            s.activate(MUTATE, json!({ "ability": "mutate", "targets": pick::instance(&mutate) }));
+            s.activate(MUTATE, json!({ "targets": pick::instance(&mutate) }));
 
             assert_eq!(draws_by(s.last_events(), P1), 4);
         }
@@ -582,7 +496,7 @@ mod tests {
             }));
             let vanilla = s.card(VANILLA).clone();
 
-            s.activate(MUTATE, json!({ "ability": "mutate", "targets": pick::instance(&vanilla) }));
+            s.activate(MUTATE, json!({ "targets": pick::instance(&vanilla) }));
 
             assert_eq!(attacks_by(s.last_events(), &vanilla), ["hero-p2", "hero-p2"]);
             s.expect_health(P2, 22);
@@ -598,7 +512,7 @@ mod tests {
                     "p2": { "hand": [FILLER], "field": [MENACE], "health": 30 }
                 }));
                 let timmy = s.card(TIMMY).clone();
-                s.activate(MUTATE, json!({ "ability": "mutate", "targets": pick::instance(&timmy) }));
+                s.activate(MUTATE, json!({ "targets": pick::instance(&timmy) }));
                 let targets = attacks_by(s.last_events(), &timmy);
                 if targets.first().map(String::as_str) != Some("hero-p2") {
                     died_first += 1;
@@ -627,10 +541,10 @@ mod tests {
             step_param(s.card_mut(MUTATE), "attacks", -1);
 
             let mutate = s.card(MUTATE).clone();
-            s.activate(MUTATE, json!({ "ability": "mutate", "targets": pick::instance(&mutate) }));
+            s.activate(MUTATE, json!({ "targets": pick::instance(&mutate) }));
             assert_eq!(draws_by(s.last_events(), P1), 3);
             let vanilla = s.card(VANILLA).clone();
-            s.activate(MUTATE, json!({ "ability": "mutate", "targets": pick::instance(&vanilla) }));
+            s.activate(MUTATE, json!({ "targets": pick::instance(&vanilla) }));
             assert_eq!(attacks_by(s.last_events(), s.card(VANILLA)), ["hero-p2"]);
         }
     }
@@ -645,7 +559,7 @@ mod tests {
         let vanilla = s.card(VANILLA).clone();
         crate::stand_in_backrow(&mut s, &vanilla.id, 2);
 
-        s.activate(MUTATE, json!({ "ability": "mutate", "targets": pick::instance(&vanilla) }));
+        s.activate(MUTATE, json!({ "targets": pick::instance(&vanilla) }));
 
         assert_eq!(attacks_by(s.last_events(), &vanilla), ["hero-p2"]);
         assert_eq!(draws_by(s.last_events(), P1), 0);

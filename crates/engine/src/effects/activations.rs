@@ -12,7 +12,7 @@ use crate::script::{ActivationDecl, ActivationUses, Effect, activation_hook, hoo
 use crate::state::find_instance_mut;
 use crate::subsystems::activate::{
     ACTIVATION_DATA_KEY, ACTIVATIONS_MEMORY_KEY, ActivationPaid, abilities_of, ability_uses_this_turn,
-    durability_left, is_acting_on_field, mark_use, spend_durability, uses_allowed_now,
+    durability_left, is_acting_on_field, mark_use, spend_durability, uses_allowed,
 };
 use crate::zones::{StandingAt, acting_on, acts_on_field};
 
@@ -182,7 +182,7 @@ pub fn run_activation(args: ActivationOfArgs) -> Effect {
             if durability_left(ctx.state, &card).is_some_and(|left| left <= DURABILITY_SPENT_OUT) {
                 return;
             }
-            for _ in 0..uses_allowed_now(ctx.state, &card, &decl) {
+            for _ in 0..uses_allowed(&card, &decl) {
                 mark_use(ctx.state, &card.id, &decl.id);
             }
             // R5236000: one run is one use: exactly 1 Durability.

@@ -2,6 +2,5 @@
 
 /**
  * R1847000: what a starscape node gives (config `STARSCAPE_REWARDS`); `Edge` is the last node's.
- * R8566017: the dealt map's nodes (`STARSCAPE_DEALT_NODES`) and its rare `AncientFleet`.
  */
-export type StarscapeReward = "heal" | "draw" | "mana" | "damage" | "edge" | "empty" | "asteroid" | "friendlyDrone" | "jadeComet" | "spiceCrate" | "ancientFleet";
+export type StarscapeReward = "heal" | "draw" | "mana" | "damage" | "edge";

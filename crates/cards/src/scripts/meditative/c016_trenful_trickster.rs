@@ -177,10 +177,10 @@ mod tests {
         use super::*;
 
         #[test]
-        fn is_2_4_and_sets_two_traps_in_the_two_leftmost_open_zones() {
+        fn is_2_8_and_sets_two_traps_in_the_two_leftmost_open_zones() {
             let pool = trap_pool();
             let mut s = board("trickster-radiant", true, 1, false);
-            s.expect_stats(ID, json!({ "attack": 2, "health": 4, "maxHealth": 4 }));
+            s.expect_stats(ID, json!({ "attack": 2, "health": 8, "maxHealth": 8 }));
             s.end_turn();
             let set = picks(&s);
             assert_eq!(set.iter().map(|(_, lane)| *lane).collect::<Vec<_>>(), vec![2, 3]);

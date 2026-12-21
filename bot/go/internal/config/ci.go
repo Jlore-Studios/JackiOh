@@ -4,7 +4,7 @@ package config
 // (`work.Worker.ciRed`) and the status loop's early stop of a red bot pull request
 // (`events.StopRedCI`).
 //
-// Four of the five `required_checks` (ci.yml's header, infra/github.tf) are summary jobs that fail
+// Four of the five `required_checks` (ci.yml's header, infra/github.json) are summary jobs that fail
 // unless every piece passed, and the pieces are named after them (`rust (test engine)`,
 // `web (unit 1/4)`), so a failed piece is a red required check before its summary has run (a
 // summary is skipped when its run is cancelled). `CINeeded` names the jobs a required check needs

@@ -49,8 +49,6 @@
 #   e2e                `e2e smoke`
 #   e2e_new            `e2e smoke (new specs, run k/3)`, a pull request's three runs of each e2e or component
 #                      spec it adds (#6014)
-#   infra              `rust (checks, fuzz 200)`'s terraform steps over infra/ (#1708): fmt, init
-#                      without the backend, validate, and the lock file
 #
 # ci.yml's `changes` job runs `main`'s copy of this script, the base's, not a pull request's own
 # (#2986): an edit here scopes the pull requests after it lands, never the one that makes it, which
@@ -116,10 +114,11 @@
 #  - Run web alone: the seven workflows above, so a diff of only these runs `full` and `web` (#5002);
 #    the case sits ahead of the `.github/` one below.
 #  - Run everything but the db suites: the workspace's Cargo.toml, Cargo.lock, rust-toolchain.toml,
-#    .cargo/ but .cargo/mutants.toml, anything under .github/ that is not on the skip list or one of those seven, and this script. Of these, only
-#    .github/ and this script run infra too: the terraform steps read no cargo file.
-#  - infra: infra/, of which only infra/cloudflare.tf turns web on (apps/edge's config
-#    test reads it, #4011); no e2e line turns on for it.
+#    .cargo/ but .cargo/mutants.toml, anything under .github/ that is not on the skip list or one of those seven, and this script.
+#  - infra/ (#8591): infra/cloudflare.json turns web on (apps/edge's and apps/admin's config tests and
+#    env-production.test.ts read it, #4011, R8150006) and infra/supabase.json rust_server
+#    (export_config.rs reads it); ci.yml's own `bot` line takes infra/github.json and infra/README.md,
+#    which bot/go/tests reads. No e2e line turns on for any of it.
 #  - The db suites, each on what its script exercises (each script's header says): the migrations
 #    all three; tests/sql/ the sql invariants; the store (src/db/), the Supabase bootstrap
 #    (tests/db/bootstrap.sql), the server's manifest and Cargo.lock the store contract and the deploy
@@ -127,7 +126,12 @@
 #    and frozen decks the store writes and whose build the image copies, #3098); the rest of tests/db/,
 #    tests/store/ and what they compile with (tests/server_store.rs
 #    and tests/support/test_app.rs, the one support module it takes) and what its seed test reads
-#    (the real catalog.json and the shipped sets, catalog_types.rs) the store contract; the server's
+#    (the real catalog.json and the shipped sets, catalog_types.rs) the store contract; so does every
+#    server source outside src/db/ that runs SQL on Postgres (#8554): each module's store.rs and
+#    *_store.rs (the admin, Bot API, Duos, economy, lobby and notifications stores), admin/daily.rs,
+#    runs.rs, cli/seed_accounts.rs and the catalog's seeding, cli/seed_catalog.rs (acceptance.rs
+#    holds every file under crates/server/src that names `sqlx::query` or `sqlx::raw_sql` to
+#    db_store); the server's
 #    boot path (main.rs, app.rs, env.rs, the catalog's seeding, and its route, which the deploys'
 #    live check polls), the Dockerfile, wrangler.jsonc (the image, its build context and the
 #    server's settings, which the rehearsal reads as wrangler builds and runs them),
@@ -207,7 +211,10 @@
 #    raises that unit's density without adding a line (the merge queue runs this script too, so nothing
 #    else would catch it before main's push). R5715000's scan also reads every source under
 #    crates/server/src for a password that reaches a log, a message, a bind or a debug print, so a
-#    line added there that names `password` (in any case) or holds `derive(` runs tools, wasm (#5863).
+#    line added there that names `password` (in any case) or holds `derive(` runs tools, wasm (#5863);
+#    its db scan holds every source there that runs SQL through sqlx to db_store's map (#8554), so a
+#    line added there that names `sqlx::query`, `sqlx::raw_sql` or `sqlx::Executor`, or starts a
+#    `use sqlx::` import, runs tools, wasm too.
 #    A text line added inside a block comment that starts
 #    with no `*` and no marker is the one rise this does not see; the daily run is its backstop.
 #  - web runs for everything but what no web test, build or typecheck reads: the server's and the
@@ -221,7 +228,7 @@
 #    which two web tests read), docs/, training/ (but training/file-day.sh,
 #    training/file-production.sh, training/file-staging.sh, training/gather-due.sh and training/gather-alert.sh,
 #    which env-production.test.ts holds to R1933001, R5335000, R5363000 and R5664000), reviews/, analysis/, infra/ but
-#    infra/cloudflare.tf (#4011) and the top-level
+#    infra/cloudflare.json (#4011) and the top-level
 #    Markdown. The Worker in front of the server, apps/edge/, and wrangler.jsonc are among what it
 #    runs for: the job lints, typechecks and tests the Worker, and cloudflare-config.test.ts reads
 #    the file.
@@ -304,7 +311,7 @@ head=$2
 # a glob.
 set -f
 
-LINES="full db db_sql db_store db_deploy clippy rust_engine_rules rust_engine rust_cards_lib rust_cards rust_server rust_ai rust_ai_slow rust_tools_wasm jackioh_build jackioh_checks daily_tests daily_tests_ai daily_tests_tools daily_tests_others pool_probe fuzz_full web web_promote web_audio web_fx e2e e2e_new infra"
+LINES="full db db_sql db_store db_deploy clippy rust_engine_rules rust_engine rust_cards_lib rust_cards rust_server rust_ai rust_ai_slow rust_tools_wasm jackioh_build jackioh_checks daily_tests daily_tests_ai daily_tests_tools daily_tests_others pool_probe fuzz_full web web_promote web_audio web_fx e2e e2e_new"
 RUST="rust_engine_rules rust_engine rust_cards_lib rust_cards rust_server rust_ai rust_ai_slow rust_tools_wasm"
 
 # Every line, set to $1.
@@ -428,7 +435,7 @@ for file in $files; do
 
   # The workflows that run the bot or watch the repo (#5002): env-production.test.ts reads every file of
   # .github/workflows/, so web runs for them and no other job does. `continue` keeps the `.github/*` cases
-  # below (every job, and infra) and the e2e catch-all from firing.
+  # below (every job) and the e2e catch-all from firing.
   case "$file" in
     .github/workflows/bot-commands.yml | .github/workflows/bot-night.yml | \
       .github/workflows/squishy-run.yml | .github/workflows/squishy-commands.yml | \
@@ -447,17 +454,18 @@ for file in $files; do
   esac
 
   case "$file" in
-    infra/* | .github/* | scripts/ci-scope.sh) on infra ;;
-  esac
-
-  case "$file" in
     crates/server/migrations/*) on db_sql db_store db_deploy ;;
     crates/server/tests/sql/*) on db_sql ;;
     crates/server/tests/db/bootstrap.sql | crates/server/src/db/* | crates/server/Cargo.toml | Cargo.lock | \
       crates/shared/src/* | crates/shared/Cargo.toml) on db_store db_deploy ;;
     crates/server/tests/db/* | crates/server/tests/store/* | crates/server/tests/support/test_app.rs | crates/server/tests/server_store.rs) on db_store ;;
     crates/cards/catalog.json | crates/engine/src/wire/catalog_types.rs) on db_store ;;
-    crates/server/src/env.rs | crates/server/src/main.rs | crates/server/src/app.rs | crates/server/src/cli/seed_catalog.rs | \
+    # The store's SQL outside src/db/ (#8554): acceptance.rs holds every server source that runs
+    # SQL to db_store (ci_scope_runs_the_store_suite_for_every_server_source_with_sql).
+    crates/server/src/cli/seed_catalog.rs) on db_store db_deploy ;;
+    crates/server/src/*/store.rs | crates/server/src/*_store.rs | crates/server/src/admin/daily.rs | \
+      crates/server/src/runs.rs | crates/server/src/cli/seed_accounts.rs) on db_store ;;
+    crates/server/src/env.rs | crates/server/src/main.rs | crates/server/src/app.rs | \
       crates/server/src/api/catalog.rs | crates/server/Dockerfile | wrangler.jsonc | crates/server/.env.example | \
       crates/server/tests/deploy/*) on db_deploy ;;
     # The three db jobs' `pre-pull postgres` (#6611).
@@ -484,8 +492,8 @@ for file in $files; do
     # `bot-api openapi`'s staleness test reads the v1 snapshot and the document it writes (R7864000).
     crates/server/tests/bot_api_v1.schema.json | apps/web/public/bot-api/*) on rust_server rust_tools_wasm ;;
     crates/server/*) on rust_server ;;
-    # export_config.rs holds supabase.tf's password_min_length to AUTH_PASSWORD_MIN_LENGTH (#2629).
-    infra/supabase.tf) on rust_server ;;
+    # export_config.rs holds supabase.json's password_min_length to AUTH_PASSWORD_MIN_LENGTH (#2629).
+    infra/supabase.json) on rust_server ;;
     crates/shared/* | crates/run/*) on rust_server rust_tools_wasm ;;
     crates/tools/* | crates/wasm/*) on rust_tools_wasm ;;
     crates/*)
@@ -557,7 +565,7 @@ for file in $files; do
     crates/server/* | crates/tools/* | crates/*/README.md) ;;
     crates/engine/tests/* | crates/cards/tests/* | crates/ai/tests/* | crates/wasm/tests/* | crates/shared/tests/*) ;;
     training/file-day.sh | training/file-production.sh | training/file-staging.sh | training/gather-due.sh | training/gather-alert.sh) on web ;;
-    infra/cloudflare.tf) on web ;;
+    infra/cloudflare.json) on web ;;
     docs/* | training/* | reviews/* | analysis/* | infra/*) ;;
     SPEC.md | BUILD.md | REVIEW.md | README.md | ARCHITECTURE-CCG.md | JackiOh_*.md) ;;
     scripts/fuzz-slice.sh | scripts/comments-go.go | scripts/pool-probe.sh | \
@@ -692,6 +700,14 @@ fi
 # bind or a debug print (#5863): an added line there that names a password (in any case) or derives a
 # trait runs it.
 if git diff --no-renames -U0 "$base...$head" -- crates/server/src 2>/dev/null | grep -qiE '^\+.*(password|derive\()'; then
+  on rust_tools_wasm
+fi
+
+# acceptance.rs holds every source under crates/server/src that runs SQL through sqlx to db_store's map
+# above (#8554): an added line there that runs SQL, or imports what does, runs it, so a store that starts
+# running SQL in a file the map does not name fails on its own pull request.
+if git diff --no-renames -U0 "$base...$head" -- crates/server/src 2>/dev/null |
+  grep -qE '^\+(.*sqlx::(query|raw_sql|Executor)|[[:space:]]*(pub(\([a-z]+\))? )?use sqlx::)'; then
   on rust_tools_wasm
 fi
 

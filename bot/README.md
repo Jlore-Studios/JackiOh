@@ -888,7 +888,7 @@ minutes), and `squishy-commands.yml` delivers its CI events to `OnCI`.
 
 ### Evacuating the merge queue
 
-`main`'s merge queue ([`infra/github.tf`](../infra/github.tf)) takes a pull request out only once a
+`main`'s merge queue ([`infra/github.json`](../infra/github.json)) takes a pull request out only once a
 required check reports red, and each summary check (`rust`, `web`, `e2e smoke`, `db`) reports only
 when all its jobs end. The harness takes a failed build out sooner
 ([`go/internal/events/evac.go`](go/internal/events/evac.go)):
@@ -975,7 +975,7 @@ alone counted 51.
   starts whole, so the target fills to within half a run of 57, not a whole run short of it.
 - **The order**, filling the one target:
   - **the merge queue** first, never waiting (`max_entries_to_build`, 3,
-    [`infra/github.tf`](../infra/github.tf));
+    [`infra/github.json`](../infra/github.json));
   - **deploys and promotions** (`Deploys`: `promote-staging.yml`, `deploy-staging.yml`,
     `promote-production.yml`, and `comments.yml`, which a `/promote` comment runs it through,
     #6031), never waiting;
@@ -995,7 +995,7 @@ alone counted 51.
   minutes, not hours, as every CI job aims to end within eight.
 - **How it waits.** ci.yml's `gate` job, which every job doing the run's heavy work needs, runs in
   the environment the repository variable `CI_GATE_ENVIRONMENT` names, `ci-runners`
-  ([`infra/github.tf`](../infra/github.tf)), whose one required reviewer is the night bot's account,
+  ([`infra/github.json`](../infra/github.json)), whose one required reviewer is the night bot's account,
   for pull requests and pushes to `main` (`changes` runs first, ungated, so the gate knows the run's
   size, #6038); so do super.yml's first jobs, except its schedule's
   `daily`. With the variable unset nothing waits.
@@ -1032,7 +1032,7 @@ alone counted 51.
 - **Why not GitHub's own queueing.** A `concurrency` group runs one at a time, clashes with
   `cancel-in-progress` and orders no group before another; `schedule:` fires hours late here.
 - **The way out.** An admin may approve a waiting run by hand. Deleting `CI_GATE_ENVIRONMENT`
-  (Settings -> Secrets and variables -> Actions -> Variables, or its resource in `infra/github.tf`)
+  (Settings -> Secrets and variables -> Actions -> Variables, or its entry in `infra/github.json`)
   turns the gate off for every run after.
 
 ### Ownership and the hold
@@ -1184,7 +1184,7 @@ against 4 of 27 medium Claude builds that Opus had.
   subscription's login; CI runs every check.
 - When the rule holds, auto-merge turns on, pinned to that commit.
 - **The merge queue.** Auto-merge puts the pull request in `main`'s merge queue
-  ([`infra/github.tf`](../infra/github.tf)) once its checks pass; the queue lands it after CI
+  ([`infra/github.json`](../infra/github.json)) once its checks pass; the queue lands it after CI
   passes on `main` with it on top. One failed check there cancels the rest of that run (ci.yml's
   `queue-cancel-*`), and a cleared head the queue took out (`events.OnQueueCI`, on
   `gh-readonly-queue/main/pr-<n>-<sha>`) gets a CI fix with that run's logs at once. The last

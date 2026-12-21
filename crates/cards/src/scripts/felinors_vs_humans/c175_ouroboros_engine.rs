@@ -3,18 +3,15 @@
 //! A copy, not a re-export, so later IA patches do not move it.
 //! C #30 Recycle's shape as a Death: the whole graveyard as it runs, this card included (R4589002), shuffled
 //! into the deck at random positions up to the library cap (R80, R316). The Radiant face then draws two (§2.4).
-//! Since issue #8566 (R8566006) each card it shuffled in costs `discount` (1) less, a cost mod it keeps from the
-//! library into the hand (R65); a card the cap turned away stays in the graveyard at its price.
-//! `script_before_balance_vg_ii` keeps the plain shuffle (R767000).
 
-use jackioh_engine::effects::{SetCostModArgs, TargetSpec, draw, set_cost_mod, shuffle_card_into};
+use jackioh_engine::effects::{draw, shuffle_card_into};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-175";
 
 const RADIANT_DRAW: i32 = 2;
 
-fn ouroboros(radiant: bool, discounts: bool) -> Script {
+fn ouroboros(radiant: bool) -> Script {
     Script {
         death: Some(hook(move |ctx| {
             let view: &EffectContext = ctx;
@@ -33,31 +30,6 @@ fn ouroboros(radiant: bool, discounts: bool) -> Script {
                     }),
                 }));
             }
-            if discounts {
-                let discount = param(view, "discount");
-                let buried = buried.clone();
-                effects.push(for_each_card(ForEachCardArgs {
-                    // R8566006: only the cards that reached the library.
-                    cards: Arc::new(move |ctx| {
-                        buried
-                            .iter()
-                            .filter(|id| {
-                                find_instance(&*ctx.state, id.as_str())
-                                    .is_some_and(|card| matches!(card.zone, Zone::Library { .. }))
-                            })
-                            .cloned()
-                            .collect()
-                    }),
-                    each: Arc::new(move |instance_id| {
-                        set_cost_mod(SetCostModArgs {
-                            target: Some(TargetSpec::Instance { instance_id: instance_id.to_string() }),
-                            amount: -discount,
-                            in_hand_only: None,
-                            return_price: None,
-                        })
-                    }),
-                }));
-            }
             if radiant {
                 effects.push(draw(json_as(json!({ "count": RADIANT_DRAW }))));
             }
@@ -69,23 +41,15 @@ fn ouroboros(radiant: bool, discounts: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: ouroboros(false, true),
-        radiant: ouroboros(true, true),
-    }
-}
-
-/// R767000: through issue #8566 the shuffled cards kept their price.
-pub fn script_before_balance_vg_ii() -> CardScripts {
-    CardScripts {
-        base: ouroboros(false, false),
-        radiant: ouroboros(true, false),
+        base: ouroboros(false),
+        radiant: ouroboros(true),
     }
 }
 
 // IA #114's tests (R4589002), on this card.
 #[cfg(test)]
 mod tests {
-    use super::{ID, script_before_balance_vg_ii};
+    use super::ID;
     use crate::testing::*;
 
     const FILLER: &str = "stand-in (0) Spell";
@@ -108,27 +72,6 @@ mod tests {
 
     fn library_of(s: &Scenario) -> Vec<CardInstance> {
         s.pile(P1, "library")
-    }
-
-    /// R8566006: every card it shuffled in, itself included, costs (1) less, on either face.
-    #[test]
-    fn r8566006_the_cards_it_shuffles_in_cost_1_less() {
-        for radiant in [false, true] {
-            let s = ground(radiant);
-            let back: Vec<CardInstance> = library_of(&s).into_iter().chain(s.hand(P1)).filter(|card| card.def_id == ID || card.def_id == FILLER).collect();
-            assert!(!back.is_empty());
-            let shuffled: Vec<&CardInstance> = back.iter().filter(|card| card.cost_mod != 0).collect();
-            assert_eq!(shuffled.len(), 3, "radiant {radiant}: the two Spells and the Engine");
-            assert!(shuffled.iter().all(|card| card.cost_mod == -1), "radiant {radiant}");
-        }
-    }
-
-    #[test]
-    fn r767000_kept_before_balance_vg_ii_they_keep_their_price() {
-        crate::under_kept(ID, script_before_balance_vg_ii(), || {
-            let s = ground(false);
-            assert!(library_of(&s).iter().all(|card| card.cost_mod == 0));
-        });
     }
 
     mod base {

@@ -126,7 +126,7 @@ mod tests {
                 event,
                 GameEvent::AttackCancelled { .. }
             )));
-            s.expect_stats(VANILLA, json!({ "health": 6 }));
+            s.expect_stats(VANILLA, json!({ "health": 7 }));
             let attacker = s.card(ATTACKER).id.clone();
             assert!(s.card(&attacker).frozen.is_some(), "the attacker is Frozen");
             s.expect_in_zone(ID, "graveyard");

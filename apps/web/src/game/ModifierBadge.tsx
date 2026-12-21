@@ -8,11 +8,11 @@
 // the portrait. It reads the label the view gives and nothing else (§10.8, CLAUDE.md rule 7).
 
 import type { ReactElement } from "react";
-import { createPortal } from "react-dom";
 
 import type { ModifierView } from "@jackioh/shared";
 
 import { t } from "../i18n/i18n.ts";
+import { TouchBubble } from "./badgeBubble.tsx";
 import { useBubble } from "./useBubble.ts";
 
 export { bubblePlacement } from "./useBubble.ts";
@@ -44,15 +44,7 @@ export function ModifierBadge({ modifier }: { modifier: ModifierView }): ReactEl
       >
         {label}
       </button>
-      {at === null
-        ? null
-        : createPortal(
-            // tabIndex -1: a click on the bubble focuses it, so reading it is no blur that closes it.
-            <span ref={bubble} id={bubbleId} className="modifier-full" data-testid={modifierFullTestid(modifier.id)} role="note" tabIndex={-1} style={at}>
-              {label}
-            </span>,
-            document.body,
-          )}
+      <TouchBubble at={at} bubbleId={bubbleId} bubbleRef={bubble} testid={modifierFullTestid(modifier.id)} note={label} />
     </>
   );
 }

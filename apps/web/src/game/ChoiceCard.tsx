@@ -7,11 +7,10 @@
 // the card that prints it) wears that card's picture.
 
 import type { ReactElement } from "react";
-import { createPortal } from "react-dom";
 
 import { CardArt, RulesText, TermTips } from "../cards/index.ts";
 import { setMarkOf } from "../cards/setMark.ts";
-import { BADGE_BUBBLE_TESTID } from "./badgeBubble.tsx";
+import { BADGE_BUBBLE_TESTID, TouchBubble } from "./badgeBubble.tsx";
 import { useBubble } from "./useBubble.ts";
 import { useCardInfo } from "./catalog.ts";
 
@@ -69,21 +68,14 @@ export function ChoiceCard(props: { seed: string; label: string; detail?: string
                 toggle();
               }}
             />
-            {at === null ? null : createPortal(
-              <span
-                ref={bubble}
-                id={bubbleId}
-                className="modifier-full"
-                data-testid={BADGE_BUBBLE_TESTID}
-                role="note"
-                tabIndex={-1}
-                style={at}
-                onClick={(event) => event.stopPropagation()}
-              >
-                {mark.label}
-              </span>,
-              document.body,
-            )}
+            <TouchBubble
+              at={at}
+              bubbleId={bubbleId}
+              bubbleRef={bubble}
+              testid={BADGE_BUBBLE_TESTID}
+              note={mark.label}
+              stopBubblePress
+            />
           </>
         ) : props.art !== undefined ? (
           <CardsArt art={props.art} eagerArt={props.eagerArt === true} />

@@ -212,7 +212,7 @@ mod tests {
                     "p2": { "hand": [FILLER] },
                 }));
                 let windfast = s.card(WINDFAST).clone();
-                s.activate(MUTATE, json!({ "ability": "mutate", "targets": pick::instance(&windfast) }));
+                s.activate(MUTATE, json!({ "targets": pick::instance(&windfast) }));
                 let declared: Vec<(String, Option<String>, bool)> = s
                     .last_events()
                     .iter()

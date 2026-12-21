@@ -7,10 +7,8 @@
   ranges: [
     // #5196 (part 9 of #5187): Stinkyscape #1 to #100 and their 20 tokens.
     ["stinkyscape-001", "stinkyscape-100"],
-    // #5197: Stinkyscape #101 to #177, the tokens they make and the set's 23 named tokens, less #8566's
-    // hidden Drone Core XXX and Map to the Ancient Fleet (R8566018).
-    ["stinkyscape-101", "stinkyscape-t-meltdown-layer"],
-    ["stinkyscape-t-reknite", "stinkyscape-t-ai-10"],
+    // #5197: Stinkyscape #101 to #177, the tokens they make and the set's 23 named tokens.
+    ["stinkyscape-101", "stinkyscape-t-ai-10"],
   ],
   // R5200000: the ranges' cards that sound on their cast alone (CENSUS_CAST_ONLY), each held to its
   // cast's effects and its ceiling of lines.

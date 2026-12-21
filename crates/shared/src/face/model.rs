@@ -936,35 +936,7 @@ fn text_in_play(
             };
         }
     }
-    // R8566010: a card holding one effect of several, fixed as it was made, prints that one alone.
-    if let Some(one) = in_play
-        .fixed_effect
-        .and_then(|index| fixed_effect_text(&printed_text.string(), index))
-    {
-        return Text::plain(&one);
-    }
     printed_text.clone()
-}
-
-/// R8566010: the ways a face says its effect is one of several fixed as it was made (the catalog's text and
-/// its written words, `short.rs`).
-const FIXED_EFFECT_OPENINGS: [&str; 2] = [
-    "One of these, fixed at random when it is made: ",
-    "One fixed at random: ",
-];
-
-/// R8566010: the `index`th of the effects `text` lists after its opening ("A; B; C; or D."), as a sentence;
-/// `None` for a text without the opening or an index it does not list.
-fn fixed_effect_text(text: &str, index: i32) -> Option<String> {
-    let listed = FIXED_EFFECT_OPENINGS
-        .iter()
-        .find_map(|opening| text.strip_prefix(opening))?;
-    let listed = listed.trim_end().trim_end_matches('.');
-    let one = listed.split("; ").nth(usize::try_from(index).ok()?)?;
-    let one = one.strip_prefix("or ").unwrap_or(one);
-    let mut letters = one.chars();
-    let first = letters.next()?;
-    Some(format!("{}{}.", first.to_uppercase(), letters.as_str()))
 }
 
 /// R3941001: whether `def` prints the build's own catalog text on the face, the text its written words were
@@ -1332,68 +1304,6 @@ mod tests {
         let radiant = credits_of(Some(&reknite), true).expect("a Resource sells");
         assert_eq!((base.min, base.max, radiant.min, radiant.max), (1, 3, 2, 6));
         assert!(credits_of(Some(&catalog("core-020")), false).is_none());
-    }
-
-    /// R8566010: a Mechanic Break made with its effect fixed prints that effect alone, its numbers filled; the
-    /// collection's whole text stays its printed one, and a Radiant one (Choose one) prints them all.
-    #[test]
-    fn r8566010_a_mechanic_break_in_play_prints_the_one_effect_it_was_made_with() {
-        let defs = DefMap::new();
-        let text_of_break = |id: &str, radiant: bool, fixed: Option<i32>| {
-            let def = catalog(id);
-            let source = FaceSource {
-                def_id: def.id.clone(),
-                def: Some(def),
-                radiant,
-                in_play: Some(InPlay {
-                    fixed_effect: fixed,
-                    ..InPlay::default()
-                }),
-                ..FaceSource::default()
-            };
-            face_model(Words::new(Locale::En), &source, &Lookup { defs: &defs })
-        };
-        let armor = text_of_break("vainglorious-080-3", false, Some(2));
-        assert_eq!(armor.text.full, "Your hero gains +3 Armor that can't be lowered.");
-        assert!(armor.short.is_none(), "the one effect needs no short form");
-        assert!(
-            armor
-                .printed
-                .as_ref()
-                .is_some_and(|printed| printed.full.starts_with("One of these")),
-            "the printed text stays for the inspect sheet"
-        );
-        assert_eq!(
-            text_of_break("vainglorious-080-3", false, Some(0)).text.full,
-            "A Unit Ignores Taunt."
-        );
-        assert_eq!(
-            text_of_break("vainglorious-080-4", false, Some(3)).text.full,
-            "Gain 200 Credits."
-        );
-        assert_eq!(
-            text_of_break("vainglorious-080-5", false, Some(1)).text.full,
-            "Add API Key Fishing and Dice of Doom to your hand and have infinite luck for the rest of the game."
-        );
-        assert!(
-            text_of_break("vainglorious-080-3", false, None)
-                .text
-                .full
-                .starts_with("One of these"),
-            "not yet fixed: every effect"
-        );
-        assert!(
-            text_of_break("vainglorious-080-3", true, Some(2))
-                .text
-                .full
-                .starts_with("Choose one"),
-            "a Radiant one chooses"
-        );
-        assert_eq!(
-            fixed_effect_text("One fixed at random: a; b; or c.", 2).as_deref(),
-            Some("C.")
-        );
-        assert_eq!(fixed_effect_text("One fixed at random: a; b; or c.", 3), None);
     }
 
     /// R5524000: Spice, no Resource but `paysCredits`, prints the range its play or discard draws in, 7–21 on

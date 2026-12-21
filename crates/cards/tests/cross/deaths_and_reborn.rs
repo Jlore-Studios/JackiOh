@@ -120,7 +120,7 @@ mod r42_the_killer_is_the_hit_that_took_the_unit_to_0 {
         let dfender = s.card(BIG_D).clone();
 
         s.attack(PANTHER, &dfender.id);
-        s.expect_stats(&dfender.id, json!({ "health": 1 }));
+        s.expect_stats(&dfender.id, json!({ "health": 2 }));
         let hand_before = s.hand(P1).len();
 
         s.play(SUPPRESSIVE, json!({ "embiggen": false }));

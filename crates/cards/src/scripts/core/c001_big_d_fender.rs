@@ -1,17 +1,15 @@
-//! SPEC §8.1 #1 Big D-fender (R386, R1081000).
+//! SPEC §8.1 #1 Big D-fender.
 //! An aura on `position == DEF` (§10.4 layer 5); armor sums with Defense Position's (§4.1). 0 attack, so
-//! R7 stops it attacking (§8). Since issue #8566 the aura also gives those Units +`attack` Attack (2, Radiant 4),
-//! and it is 0/6 (Radiant 0/12); `script_before_balance_vg_ii` keeps the Armor alone (R767000).
+//! R7 stops it attacking (§8).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-001";
 
 /// Read off the instance on every read, never stored (R386).
-fn defense_armor_aura(attacks: bool) -> AuraHook {
-    aura_hook(move |args: HookArgs<'_>| {
+fn defense_armor_aura() -> AuraHook {
+    aura_hook(|args: HookArgs<'_>| {
         let n = param(&args, "armor");
-        let attack = attacks.then(|| param(&args, "attack"));
         let controller = args.self_.controller;
         let state = args.state;
         vec![AuraEntry {
@@ -22,7 +20,6 @@ fn defense_armor_aura(attacks: bool) -> AuraHook {
                     && unit.position.unwrap_or(Position::Atk) == Position::Def
             }),
             mod_: StatMod {
-                attack,
                 keywords: Some(vec![Keyword::Armor { n }]),
                 ..StatMod::default()
             },
@@ -30,23 +27,14 @@ fn defense_armor_aura(attacks: bool) -> AuraHook {
     })
 }
 
-fn d_fender(attacks: bool) -> CardScripts {
+pub fn script() -> CardScripts {
     let base = Script {
-        aura: Some(defense_armor_aura(attacks)),
+        aura: Some(defense_armor_aura()),
         ..Script::default()
     };
-    // Same script: the Radiant face declares its own `armor` and `attack`.
+    // Same script: the Radiant face declares its own `armor`.
     let radiant = base.clone();
     CardScripts { base, radiant }
-}
-
-pub fn script() -> CardScripts {
-    d_fender(true)
-}
-
-/// R767000: through issue #8566 the aura gave Armor alone.
-pub fn script_before_balance_vg_ii() -> CardScripts {
-    d_fender(false)
 }
 
 // Armor shows only in damage (§4.4 step 2): #25 attacks #19 (Taunt, §4.2 step 3).
@@ -131,34 +119,6 @@ mod tests {
                 s.attack("core-025", "core-019").expect_stats("core-019", json!({ "health": health }));
             }
         }
-    }
-
-    #[test]
-    fn the_aura_gives_defense_position_allies_2_attack_radiant_4() {
-        for (radiant, bonus) in [(false, 2), (true, 4)] {
-            let s = scenario(json!({
-                "p1": { "field": [{ "def": "core-001", "radiant": radiant }, { "def": "core-019", "position": "DEF" }, "core-025"] },
-                "p2": { "field": ["core-025"] }
-            }));
-            let printed = crate::card_def("core-019").base.attack.unwrap_or(0);
-            let guarded = s.unit_at(P1, 2);
-            assert_eq!(s.stats(&guarded).attack, printed + bonus, "radiant {radiant}");
-            let attacking = s.unit_at(P1, 3);
-            let plain = crate::card_def("core-025").base.attack.unwrap_or(0);
-            assert_eq!(s.stats(&attacking).attack, plain, "an Attack Position ally gets nothing");
-        }
-    }
-
-    #[test]
-    fn r767000_kept_before_balance_vg_ii_the_aura_gives_no_attack() {
-        crate::under_kept("core-001", super::script_before_balance_vg_ii(), || {
-            let s = scenario(json!({
-                "p1": { "field": ["core-001", { "def": "core-019", "position": "DEF" }] },
-                "p2": { "field": ["core-025"] }
-            }));
-            let guarded = s.unit_at(P1, 2);
-            assert_eq!(s.stats(&guarded).attack, crate::card_def("core-019").base.attack.unwrap_or(0));
-        });
     }
 
     #[test]

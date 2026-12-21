@@ -16,10 +16,6 @@ use super::radiant_stats::{CATALOG_NOTE, TABLE_HEADER};
 
 const AURA_FLAGS: &[&str] = &[
     "antiOneshot",
-    // Issue #8566: SS+ #63 Overdrive Dome's Activates used more times a turn.
-    "activateUsesAura",
-    // R8566014: VG #200 Arcane Dust's leftmost token Disenchantable.
-    "disenchantsUnitTokens",
     // R5865311: VG #80.6 Fusatron-3000's exile aura.
     "exilesCostingAtMost",
     "heroArmor",

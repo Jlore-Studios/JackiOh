@@ -804,7 +804,7 @@ pub const POOLS: &[NamedPool] = &[
 /// R7776000: one random Minion's id, a weighted roll of `MINION_ODDS` at net luck `lucky` (worst to best, so
 /// luck above 0 keeps the rarer; R960, R987).
 pub fn roll_minion(rng: &mut Rng, lucky: i32) -> String {
-    jackioh_engine::catalog::roll_weighted(rng, MINION_ODDS, lucky)
+    jackioh_engine::catalog::roll_minion(rng, lucky)
 }
 
 /// The backrow types, read as a set (SPEC §8 #51, #85/R61, R35): the engine's list.

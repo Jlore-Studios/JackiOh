@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #114 Scout Trap (R5865100, R7774010, R1125, R427, R2198003, R61, R8566011).
+//! SPEC §8.16 VG #114 Scout Trap (R5865100, R7774010, R1125, R427, R2198003, R61).
 //! `scoutsPlays` (R7774010): while it stands face-down, after each action the opponent's hand cards the
 //! Pareto judge (R1125) calls optimal in their main phase are revealed to its controller (R5865300), and
 //! each opponent play is judged as it is made.
@@ -123,39 +123,6 @@ mod tests {
                 .map(|card| card.card.instance_id)
                 .collect();
             assert_eq!(shown, vec![big]);
-        }
-
-        /// R8566011: on its controller's own turn it shows the card their opponent would play best, before
-        /// that opponent's turn comes.
-        #[test]
-        fn r8566011_on_its_controllers_turn_it_reveals_the_card_the_opponent_would_play_best() {
-            let mut s = scenario(json!({
-                "p1": {
-                    "hand": [FILLER, FILLER],
-                    "backrow": [{ "def": ID, "faceUp": false }],
-                    "library": filler(6),
-                },
-                "p2": { "hand": [BIG, SMALL], "library": filler(6) },
-            }));
-            s.state_mut().players[P1].auto_end_turn = Some(false);
-            assert_eq!(s.state().active, P1);
-            let big = s.hand(P2).iter().find(|card| card.def_id == BIG).expect("Big").id.clone();
-            assert_eq!(scouted_ids(s.state(), P1), vec![big.clone()]);
-            let filler = s.hand(P1)[0].id.clone();
-            s.play(&filler, json!({}));
-            let shown: Vec<String> = s
-                .view(P1)
-                .opponent
-                .revealed_hand
-                .unwrap_or_default()
-                .into_iter()
-                .map(|card| card.card.instance_id)
-                .collect();
-            assert_eq!(shown, vec![big]);
-            assert!(
-                s.view(P2).opponent.revealed_hand.unwrap_or_default().is_empty(),
-                "p2 scouts nothing"
-            );
         }
 
         #[test]

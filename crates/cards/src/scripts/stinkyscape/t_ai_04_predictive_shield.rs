@@ -95,7 +95,7 @@ mod tests {
         s.attack(ATTACKER, VANILLA);
         assert!(fired(&s));
         assert!(canceled(&s));
-        s.expect_stats(VANILLA, json!({ "health": 6 }));
+        s.expect_stats(VANILLA, json!({ "health": 7 }));
         s.expect_stats(ATTACKER, json!({ "health": 4 }));
         assert!(s.card(ATTACKER).frozen.is_some(), "the attacker is Frozen");
         s.expect_in_zone(SHIELD, "graveyard");

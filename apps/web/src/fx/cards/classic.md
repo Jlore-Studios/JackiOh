@@ -88,7 +88,7 @@ gallery plays every entry.
 | `classic-062` | Living Bomb | Field Spell | cast nova; trigger nova; aura toxic board | 1.36 | bolt | cast and trigger: its kills of every countered permanent land at once, which nova draws; a set-piece candidate |
 | `classic-063` | Crop Dusting | Trap | cast tally | 1.08 | nova | cast: the census's nova read fatigue; it places counters, which tally (#2786) reads |
 | `classic-064` | Malzahar's Recycler | Field Spell | cast flight; trigger flight; aura arcane side | 1.19 | bolt | cast and trigger: fatigue; it draws, which flight (#2786) reads |
-| `classic-065` | Ace in the Hole | Field Trap | cast conjure | 1.16 | none: vanilla | cast: its Recruit summons, which conjure (#2786) reads |
+| `classic-065` | Ace in the Hole | Trap | cast conjure | 1.16 | none: vanilla | cast: its Recruit summons, which conjure (#2786) reads |
 | `classic-066` | EU Striker | Unit | trigger conjure Physical/sport | 1.16 | bolt | trigger: the census's bolt is noise; it summons itself, which conjure (#2786) reads; sport sub-look |
 | `classic-067` | Felinor Feeler | Unit | cry shift Beast/felinor | 1.08 | none: no motif reads positionSwitched | cry: no census family reads positionSwitched, which shift (#2786) reads; felinor sub-look |
 | `classic-068` | Small Card Lobbyist | Unit | none: vanilla | — | none: vanilla | the census agrees: its Aura taxes costs, with no moment to draw |

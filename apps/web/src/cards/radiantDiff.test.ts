@@ -142,6 +142,7 @@ describe("R277 the word diff", () => {
       "classicplus-034",
       "meditative-022-1",
       "meditative-047",
+      "meditative-089",
       "meditativeplus-011",
       "meditativeplus-012",
       "meditativeplus-013",

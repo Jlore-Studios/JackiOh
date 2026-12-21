@@ -221,7 +221,7 @@ export const VAINGLORIOUS_SCENE_CARDS: readonly (readonly [string, VgTemplate, V
   ["vainglorious-149", "hero", "plain", { prop: "beast" }], // The Kraken
   ["vainglorious-150", "field", "plain", { prop: "cog" }], // Munion Seed
   ["vainglorious-151", "hero", "plain", { prop: "beast" }], // Skaarf
-  ["vainglorious-151-1", "hero", "plain", { prop: "cog" }], // Goo Puddle
+  ["vainglorious-151-1", "field", "plain", { prop: "cog" }], // Goo Puddle
   ["vainglorious-152", "hero", "plain", { prop: "beast" }], // Lorelai
   ["vainglorious-153", "hero", "plain", { prop: "soldier" }], // Rona
   ["vainglorious-153-1", "hero", "plain", { prop: "beast" }], // Ruptured Ground

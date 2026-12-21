@@ -10,6 +10,10 @@ import CardMarks from "../../../apps/web/src/cards/CardMarks.tsx";
 import { DRAWN_BY_MINION } from "../../../apps/web/src/cards/KeywordFx.tsx";
 import { KEYWORD_VISUALS } from "../../../apps/web/src/cards/keywordVisuals.ts";
 import { PortraitArt } from "../../../apps/web/src/emotes/PortraitArt.tsx";
+import Backdrop from "../../../apps/web/src/game/Backdrop.tsx";
+import { BACKDROP_PARTICLE_MAX } from "../../../apps/web/src/game/config.ts";
+import "../../../apps/web/src/game/table.css";
+import { resetShedForTests, setShedLevel, SHED_FULL, SHED_LOOPS } from "../../../apps/web/src/fx/shed.ts";
 import {
   KEYWORD_ANIMATIONS_MAX,
   KEYWORD_COGS_ANIMATIONS_MAX,
@@ -64,6 +68,10 @@ describe("R5391000 a looping effect's animation budget, in a browser", () => {
     cy.viewport(1280, 720);
   });
 
+  afterEach(() => {
+    resetShedForTests();
+  });
+
   it("R5391000 a hero portrait runs at most PORTRAIT_ANIMATIONS_MAX animations", () => {
     cy.mount(
       <div data-effect="portrait" style={{ width: 88, height: 96, position: "relative" }}>
@@ -102,6 +110,38 @@ describe("R5391000 a looping effect's animation budget, in a browser", () => {
       expect(running(aura)).to.be.greaterThan(0);
       expect(running(aura)).to.be.at.most(MARKS_AURA_ANIMATIONS_MAX);
       expect(running(badge)).to.be.at.most(MARKS_BADGE_ANIMATIONS_MAX);
+    });
+  });
+
+  it("R8601000 a field backdrop drifts BACKDROP_PARTICLE_MAX animations at full and holds them still past the loops stage", () => {
+    resetShedForTests();
+    cy.mount(
+      <div data-effect="backdrop" style={{ width: 800, height: 600, position: "relative" }}>
+        <Backdrop field="field-snow" />
+      </div>,
+    );
+    cy.get('[data-effect="backdrop"] .board-backdrop').should(($el) => {
+      const root = $el[0] as HTMLElement;
+      expect(root.querySelectorAll(".board-backdrop-particle")).to.have.length(BACKDROP_PARTICLE_MAX);
+      expect(running(root), "running animations at full").to.equal(BACKDROP_PARTICLE_MAX);
+    });
+    cy.then(() => {
+      setShedLevel(SHED_LOOPS);
+    });
+    cy.get('[data-effect="backdrop"] .board-backdrop').should(($el) => {
+      const root = $el[0] as HTMLElement;
+      expect(root.getAttribute("data-shed")).to.equal("");
+      expect(running(root), "running animations past the loops stage").to.equal(0);
+      const held = root.getAnimations({ subtree: true }).filter((animation) => animation.playState === "paused");
+      expect(held, "paused animations past the loops stage").to.have.length(BACKDROP_PARTICLE_MAX);
+    });
+    cy.then(() => {
+      setShedLevel(SHED_FULL);
+    });
+    cy.get('[data-effect="backdrop"] .board-backdrop').should(($el) => {
+      const root = $el[0] as HTMLElement;
+      expect(root.hasAttribute("data-shed")).to.equal(false);
+      expect(running(root), "running animations again at full").to.equal(BACKDROP_PARTICLE_MAX);
     });
   });
 

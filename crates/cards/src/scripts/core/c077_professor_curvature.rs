@@ -1,10 +1,8 @@
-//! #77 Professor Curvature (SPEC §8.3, R48, R65, R363, R8566007, §2.2, §10.1, §8, R386, R169).
-//! Its Cry leaves a price rule on its controller (E15, R455): the next (4)+ Cost card they play costs
-//! ({discount}) less, the rule spent with that play whenever it comes (`lasts: used`, R8566007). The
-//! threshold reads the flat price, after the other discounts (R363). Before #8566 it was a delayed player
-//! modifier on every (4)+ card through its controller's next turn (R48), kept for replays.
+//! #77 Professor Curvature (SPEC §8.3, R48, R65, R363, §2.2, §10.1, §8).
+//! Delayed player modifier checked against cost at play (R48; expires at cleanup, §2.2, §10.1). Threshold
+//! checked after discounts and embiggen (§10.4, R169).
 
-use jackioh_engine::effects::{add_cost_rule, add_player_modifier};
+use jackioh_engine::effects::add_player_modifier;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-077";
@@ -14,19 +12,6 @@ const TARGET_COST: i32 = 4;
 
 /// The faces differ only in the declared `discount` (R386): 1 and 2 on the Radiant face.
 fn professor_curvature() -> Script {
-    Script {
-        cry: Some(hook(|ctx| {
-            vec![add_cost_rule(json_as(json!({
-                "rule": { "minCost": TARGET_COST, "amount": -param(&*ctx, "discount") },
-                "lasts": "used",
-            })))]
-        })),
-        ..Script::default()
-    }
-}
-
-/// Before Vainglorious Balance Changes II (#8566): every (4)+ card through the controller's next turn (R48).
-fn curvature_before_balance_vg_ii() -> Script {
     Script {
         cry: Some(hook(|ctx| {
             vec![add_player_modifier(json_as(json!({
@@ -46,13 +31,6 @@ fn curvature_before_balance_vg_ii() -> Script {
 
 pub fn script() -> CardScripts {
     let base = professor_curvature();
-    let radiant = base.clone();
-    CardScripts { base, radiant }
-}
-
-/// Before Vainglorious Balance Changes II (#8566), kept for replays.
-pub fn script_before_balance_vg_ii() -> CardScripts {
-    let base = curvature_before_balance_vg_ii();
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
@@ -103,11 +81,6 @@ mod tests {
         js(&s.state().players.p1.mods.first())
     }
 
-    /// The script before #8566 (R48's next-turn discount), which the tests below this module's `current` hold.
-    fn kept(run: impl FnOnce()) {
-        crate::under_kept(super::ID, super::script_before_balance_vg_ii(), run);
-    }
-
     fn board(radiant: bool) -> Scenario {
         crate::register_all();
         let hand: Vec<Value> = std::iter::once(json!({ "def": CURVATURE, "radiant": radiant }))
@@ -135,98 +108,20 @@ mod tests {
         side.modifiers.iter().map(|modifier| modifier.label.clone()).collect()
     }
 
-    /// R8566007: the next (4)+ Cost card its controller plays costs (1) less (Radiant 2), this turn or later.
-    mod current {
-        use super::*;
-
-        /// The mana p1 paid to play `card`.
-        fn spent(s: &mut Scenario, card: &str) -> i32 {
-            let before = s.state().players.p1.mana.current;
-            s.play(card, json!({}));
-            before - s.state().players.p1.mana.current
-        }
-
-        #[test]
-        fn r8566007_its_cry_lowers_every_4_plus_card_in_hand_at_once_and_leaves_a_3_cost_card_alone() {
-            for (radiant, discount) in [(false, 1), (true, 2)] {
-                let mut s = board(radiant);
-                s.play(CURVATURE, json!({}));
-                assert_eq!(hand_cost(&s, COST_4), 4 - discount);
-                assert_eq!(hand_cost(&s, COST_6), 6 - discount);
-                assert_eq!(hand_cost(&s, COST_3), 3);
-                assert!(discounts(&s).is_empty(), "R8566007: a price rule, not R48's next-turn discount");
-            }
-        }
-
-        #[test]
-        fn r8566007_the_first_4_plus_card_played_spends_it() {
-            let mut s = board(false);
-            s.state_mut().players.p1.mana.current = 10;
-            s.play(CURVATURE, json!({}));
-            assert_eq!(spent(&mut s, COST_4), 3);
-            assert_eq!(hand_cost(&s, COST_6), 6, "spent: the next (4)+ card pays full price");
-            assert!(s.view(P1).you.modifiers.is_empty());
-        }
-
-        #[test]
-        fn r8566007_a_3_cost_play_does_not_spend_it() {
-            let mut s = board(false);
-            s.state_mut().players.p1.mana.current = 10;
-            s.play(CURVATURE, json!({}));
-            assert_eq!(spent(&mut s, COST_3), 3);
-            assert_eq!(hand_cost(&s, COST_4), 3);
-        }
-
-        #[test]
-        fn r8566007_it_waits_across_turns_until_a_4_plus_card_is_played() {
-            let mut s = board(true);
-            s.play(CURVATURE, json!({}));
-            to_my_next_turn(&mut s);
-            to_my_next_turn(&mut s);
-            assert_eq!(hand_cost(&s, COST_4), 2);
-        }
-
-        #[test]
-        fn r386_an_upgrade_makes_the_discount_2_and_a_radiant_degrade_1() {
-            for (radiant, upgrade, discount) in [(false, true, 2), (true, false, 1)] {
-                let mut s = board(radiant);
-                let moved = if upgrade {
-                    crate::upgrade_number(&mut s, CURVATURE, "discount")
-                } else {
-                    crate::degrade_number(&mut s, CURVATURE, "discount")
-                };
-                assert_eq!(moved, discount);
-                s.play(CURVATURE, json!({}));
-                assert_eq!(hand_cost(&s, COST_4), 4 - discount);
-            }
-        }
-
-        #[test]
-        fn the_bodies_are_the_printed_4_5_and_8_10() {
-            for (radiant, attack, health) in [(false, 4, 5), (true, 8, 10)] {
-                let mut s = board(radiant);
-                s.play(CURVATURE, json!({}));
-                s.expect_stats(CURVATURE, json!({ "attack": attack, "maxHealth": health, "health": health }));
-            }
-        }
-    }
-
     #[test]
-    fn r386_an_upgrade_makes_the_discount_2_and_a_radiant_degrade_1_before_balance_vg_ii() {
-        kept(|| {
-            for (radiant, upgrade, discount) in [(false, true, 2), (true, false, 1)] {
-                let mut s = board(radiant);
-                let moved = if upgrade {
-                    crate::upgrade_number(&mut s, CURVATURE, "discount")
-                } else {
-                    crate::degrade_number(&mut s, CURVATURE, "discount")
-                };
-                assert_eq!(moved, discount);
-                s.play(CURVATURE, json!({}));
-                to_my_next_turn(&mut s);
-                assert_eq!(hand_cost(&s, COST_4), 4 - discount);
-            }
-        });
+    fn r386_an_upgrade_makes_the_discount_2_and_a_radiant_degrade_1() {
+        for (radiant, upgrade, discount) in [(false, true, 2), (true, false, 1)] {
+            let mut s = board(radiant);
+            let moved = if upgrade {
+                crate::upgrade_number(&mut s, CURVATURE, "discount")
+            } else {
+                crate::degrade_number(&mut s, CURVATURE, "discount")
+            };
+            assert_eq!(moved, discount);
+            s.play(CURVATURE, json!({}));
+            to_my_next_turn(&mut s);
+            assert_eq!(hand_cost(&s, COST_4), 4 - discount);
+        }
     }
 
     mod professor_curvature_base {
@@ -234,81 +129,71 @@ mod tests {
 
         #[test]
         fn r48_the_discount_does_nothing_on_the_turn_professor_curvature_was_played() {
-            kept(|| {
-                let mut s = board(false);
+            let mut s = board(false);
 
-                s.play(CURVATURE, json!({}));
+            s.play(CURVATURE, json!({}));
 
-                assert_eq!(hand_cost(&s, COST_4), 4);
-                assert_eq!(hand_cost(&s, COST_3), 3);
-                assert_eq!(hand_cost(&s, COST_6), 6);
-                // Installed all the same: R48 is `modifier_is_live`'s "not on `from_turn`".
-                assert_eq!(discounts(&s).len(), 1);
-                assert!(matches_object(
-                    &first_mod(&s),
-                    &json!({
-                        "kind": "costDiscount",
-                        "amount": 1,
-                        "minCurrentCost": 4,
-                        "expiry": { "until": "nextTurnOf", "player": "p1", "fromTurn": 9 },
-                    })
-                ));
-            });
+            assert_eq!(hand_cost(&s, COST_4), 4);
+            assert_eq!(hand_cost(&s, COST_3), 3);
+            assert_eq!(hand_cost(&s, COST_6), 6);
+            // Installed all the same: R48 is `modifier_is_live`'s "not on `from_turn`".
+            assert_eq!(discounts(&s).len(), 1);
+            assert!(matches_object(
+                &first_mod(&s),
+                &json!({
+                    "kind": "costDiscount",
+                    "amount": 1,
+                    "minCurrentCost": 4,
+                    "expiry": { "until": "nextTurnOf", "player": "p1", "fromTurn": 9 },
+                })
+            ));
         }
 
         #[test]
         fn r363_r65_on_the_controllers_next_turn_a_cost_4_card_costs_3_a_cost_6_card_5_and_a_cost_3_card_is_untouched() {
-            kept(|| {
-                let mut s = board(false);
-                s.play(CURVATURE, json!({}));
+            let mut s = board(false);
+            s.play(CURVATURE, json!({}));
 
-                to_my_next_turn(&mut s);
+            to_my_next_turn(&mut s);
 
-                assert_eq!(hand_cost(&s, COST_4), 3);
-                assert_eq!(hand_cost(&s, COST_3), 3);
-                assert_eq!(hand_cost(&s, COST_6), 5);
-            });
+            assert_eq!(hand_cost(&s, COST_4), 3);
+            assert_eq!(hand_cost(&s, COST_3), 3);
+            assert_eq!(hand_cost(&s, COST_6), 5);
         }
 
         #[test]
         fn r48_the_discount_is_really_charged_the_cost_4_card_is_paid_at_3() {
-            kept(|| {
-                let mut s = board(false);
-                s.play(CURVATURE, json!({}));
-                to_my_next_turn(&mut s);
+            let mut s = board(false);
+            s.play(CURVATURE, json!({}));
+            to_my_next_turn(&mut s);
 
-                // Mana refreshed to MAX_MANA at turn start (§2.3).
-                s.expect_mana(P1, 4);
-                s.play(COST_4, json!({}));
-                s.expect_mana(P1, 1);
-            });
+            // Mana refreshed to MAX_MANA at turn start (§2.3).
+            s.expect_mana(P1, 4);
+            s.play(COST_4, json!({}));
+            s.expect_mana(P1, 1);
         }
 
         #[test]
         fn r48_the_discount_expires_at_that_turns_cleanup() {
-            kept(|| {
-                let mut s = board(false);
-                s.play(CURVATURE, json!({}));
-                to_my_next_turn(&mut s);
-                assert_eq!(hand_cost(&s, COST_4), 3);
+            let mut s = board(false);
+            s.play(CURVATURE, json!({}));
+            to_my_next_turn(&mut s);
+            assert_eq!(hand_cost(&s, COST_4), 3);
 
-                s.end_turn();
+            s.end_turn();
 
-                assert!(discounts(&s).is_empty());
-                assert_eq!(hand_cost(&s, COST_4), 4);
-            });
+            assert!(discounts(&s).is_empty());
+            assert_eq!(hand_cost(&s, COST_4), 4);
         }
 
         #[test]
         fn the_cry_fires_on_play_from_hand_and_the_body_is_the_printed_4_5_s8_3() {
-            kept(|| {
-                let mut s = board(false);
+            let mut s = board(false);
 
-                s.play(CURVATURE, json!({}));
+            s.play(CURVATURE, json!({}));
 
-                s.expect_events(json!(["cardPlayed", "modifierChanged"]))
-                    .expect_stats(CURVATURE, json!({ "attack": 4, "maxHealth": 5, "health": 5 }));
-            });
+            s.expect_events(json!(["cardPlayed", "modifierChanged"]))
+                .expect_stats(CURVATURE, json!({ "attack": 4, "maxHealth": 5, "health": 5 }));
         }
     }
 
@@ -319,49 +204,43 @@ mod tests {
 
         #[test]
         fn shows_a_badge_on_the_controllers_seat_the_moment_it_resolves_saying_it_waits_for_next_turn() {
-            kept(|| {
-                let mut s = board(false);
+            let mut s = board(false);
 
-                s.play(CURVATURE, json!({}));
+            s.play(CURVATURE, json!({}));
 
-                let badges = s.view(P1).you.modifiers;
-                assert_eq!(badges.len(), 1, "the discount is on the board and so is its badge");
-                assert_eq!(
-                    badges.first().map(|badge| badge.label.as_str()),
-                    Some("(4)+ Cost cards cost (1) less (next turn)")
-                );
-                // §10.3: the badge is named by id, so the animation lands on it.
-                assert_eq!(
-                    badges.first().map(|badge| badge.id.clone()),
-                    s.state().players.p1.mods.first().map(|modifier| modifier.id.clone())
-                );
-            });
+            let badges = s.view(P1).you.modifiers;
+            assert_eq!(badges.len(), 1, "the discount is on the board and so is its badge");
+            assert_eq!(
+                badges.first().map(|badge| badge.label.as_str()),
+                Some("(4)+ Cost cards cost (1) less (next turn)")
+            );
+            // §10.3: the badge is named by id, so the animation lands on it.
+            assert_eq!(
+                badges.first().map(|badge| badge.id.clone()),
+                s.state().players.p1.mods.first().map(|modifier| modifier.id.clone())
+            );
         }
 
         #[test]
         fn the_badge_drops_its_hedge_on_the_turn_the_discount_bites_and_goes_at_that_turns_cleanup() {
-            kept(|| {
-                let mut s = board(false);
-                s.play(CURVATURE, json!({}));
+            let mut s = board(false);
+            s.play(CURVATURE, json!({}));
 
-                to_my_next_turn(&mut s);
+            to_my_next_turn(&mut s);
 
-                assert_eq!(labels(&s.view(P1), true), ["(4)+ Cost cards cost (1) less"]);
-                // R48: the cleanup that ends the discount ends the badge.
-                s.end_turn();
-                assert!(s.view(P1).you.modifiers.is_empty());
-            });
+            assert_eq!(labels(&s.view(P1), true), ["(4)+ Cost cards cost (1) less"]);
+            // R48: the cleanup that ends the discount ends the badge.
+            s.end_turn();
+            assert!(s.view(P1).you.modifiers.is_empty());
         }
 
         #[test]
         fn the_opponent_sees_it_too_a_cry_resolved_face_up_is_public_s10_5_step_4() {
-            kept(|| {
-                let mut s = board(true);
+            let mut s = board(true);
 
-                s.play(CURVATURE, json!({}));
+            s.play(CURVATURE, json!({}));
 
-                assert_eq!(labels(&s.view(P2), false), ["(4)+ Cost cards cost (2) less (next turn)"]);
-            });
+            assert_eq!(labels(&s.view(P2), false), ["(4)+ Cost cards cost (2) less (next turn)"]);
         }
     }
 
@@ -370,57 +249,49 @@ mod tests {
 
         #[test]
         fn r48_radiant_does_nothing_on_the_turn_it_was_played_either() {
-            kept(|| {
-                let mut s = board(true);
+            let mut s = board(true);
 
-                s.play(CURVATURE, json!({}));
+            s.play(CURVATURE, json!({}));
 
-                assert_eq!(hand_cost(&s, COST_4), 4);
-                assert!(matches_object(
-                    &first_mod(&s),
-                    &json!({ "kind": "costDiscount", "amount": 2, "minCurrentCost": 4 })
-                ));
-            });
+            assert_eq!(hand_cost(&s, COST_4), 4);
+            assert!(matches_object(
+                &first_mod(&s),
+                &json!({ "kind": "costDiscount", "amount": 2, "minCurrentCost": 4 })
+            ));
         }
 
         #[test]
         fn r363_r65_radiant_takes_a_cost_4_card_to_2_and_a_cost_6_card_to_4_next_turn_cost_3_untouched() {
-            kept(|| {
-                let mut s = board(true);
-                s.play(CURVATURE, json!({}));
+            let mut s = board(true);
+            s.play(CURVATURE, json!({}));
 
-                to_my_next_turn(&mut s);
+            to_my_next_turn(&mut s);
 
-                assert_eq!(hand_cost(&s, COST_4), 2);
-                assert_eq!(hand_cost(&s, COST_3), 3);
-                assert_eq!(hand_cost(&s, COST_6), 4);
-                s.play(COST_4, json!({}));
-                s.expect_mana(P1, 2);
-            });
+            assert_eq!(hand_cost(&s, COST_4), 2);
+            assert_eq!(hand_cost(&s, COST_3), 3);
+            assert_eq!(hand_cost(&s, COST_6), 4);
+            s.play(COST_4, json!({}));
+            s.expect_mana(P1, 2);
         }
 
         #[test]
         fn r48_radiant_expires_at_that_turns_cleanup_too() {
-            kept(|| {
-                let mut s = board(true);
-                s.play(CURVATURE, json!({}));
-                to_my_next_turn(&mut s);
+            let mut s = board(true);
+            s.play(CURVATURE, json!({}));
+            to_my_next_turn(&mut s);
 
-                s.end_turn();
+            s.end_turn();
 
-                assert!(discounts(&s).is_empty());
-            });
+            assert!(discounts(&s).is_empty());
         }
 
         #[test]
         fn the_radiant_body_is_the_printed_8_10_s8_3() {
-            kept(|| {
-                let mut s = board(true);
+            let mut s = board(true);
 
-                s.play(CURVATURE, json!({}));
+            s.play(CURVATURE, json!({}));
 
-                s.expect_stats(CURVATURE, json!({ "attack": 8, "maxHealth": 10, "health": 10 }));
-            });
+            s.expect_stats(CURVATURE, json!({ "attack": 8, "maxHealth": 10, "health": 10 }));
         }
     }
 }

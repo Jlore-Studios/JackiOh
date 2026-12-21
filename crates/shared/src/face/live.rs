@@ -61,7 +61,7 @@ pub struct LiveCard {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub fixed_x: Option<i32>,
-    /// R5865303, R8566010: `CardView.stamped`, the numbers printed on the card when it was made.
+    /// R5865303: `CardView.stamped`, the numbers printed on the card when it was made.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub stamped: Option<IndexMap<String, i32>>,
@@ -317,9 +317,6 @@ pub struct LiveFacts {
     pub in_hand: Option<bool>,
 }
 
-/// R5865304: the stamped number naming which of a card's printed effects it holds (VG #80.3 to #80.5).
-const FIXED_EFFECT_KEY: &str = "effect";
-
 /// The face in play of a card the view lists (R243), each fact read off the view: R280 preview, R383
 /// Animated, R437 marks, R849000 attack reason, R923 tags, R980 element, R1107 grants, R1174000 and
 /// R1848000 Frozen, R2247000 label, R2321000 tallies.
@@ -345,11 +342,6 @@ pub fn live_source(
         .map(|name| RolledPower { name: name.clone() })
         .or_else(|| facts.field_power.clone());
     in_play.label = card.label.clone();
-    // R8566010: the one effect of several it was made with (R5865304).
-    in_play.fixed_effect = card
-        .stamped
-        .as_ref()
-        .and_then(|stamped| stamped.get(FIXED_EFFECT_KEY).copied());
     // R243, §6.3 Vanilla: a backrow card's text can be gone too.
     if card.vanilla == Some(true) {
         in_play.vanilla = Some(true);

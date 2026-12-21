@@ -1,13 +1,10 @@
-//! S #121 System Schematic (SPEC §8.10 row S 121; §2.4, R81, R783012, R783013, R1838000, R3039001, R5355001,
-//! R5382004).
-//! Tradable is a catalog keyword the engine plays, on both faces: one Trade a turn from the hand. Four
-//! modes, one per System (S #117 to #120), chosen with the play (R81), not at random (ST-S14-10); the Cry
-//! is one `add_to_hand` of the chosen System, a full hand burning it. Radiant: the one added is Radiant
-//! (R5355001). Since issue #8566 it costs (0) and its Cry pays Overload (`overload`, 1) as `next_turn_mana`
-//! (R5382004's shape), and it lost Flashback (card data); `script_before_balance_vg_ii` keeps the Cry
-//! without Overload (R767000).
+//! S #121 System Schematic (SPEC §8.10 row S 121; §2.4, R81, R783012, R783013, R1838000, R3039001, R5355001).
+//! Tradable and Flashback are catalog keywords the engine plays, on both faces: one Trade a turn from
+//! the hand, and from the graveyard one play per mode at its price, choosing its own and spending the
+//! Flashback. Four modes, one per System (S #117 to #120), chosen with the play (R81), not at random
+//! (ST-S14-10); the Cry is one `add_to_hand` of the chosen System, a full hand burning it. Radiant:
+//! the one added is Radiant (R5355001).
 
-use jackioh_engine::play_choices::overload_waived_on;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-121";
@@ -20,7 +17,7 @@ const SYSTEMS: [(&str, &str); 4] = [
     ("Wild System", "stinkyscape-120"),
 ];
 
-fn schematic(radiant: bool, overload: bool) -> Script {
+fn schematic(radiant: bool) -> Script {
     Script {
         modes: vec![ModeDecl {
             kind: PromptKind::Mode,
@@ -28,17 +25,11 @@ fn schematic(radiant: bool, overload: bool) -> Script {
         }],
         cry: Some(hook(move |ctx| {
             let chosen = chosen_options(ctx);
-            let mut effects = Vec::new();
-            if overload && !ctx.self_.as_ref().is_some_and(overload_waived_on) {
-                effects.push(next_turn_mana(json_as(json!({ "amount": -param(&*ctx, "overload") }))));
-            }
-            effects.extend(
-                SYSTEMS
-                    .iter()
-                    .filter(|(mode, _)| chosen.first().is_some_and(|option| option == mode))
-                    .map(|(_, def_id)| add_to_hand(json_as(json!({ "defId": def_id, "radiant": radiant })))),
-            );
-            effects
+            SYSTEMS
+                .iter()
+                .filter(|(mode, _)| chosen.first().is_some_and(|option| option == mode))
+                .map(|(_, def_id)| add_to_hand(json_as(json!({ "defId": def_id, "radiant": radiant }))))
+                .collect()
         })),
         ..Script::default()
     }
@@ -46,22 +37,13 @@ fn schematic(radiant: bool, overload: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: schematic(false, true),
-        radiant: schematic(true, true),
-    }
-}
-
-/// R767000: through issue #8566 its Cry paid no Overload.
-pub fn script_before_balance_vg_ii() -> CardScripts {
-    CardScripts {
-        base: schematic(false, false),
-        radiant: schematic(true, false),
+        base: schematic(false),
+        radiant: schematic(true),
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::script_before_balance_vg_ii;
     use crate::testing::*;
     use jackioh_engine::{is_tradable, trades_left};
 
@@ -102,46 +84,29 @@ mod tests {
             .collect()
     }
 
+    /// A play of the graveyard card choosing `mode`, sent to `reduce` as `legalActions` offers it.
+    fn flashed_back(s: &mut Scenario, id: &str, mode: &str) {
+        let action = json_as::<Action>(json!({
+            "type": "play",
+            "playerId": "p1",
+            "instanceId": id,
+            "modes": [mode],
+            "nonce": format!("schematic-flashback-{id}-{mode}"),
+        }));
+        let result = reduce(s.state(), &action);
+        assert_eq!(result.error, None, "the Flashback play was refused");
+        *s.state_mut() = result.state;
+    }
+
     #[test]
-    fn it_prints_tradable_and_no_flashback_on_both_faces() {
+    fn it_prints_tradable_and_flashback_on_both_faces() {
         for radiant in [false, true] {
             let s = schematic_board(radiant, json!([FILLER]));
             let keywords = s.stats(s.card(SCHEMATIC).clone()).keywords;
             assert!(has_keyword(&keywords, KeywordKind::Tradable), "radiant {radiant}");
-            assert!(!has_keyword(&keywords, KeywordKind::Flashback), "radiant {radiant}");
+            assert!(has_keyword(&keywords, KeywordKind::Flashback), "radiant {radiant}");
             assert!(is_tradable(s.state(), s.card(SCHEMATIC)), "radiant {radiant}");
         }
-    }
-
-    /// Issue #8566: (0), and Overload 1 off its caster's next turn, on both faces.
-    #[test]
-    fn it_costs_0_and_overloads_1_on_both_faces() {
-        for radiant in [false, true] {
-            let mut s = scenario(json!({
-                "p1": { "hand": [card_spec(SCHEMATIC, radiant), FILLER], "mana": 3, "library": filler(4) },
-                "p2": { "hand": [FILLER], "library": filler(4) },
-            }));
-            let mana = s.state().players[P1].mana.current;
-            s.play(SCHEMATIC, json!({ "modes": ["Core System"] }));
-            assert_eq!(s.state().players[P1].mana.current, mana, "it costs (0), radiant {radiant}");
-            crate::next_turn_of(&mut s, P1);
-            let p1 = &s.state().players.p1;
-            assert_eq!(p1.mana.current, p1.mana.max - 1, "radiant {radiant}");
-        }
-    }
-
-    #[test]
-    fn r767000_kept_before_balance_vg_ii_it_paid_no_overload() {
-        crate::under_kept(SCHEMATIC, script_before_balance_vg_ii(), || {
-            let mut s = scenario(json!({
-                "p1": { "hand": [SCHEMATIC, FILLER], "mana": 3, "library": filler(4) },
-                "p2": { "hand": [FILLER], "library": filler(4) },
-            }));
-            s.play(SCHEMATIC, json!({ "modes": ["Core System"] }));
-            crate::next_turn_of(&mut s, P1);
-            let p1 = &s.state().players.p1;
-            assert_eq!(p1.mana.current, p1.mana.max);
-        });
     }
 
     /// R1838000: it is traded from the hand, once a turn: it goes into the library for a draw.
@@ -162,18 +127,29 @@ mod tests {
         }
     }
 
-    /// Since issue #8566 it has no Flashback: once played, the graveyard offers it no play.
+    /// R783012, R3039001: it is replayed from the graveyard once at its price, the play choosing its
+    /// mode and adding that System, and that play spends its Flashback (R783013).
     #[test]
-    fn played_it_is_not_offered_from_the_graveyard() {
+    fn r3039001_it_is_replayed_from_the_graveyard_once_choosing_its_mode() {
         for radiant in [false, true] {
             let mut s = scenario(json!({
-                "p1": { "hand": [card_spec(SCHEMATIC, radiant), FILLER], "mana": 10, "library": filler(4) },
+                "p1": { "hand": [card_spec(SCHEMATIC, radiant)], "mana": 10, "library": filler(4) },
                 "p2": { "hand": [FILLER] },
             }));
             let id = s.card(SCHEMATIC).id.clone();
             s.play(SCHEMATIC, json!({ "modes": ["Core System"] }));
             s.expect_in_zone(&id, "graveyard");
-            assert!(offered_from_the_graveyard(&s, &id).is_empty(), "radiant {radiant}");
+            let words: Vec<Vec<String>> = SYSTEMS.iter().map(|(mode, _)| vec![mode.to_string()]).collect();
+            assert_eq!(offered_from_the_graveyard(&s, &id), words, "the four modes, asked again");
+
+            let mana = s.state().players[P1].mana.current;
+            flashed_back(&mut s, &id, "Wild System");
+            assert_eq!(s.state().players[P1].mana.current, mana - 1, "at its price");
+            let made: Vec<String> = systems_in_hand(&s).into_iter().map(|card| card.def_id).collect();
+            assert_eq!(made, ["stinkyscape-117", "stinkyscape-120"], "radiant {radiant}");
+            assert!(systems_in_hand(&s).iter().all(|card| card.radiant == radiant));
+            s.expect_in_zone(&id, "graveyard");
+            assert!(offered_from_the_graveyard(&s, &id).is_empty(), "spent: not offered again");
         }
     }
 

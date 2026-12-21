@@ -765,8 +765,8 @@ mod tests {
             let players = &s.state().players;
             assert_eq!([players.p1.hero.health, players.p2.hero.health], health);
             assert_eq!([players.p1.library.len(), players.p2.library.len()], libraries);
-            // Rollback costs (3) since issue #8566: one of the four is left.
-            s.expect_mana(P1, 1);
+            // Rollback costs (4): none of the four is left.
+            s.expect_mana(P1, 0);
             let mut mine = graveyards[0].clone();
             mine.push(s.card(ROLLBACK).id.clone());
             assert_eq!(ids(&s.state().players.p1.graveyard), mine);

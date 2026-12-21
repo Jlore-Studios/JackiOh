@@ -9,10 +9,15 @@
 // `data-half`), from that seat's frozen loadout.
 //
 // R5128000: under Low graphics the field keeps its look and draws no particles, so no layer is made for them.
+//
+// R8601000: the layer stills with the shed's loops stage: past full it wears `data-shed` and its
+// particles hold in place (`table.css`), and it drifts again when the stage recovers to full.
 
 import type { CSSProperties, ReactElement } from "react";
+import { useSyncExternalStore } from "react";
 
 import type { CosmeticId } from "../cards/cosmetics.ts";
+import { shedLevel, shedStillsBackdrop, subscribeShed } from "../fx/shed.ts";
 import { useSetting } from "../settings/store.ts";
 import {
   BACKDROP_PARTICLE_DELAY_STEP_MS,
@@ -33,8 +38,10 @@ function particleStyle(index: number): ParticleStyle {
 
 export default function Backdrop({ field, half }: { field: CosmeticId; half?: "theirs" }): ReactElement {
   const particles = useSetting("lowGraphics") ? 0 : BACKDROP_PARTICLE_MAX;
+  // R8601000: the boolean snapshot re-renders only on the full↔loops edge, never between stages 1..5.
+  const stilled = useSyncExternalStore(subscribeShed, () => shedStillsBackdrop(shedLevel()), () => false);
   return (
-    <div className="board-backdrop" data-backdrop={field} data-half={half} aria-hidden="true">
+    <div className="board-backdrop" data-backdrop={field} data-half={half} data-shed={stilled ? "" : undefined} aria-hidden="true">
       {Array.from({ length: particles }, (_, index) => (
         <span key={index} className="board-backdrop-particle" style={particleStyle(index)} />
       ))}

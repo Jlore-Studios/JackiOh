@@ -3,8 +3,6 @@
 //! Reminisce discovers from (R50); a unit-token card there ceases to exist (R11). N is the hand size AT
 //! RESOLUTION: §10.5 step 4 already moved this card to `resolving`. R4's cap never bites (N ≤ HAND_CAP − 1,
 //! emptied hand). `discard_random` would shift `rng_cursor` and break replay parity (§9.3, §10.7).
-//! Since issue #8566 it adds one more Reminisce than the hand held (`EXTRA`), N + 1 ≤ HAND_CAP still;
-//! `script_before_balance_vg_ii` adds N (R767000).
 
 use jackioh_engine::effects::{add_to_hand, discard_hand, exile};
 use jackioh_engine::prelude::*;
@@ -19,14 +17,11 @@ fn hand_size_of(ctx: &EffectContext<'_>) -> i32 {
     zone_count(ctx.state, ctx.controller, OffFieldZone::Hand)
 }
 
-/// "the number of cards + 1": the Reminisces beyond the hand's count.
-const EXTRA: i32 = 1;
-
 /// The faces differ only in whether the copies are Radiant (§5.2, R74).
-fn field_of_dreams(radiant: bool, extra: i32) -> Script {
+fn field_of_dreams(radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
-            let count = hand_size_of(ctx) + extra;
+            let count = hand_size_of(ctx);
             let mut effects = Vec::new();
             effects.push(discard_hand(json_as(json!({ "player": "self" }))));
             for _ in 0..count {
@@ -42,16 +37,8 @@ fn field_of_dreams(radiant: bool, extra: i32) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: field_of_dreams(false, EXTRA),
-        radiant: field_of_dreams(true, EXTRA),
-    }
-}
-
-/// R767000: through issue #8566, as many Reminisces as the hand held.
-pub fn script_before_balance_vg_ii() -> CardScripts {
-    CardScripts {
-        base: field_of_dreams(false, 0),
-        radiant: field_of_dreams(true, 0),
+        base: field_of_dreams(false),
+        radiant: field_of_dreams(true),
     }
 }
 
@@ -119,7 +106,7 @@ mod tests {
         }
 
         #[test]
-        fn r31_replaces_a_hand_of_n_with_n_plus_1_reminisce_and_puts_the_replaced_cards_in_the_graveyard() {
+        fn r31_replaces_a_hand_of_n_with_n_reminisce_and_puts_the_replaced_cards_in_the_graveyard() {
             let mut s = setup(json!({
                 "p1": busy_with_hand(hand_of(json!(FIELD_OF_DREAMS), &FILLER)),
                 "p2": keep_busy(),
@@ -127,8 +114,8 @@ mod tests {
 
             s.play(FIELD_OF_DREAMS, json!({}));
 
-            // N = 4: Field of Dreams never counts itself (§10.5 step 4); one more since #8566.
-            assert_eq!(def_ids(&s.pile(P1, "hand")), [REMINISCE; 5]);
+            // N = 4: Field of Dreams never counts itself (§10.5 step 4).
+            assert_eq!(def_ids(&s.pile(P1, "hand")), [REMINISCE, REMINISCE, REMINISCE, REMINISCE]);
             assert_eq!(sorted_owned(def_ids(&s.pile(P1, "graveyard"))), sorted(&FILLER));
         }
 
@@ -142,7 +129,7 @@ mod tests {
             s.play(FIELD_OF_DREAMS, json!({}));
 
             let radiant: Vec<bool> = s.pile(P1, "hand").into_iter().map(|card| card.radiant).collect();
-            assert_eq!(radiant, [false; 5]);
+            assert_eq!(radiant, [false, false, false, false]);
         }
 
         #[test]
@@ -162,7 +149,7 @@ mod tests {
         }
 
         #[test]
-        fn n_0_an_empty_hand_gets_one_reminisce_and_field_of_dreams_is_still_exiled() {
+        fn n_0_an_empty_hand_gets_no_reminisce_and_field_of_dreams_is_still_exiled() {
             let mut s = setup(json!({
                 "p1": busy_with_hand(json!([FIELD_OF_DREAMS])),
                 "p2": keep_busy(),
@@ -171,13 +158,13 @@ mod tests {
 
             s.play(FIELD_OF_DREAMS, json!({}));
 
-            assert_eq!(def_ids(&s.pile(P1, "hand")), [REMINISCE]);
+            assert!(def_ids(&s.pile(P1, "hand")).is_empty());
             assert!(def_ids(&s.pile(P1, "graveyard")).is_empty());
             s.expect_in_zone(&self_, "exile");
         }
 
         #[test]
-        fn r4_a_full_hand_of_10_becomes_10_reminisce_and_nothing_is_burned() {
+        fn r4_a_full_hand_of_10_becomes_9_reminisce_and_nothing_is_burned() {
             let mut s = setup(json!({
                 "p1": busy_with_hand(hand_of(json!(FIELD_OF_DREAMS), &NINE)),
                 "p2": keep_busy(),
@@ -186,7 +173,7 @@ mod tests {
             s.play(FIELD_OF_DREAMS, json!({}));
 
             // The cap never bites: the copies arrive into an emptied hand.
-            assert_eq!(def_ids(&s.pile(P1, "hand")), vec![REMINISCE; 10]);
+            assert_eq!(def_ids(&s.pile(P1, "hand")), vec![REMINISCE; 9]);
             assert_eq!(sorted_owned(def_ids(&s.pile(P1, "graveyard"))), sorted(&NINE));
         }
     }
@@ -210,15 +197,15 @@ mod tests {
 
             let hand = s.pile(P1, "hand");
             let ids: Vec<&str> = hand.iter().map(|card| card.def_id.as_str()).collect();
-            assert_eq!(ids, [REMINISCE; 5]);
+            assert_eq!(ids, [REMINISCE, REMINISCE, REMINISCE, REMINISCE]);
             // §5.2, R74: "Radiant Reminisce" is the radiant flag on each copy and nothing else.
             let radiant: Vec<bool> = hand.iter().map(|card| card.radiant).collect();
-            assert_eq!(radiant, [true; 5]);
+            assert_eq!(radiant, [true, true, true, true]);
             assert_eq!(sorted_owned(def_ids(&s.pile(P1, "graveyard"))), sorted(&FILLER));
         }
 
         #[test]
-        fn radiant_still_exiles_itself_and_n_0_creates_one() {
+        fn radiant_still_exiles_itself_and_n_0_still_creates_nothing() {
             let mut s = setup(json!({
                 "p1": busy_with_hand(json!([card_spec(FIELD_OF_DREAMS, true)])),
                 "p2": keep_busy(),
@@ -227,21 +214,8 @@ mod tests {
 
             s.play(FIELD_OF_DREAMS, json!({}));
 
-            assert_eq!(def_ids(&s.pile(P1, "hand")), [REMINISCE]);
-            assert!(s.pile(P1, "hand")[0].radiant);
+            assert!(def_ids(&s.pile(P1, "hand")).is_empty());
             s.expect_in_zone(&self_, "exile");
         }
-    }
-
-    #[test]
-    fn r767000_kept_before_balance_vg_ii_it_gives_as_many_as_the_hand_held() {
-        crate::under_kept(FIELD_OF_DREAMS, super::script_before_balance_vg_ii(), || {
-            let mut s = setup(json!({
-                "p1": busy_with_hand(hand_of(json!(FIELD_OF_DREAMS), &FILLER)),
-                "p2": keep_busy(),
-            }));
-            s.play(FIELD_OF_DREAMS, json!({}));
-            assert_eq!(def_ids(&s.pile(P1, "hand")), [REMINISCE; 4]);
-        });
     }
 }

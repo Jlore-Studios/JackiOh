@@ -169,8 +169,6 @@ pub const CENSUS: &[SetCensus] = &[
             "T-shield-layer",
             "T-propagation-layer",
             "T-meltdown-layer",
-            "T-drone-core-xxx",
-            "T-map-to-the-ancient-fleet",
             "T-reknite",
             "T-korrelite",
             "T-gellium",
@@ -328,8 +326,8 @@ pub const CENSUS: &[SetCensus] = &[
         ],
         shared_tokens: &[],
         rarities: &[
-            ("Common", 45),
-            ("Rare", 74),
+            ("Common", 48),
+            ("Rare", 71),
             ("Epic", 60),
             ("Legendary", 30),
             ("Mythic", 10),
@@ -509,11 +507,11 @@ pub fn tag_count(tag: Tag) -> usize {
                 + shipped_count(SetName::StinkyscapePlusPlus, 1)
         }
         // Meditative+ #11 to #13, the Living Potions (R1178000). Felinors vs Humans #85 and #86.
-        // Vainglorious #74, #75 and #77, and the tokens #78.1 to #78.3 (R8341007).
+        // Vainglorious #74, #75 and #77, and the tokens #78.1 to #78.3 (R8341007); #32 (R8341011).
         Tag::Potion => {
             shipped_count(SetName::MeditativePlus, 3)
                 + shipped_count(SetName::FelinorsVsHumans, 2)
-                + shipped_count(SetName::Vainglorious, 6)
+                + shipped_count(SetName::Vainglorious, 7)
         }
         // R1837000, ahead of Stinkyscape: Core #100, #26 to #29; Classic #90; Classic+ #32 to #32.3.
         // Stinkyscape #4.1 to #4.6, #7, #112, #10 to #12 and their nine tokens; Felinors vs Humans #82,
@@ -544,8 +542,7 @@ pub fn tag_count(tag: Tag) -> usize {
                 + shipped_count(SetName::Vainglorious, 2)
         }
         // R1857000, Stinkyscape's four: #27 to #36; #50 to #61, #140 to #143; the four #137 tokens; #91, #92.
-        // R8566018: and T-drone-core-xxx.
-        Tag::DroneCore => shipped_count(SetName::Stinkyscape, 11),
+        Tag::DroneCore => shipped_count(SetName::Stinkyscape, 10),
         Tag::Weapon => {
             shipped_count(SetName::Stinkyscape, 16)
                 + shipped_count(SetName::StinkyscapePlus, 9)

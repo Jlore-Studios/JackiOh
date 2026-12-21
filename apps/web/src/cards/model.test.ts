@@ -280,6 +280,7 @@ describe("R277: a Radiant face prints its whole text and marks what differs from
       "classicplus-034",
       "meditative-022-1",
       "meditative-047",
+      "meditative-089",
       "meditativeplus-011",
       "meditativeplus-012",
       "meditativeplus-013",

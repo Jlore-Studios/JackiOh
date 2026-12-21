@@ -4,12 +4,9 @@
 // `@jackioh/engine/config` (rule 9), and the words are the dictionary's (`zh-CN.json`).
 
 import {
-  ANCIENT_FLEET_MAP_DEF_ID,
   COSMIC_JADE_DEF_ID,
   COSMIC_JADE_ODDS_DENOMINATOR,
   DORMANT_STARSHIP_DEF_ID,
-  DRONE_CORE_XXX_DEF_ID,
-  DRONE_CORE_XXX_ODDS_DENOMINATOR,
   EDGE_OF_THE_UNIVERSE_DEF_ID,
   FELINOR_COMPANION_ODDS_DENOMINATOR,
   FELINOR_COMPANION_RARE_DEF_IDS,
@@ -19,7 +16,6 @@ import {
   GLITCH_ODDS_PER_SYSTEM_PLAY,
   MARKET_GLITCH_ODDS_DENOMINATOR,
   RUSH_TOKEN_DEF_ID,
-  STARSCAPE_ANCIENT_FLEET_ODDS_DENOMINATOR,
   WARDRUM_ESCAPE_ODDS_DENOMINATOR,
   WARHERO_TAG_DEF_ID,
   WARHERO_TAG_ODDS_DENOMINATOR,
@@ -46,7 +42,7 @@ export const EASTER_EGGS: readonly EasterEgg[] = [
   {
     key: "glitch",
     defIds: [GLITCH_DEF_ID],
-    how: () => t("Each play of a \"… in the System\" card raises the chance that a card generated into a hand or a deck is Glitch instead; this is the chance per play."),
+    how: () => t("Each play of a “… in the System” card raises the chance that a card generated into a hand or a deck is Glitch instead; this is the chance per play."),
     odds: { chances: GLITCH_ODDS_PER_SYSTEM_PLAY, outOf: GLITCH_ODDS_DENOMINATOR },
     rulings: ["R673", "R674"],
   },
@@ -70,20 +66,6 @@ export const EASTER_EGGS: readonly EasterEgg[] = [
     how: () => t("A Warhero Token added to a hand is a Warhero Token Tag instead."),
     odds: { chances: 1, outOf: WARHERO_TAG_ODDS_DENOMINATOR },
     rulings: ["R8190005", "R8190008"],
-  },
-  {
-    key: "drone-core-xxx",
-    defIds: [DRONE_CORE_XXX_DEF_ID],
-    how: () => t("A card that adds a Drone Core adds Drone Core XXX in its place."),
-    odds: { chances: 1, outOf: DRONE_CORE_XXX_ODDS_DENOMINATOR },
-    rulings: ["R8566018", "R8566019"],
-  },
-  {
-    key: "ancient-fleet-map",
-    defIds: [ANCIENT_FLEET_MAP_DEF_ID],
-    how: () => t("Each node dealt before the edge of an Alteran Reach map is the Map to the Ancient Fleet in its place."),
-    odds: { chances: 1, outOf: STARSCAPE_ANCIENT_FLEET_ODDS_DENOMINATOR },
-    rulings: ["R8566017", "R8566018"],
   },
   {
     key: "felinor-companion",

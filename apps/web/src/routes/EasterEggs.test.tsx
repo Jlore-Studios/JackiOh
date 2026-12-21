@@ -6,12 +6,15 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   COSMIC_JADE_ODDS_DENOMINATOR,
-  DRONE_CORE_XXX_ODDS_DENOMINATOR,
+  FELINOR_COMPANION_ODDS_DENOMINATOR,
   FELINOR_COMPANION_RARE_DEF_IDS,
+  GIGA_RUSH_ODDS_DENOMINATOR,
   GLITCH_ODDS_DENOMINATOR,
   GLITCH_ODDS_PER_SYSTEM_PLAY,
+  MARKET_GLITCH_ODDS_DENOMINATOR,
   RULE_MADE_DEF_IDS,
-  STARSCAPE_ANCIENT_FLEET_ODDS_DENOMINATOR,
+  WARDRUM_ESCAPE_ODDS_DENOMINATOR,
+  WARHERO_TAG_ODDS_DENOMINATOR,
 } from "@jackioh/engine/config";
 
 import { currentCatalog } from "../game/currentCatalog.ts";
@@ -54,8 +57,11 @@ describe("R8656000 the Almanac's Easter eggs", () => {
   it("R8656000 each chance is the engine's constant", () => {
     expect(eggOf("glitch").odds).toEqual({ chances: GLITCH_ODDS_PER_SYSTEM_PLAY, outOf: GLITCH_ODDS_DENOMINATOR });
     expect(eggOf("cosmic-jade").odds).toEqual({ chances: 1, outOf: COSMIC_JADE_ODDS_DENOMINATOR });
-    expect(eggOf("drone-core-xxx").odds).toEqual({ chances: 1, outOf: DRONE_CORE_XXX_ODDS_DENOMINATOR });
-    expect(eggOf("ancient-fleet-map").odds).toEqual({ chances: 1, outOf: STARSCAPE_ANCIENT_FLEET_ODDS_DENOMINATOR });
+    expect(eggOf("warhero-token-tag").odds).toEqual({ chances: 1, outOf: WARHERO_TAG_ODDS_DENOMINATOR });
+    expect(eggOf("felinor-companion").odds).toEqual({ chances: 1, outOf: FELINOR_COMPANION_ODDS_DENOMINATOR });
+    expect(eggOf("wardrum-escape").odds).toEqual({ chances: 1, outOf: WARDRUM_ESCAPE_ODDS_DENOMINATOR });
+    expect(eggOf("giga-rush").odds).toEqual({ chances: 1, outOf: GIGA_RUSH_ODDS_DENOMINATOR });
+    expect(eggOf("market-glitch").odds).toEqual({ chances: 1, outOf: MARKET_GLITCH_ODDS_DENOMINATOR });
     expect(eggOf("felinor-companion").defIds).toEqual(FELINOR_COMPANION_RARE_DEF_IDS);
     // A card a rule always makes has no chance.
     expect(eggOf("dormant-starship").odds).toBeNull();

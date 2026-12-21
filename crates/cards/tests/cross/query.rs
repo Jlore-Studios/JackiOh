@@ -480,8 +480,6 @@ mod the_trap_pool_67_zoomerbin_oomen_s_radiant_face_every_set_s_traps_and_field_
                 "core-071",
                 "classic-005",
                 "classic-038",
-                // Issue #8566 made #65 Ace in the Hole a Field Trap.
-                "classic-065",
                 "classic-088",
                 "classicplus-074",
                 "meditative-068",
@@ -1101,8 +1099,7 @@ mod the_1_1_pool_m51_devin_bot_s_cry_every_printed_1_1_unit_tokens_included_r108
     /// Stinkyscape's printed 1/1 Units (§8.10; no token prints 1/1), taken since its release (R1857000).
     const STINKYSCAPE_ONE_ONES: &[&str] = &["stinkyscape-038", "stinkyscape-081", "stinkyscape-098"];
     /// R7203003: Training Grounds' printed 1/1 Units.
-    /// Issue #8566 made #22 Right-Hand Felinor 1/1.
-    const TRAINING_GROUNDS_ONE_ONES: &[&str] = &["traininggrounds-005", "traininggrounds-022"];
+    const TRAINING_GROUNDS_ONE_ONES: &[&str] = &["traininggrounds-005"];
     /// Stinkyscape+'s printed 1/1 Units, its tokens #26.1 and #27.1 last in the catalog order.
     const STINKYSCAPE_PLUS_ONE_ONES: &[&str] = &[
         "stinkyscapeplus-011",

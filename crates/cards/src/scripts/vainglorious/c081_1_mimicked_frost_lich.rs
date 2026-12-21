@@ -2,11 +2,8 @@
 //! A Field Spell token of #81. Cry: summon a Mimicked Elemental (#81.2), Radiant on the Radiant face. Activate,
 //! once a turn: 1 damage (Radiant 2) with Pierce to any character; if a Unit target left the field since, an
 //! Elemental is summoned.
-//! Since issue #8566 its Cry also gives your hero `armor` Armor (3, Radiant 6; `with_hero_armor`, R8566003).
 
 use jackioh_engine::prelude::*;
-
-use super::c081_the_mimicked_otherworld::with_hero_armor;
 use jackioh_engine::stays::{exit_mark, left_field_after};
 
 pub const ID: &str = "vainglorious-081-1";
@@ -65,14 +62,6 @@ fn lich(radiant: bool) -> Script {
 }
 
 pub fn script() -> CardScripts {
-    CardScripts {
-        base: with_hero_armor(lich(false)),
-        radiant: with_hero_armor(lich(true)),
-    }
-}
-
-/// R767000, R8566003: through issue #8566 its Cry gave no Armor.
-pub fn script_before_balance_vg_ii() -> CardScripts {
     CardScripts {
         base: lich(false),
         radiant: lich(true),
@@ -193,14 +182,5 @@ mod tests {
         fn its_activate_deals_2_with_pierce() {
             pierces_armor_and_a_survivor_summons_nothing(true, 2);
         }
-    }
-
-    /// R8566003: its Cry gives the hero 3 Armor, Radiant 6; the kept script none.
-    #[test]
-    fn r8566003_its_cry_gives_your_hero_3_armor_radiant_6() {
-        use crate::scripts::vainglorious::c081_the_mimicked_otherworld::armor_from_cry;
-        assert_eq!(armor_from_cry(super::ID, false, None), 3);
-        assert_eq!(armor_from_cry(super::ID, true, None), 6);
-        assert_eq!(armor_from_cry(super::ID, false, Some(super::script_before_balance_vg_ii())), 0);
     }
 }

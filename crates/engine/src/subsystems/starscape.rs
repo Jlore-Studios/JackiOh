@@ -6,40 +6,25 @@
 //! map. A travel (R1847001) takes a node's reward; the edge gives the named card (a full hand burns it,
 //! §2.4). First travels each turn may be free (R1847002; R4154203: one base, two Radiant), via two abilities
 //! `has` switches between (R752).
-//!
-//! R8566017: a map is dealt (`StarscapeChart::Dealt`): `STARSCAPE_DEALT_NODES` shuffled, each node before the
-//! edge the Ancient Fleet once in `STARSCAPE_ANCIENT_FLEET_ODDS_DENOMINATOR`; Alteran Reach's travels are
-//! "Activate 4", the free and the paid travel sharing their uses (`starscape_abilities_dealt`).
 
 use crate::config::{
-    STARSCAPE_ANCIENT_FLEET_ODDS_DENOMINATOR, STARSCAPE_CHART, STARSCAPE_CHART_BEFORE_5347,
-    STARSCAPE_DEALT_NODES, STARSCAPE_EDGE_TRAVELS, STARSCAPE_REWARDS, STARSCAPE_TRAVEL_MANA,
+    STARSCAPE_CHART, STARSCAPE_CHART_BEFORE_5347, STARSCAPE_EDGE_TRAVELS, STARSCAPE_REWARDS,
+    STARSCAPE_TRAVEL_MANA,
 };
-use crate::effects::travel_starscape_with;
+use crate::effects::travel_starscape_charting;
 use crate::rng::Rng;
-use crate::script::Effect;
 use crate::script::{
     ActivationCost, ActivationDecl, ActivationUses, ConditionContext, HasHook, condition_hook, hook,
     read_hook,
 };
 use crate::state::GameState;
-use crate::subsystems::activate::{ability_uses_this_turn, mark_ability_use};
+use crate::subsystems::activate::ability_uses_this_turn;
 use crate::wire::{PlayerId, StarscapeNodeView, StarscapeReward, StarscapeView};
 
 /// R1847002: the paid travel's id.
 pub const STARSCAPE_TRAVEL_ABILITY: &str = "travel";
 /// R1847002: the free travel's id.
 pub const STARSCAPE_FREE_TRAVEL_ABILITY: &str = "free-travel";
-
-/// R1847000, R8566017: how a map is charted at its first travel.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum StarscapeChart {
-    /// R1847000, R5347010: each node before the edge drawn uniformly from the list (maps before #8566).
-    Uniform(&'static [StarscapeReward]),
-    /// R8566017: `STARSCAPE_DEALT_NODES` shuffled, each node the Ancient Fleet once in
-    /// `STARSCAPE_ANCIENT_FLEET_ODDS_DENOMINATOR`.
-    Dealt,
-}
 
 /// R1847000: a new map from `charted` (R5347010), edge last.
 pub(crate) fn chart(rng: &mut Rng, charted: &[StarscapeReward]) -> Vec<StarscapeReward> {
@@ -48,36 +33,6 @@ pub(crate) fn chart(rng: &mut Rng, charted: &[StarscapeReward]) -> Vec<Starscape
         .collect();
     nodes.push(StarscapeReward::Edge);
     nodes
-}
-
-/// R8566017: the dealt map, edge last: every `STARSCAPE_DEALT_NODES` copy in a shuffled order, then a rare
-/// roll per node for the Ancient Fleet.
-pub(crate) fn deal(rng: &mut Rng) -> Vec<StarscapeReward> {
-    let deck: Vec<StarscapeReward> = STARSCAPE_DEALT_NODES
-        .iter()
-        .flat_map(|&(reward, copies)| std::iter::repeat_n(reward, copies.max(0) as usize))
-        .collect();
-    let mut nodes: Vec<StarscapeReward> = rng
-        .shuffle(&deck)
-        .into_iter()
-        .map(|reward| {
-            if rng.rare(STARSCAPE_ANCIENT_FLEET_ODDS_DENOMINATOR) {
-                StarscapeReward::AncientFleet
-            } else {
-                reward
-            }
-        })
-        .collect();
-    nodes.push(StarscapeReward::Edge);
-    nodes
-}
-
-/// R1847000, R8566017: a new map as `how` charts it.
-pub(crate) fn chart_with(rng: &mut Rng, how: StarscapeChart) -> Vec<StarscapeReward> {
-    match how {
-        StarscapeChart::Uniform(charted) => chart(rng, charted),
-        StarscapeChart::Dealt => deal(rng),
-    }
 }
 
 /// R1847000: a node's amount; none for the edge.
@@ -104,21 +59,19 @@ pub fn starscape_traveled_this_turn(state: &GameState, player: PlayerId) -> bool
         .is_some_and(|map| map.travelled_on == state.turn)
 }
 
-/// A travel ability while a node is left (R1847001), charting as `how` (R5347010, R8566017): Activate ♾️, or
-/// with `shared` uses (R8566017) an Activate N whose every use spends one of `shared.1`'s too.
+/// A travel ability (Activate ♾️) while a node is left (R1847001), charting from `charted` (R5347010).
 fn travel_ability(
     id: &str,
     label: &str,
     cost: Option<ActivationCost>,
     has: Option<HasHook>,
     edge_def_id: &'static str,
-    how: StarscapeChart,
-    shared: Option<(i32, &'static str)>,
+    charted: &'static [StarscapeReward],
 ) -> ActivationDecl {
     ActivationDecl {
         id: id.to_string(),
         label: label.to_string(),
-        uses: shared.map_or(ActivationUses::Unlimited, |(uses, _)| ActivationUses::Count(uses)),
+        uses: ActivationUses::Unlimited,
         cost,
         targets: vec![],
         modes: vec![],
@@ -126,51 +79,17 @@ fn travel_ability(
             can_travel_starscape(c.state, c.controller)
         })),
         has,
-        run: hook(move |_| {
-            let mut effects = Vec::new();
-            if let Some((_, sibling)) = shared {
-                effects.push(spend_sibling_use(sibling));
-            }
-            effects.push(travel_starscape_with(edge_def_id, how));
-            effects
-        }),
+        run: hook(move |_| vec![travel_starscape_charting(edge_def_id, charted)]),
     }
 }
 
-/// R8566017: the running card's `sibling` travel ability spends a use too, so the two share "Activate N".
-fn spend_sibling_use(sibling: &'static str) -> Effect {
-    Effect::new("spendSiblingTravel", move |ctx| {
-        let Some(card) = ctx.self_.as_ref().map(|card| card.id.clone()) else {
-            return;
-        };
-        mark_ability_use(ctx.state, &card, sibling);
-    })
-}
-
-/// R8566017: whether `card`'s travel abilities share their uses (an Activate N, each use spending both). Read
-/// from the declarations themselves: their `has` hooks read this count, so `abilities_of` would recurse.
-fn shares_travel_uses(state: &GameState, card: &crate::state::CardInstance) -> bool {
-    crate::script::activation_decls(&crate::scripts::script_of(state, card))
-        .iter()
-        .any(|decl| {
-            (decl.id == STARSCAPE_FREE_TRAVEL_ABILITY || decl.id == STARSCAPE_TRAVEL_ABILITY)
-                && matches!(decl.uses, ActivationUses::Count(_))
-        })
-}
-
-/// R4154203: travel-ability uses this turn by `player`'s field cards (R1751000), free or paid; travels that
-/// share their uses (R8566017) count once.
+/// R4154203: travel-ability uses this turn by `player`'s field cards (R1751000), free or paid.
 pub fn starscape_activations_this_turn(state: &GameState, player: PlayerId) -> i32 {
     crate::zones::acting_on(state, player, crate::zones::StandingAt::ItsLane)
         .into_iter()
         .map(|card| {
-            let free = ability_uses_this_turn(state, card, STARSCAPE_FREE_TRAVEL_ABILITY);
-            let paid = ability_uses_this_turn(state, card, STARSCAPE_TRAVEL_ABILITY);
-            if shares_travel_uses(state, card) {
-                free.max(paid)
-            } else {
-                free + paid
-            }
+            ability_uses_this_turn(state, card, STARSCAPE_FREE_TRAVEL_ABILITY)
+                + ability_uses_this_turn(state, card, STARSCAPE_TRAVEL_ABILITY)
         })
         .sum()
 }
@@ -207,21 +126,6 @@ pub fn starscape_abilities_charting(
     edge_def_id: &'static str,
     charted: &'static [StarscapeReward],
 ) -> Vec<ActivationDecl> {
-    travel_abilities(free, edge_def_id, StarscapeChart::Uniform(charted), None)
-}
-
-/// R8566017: the travels on a dealt map, "Activate `uses`" a turn shared by the free and the paid travel
-/// (a "Your Activates +N" aura adding to both, R8566009).
-pub fn starscape_abilities_dealt(free: i32, uses: i32, edge_def_id: &'static str) -> Vec<ActivationDecl> {
-    travel_abilities(free, edge_def_id, StarscapeChart::Dealt, Some(uses))
-}
-
-fn travel_abilities(
-    free: i32,
-    edge_def_id: &'static str,
-    how: StarscapeChart,
-    uses: Option<i32>,
-) -> Vec<ActivationDecl> {
     let paid = Some(ActivationCost {
         mana: Some(STARSCAPE_TRAVEL_MANA),
         ..ActivationCost::default()
@@ -233,8 +137,7 @@ fn travel_abilities(
             paid,
             None,
             edge_def_id,
-            how,
-            uses.map(|uses| (uses, STARSCAPE_FREE_TRAVEL_ABILITY)),
+            charted,
         )];
     }
     vec![
@@ -246,8 +149,7 @@ fn travel_abilities(
                 starscape_travel_free(a.state, a.self_.controller, free)
             })),
             edge_def_id,
-            how,
-            uses.map(|uses| (uses, STARSCAPE_TRAVEL_ABILITY)),
+            charted,
         ),
         travel_ability(
             STARSCAPE_TRAVEL_ABILITY,
@@ -257,8 +159,7 @@ fn travel_abilities(
                 !starscape_travel_free(a.state, a.self_.controller, free)
             })),
             edge_def_id,
-            how,
-            uses.map(|uses| (uses, STARSCAPE_FREE_TRAVEL_ABILITY)),
+            charted,
         ),
     ]
 }

@@ -634,15 +634,21 @@ mod tests {
                     guard += 1;
                 }
                 if s.state().result.is_none() {
-                    // The owed start-of-turn draw landed. Which cards the box cast is the seed's (a cast Core #90
-                    // Super-Virus Injection makes p2's draw take a Super-Virus, cast on its draw, §2.4, and go on to
-                    // the next card), so this reads only that p2 drew, or took fatigue for it: since issue #8566 a
-                    // Pickle's exile takes 3 cards off the bottom of their deck and can empty it.
+                    // The owed start-of-turn draw landed. The first game that pauses has the box cast Core #90
+                    // Super-Virus Injection, so p2's draw takes a Super-Virus (cast on its draw, §2.4) and goes
+                    // on to the next card.
                     assert!(s.state().pending.is_none());
-                    assert!(s.events()[from..].iter().any(|event| matches!(
-                        event,
-                        GameEvent::Drawn { player: P2, .. } | GameEvent::Fatigue { player: P2, .. }
-                    )));
+                    assert_eq!(
+                        s.events()[from..]
+                            .iter()
+                            .filter(|event| matches!(
+                                event,
+                                GameEvent::Drawn { player: P2, instance_id, .. }
+                                    if s.card(instance_id).zone == Zone::Hand { player: P2 }
+                            ))
+                            .count(),
+                        1
+                    );
                 }
                 return;
             }

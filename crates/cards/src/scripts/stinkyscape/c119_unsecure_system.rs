@@ -93,7 +93,7 @@ mod tests {
 
             s.expect_stats(&mine, json!({ "attack": 6, "health": 3 }));
             s.expect_stats(&theirs, json!({ "attack": 6, "health": 3 }));
-            s.expect_stats(&zero, json!({ "attack": 0, "health": 6 }));
+            s.expect_stats(&zero, json!({ "attack": 0, "health": 7 }));
             for unit in [&mine, &zero, &theirs] {
                 assert!(first_strike(&s, unit));
             }

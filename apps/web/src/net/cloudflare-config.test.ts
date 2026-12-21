@@ -129,7 +129,7 @@ describe("public/_headers", () => {
     expect(headers.get("x-content-type-options")).toBe("nosniff");
     expect(headers.get("referrer-policy")).toBe("strict-origin-when-cross-origin");
     expect(headers.get("permissions-policy")).toBe("camera=(), microphone=(), geolocation=()");
-    // #3485: HSTS pairs with Always Use HTTPS (infra/cloudflare.tf); no `preload`, never submitted.
+    // #3485: HSTS pairs with Always Use HTTPS (infra/cloudflare.json); no `preload`, never submitted.
     expect(headers.get("strict-transport-security")).toBe("max-age=31536000; includeSubDomains");
     expect(headers.get("content-security-policy")).toBe(CSP);
     // #2629: Google's sign-in popup needs its opener.

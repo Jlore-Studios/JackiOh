@@ -8,7 +8,7 @@
 // crates/server's image: the site and its server share an origin. It also sends the engine's module,
 // stored brotli-compressed (`/assets/*.wasm-*.br`, #3183), which the Worker serves from the `ASSETS`
 // binding with `Content-Encoding: br`. The custom domains and Access are
-// infra/cloudflare.tf's; the server's secrets are set with `wrangler secret put` (apps/edge/README.md).
+// infra/cloudflare.json's; the server's secrets are set with `wrangler secret put` (apps/edge/README.md).
 //
 // `containers`, `durable_objects` and `vars` are not inherited by a named environment, so staging
 // repeats them. apps/edge/src/config.test.ts and apps/web/src/net/cloudflare-config.test.ts hold this
