@@ -49872,7 +49872,8 @@
     "8679": {
       "owner": "muse-4",
       "owner_since": "2026-12-21T15:31:31Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8680": {
       "owner": "muse-4",
@@ -76348,13 +76349,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T13:50:10Z",
-        "number": 4730,
-        "title": "Patch: a banned account's open queue tickets pair with no one",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-24T14:41:06Z",
         "number": 4693,
         "title": "Patch: a GIGA Unit with Crater locks all four of its spanned zones on arrival",
@@ -77745,6 +77739,13 @@
         "at": "2026-12-21T15:24:40Z",
         "number": 8678,
         "title": "Patch: the board's leftover per-render face crossings memoize on what they draw",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-21T15:31:51Z",
+        "number": 8679,
+        "title": "Patch: the AI's redacted-state entry points hold no panic, pinned by a placeholder battery",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
