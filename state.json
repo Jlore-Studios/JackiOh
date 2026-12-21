@@ -71737,13 +71737,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T22:57:18Z",
-        "number": 4645,
-        "title": "Patch: a fuzz rotation offers and answers draws",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T23:07:45Z",
         "number": 4644,
         "title": "Patch: every condition hook is held to what its controller may see",
@@ -73136,15 +73129,17 @@
         "title": "Patch: re-measure the Duos gate's slowest-decision ceiling now Vainglorious ships in the AI's decks",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-21T01:54:02Z",
+        "number": 8553,
+        "reason": "Reject as a guard against something that hasn't happened: no pool-desync bug is cited or found, while duos_pool_findings (invariants.rs:4714) holds only bounds and sync_pools (duos/reduce.rs:391) does the copy",
+        "title": "Patch: the Duos fuzz holds each duel's shared-pool copy to its team's pool",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
-      {
-        "at": "2026-11-24T09:18:26Z",
-        "number": 4688,
-        "title": "Patch: spec 56's duplicate number in e2e resolves to spec 59 for board notices overlay",
-        "why": "closed unbuilt by a person (not planned)"
-      },
       {
         "at": "2026-11-24T09:30:52Z",
         "number": 4687,
@@ -74339,6 +74334,13 @@
         "reason": "Vainglorious never reaches gate decks: AI_DECK_GATED_SETS holds it alone (crates/ai/src/config.rs:3131) while the Duos gate deals every seat through build_ai_deck's gated default (crates/ai/src/duos.rs:1292-1300), so no matchup plays the 214 new cards",
         "salvage": "Re-run cargo jackioh gate --duos on main to confirm DUOS_GATE_MAX_DECISION_MS (crates/ai/src/config.rs:197) still has headroom after duos.rs's post-measurement changes, refreshing only the comment's date and numbers.",
         "title": "Patch: re-measure the Duos gate's slowest-decision ceiling now Vainglorious ships in the AI's decks",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-21T01:54:02Z",
+        "number": 8553,
+        "reason": "Reject as a guard against something that hasn't happened: no pool-desync bug is cited or found, while duos_pool_findings (invariants.rs:4714) holds only bounds and sync_pools (duos/reduce.rs:391) does the copy",
+        "title": "Patch: the Duos fuzz holds each duel's shared-pool copy to its team's pool",
         "why": "rejected by the judge"
       }
     ],
