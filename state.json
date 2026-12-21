@@ -46589,6 +46589,8 @@
       }
     },
     "8604": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-21T05:57:17Z",
@@ -46602,8 +46604,11 @@
         "trail": "- Bash: {\"command\": \"grep -rn \\\"never raise\\\\|never raises\\\" crates docs spec --include=* -i 2>/dev/null | grep -i \\\"spell damage\\\\|jolt\\\" | head; grep -rn \\\"r5865303\\\\|r8393000\\\" crates --include=*.rs -il |\u2026\n- Bash: {\"command\": \"git log -3 --stat --format=%s -- crates/shared/src/face/stamped.rs | head -40\"}\n- Bash: {\"command\": \"git show HEAD --stat | head -30; grep -n \\\"jolt\\\\|8393000\\\\|stamped\\\" -i crates/shared/tests/face.rs | head -40; sed -n 1,60p crates/cards/tests/cross/spell_damage_face.rs\"}\n- Bash: {\"command\": \"sed -n 60,140p crates/cards/src/scripts/vainglorious/c062_1_second_jolt.rs; grep -n \\\"fn \\\\|CURRENT\\\" crates/cards/src/scripts/vainglorious/c062_1_second_jolt.rs | sed -n 1,60p\"}\n- Bash: {\"command\": \"sed -n 1970,2016p crates/shared/tests/face.rs; sed -n 2072,2110p crates/shared/tests/face.rs; grep -n \\\"spell_damage\\\" crates/shared/tests/face.rs | head\"}\n- Bash: {\"command\": \"sed -n 2110,2160p crates/shared/tests/face.rs; grep -n \\\"^fn marked\\\" -A15 crates/shared/tests/face.rs; grep -n \\\"spell_damage\\\\|SpellDamage\\\" crates/shared/src/face/types.rs crates/shar\u2026\n- Bash: {\"command\": \"sed -n 85,110p crates/shared/src/face/types.rs; grep -n \\\"8393000\\\" crates/shared/tests/face.rs crates/shared/src/face/*.rs | head; sed -n 210,260p crates/shared/src/face/model.rs\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/engine/src/preview.rs'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\"/// R8393000: what `viewer`'s own hand card adds to its marked numbers.\\n\\\"\\\"\\\",\\\"\\\"\\\"/// R839300\u2026\n- Bash: {\"command\": \"grep -rn \\\"stamp\\\" crates/cards/src --include=*.rs -l | head; grep -rn \\\"stamped\\\" crates/engine/src/view_for.rs | head -5\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/shared/src/face/stamped.rs'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\" radiant_times: i32,\\n english: Template,\\\"\\\"\\\",\\\"\\\"\\\" radiant_times: i32,\\n /// The names i\u2026\n- Bash: {\"command\": \"sed -n 2017,2036p crates/shared/tests/face.rs; sed -n 40,64p crates/shared/tests/face.rs; grep -n \\\"Span::Number\\\" crates/shared/tests/face.rs | head -5\"}\n- Bash: {\"command\": \"grep -n \\\"^fn flatten\\\" -A14 crates/shared/tests/face.rs\"}\n- Bash: {\"command\": \"cat >> crates/shared/tests/face.rs <<'EOF'\\n\\n/// R8393000, R5865303: a Jolt in hand while Alternating Current (Spell Damage +1, Radiant +2) is face up reads\\n/// the damage its cast dea\u2026\n- Bash: {\"command\": \"sleep 240; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8588/9269a8a5-b78b-4e5a-9a84-1acfe57b4b38/tasks/bearfy9ff.output | tail -30\", \"timeout\": 300000}\n- Bash: {\"command\": \"cargo test -p jackioh-shared --test shared r8393000 2>&1 | tail -40\", \"timeout\": 600000}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/engine/src/preview.rs'\\ns=open(p).read()\\ns=s.replace(\\\"/// R8393000, R5865303: what `viewer`'s own\\\",\\\"\\\"\\\"/// R5865303: the stamp's name for the damage a m\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-shared --features jackioh-engine/testkit --test shared r8393000 2>&1 | tail -40\", \"timeout\": 600000}\n- Bash: {\"command\": \"cargo fmt --check 2>&1 | head -20; (cargo test -p jackioh-shared -p jackioh-engine -p jackioh-cards --features jackioh-engine/testkit,jackioh-engine/ts 2>&1 | grep -E \\\"^test result|FAIL\u2026\n- Bash: {\"command\": \"cargo fmt && git status --short; sleep 400; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8588/9269a8a5-b78b-4e5a-9a84-1acfe57b4b38/tasks/bofxsc3dy.output\", \"timeout\": 560000}\n- Bash: {\"command\": \"sleep 300; tail -30 /tmp/claude-1001/-home-runner-work--temp-work-item-8588/9269a8a5-b78b-4e5a-9a84-1acfe57b4b38/tasks/bofxsc3dy.output | grep -v \\\"^[ +-]\\\"; pgrep -fa \\\"cargo test\\\" | h\u2026\n- Bash: {\"command\": \"cargo fmt --check && echo fmtok; git status --short apps; cargo clippy -p jackioh-engine -p jackioh-shared --all-targets --features jackioh-engine/testkit -- -D warnings 2>&1 | tail -5; \u2026\n- Bash: {\"command\": \"cat spec/rulings/R5865303.md; ls spec/pending | head -3\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='spec/rulings/R5865303.md'\\ns=open(p).read()\\ns=s.replace(\\\"\\\\n\\\\n**Leaves alone.**\\\",\\\"\\\\n- `r8393000_a_stamped_second_jolt_in_hand_reads_its_damage_raised_by_spell\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: follow-up to #8547 from the after-merge spot-check\"} --> A stamped Second Jolt in hand now reads the damage its cast deals, Spell Damage included. With Alternating Current face up, the face reads 10 (Radiant 20), where it read 9 (Radiant 18) before. Tha\u2026"
       },
       "issue": 8588,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-21T07:23:00Z",
         "from_run": "50739121173",
         "gates": [
           {
@@ -46732,7 +46737,11 @@
         "source": "build",
         "until": "2026-12-21T07:51:55Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-21T07:21:55Z",
+      "run_id": "pending:256a60ea-1797837754",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17415013556,
@@ -46750,6 +46759,9 @@
         "provider": "claude-3",
         "run": "50739121173"
       },
+      "started_at": "2026-12-21T07:23:00Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -46763,9 +46775,9 @@
   },
   "labels_synced": "8af3bafc6a14f9f3",
   "last_run": {
-    "at": "2026-12-21T07:19:21Z",
+    "at": "2026-12-21T07:23:00Z",
     "url": "",
-    "what": "review #8603 on muse-4"
+    "what": "review #8604 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-21T07:09:53Z",
