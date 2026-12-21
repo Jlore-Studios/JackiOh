@@ -45518,9 +45518,13 @@
     "what": "review #8563 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-21T02:55:26Z",
+    "at": "2026-12-21T03:03:32Z",
     "notes": [
-      "runner gate: started 1 of 1 waiting run(s) (run 50717166281 on patches/ship-4015804a0c, 21 job(s)); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered build #8539 on claude-3 (run 50716080071): built",
+      "started review #8563 on claude-3 (run 50718815584)",
+      "nothing more to start: nothing is queued",
+      "pruned 1 plan file(s) older than 7 days",
+      "#8403: closed, so `bot:merging` is off"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -46224,7 +46228,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-21T02:55:26Z",
+  "loop_tick": "2026-12-21T03:03:32Z",
   "machine_disk": {
     "issue": null,
     "reading": {
