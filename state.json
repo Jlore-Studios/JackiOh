@@ -74396,15 +74396,6 @@
     "requested": false,
     "run_id": null,
     "running": {
-      "1": {
-        "area": "server",
-        "count": 4,
-        "last_run": "2026-12-21T01:56:33Z",
-        "provider": "muse-1",
-        "rejudge": [],
-        "run_id": "50710802648",
-        "taken_asks": []
-      },
       "2": {
         "area": "tests",
         "count": 4,
