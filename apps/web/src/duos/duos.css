@@ -387,7 +387,7 @@
   border: 1px solid var(--line-bright);
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--pal-wood-950) 88%, transparent);
-  font-size: 0.72em;
+  font-size: var(--type-xs-em);
   text-align: center;
   overflow-wrap: anywhere;
 }
