@@ -2387,7 +2387,7 @@ const SHARED_TEST_HELPERS: &[SharedHelpers] = &[
     },
     SharedHelpers {
         home: "e2e/support/layout.ts",
-        names: &["must", "boxes"],
+        names: &["must", "boxes", "overlaps"],
         statics: &[],
         structs: &[],
         dirs: &[COMPONENT_SPECS],
