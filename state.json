@@ -50034,15 +50034,6 @@
       "failures": 0,
       "feedback_since": "2026-12-21T14:34:42Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-21T15:29:30Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State\nDone: predicate + sweep + live_entry guards in again.rs/rematch.rs; tests added in crates/shared/tests/{again,rematch}.rs.\nVerified: fmt, jackioh-shared tests (with --features jackioh-engine/testkit), clippy, spec/patches/comments check all green.\nLeft: nothing; write the report.\n## Log\n- run 2: verified the earlier run's diff and checks.\n",
-        "provider": "claude-8",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null | head -50; git diff origin/main -- crates | head -250\"}\n- Bash: {\"command\": \"cargo fmt -p jackioh-shared && git diff --stat && cargo test -p jackioh-shared --test again --test rematch 2>&1 | tail -30\", \"timeout\": 600000}\n- Bash: {\"command\": \"git status --short; cargo fmt --check && echo fmtok; cargo test -p jackioh-shared 2>&1 | tail -30\", \"timeout\": 900000}\n- Bash: {\"command\": \"cargo test -p jackioh-shared --features jackioh-engine/testkit 2>&1 | grep -E \\\"test result|FAILED|failed|panicked|error\\\" | head -20; cargo clippy -p jackioh-shared --all-targets --feat\u2026\n- Bash: {\"command\": \"cargo jackioh spec check 2>&1 | tail -5; cargo jackioh patches check 2>&1 | tail -5; cargo jackioh comments check 2>&1 | tail -5; ls spec/pending 2>/dev/null | head -3; git status --shor\u2026\n- Bash: {\"command\": \"cat > .bot-notes.md <<'EOF'\\n## State\\nDone: predicate + sweep + live_entry guards in again.rs/rematch.rs; tests added in crates/shared/tests/{again,rematch}.rs.\\nVerified: fmt, jackioh-\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a rematch window that has not opened yet reads closed, in every elapsed check that trusts it\"} --> A clock reading from before a finished match's end now reads as outside the rematch and Play again windows, in all five checks the issue names. The tests \u2026"
-      },
       "interruptions": 0,
       "issue": 8663,
       "kind": "review",
