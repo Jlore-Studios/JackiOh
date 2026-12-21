@@ -45084,6 +45084,13 @@
     "8556": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-21T03:39:49Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "medium",
+        "why": "No hard line holds: the change stays in crates/server (one new store read on the pg and fake backends, three call sites, tests), so it touches no engine rules or AI, needs no migration, and changes well under 40 files."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
