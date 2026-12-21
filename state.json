@@ -50656,6 +50656,8 @@
       }
     },
     "8694": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-21T15:26:49Z",
@@ -50669,8 +50671,11 @@
         "trail": "- Still verifying \u2014 the full check results aren't back yet, so there's nothing conclusive to report. I'll continue once they land.\n- That stash-check-pop sequence is running in the background, so I'll wait for its result before touching the tree again.\n- Density trims are in; waiting on the recheck result to see if we're under the ceiling.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8676 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8676/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files\n- muse: stopping 1 background process still running after the run ended"
       },
       "issue": 8676,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-21T17:06:47Z",
         "from_run": "50833942321",
         "gates": [
           {
@@ -50791,7 +50796,14 @@
         "source": "build",
         "until": "2026-12-21T17:35:16Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-21T17:05:16Z",
+      "run_id": "pending:f75515ed-1797872759",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-21T17:06:47Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -50805,9 +50817,9 @@
   },
   "labels_synced": "8af3bafc6a14f9f3",
   "last_run": {
-    "at": "2026-12-21T17:00:51Z",
+    "at": "2026-12-21T17:06:47Z",
     "url": "",
-    "what": "build #8680 on muse-1"
+    "what": "review #8694 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-21T16:50:23Z",
