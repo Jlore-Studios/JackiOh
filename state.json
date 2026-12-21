@@ -49849,6 +49849,13 @@
     "8678": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-21T15:39:05Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Rule 3 (cross-crate design) doesn't hold. The change is memoization at about nine call sites in apps/web/src/game plus a test, with no engine, AI, migration or cross-crate change, and about 11 files."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
