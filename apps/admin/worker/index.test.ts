@@ -91,7 +91,10 @@ function harness(): { env: Env; site: ReturnType<typeof vi.fn> } {
 const incoming = (path: string, init: RequestInit): Parameters<typeof worker.fetch>[0] =>
   new Request(`${ORIGIN}${path}`, init) as Parameters<typeof worker.fetch>[0];
 
-const call = (env: Env, method: string, path: string): Promise<Response> => worker.fetch(incoming(path, { method }), env);
+/** #8665: the runtime's execution context, which only the traffic route uses. */
+const ctx = { waitUntil: (_work: Promise<unknown>): void => undefined, passThroughOnException: (): void => undefined } as unknown as ExecutionContext;
+
+const call = (env: Env, method: string, path: string): Promise<Response> => worker.fetch(incoming(path, { method }), env, ctx);
 
 describe("the Worker's fetch", () => {
   it("hands an allowed request to the site's Worker as it came: method, path, query, headers and body", async () => {
@@ -100,7 +103,7 @@ describe("the Worker's fetch", () => {
       method: "GET",
       headers: { authorization: "Bearer token-1" },
     });
-    const answer = await worker.fetch(request, env);
+    const answer = await worker.fetch(request, env, ctx);
     expect(await answer.text()).toBe("from the site");
     expect(site).toHaveBeenCalledTimes(1);
     expect(site.mock.calls[0]?.[0]).toBe(request);
@@ -271,7 +274,7 @@ describe("#6022 the awake route needs Cloudflare Access's token", () => {
   }
 
   const awake = (env: Env, headers: Record<string, string> = {}): Promise<Response> =>
-    worker.fetch(incoming(AWAKE_PATH, { method: "GET", headers }), env);
+    worker.fetch(incoming(AWAKE_PATH, { method: "GET", headers }), env, ctx);
 
   it("forwards a request carrying a token Access signed for this application", async () => {
     const certsFetch = accessUp();
