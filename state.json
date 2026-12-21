@@ -72559,6 +72559,10 @@
       "8600": {
         "at": "2026-12-21T07:08:12Z",
         "why": "Confirmed on main: both prompt-submit buttons swallow out-of-range taps (Prompt.tsx:1861-1863,1946-1948) while the count line already states the rule; one shared actions bar surfacing those words extends the R3768000 pattern with no new copy."
+      },
+      "8601": {
+        "at": "2026-12-21T07:08:17Z",
+        "why": "Confirmed on main: Backdrop.tsx:35-41 draws 18 looping particles per half with no shed subscription while motionSlots.ts:237 sheds loops first; freezing past the loops stage with recovery keeps reduced-motion and Low-graphics unchanged."
       }
     },
     "auto_approved": [
