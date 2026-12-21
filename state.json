@@ -49886,7 +49886,8 @@
     "8680": {
       "owner": "muse-4",
       "owner_since": "2026-12-21T15:31:37Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8681": {
       "owner": "muse-4",
@@ -76357,13 +76358,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T14:41:06Z",
-        "number": 4693,
-        "title": "Patch: a GIGA Unit with Crater locks all four of its spanned zones on arrival",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (completed)"
-      },
-      {
         "at": "2026-11-24T09:18:26Z",
         "number": 4688,
         "title": "Patch: spec 56's duplicate number in e2e resolves to spec 59 for board notices overlay",
@@ -77754,6 +77748,13 @@
         "at": "2026-12-21T15:31:51Z",
         "number": 8679,
         "title": "Patch: the AI's redacted-state entry points hold no panic, pinned by a placeholder battery",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-21T15:32:00Z",
+        "number": 8680,
+        "title": "Patch: FvH Bomb and Whisperer of KY are re-proved after the search placeholder fix, for their unban",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
