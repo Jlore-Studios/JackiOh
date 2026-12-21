@@ -459,7 +459,7 @@ fn duos_takes_endings(seed: u32) -> bool {
 /// policy acts (#1572). Duos refuses draws, timeouts, expired disconnects and the R82 setting (B9, B10,
 /// B37, B38), so it sends only the server's ceiling, a seat's concede and, while a seat the game waits on
 /// has its duel list an emote, that emote (R1127, #1695).
-fn duos_endings_action(
+pub(crate) fn duos_endings_action(
     state: &DuosState,
     seats: &[DuosSeat],
     rng: &mut Rng,

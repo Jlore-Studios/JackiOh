@@ -1320,7 +1320,11 @@ fn listed(state: &GameState, seat: PlayerId, keep: fn(&ActionBody) -> bool) -> V
 /// What the endings channel sends at `state` in the policy's place, from which seat, or `None` when the
 /// policy acts. `rng` is the `endings-steps-` stream. An offer, its answer and an emote go only while
 /// `legal_actions` lists them; the rest are the server's, which `reduce` takes from either seat.
-fn endings_action(state: &GameState, player: PlayerId, rng: &mut Rng) -> Option<(PlayerId, ActionBody)> {
+pub(crate) fn endings_action(
+    state: &GameState,
+    player: PlayerId,
+    rng: &mut Rng,
+) -> Option<(PlayerId, ActionBody)> {
     let seats = [player, opponent_of(player)];
     if rng.chance(ENDINGS_END_CHANCE) {
         let seat = *rng.pick(&seats)?;

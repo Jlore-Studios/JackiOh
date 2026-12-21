@@ -137,6 +137,30 @@ fn perf_smoke_times_the_corpus_once() {
             "no live {kind} record in perf-corpus/: {live_names:#?}"
         );
     }
+
+    // #8676: one live endings record per wave; a missing or retired one drops the count below two.
+    let endings: Vec<&(String, Value)> = live
+        .iter()
+        .filter(|(_, record)| record.get("endings") == Some(&Value::Bool(true)))
+        .collect();
+    assert_eq!(endings.len(), 2, "{live_names:#?}");
+    for kind in ["plain", "coop"] {
+        assert!(
+            endings
+                .iter()
+                .any(|(name, record)| record["kind"] == kind && name.starts_with(&format!("{kind}-"))),
+            "no live {kind} endings record in perf-corpus/: {live_names:#?}"
+        );
+    }
+    assert_eq!(
+        corpus["endings"].as_u64(),
+        Some(endings.len() as u64),
+        "{report:#}"
+    );
+    let played = names(&corpus["games"]);
+    for (name, _) in &endings {
+        assert!(played.contains(name), "{report:#}");
+    }
     let plain_seeds: Vec<u64> = live
         .iter()
         .filter(|(_, record)| record["kind"] == "plain")

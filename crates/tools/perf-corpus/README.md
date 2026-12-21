@@ -24,6 +24,7 @@ writes `…-2.json`, `…-3.json` and on when the name is taken.
 | `lastBoards` | `last-boards` alone: each seat's manufactured last board (R417), drawn from the live board pool the day it was pinned and kept literally. |
 | `glitchBoards` | `glitch-boards` alone: the two manufactured Glitch boards (R678), kept literally. |
 | `format` | `format` alone: the format the game is played in (R6369000); it must be the one at the record's seed's slot of `Format::ALL`. |
+| `endings` | One `plain` game and the `coop` game alone: the game takes the fuzz's endings channel (#1572). Skipped when false. |
 | `retired` | Optional: which ids left the catalog, and in which patch. |
 
 The four shape records deal as `golden record --start dealt|last-boards|glitch-boards` and `--format <format>` do, from the gate's own
@@ -35,6 +36,17 @@ Only a kind's own fields may be present, and each of them must be. The corpus pl
 each from its one live record: a game with no live record, a second live record of one game, and a live record of a game no constant
 names each fail the run, naming the file and what to do. The deals are pinned, not the logs: each game is played again from its
 record under its fixed streams on every run, so an engine change still moves the timings.
+
+## The endings-channel games (#8676)
+
+Two records replay their twin's game with the fuzz's endings channel on: the `plain` game of `PERF_SEED_FIRST`
+and the `coop` game of `PERF_COOP_SEED`, each with `"endings": true`. They play from their twin's decks under
+their twin's game, policy and mulligan-order streams plus the channel's steps stream
+(`jackioh-fuzz-endings-steps-<seed>` for the 1v1 game, `jackioh-duos-fuzz-endings-steps-<seed>` for the co-op
+game, as the fuzz waves name them); the choice stream (`endings-`) is never drawn, because the flag replaces
+the draw. Only `plain` and `coop` may set it. A channel variant shares its twin's
+`<kind>-<seed>-<catalogVersion>` stem, so `--pin` writes it under the next free suffix (`…-2.json` while the
+stem is taken, a fresh stem when the catalog version moved on).
 
 ## Adding a record
 
