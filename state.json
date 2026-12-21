@@ -49498,6 +49498,7 @@
       "review_notes": "",
       "run_id": "50821532730",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1355,
       "started_at": "2026-12-21T14:23:55Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -76131,9 +76132,33 @@
         "title": "Patch: one shared M:SS countdown for the queue banner, the inbox and the stats loader",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "sonnet",
+          "provider": "claude-8",
+          "tier": "medium"
+        },
+        "builder": {
+          "family": "muse",
+          "provider": "muse-3"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "05f770b3df72b32d46b1280e05f0e23c51195668",
+        "issue": 8664,
+        "merged_at": "2026-12-21T15:23:14Z",
+        "n": 1355,
+        "pr": 8668,
+        "queued_at": "2026-12-21T15:23:14Z",
+        "sha": "0f639188a7e1149d15fa3942df788358a92f0a89",
+        "status": "queued",
+        "title": "Patch: the dashboard's Complete quest button re-checks its quest before sending",
+        "tries": 0
       }
     ],
-    "count": 1354
+    "count": 1355
   },
   "statistics": {
     "at": "2026-12-21T15:16:32Z"
