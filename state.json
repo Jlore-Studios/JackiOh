@@ -46047,6 +46047,13 @@
     "8589": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-21T06:48:18Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "Not engine rules, AI, cross-crate design, migration, or big: one client hook plus its tests, two files, reusing the existing budget."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
