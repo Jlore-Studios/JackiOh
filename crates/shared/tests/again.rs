@@ -11,6 +11,7 @@ const FINISHED: &str = "finished";
 
 #[test]
 fn r1398000_the_window_runs_from_the_end_to_the_ttl_inclusive() {
+    assert!(!in_again_window(END, END - 1));
     assert!(in_again_window(END, END));
     assert!(in_again_window(END, END + REMATCH_OFFER_TTL_MS));
     assert!(!in_again_window(END, END + REMATCH_OFFER_TTL_MS + 1));
@@ -121,6 +122,29 @@ fn r1398000_an_unanswered_offer_still_pairs_at_the_ttl() {
     late.claim(FINISHED, A1, None, END);
     let past = late.claim(FINISHED, A2, None, END + REMATCH_OFFER_TTL_MS + 1);
     assert!(matches!(past, AgainClaim::Done { answered: None }), "{past:?}");
+}
+
+/// R1398000: a clock before the latest offer is not fresh: a pre-end read sweeps and lapses the
+/// co-op entry, and a fresh offer there starts a new entry instead of meeting the old one.
+#[test]
+fn r1398000_a_pre_end_clock_sweeps_and_lapses_the_coop_entry() {
+    let mut swept = AgainBook::default();
+    swept.claim(FINISHED, A1, None, END);
+    assert_eq!(swept.sweep(END - 1, |_| false), 1);
+    assert!(swept.is_empty());
+
+    let mut read = AgainBook::default();
+    read.claim(FINISHED, A1, None, END);
+    let seen = read.seen(FINISHED, A1, END - 1);
+    assert!(!seen.you_offered && !seen.teammate_offered);
+    assert_eq!(seen.match_id, None);
+    assert!(read.is_empty());
+
+    let mut fresh = AgainBook::default();
+    fresh.claim(FINISHED, A1, None, END);
+    assert_eq!(fresh.claim(FINISHED, A2, None, END - 1), AgainClaim::Done { answered: None });
+    let seen = fresh.seen(FINISHED, A2, END - 1);
+    assert!(seen.you_offered && !seen.teammate_offered);
 }
 
 /// R2092000: publishing keeps the entry holding the claim; a create whose claim it lost remakes it then.
