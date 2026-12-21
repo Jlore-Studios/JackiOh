@@ -44138,6 +44138,7 @@
         "by": "`muse` (medium), `claude` (medium)",
         "sha": "a4e2e6d1a638eac27f7614ddac06f1a81dde425a"
       },
+      "closed_at": "2026-12-21T01:59:36Z",
       "cross_rounds": 0,
       "died": 0,
       "difficulty": "medium",
@@ -44149,6 +44150,7 @@
       "kind": "review",
       "live": "reviewing",
       "merge_owner": "claude-1",
+      "merged": true,
       "pending_request": false,
       "provider": "claude-1",
       "queued_at": "2026-12-21T01:22:49Z",
