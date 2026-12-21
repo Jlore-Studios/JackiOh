@@ -27,6 +27,22 @@ func PrecedentBots(cfg *config.Config) []precedents.Bot {
 	return bots
 }
 
+// ModelNames is every model the subscriptions name (providers.json), which the collected text leaves out.
+func ModelNames(cfg *config.Config) []string {
+	seen := map[string]bool{}
+	var out []string
+	for _, provider := range cfg.Pool.Ordered() {
+		for _, seat := range cfg.Pool.Seats(provider) {
+			if !seen[seat.Model] {
+				seen[seat.Model] = true
+				out = append(out, seat.Model)
+			}
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
 func CmdPrecedents(cfg *config.Config, args *Args) int {
 	switch args.PrecedentsCommand {
 	case "collect":
@@ -45,6 +61,10 @@ func precedentsCollect(cfg *config.Config, args *Args) int {
 		repo = cfg.Repo
 	}
 	found := precedents.Collect(ctx.GH, repo, PrecedentBots(cfg), say)
+	names := ModelNames(cfg)
+	for _, d := range found {
+		d.Scrub(names)
+	}
 	set := &precedents.Set{Repo: repo, CollectedAt: clock.ISO(ctx.Now()), Decisions: found}
 	out := args.Out
 	if out == "" {

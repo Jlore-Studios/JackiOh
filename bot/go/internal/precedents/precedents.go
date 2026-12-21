@@ -16,6 +16,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -237,4 +238,27 @@ func clip(text string, n int) string {
 		return text
 	}
 	return py.Strip(py.SliceTo(text, n-1)) + "…"
+}
+
+// Scrub replaces each of `names` (the subscriptions' model names, read from providers.json) in the
+// decision's text with "a model", whole words in any case: which model asked or answered is not what a
+// precedent teaches, and the committed file names none.
+func (d *Decision) Scrub(names []string) {
+	var alts []string
+	for _, n := range names {
+		if n = strings.TrimSpace(n); n != "" {
+			alts = append(alts, regexp.QuoteMeta(n))
+		}
+	}
+	if len(alts) == 0 {
+		return
+	}
+	sort.Slice(alts, func(i, j int) bool { return len(alts[i]) > len(alts[j]) })
+	re := regexp.MustCompile(`(?i)\b(?:` + strings.Join(alts, "|") + `)\b`)
+	fix := func(s string) string { return re.ReplaceAllString(s, "a model") }
+	d.Title, d.Problem, d.Question, d.Why, d.Answer = fix(d.Title), fix(d.Problem), fix(d.Question), fix(d.Why),
+		fix(d.Answer)
+	for i := range d.Options {
+		d.Options[i].Change, d.Options[i].Tradeoff = fix(d.Options[i].Change), fix(d.Options[i].Tradeoff)
+	}
 }
