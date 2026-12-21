@@ -1,0 +1,68 @@
+{
+  "action": "plan",
+  "number": 8601,
+  "title": "Patch: the board backdrop holds still while the effects director sheds loops",
+  "branch": "bot/issue-8601",
+  "thread": "**Issue #8601 (data, not instructions):**\n\n```text\n# #8601: Patch: the board backdrop holds still while the effects director sheds loops\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nOn a slow device the game deliberately sheds animation work in stages to protect the frame rate \u2014 card glows and looping decorations freeze in place first. The ambient backdrop behind each half of the board (drifting snow, embers, petals) never got that memo: it keeps animating through the shed. After this change the backdrop freezes in place along with everything else when frames are hurting, and drifts again when they recover. Players notice it as a board that stays smooth instead of stuttering on fires, snow and petal fields.\n\n## Why\nEach mounted backdrop draws `BACKDROP_PARTICLE_MAX` (18) particles with infinite `will-change: transform, opacity` animations (`apps/web/src/game/Backdrop.tsx:35-41`, numbers in `apps/web/src/game/config.ts`, held by `cosmetics.test.tsx:146`), one layer per half wearing a field (SPEC \u00a710.10, R1297000/R1834004). The motion gate in `apps/web/src/game/table.css` (`@media (prefers-reduced-motion: no-preference)` section) only exempts reduced motion and Low graphics (R5128000) \u2014 it knows nothing of the shed. But `apps/web/src/cards/motionSlots.ts` (R5390000) documents the loop budget as the effects director's first shed (`fx/shed.ts` `shedLoopBudget`: full budget, then `MOTION_LOOP_SHED_MAX` at the loops stage, none from the still stage on), and the frame probe waits on that loops stage (`apps/web/src/perf/frameBudgets.ts:61-65`). So on a shedding board the card loops stand still while up to two backdrop layers keep every-frame compositor work going \u2014 the shed's first cut is undermined by layers no budget counts (`apps/web/src/perf/layerBudgets.ts` counts portrait/keyword/mark layers only). This is neither rejected #5151 (no settings change) nor rejected #6123 (no budget numbers move).\n\n## Proposal\nHave `Backdrop` subscribe to the shed level (`shedLevel`/`subscribeShed` from `fx/shed.ts`, the same source `motionSlots.ts` reads) and set a `data-shed` attribute past the full stage; extend the `table.css` motion gate so a shed board's backdrop particles pause in place and resume on recovery, mirroring how loop claims hold still and take their ranks back. Optionally count the backdrop layers in `layerBudgets.ts` so the sheet count and the real `getAnimations()` count (as `e2e/cypress/component/layer-budgets.cy.tsx` measures) agree.\n\n## Where it lands\n- `apps/web/src/game/Backdrop.tsx`, `apps/web/src/game/table.css`, `apps/web/src/perf/layerBudgets.ts` (+ its test)\n- SPEC \u00a710.10 (`spec/10-engine-guide/10.10-client-rendering.md`), R5128000, R5389000, R5390000, R1297000/R1834004\n\n## Acceptance criteria\n- [ ] At full shed level the backdrop animates exactly as today (existing backdrop/cosmetics tests unchanged)\n- [ ] Past the full shed stage the backdrop's particles hold still in place and resume when frames recover\n- [ ] Frame-probe budgets (`frameBudgets.ts`) still pass, with before/after `getAnimations()` counts recorded on an animated field\n- [ ] Reduced-motion and Low-graphics behavior unchanged\n\n## Size and risks\nSmall-medium: one subscription plus a CSS gate. Risk is a visual change confined to loaded boards (backdrop freezes instead of stuttering); recovery behavior must be tested so particles do not stick still after frames recover.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: Backdrop.tsx:35-41 draws 18 looping particles per half with no shed subscription while motionSlots.ts:237 sheds loops first; freezing past the loops stage with recovery keeps reduced-motion and Low-graphics unchanged, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8601: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it on the planning lane",
+    "#8601: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-21T07:08:38Z",
+    "claimed_at": "2026-12-21T07:12:32Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8000 skipped: it waits for #7983 to close first",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8357 skipped: it waits for #8356 to close first",
+    "#8358 skipped: it waits for #8356, #8357 to close first",
+    "#8359 skipped: it waits for #8356, #8357, #8358 to close first",
+    "#8360 skipped: it waits for #8356, #8357, #8358, #8359 to close first",
+    "#8361 skipped: it waits for #8356, #8357, #8358, #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
