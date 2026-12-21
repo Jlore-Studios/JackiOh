@@ -73837,6 +73837,10 @@
       "8625": {
         "at": "2026-12-21T09:28:44Z",
         "why": "Confirmed Game.tsx:1231 hardcodes Tap to skip while Space skips (Game.tsx:743-744, shortcuts.ts:22, R2785000), so show the shortcut's label except on touch-only per TOUCH_ONLY_QUERY."
+      },
+      "8626": {
+        "at": "2026-12-21T09:28:49Z",
+        "why": "Confirmed browseEntries (Board.tsx:301-326) builds a face per card while the preview slices to LIST_PREVIEW_MAX=8 (CardList.tsx:166, constants.ts:62) and the sheet mounts a window, so cap-then-build with a before/after crossing count and overscan."
       }
     },
     "auto_approved": [
