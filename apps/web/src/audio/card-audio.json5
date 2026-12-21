@@ -7538,7 +7538,9 @@
       death: { voice: "announcer" },
     },
     "vainglorious-151-1": { // Goo Puddle
-      cast: { voice: "crone" },
+      play: { voice: "crone" },
+      attack: { voice: "crone" },
+      death: { voice: "crone" },
     },
     "vainglorious-152": { // Lorelai
       play: { voice: "elder" },

@@ -293,7 +293,7 @@ mod tests {
     fn tylannt(s: &mut Scenario, lane: i32) {
         s.play(
             TYLANNT,
-            json!({ "zone": lane, "modes": [crate::scripts::stinkyscape::c006_tylannt::EMBARK] }),
+            json!({ "zone": lane, "modes": [crate::scripts::stinkyscape::c006_tylannt::COMPLETE] }),
         );
     }
 

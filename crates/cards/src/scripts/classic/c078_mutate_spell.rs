@@ -552,7 +552,8 @@ mod tests {
             let turn = s.state().turn;
             must(find_instance_mut(s.state_mut(), &mutate), "Mutate Spell").memory.insert(
                 subsystems::ACTIVATIONS_MEMORY_KEY.to_string(),
-                json!({ "turn": turn, "count": ACTIVATE_UNLIMITED_CAP }),
+                // R1751000: per ability, the card holding two since issue #8566.
+                json!({ "turn": turn, "count": ACTIVATE_UNLIMITED_CAP, "abilities": { super::REMOVE_ABILITY: ACTIVATE_UNLIMITED_CAP } }),
             );
 
             assert!(!can_remove(&s));

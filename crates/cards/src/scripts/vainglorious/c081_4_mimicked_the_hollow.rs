@@ -98,7 +98,8 @@ mod tests {
     fn board(radiant: bool, seed: &str, mana: i32) -> Scenario {
         scenario(json!({
             "seed": seed,
-            "p1": { "hand": [THREE, { "def": ID, "radiant": radiant }, FILLER], "mana": mana },
+            // A library, so no fatigue eats the Cry's Armor (R8566003) before the attack it is read on.
+            "p1": { "hand": [THREE, { "def": ID, "radiant": radiant }, FILLER], "library": crate::filler(4), "mana": mana },
             "p2": { "hand": [FILLER], "field": ["stand-in (1) 6/6"] },
         }))
     }

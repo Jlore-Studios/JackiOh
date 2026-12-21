@@ -14852,11 +14852,13 @@ vainglorious-151: # Skaarf
 vainglorious-151-1: # Goo Puddle
   flavour: Step in it once and you will smell it all match.
   voice:
-    cast: Sticky goo, careful!
+    play: Sticky goo, careful!
+    attack: Splish.
+    death: Just a stain now.
   zh:
     name: "黏液池"
-    base: "灵活\n可以在其上堆叠。\n当堆叠在此牌上的单位被攻击时，对其施加燃烧{burn}。"
-    radiant: "灵活\n可以在其上堆叠。\n当堆叠在此牌上的单位被攻击时，对其施加燃烧{burn}。"
+    base: "灵活，不可变，无法攻击，无法守备\n可以在其上堆叠。\n当堆叠在此牌上的单位被攻击时，对其施加燃烧{burn}。"
+    radiant: "灵活，不可变，无法攻击，无法守备\n可以在其上堆叠。\n当堆叠在此牌上的单位被攻击时，对其施加燃烧{burn}。"
 vainglorious-152: # Lorelai
   flavour: She sings the tide in, and the tide takes whoever she points at.
   voice:

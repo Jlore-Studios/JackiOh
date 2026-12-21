@@ -57,7 +57,8 @@ fn r5691005_the_new_stats() {
         // Issue #8566 made Omura 4/12, Radiant 8/36, from 5/15 and 10/30.
         ("stinkyscapeplus-125", [4, 12, 8, 36]),
         ("felinorsvshumans-108", [6, 8, 12, 16]),
-        ("traininggrounds-038", [4, 10, 8, 20]),
+        // Issue #8566 made Tutorial Master 3/8, Radiant 6/16.
+        ("traininggrounds-038", [3, 8, 6, 16]),
         ("stinkyscapeplus-038", [0, 2, 0, 4]),
         ("stinkyscapeplus-165", [3, 9, 6, 18]),
         ("stinkyscapeplus-015", [1, 8, 2, 16]),

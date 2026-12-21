@@ -3810,7 +3810,8 @@ const VAINGLORIOUS: &[SpecRow] = &[
     row("149", "The Kraken", c(4), T::Unit, &[], R::Epic, st(6, 28), st(12, 56)),
     row("150", "Munion Seed", c(1), T::FieldSpell, &[], R::Common, st(1, 1), st(2, 2)),
     row("151", "Skaarf", c(2), T::Unit, &[], R::Rare, st(6, 3), st(12, 6)),
-    row("151.1", "Goo Puddle", c(1), T::FieldSpell, &[G::Token], R::Token, NO_STATS, NO_STATS),
+    // R8566020: a Unit since issue #8566.
+    row("151.1", "Goo Puddle", c(1), T::Unit, &[G::Token], R::Token, st(0, 1), st(0, 2)),
     row("152", "Lorelai", c(3), T::Unit, &[], R::Rare, st(2, 6), st(4, 12)),
     row("153", "Rona", c(3), T::Unit, &[G::Human], R::Rare, st(6, 3), st(12, 6)),
     row("153.1", "Ruptured Ground", c(1), T::Unit, &[G::Token], R::Token, st(0, 5), st(0, 10)),

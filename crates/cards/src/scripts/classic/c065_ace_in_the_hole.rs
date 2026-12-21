@@ -696,7 +696,12 @@ mod tests {
                 assert!(live.error.is_none());
                 assert_eq!(frozen.state, live.state);
                 assert_eq!(frozen.events, live.events);
-                assert_eq!(live.state.rng_cursor, s.state().rng_cursor + 1);
+                // One coin; since issue #8566 the recruit's Buff draws from the rng too (R8566005).
+                let rolled: Vec<Value> =
+                    live.events.iter().map(js).filter(|event| event["type"] == "rolled").collect();
+                assert_eq!(rolled.len(), 1, "{rolled:?}");
+                let upgraded = live.events.iter().map(js).filter(|event| event["type"] == "upgraded").count();
+                assert_eq!(upgraded, 1);
                 let summoned: Vec<Value> =
                     live.events.iter().map(js).filter(|event| event["type"] == "summoned").collect();
                 assert_eq!(summoned.len(), 1, "{summoned:?}");

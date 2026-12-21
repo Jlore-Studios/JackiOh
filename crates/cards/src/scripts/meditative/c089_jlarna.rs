@@ -165,7 +165,8 @@ mod tests {
                 assert_eq!(credit_available(s.state(), P1), 1);
                 s.end_turn();
                 s.expect_in_zone(ID, "field");
-                assert_eq!(spendable_mana(s.state(), P1), s.state().players.p1.mana.current);
+                // The 1 of the 5 not owed is still spendable.
+                assert_eq!(spendable_mana(s.state(), P1), s.state().players.p1.mana.current + 1);
                 s.end_turn();
                 // ...and the instalment p1's refresh takes frees 1 of the limit again. Unused, the
                 // line lapses at that turn's end.

@@ -196,7 +196,7 @@
   "vainglorious-149": "none: its end-of-each-turn attack is the combat's own rows", // The Kraken
   "vainglorious-150": { cast: { motif: "conjure" }, aura: { look: "arcane", scope: "zone" } }, // Munion Seed
   "vainglorious-151": { cry: { motif: "rise" } }, // Skaarf
-  "vainglorious-151-1": { cast: { motif: "conjure" }, aura: { look: "arcane", scope: "zone" } }, // Goo Puddle
+  "vainglorious-151-1": "none: its Burn on an attacked Unit on top is the affliction's own rows", // Goo Puddle
   "vainglorious-152": { activate: { motif: "vanish" } }, // Lorelai
   "vainglorious-153": { trigger: { motif: "conjure" } }, // Rona
   "vainglorious-153-1": "none: its stack-base damage is the combat's own damage rows", // Ruptured Ground
