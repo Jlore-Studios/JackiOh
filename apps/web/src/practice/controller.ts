@@ -11,6 +11,7 @@
 
 import { opponentOf, type ActionBody, type CardDefs, type PlayerId, type PlayerView } from "@jackioh/shared";
 import type { AssaultAction, RunAction } from "@jackioh/run";
+import type { PuzzleVerdict } from "../wire/generated/PuzzleVerdict.ts";
 
 import type { PracticePacing } from "./config.ts";
 import type { PracticeHost } from "./host.ts";
@@ -67,6 +68,11 @@ export type PracticeController = {
   runReport(): Promise<RunAction>;
   /** R4582000: a finished Assault fight's `fightOver`; rejected as the worker refuses it. */
   assaultReport(): Promise<AssaultAction>;
+  /** R8355001: a puzzle's last action taken back, or the puzzle back at its position, even once over; a refusal rejects and changes nothing. */
+  undo(): Promise<void>;
+  reset(): Promise<void>;
+  /** R8355002: a finished puzzle's verdict; rejected as the worker refuses it. */
+  puzzleReport(): Promise<PuzzleVerdict>;
   /** R768000: a kept game's replay, its pages queued like every request; R3976000: with its board's portraits. */
   replaySource(kept: PracticeReplayKept): ReplaySource;
   dispose(): void;
@@ -266,6 +272,31 @@ export function createPracticeController(options: PracticeControllerOptions): Pr
     set({ phase: "failed", thinking: false, failure: unexpected(response) });
   }
 
+  /** R8355001: sent in the `over` phase too; the snapshot it answers reopens the game. */
+  function rewind(type: "undo" | "reset"): Promise<void> {
+    return new Promise<void>((resolve, reject) => {
+      if (disposed || (state.phase !== "playing" && state.phase !== "over")) {
+        reject(new Error(`no practice game to ${type}`));
+        return;
+      }
+      clearTimer();
+      const gen = generation;
+      send({ type }, (response) => {
+        if (disposed || gen !== generation) {
+          reject(new Error(CLOSED_MESSAGE));
+          return;
+        }
+        if (response.type !== "snapshot") {
+          reject(new Error(unexpected(response)));
+          return;
+        }
+        applyTimers(response.timers, gen);
+        applySnapshot(response.snapshot);
+        resolve();
+      });
+    });
+  }
+
   function begin(config: PracticeStartConfig, body: PracticeRequestBody): Promise<boolean> {
     if (disposed) return Promise.resolve(true);
     generation += 1;
@@ -390,6 +421,27 @@ export function createPracticeController(options: PracticeControllerOptions): Pr
           if (response.type !== "assaultReport") reject(new Error(unexpected(response)));
           else if ("action" in response) resolve(response.action);
           else reject(new Error(response.error));
+        });
+      });
+    },
+
+    undo(): Promise<void> {
+      return rewind("undo");
+    },
+
+    reset(): Promise<void> {
+      return rewind("reset");
+    },
+
+    puzzleReport(): Promise<PuzzleVerdict> {
+      return new Promise<PuzzleVerdict>((resolve, reject) => {
+        if (disposed) {
+          reject(new Error(CLOSED_MESSAGE));
+          return;
+        }
+        send({ type: "puzzleReport" }, (response) => {
+          if (response.type === "puzzleReport") resolve(response.verdict);
+          else reject(new Error(unexpected(response)));
         });
       });
     },

@@ -10,7 +10,7 @@ import {
   ts,
   zoneId,
 } from "../../support/testids.ts";
-import type { PlayerId } from "../../support/types.ts";
+import { ensureSeat } from "../../support/hotseat.ts";
 
 const SEED = seedFor("31-counter-74");
 
@@ -18,12 +18,6 @@ const COUNTER_LANE = 2;
 const HONEYPOT_LANE = 3;
 
 type PlayCounts = { game: number; turn: number };
-
-function ensureSeat(player: PlayerId): void {
-  cy.jackioh().then((handle) => {
-    if (handle.seat !== player) cy.handOver();
-  });
-}
 
 function playCounts(): Cypress.Chainable<PlayCounts> {
   return cy.gameState().then((state) => {

@@ -17,10 +17,11 @@ import { FULL_ARTS_OF_CARD, FullArtShown, OwnCopy, fullArtPickOf, type FullArtTi
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "../../../apps/web/src/cards/settings.ts";
 import { __resetSettingsForTests, writeSettings } from "../../../apps/web/src/settings/index.ts";
 import { realTimePasses } from "../../support/noFixedWait.ts";
+import { PIXEL_DELTA_MIN, SAMPLE_INSET_PX, SAMPLE_STEP_PX, pixelAt, screenshot } from "../../support/pixels.ts";
+import type { Point, Shot } from "../../support/pixels.ts";
+import { must } from "../../support/layout.ts";
 
 type CardDef = (typeof CATALOG)[string];
-type Point = { x: number; y: number };
-type Shot = { width: number; height: number; data: Uint8ClampedArray; scale: number };
 
 /** Felinor Flagbearer: a Unit printed Legendary, whose face wears no moving rarity foil. */
 const CARD = "classicplus-046";
@@ -31,20 +32,10 @@ const MOVING_TIERS = TIERS.filter((tier) => tier !== "Epic");
 const FACE_WIDTH = 220;
 /** The time between the two screenshots: shorter than every beat's loop, longer than a frame. */
 const ART_SAMPLE_GAP_MS = 900;
-/** The grid the art windows are sampled on, in CSS pixels, and the inset from their edges. */
-const SAMPLE_STEP_PX = 6;
-const SAMPLE_INSET_PX = 3;
-/** A channel must move this much for a point to count as changed: more than compression noise. */
-const PIXEL_DELTA_MIN = 4;
 /** The share of a moving art window's points that must change between the shots. */
 const MOVING_SHARE_MIN = 0.01;
 /** Enough room for the faces to mount, the art to draw and the moving pictures to load. */
 const SETTLE_TIMEOUT_MS = 8_000;
-
-function must<T>(found: T | null | undefined, what: string): T {
-  if (found === null || found === undefined) throw new Error(`no ${what}`);
-  return found;
-}
 
 /** The pick that shows `tier` of the card's full arts. */
 function pickFor(tier: FullArtTier): boolean | string {
@@ -65,42 +56,6 @@ function Faces() {
       </div>
     </OwnCopy>
   );
-}
-
-/** The viewport as Chrome painted it, decoded to RGBA, with the device pixels per CSS pixel; animations left running. */
-function screenshot(name: string): Cypress.Chainable<Shot> {
-  let path = "";
-  return cy
-    .screenshot(name, {
-      capture: "viewport",
-      overwrite: true,
-      disableTimersAndAnimations: false,
-      onAfterScreenshot: (_el, props) => {
-        path = props.path;
-      },
-    })
-    .then(() => cy.readFile(path, null))
-    .then((bytes: Uint8Array) => cy.window().then((win) => ({ bytes, innerWidth: win.innerWidth })))
-    .then(({ bytes, innerWidth }) =>
-      cy.wrap(
-        (async (): Promise<Shot> => {
-          const bitmap = await createImageBitmap(new Blob([new Uint8Array(bytes)], { type: "image/png" }));
-          const canvas = document.createElement("canvas");
-          canvas.width = bitmap.width;
-          canvas.height = bitmap.height;
-          const ctx = canvas.getContext("2d");
-          if (ctx === null) throw new Error("this browser has no 2D canvas");
-          ctx.drawImage(bitmap, 0, 0);
-          return { width: bitmap.width, height: bitmap.height, data: ctx.getImageData(0, 0, bitmap.width, bitmap.height).data, scale: bitmap.width / innerWidth };
-        })(),
-        { log: false },
-      ),
-    );
-}
-
-function pixelAt(shot: Shot, { x, y }: Point): [number, number, number] {
-  const at = (Math.round(y * shot.scale) * shot.width + Math.round(x * shot.scale)) * 4;
-  return [shot.data[at] ?? -1, shot.data[at + 1] ?? -1, shot.data[at + 2] ?? -1];
 }
 
 /** The points of each tier's art window, on the sampling grid. */

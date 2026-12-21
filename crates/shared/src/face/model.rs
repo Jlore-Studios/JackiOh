@@ -30,6 +30,7 @@ use super::fused::{
 };
 use super::glitch::{glitch_def, glitch_words};
 use super::glossary::{glossary_for, state_terms};
+use super::heroic;
 use super::long::long_words;
 use super::power::{
     HEROIC_POWER_ID, VANILLA_TEXT, concealed_in_play, concealed_text, power_text, printed_values,
@@ -41,11 +42,13 @@ use super::spans::{Dressing, rich};
 use super::state::{BadgeFacts, state_badges};
 use super::text::{Text, copied_text};
 use super::tuning::{
-    LiveNumbers, MINUS, as_host, face_tuning, filled_face_text, filled_text, with_part_numbers,
+    LiveNumbers, MINUS, as_host, face_tuning, filled_face_text, filled_text, filled_text_of,
+    with_part_numbers,
 };
 use super::types::{
-    CostTone, DefMap, EquippedFace, FaceCost, FaceCredits, FaceModel, FaceSource, FaceStats, Grew, InPlay,
-    LiveStats, Mention, QuestBox, StarshipFace, StarshipPieceRef, StatTone, TagChip, TuningChip,
+    CostTone, DefMap, EquippedFace, FaceCost, FaceCredits, FaceModel, FaceSource, FaceStats, GlossaryEntry,
+    Grew, HeroicOption, InPlay, LiveStats, Mention, QuestBox, StarshipFace, StarshipPieceRef, StatTone,
+    TagChip, TuningChip,
 };
 use super::words::Words;
 
@@ -147,6 +150,46 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
         (_, def) => def,
     };
     let radiant = source.radiant;
+    // R8395000: a Heroic face prints its names and its kept options' lines.
+    let kept_keys: Option<&[String]> =
+        heroic::kept_keys(source.in_play.as_ref().and_then(|play| play.heroic.as_ref()));
+    let english_text: Option<(String, String)> = filled
+        .as_ref()
+        .map(|filled| (filled.base.text.clone(), filled.radiant.text.clone()));
+    let mut heroic_options: Vec<HeroicOption> = Vec::new();
+    let def = def.map(|mut def| {
+        let Some((english_base, english_radiant)) = &english_text else {
+            return def;
+        };
+        let (own, english) = if radiant {
+            (&def.radiant.text, english_radiant)
+        } else {
+            (&def.base.text, english_base)
+        };
+        let options = heroic::options_of(own, english);
+        if options.is_empty() {
+            return def;
+        }
+        let kept: Vec<usize> = options
+            .iter()
+            .enumerate()
+            .filter(|(_, option)| kept_keys.is_some_and(|keys| keys.contains(&option.key)))
+            .map(|(at, _)| at)
+            .collect();
+        if kept_keys.is_none() {
+            let values = source.in_play.as_ref().and_then(|play| play.params.as_ref());
+            heroic_options = options
+                .into_iter()
+                .map(|option| HeroicOption {
+                    words: filled_text_of(&def, &option.words, radiant, values).0,
+                    ..option
+                })
+                .collect();
+        }
+        def.base.text = heroic::shown_text(&def.base.text, &kept);
+        def.radiant.text = heroic::shown_text(&def.radiant.text, &kept);
+        def
+    });
     let printed: Option<&CardFace> = def
         .as_ref()
         .map(|def| if radiant { &def.radiant } else { &def.base });
@@ -258,6 +301,12 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
     } else {
         None
     };
+    // R8395000: the reminders also cover the words of the options the face does not print.
+    let english_option_words: Vec<String> = english
+        .as_ref()
+        .and_then(|face| face.heroic_options.as_ref())
+        .map(|options| options.iter().map(|option| option.words.clone()).collect())
+        .unwrap_or_default();
     let english = english.map(|face| (face.name, face.text.full));
 
     let glitch = is_glitch(&source.def_id);
@@ -395,9 +444,18 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
         created,
         evolved,
     });
-    let english_chars: Vec<char> = english
+    let mut english_chars: Vec<char> = english
         .as_ref()
         .map_or_else(|| text.full.clone(), |(_, text)| text.chars().collect());
+    let hidden_words = if chinese {
+        english_option_words
+    } else {
+        heroic_options.iter().map(|option| option.words.clone()).collect()
+    };
+    for words in hidden_words {
+        english_chars.push('\n');
+        english_chars.extend(words.chars());
+    }
     let kinds: Vec<KeywordKind> = keywords.iter().map(Keyword::kind).collect();
     let states = state_terms(
         brittle,
@@ -405,7 +463,15 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
         &enchantments,
         animated.map(|animated| animated.home),
     );
-    let glossary = glossary_for(&english_chars, &kinds, &states, chinese);
+    let mut glossary = glossary_for(&english_chars, &kinds, &states, chinese);
+    glossary.extend(heroic_options.iter().map(|option| GlossaryEntry {
+        id: format!("Heroic option {}", option.key),
+        label: option.name.clone(),
+        rule: option.words.clone(),
+        section: "§6.3".to_string(),
+        row: None,
+        tip: true,
+    }));
 
     // The formula values the face prints (R280): only beside its own words.
     let face_values: Vec<PreviewValue> = if prints_its_text { values } else { Vec::new() };
@@ -429,7 +495,9 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
         None
     } else {
         short_form_of(&source.def_id, radiant).map(|form| match in_language(form, chinese) {
-            ShortForm::Written { .. } if !prints_the_catalog_text(filled.as_ref(), radiant) => {
+            ShortForm::Written { .. }
+                if kept_keys.is_some() || !prints_the_catalog_text(filled.as_ref(), radiant) =>
+            {
                 ShortForm::Clamp
             }
             form => form,
@@ -652,6 +720,7 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
         tag_chips,
         badges,
         glossary,
+        heroic_options: (!heroic_options.is_empty()).then_some(heroic_options),
         chinese: english.as_ref().map(|_| true),
         flagged: (source.chinese == Some(true)).then_some(true),
         english_name: english.as_ref().map(|(name, _)| name.clone()),

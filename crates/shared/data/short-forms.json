@@ -711,22 +711,6 @@
         "en": "Animated on your turn, Pierce\nAttacks give +{gain} Attack; the third, Ignores Taunt.\nChoose one: First Strike, Rush and Frenzy; or Equip."
       }
     },
-    "vainglorious-038": {
-      "base": {
-        "en": "Heroic: Reizan, Shingetsu, Tsukuyomi or Unguarded.\nMighty once you've been Unlucky {unlucky|time|times} in hand."
-      },
-      "radiant": {
-        "en": "Heroic: Reizan, Shingetsu, Tsukuyomi or Unguarded.\nMighty once you've been Unlucky {unlucky|time|times} in hand."
-      }
-    },
-    "vainglorious-044": {
-      "base": {
-        "en": "Heroic: Captain of the Guard, Merciless Pursuit, Stormguard or Blast Tremor.\nMighty: Tribute {tribute}.\nWhen this attacks, Freeze and Vanilla its target."
-      },
-      "radiant": {
-        "en": "Heroic: Captain of the Guard, Merciless Pursuit, Stormguard or Blast Tremor.\nMighty: Tribute {tribute}.\nWhen this attacks, Freeze and Vanilla its target."
-      }
-    },
     "vainglorious-054": {
       "base": {
         "en": "Heroic: Melodious Tune, Harmony, Discord or Power Ballad.\nMighty: Discard your hand.\nCry: Immune until your next turn. Add {notes} random Notes.",
@@ -818,10 +802,10 @@
     },
     "vainglorious-096-1": {
       "base": {
-        "en": "Indestructible, Immutable\nHeroic: Jade Beauty; Drone Battleship; Toxopid and its Cry; or {tokens|Terminus token|Terminus tokens}.\nMighty at an empty deck.\nCry: Exile all your cards."
+        "en": "Indestructible, Immutable\nHeroic: Verdant Aria, Starlight Sonata, Iron Requiem or Static Lullaby.\nMighty at an empty deck.\nCry: Exile all your cards."
       },
       "radiant": {
-        "en": "Indestructible, Immutable\nHeroic: Jade Beauty; Drone Battleship; Toxopid and its Cry; or {tokens|Terminus token|Terminus tokens}.\nAlways Mighty.\nCry: Exile all your cards."
+        "en": "Indestructible, Immutable\nHeroic: Verdant Aria, Starlight Sonata, Iron Requiem or Static Lullaby.\nAlways Mighty.\nCry: Exile all your cards."
       }
     },
     "vainglorious-096-2": {
@@ -838,14 +822,6 @@
       },
       "radiant": {
         "en": "Evasive, Rush, Ranged, Pierce\nDisciple of Yates: Radiant Yates; {mice|Radiant MOUSE|Radiant MOUSEs} for them. If Mighty, instead {damage} to enemies, a MOUSE a turn."
-      }
-    },
-    "vainglorious-106": {
-      "base": {
-        "en": "Flying, Ranged\nHeroic: Move to any zone; Windfury, Freezes; {sigilTurns|turn|turns}: {damage} to a lane's enemies, heal {heal}; or Vanilla around it.\nMighty after 3 Books cast."
-      },
-      "radiant": {
-        "en": "Flying, Ranged\nHeroic: Move to any zone; Windfury, Freezes; {sigilTurns|turn|turns}: {damage} to a lane's enemies, heal {heal}; or Vanilla around it.\nMighty after a Book cast."
       }
     },
     "vainglorious-107": {
@@ -915,14 +891,6 @@
     "vainglorious-167": {
       "radiant": {
         "en": "Summon Radiant Bot Loser and Bot Mobile Loser. Add Radiant Kestrel, Ringo, Baptiste, SAW, Viola and Vox."
-      }
-    },
-    "vainglorious-177": {
-      "base": {
-        "en": "Flashback\nHeroic: {damage} to {hits|random enemy Unit|random enemy Units}, survivors Frozen or Fragile; +{buff}/+{buff}, Divine Shield; or Reborn, a Death.\nMighty when Flashbacked."
-      },
-      "radiant": {
-        "en": "Disenchant, Flashback\nHeroic: {damage} to {hits|random enemy Unit|random enemy Units}, survivors Frozen or Fragile; +{buff}/+{buff}, Divine Shield; or Reborn, a Death.\nMighty when Flashbacked."
       }
     },
     "vainglorious-179": {
@@ -1101,26 +1069,12 @@
     "felinorsvshumans-112 radiant",
     "stinkyscapeplusplus-042 base",
     "stinkyscapeplusplus-042 radiant",
-    "vainglorious-038 base",
-    "vainglorious-038 radiant",
-    "vainglorious-044 base",
-    "vainglorious-044 radiant",
-    "vainglorious-054 base",
-    "vainglorious-054 radiant",
-    "vainglorious-069 base",
-    "vainglorious-069 radiant",
     "vainglorious-080-5 base",
     "vainglorious-080-5 radiant",
-    "vainglorious-096-1 base",
-    "vainglorious-096-1 radiant",
     "vainglorious-097 base",
     "vainglorious-097 radiant",
-    "vainglorious-106 base",
-    "vainglorious-106 radiant",
     "vainglorious-123 radiant",
     "vainglorious-124 radiant",
-    "vainglorious-177 base",
-    "vainglorious-177 radiant",
     "vainglorious-190 base",
     "vainglorious-190 radiant",
     "vainglorious-191 base",

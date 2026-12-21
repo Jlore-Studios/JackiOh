@@ -5,6 +5,7 @@ import type { CardMark } from "./CardMark";
 import type { CardType } from "./CardType";
 import type { CopiedTextView } from "./CopiedTextView";
 import type { Enchantment } from "./Enchantment";
+import type { HeroicView } from "./HeroicView";
 import type { Keyword } from "./Keyword";
 import type { PreviewValue } from "./PreviewValue";
 import type { QuestView } from "./QuestView";
@@ -30,4 +31,4 @@ rank?: number, params?: { [key in string]: number },
 /**
  * R8393000: `CardView.spell_damage`.
  */
-spellDamage?: number, tuning?: Tuning, enchantments?: Array<Enchantment>, marks?: Array<CardMark>, quest?: QuestView, copies?: CopiedTextView, animated?: AnimatedView, berserk?: boolean, frozen?: boolean, slumber?: Slumber, frozenForever?: boolean, starship?: StarshipMemory, grants?: Array<string>, attackReason?: string, switchReason?: string, tallies?: Array<TallyView>, playReason?: string, };
+spellDamage?: number, tuning?: Tuning, enchantments?: Array<Enchantment>, marks?: Array<CardMark>, quest?: QuestView, copies?: CopiedTextView, animated?: AnimatedView, berserk?: boolean, frozen?: boolean, slumber?: Slumber, frozenForever?: boolean, starship?: StarshipMemory, grants?: Array<string>, attackReason?: string, switchReason?: string, tallies?: Array<TallyView>, playReason?: string, heroic?: HeroicView, };

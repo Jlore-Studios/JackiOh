@@ -663,13 +663,34 @@ Cypress.Commands.add("usePower", (options: ActOptions = {}) => {
 
 // Reading a seat's piles, and getting to a turn
 
-type SidePeek = {
-  hand?: { id: string; defId: string }[];
-  units?: ({ id: string }[] | null)[];
+/** A card a seat holds, as `window.__jackioh.state` lists it. */
+export type Held = { id: string; defId: string; radiant?: boolean; costMod?: number };
+/** A unit on the field. */
+export type FieldUnit = Held & {
+  damage?: number;
+  buffs?: { attack: number; health: number };
+  summonedTurn?: number;
+  exertion?: { attacked: boolean };
+};
+/** What a spec reads of a seat off the dev handle's state; every field is optional, since it is cast, not parsed. */
+export type SidePeek = {
+  hero?: { health: number };
+  mana?: { current: number; max: number };
+  hand?: Held[];
+  library?: Held[];
+  units?: (FieldUnit[] | null)[];
+  backrow?: (Held | null)[];
+  graveyard?: { defId: string }[];
+  turnsStarted?: number;
 };
 
-function peek(state: GameStateLike, player: PlayerId): SidePeek {
+/** Engine peeks choose actions; player-visible assertions use `viewFor` (CLAUDE.md rule 7). */
+export function peek(state: GameStateLike, player: PlayerId): SidePeek {
   return state.players[player] as SidePeek;
+}
+
+export function handOf(state: GameStateLike, player: PlayerId): Held[] {
+  return peek(state, player).hand ?? [];
 }
 
 /**

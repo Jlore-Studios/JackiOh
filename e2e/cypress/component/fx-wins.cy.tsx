@@ -4,17 +4,13 @@
 // overlay shows and nothing of the piece is left. Its screenshots are the pull request's pictures.
 // Run: E2E_COMPONENT_PORT=5282 pnpm --dir e2e test:component --spec cypress/component/fx-wins.cy.tsx
 
-import { CATALOG } from "@jackioh/cards";
 
-import { CatalogContext, lookupFromDefs } from "../../../apps/web/src/game/catalog.ts";
-import Game from "../../../apps/web/src/game/Game.tsx";
 import { WIN_CARDS, WIN_PIECES } from "../../../apps/web/src/fx/wins/index.ts";
 import { fullBoardView, withEvents } from "../../../apps/web/src/test/fixtures.ts";
+import { mountShown } from "../../support/fxLayer.tsx";
 
-type PlayerView = ReturnType<typeof fullBoardView>;
 type GameEvent = Parameters<typeof withEvents>[1][number];
 
-const LAYER = '[data-testid="fx-layer"]';
 const FX_DOM = '[data-testid="fx-dom"]';
 const GAME = '[data-testid="game"]';
 const RESULT = '[data-testid="result-overlay"]';
@@ -27,23 +23,6 @@ const VIEWPORTS = [
 /** Each card's real ending: "its controller loses" is the other seat's win. */
 const LOSES = new Set(["stinkyscape-004-4", "stinkyscapeplus-t-alnilam", "felinorsvshumans-082"]);
 const REASONS: Readonly<Record<string, "won-by-effect" | "alt-win" | "fled">> = { "meditative-020": "alt-win", "stinkyscape-148-1": "fled" };
-
-/** Mounts the board, then the view the game ended in over it (fx-terminus.cy.tsx's `mountShown`). */
-function mountShown(initial: PlayerView, shown: PlayerView): void {
-  const lookup = lookupFromDefs(CATALOG);
-  const noop = (): void => undefined;
-  const board = (view: PlayerView) => (
-    <CatalogContext.Provider value={lookup}>
-      <div className="app-shell app-shell--wide">
-        <Game view={view} legal={[]} onAction={noop} />
-      </div>
-    </CatalogContext.Provider>
-  );
-  cy.mount(board(initial)).then(({ rerender }) => {
-    cy.get(LAYER).should("have.attr", "data-fx", "on");
-    cy.then(() => rerender(board(shown)));
-  });
-}
 
 describe("R7053000 the win pieces play at desktop size and on a phone", () => {
   for (const viewport of VIEWPORTS) {

@@ -199,6 +199,10 @@ never state, so a hidden card cannot be named by it.
 - **What the rules box prints** is decided here too: `text` (the whole), `short` (a card's short form, issues
   #814 and #1017: `data/short-forms.json`), `summit` (the Summit's header and the next Ascent line), `questBox`
   (a Quest's one stage, R2450000) and `clamp`. Whether the text fits its box is the client's layout.
+- **A Heroic face** (R8395000) prints its `Heroic:` line and not its options' lines, except the lines of the
+  options a card on the field kept (`InPlay.heroic`, R5865403). The words of the others are `heroicOptions` (a
+  `key`, the `name` and the `words`, from the catalog text, `face/heroic.rs`), which the inspect glossary reads
+  (the Heroic choice's words are `MODE_TEXT`'s, held to the same catalog lines by `modeText.test.ts`).
 - **A long description** (`long`, R5693000) is a shorthand card's rules in whole sentences, for the detail view:
   `data/long-texts.json` by card id, filled and marked as `text` is, on a collection face printing the build's
   catalog text only (`face/long.rs`, which says how to write one). `long_text_problems` is its check: an unknown
@@ -466,6 +470,7 @@ step(host, event, now) -> (host, outputs)
 | `timerFired` | R1563006: a timer the machine set came due (its key and id); the human's question sequence ran out, so the question still open is answered Stop (R1184001) as the human's action, `h<n>`. A timer taken back or replaced does nothing |
 | `fold` | an action of a game already played, under its own nonce and seat: a save resumed (R668), a claim checked (R2560000) |
 | `replays`, `claim`, `runReport`, `debug` | kept games are listed and opened only once the game is over (R768); the finished game's claim (R1303000); a run fight's report (DR14); the raw game, dev builds only |
+| `undo`, `reset`, `puzzleReport` | R8355001: a puzzle's position folded again without its last accepted action, or with none (either reopens a finished puzzle); R8355002: a finished puzzle's verdict |
 
 | Output | What the host does |
 | --- | --- |
@@ -478,6 +483,12 @@ step(host, event, now) -> (host, outputs)
 | `keep` | R768: append a finished free game (or R5125000's Assault fight) to the kept ones, keep the newest `keep` of them (`PRACTICE_REPLAYS_KEPT`) |
 | `finished`, `voided` | the game's end with what a store must record: the human's result, turns, the human's actions (for the economy's XP, R1302004), the AI's moves, the board the human takes (R508), the final hash; or R679's void, which records nothing |
 | `claim`, `runReport`, `debug`, `failed` | the answers to the events of those names, and the reason an event was refused (nothing changed) |
+| `puzzleReport` | R8355002: the judge's `Verdict` on a finished puzzle's log (`jackioh_run::puzzle::judge`) |
+
+R8355000: a config with `puzzle` builds the puzzle's game from its position under the puzzle's catalog version
+(R767000; `catalog` names it, and each step and `snapshot_now` runs under it), never dealt; the solver is the
+position's active player. It has no AI seat (no `decide`, `aiTurn` and `decided` refused: a Survive puzzle's enemy
+turn plays inside Submit) and writes no `save`, `keep` or `lethal`.
 
 What the machine decides: how the game is dealt (`deal.rs`: the human's deck, a list or the random deck dealt
 on `"{seed}:human-deck"` leaning as asked and counted dealt, R433, R1373, R924000; the AI's on

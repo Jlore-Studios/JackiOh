@@ -852,6 +852,8 @@ keeps behind its opaque `EngineState` brand.
 #[wasm_bindgen] pub fn init();                                                     // panic hook + jackioh_cards::register_all()
 #[wasm_bindgen] pub fn catalog() -> String;                                        // CardDefs JSON
 #[wasm_bindgen] pub fn catalog_version() -> String;
+#[wasm_bindgen] pub fn catalog_at(version_json: &str) -> String;                   // R8355000: CardDefs for the build's or a carried version, or null
+#[wasm_bindgen] pub fn puzzle_judge(puzzle_json: &str, log_json: &str) -> String;  // R8355002: jackioh_run::puzzle::judge's PuzzleVerdict
 #[wasm_bindgen] pub fn create_game(args_json: &str) -> String;                     // GameState
 #[wasm_bindgen] pub fn begin_game(state_json: &str) -> String;                     // ReduceResult
 #[wasm_bindgen] pub fn reduce(state_json: &str, action_json: &str) -> String;      // ReduceResult
@@ -921,7 +923,7 @@ with the route it missed, a body that arrives still compressed),
 `apps/web/src/test/setup.ts`), and one typed function for each binding the client calls that parses and stringifies, named
 as the TS engine named it (`createGame`, `reduce`, `legalActions`, `viewFor`, `hashState`, `fold`,
 `lastBoardFor`, `seatPlayedBy`, `aiToAct`, `decide`, `buildAiDeck`, `registeredCatalog`,
-`dealEmoteHand`, `combatForecast` (R3100000: the normal module's own, as the Duos bindings are), `game_log` (#3108: the game log's lines, the normal module's own too), …).
+`dealEmoteHand`, `catalogAt` and `puzzleJudge` (R8355000, R8355002), `combatForecast` (R3100000: the normal module's own, as the Duos bindings are), `game_log` (#3108: the game log's lines, the normal module's own too), …).
 `apps/web/src/main.tsx` starts `loadWasm()` at boot, and its `EngineGate` holds every screen that
 calls the engine until it resolves (#778; the deck builder calls the validator synchronously);
 `practice.worker.ts` awaits it before handling a message.

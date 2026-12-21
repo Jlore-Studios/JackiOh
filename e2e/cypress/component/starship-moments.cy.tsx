@@ -34,6 +34,8 @@ import { CatalogContext, lookupFromDefs } from "../../../apps/web/src/game/catal
 import Game from "../../../apps/web/src/game/Game.tsx";
 import { __resetSettingsForTests, resetSettings, writeSettings } from "../../../apps/web/src/settings/index.ts";
 import { baseView, dormantStarship, emptySide, unit, withEvents } from "../../../apps/web/src/test/fixtures.ts";
+import { CANVAS, LAYER } from "../../support/fxLayer.tsx";
+import { litNear } from "../../support/fxLayer.tsx";
 
 type PlayerView = ReturnType<typeof baseView>;
 type UnitView = ReturnType<typeof unit>;
@@ -56,8 +58,6 @@ const SHOT_COUNT = 8;
  */
 const CAPTURES = Cypress.browser.name !== "electron";
 
-const LAYER = '[data-testid="fx-layer"]';
-const CANVAS = '[data-testid="fx-canvas"]';
 const FX_DOM = '[data-testid="fx-dom"]';
 const GAME = '[data-testid="game"]';
 const SKIP_HINT = '[data-testid="set-piece-skip"]';
@@ -158,26 +158,6 @@ function board(ship: UnitView | null, others: readonly UnitView[] = []): PlayerV
 type Mounted = { el: HTMLElement; boxes: Readonly<Record<string, DOMRect | null>> };
 /** What a scene caught: every DOM cue that mounted, and whether the canvas lit round its target. */
 type Caught = { mounted: Mounted[]; lit: boolean; stop: () => void };
-
-/** Whether the canvas holds a lit pixel within `margin` of `box` (fx-layer.cy.tsx's). */
-function litNear(canvas: HTMLCanvasElement, box: DOMRect, margin: number): boolean {
-  const ctx = canvas.getContext("2d");
-  if (ctx === null) return false;
-  const rect = canvas.getBoundingClientRect();
-  if (rect.width === 0 || rect.height === 0) return false;
-  const sx = canvas.width / rect.width;
-  const sy = canvas.height / rect.height;
-  const x0 = Math.max(0, Math.floor((box.left - margin - rect.left) * sx));
-  const y0 = Math.max(0, Math.floor((box.top - margin - rect.top) * sy));
-  const x1 = Math.min(canvas.width, Math.ceil((box.right + margin - rect.left) * sx));
-  const y1 = Math.min(canvas.height, Math.ceil((box.bottom + margin - rect.top) * sy));
-  if (x1 <= x0 || y1 <= y0) return false;
-  const data = ctx.getImageData(x0, y0, x1 - x0, y1 - y0).data;
-  for (let i = 3; i < data.length; i += 4) {
-    if ((data[i] ?? 0) > 0) return true;
-  }
-  return false;
-}
 
 type PlayOptions = {
   /** The layer's state once mounted: "off" under Reduce Motion, which draws still cues only. */

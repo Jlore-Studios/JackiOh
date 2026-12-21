@@ -399,6 +399,13 @@ pub struct AiSearch {
     pub expensive_def_ids: &'static [&'static str],
     /// Nodes a Play of an `expensive_def_ids` card pays beyond the one every `simulate` takes.
     pub expensive_def_nodes: i32,
+    /// R8417000: the `expensive_def_ids` cards whose ranking also tries every ranked card for a play (R7407000's
+    /// `playableFirst` deal: C+ #27 Zephrys Zealotism). A fused card holding one counts (`stands_for_any`).
+    /// Test-pinned: each is an `expensive_def_ids` card.
+    pub playable_first_def_ids: &'static [&'static str],
+    /// R8417000: the nodes a Play, reveal or unpaid cast of a `playable_first_def_ids` card pays on top of
+    /// `expensive_def_nodes`, sized from the sweep of 2026-12-15's replays.
+    pub playable_first_nodes: i32,
     /// R5679000: cards whose Start of turn ranks every shipped card (S #147.2 Wardrum Blob, VG #83): a step that
     /// starts a turn pays `expensive_def_nodes` for each its player's field holds.
     /// Test-pinned: a Start of turn on each face; and every catalog card with one on each face is listed or
@@ -534,6 +541,8 @@ pub const AI_SEARCH: AiSearch = AiSearch {
     fat_budget_nodes: 600,
     expensive_def_ids: &["core-097", "classicplus-027"],
     expensive_def_nodes: 100,
+    playable_first_def_ids: &["classicplus-027"],
+    playable_first_nodes: 100,
     turn_scorer_def_ids: &["stinkyscape-147-2", "vainglorious-083"],
     memo_steps: 8,
     ai_turn_trap_ids: &["core-096"],
@@ -1019,7 +1028,9 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ("stinkyscapeplusplus-022", CLEARED_2026_12_08),
     (
         "vainglorious-004-4",
-        "unjudged: its Activate Attack came in #7780 (2026-12-16), after sweep-2026-12-15.md, so no sweep flag lists it yet",
+        "a token VG #4 Mobile Losers and VG #166 Roll Lock: Support summon onto the field without Rush, so its \
+         Activate Attack waits on an attack it does not have the turn it lands (R5865208), the turn a listing \
+         reads; Hard casts Mobile Losers by its text: vg_r_losers_shop.rs's scene (R7995000)",
     ),
     (
         "vainglorious-011",
@@ -2286,7 +2297,12 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-093", DISCOUNT_OFF_PLAY),
     ("vainglorious-097-1", DISCOUNT_OFF_PLAY),
     ("vainglorious-097-2", DISCOUNT_OFF_PLAY),
-    ("vainglorious-099", VG_STUB_UNJUDGED),
+    (
+        "vainglorious-099",
+        "its \"the others cost (1) less\" lands as one of its Items is Disenchanted (R7780004), a step of its own the \
+         search weighs as a candidate (R7760022) and discount_played never reads, so a listing would mark no line; \
+         Hard casts Glory and Disenchants an Item to afford another: vg_r_losers_shop.rs's scenes (R7995002)",
+    ),
     (
         "vainglorious-100",
         "its (0) Item lands on the play itself, read at the better of holding and playing it (R7321001), and Hard \
@@ -4433,6 +4449,17 @@ mod tests {
             assert!(
                 either_face_reads(id, perfect),
                 "expensive_def_ids lists {id}, whose text says no \"perfect\""
+            );
+        }
+    }
+
+    /// R8417000: a playable-first charge is paid only on top of a ranking's.
+    #[test]
+    fn every_playable_first_card_is_an_expensive_card() {
+        for id in AI_SEARCH.playable_first_def_ids {
+            assert!(
+                AI_SEARCH.expensive_def_ids.contains(id),
+                "playable_first_def_ids lists {id}, which expensive_def_ids does not"
             );
         }
     }
