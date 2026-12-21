@@ -5,7 +5,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { resetVisibility, setVisibility } from "../../test/setup.ts";
 import { FIGHT_TIMER_TICK_MS } from "./config.ts";
-import { RunTimer, formatRunTime } from "./RunTimer.tsx";
+import { formatElapsedTime } from "../elapsed.ts";
+import { RunTimer } from "./RunTimer.tsx";
 import { fightTestid } from "./testids.ts";
 
 const T0 = Date.UTC(2026, 10, 1, 20, 0, 0);
@@ -17,13 +18,13 @@ afterEach(() => {
 });
 
 describe("B24 the run's timer", () => {
-  it("B24 formatRunTime writes whole seconds, M:SS below the hour and H:MM:SS past it", () => {
-    expect(formatRunTime(0)).toBe("0:00");
-    expect(formatRunTime(65_000)).toBe("1:05");
-    expect(formatRunTime(65_999)).toBe("1:05");
-    expect(formatRunTime(3_725_000)).toBe("1:02:05");
-    expect(formatRunTime(3_723_000)).toBe("1:02:03");
-    expect(formatRunTime(-5)).toBe("0:00");
+  it("B24 formatElapsedTime writes whole seconds, M:SS below the hour and H:MM:SS past it", () => {
+    expect(formatElapsedTime(0)).toBe("0:00");
+    expect(formatElapsedTime(65_000)).toBe("1:05");
+    expect(formatElapsedTime(65_999)).toBe("1:05");
+    expect(formatElapsedTime(3_725_000)).toBe("1:02:05");
+    expect(formatElapsedTime(3_723_000)).toBe("1:02:03");
+    expect(formatElapsedTime(-5)).toBe("0:00");
   });
 
   it("B24 a timer shows the run's time on screen and goes on as it runs", () => {

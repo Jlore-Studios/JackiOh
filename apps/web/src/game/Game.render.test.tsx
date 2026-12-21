@@ -108,7 +108,7 @@ describe("#3609 a fresh view draws only the cards that changed", () => {
     rerender(withCatalog(<Game view={freshView(first)} legal={[]} onAction={onAction} />));
 
     for (const id of ids) expect(drawings(id), `${id} drawn again`).toBe(0);
-    // The piles list their cards' faces anew on every board render (Board.tsx, `browseEntries`); a card on the board or in the hand asks for none.
+    // The piles list their cards' faces anew on every board render (Board.tsx, `browseSource`); a card on the board or in the hand asks for none.
     const shown = new Set(ids);
     expect(liveIds().filter((id) => shown.has(id))).toEqual([]);
   });

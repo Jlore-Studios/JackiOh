@@ -8,10 +8,11 @@
 
 import { dailySections } from "../daily/order.ts";
 import { MS_PER_SECOND } from "../game/clockConstants.ts";
-import { formatNumber, t } from "../i18n/i18n.ts";
+import { minuteSecondText } from "../game/countWords.ts";
+import { t } from "../i18n/i18n.ts";
 import type { DailyGameSummary, DailyInvite, DailyList } from "../net/daily.ts";
 import type { Challenge, FriendRequest, SharedReplay } from "../net/social.ts";
-import { INBOX_CLOCK_DIGITS, INBOX_INVITE_KEEP_MS, SECONDS_PER_MINUTE } from "./config.ts";
+import { INBOX_INVITE_KEEP_MS } from "./config.ts";
 import type { InboxInvite } from "./invites.ts";
 
 export type InboxItem =
@@ -94,8 +95,5 @@ export function inboxBadge(items: readonly InboxItem[], seen: ReadonlySet<string
 
 /** A challenge's time left as a clock: "1:59 left". It reads zero only once the challenge has lapsed. */
 export function challengeLeftText(ms: number): string {
-  const seconds = Math.max(0, Math.ceil(ms / MS_PER_SECOND));
-  const minutes = formatNumber(Math.floor(seconds / SECONDS_PER_MINUTE), { useGrouping: false });
-  const rest = formatNumber(seconds % SECONDS_PER_MINUTE, { minimumIntegerDigits: INBOX_CLOCK_DIGITS, useGrouping: false });
-  return t("{time} left", { time: `${minutes}:${rest}` });
+  return t("{time} left", { time: minuteSecondText(Math.max(0, Math.ceil(ms / MS_PER_SECOND))) });
 }

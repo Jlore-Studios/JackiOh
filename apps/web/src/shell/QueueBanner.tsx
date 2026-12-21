@@ -4,31 +4,24 @@
 
 import { useState, type ReactElement } from "react";
 
+import { MS_PER_SECOND } from "../game/clockConstants.ts";
+import { minuteSecondText } from "../game/countWords.ts";
 import { FormatBadge } from "../game/FormatPicker.tsx";
 import { useVisibleNow } from "../game/visibleNow.ts";
 import { dequeue, type QueueMode } from "../net/api.ts";
 import { attempt, messageOf } from "../net/errors.ts";
 import { MODE_LABEL, forgetQueued, readQueuedFormat, readQueuedSince } from "../net/liveGame.ts";
 import { useQueueReadout, waitWords } from "../net/queueReadout.ts";
-import { formatNumber, t } from "../i18n/i18n.ts";
+import { t } from "../i18n/i18n.ts";
 import { GameBanner } from "../routes/GameBanner.tsx";
 import { menuShellTestid } from "./testids.ts";
 
 /** In milliseconds: the clock counts whole seconds. */
 export const QUEUE_CLOCK_TICK_MS = 1000;
 
-/** Unit conversion, not configuration. */
-const MS_PER_SECOND = 1000;
-const SECONDS_PER_MINUTE = 60;
-/** Digits a seconds field is padded to: "1:05". */
-const SECONDS_DIGITS = 2;
-
 /** R3729001: `elapsedMs` as minutes and whole seconds, floored and never below zero. */
 export function queueClock(elapsedMs: number): string {
-  const total = Math.max(0, Math.floor(elapsedMs / MS_PER_SECOND));
-  const minutes = Math.floor(total / SECONDS_PER_MINUTE);
-  const seconds = total % SECONDS_PER_MINUTE;
-  return `${formatNumber(minutes, { useGrouping: false })}:${formatNumber(seconds, { minimumIntegerDigits: SECONDS_DIGITS, useGrouping: false })}`;
+  return minuteSecondText(Math.max(0, Math.floor(elapsedMs / MS_PER_SECOND)));
 }
 
 /** R3728002, R3729001: this tab's queue search, and the way out of it. */
