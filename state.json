@@ -48367,6 +48367,13 @@
     "8641": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-21T12:07:01Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "Test-only refactor in four files of one crate: no engine-rules, AI, cross-crate, migration, or 40-file change, so no hard line holds."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
