@@ -47331,6 +47331,13 @@
     "8624": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-21T10:18:36Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "web-only refactor in four files with no engine, AI, migration, or large scope"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
