@@ -73874,7 +73874,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8627": {
+        "at": "2026-12-21T09:31:45Z",
+        "why": "e2e/support/chrome-pin.ts:12-13 orders removing 155 once images ship 156+, e2e/README.md:159-160 agrees, yet :23 still lists [155,158,159] and no test names 155."
+      }
+    },
     "auto_approved": [
       "2026-12-20T12:43:49Z",
       "2026-12-20T12:43:49Z",
