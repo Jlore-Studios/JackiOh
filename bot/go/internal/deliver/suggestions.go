@@ -116,6 +116,9 @@ func (x *Deliverer) Suggestions() {
 				footer += fmt.Sprintf("\n\n**Judge:** %s%s.", planmod.Rejects, why)
 			}
 		}
+		if approve {
+			labels = append(labels, config.LabelOriginSuggestion) // #8575: it stays once `bot:suggestion` comes off
+		}
 		salvages := py.MustInt(py.Or(entry.Get("salvages"), 0))
 		if salvages > 0 {
 			footer += fmt.Sprintf("\n\nSalvages #%d: it builds the part a judge named worth building alone when "+
@@ -189,7 +192,7 @@ func (x *Deliverer) Chain_() {
 
 // applyRejudged acts on the judge's word on each suggestion an earlier judge never answered (the result's
 // `rejudged`, `work.Worker.rejudge`). One it would approve gets a comment carrying `plan.JudgeMarker`, so no
-// later survey judges it again, and is kept for `plan.AutoApprove`. One it rejects is closed on its word
+// later survey judges it again, `origin: suggestion` (#8575), and is kept for `plan.AutoApprove`. One it rejects is closed on its word
 // (`plan.CloseRejected`, #5483). One it still could not answer counts a try (`suggest.judge_tries`), and after
 // `plan.RejudgeTries` it is closed too.
 func (x *Deliverer) applyRejudged() {
@@ -238,6 +241,7 @@ func (x *Deliverer) applyRejudged() {
 			x.GH.CreateComment(number, fmt.Sprintf("%s would approve it%s. It opened before the judge could "+
 				"answer, so it is approved by itself %s, at `priority:low`. `%s stop` takes it back out of the "+
 				"queue.\n\n%s\n%s", planmod.JudgeLine, why, when, config.Slash, planmod.JudgeMarker, config.Marker))
+			x.GH.AddLabels(number, []string{config.LabelOriginSuggestion}) // #8575
 			x.Ctx.Store.Update(func(s *pyjson.Object) any {
 				planmod.MarkAutoApprove(s, number, clock.ISO(x.Ctx.Now()), py.OrStr(judge.Get("why"), ""))
 				return nil

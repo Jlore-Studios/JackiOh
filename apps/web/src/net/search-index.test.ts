@@ -98,6 +98,17 @@ describe("the indexed pages (#3485)", () => {
     }
   });
 
+  it("#7865 R7865000 lists /developers and /arena now the Bot API is live, and robots.txt allows both", () => {
+    const locs = locsOf(sitemapXml(listedPages(PUBLIC_PAGES), "https://jackioh.com")).map((loc) => new URL(loc).pathname);
+    for (const path of [paths.developers, paths.arena]) {
+      expect(locs, path).toContain(path);
+      expect(
+        disallows.some((line) => path === line || path.startsWith(line)),
+        `${path} is disallowed`,
+      ).toBe(false);
+    }
+  });
+
   it("/creator falls to the 404 page (creator-falls-to-404)", () => {
     const routed: string[] = Object.values(paths).flatMap((path) => (typeof path === "string" ? [path] : []));
     expect(routed).not.toContain("/creator");

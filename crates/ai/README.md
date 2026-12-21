@@ -412,6 +412,12 @@ same lead-in. `material` adds
 chance, else one roll for each Unit the opponent could attack with, rolled again for luck), inside the Brittle
 share. The reply fires a set Trap on the attacks it plays, never on a hidden card's play, which is why the
 price is static. An enemy face-down card is never probed, and `GREEDY_EVAL` keeps 0.
+An enemy face-down card counts `AI_EVAL.enemy_face_down` against the seat, plus `AI_EVAL.standing_face_down`
+per crystal of the cost it shows (R351) for each of the seat's turns begun since it was set (its public
+`summonedTurn`), the first aside, at most `AI_STANDING_FACE_DOWN_TURNS` (`standing_face_down`, R8571000). A line
+that reveals or removes it takes that off the ledger with it, so waiting out a trap the seat cannot remove
+is not free: sooner or later the AI swings into it, or spends the removal it holds on it first. `GREEDY_EVAL`
+keeps 0.
 A passed line's Float counts toward the seat's own "Float reduces cost" cards (R3695000): the engine's
 `float_cuts_in_hand` reads what the Float took off each of them, and `float_credit` pays
 `AI_EVAL.float_discount` for each crystal that went toward one still above the seat's crystals (its

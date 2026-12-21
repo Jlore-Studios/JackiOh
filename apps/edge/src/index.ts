@@ -28,7 +28,6 @@ import {
   isLoadingCheck,
   isModulePath,
   isRoutedRequest,
-  isServerPath,
   loadingCheck,
   nextDueOf,
   notFound,
@@ -84,8 +83,8 @@ interface LibraryClock {
 }
 
 function finiteOrNull(value: unknown): number | null {
-  // Stryker disable next-line ConditionalExpression: Number.isFinite never converts its argument, so it is false for every value that is no number and the typeof test as true answers the same; the typeof is there to narrow value for the type checker. The awake tests hold the rest of the condition.
-  return typeof value === "number" && Number.isFinite(value) ? value : null;
+  // Number.isFinite never converts its argument: true only for a finite number, which the cast names.
+  return Number.isFinite(value) ? (value as number) : null;
 }
 
 /**
@@ -540,8 +539,6 @@ async function handle(request: Request, env: Env, ctx: ExecutionContext, viaAdmi
     withSecurityHeaders(answer.headers);
     return answer;
   }
-  // Stryker disable next-line ConditionalExpression: every route lies under SERVER_PREFIXES (routing.test.ts)
-  if (!isServerPath(pathname)) return notFound();
   // #6003, R6003000, R6416000: an unrouted path starts no container; only a preflight `OPTIONS` passes.
   if (!isRoutedRequest(request.method, pathname, request.headers.has("Access-Control-Request-Method")))
     return notFound();

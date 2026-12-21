@@ -1220,6 +1220,22 @@ describe("#6003 R6003000 a path the server does not route starts no container", 
     expect(library.startAndWaitForPorts).toHaveBeenCalledOnce();
   });
 
+  it("R6003000 a path outside /api/ and /ws/ gets the Worker's 404 and starts nothing", async () => {
+    const env = objectEnv(serverWith(true));
+
+    for (const path of ["/foo", "/apix/catalog", "/wsx/match"]) {
+      for (const method of ["GET", "POST"]) {
+        const answer = await worker.fetch(new Request(`https://jackioh.com${path}`, { method }), env, REQUEST_CTX);
+        expect(answer.status, `${method} ${path}`).toBe(404);
+        expect(await answer.text(), `${method} ${path}`).toBe("Not found");
+      }
+    }
+    expect(env.SERVER.get).not.toHaveBeenCalled();
+    expect(library.containerFetch).not.toHaveBeenCalled();
+    expect(library.startAndWaitForPorts).not.toHaveBeenCalled();
+    expect(library.fetch).not.toHaveBeenCalled();
+  });
+
   it("R6416000 answers a headerless OPTIONS and a NUL-decoding path 404 itself, and a preflight carrying Access-Control-Request-Method still reaches the server", async () => {
     const env = objectEnv(serverWith(true));
 

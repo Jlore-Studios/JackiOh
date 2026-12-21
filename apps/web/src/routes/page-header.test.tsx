@@ -8,8 +8,6 @@ import { fileURLToPath } from "node:url";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { BOT_API_LIVE } from "@jackioh/server-config";
-
 import { over } from "../breakpoints.ts";
 import { forgetQueued } from "../net/liveGame.ts";
 import { paths } from "../net/navigate.ts";
@@ -38,8 +36,6 @@ const OWN_CORNER: readonly string[] = [paths.landing];
 const WALK_SKIPS: Readonly<Record<string, string>> = {
   almanac: "the Almanac's catalog",
   almanacCard: "the Almanac's catalog",
-  // #7863: the 404 while the Bot API is off; bots.test.tsx draws each page with `live`.
-  ...(BOT_API_LIVE ? {} : { accountBots: "off while BOT_API_LIVE is false", arena: "off while BOT_API_LIVE is false" }),
 };
 
 const HEADER_MS = 8_000;

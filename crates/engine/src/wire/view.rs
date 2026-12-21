@@ -163,6 +163,10 @@ pub struct CardView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub mode_preview: Option<Vec<ModePreview>>,
+    /// R8393000: absent at 0.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub spell_damage: Option<i32>,
     // ---- B2.7, B3, B5 ----
     /// B2.7: the card's type now, only where it differs from its definition's.
     #[serde(rename = "type", default, skip_serializing_if = "Option::is_none")]
