@@ -2,11 +2,12 @@
 //! generator standing in for `jackioh_run::puzzle::generate`, whose Medium and Hard runs take minutes.
 
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use jackioh_run::config::SOLVER_NODES_EASY;
 use jackioh_run::puzzle::{Generated, GoalFamily, RatingFeatures, Refused, Tier, band, solve_puzzle};
-use jackioh_server::app::App;
+use jackioh_server::app::{App, run_to_end, serve_until};
 use jackioh_server::config::{
     PUZZLE_GENERATE_PER_PASS, PUZZLE_POOL_BUCKET_WIDTH, PUZZLE_POOL_LOW_WATER, PUZZLE_POOL_PASS_MS,
 };
@@ -121,4 +122,44 @@ async fn r8356003_the_pool_runs_nothing_while_closed() {
     one_pass_later().await;
     assert!(stored(&app).await > 0);
     looping.abort();
+}
+
+static HELD: AtomicBool = AtomicBool::new(false);
+static RELEASED: AtomicBool = AtomicBool::new(false);
+static ENDED: AtomicBool = AtomicBool::new(false);
+/// How long a held generation lasts unreleased, so a server that waits for it fails rather than hangs.
+const HELD_FOR: Duration = Duration::from_secs(20);
+
+/// A generation that runs past the shutdown, as a real Medium or Hard one does.
+fn held(_seed: &str, _tier: Tier, _family: GoalFamily, _version: &str) -> Result<Generated, Refused> {
+    HELD.store(true, Ordering::SeqCst);
+    let started = std::time::Instant::now();
+    while !RELEASED.load(Ordering::SeqCst) && started.elapsed() < HELD_FOR {
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    ENDED.store(true, Ordering::SeqCst);
+    Err(Refused { reason: "held".to_string(), candidates: 0, nodes: 0, dropped: Vec::new() })
+}
+
+/// `run_to_end` is what `main` runs the server on: a drained server ends with a generation still running.
+#[test]
+fn r8356003_a_generation_still_running_never_holds_the_exit() {
+    run_to_end(async {
+        let app = empty_test_app().await;
+        // The server's own pool stays shut; the held one runs beside it.
+        app.puzzles.set_open(false);
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("a free port");
+        let stocking = tokio::spawn(run_pool_with(empty_test_app().await, held));
+        let stop = async {
+            while !HELD.load(Ordering::SeqCst) {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+        };
+        serve_until(app, listener, stop, HELD_FOR).await.expect("the server drains");
+        stocking.abort();
+    })
+    .expect("the runtime starts");
+    assert!(HELD.load(Ordering::SeqCst), "no generation ran");
+    assert!(!ENDED.load(Ordering::SeqCst), "the exit waited for the generation");
+    RELEASED.store(true, Ordering::SeqCst);
 }

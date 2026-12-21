@@ -2,6 +2,7 @@
 //! (R8356000), verified attempts (R8356001), shown ratings (R8356002) and who may call them (R8356004).
 
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use jackioh_run::puzzle::Tier;
 use jackioh_server::app::App;
@@ -10,8 +11,9 @@ use jackioh_server::puzzles::PuzzleRow;
 use serde_json::{Value, json};
 
 use crate::support::common::{bot_call, code_is, mint_bot};
-use crate::support::deps::{call, empty_test_app, json_request, send};
-use crate::support::puzzles::{line_of, seed, seed_puzzle, solved_puzzle};
+use crate::support::deps::{call, empty_test_app, json_request, record_logs, send};
+use crate::support::engine::install_panicking_plays;
+use crate::support::puzzles::{SPELL, line_of, seed, seed_puzzle, solved_puzzle, spell_puzzle};
 use crate::support::store::{Account, account, advance, fake_lock, q};
 
 const NEXT_EASY: &str = "/api/puzzles/next?tier=easy";
@@ -128,6 +130,28 @@ async fn r8356000_the_serve_check_retires_a_tampered_puzzle_and_serves_the_next(
 }
 
 #[tokio::test]
+async fn r8356000_a_puzzle_whose_serve_check_panics_is_retired_and_the_next_served() {
+    let logs = record_logs();
+    let (app, who) = solver().await;
+    seed_puzzle(&app, spell_puzzle("puzzle-panics", Tier::Easy), 990.0).await;
+    let good = seed(&app, "puzzle-good", Tier::Easy, 950.0).await;
+    // The engine changed under the stored line: folding its Spell panics now.
+    let runs = Arc::new(AtomicUsize::new(0));
+    install_panicking_plays(&[SPELL.to_string()], Arc::clone(&runs));
+    assert_eq!(next_id(&app, &who).await, good.puzzle.id);
+    assert_eq!(runs.load(Ordering::SeqCst), 1);
+    let retired = stored(&app, "puzzle-panics").await;
+    assert!(retired.retired_at.is_some(), "{retired:?}");
+    assert_eq!(retired.retired_reason.as_deref(), Some("rules_changed"));
+    let warned = logs.named("puzzles.check.panicked");
+    assert_eq!(warned.len(), 1);
+    assert_eq!(warned[0].data["data"]["puzzle"], json!("puzzle-panics"));
+    // Asked again, it is met no more.
+    assert_eq!(next_id(&app, &who).await, good.puzzle.id);
+    assert_eq!(runs.load(Ordering::SeqCst), 1);
+}
+
+#[tokio::test]
 async fn r8356000_a_changed_hash_is_stored() {
     let (app, who) = solver().await;
     let mut puzzle = solved_puzzle("puzzle-rehashed", Tier::Easy);
@@ -199,6 +223,21 @@ async fn r8356001_an_attempt_under_the_speed_floor_is_judged_not_counted_or_rate
     assert_eq!(status, 200, "{answer}");
     assert_eq!((answer["tooFast"].clone(), answer["rated"].clone()), (json!(true), json!(false)));
     assert_eq!(stored(&app, &row.puzzle.id).await.glicko, row.glicko);
+}
+
+#[tokio::test]
+async fn r8356001_asking_again_never_restarts_the_speed_clock() {
+    tokio::time::pause();
+    let (app, who) = solver().await;
+    let row = seed(&app, "puzzle-reloaded", Tier::Easy, 950.0).await;
+    assert_eq!(next_id(&app, &who).await, row.puzzle.id);
+    advance(THINKING_MS).await;
+    // A reload just before the Submit answers the same puzzle, thought over for a minute already.
+    assert_eq!(next_id(&app, &who).await, row.puzzle.id);
+    let (status, answer) = attempt(&app, Some(&who.token), attempt_body(&row, true, THINKING_MS)).await;
+    assert_eq!(status, 200, "{answer}");
+    assert_eq!(answer["tooFast"], json!(false), "{answer}");
+    assert_eq!((answer["rated"].clone(), answer["counted"].clone()), (json!(true), json!(true)));
 }
 
 #[tokio::test]

@@ -15,7 +15,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use indexmap::IndexMap;
-use jackioh_engine::wire::Action;
+use jackioh_engine::wire::{Action, ReplayRefusal};
 use jackioh_run::puzzle::{Puzzle, ServeCheck, Tier, Verdict, band, judge, revalidate};
 use jackioh_shared::ranked::glicko2::{Glicko, START_GLICKO, rate_game_scored};
 use serde::{Deserialize, Serialize};
@@ -319,11 +319,12 @@ impl PuzzleState {
         self.open.store(open, Ordering::Relaxed);
     }
 
+    /// R8356001: the first serve is the one remembered, so asking again never restarts the clock.
     fn note_served(&self, profile: &str, puzzle: &str, at: i64) {
         let mut served = lock(&self.served);
-        let key = (profile.to_string(), puzzle.to_string());
-        served.shift_remove(&key);
-        served.insert(key, at);
+        served
+            .entry((profile.to_string(), puzzle.to_string()))
+            .or_insert(at);
         while served.len() > PUZZLE_SERVED_MEMORY_MAX {
             served.shift_remove_index(0);
         }
@@ -432,8 +433,8 @@ pub async fn get_next(app: &Arc<App>, req: Req) -> ApiResult {
     })
 }
 
-/// R8356000: the pick put through the serve check (§17.6): a retired puzzle is marked and the next tried, a
-/// changed hash stored, up to `PUZZLE_SERVE_TRIES`; then 503.
+/// R8356000: the pick put through the serve check (§17.6): a retired puzzle, or one whose check panics, is
+/// marked and the next tried, a changed hash stored, up to `PUZZLE_SERVE_TRIES`; then 503.
 async fn serve(app: &Arc<App>, pick: &mut PickQuery) -> Result<PuzzleRow, ApiError> {
     let unavailable = || {
         ApiError::new(
@@ -462,7 +463,16 @@ async fn serve(app: &Arc<App>, pick: &mut PickQuery) -> Result<PuzzleRow, ApiErr
             revalidate(&puzzle, jackioh_cards::browser_carried_from(), &order)
         })
         .await
-        .map_err(|panic| ApiError::internal(format!("the serve check panicked: {panic}")))?;
+        .unwrap_or_else(|panic| {
+            log_warn(
+                "puzzles.check.panicked",
+                serde_json::json!({ "puzzle": row.puzzle.id, "panic": panic }),
+            );
+            ServeCheck::Retired {
+                reason: ReplayRefusal::RulesChanged,
+                detail: format!("the serve check panicked: {panic}"),
+            }
+        });
         let mut tx = app.db.begin(None).await?;
         match check {
             ServeCheck::Ok { final_hash } => {
@@ -582,7 +592,7 @@ pub async fn post_attempt(app: &Arc<App>, req: Req) -> ApiResult {
         tx.commit().await?;
         return Err(retired());
     };
-    // R8356001: the server's own clock when it served this puzzle to this account, the client's otherwise.
+    // R8356001: the server's own clock since it first served this account the puzzle, else the client's.
     let now = now_ms();
     let elapsed = profile_id
         .as_deref()

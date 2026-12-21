@@ -14,9 +14,36 @@ use crate::support::store::q;
 
 /// Core #8, Mr. Vanilla: a 1-cost 4/4 with no text.
 const VANILLA: &str = "core-008";
+/// Core #44, True Strike: a 1-cost Spell dealing 4 damage.
+pub const SPELL: &str = "core-044";
 
 /// The Lethal puzzle `id` of `tier`, its winning line stored as its solution.
 pub fn solved_puzzle(id: &str, tier: Tier) -> Puzzle {
+    solved_from(
+        id,
+        tier,
+        json!({
+            "seed": "r8356000-puzzle", "turn": 9, "active": "p1",
+            "p1": { "field": [VANILLA] },
+            "p2": { "health": 4 },
+        }),
+    )
+}
+
+/// A Lethal puzzle `id` whose winning line plays `SPELL` from the hand.
+pub fn spell_puzzle(id: &str, tier: Tier) -> Puzzle {
+    solved_from(
+        id,
+        tier,
+        json!({
+            "seed": "r8356000-spell", "turn": 9, "active": "p1",
+            "p1": { "hand": [SPELL], "mana": 1 },
+            "p2": { "health": 4 },
+        }),
+    )
+}
+
+fn solved_from(id: &str, tier: Tier, position: serde_json::Value) -> Puzzle {
     jackioh_cards::register_all();
     let mut puzzle = Puzzle {
         id: id.to_string(),
@@ -25,12 +52,7 @@ pub fn solved_puzzle(id: &str, tier: Tier) -> Puzzle {
         policy_version: PuzzlePolicy::V1,
         tier,
         goal: Goal::Lethal,
-        position: serde_json::from_value(json!({
-            "seed": "r8356000-puzzle", "turn": 9, "active": "p1",
-            "p1": { "field": [VANILLA] },
-            "p2": { "health": 4 },
-        }))
-        .expect("a position"),
+        position: serde_json::from_value(position).expect("a position"),
         rating: 0,
         solution: None,
     };

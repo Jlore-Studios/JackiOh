@@ -1944,6 +1944,16 @@ where
     Ok(())
 }
 
+/// Runs `main` on a runtime of its own, as `#[tokio::main]` does, then ends that runtime without waiting for
+/// its blocking jobs. A dropped runtime joins them, and a pool's generation (R8356003) can run for minutes,
+/// so a drained server would outlive the kill. What must finish is awaited inside `main`.
+pub fn run_to_end<F: Future>(main: F) -> std::io::Result<F::Output> {
+    let runtime = tokio::runtime::Builder::new_multi_thread().enable_all().build()?;
+    let output = runtime.block_on(main);
+    runtime.shutdown_background();
+    Ok(output)
+}
+
 /// `[::]`, which takes IPv4 too while `net.ipv6.bindv6only` is 0, else every IPv4 interface.
 /// `localhost` is `::1` first on CI runners and macOS, where IPv4-only would need Chrome's fallback.
 /// An IPv4 peer comes as `::ffff:a.b.c.d`, keyed as `a.b.c.d` (R190).
