@@ -45121,6 +45121,8 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "8552": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-20T22:34:32Z",
@@ -45134,8 +45136,11 @@
         "trail": "st2.txt; tail -2 /tmp/wstest2.txt|cu\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ns=s.replace(\\\"- Left: full workspace run --no-fail-fast (in progress 00:10), fuzz 200 on a fresh release build (30 passed earlier \u2026\n- Bash: {\"command\": \"sleep 118; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/wstest2.txt | grep -E '^\\\\s+Running|^test result|^EXIT' | tail -2; grep -c ' FAILED\\\\|^failures' /tmp/wstest2.txt\"}\n- Bash: {\"command\": \"sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/wstest2.txt | grep -nE ' FAILED|^failures' | cut -c1-250\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8517/crates/tools && timeout 600 /home/runner/work/JackiOh/JackiOh/target/debug/deps/jackioh-a77320039b24e516 golden::tests::duos_fixture_folds_to_it\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8517 && grep -n \\\"fn fold_duos\\\\|fn duos_hash\\\\|co-op fixture folds\\\\|hash_state\\\\|fn .*duos\\\" crates/tools/src/golden.rs | head -20\"}\n- Bash: {\"command\": \"sed -n 238,262p crates/tools/src/golden.rs; grep -rn \\\"pub fn duos_fold\\\" crates/engine/src | head\"}\n- Bash: {\"command\": \"sed -n 30,110p crates/engine/src/duos/replay.rs; grep -rn \\\"pub fn duos_hash\\\\|fn hash_duos\\\" crates/engine/src | head\"}\n- Bash: {\"command\": \"grep -rn \\\"AppliedAction\\\\|PlayerView\\\\|causes\\\" crates/engine/src/duos/*.rs | head -20\"}\n- Bash: {\"command\": \"ls crates/engine/src/duos/; grep -rln \\\"causes\\\\|EventCause\\\" crates/engine/src | sort\"}\n- Bash: {\"command\": \"grep -n \\\"pub struct DuosState\\\" -A 40 crates/engine/src/duos/state.rs | grep -n \\\"pub \\\" | head -40\"}\n- Bash: {\"command\": \"grep -rn \\\"pub fn hash_state\\\" -A 25 crates/engine/src | head -40\"}\n- Bash: {\"command\": \"grep -rn \\\"fnv1a32_utf16(\\\" crates/engine/src crates/server/src crates/shared/src crates/run/src | grep -v \\\"^.*://\\\" | head -20\"}\n- Bash: {\"command\": \"sed -n 1,29p crates/engine/src/duos/replay.rs\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-8517/crates/engine/src/duos/replay.rs\", \"old_string\": \" let value = match serde_json::to_value(state) {\\n Ok(value) => value,\\n \u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-8517/crates/engine/src/duos/replay.rs\", \"old_string\": \"use serde::{Deserialize, Serialize};\\n\", \"new_string\": \"use serde::{Deser\u2026\n- Bash: {\"command\": \"grep -rn \\\"canonical(&\\\\|canonical_text(\\\" crates/*/src --include=*.rs | grep -v \\\"^crates/engine/src/replay.rs\\\" | grep -v test | head -20\"}\n- Bash: {\"command\": \"sed -n 520,580p crates/run/src/puzzle/solve.rs\"}\n- Bash: {\"command\": \"cd crates/tools && timeout 600 /home/runner/work/JackiOh/JackiOh/target/debug/deps/jackioh-a77320039b24e516 golden::tests::every_no_file_fixture_folds_to_its_pinned_hash_with_every_pool_\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8517; sleep 100; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/wstest2.txt | grep -E '^\\\\s+Running|^test result|^EXIT' | tail -3\"}\n- Bash: {\"command\": \"cargo fmt --check 2>&1 | head -20\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-8517/crates/engine/src/duos/replay.rs\", \"old_string\": \" for applied in duels.iter_mut().filter_map(|duel| duel.get_mut(\\\"applied\u2026\n- Bash: {\"command\": \"cargo fmt --check 2>&1 | head -20; echo \\\"- 01:05 tools golden duos tests failed: duos_hash hashes duels' applied (now with causes) -> duos_hash strips causes (R8517000). waiting on run \u2026\n- Bash: {\"command\": \"sleep 115; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/wstest2.txt | grep -E '^\\\\s+Running|^test result|^EXIT' | tail -3\"}\n- Bash: {\"command\": \"sleep 60; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/wstest2.txt | grep -E '^test result' | grep -v ' 0 failed'; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/wstest2.txt | grep -E '^\\\\s+Running|^test result|^\u2026\n- Bash: {\"command\": \"sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/wstest2.txt | grep -E '^\\\\s+Running|\\\\.\\\\.\\\\. FAILED' | grep -B1 FAILED | cut -c1-200\"}\n- Bash: {\"command\": \"sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/wstest2.txt | grep -A8 -E \\\"^---- (think::tests::duos_think_lists|readme_the_fuzz|golden_check_file_replays_the_run_start|r4850000|replay_duos_game)\\\" | \u2026\n- Bash: {\"command\": \"grep -n \\\"I32\\\" crates/tools/README.md | cut -c1-200; grep -o \\\"I32[^;.]*[;.]\\\" crates/tools/README.md | head\"}\n- Bash: {\"command\": \"sed -n 15p crates/tools/README.md | grep -o \\\".\\\\{300\\\\}I32.\\\\{400\\\\}\\\"\"}\n- Bash: {\"command\": \"sed -n 15p crates/tools/README.md | grep -o \\\"eitherPlayer. face.\\\\{300\\\\}\\\"\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/tools/README.md'\\ns=open(p).read()\\nold=\\\"R5865401, R5865402, R7759000); I1 holds\\\"\\nassert s.count(old)==1\\ns=s.replace(old,\\\"R5865401, R5865402, R7759000);\u2026\n- Bash: {\"command\": \"sed -n 105,116p crates/engine/src/testkit/invariants.rs; sed -n 1360,1400p crates/engine/src/testkit/invariants.rs\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/tools/README.md'\\ns=open(p).read()\\nold=\\\"I33 holds every event's cause to the run record: a parent earlier in the same interaction, a depth one more than th\u2026\n- Bash: {\"command\": \"timeout 1500 cargo test -p jackioh-tools --features jackioh-engine/testkit,jackioh-engine/ts --bin jackioh -- golden:: duos 2>&1 | sed 's/\\\\x1b\\\\[[0-9;]*m//g' | grep -E \\\"^test result|FA\u2026\n- Bash: {\"command\": \"timeout 1500 cargo test -p jackioh-tools --features jackioh-engine/testkit,jackioh-engine/ts --test golden --test replay --test acceptance 2>&1 | sed 's/\\\\x1b\\\\[[0-9;]*m//g' | grep -E \\\"\u2026\n- Bash: {\"command\": \"echo \\\"- $(date -u +%H:%M) tools: README fuzz row gets I33; tools bin golden/duos (117), tests golden/replay/acceptance green after duos_hash strip\\\" >> .bot-notes.md; timeout 1500 cargo\u2026\n- Bash: {\"command\": \"timeout 1500 cargo test -p jackioh-engine --features testkit,ts --test 'rules*' --lib duos 2>&1 | sed 's/\\\\x1b\\\\[[0-9;]*m//g' | grep -E \\\"^test result|FAILED\\\" | head; cargo run --releas\u2026\n- tool error: Exit code 137 This command was cut off: it was killed while Claude Code was shutting down, so any exit code comes from the kill, not from the command. It will not be rerun automatically and may be ha\u2026"
       },
       "issue": 8517,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-21T01:51:24Z",
         "from_run": "50689287404",
         "gates": [
           {
@@ -45263,7 +45268,11 @@
         "source": "build",
         "until": "2026-12-21T02:19:47Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-21T01:49:47Z",
+      "run_id": "pending:9e792343-1797817833",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17399941056,
@@ -45281,6 +45290,9 @@
         "provider": "claude-3",
         "run": "50689287404"
       },
+      "started_at": "2026-12-21T01:51:24Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -45294,9 +45306,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-21T01:44:11Z",
+    "at": "2026-12-21T01:51:24Z",
     "url": "",
-    "what": "review #8544 on claude-1"
+    "what": "review #8552 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-21T01:33:40Z",
