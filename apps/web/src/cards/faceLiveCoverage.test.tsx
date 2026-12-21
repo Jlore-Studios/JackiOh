@@ -420,6 +420,23 @@ const ROWS: Row[] = [
   },
   {
     source: "InPlay",
+    field: "spellDamage",
+    target: "h-sd",
+    surface: "board",
+    strip: (view) => {
+      delete findCard(view, "h-sd").spellDamage;
+    },
+    expectPresent: () => {
+      // R8393000: the raised damage prints with the Spell Damage named, as a moved number is drawn.
+      expect(textOf(handRoot("h-sd"), ".card-text", "spellDamage"), "spellDamage").toContain("Deal 5 damage");
+      const raised = handRoot("h-sd").querySelector(".cf-tuned");
+      if (raised === null) throw new Error("spellDamage: no raised number on the hand face");
+      expect(raised.getAttribute("data-spell-damage"), "spellDamage").toBe("2");
+      expect(raised.getAttribute("title"), "spellDamage").toBe("+2 Spell Damage");
+    },
+  },
+  {
+    source: "InPlay",
     field: "brittle",
     target: "h-max",
     surface: "board",
@@ -913,6 +930,7 @@ function maxedView(): PlayerView {
         card({ instanceId: "h-emb", defId: "core-059", cost: 0, embiggenCost: 2, created: true, createdBy: GENERATOR }),
         card({ instanceId: "h-x", defId: "core-024", cost: 0, fixedX: 3, label: "FO" }),
         card({ instanceId: "h-pow", defId: "core-098", cost: 0, power: "burn", params: { shot: 8 } }),
+        card({ instanceId: "h-sd", defId: "core-035", cost: 1, params: { damage: 3, discount: 1 }, spellDamage: 2 }),
         card({ instanceId: "h-fuse", defId: fusedId, cost: 2, attack: 5, health: 5 }),
       ],
       units: [
