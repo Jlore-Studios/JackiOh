@@ -48915,6 +48915,15 @@
       },
       "failures": 0,
       "forced": false,
+      "handoff": {
+        "at": "2026-12-21T12:26:38Z",
+        "family": "muse",
+        "kind": "draft",
+        "notes": "",
+        "provider": "muse-1",
+        "reason": "rated difficulty:hard, which needs a stronger model than this run's to plan it",
+        "trail": "- <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Engine rules: the change edits crates/engine/src/testkit/invariants.rs, inside crates/engine/src/\"} -->\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8653 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8653/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
+      },
       "interruptions": 0,
       "kind": "build",
       "live": "building",
