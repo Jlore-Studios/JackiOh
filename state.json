@@ -45448,7 +45448,8 @@
     "8558": {
       "owner": "muse-3",
       "owner_since": "2026-12-21T02:21:15Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -71865,13 +71866,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T08:22:03Z",
-        "number": 6184,
-        "title": "Patch: e2e deck checks read the engine's numbers and the catalog instead of restating them",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T05:45:20Z",
         "number": 6171,
         "title": "Patch: dealt cards clear the shadow watch on filler evidence, not only when forced",
@@ -73261,6 +73255,13 @@
         "at": "2026-12-21T02:21:23Z",
         "number": 8557,
         "title": "Patch: a marked field card on a phone keeps showing its cost, in its zone-corner stack",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-21T02:21:32Z",
+        "number": 8558,
+        "title": "Patch: a test holds every live number and word the view gives a face to its rendering, on every board surface",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
