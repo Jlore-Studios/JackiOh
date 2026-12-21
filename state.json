@@ -49826,11 +49826,6 @@
       "owner": "claude-1",
       "owner_since": "2026-12-21T19:21:29Z",
       "owner_why": "handed off from `muse-1`: `muse-1` it refused a call; its limit resets at 2026-12-28T00:00:00Z",
-      "paused": {
-        "at": "2026-12-21T17:08:21Z",
-        "interrupt": "usage",
-        "provider": "muse-1"
-      },
       "pending_request": false,
       "planned_at": "2026-12-21T15:51:24Z",
       "planned_by": "`claude-3` (claude, `sonnet`, medium)",
