@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #93 Recessive Replicators (R1420, R3535000, R3542002, R4423000, R2476000, R7619000).
+//! SPEC §8.12 S+ #93 Recessive Replicators (R1420, R3535000, R3542002, R4423000, R2476000, R7619000, R8394000).
 //! R3542002: "it" is the first friendly card that died as a Unit this stay (R4423000, superseding R3542002's
 //! "whose definition is a Unit"; a token included), remembered with its face behind the first-time mark
 //! (`first_time`, R7619000). A Unit set face-down by its Cloaked and destroyed before it reveals died as a
@@ -61,7 +61,7 @@ fn replicators(radiant: bool) -> Script {
         triggers: vec![TriggerDef::new(
             "replicators-mourn",
             &[GameEventType::Destroyed],
-            // The condition is read in `run`, as a `when` would be for a trigger that is no trap (R2271000).
+            // The condition is read in `run`, as a non-trap trigger's `when` (R2271000).
             move |ctx, event| {
                 let view: &EffectContext = ctx;
                 let GameEvent::Destroyed {
@@ -102,6 +102,8 @@ fn replicators(radiant: bool) -> Script {
                 })
                 .collect()
         })),
+        // R8394000: the Death once it remembers one.
+        death_when: Some(read_hook(|args| !gained_in(args.self_.memory.get(GAINED)).is_empty())),
         preview: Some(preview()),
         ..Script::default()
     }
@@ -223,6 +225,7 @@ mod before_7619 {
                     })
                     .collect()
             })),
+            death_when: Some(read_hook(|args| !gained_in(args.self_.memory.get(GAINED)).is_empty())),
             preview: Some(preview()),
             ..Script::default()
         }
@@ -279,6 +282,18 @@ mod tests {
 
     mod base {
         use super::*;
+
+        fn shows_death(s: &Scenario) -> Option<bool> {
+            view_for(s.state(), P2).opponent.units[0].as_ref().expect("the Replicators in lane 1").has_death
+        }
+
+        #[test]
+        fn r8394000_its_view_marks_a_death_only_once_a_friendly_death_gave_it() {
+            let mut s = board("s093-icon", false, json!([VANILLA]), json!([]));
+            assert_eq!(shows_death(&s), None, "no Death before a friendly Unit dies");
+            kill(&mut s, P1, 2);
+            assert_eq!(shows_death(&s), Some(true), "it gained the Death");
+        }
 
         #[test]
         fn r3542002_a_friendly_death_is_remembered_and_its_death_resummons_that_unit() {
@@ -384,8 +399,7 @@ mod tests {
         }
     }
 
-    /// R2476000: it names that Unit on the field, to both seats, a Radiant one as Radiant; before a death,
-    /// the dash.
+    /// R2476000: a Radiant one as Radiant; the dash before a death.
     #[test]
     fn r2476000_it_names_that_unit_on_the_field_to_both_seats() {
         let mut s = board("s093-preview", false, json!([card_spec(VANILLA, true)]), json!([]));
@@ -404,8 +418,7 @@ mod tests {
 
         const FILLER: &str = "core-005";
 
-        /// p1 sets a Cloaked Toe Cracker and destroys it with Magic Jammed before it reveals; the Replicators'
-        /// id and the set card's.
+        /// p1's Cloaked Toe Cracker, set and destroyed by Magic Jammed before it reveals.
         fn jammed() -> (Scenario, String, String) {
             let mut s = scenario(json!({
                 "seed": "s093-cloaked",
@@ -430,8 +443,7 @@ mod tests {
             assert!(!first_time_spent(&s, replicators.as_str()));
         }
 
-        /// p1's set Catnip animates after p2's Spell and p2's Hit Job kills it in its unit zone: it counts
-        /// the Replicators, whose Death resummons it as the printed Field Trap it is, in the backrow.
+        /// p2's Hit Job kills p1's animated Catnip in its unit zone: the Death resummons the Field Trap.
         #[test]
         fn r4423000_an_animated_field_trap_killed_in_a_unit_zone_is_a_unit_death_for_it() {
             let mut s = scenario(json!({

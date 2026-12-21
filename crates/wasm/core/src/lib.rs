@@ -161,6 +161,25 @@ pub fn catalog() -> Result<String, String> {
     to_json(engine::registered_catalog())
 }
 
+/// R8355000: `CardDefs` for a catalog version: the build's own, a carried version's, or `null`.
+pub fn catalog_at(version_json: &str) -> Result<String, String> {
+    let version: String = parse("catalogAt: the version", version_json)?;
+    if version == jackioh_cards::catalog_version() {
+        return catalog();
+    }
+    match jackioh_cards::shipped_catalog(&version) {
+        Some(shipped) => to_json(shipped.defs()),
+        None => Ok("null".to_owned()),
+    }
+}
+
+/// R8352004, R8355002: the judge's `PuzzleVerdict` on a log, under the puzzle's catalog version.
+pub fn puzzle_judge(puzzle_json: &str, log_json: &str) -> Result<String, String> {
+    let puzzle: jackioh_run::puzzle::Puzzle = parse("puzzleJudge: the puzzle", puzzle_json)?;
+    let log: Vec<engine::Action> = parse("puzzleJudge: the log", log_json)?;
+    to_json(&jackioh_run::puzzle::judge(&puzzle, &log))
+}
+
 /// The catalog version compiled in from `crates/cards/patches/patches.json` (SURFACE §11.3).
 pub fn catalog_version() -> String {
     jackioh_cards::catalog_version().to_string()
@@ -1104,6 +1123,49 @@ mod engine_body_tests {
             carried_versions().unwrap(),
             to_json(&jackioh_cards::carried_versions()).unwrap()
         );
+    }
+}
+
+#[cfg(test)]
+mod puzzle_body_tests {
+    use super::*;
+
+    #[test]
+    fn r8355000_catalog_at_answers_the_builds_defs_a_carried_versions_and_null_otherwise() {
+        jackioh_cards::register_all();
+        let at = |version: &str| catalog_at(&serde_json::to_string(version).unwrap()).unwrap();
+        assert_eq!(at(jackioh_cards::catalog_version()), catalog().unwrap());
+        let carried = *jackioh_cards::carried_versions()
+            .last()
+            .expect("the build carries an earlier version");
+        let shipped = jackioh_cards::shipped_catalog(carried).expect("a carried version is shipped");
+        assert_eq!(at(carried), to_json(shipped.defs()).unwrap());
+        assert_eq!(at("v0.0.0-unknown"), "null");
+        assert!(catalog_at("not json").is_err());
+    }
+
+    #[test]
+    fn r8355002_puzzle_judge_answers_the_judges_verdict() {
+        jackioh_cards::register_all();
+        let puzzle = json!({
+            "id": "wasm-lethal", "catalogVersion": jackioh_cards::catalog_version(), "generatorVersion": 1,
+            "policyVersion": "v1", "tier": "easy", "goal": { "kind": "lethal" }, "rating": 1000,
+            "position": {
+                "seed": "r8355002-wasm", "turn": 9, "active": "p1",
+                "p1": { "field": ["core-008"] }, "p2": { "health": 4 },
+            },
+        });
+        let parsed: jackioh_run::puzzle::Puzzle = serde_json::from_value(puzzle.clone()).unwrap();
+        let log = json!([{ "type": "endTurn", "playerId": "p1", "nonce": "h0" }]);
+        let actions: Vec<engine::Action> = serde_json::from_value(log.clone()).unwrap();
+        let verdict = puzzle_judge(&puzzle.to_string(), &log.to_string()).unwrap();
+        assert_eq!(
+            verdict,
+            to_json(&jackioh_run::puzzle::judge(&parsed, &actions)).unwrap()
+        );
+        let read: Value = serde_json::from_str(&verdict).unwrap();
+        assert_eq!(read["solved"], false);
+        assert!(puzzle_judge("{}", "[]").is_err());
     }
 }
 

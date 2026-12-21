@@ -13,7 +13,6 @@
 import { CATALOG } from "@jackioh/cards";
 import {
   CardFace,
-  FACE_ASPECT,
   LONG_FACES,
   POWER_WORDS,
   faceModel,
@@ -28,6 +27,7 @@ import { CatalogContext, lookupFromDefs } from "../../../apps/web/src/game/catal
 import Game from "../../../apps/web/src/game/Game.tsx";
 import { FAN_CARD_MAX_PX, rotationPool } from "../../../apps/web/src/routes/landingFan.ts";
 import { baseView, card, emptySide, fullBoardView, fusedDef, pendingFor } from "../../../apps/web/src/test/fixtures.ts";
+import { heightFor } from "../../support/artPages.tsx";
 
 type CardDef = (typeof CATALOG)[string];
 
@@ -97,10 +97,6 @@ const FACES = [
   { label: "base", radiant: false },
   { label: "radiant", radiant: true },
 ] as const;
-
-function heightFor(width: number): number {
-  return Math.round(width / FACE_ASPECT);
-}
 
 /** What the face prints: its whole text, a radiant face's included (R277). */
 function printedLength(def: CardDef, radiant: boolean): number {

@@ -138,6 +138,8 @@ fn replace_off_field(
         .iter()
         .position(|card| card.id == old.id)?;
 
+    // R7599000: a card seen in a hand is seen as what it becomes there.
+    let seen = at == OffFieldZone::Hand && crate::revealed_hand::is_marked(ctx.state, owner, &old.id);
     let mut retired = old.clone();
     cease_to_exist(&mut *ctx.state, &mut retired);
     // R312: no `knownAs`: a library replacement counts unknown (R177).
@@ -168,13 +170,19 @@ fn replace_off_field(
         let moved = match hand.iter().position(|card| card.id == replacement_id) {
             Some(now) => Some(hand.remove(now)),
             None => {
-                hand.pop();
+                if let Some(gone) = hand.pop() {
+                    crate::revealed_hand::forget_revealed(ctx.state, &gone.id);
+                }
                 None
             }
         };
         let card = moved.unwrap_or_else(|| made.clone());
+        let hand = &mut ctx.state.players[owner].hand;
         let to = index.min(hand.len());
         hand.insert(to, card);
+        if seen {
+            crate::revealed_hand::remark(ctx.state, owner, &replacement_id);
+        }
     }
     Some(find_instance(ctx.state, &replacement_id).cloned().unwrap_or(made))
 }

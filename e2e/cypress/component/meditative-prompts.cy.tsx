@@ -26,6 +26,7 @@ import { baseView, card, emptySide, faceUpBackrow, pendingFor, unit } from "../.
 import { loadWasm } from "../../../apps/web/src/wasm/index.ts";
 import type { CraftRecipe } from "../../../apps/web/src/wire/index.ts";
 import { ts } from "../../support/testids.ts";
+import { rectOf } from "../../support/layout.ts";
 
 /** WCAG 2.5.5 / Apple HIG, the floor https://github.com/Jlore-Studios/JackiOh/blob/593066692e79d8799c13ebaf96038ea151749896/docs/polish/7-mobile-ux.md sets for every touch target. */
 const TOUCH_PX = 44;
@@ -187,10 +188,6 @@ function mount(view: PlayerView, legal: readonly ActionBody[] = []): void {
       </div>
     </CatalogContext.Provider>,
   );
-}
-
-function rectOf(element: Element): DOMRect {
-  return element.getBoundingClientRect();
 }
 
 function shown(element: Element): boolean {

@@ -11,6 +11,7 @@ import PlayRoute, { playTestid } from "../../../apps/web/src/routes/play.tsx";
 import { playGroupTestid } from "../../../apps/web/src/routes/playTestids.ts";
 import { poolFrom } from "../../../apps/web/src/game/deckbuilder/loadout.ts";
 import { loadWasm } from "../../../apps/web/src/wasm/index.ts";
+import { ts as byTestid } from "../../support/testids.ts";
 
 const VIEWPORTS = [
   { label: "desktop", width: 1280, height: 800 },
@@ -21,10 +22,6 @@ type Viewport = (typeof VIEWPORTS)[number];
 
 /** Subpixel rounding between two boxes that start on the same line. */
 const EDGE_SLACK_PX = 1;
-
-function byTestid(testid: string): string {
-  return `[data-testid="${testid}"]`;
-}
 
 /** Validator L3's deckable cards, read from the pool's own `poolFrom` (no Token, R251; no card only a rule makes,
     R5497000; none of a set not shipped yet, R1420), kept in catalog order so the `DECKABLE.slice(0, DECK_SIZE)`

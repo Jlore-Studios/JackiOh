@@ -6,6 +6,8 @@ and the deck validator it runs locally are the Rust crates compiled to WebAssemb
 
 `game/Game.tsx` is the one board; each of its layers has one owning module: animations (`game/animations.ts`),
 effects (`fx/`), audio (`audio/`), cards (`cards/`), drag (`game/drag/`) and settings (`settings/`).
+A Unit summoned and sent to attack in the same batch (issue #8515) is drawn from its `summoned` event
+through its attack, then its death when it dies there.
 
 ## The one rule
 
@@ -695,6 +697,10 @@ The dev hotseat route is `/dev/hotseat?seed=42&a=first20&b=first20`. It runs `re
 browser and exposes `window.__jackioh = { state, dispatch, seed, … }` whenever
 `import.meta.env.MODE !== "production"`, which is what the Cypress specs drive (BUILD M5-T3).
 
+`/dev/puzzle` (`routes/dev/puzzle.tsx`, development only, as `/dev/hotseat`) plays a puzzle pasted or loaded as JSON
+on the practice worker's machine (R8355000–R8355002, SPEC §17.7): the normal board with End turn reading Submit and
+the automatic turn end pinned off (R8352001), Undo and Reset, and the judge's verdict once it is over. It holds no game of its own, only a practice controller.
+
 `/dev/fx` (`routes/dev/fx.tsx`, development only, as `/dev/hotseat`) is the card-animation gallery
 (R2784000, `https://github.com/Jlore-Studios/JackiOh/blob/cefa23e20e843ca685cb4bf4b9cce979b3aa0046/docs/polish/9-card-animations.md`): over the fixture board it plays any drawn motif
 (`fx/motifs/`) in any flavor's palette or sub-look (#2792) at any gallery scale, and every entry of its set's
@@ -1107,6 +1113,8 @@ sideline/                R2990000, R2990004: the sideline strip (SidelineStrip.t
                          Audio tab's Mute spectator emotes mutes every match's from its start
   /dev/duos              duos/DevDuosRoute.tsx: a four-seat hotseat Duos game over the WASM Duos
                          bindings, with a seat switcher (development only, as /dev/hotseat)
+  /dev/puzzle            routes/dev/puzzle.tsx: a puzzle pasted as JSON, on the practice worker's machine
+                         (R8355000, development only, as /dev/hotseat)
 net/social.ts            fetch wrappers for every Friends route, typed (Friend, FriendRequest,
                          Challenge, ChatMessage, SharedReplay, RecentOpponent, PlayerRef); errors are ApiRequestError
 net/duos.ts              fetch wrappers for the co-op routes, and the ping types (PingKind, PingTarget)
@@ -1307,6 +1315,8 @@ src/practice/
   FightStages.tsx     the screens around a dungeon fight's and an Infinite Assault fight's board: the shell, the
                       no-setup, stopped and shuffling stages and the board's Menu, each screen passing its test ids
   savedDecks.ts       `savedDecksFor`: the saved decks the route's and the Assault's deck pickers offer
+                      (a puzzle config, R8355000, rides the same driver: built from its position, no save,
+                      no AI, `undo`, `reset` and `puzzleReport`)
   config.ts testids.ts PracticeSetup.tsx ThinkIndicator.tsx PracticeLeave.tsx PracticeResult.tsx practice.css
   decks.ts            random, the three named practice decks (hand-built lists), the account's saved decks by name
   lastBoard.ts        the human's last practice board (C+ #29, R417, R508) in localStorage

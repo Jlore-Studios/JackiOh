@@ -7,8 +7,6 @@
 // after the UI has changed.
 
 import {
-  MATCHMAKER_SWEEP_INTERVAL_SECONDS,
-  RATING_WINDOW_FULL_AFTER_SECONDS,
   SERIES_POLL_SECONDS,
 } from "../../../apps/web/src/wire/serverConfig.ts";
 import { type InstalledLoadout } from "../../support/commands.ts";
@@ -38,14 +36,8 @@ import {
   ts,
   type QueueMode,
 } from "../../support/testids.ts";
-
-const MS_PER_SECOND = 1000;
-
-/** Pairing waits out the rating window's widening to MAX_FAIR_GAP (R640001), a sweep, a poll and a render. */
-const PAIRING_TIMEOUT_MS =
-  (RATING_WINDOW_FULL_AFTER_SECONDS + MATCHMAKER_SWEEP_INTERVAL_SECONDS + SERIES_POLL_SECONDS) *
-    MS_PER_SECOND +
-  timeouts.view;
+import { MS_PER_SECOND, PAIRING_TIMEOUT_MS, SEAT_TWO, currentOf, installed, seatTwoConcedes } from "../../support/online.ts";
+import type { JoinBody } from "../../support/online.ts";
 
 /** The buttons re-read the offers every poll, so a change lands within a poll plus a render. */
 const POLL_TIMEOUT_MS = SERIES_POLL_SECONDS * MS_PER_SECOND + timeouts.view;
@@ -54,9 +46,6 @@ const POLL_TIMEOUT_MS = SERIES_POLL_SECONDS * MS_PER_SECOND + timeouts.view;
 const STAKE_NORMAL = 1;
 /** Mirrors STAKE_DOUBLE in crates/server/src/api/rematch.rs. */
 const STAKE_DOUBLE = 2;
-
-/** The Node second-player client, as in spec 06. */
-const SEAT_TWO = "seat-two";
 
 const MATCH_PATH = /^\/match\/([^/]+)$/;
 
@@ -77,16 +66,6 @@ const WORDS = {
 
 type ErrorBody = { error: { code: string; message: string } };
 
-type JoinBody = {
-  matchId: string | null;
-  seriesId: string | null;
-  code: string;
-  seat: "p1" | "p2";
-  mode: QueueMode;
-};
-
-type MeBody = { currentMatchId: string | null; currentSeriesId?: string | null };
-
 /** As rematch.rs answers it. */
 type RematchStatusBody = {
   youOffered: number | null;
@@ -102,17 +81,6 @@ type RematchOfferBody = { matchId: string | null };
 type RanksBody = { ranked: boolean };
 
 type SeriesView = { status: "picking" | "playing" | "over"; currentMatchId: string | null };
-
-function me(account: E2EAccount): Cypress.Chainable<MeBody> {
-  return cy
-    .request<MeBody>({ method: "GET", url: apiUrl("/api/auth/me"), headers: bearerHeaders(account.token) })
-    .its("body");
-}
-
-function installed(value: InstalledLoadout | null): InstalledLoadout {
-  expect(value, "cy.installLoadout has answered").to.not.eq(null);
-  return value as InstalledLoadout;
-}
 
 /** Offer a rematch of `matchId` at `stakes` as `account`; null while the seats disagree. */
 function offerAs(account: E2EAccount, matchId: string, stakes: number): Cypress.Chainable<RematchOfferBody> {
@@ -175,13 +143,8 @@ function freePair(pair: Pair): void {
 /** Both seats of `pair` sit in `matchId` (or in none). */
 function bothIn(pair: Pair, matchId: string | null): void {
   for (const account of [pair.one(), pair.two()]) {
-    me(account).its("currentMatchId").should("eq", matchId);
+    currentOf(account).its("currentMatchId").should("eq", matchId);
   }
-}
-
-/** Seat two concedes over its own socket (§2.5 stamps the socket's seat; `playerId` is only action-shape data). */
-function seatTwoConcedes(): void {
-  cy.wsPlayer({ action: "send", name: SEAT_TWO, body: { type: "concede", playerId: "p2" } });
 }
 
 /** The match page the offers made, reached from `from`. */

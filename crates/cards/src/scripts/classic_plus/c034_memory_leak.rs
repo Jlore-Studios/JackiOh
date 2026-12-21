@@ -1,18 +1,23 @@
-//! C+ #34 Memory Leak (SPEC §8.7 row 34).
+//! C+ #34 Memory Leak (SPEC §8.7 row 34; R60, R129, R175, R688, R783005, R2476000, R8341005).
 //! It prints no Crater since #4285; before, from #2521 through v0.6.7k, Crater (§6.1) Locked the backrow
 //! zone it entered (R1850006), catalog data a replay folds under (R767000). The mode is declared with
-//! the play (R81) and remembered on the instance (`memory.mode`). "A random zone" is one of the
-//! opponent's ten not Locked yet (`lockRandomZone`, nothing when all are); "its zone" is where the played
-//! card landed, Locked once it resolves (a cast counts, R70).
+//! the play (R81) and remembered on the instance (`memory.mode`). Since #8341
+//! the first mode is an Activate once a turn (R384) Locking an enemy zone not Locked yet that its controller
+//! picks (R8341005); `script_before_balance_vi` keeps "End of turn: Lock a random enemy zone". "Its zone" is where
+//! the played card landed, Locked once it resolves (a cast counts, R70).
 
-use jackioh_engine::effects::{chosen_options, lock_played_zone, lock_random_zone, remember};
+use jackioh_engine::effects::{LockArgs, ZoneSpec, chosen_options, lock, lock_played_zone, lock_random_zone, remember};
 use jackioh_engine::prelude::*;
+use jackioh_engine::zones::{ZoneSlot, is_locked};
 
 pub const ID: &str = "classicplus-034";
 
 const MODE: &str = "mode";
 const END_OF_TURN: &str = "endOfTurn";
 const AFTER_PLAY: &str = "afterPlay";
+const LOCK: &str = "lock";
+/// R8341005: the pick's check: an enemy zone not Locked yet.
+const OPEN_ZONE: &str = "unlockedZone";
 
 fn opponent_played_unit_or_field_spell(ctx: &EffectContext<'_>, event: &GameEvent) -> bool {
     let GameEvent::CardResolved { player, .. } = event else {
@@ -26,19 +31,58 @@ fn opponent_played_unit_or_field_spell(ctx: &EffectContext<'_>, event: &GameEven
     matches!(played_type_of(&*ctx.state, event), Some(CardType::Unit | CardType::FieldSpell))
 }
 
-fn memory_leak<F>(has: F) -> Script
+/// R8341005: Lock the picked zone.
+fn lock_picked(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
+    ctx.targets
+        .iter()
+        .filter_map(|selection| match selection {
+            Selection::Zone { row, lane, .. } => Some(lock(LockArgs {
+                zone: ZoneSpec::Lane { row: *row, lane: *lane, player: Some(PlayerSpec::Enemy) },
+            })),
+            _ => None,
+        })
+        .collect()
+}
+
+/// R8341005: "Activate: Lock an enemy zone", held while `has` reads the mode.
+fn lock_ability(has: HasHook) -> ActivationDecl {
+    ActivationDecl {
+        id: LOCK.to_string(),
+        label: "Lock an enemy zone".to_string(),
+        uses: ActivationUses::Count(1),
+        cost: None,
+        targets: vec![TargetDecl::zone(1, 1, json!({ "side": "enemy", "of": ["zone"], "anyZone": true, "check": OPEN_ZONE }))],
+        modes: Vec::new(),
+        can_activate: None,
+        has: Some(has),
+        run: hook(lock_picked),
+    }
+}
+
+fn memory_leak<F>(has: F, activates: bool) -> Script
 where
     F: Fn(&EffectContext<'_>, &str) -> bool + Clone + Send + Sync + 'static,
 {
     let at_end = has.clone();
     Script {
-        end_of_turn: Some(hook(move |ctx| {
-            if at_end(&*ctx, END_OF_TURN) {
-                vec![lock_random_zone(json_as(json!({ "side": "enemy" })))]
-            } else {
-                vec![]
-            }
-        })),
+        end_of_turn: (!activates).then(|| {
+            hook(move |ctx| {
+                if at_end(&*ctx, END_OF_TURN) {
+                    vec![lock_random_zone(json_as(json!({ "side": "enemy" })))]
+                } else {
+                    vec![]
+                }
+            })
+        }),
+        target_checks: IndexMap::from([(
+            OPEN_ZONE,
+            target_check(|args| match args.selection {
+                Selection::Zone { player, row, lane } => {
+                    !is_locked(args.state, ZoneSlot { player: *player, row: *row, lane: *lane })
+                }
+                _ => false,
+            }),
+        )]),
         triggers: vec![TriggerDef::new("memory-leak", &[GameEventType::CardResolved], move |ctx, event| {
             // R2271000: the condition is read in `run`, not a `when`.
             if has(&*ctx, AFTER_PLAY) && opponent_played_unit_or_field_spell(&*ctx, event) {
@@ -52,7 +96,7 @@ where
 }
 
 const MODE_LINES: [(&str, &str); 2] = [
-    (END_OF_TURN, "End of turn: Lock a random enemy zone"),
+    (END_OF_TURN, "Activate: Lock an enemy zone"),
     (AFTER_PLAY, "After your opponent plays a Unit or Field Spell, Lock its zone"),
 ];
 
@@ -78,8 +122,33 @@ fn preview() -> PreviewHook {
     })
 }
 
+fn remembers(ctx: &EffectContext<'_>, mode: &str) -> bool {
+    recalled(ctx, MODE).is_some_and(|value| value.as_str() == Some(mode))
+}
+
 pub fn script() -> CardScripts {
+    let chose_lock: HasHook =
+        Arc::new(|args: HookArgs<'_>| args.self_.memory.get(MODE).and_then(Value::as_str) == Some(END_OF_TURN));
     let base = Script {
+        activations: vec![lock_ability(chose_lock)],
+        ..faces(true)
+    };
+    let radiant = Script {
+        activations: vec![lock_ability(Arc::new(|_args: HookArgs<'_>| true))],
+        ..memory_leak(|_ctx, _mode| true, true)
+    };
+    CardScripts { base, radiant }
+}
+
+pub fn script_before_balance_vi() -> CardScripts {
+    CardScripts {
+        base: faces(false),
+        radiant: memory_leak(|_ctx, _mode| true, false),
+    }
+}
+
+fn faces(activates: bool) -> Script {
+    Script {
         modes: vec![ModeDecl {
             kind: PromptKind::Mode,
             options: vec![END_OF_TURN.to_string(), AFTER_PLAY.to_string()],
@@ -94,10 +163,8 @@ pub fn script() -> CardScripts {
             }
         })),
         preview: Some(preview()),
-        ..memory_leak(|ctx, mode| recalled(ctx, MODE).is_some_and(|value| value.as_str() == Some(mode)))
-    };
-    let radiant = memory_leak(|_ctx, _mode| true);
-    CardScripts { base, radiant }
+        ..memory_leak(remembers, activates)
+    }
 }
 
 // R1850006, R81, R129, R70, R175, R688: no Crater since #4285; all ten zones Locked do nothing and
@@ -183,6 +250,45 @@ mod tests {
                 }
             }
 
+            fn activate_lock<'a>(s: &'a mut Scenario, row: &str, lane: i32) -> &'a mut Scenario {
+                s.activate(LEAK, json!({ "ability": "lock", "targets": [{ "pick": "zone", "player": "p2", "row": row, "lane": lane }] }))
+            }
+
+            #[test]
+            fn r8341005_its_activate_locks_the_enemy_zone_picked_once_a_turn_and_nothing_at_end_of_turn() {
+                crate::register_all();
+                let mut s = leak(Some("endOfTurn"), json!({ "field": [MENACE] }));
+                activate_lock(&mut s, "units", 1);
+                assert_eq!(locked_of(&s, P2), vec![lane("units", 1)]);
+                assert_eq!(s.unit(P2, 1).map(|unit| unit.def_id).as_deref(), Some(MENACE), "a Lock evicts nothing");
+                s.expect_refused(|s| activate_lock(s, "backrow", 2));
+                s.end_turn();
+                assert_eq!(locked_of(&s, P2), vec![lane("units", 1)], "no end-of-turn lock");
+                s.end_turn();
+                activate_lock(&mut s, "backrow", 2);
+                assert_eq!(locked_of(&s, P2), vec![lane("units", 1), lane("backrow", 2)]);
+            }
+
+            #[test]
+            fn r8341005_a_zone_locked_already_is_not_offered_and_your_own_never_is() {
+                crate::register_all();
+                let mut s = leak(Some("endOfTurn"), json!({}));
+                s.state_mut().players.p2.locks.units[2] = true;
+                s.expect_refused(|s| activate_lock(s, "units", 3));
+                s.expect_refused(|s| {
+                    s.activate(LEAK, json!({ "ability": "lock", "targets": [{ "pick": "zone", "player": "p1", "row": "units", "lane": 1 }] }))
+                });
+                assert_eq!(locked_of(&s, P1).len(), 0);
+            }
+
+            #[test]
+            fn r8341005_the_after_play_mode_has_no_activate() {
+                crate::register_all();
+                let mut s = leak(Some("afterPlay"), json!({}));
+                s.expect_refused(|s| activate_lock(s, "units", 1));
+                assert_eq!(locked_of(&s, P2).len(), 0);
+            }
+
             #[test]
             fn refuses_a_play_without_a_mode() {
                 let mut s = scenario(json!({ "p1": { "hand": [LEAK, FILLER] }, "p2": { "hand": [FILLER] } }));
@@ -190,8 +296,9 @@ mod tests {
             }
 
             #[test]
-            fn end_of_turn_locks_one_random_zone_of_the_opponent_s_at_each_end_of_your_turn() {
+            fn r767000_kept_before_balance_vi_end_of_turn_locks_one_random_zone_of_the_opponent_s_at_each_end_of_your_turn() {
                 crate::register_all();
+                crate::under_kept(LEAK, crate::scripts::classic_plus::c034_memory_leak::script_before_balance_vi(), || {
                 let mut s = leak(Some("endOfTurn"), json!({}));
                 assert_eq!(locked_of(&s, P2).len(), 0);
                 let own = locked_of(&s, P1);
@@ -209,11 +316,13 @@ mod tests {
                         .iter()
                         .all(|event| matches!(event, GameEvent::Locked { player, .. } if *player == P2))
                 );
+                });
             }
 
             #[test]
-            fn r60_the_zone_is_a_uniform_pick_among_the_ten_occupied_zones_included_a_lock_evicts_nothing() {
+            fn r767000_r60_kept_the_zone_is_a_uniform_pick_among_the_ten_occupied_zones_included_a_lock_evicts_nothing() {
                 crate::register_all();
+                crate::under_kept(LEAK, crate::scripts::classic_plus::c034_memory_leak::script_before_balance_vi(), || {
                 let mut seen: IndexSet<String> = IndexSet::new();
                 for i in 0..16 {
                     let mut s = scenario(json!({
@@ -232,11 +341,13 @@ mod tests {
                 }
                 assert!(seen.len() > 3);
                 assert!(seen.iter().any(|key| key.starts_with("units")));
+                });
             }
 
             #[test]
-            fn never_a_zone_that_is_locked_already_and_r129_with_all_ten_locked_it_draws_nothing() {
+            fn r767000_r129_kept_never_a_zone_that_is_locked_already_and_with_all_ten_locked_it_draws_nothing() {
                 crate::register_all();
+                crate::under_kept(LEAK, crate::scripts::classic_plus::c034_memory_leak::script_before_balance_vi(), || {
                 let mut s = leak(Some("endOfTurn"), json!({}));
                 {
                     let locks = &mut s.state_mut().players.p2.locks;
@@ -260,6 +371,7 @@ mod tests {
                 assert!(locked_events(&full.events()[from..]).is_empty());
                 // The cursor is untouched by the Leak.
                 assert_eq!(full.state().rng_cursor, cursor);
+                });
             }
 
             #[test]
@@ -402,8 +514,20 @@ mod tests {
             }
 
             #[test]
-            fn both_at_once_with_no_choice_an_end_of_turn_lock_and_a_lock_after_each_unit_or_field_spell() {
+            fn r8341005_both_at_once_with_no_choice_its_activate_and_a_lock_after_each_unit_or_field_spell() {
                 crate::register_all();
+                let mut s = leak(None, json!({ "hand": [MENACE, FILLER] }));
+                s.activate(LEAK, json!({ "ability": "lock", "targets": [{ "pick": "zone", "player": "p2", "row": "backrow", "lane": 5 }] }));
+                s.end_turn();
+                assert_eq!(locked_of(&s, P2), vec![lane("backrow", 5)]);
+                s.play(MENACE, json!({ "zone": 2 }));
+                assert_eq!(locked_of(&s, P2), vec![lane("units", 2), lane("backrow", 5)]);
+            }
+
+            #[test]
+            fn r767000_kept_both_at_once_with_no_choice_an_end_of_turn_lock_and_a_lock_after_each_unit_or_field_spell() {
+                crate::register_all();
+                crate::under_kept(LEAK, crate::scripts::classic_plus::c034_memory_leak::script_before_balance_vi(), || {
                 let mut s = leak(None, json!({ "hand": [MENACE, FILLER] }));
                 assert!(s.card(LEAK).memory.get("mode").is_none());
                 s.end_turn();
@@ -414,6 +538,7 @@ mod tests {
                 let now = locked_of(&s, P2);
                 assert_eq!(now.len(), 2);
                 assert!(now.contains(&json!({ "row": "units", "lane": free })));
+                });
             }
         }
     }
@@ -421,7 +546,7 @@ mod tests {
     #[test]
     fn r2476000_the_base_face_marks_the_mode_it_remembers() {
         for (mode, line) in [
-            ("endOfTurn", "End of turn: Lock a random enemy zone"),
+            ("endOfTurn", "Activate: Lock an enemy zone"),
             ("afterPlay", "After your opponent plays a Unit or Field Spell, Lock its zone"),
         ] {
             crate::register_all();

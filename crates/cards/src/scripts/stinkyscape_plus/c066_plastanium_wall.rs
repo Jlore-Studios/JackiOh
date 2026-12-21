@@ -1,4 +1,5 @@
-//! SPEC §8.12 S+ #66 Plastanium Wall (R1420, R3535000, R3555001, R5700009, R1878001, R3546002, R3935000).
+//! SPEC §8.12 S+ #66 Plastanium Wall (R1420, R3535000, R3555001, R5700009, R1878001, R3546002, R3935000,
+//! R8341000, R767000).
 //! The Walls' shared embiggened text plus S+ #13's end of turn (R62): `grant_keyword` Divine Shield on
 //! itself, which restores a spent shield and does nothing to a standing one (§6.1); embiggened, also
 //! when it survives an attack (S #38's, R1026).
@@ -38,6 +39,13 @@ pub fn script() -> CardScripts {
     CardScripts {
         base: plastanium_wall(super::c065_thorium_wall::embiggened_wall(), true),
         radiant: plastanium_wall(super::c065_thorium_wall::embiggened_wall(), true),
+    }
+}
+
+pub fn script_before_balance_vi() -> CardScripts {
+    CardScripts {
+        base: plastanium_wall(super::c065_thorium_wall::embiggened_wall_before_balance_vi(), true),
+        radiant: plastanium_wall(super::c065_thorium_wall::embiggened_wall_before_balance_vi(), true),
     }
 }
 
@@ -147,7 +155,7 @@ mod tests {
         }
 
         #[test]
-        fn r3555001_embiggened_it_is_giga_at_0_16() {
+        fn r3555001_r8341000_embiggened_it_is_giga_at_0_20() {
             let mut s = weapon_board(
                 "s66-embiggened",
                 json!({ "hand": [ID], "mana": 10 }),
@@ -155,7 +163,7 @@ mod tests {
             );
             s.play(ID, json!({ "zone": 1, "embiggen": true }));
             assert_eq!(s.card(ID).giga, Some(true));
-            s.expect_stats(ID, json!({ "attack": 0, "maxHealth": 16 }));
+            s.expect_stats(ID, json!({ "attack": 0, "maxHealth": 20 }));
         }
     }
 
@@ -171,7 +179,7 @@ mod tests {
         }
 
         #[test]
-        fn r3555001_embiggened_it_is_giga_at_0_32() {
+        fn r3555001_r8341000_embiggened_it_is_giga_at_0_40() {
             let mut s = weapon_board(
                 "s66-radiant-embiggened",
                 json!({ "hand": [card_spec(ID, true)], "mana": 10 }),
@@ -179,7 +187,7 @@ mod tests {
             );
             s.play(ID, json!({ "zone": 1, "embiggen": true }));
             assert_eq!(s.card(ID).giga, Some(true));
-            s.expect_stats(ID, json!({ "attack": 0, "maxHealth": 32 }));
+            s.expect_stats(ID, json!({ "attack": 0, "maxHealth": 40 }));
             assert_eq!(s.stats(ID).armor, 2);
         }
     }

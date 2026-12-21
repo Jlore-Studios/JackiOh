@@ -33,7 +33,7 @@
   "stinkyscape-107": { trigger: { motif: "bless", palette: "Tech/laser" } }, // RR-5000
   "stinkyscape-108": "none: vanilla", // Trila 3
   "stinkyscape-109": { bespoke: "freshJackComet", entrance: "freshJackVault", aura: { look: "pixelcrawl", palette: "Tech/glitch", scope: "tile" }, takeover: "freshJack", signature: true }, // xxFreshJack
-  "stinkyscape-110": { bespoke: "duoBond", entrance: "ikwzkiDawn", aura: { look: "duohalo", palette: "Spirit", scope: "tile" }, takeover: "ikwzki", signature: true }, // iKwzki
+  "stinkyscape-110": { bespoke: "duoBond", entrance: "ikwzkiClutch", aura: { look: "duohalo", palette: "Tech", scope: "tile" }, takeover: "ikwzki", signature: true }, // iKwzki
   "stinkyscape-111": { bespoke: "shockwaveLecture", entrance: "shockwaveRing", aura: { look: "arcflick", palette: "Tech", scope: "tile" }, takeover: "shockwave", signature: true }, // Shockwave447
   "stinkyscape-112": { bespoke: "jobInterview", entrance: "resumeTube", aura: { look: "steplights", palette: "Hustle/cash", scope: "zone" }, signature: true }, // Job Application
   "stinkyscape-112-1": { bespoke: "payday", signature: true }, // Paycheck

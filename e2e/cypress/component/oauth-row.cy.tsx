@@ -9,6 +9,7 @@ import OAuthButtons from "../../../apps/web/src/auth/OAuthButtons.tsx";
 import { OAUTH_BUTTON_HEIGHT_PX, OAUTH_BUTTON_WIDTH_PX } from "../../../apps/web/src/auth/googleIdentity.ts";
 import { loginTestid } from "../../../apps/web/src/auth/testids.ts";
 import type { OAuthProvider } from "../../../apps/web/src/net/auth.ts";
+import { ts as byTestid } from "../../support/testids.ts";
 
 import "../../../apps/web/src/auth/auth.css";
 import "../../../apps/web/src/auth/tavern.css";
@@ -18,10 +19,6 @@ const SIZE_TOLERANCE_PX = 1;
 
 const DESKTOP = { width: 1280, height: 720 } as const;
 const PHONE = { width: 390, height: 844 } as const;
-
-function byTestid(testid: string): string {
-  return `[data-testid="${testid}"]`;
-}
 
 /** `/login`'s board around the row, as `routes/login.tsx` draws it. */
 function Harness({ providers }: { providers: readonly OAuthProvider[] }): ReactElement {

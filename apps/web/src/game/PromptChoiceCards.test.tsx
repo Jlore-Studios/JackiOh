@@ -8,12 +8,13 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CATALOG } from "@jackioh/cards";
-import type { ActionBody, ActivationView, PendingOption, PendingView, PlayerView } from "@jackioh/shared";
+import { fillParams, type ActionBody, type ActivationView, type PendingOption, type PendingView, type PlayerView } from "@jackioh/shared";
 
 import { CARD_SETTINGS_DEFAULTS, INSPECT_HOVER, INSPECT_SHEET, closeInspect, writeCardSettings } from "../cards/index.ts";
 import { HOVER_DELAY_MS, LONG_PRESS_MS } from "../cards/inspect/constants.ts";
 import { stinkySubject } from "../cards/art/stinkyscape.ts";
 import { setMarkOf } from "../cards/setMark.ts";
+import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import type { Interaction } from "./actions.ts";
 import { CatalogContext, lookupFromDefs } from "./catalog.ts";
@@ -435,5 +436,116 @@ describe("#2646 a choice card is no card", () => {
     renderPending(pickle());
     expect(art("mode:discard")).toBe(discard);
     expect(art("mode:exile")).toBe(exile);
+  });
+});
+
+/** R8395000: the seven Heroic cards (R5865020) and the mode strings their plays declare (`cardModes.json`). */
+const HEROIC: readonly (readonly [string, readonly string[]])[] = [
+  ["vainglorious-038", ["reizan", "shingetsu", "tsukuyomi", "unguarded"]],
+  ["vainglorious-044", ["captainOfTheGuard", "mercilessPursuit", "stormguard", "blastTremor"]],
+  ["vainglorious-054", ["melodiousTune", "harmony", "discord", "powerBallad"]],
+  ["vainglorious-069", ["devastationFlail", "wolfsMaw", "overwhelm", "ironMandate"]],
+  ["vainglorious-096-1", ["verdantAria", "starlightSonata", "ironRequiem", "staticLullaby"]],
+  ["vainglorious-106", ["arcanePassage", "principalArcanum", "imperialSigil", "brightBulwark"]],
+  ["vainglorious-177", ["lightRibbons", "shadowTendrils", "royalAmnesty", "wickedEscapade"]],
+];
+
+describe("R8395000 the Heroic choice shows each option's name and words", () => {
+  afterEach(() => {
+    resetLocaleForTests();
+  });
+
+  /** The English `Name: words` lines (their `{key}` numbers filled in) under a Heroic card's `Heroic:` line, in order. */
+  function printedOptions(defId: string, radiant: boolean, params?: Record<string, number>): { name: string; words: string }[] {
+    const def = CATALOG[defId];
+    if (def === undefined) throw new Error(`no ${defId}`);
+    const lines = fillParams(def, radiant ? "radiant" : "base", params).split("\n");
+    const at = lines.findIndex((line) => line.startsWith("Heroic: "));
+    const names = (lines[at] ?? "").slice("Heroic: ".length).replace(/\.$/, "").split(/, | or /);
+    return names.map((name) => {
+      const line = lines.slice(at + 1).find((candidate) => candidate.startsWith(`${name}: `));
+      if (line === undefined) throw new Error(`${defId} has no line for ${name}`);
+      // MODE_TEXT sets a quote in curly marks where the catalog's text has straight ones.
+      return { name, words: line.slice(name.length + 2).replace(/"([^"]*)"/gu, "“$1”") };
+    });
+  }
+
+  function playedAt(defId: string, radiant: boolean, keys: readonly string[], params?: Record<string, number>): void {
+    const view = baseView({
+      you: emptySide("p1", { hand: [card({ instanceId: "h1", defId, radiant, ...(params === undefined ? {} : { params }) })] }),
+      opponent: emptySide("p2", { hand: { count: 3 } }),
+    });
+    renderBuild(view, playing(keys.map((mode): ActionBody => ({ type: "play", instanceId: "h1", embiggen: false, modes: [mode] }))));
+  }
+
+  it("R8395000 at the normal price each option is a choice card with its printed name and words, on both faces", () => {
+    for (const [defId, keys] of HEROIC) {
+      for (const radiant of [false, true]) {
+        const printed = printedOptions(defId, radiant);
+        expect(printed, defId).toHaveLength(keys.length);
+        playedAt(defId, radiant, keys);
+        expectCards("discover");
+        keys.forEach((key, at) => {
+          const option = expectChoiceCard(key);
+          const where = `${defId} ${radiant ? "radiant" : "base"} ${key}`;
+          expect(option.querySelector(".choice-card-name")?.textContent, where).toBe(printed[at]?.name);
+          expect(option.querySelector(".choice-card-text")?.textContent, where).toBe(printed[at]?.words);
+        });
+        cleanup();
+      }
+    }
+  });
+
+  it("R8395000 each option's words carry the numbers the card declares now, not its printed ones", () => {
+    let moved = 0;
+    for (const [defId, keys] of HEROIC) {
+      const declared = CATALOG[defId]?.params ?? [];
+      if (declared.length === 0) continue;
+      for (const radiant of [false, true]) {
+        const params = Object.fromEntries(declared.map((param) => [param.key, param[radiant ? "radiant" : "base"] + 3]));
+        const printed = printedOptions(defId, radiant, params);
+        playedAt(defId, radiant, keys, params);
+        keys.forEach((key, at) => {
+          const words = expectChoiceCard(key).querySelector(".choice-card-text")?.textContent;
+          expect(words, `${defId} ${radiant ? "radiant" : "base"} ${key}`).toBe(printed[at]?.words);
+          if (words !== printedOptions(defId, radiant)[at]?.words) moved += 1;
+        });
+        cleanup();
+      }
+    }
+    expect(moved, "some option's numbers moved").toBeGreaterThan(0);
+  });
+
+  it("R8395000 in Chinese no option's label or words fall back to English or to the key", async () => {
+    await setLocale("zh-CN");
+    const chinese = /[\u4e00-\u9fff]/;
+    for (const [defId, keys] of HEROIC) {
+      for (const radiant of [false, true]) {
+        const printed = printedOptions(defId, radiant);
+        playedAt(defId, radiant, keys);
+        keys.forEach((key, at) => {
+          const option = expectChoiceCard(key);
+          const where = `${defId} ${radiant ? "radiant" : "base"} ${key}`;
+          const name = option.querySelector(".choice-card-name")?.textContent ?? "";
+          const text = option.querySelector(".choice-card-text")?.textContent ?? "";
+          expect(name, where).toMatch(chinese);
+          expect(text, where).toMatch(chinese);
+          expect(name, where).not.toBe(key);
+          expect(name, where).not.toBe(printed[at]?.name);
+          expect(text, where).not.toBe(printed[at]?.words);
+        });
+        cleanup();
+      }
+    }
+  });
+
+  it("R8395000 the Mighty choice is as it was and a non-Heroic Choose one keeps its table's words", () => {
+    playedAt("vainglorious-044", false, ["captainOfTheGuard", "mighty"]);
+    expect(screen.getByTestId("prompt-option-mighty").querySelector(".choice-card-name")?.textContent).toBe("Mighty");
+    expect(screen.getByTestId("prompt-option-mighty").querySelector(".choice-card-text")?.textContent).toBe("Every Heroic option, in the order printed.");
+    cleanup();
+    const modes = ["health", "board", "library"];
+    renderBuild(handView("core-087"), playing(modes.map((mode): ActionBody => ({ type: "play", instanceId: "h1", modes: [mode] }))));
+    expect(screen.getByTestId("prompt-option-board").querySelector(".choice-card-text")?.textContent).toBe(MODE_TEXT["core-087"]?.board?.detail);
   });
 });

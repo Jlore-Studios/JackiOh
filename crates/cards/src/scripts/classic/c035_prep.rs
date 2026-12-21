@@ -5,8 +5,8 @@
 //! cast pays nothing and leaves the discount for the next Spell played (R70). The Embiggened version
 //! (§6.3 Embiggen, R81: `instance.embiggened`) then draws a Spell (not a Field Spell) by §6.3's
 //! `drawFromLibrary`, so it is a draw (R55's counter, the hand cap, cast on draw): the base face one
-//! uniform match-rng pick (R60), the Radiant face the highest current cost one, as #30 Archivist does
-//! (R24). `script_v0_5_9f` and `script_v0_5_2` keep the old faces for replays (R767000).
+//! uniform match-rng pick (R60) until #8341, the highest cost one since (R24). R767000 keeps the old
+//! faces.
 
 use jackioh_engine::effects::{add_player_modifier, draw_from_library};
 use jackioh_engine::prelude::*;
@@ -86,6 +86,13 @@ fn prep(draws: Draws) -> Script {
 
 pub fn script() -> CardScripts {
     // The Radiant face's 4 is its declared `discount`, read by `param` (R386).
+    CardScripts {
+        base: prep(Draws::Highest),
+        radiant: prep(Draws::Highest),
+    }
+}
+
+pub fn script_before_balance_vi() -> CardScripts {
     CardScripts {
         base: prep(Draws::Random),
         radiant: prep(Draws::Highest),
@@ -335,8 +342,22 @@ mod tests {
         }
 
         #[test]
-        fn r81_r60_embiggened_the_base_face_draws_a_random_spell_and_the_discount_still_applies() {
+        fn r81_r24_embiggened_the_base_face_draws_the_highest_cost_spell_and_the_discount_still_applies() {
+            let mut s = scenario(json!({
+                "p1": { "hand": [PREP, ANCHOR], "library": [VANILLA, STOCKPILE, MENACE, FLOOD, ARMOR], "mana": 6 },
+                "p2": { "hand": [ANCHOR] },
+            }));
+            let flood = s.card(FLOOD).id.clone();
+            s.play(PREP, json!({ "embiggen": true }));
+            assert_eq!(drawn(&s), vec![flood.clone()]);
+            s.play(flood.as_str(), json!({}));
+            assert_eq!(paid_for(&s, FLOOD), vec![2]);
+        }
+
+        #[test]
+        fn r767000_r60_kept_before_balance_vi_the_base_face_draws_a_random_spell() {
             crate::register_all();
+            crate::under_kept(PREP, crate::scripts::classic::c035_prep::script_before_balance_vi(), || {
             let mut seen: Vec<String> = Vec::new();
             for n in 0..24 {
                 let mut s = scenario(json!({
@@ -358,6 +379,7 @@ mod tests {
                 seen.push(def);
             }
             assert!(seen.iter().any(|def| def == FLOOD) && seen.iter().any(|def| def == STOCKPILE));
+            });
         }
 
         #[test]

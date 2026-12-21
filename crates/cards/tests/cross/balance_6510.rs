@@ -57,7 +57,8 @@ fn r6510000_the_new_stats() {
         ("stinkyscapeplusplus-033", [7, 4, 14, 8]),
         ("stinkyscapeplusplus-021", [2, 14, 4, 28]),
         ("traininggrounds-051", [1, 5, 2, 10]),
-        ("stinkyscape-079", [1, 3, 2, 6]),
+        // Orca was 1/3 (2/6) until Stinkyscape++ Balance Changes VI made it 4/4 (8/8).
+        ("stinkyscape-079", [4, 4, 8, 8]),
     ] {
         assert_eq!(stats(id), want.map(Some), "{id}");
     }

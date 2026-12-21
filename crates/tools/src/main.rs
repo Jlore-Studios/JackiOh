@@ -7,6 +7,8 @@ mod agent;
 mod arena;
 mod assault_sim;
 mod board;
+mod bot_api;
+mod bot_play;
 mod card_lists;
 mod carried;
 mod catalog;
@@ -73,7 +75,7 @@ enum Command {
     RunSim(run_sim::Args),
     /// Whole Infinite Assault days with the AI in the player's seat, and how each level goes (#4583).
     AssaultSim(assault_sim::Args),
-    /// What each card's plays and hooks do on the board, from seeded games, with a suggested motif (#2788).
+    /// `fx census`: what each card's plays and hooks do on the board, from seeded games, with a suggested motif (#2788).
     Fx(fx_census::Args),
     /// Fold `{seed, decks, log, …}` from stdin; print `{"hash", "errors"}` (part 22).
     Replay(replay::Args),
@@ -83,7 +85,7 @@ enum Command {
     Trace(trace::Args),
     /// Fold `{seed, decks, log, …}` to one position and print it and the AI's decision there (#834).
     Think(think::Args),
-    /// `catalog check` (the catalog's data checks) and `catalog loc <path>` (part 22).
+    /// `catalog check` (the catalog's data checks), `catalog loc <path>` and `catalog levels` (part 22).
     Catalog(catalog::Args),
     /// What a change between two commits does: its kind, and for cards its tier (#1365, R1365000).
     Classify(classify::Args),
@@ -91,7 +93,7 @@ enum Command {
     ChangedCards(changed::Args),
     /// Print the newest version in `patches.json` (part 22).
     CatalogVersion(catalog::VersionArgs),
-    /// The card patch history: `patches <version> <date> "<title>"`, `patches check`, `patches ship` (part 22), `patches log <base>..<head>` (R1369000).
+    /// The card patch history: `patches "<title>"`, `patches check`, `patches ship`, `patches cut`, `patches retcon`, `patches encode`, `patches backfill-simple`, `patches log` (part 22, R1369000).
     Patches(patches::Args),
     /// The AI's quality gates and `gate merge <dir>` (part 22).
     Gate(gate::Args),
@@ -101,17 +103,17 @@ enum Command {
     Perf(perf::Args),
     /// R186's shadow-ban sweep (part 22).
     Sweep(sweep::Args),
-    /// R378's development run for the card statistics (part 22).
+    /// R378's development run for the card statistics: `stats report`, `stats compare`, `stats sample-size`, `stats calibrate` (part 22).
     Stats(stats::Args),
     /// Golden traces: `golden check`, `golden record` (part 23; `bless` retired in #2578).
     Golden(golden::Args),
-    /// The spec graph: `spec check`, `spec index` (part 28).
+    /// The spec graph: `spec check`, `spec index`, `spec fold`, `spec next <issue>` (part 28).
     Spec(spec::Args),
     /// A card's name comments, written from catalog.json (#3111).
     Names(names::Args),
     /// `format-json [--check]`: the card data JSON laid out a record per line (R5289000).
     FormatJson(format_json::Args),
-    /// `comments diff`, `comments report`: whether a change is only comments, and how much of each crate is comment (#5312).
+    /// `comments diff`, `comments report`, `comments check`: whether a change is only comments, how much of each crate is comment, and the density ratchet (#5312).
     Comments(comments::Args),
     /// The training arena (part 29).
     Arena(arena::Args),
@@ -121,6 +123,10 @@ enum Command {
     Selfplay(selfplay::Args),
     /// `winrates --refresh <report.json>`: the win rates of record from production's windowed card figures, once per patch (R3882000).
     Winrates(winrates::Args),
+    /// `bot-api openapi [--check]`: the Bot API's v1 `openapi.json`, from the server's v1 snapshot (#7864, R7864000).
+    BotApi(bot_api::Args),
+    /// The Bot API's reference bot: `bot-play --server <url> --mode qualify|arena|solo`, its token in `JACKIOH_BOT_TOKEN` (#7864, R7864001).
+    BotPlay(bot_play::Args),
     /// `puzzle solve <file>`: one turn of a puzzle position searched in full, and the solver's report (§17.4);
     /// `puzzle gen`: generated puzzles and their reports (§17.5).
     Puzzle(puzzle::Args),
@@ -158,6 +164,8 @@ fn main() -> ExitCode {
         Command::Agent(args) => agent::run(args),
         Command::Selfplay(args) => selfplay::run(args),
         Command::Winrates(args) => winrates::run(args),
+        Command::BotApi(args) => bot_api::run(args),
+        Command::BotPlay(args) => bot_play::run(args),
         Command::Puzzle(args) => puzzle::run(args),
     };
     // R3925000: the measurement behind `RESOLUTION_EVENT_CAP`, the most events one interaction emitted in

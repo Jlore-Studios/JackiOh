@@ -4,8 +4,6 @@
 // seed and the board's badge names the one drawn.
 
 import {
-  MATCHMAKER_SWEEP_INTERVAL_SECONDS,
-  RATING_WINDOW_FULL_AFTER_SECONDS,
   SERIES_POLL_SECONDS,
 } from "../../../apps/web/src/wire/serverConfig.ts";
 import { TOKEN_NAMES, tokenId } from "../../support/cards.ts";
@@ -14,7 +12,6 @@ import {
   E2E_RESEED_PATH,
   accounts,
   apiUrl,
-  bearerHeaders,
   constants,
   routes,
   seedFor,
@@ -22,38 +19,17 @@ import {
   timeouts,
   type E2EAccount,
 } from "../../support/config.ts";
-import { MATCH_FORMAT, PLAY_FORMAT, PLAY_QUEUE, PLAY_STATUS, handCardId, ts } from "../../support/testids.ts";
-
-const MS_PER_SECOND = 1000;
-
-/** Allow the rating window to reach MAX_FAIR_GAP (R640001), a sweep, a poll and a render, as spec 19 does. */
-const PAIRING_TIMEOUT_MS =
-  (RATING_WINDOW_FULL_AFTER_SECONDS + MATCHMAKER_SWEEP_INTERVAL_SECONDS + SERIES_POLL_SECONDS) * MS_PER_SECOND +
-  timeouts.view;
+import { MATCH_FORMAT, PLAY_FORMAT, PLAY_QUEUE, PLAY_STATUS, ts } from "../../support/testids.ts";
+import { MS_PER_SECOND, PAIRING_TIMEOUT_MS, SEAT_TWO, browserHand, enqueue } from "../../support/online.ts";
 
 /** R245: tokens are the only hand cards not from a deck. */
 const TOKEN_IDS: ReadonlySet<string> = new Set(Object.keys(TOKEN_NAMES).map((index) => tokenId(index)));
 
 const MATCH_PATH = /^\/match\/([^/]+)$/;
-const SEAT_TWO = "seat-two";
 
 /** The ids `FORMAT_TABLE` writes. */
 const FORMAT_IDS = ["core", "classic", "meditative", "stinkyscape"];
 
-type EnqueueBody = { ticketId: string; status: string; matchId: string | null; seriesId: string | null; mode: string };
-
-const HAND_CARD = `[data-testid^="${handCardId("")}"]`;
-
-function enqueue(account: E2EAccount, body: Record<string, unknown>): Cypress.Chainable<Cypress.Response<EnqueueBody>> {
-  return cy.request<EnqueueBody>({ method: "POST", url: apiUrl("/api/queue"), headers: bearerHeaders(account.token), body });
-}
-
-function browserHand(): Cypress.Chainable<string[]> {
-  return cy
-    .get(HAND_CARD, { timeout: timeouts.view })
-    .should("have.length.at.least", constants.OPENING_DRAW[0])
-    .then(($cards) => $cards.map((_index, element) => element.getAttribute("data-def-id") ?? "").get());
-}
 
 /** The Play hub's All random panel, with the Format picked to `format` (or left at All sets). */
 function queueAs(account: E2EAccount, format: string | null): void {

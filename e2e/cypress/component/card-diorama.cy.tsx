@@ -11,10 +11,9 @@ import { CATALOG } from "@jackioh/cards";
 import { CardFace, FACE_ASPECT, faceModel } from "../../../apps/web/src/cards/index.ts";
 import { DIORAMAS } from "../../../apps/web/src/cards/art/dioramas/index.ts";
 import { DIORAMA_TURN_MAX_DEG } from "../../../apps/web/src/cards/constants.ts";
-import { resetCosmeticsForTests } from "../../../apps/web/src/cards/cosmetics.ts";
-import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "../../../apps/web/src/cards/settings.ts";
 import { pointerPose, tiltDegrees } from "../../../apps/web/src/cards/tilt.ts";
 import { __resetSettingsForTests, writeSettings } from "../../../apps/web/src/settings/index.ts";
+import { reset } from "../../support/artPages.tsx";
 
 type CardDef = (typeof CATALOG)[string];
 
@@ -37,12 +36,6 @@ const ANGLE_SLACK_DEG = 0.8;
 const SETTLE_TIMEOUT_MS = 8_000;
 
 const HOST = '[data-testid="host"]';
-
-function reset(): void {
-  __resetSettingsForTests();
-  resetCosmeticsForTests();
-  writeCardSettings({ ...CARD_SETTINGS_DEFAULTS });
-}
 
 /** An inspected face of `id`: the face in a host whose box the turn reads, turned by a drag as the inspect sheet's is. */
 function Inspected({ id, width, radiant }: { id: string; width: number; radiant: boolean }) {

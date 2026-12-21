@@ -1,7 +1,7 @@
-// R3407000: iKwzki's signature (ikwzki.ts, duoBond.ts), planned as FxLayer plans it: after her own
-// takeover's hold the scene folds into her zone as motes from the board's four corners and dawn rises there;
-// her Duo's ribbon ties its knot on the permanent it marks (duoBond, flourishes.test.ts), and at her next turn
-// the knot blooms on the card it made Radiant. Her gallery play within a Mythic's ceiling, R200 at any length,
+// R3407000: iKwzki's signature (ikwzki.ts, duoBond.ts), planned as FxLayer plans it: after his own
+// takeover's hold the screens light up and lock onto his zone as beams from the board's four corners and the
+// clutch lands there; his Duo's link ties its knot on the permanent it marks (duoBond, flourishes.test.ts), and at his next turn
+// the knot blooms on the card it made Radiant. His gallery play within a Mythic's ceiling, R200 at any length,
 // nothing with the effects off; the bloom anchors on the shown card or its zone and names no card (R202).
 
 import type { GameEvent, PlayerId } from "@jackioh/shared";
@@ -34,9 +34,9 @@ function lookOf(palette: string): FlavorLook {
   return look;
 }
 
-/** Her two palettes: Spirit's cyan and sparkle, and Clout's rose. */
-const SPIRIT = lookOf("Spirit");
-const CLOUT = lookOf("Clout");
+/** His two palettes: Tech's cyan and circuit, and Chaos's RGB. */
+const TECH = lookOf("Tech");
+const CHAOS = lookOf("Chaos");
 const NORMAL = FX_INTENSITY_SCALE.normal;
 
 /** The quarter of the board `point` lies in, strictly: a point on a midline, or none, is in no quarter. */
@@ -48,79 +48,79 @@ function quarterOf(point: FxPoint | undefined): string {
 }
 
 /**
- * Her dawn over the zone `tgt`, an entry lasting D whose motion starts after a hold of `wait`, cue by cue: her
- * offer, then one burst at each of the board's four corners, all of rose motes thrown as Spirit's sparkle;
- * from each corner Spirit's bolt leaving after her offer to land on her zone at the slam; there at the slam
- * holy rays, a holy ring and a settling burst of rose motes; Spirit's ring after the slam; and the shake.
+ * His clutch over the zone `tgt`, an entry lasting D whose motion starts after a hold of `wait`, cue by cue: his
+ * queue-up, then one burst at each of the board's four corners, all of RGB motes thrown as Tech's circuit;
+ * from each corner Tech's beam leaving after his queue-up to land on his zone at the slam; there at the slam
+ * mythic rays, a prismatic ring and a settling burst of RGB motes; Tech's ring after the slam; and the shake.
  */
-function expectDawn(cues: readonly FxCue[], D: number, tgt: string, wait: number): void {
+function expectClutch(cues: readonly FxCue[], D: number, tgt: string, wait: number): void {
   const zone = tid(tgt);
   const slam = wait === 0 ? frac(FX_SLAM_AT, D) : landMsAfter(wait, D);
-  const rose = { kind: "burst", preset: SPIRIT.particle, colors: CLOUT.colors } as const;
+  const rgb = { kind: "burst", preset: TECH.particle, colors: CHAOS.colors } as const;
   const corners = cues.slice(1, 5).map((cue) => (cue.kind === "burst" ? cue.at : undefined));
   const fold = cues[5]?.delayMs ?? Number.NaN;
   expect(cues).toMatchObject([
-    { ...rose, at: zone, spread: "point", delayMs: wait },
-    ...corners.map(() => ({ ...rose, spread: "point", delayMs: wait })),
+    { ...rgb, at: zone, spread: "point", delayMs: wait },
+    ...corners.map(() => ({ ...rgb, spread: "point", delayMs: wait })),
     ...corners.map((corner) => ({
       kind: "shot",
-      shot: { motion: "bolt", trail: SPIRIT.particle },
-      colors: SPIRIT.colors,
-      preset: SPIRIT.particle,
+      shot: { motion: "beam" },
+      colors: TECH.colors,
+      preset: TECH.particle,
       from: corner,
       to: zone,
       delayMs: fold,
       flightMs: slam - fold,
       density: NORMAL,
     })),
-    { kind: "rays", tone: "holy", at: zone, delayMs: slam, durationMs: D - slam + FX_RAYS_TAIL_MS },
-    { kind: "ring", preset: "holy", at: zone, delayMs: slam, durationMs: Math.min(FX_RING_MS, D - slam + FX_MAX_TAIL_MS) },
-    { kind: "ring", preset: SPIRIT.particle, at: zone },
-    { ...rose, at: zone, spread: "area", delayMs: slam },
-    { kind: "shake", trauma: ENTRANCE_TRAUMA.ikwzkiDawn, delayMs: slam },
+    { kind: "rays", tone: "mythic", at: zone, delayMs: slam, durationMs: D - slam + FX_RAYS_TAIL_MS },
+    { kind: "ring", preset: "prismatic", at: zone, delayMs: slam, durationMs: Math.min(FX_RING_MS, D - slam + FX_MAX_TAIL_MS) },
+    { kind: "ring", preset: TECH.particle, at: zone },
+    { ...rgb, at: zone, spread: "area", delayMs: slam },
+    { kind: "shake", trauma: ENTRANCE_TRAUMA.ikwzkiClutch, delayMs: slam },
   ]);
   // The corners are the board's own, one in each of its quarters.
   expect(corners.map((corner) => (corner?.kind === "testid" && corner.testid === testid.board ? quarterOf(corner.at) : "not the board"))).toEqual(["top left", "top right", "bottom left", "bottom right"]);
-  // The bolts leave after her offer, and Spirit's ring spreads after the slam, inside the entry.
+  // The beams leave after his queue-up, and Tech's ring spreads after the slam, inside the entry.
   expect(fold).toBeGreaterThan(wait);
   expect(fold).toBeLessThan(slam);
   const cyan = cues[11];
   expect(cyan?.delayMs).toBeGreaterThan(slam);
   expect(cyan?.delayMs).toBeLessThan(D);
-  expect(SPIRIT.colors).not.toEqual(FLAVOR_LOOKS[FLAVOR_FALLBACK].colors);
-  expect(CLOUT.colors).not.toEqual(FLAVOR_LOOKS[FLAVOR_FALLBACK].colors);
+  expect(TECH.colors).not.toEqual(FLAVOR_LOOKS[FLAVOR_FALLBACK].colors);
+  expect(CHAOS.colors).not.toEqual(FLAVOR_LOOKS[FLAVOR_FALLBACK].colors);
 }
 
 describe("R3407000 iKwzki's signature", () => {
-  it("R3407000 her table entry is her signature, with her own takeover look", () => {
-    expect(FX_CARD_TABLE.get(IKWZKI)).toEqual({ kind: "bespoke", key: "duoBond", entrance: "ikwzkiDawn", aura: { look: "duohalo", palette: "Spirit", scope: "tile" }, takeover: "ikwzki", signature: true });
+  it("R3407000 his table entry is his signature, with his own takeover look", () => {
+    expect(FX_CARD_TABLE.get(IKWZKI)).toEqual({ kind: "bespoke", key: "duoBond", entrance: "ikwzkiClutch", aura: { look: "duohalo", palette: "Tech", scope: "tile" }, takeover: "ikwzki", signature: true });
   });
 
-  it("R3407000 she offers her hand and the scene folds into her zone from the board's four corners, dawn rising there at the slam", () => {
+  it("R3407000 he queues up and the screens lock onto his zone from the board's four corners, the clutch landing there at the slam", () => {
     const D = 400;
     const tgt = testid.zone("you", "units", 3);
     const slam = frac(FX_SLAM_AT, D);
-    const cues = ENTRANCES.ikwzkiDawn({ D, tgt, intensity: 1, view: fullBoardView(), landing: landing("p1") });
+    const cues = ENTRANCES.ikwzkiClutch({ D, tgt, intensity: 1, view: fullBoardView(), landing: landing("p1") });
     expect(kinds(cues)).toEqual(["burst", "burst", "burst", "burst", "burst", "shot", "shot", "shot", "shot", "rays", "ring", "ring", "burst", "shake"]);
     expect(cues[0]).toMatchObject({ at: tid(tgt) });
     for (const shot of cues.filter((cue) => cue.kind === "shot")) expect(shot).toMatchObject({ to: tid(tgt) });
     expect(cues[9]).toMatchObject({ kind: "rays", at: tid(tgt), delayMs: slam });
-    expect(cues.at(-1)).toEqual({ kind: "shake", trauma: ENTRANCE_TRAUMA.ikwzkiDawn, delayMs: slam });
+    expect(cues.at(-1)).toEqual({ kind: "shake", trauma: ENTRANCE_TRAUMA.ikwzkiClutch, delayMs: slam });
     const wait = 1000;
-    const held = ENTRANCES.ikwzkiDawn({ D: 1400, tgt, intensity: 1, landMs: landMsAfter(wait, 1400) });
+    const held = ENTRANCES.ikwzkiClutch({ D: 1400, tgt, intensity: 1, landMs: landMsAfter(wait, 1400) });
     for (const cue of held) expect(cue.delayMs, cue.kind).toBeGreaterThanOrEqual(wait);
     expect(held.at(-1)?.delayMs).toBe(wait + frac(FX_SLAM_AT, 1400 - wait));
   });
 
-  it("R3407000 her dawn, cue by cue, in Spirit's sparkle with Clout's rose", () => {
+  it("R3407000 his clutch, cue by cue, in Tech's circuit with Chaos's RGB", () => {
     const tgt = testid.zone("you", "units", 3);
-    expectDawn(ENTRANCES.ikwzkiDawn({ D: 400, tgt, intensity: NORMAL, view: fullBoardView(), landing: landing("p1") }), 400, tgt, 0);
-    // After her takeover's hold, every moment of it moves into the motion after the hold.
+    expectClutch(ENTRANCES.ikwzkiClutch({ D: 400, tgt, intensity: NORMAL, view: fullBoardView(), landing: landing("p1") }), 400, tgt, 0);
+    // After his takeover's hold, every moment of it moves into the motion after the hold.
     const wait = 1000;
-    expectDawn(ENTRANCES.ikwzkiDawn({ D: 1400, tgt, intensity: NORMAL, landMs: landMsAfter(wait, 1400) }), 1400, tgt, wait);
+    expectClutch(ENTRANCES.ikwzkiClutch({ D: 1400, tgt, intensity: NORMAL, landMs: landMsAfter(wait, 1400) }), 1400, tgt, wait);
   });
 
-  it("R3407000 at her next turn the knot blooms on the card it made Radiant: rays, gold, rose motes and a ring there, in place of the radiant row", () => {
+  it("R3407000 at his next turn the knot blooms on the card it made Radiant: rays, gold, RGB motes and a ring there, in place of the radiant row", () => {
     const view = fullBoardView();
     const D = 400;
     const unit = view.you.units[0];
@@ -134,7 +134,7 @@ describe("R3407000 iKwzki's signature", () => {
     const [hidden] = beatsOf([{ ...radiant, instanceId: "not-shown", defId: "hidden" }], view, D, [turn("p1")]);
     expect(hidden?.cues[0]).toMatchObject({ at: tid(testid.zone("you", "units", 1)) });
     expect(beatsOf([{ ...radiant, zone: { z: "hand", player: "p1" } }], view, D, [turn("p1")])).toEqual([null]);
-    // Outside a hook of hers, a radiantSet is not her bloom.
+    // Outside a hook of his, a radiantSet is not his bloom.
     expect(beatsOf([radiant], view, D, [{ type: "cardPlayed", player: "p1", instanceId: "ik", defId: IKWZKI, costPaid: 7 }])).toEqual([null]);
   });
 
@@ -144,7 +144,7 @@ describe("R3407000 iKwzki's signature", () => {
     const unit = view.you.units[0];
     const radiant: Extract<GameEvent, { type: "radiantSet" }> = { type: "radiantSet", instanceId: unit?.instanceId ?? "", defId: unit?.defId ?? "", zone: { z: "field", player: "p1", row: "units", lane: 1 } };
     for (const D of DS) {
-      expectCuesR200(ENTRANCES.ikwzkiDawn({ D, tgt, intensity: 1, view, landing: landing("p1") }), D, "ikwzkiDawn", ENTRANCE_TRAUMA.ikwzkiDawn);
+      expectCuesR200(ENTRANCES.ikwzkiClutch({ D, tgt, intensity: 1, view, landing: landing("p1") }), D, "ikwzkiClutch", ENTRANCE_TRAUMA.ikwzkiClutch);
       const bloom = beatsOf([radiant], view, D, [turn("p1")]).flatMap((beat) => beat?.cues ?? []);
       expect(bloom.length).toBeGreaterThan(0);
       expectCuesR200(bloom, D, "duoBond bloom");
@@ -154,17 +154,17 @@ describe("R3407000 iKwzki's signature", () => {
     expect(cuesOfRun(planWithOffsets([turn("p1"), radiant], view, envOf({ intensity: FX_INTENSITY_SCALE.off })))).toEqual([]);
   });
 
-  it("R3407000 her gallery play ends within a Mythic's ceiling", () => {
+  it("R3407000 his gallery play ends within a Mythic's ceiling", () => {
     expectGalleryWithinCeiling(IKWZKI);
   });
 });
 
 describe("R3407000 iKwzki's signature as a page load builds it", () => {
-  it("R3407000 her dawn, cue by cue, as her module loads: her palettes, the dawn's ring and the board's corners", async () => {
-    // Her palettes, her dawn's ring and the corners are named as the module loads: read from a module loaded inside the test, as scornboi.test.ts does.
+  it("R3407000 his clutch, cue by cue, as his module loads: his palettes, the clutch's ring and the board's corners", async () => {
+    // His palettes, his clutch's ring and the corners are named as the module loads: read from a module loaded inside the test, as scornboi.test.ts does.
     vi.resetModules();
     const fresh = await import("./ikwzki.ts");
     const tgt = testid.zone("you", "units", 3);
-    expectDawn(fresh.ikwzkiDawn({ D: 400, tgt, intensity: NORMAL, view: fullBoardView(), landing: landing("p1") }), 400, tgt, 0);
+    expectClutch(fresh.ikwzkiClutch({ D: 400, tgt, intensity: NORMAL, view: fullBoardView(), landing: landing("p1") }), 400, tgt, 0);
   });
 });

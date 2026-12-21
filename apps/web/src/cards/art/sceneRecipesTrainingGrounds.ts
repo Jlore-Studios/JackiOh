@@ -283,7 +283,7 @@ const FORTIFY: SceneRecipe = {
   },
 };
 
-/** Explosive Runes (Training Grounds #13, Common): scorched glyphs flare red on the plank path to the commander's tent as an attacker's boot lands, the blast bursting up; smoky night. */
+/** Explosive Trap (Training Grounds #13, Common): scorched glyphs flare red on the plank path to the commander's tent as an attacker's boot lands, the blast bursting up; smoky night. */
 const EXPLOSIVE_RUNES: SceneRecipe = {
   family: "training-grounds",
   sky: ["slate-900", "blue-900"],
@@ -304,7 +304,7 @@ const EXPLOSIVE_RUNES: SceneRecipe = {
   },
 };
 
-/** Explosive Trap (Training Grounds #14, Common): a welcome mat at the barracks door, a lit fuse curling out from under it and a newcomer's boot hovering above it; tense red lamplight. */
+/** Explosive Runes (Training Grounds #14, Common): a welcome mat at the barracks door, a lit fuse curling out from under it and a newcomer's boot hovering above it; tense red lamplight. */
 const EXPLOSIVE_TRAP: SceneRecipe = {
   family: "training-grounds",
   sky: ["wood-900", "red-900"],

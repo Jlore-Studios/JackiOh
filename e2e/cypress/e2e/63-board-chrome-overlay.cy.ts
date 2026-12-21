@@ -11,9 +11,9 @@ import { seedFor } from "../../support/config.ts";
 import { BOX_KEYS, expectBoxesUnchanged, measureBoxes, overlaps, toRect, type BoardBoxes, type Rect } from "../../support/boardBoxes.ts";
 import { ts } from "../../support/testids.ts";
 import { TUTORIAL_BOOT_TIMEOUT, lessonUrl, visitTutorial } from "../../support/tutorial.ts";
-import type { PlayerId } from "../../support/types.ts";
 import { testid as gameTestid } from "../../../apps/web/src/game/contract.ts";
 import { tutorialTestid } from "../../../apps/web/src/tutorial/testids.ts";
+import { ensureSeat } from "../../support/hotseat.ts";
 
 const SEED = seedFor("32-tribute-18");
 
@@ -25,12 +25,6 @@ const VIEWPORTS = [
 ] as const;
 
 type Viewport = (typeof VIEWPORTS)[number];
-
-function ensureSeat(player: PlayerId): void {
-  cy.jackioh().then((handle) => {
-    if (handle.seat !== player) cy.handOver();
-  });
-}
 
 function seedBoard(): void {
   cy.seedGame({ seed: SEED, a: "32-tribute-a", b: "30-quiet-b" });

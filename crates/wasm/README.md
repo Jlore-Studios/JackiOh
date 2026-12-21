@@ -12,6 +12,8 @@ hands back on every call; a run's `RunState` crosses the same way, as plain JSON
 | --- | --- |
 | `init()` | installs the panic hook and calls `jackioh_cards::register_all()` |
 | `catalog()`, `catalog_version()` | the compiled-in catalog and its version |
+| `catalog_at(version)` | R8355000: `CardDefs` for a catalog version: the build's own, a carried version's, or `null`; the practice worker's defs for a puzzle on an older version |
+| `puzzle_judge(puzzle, log)` | R8352004, R8355002: the judge's `PuzzleVerdict` on a puzzle's log, under the puzzle's catalog version (`jackioh_run::puzzle::judge`) |
 | `carried_versions()` | R767000: the older shipped versions it carries for replays, oldest first (from `crates/cards/build.rs`'s `BROWSER_CARRIED_FROM`) |
 | `create_game(args)`, `begin_game(state)`, `reduce(state, action)` | a `GameState`, then `ReduceResult`s (`{ state, events, error? }`) |
 | `legal_actions(state, player)`, `view_for(state, player)`, `seat_to_act(state)` | as the engine's |

@@ -14,7 +14,7 @@ import {
   ts,
   zoneId,
 } from "../../support/testids.ts";
-import type { PlayerId } from "../../support/types.ts";
+import { ensureSeat } from "../../support/hotseat.ts";
 
 const SEED = seedFor("29-tesla-45");
 const FULL_ROW_SEED = seedFor("29-full-65");
@@ -26,12 +26,6 @@ const CURVATURE_HEALTH = 5;
 
 /** Tesla animates into its own lane when open (R383). */
 const TESLA_LANE = 3;
-
-function ensureSeat(player: PlayerId): void {
-  cy.jackioh().then((handle) => {
-    if (handle.seat !== player) cy.handOver();
-  });
-}
 
 function setTesla(): Cypress.Chainable<string> {
   ensureSeat("p2");

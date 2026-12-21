@@ -38,7 +38,7 @@ import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import type { PingKind, PingTarget, ReceivedPing } from "../net/duos.ts";
 import { useBoardBusy } from "../replay/ReplayPlayer.tsx";
 import type { GameSideline } from "../sideline/useSideline.ts";
-import { useTradeControlOffer } from "../game/TradeControl.tsx";
+import { useDisenchantControlOffer, useTradeControlOffer } from "../game/TradeControl.tsx";
 import { CardActions, type PingMarker } from "./CardActions.tsx";
 import { DUOS_BOTH_KEY } from "./config.ts";
 import { DuosChromeContext, type DuosPlayAgain } from "./context.ts";
@@ -483,6 +483,15 @@ export function DuosBoard({
   );
   // R8377000: with drag to play on, the card bar offers no Trade; the card is dragged onto the Deck (R5705000).
   const ownTrade = useTradeControlOffer(view.own, duelLegal);
+  // R8538000: likewise a Disenchant is a duel move, offered with drag to play off; with it on the card is dragged onto the graveyard (R7760023).
+  const ownDisenchant = useDisenchantControlOffer(view.own, duelLegal);
+  const sendDisenchant = useCallback(
+    (instanceId: string) => {
+      const body = duelLegal.find((entry) => entry.type === "disenchant" && entry.instanceId === instanceId);
+      if (body !== undefined) sendDuel(body);
+    },
+    [duelLegal, sendDuel],
+  );
 
   usePingSounds(pings, seat);
   const now = usePingNow(pings);
@@ -628,6 +637,8 @@ export function DuosBoard({
               onPass={sendPass}
               trade={ownTrade}
               onTrade={sendTrade}
+              disenchant={ownDisenchant}
+              onDisenchant={sendDisenchant}
               onPing={onPing}
               markers={markersOwn}
             />
@@ -698,6 +709,8 @@ export function DuosBoard({
           onPass={sendPass}
           trade={showing === "own" ? ownTrade : null}
           onTrade={sendTrade}
+          disenchant={showing === "own" ? ownDisenchant : null}
+          onDisenchant={sendDisenchant}
           onPing={onPing}
           markers={markers}
         />

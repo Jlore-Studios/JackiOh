@@ -8,6 +8,7 @@ import { REPLAY_PAGE_STEPS } from "@jackioh/engine/config";
 import { createLoadoutsHolder, type LoadoutsHolder } from "../cards/loadouts.ts";
 import type { SeatPortraits } from "../game/contract.ts";
 import { ApiRequestError, getReplaySteps } from "../net/api.ts";
+import { parseAutomated, type AutomatedSeats } from "../bots/automated.ts";
 import type { OnlineReplayListing } from "../net/api.ts";
 import { REPLAY_OPEN_ATTEMPTS, REPLAY_OPEN_RETRY_MS } from "./config.ts";
 import { ReplayFailure, replayFailureOf, seatPortraitsOf } from "./source.ts";
@@ -54,18 +55,19 @@ export function onlineFailure(cause: unknown): ReplayFailure {
 
 /** An online match by its listing, fetched with the account's token. */
 export function onlineReplaySource(token: string, listing: Pick<OnlineReplayListing, "matchId" | "steps">): ReplaySource {
-  return onlinePages(token, listing, createLoadoutsHolder(), { current: null });
+  return onlinePages(token, listing, createLoadoutsHolder(), { current: null }, { current: null });
 }
 
 /**
  * `onlineReplaySource`, merging each page's loadouts into `held` (R1834003) and keeping the first portraits
- * (R3976000): every page carries the same pair.
+ * (R3976000): every page carries the same pair, and R7859002's `automated` mark the same way.
  */
 function onlinePages(
   token: string,
   listing: Pick<OnlineReplayListing, "matchId" | "steps">,
   held: LoadoutsHolder,
   portraits: { current: SeatPortraits | null },
+  marks: { current: AutomatedSeats | null },
 ): ReplaySource {
   return {
     total: listing.steps,
@@ -78,10 +80,12 @@ function onlinePages(
       }
       held.page(answer);
       portraits.current ??= seatPortraitsOf(answer.portraits);
+      marks.current ??= parseAutomated(answer.automated);
       return answer.steps;
     },
     loadouts: held.current,
     portraits: () => portraits.current,
+    automated: () => marks.current,
   };
 }
 
@@ -109,11 +113,13 @@ export async function openOnlineMatchReplay(
   held.page(first);
   // R3976000: the first page's portraits, so the board draws them from step 0.
   const portraits = { current: seatPortraitsOf(first.portraits) };
-  const later = onlinePages(token, { matchId, steps: first.total }, held, portraits);
+  const marks = { current: parseAutomated(first.automated) };
+  const later = onlinePages(token, { matchId, steps: first.total }, held, portraits, marks);
   return {
     total: first.total,
     page: (from, count) => (from === 0 ? Promise.resolve(first.steps.slice(0, count)) : later.page(from, count)),
     loadouts: held.current,
     portraits: () => portraits.current,
+    automated: () => marks.current,
   };
 }

@@ -1,5 +1,6 @@
 //! #7998: VG-U's rest-of-game Spell Damage, Lucky and own Disenchant watch priced (R7998002 to R7998004);
-//! VG #202's Activate spent unlisted (R7998001).
+//! VG #170, #200, #201 and #202's Activates spent unlisted (R7998001); Hard casting VG #133 when its
+//! Disenchants' Credits buy at the Marketplace, and holding it otherwise (R7998004, #8507).
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -9,10 +10,15 @@ use super::support::{AI, HUMAN, register_cards};
 const SPELL_CASTER: &str = "vainglorious-104";
 const HIGH_ROLLER: &str = "vainglorious-105";
 const DISENCHANT_BUTTON: &str = "vainglorious-133";
+const GACHAHOLICS: &str = "vainglorious-170";
+const PURSUIT: &str = "vainglorious-200";
+const LEARNING_TO_SPELL: &str = "vainglorious-201";
 const PAPER_WEIGHTS: &str = "vainglorious-202";
 /// Meditative+ #11: Spell Damage this turn.
 const MANA_POTION: &str = "meditativeplus-011";
 const VANILLA: &str = "core-008";
+/// A Legendary (Cost 4): its Disenchant pays the Button's most-but-one Credits.
+const LEGENDARY: &str = "core-052";
 const LIBRARY: &[&str] = &[VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA];
 
 const UNREAD: EvalWeights = EvalWeights {
@@ -62,6 +68,31 @@ fn line_has(state: &GameState, seed: &str, matches: impl Fn(&ActionBody) -> bool
         .any(matches)
 }
 
+fn line_of(state: &GameState, seed: &str) -> Vec<ActionBody> {
+    decide(state, AI, &mut AiOptions::new(create_rng(seed, 0)))
+        .expect("the AI acts")
+        .line
+}
+
+/// Where in `line` the first action `matches`, if any.
+fn step(line: &[ActionBody], matches: impl Fn(&ActionBody) -> bool) -> Option<usize> {
+    line.iter().position(matches)
+}
+
+fn is_activate_of(action: &ActionBody, id: &str) -> bool {
+    matches!(action, ActionBody::Activate { instance_id, .. } if instance_id == id)
+}
+
+fn standing_id(state: &GameState, def_id: &str) -> String {
+    state.players[AI]
+        .backrow
+        .iter()
+        .flatten()
+        .find(|card| card.def_id == def_id)
+        .map(|card| card.id.clone())
+        .expect("it stands")
+}
+
 fn hand_id(state: &GameState, def_id: &str) -> String {
     state.players[AI]
         .hand
@@ -102,6 +133,105 @@ mod r7998001_paper_weights_activate_is_spent_unlisted {
                     |action| matches!(action, ActionBody::Activate { instance_id, .. } if *instance_id == weights)
                 ),
                 "a free luck-based card, radiant {radiant}"
+            );
+        }
+    }
+}
+
+/// #8507: the waiver reasons' "Hard plays it", scene by scene.
+mod r7998001_the_waived_field_spells_are_played_and_activated {
+    use super::*;
+
+    /// Hard plays the Field Spell from hand and uses its Activate later in the same line, then uses the
+    /// Activate of one already standing.
+    fn played_and_activated(def_id: &str, seed: &str) {
+        assert!(!AI_SEARCH.activation_line_def_ids.contains(&def_id));
+        for radiant in [false, true] {
+            let s = scene(
+                seed,
+                json!({ "hand": [{ "def": def_id, "radiant": radiant }, VANILLA], "mana": 6 }),
+            );
+            let id = hand_id(s.state(), def_id);
+            let line = line_of(s.state(), seed);
+            let play = step(&line, |action| is_play_of(action, &id));
+            let activate = step(&line, |action| is_activate_of(action, &id));
+            assert!(
+                play.is_some() && activate > play,
+                "{def_id} in hand, radiant {radiant}: {line:?}"
+            );
+            let s = scene(
+                seed,
+                json!({
+                    "hand": [VANILLA],
+                    "backrow": [{ "def": def_id, "radiant": radiant, "faceUp": true }],
+                    "mana": 6,
+                }),
+            );
+            let id = standing_id(s.state(), def_id);
+            assert!(
+                line_has(s.state(), seed, |action| is_activate_of(action, &id)),
+                "{def_id} standing, radiant {radiant}"
+            );
+        }
+    }
+
+    #[test]
+    fn r7998001_hard_plays_gachaholics_anonymous_and_uses_its_activate() {
+        played_and_activated(GACHAHOLICS, "r7998001-gachaholics");
+    }
+
+    #[test]
+    fn r7998001_hard_plays_learning_to_spell_and_uses_its_activate() {
+        played_and_activated(LEARNING_TO_SPELL, "r7998001-learning-to-spell");
+    }
+
+    #[test]
+    fn r7998001_hard_plays_in_pursuit_of_arcane_dust() {
+        assert!(!AI_SEARCH.activation_line_def_ids.contains(&PURSUIT));
+        let seed = "r7998001-pursuit";
+        for radiant in [false, true] {
+            for mana in [2, 6] {
+                let s = scene(
+                    seed,
+                    json!({ "hand": [{ "def": PURSUIT, "radiant": radiant }, VANILLA], "mana": mana }),
+                );
+                let id = hand_id(s.state(), PURSUIT);
+                assert!(
+                    line_has(s.state(), seed, |action| is_play_of(action, &id)),
+                    "radiant {radiant}, mana {mana}"
+                );
+            }
+        }
+    }
+
+    /// The quest done (12 Disenchants, Radiant 8) through the leftmost card's Disenchant, Hard uses the
+    /// reward's Activate.
+    #[test]
+    fn r7998001_hard_uses_in_pursuit_of_arcane_dusts_reward() {
+        assert!(!AI_SEARCH.activation_line_def_ids.contains(&PURSUIT));
+        let seed = "r7998001-pursuit-reward";
+        for (radiant, disenchants) in [(false, 12), (true, 8)] {
+            let hand = vec![VANILLA; disenchants];
+            let mut s = scene(
+                seed,
+                json!({
+                    "hand": hand,
+                    "backrow": [{ "def": PURSUIT, "radiant": radiant, "faceUp": true }],
+                    "mana": 6,
+                }),
+            );
+            for _ in 0..disenchants {
+                let leftmost = s.state().players[AI].hand[0].id.clone();
+                s.disenchant(leftmost.as_str());
+            }
+            let id = standing_id(s.state(), PURSUIT);
+            assert!(
+                !s.activations_of(id.as_str()).is_empty(),
+                "the reward's Activate, radiant {radiant}"
+            );
+            assert!(
+                line_has(s.state(), seed, |action| is_activate_of(action, &id)),
+                "radiant {radiant}"
             );
         }
     }
@@ -226,6 +356,49 @@ mod r7998004_an_own_disenchant_watch_is_priced {
                 "the cast's change, read less unread",
             );
             assert!(change(&AI_EVAL) < 0.0, "the cast's change: {}", change(&AI_EVAL));
+        }
+    }
+
+    /// The Button pays through the Credits its Disenchants buy with at the Marketplace, which the
+    /// simulation spends: three Legendaries in hand, the Button cast and then a Disenchant.
+    #[test]
+    fn r7998004_hard_casts_the_button_when_its_disenchants_buy_at_the_marketplace() {
+        let seed = "r7998004-button-market";
+        for (radiant, mana) in [(false, 2), (true, 1)] {
+            let s = scene(
+                seed,
+                json!({
+                    "hand": [{ "def": DISENCHANT_BUTTON, "radiant": radiant }, LEGENDARY, LEGENDARY, LEGENDARY],
+                    "mana": mana,
+                }),
+            );
+            let button = hand_id(s.state(), DISENCHANT_BUTTON);
+            let line = line_of(s.state(), seed);
+            let cast = step(&line, |action| is_play_of(action, &button));
+            let disenchant = step(&line, |action| matches!(action, ActionBody::Disenchant { .. }));
+            assert!(
+                cast.is_some() && disenchant > cast,
+                "radiant {radiant}, mana {mana}: {line:?}"
+            );
+        }
+    }
+
+    /// With nothing its Credits buy, the cast alone scores below holding the Button (the test above it),
+    /// and Hard holds it.
+    #[test]
+    fn r7998004_hard_holds_the_button_with_nothing_its_credits_buy() {
+        let seed = "r7998004-button-held";
+        for radiant in [false, true] {
+            let s = scene(
+                seed,
+                json!({ "hand": [{ "def": DISENCHANT_BUTTON, "radiant": radiant }, VANILLA], "mana": 10 }),
+            );
+            let button = hand_id(s.state(), DISENCHANT_BUTTON);
+            assert!(s.can_play(button.as_str()), "the Button is playable");
+            assert!(
+                !line_has(s.state(), seed, |action| is_play_of(action, &button)),
+                "radiant {radiant}"
+            );
         }
     }
 }

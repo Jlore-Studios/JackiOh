@@ -12,20 +12,17 @@ import { CATALOG } from "@jackioh/cards";
 
 import { CardFace, FACE_ASPECT, faceModel } from "../../../apps/web/src/cards/index.ts";
 import { CARD_DEPTH_STEP_CQW, CARD_FRAME_BREAK_PX, CARD_FRAME_BREAK_SCALE, CARD_TILT_MAX_DEG } from "../../../apps/web/src/cards/constants.ts";
-import { resetCosmeticsForTests, writeCardLevel } from "../../../apps/web/src/cards/cosmetics.ts";
+import { writeCardLevel } from "../../../apps/web/src/cards/cosmetics.ts";
 import { GLARE_BY_FOIL, NO_FOIL_ID } from "../../../apps/web/src/cards/depth.ts";
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "../../../apps/web/src/cards/settings.ts";
 import { pointerPose, tiltDegrees } from "../../../apps/web/src/cards/tilt.ts";
 import { VERSION_ALT_ART_ID } from "../../../apps/web/src/cards/versions.ts";
 import { __resetSettingsForTests, writeSettings } from "../../../apps/web/src/settings/index.ts";
+import { VIEWPORTS } from "../../support/artPages.tsx";
+import { must } from "../../support/layout.ts";
+import { reset } from "../../support/artPages.tsx";
 
 type CardDef = (typeof CATALOG)[string];
-
-/** The two viewports a player holds the game at, and the width a hand card is drawn at in each. */
-const VIEWPORTS = [
-  { label: "desktop", width: 1280, height: 720, face: 220 },
-  { label: "phone", width: 390, height: 844, face: 150 },
-] as const;
 
 /** A Legendary and a Mythic that are no full-art card, the rarities that may break the frame. */
 const CARDS = [
@@ -42,17 +39,6 @@ const ANGLE_SLACK_DEG = 0.6;
 const SHIFT_SLACK_PX = 0.6;
 /** Enough room for the faces to mount, the pictures to draw and a tilt's transition to settle. */
 const SETTLE_TIMEOUT_MS = 8_000;
-
-function must<T>(found: T | null | undefined, what: string): T {
-  if (found === null || found === undefined) throw new Error(`no ${what}`);
-  return found;
-}
-
-function reset(): void {
-  __resetSettingsForTests();
-  resetCosmeticsForTests();
-  writeCardSettings({ ...CARD_SETTINGS_DEFAULTS });
-}
 
 /**
  * R3343001: the cards under test in their normal frames. A Legendary's Default draws Extended art, which keeps to one

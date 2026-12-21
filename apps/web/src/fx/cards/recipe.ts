@@ -139,7 +139,7 @@ export const ENTRANCE_TRAUMA = {
   balthasarLamp: 0.2,
   casperMirror: 0.25,
   freshJackVault: 0.6,
-  ikwzkiDawn: 0.3,
+  ikwzkiClutch: 0.3,
   shockwaveRing: 0.7,
   resumeTube: 0.3,
   scornGate: 0.6,

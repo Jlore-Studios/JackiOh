@@ -25,7 +25,6 @@ import { allCardIds } from "../../support/cards.ts";
 import { MENU_SIZES, accounts, constants, routes, seedFor, timeouts } from "../../support/config.ts";
 import {
   COLLECTION_SCREEN,
-  DEALING,
   GAME,
   PLAY_HUB,
   REPLAYS_ROOT,
@@ -42,6 +41,7 @@ import type { ActionBody, Lane } from "../../support/types.ts";
 import { CARD_POOL, WORKSHOP } from "../../../apps/web/src/game/deckbuilder/testids.ts";
 import { friendsTestid, togetherTestid } from "../../../apps/web/src/together/testids.ts";
 import { testid as gameTestid } from "../../../apps/web/src/game/contract.ts";
+import { dealt, fanDealt } from "../../support/a11y.ts";
 
 /** The practice worker loads the engine, the card scripts and the AI before its first answer. */
 const BOOT_TIMEOUT = 60_000;
@@ -73,25 +73,12 @@ function practiceUrl(seed: string): string {
   return `/practice?${params.toString()}`;
 }
 
-/** The opening deal flies the hand over the deck pile after `cy.settled()`: axe then measures the cards, not the pile. */
-function dealt(): void {
-  cy.get(DEALING, { timeout: timeouts.animation, log: false }).should("not.exist");
-}
-
 /**
  * R3728000's block signs in as p3 and p4 in turn, one a size, so its page loads at seven sizes do not share R109's
  * minute with the signed-in blocks' p1 and p2, nor run one account past it: a size loads four pages, each a burst
  * of requests, and one account for all seven was refused on the fifth size's (#3920).
  */
 const SHELL_ACCOUNTS = [accounts.p3, accounts.p4] as const;
-
-/** The landing's fan is dealt in (R704): checked once every card is drawn, so the check sees them. */
-function fanDealt(): void {
-  cy.get(`${ts(landingTestid.fan)} .landing-fan-card--face`, { timeout: timeouts.view }).should(($cards) => {
-    expect($cards.length, "the fan holds its cards").to.be.greaterThan(0);
-    for (const card of $cards.toArray()) expect(getComputedStyle(card).opacity, "a dealt card").to.eq("1");
-  });
-}
 
 /**
  * A pool card draws its face only once the browser reports it near the screen (PoolFace, #2303), and the Almanac's

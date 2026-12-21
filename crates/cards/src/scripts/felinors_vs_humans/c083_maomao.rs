@@ -3,7 +3,8 @@
 //! surviving target's Toxic; `script_before_7203` keeps the conversion (R3540003). Cry (R1):
 //! `add_random_from_catalog` of one card of the Potion pool (R1179003: non-token Potions of the sets that
 //! ship, so FvH #85 and #86 join only once the set ships, R5235000), Radiant on Radiant; a full hand burns
-//! it (R4).
+//! it (R4). R8341007: since #8341 the pool takes the Potion tokens too
+//! (`withTokens`); `script_before_balance_vi` keeps the token-free pool (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -11,7 +12,7 @@ pub const ID: &str = "felinorsvshumans-083";
 
 const POTIONS_ADDED: i32 = 1;
 
-fn maomao(radiant: bool, converts: bool) -> Script {
+fn maomao(radiant: bool, converts: bool, with_tokens: bool) -> Script {
     Script {
         static_flags: Some(if converts {
             StaticFlags {
@@ -26,7 +27,7 @@ fn maomao(radiant: bool, converts: bool) -> Script {
         }),
         cry: Some(hook(move |_ctx| {
             vec![add_random_from_catalog(json_as(json!({
-                "query": { "tags": ["Potion"] },
+                "query": { "tags": ["Potion"], "withTokens": with_tokens },
                 "count": POTIONS_ADDED,
                 "radiant": radiant,
             })))]
@@ -37,23 +38,30 @@ fn maomao(radiant: bool, converts: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: maomao(false, false),
-        radiant: maomao(true, false),
+        base: maomao(false, false, true),
+        radiant: maomao(true, false, true),
+    }
+}
+
+pub fn script_before_balance_vi() -> CardScripts {
+    CardScripts {
+        base: maomao(false, false, false),
+        radiant: maomao(true, false, false),
     }
 }
 
 /// R767000: the conversion (R3540003).
 pub fn script_before_7203() -> CardScripts {
     CardScripts {
-        base: maomao(false, true),
-        radiant: maomao(true, true),
+        base: maomao(false, true, false),
+        radiant: maomao(true, true, false),
     }
 }
 
 // FvH #83 Maomao — SPEC §8.14 row 83 (R1, R1179003, R3540003).
 #[cfg(test)]
 mod tests {
-    use super::{ID, script_before_7203};
+    use super::{ID, script_before_7203, script_before_balance_vi};
     use crate::testing::*;
     use jackioh_engine::query::toxic_on;
 
@@ -65,8 +73,12 @@ mod tests {
     const RADIANT_ATTACK: i32 = 4;
 
     fn added(radiant: bool) -> Vec<CardInstance> {
+        added_at("fvh083-cry", radiant)
+    }
+
+    fn added_at(seed: &str, radiant: bool) -> Vec<CardInstance> {
         let mut s = weapon_board(
-            "fvh083-cry",
+            seed,
             json!({ "hand": [card_spec(ID, radiant)], "mana": 10 }),
             json!({}),
         );
@@ -80,7 +92,6 @@ mod tests {
         for card in nonempty(added, "the Potion added") {
             let def = def_of(None, &card.def_id);
             assert!(def.tags.contains(&Tag::Potion), "{} is no Potion", card.def_id);
-            assert!(!def.token);
             assert_eq!(card.radiant, radiant);
         }
     }
@@ -117,6 +128,22 @@ mod tests {
         #[test]
         fn r1179003_its_cry_adds_a_random_potion_to_your_hand() {
             adds_a_potion(false);
+        }
+
+        /// Whether the Cry, over `seeds` seeds, ever adds a Potion token (R8341007).
+        fn adds_a_token(seeds: u32) -> bool {
+            (0..seeds).any(|n| {
+                added_at(&format!("fvh083-tokens-{n}"), false)
+                    .iter()
+                    .any(|card| def_of(None, &card.def_id).token)
+            })
+        }
+
+        #[test]
+        fn r8341007_its_pool_takes_the_potion_tokens_and_before_balance_vi_never_did() {
+            crate::register_all();
+            assert!(adds_a_token(60));
+            crate::under_kept(ID, script_before_balance_vi(), || assert!(!adds_a_token(60)));
         }
 
         #[test]

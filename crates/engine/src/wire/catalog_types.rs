@@ -1440,6 +1440,10 @@ pub struct CardDef {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub deals_damage: Option<bool>,
+    /// R8393001: keys its face raises by Spell Damage.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub spell_damage: Option<Vec<String>>,
     /// R1748002: a Field Spell using its own Plague Counters, so a Buff places one and a Nerf removes one
     /// (`TUNE_PLAGUE_STEP`). Only `Some(true)`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1809,6 +1813,10 @@ pub struct TargetFilter {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub check: Option<String>,
+    /// R8341005: a zone pick may name a filled zone too, never one in a hole (R3554000).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub any_zone: Option<bool>,
     /// R8389004 (VG #162 Joule's Jump): a `zone` pick may also be an empty Locked zone, as a move may enter.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
@@ -1949,6 +1957,7 @@ mod tests {
             refs: None,
             params: Some(params),
             deals_damage: None,
+            spell_damage: None,
             uses_plague: None,
             resource: None,
             loc: None,

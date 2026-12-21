@@ -42,7 +42,8 @@ impl ArenaMatchRow {
         }
     }
 
-    fn holds(&self, owner_id: &str) -> bool {
+    /// Whether one of its seats is `owner_id`'s.
+    pub(crate) fn holds(&self, owner_id: &str) -> bool {
         [&self.seats.0, &self.seats.1]
             .into_iter()
             .flatten()

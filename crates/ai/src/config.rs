@@ -7,7 +7,7 @@
 use jackioh_engine::config::{
     CN_TECH_MIN_GAMES, HAND_CAP_MAX, HERO_HEALTH, KY_COMPETITION_MAX, MARKETPLACE_CREDITS_PER_MANA,
 };
-use jackioh_engine::{KeywordKind, SetName};
+use jackioh_engine::{KeywordKind, Rarity, SetName};
 use serde::{Deserialize, Serialize};
 
 use crate::types::{AiStyle, SearchBudget};
@@ -399,6 +399,13 @@ pub struct AiSearch {
     pub expensive_def_ids: &'static [&'static str],
     /// Nodes a Play of an `expensive_def_ids` card pays beyond the one every `simulate` takes.
     pub expensive_def_nodes: i32,
+    /// R8417000: the `expensive_def_ids` cards whose ranking also tries every ranked card for a play (R7407000's
+    /// `playableFirst` deal: C+ #27 Zephrys Zealotism). A fused card holding one counts (`stands_for_any`).
+    /// Test-pinned: each is an `expensive_def_ids` card.
+    pub playable_first_def_ids: &'static [&'static str],
+    /// R8417000: the nodes a Play, reveal or unpaid cast of a `playable_first_def_ids` card pays on top of
+    /// `expensive_def_nodes`, sized from the sweep of 2026-12-15's replays.
+    pub playable_first_nodes: i32,
     /// R5679000: cards whose Start of turn ranks every shipped card (S #147.2 Wardrum Blob, VG #83): a step that
     /// starts a turn pays `expensive_def_nodes` for each its player's field holds.
     /// Test-pinned: a Start of turn on each face; and every catalog card with one on each face is listed or
@@ -534,6 +541,8 @@ pub const AI_SEARCH: AiSearch = AiSearch {
     fat_budget_nodes: 600,
     expensive_def_ids: &["core-097", "classicplus-027"],
     expensive_def_nodes: 100,
+    playable_first_def_ids: &["classicplus-027"],
+    playable_first_nodes: 100,
     turn_scorer_def_ids: &["stinkyscape-147-2", "vainglorious-083"],
     memo_steps: 8,
     ai_turn_trap_ids: &["core-096"],
@@ -670,10 +679,6 @@ pub const TURN_SCORER_WAIVED: &[(&str, &str)] = &[
 const VG_B_ACTIVATE: &str = "a one-step Activate (a Freeze, a keyword, a cast or a Discover) the walk reaches \
      unlisted: vainglorious_b.rs's Boots, Flask and Battery scenes (R5865662); the sweep is the release's";
 
-/// #7774 (slice VG-L): its Activate came after its set's last sweep, so no sweep has flagged it.
-const VG_L_ACTIVATE: &str = "unjudged: its Activate came in #7774 (2026-12-16), after its set's last sweep \
-     (sweep-2026-12-15.md), so no sweep flag lists it yet";
-
 /// Test-pinned: sorted by id, each reason given, no listed card, an Activate on each face; and every
 /// catalog card with an Activate on each face is listed or here.
 pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
@@ -710,6 +715,10 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     (
         "classicplus-031",
         "Hard plays it: sweep-2026-12-08.md pass 2, 5 plays in 54 playable turns",
+    ),
+    (
+        "classicplus-034",
+        "unjudged: its Activate came in #8341 (2026-12-20), after its last sweep (sweep-2026-12-15.md), so no sweep flag lists it yet",
     ),
     (
         "classicplus-042-1",
@@ -951,6 +960,10 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
         "Hard plays it: sweep-2026-12-08.md pass 2, 32 plays in 53 playable turns",
     ),
     ("stinkyscapeplus-055", CLEARED_2026_11_13),
+    (
+        "stinkyscapeplus-057",
+        "unjudged: its base face's Activate came in #8341 (2026-12-20), after its last sweep (sweep-2026-12-15.md), so no sweep flag lists it yet",
+    ),
     ("stinkyscapeplus-059", CLEARED_2026_11_13),
     (
         "stinkyscapeplus-109",
@@ -1015,7 +1028,9 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ("stinkyscapeplusplus-022", CLEARED_2026_12_08),
     (
         "vainglorious-004-4",
-        "unjudged: its Activate Attack came in #7780 (2026-12-16), after sweep-2026-12-15.md, so no sweep flag lists it yet",
+        "a token VG #4 Mobile Losers and VG #166 Roll Lock: Support summon onto the field without Rush, so its \
+         Activate Attack waits on an attack it does not have the turn it lands (R5865208), the turn a listing \
+         reads; Hard casts Mobile Losers by its text: vg_r_losers_shop.rs's scene (R7995000)",
     ),
     (
         "vainglorious-011",
@@ -1025,7 +1040,10 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
         "vainglorious-012",
         "sweep-2026-12-19.md cleared it (no flag on either face in pass 1): its Activate is one Freeze (Radiant: of a permanent), a step the walk reaches unlisted as vainglorious_b.rs's Activate scenes show (R5865662)",
     ),
-    ("vainglorious-015", VG_B_ACTIVATE),
+    (
+        "vainglorious-015",
+        "Hard plays it: no Hard flag in pass 1 of sweep-2026-12-19.md; its one-step Activate (Rush, Radiant Charge) is reached unlisted, as vainglorious_b.rs's Boots scene shows (R5865662)",
+    ),
     (
         "vainglorious-018",
         "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 2 times in 3 plays and 10 playable turns (Radiant 4 in 3 and 4)",
@@ -1066,7 +1084,10 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
         "vainglorious-055",
         "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 2 times in 2 plays and 4 playable turns (Radiant 0 in 0 and 7)",
     ),
-    ("vainglorious-056", VG_B_ACTIVATE),
+    (
+        "vainglorious-056",
+        "Hard plays it: sweep-2026-12-19.md's pass 2 (24 games a face), its Activate used 10 times in 6 plays (Radiant 16 in 9), past pass 1's watch (1 play in 5 playable turns); laid and poured the same turn unlisted, vg_wave2_items.rs (R7982002)",
+    ),
     (
         "vainglorious-057",
         "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 3 times in 3 plays and 14 playable turns (Radiant 2 in 2 and 3)",
@@ -1138,25 +1159,43 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ),
     (
         "vainglorious-097-2",
-        "unjudged: #7782's build-a-companion, a token with no sweep yet (sweep-2026-12-15.md)",
+        "token summoned onto the field only (VG #97 Deathstalker Dario's eternal hunt), never played from a hand (R7997005)",
     ),
-    ("vainglorious-108", VG_L_ACTIVATE),
+    (
+        "vainglorious-108",
+        "Hard plays it: sweep-2026-12-19.md pass 2, its Activate used 8 times in 4 plays and 17 playable turns (Radiant 10 in 6 and 37) (R7989000)",
+    ),
     (
         "vainglorious-109",
         "Hard plays it: no flag in pass 1 of sweep-2026-12-19.md at either tier or face",
     ),
-    ("vainglorious-116", VG_L_ACTIVATE),
-    ("vainglorious-117", VG_L_ACTIVATE),
+    (
+        "vainglorious-116",
+        "Hard plays it: sweep-2026-12-19.md pass 2, its Activate used 4 times in 3 plays and 25 playable turns (Radiant 4 in 4 and 41) (R7989000)",
+    ),
+    (
+        "vainglorious-117",
+        "Hard plays it: sweep-2026-12-19.md pass 2, its Activate used 8 times in 6 plays and 28 playable turns (Radiant 12 in 9 and 30) (R7989000)",
+    ),
     (
         "vainglorious-126",
-        "unjudged: its Activate came in #7777 (2026-12-16), after its set's last sweep (sweep-2026-12-15.md), so no sweep flag lists it yet",
+        "Hard plays it: pass 2 of sweep-2026-12-19.md, Hard's 7 plays over 24 games with its Activate used 1 time (Radiant 9 plays, 8 uses); its Activate only Tributes it, undoing its own Lock, which the walk reaches in one step",
     ),
-    ("vainglorious-134", VG_L_ACTIVATE),
-    ("vainglorious-135", VG_L_ACTIVATE),
-    ("vainglorious-152", VG_L_ACTIVATE),
+    (
+        "vainglorious-134",
+        "Hard plays it: sweep-2026-12-19.md pass 1, its Activate used 8 times in 4 plays and 6 playable turns; its error flag there was the placeholder panic R7985001 removed (R7989000)",
+    ),
+    (
+        "vainglorious-135",
+        "Hard plays it: sweep-2026-12-19.md pass 2, its Activate used 11 times in 6 plays and 31 playable turns (Radiant 15 in 8 and 35) (R7989000)",
+    ),
+    (
+        "vainglorious-152",
+        "Hard plays it: sweep-2026-12-19.md pass 2, its Activate used 8 times in 6 plays and 15 playable turns (Radiant 24 in 8 and 13) (R7989000)",
+    ),
     (
         "vainglorious-162",
-        "unjudged: its Activate came in #7777 (2026-12-16), after its set's last sweep (sweep-2026-12-15.md), so no sweep flag lists it yet",
+        "Hard plays it: no flag in pass 1 of sweep-2026-12-19.md at either tier or face; its Activates are one step each (a Jump to a lane, a Pierce hit on its own lane), which the walk reaches unlisted",
     ),
     (
         "vainglorious-170",
@@ -1203,7 +1242,10 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
         "vainglorious-215-7",
         "token summoned onto the field only (VG #215 Frozen Through Time's last reward), never played from a hand",
     ),
-    ("vainglorious-216", VG_L_ACTIVATE),
+    (
+        "vainglorious-216",
+        "Hard plays it: sweep-2026-12-19.md pass 2, its Activate used 12 times in 5 plays and 26 playable turns (Radiant 10 in 7 and 34) (R7989000)",
+    ),
 ];
 
 /// #6879: the cards with a `starshipLaunched` trigger on both faces (a Piece's "When launched" or an answer
@@ -1517,6 +1559,8 @@ pub struct EvalWeights {
     /// the stat and keyword weights above, none of the field's layers. On top of `radiant_in_hand`, which
     /// prices the Radiant text.
     pub radiant_face_share: f64,
+    /// R7993000: whether an own held Trace is priced at its rarity's `trace_cost`, not its X's 0.
+    pub trace_cost_read: bool,
     /// Per Plague Counter on a unit (§10.1, R454: Fed Fauci's stored mana engine, a Corpse
     /// Plantation's unspent price), on top of the body's worth and outside its Brittle share.
     pub plague_counter: f64,
@@ -1739,6 +1783,24 @@ pub struct EvalWeights {
 /// too (#2389).
 pub const AI_HAND_PER_COST: f64 = 0.3;
 
+/// R7993000: the mean cost of the cards a Common Trace may become, to the half crystal; test-pinned.
+pub const AI_TRACE_COST_COMMON: f64 = 1.5;
+pub const AI_TRACE_COST_RARE: f64 = 2.0;
+pub const AI_TRACE_COST_EPIC: f64 = 2.5;
+pub const AI_TRACE_COST_LEGENDARY: f64 = 3.0;
+pub const AI_TRACE_COST_MYTHIC: f64 = 4.0;
+
+/// R7993000: a held Trace's price by rarity, never computed per node.
+pub const fn trace_cost(rarity: Rarity) -> f64 {
+    match rarity {
+        Rarity::Common | Rarity::Token => AI_TRACE_COST_COMMON,
+        Rarity::Rare => AI_TRACE_COST_RARE,
+        Rarity::Epic => AI_TRACE_COST_EPIC,
+        Rarity::Legendary => AI_TRACE_COST_LEGENDARY,
+        Rarity::Mythic => AI_TRACE_COST_MYTHIC,
+    }
+}
+
 /// R7998004: the Disenchants an own Disenchant watch (VG #133) is priced at.
 pub const AI_DISENCHANT_WATCH_DISENCHANTS: f64 = 1.0;
 
@@ -1848,6 +1910,8 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     radiant_chaos_effect: 1.0,
     // #1143: an untuned start, as `animated_share` and `marked_share` are.
     radiant_face_share: 0.5,
+    // R7993000: by reasoning, unscreened.
+    trace_cost_read: true,
     plague_counter: 0.5,
     grade_counter: 1.5,
     // R7980000: by reasoning, unscreened (#7980): a hit survived keeps the Unit a turn longer, priced at half a
@@ -2241,7 +2305,12 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-093", DISCOUNT_OFF_PLAY),
     ("vainglorious-097-1", DISCOUNT_OFF_PLAY),
     ("vainglorious-097-2", DISCOUNT_OFF_PLAY),
-    ("vainglorious-099", VG_STUB_UNJUDGED),
+    (
+        "vainglorious-099",
+        "its \"the others cost (1) less\" lands as one of its Items is Disenchanted (R7780004), a step of its own the \
+         search weighs as a candidate (R7760022) and discount_played never reads, so a listing would mark no line; \
+         Hard casts Glory and Disenchants an Item to afford another: vg_r_losers_shop.rs's scenes (R7995002)",
+    ),
     (
         "vainglorious-100",
         "its (0) Item lands on the play itself, read at the better of holding and playing it (R7321001), and Hard \
@@ -2254,7 +2323,7 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ),
     ("vainglorious-109", DISCOUNT_OFF_PLAY),
     ("vainglorious-124", DISCOUNT_UNFOUND),
-    ("vainglorious-136", VG_STUB_UNJUDGED),
+    ("vainglorious-136", DISCOUNT_UNFOUND),
     (
         "vainglorious-139",
         "one (0) Consumable-Item lands on the play and the rest at its caster's turns' starts, and Hard casts it \
@@ -2270,18 +2339,15 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-178", DISCOUNT_OFF_PLAY),
     ("vainglorious-192", DISCOUNT_UNFOUND),
     ("vainglorious-193", DISCOUNT_UNFOUND),
-    ("vainglorious-218", VG_STUB_UNJUDGED),
+    ("vainglorious-218", DISCOUNT_OFF_PLAY),
 ];
 
 /// #7155: a clear that removes nothing.
-/// R7758000: a Vainglorious complete-list card (#7758's foundation), held with a stub script its slice
-/// (docs/vainglorious-set.md VG5) replaces; no sweep has judged it, so it is waived until its slice or the AI's
-/// pass over the set lists it or gives the reason it is not listed.
-const VG_STUB_UNJUDGED: &str = "unjudged: a held Vainglorious stub (#7758), whose script and AI judgment its slice \
-     owes (docs/vainglorious-set.md VG5)";
-
 const CLEAR_NO_REMOVAL: &str =
     "it takes no Unit off the board and damages none, so no clear is read one step in";
+const CLEAR_TRACE_BECOMES: &str = "a Trace, never played as itself (R7767000): its random card of its rarity \
+     is the card it becomes in its holder's hand at their turn end (R7767001), so it takes nothing off the board \
+     and no clear is read one step in; its worth in hand is R7993000's";
 /// #7155: a clear R5858000 leaves alone.
 const CLEAR_UNLISTED: &str = "a clear R5858000 leaves unlisted: its keep is Dark Skies' alone, on that card's \
      sweep and scene evidence";
@@ -2289,6 +2355,11 @@ const CLEAR_UNLISTED: &str = "a clear R5858000 leaves unlisted: its keep is Dark
 /// R7991000: a token Spell only VG #191 Vain Crystal casts, never played from a hand.
 const CLEAR_CAST_BY_VG_191: &str = "a token Spell that only VG #191 Vain Crystal's Activate casts new (R7776004), \
      never a Play from a hand, which is all a clear listing marks: vg_minions.rs's scene casts it unlisted (R7991000)";
+
+/// R7997005: VG #193 Call to Chaos (Glorious Edition), whose "random" is its pick among ten effects.
+const CLEAR_VG_193: &str = "its \"random\" is one effect of ten (Radiant: three), none of which takes a Unit \
+     off the board itself: a damage it does is that of the random Vainglorious card or Call to Chaos one entry \
+     casts, so its line holds no clear a listing (R5858000) could keep for it (R7997005)";
 
 /// R5865662: a sure clear, scored as it lands.
 const VG_B_CLEAR: &str = "a sure clear, its board scored one step in: vainglorious_b.rs's scenes cast and hold it \
@@ -2346,6 +2417,7 @@ pub const CLEAR_WAIVED: &[(&str, &str)] = &[
     ("felinorsvshumans-100", CLEAR_UNLISTED),
     ("felinorsvshumans-114", CLEAR_NO_REMOVAL),
     ("felinorsvshumans-123", CLEAR_NO_REMOVAL),
+    ("felinorsvshumans-154", CLEAR_NO_REMOVAL),
     ("felinorsvshumans-169", CLEAR_UNLISTED),
     ("felinorsvshumans-187", CLEAR_NO_REMOVAL),
     ("felinorsvshumans-188", LISTING_CANDIDATE),
@@ -2425,17 +2497,17 @@ pub const CLEAR_WAIVED: &[(&str, &str)] = &[
     // R7783002: the ARAMs' "random Vainglorious Units" are summoned, not taken off the board.
     ("vainglorious-129", CLEAR_NO_REMOVAL),
     ("vainglorious-130", CLEAR_NO_REMOVAL),
-    ("vainglorious-155", VG_STUB_UNJUDGED),
-    ("vainglorious-156", VG_STUB_UNJUDGED),
-    ("vainglorious-157", VG_STUB_UNJUDGED),
-    ("vainglorious-158", VG_STUB_UNJUDGED),
-    ("vainglorious-159", VG_STUB_UNJUDGED),
+    ("vainglorious-155", CLEAR_TRACE_BECOMES),
+    ("vainglorious-156", CLEAR_TRACE_BECOMES),
+    ("vainglorious-157", CLEAR_TRACE_BECOMES),
+    ("vainglorious-158", CLEAR_TRACE_BECOMES),
+    ("vainglorious-159", CLEAR_TRACE_BECOMES),
     ("vainglorious-168", CLEAR_NO_REMOVAL),
     ("vainglorious-169", CLEAR_NO_REMOVAL),
     ("vainglorious-176", CLEAR_UNLISTED),
     ("vainglorious-191-1", CLEAR_CAST_BY_VG_191),
     ("vainglorious-191-2", CLEAR_CAST_BY_VG_191),
-    ("vainglorious-193", VG_STUB_UNJUDGED),
+    ("vainglorious-193", CLEAR_VG_193),
     ("vainglorious-215-3", CLEAR_NO_REMOVAL),
 ];
 
@@ -2761,6 +2833,10 @@ pub const AI_TRAP_PROBE_OWN_PLAYS: usize = 3;
 /// R7322000: the most prompts one staged reveal answers by their first answer (`evaluate::answered_out`).
 pub const AI_TRAP_PROBE_ANSWERS: usize = 4;
 
+/// R7992000: the most probe Units a Trap probe casts for the opponent in a row, the next only while the Trap
+/// stays armed (VG #195 Black Hands reveals on the second).
+pub const AI_TRAP_PROBE_ENEMY_UNIT_PLAYS: usize = 2;
+
 /// The greedy baseline's own evaluation (baselines.rs): AI_EVAL exactly as it stood when the quality
 /// gates were fixed on the seed series `gate:v2`, frozen, so tuning AI_EVAL changes the AI and never its
 /// yardstick. Every term and keyword AI_EVAL gained since (R346, #1602, #1886, …) is 0 here, and every
@@ -2833,6 +2909,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     radiant_in_hand: 0.5,
     radiant_chaos_effect: 0.0,
     radiant_face_share: 0.0,
+    trace_cost_read: false,
     plague_counter: 0.0,
     grade_counter: 0.0,
     hit_cap_hit: 0.0,
@@ -3500,6 +3577,7 @@ mod tests {
             radiant_in_hand,
             radiant_chaos_effect,
             radiant_face_share,
+            trace_cost_read,
             plague_counter,
             grade_counter,
             hit_cap_hit,
@@ -3607,6 +3685,7 @@ mod tests {
         assert_eq!(radiant_in_hand, 0.5, "radiant_in_hand");
         assert_eq!(radiant_chaos_effect, 0.0, "radiant_chaos_effect");
         assert_eq!(radiant_face_share, 0.0, "radiant_face_share");
+        assert!(!trace_cost_read, "trace_cost_read");
         assert_eq!(plague_counter, 0.0, "plague_counter");
         assert_eq!(grade_counter, 0.0, "grade_counter");
         assert_eq!(hit_cap_hit, 0.0, "hit_cap_hit");
@@ -4384,6 +4463,17 @@ mod tests {
         }
     }
 
+    /// R8417000: a playable-first charge is paid only on top of a ranking's.
+    #[test]
+    fn every_playable_first_card_is_an_expensive_card() {
+        for id in AI_SEARCH.playable_first_def_ids {
+            assert!(
+                AI_SEARCH.expensive_def_ids.contains(id),
+                "playable_first_def_ids lists {id}, which expensive_def_ids does not"
+            );
+        }
+    }
+
     #[test]
     fn expensive_coverage_names_a_card_in_neither_list() {
         coverage_names_each(AI_SEARCH.expensive_def_ids, EXPENSIVE_WAIVED, |listed, waived| {
@@ -5103,5 +5193,94 @@ mod tests {
             judged >= 5,
             "the Activates of VG #180, #183 and #191 and the clears of #191's two tokens are waived"
         );
+    }
+
+    /// R7997005: VG-T's ten cards and two tokens (#7997) leave no waiver "unjudged" in any table, and
+    /// #193's clear waiver and #97.2's Activate waiver say what each does instead.
+    #[test]
+    fn r7997005_no_vg_t_waiver_reads_unjudged() {
+        const VG_T: [&str; 12] = [
+            "vainglorious-091",
+            "vainglorious-097",
+            "vainglorious-097-1",
+            "vainglorious-097-2",
+            "vainglorious-106",
+            "vainglorious-107",
+            "vainglorious-123",
+            "vainglorious-124",
+            "vainglorious-177",
+            "vainglorious-178",
+            "vainglorious-179",
+            "vainglorious-193",
+        ];
+        let tables: [(&str, &[(&str, &str)]); 13] = [
+            ("TURN_SCORER_WAIVED", TURN_SCORER_WAIVED),
+            ("ACTIVATION_LINE_WAIVED", ACTIVATION_LINE_WAIVED),
+            ("LAUNCH_DEATH_WAIVED", LAUNCH_DEATH_WAIVED),
+            ("PLAGUE_BOMB_WAIVED", PLAGUE_BOMB_WAIVED),
+            ("DISCOUNT_WAIVED", DISCOUNT_WAIVED),
+            ("CLEAR_WAIVED", CLEAR_WAIVED),
+            ("EXPENSIVE_WAIVED", EXPENSIVE_WAIVED),
+            ("ATTACK_TRAP_WAIVED", ATTACK_TRAP_WAIVED),
+            ("LAST_RESORT_WAIVED", LAST_RESORT_WAIVED),
+            ("LAST_RESORT_REFILLED_WAIVED", LAST_RESORT_REFILLED_WAIVED),
+            ("HELD_WHILE_DOOMED_WAIVED", HELD_WHILE_DOOMED_WAIVED),
+            ("HELD_UNSUPPORTED_WAIVED", HELD_UNSUPPORTED_WAIVED),
+            ("TRADED_UNFREED_WAIVED", TRADED_UNFREED_WAIVED),
+        ];
+        for (name, table) in tables {
+            for (id, reason) in table.iter().filter(|(id, _)| VG_T.contains(id)) {
+                assert!(
+                    !reason.starts_with("unjudged"),
+                    "{name} still leaves {id} unjudged: {reason}"
+                );
+            }
+        }
+        fn reason(table: &'static [(&'static str, &'static str)], id: &str) -> Option<&'static str> {
+            table
+                .iter()
+                .find(|(waived, _)| *waived == id)
+                .map(|(_, reason)| *reason)
+        }
+        assert_eq!(reason(CLEAR_WAIVED, "vainglorious-193"), Some(CLEAR_VG_193));
+        assert!(
+            reason(ACTIVATION_LINE_WAIVED, "vainglorious-097-2")
+                .is_some_and(|reason| reason.starts_with("token summoned onto the field only")),
+            "build-a-companion is waived as the token the eternal hunt summons"
+        );
+    }
+
+    /// R7993000: half the half-crystal step the prices round to.
+    const TRACE_COST_PIN_SLACK: f64 = 0.25;
+
+    /// R7993000: each price stands near its pool's mean cost, the pool read as `trace_transform` reads it.
+    #[test]
+    fn r7993000_trace_costs_track_the_pool() {
+        jackioh_cards::register_all();
+        for rarity in [
+            Rarity::Common,
+            Rarity::Rare,
+            Rarity::Epic,
+            Rarity::Legendary,
+            Rarity::Mythic,
+        ] {
+            let pool: Vec<&CardDef> = jackioh_engine::query(&jackioh_engine::CatalogQueryArgs {
+                rarity: Some(jackioh_engine::OneOrMany::One(rarity)),
+                token: Some(false),
+                ..jackioh_engine::CatalogQueryArgs::default()
+            })
+            .into_iter()
+            .filter(|def| !jackioh_engine::never_played_def(&def.id))
+            .collect();
+            assert!(!pool.is_empty(), "no {rarity:?} card for a Trace to become");
+            let total: i32 = pool.iter().map(|def| jackioh_engine::query_cost(def)).sum();
+            let mean = f64::from(total) / pool.len() as f64;
+            assert!(
+                (mean - trace_cost(rarity)).abs() <= TRACE_COST_PIN_SLACK,
+                "a {rarity:?} Trace is priced at {} but its {} cards' mean cost is {mean:.3}",
+                trace_cost(rarity),
+                pool.len()
+            );
+        }
     }
 }

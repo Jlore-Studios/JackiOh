@@ -3,18 +3,18 @@
 // R121 makes forced attackers #9/#60 ineligible; attacks here are player-declared.
 // The fixture depends on the §9.4 L6 catalog contract and the §4.2 step-4 trap window (B-1).
 
-import { CARD_NAMES, cardId as catalogId } from "../../support/cards.ts";
+import { cardId as catalogId, nameOf } from "../../support/cards.ts";
 import { seedFor, timeouts } from "../../support/config.ts";
 import { ensureSeat } from "../../support/hotseat.ts";
 import { ANIMATING, ILLEGAL, animating, cardId, handCardId, heroId, ts } from "../../support/testids.ts";
 import type { GameStateLike, Lane, PlayerId } from "../../support/types.ts";
 import { testid as gameTestid } from "../../../apps/web/src/game/contract.ts";
+import { handOf, peek } from "../../support/commands.ts";
+import { advanceUntil } from "../../support/hotseat.ts";
 
 /** BUILD M8 seed: #96 opens for p2 and #20 makes a grinder affordable before R2's cap. */
 const SEED = seedFor("07-my-pawn-10");
 
-/** Budgets: R2 caps the game at 30 player-turns, so nothing here may loop forever. */
-const TURN_BUDGET = 34;
 const SWING_BUDGET = 8;
 
 const TRAP_LANE: Lane = 3;
@@ -27,62 +27,15 @@ const GRINDERS: readonly { defId: string; name: string; attack: number; cost: nu
   { defId: catalogId(25), name: nameOf(25), attack: 7, cost: 4 },
 ];
 
-/** SPEC §8's name for card #index, as the client prints it (BUILD M5-T1). */
-function nameOf(index: number): string {
-  const name = CARD_NAMES[index];
-  if (name === undefined) throw new Error(`no SPEC §8 card #${index}`);
-  return name;
-}
-
-/** Engine peeks choose actions; player-visible assertions use `viewFor` (CLAUDE.md rule 7). */
-type SidePeek = {
-  hero?: { health: number };
-  mana?: { current: number };
-  hand?: { id: string; defId: string }[];
-  units?: ({ id: string; summonedTurn?: number; exertion?: { attacked: boolean } }[] | null)[];
-  backrow?: ({ id: string } | null)[];
-  graveyard?: { defId: string }[];
-};
-
-function peek(state: GameStateLike, player: PlayerId): SidePeek {
-  return state.players[player] as SidePeek;
-}
-
 function heroHealth(state: GameStateLike, player: PlayerId): number {
   const health = peek(state, player).hero?.health;
   expect(health, `${player}'s hero health`).to.be.a("number");
   return health ?? 0;
 }
 
-function handOf(state: GameStateLike, player: PlayerId): { id: string; defId: string }[] {
-  return peek(state, player).hand ?? [];
-}
-
 /** §3.2: only a unit pile's top card is active, so it is the one this spec clicks. */
 function unitAt(state: GameStateLike, player: PlayerId, lane: Lane) {
   return (peek(state, player).units ?? [])[lane - 1]?.[0];
-}
-
-/** R82 guarantees active players can end turn; a disabled control is a real failure. */
-function passTurn(): void {
-  cy.gameState().then((state) => {
-    if (state.result !== null) return;
-    ensureSeat(state.active);
-    cy.endTurn();
-  });
-}
-
-function advanceUntil(label: string, ready: (state: GameStateLike) => boolean): void {
-  const step = (left: number): void => {
-    cy.gameState().then((state) => {
-      expect(state.result, `${label}: the game ended first`).to.eq(null);
-      if (ready(state)) return;
-      expect(left, `${label}: not reached inside ${TURN_BUDGET} player-turns`).to.be.greaterThan(0);
-      passTurn();
-      step(left - 1);
-    });
-  };
-  step(TURN_BUDGET);
 }
 
 describe("BUILD M8 07 — My Pawn cancels the lethal swing and an AI plays out the rest of the turn", () => {

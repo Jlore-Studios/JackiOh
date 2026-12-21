@@ -95,7 +95,7 @@ describe("R2118000 the command menu", () => {
   });
 
   it("R2118000 is not mounted on a board route", () => {
-    for (const path of [paths.match("m1"), paths.series("s1"), paths.watch("m1"), paths.duos("m1"), paths.dailyGame("m1"), paths.hotseat, paths.duosDev]) {
+    for (const path of [paths.match("m1"), paths.series("s1"), paths.watch("m1"), paths.duos("m1"), paths.dailyGame("m1"), paths.hotseat, paths.duosDev, paths.puzzleDev]) {
       expect(commandMenuOn(path), path).toBe(false);
       render(<CommandMenu path={path} />);
       fireEvent.keyDown(window, { key: "k", ctrlKey: true });

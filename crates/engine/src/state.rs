@@ -1731,7 +1731,8 @@ pub struct PlayerState {
     #[cfg_attr(feature = "ts", ts(optional))]
     pub hand_cap: Option<i32>,
     /// R5865300 (VG #31 VG Flare): this player's hand cards revealed to the opponent, each until it leaves the
-    /// hand (`revealed_hand::forget_revealed`); a card arriving later stays hidden (D14).
+    /// hand (`revealed_hand::forget_revealed`); a card arriving later stays hidden (D14). R7599000: and each one
+    /// the opponent saw (`revealed_hand::mark_seen`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub revealed_hand_cards: Option<Vec<String>>,

@@ -4,20 +4,17 @@
 // nothing of it is left.
 // Run: E2E_COMPONENT_PORT=5281 pnpm --dir e2e test:component --spec cypress/component/fx-terminus.cy.tsx
 
-import { CATALOG } from "@jackioh/cards";
 
-import { CatalogContext, lookupFromDefs } from "../../../apps/web/src/game/catalog.ts";
-import Game from "../../../apps/web/src/game/Game.tsx";
 import { FX_CARD_TABLE } from "../../../apps/web/src/fx/cards/tables.ts";
 import { doomFixture, galleryCardEvents, type DoomRoll } from "../../../apps/web/src/fx/motifs/gallery.ts";
 import { SET_PIECES, type SetPieceKey } from "../../../apps/web/src/fx/setPieces.ts";
 import { DICE_OF_DOOM } from "../../../apps/web/src/fx/terminus/ids.ts";
 import { fullBoardView, withEvents } from "../../../apps/web/src/test/fixtures.ts";
+import { mountShown } from "../../support/fxLayer.tsx";
 
 type PlayerView = ReturnType<typeof fullBoardView>;
 type GameEvent = Parameters<typeof withEvents>[1][number];
 
-const LAYER = '[data-testid="fx-layer"]';
 const FX_DOM = '[data-testid="fx-dom"]';
 const GAME = '[data-testid="game"]';
 
@@ -33,23 +30,6 @@ function cardOf(key: SetPieceKey): string {
   const found = [...FX_CARD_TABLE].find(([, entry]) => entry.kind === "setPiece" && entry.key === key);
   if (found === undefined) throw new Error(`no card names ${key}`);
   return found[0];
-}
-
-/** Mounts the board, then plays the scene over it (fx-gallery-captures.cy.tsx's `mountShown`). */
-function mountShown(initial: PlayerView, shown: PlayerView): void {
-  const lookup = lookupFromDefs(CATALOG);
-  const noop = (): void => undefined;
-  const board = (view: PlayerView) => (
-    <CatalogContext.Provider value={lookup}>
-      <div className="app-shell app-shell--wide">
-        <Game view={view} legal={[]} onAction={noop} />
-      </div>
-    </CatalogContext.Provider>
-  );
-  cy.mount(board(initial)).then(({ rerender }) => {
-    cy.get(LAYER).should("have.attr", "data-fx", "on");
-    cy.then(() => rerender(board(shown)));
-  });
 }
 
 /** Dice of Doom played by the viewer, its roll landing as `roll` says. */

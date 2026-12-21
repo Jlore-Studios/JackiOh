@@ -37,7 +37,10 @@ pub fn scouted_ids(state: &GameState, viewer: PlayerId) -> Vec<String> {
     if state.active != player || !scouting(state, viewer) {
         return Vec::new();
     }
-    optimal_play_ids(state, player)
+    let mut ids = optimal_play_ids(state, player);
+    // R5865300, R7599000: a play from elsewhere (a Flashback card's graveyard) is no hand card to reveal.
+    ids.retain(|id| state.players[player].hand.iter().any(|card| &card.id == id));
+    ids
 }
 
 /// R7774010, R5865300: after each action, the active player's cards a Scout calls optimal are revealed to

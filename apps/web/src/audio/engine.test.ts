@@ -2,7 +2,7 @@
 // `elapse`/`tick` move every clock together (`now`, each fake `currentTime`, vitest's timers), so a test
 // holds whichever one an implementation reads.
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 
 import {
   AUDIO_FETCH_TIMEOUT_MS,
@@ -31,6 +31,7 @@ import {
   VOICE_SPEECH_MAX_MS,
   VOICE_TRIM_LEAD_S,
   VOICE_TRIM_TAIL_S,
+  VOICE_TRIM_THRESHOLD,
   REVERB_CHANNELS,
   REVERB_SFX_SEND,
   REVERB_VOICE_SEND,
@@ -40,6 +41,8 @@ import {
 } from "./constants.ts";
 import {
   audibleSpan,
+  browserLifecycle,
+  browserSpeechPort,
   createAudioEngine,
   DISCONNECT_GRACE_MS,
   fetchAudioBytes,
@@ -64,7 +67,7 @@ import {
   type FakeNode,
   type FakeSpeech,
 } from "./test/fakeAudio.ts";
-import { deferSoundTablesForTests, setSoundTablesForTests } from "./soundTablesLoader.ts";
+import { deferSoundTablesForTests, setSoundTablesForTests, type SoundTables } from "./soundTablesLoader.ts";
 import { deferSfxForTests, setSfxForTests } from "./sfxLoader.ts";
 import * as sfxRecipes from "./sfx.ts";
 import type { AudioEngine, PlayedCue, SfxId, SfxParams, VoiceKey, CardAudioTable, PlayableLineKind, VoiceManifest } from "./types.ts";
@@ -425,6 +428,160 @@ describe("B3 with no Web Audio every call is a refused no-op", () => {
     const fresh = getAudioEngine();
     expect(fresh).not.toBe(r.engine);
     expect(fresh.state()).toBe("unsupported");
+  });
+});
+
+describe("B3 the page's own ports and defaults", () => {
+  type Utterance = {
+    text: string;
+    lang: string;
+    pitch: number;
+    rate: number;
+    volume: number;
+    onend: (() => void) | null;
+    onerror: (() => void) | null;
+  };
+  type PageSpeech = { synth: { speak: Mock<(u: Utterance) => void>; cancel: Mock<() => void> }; made: Utterance[] };
+
+  function stubSpeech(): PageSpeech {
+    const made: Utterance[] = [];
+    class PageUtterance implements Utterance {
+      lang = "";
+      pitch = 1;
+      rate = 1;
+      volume = 1;
+      onend: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      readonly text: string;
+      constructor(text: string) {
+        this.text = text;
+        made.push(this);
+      }
+    }
+    const synth = { speak: vi.fn<(u: Utterance) => void>(), cancel: vi.fn<() => void>() };
+    vi.stubGlobal("speechSynthesis", synth);
+    vi.stubGlobal("SpeechSynthesisUtterance", PageUtterance);
+    return { synth, made };
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("B9 browserSpeechPort is null unless the page has both speechSynthesis and SpeechSynthesisUtterance", () => {
+    expect(browserSpeechPort()).toBeNull();
+    stubSpeech();
+    expect(browserSpeechPort()).not.toBeNull();
+    vi.stubGlobal("speechSynthesis", undefined);
+    expect(browserSpeechPort()).toBeNull();
+    stubSpeech();
+    vi.stubGlobal("SpeechSynthesisUtterance", undefined);
+    expect(browserSpeechPort()).toBeNull();
+  });
+
+  it("B9 browserSpeechPort speaks en-US at the voice's pitch, rate and volume, and ends a line once", () => {
+    const { synth, made } = stubSpeech();
+    const port = must(browserSpeechPort(), "the port");
+    const ended = vi.fn();
+    port.speak("Double or nothing", { pitch: 1.1, rate: 0.9, volume: 0.4 }, ended);
+    const line = must(made[0], "the utterance");
+    expect(synth.speak).toHaveBeenCalledWith(line);
+    expect(line).toMatchObject({ text: "Double or nothing", lang: "en-US", pitch: 1.1, rate: 0.9, volume: 0.4 });
+    line.onend?.();
+    line.onerror?.();
+    expect(ended).toHaveBeenCalledTimes(1);
+
+    const failed = vi.fn();
+    port.speak("Plain.", { pitch: 1, rate: 1, volume: 1 }, failed);
+    must(made[1], "the second utterance").onerror?.();
+    expect(failed).toHaveBeenCalledTimes(1);
+  });
+
+  it("B9 browserSpeechPort ends a line whose speak throws, and its cancel swallows a throw", () => {
+    const { synth } = stubSpeech();
+    const port = must(browserSpeechPort(), "the port");
+    synth.speak.mockImplementation(() => {
+      throw new Error("busy");
+    });
+    const ended = vi.fn();
+    port.speak("Hello.", { pitch: 1, rate: 1, volume: 1 }, ended);
+    expect(ended).toHaveBeenCalledTimes(1);
+
+    port.cancel();
+    expect(synth.cancel).toHaveBeenCalledTimes(1);
+    synth.cancel.mockImplementation(() => {
+      throw new Error("gone");
+    });
+    expect(() => port.cancel()).not.toThrow();
+  });
+
+  it("B9 a default engine speaks a line with no file through the page's speechSynthesis", async () => {
+    const { synth, made } = stubSpeech();
+    const r = rig({ engine: { speech: undefined } });
+    unlocked(r);
+    expect(r.engine.playVoice("core-005", "cast", 0)).toBe(true);
+    await elapse(r, 10);
+    expect(synth.speak).toHaveBeenCalledTimes(1);
+    expect(made[0]?.text).toBe("Hoarding is self care.");
+  });
+
+  it("B3 browserLifecycle reads the page's visibility and hears visibilitychange, pagehide and pageshow until unsubscribed", () => {
+    const life = must(browserLifecycle(), "the lifecycle");
+    const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    expect(life.visible()).toBe(false);
+    visibility.mockReturnValue("visible");
+    expect(life.visible()).toBe(true);
+
+    const heard = vi.fn();
+    const fire = (): void => {
+      document.dispatchEvent(new Event("visibilitychange"));
+      window.dispatchEvent(new Event("pagehide"));
+      window.dispatchEvent(new Event("pageshow"));
+    };
+    const off = life.subscribe(heard);
+    fire();
+    expect(heard).toHaveBeenCalledTimes(3);
+    off();
+    fire();
+    expect(heard).toHaveBeenCalledTimes(3);
+  });
+
+  it("B3 a default engine follows the page's lifecycle: hiding it cancels a speaking line", async () => {
+    const r = rig({ engine: { lifecycle: undefined } });
+    unlocked(r);
+    expect(r.engine.playVoice("core-005", "cast", 0)).toBe(true);
+    await elapse(r, 10);
+    expect(r.speech.spoken).toHaveLength(1);
+
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(r.speech.cancel).toHaveBeenCalledTimes(1);
+    expect(r.engine.speaking()).toBe(false);
+  });
+
+  it.each(["AudioContext", "webkitAudioContext"])("B3 a default engine builds its context with the page's %s", (name) => {
+    const factory = fakeContextFactory({ state: "suspended", resumeMode: "run" });
+    vi.stubGlobal(name, function PageContext(): AudioContext {
+      return factory.create();
+    });
+    const engine = createAudioEngine({ lifecycle: null, speech: null, lines: LINES, manifest: MANIFEST });
+    engines.push(engine);
+    engine.unlock();
+    expect(factory.create).toHaveBeenCalledTimes(1);
+    expect(engine.state()).toBe("running");
+  });
+
+  it("B3 a default engine reads performance.now() and the document's visibility", () => {
+    vi.spyOn(performance, "now").mockReturnValue(4_321);
+    const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    const factory = fakeContextFactory({ state: "suspended", resumeMode: "run" });
+    const engine = createAudioEngine({ createContext: factory.create, lifecycle: null, speech: null, lines: LINES, manifest: MANIFEST });
+    engines.push(engine);
+    engine.unlock();
+    expect(engine.playSfx("draw")).toBe(false);
+    visibility.mockReturnValue("visible");
+    expect(engine.playSfx("draw")).toBe(true);
+    expect(engine.log()).toEqual([expect.objectContaining({ kind: "sfx", id: "draw", atMs: 4_321 })]);
   });
 });
 
@@ -1411,6 +1568,57 @@ describe("B49 a rendered line's silent head and tail are skipped", () => {
     await settle();
     const line = must(voiceSources(audio, bus.voice)[0], "the line");
     expect(line.endTime() - must(line.startTime, "start")).toBeCloseTo(1, 6);
+  });
+});
+
+describe("B49 audibleSpan reads a buffer's samples once", () => {
+  const RATE = 100;
+  type Fake = { buffer: AudioBuffer; read: Mock<() => Float64Array> };
+
+  function fake(loud: readonly number[], level = 0.25, duration = 1): Fake {
+    const samples = new Float64Array(RATE);
+    for (const i of loud) samples[i] = level;
+    const read = vi.fn(() => samples);
+    return { buffer: { sampleRate: RATE, duration, getChannelData: read } as unknown as AudioBuffer, read };
+  }
+
+  it("B49 a sample exactly at VOICE_TRIM_THRESHOLD is silence, so the buffer plays whole", () => {
+    expect(audibleSpan(fake([40, 59], VOICE_TRIM_THRESHOLD).buffer)).toEqual({ offsetS: 0, lengthS: 1 });
+  });
+
+  it("B49 the span runs from the first loud sample less the lead to the last plus the tail", () => {
+    const offset = 40 / RATE - VOICE_TRIM_LEAD_S;
+    expect(audibleSpan(fake([40, 59]).buffer)).toEqual({ offsetS: offset, lengthS: 60 / RATE + VOICE_TRIM_TAIL_S - offset });
+  });
+
+  it("B49 sound at the first sample starts the span at 0, and one loud sample is enough", () => {
+    expect(audibleSpan(fake([0, 50]).buffer)).toEqual({ offsetS: 0, lengthS: 51 / RATE + VOICE_TRIM_TAIL_S });
+    expect(audibleSpan(fake([0]).buffer)).toEqual({ offsetS: 0, lengthS: 1 / RATE + VOICE_TRIM_TAIL_S });
+  });
+
+  it("B49 the tail stops at the buffer's end", () => {
+    const offset = 99 / RATE - VOICE_TRIM_LEAD_S;
+    expect(audibleSpan(fake([99]).buffer)).toEqual({ offsetS: offset, lengthS: 1 - offset });
+  });
+
+  it("B49 a span that would end where it starts plays the buffer whole", () => {
+    const offset = 50 / RATE - VOICE_TRIM_LEAD_S;
+    expect(audibleSpan(fake([50], 0.25, offset).buffer)).toEqual({ offsetS: 0, lengthS: offset });
+  });
+
+  it("B49 a buffer whose samples cannot be read plays whole", () => {
+    const { buffer, read } = fake([50]);
+    read.mockImplementation(() => {
+      throw new Error("IndexSizeError");
+    });
+    expect(audibleSpan(buffer)).toEqual({ offsetS: 0, lengthS: 1 });
+  });
+
+  it("B49 a buffer's span is worked out once and kept", () => {
+    const { buffer, read } = fake([40, 59]);
+    const first = audibleSpan(buffer);
+    expect(audibleSpan(buffer)).toBe(first);
+    expect(read).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -2927,6 +3135,74 @@ describe("R3346000 a play's impact on the effects bus", () => {
   });
 });
 
+describe("#4130 #4428 the tables and recipes as they land", () => {
+  const TABLES: SoundTables = {
+    cardAudio: LINES,
+    voiceManifest: MANIFEST,
+    musicManifest: { version: 1, format: "", files: {} },
+    musicCards: {},
+  };
+
+  it("#4130 tables another caller loaded reach the engine as they land", () => {
+    const deferred = deferSoundTablesForTests();
+    const r = rig({ engine: { lines: undefined, manifest: undefined } });
+    deferred.resolve(TABLES);
+    unlocked(r);
+    expect(r.engine.playVoice("core-004", "play", 0)).toBe(true);
+    expect(voiceEntries(r)).toHaveLength(1);
+  });
+
+  it("#4130 a line queued for the tables takes its delay from when they land", async () => {
+    const deferred = deferSoundTablesForTests();
+    const r = rig({ engine: { lines: undefined, manifest: undefined } });
+    const audio = unlocked(r);
+    const bus = buses(audio);
+    expect(r.engine.playVoice("core-004", "play", 500)).toBe(true);
+    await elapse(r, 1_000);
+    deferred.resolve(TABLES);
+    await settle();
+    const line = must(voiceSources(audio, bus.voice)[0], "the line");
+    expect(line.startTime).toBeCloseTo(audio.currentTime + 500 / 1000, 6);
+  });
+
+  it("#4130 tables that land after dispose play nothing it queued", async () => {
+    const deferred = deferSoundTablesForTests();
+    const r = rig({ engine: { lines: undefined, manifest: undefined } });
+    unlocked(r);
+    expect(r.engine.playVoice("core-004", "play", 0)).toBe(true);
+    r.engine.dispose();
+    deferred.resolve(TABLES);
+    await settle();
+    expect(r.engine.log()).toEqual([]);
+    expect(r.fetch.fetchBytes).not.toHaveBeenCalled();
+  });
+
+  it("B1 a preload held while locked is let go when the tables land again with voice lines off", async () => {
+    const deferred = deferSoundTablesForTests();
+    const r = rig({ engine: { lines: undefined, manifest: undefined } });
+    deferred.resolve(TABLES);
+    await settle();
+    r.engine.preloadVoices(["core-004-play"]);
+    writeAudioSettings({ ...LEVELS, muted: false, voiceOn: false });
+    setSoundTablesForTests(TABLES);
+    writeAudioSettings({ ...LEVELS, muted: false, voiceOn: true });
+    unlocked(r);
+    await settle();
+    expect(r.fetch.fetchBytes).not.toHaveBeenCalled();
+  });
+
+  it("#4428 the first recipes to land stay when another load lands", () => {
+    const r = rig();
+    const audio = unlocked(r);
+    const bus = buses(audio);
+    setSfxForTests({ ...sfxRecipes, SFX: { ...SFX, draw: { ...SFX.draw, gain: SFX.draw.gain / 2 } } });
+    const before = audio.nodes.length;
+    expect(r.engine.playSfx("draw")).toBe(true);
+    const cue = audio.nodes.slice(before).find((n) => n.kind === "gain" && n.connections.includes(bus.sfx));
+    expect(must(cue, "the cue").param("gain").settled()).toBeCloseTo(SFX.draw.gain, 9);
+  });
+});
+
 // R5633000: a board's scope — a board that leaves cuts what it started
 describe("R5633000 a board's scope cuts what it started", () => {
   it("R5633000 a scope's speaking file line fades out when it closes, and its speech line is cancelled", async () => {
@@ -3164,6 +3440,12 @@ describe("dispose: the engine lets go of everything it holds", () => {
     r.engine.dispose();
     expect(voiceEntries(r).map((e) => e.outcome)).toEqual(["file", "dropped"]);
     expect(cue.param("gain").targets().at(-1)).toMatchObject({ value: 0, timeConstant: SCOPE_CLOSE_FADE_S / 3 });
+  });
+
+  it("dispose: an engine never unlocked reads closed", () => {
+    const r = rig();
+    r.engine.dispose();
+    expect(r.engine.state()).toBe("closed");
   });
 
   it("dispose: leaves no timer behind", async () => {

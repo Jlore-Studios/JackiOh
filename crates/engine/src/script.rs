@@ -1198,6 +1198,9 @@ pub struct Script {
     /// face-down came out and its Cry ran; never on a face-up play.
     pub revealed: Option<Hook>,
     pub death: Option<Hook>,
+    /// R8394000: a card whose `death` hook is always there but whose text has a Death only while this holds
+    /// (a "gain Death: …" it has taken, kept in its memory); `None` is a Death the text always has.
+    pub death_when: Option<HasHook>,
     /// After the mulligan, before turn 1: only Heroic Power uses it (§6.2, R43).
     pub start_of_game: Option<Hook>,
     /// MD-B18, R925 (Meditative #37): "When this enters your hand", after R151's start-of-game clause.
