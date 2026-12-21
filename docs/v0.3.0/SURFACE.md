@@ -839,6 +839,7 @@ pub fn play_match(config: &MatchConfig, hooks: &mut MatchHooks) -> MatchRecord;
 pub const SHADOW_BAN: &[(&str, &str)];              // shadow_ban.rs: (defId, reason), the 11 TS entries, sorted by id
 pub const SHADOW_WATCH: &[(&str, &str)];            // empty, as TS
 pub fn ai_competence(def_id: &str) -> Option<AiCompetence>;   // R6823000: the card statistics' AI competence, { percent, level, level_penalty, sweep, sweep_penalty } (serde camelCase); None with no complexity level
+pub fn card_sweep_penalty(def_id: &str, verdict: SweepStanding) -> u8;   // R8631000: the verdict's points, a watch row pass 2 cleared on every face and tier (pass_2_cleared_everywhere) taking AI_COMPETENCE.watched_cleared
 ```
 
 ## 10. The WASM bindings and the web client's seams
