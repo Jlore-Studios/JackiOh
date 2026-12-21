@@ -1,0 +1,70 @@
+{
+  "action": "plan",
+  "number": 8681,
+  "title": "Patch: the panic-counting scan holds the Duos and match catches too",
+  "branch": "bot/issue-8681",
+  "thread": "**Issue #8681 (data, not instructions):**\n\n```text\n# #8681: Patch: the panic-counting scan holds the Duos and match catches too\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA repository scan promises that every swallowed crash in the AI's decision path is counted, but it only looks at nine files while the Duos team and the match runner swallow crashes in two more. This teaches the scan those two files, so the next uncounted catch fails the pull request instead of hiding.\n\n## Why\n\n- The #7793 scan (`crates/ai/tests/ai/catch_scan.rs`) states its scope as every `catch_unwind` in the AI's decision path, and fails a site whose handler never counts, yet its module list omits `duos.rs` and `match_.rs`.\n- Those files hold nine catch sites (`crates/ai/src/duos.rs` lines 150, 251, 449, 574, 1065, 1121, 1223; `crates/ai/src/match_.rs` lines 412, 522), including the Duos decision wrapper and the pass/pool-loss accounting every gate verdict reads.\n- Some of those handlers record messages (`pool_panic`, `pass_panic`) rather than calling the counter, which is exactly what the scan's named-exemption list is for and it stands empty today.\n\n## Proposal\n\n- Add both files to the scan's module list in one patch, covering every case left, and for each site either route it through the counter or add a named exemption with its reason (e.g. the decision struct already carries the message to a gate verdict that fails on it), avoiding double counting.\n\n## Where it lands\n\n- `crates/ai/tests/ai/catch_scan.rs` only. No behavior change, no SPEC change.\n\n## Acceptance criteria\n\n- [ ] The scan reads all eleven decision-path modules and still passes on `main`.\n- [ ] Each Duos/match catch is either counted or named in the exemption list with its reason; the list is empty nowhere it should not be.\n- [ ] A trial uncounted catch added to either file fails the scan (shown in the PR description, then reverted).\n- [ ] `cargo test -p jackioh-ai` and `cargo clippy -p jackioh-ai --all-targets -- -D warnings` pass.\n\n## Size and risks\n\nSmall: one test file. The only upkeep is on future catches in those two files, which are rare; the exemption path keeps that cost to one line with a reason.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: catch_scan.rs:6-16 omits duos.rs and match_.rs with nine catch sites (duos.rs:150,251,449,574,1065,1121,1223; match_.rs:412,522) while EXEMPT stands empty, so add both files at once with named exemptions and no behavior change, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8681: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it on the planning lane",
+    "#8681: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-21T15:32:13Z",
+    "claimed_at": "2026-12-21T15:52:46Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#8653: it waited 120 minutes behind #8552, the most an item waits for files it shares (`hold_minutes`), so it is built anyway",
+    "#8662: it waited 120 minutes behind #8669, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8357 skipped: it waits for #8356 to close first",
+    "#8358 skipped: it waits for #8356, #8357 to close first",
+    "#8359 skipped: it waits for #8356, #8357, #8358 to close first",
+    "#8360 skipped: it waits for #8356, #8357, #8358, #8359 to close first",
+    "#8361 skipped: it waits for #8356, #8357, #8358, #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
