@@ -44925,6 +44925,24 @@
         "sha": "b6bbd2b33458d4363baaa32f9b13fd86fe7dc208",
         "tiers": {}
       }
+    },
+    "8545": {
+      "difficulty_by": {
+        "at": "2026-12-21T01:15:14Z",
+        "difficulty": "hard",
+        "provider": "claude-7",
+        "tier": "strong",
+        "why": "the after-merge spot-check's follow-up of #8530, a hard change"
+      },
+      "failures": 0,
+      "forced": false,
+      "interruptions": 0,
+      "kind": "build",
+      "pending_request": false,
+      "queued_at": "2026-12-21T01:15:14Z",
+      "requested_by": "jgoetzmann-bot",
+      "spot_check_of": 8530,
+      "stop_requested": false
     }
   },
   "labels_synced": "0aed8839a3551c80",
