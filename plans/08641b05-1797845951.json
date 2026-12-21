@@ -1,0 +1,79 @@
+{
+  "action": "build",
+  "number": 8625,
+  "title": "Patch: the set-piece skip hint names Space where a key exists",
+  "branch": "bot/issue-8625",
+  "thread": "**Issue #8625 (data, not instructions):**\n\n```text\n# #8625: Patch: the set-piece skip hint names Space where a key exists\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen a big cinematic move plays, a small hint says how to skip it \u2014 but it only ever says \"Tap to skip\", even on a computer where most players would press Space. After this change players on a device with a keyboard see that Space skips too, while phones keep the short tap-only wording.\n\n## Why\n\n`apps/web/src/game/Game.tsx:1231` renders `t(\"Tap to skip\")` unconditionally, while `apps/web/src/game/Game.tsx:743-744` and `apps/web/src/shortcuts/shortcuts.ts:22` define Space (`skipSetPiece`, R2785000) as the keyboard skip, tested in `apps/web/src/shortcuts/shortcuts.test.tsx:212`. The shortcuts system already hides key hints on touch-only devices (`TOUCH_ONLY_QUERY` in `shortcuts.ts`), so the board hint is the one place that never learned the distinction \u2014 a desktop player never discovers the key.\n\n## Proposal\n\nRender the skip hint through the existing shortcut-hint infrastructure: touch-only devices keep \"Tap to skip\"; elsewhere it reads \"Tap or press Space to skip\" (reusing the shortcut's own key label so wording stays in one place). The hold timing (`SET_PIECE_SKIP_HINT_MS`, `apps/web/src/game/animations.ts:1321`) does not change.\n\n## Where it lands\n\n- `apps/web/src/game/Game.tsx` (skip hint), `apps/web/src/shortcuts/shortcuts.ts` (existing key label and touch-only gate)\n- No SPEC change (R2785000 already defines both skip paths)\n\n## Acceptance criteria\n\n- [ ] Touch-only device still shows exactly \"Tap to skip\"\n- [ ] Device with keys shows the Space key in the hint and Space still skips (existing shortcut test plus a hint test)\n- [ ] No new translatable string fragments; the key label comes from the shortcut system\n- [ ] `pnpm --dir apps/web test` for the touched suites passes\n\n## Size and risks\n\nVery small (one hint, one test). Risk: wording bikeshedding; the plan reuses the shortcut system's label verbatim to avoid a second source of truth.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed Game.tsx:1231 hardcodes Tap to skip while Space skips (Game.tsx:743-744, shortcuts.ts:22, R2785000), so show the shortcut's label except on touch-only per TOUCH_ONLY_QUERY, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8625: needs a plan; `claude-8` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-8` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once",
+    "#8625: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-8` owns it from this run"
+  ],
+  "assignment": "plan on `claude-8` (claude, `sonnet`, medium); build on `claude-8` (claude, `sonnet`, medium); review on `claude-8` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-21T09:29:12Z",
+    "claimed_at": "2026-12-21T09:39:43Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8000 skipped: it waits for #7983 to close first",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8357 skipped: it waits for #8356 to close first",
+    "#8358 skipped: it waits for #8356, #8357 to close first",
+    "#8359 skipped: it waits for #8356, #8357, #8358 to close first",
+    "#8360 skipped: it waits for #8356, #8357, #8358, #8359 to close first",
+    "#8361 skipped: it waits for #8356, #8357, #8358, #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
