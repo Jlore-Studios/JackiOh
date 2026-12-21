@@ -50728,9 +50728,11 @@
         "by": "`claude` (strong)",
         "sha": "8f8c34f05250f1675a771fc7600320338dc3d459"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-21T19:44:39Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-21T20:43:44Z",
         "family": "claude",
@@ -50740,6 +50742,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -60; git status --short; git diff origin/main --stat; git diff origin/main -- crates/ai/src\"}\n- Bash: {\"command\": \"git diff origin/main -- crates/ai/tests/ai/catch_scan.rs; tail -30 .bot-journal.md\"}\n- Bash: {\"command\": \"echo \\\"- run3: trial catches present in duos.rs/match_.rs; running scan to capture failure, then reverting\\\" >> .bot-notes.md; cargo test -p jackioh-ai every_decision_path_catch_counts_w\u2026\n- Bash: {\"command\": \"git checkout origin/main -- crates/ai/src/duos.rs crates/ai/src/match_.rs && git diff origin/main --stat && git status --short\"}\n- Bash: {\"command\": \"cargo fmt --check 2>&1 | head -30; cargo test -p jackioh-ai 2>&1 | grep -E \\\"test result|FAILED|failed\\\" ; cargo clippy -p jackioh-ai --all-targets -- -D warnings 2>&1 | tail -5\", \"timeo\u2026\n- Bash: {\"command\": \"grep -n \\\"catch_unwind\\\" crates/ai/src/duos.rs crates/ai/src/match_.rs\"}\n- Bash: {\"command\": \"echo \\\"- run3: trial failure captured (duos.rs:1333, match_.rs:643 flagged), reverted src; fixing fmt, then full tests/clippy, then verify reasons\\\" >> .bot-notes.md; cargo fmt -p jackio\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8681/crates/ai/src/duos.rs\", \"offset\": 135, \"limit\": 40}\n- said: Reasons look grounded. Let me spot-check the less obvious ones (best_step, ranked, match_).\n- Bash: {\"command\": \"sed -n 440,470p crates/ai/src/duos.rs; sed -n 565,610p crates/ai/src/duos.rs; sed -n 405,440p crates/ai/src/match_.rs; sed -n 518,545p crates/ai/src/match_.rs\"}\n- Bash: {\"command\": \"sleep 240; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8681/eab6e3db-ce40-4bc4-a067-984f571171f6/tasks/bj31xv9a5.output | tail\", \"timeout\": 300000}\n- Bash: {\"command\": \"sleep 420; tail -c 600 /tmp/claude-1001/-home-runner-work--temp-work-item-8681/eab6e3db-ce40-4bc4-a067-984f571171f6/tasks/bj31xv9a5.output; pgrep -fa \\\"cargo|ai-\\\" | head\", \"timeout\": 50\u2026\n- Bash: {\"command\": \"cargo fmt --check && echo FMT_OK; cargo test -p jackioh-ai catch_scan 2>&1 | grep -E \\\"^test |test result: .* [1-9][0-9]* passed\\\"; git status --short; echo \\\"- run3: all green (fmt, cli\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the panic-counting scan holds the Duos and match catches too\"} --> ## What changed `crates/ai/tests/ai/catch_scan.rs` is the only file that differs from `main`. The #7793 scan now reads `duos.rs` and `match_.rs` too, so it covers all eleven decision-pat\u2026"
       },
+      "interruptions": 0,
       "issue": 8681,
       "kind": "review",
       "live": "reviewing",
