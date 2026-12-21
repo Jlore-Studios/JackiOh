@@ -6,7 +6,9 @@ use std::time::Duration;
 use serde_json::{Value, json};
 
 use jackioh_engine::wire::GameRecord;
-use jackioh_server::api::retention::{purge_expired, purge_shares, purge_tickets, run_purge, sweep_lobbies};
+use jackioh_server::api::retention::{
+    purge_bot_records, purge_expired, purge_shares, purge_tickets, run_purge, sweep_lobbies,
+};
 use jackioh_server::app::{App, now_ms};
 use jackioh_server::config::{
     CODE_ATTEMPT_RETENTION_DAYS, GAME_RECORD_RAW_RETENTION_DAYS, IDEMPOTENCY_KEY_TTL_HOURS,
@@ -379,6 +381,76 @@ mod the_retention_purge {
             "the ticket cancelled just now stays"
         );
         assert!(holds_ticket(&app, third["ticketId"].as_str().expect("a ticket id")).await);
+    }
+
+    /// R7865001: the bot step deletes a token's conduct rows past `BOT_CONDUCT_RETENTION_DAYS` and its hour
+    /// rows past `BOT_HOUR_COUNTS_RETENTION_DAYS`, keeps the rest while the token's row is held, revoked or
+    /// not, and takes the rest at its next pass once the account, and so the token's row, is deleted.
+    #[tokio::test(start_paused = true)]
+    async fn r7865001_the_bot_step_takes_old_conduct_and_hour_rows_and_the_rest_once_the_account_is_deleted()
+    {
+        use jackioh_server::bot_api::store::{BotConductRow, BotHourCountsRow, BotRecordsPurged};
+        use jackioh_server::config::{BOT_CONDUCT_RETENTION_DAYS, BOT_HOUR_COUNTS_RETENTION_DAYS};
+
+        let (app, owner) = crate::support::common::bot_app().await;
+        crate::support::common::mint_bot(&app, &owner, &["account:read"]).await;
+        advance(BOT_CONDUCT_RETENTION_DAYS * DAY_MS + DAY_MS).await;
+        let now = now_ms();
+        let conduct_cutoff = now - BOT_CONDUCT_RETENTION_DAYS * DAY_MS;
+        let hour_cutoff = now - BOT_HOUR_COUNTS_RETENTION_DAYS * DAY_MS;
+        {
+            let mut data = fake_lock(&app).await;
+            let token_id = data.tables.bot_tokens[0].id.clone();
+            for (match_id, recorded_at) in
+                [("c-at-cutoff", conduct_cutoff), ("c-past-cutoff", conduct_cutoff - 1)]
+            {
+                data.tables.bot_conduct.push(BotConductRow {
+                    match_id: match_id.to_string(),
+                    seat: jackioh_engine::PlayerId::P1,
+                    token_id: token_id.clone(),
+                    refused: 0,
+                    too_fast: 0,
+                    expired: 0,
+                    malformed: 0,
+                    recorded_at,
+                    actions_sent: 1,
+                    turns: 1,
+                    clock_turns: 0,
+                    idle_turns: 0,
+                    ending: Some(jackioh_shared::bot_conduct::GameEnding::Loss),
+                    ended_turn: Some(1),
+                    vs_person: false,
+                    objected: false,
+                });
+            }
+            for hour_start in [hour_cutoff, hour_cutoff - 1] {
+                data.tables.bot_hour_counts.push(BotHourCountsRow {
+                    token_id: token_id.clone(),
+                    hour_start,
+                    refusals: 1,
+                    queue_churn: 0,
+                });
+            }
+        }
+
+        let purged = purge_bot_records(&app).await.expect("the bot step");
+        assert_eq!(purged, BotRecordsPurged { conduct: 1, hours: 1 });
+        {
+            let data = fake_lock(&app).await;
+            let kept: Vec<&str> = data.tables.bot_conduct.iter().map(|row| row.match_id.as_str()).collect();
+            assert_eq!(kept, ["c-at-cutoff"]);
+            let hours: Vec<i64> = data.tables.bot_hour_counts.iter().map(|row| row.hour_start).collect();
+            assert_eq!(hours, [hour_cutoff]);
+        }
+        assert_eq!(purge_bot_records(&app).await.expect("the bot step"), BotRecordsPurged::default());
+
+        crate::support::common::api_expect(204, &app, "DELETE", "/api/account", &owner.token, Value::Null)
+            .await;
+        assert!(fake_lock(&app).await.tables.bot_tokens.is_empty(), "the token goes with its account");
+        let purged = purge_bot_records(&app).await.expect("the bot step");
+        assert_eq!(purged, BotRecordsPurged { conduct: 1, hours: 1 });
+        let data = fake_lock(&app).await;
+        assert!(data.tables.bot_conduct.is_empty() && data.tables.bot_hour_counts.is_empty());
     }
 
     /// R4446000: the hourly loop runs the ticket step and logs what it took.

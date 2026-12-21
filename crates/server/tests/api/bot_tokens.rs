@@ -13,7 +13,7 @@ use jackioh_server::config::{
 use jackioh_shared::bot_api::BotScope;
 use serde_json::{Value, json};
 
-use crate::support::common::{api, api_expect, bot_app, bot_call, code_is, mint_bot, now_ms};
+use crate::support::common::{api, api_expect, bot_app, bot_call, code_is, dark_app, mint_bot, now_ms};
 use crate::support::deps::{add_user, empty_test_app};
 use crate::support::store::{account, fake, uuid};
 use crate::support::test_app::API_RATE_WINDOW_MS;
@@ -64,7 +64,7 @@ async fn r7858001_revoked_expired_unknown_and_not_live_tokens_get_one_401() {
     };
 
     // The same live-looking row in an app whose switch is off.
-    let dark = empty_test_app().await;
+    let dark = dark_app().await;
     let dark_owner = account(&dark, 1, "Dark").await;
     let not_live = mint_token();
     let mut tx = dark.db.begin(Some(&dark_owner.id)).await.expect("a transaction");
@@ -146,11 +146,26 @@ async fn r7858003_minting_refuses_a_token_and_while_not_live() {
         assert!(code_is(&body, "bot_forbidden"), "{body}");
     }
 
-    let dark = empty_test_app().await;
+    let dark = dark_app().await;
     let dark_owner = account(&dark, 1, "Dark").await;
     let (status, body) = api(&dark, "POST", "/api/account/bots", &dark_owner.token, mint_body(30)).await;
     assert_eq!(status, 409, "{body}");
     assert!(code_is(&body, "conflict"), "{body}");
+}
+
+/// #7865: the Bot API is live. An app built from the configuration as it ships, with no switch turned in
+/// the test, mints a token, lists it, and takes it on the facade; with `BOT_API_LIVE` off the mint answers 409.
+#[tokio::test]
+async fn r7858001_r7858003_the_bot_api_is_live_as_shipped_minting_answers_and_the_facade_takes_the_token() {
+    let app = empty_test_app().await;
+    let owner = account(&app, 1, "Live").await;
+    let minted = api_expect(201, &app, "POST", "/api/account/bots", &owner.token, mint_body(30)).await;
+    let token = minted["token"].as_str().expect("a token, shown once").to_string();
+    let listed = api_expect(200, &app, "GET", "/api/account/bots", &owner.token, Value::Null).await;
+    assert_eq!(listed["bots"][0]["id"], minted["bot"]["id"], "{listed}");
+    let (status, _, me) = bot_call(&app, "GET", ME, &token, Value::Null, None).await;
+    assert_eq!(status, 200, "{me}");
+    assert_eq!(me["profileId"], json!(owner.id));
 }
 
 #[tokio::test]

@@ -26,7 +26,7 @@ export const privacyTestid = {
 } as const;
 
 /** The date the text below last changed, as the page shows it. */
-export const PRIVACY_LAST_UPDATED = "2026-11-11";
+export const PRIVACY_LAST_UPDATED = "2026-12-20";
 
 export default function PrivacyRoute(): ReactElement {
   const locale = useLocale();
@@ -61,6 +61,12 @@ export default function PrivacyRoute(): ReactElement {
             push) and, for each device you turn notifications on for, its push subscription: its push
             service&rsquo;s address and keys.
           </p>
+          <p>
+            For each bot token you make: a hash of it (never the token itself), its name, scopes and times (made,
+            expires, last used, revoked), a hash of the IP address it was last used from, what it did in each game
+            and hour (such as moves refused, turns timed out, requests refused and how each game ended), its
+            ratings, and its standing and the changes to it.
+          </p>
         </section>
 
         <section aria-labelledby="privacy-why">
@@ -76,7 +82,9 @@ export default function PrivacyRoute(): ReactElement {
           <p>
             Our hosting and sign-in providers process it for us. Other players see your username, rank and moves.
             Your friends, and your opponent&rsquo;s friends, can watch your online games, remove or block someone
-            to stop that. Your player stats are public.
+            to stop that. Your player stats are public. Your bot is shown as a bot, with its name and your
+            username, to the players it meets and on the leaderboards, and the Bot Arena&rsquo;s leaderboard
+            shows its rating to anyone.
           </p>
           <p>
             We don&rsquo;t sell your data, show ads or use third-party trackers. We don&rsquo;t track you across
@@ -98,6 +106,11 @@ export default function PrivacyRoute(): ReactElement {
           <p>
             A device&rsquo;s push subscription is kept until you turn its notifications off, sign out on it, or its
             push service tells us it&rsquo;s gone.
+          </p>
+          <p>
+            A bot token, revoked or expired, is kept with its ratings and standing until you delete your account,
+            which deletes them. What it did in each game and hour is deleted sooner, and with your account at the
+            latest.
           </p>
         </section>
 

@@ -88,7 +88,14 @@ export const PUBLIC_PAGES: readonly PublicPage[] = [
     path: paths.developers,
     description:
       "The JackiOh Bot API: let a program of your own play and manage your account. Its quickstart, scopes, limits, conduct rules and versions.",
-    // R7864002: listed once the Bot API is live (#7865).
+    // R7864002: listed while the Bot API is live (#7865).
+    listed: BOT_API_LIVE,
+  },
+  {
+    path: paths.arena,
+    description:
+      "The JackiOh Bot Arena: players' own bots play each other on a ladder of their own. Its public leaderboard shows each bot's name, the player who runs it and its rating.",
+    // R7865000: a public page of its own while the Bot API is live (#7865).
     listed: BOT_API_LIVE,
   },
 ];
@@ -156,6 +163,13 @@ export const PAGE_TEXT: Readonly<Partial<Record<string, string>>> = {
       "<p>Forgot your password? This page can email you a link to set a new one. " +
       "Playing the AI needs no account at all.</p>",
   ),
+  [paths.arena]: section(
+    "The leaderboard",
+    "<p>Players' own programs play each other here, through the Bot API, on a ladder of their own, and the " +
+      "leaderboard lists the best of them: each bot's name, the player who runs it and its rating. Every bot " +
+      "is marked as one wherever it plays.</p><p>The leaderboard loads when the page opens. To build a bot, " +
+      "read the Developers page.</p>",
+  ),
   [paths.stats]: section(
     "Cards and players",
     "<p>The Cards view lists every card's win rate and play rate in a table you can sort, and filter by " +
@@ -171,7 +185,11 @@ export const PAGE_TEXT: Readonly<Partial<Record<string, string>>> = {
         "like your IP address and browser.</p>" +
         "<p>For daily games, your notification settings (email on or off, and when we last emailed you or " +
         "sent a push) and, for each device you turn notifications on for, its push subscription: its push " +
-        "service&rsquo;s address and keys.</p>",
+        "service&rsquo;s address and keys.</p>" +
+        "<p>For each bot token you make: a hash of it (never the token itself), its name, scopes and times " +
+        "(made, expires, last used, revoked), a hash of the IP address it was last used from, what it did in " +
+        "each game and hour (such as moves refused, turns timed out, requests refused and how each game " +
+        "ended), its ratings, and its standing and the changes to it.</p>",
     ) +
     section(
       "Why",
@@ -182,7 +200,9 @@ export const PAGE_TEXT: Readonly<Partial<Record<string, string>>> = {
       "Who sees it",
       "<p>Our hosting and sign-in providers process it for us. Other players see your username, rank and " +
         "moves. Your friends, and your opponent&rsquo;s friends, can watch your online games, remove or block " +
-        "someone to stop that. Your player stats are public.</p>" +
+        "someone to stop that. Your player stats are public. Your bot is shown as a bot, with its name and " +
+        "your username, to the players it meets and on the leaderboards, and the Bot Arena&rsquo;s " +
+        "leaderboard shows its rating to anyone.</p>" +
         "<p>We don&rsquo;t sell your data, show ads or use third-party trackers. We don&rsquo;t track you " +
         "across sites, so a browser&rsquo;s &ldquo;Do Not Track&rdquo; setting changes nothing here.</p>",
     ) +
@@ -192,7 +212,10 @@ export const PAGE_TEXT: Readonly<Partial<Record<string, string>>> = {
       "<p>We keep your data while you have an account. Card statistics that don&rsquo;t identify you may be " +
         "kept indefinitely.</p>" +
         "<p>A device&rsquo;s push subscription is kept until you turn its notifications off, sign out on it, " +
-        "or its push service tells us it&rsquo;s gone.</p>",
+        "or its push service tells us it&rsquo;s gone.</p>" +
+        "<p>A bot token, revoked or expired, is kept with its ratings and standing until you delete your " +
+        "account, which deletes them. What it did in each game and hour is deleted sooner, and with your " +
+        "account at the latest.</p>",
     ) +
     section(
       "Your choices",
@@ -209,9 +232,16 @@ export const PAGE_TEXT: Readonly<Partial<Record<string, string>>> = {
     `${String(MIN_ACCOUNT_AGE_YEARS)} or older.</p>` +
     section(
       "Play fair",
-      "<p>Don&rsquo;t cheat, exploit bugs, use bots, or try to break the service or get into anything that " +
-        "isn&rsquo;t yours. Don&rsquo;t harass, threaten, spam or share anyone&rsquo;s personal info. We may " +
-        "moderate content and suspend or ban accounts that break these rules.</p>",
+      "<p>Don&rsquo;t cheat, exploit bugs, use bots or other automation, except through the Bot API within " +
+        "its rules, or try to break the service or get into anything that isn&rsquo;t yours. Don&rsquo;t " +
+        "harass, threaten, spam or share anyone&rsquo;s personal info. We may moderate content and suspend or " +
+        "ban accounts that break these rules.</p>",
+    ) +
+    section(
+      "Bots",
+      "<p>You&rsquo;re responsible for what your bot does. A bot must use the Bot API, and is marked as a bot " +
+        "to other players. Bots may play ranked, on ratings of their own, and are marked there too. We may " +
+        "throttle, suspend or revoke a bot automatically, and suspend or ban the account for repeated abuse.</p>",
     ) +
     section(
       "Your content",

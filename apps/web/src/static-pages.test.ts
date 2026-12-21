@@ -262,6 +262,18 @@ describe("the static pages", () => {
     }
   });
 
+  it("R7865000 write /arena as a public page, listed in the sitemap and every page's nav while the Bot API is live", () => {
+    const arena = PUBLIC_PAGES.find((page) => page.path === paths.arena);
+    expect(arena?.listed).toBe(BOT_API_LIVE);
+    const outDir = writeAll({}, []);
+    const { doc } = read(outDir, paths.arena);
+    expect(doc.querySelector('meta[name="robots"]')).toBeNull();
+    expect(doc.querySelector("#root .static-body section h2")?.textContent).toBe("The leaderboard");
+    expect(readFileSync(join(outDir, "sitemap.xml"), "utf8")).toContain(`<loc>${SITE_ORIGIN}${paths.arena}</loc>`);
+    const nav = [...read(outDir, paths.terms).doc.querySelectorAll("#root .static-body nav a")].map((a) => a.getAttribute("href"));
+    expect(nav).toEqual(expect.arrayContaining([paths.arena, paths.developers]));
+  });
+
   it("write the sitemap from the page table and SITE_ORIGIN: addresses only", () => {
     const outDir = writeAll({}, []);
     const sitemap = readFileSync(join(outDir, "sitemap.xml"), "utf8");

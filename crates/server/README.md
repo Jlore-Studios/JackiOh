@@ -199,8 +199,10 @@ live `Authorization: Bot <token>` holding the scope, of an active account. Only 
 any other answers one 403 `bot_forbidden` (R7858002), and a refused token one 401 after
 `BOT_AUTH_RESPONSE_FLOOR_MS` (R7858001). A token's request also counts against `BOT_REQUESTS_PER_MINUTE`
 for the token (R7858005), never refreshes presence, runs its transactions stamped with its id so every
-ledger row records it (R7858000), and `/api/bot/` carries no CORS header (R7858006). All of it is off
-while `BOT_API_LIVE` is false.
+ledger row records it (R7858000), and `/api/bot/` carries no CORS header (R7858006). `BOT_API_LIVE` turns
+all of it on, and has since #7865; turned off, all of it is off. The retention loop deletes a token's
+conduct rows past `BOT_CONDUCT_RETENTION_DAYS` and its hour counts past `BOT_HOUR_COUNTS_RETENTION_DAYS`, and
+both of a token its account's deletion took (`purge_bot_records`, R7865001).
 
 | Method | Path | Auth | What |
 | --- | --- | --- | --- |
@@ -1027,7 +1029,7 @@ has failed on at least `LOOP_FAILING_ALERT_PASSES` passes in a row over at least
 pass), with the failure's text in the line's `message` (the issue shows only the event name, the email every
 field); `ALERT_WINDOW_MS` then holds the event to one notice an hour. The steps are `matchmaker`,
 `matches.reaper`, `matches.open_reaper`, `seats.reconcile`, `series.sweeper`, `duos.sweeper`, `challenges.sweeper`, `daily.sweeper`, `admin.daily` and the retention
-purge's twelve, `game_records.fold`, `game_records.refile`, `stats.roll_up`, `retention.purge`, `shares.purge`, `tickets.purge`, `chat.purge`, `duos.logs.purge`,
+purge's thirteen, `game_records.fold`, `game_records.refile`, `stats.roll_up`, `retention.purge`, `shares.purge`, `tickets.purge`, `bots.purge`, `chat.purge`, `duos.logs.purge`,
 `idempotency.sweep`, `lobbies.sweep`, `practice.sweep` and `practice.prune`. Each step's text in `alerts::meaning` names its job and what
 players notice while it fails (for the matchmaker, that nobody who queues gets a game), and says that the
 email's `message` field holds the error. A reaper pass in which any match would not reap counts as failed,
