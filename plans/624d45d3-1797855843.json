@@ -1,0 +1,78 @@
+{
+  "action": "build",
+  "number": 8654,
+  "title": "Patch: one engine roll_minion helper deals every random Minion",
+  "branch": "bot/issue-8654",
+  "thread": "**Issue #8654 (data, not instructions):**\n\n```text\n# #8654: Patch: one engine roll_minion helper deals every random Minion\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nWhenever any card summons a random little Minion helper, the game rolls the same four-sided dice with the same luck rules. Today two places roll that dice through two different doorways that happen to agree. After this is built there is one doorway with the Minions' name on it, and both places use it, so a future change to how Minions roll can only ever be made in one place. Players notice nothing; the dice land exactly as before.\n\n## Why\n`crates/engine/src/config.rs` defines `MINION_ODDS` (R7776000: Stabby 40, Shooty 40, Big 15, Captain 5, worst to best so net luck keeps the rarer). `crates/engine/src/catalog.rs` already pairs each weighted match-rng roll with a named helper: `roll_weighted` (line 1397) plus `roll_grape` for grapes (line 1444). `crates/cards/src/query.rs` provides the named Minion wrapper `roll_minion` (lines 804-807) delegating to `roll_weighted`, and `crates/cards/src/minions.rs` deals Minions through it (`summon_random_minions`, lines 20-32). But `crates/engine/src/subsystems/call_to_chaos_vain.rs` rolls Minions direct (`let def_id = roll_weighted(ctx.sink.rng, MINION_ODDS, lucky)`, line 105) instead of through the named wrapper (which it cannot import: engine takes no cards crate, CLAUDE.md rule 4). The two spellings agree today, so this is behaviour-neutral consolidation, not a bug fix; its value is that Minion luck semantics gain exactly one home beside `roll_grape`, following the file's own pattern.\n\n## Proposal\nAdd `pub fn roll_minion(rng: &mut Rng, lucky: i32) -> String` in `crates/engine/src/catalog.rs` beside `roll_grape`, delegating to `roll_weighted(rng, MINION_ODDS, lucky)` with the R7776000 doc. Call it from `call_to_chaos_vain.rs`'s Minion fill, and re-point `crates/cards/src/query.rs::roll_minion` at it (keeping the existing name and docs so `minions.rs` and card scripts are untouched). No odds, order or luck-semantics change.\n\n## Where it lands\n`crates/engine/src/catalog.rs` (new helper), `crates/engine/src/subsystems/call_to_chaos_vain.rs` (one call site), `crates/cards/src/query.rs` (delegate); SPEC \u00a78.16 VG #180-#185, R7776000, R960, R987.\n\n## Acceptance criteria\n- [ ] `grep -rn MINION_ODDS` shows exactly one `roll_weighted(..., MINION_ODDS, ...)` call: inside the new helper.\n- [ ] `cargo test -p jackioh-cards minion` passes, including the 40/40/15/5 census and the luck-keeps-rarer tests.\n- [ ] `cargo test -p jackioh-engine --features testkit call_to_chaos` (and the Minion card scripts' tests) pass unchanged.\n- [ ] No new dependency: engine still takes no cards crate; cards still delegates to engine.\n\n## Size and risks\nTiny: one helper, two one-line call-site edits, no new tests needed beyond the existing Minion odds/luck tests. Risk is essentially nil (pure delegation); the one rejected alternative, moving the helper into cards and having engine call it, would break rule 4 purity and was not taken.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed call_to_chaos_vain.rs:105 rolls MINION_ODDS direct while minions roll through query roll_minion at query.rs:806, and engine takes cards only as a dev-dependency so the shared helper belongs beside roll_grape in engine catalog, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8654: needs a plan; `claude-8` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-8` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once",
+    "#8654: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-8` owns it from this run"
+  ],
+  "assignment": "plan on `claude-8` (claude, `sonnet`, medium); build on `claude-8` (claude, `sonnet`, medium); review on `claude-8` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-21T12:18:19Z",
+    "claimed_at": "2026-12-21T12:24:43Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8357 skipped: it waits for #8356 to close first",
+    "#8358 skipped: it waits for #8356, #8357 to close first",
+    "#8359 skipped: it waits for #8356, #8357, #8358 to close first",
+    "#8360 skipped: it waits for #8356, #8357, #8358, #8359 to close first",
+    "#8361 skipped: it waits for #8356, #8357, #8358, #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
