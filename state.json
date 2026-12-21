@@ -46060,6 +46060,15 @@
       "failures": 0,
       "feedback_since": "2026-12-21T22:55:35Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-21T23:09:07Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "## State\n- DONE: CI web (unit 2/6) timeouts do not reproduce (HEAD 219712977, main merged); nothing changed, reporting ci_local passed.\n\n## Log\n- reading ci.yml web unit job\n- ran CI's web unit 2/6 command after build-wasm: exit 0, 139 files, 2290 passed, 85 skipped. No change made; report ci_local passed.\n",
+        "provider": "claude-3",
+        "reason": "the failing CI check passed locally and nothing needed changing, so CI runs again on the same head, with no commit",
+        "trail": "- Bash: {\"command\": \"git status --short && git log --oneline -5 && cat .bot-notes.md | sed -n '/## State/,$p' | head -40; git fetch --help >/dev/null 2>&1; git log --oneline origin/main -5; git diff origin/m\u2026\n- said: Nothing on the branch runs when the catalog's unstamped faces render, so these three timeouts look unrelated. I'll run the failing shard locally before concluding that.\n- Bash: {\"command\": \"printf '## State\\\\n- Resumed for CI: web (unit 2/6) failed with 3 test timeouts. Reproducing locally (origin/main already merged, HEAD 219712977).\\\\n\\\\n## Log\\\\n- reading ci.yml web unit\u2026\n- Bash: {\"command\": \"sed -n 1390,1490p .github/workflows/ci.yml; grep -n \\\"SLOW_GRID\\\" -r apps/web/src --include=*.ts | head -5\"}\n- Bash: {\"command\": \"sh scripts/build-wasm.sh > /tmp/wasm.log 2>&1; echo $?; tail -3 /tmp/wasm.log\", \"timeout\": 600000}\n- Bash: {\"command\": \"timeout 590 pnpm exec vitest run --project web src/cards/radiantDiff.test.ts src/routes/cardText.test.tsx src/routes/almanac-preview.test.tsx > /tmp/v.log 2>&1; echo $?; grep -E \\\"\\u2713\u2026\n- Bash: {\"command\": \"time (timeout 590 pnpm exec vitest run --project web --project edge --project admin --shard=2/6 --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/conventio\u2026\n- Bash: {\"command\": \"git status --short; cat >> .bot-notes.md <<'E'\\n- ran CI's web unit 2/6 command after build-wasm: exit 0, 139 files, 2290 passed, 85 skipped. No change made; report ci_local passed.\\nE\\n\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: follow-up to #8547 from the after-merge spot-check\", \"ci_local\": \"passed\"} --> A stamped Second Jolt in hand now reads the damage its cast deals, Spell Damage included. With Alternating Current face up it reads 10 (Radiant 20), where it read 9 (Radiant \u2026"
+      },
       "interruptions": 0,
       "issue": 8588,
       "kind": "revise",
