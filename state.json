@@ -47588,9 +47588,11 @@
     "8634": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-21T09:11:47Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-21T10:10:48Z",
         "family": "muse",
@@ -47600,6 +47602,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- The fix and race test are implemented; the `bot_arena` suite is still running and I'll report its result when it lands.\n- All green so far \u2014 `bot_arena` 16/16, all bot API suites 70/70, fmt and clippy clean. The spec check is still running and I'll confirm it when it lands.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: an arena re-queue that loses the race answers already_queued, not a 500\"} -->\n- Changed `post_queue` in [crates/server/src/bot_api/arena.rs](/home/runner/work/_temp/work/item-8620/crates/server/src/bot_api/arena.rs) so a lost race on `bot_arena_tickets_open_key` answers the documented 409 instead of a 500. The rating read, ticket build, insert and commit now run as one scoped \u2026\n- How it was tested, all observed in this session:\n- - `cargo test -p jackioh-server --test server bot_arena` \u2192 16 passed, 0 failed, including the new race test.\n- - `cargo test -p jackioh-server --test server api::bot_` \u2192 70 passed, 0 failed (the plan's `bot_api::` filter matches nothing; the suites live under `api::bot_*`).\n- - `cargo fmt --check` clean; `cargo clippy -p jackioh-server --all-targets -- -D warnings` clean.\n- - `cargo jackioh spec check` \u2192 ok (4006 rulings, 8780 proofs).\n- Decisions: caught every insert error rather than matching `StoreError::Duplicate`, as the person queue does, because the real Postgres store may not map the violation the way the fake does \u2014 the re-read finding an open ticket is the test, and it keeps the winner's id in the answer. Injected the riv\u2026\n- Worth a second look: the re-read runs while the account's spend turn is still held, which serializes same-process doubles as before; the fix only changes what the overlapping loser (e.g. a deploy handover) is told.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8620 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8620/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 8620,
       "kind": "review",
       "live": "reviewing",
