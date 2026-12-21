@@ -75611,7 +75611,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8659": {
+        "at": "2026-12-21T12:58:20Z",
+        "why": "Confirmed evaluate.rs:2331 and :2387 price the whole enemy hand at opponent_hand_cost while hidden_card_ids (reply.rs:1000) and R7599000 already carry seen faces, with the deal screen gated on edgeLow and GREEDY_EVAL frozen."
+      }
+    },
     "auto_approved": [
       "2026-12-20T12:43:49Z",
       "2026-12-20T12:43:49Z",
