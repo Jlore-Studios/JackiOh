@@ -1678,7 +1678,7 @@ fn set_life(state: &mut DuosState, seat: DuosSeat, own: i32, spent: bool, pool: 
 /// Round 2: B1 at 5 own HP with BIG in Attack Position and five cannot-defend Units in hand, mana for all,
 /// against A1's two `WALLED` (10 face damage vs 13 of B1's life); B2 at `mate_own` HP or spent against A2's
 /// Mr. Vanilla (4); pool `POOL`. Returns the state and BIG's id.
-fn pool_loss_state(seed: &str, mate_own: i32, mate_spent: bool) -> (DuosState, String) {
+pub(super) fn pool_loss_state(seed: &str, mate_own: i32, mate_spent: bool) -> (DuosState, String) {
     let mut state = round_two(seed, DUOS_HUMAN_TEAM);
     let big = field_unit(&mut state, B1, BIG, 1);
     field_unit(&mut state, A1, WALLED, 1);
