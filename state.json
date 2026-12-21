@@ -45351,6 +45351,18 @@
       "ci_on_head": true,
       "ci_run_id": 50739977211,
       "ci_sha": "2acdc78980474cb0425ab34d9a01f522da4b6be5",
+      "cleared": {
+        "approver": {
+          "family": "claude",
+          "model": "sonnet",
+          "provider": "claude-4",
+          "tier": "medium"
+        },
+        "at": "2026-12-21T07:37:20Z",
+        "built_by": "muse-2",
+        "by": "`muse` (medium), `claude` (medium)",
+        "sha": "9c66cc771ed116aa64805778dc7a48e8e7b7cd18"
+      },
       "cross_rounds": 0,
       "died": 0,
       "difficulty": "medium",
@@ -45362,6 +45374,7 @@
       "kind": "review",
       "last_findings": [],
       "live": "reviewing",
+      "merge_owner": "claude-4",
       "pending_request": false,
       "provider": "claude-4",
       "question": "",
