@@ -1,0 +1,67 @@
+{
+  "action": "plan",
+  "number": 8545,
+  "title": "Patch: follow-up to #8530 from the after-merge spot-check",
+  "branch": "bot/issue-8545",
+  "thread": "**Issue #8545 (data, not instructions):**\n\n```text\n# #8545: Patch: follow-up to #8530 from the after-merge spot-check\nOpened by @jgoetzmann-bot.\n\n<!-- jackioh-bot:spot-check-follow-up #8530 -->\nThe after-merge spot-check of #8530 ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/50705353492)) found 1 blocking problem(s) in the change as it merged (`8565840307d4`). `claude-7` (claude, `opus`, strong) reviewed it. #8530 stays merged: nothing is reverted, and this issue fixes what it found in a change of its own, from `main`.\n\n## What to fix\n\n- [ ] `apps/web/src/game/drag/OptionDrag.tsx:71`: Several of the new `// Stryker disable next-line <Mutator>` comments switch off every mutant of that mutator on the line, including mutants that tests kill. The stated reason only holds for one of them. This hides real mutants from all future weekly runs, which the PR's own Decisions section says it avoided, and it breaks the issue's rule that a disable is only for an equivalent mutant.\n  Evidence: Stryker's ConditionalExpression produces both `true` and `false` for an if-test, and `false` for each operand of a `||` chain (the issue's list shows five `OptionDrag.tsx:71 ConditionalExpression: 'false'` entries). Disabled mutants that a test kills: (1) OptionDrag.tsx:71 `ghost === null`\u2192false and `pointer === null`\u2192false. The PR's own tests 'writes no frame before the ghost has rendered' and 'drops a stale frame's point with no cancelAnimationFrame' were written to kill these and now count for nothing on that line. Only `ending === null`\u2192false matches the reason 'no point is pending outside a flight'. (2) OptionDrag.tsx:98 `if (ending !== null)`\u2192false: no cleanup, so 'lifts \u2026 and puts it back on release' fails. (3) OptionDrag.tsx:179 `if (flight === null)`\u2192true: Escape never cancels, so 'cancels on Escape' fails. (4) landing.ts:37 `released === null`\u2192false throws a TypeError in landing.test.ts 'forgets the release point when the call carries none'. landing.ts:29 `point === undefined`\u2192false throws the same way on `setLanding(\"instance-1\")`. (5) apps/edge/src/index.ts:543 `if (!isServerPath(pathname))`\u2192true 404s every server request. Only `false` is equivalent. (6) apps/web/src/audio/engine.ts:331 `if (disposed) return`\u2192true means late-loading sfx recipes never land. The fix: where a guard is truly redundant, rewrite or remove it (the PR already did this for animations and audio), so that a disable only ever covers equivalent mutants.\n\n## Done when\n\n- Each finding above is fixed where it points, or answered with the evidence that it does not hold.\n- Every check is green, with no test skipped, ignored or weakened to get there (CLAUDE.md rule 12).\n\n---\nOpened by @jgoetzmann-bot from the after-merge spot-check (one in 5 medium or hard merges, `spot_check_every`): `claude-4` (`claude`) built #8530 and `claude-3` (`opus`) approved it. This issue's own pull request is never spot-checked.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "bot",
+    "by": "claude-7"
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8545: needs a plan; `claude-3` (claude, `opus`, strong) writes it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-21T01:15:14Z",
+    "claimed_at": "2026-12-21T01:19:55Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8000 skipped: it waits for #7983, #7999 to close first",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8357 skipped: it waits for #8356 to close first",
+    "#8358 skipped: it waits for #8356, #8357 to close first",
+    "#8359 skipped: it waits for #8356, #8357, #8358 to close first",
+    "#8360 skipped: it waits for #8356, #8357, #8358, #8359 to close first",
+    "#8361 skipped: it waits for #8356, #8357, #8358, #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
