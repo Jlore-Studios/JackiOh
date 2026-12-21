@@ -112,6 +112,7 @@ pub mod redact_twice;
 pub mod redact_two_worlds;
 pub mod redact_unseen_ids;
 pub mod redact_view_mirror;
+pub mod redacted_battery;
 pub mod replay_fill;
 pub mod replay_versions;
 pub mod replays;
