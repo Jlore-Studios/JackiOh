@@ -49971,11 +49971,11 @@
       "action": "build",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-21T15:46:08Z",
+        "at": "2026-12-21T17:14:08Z",
         "difficulty": "hard",
-        "provider": "muse-4",
-        "tier": "medium",
-        "why": "The AI: its decisions or its search (crates/ai/src/) \u2014 battery pins decide/duos_pool_loss/skill_miss_action and fixes definition-less reads"
+        "provider": "claude-4",
+        "tier": "strong",
+        "why": "Rule 2, The AI: the battery drives decide, skill_miss_action and duos_decision in crates/ai/src/ and fixes any read of a hidden card it exposes there or in the engine, so it can also touch engine rules"
       },
       "failures": 0,
       "forced": false,
