@@ -922,7 +922,7 @@ describe("B19: what a face-up root adds", () => {
     expect(cardRoot(enemy.instanceId).getAttribute("data-can-act")).toBe("false");
   });
 
-  it("B19 keyword chips: Taunt, Divine Shield and plated Armor are drawn as states, the rest as at most three chips", () => {
+  it("B19 keyword chips: Taunt, Divine Shield, Durability (R8394000) and plated Armor are drawn as states, the rest as at most three chips", () => {
     const view = fullBoardView();
     renderBoard(view);
     for (const u of allUnits(view)) {
@@ -931,7 +931,7 @@ describe("B19: what a face-up root adds", () => {
       const more = root.querySelector<HTMLElement>(".keywords > .cf-kw-more");
       const chips = u.keywords.filter(
         // R2577000: a keyword that does nothing on the field gets no chip either.
-        (k) => k.kind !== "Taunt" && k.kind !== "Divine Shield" && !(k.kind === "Armor" && u.armor > 0) && KEYWORD_VISUALS[k.kind].onField,
+        (k) => k.kind !== "Taunt" && k.kind !== "Divine Shield" && k.kind !== "Durability" && !(k.kind === "Armor" && u.armor > 0) && KEYWORD_VISUALS[k.kind].onField,
       );
       // Every keyword keeps its badge in the DOM (e2e reads [data-keyword]).
       expect(root.querySelectorAll("[data-keyword]"), u.defId).toHaveLength(u.keywords.length);

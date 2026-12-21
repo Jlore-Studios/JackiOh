@@ -4,7 +4,7 @@
 
 use jackioh_engine::effects::summon::{SummonCopyArgs, clone_of};
 use jackioh_engine::effects::targets::TargetSpec;
-use jackioh_engine::effects::{clear_radiant, grant_ability, steal};
+use jackioh_engine::effects::{clear_radiant, grant_ability, steal, transform};
 use jackioh_engine::subsystems::activate::{activation_views_for, why_cannot_activate_ability};
 use jackioh_engine::testkit::*;
 use jackioh_engine::wire::PlayerId::{P1, P2};
@@ -16,7 +16,7 @@ use crate::rules::fixtures::harness::{
 };
 use crate::rules::fixtures::meditative_riders::{
     GRANT_KEY, LOG_LANE, RIDER_SCRIPTS, bearer, book, closed_mic, ear, fuser, granter, log_card, mind, notes,
-    open_mic, riders_catalog,
+    open_mic, riders_catalog, waiting,
 };
 
 fn register() {
@@ -337,6 +337,86 @@ fn r1107_grants_survive_json_vanilla_copy_and_reset_off_field() {
     let mut gone = live(&state, &target.id);
     reset_instance(&mut gone);
     assert_eq!(gone.grants, None);
+}
+
+/// R8394000: `hasDeath`.
+#[test]
+fn r8394000_the_unit_view_marks_a_death_ability_printed_or_granted() {
+    let mut state = playing("has-death");
+    let printed = put_at(&mut state, &bearer.id, slot(P1, Row::Units, 1));
+    let plain = put_at(&mut state, &mind.id, slot(P1, Row::Units, 2));
+    let granted = put_at(&mut state, &mind.id, slot(P1, Row::Units, 3));
+    let at_end = put_at(&mut state, &mind.id, slot(P1, Row::Units, 4));
+    run(
+        &mut state,
+        grant_ability(json_as(json!({ "instanceId": granted.id, "grant": GRANT_KEY }))),
+    );
+    run(
+        &mut state,
+        grant_ability(json_as(
+            json!({ "instanceId": at_end.id, "grant": GRANT_KEY, "on": "endOfTurn" }),
+        )),
+    );
+    let has_death = |state: &GameState, viewer: PlayerId, lane: i32| -> Option<bool> {
+        let view = view_for(state, viewer);
+        let side = if viewer == P1 { view.you } else { view.opponent };
+        side.units[(lane - 1) as usize]
+            .as_ref()
+            .unwrap_or_else(|| panic!("no unit in lane {lane} of {viewer}'s view"))
+            .has_death
+    };
+    assert_eq!(has_death(&state, P1, 1), Some(true));
+    assert_eq!(has_death(&state, P1, 2), None);
+    assert_eq!(has_death(&state, P1, 3), Some(true));
+    assert_eq!(has_death(&state, P1, 4), None);
+    assert_eq!(has_death(&state, P2, 1), Some(true));
+    assert_eq!(has_death(&state, P2, 3), Some(true));
+    live_mut(&mut state, &printed.id).vanilla = true;
+    assert_eq!(has_death(&state, P1, 1), None);
+    assert_eq!(has_death(&state, P2, 1), None);
+    let flip = put_at(&mut state, &bearer.id, slot(P1, Row::Units, 5));
+    run(
+        &mut state,
+        transform(json_as(json!({ "instanceId": flip.id, "defId": plain.def_id }))),
+    );
+    assert_eq!(has_death(&state, P1, 5), None);
+    let now = state.players.p1.units[4]
+        .as_ref()
+        .and_then(|pile| pile.first())
+        .expect("a unit")
+        .id
+        .clone();
+    run(
+        &mut state,
+        transform(json_as(json!({ "instanceId": now, "defId": bearer.id }))),
+    );
+    assert_eq!(has_death(&state, P1, 5), Some(true));
+    let now = state.players.p1.units[4]
+        .as_ref()
+        .and_then(|pile| pile.first())
+        .expect("a unit")
+        .id
+        .clone();
+    run(
+        &mut state,
+        transform(json_as(json!({ "instanceId": now, "defId": waiting.id }))),
+    );
+    assert_eq!(
+        has_death(&state, P1, 5),
+        None,
+        "a Death hook its text has not gained is no ability"
+    );
+    let conditional = state.players.p1.units[4]
+        .as_ref()
+        .and_then(|pile| pile.first())
+        .expect("a unit")
+        .id
+        .clone();
+    live_mut(&mut state, &conditional)
+        .memory
+        .insert("gained".to_string(), json!(true));
+    assert_eq!(has_death(&state, P1, 5), Some(true));
+    assert_eq!(has_death(&state, P2, 5), Some(true));
 }
 
 /// R1108 (MD-D14): the Book first, the AI second, fused into one hand card.
