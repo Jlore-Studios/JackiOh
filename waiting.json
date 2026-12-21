@@ -1,16 +1,22 @@
 {
- "at": "2026-12-20T15:32:08Z",
+ "at": "2026-12-21T19:31:36Z",
  "waiting": [
   {
-   "assignees": [],
-   "days": 18,
+   "assignees": [
+    "jgoetzmann",
+    "MaxGoetzmann"
+   ],
+   "days": 19,
    "number": 5672,
    "title": "Cloudflare: this billing period's usage spend is on course for over $15",
    "url": "https://github.com/Jlore-Studios/JackiOh/issues/5672"
   },
   {
-   "assignees": [],
-   "days": 9,
+   "assignees": [
+    "jgoetzmann",
+    "MaxGoetzmann"
+   ],
+   "days": 10,
    "number": 6418,
    "title": "Supabase: the monthly egress and Disk IO check is due",
    "url": "https://github.com/Jlore-Studios/JackiOh/issues/6418"
@@ -20,17 +26,10 @@
     "MaxGoetzmann",
     "jgoetzmann"
    ],
-   "days": 6,
-   "number": 7173,
-   "title": "Production: commits on main are not live yet",
-   "url": "https://github.com/Jlore-Studios/JackiOh/issues/7173"
-  },
-  {
-   "assignees": [],
    "days": 0,
-   "number": 8401,
-   "title": "CI: staging deploy failed its live check",
-   "url": "https://github.com/Jlore-Studios/JackiOh/issues/8401"
+   "number": 8582,
+   "title": "Production: commits on main are not live yet",
+   "url": "https://github.com/Jlore-Studios/JackiOh/issues/8582"
   }
  ]
 }
