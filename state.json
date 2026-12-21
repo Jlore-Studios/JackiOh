@@ -68922,41 +68922,6 @@
         "approver": {
           "family": "claude",
           "model": "sonnet",
-          "provider": "claude-8",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-1"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-13T13:36:46Z",
-        "every": 5,
-        "findings": 0,
-        "head": "0fd70ae26f16a802e995e13a9a793377deff9cbb",
-        "issue": 6896,
-        "merged_at": "2026-12-13T13:25:03Z",
-        "n": 830,
-        "pr": 6943,
-        "queued_at": "2026-12-13T13:25:03Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-6",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49115740788",
-        "sha": "96b91f1b0c06c4aaf28f5b6e7ed49169fb56fb4e",
-        "started_at": "2026-12-13T13:30:54Z",
-        "status": "done",
-        "title": "Patch: a folded +n keyword list opens on touch like a modifier badge does",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "sonnet",
           "provider": "claude-6",
           "tier": "medium"
         },
@@ -72435,7 +72400,10 @@
           "provider": "muse-4"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-21T05:55:56Z",
         "every": 5,
+        "findings": 1,
+        "follow_up": 8588,
         "head": "7d3043165a0214f6ace3dda905627c33fb2d4309",
         "issue": 8514,
         "merged_at": "2026-12-21T05:48:30Z",
@@ -72448,12 +72416,13 @@
           "provider": "claude-3",
           "tier": "strong"
         },
-        "run_id": "pending:50155158-1797832192",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50738286130",
         "sha": "156ab1b227b8b1c7f3cfb6fe9c327fe76c77a027",
         "started_at": "2026-12-21T05:50:29Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: Second Jolt's face shows the damage and heal stamped on it",
-        "tries": 0
+        "tries": 0,
+        "verdict": "findings"
       }
     ],
     "count": 1330
