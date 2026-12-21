@@ -45387,7 +45387,8 @@
     "8555": {
       "owner": "muse-1",
       "owner_since": "2026-12-21T02:12:44Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8556": {
       "owner": "muse-1",
@@ -71806,13 +71807,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T10:36:36Z",
-        "number": 6197,
-        "title": "Patch: a forced-card comparison can deal the card on its Radiant face",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T09:15:27Z",
         "number": 6193,
         "title": "Patch: Cast on Discard shares the GIGA-aware room check",
@@ -73204,6 +73198,13 @@
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-12-21T02:12:58Z",
+        "number": 8555,
+        "title": "Patch: the arena queue retires tickets frozen under an older catalog version",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
