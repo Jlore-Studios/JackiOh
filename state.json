@@ -45835,9 +45835,9 @@
     "what": "revise #8547 on muse-4"
   },
   "last_sweep": {
-    "at": "2026-12-21T03:23:23Z",
+    "at": "2026-12-21T03:35:35Z",
     "notes": [
-      "#8564: `web (unit 5/6)`, `web` red in CI run 50719062277; stopped the rest of it; the run that holds it, or is queued for it, reads its CI"
+      "#8565: green and waiting for a person to merge it, so `claude-6` gives up its claim on it"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -46543,7 +46543,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-21T03:23:23Z",
+  "loop_tick": "2026-12-21T03:35:35Z",
   "machine_disk": {
     "issue": null,
     "reading": {
