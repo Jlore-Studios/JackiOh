@@ -75010,13 +75010,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T18:08:41Z",
-        "number": 6241,
-        "title": "Patch: the daily scene and Alt art component specs read each set's pass and counts from the module the per-pull-request art tests hold, as set-scenes now does",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T18:07:11Z",
         "number": 6239,
         "title": "Patch: the ladder bots are calibrated again now that the AI deals itself Stinkyscape++",
@@ -76408,15 +76401,16 @@
         "title": "Patch: screen the AI's Ranged price at First Strike's",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-21T11:23:44Z",
+        "number": 8617,
+        "title": "Patch: the AI charges the slow steps behind the new sweep's twelve remaining timeouts",
+        "verdict": "came to nothing",
+        "why": "the bot could not build it: None of the twelve cards times out on main any more, so there is no slow step left to charge and this pull request has no diff. The twelve bans come off only through a sweep of record. To get the cards back before the next AI promotion, start the sweep workflow by hand: A"
       }
     ],
     "declined": [
-      {
-        "at": "2026-12-09T19:21:47Z",
-        "number": 6253,
-        "title": "Patch: a Defense Position card shakes sideways when it is hit instead of standing upright mid-shake",
-        "why": "closed unbuilt by a person (not planned)"
-      },
       {
         "at": "2026-12-09T19:20:55Z",
         "number": 6251,
@@ -77610,6 +77604,12 @@
         "number": 347,
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-12-21T11:23:44Z",
+        "number": 8617,
+        "title": "Patch: the AI charges the slow steps behind the new sweep's twelve remaining timeouts",
+        "why": "the bot could not build it: None of the twelve cards times out on main any more, so there is no slow step left to charge and this pull request has no diff. The twelve bans come off only through a sweep of record. To get the cards back before the next AI promotion, start the sweep workflow by hand: A"
       }
     ],
     "idle_since": null,
