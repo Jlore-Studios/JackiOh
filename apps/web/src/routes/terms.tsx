@@ -1,5 +1,3 @@
-// DRAFT — needs owner and legal review
-//
 // `/terms`: the owner's short text (R3110000). `TERMS_LAST_UPDATED` and the privacy policy's date make up
 // `TERMS_VERSION` (crates/server/src/config.rs), the version each account agrees to (R757001), so a change
 // to the text changes the date, and every account is asked to agree again; a second change on one day gives
