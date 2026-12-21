@@ -6,7 +6,8 @@
 // lists that card's `trade`, and otherwise greyed (`aria-disabled`, still focusable), the engine's reason its
 // tooltip and its accessible description, and a press reports that reason (R3768000) and sends nothing
 // (CLAUDE.md rule 7: no keyword, cost or count is read here to decide anything). On a Duos board the
-// Trade button rides the card bar beside the pass control instead, and Game's own bar is off (`tradeBar`).
+// Trade button rides the card bar beside the pass control instead, and Game's own bar is off (`tradeBar`);
+// its press shows the reason in a line in that bar (R8539000).
 //
 // R8377000: with drag to play on, neither bar offers Trade: a Tradable card is Traded by dragging it onto
 // the viewer's own Deck (R5705000), as a Disenchant card is dragged onto the graveyard (R7760023). The

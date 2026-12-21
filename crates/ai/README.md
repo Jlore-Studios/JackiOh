@@ -1092,7 +1092,10 @@ its text needs nothing; a card's own AI reading goes in one of these, each with 
 - A player modifier's reading in `evaluate.rs`'s `lasting_mods_worth` (`AI_EVAL.lasting_player_mods_read`,
   off in `GREEDY_EVAL`): a rest-of-game Spell Damage at `spell_damage` a point (R7998002), a `PlayerLucky`
   at `keyword.lucky` a point (R7998003) and the seat's own Disenchant watch at one Disenchant's mean Credits
-  (R7998004); a "this turn" modifier is spent by the reply and read by none.
+  (R7998004); a "this turn" modifier is spent by the reply and read by none. A held max mana upkeep (VG #190's
+  Payday Loan) is read apart, in `upkeep_crystals` (`AI_EVAL.max_mana_upkeep`, 0 in `GREEDY_EVAL`,
+  R7999000): its side's coming maxima over the turns the root expects the game to run on (R7319000), against
+  those its crystal count alone would give, so the loan's burst above `MAX_MANA` and its drain both count.
 A Heroic card's options and its Mighty play are moves `legal_actions` lists (R5865020), so the search
 weighs each with no list; a premium paid as the Mighty version resolves is the simulation's.
 
