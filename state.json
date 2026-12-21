@@ -47634,36 +47634,32 @@
     "8632": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "medium",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-21T09:12:32Z",
+      "feedback_since": "2026-12-21T10:33:21Z",
       "forced": false,
       "interruptions": 0,
       "issue": 8622,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "Each period-poll tick starts its own full retry chain, so an outage during a live series sends about five times today's reads with no overall bound, and chains from successive ticks overlap.",
-          "evidence": "`pollWhileVisible(() => read(1), SERIES_POLL_SECONDS * MS_PER_SECOND)` gives every tick a fresh budget of 5 reads spaced `SERIES_BANNER_RETRY_MS` (1000ms). `SERIES_POLL_SECONDS` is 2 (crates/server/src/config.rs:865), so a chain lasts about 4s and a new one starts every 2s. While the server or network is down, `poll` stays true because `series` is already set and nothing latches. The effect is never torn down, so the traffic is roughly 2.5 reads/s instead of 0.5 reads/s, for as long as the outage lasts. The issue promises that 'the attempt budget bounds the extra traffic' and 'no loop'. That holds only for the initial read. The poll is already a 2s retry, and the old code ignored a failed tick for that reason. The builder named the overlap as a risk but argued only that each chain is bounded, which says nothing of the rate across ticks. No test covers a failing poll tick: the new tests cover the pre-game and post-game first reads, never `poll` with a rejecting read after a good one. Fix: let a poll tick make one read that does not schedule a retry. For example, give `read` a `retries` flag, or call `read(SERIES_BANNER_READ_ATTEMPTS)` from the tick so `scheduleRetry` returns at once. Keep the retry for the effect's initial read. Add a test that, with a live non-over series loaded and `getSeriesForMatch` rejecting, advances several `PERIOD`s and expects about one read per period.",
-          "severity": "blocking",
-          "where": "apps/web/src/routes/SeriesBanner.tsx:145"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-1",
+      "question": "",
       "queued_at": "2026-12-21T10:31:22Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "medium",
       "run_id": "50781337792",
       "runs_on": "ubuntu-latest",
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-21T10:33:21Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "muse"
