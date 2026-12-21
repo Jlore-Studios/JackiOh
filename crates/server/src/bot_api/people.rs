@@ -189,6 +189,16 @@ pub async fn people_tickets(
         tx.queue_terms_of(&ids).await?
     };
     let any_token = terms.iter().any(|terms| terms.token_id.is_some());
+    // One read of every owner's tokens, not one per ticket.
+    let mut owners: Vec<String> = Vec::new();
+    if any_token {
+        for ticket in open {
+            if !owners.contains(&ticket.profile_id) {
+                owners.push(ticket.profile_id.clone());
+            }
+        }
+    }
+    let tokens_of = tx.bot_tokens_list_of(&owners).await?;
     let mut tickets = IndexMap::new();
     for ticket in open {
         let held = terms.iter().find(|terms| terms.ticket_id == ticket.id);
@@ -196,11 +206,11 @@ pub async fn people_tickets(
         let mut ip_hashes: Vec<String> = Vec::new();
         let mut match_player_bots = false;
         if any_token {
-            ip_hashes = tx
-                .bot_tokens_list(&ticket.profile_id)
-                .await?
+            ip_hashes = tokens_of
+                .get(&ticket.profile_id)
                 .into_iter()
-                .filter_map(|token| token.last_ip_hash)
+                .flatten()
+                .filter_map(|token| token.last_ip_hash.clone())
                 .chain(held.and_then(|terms| terms.ip_hash.clone()))
                 .collect();
             ip_hashes.sort();

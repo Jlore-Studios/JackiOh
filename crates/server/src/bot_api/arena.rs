@@ -458,21 +458,15 @@ pub async fn sweep(app: &Arc<App>, now: i64) -> Result<ArenaSweep, ApiError> {
     let mut tx = app.db.begin(None).await?;
     let open = tx.bot_arena_tickets_open().await?;
     // R7861004: each owner's tokens' last addresses, which link two owners' tickets as one cluster.
-    let mut owners: Vec<(String, Vec<super::store::BotToken>)> = Vec::new();
+    let mut owner_ids: Vec<String> = Vec::new();
     for ticket in &open {
-        if !owners.iter().any(|(owner, _)| owner == &ticket.profile_id) {
-            let tokens = tx.bot_tokens_list(&ticket.profile_id).await?;
-            owners.push((ticket.profile_id.clone(), tokens));
+        if !owner_ids.contains(&ticket.profile_id) {
+            owner_ids.push(ticket.profile_id.clone());
         }
     }
+    let owners = tx.bot_tokens_list_of(&owner_ids).await?;
     tx.commit().await?;
-    let tokens_of = |owner: &str| {
-        owners
-            .iter()
-            .find(|(held, _)| held == owner)
-            .map(|(_, tokens)| tokens.as_slice())
-            .unwrap_or(&[])
-    };
+    let tokens_of = |owner: &str| owners.get(owner).map(Vec::as_slice).unwrap_or(&[]);
     let mut tickets: Vec<ArenaTicket> = Vec::new();
     for ticket in &open {
         let token = tokens_of(&ticket.profile_id)

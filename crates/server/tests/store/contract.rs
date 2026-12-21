@@ -15345,7 +15345,50 @@ mod r7858000_bot_tokens {
         assert_eq!(revoked_at(revoked), Some(5_000), "{}: an earlier revoke stands", harness.name);
     }
 
-    both_stores!(r7858000_a_minted_token_is_stored_as_its_sha256_only, r7858004_banning_revokes_live_tokens);
+    /// One batched read answers what a `bot_tokens_list` per owner does: the same tokens, in the same order.
+    async fn bot_tokens_list_of_groups_what_a_list_per_owner_reads(harness: &StoreHarness) {
+        let [many, one, none] = active_profiles::<3>(harness).await;
+        let rows = [
+            ("b0000000-0000-4000-8000-000000785811", &many.id, 1_000, None),
+            ("b0000000-0000-4000-8000-000000785812", &many.id, 1_000, Some(5_000)),
+            ("b0000000-0000-4000-8000-000000785813", &many.id, 3_000, None),
+            ("b0000000-0000-4000-8000-000000785814", &one.id, 2_000, None),
+        ];
+        for (id, owner, created_at, revoked_at) in rows {
+            let token = BotToken {
+                created_at,
+                last_ip_hash: Some(format!("ip-{id}")),
+                ..token_row(id, owner, &mint_token(), revoked_at)
+            };
+            q!(harness, bot_tokens_insert(&token));
+        }
+        let asked = vec![many.id.clone(), one.id.clone(), none.id.clone(), "not-a-uuid".to_string()];
+        let grouped = q!(harness, bot_tokens_list_of(&asked));
+        assert_eq!(grouped.len(), 2, "{}: the owner with none is left out: {grouped:?}", harness.name);
+        for owner in [&many, &one] {
+            assert_eq!(
+                grouped.get(&owner.id),
+                Some(&q!(harness, bot_tokens_list(&owner.id))),
+                "{}",
+                harness.name
+            );
+        }
+        assert_eq!(grouped[&many.id].len(), 3, "{}", harness.name);
+        let only_one = q!(harness, bot_tokens_list_of(std::slice::from_ref(&one.id)));
+        assert_eq!(only_one.keys().collect::<Vec<_>>(), vec![&one.id], "{}", harness.name);
+        assert!(q!(harness, bot_tokens_list_of(&[])).is_empty(), "{}", harness.name);
+        assert!(
+            q!(harness, bot_tokens_list_of(std::slice::from_ref(&none.id))).is_empty(),
+            "{}",
+            harness.name
+        );
+    }
+
+    both_stores!(
+        r7858000_a_minted_token_is_stored_as_its_sha256_only,
+        r7858004_banning_revokes_live_tokens,
+        bot_tokens_list_of_groups_what_a_list_per_owner_reads
+    );
 }
 
 mod r7859005_bot_conduct {
