@@ -50420,6 +50420,17 @@
       "action": "plan",
       "asks": [],
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8542
+        ],
+        "building": [],
+        "ends": "2026-12-21T18:42:12Z",
+        "paths": [
+          "crates/cards/src/history.rs"
+        ],
+        "since": "2026-12-21T16:42:12Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-21T16:06:24Z",
