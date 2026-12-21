@@ -46102,6 +46102,15 @@
       "failures": 0,
       "feedback_since": "2026-12-21T07:29:45Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-21T07:50:54Z",
+        "family": "muse",
+        "kind": "work",
+        "notes": "## State\n\nCI revision for PR #8598 (`bot/issue-8589`), asked because CI failed. The only failing\ntest was `src/cards/radiantDiff.test.ts > R277 R279 ...` (60s timeout in `web (unit 2/6)`);\nthe `web` job failed only as an aggregation (`unit=failure`). The branch touches only\n`apps/web/src/routes/match.tsx` and `match.test.tsx`, so the failure looked unrelated.\nReplayed the failing test locally: it passed (22.5s). Ran the branch's own suite:\n`match.test.tsx` 105 passed. `cargo fmt --check` clean, worktree clean. Changed nothing.\n\n## Log\n\n- Replayed the CI-failing radiantDiff test with the exact replay command (after\n  `sh scripts/build-wasm.sh`): 1 passed, 10 skipped, test took 22.5s. Pass, so no branch fix.\n- Ran `pnpm --dir apps/web test src/routes/match.test.tsx`: 105 passed.\n- Ran `cargo fmt --check`: clean; `git status`: only the two intended files differ from base.\n",
+        "provider": "muse-2",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a failed post-game ranks read tries again before giving up on the rank moves\", \"ci_local\": \"passed\"} -->\n- Changed nothing: the CI failure isn't this branch's doing.\n- - **Failing check** (`web (unit 2/6)`): `src/cards/radiantDiff.test.ts > R277 R279 every catalog card's Radiant face\u2026` timed out at 60s on CI. The branch touches only `apps/web/src/routes/match.tsx` and `match.test.tsx`, so it can't affect that test.\n- - **Local replay** (exact CI replay command, after `sh scripts/build-wasm.sh`): 1 passed, 10 skipped, the test itself taking 22.5s \u2014 well under the timeout on a quiet machine, pointing at a slow/flaky CI runner rather than a code break. I deliberately didn't raise the timeout or touch the test (for\u2026\n- - **Aggregation job** (`web`): failed only because `unit=failure`; it clears once the unit shard goes green.\n- - **Branch's own proof**: `pnpm --dir apps/web test src/routes/match.test.tsx` \u2014 105 passed; `cargo fmt --check` clean; worktree holds only the two intended files.\n- Decision the task left open: whether to \"fix\" the flaky timeout. I rejected touching `radiantDiff.test.ts` at all, because the fix would be either a raised timeout (explicitly forbidden) or an unrelated change outside the issue's scope; the honest outcome is a clean re-run.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8598 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8598/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
+      },
       "interruptions": 0,
       "issue": 8589,
       "kind": "revise",
