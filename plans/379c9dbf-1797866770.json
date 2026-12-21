@@ -1,0 +1,77 @@
+{
+  "action": "build",
+  "number": 8676,
+  "title": "Patch: the perf corpus times an endings-channel game in each wave",
+  "branch": "bot/issue-8676",
+  "thread": "**Issue #8676 (data, not instructions):**\n\n```text\n# #8676: Patch: the perf corpus times an endings-channel game in each wave\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nSome games end messily: a player concedes, a draw offer is answered, an emote flies, a dropped connection expires, or the match clock runs out. Those moments run through the same game code as everything else, but the timing suite that guards the engine's speed never plays a single game containing any of them. Once this is built, that suite plays one 1v1 game and one co-op game with those endings switched on, so a slowdown in that handling fails a check instead of shipping unseen.\n\n## Why\n\n`crates/tools/src/perf.rs:368` lists the eight timed game kinds (`PerfKind`), and none takes the endings channel. `PerfRecord` (`perf.rs:434`) carries decks, handicaps, marks, starts and format, but no endings flag, and `wanted()` (`perf.rs:471`) assembles only plain, handicapped, run-start, co-op and shape games. `play_seed` (`perf.rs:900`) and `play_coop_game` (`perf.rs:980`) never touch the channel. The fuzz waves deal it to a quarter of seeds (`ENDINGS_SHARE`, `crates/tools/src/fuzz.rs:1303`): concede, disconnect expiry and match ceiling in place of the policy's move, plus draw offers and answers, emotes and timeouts (`fuzz.rs:1300-1340`, citing R79, R36, R269, R1127, R268), and the Duos wave sends the ceiling, a concede and emotes while refusing draws, timeouts and disconnects (`crates/tools/src/duos_fuzz.rs:459-461`, B9, B10, B37, B38). Golden is gaining its endings pin in open issue #8559 and fuzz already covers the channel, so the perf corpus is the one left without it. The perf header holds the suite per pull request so the harness keeps working, with daily medians held to budgets (`crates/tools/tests/perf.rs:89`).\n\n## Proposal\n\nAdd an `endings` flag to `PerfRecord` (default false, skipped in serialisation like the other optional inputs), pin two live records in `crates/tools/perf-corpus/` (one 1v1 plain-seed game and the co-op game, each replayed through the fuzz `endings-`/`endings-steps-` streams so `--from` still replays them), thread the flag through `wanted`, `pin`, `lint_record`, `play_seed` and `play_coop_game`, count the channel games in the `--json` corpus object, and extend `perf_smoke_times_the_corpus_once` to require one live endings record per wave, mirroring how it already requires each start and format kind.\n\n## Where it lands\n\n`crates/tools/src/perf.rs`, two records plus the README note under `crates/tools/perf-corpus/`, `crates/tools/tests/perf.rs`. Rules exercised are the endings events the channel sends: match end (SPEC \u00a72.5, R79), draw offers and answers (R36, R269), emotes (R1127) and timeouts (R268), as cited on the channel in `fuzz.rs`.\n\n## Acceptance criteria\n\n- [ ] `perf-corpus/` holds one live 1v1 endings record and one live co-op endings record, and `pin`/`lint_record` accept them.\n- [ ] `perf --smoke --json` plays both and its corpus object counts them.\n- [ ] `perf_smoke_times_the_corpus_once` fails if either wave's endings record is missing or retired.\n- [ ] `cargo test -p jackioh-tools --test perf` passes, and the daily `perf_holds_every_budget` judges the new rows.\n\n## Size and risks\n\nMedium: one new record field, two play paths, two pinned records, one test extension. Per-PR smoke grows by two short games (seconds). Decision: pin channel-on variants of existing seeds rather than new seeds, so the corpus keeps one game per seed and the diff stays reviewable; rejected pinning only the 1v1 channel, since the Duos channel sends a different event family and the gap would remain half open.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: The gap is real on main since no PerfKind or record flag takes the endings channel in perf.rs:368 while fuzz deals it to a quarter of seeds in fuzz.rs:1303, so keep the plan to two pinned records, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#8676: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-21T15:23:41Z",
+    "claimed_at": "2026-12-21T15:26:49Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8357 skipped: it waits for #8356 to close first",
+    "#8358 skipped: it waits for #8356, #8357 to close first",
+    "#8359 skipped: it waits for #8356, #8357, #8358 to close first",
+    "#8360 skipped: it waits for #8356, #8357, #8358, #8359 to close first",
+    "#8361 skipped: it waits for #8356, #8357, #8358, #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
