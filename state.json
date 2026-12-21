@@ -47864,42 +47864,32 @@
     "8637": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "medium",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-21T09:30:18Z",
+      "feedback_since": "2026-12-21T11:32:50Z",
       "forced": false,
       "interruptions": 0,
       "issue": 8623,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "Adopting `useBubbleClose` makes the modifier-list panel close on any capturing scroll, including a scroll inside the panel's own overflow list, so a long modifier list can no longer be scrolled.",
-          "evidence": "`useBubbleClose` (useBubble.ts) registers `window.addEventListener(\"scroll\", close, true)`, and the capture phase sees scroll events from every descendant. `.modifier-list__panel` in modifierList.css is `position: fixed; max-height: 60dvh; overflow-y: auto`, so scrolling it fires a scroll event that calls `setOpen(false)`. The old code closed only on an outside pointerdown and Escape. The issue says to adopt the helpers in the panel only \"where they fit without changing what either shows\". For a scrollable list they do not fit as written. On a phone the URL-bar resize that comes with touch scrolling also closes the panel. The one-line bubble notes were never scrollable, so this case never came up for them. Fix: make the shared close ignore scroll events whose target is inside one of the given refs, for example `if (event.target instanceof Node && refs.some(r => r.current?.contains(event.target))) return;` in a scroll handler. Alternatively, give the panel only the outside-press close.",
-          "severity": "blocking",
-          "where": "apps/web/src/game/ModifierList.tsx:41-45"
-        },
-        {
-          "claim": "The deliberate behavior change (the panel now closes on resize and scroll) has no test, and nothing covers `TouchBubble` or `useBubbleClose` directly. The change touches no test file.",
-          "evidence": "The diff touches no `*.test.*` file, and `grep scroll ModifierList.test.tsx` returns nothing. The issue and the plan both ask for per-site tests of the stop-propagation differences (`stopBubblePress`) and the close behavior. A test that scrolls inside the panel and expects it to stay open would have caught the finding above. Add: (1) ModifierList closes on resize and on a scroll outside the panel but not on a scroll inside it; (2) a TouchBubble or BadgeBubble test that a click on the bubble does not stop propagation, and a ChoiceCard/Folded test that it does.",
-          "severity": "blocking",
-          "where": "apps/web/src/game/ModifierList.test.tsx"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-4",
+      "question": "",
       "queued_at": "2026-12-21T11:30:01Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "medium",
       "run_id": "50791388790",
       "runs_on": "ubuntu-latest",
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-21T11:32:50Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "muse"
