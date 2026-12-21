@@ -1,0 +1,81 @@
+{
+  "action": "build",
+  "number": 8556,
+  "title": "Patch: the Bot API pairing reads each owner's tokens once per sweep, not once per ticket",
+  "branch": "bot/issue-8556",
+  "thread": "**Issue #8556 (data, not instructions):**\n\n```text\n# #8556: Patch: the Bot API pairing reads each owner's tokens once per sweep, not once per ticket\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nEvery few seconds, and on every queue join, the server re-reads which bot tokens each waiting account owns, issuing one database query per queued ticket instead of one for everybody waiting. After this change it reads them once for all waiting accounts. Nothing anyone sees changes; joining the queue and opening the social tab just cost fewer database round trips.\n\n## Why\n`people_tickets` loops over open tickets doing a `bot_tokens_list` per ticket (`crates/server/src/bot_api/people.rs:193-211`), called from `try_pair` (`crates/server/src/api/queue.rs:927`), which runs on every 3 s matchmaker beat (`crates/server/src/api/queue.rs:1516-1542`, `crates/server/src/config.rs:511`) and on every enqueue (R5418000). The arena sweep does one `bot_tokens_list` per distinct owner on the same beat (`crates/server/src/bot_api/arena.rs:461-467`). The social challenges list does one per token-made challenge row on every read (`crates/server/src/social/challenges.rs:168-184`). Each of these loops already batches its neighbouring reads (`queue_terms_of(&ids)` at `people.rs:186-190`; `profiles_by_id` plus `bot_challenges_of(&ids)` at `challenges.rs:163-168`), so batching the token read follows the code around it. This is not the rejected light-stub redesign (#4565, which deferred the player queue's own ticket reads) nor the rejected stats-endpoint N+1 fixes (different endpoints and tables): it batches the Bot API side-table reads the newer bot pairing code added.\n\n## Proposal\nAdd one batched store read (all of a set of owners' tokens in a single query, pg and fake behind the existing dispatch), and use it at the three looped sites; the single-owner `bot_tokens_list` stays for the one-shot call sites (`account.rs`, `facade.rs`). The plan measures store round trips for one enqueue plus one sweep before and after, and ships only if the count drops with identical pairings.\n\n## Where it lands\n`crates/server/src/bot_api/store.rs` (new batched read), `crates/server/src/bot_api/people.rs`, `crates/server/src/bot_api/arena.rs`, `crates/server/src/social/challenges.rs`, `crates/server/src/db/pg.rs`, `crates/server/src/db/fake.rs`, `crates/server/src/db/store.rs`. SPEC untouched.\n\n## Acceptance criteria\n- Identical inputs give identical outputs at all three sites: same `PeopleTicket` maps, same arena pairs and house fills, same challenge badges (existing bot API, queue and social tests stay green, plus a test with several owners and tickets pinning the batched result).\n- The anti-sybil IP clustering is unchanged: the same per-owner token sets and `last_ip_hash` values reach `plan_arena` and the people-pairing path.\n- The plan reports measured query counts before and after on one enqueue and one sweep.\n\n## Size and risks\nMedium: one new store method times two backends, three call sites, tests. Main risk is subtle set-shape drift (ordering, duplicates) between N single reads and one batched read, so the new tests must compare the full resulting maps, not just counts.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed per-ticket bot_tokens_list loop (people.rs:199-205), per-row loop (challenges.rs:170-181) and per-owner loop (arena.rs:461-467); the plan measures query counts before/after and ships only on identical pairings, so keep it to batching, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8556: needs a plan; `claude-1` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-1` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `claude-1` (claude, `sonnet`, medium); build on `claude-1` (claude, `sonnet`, medium); review on `claude-1` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "journal": "# Journal of #8556\n\nEvery night-bot run on #8556, and on the pull requests that close it, adds a section here when it ends, oldest first (`bot/harness/journal.py`). The next run reads the end of this file, as `.bot-journal.md` in its worktree, before it starts.\n\n<!-- jackioh-bot:run -->\n## 2026-12-21 02:19 UTC \u00b7 plan #8556 \u00b7 `claude-1` \u00b7 interrupted\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/50713032132) on `claude-1` (`opus` (strong)). It ended **interrupted**: `claude-1` stops before it starts: 5-hour usage is 36%, too close to its 40% cap outside its hours to start a long run (it starts under 35%); it resets at 2026-12-21T03:30:00Z\nModel calls: 0, 0 model minutes.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 02:16 | stop | `claude-1` stops before it starts: 5-hour usage is 36%, too close to its 40% cap outside its hours to start a long run (it starts under 35%); it resets at 2026-12-21T03:30:00Z |  |  |\n",
+  "usage_facts": {
+    "queued_at": "2026-12-21T02:13:10Z",
+    "claimed_at": "2026-12-21T02:31:03Z",
+    "previous_provider": "claude-1",
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#8556: `claude-1` can start again, so its hold is lifted"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8000 skipped: it waits for #7983, #7999 to close first",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8357 skipped: it waits for #8356 to close first",
+    "#8358 skipped: it waits for #8356, #8357 to close first",
+    "#8359 skipped: it waits for #8356, #8357, #8358 to close first",
+    "#8360 skipped: it waits for #8356, #8357, #8358, #8359 to close first",
+    "#8361 skipped: it waits for #8356, #8357, #8358, #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
