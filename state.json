@@ -50870,6 +50870,13 @@
           "claude": "strong"
         }
       }
+    },
+    "8707": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-21T18:04:23Z",
+      "issue": 8653,
+      "kind": "revise"
     }
   },
   "labels_synced": "8af3bafc6a14f9f3",
