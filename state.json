@@ -50534,10 +50534,14 @@
         "approvals": [],
         "builder": "muse",
         "built_by": "muse-2",
-        "rejections": [],
+        "rejections": [
+          "claude"
+        ],
         "reviews": [],
         "sha": "ac7935ea4fd98df18bcbd04c4aced8333efe359c",
-        "tiers": {}
+        "tiers": {
+          "claude": "medium"
+        }
       }
     },
     "8696": {
