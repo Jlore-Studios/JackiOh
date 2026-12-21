@@ -44943,6 +44943,13 @@
       "requested_by": "jgoetzmann-bot",
       "spot_check_of": 8530,
       "stop_requested": false
+    },
+    "8547": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-20T23:50:02Z",
+      "issue": 8514,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
