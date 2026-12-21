@@ -46968,11 +46968,11 @@
       "action": "build",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-21T09:00:38Z",
+        "at": "2026-12-21T11:23:28Z",
         "difficulty": "hard",
-        "provider": "muse-3",
-        "tier": "medium",
-        "why": "Rule 2 (The AI: its decisions or its search) decides it: the issue charges slow AI probes across crates/ai/src/config.rs, evaluate.rs, search.rs and simulate.rs."
+        "provider": "claude-4",
+        "tier": "strong",
+        "why": "Rule 2 (The AI: its decisions or its search) holds: the change charges search steps in crates/ai/src/simulate.rs, evaluate.rs and config.rs, measured by re-sweeping on HEAD"
       },
       "failures": 0,
       "forced": false,
