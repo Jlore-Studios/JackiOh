@@ -44087,15 +44087,11 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          8543,
           8403
         ],
         "building": [],
         "ends": "2026-12-21T02:37:13Z",
         "paths": [
-          "apps/web/src/duos/CardActions.tsx",
-          "apps/web/src/duos/CardActions.test.tsx",
-          "apps/web/src/game/TradeControl.tsx",
           "spec/10-engine-guide/10.10-client-rendering.md"
         ],
         "since": "2026-12-21T00:37:13Z"
