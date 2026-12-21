@@ -57,8 +57,6 @@ The bots put these on for a person to act on; both bots share them (no `squishy:
 | Label | For |
 |---|---|
 | `dequeued` | A pull request the merge queue took out without merging, whoever opened it and whatever took it out (a red or stuck build, a conflict, the night bot's evacuation, a person): `dequeued.yml` puts it on as the queue drops it, and an hourly sweep for one a conflict kept the event from (#7214). It comes off when the pull request is queued again, so the open ones carrying it are those that fell out and are not back in |
-| `ready for merge` | A bot pull request its reviews approved that waits for a person to merge it: a path only a person reviews (`review_paths`), a migration that loses data (an `UPDATE` with no `WHERE` counts, #3009) or changes access, a new package, `main`'s protection, or GitHub refusing auto-merge; its comment names why (#2986) |
-| `person merges` | The bot builds and reviews it, but a person merges its pull request |
 | `origin: suggestion` | A suggestion the night bot opened that its judge approved, and the pull request built from it: it stays after `bot:suggestion` comes off, so the bot's own ideas can be told from people's (#8575) |
 | `needs decision` | A bot asks a person to decide, and carries the answer out (#2986, #3009): a question, beside `bot:blocked`, whose comment explains the problem, numbers the options with their trade-offs, names the one it suggests and says how to answer. Setting it assigns `decision_assignees` (both people). A trusted person's reply (a number, or their own words; not a command) queues it again on the lane that asked, with the reply as the decision; with none, the bot goes ahead on its suggestion after `decision_wait_hours` (24 hours; a question with no suggestion never does), filing each other option as an issue for a person to approve. It comes off, with the people it assigned, then, when a person queues it with a command, and when the item closes. Never on a hand-over (`human required`). The status issue (#148) lists each at its top |
 | `human required` | The bot decided it cannot do this (a change to `bot/` or `.github/`, a secret, a dashboard, an account): people do it. The bot archives its work on it (its pull request goes back to a draft with auto-merge off, and nothing of the bot's takes the item up), and its summary says why, where the work is and what a person must do; taking the label off and queueing it hands it back. The status issue (#148) lists each below the decisions |
@@ -327,7 +325,8 @@ through `aliases.json`'s `marked`; `versions: 4` is today's.
   changed how it plays, with no catalog change, is claimed with `--plays <ids>`, and a rule every
   game meets with `--rule`, as `cargo jackioh classify --base origin/main --parent-bin <main's
   jackioh>` names them (R1366000). A change to how cards look is claimed with `--visual`, and a
-  system the owner names with `--system <issue>` (R2529000). After the branch merges `patches ship` promotes it, naming it
+  system the owner names with `--system <issue>` (R2529000). Cards whose statistics the owner
+  restarts with nothing about them changed are claimed with `--restarts <ids>` (R8341012). After the branch merges `patches ship` promotes it, naming it
   the next micro (a major if it ships a set, R3944000), appending it to `patches.json` and bumping the
   catalog version everywhere it lives (`crates/cards/README.md` §6), and the next deploy reseeds the
   database; that day's `patches cut` rolls it into the day's patch. The PR that adds the fragment is the last part, and the patch is
@@ -384,7 +383,9 @@ part that narrows the task shows the gap instead of hiding it.
 - **One fact per line, under its heading.**
   - `new`: the cards, tokens, keywords and tags the patch brings.
   - `balance`: a cost, stat, number or rarity, written from and to ("Hit Job costs (3), up from
-    (2).").
+    (2)."), and the owner's restart of cards nothing changed (`--restarts`, R8341012), one line
+    naming each card in full ("Buff Billy and Ice Miner mk4 start their statistics over; nothing
+    about them changed.").
   - `changes`: how a card or a rule plays.
   - `text`: wording only, nothing plays differently.
   - `fixes`: what was broken and now works.

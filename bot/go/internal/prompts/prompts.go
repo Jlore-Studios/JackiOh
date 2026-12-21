@@ -19,10 +19,11 @@ import (
 )
 
 // Names are the prompts: "system", "plan", "build", "fix", "revise", "review", "suggest", "split",
-// `spotcheck` (#2748), `judge` (`suggestions.auto_approve`) and `rubric`, the rubric `suggest` and `judge`
-// share, which each takes as its `$$rubric` (`Fragment`, #5784).
+// `spotcheck` (#2748), `judge` (`suggestions.auto_approve`), `rubric`, the rubric `suggest` and `judge`
+// share, which each takes as its `$$rubric` (`Fragment`, #5784), and `decide`, the decision judge
+// (`decision_judge`, #8630).
 var Names = []string{"system", "plan", "build", "fix", "revise", "review", "suggest", "split", "spotcheck",
-	"judge", "rubric"}
+	"judge", "rubric", "decide"}
 
 // Fragment is a prompt file's text for another prompt to take in: without its first line when that is its
 // `<!-- version: n -->` comment, and without the blank lines around it.

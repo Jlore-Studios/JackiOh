@@ -334,8 +334,9 @@ opens, and a card opens its inspect detail at `/almanac?card=<id>`. Presentation
 (⌘⇧Z on an Apple device, Ctrl+Shift+Z elsewhere, by user agent), `ariaKeyshortcuts`
 ("Control+Z Meta+Z") and `shortcutTitle` (a tooltip's "Undo (Ctrl+Z)"), with `touchOnly` and
 `subscribeTouchOnly` for `TOUCH_ONLY_QUERY`. `shortcuts/Kbd.tsx` draws them: `useShortcutHints`,
-`Kbd` (one keycap) and `ShortcutHint` (a sentence around some, `t("Focus the card, then press {keys} to inspect")`).
-They show in the hover preview of a card (`keyHint` on `useInspectTrigger`, "Focus the card, then press I to inspect"),
+`Kbd` (one keycap) and `ShortcutHint` (a sentence around some, `t("Press {keys} to inspect")`).
+They show in the hover preview of a card (`keyHint` on `useInspectTrigger`, "Press I to inspect"; the key inspects the
+hovered card through the preview's own key handler, or `onKeyInspect`, R8685000),
 in the Undo, Redo and replay step and turn buttons' tooltips and in the command menu (Enter on the
 selected entry, a legend of its keys); the site footer names none (R5373000). A touch-only device
 (`(hover: none) and (pointer: coarse)`) shows no hint, though `aria-keyshortcuts` stays. A widget's
@@ -445,7 +446,9 @@ their hand into it. The opening hand (a game whose first view is in the mulligan
 dealt a card at a time from the deck, `DEAL_STAGGER_MS` apart, the opponent's as backs; a tap ends it and goes
 on to what it was on. The fan springs where it reflows on `translate` (`game/handSpring.ts`,
 `--ease-overshoot`), and a timer ends a spring still in flight `HAND_SPRING_GRACE_MS` past its own end, since a
-browser that draws no frame never moves a transition (#8546); a hovered card parts its neighbours. A dragged card's ghost leans with the pointer's
+browser that draws no frame never moves a transition (#8546), and the hand wears `data-springing` until every card
+stands at its place, which clips its sides (`overflow-x: clip`), so a card a spring left out never widens the page
+(#8662); a hovered card parts its neighbours. A dragged card's ghost leans with the pointer's
 speed up to `DRAG_TILT_MAX_DEG` and settles flat, the tile under it lifts (`data-drag-over`), and a card let go
 over nothing springs back to the hand (`game/drag/tilt.ts`). Pick-up, drag-over, drop, return, deal and riffle
 each have a soft sound (`audio/sfx.ts`), and lifting a card buzzes a phone (`haptics/`). Speed scales it all

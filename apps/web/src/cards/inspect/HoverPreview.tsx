@@ -7,11 +7,13 @@
 //
 // #1017: a face that prints less than its whole text has it on its left (Extended.tsx), grouped so it
 // stays there whichever side the preview opens on; a Summit adds its next Ascent line (R280).
-// R2126000: a trigger with a `keyHint` says under the face how to inspect by key (the key works only
-// from the focused trigger, never a hovered one); without one the face stays the group's last child.
+// R2126000, R8685000: a trigger with a `keyHint` says under the face how to inspect by key (the key works from
+// the hovered trigger and the focused one). R8685000: a touch hold's preview (`pinMs`) says under the face
+// that holding on pins the card, a bar filling for as long as that takes. Without either the face stays the
+// group's last child.
 
 import { useLayoutEffect, useRef } from "react";
-import type { ReactElement } from "react";
+import type { CSSProperties, ReactElement } from "react";
 import { createPortal } from "react-dom";
 import { CardFace } from "../CardFace.tsx";
 import { useFullArt, useOwnCopy } from "../fullArt.ts";
@@ -30,16 +32,35 @@ import { t } from "../../i18n/i18n.ts";
 import { ShortcutHint } from "../../shortcuts/Kbd.tsx";
 import type { Shortcut } from "../../shortcuts/shortcuts.ts";
 import { OVERLAY_ROOT_PROPS } from "./store.ts";
-import { INSPECT_FACE, INSPECT_HOVER } from "./testids.ts";
+import { INSPECT_FACE, INSPECT_HOVER, INSPECT_PIN } from "./testids.ts";
 import "./inspect.css";
 
-type HoverPreviewProps = { face: FaceModel; anchor: Rect; prefer?: PreviewPrefer; note?: string; noteDetail?: string; keyHint?: Shortcut };
+type HoverPreviewProps = {
+  face: FaceModel;
+  anchor: Rect;
+  prefer?: PreviewPrefer;
+  note?: string;
+  noteDetail?: string;
+  keyHint?: Shortcut;
+  /** R8685000: a touch hold's preview, which pins the card as its sheet after this many ms more of the hold. */
+  pinMs?: number;
+};
+
+/** R8685000: the line under a hold's preview, its bar filling over the `pinMs` the hold has left to pin. */
+export function PinHint({ pinMs }: { pinMs: number }): ReactElement {
+  return (
+    <div className="inspect-pin" data-testid={INSPECT_PIN} style={{ "--pin-ms": `${String(pinMs)}ms` } as CSSProperties}>
+      <span className="inspect-pin-words">{t("Keep holding to pin the card")}</span>
+      <span className="inspect-pin-bar" />
+    </div>
+  );
+}
 
 function viewportSize(): { width: number; height: number } {
   return { width: window.innerWidth, height: window.innerHeight };
 }
 
-export function HoverPreview({ face, anchor, prefer = "beside", note, noteDetail, keyHint }: HoverPreviewProps): ReactElement {
+export function HoverPreview({ face, anchor, prefer = "beside", note, noteDetail, keyHint, pinMs }: HoverPreviewProps): ReactElement {
   const ref = useRef<HTMLDivElement>(null);
   const entries = face.glossary;
   const resolve = useDefResolver();
@@ -107,12 +128,13 @@ export function HoverPreview({ face, anchor, prefer = "beside", note, noteDetail
     >
       <div className="inspect-facegroup">
         <Extended face={face} ascentLevel={ascentLevel} />
-        {keyHint === undefined ? (
+        {keyHint === undefined && pinMs === undefined ? (
           faceBox
         ) : (
           <div className="inspect-face-column">
             {faceBox}
-            <ShortcutHint keys={[keyHint]} words={t("Focus the card, then press {keys} to inspect")} />
+            {pinMs === undefined ? null : <PinHint pinMs={pinMs} />}
+            {keyHint === undefined ? null : <ShortcutHint keys={[keyHint]} words={t("Press {keys} to inspect")} />}
           </div>
         )}
       </div>

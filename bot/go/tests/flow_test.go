@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -23,7 +24,6 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/herr"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/plan"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
-	"github.com/Jlore-Studios/JackiOh/bot/go/internal/queue"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/runner"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/state"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/testsupport"
@@ -395,8 +395,10 @@ func TestFlow_AnApprovedBuildBecomesAnAutoMergingPullRequest(t *testing.T) {
 		[]any{"claude-1", "claude-1"})
 }
 
-func TestFlow_AChangeToAReviewPathWaitsForAPerson(t *testing.T) {
-	h := newFlowHarness(t)
+// No person merges a bot pull request (#8695): a change to a review path waits for a strong model's final
+// audit instead (`review_floor` strong), and no review is asked of a person.
+func TestFlow_AChangeToAReviewPathWaitsForAStrongAudit(t *testing.T) {
+	h := newFlowHarness(t, flowHarnessOpts{Env: crossAll})
 	h.gh.AddIssue(12, fakes.Issue{Labels: flowLabels(config.LabelBuild)})
 	r := workFake(map[string]any{"build": workBuilder(map[string]any{"src/game.txt": "v2\n", "tsconfig.json": "{}\n"}),
 		"review": workReviewer(workApprove)})
@@ -404,36 +406,42 @@ func TestFlow_AChangeToAReviewPathWaitsForAPerson(t *testing.T) {
 	assertEqual(t, result.Get("status"), "approved")
 	pull := h.gh.ListPulls("open", "bot/issue-12", 200)[0]
 	assertNotIn(t, pull.Str("node_id"), h.gh.AutoMerge)
-	assertTrue(t, h.gh.LabelNames(pull.Int("number"))["ready for merge"])
-	assertEqual(t, h.gh.ReviewRequests, []fakes.ReviewRequest{{Number: pull.Int("number"), Logins: []string{"jgoetzmann"}}})
+	assertTrue(t, h.gh.LabelNames(pull.Int("number"))[config.LabelCross])
+	assertEqual(t, h.gh.ReviewRequests, []fakes.ReviewRequest{})
+	assertEqual(t, dig(t, h.ctx.Store.Load(), "items", strconv.Itoa(pull.Int("number")), "review_floor"), "strong")
 	said := lastOf(t, h.gh.BotComments(12))
-	assertIn(t, "`tsconfig.json`, which a person reviews", said)
-	assertIn(t, "labelled `ready for merge`: @jgoetzmann, it waits for you to merge it", said)
-	queue.QueueRevise(h.ctx, pull.Int("number"), "jgoetzmann", false, "request", false, nil, nil)
-	assertFalse(t, h.gh.LabelNames(pull.Int("number"))["ready for merge"])
+	assertIn(t, "No person merges it, but it touches `tsconfig.json`, so a strong model audits it first.", said)
+	for _, name := range config.RetiredMergeLabels {
+		assertFalse(t, h.gh.LabelNames(pull.Int("number"))[name])
+	}
 }
 
-func TestFlow_AnIssueLabelledPersonMergesWaitsForAPerson(t *testing.T) {
+// An issue that still carries a retired merge label builds and merges like any other (#8695): its pull
+// request does not carry the label.
+func TestFlow_AnIssueLabelledPersonMergesMergesItself(t *testing.T) {
 	h := newFlowHarness(t)
 	h.gh.AddIssue(12, fakes.Issue{Labels: flowLabels(config.LabelBuild, "person merges")})
 	_, result := h.night(workFake(map[string]any{"build": workBuilder(map[string]any{"src/game.txt": "v2\n"}),
 		"review": workReviewer(workApprove)}))
 	assertEqual(t, result.Get("status"), "approved")
 	pull := h.gh.ListPulls("open", "bot/issue-12", 200)[0]
-	assertNotIn(t, pull.Str("node_id"), h.gh.AutoMerge)
-	assertEqual(t, h.gh.LabelNames(pull.Int("number")),
-		setOf(config.LabelPR, "person merges", "ready for merge", "difficulty:medium"))
-	assertIn(t, "it is labelled `person merges`", lastOf(t, h.gh.BotComments(12)))
+	assertIn(t, pull.Str("node_id"), h.gh.AutoMerge)
+	assertEqual(t, h.gh.LabelNames(pull.Int("number")), setOf(config.LabelPR, config.LabelMerging, "difficulty:medium"))
 }
 
-func TestFlow_AnApprovedPullRequestWithAutoMergeOffIsReadyForMerge(t *testing.T) {
+// `auto_merge` off is a setting only a person can change: the item is handed over, not labelled for a person
+// to merge (#8695).
+func TestFlow_AnApprovedPullRequestWithAutoMergeOffIsHandedOver(t *testing.T) {
 	h := newFlowHarness(t, flowHarnessOpts{Overrides: pyjson.New("auto_merge", false)})
 	h.gh.AddIssue(12, fakes.Issue{Labels: flowLabels(config.LabelBuild)})
 	h.night(workFake(map[string]any{"build": workBuilder(map[string]any{"src/game.txt": "v2\n"}),
 		"review": workReviewer(workApprove)}))
 	pull := h.gh.ListPulls("open", "bot/issue-12", 200)[0]
 	assertNotIn(t, pull.Str("node_id"), h.gh.AutoMerge)
-	assertEqual(t, h.gh.LabelNames(pull.Int("number")), setOf(config.LabelPR, "ready for merge", "difficulty:medium"))
+	assertTrue(t, h.gh.LabelNames(pull.Int("number"))[config.LabelHumanRequired])
+	for _, name := range config.RetiredMergeLabels {
+		assertFalse(t, h.gh.LabelNames(pull.Int("number"))[name])
+	}
 }
 
 func TestFlow_NoAutoMergeWhileMainIsUnprotected(t *testing.T) {

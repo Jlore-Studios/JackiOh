@@ -1,6 +1,8 @@
 // #2267: the hand hints, one list in drawing order. A hint reads the card's `CardView` flags, the part of
-// the `PlayerView` `HintView` names (#3609: add a field there to read more of it) and the card's face the
-// way `Card.tsx` reads it (`liveFace`, B5 E38, R243) and nothing else (CLAUDE.md rule 7, SPEC §10.8).
+// the `PlayerView` `HintView` names (#3609: add a field there to read more of it) and the card's face —
+// in play `Card.tsx`'s own already-computed model, which `Hand` has `Card` feed into the row (#8624),
+// and nothing else (CLAUDE.md rule 7, SPEC §10.8). A bare `<HandHints>` with no face reads the face
+// the way `Card.tsx` does (`liveFace`, B5 E38, R243).
 // Adding a hint is one entry here plus its icon in `cards/icons.tsx`. The list ships the Tradable pip
 // (#2269, #2574, R2574000), the Tribute pip (#2268) and the spent Once Per Game pip (R7760000).
 

@@ -10,6 +10,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { stubPhonePortrait } from "../test/phoneBar.ts";
+import { readSheet } from "../test/setup.ts";
 import { baseView, emptySide, faceUpBackrow, unit } from "../test/fixtures.ts";
 import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import Game from "./Game.tsx";
@@ -195,11 +196,13 @@ describe("#2932 a phone's field unit stands its Activate control and keyword mar
 
 /**
  * jsdom has no layout: `maxHeight` is the stack's room above the name plate (board.css), and the control is 16px tall, a
- * mark 12px, and the gap 2px, as on a phone. The stack's marks are laid out one under the other.
+ * mark (and #8557's cost chip, sized as one) 12px, and the gap 2px, as on a phone. The stack's items are laid out one under the other.
  */
 function stubLayout(maxHeight: string): void {
-  const marks = (element: Element): Element[] => [...(element.closest(".field-badges")?.querySelectorAll(".activate-control, .keyword, .cf-kw-more") ?? [])];
-  const heightOf = (element: Element): number => (element.matches(".activate-control") ? 16 : element.matches(".keyword, .cf-kw-more") ? 12 : 0);
+  const marks = (element: Element): Element[] => [
+    ...(element.closest(".field-badges")?.querySelectorAll(".activate-control, .keyword, .cf-kw-more, .field-cost") ?? []),
+  ];
+  const heightOf = (element: Element): number => (element.matches(".activate-control") ? 16 : element.matches(".keyword, .cf-kw-more, .field-cost") ? 12 : 0);
   const computed = window.getComputedStyle.bind(window);
   vi.spyOn(window, "getComputedStyle").mockImplementation((element: Element, pseudo?: string | null) =>
     element.classList.contains("field-badges") ? ({ maxHeight } as CSSStyleDeclaration) : computed(element, pseudo),
@@ -233,7 +236,8 @@ describe("#3257 the marks that do not fit above the name plate fold into the +n"
     stubLayout("30.6px");
     renderGame();
     expect(keywordsOf(), "no named mark: the +n alone took the row under the control").toEqual([]);
-    expect(more()?.textContent).toBe("+2");
+    // #8557: the cost chip yielded first and leads the +n, counted in it.
+    expect(more()?.textContent).toBe("+3");
     expect(more()?.getAttribute("title")).toContain("Rush");
     expect(document.querySelector(".field-badges .activate-control"), "the control stays").not.toBeNull();
   });
@@ -243,7 +247,7 @@ describe("#3257 the marks that do not fit above the name plate fold into the +n"
     stubLayout("10px");
     renderGame();
     expect(keywordsOf()).toEqual([]);
-    expect(more()?.textContent, "the +n is never dropped while a mark is to be drawn").toBe("+2");
+    expect(more()?.textContent, "the +n is never dropped while a mark is to be drawn; #8557: the cost is counted in it").toBe("+3");
     expect(more()?.getAttribute("title")).toContain("Rush");
     expect(document.querySelector(".field-badges .activate-control"), "the control stays").not.toBeNull();
   });
@@ -261,7 +265,7 @@ describe("#3315 a DEF unit's keywords never vanish from the board", () => {
     renderGame("DEF");
     expect(keywordsOf(), "no named mark fits").toEqual([]);
     expect(stack()?.querySelector(".activate-control"), "the control stays").not.toBeNull();
-    expect(more()?.textContent).toBe("+2");
+    expect(more()?.textContent, "#8557: both marks and the cost").toBe("+3");
     expect(more()?.getAttribute("title")).toContain("Rush");
     expect(more()?.getAttribute("title")).toContain("Can't Defend");
   });
@@ -273,7 +277,7 @@ describe("#3315 a DEF unit's keywords never vanish from the board", () => {
     expect(stack(), "the stack is still there").not.toBeNull();
     expect(stack()?.querySelector(".activate-control"), "no ability, no control").toBeNull();
     expect(keywordsOf()).toEqual([]);
-    expect(more()?.textContent).toBe("+2");
+    expect(more()?.textContent, "#8557: both marks and the cost").toBe("+3");
     expect(more()?.getAttribute("title")).toContain("Rush");
     expect(more()?.getAttribute("title")).toContain("Can't Defend");
   });
@@ -291,7 +295,8 @@ describe("#6896 the phone stack's +n opens the keywords it folds", () => {
     fireEvent.click(more());
     const bubble = screen.getByTestId("folded-keywords-full");
     expect(bubble.textContent).toBe(more().getAttribute("title"));
-    expect(bubble.textContent).toMatch(/^Can't Defend.+Rush$/);
+    // #8557: the cost the chip would show leads, as R4747000's line starts with the cost.
+    expect(bubble.textContent).toMatch(/^\(\d+\) Cost, Can't Defend.+Rush$/);
     expect(more().getAttribute("aria-expanded")).toBe("true");
     fireEvent.pointerDown(document.body);
     expect(screen.queryByTestId("folded-keywords-full")).toBeNull();
@@ -365,5 +370,158 @@ describe("R8394000 a phone's field badges draw the Death and Durability icons ap
     const backrow = el("card-fs1").parentElement?.querySelector<HTMLElement>(':scope > .field-badges [data-mark="durability"]');
     expect(backrow?.getAttribute("data-n")).toBe("2");
     expect(el("card-fs1").querySelector(".board-marks")).toBeNull();
+  });
+});
+
+describe("#8557 a marked phone unit keeps its cost readable, as a chip of its zone-corner stack", () => {
+  const zoneOf = (id: string): HTMLElement => el(id).parentElement as HTMLElement;
+  const chipOf = (id: string): HTMLElement | null => zoneOf(id).querySelector<HTMLElement>(":scope > .field-badges .field-cost");
+  const gemOf = (id: string): HTMLElement | null => el(id).querySelector<HTMLElement>(".cost-gem");
+  const moreOf = (id: string): HTMLElement | null => zoneOf(id).querySelector<HTMLElement>(":scope > .field-badges .cf-kw-more");
+  function renderUnits(you: PlayerView["you"]["units"], opponent: PlayerView["opponent"]["units"] = [null, null, null, null, null]): void {
+    render(
+      <CatalogContext.Provider value={lookup}>
+        <Game
+          view={baseView({ you: emptySide("p1", { units: you }), opponent: emptySide("p2", { units: opponent, hand: { count: 0 } }) })}
+          legal={[]}
+          onAction={() => undefined}
+        />
+      </CatalogContext.Provider>,
+    );
+  }
+
+  it("#8557 an unmarked phone unit keeps its face gem and gets no chip", () => {
+    restore = stubPhonePortrait(true);
+    stubLayout("60px");
+    renderGame();
+    expect(zoneOf("card-t1").querySelector(".field-badges"), "only Taunt, drawn as a frame: no stack").toBeNull();
+    expect(zoneOf("card-t1").querySelector(".field-cost")).toBeNull();
+    expect(gemOf("card-t1"), "the face keeps its gem").not.toBeNull();
+  });
+
+  it("#8557 a marked phone unit's stack carries its cost after the marks", () => {
+    restore = stubPhonePortrait(true);
+    stubLayout("60px");
+    renderGame();
+    const chip = chipOf("card-b1");
+    const gem = gemOf("card-b1");
+    expect(chip, "the stack carries the cost").not.toBeNull();
+    expect(gem, "the face's gem is still drawn, for board.css to hide").not.toBeNull();
+    if (chip === null || gem === null) return;
+    // The gem's own number, value and tone, and R432's noun form for its name.
+    expect(chip.textContent).toBe(gem.textContent);
+    expect(chip.getAttribute("data-cost")).toBe(gem.getAttribute("data-cost"));
+    expect(chip.getAttribute("data-tone")).toBe(gem.getAttribute("data-tone"));
+    expect(chip.getAttribute("role")).toBe("img");
+    expect(chip.getAttribute("aria-label")).toBe(`(${gem.textContent ?? ""}) Cost`);
+    expect(chip.hasAttribute("title"), "no hover title: the number is printed").toBe(false);
+    // Not one of what hides the gem: the chip takes no `.keyword` or `.cost-gem` class.
+    expect(chip.matches(".keyword, .cost-gem, .cf-kw-more, .activate-control")).toBe(false);
+    // The control, the marks in the face's order, then the cost: every item above it stands where it did before #8557.
+    const order = [...zoneOf("card-b1").querySelectorAll(":scope > .field-badges :is(.activate-control, .keyword-icon, .field-cost, .cf-kw-more)")].map(
+      (item) => (item.matches(".activate-control") ? "control" : item.matches(".field-cost") ? "cost" : item.getAttribute("data-keyword")),
+    );
+    expect(order).toEqual(["control", "Can't Defend", "Rush", "cost"]);
+  });
+
+  it("#8557 the chip stands before the face's own +n, which stays the stack's last item", () => {
+    restore = stubPhonePortrait(true);
+    stubLayout("60px");
+    renderUnits([
+      unit("p1", { instanceId: "b1", defId: "classicplus-076-1", keywords: [{ kind: "Rush" }, { kind: "Can't Defend" }, { kind: "Lifesteal" }, { kind: "Windfury" }, { kind: "Poisonous" }] }),
+      null,
+      null,
+      null,
+      null,
+    ]);
+    const more = moreOf("card-b1");
+    expect(more, "the face's cap folds some marks").not.toBeNull();
+    expect(chipOf("card-b1")?.nextElementSibling, "the +n comes right after the chip").toBe(more);
+    expect(more?.nextElementSibling ?? null).toBeNull();
+    expect(more?.getAttribute("title"), "a cost that stands is not also counted in the +n").not.toContain("Cost");
+  });
+
+  it("#8557 off phone portrait the face gem stays and there is no chip", () => {
+    restore = stubPhonePortrait(false);
+    renderGame();
+    expect(document.querySelector(".field-cost")).toBeNull();
+    expect(gemOf("card-b1")).not.toBeNull();
+    expect(zoneOf("card-b1").querySelector(".field-badges")).toBeNull();
+  });
+
+  it("#8557 the chip is drawn exactly where board.css hides the face gem", () => {
+    // The selector list of #3257's hide rule, read from the sheet so the two never drift apart.
+    const list = /\.board \.zone:has\(>\s*\.field-badges (:is\([^)]*\))\)\s*>\s*\.card \.cost-gem\s*\{/.exec(readSheet("src/game/board.css"))?.[1];
+    expect(list, "board.css hides the gem under the stack").toBeDefined();
+    if (list === undefined) return;
+    restore = stubPhonePortrait(true);
+    stubLayout("60px");
+    renderUnits([
+      unit("p1", { instanceId: "c1", defId: "classicplus-076-1", keywords: [], activations: [PING] }),
+      unit("p1", { instanceId: "k1", defId: "classicplus-076-1", keywords: [{ kind: "Rush" }] }),
+      // R8394000: the Death icon alone keeps the gem, so it gets no chip.
+      unit("p1", { instanceId: "d1", defId: "classicplus-076-1", keywords: [], hasDeath: true }),
+      unit("p1", { instanceId: "t1", keywords: [{ kind: "Taunt" }] }),
+      null,
+    ]);
+    const hidden = (id: string): boolean => zoneOf(id).querySelector(`:scope > .field-badges ${list}`) !== null;
+    const expected: Record<string, boolean> = { "card-c1": true, "card-k1": true, "card-d1": false, "card-t1": false };
+    for (const [id, hides] of Object.entries(expected)) {
+      expect(hidden(id), `${id}: board.css hides its gem`).toBe(hides);
+      expect(chipOf(id) !== null, `${id}: its stack carries the cost`).toBe(hides);
+    }
+    expect(zoneOf("card-d1").querySelector(':scope > .field-badges [data-mark="death"]'), "the icon is still drawn").not.toBeNull();
+  });
+
+  it("#8557 a DEF unit whose marks fold carries its cost in the +n", () => {
+    restore = stubPhonePortrait(true);
+    stubLayout("3.7px");
+    renderGame("DEF");
+    const zone = zoneOf("card-b1");
+    expect(zone.querySelector(":scope > .field-badges .activate-control"), "the control stays").not.toBeNull();
+    expect(zone.querySelectorAll(":scope > .field-badges .keyword-icon")).toHaveLength(0);
+    expect(chipOf("card-b1"), "no chip over the turned card").toBeNull();
+    const more = moreOf("card-b1");
+    expect(more?.textContent, "the cost and both marks").toBe("+3");
+    const cost = gemOf("card-b1")?.textContent ?? "";
+    // The cost first (R4747000's line starts with it), then the keywords in the face's order.
+    expect(more?.getAttribute("title")).toBe(`(${cost}) Cost, Can't Defend, Rush`);
+    expect(more?.getAttribute("aria-label")).toBe(more?.getAttribute("title"));
+  });
+
+  it("#8557 a control-only DEF unit drops the chip rather than push the control down", () => {
+    restore = stubPhonePortrait(true);
+    stubLayout("3.7px");
+    renderUnits([unit("p1", { instanceId: "c1", defId: "classicplus-076-1", position: "DEF", keywords: [], activations: [PING] }), null, null, null, null]);
+    const stack = zoneOf("card-c1").querySelector<HTMLElement>(":scope > .field-badges");
+    expect(stack?.querySelector(".activate-control"), "the control stays").not.toBeNull();
+    expect(chipOf("card-c1")).toBeNull();
+    expect(moreOf("card-c1"), "no +1 for the cost alone").toBeNull();
+    expect(stack?.querySelectorAll(".activate-control, .keyword, .cf-kw-more, .field-cost")).toHaveLength(1);
+  });
+
+  it("#8557 a stack whose marks all fit but its cost does not drops the chip and folds no mark for it", () => {
+    restore = stubPhonePortrait(true);
+    // The control and both marks are 44px; the chip would end at 58px.
+    stubLayout("50px");
+    renderGame();
+    expect(chipOf("card-b1")).toBeNull();
+    expect(moreOf("card-b1"), "no +1 for the cost alone").toBeNull();
+    expect([...zoneOf("card-b1").querySelectorAll(":scope > .field-badges .keyword-icon")].map((mark) => mark.getAttribute("data-keyword"))).toEqual([
+      "Can't Defend",
+      "Rush",
+    ]);
+  });
+
+  it("#8557 the opponent's marked unit carries its chip too", () => {
+    restore = stubPhonePortrait(true);
+    stubLayout("60px");
+    renderUnits(
+      [null, null, null, null, null],
+      [unit("p2", { instanceId: "o1", defId: "classicplus-076-1", keywords: [{ kind: "Rush" }, { kind: "Can't Defend" }] }), null, null, null, null],
+    );
+    const chip = chipOf("card-o1");
+    expect(chip).not.toBeNull();
+    expect(chip?.textContent).toBe(gemOf("card-o1")?.textContent);
   });
 });

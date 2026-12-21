@@ -675,10 +675,6 @@ pub const TURN_SCORER_WAIVED: &[(&str, &str)] = &[
 ///   field never is, and the sweep deals no token, so none can carry the flag a listing takes.
 /// - R5868000's shipyard keep, which already does for S+ #157 what a listing would.
 ///
-/// R5865662: a held Vainglorious Item whose Activate is one step, which the walk reaches unlisted.
-const VG_B_ACTIVATE: &str = "a one-step Activate (a Freeze, a keyword, a cast or a Discover) the walk reaches \
-     unlisted: vainglorious_b.rs's Boots, Flask and Battery scenes (R5865662); the sweep is the release's";
-
 /// Test-pinned: sorted by id, each reason given, no listed card, an Activate on each face; and every
 /// catalog card with an Activate on each face is listed or here.
 pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
@@ -1074,7 +1070,7 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ),
     (
         "vainglorious-053",
-        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 4 times in 4 plays and 8 playable turns (Radiant 3 in 3 and 5)",
+        "Hard plays it: no Hard flag in pass 1 of sweep-2026-12-19.md",
     ),
     (
         "vainglorious-054",
@@ -1082,7 +1078,7 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ),
     (
         "vainglorious-055",
-        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 2 times in 2 plays and 4 playable turns (Radiant 0 in 0 and 7)",
+        "Hard plays it: no Hard flag in pass 1 of sweep-2026-12-19.md",
     ),
     (
         "vainglorious-056",
@@ -1090,29 +1086,32 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ),
     (
         "vainglorious-057",
-        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 3 times in 3 plays and 14 playable turns (Radiant 2 in 2 and 3)",
+        "Hard plays it: no Hard flag in pass 1 of sweep-2026-12-19.md",
     ),
     (
         "vainglorious-058",
-        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 4 times in 3 plays and 14 playable turns (Radiant 3 in 2 and 8)",
+        "Hard plays it: sweep-2026-12-19.md pass 2, 5 plays and 12 uses in 23 playable turns (Radiant 5 and 10 in 8)",
     ),
     (
         "vainglorious-059",
-        "listing candidate: #5865's sweep of 2026-12-15 (pass 1): Hard never played it (10 and 7 playable turns); its Activate's worth, a cost on the enemy's hand, is past the beam's depth and unpriced by the evaluation",
+        "Hard plays it: sweep-2026-12-19.md pass 2, 5 plays and 13 uses in 41 playable turns (Radiant 3 and 4 in 29); its tax is an open Nerf the evaluation prices (R5246000), one step the walk reaches unlisted (R7983001)",
     ),
     (
         "vainglorious-060",
-        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 2 times in 2 plays and 10 playable turns (Radiant 0 in 0 and 4)",
+        "Hard plays it: sweep-2026-12-19.md pass 2, 5 plays and 7 uses in 19 playable turns (Radiant 8 and 14 in 20)",
     ),
     (
         "vainglorious-062",
-        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used once in 1 plays and 14 playable turns (Radiant 0 in 0 and 5)",
+        "Hard plays it: sweep-2026-12-19.md pass 2, 3 plays and 2 uses in 47 playable turns (Radiant 3 and 5 in 11)",
     ),
     (
         "vainglorious-063",
         "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 3 times in 2 plays and 3 playable turns (Radiant 0 in 2 and 2)",
     ),
-    ("vainglorious-064", VG_B_ACTIVATE),
+    (
+        "vainglorious-064",
+        "Hard plays it: sweep-2026-12-19.md pass 2, 3 plays and 6 uses in 29 playable turns (Radiant 6 and 13 in 30); its Discover is one step the walk reaches unlisted (R5865662, R7983001)",
+    ),
     (
         "vainglorious-069",
         "listing candidate: #5865's sweep of 2026-12-15 (pass 1): Hard played it 3 times in 6 playable turns (Radiant 1 in 2) and never used an Activate, which only its Wolf's Maw or Iron Mandate option grants; listing it is that Heroic choice's question",
@@ -1534,7 +1533,8 @@ pub struct EvalWeights {
     pub armor_point: f64,
     /// Per keyword (`KeywordWeights`).
     pub keyword: KeywordWeights,
-    /// E6: per point of Spell Damage a unit has (a Spell its controller casts deals that much more).
+    /// E6: per point of Spell Damage a unit has (a Spell its controller casts deals that much more), or a
+    /// backrow card acting face-up lends, inside its Brittle share (R7983000).
     pub spell_damage: f64,
     /// B3.3: a card with a Brittle count n is worth (1 − brittleDiscount / n) of itself — half at
     /// Brittle 1, the next tick away from crumbling — on the board, in the backrow and in the own hand.
@@ -1876,7 +1876,9 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
         lucky: 0.2,
         immune_to_spells: 1.0,
         // #841: untuned, conservative starts. R783000: Ranged spares its attacks the strike back, as First
-        // Strike spares a kill's, but guards nothing on defense: half First Strike's worth.
+        // Strike spares a kill's, but guards nothing on defense: half First Strike's worth. #8645: 1.0 on
+        // 400 games on improve-dev, 211-189, edge +0.055 (-0.001 to +0.111), 33 decided (22–11), 103
+        // diverged vs control 6183cae9c: reverted.
         ranged: 0.5,
         // R783002: `face_threat` and the reply already count the reach Flying denies ground attackers, so
         // on its own it is worth what Trample is.
@@ -2019,8 +2021,9 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // coming life at half its cost on the curve, and a unit a tick kills at Brittle's `brittle_discount`,
     // since both ends come at the same stage. #5006's screen of `unit_affliction` at 1.0 was inconclusive
     // (R4319000), its scenes (`tests/ai/affliction_threat.rs`) hold 0.5, and at 1.0 a unit its first tick
-    // kills is worth the same at every health, which R3822000's monotone test refuses. `unit_doomed` and
-    // `hero_affliction` are unscreened.
+    // kills is worth the same at every health, which R3822000's monotone test refuses. #8644's screen of
+    // `hero_affliction` at 1.0: 400 games vs 861d5fff9, 201-199, edge +0.005 (-0.017 to +0.027), 5 decided
+    // (3-2), 25 diverged: inconclusive; its scenes hold 0.5. `unit_doomed` is unscreened.
     unit_affliction: 0.5,
     unit_doomed: 0.5,
     hero_affliction: 0.5,
@@ -3206,11 +3209,14 @@ pub struct AiCompetenceWeights {
     pub complicated: u8,
     pub busted: u8,
     pub watched: u8,
+    /// R8631000: a watch row whose every face and tier pass 2 cleared (`sweep::PASS2_CLEARED`).
+    pub watched_cleared: u8,
     pub lifted: u8,
     pub banned: u8,
 }
 
 /// R6823000: the steps follow the sweep's at-risk rate by level at issue #6823; the worst verdict alone counts.
+/// R8631000: a watch pass 2 cleared everywhere takes half the watch points, its doubt one more sweep's (R600).
 pub const AI_COMPETENCE: AiCompetenceWeights = AiCompetenceWeights {
     full: 100,
     standard: 10,
@@ -3218,6 +3224,7 @@ pub const AI_COMPETENCE: AiCompetenceWeights = AiCompetenceWeights {
     complicated: 30,
     busted: 40,
     watched: 20,
+    watched_cleared: 10,
     lifted: 30,
     banned: 40,
 };
@@ -3225,6 +3232,7 @@ const _: () = assert!(
     AI_COMPETENCE.standard <= AI_COMPETENCE.involved
         && AI_COMPETENCE.involved <= AI_COMPETENCE.complicated
         && AI_COMPETENCE.complicated <= AI_COMPETENCE.busted
+        && AI_COMPETENCE.watched_cleared < AI_COMPETENCE.watched
         && AI_COMPETENCE.watched <= AI_COMPETENCE.lifted
         && AI_COMPETENCE.lifted <= AI_COMPETENCE.banned
         && AI_COMPETENCE.banned < AI_COMPETENCE.full

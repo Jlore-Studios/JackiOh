@@ -12,7 +12,7 @@ Each is enough on its own to keep a player out; the last is the one that decides
 
 1. **Cloudflare Access on the hostname.** `admin.jackioh.com` and `admin-staging.jackioh.com` are behind
    an Access application whose policy lists the devs' emails, so nobody else gets as far as the page.
-   `infra/cloudflare.tf` owns both hostnames and their Access applications; this app's `wrangler.jsonc`
+   `infra/cloudflare.json` owns both hostnames and their Access applications; this app's `wrangler.jsonc`
    names no route or custom domain, and has no `workers.dev` or preview address, either of which would
    be a way around Access. The site's Worker answers `/api/admin/*` only through its `Admin` entrypoint,
    which only this Worker's binding reaches, and 404 on its public hostnames (`apps/edge/README.md`), so
@@ -389,8 +389,9 @@ hostname, `admin-traffic-workers` and `admin-traffic-containers`.
 
 ## Left to a person
 
-- The Access applications' policies: the devs' emails in `infra/terraform.tfvars`, then `terraform apply`
-  (`infra/README.md`), which also makes both hostnames.
+- The Access applications' policies: the devs' emails, in the policy `JackiOh dev dashboard: the devs` (Zero Trust
+  -> Access -> Policies). `infra/cloudflare.json` records the policy and both hostnames but leaves the
+  addresses to the dashboard (`infra/README.md`).
 - Each dev account's profile id in the server's `DEV_PROFILE_IDS` secret (`apps/edge/README.md`), and
   two-step sign-in turned on for it at `/account` before it uses production's dashboard.
 - The first deploys above, and promoting the dashboard to production with the rest of a release.

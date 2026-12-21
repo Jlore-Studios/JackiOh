@@ -510,7 +510,10 @@ func Assign(ctx *hctx.Context, state *pyjson.Object, candidate *queue.Candidate,
 			"resolves it.", note, seat.Describe()))
 		builder = seat
 	} else if seat := askedSeat(ctx.Cfg, candidate, builder); seat != nil {
-		if candidate.Resumes == "answer" {
+		if candidate.Resumes == "answer" && candidate.ByJudge {
+			note = py.Strip(fmt.Sprintf("%s the decision judge answered its question: %s, the model that asked, "+
+				"carries its choice out.", note, seat.Describe()))
+		} else if candidate.Resumes == "answer" {
 			note = py.Strip(fmt.Sprintf("%s a person answered its question: %s, the model that asked, "+
 				"carries the answer out.", note, seat.Describe()))
 		} else {

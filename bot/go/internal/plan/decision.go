@@ -31,6 +31,7 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/config"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/hctx"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/herr"
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/precedents"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/prompts"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/py"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
@@ -68,6 +69,20 @@ func syncDecisions(ctx *hctx.Context, thread int) []string {
 		var note string
 		if exc := herr.Try(func() { note = syncDecision(ctx, number, record, decision) }); exc != nil {
 			note = fmt.Sprintf("#%d: could not see whether its question is answered or goes ahead (%s)", number,
+				py.SliceTo(herr.Str(exc), 200))
+		}
+		if note != "" {
+			notes = append(notes, note)
+		}
+	}
+	for _, number := range queue.Judged(state) {
+		record := recordOf(state, strconv.Itoa(number))
+		if thread != 0 && number != thread && py.MustInt(py.Or(record.Get("pr"), 0)) != thread {
+			continue
+		}
+		var note string
+		if exc := herr.Try(func() { note = syncJudged(ctx, number, record, queue.JudgedOf(record)) }); exc != nil {
+			note = fmt.Sprintf("#%d: could not see whether a person overruled the judge's choice (%s)", number,
 				py.SliceTo(herr.Str(exc), 200))
 		}
 		if note != "" {
@@ -205,25 +220,56 @@ func reply(ctx *hctx.Context, number int, record, decision *pyjson.Object, names
 // off, and a comment that says so.
 func answer(ctx *hctx.Context, number int, thread *pyjson.Object, names map[string]bool, decision,
 	found *pyjson.Object) string {
-	isPR := thread.Has("pull_request")
+	who := py.OrStr(found.Obj("user").Get("login"), "")
+	provider, model := decision.Str("provider"), decision.Str("model")
+	now := ctx.Now()
+	verb := CarryAnswer(ctx, number, thread.Has("pull_request"), names, provider,
+		"a person answered its question, so the lane that asked carries the answer out", func(entry *pyjson.Object) bool {
+			kept := queue.DecisionOf(entry)
+			if kept == nil {
+				return false
+			}
+			kept.Update(pyjson.New("answered_at", clock.ISO(now), "answered_by", who,
+				"answer", py.SliceTo(strings.TrimSpace(py.OrStr(found.Get("body"), "")), queue.QuestionChars),
+				"answer_url", py.OrStr(found.Get("html_url"), "")))
+			kept.Pop("ends")
+			kept.Pop("replied")
+			return true
+		}, fmt.Sprintf("decision #%d answered", number))
+	unassign(ctx, number, decision)
+	ctx.GH.CreateComment(number, fmt.Sprintf("✅ **Answered** (`%s` off): I take @%s's reply above as the "+
+		"decision: %s, and %s it that way. `%s stop` stops it.", config.LabelNeedsDecision, who,
+		laneThatAsked(provider, model), verb, config.Slash))
+	return fmt.Sprintf("#%d: @%s answered its question, so it is queued again with the answer", number, who)
+}
+
+// laneThatAsked says who carries an answer out: the subscription and model that asked, in a fresh session.
+func laneThatAsked(provider, model string) string {
+	if provider != "" && model != "" {
+		return fmt.Sprintf("`%s` takes it up again on `%s`, the model that asked, in a fresh session (held for it "+
+			"while only its 5-hour window keeps it, else handed off)", provider, model)
+	}
+	return "the next lane that can takes it up in a fresh session"
+}
+
+// CarryAnswer queues `number` again to carry out the answer to its question (#3009): a person's reply, the
+// decision judge's choice or a person's reply that overrules it (#8630). It is owned by `provider`, the
+// subscription that asked (none: any lane), as a build of an issue or a revision (`source: decision`) of a
+// pull request (`isPR`), and the claim gives it the model that asked and a fresh session. `keep` writes the
+// answer into the record (false: the record changed meanwhile, and only the label moves). Returns the verb for
+// what it does ("builds" or "revises").
+func CarryAnswer(ctx *hctx.Context, number int, isPR bool, names map[string]bool, provider, why string,
+	keep func(entry *pyjson.Object) bool, note string) string {
 	kind, label, verb := "build", config.LabelBuild, "builds"
 	if isPR {
 		kind, label, verb = "revise", config.LabelRevise, "revises"
 	}
-	who := py.OrStr(found.Obj("user").Get("login"), "")
-	provider, model := decision.Str("provider"), decision.Str("model")
 	now := ctx.Now()
 	ctx.Store.Update(func(s *pyjson.Object) any {
 		entry := hstate.Item(s, number)
-		kept := queue.DecisionOf(entry)
-		if kept == nil {
+		if !keep(entry) {
 			return nil
 		}
-		kept.Update(pyjson.New("answered_at", clock.ISO(now), "answered_by", who,
-			"answer", py.SliceTo(strings.TrimSpace(py.OrStr(found.Get("body"), "")), queue.QuestionChars),
-			"answer_url", py.OrStr(found.Get("html_url"), "")))
-		kept.Pop("ends")
-		kept.Pop("replied")
 		fields := pyjson.New("kind", kind, "queued_at", clock.ISO(now), "failures", 0, "stop_requested", false,
 			"forced", false)
 		if isPR {
@@ -231,21 +277,12 @@ func answer(ctx *hctx.Context, number int, thread *pyjson.Object, names map[stri
 		}
 		entry.Update(fields)
 		if provider != "" {
-			Own(s, number, provider, "a person answered its question, so the lane that asked carries the answer out", now)
+			Own(s, number, provider, why, now)
 		}
 		return nil
-	}, fmt.Sprintf("decision #%d answered", number))
-	queue.SetStateLabel(ctx, number, names, label)
-	unassign(ctx, number, decision)
-	lane := "the next lane that can takes it up in a fresh session"
-	if provider != "" && model != "" {
-		lane = fmt.Sprintf("`%s` takes it up again on `%s`, the model that asked, in a fresh session (held for it "+
-			"while only its 5-hour window keeps it, else handed off)", provider, model)
-	}
-	ctx.GH.CreateComment(number, fmt.Sprintf("✅ **Answered** (`%s` off): I take @%s's reply above as the "+
-		"decision: %s, and %s it that way. `%s stop` stops it.", config.LabelNeedsDecision, who, lane, verb,
-		config.Slash))
-	return fmt.Sprintf("#%d: @%s answered its question, so it is queued again with the answer", number, who)
+	}, note)
+	queue.SetStateLabel(ctx, number, names, label) // as #3009 did, even when the record changed meanwhile
+	return verb
 }
 
 func goAhead(ctx *hctx.Context, number int, thread *pyjson.Object, names map[string]bool, decision *pyjson.Object) string {
@@ -400,21 +437,107 @@ func DefaultNote(decision *pyjson.Object) string {
 }
 
 // AnswerNote is what a run that carries a person's answer out reads (#3009): the question, its options, and
-// the answer, which is the decision whatever it says.
+// the answer, which is the decision whatever it says. The decision judge's choice (#8630) reads as the
+// judge's, with its reason; a reply that overruled the judge says which choice it overrules.
 func AnswerNote(decision *pyjson.Object) string {
+	options := queue.OptionsOf(decision)
+	if choice := queue.JudgedChoice(decision); choice > 0 && decision.Str("answered_by") == "" {
+		judged := decision.Obj("judged")
+		change := ""
+		if choice <= len(options) {
+			change = ": " + strings.TrimSuffix(options[choice-1].Change, ".") + "."
+		}
+		return fmt.Sprintf("An earlier run stopped to ask the question below, and the decision judge, reading "+
+			"the maintainers' past decisions on questions like it, chose option %d%s Its choice is the decision: "+
+			"carry it out, and do not stop to ask this question again. Say in your report how you carried it out."+
+			"\n\n%s\n\n%s", choice, change, prompts.Data(optionsText(decision), "The question asked, and its options"),
+			prompts.Data(py.OrStr(judged.Get("why"), ""), "The decision judge's reason"))
+	}
 	who := py.OrStr(decision.Get("answered_by"), "a trusted person")
 	answer := py.OrStr(decision.Get("answer"), "")
 	named := ""
-	options := queue.OptionsOf(decision)
 	if n, err := py.Int(strings.Trim(strings.TrimPrefix(py.Lower(py.Strip(answer)), "option"), " .!#")); err == nil &&
 		n >= 1 && n <= len(options) {
 		named = fmt.Sprintf(" It names option %d: %s", n, strings.TrimSuffix(options[n-1].Change, ".")+".")
+	}
+	if overruled := py.MustInt(py.Or(decision.Get("overrules"), 0)); overruled > 0 {
+		named += fmt.Sprintf(" It overrules option %d, which the decision judge chose and an earlier run may have "+
+			"built: where what is on the branch follows that choice and not this answer, change it to follow "+
+			"this answer.", overruled)
 	}
 	return fmt.Sprintf("An earlier run stopped to ask the question below, and @%s answered it. Their answer is "+
 		"the decision, whether it names an option by its number or its words or says something else: carry "+
 		"it out, and do not stop to ask this question again.%s Say in your report how you carried it out.\n\n"+
 		"%s\n\n%s", who, named, prompts.Data(optionsText(decision), "The question asked, and its options"),
 		prompts.Data(answer, "@"+who+"'s answer, the decision"))
+}
+
+// syncJudged keeps a decision the judge made (#8630, `queue.JudgedKey`) open to a person's overruling: a
+// trusted person's reply after it (`reply`, the same as a question's), on the item or its pull request, takes
+// the item up again with the reply as the decision, as a revision of its pull request when it has an open one
+// (an issue's build that opened one), else as the item's own build or revision, on the lane that asked. It
+// waits while a run holds the item, and is forgotten once the item closes, is handed to a person, or its
+// window (`decision_judge.overrule_hours`, its `until`) ends.
+func syncJudged(ctx *hctx.Context, number int, record, judged *pyjson.Object) string {
+	drop := func() {
+		ctx.Store.Update(func(s *pyjson.Object) any {
+			hstate.Item(s, number).Pop(queue.JudgedKey)
+			return nil
+		}, fmt.Sprintf("judged #%d forgotten", number))
+	}
+	thread := ctx.GH.GetIssue(number)
+	names := queue.LabelNames(thread)
+	if !eqStr(thread.Get("state"), "open") || names[config.LabelHumanRequired] {
+		drop()
+		return ""
+	}
+	if until := clock.ParseISOValue(judged.Get("until")); !until.IsZero() && !ctx.Now().Before(until) {
+		drop()
+		return ""
+	}
+	if queue.IsHuman(names) {
+		return "" // people's now: they answer it themselves
+	}
+	found := reply(ctx, number, record, pyjson.New("asked_at", judged.Str("judged_at")), names)
+	if found == nil {
+		return ""
+	}
+	target, targetNames, isPR := number, names, thread.Has("pull_request")
+	if pr := py.MustInt(py.Or(record.Get("pr"), 0)); !isPR && pr != 0 && pr != number {
+		if pull := ctx.GH.GetIssue(pr); eqStr(pull.Get("state"), "open") {
+			target, targetNames, isPR = pr, queue.LabelNames(pull), true
+		}
+	}
+	if config.IsLive(names) || config.IsLive(targetNames) {
+		return "" // a run holds it: the reply overrules once it is delivered
+	}
+	who := py.OrStr(found.Obj("user").Get("login"), "")
+	provider, model := judged.Str("provider"), judged.Str("model")
+	choice := py.MustInt(py.Or(judged.Get("choice"), 0))
+	decision := pyjson.New()
+	for _, key := range []string{"kind", "question", "problem", "options", "default", "why", "provider", "model"} {
+		if judged.Has(key) {
+			decision.Set(key, judged.Get(key))
+		}
+	}
+	decision.Update(pyjson.New("asked_at", judged.Str("asked_at"), "answered_at", clock.ISO(ctx.Now()),
+		"answered_by", who, "answer", py.SliceTo(strings.TrimSpace(py.OrStr(found.Get("body"), "")), queue.QuestionChars),
+		"answer_url", py.OrStr(found.Get("html_url"), ""), "overrules", choice))
+	verb := CarryAnswer(ctx, target, isPR, targetNames, provider,
+		"a person overruled the decision judge, so the lane that asked carries their answer out",
+		func(entry *pyjson.Object) bool {
+			entry.Set(queue.DecisionKey, decision)
+			return true
+		}, fmt.Sprintf("judged #%d overruled", number))
+	drop()
+	where := ""
+	if target != number {
+		where = fmt.Sprintf(" on #%d", target)
+	}
+	ctx.GH.CreateComment(number, fmt.Sprintf("%s (the decision judge's option %d): I take @%s's reply above as "+
+		"the decision instead: %s, and %s it that way%s. `%s stop` stops it.", precedents.OverruledMark, choice,
+		who, laneThatAsked(provider, model), verb, where, config.Slash))
+	return fmt.Sprintf("#%d: @%s overruled the decision judge, so it is queued again with their answer", number, who)
 }
 
 // OlderKey is the state file's field that says `OlderQuestions` has labelled the older stops.

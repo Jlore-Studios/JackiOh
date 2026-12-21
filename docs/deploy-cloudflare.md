@@ -48,7 +48,7 @@ the daily super run tests one commit, and the night bot fixes one commit, instea
 
 The two, like the bots' state branches (`_bot-state`, `_bot-journal`, `_bot-usage`, `_squishy-state`,
 `_squishy-journal`), start with `_` so GitHub lists them first, ahead of the work branches; they were
-`staging` and `production` until #3652, and their rulesets keep those names (`infra/github.tf`).
+`staging` and `production` until #3652, and their rulesets keep those names (`infra/github.json`).
 
 ## 2. How a commit reaches each site
 
@@ -189,7 +189,7 @@ staging -> Run workflow moves it now (to its `sha`, or main's newest green commi
   moves it as ever.
 - `_staging` only moves forward along `main`, to a commit whose merge-queue build or push-to-main CI run passed: a
   candidate it already has is a no-op, and a `_staging` that holds anything `main` does not fails the
-  run. Its ruleset (`infra/github.tf`) refuses deletion and force pushes.
+  run. Its ruleset (`infra/github.json`) refuses deletion and force pushes.
 - The production candidate must be on `_staging` and have a successful push-to-main CI run, and a
   super run in which every gating job passed, on `_staging` (the daily promotion) or on its promotion pull
   request, unless a person merged it with `/skip-super` and a reason.
@@ -221,8 +221,8 @@ staging -> Run workflow moves it now (to its `sha`, or main's newest green commi
 | GitHub secret | `CLOUDFLARE_ANALYTICS_TOKEN`: a custom token with the account's Account Analytics: Read, and Containers: Read so the alert can name each site | `cf-spend.yml` |
 | GitHub secret | `BOT_GITHUB_TOKEN` (already set) | moving `_production` |
 | GitHub secret | `CODE_PEPPER`: both Workers' pepper, the one copy that can be read back (a Worker's secret cannot) | a person setting it on a new Worker, or `mint-code` |
-| `infra/terraform.tfvars` (git ignores it) | `staging_team_emails`: who Access lets into staging | `terraform apply` |
-| `infra/terraform.tfvars` (git ignores it) | `admin_emails`: who Access lets into the dev dashboard, the dev accounts' addresses (R3074000, `apps/admin/README.md`) | `terraform apply` |
+| Cloudflare Zero Trust | who Access lets into staging: the policy `JackiOh staging: the team` (`infra/cloudflare.json` records the policy, not the addresses) | Access |
+| Cloudflare Zero Trust | who Access lets into the dev dashboard, the dev accounts' addresses (R3074000, `apps/admin/README.md`): the policy `JackiOh dev dashboard: the devs` | Access |
 
 Everything else is in the repo: the Workers, their settings that are not secrets (`vars`), the
 container's size and placement in `wrangler.jsonc`; the custom domains, Access and Supabase's
@@ -277,15 +277,15 @@ setting one, run **deploy staging** by hand, or **promote production** with **re
 ### Staging's Access
 
 Staging is behind Cloudflare Access: Zero Trust team `jackioh` (`jackioh.cloudflareaccess.com`), the
-Free plan (up to 50 users), with One-time PIN as the sign-in. `infra/cloudflare.tf` declares the
-Access application `JackiOh staging` on `staging.jackioh.com`, its two policies, the custom domain,
-and the service token `JackiOh staging deploy check` (made on 2026-11-02 for a year), whose pair is
+Free plan (up to 50 users), with One-time PIN as the sign-in. `infra/cloudflare.json` records the
+Access application `JackiOh staging` on `staging.jackioh.com`, its two policies and the custom domain.
+The dashboard holds the service token `JackiOh staging deploy check` (made on 2026-11-02 for a year), whose pair is
 the repository secrets `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET`, for deploy-staging.yml's
 live check and its card statistics' check (`.github/actions/check-stats`).
 
 To let someone else into staging, add their address to the policy `JackiOh staging: the team` (Zero
-Trust -> Access -> Policies) and to `staging_team_emails` in `infra/terraform.tfvars`, or the next
-apply changes the policy back to the file's.
+Trust -> Access -> Policies). `infra/cloudflare.json` leaves the addresses to the dashboard, so
+applying it keeps them.
 
 ### Checking a site
 
@@ -372,7 +372,7 @@ JackiOh-Production.
 - **Staging stopped moving:** the issue "CI: staging promotion failed" names the run. "is not an
   ancestor of" means someone pushed to `_staging` by hand: an admin resets it to a green commit of
   main with `git push --force origin <sha>:staging` (temporarily allowing force pushes in the
-  `staging` ruleset; `terraform -chdir=infra apply` puts the rule back).
+  `staging` ruleset, then putting the rule back as `infra/github.json` has it).
 - **GitHub releases stopped:** the issue "CI: GitHub releases failed" (`releases.yml`, #3632) names
   the failed run. The next run that publishes writes every release the failed ones left out and
   closes it; Actions -> releases -> Run workflow starts one by hand.
@@ -423,7 +423,7 @@ JackiOh-Production.
 - **A promote run fails with "production has diverged":** someone committed to `_production` by
   hand. Compare with `git log --oneline --graph origin/main origin/_production`. An admin can reset it
   with `git push --force origin <green-main-sha>:production` (temporarily allowing force pushes in
-  the `production` ruleset; `terraform -chdir=infra apply` puts the rule back, `infra/README.md`).
+  the `production` ruleset, then putting the rule back as `infra/github.json` has it, `infra/README.md`).
 - **The production issue is missing or doubled:** the next run of promote production (any green
   push to `main` starts one) opens one when none is open and closes all but the oldest.
 - **A merged super run did not merge its pull request:** the run that merges is promote
@@ -513,7 +513,7 @@ Each site has a Supabase project of its own, both in the jlore-studios organizat
 | | Staging | Production |
 | --- | --- | --- |
 | Project | JackiOh-Staging, `exmjdaswedxhnzmpzqrq`: the original project, which production used until the move | JackiOh-Production, `fuzpvmjdejvbjcarypyi`, made on 2026-11-01 |
-| Named in | `apps/web/.env.staging`, `wrangler.jsonc` `env.staging`, `infra/supabase.tf` | `apps/web/.env.production`, `wrangler.jsonc`'s top level, `infra/supabase.tf` |
+| Named in | `apps/web/.env.staging`, `wrangler.jsonc` `env.staging`, `infra/supabase.json` | `apps/web/.env.production`, `wrangler.jsonc`'s top level, `infra/supabase.json` |
 | Card statistics | the development lane's (`gather-production.yml`, each finished day as it closes through `STATS_IMPORT_DATABASE_URL`, R5363000, R5664000) and staging's own games | the same development lane's, filed the same way through `PRODUCTION_STATS_IMPORT_DATABASE_URL`, and players' games (R1933001) |
 | Read by | `db-size.yml` through `STATS_IMPORT_DATABASE_URL` | `winrates-refresh.yml` and `db-size.yml` through `STATS_DATABASE_URL`, the read-only login `stats_reader` |
 
@@ -541,7 +541,7 @@ build:
 2. Deploy the site (deploy-staging.yml, or promote-production.yml). The deploy copies `_stats-<site>`
    into the site's files at `/stats/dev/` and passes `DEV_TOTALS_URL` to its server, which then reads
    the development games from them and the live games from its database, fetching them with no
-   sign-in: staging's Access lets `/stats/dev/` through (R8150006, `infra/cloudflare.tf`), and the
+   sign-in: staging's Access lets `/stats/dev/` through (R8150006, `infra/cloudflare.json`), and the
    deploy fails by name when the files' stamp does not answer so. The files are as fresh as
    the site's last deploy; `wrangler.jsonc` keeps `DEV_TOTALS_URL` empty, which sends nothing, so a
    site with no branch reads its database whole.
@@ -553,7 +553,7 @@ build:
 **Setting up JackiOh-Production** (done on 2026-11-03): Authentication as
 `docs/architecture.md` §10 steps 1 and 2 say (email confirmations, SMTP, the email templates, MFA,
 and each OAuth provider wanted, whose callback is now this project's); the Site URL and Redirect URLs
-are `infra/supabase.tf`'s. Settings live per project, so none comes over with the data. Actions ->
+are `infra/supabase.json`'s. Settings live per project, so none comes over with the data. Actions ->
 cutover, step `production-auth` (the repository secret `SUPABASE_ACCESS_TOKEN`, a personal access
 token), copies staging's to production, first with `dry_run` to list the changes. What the API does
 not hand back, SMTP's password and each provider's client secret among them, it leaves out whole and
@@ -565,7 +565,7 @@ and `STATS_DATABASE_URL` (done on 2026-11-03).
 **Email.** Both projects send their sign-in mail (confirmations, password resets, invites) through
 Resend, from `JackiOh <no-reply@jackioh.com>`, at most 30 an hour each: Supabase's own mailer reaches
 only the project's team, two an hour. Resend's records in the jackioh.com zone, and a DMARC policy
-that only reports, are `infra/cloudflare.tf`'s. Actions -> cutover, step `email` (the repository
+that only reports, are `infra/cloudflare.json`'s. Actions -> cutover, step `email` (the repository
 secrets `RESEND_API_KEY`, a Full access key, and `SUPABASE_ACCESS_TOKEN`) sets both projects' SMTP to
 a sending-only key it makes for the domain, and deletes the one before: run it again to rotate the
 key. Resend's free plan sends 100 a day, of which the daily games' player mail takes at most 50

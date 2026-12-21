@@ -338,10 +338,9 @@ func TestSettle_ItGoesAheadAfterTheBound(t *testing.T) {
 	assertIn(t, "merged it cleanly", lastOf(t, h.gh.BotComments(pr)))
 }
 
-// Precedence: the pull request approved earliest and conflict-free goes first. Of four open ones
+// Precedence: the pull request approved earliest and conflict-free goes first. Of three open ones
 // that overlap the draft, it waits only for #40: #41 conflicts with `main` itself, so it drops
-// out; #42 was never approved; #43 waits for a person (`ready for merge`) with its CI green, so
-// it gives up its precedence; #44 overlaps but does not conflict.
+// out; #42 was never approved; #44 overlaps but does not conflict.
 func TestSettle_TheEarliestApprovedConflictFreePullRequestGoesFirst(t *testing.T) {
 	h := ownReviewHarness(t, nil)
 	pr, _ := ownReviewBuild(t, h, "")
@@ -349,14 +348,6 @@ func TestSettle_TheEarliestApprovedConflictFreePullRequestGoesFirst(t *testing.T
 	settleOther(t, h, 41, "feature/b", map[string]string{"src/game.txt": "rules from #41\n",
 		"README.md": "hello from #41\n"}, true, 2*time.Hour)
 	settleOther(t, h, 42, "feature/c", map[string]string{"src/game.txt": "rules from #42\n"}, false, 0)
-	green := settleOther(t, h, 43, "feature/d", map[string]string{"src/game.txt": "rules from #43\n"}, true,
-		3*time.Hour, config.LabelReady)
-	h.gh.Patch.CheckRuns = func(sha string) []*pyjson.Object {
-		if sha != green {
-			return []*pyjson.Object{}
-		}
-		return rebuildPassing(h.cfg.RequiredChecks)(sha)
-	}
 	settleOther(t, h, 44, "feature/e", map[string]string{"src/game.txt": "rules v2\n", "docs/e.md": "e\n"}, true, time.Hour)
 	fakes.PushBranch(h.origin, h.root, "main", map[string]string{"README.md": "hello from main\n"})
 	_, result := h.night(workFake(map[string]runner.Handler{"review": workReviewer(workApprove)}))
@@ -364,10 +355,10 @@ func TestSettle_TheEarliestApprovedConflictFreePullRequestGoesFirst(t *testing.T
 	for _, p := range pyjson.Objs(dig(t, result, "settle", "pulls")) {
 		byNumber[p.Int("number")] = p
 	}
-	assertEqual(t, len(byNumber), 5)
+	assertEqual(t, len(byNumber), 4)
 	assertEqual(t, byNumber[41].Get("problem"), "it conflicts with `main` itself")
 	assertEqual(t, byNumber[44].Get("conflicts"), []any{})
-	for _, n := range []int{40, 42, 43} {
+	for _, n := range []int{40, 42} {
 		assertEqual(t, byNumber[n].Get("conflicts"), []any{"src/game.txt"}, n)
 	}
 	assertEqual(t, dig(t, settleRecord(t, h, pr), queue.WaitingTurnKey, "behind"), []any{40})
@@ -471,32 +462,6 @@ func TestSettle_AConflictedPullRequestInTheMergeQueueIsTakenOutAndItsConflictRes
 	assertNotIn(t, config.LabelMerging, h.gh.LabelNames(30))
 	assertIn(t, config.LabelRevise, h.gh.LabelNames(30))
 	assertEqual(t, crossStr(t, h.ctx.Store.Load(), "items", "30", "source"), "conflict")
-}
-
-// A pull request a person merges gives up its lane's ownership once its CI is green, and only
-// then: its merge owner's claim goes (`merge_owner_gave_up` keeps whose it was), so a conflict
-// later goes to the item's owner.
-func TestSettle_APersonMergedPullRequestGivesUpOwnershipOnceItsCIIsGreen(t *testing.T) {
-	h := ownReviewHarness(t, nil)
-	settleConflicted(t, h, config.LabelReady)
-	h.gh.Threads.Item(30).Set("mergeable_state", "clean")
-	assertEqual(t, sweep.PersonMerges(h.ctx, h.ctx.Now()), []string{}) // CI not green yet: it keeps it
-	assertEqual(t, settleRecord(t, h, 30).Get("merge_owner"), "agy")
-	h.gh.Patch.CheckRuns = rebuildPassing(h.cfg.RequiredChecks)
-	assertEqual(t, sweep.PersonMerges(h.ctx, h.ctx.Now()),
-		[]string{"#30: green and waiting for a person to merge it, so `agy` gives up its claim on it"})
-	record := settleRecord(t, h, 30)
-	assertNotIn(t, "merge_owner", record)
-	assertEqual(t, []any{dig(t, record, queue.GaveUpKey, "sha"), dig(t, record, queue.GaveUpKey, "provider")},
-		[]any{"abc", "agy"})
-	h.gh.Threads.Item(30).Set("mergeable_state", "dirty")
-	notes := plan.Housekeeping(h.ctx, h.ctx.Store.Load())
-	assertIn(t, "queued #30: it conflicts with main", notes)
-	assertEqual(t, queue.OwnerOf(h.ctx.Store.Load(), 30), "muse")
-	h2 := ownReviewHarness(t, nil)
-	settleConflicted(t, h2)
-	h2.gh.Patch.CheckRuns = rebuildPassing(h2.cfg.RequiredChecks)
-	assertEqual(t, sweep.PersonMerges(h2.ctx, h2.ctx.Now()), []string{})
 }
 
 // settleMergirafRepo is a repository whose `feature` branch and `main` both changed `app.ts`

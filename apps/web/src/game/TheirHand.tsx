@@ -6,7 +6,7 @@
 // R1834004: the cards are the opponent's, so they wear that seat's loadout where the board carries one
 // (game/wearer.ts), faces and backs alike, as they did in their hand.
 
-import { useContext, useState, type CSSProperties, type ReactElement } from "react";
+import { useContext, useMemo, useState, type CSSProperties, type ReactElement } from "react";
 
 import type { CardView, PlayerView } from "@jackioh/shared";
 
@@ -18,7 +18,7 @@ import { cardsWord } from "./countWords.ts";
 import { listedFace } from "./faces.ts";
 import { revealTestid } from "./reveal.ts";
 import { useSeatDeckCosmetics, useTheirLoadout } from "./wearer.ts";
-import { t } from "../i18n/i18n.ts";
+import { getLocale, t, useLocale, type Locale } from "../i18n/i18n.ts";
 import "./reveal.css";
 
 /** R434: what the section and the dialog are called. */
@@ -30,8 +30,15 @@ const THEIR_HAND_ORDER = "As held";
 export type TheirHandProps = { view: PlayerView; cards: readonly CardView[] };
 
 /** Each card's face in play (faces.ts), or a back (`back`) for a card the view names by the sentinel alone. */
-export function theirHandEntries(lookup: CardLookup | null, view: PlayerView, cards: readonly CardView[], back?: string): CardListEntry[] {
-  return cards.map((card) => ({ key: card.instanceId, face: listedFace(lookup, view, card), ...(back === undefined ? {} : { back }) }));
+export function theirHandEntries(
+  lookup: CardLookup | null,
+  view: PlayerView,
+  cards: readonly CardView[],
+  back?: string,
+  /** The reader's language (R711000); the ambient one when the caller leaves it out. */
+  locale: Locale = getLocale(),
+): CardListEntry[] {
+  return cards.map((card) => ({ key: card.instanceId, face: listedFace(lookup, view, card, locale), ...(back === undefined ? {} : { back }) }));
 }
 
 /** R1834004: the card back the opponent's seat wears, absent for the default (a back names no card, B16). */
@@ -86,7 +93,10 @@ function TheirCard({
 /** R434: the result panel's "Their hand", every card a face that opens large. */
 export function TheirHand({ view, cards }: TheirHandProps): ReactElement {
   const lookup = useContext(CatalogContext);
-  const entries = theirHandEntries(lookup, view, cards);
+  // A language change rebuilds the faces, as CardFace's labels redraw (R711000).
+  const locale = useLocale();
+  // #8678: the row's faces memoized on what they draw: a re-render with the same hand builds no face.
+  const entries = useMemo(() => theirHandEntries(lookup, view, cards, undefined, locale), [lookup, view, cards, locale]);
   const back = useTheirBack(view);
   const theirs = useTheirLoadout(view.opponent.player);
   return (
@@ -115,6 +125,11 @@ export function TheirHandButton({ view, cards }: TheirHandProps): ReactElement |
   const [open, setOpen] = useState(false);
   const back = useTheirBack(view);
   const theirs = useTheirLoadout(view.opponent.player);
+  // A language change rebuilds the faces, as CardFace's labels redraw (R711000).
+  const locale = useLocale();
+  // #8678: the dialog's faces memoized on what they draw, as the row's are: opening, closing and
+  // reopening the dialog with the same hand builds no face. Only `back` differs from the row's entries.
+  const entries = useMemo(() => theirHandEntries(lookup, view, cards, back, locale), [lookup, view, cards, back, locale]);
   if (cards.length === 0) return null;
   return (
     <>
@@ -134,7 +149,7 @@ export function TheirHandButton({ view, cards }: TheirHandProps): ReactElement |
         <TheirCopy loadout={theirs}>
           <CardListSheet
             title={t(THEIR_HAND_TITLE)}
-            entries={theirHandEntries(lookup, view, cards, back)}
+            entries={entries}
             order={t(THEIR_HAND_ORDER)}
             onClose={() => {
               setOpen(false);

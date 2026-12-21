@@ -12,6 +12,8 @@
 //!    graph: a change runs every `rust-test` group that tests its crate or one built on it, and no
 //!    other; so does a file included, or read at run time (a literal joined to a root or the crate's
 //!    manifest directory, #5723), from outside its crate's directory;
+//!  - CI scope, db (#8554): every file under `crates/server/src` that runs SQL through sqlx turns on
+//!    `db_store`, the store suite against Postgres;
 //!  - CI scope, e2e (#4219): `crates/tools/src/replay.rs`, outside its `#[cfg(test)]` items, names no
 //!    other module of the crate, since e2e runs only `replay` and `catalog-version`;
 //!  - Daily: every `#[ignore]` under `crates/` reads `#[ignore = "daily: <why>"]`;
@@ -89,6 +91,9 @@
 //!    `AI_CATCHES` entry for its `fn` naming the counting call its handler makes (CLAUDE.md rule 15).
 //!  - One-shot drivers (#8030): every plain one-shot `Command::new(BIN)` under `crates/tools/tests`
 //!    calls the shared `support::jackioh` runner instead of spelling out its own launch (CLAUDE.md rule 15).
+//!  - Chrome pin (#8652, follow-up to #8639): each `e2e/cypress.config.ts` pin comment names every
+//!    `BROKEN_CHROME_MAJORS` major as `Chrome <major>`, and no other major, so the reasons move with
+//!    the list instead of going stale again (CLAUDE.md rule 15).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -1727,6 +1732,82 @@ pub fn after() {
 }
 "#;
     assert_eq!(module_paths_outside_tests(text), [1, 5, 6, 24]);
+}
+
+/// True for a source that runs SQL through sqlx: a `sqlx::query*`, `sqlx::raw_sql` or
+/// `sqlx::Executor` path, or a `use sqlx::…;` that imports one of them.
+fn runs_sqlx_sql(text: &str) -> bool {
+    let named = |word: &str| word.starts_with("query") || word == "raw_sql" || word == "Executor";
+    if ["sqlx::query", "sqlx::raw_sql", "sqlx::Executor"]
+        .iter()
+        .any(|path| text.contains(path))
+    {
+        return true;
+    }
+    text.match_indices("use sqlx::").any(|(at, _)| {
+        let rest = &text[at..];
+        let statement = &rest[..rest.find(';').unwrap_or(rest.len())];
+        statement
+            .split(|c: char| !(c.is_alphanumeric() || c == '_'))
+            .any(named)
+    })
+}
+
+#[test]
+fn ci_scope_runs_the_store_suite_for_every_server_source_with_sql() {
+    let root = repo();
+    let mut files = Vec::new();
+    rust_sources(&root.join("crates/server/src"), &mut files);
+    files.sort();
+    let mut found: Vec<String> = Vec::new();
+    let mut missed: Vec<String> = Vec::new();
+    for file in files {
+        let Ok(text) = fs::read_to_string(&file) else {
+            continue;
+        };
+        if !runs_sqlx_sql(&text) {
+            continue;
+        }
+        let relative = fold(file.strip_prefix(&root).unwrap_or(&file)).unwrap_or_default();
+        let on = scope_lines(&[(relative.as_str(), "x\n")]);
+        if !on.iter().any(|(name, on)| *on && name == "db_store") {
+            missed.push(relative.clone());
+        }
+        found.push(relative);
+    }
+    for expected in ["crates/server/src/db/pg.rs", "crates/server/src/bot_api/store.rs"] {
+        assert!(
+            found.iter().any(|path| path == expected),
+            "the scan found no SQL in {expected}: {found:?}"
+        );
+    }
+    assert!(
+        missed.is_empty(),
+        "these server sources run SQL on Postgres, but scripts/ci-scope.sh leaves db_store off for them, so a pull request that changes their SQL never runs the store suite (#8554): add each to the db block's db_store case: {missed:#?}"
+    );
+}
+
+#[test]
+fn ci_scope_sql_scan_finds_each_way_to_run_sql() {
+    for text in [
+        "sqlx::query(\"delete from t\")",
+        "sqlx::query_as::<_, Row>(SQL)",
+        "sqlx::query_scalar(SQL)",
+        "sqlx::raw_sql(SQL)",
+        "sqlx::Executor::execute(&mut *conn, SQL)",
+        "use sqlx::query;",
+        "use sqlx::{\n    Row,\n    query_as,\n};",
+        "use sqlx::{Connection, Executor};",
+    ] {
+        assert!(runs_sqlx_sql(text), "{text}");
+    }
+    for text in [
+        "use sqlx::Row;\nuse sqlx::postgres::PgRow;",
+        "let pool = sqlx::postgres::PgPoolOptions::new();",
+        "fn parse_query(query: &str) {}",
+    ] {
+        assert!(!runs_sqlx_sql(text), "{text}");
+    }
 }
 
 fn ignored_without_a_daily_reason(text: &str) -> Vec<usize> {
@@ -10467,6 +10548,225 @@ const START_FIXTURES: [StartFixture; 2] = [
     assert!(gaps[0].contains("not one"), "{gaps:?}");
 }
 
+/// #8559: each `fn with_drawn_<shape>(` in `crates/tools/src/fuzz.rs`, in order.
+fn drawn_gate_shapes(source: &str) -> Vec<String> {
+    source
+        .split("fn with_drawn_")
+        .skip(1)
+        .filter_map(|rest| rest.split_once('(').map(|(shape, _)| shape.to_string()))
+        .filter(|shape| !shape.is_empty() && shape.chars().all(|ch| ch.is_ascii_alphanumeric() || ch == '_'))
+        .collect()
+}
+
+/// #8559: `GATE_SHAPE_FIXTURES`' rows in `crates/tools/src/golden.rs`: each shape and its fixtures' labels.
+fn gate_shape_rows(source: &str) -> Vec<(String, Vec<String>)> {
+    let Some(table) = source.split("const GATE_SHAPE_FIXTURES").nth(1) else {
+        return Vec::new();
+    };
+    let Some(array) = table.split("= [").nth(1) else {
+        return Vec::new();
+    };
+    let array = array.split("];").next().unwrap_or("");
+    array
+        .split("]),")
+        .filter_map(|row| {
+            let mut quoted = row.split('"').skip(1).step_by(2).map(str::to_string);
+            let shape = quoted.next()?;
+            Some((shape, quoted.collect()))
+        })
+        .collect()
+}
+
+/// #8559: the labels `golden check` prints: `report_fixture("<label>"`, `START_FIXTURE_LABELS` and
+/// `("<label>", check_…)`.
+fn golden_check_labels(source: &str) -> Vec<String> {
+    let mut labels: Vec<String> = source
+        .split("report_fixture(\"")
+        .skip(1)
+        .filter_map(|rest| rest.split_once('"').map(|(label, _)| label.to_string()))
+        .collect();
+    labels.extend(start_fixture_labels(source));
+    labels.extend(source.split("(\"").skip(1).filter_map(|rest| {
+        let (label, after) = rest.split_once('"')?;
+        after
+            .trim_start()
+            .strip_prefix(',')?
+            .trim_start()
+            .starts_with("check_")
+            .then(|| label.to_string())
+    }));
+    labels
+}
+
+/// #8559: the gate shapes that come from no `with_drawn_*`: the Duos wave.
+const UNDRAWN_GATE_SHAPES: [&str; 1] = ["duos"];
+
+/// #8559: each gate shape without exactly one row, each row for no shape, naming no fixture, or naming one
+/// `golden check` does not fold or `crates/tools/tests/golden.rs` does not assert.
+fn gate_shape_gaps(
+    drawn: &[&str],
+    rows: &[(String, Vec<String>)],
+    checked: &[&str],
+    tests: &str,
+) -> Vec<String> {
+    let mut gaps = Vec::new();
+    let played: Vec<&str> = drawn.iter().chain(UNDRAWN_GATE_SHAPES.iter()).copied().collect();
+    for shape in &played {
+        match rows.iter().filter(|(row, _)| row == shape).count() {
+            1 => {}
+            0 => gaps.push(format!(
+                "the gate plays shape `{shape}` but `GATE_SHAPE_FIXTURES` (crates/tools/src/golden.rs) holds no row for it, so it runs with no golden pin (#8559)"
+            )),
+            n => gaps.push(format!(
+                "shape `{shape}` holds {n} rows in `GATE_SHAPE_FIXTURES` (crates/tools/src/golden.rs), not one (#8559)"
+            )),
+        }
+    }
+    for (shape, labels) in rows {
+        if !played.contains(&shape.as_str()) {
+            gaps.push(format!(
+                "`GATE_SHAPE_FIXTURES` names shape `{shape}`, which no `fn with_drawn_{shape}` in crates/tools/src/fuzz.rs draws (#8559)"
+            ));
+        }
+        if labels.is_empty() {
+            gaps.push(format!(
+                "shape `{shape}` names no fixture in `GATE_SHAPE_FIXTURES` (#8559)"
+            ));
+        }
+        for label in labels {
+            if !checked.contains(&label.as_str()) {
+                gaps.push(format!(
+                    "shape `{shape}`'s fixture `{label}` is not one `golden check` folds (crates/tools/src/golden.rs) (#8559)"
+                ));
+            }
+            let row = format!("label: \"{label}\"");
+            let line = format!("\"{label} fixture: folds to");
+            if !tests.contains(&row) && !tests.contains(&line) {
+                gaps.push(format!(
+                    "shape `{shape}`'s fixture `{label}` is asserted by no test in crates/tools/tests/golden.rs (#8559)"
+                ));
+            }
+        }
+    }
+    gaps
+}
+
+#[test]
+fn every_gate_shape_holds_a_golden_fixture() {
+    let fuzz = fs::read_to_string(repo().join("crates/tools/src/fuzz.rs")).expect("crates/tools/src/fuzz.rs");
+    let golden =
+        fs::read_to_string(repo().join("crates/tools/src/golden.rs")).expect("crates/tools/src/golden.rs");
+    let tests = fs::read_to_string(repo().join("crates/tools/tests/golden.rs"))
+        .expect("crates/tools/tests/golden.rs");
+    let drawn = drawn_gate_shapes(&fuzz);
+    assert!(
+        drawn.len() >= 3,
+        "the gate's `GameSetup::with_drawn_*` draws moved out of crates/tools/src/fuzz.rs: update `drawn_gate_shapes` ({drawn:?})"
+    );
+    let rows = gate_shape_rows(&golden);
+    assert!(
+        !rows.is_empty(),
+        "`GATE_SHAPE_FIXTURES` moved out of crates/tools/src/golden.rs: update `gate_shape_rows`"
+    );
+    let checked = golden_check_labels(&golden);
+    let drawn: Vec<&str> = drawn.iter().map(String::as_str).collect();
+    let checked: Vec<&str> = checked.iter().map(String::as_str).collect();
+    let gaps = gate_shape_gaps(&drawn, &rows, &checked, &tests);
+    assert!(
+        gaps.is_empty(),
+        "a fuzz gate shape with no golden fixture: each `with_drawn_*` and the Duos wave hold one `GATE_SHAPE_FIXTURES` row naming fixtures `golden check` folds and a test asserts (#8559): {gaps:#?}"
+    );
+}
+
+#[test]
+fn the_gate_shape_scan_finds_each_gap() {
+    let fuzz = "\
+    fn with_drawn_start(self) -> GameSetup {
+    fn with_drawn_endings(self) -> GameSetup {
+    // a with_drawn_ in a comment names no fn
+";
+    assert_eq!(drawn_gate_shapes(fuzz), ["start", "endings"]);
+    let golden = "\
+const GATE_SHAPE_FIXTURES: [(&str, &[&str]); 3] = [
+    (\"start\", &[\"dealt\", \"run-start\"]),
+    (\"endings\", &[\"endings\"]),
+    (\"duos\", &[\"duos\"]),
+];
+const START_FIXTURE_LABELS: [&str; 1] = [
+    \"dealt\",
+];
+fn check_shape_fixtures() -> [(&'static str, Result<String, String>); 1] {
+    [(\"endings\", check_endings())]
+}
+    report_fixture(\"duos\", &duos);
+    report_fixture(\"run-start\", &run_start);
+";
+    let rows = gate_shape_rows(golden);
+    assert_eq!(rows.len(), 3, "{rows:?}");
+    assert_eq!(
+        rows[0],
+        (
+            "start".to_string(),
+            vec!["dealt".to_string(), "run-start".to_string()]
+        )
+    );
+    let mut checked = golden_check_labels(golden);
+    checked.sort();
+    assert_eq!(checked, ["dealt", "duos", "endings", "run-start"]);
+    let checked: Vec<&str> = checked.iter().map(String::as_str).collect();
+    let tests = "\
+        label: \"dealt\",
+        \"run-start fixture: folds to {RUN_START_HASH}\"
+        \"endings fixture: folds to {ENDINGS_HASH}\"
+        \"duos fixture: folds to {DUOS_HASH}\"
+";
+    let drawn = ["start", "endings"];
+    assert!(gate_shape_gaps(&drawn, &rows, &checked, tests).is_empty());
+    // A new draw with no row.
+    let gaps = gate_shape_gaps(&["start", "endings", "weather"], &rows, &checked, tests);
+    assert_eq!(gaps.len(), 1, "{gaps:?}");
+    assert!(
+        gaps[0].contains("`weather`") && gaps[0].contains("no row"),
+        "{gaps:?}"
+    );
+    // A draw removed while its row stays.
+    let gaps = gate_shape_gaps(&["start"], &rows, &checked, tests);
+    assert_eq!(gaps.len(), 1, "{gaps:?}");
+    assert!(
+        gaps[0].contains("`endings`") && gaps[0].contains("no `fn with_drawn_endings`"),
+        "{gaps:?}"
+    );
+    // The Duos wave's row removed.
+    let gaps = gate_shape_gaps(&drawn, &rows[..2], &checked, tests);
+    assert_eq!(gaps.len(), 1, "{gaps:?}");
+    assert!(gaps[0].contains("`duos`"), "{gaps:?}");
+    // A fixture `golden check` no longer folds.
+    let gaps = gate_shape_gaps(&drawn, &rows, &["dealt", "duos", "run-start"], tests);
+    assert_eq!(gaps.len(), 1, "{gaps:?}");
+    assert!(
+        gaps[0].contains("`endings`") && gaps[0].contains("golden check"),
+        "{gaps:?}"
+    );
+    // A fixture no test asserts.
+    let gaps = gate_shape_gaps(&drawn, &rows, &checked, "label: \"dealt\",");
+    assert_eq!(gaps.len(), 3, "{gaps:?}");
+    assert!(gaps.iter().all(|gap| gap.contains("no test")), "{gaps:?}");
+    // A row naming no fixture, and a shape wired twice.
+    let bare = vec![
+        ("start".to_string(), Vec::new()),
+        ("endings".to_string(), vec!["endings".to_string()]),
+        ("endings".to_string(), vec!["endings".to_string()]),
+        ("duos".to_string(), vec!["duos".to_string()]),
+    ];
+    let gaps = gate_shape_gaps(&drawn, &bare, &checked, tests);
+    assert_eq!(gaps.len(), 2, "{gaps:?}");
+    assert!(
+        gaps.iter().any(|gap| gap.contains("names no fixture")),
+        "{gaps:?}"
+    );
+    assert!(gaps.iter().any(|gap| gap.contains("2 rows")), "{gaps:?}");
+}
+
 /// Whether `statement` passes a non-literal path to a singular `.arg(`: the arena `--out`
 /// (`agent.rs`'s `zero_skill_hashes` passes `out: &Path`), beyond the literal args a one-shot
 /// `support::jackioh` call takes. A `//` comment aside.
@@ -10687,4 +10987,153 @@ fn oneshot_the_scan_flags_a_plain_driver_and_passes_each_carve_out() {
     // The filename carve-outs stay silent.
     assert!(oneshot_plain_drivers("crates/tools/tests/acceptance.rs", &plain).is_empty());
     assert!(oneshot_plain_drivers("crates/tools/tests/support.rs", &plain).is_empty());
+}
+
+/// The pin comments' drift (#8652, follow-up to #8639): `cypress.config.ts` once gave Chrome 155's
+/// network-service crash as the reason `chrome` is pinned after the pin had moved to 158 and 159.
+/// Each `setupNodeEvents` block above a `pinChrome(` call must name every major
+/// `e2e/support/chrome-pin.ts` lists in `BROKEN_CHROME_MAJORS` as `Chrome <major>`, and no other
+/// major, so the reasons move with the list. The pinned milestone never matches: the comments write
+/// it `Chrome for Testing <milestone>`, without `Chrome <major>`.
+fn broken_chrome_majors(pin_source: &str) -> Vec<u32> {
+    let decl = pin_source
+        .find("BROKEN_CHROME_MAJORS")
+        .expect("chrome-pin.ts declares BROKEN_CHROME_MAJORS");
+    let assigned = &pin_source[decl..];
+    let assigned = &assigned[assigned
+        .find('=')
+        .expect("BROKEN_CHROME_MAJORS assigns its majors")
+        + 1..];
+    let listed = assigned
+        .trim_start()
+        .strip_prefix('[')
+        .expect("BROKEN_CHROME_MAJORS lists its majors in [...]");
+    let close = listed.find(']').expect("BROKEN_CHROME_MAJORS closes its list");
+    listed[..close]
+        .split(',')
+        .map(|entry| {
+            entry
+                .trim()
+                .parse::<u32>()
+                .expect("each BROKEN_CHROME_MAJORS entry is a major")
+        })
+        .collect()
+}
+
+/// The `//` comment lines sitting directly above each `pinChrome(` call in `config`, in file order.
+fn chrome_pin_comment_blocks(config: &str) -> Vec<String> {
+    let lines: Vec<&str> = config.lines().collect();
+    let mut blocks = Vec::new();
+    for (index, line) in lines.iter().enumerate() {
+        if !line.contains("pinChrome(") {
+            continue;
+        }
+        let mut block = Vec::new();
+        let mut at = index;
+        while at > 0 {
+            at -= 1;
+            let trimmed = lines[at].trim_start();
+            if !trimmed.starts_with("//") {
+                break;
+            }
+            block.push(trimmed);
+        }
+        block.reverse();
+        blocks.push(block.join("\n"));
+    }
+    blocks
+}
+
+/// The majors a pin comment gives as pin reasons: each `Chrome <three-digit major>` it names.
+fn chrome_pin_named_majors(block: &str) -> Vec<u32> {
+    let mut named = Vec::new();
+    let mut search = 0;
+    while let Some(found) = block[search..].find("Chrome ") {
+        let rest = &block[search + found + "Chrome ".len()..];
+        let digits: String = rest.chars().take_while(|c| c.is_ascii_digit()).collect();
+        if digits.len() == 3
+            && let Ok(major) = digits.parse::<u32>()
+            && !named.contains(&major)
+        {
+            named.push(major);
+        }
+        search += found + "Chrome ".len();
+    }
+    named.sort_unstable();
+    named
+}
+
+/// Every way `config`'s pin comments disagree with `broken`: the wrong block count, a listed major a
+/// block does not name, or a major a block names that the list does not hold.
+fn chrome_pin_comment_problems(config: &str, broken: &[u32]) -> Vec<String> {
+    let mut want = broken.to_vec();
+    want.sort_unstable();
+    let mut problems = Vec::new();
+    let blocks = chrome_pin_comment_blocks(config);
+    if blocks.len() != 2 {
+        problems.push(format!(
+            "found {} `pinChrome(` pin comments, want 2 (the e2e and component `setupNodeEvents` blocks)",
+            blocks.len()
+        ));
+    }
+    for (n, block) in blocks.iter().enumerate() {
+        let named = chrome_pin_named_majors(block);
+        if named != want {
+            problems.push(format!(
+                "pin comment {} names Chrome majors {named:?} as pin reasons, but BROKEN_CHROME_MAJORS is {want:?}",
+                n + 1
+            ));
+        }
+    }
+    problems
+}
+
+#[test]
+fn e2e_chrome_pin_comments_name_every_broken_major() {
+    let root = repo();
+    let pin_source = fs::read_to_string(root.join("e2e/support/chrome-pin.ts")).expect("chrome-pin.ts");
+    let broken = broken_chrome_majors(&pin_source);
+    let config = fs::read_to_string(root.join("e2e/cypress.config.ts")).expect("cypress.config.ts");
+    let problems = chrome_pin_comment_problems(&config, &broken);
+    assert!(
+        problems.is_empty(),
+        "the pin comments drifted from BROKEN_CHROME_MAJORS (#8652): {problems:?}"
+    );
+}
+
+#[test]
+fn e2e_chrome_pin_comment_scan_finds_a_stale_wording_and_passes_a_true_one() {
+    let broken = broken_chrome_majors("export const BROKEN_CHROME_MAJORS: readonly number[] = [158, 159];\n");
+    assert_eq!(broken.as_slice(), [158, 159]);
+    // The pre-#8652 wording: 155 given as a reason, 159 missing, in both blocks.
+    let stale = "      // Chrome 155's network service dies under Cypress's DevTools interception and Chrome 158 fails every spec\n\
+        // at its start, so on CI `chrome` is Chrome for Testing 154 (support/chrome-pin.ts).\n\
+        config.browsers = await pinChrome(config.browsers, root);\n\
+        // Same Chrome 155 network-service crash as the e2e block above: component specs fetch\n\
+        // Vite modules through the same DevTools interception, and Chrome 158 fails them at their start\n\
+        // the same way, so `chrome` is pinned the same way (support/chrome-pin.ts).\n\
+        config.browsers = await pinChrome(config.browsers, root);\n";
+    let problems = chrome_pin_comment_problems(stale, &broken);
+    assert_eq!(
+        problems.len(),
+        2,
+        "the stale wording names 155 and misses 159 in both blocks: {problems:?}"
+    );
+    // The #8652 wording: 158 and 159 as the reasons, 155 gone, the milestone untouched.
+    let fresh = "      // Chrome 158 and Chrome 159 fail every spec at their start under Cypress's DevTools interception,\n\
+        // so on CI `chrome` is Chrome for Testing 154 (support/chrome-pin.ts).\n\
+        config.browsers = await pinChrome(config.browsers, root);\n\
+        // Same Chrome 158 and Chrome 159 failure as the e2e block above: component specs fetch\n\
+        // Vite modules through the same DevTools interception and fail at their start\n\
+        // the same way, so `chrome` is pinned the same way (support/chrome-pin.ts).\n\
+        config.browsers = await pinChrome(config.browsers, root);\n";
+    assert!(
+        chrome_pin_comment_problems(fresh, &broken).is_empty(),
+        "the #8652 wording names exactly the listed majors"
+    );
+    // A config that lost a pin block says so, rather than passing on the one that is left.
+    assert_eq!(
+        chrome_pin_comment_problems("config.browsers = browsers;\n", &broken).len(),
+        1
+    );
 }

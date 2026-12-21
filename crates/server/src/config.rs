@@ -1412,6 +1412,9 @@ pub const NEWS_POST_SUMMARY_MAX_CHARS: usize = 400;
 pub const ADMIN_DAILY_BUILD_INTERVAL_SECONDS: i64 = 3600;
 /// R6026000: the UTC days each build rebuilds, today and the ones before it; an older row is final.
 pub const ADMIN_DAILY_OPEN_DAYS: i64 = 2;
+/// R6026000: the most older days a boot builds that no pass built (a day with no figures), newest first; the
+/// rest wait for a later boot, so a fresh database does not build `ADMIN_DAILY_DAYS_MAX` days at once.
+pub const ADMIN_DAILY_BACKFILL_MAX: usize = 7;
 /// R6026000: the most days `GET /api/admin/stats/daily` answers (its default), and how far back a rebuild
 /// reaches, today included.
 pub const ADMIN_DAILY_DAYS_MAX: i64 = 90;

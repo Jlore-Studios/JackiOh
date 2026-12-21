@@ -22,7 +22,6 @@ import type { CardView, PlayerId, PlayerView, RevealedHandCard } from "@jackioh/
 import { BadgeBubble } from "./badgeBubble.tsx";
 import Card, { isSelected } from "./Card.tsx";
 import { useSetHoveredHandCard } from "./hoveredHandCard.tsx";
-import HandHints from "./HandHints.tsx";
 import type { HandHint, HintView } from "./handHints.ts";
 import { testid, type AnimatingMap, type ClickTarget, type Highlight, type Side } from "./contract.ts";
 import { useLanding } from "./drag/landing.ts";
@@ -207,7 +206,10 @@ export default function Hand(props: HandProps): ReactElement {
             highlight={props.highlight}
             animating={props.animating}
             onClick={props.onClick}
-            hintRow={yours && view !== undefined ? <HandHints card={card} view={hintView} hints={props.hints} /> : undefined}
+            // #8624: the card feeds the face it already computed into the row (Card.tsx), so the
+            // row crosses the face model nothing on its own.
+            hintView={yours && view !== undefined ? hintView : undefined}
+            hints={yours && view !== undefined ? props.hints : undefined}
           />
         </div>
       );

@@ -336,14 +336,13 @@ func (x *Deliverer) reviewerSetUp(votes *pyjson.Object, difficulty string) bool 
 }
 
 // Carried is Deliverer._carried: the issue's labels its pull request starts with, approved or a draft: its
-// difficulty, so the same models revise and review it, its priority tier (#90), `person merges` (#839) and
-// `origin: suggestion` (#8575).
+// difficulty, so the same models revise and review it, its priority tier (#90) and `origin: suggestion`
+// (#8575).
 func (x *Deliverer) Carried(issue int) []string {
 	out := []string{}
 	for _, name := range sortedKeys(x.Labels(issue)) {
 		lowered := strings.ToLower(name)
-		if config.DifficultyLabels.Has(lowered) || isPriorityTier(lowered) || lowered == config.LabelPersonMerges ||
-			lowered == config.LabelOriginSuggestion {
+		if config.DifficultyLabels.Has(lowered) || isPriorityTier(lowered) || lowered == config.LabelOriginSuggestion {
 			out = append(out, name)
 		}
 	}
