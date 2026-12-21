@@ -49901,24 +49901,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
         "built_by": "claude-6",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-6",
-            "run": "50837036187",
-            "tier": "strong"
-          }
-        ],
-        "sha": "de96f06617ca0e8e70dcc8d10afe9ed8eb102a1b",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "31edc1096e62692cc31987e9ca696295dfce8b23",
+        "tiers": {}
       }
     },
     "8684": {
