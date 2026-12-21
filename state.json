@@ -45939,11 +45939,11 @@
       "action": "build",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-21T05:42:58Z",
+        "at": "2026-12-21T07:33:05Z",
         "difficulty": "hard",
-        "provider": "muse-2",
-        "tier": "medium",
-        "why": "Rule 2 (The AI: its decisions or its search) decides it: the fix folds hold_back into mulligan_keep_curved in crates/ai/src/"
+        "provider": "claude-4",
+        "tier": "strong",
+        "why": "Rule 2 (The AI: its decisions or its search) decides it: the change folds the hold lists into mulligan_keep_curved in crates/ai/src/mulligan.rs and candidates.rs; spec next confirms R8583000 is the ruling id"
       },
       "failures": 0,
       "forced": false,
