@@ -47096,6 +47096,13 @@
     "8617": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-21T09:00:38Z",
+        "difficulty": "hard",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "Rule 2 (The AI: its decisions or its search) decides it: the issue charges slow AI probes across crates/ai/src/config.rs, evaluate.rs, search.rs and simulate.rs."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
