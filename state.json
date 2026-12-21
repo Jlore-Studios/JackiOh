@@ -70186,40 +70186,16 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "8536": {
-        "at": "2026-12-21T00:21:14Z",
-        "why": "Approved because the Rust defined-once table at crates/tools/tests/acceptance.rs:2212 covers only Rust trees while the #8493 browser homes at e2e/README.md:287 have no holding test after the twin one-day dedup passes #8455 and #8533, and upkeep is one table row per new family."
-      },
-      "8537": {
-        "at": "2026-12-21T00:21:19Z",
-        "why": "Approved because the smoke floor at crates/tools/tests/perf.rs:78 checks maxForecastAttacks for 1v1 but only the duos total while perf.rs:1581 prints no duos maximum and the corpus holds a single coop record, so one counter plus one assertion completes the guard."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-19T22:42:15Z",
-      "2026-12-19T22:42:15Z",
-      "2026-12-19T22:42:15Z",
-      "2026-12-19T22:45:52Z",
-      "2026-12-19T22:45:52Z",
-      "2026-12-19T22:45:52Z",
-      "2026-12-19T22:46:58Z",
-      "2026-12-19T22:46:58Z",
-      "2026-12-19T22:46:58Z",
-      "2026-12-19T22:52:32Z",
-      "2026-12-19T22:52:32Z",
-      "2026-12-19T22:52:32Z",
-      "2026-12-19T22:52:32Z",
-      "2026-12-19T22:53:45Z",
-      "2026-12-19T22:53:45Z",
-      "2026-12-19T22:53:45Z",
-      "2026-12-19T22:53:45Z",
       "2026-12-20T12:43:49Z",
       "2026-12-20T12:43:49Z",
       "2026-12-20T13:32:16Z",
       "2026-12-20T13:32:16Z",
       "2026-12-20T13:42:00Z",
-      "2026-12-20T13:42:00Z"
+      "2026-12-20T13:42:00Z",
+      "2026-12-21T00:21:21Z",
+      "2026-12-21T00:21:21Z"
     ],
     "decided": [
       {
