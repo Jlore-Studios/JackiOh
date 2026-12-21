@@ -50702,6 +50702,8 @@
       }
     },
     "8692": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-21T15:49:08Z",
@@ -50715,8 +50717,11 @@
         "trail": "- Spec check is still compiling the tools crate, so I'll let it finish and report when it lands. Everything else is green: the 10 new count tests pass, typecheck and eslint are clean, and all touched-component suites pass unmodified.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the board's leftover per-render face crossings memoize on what they draw\"} -->\n- Every board-adjacent surface now builds a card's face once per change instead of on every render, with no visual, wording, or behavior change. The listed sites follow their file's nearest precedent: `PickerTitle` and `WaitingCard` switch to `useLiveFace` ([Prompt.tsx](/home/runner/work/_temp/work/i\u2026\n- How I proved it: the 10 new cases ran red on main first (9 failed; before counts were 3 live calls on a mulligan re-render, 2 card calls on a market re-render, 1 glitch call for a non-glitched offer, 4 calls on a notice re-render, 2 live calls for one `heldFor` render, 2 on a hand re-render, 1 each\u2026\n- Decisions the issue didn't settle, with what I rejected:\n- - Marketplace `Offer` uses one branching `useMemo` (printed vs Buffed, exactly one path crosses) rather than split components, because `useInspectTrigger` needs the face in the parent and moving its overlay would shift DOM. The glitch face is a `GlitchFace` child rendered only when glitched, per th\u2026\n- - `namedFace`/`listedFace` (and `theirHandEntries`, `heldFor`) take a new optional trailing `locale` defaulting to ambient, because exhaustive-deps forbids a memo key the body never names and inline disables are banned; this matches the existing explicit-locale precedent of `liveFace`/`faceModelIn`\u2026\n- - Zone's `held` memo re-derives reserve/lock from the view inside the factory instead of keying on the derived booleans, because `preserve-manual-memoization` rejects compiler-inferred values as keys.\n- - `CraftEditor` stabilizes `preview.def` with `useKept` plus a JSON compare, since `craftPreview` hands back a fresh object every render; verified by typing invalid code, which re-renders with an unchanged definition.\n- - `TheirHandButton` builds its dialog entries eagerly on mount (memoized, so open/close/reopen cross zero); it mounts only in the result-chip form while `TheirHand` mounts only in the panel form, so no screen builds them twice.\n- Reviewers should look twice at the `OverflowNotices` subject sharing (the row face is reused only when `namedFace` would have taken the printed path anyway: no listed card, or a listed card of another definition) and at `PickerTitle`'s `useLiveFace(info, null)` placeholder for sourceless titles, wh\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8678 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8678/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 8678,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-21T16:56:35Z",
         "from_run": "50838403888",
         "gates": [
           {
@@ -50841,7 +50846,14 @@
         "source": "build",
         "until": "2026-12-21T17:25:00Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-21T16:55:00Z",
+      "run_id": "pending:fadf9788-1797872144",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-21T16:56:35Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -50855,9 +50867,9 @@
   },
   "labels_synced": "8af3bafc6a14f9f3",
   "last_run": {
-    "at": "2026-12-21T16:51:52Z",
+    "at": "2026-12-21T16:56:35Z",
     "url": "",
-    "what": "build #8681 on muse-3"
+    "what": "review #8692 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-21T16:50:23Z",
