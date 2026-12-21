@@ -15817,6 +15817,7 @@ mod r7861000_bot_arena {
                 portrait: None,
                 slots: None,
             },
+            catalog_version: "v-arena".to_string(),
             ip_hash: Some("ip-a".to_string()),
             enqueued_at: at,
             status: ArenaTicketStatus::Open,
