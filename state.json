@@ -68182,41 +68182,6 @@
       {
         "approver": {
           "family": "claude",
-          "model": "opus",
-          "provider": "claude-7",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-7"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-13T12:33:21Z",
-        "every": 5,
-        "findings": 0,
-        "head": "b004165aa1dfa130b68574cbab87d031ac139706",
-        "issue": 6986,
-        "merged_at": "2026-12-13T12:26:52Z",
-        "n": 825,
-        "pr": 6995,
-        "queued_at": "2026-12-13T12:26:52Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49109612843",
-        "sha": "4d4f6cb265bbf5814faf42cffe2bdeb1f5479bc1",
-        "started_at": "2026-12-13T12:29:08Z",
-        "status": "done",
-        "title": "Patch: testids-only changes stop running the smoke specs that never serve the dashboard",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
           "model": "sonnet",
           "provider": "claude-8",
           "tier": "medium"
@@ -71695,7 +71660,10 @@
         "approver": {},
         "builder": {},
         "difficulty": "medium",
+        "done_at": "2026-12-21T02:45:52Z",
         "every": 5,
+        "findings": 1,
+        "follow_up": 8561,
         "head": "676d0f0eef804953e07d8afd982d7d4491dfdeee",
         "issue": 8394,
         "merged_at": "2026-12-21T02:27:10Z",
@@ -71708,12 +71676,13 @@
           "provider": "claude-4",
           "tier": "strong"
         },
-        "run_id": "pending:8af86ead-1797820281",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50714934834",
         "sha": "ec6595e8f4c11c27b794263e10a6f2d78b7e6c42",
         "started_at": "2026-12-21T02:32:04Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: Death and Durability icons on the board, apart from the keyword chips",
-        "tries": 0
+        "tries": 0,
+        "verdict": "findings"
       }
     ],
     "count": 1325
