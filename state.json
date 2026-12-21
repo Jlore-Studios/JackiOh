@@ -50566,6 +50566,8 @@
       "taken_asks": []
     },
     "8687": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-21T15:25:55Z",
@@ -50579,8 +50581,11 @@
         "trail": "- Formatting passes and the edits are in place. The minions test suite is still building, so I'll pick up with the full acceptance run once it finishes.\n- Clippy flagged the two `&ctx.state` borrows as needless, and both now use the file's existing `&*ctx.state` reborrow style. I'll re-run clippy and the spec check once the current command finishes.\n- Clippy is clean on the fixed code and the final verification run is underway. I'll confirm the results once it completes.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Minion summoners share one roll helper\"} -->\n- All three Minion roll loops now share one helper. Players see no change; the next fix to these rolls lands in one place.\n- What changed:\n- - [minions.rs](/home/runner/work/_temp/work/item-8674/crates/cards/src/minions.rs) gained `minion_luck_of` (luck off a live or dead card plus controller Luck plus `extra`) and `roll_random_minion_ids` (roll, drop empties, keep order). `minion_luck` delegates with `live_self`, and `summon_random_min\u2026\n- - [query.rs](/home/runner/work/_temp/work/item-8674/crates/cards/src/query.rs) lost the `roll_minion` wrapper (and its now-unused `Rng` import); the `minions` pool row's `call` is now `roll_random_minion_ids`, which keeps its Drawn-by (Tower + Golem) exactly as today.\n- - [c192_1_vain_golem.rs](/home/runner/work/_temp/work/item-8674/crates/cards/src/scripts/vainglorious/c192_1_vain_golem.rs) reads luck via `minion_luck_of` off its dead copy (`ctx.self_`) and rolls via the helper; count logic and per-face `radiant` unchanged.\n- - [c184_minion_tower.rs](/home/runner/work/_temp/work/item-8674/crates/cards/src/scripts/vainglorious/c184_minion_tower.rs) rolls via the helper and keeps its `summon_pile` shape.\n- How I proved it:\n- - `cargo test -p jackioh-cards minions` \u2014 20 passed, including the odds and luck-keeping tests.\n- - `cargo test -p jackioh-cards c192_1_vain_golem` \u2014 6 passed (three-Minion, Radiant, luck-keeping); `c184_minion_tower` \u2014 3 passed (pile shape, Radiant).\n- - Regression net for the untouched callers: c180 (5), c181 (4), c182 (3), c183 (2), c185 (9) \u2014 all passed.\n- - `cargo fmt --check` clean; `cargo clippy -p jackioh-cards --all-targets -- -D warnings` clean; `cargo jackioh spec check` ok (4012 rulings, 8793 proofs). I cited no new rulings, so no spec change was needed.\n- Decisions: I followed the plan as written with no departures. The one judgment call inside it was the `POOLS` `call` value \u2014 I used `roll_random_minion_ids` rather than `summon_random_minions` because only the former matches the Tower and Golem scripts, so the daily fold keeps today's Drawn-by inst\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8674 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8674/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 8674,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-21T16:27:12Z",
         "from_run": "50833765660",
         "gates": [
           {
@@ -50715,7 +50720,14 @@
         "source": "build",
         "until": "2026-12-21T16:55:54Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-21T16:25:54Z",
+      "run_id": "pending:a3ba4813-1797870397",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-21T16:27:12Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -50729,9 +50741,9 @@
   },
   "labels_synced": "8af3bafc6a14f9f3",
   "last_run": {
-    "at": "2026-12-21T16:02:14Z",
+    "at": "2026-12-21T16:27:12Z",
     "url": "",
-    "what": "plan #8684 on claude-3"
+    "what": "review #8687 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-21T16:17:35Z",
