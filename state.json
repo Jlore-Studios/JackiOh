@@ -49137,6 +49137,13 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "8666": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-21T12:24:43Z",
+      "issue": 8654,
+      "kind": "revise"
     }
   },
   "labels_synced": "8af3bafc6a14f9f3",
