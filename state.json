@@ -44616,6 +44616,7 @@
     "8546": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "failures": 0,
       "file_wait": {
         "behind": [
@@ -44631,6 +44632,7 @@
         "since": "2026-12-21T02:23:01Z",
         "why": "#8400, which it waited behind, no longer shares a file with it, so it may be built"
       },
+      "forced": false,
       "handoff": {
         "at": "2026-12-21T02:12:12Z",
         "family": "claude",
@@ -44640,6 +44642,7 @@
         "reason": "planned on opus",
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8546; wc -c .bot-plan.md; head -5 .bot-plan.md; git status --porcelain | head; git log -1 --format=%h\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8546; git log --oneline b6e637840..HEAD | head; git diff --stat b6e637840 HEAD -- apps/web/src/game e2e/cypress/e2e/12-rotation-and-swaps.cy.ts | tai\u2026\n- said: Planned."
       },
+      "interruptions": 0,
       "kind": "build",
       "last_findings": [],
       "live": "building",
