@@ -49779,7 +49779,8 @@
     "8677": {
       "owner": "muse-2",
       "owner_since": "2026-12-21T15:23:31Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "8af3bafc6a14f9f3",
@@ -76238,13 +76239,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T18:57:51Z",
-        "number": 4769,
-        "title": "Patch: the AI reads its Tipsy-blurred cards as blurred",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-24T18:42:59Z",
         "number": 4767,
         "title": "Patch: seedGame checks the route resolved its fixture decks",
@@ -77635,6 +77629,13 @@
         "at": "2026-12-21T15:23:38Z",
         "number": 8676,
         "title": "Patch: the perf corpus times an endings-channel game in each wave",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-21T15:23:46Z",
+        "number": 8677,
+        "title": "Patch: the Duos-less WASM stubs answer their refusal test in the workspace build",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
