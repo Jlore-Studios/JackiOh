@@ -45,6 +45,10 @@ params?: Array<Param>,
  */
 dealsDamage?: boolean, 
 /**
+ * R8393001: keys its face raises by Spell Damage.
+ */
+spellDamage?: Array<string>, 
+/**
  * R1748002: a Field Spell using its own Plague Counters, so a Buff places one and a Nerf removes one
  * (`TUNE_PLAGUE_STEP`). Only `Some(true)`.
  */

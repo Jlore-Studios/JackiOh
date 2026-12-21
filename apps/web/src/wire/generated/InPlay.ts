@@ -24,7 +24,11 @@ export type InPlay = { heroic?: HeroicView, handStats?: HandStats,
 /**
  * B5 E38, R1438: a hand card's keywords as the view gives them.
  */
-handKeywords?: Array<Keyword>, vanilla?: boolean, power?: RolledPower, label?: string, preview?: Array<PreviewValue>, params?: { [key in string]: number }, brittle?: number, 
+handKeywords?: Array<Keyword>, vanilla?: boolean, power?: RolledPower, label?: string, preview?: Array<PreviewValue>, params?: { [key in string]: number }, 
+/**
+ * R8393000: `CardView.spell_damage`, kept out of `params`.
+ */
+spellDamage?: number, brittle?: number, 
 /**
  * #2437: the card lies in a hand, the one zone its Temporary counts in (R637).
  */
