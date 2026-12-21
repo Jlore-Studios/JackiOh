@@ -45371,7 +45371,8 @@
     "8559": {
       "owner": "muse-2",
       "owner_since": "2026-12-21T02:34:48Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -71806,13 +71807,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T05:45:20Z",
-        "number": 6171,
-        "title": "Patch: dealt cards clear the shadow watch on filler evidence, not only when forced",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T04:50:42Z",
         "number": 6157,
         "title": "Patch: the mutation check of a branch's changed lines counts the new files it has not committed yet",
@@ -73202,6 +73196,13 @@
         "at": "2026-12-21T02:21:32Z",
         "number": 8558,
         "title": "Patch: a test holds every live number and word the view gives a face to its rendering, on every board surface",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-21T02:34:55Z",
+        "number": 8559,
+        "title": "Patch: golden pins a played Duos game and an endings-channel 1v1 game",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
