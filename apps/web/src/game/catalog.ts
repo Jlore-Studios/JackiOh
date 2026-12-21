@@ -69,21 +69,20 @@ function buildLookup(defs: CardDefs): CardLookup {
  */
 export function infoOfDef(defId: string, def: CardDef, radiant: boolean): CardInfo {
   const face = radiant ? def.radiant : def.base;
-    const info: CardInfo = {
-      name: def.name,
-      // B2.7: a face with its own type is that type (Classic+ #22's Radiant Field Trap).
-      type: face.type ?? def.type,
-      // B3.4: the face's `{key}` numbers filled in with its printed values; a raw placeholder never shows.
-      text: fillParams(def, radiant ? "radiant" : "base"),
-      tags: def.tags,
-      attack: face.attack,
-      health: face.health,
-      def,
-      rarity: def.rarity,
-    };
-    // Glitch's name and text are corrupted wherever a lookup answers for it (cards/glitch.ts).
-    return isGlitch(defId) ? glitchInfo(info) : info;
-  }
+  const info: CardInfo = {
+    name: def.name,
+    // B2.7: a face with its own type is that type (Classic+ #22's Radiant Field Trap).
+    type: face.type ?? def.type,
+    // B3.4: the face's `{key}` numbers filled in with its printed values; a raw placeholder never shows.
+    text: fillParams(def, radiant ? "radiant" : "base"),
+    tags: def.tags,
+    attack: face.attack,
+    health: face.health,
+    def,
+    rarity: def.rarity,
+  };
+  // Glitch's name and text are corrupted wherever a lookup answers for it (cards/glitch.ts).
+  return isGlitch(defId) ? glitchInfo(info) : info;
 }
 
 /** `useCardInfo`, or the definition an option hands over whole (R8688000), which wins. */
