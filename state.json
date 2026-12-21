@@ -44768,6 +44768,8 @@
       }
     },
     "8544": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-21T00:01:12Z",
@@ -44781,8 +44783,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: jackioh --help names every command patches, spec, catalog and comments take\"} -->\n- This patch makes the tool binary's help list every subcommand and holds it there with tests.\n- **What changed**\n- - [main.rs](/home/runner/work/_temp/work/item-8494/crates/tools/src/main.rs): rewrote the top-level doc lines for `patches` (dropped the ignored `<version> <date>` form, named `check`, `ship`, `cut`, `retcon`, `encode`, `backfill-simple`, `log`), `spec` (added `fold`, `next <issue>`), `catalog` (ad\u2026\n- - [patches.rs](/home/runner/work/_temp/work/item-8494/crates/tools/src/patches.rs): added `pub const USAGE` listing the title form plus all seven dispatched commands. The bare-call error is now `bail!(USAGE)` and the `Args` field help is `help = USAGE`, so `patches`, `patches --help`, and the top-l\u2026\n- - [catalog.rs](/home/runner/work/_temp/work/item-8494/crates/tools/src/catalog.rs): the `Check` doc no longer references `validate-catalog.ts`; runtime output strings untouched.\n- - [acceptance.rs](/home/runner/work/_temp/work/item-8494/crates/tools/tests/acceptance.rs): new `help_names_every_subcommand` test \u2014 each top-level `-h` line (continuation lines joined) must name every subcommand as `<command> <subcommand>`, and the `patches` line must name every command word of `p\u2026\n- **How I tested it**\n- - `cargo test -p jackioh-tools --test acceptance help_names_every_subcommand` \u2014 passes; with a temporary unnamed `SpecCommand::Probe` variant it fails with `` `jackioh -h`'s `spec` line names no `spec probe` `` (probe removed after, `spec.rs` clean).\n- - `cargo test -p jackioh-tools --bin jackioh usage_lists_every_command` \u2014 both pass. (Note: the issue names `--lib patches_usage`, but `jackioh-tools` is binary-only so there is no lib target; the equivalent is `--bin jackioh` with the `usage_lists_every_command` module.)\n- - `cargo test -p jackioh-tools --test acceptance readme_the_command_table` \u2014 README table tests still pass (README already covered every form, no row changes needed).\n- - Full `cargo test -p jackioh-tools --test acceptance` \u2014 159 passed, 0 failed.\n- - `cargo clippy -p jackioh-tools --all-targets -- -D warnings`, `cargo fmt --check` \u2014 clean. `jackioh comments check` \u2014 11 units under ceilings. `jackioh spec check` \u2014 ok.\n- - Manually confirmed `jackioh -h`, bare `jackioh patches`, and `jackioh patches --help` all list the same eight forms including `retcon`, `encode`, and `log`.\n- **Decisions the issue didn't settle**\n- - Fixed the `fx` and `stats` lines too instead of scoping the test to four commands. The test spec says \"for each top-level command that has clap subcommands\", and a universal test that silently skipped the two already-drifted lines would be a weaker check; rejected scoping because the issue also s\u2026\n- - `USAGE` omits the old `<version> [date]` prefix (matching `FRAGMENT_USAGE` and the README's title-form row); the parser and its ignored-version warning are unchanged.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8494 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8494/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 8494,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-21T01:13:34Z",
         "from_run": "50698073353",
         "gates": [
           {
@@ -44903,7 +44908,14 @@
         "source": "build",
         "until": "2026-12-21T01:40:51Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-21T01:10:51Z",
+      "run_id": "pending:1229619b-1797815565",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-21T01:13:34Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -44917,9 +44929,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-21T01:12:30Z",
+    "at": "2026-12-21T01:13:34Z",
     "url": "",
-    "what": "review #8543 on claude-1"
+    "what": "review #8544 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-21T00:53:21Z",
