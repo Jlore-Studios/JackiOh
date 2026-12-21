@@ -41,7 +41,7 @@ export interface BubbleState<T extends HTMLElement> {
 
 /**
  * What closes an open bubble or bubble-like panel: a press outside every ref given, a resize or a
- * capturing scroll. The modifier-list panel adopts this and keeps its own Escape key; every bubble
+ * capturing scroll that does not come from inside one of them. The modifier-list panel adopts this and keeps its own Escape key; every bubble
  * reaches it through `useBubble`.
  */
 export function useBubbleClose(open: boolean, onClose: () => void, refs: readonly RefObject<HTMLElement | null>[]): void {
@@ -50,20 +50,28 @@ export function useBubbleClose(open: boolean, onClose: () => void, refs: readonl
     function close(): void {
       onClose();
     }
+    function inside(target: EventTarget | null): boolean {
+      return target instanceof Node && refs.some((ref) => ref.current?.contains(target) === true);
+    }
     function onPointer(event: PointerEvent): void {
-      const target = event.target;
-      if (!(target instanceof Node)) return;
-      if (refs.some((ref) => ref.current?.contains(target) === true)) return;
+      if (!(event.target instanceof Node)) return;
+      if (inside(event.target)) return;
+      close();
+    }
+    // The capture phase sees every descendant's scroll: one inside the panel or bubble itself (a long
+    // modifier list scrolling in its own box) is the reader reading, not the page moving away.
+    function onScroll(event: Event): void {
+      if (inside(event.target)) return;
       close();
     }
     window.addEventListener("pointerdown", onPointer);
     // The bubble is placed once; a scroll or a resize would leave it behind, so it goes.
     window.addEventListener("resize", close);
-    window.addEventListener("scroll", close, true);
+    window.addEventListener("scroll", onScroll, true);
     return () => {
       window.removeEventListener("pointerdown", onPointer);
       window.removeEventListener("resize", close);
-      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("scroll", onScroll, true);
     };
   }, [open, onClose, refs]);
 }
