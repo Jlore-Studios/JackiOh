@@ -43730,6 +43730,7 @@
       "review_notes": "",
       "run_id": "50679877766",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1320,
       "started_at": "2026-12-20T21:05:40Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -70727,9 +70728,33 @@
         "title": "Patch (part 4 of 16): puzzles in the browser: the practice host's puzzle game and the WebAssembly bindings",
         "tries": 0,
         "verdict": "findings"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-4"
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "d5d3e1f0eef8d8524fb573b03ee48ea5d4fd0397",
+        "issue": 8510,
+        "merged_at": "2026-12-21T01:03:02Z",
+        "n": 1320,
+        "pr": 8530,
+        "queued_at": "2026-12-21T01:03:02Z",
+        "sha": "8565840307d428ec057823990b24437c65f111e7",
+        "status": "queued",
+        "title": "Patch: sort week 2972's mutation survivors",
+        "tries": 0
       }
     ],
-    "count": 1319
+    "count": 1320
   },
   "statistics": {
     "at": "2026-12-21T01:02:52Z"
