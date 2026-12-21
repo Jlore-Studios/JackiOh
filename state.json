@@ -48904,9 +48904,11 @@
     "8657": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-21T12:03:24Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-21T12:44:04Z",
         "family": "muse",
@@ -48916,6 +48918,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one shared M:SS countdown for the queue banner, the inbox and the stats loader\"} -->\n- ## What changed\n- The queue banner's `queueClock`, the inbox's `challengeLeftText` and the stats loader's `clockOf` each built the same `m:ss` string from their own copies of the minutes/seconds/padding recipe. Now one leaf helper prints it:\n- - [countWords.ts](/home/runner/work/_temp/work/item-8649/apps/web/src/game/countWords.ts) gains `minuteSecondText(wholeSeconds: number)`, printing minutes and a two-digit seconds field in the reader's digits through `formatNumber`. Each caller keeps its own millisecond rounding at the call site (fl\u2026\n- - [clockConstants.ts](/home/runner/work/_temp/work/item-8649/apps/web/src/game/clockConstants.ts) gains `SECONDS_PER_MINUTE` and `SECONDS_DIGITS`; the local copies in [QueueBanner.tsx](/home/runner/work/_temp/work/item-8649/apps/web/src/shell/QueueBanner.tsx), [LoadProgress.tsx](/home/runner/work/_\u2026\n- - New test [minuteSecondText.test.ts](/home/runner/work/_temp/work/item-8649/apps/web/src/game/minuteSecondText.test.ts) pins the helper plus all three wrappers at 0, 59s, 60s, 61s and negative input, plus each caller's rounding edge.\n- The auth, dungeon, match-clock and daily countdowns are untouched, and their tests pass unmodified. No spec section governs this presentation-only change, so there is no ruling note.\n- ## How I tested it\n- - `pnpm --dir apps/web test src/game/minuteSecondText.test.ts` \u2014 4 passed.\n- - `pnpm --dir apps/web test src/shell/MenuShell.test.tsx src/inbox/order.test.ts src/stats/LoadProgress.test.tsx src/game/countWords.test.ts src/routes/QuestsPanel.test.tsx src/dungeon/fight/RunTimer.test.tsx` \u2014 78 passed, unmodified.\n- - `pnpm exec eslint` on all seven touched files \u2014 clean; `pnpm --dir apps/web typecheck` \u2014 clean; `cargo fmt --check` \u2014 clean. No Rust code changed.\n- ## Decisions the issue did not settle\n- - The helper defensively floors and clamps (`Math.max(0, Math.floor(...))`) because callers always pass integers, so this never changes output; passing fractions straight to `formatNumber` was rejected.\n- - The helper stays in `game/countWords.ts` rather than a new module, and it imports only `i18n` plus the unit constants \u2014 `clockConstants.ts` itself imports nothing, so the shell bundle still pulls in no game UI. The leaf comment in `countWords.ts` was updated to say so.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8649 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8649/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 8649,
       "kind": "review",
       "live": "reviewing",
