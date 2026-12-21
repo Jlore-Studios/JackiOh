@@ -45948,7 +45948,8 @@
     "8589": {
       "owner": "muse-1",
       "owner_since": "2026-12-21T06:20:36Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8590": {
       "owner": "muse-1",
@@ -72359,13 +72360,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-20T01:41:49Z",
-        "number": 4223,
-        "title": "Patch: the keyboard reaches the Trade button, the co-op pass control and its pings, and the Plague Counter placement's targets",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-18T23:22:38Z",
         "number": 4190,
         "title": "Patch: a card extracted in a dungeon run is never dealt back into that run by a pack, a shop or an event",
@@ -73759,6 +73753,13 @@
         "title": "Patch: a board that lost its seat to another tab stops asking before leaving",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-21T06:20:49Z",
+        "number": 8589,
+        "title": "Patch: a failed post-game ranks read tries again before giving up on the rank moves",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
