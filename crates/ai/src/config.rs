@@ -2175,6 +2175,8 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("classic-030", DISCOUNT_OFF_PLAY),
     ("classic-035", DISCOUNT_UNFOUND),
     ("classic-047", DISCOUNT_OFF_PLAY),
+    // R8566001: Common Resources prices the cards its turn's start and end draw.
+    ("classic-058", DISCOUNT_OFF_PLAY),
     // R7203031: Pile On's Trade discount lands on a Trade, not a play.
     ("classic-060", DISCOUNT_OFF_PLAY),
     ("classic-079", DISCOUNT_UNFOUND),
@@ -2226,6 +2228,8 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("felinorsvshumans-132", DISCOUNT_UNFOUND),
     ("felinorsvshumans-165", DISCOUNT_UNFOUND),
     ("felinorsvshumans-173", LISTING_CANDIDATE),
+    // Issue #8566: Plagiarized: Ouroboros Engine prices the graveyard its Death shuffles into the deck.
+    ("felinorsvshumans-175", DISCOUNT_OFF_PLAY),
     ("felinorsvshumans-188", LISTING_CANDIDATE),
     ("infiniteassault-005", DISCOUNT_UNFOUND),
     ("infiniteassault-013", DISCOUNT_UNFOUND),
@@ -2269,6 +2273,8 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("stinkyscape-130", LISTING_CANDIDATE),
     ("stinkyscape-137-4", DISCOUNT_UNFOUND),
     ("stinkyscape-144", DISCOUNT_LAUNCH),
+    // R8566017: Alteran Reach's Spice Crate node prices the Spice an Activate's travel adds.
+    ("stinkyscape-148", DISCOUNT_OFF_PLAY),
     ("stinkyscape-149", DISCOUNT_UNFOUND),
     ("stinkyscape-151", DISCOUNT_UNFOUND),
     ("stinkyscape-154", DISCOUNT_UNFOUND),
@@ -2698,6 +2704,12 @@ pub const HELD_UNSUPPORTED_WAIVED: &[(&str, &str)] = &[
     ("stinkyscapeplus-126", UNSUPPORTED_ACTIVATE),
     ("stinkyscapeplus-127", UNSUPPORTED_ACTIVATE),
     ("vainglorious-149", UNSUPPORTED_END_OF_TURN),
+    (
+        "vainglorious-151-1",
+        "a token Vainglorious #151 Skaarf summons into an enemy zone (R8566020): a stack base that neither \
+         attacks nor defends, whose worth is the Burn it lays on a Unit stacked on it when that Unit is attacked, \
+         and it reaches no hand, so no hold can reach it",
+    ),
     (
         "vainglorious-153-1",
         "a token Vainglorious #153 Rona summons into the zone of a Unit it destroyed, on that Unit's side: it \
