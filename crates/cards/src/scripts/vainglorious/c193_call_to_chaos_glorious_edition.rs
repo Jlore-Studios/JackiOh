@@ -332,7 +332,7 @@ mod tests {
         use super::super::{c038_miho, c069_yates, c096_1_the_last_hero, c106_lyra, c177_malene};
         let kept = vec![
             (ID, script_before_8513()),
-            (c038_miho::ID, c038_miho::script_before_8513()),
+            (c038_miho::ID, crate::history::miho_before_8513()),
             (c069_yates::ID, c069_yates::script_before_8513()),
             (c096_1_the_last_hero::ID, c096_1_the_last_hero::script_before_8513()),
             (c106_lyra::ID, c106_lyra::script_before_8513()),

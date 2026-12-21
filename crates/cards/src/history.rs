@@ -336,7 +336,7 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
     (
         crate::scripts::vainglorious::c038_miho::ID,
         "v0.9.0b",
-        crate::scripts::vainglorious::c038_miho::script_before_8513,
+        miho_before_8513,
     ),
     (
         crate::scripts::vainglorious::c106_lyra::ID,
@@ -351,7 +351,7 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
     (
         crate::scripts::vainglorious::c038_miho::ID,
         "fragment:a-met-mighty-condition-always-plays-mighty-and-a-mighty",
-        crate::scripts::vainglorious::c038_miho::script_before_8513,
+        miho_before_8513,
     ),
     (
         crate::scripts::vainglorious::c069_yates::ID,
@@ -3302,6 +3302,13 @@ fn twinspell_before_durability() -> CardScripts {
         base: c079_twinspell::twinspell(false, false),
         radiant: c079_twinspell::twinspell(true, false),
     }
+}
+
+/// R767000, R8513000: VG #38 Miho before a met condition forced Mighty. Built here, as Twinspell's
+/// above: in its file the kept function would carry the script across the BUSTED line, and every pool
+/// that reads that list with it (R1846000).
+pub(crate) fn miho_before_8513() -> CardScripts {
+    jackioh_engine::heroic::optional_mighty(crate::scripts::vainglorious::c038_miho::script())
 }
 
 /// R767000, R5560000: S+ #18 Large Smoothie before its three Fruits came from its pool's simplest

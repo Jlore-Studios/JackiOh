@@ -119,11 +119,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000, R8513000.
-pub fn script_before_8513() -> CardScripts {
-    optional_mighty(script())
-}
-
 #[cfg(test)]
 mod tests {
     use crate::testing::*;
@@ -289,7 +284,7 @@ mod tests {
 
     #[test]
     fn r8513000_the_script_kept_for_before_8513_offers_the_choice() {
-        crate::under_kept(ID, script_before_8513(), || {
+        crate::under_kept(ID, crate::history::miho_before_8513(), || {
             let mut s = board(false, json!([]), json!(filler(1)));
             let id = miho(&s).id;
             unlucky_in_hand(&mut s, UNLUCKY);
