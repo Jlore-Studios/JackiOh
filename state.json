@@ -43980,9 +43980,10 @@
     "8542": {
       "action": "revise",
       "asks": [],
+      "audit_tier": "",
       "difficulty": "hard",
       "failures": 0,
-      "feedback_since": "2026-12-20T22:24:46Z",
+      "feedback_since": "2026-12-21T18:03:34Z",
       "handoff": {
         "at": "2026-12-21T00:59:27Z",
         "family": "claude",
@@ -43994,10 +43995,13 @@
       },
       "issue": 8356,
       "kind": "revise",
+      "last_findings": [],
       "live": "resolving",
       "pending_request": false,
       "provider": "claude-8",
+      "question": "",
       "queued_at": "2026-12-21T17:44:21Z",
+      "round_tier": "strong",
       "run_id": "50864786001",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -44017,10 +44021,11 @@
         "provider": "claude-7",
         "run": "50688265057"
       },
-      "source": "conflict",
+      "source": "",
       "started_at": "2026-12-21T18:03:34Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [],
         "builder": "claude",
