@@ -49910,6 +49910,8 @@
       "suggestion": true
     },
     "8682": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-21T14:34:42Z",
@@ -49923,8 +49925,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null | head -50; git diff origin/main -- crates | head -250\"}\n- Bash: {\"command\": \"cargo fmt -p jackioh-shared && git diff --stat && cargo test -p jackioh-shared --test again --test rematch 2>&1 | tail -30\", \"timeout\": 600000}\n- Bash: {\"command\": \"git status --short; cargo fmt --check && echo fmtok; cargo test -p jackioh-shared 2>&1 | tail -30\", \"timeout\": 900000}\n- Bash: {\"command\": \"cargo test -p jackioh-shared --features jackioh-engine/testkit 2>&1 | grep -E \\\"test result|FAILED|failed|panicked|error\\\" | head -20; cargo clippy -p jackioh-shared --all-targets --feat\u2026\n- Bash: {\"command\": \"cargo jackioh spec check 2>&1 | tail -5; cargo jackioh patches check 2>&1 | tail -5; cargo jackioh comments check 2>&1 | tail -5; ls spec/pending 2>/dev/null | head -3; git status --shor\u2026\n- Bash: {\"command\": \"cat > .bot-notes.md <<'EOF'\\n## State\\nDone: predicate + sweep + live_entry guards in again.rs/rematch.rs; tests added in crates/shared/tests/{again,rematch}.rs.\\nVerified: fmt, jackioh-\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a rematch window that has not opened yet reads closed, in every elapsed check that trusts it\"} --> A clock reading from before a finished match's end now reads as outside the rematch and Play again windows, in all five checks the issue names. The tests \u2026"
       },
       "issue": 8663,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-21T15:34:52Z",
         "from_run": "50823620713",
         "gates": [
           {
@@ -50049,7 +50054,11 @@
         "source": "build",
         "until": "2026-12-21T16:03:14Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-21T15:33:14Z",
+      "run_id": "pending:67bdfd87-1797867243",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17452073048,
@@ -50067,6 +50076,9 @@
         "provider": "claude-8",
         "run": "50823620713"
       },
+      "started_at": "2026-12-21T15:34:52Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -50080,9 +50092,9 @@
   },
   "labels_synced": "8af3bafc6a14f9f3",
   "last_run": {
-    "at": "2026-12-21T15:28:37Z",
+    "at": "2026-12-21T15:34:52Z",
     "url": "",
-    "what": "plan #8678 on claude-3"
+    "what": "review #8682 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-21T15:16:37Z",
