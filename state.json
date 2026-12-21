@@ -47850,15 +47850,6 @@
       "failures": 0,
       "feedback_since": "2026-12-21T11:32:50Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-21T12:11:24Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "",
-        "provider": "claude-4",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- Bash: {\"command\": \"head -50 .bot-notes.md; cat apps/web/src/game/useBubble.ts; git diff 6dafa42f271522e66e22672085c230b342c65a39...HEAD -- apps/web/src/game/ModifierList.tsx apps/web/src/game/badgeBubble.t\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/web/src/game/useBubble.ts'\\ns=open(p).read()\\ns=s.replace(''' function onPointer(event: PointerEvent): void {\\n const target = event.target;\\n if (!(target ins\u2026\n- Bash: {\"command\": \"sed -n 1,75p apps/web/src/game/ModifierList.test.tsx; cat apps/web/src/game/badgeBubble.test.tsx | sed -n 1,80p\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/web/src/game/ModifierList.test.tsx'\\ns=open(p).read()\\ns=s.replace('''describe(\\\"R2127000 Back closes''','''describe(\\\"#8623 the modifier list closes like ever\u2026\n- said: Add a bubble-click check for the set mark.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/web/src/game/PromptChoiceCards.test.tsx'\\ns=open(p).read()\\ns=s.replace(''' expect(onAction, \\\"the tap reads without choosing\\\").not.toHaveBeenCalled();\\n });\\\u2026\n- Bash: {\"command\": \"pnpm --dir apps/web typecheck 2>&1 | tail -5; pnpm exec eslint apps/web/src/game/useBubble.ts apps/web/src/game/ModifierList.test.tsx apps/web/src/game/badgeBubble.test.tsx apps/web/src/\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one shared touch bubble for every board badge, fold and mark\"} --> Both cross-review findings held. I fixed the scroll bug and added the missing tests. **1. The modifier-list panel closed when you scrolled inside it** (`useBubble.ts`, used by `ModifierL\u2026"
-      },
       "interruptions": 0,
       "issue": 8623,
       "kind": "review",
