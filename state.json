@@ -46236,6 +46236,8 @@
       }
     },
     "8573": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-21T02:33:11Z",
@@ -46249,8 +46251,11 @@
         "trail": "on port 5173\", \"timeout\": 3600000, \"run_in_back\u2026\n- Bash: {\"command\": \"grep -E \\\"^(first|after) desktop|^HAND hand-slot\\\" /tmp/probe/e12b.log | cut -c1-140 | head -20\", \"description\": \"Show desktop spring state in probe with fix\"}\n- Bash: {\"command\": \"timeout 900 pnpm exec cypress run --browser chrome --spec 'cypress/e2e/12-rotation-and-swaps.cy.ts' > /tmp/probe/e12c.log 2>&1; grep -E \\\"passing|failing|AssertionError|Error:\\\" /tmp/pro\u2026\n- said: Spec 12 passes against the fixed client. Next I'll run the component specs that exercise the hand (board-layout, mobile-ux, full-art-hand, card-motion) to check nothing else moved.\n- Bash: {\"command\": \"timeout 1500 pnpm exec cypress run --component --browser chrome --spec 'cypress/component/hand-fan-resize.cy.tsx,cypress/component/board-layout.cy.tsx,cypress/component/mobile-ux.cy.tsx,\u2026\n- said: All 201 tests pass, and the new spec ran first and gave the clock back cleanly. Next: check whether component specs are listed anywhere (a shard map or a manifest).\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8546 && grep -rln \\\"full-art-hand\\\\|their-hand.cy\\\" --exclude-dir=node_modules --exclude-dir=target --exclude-dir=.git . | head; grep -rn \\\"Animation\u2026\n- Bash: {\"command\": \"grep -n \\\"cy.tsx\\\" e2e/README.md apps/web/README.md | head -20; git status --porcelain\", \"description\": \"Check README spec lists and git status\"}\n- said: Now I'll delete the throwaway probes and check whether the web README describes the spring.\n- Bash: {\"command\": \"rm e2e/cypress/component/zz-probe.cy.tsx e2e/cypress/component/zz-probe2.cy.tsx e2e/cypress/e2e/zz-probe12.cy.ts && git status --porcelain; grep -n \\\"handSpring\\\\|#3347\\\\|spring\\\" apps/w\u2026\n- Bash: {\"command\": \"sed -n 436,452p apps/web/README.md\", \"description\": \"Read README card motion paragraph\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-8546/apps/web/README.md\", \"old_string\": \"`--ease-overshoot`), and a hovered card parts its neighbours.\", \"new_string\": \"`--ease-\u2026\n- Bash: {\"command\": \"git diff apps/web/src/game/handSpring.ts apps/web/src/game/config.ts\", \"description\": \"Review source diff\"}\n- Bash: {\"command\": \"grep -rn \\\"HAND_SPRING_MIN_PX\\\" --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target . | grep -v \\\"\\\\.bot-\\\" | head; python3 - <<'EOF'\\np='apps/web/src/game/handSpring.ts'\\\u2026\n- Bash: {\"command\": \"awk 'length > 125 {print FNR\\\": \\\"length}' apps/web/src/game/handSpring.test.tsx\", \"description\": \"List long test lines\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/web/src/game/handSpring.test.tsx'\\ns=open(p).read()\\nold=''' type FakeAnimation = { transitionProperty: string; playState: AnimationPlayState; finish: () => vo\u2026\n- said: Unit tests, lint and typecheck pass, and spec 12 is green against the fixed client. Next: the harness's `comments check`. First I'll see what it checks, since it needs a release build of the tools.\n- Bash: {\"command\": \"grep -n -i -A8 \\\"comments check\\\" crates/tools/README.md | head -30; ls target/release/jackioh 2>&1\", \"description\": \"Read comments check docs\"}\n- tool error: Exit code 2 62:| `comments check` | `comments.rs` | #5312: the ratchet `report --lower-ceilings` writes, as a check: exit 1 naming each unit above its ceiling in `crates/tools/comment-density.json` (\u2026\n- said: The comments check is a comment-density ratchet with per-unit ceilings, and I added comments, so I'll check the ceilings for the files I touched.\n- Bash: {\"command\": \"head -c 1500 crates/tools/comment-density.json; echo; grep -n \\\"apps/web\\\\|e2e\\\\\\\"\\\\|\\\\\\\"e2e\\\" crates/tools/comment-density.json | head -20\", \"description\": \"Inspect comment density ceil\u2026\n- Bash: {\"command\": \"echo \\\"- run 3: fix + tests done, spec 12 green locally, probes deleted; building jackioh-tools for comments check (apps/web density ratchet)\\\" >> .bot-notes.md && timeout 1500 cargo bui\u2026\n- Bash: {\"command\": \"./target/release/jackioh comments check 2>&1 | tail -10\", \"description\": \"Run comments density check\"}\n- Bash: {\"command\": \"echo \\\"CARGO_TARGET_DIR=${CARGO_TARGET_DIR:-unset}\\\"; timeout 600 cargo jackioh comments check 2>&1 | tail -10\", \"description\": \"Run comments check via cargo alias\", \"timeout\": 660000}\n- said: The comments check passes: all 11 units are under their ceilings. Next I'll run the harness's web test command, which covers everything that imports the changed files (including `game/config.ts`).\n- Bash: {\"command\": \"timeout 1500 pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts' > /tmp/probe/vi\u2026\n- said: While that runs, I'll update the notes.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ni=s.index('## State')\\nj=s.index('## Log')\\nstate='''## State\\n\\n- DONE (run 3, opus). Root cause: handSpring.ts's FLIP `translate\u2026\n- Bash: {\"command\": \"sleep 240; grep -E \\\"Test Files|Tests |FAIL\\\" /tmp/probe/vitest.log | head -20\", \"description\": \"Wait for vitest results\", \"timeout\": 300000}\n- Bash: {\"command\": \"sleep 280; tail -c 600 /tmp/probe/vitest.log\", \"description\": \"Check vitest progress\", \"timeout\": 300000}\n- Bash: {\"command\": \"sleep 290; grep -E \\\"Test Files|Tests |FAIL|\\u2717|\\u00d7\\\" /tmp/probe/vitest.log | head -20\", \"description\": \"Check vitest results again\", \"timeout\": 300000}\n- said: All 501 web test files pass (10,915 tests; the 233 skipped were already marked skip). Last step: stop the preview server and check the tree.\n- Bash: {\"command\": \"pkill -f \\\"vite preview --port 5173\\\" ; git status --porcelain; echo \\\"- run 3: web vitest --changed 501 files green; finished\\\" >> .bot-notes.md\", \"description\": \"Stop preview server an\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"CI: daily super run failed\"} --> This fixes the daily super run's **e2e (7/8)** job: spec 12's phone fit check found the page 412px wide at 390\u00d7844. The cause was in the client. When a card leaves the hand, the cards around it slide back to their places on a C\u2026"
       },
       "issue": 8546,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-21T03:57:49Z",
         "from_run": "50715062443",
         "gates": [
           {
@@ -46375,7 +46380,11 @@
         "source": "build",
         "until": "2026-12-21T04:26:10Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-21T03:56:10Z",
+      "run_id": "pending:e72971be-1797825422",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17404369733,
@@ -46393,6 +46402,9 @@
         "provider": "claude-1",
         "run": "50715062443"
       },
+      "started_at": "2026-12-21T03:57:49Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -46406,9 +46418,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-21T03:51:48Z",
+    "at": "2026-12-21T03:57:49Z",
     "url": "",
-    "what": "review #8572 on claude-6"
+    "what": "review #8573 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-21T03:51:24Z",
