@@ -123,7 +123,7 @@ impl AgainBook {
     fn live_entry(&mut self, match_id: &str, now: i64) -> Option<&mut AgainEntry> {
         let stale = {
             let entry = self.entries.get(match_id)?;
-            entry.match_id.is_none() && (now < entry.at || now - entry.at > REMATCH_OFFER_TTL_MS)
+            entry.match_id.is_none() && now - entry.at > REMATCH_OFFER_TTL_MS
         };
         if stale {
             self.entries.shift_remove(match_id);

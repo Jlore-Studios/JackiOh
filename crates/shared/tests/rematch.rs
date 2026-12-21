@@ -324,6 +324,20 @@ fn r2685000_a_pre_end_clock_sweeps_and_lapses_the_rematch_entry() {
     assert!(lapsed.is_empty());
 }
 
+/// R2685000: a call whose clock was read a moment before another seat's offer landed (the server reads
+/// its clock before it locks the book) still meets that offer: it neither drops nor misses it.
+#[test]
+fn r2685000_a_clock_read_just_before_a_recorded_offer_keeps_it() {
+    let mut read = book_with(&[(P1, STAKE_NORMAL)], END + 5);
+    let seen = read.seen("m1", P2, END + 4);
+    assert_eq!(seen.opponent_offer, Some(STAKE_NORMAL));
+    assert_eq!(read.len(), 1);
+
+    let mut met = book_with(&[(P1, STAKE_NORMAL)], END + 5);
+    let outcome = met.offer("m1", Some(END), P2, STAKE_NORMAL, None, END + 4, "g2");
+    assert!(matches!(outcome, OfferOutcome::Claimed { .. }), "{outcome:?}");
+}
+
 /// R2685000: a read past the window drops an unmet entry (implicit-states §14 O10).
 #[test]
 fn r2685000_a_read_past_the_window_drops_an_unmet_offer() {

@@ -191,9 +191,7 @@ impl RematchBook {
             let entry = self.entries.get(match_id)?;
             entry.match_id.is_none()
                 && !entry.creating
-                && (now < entry.at
-                    || now - entry.at > REMATCH_OFFER_TTL_MS
-                    || !in_rematch_window(entry.finished_at, now))
+                && (now - entry.at > REMATCH_OFFER_TTL_MS || !in_rematch_window(entry.finished_at, now))
         };
         if stale {
             self.entries.shift_remove(match_id);
