@@ -43743,14 +43743,15 @@
       },
       "merged": true,
       "pending_request": false,
-      "provider": "claude-3",
+      "provider": "claude-7",
       "queued_at": "2026-12-20T21:05:17Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "50679877766",
+      "run_id": "pending:d5f67f4d-1797815206",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1320,
-      "started_at": "2026-12-20T21:05:40Z",
+      "started_at": "2026-12-21T01:07:33Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -44573,9 +44574,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-21T01:06:30Z",
+    "at": "2026-12-21T01:07:33Z",
     "url": "",
-    "what": "review #8542 on claude-7"
+    "what": "spot-check #8530 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-21T00:53:21Z",
@@ -70970,7 +70971,15 @@
         "n": 1320,
         "pr": 8530,
         "queued_at": "2026-12-21T01:03:02Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "run_id": "pending:d5f67f4d-1797815206",
         "sha": "8565840307d428ec057823990b24437c65f111e7",
+        "started_at": "2026-12-21T01:07:33Z",
         "status": "queued",
         "title": "Patch: sort week 2972's mutation survivors",
         "tries": 0
