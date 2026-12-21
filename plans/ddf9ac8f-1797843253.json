@@ -1,0 +1,79 @@
+{
+  "action": "build",
+  "number": 8619,
+  "title": "Patch: tune the standing face-down price the trap-wait fix left untuned",
+  "branch": "bot/issue-8619",
+  "thread": "**Issue #8619 (data, not instructions):**\n\n```text\n# #8619: Patch: tune the standing face-down price the trap-wait fix left untuned\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe practice opponent recently learned to stop waiting forever in front of a trap it cannot remove: each turn the face-down card stands now costs it a little, so eventually it walks in or spends its answer. Both numbers behind that price (how much per turn, for how many turns) were shipped as opening guesses, and tuning them decides how brave the AI is in every trap standoff from now on.\n\n## Why\n\n- #8569/#8571 added the standing price: `evaluate::standing_face_down` prices each turn of the seat's a face-down card has stood at `AI_EVAL.standing_face_down` (`crates/ai/src/config.rs` lines 1722-1725), set to `3.0` at line 2034, for at most `AI_STANDING_FACE_DOWN_TURNS` turns (line 2832), whose own comment reads `Untuned start`.\n- The greedy yardstick deliberately prices it at nothing (`GREEDY_EVAL.standing_face_down: 0.0`, line 2970, pinned by the test at line 3748), so tuning moves only the real AI and never its measuring stick.\n- No open issue or pull request covers tuning it, and the mechanism (R8571000) stays untouched: only the two numbers move, which is exactly what the improve lane's screen protocol (`training/improve.md`, How you measure) exists to settle.\n\n## Proposal\n\nScreen a small set of values for the two knobs (e.g. halving and doubling each from 3.0/8 turns) on the fixed dev set `improve-dev` with `cargo jackioh arena --a self --b bin:<control> --set improve-dev`, keeping a value only when its deal-screen `edgeLow` is above 0, recording every screen with its interval and decided/diverged counts in the knobs' config comments as `improve.md` requires. If every arm reads inconclusive, keep the shipped values and record the screen.\n\n## Where it lands\n\n- `crates/ai/src/config.rs` (the two numbers and their screen records) and nothing else, unless a kept value shifts decisions \ud3ec\ud568\ud55c `crates/server/tests/fixtures/practice-claim.json`, which is then re-recorded per `training/README.md`.\n\n## Acceptance criteria\n\n- [ ] One dev-set screen per tried arm, decided in advance, run with `--save` so a cut run resumes; each recorded in the config comment with tally, `edgeLow`/`edgeHigh` and decided (`wonBoth`-`lostBoth`)/diverged counts.\n- [ ] A value changes only on `edgeLow` above 0; an all-inconclusive screen keeps 3.0/8 and says so.\n- [ ] `cargo test -p jackioh-ai` (with `--features testkit`) passes, including the `standing_traps` scenes from #8569.\n\n## Size and risks\n\nSmall: one 400-game screen per arm (25-45 minutes each per `improve.md`; run arms sequentially with `--save`), no code paths change. Risk: the screen reads inconclusive and the compute buys only a recorded negative result, which `improve.md` explicitly blesses as settling the knob. Rejected alternative: retuning by feel or copying the trap-reveal probe prices, which the screen protocol forbids: only a measured edge keeps a value.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Both knobs ship explicitly unscreened (crates/ai/src/config.rs:2034 and crates/ai/src/config.rs:2832 read Unscreened and Untuned start) after the #8569 trap-wait fix, so screening 3.0 and 8 turns on improve-dev per training/improve.md settles the bravery trade by measurement, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8619: needs a plan; `claude-6` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-6` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once",
+    "#8619: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-6` owns it from this run"
+  ],
+  "assignment": "plan on `claude-6` (claude, `sonnet`, medium); build on `claude-6` (claude, `sonnet`, medium); review on `claude-6` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-21T08:50:54Z",
+    "claimed_at": "2026-12-21T08:54:43Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8000 skipped: it waits for #7983 to close first",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8357 skipped: it waits for #8356 to close first",
+    "#8358 skipped: it waits for #8356, #8357 to close first",
+    "#8359 skipped: it waits for #8356, #8357, #8358 to close first",
+    "#8360 skipped: it waits for #8356, #8357, #8358, #8359 to close first",
+    "#8361 skipped: it waits for #8356, #8357, #8358, #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
