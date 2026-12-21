@@ -10085,7 +10085,11 @@ fn every_gate_shape_holds_a_golden_fixture() {
     let fuzz = fs::read_to_string(repo().join("crates/tools/src/fuzz.rs")).expect("crates/tools/src/fuzz.rs");
     let duos = fs::read_to_string(repo().join("crates/tools/src/duos_fuzz.rs"))
         .expect("crates/tools/src/duos_fuzz.rs");
-    // The shapes only the new pins cover: the gates play them, so the inventory must hold them (#1572).
+    let reported = no_file_fixture_labels(&golden);
+    let start_labels = start_fixture_labels(&golden);
+    let rows = start_fixture_rows(&tests);
+    // The shapes only the new pins cover: the gates play them, so `golden check` must report a
+    // fixture for each, read off golden.rs and not off the inventory above (#1572).
     for (source, marker, shape, wave) in [
         (
             &fuzz,
@@ -10101,13 +10105,14 @@ fn every_gate_shape_holds_a_golden_fixture() {
         ),
     ] {
         assert!(
-            !source.contains(marker) || GATE_SHAPE_FIXTURES.contains(&shape),
-            "the gate plays {shape} ({marker} in {wave}) with no `GATE_SHAPE_FIXTURES` entry (#8559)"
+            source.contains(marker),
+            "{marker} left {wave}: point this scan at the gate's current {shape} code (#8559)"
+        );
+        assert!(
+            reported.iter().chain(&start_labels).any(|label| label == shape),
+            "the gate plays {shape} ({marker} in {wave}) and `golden check` reports no `{shape}` fixture (#8559)"
         );
     }
-    let reported = no_file_fixture_labels(&golden);
-    let start_labels = start_fixture_labels(&golden);
-    let rows = start_fixture_rows(&tests);
     let tested = golden_tested_labels(&rows, &tests, &GATE_SHAPE_FIXTURES);
     let expected: Vec<String> = GATE_SHAPE_FIXTURES
         .iter()
