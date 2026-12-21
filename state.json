@@ -41752,13 +41752,24 @@
       "taken_asks": [],
       "verdict_rounds": 9,
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "claude"
+        ],
         "builder": "claude",
         "built_by": "claude-7",
         "rejections": [],
-        "reviews": [],
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-7",
+            "run": "50763103327",
+            "tier": "strong"
+          }
+        ],
         "sha": "d484a048b11c35abc1a3a8490565bc41d508a84e",
-        "tiers": {}
+        "tiers": {
+          "claude": "strong"
+        }
       },
       "waiting_comment": 7895229742
     },
