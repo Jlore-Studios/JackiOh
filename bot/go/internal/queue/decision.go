@@ -120,3 +120,41 @@ func Decisions(s *pyjson.Object) []int {
 	}
 	return out
 }
+
+// JudgedKey is the record's decision the judge made (#8630, `decision_judge`), kept apart from `decision`
+// (which the judged run's delivery forgets) so a trusted person's reply can overrule it until `until` (or,
+// without one, until the item closes): the question, its options and suggestion, the judge's choice, why and
+// the precedents it followed, when it chose (`judged_at`), and the subscription and model that asked.
+var JudgedKey = "judged"
+
+func JudgedOf(record *pyjson.Object) *pyjson.Object {
+	found, ok := record.Get(JudgedKey).(*pyjson.Object)
+	if !ok || found == nil || !found.Truthy("judged_at") {
+		return nil
+	}
+	return found
+}
+
+// Judged is the items whose judged decision a person may still overrule.
+func Judged(s *pyjson.Object) []int {
+	items := s.Obj("items")
+	var out []int
+	for _, key := range items.Keys() {
+		if !py.IsDecimal(key) {
+			continue
+		}
+		if record, ok := items.Get(key).(*pyjson.Object); ok && JudgedOf(record) != nil {
+			out = append(out, py.MustInt(key))
+		}
+	}
+	return out
+}
+
+// JudgedChoice is the option the judge chose on `decision` (0 for none): the choice a run carries out when
+// the judge, not a person, answered (#8630).
+func JudgedChoice(decision *pyjson.Object) int {
+	if decision == nil {
+		return 0
+	}
+	return py.MustInt(py.Or(decision.Obj("judged").Get("choice"), 0))
+}

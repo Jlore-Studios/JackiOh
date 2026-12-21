@@ -16,7 +16,7 @@
 // carries its look, never the card it is for. R3402000: and Core's four Mythics' scenes of shapes, each shape
 // classed by its part as the live takeover's are, painted by fx.css from its look's tint, which the art layer carries.
 
-import { createElement, useContext, useEffect, type CSSProperties, type ReactElement } from "react";
+import { createElement, useContext, useEffect, useMemo, type CSSProperties, type ReactElement } from "react";
 
 import type { PlayerView } from "@jackioh/shared";
 
@@ -24,6 +24,7 @@ import { CardFace } from "../cards/index.ts";
 import { TAKEOVER_TINTS, takeoverArtOf, takeoverLookOf } from "../fx/takeover.ts";
 import { TAKEOVER_ART_DRAWINGS, takeoverArtParts, type TakeoverDrawing } from "../fx/takeoverArt.ts";
 import type { TakeoverLook } from "../fx/types.ts";
+import { useLocale } from "../i18n/i18n.ts";
 import { CatalogContext } from "./catalog.ts";
 import { namedFace } from "./faces.ts";
 
@@ -60,11 +61,17 @@ function sceneTint(look: TakeoverLook, drawing: TakeoverDrawing | undefined): CS
 
 export default function TakeoverStill({ defId, instanceId, view, onDone }: TakeoverStillProps): ReactElement | null {
   const lookup = useContext(CatalogContext);
+  // A language change rebuilds the face, as CardFace's labels redraw (R711000).
+  const locale = useLocale();
+  // #8678: the still's face memoized on what it draws: a re-render with the same view builds no face.
+  const face = useMemo(
+    () => namedFace(lookup, view, { defId, instanceId, radiant: false }, locale),
+    [lookup, view, defId, instanceId, locale],
+  );
   useEffect(() => {
     const timer = window.setTimeout(onDone, TAKEOVER_STILL_MS);
     return () => window.clearTimeout(timer);
   }, [defId, instanceId, onDone]);
-  const face = namedFace(lookup, view, { defId, instanceId, radiant: false });
   if (face === null) return null;
   const look = takeoverLookOf(defId);
   const art = takeoverArtParts(look);

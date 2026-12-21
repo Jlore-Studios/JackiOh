@@ -11,7 +11,8 @@ use indexmap::IndexMap;
 use jackioh_engine::state::{Slumber, StarshipMemory};
 use jackioh_engine::wire::{
     AnimatedView, BackrowView, CardDef, CardElement, CardMark, CardType, CardView, CopiedTextView,
-    Enchantment, Keyword, PlayerView, PreviewValue, QuestView, SideView, Tag, TallyView, Tuning, UnitView,
+    Enchantment, HeroicView, Keyword, PlayerView, PreviewValue, QuestView, SideView, Tag, TallyView, Tuning,
+    UnitView,
 };
 use serde::{Deserialize, Serialize};
 
@@ -60,6 +61,10 @@ pub struct LiveCard {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub fixed_x: Option<i32>,
+    /// R5865303: `CardView.stamped`, the numbers printed on the card when it was made.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub stamped: Option<IndexMap<String, i32>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub attack: Option<i32>,
@@ -103,6 +108,10 @@ pub struct LiveCard {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub params: Option<IndexMap<String, i32>>,
+    /// R8393000: `CardView.spell_damage`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub spell_damage: Option<i32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub tuning: Option<Tuning>,
@@ -151,6 +160,9 @@ pub struct LiveCard {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub play_reason: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub heroic: Option<HeroicView>,
 }
 
 impl From<&CardView> for LiveCard {
@@ -166,6 +178,7 @@ impl From<&CardView> for LiveCard {
             cost: Some(card.cost),
             embiggen_cost: card.embiggen_cost,
             fixed_x: card.fixed_x,
+            stamped: card.stamped.clone(),
             attack: card.attack,
             health: card.health,
             keywords: card.keywords.clone(),
@@ -178,6 +191,7 @@ impl From<&CardView> for LiveCard {
             element: card.element,
             rank: card.rank,
             params: card.params.clone(),
+            spell_damage: card.spell_damage,
             tuning: card.tuning.clone(),
             enchantments: card.enchantments.clone(),
             marks: card.marks.clone(),
@@ -228,6 +242,7 @@ impl From<&UnitView> for LiveCard {
             attack_reason: unit.attack_reason.clone(),
             switch_reason: unit.switch_reason.clone(),
             tallies: unit.tallies.clone(),
+            heroic: unit.heroic.clone(),
             ..LiveCard::default()
         }
     }
@@ -334,6 +349,9 @@ pub fn live_source(
     in_play.preview = card.preview.clone().filter(|preview| !preview.is_empty());
     // B3.4, R386: the numbers the card has now fill its text's `{key}`s, and what changed is marked.
     in_play.params = card.params.clone();
+    // R5865303: the numbers it was made with word a card that prints them (`stamped.rs`).
+    in_play.stamped = card.stamped.clone();
+    in_play.spell_damage = card.spell_damage.filter(|raise| *raise != 0);
     in_play.tuning = card.tuning.clone();
     // B3.3, R385: the Brittle count; B5 E39: the enchantments.
     in_play.brittle = card.brittle;
@@ -382,6 +400,7 @@ pub fn live_source(
     }
     in_play.created_by = card.created_by.clone();
     if unit {
+        in_play.heroic = card.heroic.clone();
         in_play.grants = card.grants.clone().filter(|list| !list.is_empty());
         in_play.attack_reason = card.attack_reason.clone();
         // R3821000: and why it cannot switch, said once where it repeats the attack reason.
@@ -690,13 +709,14 @@ mod tests {
         let card: CardView = from_json(view_json(json!({
             "embiggenCost": 6,
             "fixedX": 2,
+            "stamped": { "cost": 3, "damage": 9, "heal": 9 },
             "label": "FO",
             "playReason": "no mana",
             "rank": 4,
         })));
         let keys = [
             &SHARED_KEYS[..],
-            &["embiggenCost", "fixedX", "label", "playReason", "rank"][..],
+            &["embiggenCost", "fixedX", "stamped", "label", "playReason", "rank"][..],
         ]
         .concat();
         carries(&card, &LiveCard::from(&card), &keys);

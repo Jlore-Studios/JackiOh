@@ -5,6 +5,7 @@ import type { CardMark } from "./CardMark";
 import type { CardType } from "./CardType";
 import type { CopiedTextView } from "./CopiedTextView";
 import type { Enchantment } from "./Enchantment";
+import type { HeroicView } from "./HeroicView";
 import type { Keyword } from "./Keyword";
 import type { PreviewValue } from "./PreviewValue";
 import type { QuestView } from "./QuestView";
@@ -22,8 +23,16 @@ export type LiveCard = { instanceId: string, defId: string, radiant: boolean, ch
 /**
  * R3536005: the card has evolved, or is marked to enter the field evolved.
  */
-evolved?: boolean, createdBy?: string, cost?: number, embiggenCost?: number, fixedX?: number, attack?: number, health?: number, maxHealth?: number, keywords?: Array<Keyword>, power?: string, label?: string, vanilla?: boolean, preview?: Array<PreviewValue>, type?: CardType, tags?: Array<Tag>, brittle?: number, element?: CardElement, 
+evolved?: boolean, createdBy?: string, cost?: number, embiggenCost?: number, fixedX?: number, 
+/**
+ * R5865303: `CardView.stamped`, the numbers printed on the card when it was made.
+ */
+stamped?: { [key in string]: number }, attack?: number, health?: number, maxHealth?: number, keywords?: Array<Keyword>, power?: string, label?: string, vanilla?: boolean, preview?: Array<PreviewValue>, type?: CardType, tags?: Array<Tag>, brittle?: number, element?: CardElement, 
 /**
  * R7771000: a card's or a Unit's rank; a backrow card's view carries none.
  */
-rank?: number, params?: { [key in string]: number }, tuning?: Tuning, enchantments?: Array<Enchantment>, marks?: Array<CardMark>, quest?: QuestView, copies?: CopiedTextView, animated?: AnimatedView, berserk?: boolean, frozen?: boolean, slumber?: Slumber, frozenForever?: boolean, starship?: StarshipMemory, grants?: Array<string>, attackReason?: string, switchReason?: string, tallies?: Array<TallyView>, playReason?: string, };
+rank?: number, params?: { [key in string]: number }, 
+/**
+ * R8393000: `CardView.spell_damage`.
+ */
+spellDamage?: number, tuning?: Tuning, enchantments?: Array<Enchantment>, marks?: Array<CardMark>, quest?: QuestView, copies?: CopiedTextView, animated?: AnimatedView, berserk?: boolean, frozen?: boolean, slumber?: Slumber, frozenForever?: boolean, starship?: StarshipMemory, grants?: Array<string>, attackReason?: string, switchReason?: string, tallies?: Array<TallyView>, playReason?: string, heroic?: HeroicView, };

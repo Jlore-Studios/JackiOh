@@ -123,6 +123,7 @@ import { CardArt, type ArtShape } from "./art/index.ts";
 import { hasArtParts, hasArtPlanes } from "./art/CardArt.tsx";
 import { dioramaOf } from "./art/dioramas/index.ts";
 import { ART_PLANES, showcaseFamilyOf } from "./art/pictures.ts";
+import { BoardMarks, boardMarksOf } from "./BoardMarks.tsx";
 import { CardStates } from "./CardStates.tsx";
 import { useArtLive } from "./artLive.ts";
 import { useImmersiveShift } from "./immersive.ts";
@@ -207,6 +208,8 @@ export type CardFaceProps = {
    * a notice, a cosmetic's sample) prints its name as it always has.
    */
   onBoard?: boolean;
+  /** R8394000: a phone draws the marks off the face (FieldBadges.tsx). */
+  marksOffFace?: boolean;
   /**
    * R3338002: how far the cost gem has drained, 0 to 1 (gemDrain.ts `gemDrainOf`), which Card.tsx gives only a card
    * in its owner's own hand whose gem drains; absent or null, the gem is drawn whole.
@@ -381,7 +384,7 @@ function CardFace({
   fetchPriority,
   ascentLevel,
   worn = false,
-  ownHand = false, onBoard = false, gemDrain = null,
+  ownHand = false, onBoard = false, marksOffFace = false, gemDrain = null,
   tilt = "off", tiltAnchor, turn = false }: CardFaceProps): ReactElement {
   useLocale();
   const settings = useCardSettings();
@@ -741,6 +744,9 @@ function CardFace({
         {!glitch && !bare && <SetMarkBadge set={face.set} />}
 
         <CardStates face={face} />
+
+        {/* R8394000 */}
+        {board && !marksOffFace && <BoardMarks {...boardMarksOf(face.keywords, face.keywordWords, false)} />}
 
         {stamp !== null && <ProficiencyStamp level={stamp} />}
 

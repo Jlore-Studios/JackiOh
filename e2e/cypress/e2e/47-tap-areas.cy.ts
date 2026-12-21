@@ -20,8 +20,7 @@ import { BREAKPOINT_PX } from "../../../apps/web/src/breakpoints.ts";
 import { inboxTestid } from "../../../apps/web/src/inbox/testids.ts";
 import { patchTestid } from "../../../apps/web/src/patches/testids.ts";
 import { practiceTestid } from "../../../apps/web/src/practice/testids.ts";
-import { SERIES_MAX_GAMES, SERIES_PICK_SECONDS, SERIES_WINS_NEEDED } from "../../../apps/web/src/wire/serverConfig.ts";
-import { allCardIds, cardId } from "../../support/cards.ts";
+import { allCardIds } from "../../support/cards.ts";
 import { MENU_SIZES, accounts, constants, routes, seedFor, timeouts, viewports, type MenuSize } from "../../support/config.ts";
 import { HIT_MIN_PX, PX_DIGITS, emulateTouch, expectHitAreas, hitAreaProblems } from "../../support/hitAreas.ts";
 import { expectNoRefusal, watchRefusals } from "../../support/refusals.ts";
@@ -49,12 +48,12 @@ import { CARD_POOL, WORKSHOP } from "../../../apps/web/src/game/deckbuilder/test
 import { togetherTestid } from "../../../apps/web/src/together/testids.ts";
 import { testid as gameTestid } from "../../../apps/web/src/game/contract.ts";
 import { asPending } from "../../support/shell.ts";
+import { seriesPicking } from "../../support/online.ts";
 
 /** The practice worker loads the engine, the card scripts and the AI before its first answer. */
 const BOOT_TIMEOUT = 60_000;
 /** The card pool of a big list takes a while to draw its first cards on a cold browser. */
 const CARD_POOL_TIMEOUT = 30_000;
-const MS_PER_SECOND = 1000;
 const SEED = seedFor("47-tap-areas");
 /** The series the intercept answers, as spec 46's: a v4 UUID's shape, nothing the server holds. */
 const SERIES_ID = "00000000-0000-4000-8000-000000002122";
@@ -174,42 +173,6 @@ const PROBE_TESTID = "tap-probe";
 function expectMenuHitAreas(size: MenuSize): void {
   expectHitAreas(size);
   expectNoRefusal();
-}
-
-/** A series picking among three decks, the clock running: its tallest screen (`SeriesView`, apps/web/src/net/api.ts); `now` stands for the server's clock (R333). */
-function seriesPicking(now: number): Record<string, unknown> {
-  return {
-    id: SERIES_ID,
-    status: "picking",
-    gameNo: 1,
-    winsNeeded: SERIES_WINS_NEEDED,
-    maxGames: SERIES_MAX_GAMES,
-    pickDeadline: now + SERIES_PICK_SECONDS * MS_PER_SECOND,
-    now,
-    currentMatchId: null,
-    ranked: true,
-    you: {
-      seat: "p1",
-      wins: 0,
-      trioName: "Main trio",
-      decks: ["Aggro", "Control", "Ramp"].map((name, slot) => ({
-        slot,
-        name,
-        cards: [cardId(slot + 1)],
-        won: false,
-        games: 0,
-      })),
-      pick: null,
-      autoPick: false,
-    },
-    opponent: {
-      wins: 0,
-      decks: [0, 1, 2].map((slot) => ({ slot, won: false })),
-      picked: false,
-    },
-    games: [],
-    result: null,
-  };
 }
 
 describe(`47 — every control under a finger takes a tap across ${String(HIT_MIN_PX)}x${String(HIT_MIN_PX)} px (issue #2122)`, () => {
@@ -499,7 +462,7 @@ describe(`47 — every control under a finger takes a tap across ${String(HIT_MI
         });
 
         it("R2122000 /series, choosing a deck", () => {
-          cy.intercept("GET", `**/api/series/${SERIES_ID}`, { statusCode: 200, body: seriesPicking(Date.now()) });
+          cy.intercept("GET", `**/api/series/${SERIES_ID}`, { statusCode: 200, body: seriesPicking(SERIES_ID, Date.now()) });
           cy.visitAs(SOCIAL(), routes.series(SERIES_ID));
           cy.get(ts(SERIES_SCORE), { timeout: timeouts.view }).should("be.visible");
           expectMenuHitAreas(size);

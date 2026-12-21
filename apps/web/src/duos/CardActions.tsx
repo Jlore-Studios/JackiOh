@@ -1,11 +1,12 @@
 // The card bar and ping markers (#936 B62, B64), over whichever board the Duos board shows. The pass and
 // Trade (`TradeControl.tsx`, R1838000) controls are live exactly when `legal` lists that card's `pass` (B19)
-// or `trade` (rule 7), else greyed. The bar stays CARD_BAR_HOVER_GRACE_MS after the pointer leaves its card, so
+// or `trade` (rule 7), else greyed; so is Disenchant (R8538000), `disenchant` listed or greyed with its reason. The bar stays CARD_BAR_HOVER_GRACE_MS after the pointer leaves its card, so
 // the pointer can reach it. Nothing here is inside Game.tsx: bar and markers lie over the box of the element
 // it draws for the spot (`spots.ts`), re-measured every frame while any is up, since cards move as the
-// board animates (`game/cardBar.ts`, shared with the Trade control's bar).
+// board animates (`game/cardBar.ts`, shared with the Trade control's bar). A press on a greyed Trade shows
+// the engine's reason in a line under the button, inside the bar, and sends nothing (R8539000, R3768000).
 
-import { useMemo, type ReactElement } from "react";
+import { useMemo, useState, type ReactElement } from "react";
 
 import type { PlayerView } from "@jackioh/shared";
 
@@ -14,7 +15,7 @@ import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { PING_KINDS, type PingKind, type PingTarget } from "../net/duos.ts";
 import { CARD_BAR_HOVER_GRACE_MS, useBarCenter, useBoxes, useCardBarFocus } from "../game/cardBar.ts";
 import "../game/cardBarButton.css";
-import { TradeButton, offersTrade, type TradeOffer } from "../game/TradeControl.tsx";
+import { DisenchantButton, TradeButton, offersDisenchant, offersTrade, type DisenchantOffer, type TradeOffer } from "../game/TradeControl.tsx";
 import { PING_GLYPH, PING_LABEL } from "./pings.ts";
 import { seatLabel } from "./seats.ts";
 import { spotTestid, targetOfSpot, type BoardSpot } from "./spots.ts";
@@ -43,6 +44,9 @@ export type CardActionsProps = {
   /** R1838000: on the seat's own Tradable hand cards; null on the teammate's board. */
   trade?: TradeOffer | null;
   onTrade?: (instanceId: string) => void;
+  /** R8538000: on the seat's own Disenchant hand cards, with drag to play off; null on the teammate's board. */
+  disenchant?: DisenchantOffer | null;
+  onDisenchant?: (instanceId: string) => void;
   onPing: (ping: PingKind, target: PingTarget) => void;
   markers: readonly PingMarker[];
 };
@@ -58,11 +62,18 @@ export function CardActions({
   onPass,
   trade = null,
   onTrade,
+  disenchant = null,
+  onDisenchant,
   onPing,
   markers,
 }: CardActionsProps): ReactElement {
   useLocale();
   const { focus, close } = useCardBarFocus(container, BAR_CLASS, CARD_BAR_HOVER_GRACE_MS);
+
+  // R8539000: the card and the view a greyed Trade was pressed on. Only the press is kept, never the words:
+  // the reason is read off the offer as the line draws, so the next view (a new object) or a bar moved to
+  // another card drops the line with no effect or timer, as the Marketplace's Buy line goes (R3768000).
+  const [refused, setRefused] = useState<{ card: string; view: PlayerView } | null>(null);
 
   const shownFocus = enabled ? focus : null;
   const idsKey = useMemo(() => {
@@ -81,6 +92,13 @@ export function CardActions({
   const ownCard = handCard !== null && ownHand.some((card) => card.instanceId === handCard) ? handCard : null;
   const passCard = pass !== null ? ownCard : null;
   const tradeCard = trade !== null && ownCard !== null && offersTrade(trade, ownCard) ? ownCard : null;
+  // The press is forgotten once the bar leaves its card, so pointing back at it shows no stale line.
+  if (refused !== null && refused.card !== tradeCard) setRefused(null);
+  const tradeReason =
+    trade !== null && tradeCard !== null && refused?.card === tradeCard && refused.view === view && !trade.legal.has(tradeCard)
+      ? trade.reasons.get(tradeCard)
+      : undefined;
+  const disenchantCard = disenchant !== null && ownCard !== null && offersDisenchant(disenchant, ownCard) ? ownCard : null;
 
   return (
     <>
@@ -158,8 +176,27 @@ export function CardActions({
             <TradeButton
               offer={trade}
               instanceId={tradeCard}
+              onRefused={() => {
+                // Not `close()`: the bar hosts the line, so closing it would hide the reason at once.
+                setRefused({ card: tradeCard, view });
+              }}
               onTrade={(instanceId) => {
                 onTrade?.(instanceId);
+                close();
+              }}
+            />
+          )}
+          {tradeReason === undefined ? null : (
+            <span className="duos-trade-reason" data-testid={duosTestid.tradeReason} role="status">
+              {t(tradeReason)}
+            </span>
+          )}
+          {disenchant === null || disenchantCard === null ? null : (
+            <DisenchantButton
+              offer={disenchant}
+              instanceId={disenchantCard}
+              onDisenchant={(instanceId) => {
+                onDisenchant?.(instanceId);
                 close();
               }}
             />

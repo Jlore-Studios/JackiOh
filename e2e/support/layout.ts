@@ -1,0 +1,94 @@
+// What the component specs that measure a layout share: a lookup that fails by name, the boxes of a face's parts, whether
+// two boxes overlap, and the checks that a page neither scrolls nor overflows at a viewport. Each was kept once per spec
+// that needed it and is kept here instead (#8493).
+
+/** A viewport as the screens' specs list them: its size, in CSS pixels. */
+type Viewport = { readonly width: number; readonly height: number };
+
+export function must<T>(found: T | null | undefined, what: string): T {
+  if (found === null || found === undefined) throw new Error(`no ${what}`);
+  return found;
+}
+
+export function rectOf(element: Element): DOMRect {
+  return element.getBoundingClientRect();
+}
+
+/** The boxes of `cf`'s parts matching `selector` that draw. */
+export function boxes(cf: HTMLElement, selector: string): DOMRect[] {
+  return [...cf.querySelectorAll<HTMLElement>(selector)]
+    .filter((element) => getComputedStyle(element).display !== "none" && element.getBoundingClientRect().width > 0)
+    .map((element) => element.getBoundingClientRect());
+}
+
+export function overlaps(a: DOMRect, b: DOMRect): boolean {
+  const SLACK = 0.5;
+  return a.left < b.right - SLACK && b.left < a.right - SLACK && a.top < b.bottom - SLACK && b.top < a.bottom - SLACK;
+}
+
+/** Whether anything under `root` runs an animation. */
+export function running(root: Element): boolean {
+  return root.getAnimations({ subtree: true }).some((animation) => animation.playState === "running");
+}
+
+/** How many elements `pastTheEdge` names, so a failure's message stays one readable line. */
+const PAST_THE_EDGE_LIMIT = 8;
+
+function clips(style: CSSStyleDeclaration): boolean {
+  return style.overflowX !== "visible";
+}
+
+function nameOf(element: Element, right: number): string {
+  const testid = element.getAttribute("data-testid");
+  const classes = [...element.classList].slice(0, 3).join(".");
+  const name = `${element.tagName.toLowerCase()}${classes === "" ? "" : `.${classes}`}`;
+  const position = getComputedStyle(element).position;
+  return `${name}${testid === null ? "" : `[data-testid=${testid}]`} (${position}, right ${String(Math.ceil(right))})`;
+}
+
+/**
+ * What draws past `width` in `doc`, outermost first, as a failure message names it (#8662): every element whose box ends
+ * right of `width` with no clipping ancestor (an `overflow-x` other than `visible`) ending inside it, leaving out one
+ * whose ancestor is listed already.
+ */
+export function pastTheEdge(doc: Document, width: number): string {
+  const listed = new Set<Element>();
+  const found: string[] = [];
+  for (const element of doc.body.querySelectorAll("*")) {
+    const right = element.getBoundingClientRect().right;
+    if (right <= width) continue;
+    let clipped = false;
+    let underListed = false;
+    for (let up = element.parentElement; up !== null && up !== doc.body; up = up.parentElement) {
+      if (listed.has(up)) {
+        underListed = true;
+        break;
+      }
+      if (clips(getComputedStyle(up)) && up.getBoundingClientRect().right <= width) {
+        clipped = true;
+        break;
+      }
+    }
+    if (clipped || underListed) continue;
+    listed.add(element);
+    if (found.length < PAST_THE_EDGE_LIMIT) found.push(nameOf(element, right));
+  }
+  const more = listed.size - found.length;
+  return found.length === 0 ? "nothing past the edge" : `${found.join("; ")}${more > 0 ? `; and ${String(more)} more` : ""}`;
+}
+
+export function expectNoHorizontalOverflow(viewport: Viewport): void {
+  cy.window({ log: false }).should((win) => {
+    const where = `${String(viewport.width)}x${String(viewport.height)}`;
+    expect(win.innerWidth, "the viewport is the one asked for").to.eq(viewport.width);
+    expect(win.document.documentElement.scrollWidth, `the document fits ${where}`).to.be.at.most(win.innerWidth);
+    expect(win.document.body.scrollWidth, `the body fits ${where}`).to.be.at.most(win.innerWidth);
+  });
+}
+
+export function expectNoPageScroll(viewport: Viewport): void {
+  cy.window({ log: false }).should((win) => {
+    const where = `${String(viewport.width)}x${String(viewport.height)}`;
+    expect(win.document.documentElement.scrollHeight, `the page does not scroll at ${where}`).to.be.at.most(win.innerHeight);
+  });
+}

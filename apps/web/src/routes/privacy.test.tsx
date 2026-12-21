@@ -46,6 +46,9 @@ const AGREED_TEXT: Readonly<Record<string, string>> = {
   "2026-11-05/2026-11-05": "daf8cb7f19204c9efe9cff990b48b1eced1d26f81f577ca80fac279de82c4745",
   // #3727: the policy names the daily games' notification settings and each device's push subscription.
   "2026-11-05/2026-11-11": "8f47e1386a3ab0e16492d992ed53398a9f5134ee77ab24a3bdcd5e7d76dc4502",
+  // #7865: the Bot API goes live: "Play fair" allows automation only through it, the Terms gain "Bots", and the
+  // policy names what it keeps for a bot token, who sees a bot, and how long.
+  "2026-12-20/2026-12-20": "d6bdfa7add33c977bb0bb16b2dfdac67be9239e79cd6d8c70301f91c0372bf59",
 };
 
 /** Both pages' English text, the Terms then the Privacy Policy, as rendered. */
@@ -82,16 +85,19 @@ afterEach(() => {
   document.head.querySelector('link[rel="canonical"]')?.remove();
 });
 
+/** The line a page keeps until the owner approves its text (docs/compliance.md). */
+const DRAFT_LINE = "// DRAFT — needs owner and legal review";
+
 describe("the privacy policy", () => {
-  it("opens as a draft for the owner: its first source line says so", () => {
+  it("is no longer a draft: the owner approved it, so no source line says so", () => {
     const source = readFileSync(join(HERE, "privacy.tsx"), "utf8");
-    expect(source.split("\n")[0]).toBe("// DRAFT — needs owner and legal review");
+    expect(source).not.toContain(DRAFT_LINE);
   });
 
   it("shows the date it was last updated", () => {
     render(<PrivacyRoute />);
     expect(screen.getByTestId(privacyTestid.updated)).toHaveTextContent(`Last updated ${PRIVACY_LAST_UPDATED}`);
-    expect(PRIVACY_LAST_UPDATED).toBe("2026-11-11");
+    expect(PRIVACY_LAST_UPDATED).toBe("2026-12-20");
   });
 
   it("R757000 R3110000 both pages name the minimum age, and the policy keeps only confirmation of it", () => {
@@ -181,6 +187,21 @@ describe("the privacy policy", () => {
     );
   });
 
+  it("#7865 the policy names what it keeps for a bot token, who sees a bot, and that the account's deletion takes it all", () => {
+    render(<PrivacyRoute />);
+    expect(region("What we collect")).toHaveTextContent(
+      "For each bot token you make: a hash of it (never the token itself), its name, scopes and times (made, expires, last used, revoked), a hash of the IP address it was last used from, what it did in each game and hour",
+    );
+    expect(region("What we collect")).toHaveTextContent("its ratings, and its standing and the changes to it.");
+    expect(region("Who sees it")).toHaveTextContent(
+      "Your bot is shown as a bot, with its name and your username, to the players it meets and on the leaderboards, and the Bot Arena’s leaderboard shows its rating to anyone.",
+    );
+    expect(region("How long")).toHaveTextContent(
+      "A bot token, revoked or expired, is kept with its ratings and standing until you delete your account, which deletes them.",
+    );
+    expect(region("How long")).toHaveTextContent("What it did in each game and hour is deleted sooner, and with your account at the latest.");
+  });
+
   it("R2615001 the policy says the player stats are public", () => {
     render(<PrivacyRoute />);
     expect(region("Who sees it")).toHaveTextContent("Your player stats are public.");
@@ -197,7 +218,7 @@ describe("the legal pages", () => {
   it("serves terms with its updated date", () => {
     render(<TermsRoute />);
     expect(screen.getByTestId(termsTestid.updated)).toHaveTextContent(`Last updated ${TERMS_LAST_UPDATED}`);
-    expect(TERMS_LAST_UPDATED).toBe("2026-11-05");
+    expect(TERMS_LAST_UPDATED).toBe("2026-12-20");
   });
 
   it("R640001 R2614000 R3110000 the terms say ranked may match an AI opponent, and that nothing marks it", () => {
@@ -212,17 +233,31 @@ describe("the legal pages", () => {
     expect(screen.queryByRole("region", { name: "Ranked play" })).toBeNull();
   });
 
-  it("open as drafts for the owner: their first source lines say so", () => {
-    for (const file of ["terms.tsx", "copyright.tsx"]) {
-      const source = readFileSync(join(HERE, file), "utf8");
-      expect(source.split("\n")[0], file).toBe("// DRAFT — needs owner and legal review");
-    }
+  it("are drafts only where the owner has not approved them: /copyright is, /terms is not", () => {
+    expect(readFileSync(join(HERE, "copyright.tsx"), "utf8").split("\n")[0]).toBe(DRAFT_LINE);
+    expect(readFileSync(join(HERE, "terms.tsx"), "utf8")).not.toContain(DRAFT_LINE);
   });
 
   it("are in the sitemap", () => {
     const sitemap = sitemapXml(PUBLIC_PAGES);
     expect(sitemap).toContain(`<loc>${SITE_ORIGIN}/terms</loc>`);
     expect(sitemap).toContain(`<loc>${SITE_ORIGIN}/copyright</loc>`);
+  });
+
+  it("#7865 the terms allow a bot only through the Bot API, linked, and say what a bot's player answers for", () => {
+    render(<TermsRoute />);
+    const fair = region("Play fair");
+    expect(fair).toHaveTextContent("use bots or other automation, except through the Bot API within its rules,");
+    expect(within(fair).getByRole("link", { name: "Bot API" })).toHaveAttribute("href", paths.developers);
+    const bots = region("Bots");
+    expect(bots).toHaveTextContent("You’re responsible for what your bot does.");
+    expect(bots).toHaveTextContent("A bot must use the Bot API, and is marked as a bot to other players.");
+    expect(bots).toHaveTextContent("Bots may play ranked, on ratings of their own, and are marked there too.");
+    expect(bots).toHaveTextContent(
+      "We may throttle, suspend or revoke a bot automatically, and suspend or ban the account for repeated abuse.",
+    );
+    // The ladder bots stay as R2614000 left them: the section on them names no mark.
+    expect(region("AI opponents")).toHaveTextContent("Nothing in the game marks which opponents are AI.");
   });
 
   it("R3110000 the terms license what a player submits and link Privacy Policy and Copyright", () => {
@@ -235,7 +270,7 @@ describe("the legal pages", () => {
 
   it("R3110000 the terms' sections are the owner's, in order", () => {
     render(<TermsRoute />);
-    expect(headings()).toEqual(["Play fair", "Your content", "AI opponents", "No guarantees", "Changes", "Contact"]);
+    expect(headings()).toEqual(["Play fair", "Bots", "Your content", "AI opponents", "No guarantees", "Changes", "Contact"]);
     expect(region("Play fair")).toHaveTextContent("use bots");
     expect(region("No guarantees")).toHaveTextContent("provided “as is.”");
     expect(region("Changes")).toHaveTextContent("we’ll ask you to agree again");

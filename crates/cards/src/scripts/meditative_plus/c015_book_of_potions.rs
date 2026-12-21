@@ -41,13 +41,14 @@ mod tests {
     const BOOK: &str = "meditativeplus-015";
     /// The Potion pool of shipped sets (R1179003): M+ #11 to #13, FvH #85, #86 and, since Vainglorious
     /// ships (R8144000), VG #74, #75 and #77; since #8341 the Potion tokens too,
-    /// VG #78.1 to #78.3 (R8341007).
-    const POTIONS: [&str; 11] = [
+    /// VG #78.1 to #78.3 (R8341007), and VG #32 (R8341011).
+    const POTIONS: [&str; 12] = [
         "meditativeplus-011",
         "meditativeplus-012",
         "meditativeplus-013",
         "felinorsvshumans-085",
         "felinorsvshumans-086",
+        "vainglorious-032",
         "vainglorious-074",
         "vainglorious-075",
         "vainglorious-077",

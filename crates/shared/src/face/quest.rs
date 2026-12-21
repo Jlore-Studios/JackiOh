@@ -421,6 +421,7 @@ mod tests {
                 key: "n".to_string(),
                 printed: 1,
                 way: crate::face::types::Way::Better,
+                spell_damage: None,
             }],
         };
         let face = quest_face_text(Words::new(Locale::En), &[Tag::Quest], &text, None).expect("a quest box");

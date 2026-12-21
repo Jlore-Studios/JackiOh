@@ -442,6 +442,7 @@ fn build_def(
         refs,
         params: None,
         deals_damage: None,
+        spell_damage: None,
         uses_plague: None,
         resource: None,
         loc,
@@ -1250,6 +1251,18 @@ fn combine_objects(records: &[Script]) -> Script {
         cost: None,
         cry: None,
         death: hooks(|s| s.death.clone(), "death"),
+        // R8394000: a Death some ingredient's text always has holds always; else while a conditional one does.
+        death_when: if records
+            .iter()
+            .any(|s| s.death.is_some() && s.death_when.is_none())
+        {
+            None
+        } else {
+            let holds: Vec<crate::script::HasHook> =
+                records.iter().filter_map(|s| s.death_when.clone()).collect();
+            (!holds.is_empty())
+                .then(|| read_hook(move |args: HookArgs<'_>| holds.iter().any(|hold| hold(args))))
+        },
         revealed: hooks(|s| s.revealed.clone(), "revealed"),
         start_of_game: hooks(|s| s.start_of_game.clone(), "startOfGame"),
         enters_hand: hooks(|s| s.enters_hand.clone(), "entersHand"),

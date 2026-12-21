@@ -34,7 +34,7 @@ export function setLanding(instanceId: string | null, point?: DropPoint): void {
 
 /** #3347: where the drag of the card the board is landing let go, when `testid` is that card's hand slot; else null. */
 export function dropPointOfTestid(testid: string): DropPoint | null {
-  if (landing === null || released === null || testid !== `hand-card-${landing}`) return null;
+  if (released === null || testid !== `hand-card-${landing}`) return null;
   return { x: released.x, y: released.y };
 }
 

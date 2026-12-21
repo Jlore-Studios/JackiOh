@@ -16,8 +16,7 @@ import { patchTestid } from "../../../apps/web/src/patches/testids.ts";
 import { practiceTestid } from "../../../apps/web/src/practice/testids.ts";
 import { menuShellTestid } from "../../../apps/web/src/shell/testids.ts";
 import { statsTestid } from "../../../apps/web/src/stats/testids.ts";
-import { SERIES_MAX_GAMES, SERIES_PICK_SECONDS, SERIES_WINS_NEEDED } from "../../../apps/web/src/wire/serverConfig.ts";
-import { allCardIds, cardId } from "../../support/cards.ts";
+import { allCardIds } from "../../support/cards.ts";
 import { MENU_SIZES, accounts, constants, routes, timeouts, type E2EAccount, type MenuSize } from "../../support/config.ts";
 import { expectNoRefusal, watchRefusals } from "../../support/refusals.ts";
 import { asStatsDev, visitStatsFigures } from "../../support/stats.ts";
@@ -52,6 +51,7 @@ import {
   WORKSHOP,
 } from "../../../apps/web/src/game/deckbuilder/testids.ts";
 import { togetherTestid } from "../../../apps/web/src/together/testids.ts";
+import { seriesPicking } from "../../support/online.ts";
 
 /** #1576's tavern home: its main screen and one more below the floor. */
 const LANDING_SCREENS = 2;
@@ -67,8 +67,6 @@ const PAST_EDGE_MIN_PX = 0.5;
 
 /** #4349: Chrome's select arrow and the gap before it, measured (Inter at 16 px: whole at a 218 px select with 8 px of padding, cut at 214, so 18 to 19.6); 20 rounds up. */
 const SELECT_ARROW_PX = 20;
-
-const MS_PER_SECOND = 1000;
 
 /** R3218000: at this width and under the bar's title sits under Back, and the editor is one column (R3956000). */
 const PHONE_MAX_WIDTH_PX = 600;
@@ -214,45 +212,6 @@ function saveOnlyDecks(account: E2EAccount, names: readonly [string, ...string[]
       return cy.wrap(firstId, { log: false });
     }),
   );
-}
-
-/**
- * A series between its games choosing among three decks, the clock running: the screen at its tallest
- * (`SeriesView`'s shape, apps/web/src/net/api.ts). `now` is the server's clock (R333), here this browser's.
- */
-function seriesPicking(now: number): Record<string, unknown> {
-  return {
-    id: SERIES_ID,
-    status: "picking",
-    gameNo: 1,
-    winsNeeded: SERIES_WINS_NEEDED,
-    maxGames: SERIES_MAX_GAMES,
-    pickDeadline: now + SERIES_PICK_SECONDS * MS_PER_SECOND,
-    now,
-    currentMatchId: null,
-    ranked: true,
-    you: {
-      seat: "p1",
-      wins: 0,
-      trioName: "Main trio",
-      decks: ["Aggro", "Control", "Ramp"].map((name, slot) => ({
-        slot,
-        name,
-        cards: [cardId(slot + 1)],
-        won: false,
-        games: 0,
-      })),
-      pick: null,
-      autoPick: false,
-    },
-    opponent: {
-      wins: 0,
-      decks: [0, 1, 2].map((slot) => ({ slot, won: false })),
-      picked: false,
-    },
-    games: [],
-    result: null,
-  };
 }
 
 describe("46 — every menu fits one screen (issue #1581)", () => {
@@ -619,7 +578,7 @@ describe("46 — every menu fits one screen (issue #1581)", () => {
         });
 
         it("R1581000 R3218000 /series, choosing a deck", () => {
-          cy.intercept("GET", `**/api/series/${SERIES_ID}`, { statusCode: 200, body: seriesPicking(Date.now()) });
+          cy.intercept("GET", `**/api/series/${SERIES_ID}`, { statusCode: 200, body: seriesPicking(SERIES_ID, Date.now()) });
           cy.visitAs(SPARE(), routes.series(SERIES_ID));
           cy.get(ts(SERIES_SCORE), { timeout: timeouts.view }).should("be.visible");
           expectBackLinkBarOrder();

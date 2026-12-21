@@ -21,6 +21,7 @@ import {
 import { dailyKindId, dailyModeId, ts } from "../../support/testids.ts";
 import { dailyTestid } from "../../../apps/web/src/daily/testids.ts";
 import { testid as gameTestid } from "../../../apps/web/src/game/contract.ts";
+import { gameRow } from "../../support/daily.ts";
 
 /** A move made over HTTP reaches the screen within a social read and a read of the list or board. */
 const MOVE_TIMEOUT_MS = SOCIAL_POLL_MS + timeouts.view;
@@ -36,10 +37,6 @@ const MODE = "random";
 
 /** The words the board and the list say to the seat whose move ran out (apps/web/src/daily). */
 const LOST_ON_TIME = "Lost on time";
-
-function gameRow(matchId: string): string {
-  return `${ts(dailyTestid.gameRow)}[data-match-id="${matchId}"]`;
-}
 
 describe("53 Daily games — a move whose time runs out", () => {
   beforeEach(() => {

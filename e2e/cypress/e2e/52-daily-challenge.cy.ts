@@ -21,6 +21,7 @@ import { PLAY_DAILY, PLAY_DAILY_BADGE, dailyModeId, togetherChallengeKindId, ts 
 import { dailyTestid } from "../../../apps/web/src/daily/testids.ts";
 import { togetherTestid } from "../../../apps/web/src/together/testids.ts";
 import { testid as gameTestid } from "../../../apps/web/src/game/contract.ts";
+import { gameRow } from "../../support/daily.ts";
 
 /** Mirrors `paths.together` in apps/web/src/net/navigate.ts. */
 const TOGETHER = "/together";
@@ -33,10 +34,6 @@ const MOVE_TIMEOUT_MS = SOCIAL_POLL_MS + timeouts.view;
 
 /** No deck to bring: the server deals both seats one (R257). */
 const MODE = "random";
-
-function gameRow(matchId: string): string {
-  return `${ts(dailyTestid.gameRow)}[data-match-id="${matchId}"]`;
-}
 
 function inSection(section: string, matchId: string): string {
   return `${ts(dailyTestid.section)}[data-section="${section}"] ${gameRow(matchId)}`;

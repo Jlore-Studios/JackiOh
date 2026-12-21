@@ -373,3 +373,205 @@ fn r8127000_the_one_ply_probe_still_steps_half_true_craft_a_card() {
         .expect("the step is accepted");
     assert!(discover_open(&next), "its first Discover open");
 }
+
+/// R8417000: C+ #27 Zephrys Zealotism and Core #97 Zephrys rank every shipped card as they resolve; the
+/// Zealotism's playable-first deal (R7407000) then tries each ranked card for a play.
+const ZEALOTISM: &str = "classicplus-027";
+const ZEPHYRS: &str = "core-097";
+const MENACE: &str = "core-019";
+
+/// R8417000: the most Zealotism plays a decision's budget affords (each some 0.1 s on the yardstick).
+const MOST_ZEALOTISM_PLAYS: usize = 6;
+
+/// `card` beside a Menace and a vanilla in the AI's hand, `mana` crystals.
+fn scorer_on(card: &str, mana: i32, slashed: bool) -> GameState {
+    register_cards();
+    let mut s = scenario(json!({
+        "seed": "r8417000", "active": AI, "turn": 9,
+        "p1": { "hand": [card, MENACE, VANILLA], "mana": mana, "library": DECK },
+        "p2": { "hand": ["core-011"], "library": DECK },
+    }));
+    if slashed {
+        s.state_mut().slashed_lane = Some(SLASH_LANE);
+    }
+    s.state().clone()
+}
+
+/// R8417000: a Play of the Zealotism pays its playable-first deal on top of its ranking, up front.
+#[test]
+fn r8417000_a_play_of_zephrys_zealotism_pays_its_playable_first_charge() {
+    let state = scorer_on(ZEALOTISM, 4, false);
+    let play = play_of(&state, ZEALOTISM);
+    let up_front = AI_SEARCH.expensive_def_nodes as usize + AI_SEARCH.playable_first_nodes as usize;
+    const { assert!(AI_SEARCH.playable_first_nodes > 0) };
+    assert_eq!(surcharge_nodes(&state, AI, &play), up_front);
+    let (stepped, announced, used) = charged(&state, &play, "r8417000:zealotism");
+    assert_eq!(announced, 0, "nothing after the step: the play paid");
+    assert_eq!(used, 1 + up_front + event_surcharge_nodes(&stepped));
+    assert!(
+        AI_BUDGET.nodes / (1 + up_front) <= MOST_ZEALOTISM_PLAYS,
+        "the budget runs {} Zealotism plays",
+        AI_BUDGET.nodes / (1 + up_front)
+    );
+}
+
+/// R8417000: a Play of Zephyrs, which deals nothing playable-first, and an ordinary play beside the Zealotism
+/// pay as before.
+#[test]
+fn r8417000_a_play_of_zephyrs_pays_as_before() {
+    let state = scorer_on(ZEPHYRS, 1, false);
+    let play = play_of(&state, ZEPHYRS);
+    let expensive = AI_SEARCH.expensive_def_nodes as usize;
+    assert_eq!(surcharge_nodes(&state, AI, &play), expensive);
+    let (stepped, announced, used) = charged(&state, &play, "r8417000:zephyrs");
+    assert_eq!(announced, 0);
+    assert_eq!(used, 1 + expensive + event_surcharge_nodes(&stepped));
+
+    let state = scorer_on(ZEALOTISM, 4, false);
+    let menace = play_of(&state, MENACE);
+    assert_eq!(surcharge_nodes(&state, AI, &menace), 0);
+    let (_, announced, used) = charged(&state, &menace, "r8417000:menace");
+    assert_eq!((announced, used), (0, 1));
+}
+
+/// The lane a slash voided (R3554002), so a Spell's play asks which half it casts on (R3554004) before it
+/// resolves.
+const SLASH_LANE: i32 = 1;
+
+/// R8417001: on a slashed field Zephyrs' play opens the half prompt and its Discover waits for the answer,
+/// which ranks every shipped card as it opens the Discover: the answer pays the ranking once it has run. The
+/// play still pays its up-front charge; the Discover's answer ranks nothing and pays its one node.
+#[test]
+fn r8417001_an_answer_that_opens_a_zephyrs_discover_pays_the_expensive_charge() {
+    let expensive = AI_SEARCH.expensive_def_nodes as usize;
+    let state = scorer_on(ZEPHYRS, 1, true);
+    let play = play_of(&state, ZEPHYRS);
+    let (played, announced, used) = charged(&state, &play, "r8417001:play");
+    assert!(
+        played
+            .state
+            .pending
+            .as_ref()
+            .is_some_and(|pending| pending.kind == PromptKind::Mode),
+        "PREMISE: the play asks for its half first"
+    );
+    assert_eq!((announced, used), (0, 1 + expensive), "the play pays up front");
+
+    let half = first_answer(&played.state);
+    let (opened, announced, used) = charged(&played.state, &half, "r8417001:half");
+    assert!(
+        discover_open(&opened.state),
+        "PREMISE: the half's answer opens the Discover"
+    );
+    assert_eq!(announced, expensive, "the ranking the answer ran");
+    assert_eq!(used, 1 + expensive);
+
+    let pick = first_answer(&opened.state);
+    let (closed, announced, used) = charged(&opened.state, &pick, "r8417001:pick");
+    assert!(!discover_open(&closed.state), "PREMISE: nothing is left open");
+    assert_eq!((announced, used), (0, 1), "the pick ranks nothing");
+}
+
+/// R8417001: on an open field Zephyrs' play opens its Discover in the step it pays up front for: no second
+/// charge after it.
+#[test]
+fn r8417001_a_played_zephyrs_pays_up_front_only_once() {
+    let expensive = AI_SEARCH.expensive_def_nodes as usize;
+    let state = scorer_on(ZEPHYRS, 1, false);
+    let play = play_of(&state, ZEPHYRS);
+    let (played, announced, used) = charged(&state, &play, "r8417001:open");
+    assert!(
+        discover_open(&played.state),
+        "PREMISE: the play opens the Discover"
+    );
+    assert_eq!((announced, used), (0, 1 + expensive));
+}
+
+/// R8417001: an answer that opens a Discover no listed card ranks (Core #99 Craft a Card's second) pays one
+/// node, as before.
+#[test]
+fn r8417001_an_answer_opening_an_unlisted_discover_pays_one_node() {
+    let state = craft_on(json!(CRAFT_A_CARD), 4);
+    let played = act(&state, AI, play_of(&state, CRAFT_A_CARD));
+    assert!(discover_open(&played), "PREMISE: Craft a Card opens a Discover");
+    let answer = first_answer(&played);
+    let (stepped, announced, used) = charged(&played, &answer, "r8417001:craft");
+    assert!(
+        discover_open(&stepped.state),
+        "PREMISE: its answer opens the second"
+    );
+    assert_eq!((announced, used), (0, 1));
+}
+
+/// R8417002: S #147.2 Wardrum Blob, whose Start of turn ranks every shipped card (R5679000), and Core #58
+/// Rush Token Farm, an ordinary Start of turn (a summon).
+const BLOB: &str = "stinkyscape-147-2";
+const FARM: &str = "core-058";
+
+/// The AI's turn, `backrow` face-up in its backrow, a hand and crystals for the Blob's cast to read.
+fn turn_card_board(backrow: &str) -> GameState {
+    register_cards();
+    scenario(json!({
+        "seed": "r8417002", "active": AI, "turn": 9,
+        "p1": { "hand": [MENACE, VANILLA], "backrow": [{ "def": backrow, "faceUp": true }], "mana": 5, "library": DECK },
+        "p2": { "hand": ["core-011"], "field": [VANILLA], "library": DECK },
+    }))
+    .state()
+    .clone()
+}
+
+/// `def_id`'s own turn-hook price among `prices`, if it has one.
+fn own_hook_price(prices: &[TurnHookPrice], def_id: &str) -> Option<TurnHookPrice> {
+    prices
+        .iter()
+        .find(|entry| entry.def_id == def_id && entry.controller == AI)
+        .cloned()
+}
+
+/// R8417002: a decision's turn-hook probe fires the Blob's Start of turn once, which prices it; no stay firing
+/// fires it again, and a second probe on the same decision's counter leaves it unfired and takes no node for
+/// it. A fresh decision prices it again, alike.
+#[test]
+fn r8417002_the_probes_fire_a_wardrum_blobs_start_of_turn_at_most_once() {
+    let world = turn_card_board(BLOB);
+    let counter = budget_counter();
+    let first = turn_hook_prices(&world, AI, &counter);
+    let spent = counter.used();
+    let priced = own_hook_price(&first, BLOB).expect("the first probe prices the Blob");
+    assert!(
+        priced.later.is_empty(),
+        "no stay firing ranks it again: {:?}",
+        priced.later
+    );
+    let again = turn_hook_prices(&world, AI, &counter);
+    assert_eq!(
+        own_hook_price(&again, BLOB),
+        None,
+        "the second probe leaves it unfired"
+    );
+    assert!(
+        counter.used() - spent < spent,
+        "the second probe took {} nodes, the first {spent}",
+        counter.used() - spent
+    );
+    let fresh = budget_counter();
+    let repriced =
+        own_hook_price(&turn_hook_prices(&world, AI, &fresh), BLOB).expect("a fresh decision prices it");
+    assert_eq!(repriced.price, priced.price);
+    assert_eq!(fresh.used(), spent);
+}
+
+/// R8417002: an ordinary Start of turn is priced by every probe that reaches it, its stay firings included.
+#[test]
+fn r8417002_an_ordinary_start_of_turn_card_is_priced_as_before() {
+    let world = turn_card_board(FARM);
+    let counter = budget_counter();
+    let first = own_hook_price(&turn_hook_prices(&world, AI, &counter), FARM).expect("the farm is priced");
+    let spent = counter.used();
+    let again = own_hook_price(&turn_hook_prices(&world, AI, &counter), FARM).expect("and again");
+    assert_eq!(
+        (again.price, again.later.clone()),
+        (first.price, first.later.clone())
+    );
+    assert_eq!(counter.used(), 2 * spent, "each probe takes the same nodes");
+}

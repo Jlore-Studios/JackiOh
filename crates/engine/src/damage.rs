@@ -426,18 +426,23 @@ fn spell_damage_for(state: &GameState, source: Option<&CardInstance>) -> i32 {
     let Some(source) = source else {
         return 0;
     };
-    // R5865219: or one "Affected by Spell Damage".
-    if !crate::restrictions::is_spell_source(state, Some(source))
-        && crate::scripts::flags_of(state, source).affected_by_spell_damage != Some(true)
-    {
-        return 0;
-    }
     let controller = if source.zone.z() == ZoneName::Resolving {
         source.zone.player()
     } else {
         source.controller
     };
-    spell_damage_of(state, controller)
+    spell_damage_if_cast(state, source, controller)
+}
+
+/// E6, R8393000: `card`'s raise were `caster` to cast it now.
+pub fn spell_damage_if_cast(state: &GameState, card: &CardInstance, caster: PlayerId) -> i32 {
+    // R5865219: or one "Affected by Spell Damage".
+    if !crate::restrictions::is_spell_source(state, Some(card))
+        && crate::scripts::flags_of(state, card).affected_by_spell_damage != Some(true)
+    {
+        return 0;
+    }
+    spell_damage_of(state, caster)
 }
 
 /// R5865945: a strike's raise, for the forecast; a combat source is no Spell, so only the flag raises it.

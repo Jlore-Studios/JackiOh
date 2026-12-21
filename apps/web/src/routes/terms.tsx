@@ -1,10 +1,9 @@
-// DRAFT — needs owner and legal review
-//
 // `/terms`: the owner's short text (R3110000). `TERMS_LAST_UPDATED` and the privacy policy's date make up
 // `TERMS_VERSION` (crates/server/src/config.rs), the version each account agrees to (R757001), so a change
 // to the text changes the date, and every account is asked to agree again; a second change on one day gives
 // the version a letter (R970001). `privacy.test.tsx` fails on any change to the words until it moves.
-// "AI opponents" is R2614000's disclosure of the ladder bots (SPEC §9.12), cut down by R3110000.
+// "AI opponents" is R2614000's disclosure of the ladder bots (SPEC §9.12), cut down by R3110000. "Bots" is
+// the Bot API's (SPEC §9.14, #7865): a player's own program, which "Play fair" allows only through it.
 
 import type { ReactElement } from "react";
 
@@ -24,7 +23,7 @@ export const termsTestid = {
   updated: "terms-updated",
 } as const;
 
-export const TERMS_LAST_UPDATED = "2026-11-05";
+export const TERMS_LAST_UPDATED = "2026-12-20";
 
 export default function TermsRoute(): ReactElement {
   const locale = useLocale();
@@ -50,9 +49,21 @@ export default function TermsRoute(): ReactElement {
         <section aria-labelledby="terms-fair">
           <h2 className="section-heading" id="terms-fair">Play fair</h2>
           <p>
-            Don&rsquo;t cheat, exploit bugs, use bots, or try to break the service or get into anything that
-            isn&rsquo;t yours. Don&rsquo;t harass, threaten, spam or share anyone&rsquo;s personal info. We may
-            moderate content and suspend or ban accounts that break these rules.
+            Don&rsquo;t cheat, exploit bugs, use bots or other automation, except through the{" "}
+            <a href={paths.developers} onClick={followInApp(paths.developers)}>
+              Bot API
+            </a>{" "}
+            within its rules, or try to break the service or get into anything that isn&rsquo;t yours.
+            Don&rsquo;t harass, threaten, spam or share anyone&rsquo;s personal info. We may moderate content and
+            suspend or ban accounts that break these rules.
+          </p>
+        </section>
+        <section aria-labelledby="terms-bots">
+          <h2 className="section-heading" id="terms-bots">Bots</h2>
+          <p>
+            You&rsquo;re responsible for what your bot does. A bot must use the Bot API, and is marked as a bot to
+            other players. Bots may play ranked, on ratings of their own, and are marked there too. We may
+            throttle, suspend or revoke a bot automatically, and suspend or ban the account for repeated abuse.
           </p>
         </section>
         <section aria-labelledby="terms-content">

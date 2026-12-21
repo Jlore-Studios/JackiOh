@@ -4,10 +4,15 @@
       "apps/web/src/game/",
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/wire/",
+      "e2e/support/cards.ts",
+      "e2e/support/commands.ts",
       "e2e/support/config.ts",
+      "e2e/support/deckable.ts",
       "e2e/support/hotseat.ts",
+      "e2e/support/showcase.ts",
       "e2e/support/testids.ts",
-      "e2e/support/types.ts"
+      "e2e/support/types.ts",
+      "e2e/support/ux.ts"
     ],
     "02-prompts.cy.ts": [
       "apps/web/src/game/",
@@ -40,9 +45,13 @@
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/wire/",
       "e2e/support/cards.ts",
+      "e2e/support/commands.ts",
       "e2e/support/config.ts",
+      "e2e/support/deckable.ts",
+      "e2e/support/online.ts",
       "e2e/support/testids.ts",
-      "e2e/support/types.ts"
+      "e2e/support/types.ts",
+      "e2e/support/ux.ts"
     ],
     "06-room-code.cy.ts": [
       "apps/web/src/game/",
@@ -54,6 +63,7 @@
       "e2e/support/commands.ts",
       "e2e/support/config.ts",
       "e2e/support/deckable.ts",
+      "e2e/support/online.ts",
       "e2e/support/testids.ts",
       "e2e/support/types.ts",
       "e2e/support/ux.ts"
@@ -63,19 +73,26 @@
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/wire/",
       "e2e/support/cards.ts",
+      "e2e/support/commands.ts",
       "e2e/support/config.ts",
+      "e2e/support/deckable.ts",
       "e2e/support/hotseat.ts",
       "e2e/support/testids.ts",
-      "e2e/support/types.ts"
+      "e2e/support/types.ts",
+      "e2e/support/ux.ts"
     ],
     "08-turn-cap-draw.cy.ts": [
       "apps/web/src/game/",
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/wire/",
+      "e2e/support/cards.ts",
+      "e2e/support/commands.ts",
       "e2e/support/config.ts",
+      "e2e/support/deckable.ts",
       "e2e/support/hotseat.ts",
       "e2e/support/testids.ts",
-      "e2e/support/types.ts"
+      "e2e/support/types.ts",
+      "e2e/support/ux.ts"
     ],
     "09-deckbuilder.cy.ts": [
       "apps/web/src/game/",
@@ -104,13 +121,17 @@
       "e2e/support/ux.ts"
     ],
     "11-radiant.cy.ts": [
+      "apps/web/src/game/",
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/wire/",
       "e2e/support/cards.ts",
+      "e2e/support/commands.ts",
       "e2e/support/config.ts",
+      "e2e/support/deckable.ts",
       "e2e/support/hotseat.ts",
       "e2e/support/testids.ts",
-      "e2e/support/types.ts"
+      "e2e/support/types.ts",
+      "e2e/support/ux.ts"
     ],
     "12-rotation-and-swaps.cy.ts": [
       "apps/web/src/game/",
@@ -121,6 +142,7 @@
       "e2e/support/config.ts",
       "e2e/support/deckable.ts",
       "e2e/support/hotseat.ts",
+      "e2e/support/layout.ts",
       "e2e/support/testids.ts",
       "e2e/support/types.ts",
       "e2e/support/ux.ts"
@@ -156,6 +178,7 @@
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/wire/",
       "e2e/support/config.ts",
+      "e2e/support/showcase.ts",
       "e2e/support/testids.ts",
       "e2e/support/types.ts"
     ],
@@ -176,6 +199,7 @@
       "apps/web/src/wire/",
       "e2e/support/cards.ts",
       "e2e/support/config.ts",
+      "e2e/support/showcase.ts",
       "e2e/support/testids.ts",
       "e2e/support/types.ts"
     ],
@@ -201,6 +225,7 @@
       "e2e/support/commands.ts",
       "e2e/support/config.ts",
       "e2e/support/deckable.ts",
+      "e2e/support/online.ts",
       "e2e/support/play.ts",
       "e2e/support/testids.ts",
       "e2e/support/types.ts",
@@ -215,6 +240,7 @@
       "e2e/support/commands.ts",
       "e2e/support/config.ts",
       "e2e/support/deckable.ts",
+      "e2e/support/online.ts",
       "e2e/support/testids.ts",
       "e2e/support/types.ts",
       "e2e/support/ux.ts"
@@ -313,6 +339,7 @@
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/wire/",
       "e2e/support/config.ts",
+      "e2e/support/hotseat.ts",
       "e2e/support/testids.ts",
       "e2e/support/types.ts"
     ],
@@ -320,6 +347,7 @@
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/wire/",
       "e2e/support/config.ts",
+      "e2e/support/hotseat.ts",
       "e2e/support/testids.ts",
       "e2e/support/types.ts"
     ],
@@ -327,6 +355,7 @@
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/wire/",
       "e2e/support/config.ts",
+      "e2e/support/hotseat.ts",
       "e2e/support/testids.ts",
       "e2e/support/types.ts"
     ],
@@ -334,6 +363,7 @@
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/wire/",
       "e2e/support/config.ts",
+      "e2e/support/hotseat.ts",
       "e2e/support/testids.ts",
       "e2e/support/types.ts"
     ],
@@ -386,6 +416,7 @@
       "e2e/support/commands.ts",
       "e2e/support/config.ts",
       "e2e/support/deckable.ts",
+      "e2e/support/online.ts",
       "e2e/support/play.ts",
       "e2e/support/testids.ts",
       "e2e/support/types.ts",
@@ -419,6 +450,7 @@
       "e2e/support/commands.ts",
       "e2e/support/config.ts",
       "e2e/support/deckable.ts",
+      "e2e/support/online.ts",
       "e2e/support/replays.ts",
       "e2e/support/testids.ts",
       "e2e/support/types.ts",
@@ -437,16 +469,24 @@
       "e2e/support/types.ts"
     ],
     "42-together.cy.ts": [
+      "apps/web/src/daily/",
       "apps/web/src/emotes/",
+      "apps/web/src/game/",
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/replay/",
       "apps/web/src/together/",
       "apps/web/src/wire/",
+      "e2e/support/cards.ts",
+      "e2e/support/commands.ts",
       "e2e/support/config.ts",
+      "e2e/support/daily.ts",
+      "e2e/support/deckable.ts",
+      "e2e/support/online.ts",
       "e2e/support/play.ts",
       "e2e/support/replays.ts",
       "e2e/support/testids.ts",
-      "e2e/support/types.ts"
+      "e2e/support/types.ts",
+      "e2e/support/ux.ts"
     ],
     "43-preview-counted.cy.ts": [
       "apps/web/src/game/deckbuilder/",
@@ -456,30 +496,39 @@
       "e2e/support/types.ts"
     ],
     "44-watch.cy.ts": [
+      "apps/web/src/daily/",
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/sideline/",
       "apps/web/src/together/",
       "apps/web/src/wire/",
       "e2e/support/config.ts",
+      "e2e/support/daily.ts",
       "e2e/support/testids.ts",
       "e2e/support/types.ts"
     ],
     "45-economy-loop.cy.ts": [
       "apps/web/src/cards/",
       "apps/web/src/economy/",
+      "apps/web/src/game/",
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/packs/",
       "apps/web/src/shop/",
       "apps/web/src/wire/",
       "apps/web/src/wire/generated/",
+      "e2e/support/cards.ts",
+      "e2e/support/commands.ts",
       "e2e/support/config.ts",
+      "e2e/support/deckable.ts",
+      "e2e/support/online.ts",
       "e2e/support/play.ts",
       "e2e/support/pool.ts",
       "e2e/support/testids.ts",
-      "e2e/support/types.ts"
+      "e2e/support/types.ts",
+      "e2e/support/ux.ts"
     ],
     "46-menus-fit-one-screen.cy.ts": [
       "apps/web/src/auth/",
+      "apps/web/src/game/",
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/patches/",
       "apps/web/src/practice/",
@@ -488,7 +537,10 @@
       "apps/web/src/together/",
       "apps/web/src/wire/",
       "e2e/support/cards.ts",
+      "e2e/support/commands.ts",
       "e2e/support/config.ts",
+      "e2e/support/deckable.ts",
+      "e2e/support/online.ts",
       "e2e/support/refusals.ts",
       "e2e/support/shell.ts",
       "e2e/support/stats.ts",
@@ -510,8 +562,11 @@
       "apps/web/src/together/",
       "apps/web/src/wire/",
       "e2e/support/cards.ts",
+      "e2e/support/commands.ts",
       "e2e/support/config.ts",
+      "e2e/support/deckable.ts",
       "e2e/support/hitAreas.ts",
+      "e2e/support/online.ts",
       "e2e/support/refusals.ts",
       "e2e/support/shell.ts",
       "e2e/support/stats.ts",
@@ -532,12 +587,18 @@
       "e2e/support/ux.ts"
     ],
     "49-dev-dashboard.cy.ts": [
+      "apps/web/src/game/",
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/wire/",
+      "e2e/support/cards.ts",
+      "e2e/support/commands.ts",
       "e2e/support/config.ts",
+      "e2e/support/deckable.ts",
+      "e2e/support/online.ts",
       "e2e/support/tasks/awaitServer.ts",
       "e2e/support/testids.ts",
-      "e2e/support/types.ts"
+      "e2e/support/types.ts",
+      "e2e/support/ux.ts"
     ],
     "50-busy-board-frames.cy.ts": [
       "apps/web/src/cards/",
@@ -559,6 +620,8 @@
       "apps/web/src/shell/",
       "apps/web/src/together/",
       "apps/web/src/wire/",
+      "e2e/support/a11y.ts",
+      "e2e/support/axe-exceptions.ts",
       "e2e/support/config.ts",
       "e2e/support/shell.ts",
       "e2e/support/testids.ts",
@@ -608,30 +671,37 @@
       "apps/web/src/game/",
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/wire/",
+      "e2e/support/boardBoxes.ts",
       "e2e/support/config.ts",
+      "e2e/support/hotseat.ts",
       "e2e/support/testids.ts",
       "e2e/support/types.ts"
     ],
     "56-play-hub.cy.ts": [
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/shell/",
+      "apps/web/src/together/",
       "apps/web/src/wire/",
       "e2e/support/config.ts",
       "e2e/support/play.ts",
+      "e2e/support/shell.ts",
       "e2e/support/testids.ts",
       "e2e/support/types.ts"
     ],
     "57-inbox.cy.ts": [
+      "apps/web/src/daily/",
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/inbox/",
       "apps/web/src/together/",
       "apps/web/src/wire/",
       "e2e/support/config.ts",
+      "e2e/support/daily.ts",
       "e2e/support/refusals.ts",
       "e2e/support/testids.ts",
       "e2e/support/types.ts"
     ],
     "58-notifications.cy.ts": [
+      "apps/web/src/daily/",
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/inbox/",
       "apps/web/src/wire/",
@@ -644,8 +714,11 @@
       "apps/web/src/assault/",
       "apps/web/src/assault/fight/",
       "apps/web/src/game/deckbuilder/",
+      "apps/web/src/wire/",
+      "e2e/support/config.ts",
       "e2e/support/testids.ts",
-      "e2e/support/types.ts"
+      "e2e/support/types.ts",
+      "e2e/support/ux.ts"
     ],
     "61-formats.cy.ts": [
       "apps/web/src/game/",
@@ -653,10 +726,14 @@
       "apps/web/src/routes/",
       "apps/web/src/wire/",
       "e2e/support/cards.ts",
+      "e2e/support/commands.ts",
       "e2e/support/config.ts",
+      "e2e/support/deckable.ts",
+      "e2e/support/online.ts",
       "e2e/support/play.ts",
       "e2e/support/testids.ts",
-      "e2e/support/types.ts"
+      "e2e/support/types.ts",
+      "e2e/support/ux.ts"
     ],
     "62-keyboard-and-landmarks.cy.ts": [
       "apps/web/src/",
@@ -679,9 +756,12 @@
       "apps/web/src/dungeon/fight/",
       "apps/web/src/dungeon/map/",
       "apps/web/src/game/deckbuilder/",
+      "apps/web/src/wire/",
       "apps/web/src/wire/generated/",
+      "e2e/support/config.ts",
       "e2e/support/testids.ts",
-      "e2e/support/types.ts"
+      "e2e/support/types.ts",
+      "e2e/support/ux.ts"
     ],
     "63-board-chrome-overlay.cy.ts": [
       "apps/web/src/game/",
@@ -690,6 +770,7 @@
       "apps/web/src/wire/",
       "e2e/support/boardBoxes.ts",
       "e2e/support/config.ts",
+      "e2e/support/hotseat.ts",
       "e2e/support/tasks/lessons.ts",
       "e2e/support/testids.ts",
       "e2e/support/tutorial.ts",
@@ -699,20 +780,26 @@
   },
   "component": {
     "account-screen.cy.tsx": [
+      "apps/web/src/game/deckbuilder/",
       "apps/web/src/routes/",
       "apps/web/src/wire/",
-      "e2e/support/config.ts"
+      "e2e/support/config.ts",
+      "e2e/support/testids.ts",
+      "e2e/support/types.ts"
     ],
     "animated-art.cy.tsx": [
       "apps/web/src/cards/",
       "apps/web/src/settings/",
-      "e2e/support/noFixedWait.ts"
+      "e2e/support/layout.ts",
+      "e2e/support/noFixedWait.ts",
+      "e2e/support/pixels.ts"
     ],
     "anomaly-moments.cy.tsx": [
       "apps/web/src/cards/",
       "apps/web/src/fx/",
       "apps/web/src/game/",
-      "apps/web/src/test/"
+      "apps/web/src/test/",
+      "e2e/support/fxLayer.tsx"
     ],
     "arena-corners.cy.tsx": [
       "apps/web/src/cards/",
@@ -723,7 +810,9 @@
     "art-answers.cy.tsx": [
       "apps/web/src/cards/",
       "apps/web/src/settings/",
-      "apps/web/src/test/"
+      "apps/web/src/test/",
+      "e2e/support/artPages.tsx",
+      "e2e/support/pixels.ts"
     ],
     "audio-recipes.cy.tsx": [
       "apps/web/src/audio/",
@@ -741,7 +830,8 @@
     ],
     "battleship.cy.tsx": [
       "apps/web/src/game/",
-      "apps/web/src/test/"
+      "apps/web/src/test/",
+      "e2e/support/fxLayer.tsx"
     ],
     "board-layout.cy.tsx": [
       "apps/web/src/auth/",
@@ -749,17 +839,27 @@
       "apps/web/src/rank/",
       "apps/web/src/test/"
     ],
+    "board-marks.cy.tsx": [
+      "apps/web/src/cards/",
+      "apps/web/src/settings/",
+      "apps/web/src/test/",
+      "e2e/support/layout.ts"
+    ],
     "board-scroll-lock.cy.tsx": [
       "apps/web/src/game/",
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/test/",
+      "e2e/support/pixels.ts",
       "e2e/support/testids.ts",
       "e2e/support/types.ts"
     ],
     "bots-screens.cy.tsx": [
       "apps/web/src/bots/",
+      "apps/web/src/game/deckbuilder/",
       "apps/web/src/wire/",
-      "e2e/support/config.ts"
+      "e2e/support/config.ts",
+      "e2e/support/testids.ts",
+      "e2e/support/types.ts"
     ],
     "card-cosmetics.cy.tsx": [
       "apps/web/src/cards/",
@@ -768,18 +868,27 @@
     ],
     "card-depth.cy.tsx": [
       "apps/web/src/cards/",
-      "apps/web/src/settings/"
+      "apps/web/src/settings/",
+      "e2e/support/artPages.tsx",
+      "e2e/support/layout.ts",
+      "e2e/support/pixels.ts"
     ],
     "card-diorama.cy.tsx": [
       "apps/web/src/cards/",
       "apps/web/src/cards/art/dioramas/",
-      "apps/web/src/settings/"
+      "apps/web/src/settings/",
+      "e2e/support/artPages.tsx",
+      "e2e/support/pixels.ts"
     ],
     "card-faces.cy.tsx": [
       "apps/web/src/cards/",
       "apps/web/src/game/",
       "apps/web/src/routes/",
-      "apps/web/src/test/"
+      "apps/web/src/settings/",
+      "apps/web/src/test/",
+      "e2e/support/artPages.tsx",
+      "e2e/support/layout.ts",
+      "e2e/support/pixels.ts"
     ],
     "card-fullscreen.cy.tsx": [
       "apps/web/src/cards/",
@@ -807,24 +916,38 @@
     "card-versions.cy.tsx": [
       "apps/web/src/cards/",
       "apps/web/src/cards/art/",
-      "apps/web/src/settings/"
+      "apps/web/src/settings/",
+      "e2e/support/artPages.tsx",
+      "e2e/support/layout.ts",
+      "e2e/support/pixels.ts"
     ],
     "classic-alt-scenes.cy.tsx": [
       "apps/web/src/cards/",
-      "apps/web/src/cards/art/"
+      "apps/web/src/cards/art/",
+      "apps/web/src/settings/",
+      "e2e/support/artPages.tsx",
+      "e2e/support/pixels.ts"
     ],
     "classic-scenes.cy.tsx": [
       "apps/web/src/cards/",
       "apps/web/src/patches/",
       "apps/web/src/settings/",
-      "apps/web/src/test/"
+      "apps/web/src/test/",
+      "e2e/support/artPages.tsx",
+      "e2e/support/pixels.ts"
     ],
     "classicplus-alt-scenes.cy.tsx": [
       "apps/web/src/cards/",
-      "apps/web/src/cards/art/"
+      "apps/web/src/cards/art/",
+      "apps/web/src/settings/",
+      "e2e/support/artPages.tsx",
+      "e2e/support/pixels.ts"
     ],
     "classicplus-scenes.cy.tsx": [
-      "apps/web/src/cards/"
+      "apps/web/src/cards/",
+      "apps/web/src/settings/",
+      "e2e/support/artPages.tsx",
+      "e2e/support/pixels.ts"
     ],
     "collection-screen.cy.tsx": [
       "apps/web/src/collection/",
@@ -833,22 +956,32 @@
       "apps/web/src/packs/",
       "apps/web/src/routes/",
       "apps/web/src/shop/",
-      "e2e/support/focusZoom.ts"
+      "e2e/support/focusZoom.ts",
+      "e2e/support/layout.ts",
+      "e2e/support/testids.ts",
+      "e2e/support/types.ts"
     ],
     "core-alt-scenes.cy.tsx": [
       "apps/web/src/cards/",
-      "apps/web/src/cards/art/"
+      "apps/web/src/cards/art/",
+      "apps/web/src/settings/",
+      "e2e/support/artPages.tsx",
+      "e2e/support/pixels.ts"
     ],
     "core-scenes.cy.tsx": [
       "apps/web/src/cards/",
       "apps/web/src/settings/",
-      "apps/web/src/test/"
+      "apps/web/src/test/",
+      "e2e/support/artPages.tsx",
+      "e2e/support/pixels.ts"
     ],
     "deck-cosmetics.cy.tsx": [
       "apps/web/src/cards/",
       "apps/web/src/game/",
       "apps/web/src/settings/",
-      "apps/web/src/test/"
+      "apps/web/src/test/",
+      "e2e/support/layout.ts",
+      "e2e/support/pixels.ts"
     ],
     "deckable.cy.tsx": [
       "apps/web/src/wire/",
@@ -878,7 +1011,8 @@
       "apps/web/src/collection/",
       "apps/web/src/game/",
       "apps/web/src/settings/",
-      "apps/web/src/test/"
+      "apps/web/src/test/",
+      "e2e/support/layout.ts"
     ],
     "emotes-layout.cy.tsx": [
       "apps/web/src/emotes/",
@@ -917,34 +1051,45 @@
       "apps/web/src/cards/",
       "apps/web/src/game/",
       "apps/web/src/settings/",
-      "apps/web/src/test/"
+      "apps/web/src/test/",
+      "e2e/support/artPages.tsx",
+      "e2e/support/pixels.ts"
     ],
     "full-art-finishes.cy.tsx": [
       "apps/web/src/cards/",
       "apps/web/src/settings/",
-      "apps/web/src/test/"
+      "apps/web/src/test/",
+      "e2e/support/artPages.tsx",
+      "e2e/support/layout.ts",
+      "e2e/support/pixels.ts"
     ],
     "full-art-hand.cy.tsx": [
       "apps/web/src/cards/",
       "apps/web/src/game/",
       "apps/web/src/settings/",
-      "apps/web/src/test/"
+      "apps/web/src/test/",
+      "e2e/support/layout.ts"
     ],
     "full-art-tiers.cy.tsx": [
       "apps/web/src/cards/",
-      "apps/web/src/settings/"
+      "apps/web/src/settings/",
+      "e2e/support/artPages.tsx",
+      "e2e/support/layout.ts",
+      "e2e/support/pixels.ts"
     ],
     "fx-gallery-captures.cy.tsx": [
       "apps/web/src/fx/",
       "apps/web/src/fx/cards/",
       "apps/web/src/fx/motifs/",
       "apps/web/src/game/",
-      "apps/web/src/test/"
+      "apps/web/src/test/",
+      "e2e/support/fxLayer.tsx"
     ],
     "fx-layer.cy.tsx": [
       "apps/web/src/fx/",
       "apps/web/src/game/",
-      "apps/web/src/test/"
+      "apps/web/src/test/",
+      "e2e/support/fxLayer.tsx"
     ],
     "fx-phone-frame.cy.tsx": [
       "apps/web/src/cards/art/dioramas/",
@@ -953,7 +1098,8 @@
       "apps/web/src/fx/cards/",
       "apps/web/src/fx/motifs/",
       "apps/web/src/game/",
-      "apps/web/src/test/"
+      "apps/web/src/test/",
+      "e2e/support/fxLayer.tsx"
     ],
     "fx-phone-layers.cy.tsx": [
       "apps/web/src/fx/",
@@ -961,28 +1107,32 @@
       "apps/web/src/fx/motifs/",
       "apps/web/src/fx/terminus/",
       "apps/web/src/game/",
-      "apps/web/src/test/"
+      "apps/web/src/test/",
+      "e2e/support/fxLayer.tsx"
     ],
     "fx-phone-living-game.cy.tsx": [
       "apps/web/src/cards/",
       "apps/web/src/fx/",
       "apps/web/src/fx/aura/",
       "apps/web/src/game/",
-      "apps/web/src/test/"
+      "apps/web/src/test/",
+      "e2e/support/fxLayer.tsx"
     ],
     "fx-signature-classic.cy.tsx": [
       "apps/web/src/fx/",
       "apps/web/src/fx/cards/",
       "apps/web/src/fx/motifs/",
       "apps/web/src/game/",
-      "apps/web/src/test/"
+      "apps/web/src/test/",
+      "e2e/support/fxLayer.tsx"
     ],
     "fx-signature-stinkyscape-1.cy.tsx": [
       "apps/web/src/fx/",
       "apps/web/src/fx/cards/",
       "apps/web/src/fx/motifs/",
       "apps/web/src/game/",
-      "apps/web/src/test/"
+      "apps/web/src/test/",
+      "e2e/support/fxLayer.tsx"
     ],
     "fx-signature-stinkyscape.cy.tsx": [
       "apps/web/src/fx/",
@@ -990,7 +1140,8 @@
       "apps/web/src/fx/cards/stinkyscape/",
       "apps/web/src/fx/motifs/",
       "apps/web/src/game/",
-      "apps/web/src/test/"
+      "apps/web/src/test/",
+      "e2e/support/fxLayer.tsx"
     ],
     "fx-signature.cy.tsx": [
       "apps/web/src/fx/",
@@ -998,7 +1149,8 @@
       "apps/web/src/fx/cards/core/",
       "apps/web/src/fx/motifs/",
       "apps/web/src/game/",
-      "apps/web/src/test/"
+      "apps/web/src/test/",
+      "e2e/support/fxLayer.tsx"
     ],
     "fx-terminus.cy.tsx": [
       "apps/web/src/fx/",
@@ -1006,13 +1158,15 @@
       "apps/web/src/fx/motifs/",
       "apps/web/src/fx/terminus/",
       "apps/web/src/game/",
-      "apps/web/src/test/"
+      "apps/web/src/test/",
+      "e2e/support/fxLayer.tsx"
     ],
     "fx-wins.cy.tsx": [
       "apps/web/src/fx/",
       "apps/web/src/fx/wins/",
       "apps/web/src/game/",
-      "apps/web/src/test/"
+      "apps/web/src/test/",
+      "e2e/support/fxLayer.tsx"
     ],
     "grant-reveals.cy.tsx": [
       "apps/web/src/economy/",
@@ -1022,6 +1176,13 @@
       "apps/web/src/settings/",
       "e2e/support/testids.ts",
       "e2e/support/types.ts"
+    ],
+    "hand-fan-resize.cy.tsx": [
+      "apps/web/src/cards/",
+      "apps/web/src/game/",
+      "apps/web/src/settings/",
+      "apps/web/src/test/",
+      "e2e/support/layout.ts"
     ],
     "hit-areas.cy.tsx": [
       "apps/web/src/",
@@ -1039,7 +1200,8 @@
     "keyword-beats.cy.tsx": [
       "apps/web/src/fx/",
       "apps/web/src/game/",
-      "apps/web/src/test/"
+      "apps/web/src/test/",
+      "e2e/support/fxLayer.tsx"
     ],
     "keyword-visuals.cy.tsx": [
       "apps/web/src/cards/",
@@ -1048,18 +1210,24 @@
     ],
     "landing-and-code-field.cy.tsx": [
       "apps/web/src/auth/",
+      "apps/web/src/game/deckbuilder/",
       "apps/web/src/routes/",
       "apps/web/src/stats/",
-      "e2e/support/focusZoom.ts"
+      "e2e/support/focusZoom.ts",
+      "e2e/support/testids.ts",
+      "e2e/support/types.ts"
     ],
     "layer-budgets.cy.tsx": [
       "apps/web/src/cards/",
       "apps/web/src/emotes/",
+      "apps/web/src/fx/",
+      "apps/web/src/game/",
       "apps/web/src/perf/",
       "apps/web/src/test/"
     ],
     "legacy-art.cy.tsx": [
-      "apps/web/src/cards/"
+      "apps/web/src/cards/",
+      "e2e/support/pixels.ts"
     ],
     "lobby-screen.cy.tsx": [
       "apps/web/src/game/deckbuilder/",
@@ -1078,13 +1246,17 @@
     ],
     "meditative-alt-scenes.cy.tsx": [
       "apps/web/src/cards/",
-      "apps/web/src/cards/art/"
+      "apps/web/src/cards/art/",
+      "apps/web/src/settings/",
+      "e2e/support/artPages.tsx",
+      "e2e/support/pixels.ts"
     ],
     "meditative-faces.cy.tsx": [
       "apps/web/src/cards/",
       "apps/web/src/cards/inspect/",
       "apps/web/src/game/",
-      "apps/web/src/test/"
+      "apps/web/src/test/",
+      "e2e/support/layout.ts"
     ],
     "meditative-prompts.cy.tsx": [
       "apps/web/src/cards/",
@@ -1093,11 +1265,15 @@
       "apps/web/src/test/",
       "apps/web/src/wasm/",
       "apps/web/src/wire/",
+      "e2e/support/layout.ts",
       "e2e/support/testids.ts",
       "e2e/support/types.ts"
     ],
     "meditative-scenes.cy.tsx": [
-      "apps/web/src/cards/"
+      "apps/web/src/cards/",
+      "apps/web/src/settings/",
+      "e2e/support/artPages.tsx",
+      "e2e/support/pixels.ts"
     ],
     "mobile-ux.cy.tsx": [
       "apps/web/src/game/",
@@ -1106,6 +1282,7 @@
       "apps/web/src/routes/",
       "apps/web/src/settings/",
       "apps/web/src/test/",
+      "e2e/support/layout.ts",
       "e2e/support/testids.ts",
       "e2e/support/types.ts"
     ],
@@ -1114,7 +1291,10 @@
     ],
     "oauth-row.cy.tsx": [
       "apps/web/src/auth/",
-      "apps/web/src/net/"
+      "apps/web/src/game/deckbuilder/",
+      "apps/web/src/net/",
+      "e2e/support/testids.ts",
+      "e2e/support/types.ts"
     ],
     "pack-opening.cy.tsx": [
       "apps/web/src/game/deckbuilder/",
@@ -1128,7 +1308,9 @@
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/net/",
       "apps/web/src/routes/",
-      "apps/web/src/wasm/"
+      "apps/web/src/wasm/",
+      "e2e/support/testids.ts",
+      "e2e/support/types.ts"
     ],
     "practice-table.cy.tsx": [
       "apps/web/src/cards/inspect/",
@@ -1139,7 +1321,10 @@
     "proficiency-stamp.cy.tsx": [
       "apps/web/src/cards/",
       "apps/web/src/settings/",
-      "apps/web/src/test/"
+      "apps/web/src/test/",
+      "e2e/support/artPages.tsx",
+      "e2e/support/layout.ts",
+      "e2e/support/pixels.ts"
     ],
     "radiant-marks.cy.tsx": [
       "apps/web/src/cards/",
@@ -1168,7 +1353,9 @@
     "scene-proofs.cy.tsx": [
       "apps/web/src/cards/",
       "apps/web/src/settings/",
-      "apps/web/src/test/"
+      "apps/web/src/test/",
+      "e2e/support/artPages.tsx",
+      "e2e/support/pixels.ts"
     ],
     "search-focus-zoom.cy.tsx": [
       "apps/web/src/game/deckbuilder/",
@@ -1181,11 +1368,17 @@
     ],
     "set-alt-scenes.cy.tsx": [
       "apps/web/src/cards/",
-      "apps/web/src/cards/art/"
+      "apps/web/src/cards/art/",
+      "apps/web/src/settings/",
+      "e2e/support/artPages.tsx",
+      "e2e/support/pixels.ts"
     ],
     "set-scenes.cy.tsx": [
       "apps/web/src/cards/",
-      "apps/web/src/test/"
+      "apps/web/src/settings/",
+      "apps/web/src/test/",
+      "e2e/support/artPages.tsx",
+      "e2e/support/pixels.ts"
     ],
     "set-watermarks.cy.tsx": [
       "apps/web/src/cards/"
@@ -1197,13 +1390,16 @@
       "apps/web/src/routes/",
       "apps/web/src/shop/",
       "apps/web/src/wire/",
+      "e2e/support/layout.ts",
       "e2e/support/testids.ts",
       "e2e/support/types.ts"
     ],
     "signature.cy.tsx": [
       "apps/web/src/cards/",
       "apps/web/src/settings/",
-      "e2e/support/noFixedWait.ts"
+      "e2e/support/layout.ts",
+      "e2e/support/noFixedWait.ts",
+      "e2e/support/pixels.ts"
     ],
     "stack-wheel-and-sweeps.cy.tsx": [
       "apps/web/src/game/",
@@ -1227,7 +1423,8 @@
       "apps/web/src/fx/",
       "apps/web/src/game/",
       "apps/web/src/settings/",
-      "apps/web/src/test/"
+      "apps/web/src/test/",
+      "e2e/support/fxLayer.tsx"
     ],
     "stats-header.cy.tsx": [
       "apps/web/src/auth/",
@@ -1241,20 +1438,30 @@
     ],
     "stinkyscape-alt-scenes.cy.tsx": [
       "apps/web/src/cards/",
-      "apps/web/src/cards/art/"
+      "apps/web/src/cards/art/",
+      "apps/web/src/settings/",
+      "e2e/support/artPages.tsx",
+      "e2e/support/pixels.ts"
     ],
     "stinkyscape-scenes.cy.tsx": [
       "apps/web/src/cards/",
       "apps/web/src/cards/art/",
-      "apps/web/src/patches/"
+      "apps/web/src/patches/",
+      "e2e/support/pixels.ts"
     ],
     "stinkyscape91-alt-scenes.cy.tsx": [
       "apps/web/src/cards/",
-      "apps/web/src/cards/art/"
+      "apps/web/src/cards/art/",
+      "apps/web/src/settings/",
+      "e2e/support/artPages.tsx",
+      "e2e/support/pixels.ts"
     ],
     "stinkyscape91-scenes.cy.tsx": [
       "apps/web/src/cards/",
-      "apps/web/src/cards/art/"
+      "apps/web/src/cards/art/",
+      "apps/web/src/settings/",
+      "e2e/support/artPages.tsx",
+      "e2e/support/pixels.ts"
     ],
     "their-hand.cy.tsx": [
       "apps/web/src/cards/",
@@ -1272,7 +1479,9 @@
       "apps/web/src/auth/",
       "apps/web/src/cards/",
       "apps/web/src/collection/",
-      "apps/web/src/settings/"
+      "apps/web/src/settings/",
+      "e2e/support/layout.ts",
+      "e2e/support/pixels.ts"
     ]
   }
 }

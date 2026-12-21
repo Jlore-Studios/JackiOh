@@ -2,7 +2,7 @@
 // #6025: `GET /api/admin/traffic` answers Cloudflare's analytics itself, never forwards, caches
 // fifteen minutes, and refuses without Access's token or without its own analytics token.
 
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi, type Mock } from "vitest";
 
 import { ACCESS_CERTS_URL, ACCESS_TEAM, ACCESS_TOKEN_HEADER, forgetAccessCerts } from "./access.ts";
 import { UPSTREAM_TIMEOUT_MS } from "./headers.ts";
@@ -157,11 +157,17 @@ function canned(): unknown {
   };
 }
 
+let context: { waitUntil: Mock<(work: Promise<unknown>) => void>; pending: Promise<unknown>[] };
+
+const cachePut = (): ReturnType<typeof vi.fn> => (caches as unknown as { default: { put: ReturnType<typeof vi.fn> } }).default.put;
+
 function harness(graphql: unknown = canned()): {
   env: Env;
   site: ReturnType<typeof vi.fn>;
   analytics: ReturnType<typeof vi.fn>;
 } {
+  const pending: Promise<unknown>[] = [];
+  context = { waitUntil: vi.fn((work: Promise<unknown>): void => void pending.push(work)), pending };
   vi.useFakeTimers({ now: NOW_MS, toFake: ["Date"] });
   const site = vi.fn((_request: Request) => Promise.resolve(new Response("from the site", { status: 200 })));
   const analytics = vi.fn((_url: string, _init: RequestInit) => Promise.resolve(Response.json(graphql)));
@@ -185,7 +191,7 @@ function harness(graphql: unknown = canned()): {
 }
 
 const traffic = (env: Env, query = "?days=7", headers: Record<string, string> = {}): Promise<Response> =>
-  worker.fetch(new Request(`${ORIGIN}${TRAFFIC_PATH}${query}`, { method: "GET", headers }) as never, env);
+  worker.fetch(new Request(`${ORIGIN}${TRAFFIC_PATH}${query}`, { method: "GET", headers }) as never, env, context as never);
 
 const authed = async (): Promise<Record<string, string>> => ({ [ACCESS_TOKEN_HEADER]: await token() });
 
@@ -194,7 +200,7 @@ const CONFIRMED_TAG = "0123456789abcdef0123456789abcdef";
 
 /** `trafficResponse` with a confirmed tag. */
 const confirmed = (env: Env, query = "?days=7"): Promise<Response> =>
-  trafficResponse(new Request(`${ORIGIN}${TRAFFIC_PATH}${query}`, { method: "GET" }), env, CONFIRMED_TAG);
+  trafficResponse(new Request(`${ORIGIN}${TRAFFIC_PATH}${query}`, { method: "GET" }), env, context, CONFIRMED_TAG);
 
 async function reportOf(answer: Response): Promise<TrafficReport> {
   expect(answer.status).toBe(200);
@@ -262,6 +268,52 @@ describe("#6025 the traffic route answers Cloudflare's analytics", () => {
     expect((await reportOf(await confirmed(env))).hosts).toHaveLength(2);
     expect(analytics).toHaveBeenCalledTimes(1);
     expect(TRAFFIC_CACHE_SECONDS).toBe(900);
+  });
+
+  it("#8665 an uncached load returns the report without waiting on the cache write", async () => {
+    const { env } = harness();
+    const awaited = await (await confirmed(env)).text();
+
+    const second = harness();
+    let release: () => void = () => undefined;
+    cachePut().mockImplementationOnce(() => new Promise<void>((resolve) => void (release = resolve)));
+    const answer = await confirmed(second.env);
+    expect(context.waitUntil).toHaveBeenCalledTimes(1);
+    expect(await answer.text()).toBe(awaited);
+    release();
+    await Promise.all(context.pending);
+  });
+
+  it("#8665 the write is handed to waitUntil and the next load is served from it", async () => {
+    const { env, analytics } = harness();
+    await reportOf(await confirmed(env));
+    expect(context.waitUntil).toHaveBeenCalledTimes(1);
+    await Promise.all(context.pending);
+    expect(cachePut()).toHaveBeenCalledTimes(1);
+    expect((await reportOf(await confirmed(env))).hosts).toHaveLength(2);
+    expect(analytics).toHaveBeenCalledTimes(1);
+    expect(context.waitUntil).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["rejects", () => Promise.reject(new Error("cache full"))],
+    [
+      "throws synchronously",
+      () => {
+        throw new Error("cache gone");
+      },
+    ],
+  ])("#8665 a cache write that %s never fails the response", async (_name, put) => {
+    const { env, analytics } = harness();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    cachePut().mockImplementationOnce(put);
+    const report = await reportOf(await confirmed(env));
+    expect(report.hosts).toHaveLength(2);
+    await expect(Promise.all(context.pending)).resolves.toBeDefined();
+    expect(warn).toHaveBeenCalledWith("admin.traffic_cache_unwritten", expect.any(Error));
+    warn.mockRestore();
+    await reportOf(await confirmed(env));
+    expect(analytics).toHaveBeenCalledTimes(2);
   });
 
   it("queries the account and the zone, within the plan's limit", async () => {
@@ -398,6 +450,7 @@ describe("#6025 the traffic route answers Cloudflare's analytics", () => {
     const answer = await trafficResponse(
       new Request(`${ORIGIN}${TRAFFIC_PATH}?days=7`, { method: "GET" }),
       env,
+      context,
       ZONE_TAG_PLACEHOLDER,
     );
     expect((await answer.json()) as unknown).toMatchObject({ error: { code: "not_configured" } });
@@ -407,7 +460,7 @@ describe("#6025 the traffic route answers Cloudflare's analytics", () => {
   it("#6955 while the zone tag is the placeholder it says so, and issues no query", async () => {
     const { env, site, analytics } = harness();
     const request = new Request(`${ORIGIN}${TRAFFIC_PATH}?days=7`, { method: "GET" });
-    const answer = await trafficResponse(request, env, ZONE_TAG_PLACEHOLDER);
+    const answer = await trafficResponse(request, env, context, ZONE_TAG_PLACEHOLDER);
     expect(answer.status).toBe(200);
     const body = (await answer.json()) as { error: { code: string; message: string } };
     expect(body.error.code).toBe("zone_tag_unconfirmed");

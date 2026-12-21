@@ -208,6 +208,30 @@ describe("R3864000 a cell prompt", () => {
     ]);
   });
 
+  it("board-pick Confirm behaves identically out of range and in range", () => {
+    const onAction = renderBoardAndPrompt(cellView({ max: 2 }));
+    const count = document.querySelector(".prompt-count");
+    expect(count).not.toBeNull();
+    const words = count?.textContent ?? "";
+    const confirm = el("prompt-submit");
+    expect(confirm).toHaveAttribute("aria-disabled", "true");
+    expect(confirm.getAttribute("title")).toBe(words);
+    expect(confirm.getAttribute("aria-describedby")).toBe(count?.id);
+    fireEvent.click(confirm);
+    expect(onAction).not.toHaveBeenCalled();
+
+    fireEvent.click(el("zone-opponent-units-3"));
+    fireEvent.click(el("zone-you-backrow-5"));
+    expect(confirm).toHaveAttribute("aria-disabled", "false");
+    expect(confirm.getAttribute("title")).toBeNull();
+    expect(confirm.getAttribute("aria-describedby")).toBeNull();
+    fireEvent.click(confirm);
+    answered(onAction, [
+      { pick: "zone", player: "p1", row: "backrow", lane: 5 },
+      { pick: "zone", player: "p2", row: "units", lane: 3 },
+    ]);
+  });
+
   it("R5718000 a board toggle says whether its zone is chosen (aria-pressed), and the count is announced", () => {
     renderBoardAndPrompt(cellView({ max: 2 }));
     const empty = el("zone-you-backrow-5");

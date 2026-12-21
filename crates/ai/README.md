@@ -412,6 +412,12 @@ same lead-in. `material` adds
 chance, else one roll for each Unit the opponent could attack with, rolled again for luck), inside the Brittle
 share. The reply fires a set Trap on the attacks it plays, never on a hidden card's play, which is why the
 price is static. An enemy face-down card is never probed, and `GREEDY_EVAL` keeps 0.
+An enemy face-down card counts `AI_EVAL.enemy_face_down` against the seat, plus `AI_EVAL.standing_face_down`
+per crystal of the cost it shows (R351) for each of the seat's turns begun since it was set (its public
+`summonedTurn`), the first aside, at most `AI_STANDING_FACE_DOWN_TURNS` (`standing_face_down`, R8571000). A line
+that reveals or removes it takes that off the ledger with it, so waiting out a trap the seat cannot remove
+is not free: sooner or later the AI swings into it, or spends the removal it holds on it first. `GREEDY_EVAL`
+keeps 0.
 A passed line's Float counts toward the seat's own "Float reduces cost" cards (R3695000): the engine's
 `float_cuts_in_hand` reads what the Float took off each of them, and `float_credit` pays
 `AI_EVAL.float_discount` for each crystal that went toward one still above the seat's crystals (its
@@ -655,6 +661,12 @@ and once a step has run, for each such card it cast without playing it, from a g
 Once it has run, a step also pays `AI_SEARCH.catalog_discover_nodes` for each whole-catalog Discover of a
 `catalog_discover_def_ids` card (Half-True Craft a Card) it ran: once for a Discover it left open, and
 `catalog_cast_discovers` times for each cast of one it announced without playing it (R8127000).
+A Play or reveal of a `playable_first_def_ids` card (Zephrys Zealotism) pays `playable_first_nodes` up front on top of
+the ranking's, and an unpaid cast of one after the step, for the playable-first deal (R8417000). A step that leaves a
+new Discover of an `expensive_def_ids` card open, when neither its action's up-front charge nor an announced cast
+paid for the ranking (an answer to a Zephyrs' half prompt or to its Discover), pays `expensive_def_nodes` after it
+(R8417001). A decision's turn-hook probes fire a `turn_scorer_def_ids` card's Start of turn once for each controller,
+noted in its `SimMemo`: the stay probe's chained firings and later probes leave it unfired (R8417002).
 A step whose surcharge the counter cannot pay is refused in the beam (`simulate` answers `Some(Err)` and
 the beam tries the next), but cuts the opponent's reply (`simulate_reply` answers `None`, as for a spent
 counter: `reduce_for`, `best_try`), since a skipped reply step reads as an opponent who passed it up
@@ -895,7 +907,9 @@ flag, threshold or ban. `cargo jackioh run-sim` sets `deckMarks` for a dungeon r
 well this AI can be expected to use it (SPEC §9.11): `AI_COMPETENCE.full` (100) less the points its
 complexity level takes (R5558000, `complexity_of`) and the points the worst of the shadow ban's verdicts
 takes (`sweep_standing`: `SHADOW_BAN`, else `SHADOW_UNBANNED`, else `SHADOW_WATCH`, else clear), every
-number in `AI_COMPETENCE` (`src/config.rs`). A vanilla unit is 100%; a definition with no level (a fused or
+number in `AI_COMPETENCE` (`src/config.rs`). A watched card whose row pass 2 cleared on every face and tier
+(`pass_2_cleared_everywhere`, reading the `PASS2_CLEARED` phrase `sweep_verdict` writes) takes
+`watched_cleared` (10), not `watched` (20), by `card_sweep_penalty` (R8631000). A vanilla unit is 100%; a definition with no level (a fused or
 crafted one) is `None`. It needs the catalog registered, reaches the client through the WebAssembly
 module's `ai_competence`, and nothing in the AI reads it, so it changes no decision and no deal; a sweep of
 record that rewrites the tables, or an edit that moves a script's level, moves it.
@@ -1080,7 +1094,10 @@ its text needs nothing; a card's own AI reading goes in one of these, each with 
 - A player modifier's reading in `evaluate.rs`'s `lasting_mods_worth` (`AI_EVAL.lasting_player_mods_read`,
   off in `GREEDY_EVAL`): a rest-of-game Spell Damage at `spell_damage` a point (R7998002), a `PlayerLucky`
   at `keyword.lucky` a point (R7998003) and the seat's own Disenchant watch at one Disenchant's mean Credits
-  (R7998004); a "this turn" modifier is spent by the reply and read by none.
+  (R7998004); a "this turn" modifier is spent by the reply and read by none. A held max mana upkeep (VG #190's
+  Payday Loan) is read apart, in `upkeep_crystals` (`AI_EVAL.max_mana_upkeep`, 0 in `GREEDY_EVAL`,
+  R7999000): its side's coming maxima over the turns the root expects the game to run on (R7319000), against
+  those its crystal count alone would give, so the loan's burst above `MAX_MANA` and its drain both count.
 A Heroic card's options and its Mighty play are moves `legal_actions` lists (R5865020), so the search
 weighs each with no list; a premium paid as the Mighty version resolves is the simulation's.
 

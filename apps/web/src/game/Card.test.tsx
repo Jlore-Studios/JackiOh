@@ -28,6 +28,7 @@ import {
 } from "../cards/index.ts";
 import { GLOSSARY } from "../test/faceData.ts";
 import { TERM_HOVER_DELAY_MS } from "../cards/constants.ts";
+import { LONG_PRESS_MS } from "../cards/inspect/constants.ts";
 import { isFullArtCard } from "../cards/fullArt.ts";
 import { defaultLookOf, isFullBleed } from "../cards/versions.ts";
 import { KEYWORD_VISUALS } from "../cards/keywordVisuals.ts";
@@ -217,10 +218,10 @@ describe("B16: a face-down card is a back and nothing else", () => {
     fireEvent.pointerLeave(speciesist, { pointerType: "mouse" });
     expect(screen.queryByTestId(INSPECT_HOVER)).toBeNull();
 
-    // R2617000: the hold is the hover, open while the finger is down.
+    // R2617000: the hold is the hover, open while the finger is down, until R8685000's pin would turn it into the sheet.
     fireEvent.pointerDown(speciesist, { pointerType: "touch", clientX: 10, clientY: 10 });
     act(() => {
-      vi.advanceTimersByTime(PAST_ANY_INSPECT_DELAY_MS);
+      vi.advanceTimersByTime(LONG_PRESS_MS);
     });
     expect(screen.getByTestId(INSPECT_HOVER)).toBeInTheDocument();
     fireEvent.pointerUp(speciesist, { pointerType: "touch", clientX: 10, clientY: 10 });
@@ -922,7 +923,7 @@ describe("B19: what a face-up root adds", () => {
     expect(cardRoot(enemy.instanceId).getAttribute("data-can-act")).toBe("false");
   });
 
-  it("B19 keyword chips: Taunt, Divine Shield and plated Armor are drawn as states, the rest as at most three chips", () => {
+  it("B19 keyword chips: Taunt, Divine Shield, Durability (R8394000) and plated Armor are drawn as states, the rest as at most three chips", () => {
     const view = fullBoardView();
     renderBoard(view);
     for (const u of allUnits(view)) {
@@ -931,7 +932,7 @@ describe("B19: what a face-up root adds", () => {
       const more = root.querySelector<HTMLElement>(".keywords > .cf-kw-more");
       const chips = u.keywords.filter(
         // R2577000: a keyword that does nothing on the field gets no chip either.
-        (k) => k.kind !== "Taunt" && k.kind !== "Divine Shield" && !(k.kind === "Armor" && u.armor > 0) && KEYWORD_VISUALS[k.kind].onField,
+        (k) => k.kind !== "Taunt" && k.kind !== "Divine Shield" && k.kind !== "Durability" && !(k.kind === "Armor" && u.armor > 0) && KEYWORD_VISUALS[k.kind].onField,
       );
       // Every keyword keeps its badge in the DOM (e2e reads [data-keyword]).
       expect(root.querySelectorAll("[data-keyword]"), u.defId).toHaveLength(u.keywords.length);

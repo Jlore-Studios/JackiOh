@@ -1,6 +1,8 @@
 // The bubble a modifier badge (R169, #2321), a folded "+n" keyword list (#6896), the title-only badges
 // (#6988, badgeBubble.tsx) and the hero tray's overflow list (#2877) open on a press: where it
 // sits (`bubblePlacement`), when it opens and when it goes. One badge's state, shared so all read one way.
+// The portal itself is the shared `TouchBubble` (badgeBubble.tsx); the modifier-list panel keeps its own
+// panel and only adopts the close below (`useBubbleClose`).
 
 import { useEffect, useId, useRef, useState, type CSSProperties, type FocusEvent, type RefObject } from "react";
 
@@ -37,6 +39,54 @@ export interface BubbleState<T extends HTMLElement> {
   onBlur: (event: FocusEvent<T>) => void;
 }
 
+/**
+ * What closes an open bubble or bubble-like panel: a press outside every ref given, a resize or a
+ * capturing scroll that does not come from inside one of them. The modifier-list panel adopts the press alone (`closeOn: "press"`) and keeps its own Escape key; every bubble
+ * reaches it through `useBubble`.
+ */
+export function useBubbleClose(
+  open: boolean,
+  onClose: () => void,
+  refs: readonly RefObject<HTMLElement | null>[],
+  /** `press` closes on an outside press alone: for a panel that stays put (`position: fixed`), which a resize or a scroll elsewhere (the game log following its newest line) leaves where it was. */
+  closeOn: "press" | "press-resize-scroll" = "press-resize-scroll",
+): void {
+  useEffect(() => {
+    if (!open) return;
+    function close(): void {
+      onClose();
+    }
+    function inside(target: EventTarget | null): boolean {
+      return target instanceof Node && refs.some((ref) => ref.current?.contains(target) === true);
+    }
+    function onPointer(event: PointerEvent): void {
+      if (!(event.target instanceof Node)) return;
+      if (inside(event.target)) return;
+      close();
+    }
+    // The capture phase sees every descendant's scroll: one inside the panel or bubble itself (a long
+    // modifier list scrolling in its own box) is the reader reading, not the page moving away.
+    function onScroll(event: Event): void {
+      if (inside(event.target)) return;
+      close();
+    }
+    window.addEventListener("pointerdown", onPointer);
+    if (closeOn === "press") {
+      return () => {
+        window.removeEventListener("pointerdown", onPointer);
+      };
+    }
+    // The bubble is placed once; a scroll or a resize would leave it behind, so it goes.
+    window.addEventListener("resize", close);
+    window.addEventListener("scroll", onScroll, true);
+    return () => {
+      window.removeEventListener("pointerdown", onPointer);
+      window.removeEventListener("resize", close);
+      window.removeEventListener("scroll", onScroll, true);
+    };
+  }, [open, onClose, refs, closeOn]);
+}
+
 export function useBubble<T extends HTMLElement>(): BubbleState<T> {
   const [at, setAt] = useState<CSSProperties | null>(null);
   const bubbleId = useId();
@@ -44,26 +94,7 @@ export function useBubble<T extends HTMLElement>(): BubbleState<T> {
   const bubble = useRef<HTMLSpanElement>(null);
   const open = at !== null;
 
-  useEffect(() => {
-    if (!open) return;
-    function close(): void {
-      setAt(null);
-    }
-    function onPointer(event: PointerEvent): void {
-      if (!(event.target instanceof Node)) return;
-      if (badge.current?.contains(event.target) === true || bubble.current?.contains(event.target) === true) return;
-      close();
-    }
-    window.addEventListener("pointerdown", onPointer);
-    // The bubble is placed once; a scroll or a resize would leave it behind, so it goes.
-    window.addEventListener("resize", close);
-    window.addEventListener("scroll", close, true);
-    return () => {
-      window.removeEventListener("pointerdown", onPointer);
-      window.removeEventListener("resize", close);
-      window.removeEventListener("scroll", close, true);
-    };
-  }, [open]);
+  useBubbleClose(open, () => setAt(null), [badge, bubble]);
 
   return {
     at,

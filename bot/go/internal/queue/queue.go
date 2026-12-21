@@ -94,8 +94,7 @@ func LabelNames(thread *pyjson.Object) map[string]bool {
 	return names
 }
 
-// SetStateLabel leaves exactly `wanted` (or none) of the queue's state labels on the thread. A pull
-// request back in the queue is no longer ready to merge (`ready for merge` comes off); a thread
+// SetStateLabel leaves exactly `wanted` (or none) of the queue's state labels on the thread. A thread
 // that leaves the queue waits for no owner (`bot:waiting` comes off unless it stays queued); one
 // that leaves `bot:blocked` waits for no decision (`needs decision` comes off, #2986).
 func SetStateLabel(ctx *hctx.Context, number int, current map[string]bool, wanted string) {
@@ -109,9 +108,6 @@ func SetStateLabel(ctx *hctx.Context, number int, current map[string]bool, wante
 	}
 	if current[config.LabelWaiting] && wanted != config.LabelBuild && wanted != config.LabelRevise {
 		ctx.GH.RemoveLabel(number, config.LabelWaiting)
-	}
-	if wanted != "" && current[config.LabelReady] {
-		ctx.GH.RemoveLabel(number, config.LabelReady)
 	}
 	if wanted != "" && !current[wanted] {
 		ctx.GH.AddLabels(number, []string{wanted})
@@ -514,7 +510,6 @@ func RequeueCleared(ctx *hctx.Context, pull *pyjson.Object, record *pyjson.Objec
 	names := LabelNames(pull)
 	if pull.Truthy("auto_merge") || pull.Get("state") != "open" || node == "" ||
 		pull.Get("mergeable_state") == "dirty" || Cleared(record).Get("sha") != head ||
-		names[config.LabelReady] || names[config.LabelPersonMerges] ||
 		record.Truthy("stop_requested") {
 		return ""
 	}

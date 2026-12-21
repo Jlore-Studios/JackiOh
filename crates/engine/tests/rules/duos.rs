@@ -2339,6 +2339,7 @@ mod b20_what_a_pass_does {
                 spelled: Some(true),
                 options: Some(vec![heroic::MIGHTY.to_string()]),
                 mighty: Some(true),
+                forced: Some(true),
             });
         }
         let result = duos_act(&state, A1, pass(&card_id));

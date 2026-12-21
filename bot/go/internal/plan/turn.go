@@ -25,8 +25,8 @@ import (
 
 // MergeOwner is the lane that owns bot pull request `record`'s head `sha` until it merges (#2948): the
 // subscription whose approval shipped it (`merge_owner`), while the reviews' clearance is of that head; ""
-// when none does (not cleared at it, or its owner gave it up once it waited for a person with its CI green,
-// `sweep.PersonMerges`).
+// when none does (not cleared at it, or, in a record from before #8695, its owner gave it up once it waited
+// for a person with its CI green).
 func MergeOwner(record *pyjson.Object, sha string) string {
 	owner := py.OrStr(record.Get("merge_owner"), "")
 	if owner == "" || sha == "" || !pyjson.Equal(queue.Cleared(record).Get("sha"), sha) {

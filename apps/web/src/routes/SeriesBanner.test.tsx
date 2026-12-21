@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { SERIES_MAX_GAMES, SERIES_POLL_SECONDS, SERIES_WINS_NEEDED } from "@jackioh/server-config";
 import { BADGE_BUBBLE_TESTID } from "../game/badgeBubble.tsx";
+import { SERIES_BANNER_READ_ATTEMPTS, SERIES_BANNER_RETRY_MS } from "../game/config.ts";
 import { getSeriesForMatch, type SeriesView } from "../net/api.ts";
 import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { settle } from "../test/settle.ts";
@@ -283,6 +284,203 @@ describe("R3205000 the series banner in a hidden tab", () => {
 
     await settle({ advance: PERIOD });
     expect(reads()).toBe(first + 2);
+  });
+});
+
+describe("the series read's bounded retry (R336)", () => {
+  const RETRY = SERIES_BANNER_RETRY_MS;
+  // One effect run reads at most SERIES_BANNER_READ_ATTEMPTS times (`read(1)`, then retries
+  // while `reads < ATTEMPTS`): the `1 + ATTEMPTS` totals the ranks suite asserts count a mount
+  // read plus a later run, so only cross-phase assertions below use it.
+  const BUDGET = 1 + SERIES_BANNER_READ_ATTEMPTS;
+  const PERIOD = SERIES_POLL_SECONDS * 1000;
+
+  async function advance(ms: number): Promise<void> {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(ms);
+    });
+  }
+
+  /**
+   * Every series read answers the next entry in turn (the last one repeats) and counts the
+   * read. An `Error` entry rejects instead, like a failed fetch.
+   */
+  function stubSeriesReads(entries: unknown[]): () => number {
+    let reads = 0;
+    vi.mocked(getSeriesForMatch).mockImplementation(() => {
+      const entry = entries[Math.min(reads, entries.length - 1)];
+      reads += 1;
+      if (entry instanceof Error) return Promise.reject(entry);
+      return Promise.resolve(entry as { series: SeriesView | null });
+    });
+    return () => reads;
+  }
+
+  it("a pre-game read that fails once still shows the banner, within the named budget", async () => {
+    vi.useFakeTimers();
+    const reads = stubSeriesReads([new Error("offline"), { series: series() }]);
+    render(<Harness gameOver={false} />);
+    await advance(0);
+    // The retry waits the named delay: one read out, no banner yet.
+    expect(reads()).toBe(1);
+    expect(screen.queryByTestId(seriesBannerTestid.banner)).toBeNull();
+
+    await advance(RETRY);
+    expect(screen.getByTestId(seriesBannerTestid.banner)).toHaveAttribute("data-series-id", "series-1");
+    expect(reads()).toBe(2);
+    expect(reads()).toBeLessThanOrEqual(BUDGET);
+    // Success schedules nothing further while the game is played.
+    await advance(RETRY * SERIES_BANNER_READ_ATTEMPTS);
+    expect(reads()).toBe(2);
+  });
+
+  it("a post-game read that fails once still offers the Continue link", async () => {
+    vi.useFakeTimers();
+    const next = series({
+      status: "picking",
+      gameNo: 2,
+      currentMatchId: null,
+      you: { ...series().you, wins: 1 },
+    });
+    const reads = stubSeriesReads([new Error("offline at game over"), { series: next }]);
+    render(<Harness gameOver />);
+    await advance(0);
+    expect(screen.queryByTestId(seriesBannerTestid.continue)).toBeNull();
+
+    await advance(RETRY);
+    expect(screen.getByTestId(seriesBannerTestid.continue)).toHaveTextContent("Continue to game 2");
+    expect(screen.getByTestId(seriesBannerTestid.panelContinue)).toHaveAttribute("href", "/series/series-1");
+    expect(reads()).toBeLessThanOrEqual(BUDGET);
+  });
+
+  it("a read that keeps failing settles silently with a bounded number of reads", async () => {
+    vi.useFakeTimers();
+    const reads = stubSeriesReads([new Error("offline")]);
+    render(<Harness gameOver />);
+    await advance(0);
+    expect(reads()).toBe(1);
+
+    await advance(RETRY * (SERIES_BANNER_READ_ATTEMPTS + 2));
+    expect(reads()).toBe(SERIES_BANNER_READ_ATTEMPTS);
+    expect(screen.queryByTestId(seriesBannerTestid.banner)).toBeNull();
+    expect(screen.getByTestId("panel")).toBeEmptyDOMElement();
+  });
+
+  it("a well-formed `{ series: null }` latches at once and never reads again", async () => {
+    vi.useFakeTimers();
+    const reads = stubSeriesReads([{ series: null }]);
+    const { rerender } = render(<Harness gameOver={false} />);
+    await advance(0);
+    expect(screen.queryByTestId(seriesBannerTestid.banner)).toBeNull();
+    expect(reads()).toBe(1);
+
+    rerender(<Harness gameOver />);
+    await advance(RETRY * (SERIES_BANNER_READ_ATTEMPTS + 2));
+    expect(reads()).toBe(1);
+    expect(screen.queryByTestId(seriesBannerTestid.banner)).toBeNull();
+  });
+
+  it("malformed bodies retry instead of latching, until a well-formed one lands", async () => {
+    vi.useFakeTimers();
+    const reads = stubSeriesReads([{ series: 7 }, { noSeries: true }, { series: series() }]);
+    render(<Harness gameOver={false} />);
+    await advance(0);
+    expect(reads()).toBe(1);
+    expect(screen.queryByTestId(seriesBannerTestid.banner)).toBeNull();
+
+    await advance(RETRY);
+    expect(reads()).toBe(2);
+    expect(screen.queryByTestId(seriesBannerTestid.banner)).toBeNull();
+
+    await advance(RETRY);
+    expect(screen.getByTestId(seriesBannerTestid.banner)).toHaveAttribute("data-series-id", "series-1");
+    expect(reads()).toBeLessThanOrEqual(BUDGET);
+  });
+
+  it("reads exhausted before the game ends do not block the post-game Continue link", async () => {
+    vi.useFakeTimers();
+    const next = series({
+      status: "picking",
+      gameNo: 2,
+      currentMatchId: null,
+      you: { ...series().you, wins: 1 },
+    });
+    const reads = stubSeriesReads([
+      ...Array<unknown>(SERIES_BANNER_READ_ATTEMPTS).fill(new Error("offline")),
+      { series: next },
+    ]);
+    const { rerender } = render(<Harness gameOver={false} />);
+    await advance(0);
+    await advance(RETRY * (SERIES_BANNER_READ_ATTEMPTS + 2));
+    expect(reads()).toBe(SERIES_BANNER_READ_ATTEMPTS);
+    expect(screen.queryByTestId(seriesBannerTestid.banner)).toBeNull();
+
+    // Exhaustion latches nothing, so the game ending still gets a fresh read.
+    rerender(<Harness gameOver />);
+    await advance(0);
+    expect(screen.getByTestId(seriesBannerTestid.continue)).toHaveTextContent("Continue to game 2");
+    expect(screen.getByTestId(seriesBannerTestid.panelContinue)).toHaveAttribute("href", "/series/series-1");
+  });
+
+  it("a pushed series wins with no reads going out at all", async () => {
+    vi.useFakeTimers();
+    const reads = stubSeriesReads([new Error("offline")]);
+    render(<Harness gameOver pushed={series()} />);
+    await advance(RETRY * (SERIES_BANNER_READ_ATTEMPTS + 2) + PERIOD);
+    expect(reads()).toBe(0);
+    expect(screen.getByTestId(seriesBannerTestid.banner)).toBeInTheDocument();
+  });
+
+  it("a push landing mid-retry cancels the retry", async () => {
+    vi.useFakeTimers();
+    const reads = stubSeriesReads([new Error("offline"), { series: series() }]);
+    const { rerender } = render(<Harness gameOver={false} />);
+    await advance(0);
+    expect(reads()).toBe(1);
+
+    const pushed = series({ you: { ...series().you, wins: 1 } });
+    rerender(<Harness gameOver={false} pushed={pushed} />);
+    await advance(RETRY * (SERIES_BANNER_READ_ATTEMPTS + 2));
+    expect(reads()).toBe(1);
+    expect(screen.getByTestId(seriesBannerTestid.banner)).toHaveTextContent("You 1 – 0 Opponent");
+  });
+
+  it("the period poll runs only while a live series continues", async () => {
+    vi.useFakeTimers();
+    const reads = stubSeriesReads([
+      {
+        series: series({
+          status: "over",
+          gameNo: 2,
+          currentMatchId: null,
+          you: { ...series().you, wins: SERIES_WINS_NEEDED },
+          result: { outcome: "win", endReason: "decided", ranked: true },
+        }),
+      },
+    ]);
+    render(<Harness gameOver />);
+    await advance(0);
+    expect(screen.getByTestId(seriesBannerTestid.result)).toBeInTheDocument();
+    expect(reads()).toBe(1);
+
+    await advance(PERIOD * 3);
+    expect(reads()).toBe(1);
+  });
+
+  it("a failing poll tick reads once per period, with no retry chain of its own", async () => {
+    vi.useFakeTimers();
+    const reads = stubSeriesReads([{ series: series() }, new Error("offline")]);
+    render(<Harness gameOver />);
+    await advance(0);
+    expect(screen.getByTestId(seriesBannerTestid.banner)).toBeInTheDocument();
+    // The effect's own read after the series landed spends its bounded chain; by the third
+    // period it is over, so only the ticks read from here on.
+    await advance(PERIOD * 3);
+    const settled = reads();
+    await advance(PERIOD * 5);
+    expect(reads() - settled).toBe(5);
+    // The failure left the last good banner on screen.
+    expect(screen.getByTestId(seriesBannerTestid.banner)).toBeInTheDocument();
   });
 });
 

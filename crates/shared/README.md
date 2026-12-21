@@ -185,7 +185,8 @@ never state, so a hidden card cannot be named by it.
 - **Spans, not markup.** A face's text is `RichText { full, spans }`: `full` the plain words (what a client
   measures and keys on), `spans` the same words as `Span`s: `text`, `keyword` (the term and its glossary
   entry, whose `tip` is false for a term that prints bold with no tooltip, R5722000), `number` (a number the view moved off its printed value, with whether that is better or worse and a
-  title that says so), `card` (a name that points at another card), `mark` (words a Radiant face adds to the
+  title that says so; on a hand Spell, `spellDamage`, the part its view's Spell Damage adds to a number the
+  catalog marks, R8393000), `card` (a name that points at another card), `mark` (words a Radiant face adds to the
   base face's, R277) and `value` (what a card's formula comes to, R280). `card` and `mark` hold their
   children already nested, a mark that crosses a name's edge cut there. No HTML, Markdown or CSS: the web maps
   spans to elements and Roblox to RichText.
@@ -198,6 +199,10 @@ never state, so a hidden card cannot be named by it.
 - **What the rules box prints** is decided here too: `text` (the whole), `short` (a card's short form, issues
   #814 and #1017: `data/short-forms.json`), `summit` (the Summit's header and the next Ascent line), `questBox`
   (a Quest's one stage, R2450000) and `clamp`. Whether the text fits its box is the client's layout.
+- **A Heroic face** (R8395000) prints its `Heroic:` line and not its options' lines, except the lines of the
+  options a card on the field kept (`InPlay.heroic`, R5865403). The words of the others are `heroicOptions` (a
+  `key`, the `name` and the `words`, from the catalog text, `face/heroic.rs`), which the inspect glossary reads
+  (the Heroic choice's words are `MODE_TEXT`'s, held to the same catalog lines by `modeText.test.ts`).
 - **A long description** (`long`, R5693000) is a shorthand card's rules in whole sentences, for the detail view:
   `data/long-texts.json` by card id, filled and marked as `text` is, on a collection face printing the build's
   catalog text only (`face/long.rs`, which says how to write one). `long_text_problems` is its check: an unknown

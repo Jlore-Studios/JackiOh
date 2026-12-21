@@ -339,7 +339,7 @@ pub const BIRTH_YEAR_EARLIEST: i32 = 1900;
 /// then the privacy policy's (`TERMS_LAST_UPDATED` in `terms.tsx`, `PRIVACY_LAST_UPDATED` in `privacy.tsx`,
 /// held to it by a web test); a change asks every account to agree again. R970001: a same-day second
 /// change adds a letter (`2026-10-15b`).
-pub const TERMS_VERSION: &str = "2026-11-05/2026-11-11";
+pub const TERMS_VERSION: &str = "2026-12-20/2026-12-20";
 
 // ---- Redemption rate limits (§9.4) ----
 
@@ -378,6 +378,13 @@ pub const PLAY_TELEMETRY_RETENTION_DAYS: i64 = 365;
 /// totals it was folded into (R1044000); id, source, mode, patch and time stay, so a second write of the
 /// game is still refused.
 pub const GAME_RECORD_RAW_RETENTION_DAYS: i64 = 7;
+/// R7865001: days a bot token's conduct row of one game (`bot_conduct`) is kept. Every judgement reads only
+/// a live token's rows, and no token lives past `BOT_TOKEN_MAX_DAYS`, so none is purged while it is read.
+pub const BOT_CONDUCT_RETENTION_DAYS: i64 = BOT_TOKEN_MAX_DAYS;
+const _: () = assert!(BOT_CONDUCT_RETENTION_DAYS >= BOT_TOKEN_MAX_DAYS);
+/// R7865001: days a bot token's counts of one hour (`bot_hour_counts`) are kept. Only the hour in progress
+/// is ever judged (R7860010); a day leaves the hours before it to look at.
+pub const BOT_HOUR_COUNTS_RETENTION_DAYS: i64 = 1;
 /// How often the retention purge runs; also once at boot, since the container sleeps when idle.
 pub const RETENTION_PURGE_INTERVAL_SECONDS: i64 = 3600;
 /// R1596000: seconds after a match ended before the retention loop refiles its missing game record, so the
@@ -1405,6 +1412,9 @@ pub const NEWS_POST_SUMMARY_MAX_CHARS: usize = 400;
 pub const ADMIN_DAILY_BUILD_INTERVAL_SECONDS: i64 = 3600;
 /// R6026000: the UTC days each build rebuilds, today and the ones before it; an older row is final.
 pub const ADMIN_DAILY_OPEN_DAYS: i64 = 2;
+/// R6026000: the most older days a boot builds that no pass built (a day with no figures), newest first; the
+/// rest wait for a later boot, so a fresh database does not build `ADMIN_DAILY_DAYS_MAX` days at once.
+pub const ADMIN_DAILY_BACKFILL_MAX: usize = 7;
 /// R6026000: the most days `GET /api/admin/stats/daily` answers (its default), and how far back a rebuild
 /// reaches, today included.
 pub const ADMIN_DAILY_DAYS_MAX: i64 = 90;
@@ -1519,8 +1529,9 @@ pub const SEALED_KEY_ID_BYTES: usize = 4;
 
 // ---- The Bot API (SPEC §9.14, issue #7858) ----
 
-/// R7858001: the Bot API's switch: no token is minted or accepted while it is false (part 8 turns it on).
-pub const BOT_API_LIVE: bool = false;
+/// R7858001: the Bot API's switch, on since part 8 (#7865): turned off, no token is minted or accepted and
+/// the client draws none of it.
+pub const BOT_API_LIVE: bool = true;
 /// R7858003: the most live (not revoked, not expired) tokens one account holds.
 pub const BOT_TOKENS_MAX: usize = 5;
 /// R7858003: the longest a token may live, in days.

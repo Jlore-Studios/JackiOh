@@ -253,6 +253,9 @@ struct MemoEntry {
 #[derive(Default)]
 pub struct SimMemo {
     entries: Cell<Vec<MemoEntry>>,
+    /// R8417002: the `turn_scorer_def_ids` cards, by controller and definition, whose Start of turn a probe of
+    /// this decision has fired.
+    probe_scorers: Cell<Vec<(PlayerId, String)>>,
 }
 
 /// Whether `a` and `b` are the same state but for their nonce records (`GameState.applied`).
@@ -294,7 +297,7 @@ impl SimMemo {
         self.entries.set(entries);
         let mut stepped = found?;
         let mut applied = state.applied.clone();
-        // R8517000: the step's causes, as its own reduce kept them.
+        // R8517000
         let causes = stepped
             .state
             .applied
@@ -311,6 +314,18 @@ impl SimMemo {
         applied.drain(0..excess);
         stepped.state.applied = applied;
         Some(stepped)
+    }
+
+    /// R8417002: whether this is the decision's first probe firing of a Start of turn of `controller`'s
+    /// `def_id`, noting it.
+    fn first_probe_firing(&self, controller: PlayerId, def_id: &str) -> bool {
+        let mut fired = self.probe_scorers.take();
+        let first = !fired.iter().any(|(seat, id)| *seat == controller && id == def_id);
+        if first {
+            fired.push((controller, def_id.to_string()));
+        }
+        self.probe_scorers.set(fired);
+        first
     }
 
     fn keep(&self, state: &GameState, seat: PlayerId, action: &ActionBody, stepped: &ReduceResult) {
@@ -435,11 +450,29 @@ pub fn ranks_every_card(state: &GameState, action: &ActionBody) -> bool {
     }
 }
 
+/// R8417000: whether `action` plays or reveals a `playable_first_def_ids` card, whose ranking also tries each
+/// ranked card for a play (R7407000).
+fn deals_playable_first(state: &GameState, action: &ActionBody) -> bool {
+    match action {
+        ActionBody::Play { instance_id, .. } | ActionBody::Activate { instance_id, .. } => {
+            find_instance(state, instance_id)
+                .is_some_and(|card| stands_for_any(state, &card.def_id, AI_SEARCH.playable_first_def_ids))
+        }
+        _ => false,
+    }
+}
+
+/// R8417000: `AI_SEARCH.playable_first_nodes` for each of `deals` playable-first deals.
+fn playable_first_nodes(deals: usize) -> usize {
+    deals * AI_SEARCH.playable_first_nodes.max(0) as usize
+}
+
 /// Up-front node surcharge for heavy actions (expensive scorers §10.7, an attack a turn-granting trap
 /// would answer (§8.5 core-096, R4809001), watching players, or R186 sweep flags).
 pub fn surcharge_nodes(state: &GameState, actor: PlayerId, action: &ActionBody) -> usize {
     let scorer = if ranks_every_card(state, action) {
         AI_SEARCH.expensive_def_nodes.max(0) as usize
+            + playable_first_nodes(usize::from(deals_playable_first(state, action)))
     } else {
         0
     };
@@ -511,12 +544,37 @@ pub(crate) fn events_surcharge(events: &[GameEvent]) -> usize {
 }
 
 /// Post-step surcharge for unannounced expensive card resolves like random/graveyard casts,
-/// R5679000 for each ranking a turn's start ran (`turn_scorer_nodes`), and R8127000 for each whole-catalog
-/// Discover of a `catalog_discover_def_ids` card the step ran (`catalog_discover_charge`).
+/// R5679000 for each ranking a turn's start ran (`turn_scorer_nodes`), R8127000 for each whole-catalog
+/// Discover of a `catalog_discover_def_ids` card the step ran (`catalog_discover_charge`), and R8417001 for a
+/// ranked Discover the step opened with nothing to pay for it (`opened_scorer_charge`).
 pub fn announced_surcharge_nodes(state: &GameState, action: &ActionBody, stepped: &ReduceResult) -> usize {
     announced_cast_nodes(state, action, stepped)
         + turn_scorer_nodes(stepped)
         + catalog_discover_charge(state, action, stepped)
+        + opened_scorer_charge(state, action, stepped)
+}
+
+/// R8417001: `expensive_def_nodes` for a step that left a new Discover of an `expensive_def_ids` card open
+/// (Core #97 Zephyrs', whose options the §10.7 scorer ranks as the prompt opens) when neither its action's
+/// up-front charge (a Play or reveal of such a card, `ranks_every_card`) nor a cast of one it announced
+/// (`announced_cast_nodes`) paid for that ranking: an answer that opens one.
+fn opened_scorer_charge(state: &GameState, action: &ActionBody, stepped: &ReduceResult) -> usize {
+    let ids = AI_SEARCH.expensive_def_ids;
+    let opened = stepped.state.pending.as_ref().is_some_and(|pending| {
+        pending.kind == PromptKind::Discover
+            && stands_for_any(&stepped.state, &pending.resume.def_id, ids)
+            && state
+                .pending
+                .as_ref()
+                .is_none_or(|before| before.id != pending.id)
+    });
+    let announced = stepped.events.iter().any(|event| {
+        matches!(event, GameEvent::CardAnnounced { def_id, .. } if stands_for_any(&stepped.state, def_id, ids))
+    });
+    if !opened || announced || ranks_every_card(state, action) {
+        return 0;
+    }
+    AI_SEARCH.expensive_def_nodes.max(0) as usize
 }
 
 /// R8127000: `catalog_discover_nodes` for each whole-catalog Discover of an `AI_SEARCH.catalog_discover_def_ids`
@@ -572,7 +630,8 @@ fn turn_scorer_nodes(stepped: &ReduceResult) -> usize {
     scorers * AI_SEARCH.expensive_def_nodes.max(0) as usize
 }
 
-/// What a step's casts of `expensive_def_ids` cards it did not pay for up front cost.
+/// What a step's casts of `expensive_def_ids` cards it did not pay for up front cost, R8417000's
+/// `playable_first_nodes` on top for each such cast of a `playable_first_def_ids` card.
 fn announced_cast_nodes(state: &GameState, action: &ActionBody, stepped: &ReduceResult) -> usize {
     let ids = AI_SEARCH.expensive_def_ids;
     let announced = stepped
@@ -588,7 +647,16 @@ fn announced_cast_nodes(state: &GameState, action: &ActionBody, stepped: &Reduce
         ),
         _ => 0,
     };
+    let dealt = stepped
+        .events
+        .iter()
+        .filter(|event| {
+            matches!(event, GameEvent::CardAnnounced { def_id, .. }
+                if stands_for_any(&stepped.state, def_id, AI_SEARCH.playable_first_def_ids))
+        })
+        .count();
     announced.saturating_sub(prepaid) * AI_SEARCH.expensive_def_nodes.max(0) as usize
+        + playable_first_nodes(dealt.saturating_sub(usize::from(deals_playable_first(state, action))))
 }
 
 /// Takes a step's `announced_surcharge_nodes` and `event_surcharge_nodes` (R4595003) while `counter` gives
@@ -604,6 +672,21 @@ pub(crate) fn charge_announced(
             return;
         }
     }
+}
+
+/// R8417002: whether a decision's probe may fire `holder`'s Start of turn: always for a card outside
+/// `turn_scorer_def_ids`; for one inside (its Start of turn ranks every shipped card, R5679000), only the
+/// decision's first firing of that card for its controller (`SimMemo`), the one that prices it (R2477000),
+/// as `turn_hook_prices` prices each card once per controller.
+pub(crate) fn probe_fires_start(
+    counter: &dyn NodeCounter,
+    state: &GameState,
+    holder: &jackioh_engine::TriggerHolder,
+) -> bool {
+    !stands_for_any(state, &holder.card.def_id, AI_SEARCH.turn_scorer_def_ids)
+        || counter
+            .sim_memo()
+            .is_none_or(|memo| memo.first_probe_firing(holder.controller, &holder.card.def_id))
 }
 
 /// Whether `def_id`, or a fused definition's ingredient (R77, `self_def_ids`), is among `ids`: a

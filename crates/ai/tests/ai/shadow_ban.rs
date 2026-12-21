@@ -3661,3 +3661,46 @@ mod r8416000_a_never_played_ban_needs_its_games_to_tell {
         assert!(hard_flags(&lines, SweepFace::Radiant).is_empty());
     }
 }
+
+/// R8631000: the watch reason `sweep_verdict` writes for a face pass 2 cleared is the one AI competence reads
+/// as cleared (`pass_2_cleared_everywhere`, through `PASS2_CLEARED`), and one a tier left at risk is not.
+#[test]
+fn r8631000_the_phrase_the_sweep_writes_is_the_phrase_competence_reads() {
+    let at_risk =
+        |tier: &str| result(json!({ "defId": "core-078", "tier": tier, "affordableTurns": 12, "plays": 0 }));
+    let clean = |tier: &str| {
+        pass2_of(
+            "core-078",
+            tier,
+            vec![json!({ "affordableTurns": 40, "plays": 12, "evalDeltaCount": 12, "games": 24 })],
+            json!([]),
+        )
+    };
+    let still = |tier: &str| {
+        pass2_of(
+            "core-078",
+            tier,
+            vec![json!({ "affordableTurns": 5, "plays": 1, "evalDeltaCount": 1 })],
+            json!([]),
+        )
+    };
+    let watch_of = |pass1: &[Value], pass2: &[Value]| {
+        verdict(pass1, pass2)["watch"]
+            .as_str()
+            .unwrap_or_else(|| panic!("a watch row"))
+            .to_string()
+    };
+    let both = [at_risk("easy"), at_risk("hard")];
+
+    let cleared = watch_of(&both, &[clean("easy"), clean("hard")]);
+    assert_eq!(cleared.matches(PASS2_CLEARED).count(), 2, "{cleared}");
+    assert!(pass_2_cleared_everywhere(&cleared), "{cleared}");
+
+    let mixed = watch_of(&both, &[clean("easy"), still("hard")]);
+    assert!(mixed.contains(PASS2_CLEARED), "{mixed}");
+    assert!(!pass_2_cleared_everywhere(&mixed), "{mixed}");
+
+    let pass_1_alone = watch_of(&both[..1], &[]);
+    assert!(!pass_1_alone.contains(PASS2_CLEARED), "{pass_1_alone}");
+    assert!(!pass_2_cleared_everywhere(&pass_1_alone), "{pass_1_alone}");
+}

@@ -1,0 +1,17 @@
+{
+  "title": "I inspects the hovered card, and a long hold pins a card's full text on a phone",
+  "sources": "#8685",
+  "notes": "Issue #8685, R8685000: I inspects the hovered card through the hover preview's key handler, and a touch hold kept PIN_HOLD_MS past its preview pins the card's inspect sheet. The hold preview gains a pin line with a filling bar; no card data changes.",
+  "player": {
+    "title": "Easier card inspecting",
+    "new": [],
+    "balance": [],
+    "changes": [
+      "Press I over any card to inspect it, and on a phone keep holding a card to pin its full text open."
+    ],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [],
+  "visual": true
+}

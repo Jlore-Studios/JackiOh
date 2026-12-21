@@ -1,18 +1,37 @@
 //! The random Minion every Minion card summons (SPEC §8.16 VG #180 to #185; R7776000, R960, R987, R1438, R64).
-//! Each Minion is one roll of `MINION_ODDS` ([`crate::query::roll_minion`]) at the running card's Lucky plus its
+//! Each Minion is one roll of `MINION_ODDS` ([`jackioh_engine::catalog::roll_minion`]) at the running card's Lucky plus its
 //! controller's Luck, rolled as the text resolves and summoned in order (R64's leftmost free zone; Flexible, so
 //! the backrow once the unit row is full, and none with both full). The cards share it so each script stays the
 //! summons it prints.
 
+use jackioh_engine::catalog::roll_minion;
 use jackioh_engine::prelude::*;
 
-use crate::query::roll_minion;
+/// R7776000: the net luck a Minion roll is made at for `card` (live or as it died, R89): the card's Lucky,
+/// its controller's Luck and `extra` (VG #180's Radiant "Lucky 1").
+pub fn minion_luck_of(
+    card: Option<&CardInstance>,
+    state: &GameState,
+    controller: PlayerId,
+    extra: i32,
+) -> i32 {
+    let own = card.map_or(0, |card| lucky_on(state, card));
+    own + luck_of(state, controller) + extra
+}
 
 /// R7776000: the net luck a Minion roll is made at: the running card's Lucky, its controller's Luck and `extra`
 /// (VG #180's Radiant "Lucky 1").
 pub fn minion_luck(ctx: &EffectContext<'_>, extra: i32) -> i32 {
-    let own = ctx.live_self().map_or(0, |me| lucky_on(&*ctx.state, me));
-    own + luck_of(&*ctx.state, ctx.controller) + extra
+    minion_luck_of(ctx.live_self(), &*ctx.state, ctx.controller, extra)
+}
+
+/// R7776000: `count` random Minion ids, each its own roll of `MINION_ODDS` at `lucky`, empties dropped, in
+/// roll order.
+pub fn roll_random_minion_ids(rng: &mut Rng, lucky: i32, count: i64) -> Vec<String> {
+    (0..count.max(0))
+        .map(|_| roll_minion(rng, lucky))
+        .filter(|def_id| !def_id.is_empty())
+        .collect()
 }
 
 /// R7776000: `count` random Minions summoned for the running card's controller, each its own roll, Radiant
@@ -24,9 +43,8 @@ pub fn summon_random_minions(
     extra: i32,
 ) -> Vec<Effect> {
     let lucky = minion_luck(ctx, extra);
-    (0..count.max(0))
-        .map(|_| roll_minion(ctx.rng, lucky))
-        .filter(|def_id| !def_id.is_empty())
+    roll_random_minion_ids(ctx.rng, lucky, i64::from(count))
+        .into_iter()
         .map(|def_id| summon_minion(def_id, radiant))
         .collect()
 }
@@ -78,7 +96,7 @@ mod tests {
     use jackioh_engine::config::MINION_ODDS;
     use jackioh_engine::rng::Rng;
 
-    use crate::query::roll_minion;
+    use jackioh_engine::catalog::roll_minion;
 
     const ROLLS: usize = 2000;
 

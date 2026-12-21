@@ -11,6 +11,7 @@ import type { PlayerView } from "@jackioh/shared";
 
 import { CARD_SETTINGS_DEFAULTS, INSPECT_CLOSE, INSPECT_HOVER, INSPECT_NOTE, INSPECT_SHEET, closeInspect, writeCardSettings } from "../cards/index.ts";
 import { testid } from "./contract.ts";
+import { LONG_PRESS_MS } from "../cards/inspect/constants.ts";
 import { COUNTERED_NOTE } from "./glow.ts";
 import { renderBoard } from "../test/board.tsx";
 import { baseView, card, emptySide } from "../test/fixtures.ts";
@@ -64,10 +65,10 @@ describe("R667 the Plague Chalice warning on a hand card", () => {
     expect(within(screen.getByTestId(INSPECT_HOVER)).getByTestId(INSPECT_NOTE).textContent).toBe(COUNTERED_NOTE);
     fireEvent.pointerLeave(doomed, { pointerType: "mouse" });
 
-    // A phone's hold is its hover: the same preview, open while the finger is down.
+    // A phone's hold is its hover: the same preview, open while the finger is down, before R8685000's pin.
     fireEvent.pointerDown(doomed, { pointerType: "touch", clientX: 10, clientY: 10 });
     act(() => {
-      vi.advanceTimersByTime(PAST_ANY_INSPECT_DELAY_MS);
+      vi.advanceTimersByTime(LONG_PRESS_MS);
     });
     expect(within(screen.getByTestId(INSPECT_HOVER)).getByTestId(INSPECT_NOTE).textContent).toBe(COUNTERED_NOTE);
     fireEvent.pointerUp(doomed, { pointerType: "touch", clientX: 10, clientY: 10 });

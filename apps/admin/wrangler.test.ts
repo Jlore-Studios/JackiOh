@@ -33,6 +33,12 @@ const config = JSON5.parse(readFileSync(join(ADMIN, "wrangler.jsonc"), "utf8")) 
 /** The site's own Workers, by environment (the repository's wrangler.jsonc). */
 const site = JSON5.parse(readFileSync(join(ROOT, "wrangler.jsonc"), "utf8")) as { name: string; env: { staging: { name: string } } };
 
+/** What Cloudflare should hold for the zone (#8591): each Worker's custom domain and the Access application on it. */
+const cloudflare = JSON.parse(readFileSync(join(ROOT, "infra/cloudflare.json"), "utf8")) as {
+  workers_custom_domains: { domains: { hostname: string; service: string }[] };
+  access: { applications: { domain: string }[] };
+};
+
 const ENVIRONMENTS = [
   { label: "production", worker: config, name: "jackioh-admin", siteWorker: site.name },
   { label: "staging", worker: config.env.staging, name: "jackioh-admin-staging", siteWorker: site.env.staging.name },
@@ -67,9 +73,13 @@ describe.each(ENVIRONMENTS)("apps/admin/wrangler.jsonc, $label", ({ worker, name
     expect(worker?.preview_urls).toBe(false);
   });
 
-  it("names no route or custom domain: infra/cloudflare.tf owns the hostname and its Access application", () => {
+  it("names no route or custom domain: infra/cloudflare.json owns the hostname and its Access application", () => {
     expect(worker).not.toHaveProperty("routes");
     expect(worker).not.toHaveProperty("route");
+    const domains = cloudflare.workers_custom_domains.domains.filter((domain) => domain.service === name);
+    expect(domains).toHaveLength(1);
+    const hostname = domains[0]?.hostname;
+    expect(cloudflare.access.applications.filter((app) => app.domain === hostname)).toHaveLength(1);
   });
 
   it("holds no settings: the server's are the site's Worker's", () => {

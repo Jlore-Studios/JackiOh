@@ -5,8 +5,7 @@
 
 use jackioh_engine::prelude::*;
 
-use crate::minions::summon_minion;
-use crate::query::roll_minion;
+use crate::minions::{minion_luck_of, roll_random_minion_ids, summon_minion};
 
 pub const ID: &str = "vainglorious-192-1";
 
@@ -35,10 +34,9 @@ fn golem(radiant: bool) -> Script {
                 return vec![];
             };
             let count = i64::from(param_or(&*ctx, "units", DEATH_MINIONS)) + golem_attacks(Some(&golem));
-            let lucky = lucky_on(&*ctx.state, &golem) + luck_of(&*ctx.state, ctx.controller);
-            (0..count)
-                .map(|_| roll_minion(&mut *ctx.sink.rng, lucky))
-                .filter(|def_id| !def_id.is_empty())
+            let lucky = minion_luck_of(Some(&golem), &*ctx.state, ctx.controller, 0);
+            roll_random_minion_ids(ctx.rng, lucky, count)
+                .into_iter()
                 .map(|def_id| summon_minion(def_id, radiant))
                 .collect()
         })),

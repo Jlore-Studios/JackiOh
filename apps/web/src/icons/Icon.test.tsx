@@ -13,11 +13,11 @@ import { Icon, type IconName, type IconSize } from "./Icon.tsx";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SRC = join(HERE, "..");
 
-const ALL_NAMES: readonly IconName[] = ["close", "check", "spark", "star", "crown", "skull", "flag", "swords", "door", "bell", "undo", "info", "alert", "account"];
+const ALL_NAMES: readonly IconName[] = ["close", "check", "spark", "star", "crown", "skull", "tools", "flag", "swords", "door", "bell", "undo", "info", "alert", "account"];
 const ALL_SIZES: readonly IconSize[] = ["xs", "sm", "md", "lg", "xl", "2xl", "3xl", "4xl"];
 
 describe("Icon component", () => {
-  it("renders all 14 inline SVGs with aria-hidden, focusable=false, and currentColor", () => {
+  it("renders all 15 inline SVGs with aria-hidden, focusable=false, and currentColor", () => {
     for (const name of ALL_NAMES) {
       const { container } = render(<Icon name={name} />);
       const svg = container.querySelector("svg");

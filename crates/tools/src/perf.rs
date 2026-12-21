@@ -751,6 +751,7 @@ fn deal(kind: PerfKind, seed: u32) -> Result<PerfRecord> {
                     } else {
                         None
                     },
+                    endings: false,
                 };
             let spec = spec_for_start_from(seed, start, 0, &SHIPPED_FUZZ_POOL, &SHIPPED_HANDICAP_POOL)?;
             PerfRecord {
@@ -1225,6 +1226,7 @@ struct Samples {
     forecast_attacks: usize,
     max_forecast_attacks: usize,
     duos_forecast_attacks: usize,
+    max_duos_forecast_attacks: usize,
 }
 
 impl Samples {
@@ -1243,6 +1245,7 @@ impl Samples {
         self.forecast_attacks += pass.forecast_attacks;
         self.max_forecast_attacks = self.max_forecast_attacks.max(pass.max_forecast_attacks);
         self.duos_forecast_attacks += pass.duos_forecast_attacks;
+        self.max_duos_forecast_attacks = self.max_duos_forecast_attacks.max(pass.max_duos_forecast_attacks);
     }
 }
 
@@ -1309,7 +1312,9 @@ fn timed_pass(corpus: &Corpus, kept: &[Vec<Action>], duos_kept: &[Vec<DuosAction
             let (took, forecast) =
                 seconds_with_result(|| combat_forecast(&state.duels[seat.duel()], seat.player()));
             samples.duos_combat_forecast.push(took * US_PER_SECOND);
-            samples.duos_forecast_attacks += forecast.attacks.len();
+            let attacks = forecast.attacks.len();
+            samples.duos_forecast_attacks += attacks;
+            samples.max_duos_forecast_attacks = samples.max_duos_forecast_attacks.max(attacks);
         }
         for action in actions {
             samples
@@ -1388,6 +1393,7 @@ struct CorpusCounts {
     forecast_attacks: usize,
     max_forecast_attacks: usize,
     duos_forecast_attacks: usize,
+    max_duos_forecast_attacks: usize,
     /// The golden seeds whose games were played, first and last.
     seeds: [u32; 2],
     /// The pinned games' records played (`perf-corpus/`), by file name, in play order.
@@ -1526,6 +1532,7 @@ fn measure(smoke: bool) -> Result<Report> {
             forecast_attacks: samples.forecast_attacks / passes,
             max_forecast_attacks: samples.max_forecast_attacks,
             duos_forecast_attacks: samples.duos_forecast_attacks / passes,
+            max_duos_forecast_attacks: samples.max_duos_forecast_attacks,
             seeds: [PERF_SEED_FIRST, PERF_SEED_LAST],
             games: corpus.games.clone(),
             retired: corpus.retired.clone(),
@@ -1578,7 +1585,7 @@ fn judge_smoke(rows: &[Row]) -> Vec<String> {
 fn perf_table(report: &Report) -> String {
     let corpus = &report.corpus;
     let mut out = format!(
-        "perf: {} profile, {} timed pass(es) over {} states ({} hotseat, {} wide, {} plain, {} handicapped, {} run-start, {} co-op, {} shaped) from {} pinned games ({} retired); forecast: {} attacks (max {}); duos forecast: {} attacks; fold: fuzz seed {}, {} actions; duos fold: {} actions",
+        "perf: {} profile, {} timed pass(es) over {} states ({} hotseat, {} wide, {} plain, {} handicapped, {} run-start, {} co-op, {} shaped) from {} pinned games ({} retired); forecast: {} attacks (max {}); duos forecast: {} attacks (max {}); fold: fuzz seed {}, {} actions; duos fold: {} actions",
         report.profile,
         report.passes,
         corpus.states,
@@ -1594,6 +1601,7 @@ fn perf_table(report: &Report) -> String {
         corpus.forecast_attacks,
         corpus.max_forecast_attacks,
         corpus.duos_forecast_attacks,
+        corpus.max_duos_forecast_attacks,
         report.fold.seed,
         report.fold.actions,
         report.duos_fold.actions,
@@ -2268,6 +2276,30 @@ mod tests {
     }
 
     #[test]
+    fn a_corpus_missing_the_coop_record_names_it() {
+        register_all();
+        let pinned = pinned_games(Path::new(PERF_CORPUS_DIR)).unwrap_or_else(|error| panic!("{error:#}"));
+        let dir = scratch("no-coop");
+        for (name, record) in &pinned.games {
+            if record.kind == PerfKind::Coop {
+                continue;
+            }
+            write(&dir, name, record);
+        }
+        let Err(error) = pinned_games(&dir) else {
+            panic!("a corpus with no live co-op record must fail");
+        };
+        let message = format!("{error:#}");
+        assert!(
+            message.contains(&format!(
+                "no live record of coop seed {PERF_COOP_SEED}: `cargo jackioh perf --pin` deals one"
+            )),
+            "{message}"
+        );
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn the_checked_in_corpus_pins_every_game() {
         register_all();
         let pinned = pinned_games(Path::new(PERF_CORPUS_DIR)).unwrap_or_else(|error| panic!("{error:#}"));
@@ -2444,6 +2476,7 @@ mod tests {
                 forecast_attacks: 13,
                 max_forecast_attacks: 14,
                 duos_forecast_attacks: 15,
+                max_duos_forecast_attacks: 16,
                 seeds: [PERF_SEED_FIRST, PERF_SEED_LAST],
                 games: vec![format!("plain-1-{CATALOG_VERSION}.json")],
                 retired: Vec::new(),
@@ -2475,7 +2508,7 @@ mod tests {
         );
         assert!(lines[0].contains("duos fold: 18 actions"), "{table}");
         assert!(lines[0].contains("forecast: 13 attacks (max 14)"), "{table}");
-        assert!(lines[0].contains("duos forecast: 15 attacks"), "{table}");
+        assert!(lines[0].contains("duos forecast: 15 attacks (max 16)"), "{table}");
         let header: Vec<&str> = lines[1].split_whitespace().collect();
         assert_eq!(header, ["measure", "unit", "median", "p95", "budget"]);
         for (line, measure) in lines[2..].iter().zip(MEASURES) {
