@@ -50604,7 +50604,6 @@
       "kind": "review",
       "live": "reviewing",
       "own_review": {
-        "claimed": true,
         "claimed_at": "2026-12-21T16:56:35Z",
         "from_run": "50838403888",
         "gates": [
@@ -50728,7 +50727,7 @@
         "rounds_used": 0,
         "since": "2026-12-21T16:55:00Z",
         "source": "build",
-        "until": "2026-12-21T17:25:00Z"
+        "until": "2026-12-21T17:02:25Z"
       },
       "pending_request": false,
       "provider": "muse-4",
