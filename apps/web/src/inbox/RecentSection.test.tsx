@@ -6,6 +6,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { paths } from "../net/navigate.ts";
 import type { FeedNotification } from "../net/notifications.ts";
 import { at, meBody, must, refusal, signIn, stubServer, type StubServer } from "../test/stubServer.ts";
 import { fakeSockets, type FakeSocket } from "../test/fakeSocket.ts";
@@ -475,13 +476,15 @@ describe("#7860 a bot token's standing in the feed", () => {
       expect(first).toHaveAttribute("data-kind", "botStanding");
       expect(first).toHaveTextContent("Your bot token “Night Owl” is now throttled.");
       expect(first.textContent, "no actor's name is drawn").not.toContain("Someone");
-      expect(within(first).queryByTestId(inboxTestid.recentOpen), "no page shows a token's standing").toBeNull();
       expect(good).toHaveTextContent("Your bot token “Night Owl” is now in good standing.");
       expect(unknown).toHaveTextContent("Your bot token “Night Owl” changed standing.");
+      // #7863, live since #7865: the bots page shows each token's standing, and the row opens it.
+      fireEvent.click(within(first).getByTestId(inboxTestid.recentOpen));
+      expect(window.location.pathname).toBe(paths.accountBots);
 
       const bare = row(4, "botStanding", { actor: null, payload: { standing: "disabled" } });
       expect(feedLine(bare)).toBe("Your bot token's standing changed.");
-      expect(feedPath(bare)).toBeNull();
+      expect(feedPath(bare)).toBe(paths.accountBots);
       // A name that holds the actor's placeholder is the token's, drawn as it reads.
       expect(feedLine(standing(5, { tokenName: "{name}", standing: "suspended" }))).toBe("Your bot token “{name}” is now suspended.");
     },

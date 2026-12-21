@@ -440,6 +440,14 @@ pub async fn bot_app() -> (Arc<App>, Account) {
     (app, owner)
 }
 
+/// R7858001: an empty test app with the Bot API's switch turned off, as `config::BOT_API_LIVE` was until
+/// part 8 (#7865), for the tests that hold what the switch shuts.
+pub async fn dark_app() -> Arc<App> {
+    let mut app = empty_test_app().await;
+    Arc::get_mut(&mut app).expect("the test app has no second handle yet").bot_api_live = false;
+    app
+}
+
 /// A bot token `owner` mints with `scopes` through `POST /api/account/bots`.
 pub async fn mint_bot(app: &Arc<App>, owner: &Account, scopes: &[&str]) -> String {
     let body = json!({ "name": "runner", "scopes": scopes, "expiresInDays": 30 });

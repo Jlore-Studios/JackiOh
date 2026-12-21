@@ -12,8 +12,9 @@
 //!  - a spend's idempotency key (R2124000);
 //!  - an expired private lobby (§9.5, §13.9, R3730004);
 //!  - in steps of their own: orphaned replay shares (`purge_shares`, R4390001), cancelled queue tickets
-//!    (`purge_tickets`, R4446000), lapsed practice seeds (`api::practice::purge_lapsed`, R4317001), and an
-//!    old version's card totals, rolled up first (`api::stats::roll_up_totals`, R5368000).
+//!    (`purge_tickets`, R4446000), lapsed practice seeds (`api::practice::purge_lapsed`, R4317001), an
+//!    old version's card totals, rolled up first (`api::stats::roll_up_totals`, R5368000), and a bot
+//!    token's conduct and hour rows, old or of a token gone with its account (`purge_bot_records`, R7865001).
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -25,10 +26,12 @@ use crate::api::http::{log_info, log_warn, now_ms};
 use crate::api::practice::Swept;
 use crate::api::stats::{RolledUp, roll_up_totals};
 use crate::app::App;
+use crate::bot_api::store::BotRecordsPurged;
 use crate::config::{
-    CODE_ATTEMPT_RETENTION_DAYS, GAME_RECORD_RAW_RETENTION_DAYS, GAME_RECORD_REFILE_GRACE_SECONDS,
-    GAME_RECORD_REFILE_WINDOW_SECONDS, MATCH_ACTION_RETENTION_DAYS, MS_PER_DAY, MS_PER_SECOND,
-    PLAY_TELEMETRY_RETENTION_DAYS, QUEUE_TICKET_CANCELLED_KEEP_SECONDS, RETENTION_PURGE_INTERVAL_SECONDS,
+    BOT_CONDUCT_RETENTION_DAYS, BOT_HOUR_COUNTS_RETENTION_DAYS, CODE_ATTEMPT_RETENTION_DAYS,
+    GAME_RECORD_RAW_RETENTION_DAYS, GAME_RECORD_REFILE_GRACE_SECONDS, GAME_RECORD_REFILE_WINDOW_SECONDS,
+    MATCH_ACTION_RETENTION_DAYS, MS_PER_DAY, MS_PER_SECOND, PLAY_TELEMETRY_RETENTION_DAYS,
+    QUEUE_TICKET_CANCELLED_KEEP_SECONDS, RETENTION_PURGE_INTERVAL_SECONDS,
 };
 use crate::db::store::{RetentionPurgeInput, RetentionPurgeResult, StoreError};
 use crate::loops::FailingStreak;
@@ -78,6 +81,21 @@ pub async fn purge_tickets(app: &App) -> Result<i64, StoreError> {
     Ok(purged)
 }
 
+/// R7865001: deletes a bot token's conduct rows past `BOT_CONDUCT_RETENTION_DAYS` and its hour rows past
+/// `BOT_HOUR_COUNTS_RETENTION_DAYS`, and both of every token whose row is gone, its account deleted.
+pub async fn purge_bot_records(app: &App) -> Result<BotRecordsPurged, StoreError> {
+    let now = now_ms();
+    let mut tx = app.db.begin(None).await?;
+    let purged = tx
+        .bot_records_purge(
+            now - BOT_CONDUCT_RETENTION_DAYS * MS_PER_DAY,
+            now - BOT_HOUR_COUNTS_RETENTION_DAYS * MS_PER_DAY,
+        )
+        .await?;
+    tx.commit().await?;
+    Ok(purged)
+}
+
 /// R1596000: refiles every finished match whose record never landed, while its log is held: each pass,
 /// those past the grace, and, a last time, those whose log the purge takes before its next pass.
 pub async fn refile_unfiled(app: &App) -> Result<usize, StoreError> {
@@ -117,6 +135,7 @@ pub async fn run_purge(app: Arc<App>) {
     let mut purging = FailingStreak::new("retention.purge");
     let mut sharing = FailingStreak::new("shares.purge");
     let mut ticketing = FailingStreak::new("tickets.purge");
+    let mut botting = FailingStreak::new("bots.purge");
     let mut chatting = FailingStreak::new("chat.purge");
     let mut logging = FailingStreak::new("duos.logs.purge");
     let mut expiring = FailingStreak::new("idempotency.sweep");
@@ -181,6 +200,15 @@ pub async fn run_purge(app: Arc<App>) {
             Ok(0) => {}
             Ok(purged) => log_info("tickets.purged", json!({ "tickets": purged })),
             Err(error) => log_warn("tickets.purge_failed", json!({ "message": error.to_string() })),
+        }
+        // R7865001: bot tokens' conduct and hour rows.
+        match botting.track(purge_bot_records(&app).await) {
+            Ok(purged) if purged == BotRecordsPurged::default() => {}
+            Ok(purged) => log_info(
+                "bots.purged",
+                json!({ "conduct": purged.conduct, "hours": purged.hours }),
+            ),
+            Err(error) => log_warn("bots.purge_failed", json!({ "message": error.to_string() })),
         }
         // Play together (#941): B53's chat retention, apart, so one failure never holds the other.
         match chatting.track(crate::social::chat::purge(&app).await) {
