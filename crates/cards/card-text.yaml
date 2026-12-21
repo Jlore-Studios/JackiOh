@@ -710,6 +710,8 @@ core-065: # Anguish Amulet
     name: 痛苦护符
     base: "回合开始时：抉择：放逐你牌库最底部的牌，失去{loss}点生命值，或者召唤一个尖刺枕头。\n在你受到此牌的{downsides}个负面效果后，使你的手牌变为光辉。"
     radiant: "回合开始时：抉择两次：什么都不做，放逐你牌库最底部的牌，失去{loss}点生命值，或者召唤一个尖刺枕头。\n在你受到此牌的{downsides}个负面效果后，使你的手牌变为光辉。"
+    previews:
+      "from this": "此牌的{downsides}个负面效果"
 core-065-1: # Spikey Pillow
   flavour: It looks comfortable. Do not sit on it.
   voice:
@@ -4022,6 +4024,8 @@ meditative-054: # Money Machine
     name: 印钞机
     base: "战吼：印制幸运币或战争英雄衍生物。\n回合结束时：将印制的牌洗入双方牌库。为你的那张抛硬币：若为正面，改为置入你的手牌。"
     radiant: "幸运1\n战吼：印制光辉幸运币或光辉战争英雄衍生物。\n回合结束时：将印制的牌洗入双方牌库。为你的那张抛硬币：若为正面，改为置入你的手牌。"
+    previews:
+      "the printed card": "印制的牌"
 meditative-055: # Dragon Fruit
   flavour: Scaly outside, speckled inside, and a little smug about both.
   voice:
@@ -7832,6 +7836,8 @@ traininggrounds-024: # Goliath Situation
     name: 歌利亚局面
     base: 当你的对手打出一个单位时揭示：你手牌中法力值消耗低于该单位的牌，其法力值消耗变为({setCost})。
     radiant: 当你的对手打出一个法力值消耗为({minCost})或更高的单位时揭示：你手牌中法力值消耗不高于该单位的牌，其法力值消耗变为({setCost})。
+    previews:
+      "that Unit": "该单位"
 traininggrounds-025: # Trigor
   flavour: Three went in. One came out bigger. It keeps doing that.
   voice:
@@ -9086,6 +9092,8 @@ stinkyscapeplus-074: # Galaxia
     name: 银河娅
     base: 光环：你每回合打出的第一个单位获得+{attack}攻击力。
     radiant: 光环：你每回合打出的第一个单位获得+{attack}攻击力。
+    previews:
+      "The first Unit you play each turn": "你每回合打出的第一个单位"
 stinkyscapeplus-075: # J-lease S-Space EX-plorer
   flavour: Left a trail of packs across the stars. Nobody has finished unwrapping them.
   voice:
@@ -10935,6 +10943,8 @@ felinorsvshumans-036: # Heartrock
     name: 心之岩
     base: 回合结束时：如果你在本回合中花光了你的法力值，召唤一颗随机的、逐次更强的小行星。
     radiant: 回合结束时：如果你在本回合中花光了你的法力值，召唤一颗随机的、逐次更强的光辉小行星。
+    previews:
+      "incrementally better": "逐次更强的"
 felinorsvshumans-037: # Old Grum
   flavour: Old Grum only gets up after his first nap, and his first nap is a long one.
   voice:
@@ -12296,6 +12306,8 @@ felinorsvshumans-149: # Plagiarized: Inevitable
     name: 抄袭：必然
     base: 回合结束时：本牌在场上每存在一个回合，便使你的单位获得+{buff}/+{buff}。
     radiant: 回合结束时：本牌在场上每存在一个回合，便使你的单位获得+{buff}/+{buff}。
+    previews:
+      "for each turn this has been on the field": "本牌在场上每存在一个回合"
 felinorsvshumans-150: # Plagiarized: Merge Conflict
   flavour: Two branches entered. One file left. Git blame says you.
   voice:
@@ -12486,6 +12498,8 @@ felinorsvshumans-170: # Plagiarized: Checkpoint Daemon
     name: 抄袭：检查点守护进程
     base: "回合结束时：为你的英雄的生命值拍摄一张快照。\n亡语：将你的英雄的生命值设为那个快照。"
     radiant: "回合结束时：为你的英雄的生命值拍摄一张快照。\n亡语：将你的英雄的生命值设为那个快照，并获得{armor}点护甲。"
+    previews:
+      "that snapshot": "那个快照"
 felinorsvshumans-171: # Plagiarized: Deep Crawler
   flavour: Depth 4,096. It found your deck down there. It kept digging.
   voice:
@@ -12656,6 +12670,8 @@ felinorsvshumans-189: # Plagiarized: Emergent Mind
     name: 抄袭：涌现心智
     base: 回合开始时：你在上个回合每打出过一张牌，便获得+{buff}/+{buff}。
     radiant: 回合开始时：你在上个回合每打出过一张牌，便获得+{buff}/+{buff}。
+    previews:
+      "for each card you played last turn": "你在上个回合每打出过一张牌"
 felinorsvshumans-190: # Plagiarized: Gestalt
   flavour: The whole exceeds the sum. The sum has been notified.
   voice:
@@ -13176,6 +13192,11 @@ stinkyscapeplusplus-040: # Mencion Stronghold
     name: 门西昂要塞
     base: "光环：你的单位拥有此牌的姿态：法术免疫、护甲10、不可摧毁或闪避。初始姿态为法术免疫。\n回合开始时：随机切换为另一种姿态。"
     radiant: "光环：你的单位拥有此牌的姿态：法术免疫、护甲10、不可摧毁或闪避。在你打出此牌时选择其姿态。\n回合开始时：选择另一种姿态。"
+    previews:
+      "Immune to Spells": "法术免疫"
+      "Armor 10": "护甲10"
+      "Indestructible": "不可摧毁"
+      "Evasive": "闪避"
 stinkyscapeplusplus-041: # Coercive Compute Build Out
   flavour: Nobody approved the datacenter. It approved itself on arrival.
   voice:
@@ -13487,6 +13508,8 @@ vainglorious-023: # Bonesaw
     name: "骨锯"
     base: "你的回合活化，穿透\n此牌攻击后，获得+{gain}攻击力。第三次时，它获得无视嘲讽。\n抉择：获得先攻和突袭；或装备。"
     radiant: "你的回合活化，穿透\n此牌攻击后，获得+{gain}攻击力。第三次时，它获得无视嘲讽。\n抉择：获得先攻、突袭和暴怒；或装备。"
+    previews:
+      "The third time": "第三次时"
 vainglorious-024: # Breaking Point
   flavour: Everyone has one. Your units find theirs every fight.
   voice:
@@ -13535,6 +13558,8 @@ vainglorious-029: # Serpent Mask
     name: "蛇之面具"
     base: "光环：你的单位拥有吸血。在它们累计恢复{heal}点生命值后，献祭此牌并使你手牌中的一张随机牌变为光辉。"
     radiant: "光环：你的单位拥有吸血。在它们累计恢复{heal}点生命值后，献祭此牌并使你手牌中的一张随机牌变为光辉。"
+    previews:
+      "Once they have healed {heal} Health": "累计恢复{heal}点生命值"
 vainglorious-030: # Thieves Gloves
   flavour: Finders keepers, neighbors weepers.
   voice:
@@ -14275,6 +14300,8 @@ vainglorious-093: # Crystal Infusion
     name: "水晶灌注"
     base: "法术伤害+1，易碎2\n光环：在你每回合施放第一张伤害法术后，将它的一张复制置入你的手牌。其法力值消耗减少({discount})点。"
     radiant: "法术伤害+1，易碎2\n光环：在你每回合施放第一张伤害法术后，将它的一张光辉复制置入你的手牌。其法力值消耗减少({discount})点。"
+    previews:
+      "your first damaging Spell each turn": "每回合施放第一张伤害法术"
 vainglorious-094: # Phinn
   flavour: He swallowed an anchor once, and the anchor apologized.
   voice:
@@ -14535,6 +14562,8 @@ vainglorious-118: # Eve of Harvest
     name: "丰收前夜"
     base: "法术伤害+1\n光环：你的法术拥有吸血。\n在你的法术累计恢复{heal}点生命值后，献祭此牌并使你手牌中的一张牌变为光辉。"
     radiant: "法术伤害+2\n光环：你的法术拥有吸血。\n在你的法术累计恢复{heal}点生命值后，献祭此牌并使你手牌中的一张牌变为光辉。"
+    previews:
+      "After your Spells heal {heal} in all": "你的法术累计恢复{heal}点生命值"
 vainglorious-119: # Soulfire
   flavour: Burns twice as bright the second time around.
   voice:
@@ -14805,6 +14834,8 @@ vainglorious-148: # Gold Miner
     name: "金矿工"
     base: "回合结束时：开采金矿：此单位的亡语多给予{mine}信用点。\n亡语：获得{credits}信用点。\n光环：第10回合之后，此单位变形成为克拉肯。"
     radiant: "回合结束时：开采金矿：此单位的亡语多给予{mine}信用点。\n亡语：获得{credits}信用点。\n光环：第10回合之后，此单位变形成为克拉肯。"
+    previews:
+      "Death: Gain {credits} Credits": "亡语：获得{credits}信用点"
 vainglorious-149: # The Kraken
   flavour: Something under the river has been waiting all match to stretch.
   voice:
@@ -15265,6 +15296,8 @@ vainglorious-192-1: # Vain Golem
     name: "虚荣魔像"
     base: "突袭，暴怒\n此单位攻击后，其亡语多召唤一个小兵，并且它获得幸运+{lucky}。\n亡语：召唤{units}个随机小兵。"
     radiant: "突袭，暴怒\n此单位攻击后，其亡语多召唤一个小兵，并且它获得幸运+{lucky}。\n亡语：召唤{units}个随机光辉小兵。"
+    previews:
+      "Death: Summon {units}": "亡语：召唤{units}"
 vainglorious-192-2: # Glory Golem
   flavour: A walking shop that hands out stock with every punch.
   voice:
@@ -15325,6 +15358,8 @@ vainglorious-198: # Stinky Coder
     name: "臭臭程序员"
     base: "战吼：弃掉你手牌中法力值消耗最高的牌。\n亡语：将它的{copies}张复制置入你的手牌。"
     radiant: "战吼：弃掉你手牌中法力值消耗最高的牌。\n亡语：将它的{copies}张光辉复制置入你的手牌。"
+    previews:
+      "Discard the highest Cost card in your hand": "弃掉你手牌中法力值消耗最高的牌"
 vainglorious-199: # A Dance with Fate
   flavour: Fate leads, you follow, and every misstep stings a little more than the last.
   voice:
@@ -15333,6 +15368,9 @@ vainglorious-199: # A Dance with Fate
     name: "与命运共舞"
     base: "光环：每当你未暴击时，受到{damage}点伤害，之后每次多受到{ramp}点。\n光环：你的单位拥有暴击+{crit}。\n激活：献祭这张牌。\n任务：连续暴击{streak}次。\n奖励：你的单位从此牌获得的暴击变为100。"
     radiant: "光环：每当你未暴击时，受到{damage}点伤害，之后每次多受到{ramp}点。\n光环：你的单位拥有暴击+{crit}和幸运+{lucky}。\n激活：献祭这张牌。\n任务：连续暴击{streak}次。\n奖励：你的单位从此牌获得的暴击变为100。"
+    previews:
+      "take {damage} damage": "受到{damage}点伤害"
+      "in a row": "连续暴击{streak}次"
 vainglorious-200: # In Pursuit of Arcane Dust
   flavour: Grind the whole collection down to glitter and hope the glitter is worth it.
   voice:
@@ -15349,6 +15387,8 @@ vainglorious-201: # Learning to Spell
     name: "学习施法"
     base: "你的法术每再消灭{kills}个单位，获得法术伤害+{spellDamage}。\n激活：将一张随机伤害法术置入你的手牌。"
     radiant: "你的法术每再消灭{kills}个单位，获得法术伤害+{spellDamage}。\n激活：将一张随机光辉伤害法术置入你的手牌。"
+    previews:
+      "Each time your Spells have destroyed {kills} more Units": "你的法术每再消灭{kills}个单位"
 vainglorious-202: # Paper Weights
   flavour: Heavy enough to hold your luck down when the wind picks up.
   voice:
@@ -15357,6 +15397,8 @@ vainglorious-202: # Paper Weights
     name: "纸镇"
     base: "你每再消灭{kills}个单位，你的一方获得幸运+{lucky}。\n激活：将一张随机运气类牌置入你的手牌。"
     radiant: "你每再消灭{kills}个单位，你的一方获得幸运+{lucky}。\n激活：将一张随机光辉运气类牌置入你的手牌。"
+    previews:
+      "Each time you have destroyed {kills} more Units": "你每再消灭{kills}个单位"
 vainglorious-203: # Snom Bunny Water
   flavour: One sip and the bunny multiplies. Nobody knows what is in the bottle.
   voice:
@@ -16562,6 +16604,9 @@ infiniteassault-084: # Distributed Mind
     name: 分布式心智
     base: 每回合一次，当另一个友方单位死亡时，抽一张牌。
     radiant: 每回合两次，当另一个友方单位死亡时，抽一张牌。
+    previews:
+      "Once per turn": "每回合一次"
+      "Twice per turn": "每回合两次"
 infiniteassault-085: # Merge Conflict
   flavour: Two branches entered. One file left. Git blame says you.
   voice:
@@ -16799,6 +16844,8 @@ infiniteassault-106: # Checkpoint Daemon
     name: 检查点守护进程
     base: "回合结束时：为你的英雄的生命值拍摄一张快照。\n亡语：将你的英雄的生命值设为那个快照。"
     radiant: "回合结束时：为你的英雄的生命值拍摄一张快照。\n亡语：将你的英雄的生命值设为那个快照，并获得{armor}点护甲。"
+    previews:
+      "that snapshot": "那个快照"
 infiniteassault-107: # Recursive Call
   flavour: It calls itself. It calls itself again. Hold time is eternal.
   voice:
@@ -17629,6 +17676,9 @@ infiniteassault-181: # Plagiarism Bot
     name: 抄袭机器人
     base: 每回合一次，当你的对手打出一张法术时，将其的一个复制置入你的手牌。
     radiant: 每回合两次，当你的对手打出一张法术时，将其的一个复制置入你的手牌。
+    previews:
+      "Once per turn": "每回合一次"
+      "Twice per turn": "每回合两次"
 infiniteassault-182: # Model Theft
   flavour: Asset migration finished overnight. No ticket was filed.
   voice:
@@ -17978,6 +18028,8 @@ infiniteassault-212: # Inevitable
     name: 必然
     base: 回合结束时：本牌在场上每存在一个回合，便使你的单位获得+{buff}/+{buff}。
     radiant: 回合结束时：本牌在场上每存在一个回合，便使你的单位获得+{buff}/+{buff}。
+    previews:
+      "for each turn this has been on the field": "本牌在场上每存在一个回合"
 infiniteassault-213: # The Long Game
   flavour: It slept two turns and dreamed of an empty enemy board.
   voice:
@@ -18004,6 +18056,8 @@ infiniteassault-214: # Emergent Mind
     name: 涌现心智
     base: 回合开始时：你在上个回合每打出过一张牌，便获得+{buff}/+{buff}。
     radiant: 回合开始时：你在上个回合每打出过一张牌，便获得+{buff}/+{buff}。
+    previews:
+      "for each card you played last turn": "你在上个回合每打出过一张牌"
 infiniteassault-215: # The Optimizer
   flavour: It rewrites your hand one coin dearer. Reviews are mixed.
   voice:
@@ -18346,6 +18400,8 @@ infiniteassault-238: # Critical Temperature
     name: 临界温度
     base: 回合开始时：对每个英雄造成{damage}点伤害，本牌在场每多一回合便多造成{growth}点伤害。
     radiant: 回合开始时：对敌方英雄造成{damage}点伤害，本牌在场每多一回合便多造成{growth}点伤害。
+    previews:
+      "Deal {damage} damage": "造成{damage}点伤害"
 infiniteassault-239: # Zero-Day
   flavour: Known since forever. Fixed never. Priced accordingly.
   voice:

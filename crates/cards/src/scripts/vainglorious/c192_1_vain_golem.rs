@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #192.1 Vain Golem (R89, R7776000, R7784000, R7784001).
+//! SPEC §8.16 VG #192.1 Vain Golem (R89, R7776000, R7784000, R7784001, R2476000, R8686001).
 //! After each attack it counts the attack in memory and is given Lucky +1 (`grant_keyword`). Its Death, read
 //! off the Golem as it died (R89), rolls 3 Minions plus one per counted attack on `MINION_ODDS`, each roll
 //! with its Lucky and its controller's luck (R7784000), and summons each (R64), Radiant on the Radiant face.
@@ -15,6 +15,18 @@ const ATTACKS: &str = "attacks";
 
 fn golem_attacks(card: Option<&CardInstance>) -> i64 {
     card.and_then(|card| card.memory.get(ATTACKS)).and_then(Value::as_i64).unwrap_or(0)
+}
+
+/// R8686001: the Minions its Death summons now.
+fn preview() -> PreviewHook {
+    condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
+        if ctx.zone != ConditionZone::Field {
+            return vec![];
+        }
+        let units = param_or(&ctx, "units", DEATH_MINIONS);
+        let count = units + golem_attacks(Some(ctx.self_)) as i32;
+        vec![count_preview(&format!("Death: Summon {units}"), count)]
+    })
 }
 
 fn golem(radiant: bool) -> Script {
@@ -40,6 +52,7 @@ fn golem(radiant: bool) -> Script {
                 .map(|def_id| summon_minion(def_id, radiant))
                 .collect()
         })),
+        preview: Some(preview()),
         ..Script::default()
     }
 }
@@ -145,5 +158,25 @@ mod tests {
         s.attack(ID, &killer);
         assert!(jackioh_engine::zones::active_units_of(s.state(), P1).iter().all(|card| card.def_id != ID), "the Golem died");
         assert_eq!(minions_of(&s, P1).len(), 3, "no after-attack once it is gone");
+    }
+
+    mod r8686001_shows_what_it_remembers {
+        use super::*;
+        fn board(def: Value) -> Scenario {
+            scenario(json!({
+                "seed": "remembered",
+                "p1": { "field": [def], "hand": [FILLER, FILLER], "library": crate::filler(4), "mana": 10 },
+                "p2": idle(),
+            }))
+        }
+
+        #[test]
+        fn r8686001_it_shows_the_minions_its_death_summons_now() {
+            let mut s = board(json!({ "def": super::super::ID, "lane": 1 }));
+            let id = s.card(super::super::ID).id.clone();
+            assert_eq!(crate::preview_seen(&s, P1, &id), vec![("Death: Summon 3".to_string(), 3, None)]);
+            crate::remembering(&mut s, &id, super::super::ATTACKS, json!(2));
+            assert_eq!(crate::preview_seen(&s, P2, &id), vec![("Death: Summon 3".to_string(), 5, None)]);
+        }
     }
 }

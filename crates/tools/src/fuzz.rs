@@ -1311,7 +1311,8 @@ pub const ENDINGS_ANSWER_CHANCE: f64 = 0.2;
 pub const ENDINGS_ACT_CHANCE: f64 = 0.03;
 
 /// The endings only the channel reaches.
-const ENDINGS_TERMINAL_REASONS: &[&str] = &["concede", "draw-accepted", "disconnect", "match-ceiling"];
+pub(crate) const ENDINGS_TERMINAL_REASONS: &[&str] =
+    &["concede", "draw-accepted", "disconnect", "match-ceiling"];
 
 fn listed(state: &GameState, seat: PlayerId, keep: fn(&ActionBody) -> bool) -> Vec<ActionBody> {
     legal_actions(state, seat).into_iter().filter(keep).collect()
@@ -1320,7 +1321,11 @@ fn listed(state: &GameState, seat: PlayerId, keep: fn(&ActionBody) -> bool) -> V
 /// What the endings channel sends at `state` in the policy's place, from which seat, or `None` when the
 /// policy acts. `rng` is the `endings-steps-` stream. An offer, its answer and an emote go only while
 /// `legal_actions` lists them; the rest are the server's, which `reduce` takes from either seat.
-fn endings_action(state: &GameState, player: PlayerId, rng: &mut Rng) -> Option<(PlayerId, ActionBody)> {
+pub(crate) fn endings_action(
+    state: &GameState,
+    player: PlayerId,
+    rng: &mut Rng,
+) -> Option<(PlayerId, ActionBody)> {
     let seats = [player, opponent_of(player)];
     if rng.chance(ENDINGS_END_CHANCE) {
         let seat = *rng.pick(&seats)?;
@@ -1764,7 +1769,7 @@ impl GameSetup {
     /// The stream named `kind` (`""` for the game's own, `policy-`, `policy-order-`, `checkpoint-`,
     /// `endings-`, `endings-steps-`): `jackioh-fuzz-<kind><seed>`, `jackioh-fuzz-handicap-<kind><seed>` in
     /// the handicapped wave.
-    fn stream(&self, kind: &str) -> String {
+    pub(crate) fn stream(&self, kind: &str) -> String {
         let wave = if self.rotation.is_some() { "handicap-" } else { "" };
         format!("jackioh-fuzz-{wave}{kind}{}", self.seed)
     }

@@ -751,6 +751,7 @@ fn deal(kind: PerfKind, seed: u32) -> Result<PerfRecord> {
                     } else {
                         None
                     },
+                    endings: false,
                 };
             let spec = spec_for_start_from(seed, start, 0, &SHIPPED_FUZZ_POOL, &SHIPPED_HANDICAP_POOL)?;
             PerfRecord {
