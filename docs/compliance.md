@@ -3,7 +3,8 @@
 What the code does for the five items of the pre-launch checklist in #757, and what is left to a
 person; and, since #970, how to read the chat reports players file (section 6). None of this is legal advice: have a lawyer read `/terms`, `/privacy`, `/copyright` and the
 age screen's wording before launch, and remove each page's `DRAFT — needs owner and legal review`
-line only after that review.
+line only after that review. The owner approved `/terms` and `/privacy` as they read with the Bot API
+(#7865) and took their lines out; `/copyright` keeps its line (`privacy.test.tsx` holds both).
 
 ## 1. DMCA agent and `/copyright`
 
