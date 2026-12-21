@@ -75471,6 +75471,10 @@
       "8664": {
         "at": "2026-12-21T13:36:58Z",
         "why": "Confirmed the Complete quest onClick (Holdings.tsx:209-216) sends with no re-check while its siblings (108-110,133-135) and News/Stats guard first, and it is the last unguarded send; keep it to this button plus a test."
+      },
+      "8665": {
+        "at": "2026-12-21T13:37:04Z",
+        "why": "Confirmed `await cache.put` blocks the uncached path (traffic.ts:503) while the site Worker uses `waitUntil` (routing.ts:206-212) and the admin fetch drops context (index.ts:71); the plan must report before/after uncached latencies."
       }
     },
     "auto_approved": [
