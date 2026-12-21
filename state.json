@@ -39421,18 +39421,19 @@
       "merge_owner": "claude-6",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-6",
+      "provider": "claude-4",
       "question": "",
       "queued_at": "2026-12-20T09:03:37Z",
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "",
-      "run_id": "50605598314",
+      "run_id": "pending:8af86ead-1797820281",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 1325,
-      "started_at": "2026-12-20T09:07:18Z",
+      "started_at": "2026-12-21T02:32:04Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -45370,9 +45371,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-21T02:31:03Z",
+    "at": "2026-12-21T02:32:04Z",
     "url": "",
-    "what": "build #8556 on claude-1"
+    "what": "spot-check #8400 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-21T02:23:31Z",
@@ -71760,7 +71761,15 @@
         "n": 1325,
         "pr": 8400,
         "queued_at": "2026-12-21T02:27:10Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "run_id": "pending:8af86ead-1797820281",
         "sha": "ec6595e8f4c11c27b794263e10a6f2d78b7e6c42",
+        "started_at": "2026-12-21T02:32:04Z",
         "status": "queued",
         "title": "Patch: Death and Durability icons on the board, apart from the keyword chips",
         "tries": 0
