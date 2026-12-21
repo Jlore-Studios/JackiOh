@@ -666,6 +666,8 @@ type Config struct {
 	DecisionWaitHours int
 	// DecisionAssignees: the people a question assigns while it waits (#3009, `decision.go`).
 	DecisionAssignees []string
+	// DecisionJudge: the decision judge that answers a question at once (#8630, `decision.go`); off as committed.
+	DecisionJudge     DecisionJudge
 	UploadTranscripts bool
 	Install           *Gate
 	Gates             []*Gate

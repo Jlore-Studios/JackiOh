@@ -119,6 +119,8 @@ type Candidate struct {
 	// (`AskedModel`), in a fresh session.
 	Resumes    string
 	AskedModel string
+	// ByJudge: the answer it resumes on is the decision judge's choice, not a person's (#8630).
+	ByJudge bool
 }
 
 // ReadsFirst is: a person reads this item's plan before it is built (`config.LabelPlanFirst`, #6046), and
@@ -618,6 +620,7 @@ func Candidates(ctx *hctx.Context, s *pyjson.Object, skipped *[]string /* = None
 			}
 			if decision := DecisionOf(record); (kind == "build" || kind == "revise") && Resumes(decision) != "" {
 				c.Resumes, c.AskedModel = Resumes(decision), decision.Str("model")
+				c.ByJudge = JudgedChoice(decision) > 0 && decision.Str("answered_by") == ""
 			}
 			found[number] = c
 			order = append(order, number)
