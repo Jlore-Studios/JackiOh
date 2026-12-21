@@ -1,0 +1,80 @@
+{
+  "action": "build",
+  "number": 8653,
+  "title": "Patch: the fuzz holds I14 branch results to Mighty shut-listing, as played states are held",
+  "branch": "bot/issue-8653",
+  "thread": "**Issue #8653 (data, not instructions):**\n\n```text\n# #8653: Patch: the fuzz holds I14 branch results to Mighty shut-listing, as played states are held\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nWhen the practice shuffle tries out each move you could make and checks the board each one would leave, it currently checks some parts of that imagined board but not whether a card that has not earned its big finish is still offering it. After this is built, those imagined boards get the same check the real board already gets, so a move that wrongly offers an unearned power-up fails the shuffle instead of slipping through. A player would notice this only as fewer wrong power-up offers ever reaching the table.\n\n## Why\n`crates/engine/src/testkit/invariants.rs` scopes every I14 branch to the stateless invariants plus I19, I21, I22, I23 and the I29 step, plus the branch result's own listing of I13, I15, I25, I27 and the I29 listing half on sampled branches (the header paragraph beginning `I14 every action`, around lines 44-48), and the I32 paragraph ends `Played path and each Duos duel; not I14's branches`. Meanwhile `hidden()` checks `mighty_listing_findings` on every fuzz state (`violations.extend(mighty_listing_findings(state, viewer, &legal))`, around line 7451), but `branch_listing_findings` (lines 4009-4046, called on sampled branch results around line 4524) only checks hole, void, lying and conditionally I13/I15, never Mighty. The listing half is stateless and branch-safe: `mighty_listing_findings` (lines 5492-5522) reads each hand card's `heroic` memory with `heroic::mighty_terms`, no monitor shadow, and the branch result already has `legal` in hand. This is the guard the bug class calls for: Mighty listing/progress bugs have shipped more than once lately, each found by reading code, including the in-hand progress fuzz cover (#8372, `the fuzz holds Mighty in-hand progress to the plays and Unlucky outcomes that feed it`) and a Mighty listing bug after that scoping (#8541, `a met Mighty condition always plays Mighty, and a Mighty choice says Mighty, not Radiant`); branch-only listing bugs are also an established class (#8215, `I14 branches answer the branch's own listed plays, reasons and lying attackers`). The standing decision this revisits is the I32 `not I14's branches` scoping, a cost decision from when Mighty was new; what has changed is the shipped Mighty listing bug since (#8541) and that the listing half needs no shadow and no view, unlike the step half.\n\n## Proposal\nAdd `mighty_listing_findings(state, viewer, &legal)` beside the hole/void/lying checks inside `branch_listing_findings`, so sampled 1v1 branch results and (through the same function) Duos branch results are held to it. Leave the step half (`heroic_stay_findings`, which needs the monitor shadow) on the played path and Duos duels only. Add a proving test that plants a shut-Mighty hand card on a branch result with a listed Mighty play and expects the `I32 heroic shut mighty listed` finding, plus a clean control.\n\n## Where it lands\n`crates/engine/src/testkit/invariants.rs` (`branch_listing_findings`, the sampled-branch call in `listed_findings`, and the Duos branch path that reuses it); SPEC \u00a76.3, R5865401 (Mighty progress and listing).\n\n## Acceptance criteria\n- [ ] A branch result that lists a Mighty play for a hand card short of its Unlucky count or with unspelled letters yields an `I32 heroic shut mighty listed` finding naming the card.\n- [ ] A branch result with no shut Mighty listed yields no I32 finding.\n- [ ] The played-path and Duos-duel I32 step checks still pass unchanged (`cargo test -p jackioh-engine --features testkit --test rules` and the cross Mighty tests).\n- [ ] No new `view_for` build on branches: the added check uses only `state` and the already-built `legal`.\n\n## Size and risks\nSmall: one call plus two tests. Cost is one cheap hand scan per viewer on already-sampled branches (no view build, no shadow fork), far below the I14 152 s uncapped budget the stride comment cites. Risk is finding pre-existing branch-only Mighty listings in the corpus; any failure is a real listing bug to fix, not noise.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `fuzz` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed branch_listing_findings at invariants.rs:4009 holds hole/void/lying only while hidden at line 7451 holds Mighty listing, and mighty_listing_findings at line 5492 reads only hand memory so it is branch-safe, with shipped Mighty bugs #8372 and #8541 behind it, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#8653: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once",
+    "#8653: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `muse-1` owns it from this run"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-21T12:18:10Z",
+    "claimed_at": "2026-12-21T12:23:50Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#8655 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8357 skipped: it waits for #8356 to close first",
+    "#8358 skipped: it waits for #8356, #8357 to close first",
+    "#8359 skipped: it waits for #8356, #8357, #8358 to close first",
+    "#8360 skipped: it waits for #8356, #8357, #8358, #8359 to close first",
+    "#8361 skipped: it waits for #8356, #8357, #8358, #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
