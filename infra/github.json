@@ -1,0 +1,86 @@
+{
+  "about": "What the repository Jlore-Studios/JackiOh should hold in GitHub's settings (infra/README.md). A session applies a change through GitHub's REST API and reads it back; a person does it in Settings where a session's token may not write. Not here: the labels (bot/go/internal/config `Labels`, which the sweep restores), the Actions secrets, and the organization's own settings.",
+  "repository": "Jlore-Studios/JackiOh",
+  "branch_protection": {
+    "main": {
+      "why": "The five checks are the names ci.yml's summary jobs report and the bots wait on (`required_checks` in .harness/config.json and .squishy/config.json); a rename changes all three. The rest is what the night bot's `setup --repo-settings` writes (bot/go/internal/gh `SetProtection`), so neither undoes the other. `strict` stays off: the merge queue builds `main` with each pull request on top instead.",
+      "enforce_admins": false,
+      "allows_deletions": false,
+      "allows_force_pushes": false,
+      "required_status_checks": {
+        "strict": false,
+        "contexts": ["rust", "web", "e2e smoke", "db", "bot selftest"]
+      }
+    }
+  },
+  "rulesets": {
+    "main-merge-queue": {
+      "id": 26629607,
+      "why": "`main`'s merge queue (infra/README.md, The merge queue). It builds `main` with every pull request ahead and the next on top, three at a time (`max_entries_to_build`: five builds of about 40 jobs each overran the runners, #3292; still three after the shared build, #6042 step 3), runs ci.yml's `merge_group` there and takes out any whose own build fails. `ALLGREEN`: every commit it lands passed CI as it lands, which promote-production.yml relies on. Squash and a least group of one, so each commit on `main` is one a build passed by itself (#3564). The check timeout is 90 minutes (#6042): at 240 a hung build held its entry and every one behind it for four hours, and no green build took 45. The harness's look at a build that ended reads the same number (`events.EvacEndedWithin`, held to it by bot/go/tests/queue_ruleset_test.go).",
+      "target": "branch",
+      "enforcement": "active",
+      "include": ["refs/heads/main"],
+      "merge_queue": {
+        "merge_method": "SQUASH",
+        "grouping_strategy": "ALLGREEN",
+        "max_entries_to_build": 3,
+        "min_entries_to_merge": 1,
+        "max_entries_to_merge": 5,
+        "min_entries_to_merge_wait_minutes": 5,
+        "check_response_timeout_minutes": 90
+      }
+    },
+    "production": {
+      "id": 25825623,
+      "why": "docs/deploy-cloudflare.md §2.2: Restrict deletions and Block force pushes on `_production`, and nothing that would hold back the promotion's pull requests or the push that creates the branch. The branch was `production` until #3652 gave the long-lived branches their leading `_`; the ruleset kept its name.",
+      "target": "branch",
+      "enforcement": "active",
+      "include": ["refs/heads/_production"],
+      "rules": ["deletion", "non_fast_forward"]
+    },
+    "staging": {
+      "id": 26673542,
+      "why": "docs/deploy-cloudflare.md §2.2 (#3275): `_staging`, which promote-staging.yml fast-forwards to a green commit of main and deploy-staging.yml deploys on each push, only ever moves forward along main.",
+      "target": "branch",
+      "enforcement": "active",
+      "include": ["refs/heads/_staging"],
+      "rules": ["deletion", "non_fast_forward"]
+    }
+  },
+  "actions_permissions": {
+    "why": "`allowed_actions` stays `all`: every workflow uses actions from outside the repository, and an hour of `local_only` on 2026-11-04 failed every workflow at startup.",
+    "enabled": true,
+    "allowed_actions": "all"
+  },
+  "workflow_permissions": {
+    "why": "The token reads by default; each workflow asks for what it writes in its own `permissions:`. `can_approve_pull_request_reviews` stays on: promote-production.yml's daily path opens its pull request with the workflow's token and merges it with PROMOTE_TOKEN, which GitHub allows only with this on (#3029).",
+    "default_workflow_permissions": "read",
+    "can_approve_pull_request_reviews": true
+  },
+  "environments": {
+    "ci-runners": {
+      "why": "The runner gate (infra/README.md, The runner gate; bot/go/internal/cigate): a pull request's CI, `main`'s and the super run wait here, holding no runner, until the night bot's account, its one required reviewer, approves them once the hosted runners have room. An admin may approve a waiting run by hand; deleting CI_GATE_ENVIRONMENT turns the gate off.",
+      "can_admins_bypass": true,
+      "prevent_self_review": false,
+      "reviewers": [{ "type": "User", "login": "jgoetzmann-bot", "id": 324324626 }]
+    }
+  },
+  "variables": {
+    "CI_GATE_ENVIRONMENT": {
+      "value": "ci-runners",
+      "why": "ci.yml's `gate` job and super.yml's first jobs name the runner gate's environment through it; unset, nothing waits."
+    },
+    "PIPELINE_OWNER": {
+      "value": "true",
+      "why": "The two owners (#6036, infra/README.md): guards what deploys or promotes. Every other copy sets it to `false`."
+    },
+    "RELEASE_LINE_OWNER": {
+      "value": "true",
+      "why": "The two owners (#6036, infra/README.md): guards what writes the release line, `main`, its issues and the bots. Every other copy sets it to `false`."
+    },
+    "HUMAN_ALERT_ASSIGNEES": {
+      "value": "jgoetzmann,MaxGoetzmann",
+      "why": "Who an issue a workflow opens for a person is assigned to as it opens (#6078), so no login is written into a workflow (bot/go/tests/human_alert_test.go). The same people as .harness/config.json's decision_assignees."
+    }
+  }
+}

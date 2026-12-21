@@ -621,6 +621,50 @@ describe("R1297000 the deck slots", () => {
     expect(tableCss).not.toContain("prefers-reduced-motion: reduce");
   });
 
+  it("R8601000 the shed pause outweighs every gated backdrop animation rule", () => {
+    /** The (id, class, element) specificity of one selector: ids, then classes, attributes and pseudo-classes, then elements. */
+    const specificity = (selector: string): [number, number, number] => {
+      const code = selector.replace(/"[^"]*"|'[^']*'/g, '""');
+      const ids = (code.match(/#[\w-]+/g) ?? []).length;
+      const classes =
+        (code.match(/\.[\w-]+/g) ?? []).length +
+        // Quoted strings are blanked above and these selectors nest no brackets, so each `[` opens one attribute selector.
+        (code.split("[").length - 1) +
+        (code.match(/:(?!:)[\w-]+/g) ?? []).length;
+      const elements = (code.match(/(^|[\s>+~])[a-zA-Z][\w-]*/g) ?? []).length + (code.match(/::[\w-]+/g) ?? []).length;
+      return [ids, classes, elements];
+    };
+    /** Whether `a` outweighs `b`, kind by kind in order. */
+    const above = (a: [number, number, number], b: [number, number, number]): boolean => {
+      if (a[0] !== b[0]) return a[0] > b[0];
+      if (a[1] !== b[1]) return a[1] > b[1];
+      return a[2] > b[2];
+    };
+    const gate = tableCss.indexOf("@media (prefers-reduced-motion: no-preference)");
+    expect(gate).toBeGreaterThan(0);
+    const gated = blockFrom(tableCss, tableCss.indexOf("{", gate));
+    // Inside the gate by construction: the search covers the gate's block alone.
+    const pause = rules(gated).find((rule) => rule.selector.includes(".board-backdrop[data-shed]"));
+    expect(pause, "the shed pause rule").toBeDefined();
+    expect(pause?.body).toMatch(/animation-play-state:\s*paused/);
+    expect(pause?.body).not.toMatch(/animation-name/);
+    const paused = (pause?.selector.split(",") ?? []).map(specificity);
+    expect(paused.length).toBeGreaterThan(0);
+    const moving = rules(gated).filter(
+      (rule) => rule.selector.includes(".board-backdrop-particle") && /animation\s*:/.test(rule.body),
+    );
+    expect(moving.length).toBeGreaterThan(0);
+    for (const rule of moving) {
+      for (const selector of rule.selector.split(",")) {
+        const other = specificity(selector);
+        expect(
+          paused.some((own) => above(own, other)),
+          `${pause?.selector} over ${selector}`,
+        ).toBe(true);
+      }
+    }
+  });
+
   it("R1297000 the backdrop never takes input", () => {
     const layer = ruleBody(tableCss, /\.board-backdrop\s*\{/);
     expect(layer).toMatch(/pointer-events:\s*none/);

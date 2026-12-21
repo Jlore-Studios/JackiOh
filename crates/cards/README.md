@@ -378,7 +378,8 @@ Every change to card data is a patch, and every patch is kept.
 
 - `patches/patches.json` lists every shipped patch in ship order (`{ version, date, title, source,
   notes, player, tier, plays }`, `player` the note players read on the Patch notes page, R724001;
-  `tier` and `plays`, the families that play differently, recorded from R1366000 on);
+  `tier` and `plays`, the families that play differently, recorded from R1366000 on, and the ones the
+  owner restarts with no change, which `restarts` names too, R8341012);
   `patches/deltas/<version>.json` is what that patch changed from the one before it (`{ set, unset }`,
   R5268000), so the whole catalog as it left it, its snapshot, is the fold of its delta and every one
   before it, its cards in `patches/order.json`'s order (`src/snapshot_fold.rs` for this crate's tests,
@@ -414,7 +415,7 @@ Every change to card data is a patch, and every patch is kept.
   Tech read the snapshot of the server's cached card stats each game is handed (R3049000).
   `cargo jackioh patches check` (CI's `rust (checks, fuzz 200)` job) fails naming
   the card when a change is unclaimed or claimed twice, a claimed card did not change, a `plays` id
-  is no shipped card, a fragment claims nothing (a `KEPT_SCRIPTS` row keyed by it is a claim, R4844000), or a fragment's title, sources or notes is empty, when a fragment's or a shipped patch's player note is missing, empty or names a ruling,
+  is no shipped card, a `restarts` id is no shipped card or one a fragment claims a change of (R8341012), a fragment claims nothing (a `KEPT_SCRIPTS` row keyed by it is a claim, R4844000), or a fragment's title, sources or notes is empty, when a fragment's or a shipped patch's player note is missing, empty or names a ruling,
   an issue or a § (R724001).
 - After the merge, `.github/workflows/patches-ship.yml` runs `cargo jackioh patches ship`: it
   appends each fragment in first-parent order with its player note, named from its tier (a major
@@ -440,7 +441,8 @@ Every change to card data is a patch, and every patch is kept.
 - `play_versions()` (the same file, R4675000) reads it as each card's play versions: the runs of
   shipped versions over which the card plays the same, `<card>~<first version>`, a new one starting
   where a change line moves a field other than `WORDING_FIELDS` and `PLAY_VERSION_QUIET_FIELDS` (`loc`)
-  or the version's own `plays` claim its family; no tier ends one, and a day's cut restates its micros.
+  or the version's own `plays` claim its family (an owner's restart among them, R8341012); no tier ends
+  one, and a day's cut restates its micros.
   Each is numbered over its card's whole history (R5035000): `v1` first, the next number where a line
   on the card moves a field its face shows (`FACE_FIELDS`), else the next letters (`versions::next_letters`,
   a micro's): v1, v1b, v2.

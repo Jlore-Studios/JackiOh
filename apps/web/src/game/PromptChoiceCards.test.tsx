@@ -265,6 +265,14 @@ describe("#2646 route 1: an engine prompt's short choices are choice cards", () 
     { key: "mode:draw", label: "Draw 1" },
   ];
 
+  it("#2646 a choice-cards prompt answers with one tap: no Confirm and no new words", () => {
+    renderPending(pendingFor("mode", PICKLE, { prompt: "Pickle: choose one", sourceDefId: "classic-008", sourceRadiant: false }));
+    expectCards("discover");
+    expectChoiceCard("mode:discard");
+    expect(screen.queryByTestId("prompt-submit")).toBeNull();
+    expect(document.querySelector(".prompt-count")).toBeNull();
+  });
+
   it("#2646 an engine Choose one (Classic #8 Pickle, by the opponent) is choice cards, and more options a list", () => {
     const onAction = renderPending(pendingFor("mode", PICKLE, { prompt: "Pickle: choose one", sourceDefId: "classic-008", sourceRadiant: false }));
     expectCards("discover");
