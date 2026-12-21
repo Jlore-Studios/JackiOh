@@ -50511,9 +50511,11 @@
       "asks": [],
       "audit_tier": "medium",
       "cross_rounds": 1,
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-21T15:26:49Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-21T17:09:03Z",
         "family": "muse",
@@ -50523,6 +50525,7 @@
         "reason": "`muse-2` reached its usage limit",
         "trail": ""
       },
+      "interruptions": 0,
       "issue": 8676,
       "kind": "revise",
       "last_findings": [
