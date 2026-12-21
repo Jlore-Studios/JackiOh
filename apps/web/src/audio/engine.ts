@@ -205,15 +205,9 @@ export function audibleSpan(buffer: AudioBuffer): Span {
   let span: Span;
   try {
     const data = buffer.getChannelData(0);
-    let first = -1;
-    let last = first;
-    // Stryker disable next-line EqualityOperator: data[length] is undefined, read as silence
-    for (let i = 0; i < data.length; i += 1) {
-      if (Math.abs(data[i] ?? 0) > VOICE_TRIM_THRESHOLD) {
-        if (first < 0) first = i;
-        last = i;
-      }
-    }
+    const audible = (sample: number): boolean => Math.abs(sample) > VOICE_TRIM_THRESHOLD;
+    const first = data.findIndex(audible);
+    const last = data.findLastIndex(audible);
     const rate = buffer.sampleRate;
     const offsetS = Math.max(0, first / rate - VOICE_TRIM_LEAD_S);
     const endS = Math.min(buffer.duration, (last + 1) / rate + VOICE_TRIM_TAIL_S);
@@ -295,7 +289,6 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
     delayMs: number;
     priority: VoicePriority;
     requestedAt: number;
-    requestCtxTime: number;
     scope: ScopeRec | null;
   };
   let waitingForTables: WaitingVoice[] = [];
@@ -315,8 +308,8 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
         item.delayMs,
         item.priority,
         item.requestedAt,
-        // Stryker disable next-line ConditionalExpression: a queued line implies a context
-        ctx !== null ? ctx.currentTime : item.requestCtxTime,
+        // A queued line implies a context: teardownClosed empties the queue (silenceVoice) as it drops ctx.
+        ctx!.currentTime,
         item.scope,
       );
     }
@@ -328,8 +321,6 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
   }
 
   function setSfx(recipes: SfxRecipes): void {
-    // Stryker disable next-line ConditionalExpression: nothing reads loadedSfx after dispose
-    if (disposed) return;
     if (loadedSfx === null) loadedSfx = recipes;
   }
 
@@ -1165,7 +1156,6 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
         delayMs: delay,
         priority: rank,
         requestedAt: t,
-        requestCtxTime,
         scope,
       });
       void loadSoundTables().then(onTablesLoaded).catch(() => {});
@@ -1395,7 +1385,7 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
     // Stryker disable next-line CallExpression: only frees the ids, each cleared above; dispose returns at `disposed` before it could read them again
     timers.clear();
     unsubscribeLifecycle?.();
-    // Stryker disable next-line CallExpression: only frees the listener; setSfx returns at `disposed`, so one left behind changes nothing
+    // Stryker disable next-line CallExpression: only frees the listener; one left behind only sets loadedSfx, which nothing reads after dispose (accepting())
     unsubscribeSfx();
     unsubscribe?.();
     unsubscribe = null;
