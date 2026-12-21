@@ -894,20 +894,11 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
     // §9.5's "not in a match" holds at pairing too: a ticket whose owner joined a room match, a series
     // (R264) or a live co-op match (R1065000) must not become a second match.
     let owners: Vec<String> = open.iter().map(|ticket| ticket.profile_id.clone()).collect();
-    let mut busy: IndexSet<String> = tx
-        .profiles_get_many(&owners)
-        .await?
-        .into_iter()
-        .filter(|profile| profile.in_match_id.is_some())
-        .map(|profile| profile.id)
-        .collect();
-    // R641000: the sides of every series not over, a bot's included, which no bot claim may seat.
-    let in_series: IndexSet<String> = tx
-        .series_active()
-        .await?
-        .into_iter()
-        .flat_map(|series| [series.sides.0.profile_id, series.sides.1.profile_id])
-        .collect();
+    // Scoped to the owners under judgment: an id-only in-match read, so no full profile rows.
+    let mut busy: IndexSet<String> = tx.profiles_in_match(&owners).await?.into_iter().collect();
+    // R641000: the sides of every series not over holding an owner, which no bot claim may seat;
+    // scoped to the owners, so no unscoped series scan.
+    let in_series: IndexSet<String> = tx.presence_in_series(&owners).await?.into_iter().collect();
     busy.extend(in_series.iter().cloned());
     // R1065000: a live co-op match sets no in-match flag, so it is read apart.
     let in_duos = tx.presence_in_duos(&owners).await?;
@@ -1023,16 +1014,8 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
                     .is_some_and(|people| people.ranked && !people.automated())
             })
             .collect();
-        let bot_made = pair_with_bots(
-            app,
-            &open,
-            &mut taken,
-            &in_series,
-            now,
-            &mut report.failed,
-            &mut win_rates,
-        )
-        .await?;
+        let bot_made =
+            pair_with_bots(app, &open, &mut taken, now, &mut report.failed, &mut win_rates).await?;
         report.made += bot_made;
     }
 
@@ -1042,12 +1025,11 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
 /// R1453: pairs each ticket still open and past its fallback time, oldest first, with the bot
 /// `choose_bot` names, claimed in one statement (`tickets_claim_for_bot`; a Conquest ticket's in
 /// `start_bot_series`, R641000). A lost claim waits for the next sweep; failures go in `failed`; only the
-/// opening `bots_list` can make it `Err`.
+/// opening roster read can make it `Err`.
 async fn pair_with_bots(
     app: &Arc<App>,
     open: &[Ticket],
     taken: &mut IndexSet<String>,
-    in_series: &IndexSet<String>,
     now: i64,
     failed: &mut Vec<FailedStart>,
     win_rates: &mut Option<WinRateTable>,
@@ -1059,9 +1041,15 @@ async fn pair_with_bots(
     if due.is_empty() {
         return Ok(0);
     }
-    let bots = one_tx!(app.db, |t| t.bots_list().await?)?;
+    // R641000: the bots a series not over holds, scoped to the roster, so no unscoped series scan.
+    let (bots, bot_busy): (Vec<BotRow>, Vec<String>) = one_tx!(app.db, |t| {
+        let bots = t.bots_list().await?;
+        let ids: Vec<String> = bots.iter().map(|bot| bot.profile_id.clone()).collect();
+        let busy = t.presence_in_series(&ids).await?;
+        (bots, busy)
+    })?;
     let hour = hour_of(now);
-    let mut busy: IndexSet<String> = in_series.clone();
+    let mut busy: IndexSet<String> = bot_busy.into_iter().collect();
     let mut made = 0;
     for ticket in due {
         let recent = {
@@ -1401,12 +1389,9 @@ pub async fn kick_off_bot_match(app: &Arc<App>, now: i64) -> Result<Option<Strin
     let (bots, busy) = {
         let mut tx = app.db.begin(None).await?;
         let bots = tx.bots_list().await?;
-        let busy: IndexSet<String> = tx
-            .series_active()
-            .await?
-            .into_iter()
-            .flat_map(|series| [series.sides.0.profile_id, series.sides.1.profile_id])
-            .collect();
+        // R641000: the bots a series not over holds, scoped to the roster, so no unscoped series scan.
+        let ids: Vec<String> = bots.iter().map(|bot| bot.profile_id.clone()).collect();
+        let busy: IndexSet<String> = tx.presence_in_series(&ids).await?.into_iter().collect();
         tx.commit().await?;
         (bots, busy)
     };

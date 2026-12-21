@@ -2343,6 +2343,83 @@ mod r264_a_series_that_is_not_over_holds_its_players_out_of_the_queue {
     }
 }
 
+// #8585: the sweep reads only the owners it judges. An in-match owner, an in-series owner, a
+// token ticket (R7862003) and live series wholly outside the owners: the free pair still forms,
+// nobody else moves, and the sweep issues no full profile or series read.
+mod sweep_busy_set_identical_with_outside_series_seeded {
+    use super::*;
+
+    #[tokio::test(start_paused = true)]
+    async fn sweep_busy_set_identical_with_outside_series_seeded() {
+        let app = test_app().await;
+        for (id, profile_id, waited_ms) in [
+            ("t-free-1", "free-1", 30_000),
+            ("t-free-2", "free-2", 25_000),
+            ("t-held-match", "held-match", 30_000),
+            ("t-held-series", "held-series", 30_000),
+            ("t-token", "token-owner", 30_000),
+        ] {
+            seed_ticket(&app, SeedTicket { id, profile_id, rating: 1000, waited_ms, mode: "bo1" }).await;
+        }
+        // The token ticket's terms: unranked, so it never meets the ranked tickets above.
+        q!(
+            app,
+            queue_terms_insert(&from(json!({
+                "ticketId": "t-token", "ranked": false, "tokenId": "token-1", "ipHash": null,
+            })))
+        );
+        // An in-match flag straight into the store, as a room join would leave it.
+        fake_lock(&app)
+            .await
+            .tables
+            .profiles
+            .iter_mut()
+            .find(|profile| profile.id == "held-match")
+            .expect("the held profile")
+            .in_match_id = Some("match-held".to_string());
+        // An in-series owner, plus five live series wholly outside the owners.
+        q!(app, series_create(&from(series_with(&app, "held-series", "series-rival", "picking"))));
+        for n in 1..=5 {
+            let (a, b) = (format!("out-{n}-a"), format!("out-{n}-b"));
+            q!(app, series_create(&from(series_with(&app, &a, &b, "picking"))));
+        }
+
+        let calls = record_calls(&mut *fake_lock(&app).await, |_, _| false);
+        let report = try_pair(&app).await.expect("a sweep");
+        let seen = calls.lock().expect("calls").clone();
+        fake_lock(&app).await.on_call = None;
+
+        // The pre-change busy set, member for member: the free pair and nobody else.
+        assert_eq!(report.made, 1);
+        assert_eq!(paired_profiles(&app).await, vec![json!(["free-1", "free-2"])]);
+        assert_eq!(ticket(&app, "t-held-match").await["status"], "open");
+        assert_eq!(ticket(&app, "t-held-series").await["status"], "open");
+        assert_eq!(ticket(&app, "t-token").await["status"], "open");
+
+        // The sweep judged only the owners: the busy check before the claim issues no full
+        // profile rows and no unscoped series scan, however many outside series the store holds
+        // (the match start after the claim still reads what it always read).
+        let claim = seen.iter().position(|method| method == "tickets.claimPair").expect("the claim");
+        let (busy, _) = seen.split_at(claim);
+        for name in ["profiles.inMatch", "presence.inSeries", "presence.inDuos"] {
+            assert!(busy.iter().any(|method| method == name), "calls: {seen:?}");
+        }
+        assert!(
+            busy.iter().all(|method| method != "series.active" && method != "profiles.getMany"),
+            "calls: {seen:?}"
+        );
+        let scoped = busy
+            .iter()
+            .filter(|method| {
+                ["profiles.inMatch", "presence.inSeries", "presence.inDuos"]
+                    .iter()
+                    .any(|name| name == *method)
+            })
+            .count();
+        assert_eq!(scoped, 3, "calls: {seen:?}");
+    }
+}
+
 /// Production wiring (real §8 catalog, validator, R111's grant): only that what the shared module refuses is
 /// refused at enqueue with its issues and no ticket.
 mod r253_what_may_be_queued_through_the_real_validator {

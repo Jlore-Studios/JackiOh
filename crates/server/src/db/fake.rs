@@ -1081,6 +1081,22 @@ pub fn profiles_seated(f: &mut FakeTx<'_>) -> Result<Vec<SeatedProfile>, StoreEr
     Ok(rows)
 }
 
+/// §9.5 pairing's busy check (R264): those named already in a match, in the order named.
+pub fn profiles_in_match(f: &mut FakeTx<'_>, profile_ids: &[String]) -> Result<Vec<String>, StoreError> {
+    call(f, "profiles.inMatch")?;
+    let tables = f.tables();
+    Ok(profile_ids
+        .iter()
+        .filter(|id| {
+            tables
+                .profiles
+                .iter()
+                .any(|profile| &profile.id == *id && profile.in_match_id.is_some())
+        })
+        .cloned()
+        .collect())
+}
+
 /// R1523000: the one lock keeps a bump out mid-claim; a claim begun after one sees it, as in Postgres.
 pub fn seats_fence(f: &mut FakeTx<'_>, epoch: i64) -> Result<(), StoreError> {
     call(f, "seats.fence")?;

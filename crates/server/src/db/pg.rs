@@ -2276,6 +2276,29 @@ pub async fn profiles_seated(t: &mut PgTx<'_>) -> Result<Vec<SeatedProfile>, Sto
         .collect()
 }
 
+/// §9.5 pairing's busy check (R264): those named already in a match, in the order named.
+pub async fn profiles_in_match(t: &mut PgTx<'_>, profile_ids: &[String]) -> Result<Vec<String>, StoreError> {
+    // A non-uuid id (a deleted seat's empty id) names no profile and Postgres would refuse it.
+    let ids: Vec<String> = profile_ids.iter().filter(|id| is_uuid(id)).cloned().collect();
+    if ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    run_as(t, None).await?;
+    let rows = sqlx::query(
+        "select id from public.profiles
+          where id = any($1::uuid[]) and current_match_id is not null",
+    )
+    .bind(ids.clone())
+    .fetch_all(&mut **t)
+    .await
+    .map_err(db_error)?;
+    let mut held: Vec<String> = Vec::new();
+    for row in &rows {
+        held.push(uuid_text(row, "id")?);
+    }
+    Ok(ids.into_iter().filter(|id| held.contains(id)).collect())
+}
+
 // The seat ledger's epoch (R1523000, migration 0054)
 
 /// `for share`: claims never wait on each other, a newer process's bump waits for them, and a claim reading

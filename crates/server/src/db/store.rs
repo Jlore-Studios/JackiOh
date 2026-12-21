@@ -1957,6 +1957,12 @@ impl Tx<'_> {
         dispatch!(self, profiles_seated())
     }
 
+    /// §9.5 pairing's busy check (R264): those named already in a match, in the order named. A
+    /// non-uuid id names nobody, as `profiles_get_many` reads it.
+    pub async fn profiles_in_match(&mut self, profile_ids: &[String]) -> StoreResult<Vec<String>> {
+        dispatch!(self, profiles_in_match(profile_ids))
+    }
+
     /// Deletes the profile and all only its own: collection and ledger, decks, trios, tutorial, age check and
     /// terms (R757000, R757001), tickets, unjoined rooms, its code attempts' link. Finished matches, results
     /// and series stay for the other player, the seat emptied, as co-op ones do for the teammate (R1497000).

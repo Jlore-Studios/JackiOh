@@ -797,6 +797,36 @@ mod profiles {
         assert_eq!(q!(harness, collection_get(&profile.id)), granted);
     }
 
+    /// §9.5 pairing's busy check (R264): only the named owners already in a match, in the order
+    /// named; a cleared flag and a non-uuid id name nobody.
+    async fn scoped_in_match_read_returns_only_busy_owners(harness: &StoreHarness) {
+        let [busy_a, idle, busy_b] = active_profiles(harness).await;
+        let match_id = id();
+        let other = id();
+        q!(harness, matches_create(&match_row(&match_id, &busy_a.id, &busy_b.id, harness, harness.now())));
+        q!(harness, matches_create(&match_row(&other, &idle.id, &busy_a.id, harness, harness.now())));
+        q!(harness, profiles_set_in_match(&busy_a.id, Some(match_id.as_str())));
+        q!(harness, profiles_set_in_match(&busy_b.id, Some(match_id.as_str())));
+        q!(harness, profiles_set_in_match(&idle.id, Some(other.as_str())));
+        q!(harness, profiles_set_in_match(&idle.id, None));
+
+        let named = vec![idle.id.clone(), busy_b.id.clone(), "not-a-uuid".to_string(), busy_a.id.clone()];
+        assert_eq!(
+            q!(harness, profiles_in_match(&named)),
+            vec![busy_b.id.clone(), busy_a.id.clone()],
+            "{}",
+            harness.name
+        );
+        assert!(q!(harness, profiles_in_match(&[])).is_empty(), "{}", harness.name);
+        assert!(
+            q!(harness, profiles_in_match(std::slice::from_ref(&idle.id))).is_empty(),
+            "{}",
+            harness.name
+        );
+        let junk = "not-a-uuid".to_string();
+        assert!(q!(harness, profiles_in_match(std::slice::from_ref(&junk))).is_empty(), "{}", harness.name);
+    }
+
     /// R1705002: the fixture catalog holds nine of the eleven (core-089 and core-091 lie past it).
     async fn r1705002_an_account_becoming_active_owns_the_added_starter_cards(harness: &StoreHarness) {
         const ADDED: [&str; 11] = [
@@ -829,6 +859,7 @@ mod profiles {
         r603_round_trips_the_whole_glicko_triple,
         r111_r1310000_grants_one_copy_of_each_starter_card_on_pending_active_idempotently,
         r1705002_an_account_becoming_active_owns_the_added_starter_cards,
+        scoped_in_match_read_returns_only_busy_owners,
     );
 }
 
@@ -8974,6 +9005,42 @@ mod social {
         assert!(q!(harness, presence_duos_blocked("not-a-uuid", &games)).is_empty());
     }
 
+    /// The queue sweep's series read (R264): only the named owners a live series holds, on either
+    /// side; live series wholly outside the owners and over series change nothing.
+    async fn scoped_series_membership_ignores_outside_owners(harness: &StoreHarness) {
+        let [owner_a, owner_b, idle, out_a, out_b, out_c, out_d, out_e] = active_profiles(harness).await;
+        let now = harness.now();
+        // Wholly outside the owners: never named back.
+        q!(harness, series_create(&super::series::series_row(harness, &out_a.id, &out_b.id, json!({}))));
+        // Touching a named owner on each side: p1 and p2 both count.
+        q!(harness, series_create(&super::series::series_row(harness, &owner_a.id, &out_c.id, json!({}))));
+        q!(harness, series_create(&super::series::series_row(harness, &out_d.id, &owner_b.id, json!({}))));
+        // Over: holds nobody.
+        q!(
+            harness,
+            series_create(&super::series::series_row(
+                harness,
+                &idle.id,
+                &out_e.id,
+                json!({ "status": "over", "winner": "p1", "endReason": "forfeit", "endedAt": now }),
+            ))
+        );
+
+        let named = vec![idle.id.clone(), owner_a.id.clone(), owner_b.id.clone(), "not-a-uuid".to_string()];
+        assert_eq!(
+            q!(harness, presence_in_series(&named)),
+            vec![owner_a.id.clone(), owner_b.id.clone()],
+            "{}",
+            harness.name
+        );
+        assert!(q!(harness, presence_in_series(&[])).is_empty(), "{}", harness.name);
+        assert!(
+            q!(harness, presence_in_series(&[idle.id.clone(), "not-a-uuid".to_string()])).is_empty(),
+            "{}",
+            harness.name
+        );
+    }
+
     /// R1435000: judged as the friend's own read (seat, friends, no block), first shared first.
     async fn r1435000_a_sharers_shares_are_read_while_each_friend_may_read_them(harness: &StoreHarness) {
         let [a, b, c, d] = active_profiles(harness).await;
@@ -9154,6 +9221,7 @@ mod social {
         r1435000_a_sharers_shares_are_read_while_each_friend_may_read_them,
         s7_a_deleted_profile_takes_its_social_rows,
         s7_presence_reads_many_profiles_at_once,
+        scoped_series_membership_ignores_outside_owners,
         s7_shares_between_a_pair_go_together,
         s7_challenges_lapsed_by_now_are_purged_whatever_their_state,
         r4390001_shares_of_a_match_with_no_log_left_are_purged,
