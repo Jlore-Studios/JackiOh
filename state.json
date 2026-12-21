@@ -49765,7 +49765,8 @@
     "8676": {
       "owner": "muse-2",
       "owner_since": "2026-12-21T15:23:25Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8677": {
       "owner": "muse-2",
@@ -76229,13 +76230,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-25T02:18:47Z",
-        "number": 4819,
-        "title": "Patch: a 1v1 replay's viewer offers Download JSON for the game's own replays, as its list rows and the Duos viewer already do",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-24T18:57:51Z",
         "number": 4769,
         "title": "Patch: the AI reads its Tipsy-blurred cards as blurred",
@@ -77626,6 +77620,13 @@
         "at": "2026-12-21T15:22:03Z",
         "number": 8674,
         "title": "Patch: the Minion summoners share one roll helper",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-21T15:23:38Z",
+        "number": 8676,
+        "title": "Patch: the perf corpus times an endings-channel game in each wave",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
