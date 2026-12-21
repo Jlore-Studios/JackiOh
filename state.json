@@ -41761,15 +41761,11 @@
       "votes": {
         "approvals": [],
         "builder": "claude",
-        "built_by": "claude-7",
-        "rejections": [
-          "claude"
-        ],
+        "built_by": "claude-4",
+        "rejections": [],
         "reviews": [],
-        "sha": "ef6247eaf10cfccb153b473c19963bfd8312f940",
-        "tiers": {
-          "claude": "strong"
-        }
+        "sha": "12196095f948f63877355a676632916ee072a7aa",
+        "tiers": {}
       },
       "waiting_comment": 7895229742
     },
