@@ -1937,8 +1937,9 @@ BC11 (BC for bot conduct).
 
 **Files:** `crates/server/src/bot_api/arena.rs` (`post_queue`, `get_queue`, `delete_queue`, `sweep`,
 `start_house_game`), `crates/server/src/bot_api/arena_store.rs` (`bot_arena_tickets_*`),
-`crates/shared/src/bot_arena.rs` (`ArenaTicketStatus`, `plan_arena`, `linked`, `cap_refusal`) and
-`crates/server/migrations/0120_bot_arena.sql` (`bot_arena_tickets_matched_check`).
+`crates/shared/src/bot_arena.rs` (`ArenaTicketStatus`, `plan_arena`, `linked`, `cap_refusal`),
+`crates/server/migrations/0120_bot_arena.sql` (`bot_arena_tickets_matched_check`) and
+`crates/server/migrations/0123_bot_arena_ticket_catalog.sql` (`catalog_version`).
 
 **Fields:** the token's newest ticket's `status` (none, `open`, `matched`, `cancelled`) and `match_id`; and, read
 with them, the token's standing and whether it is live (revoked, expired), and the account's arena games held and
@@ -1946,8 +1947,8 @@ played today.
 
 **What moves it:** `POST /api/bot/v1/arena/queue` (a ticket, then a sweep); the sweep on each enqueue and the
 matchmaker's beat (a pair, a house fill after `BOT_ARENA_WAIT_MS`, or a cancel); `DELETE /api/bot/v1/arena/queue`
-(a cancel, one churn); the owner's revoke or a standing that refuses the arena. Its rows are AR1 to AR7 (AR for the
-arena).
+(a cancel, one churn); the owner's revoke or a standing that refuses the arena; a deploy that changes the catalog
+(since #8555, the sweep's catalog cancel). Its rows are AR1 to AR8 (AR for the arena).
 
 | # | Combination | Reachable (sequence) or not (why) | Expected (source) | Does (test) |
 |---|---|---|---|---|
@@ -1958,6 +1959,7 @@ arena).
 | AR5 | `matched` with no match, or `open` or `cancelled` with one | Unreachable: the claim writes both in one statement and 0120's `bot_arena_tickets_matched_check` refuses the rest (unlike state 20's Z17 and Z18) | — | — |
 | AR6 | a `DELETE` racing a claim | Reachable as a race | The cancel touches only an open row, so the claim's `matched` stands and the `DELETE` answers it as it is (R7861010: "a ticket already matched … is answered as it is") | Not checked |
 | AR7 | the account at its concurrency or daily cap | Reachable | 409 or 429 at the enqueue, no ticket; since #8434 an open ticket counts toward the day's starts from the moment it is taken (R7861006) | `…::r7861006_the_concurrency_and_daily_caps` |
+| AR8 | cancelled by the sweep: taken under another catalog version | Reachable: an enqueue, then a deploy that changes the catalog (or a ticket open when migration 0123 ran, which reads the empty version) | Cancelled before any pairing or house fill, no churn and no cap counted, the token queuing again on today's cards; a sweep on a fenced epoch cancels nothing and pairs nothing (R8555000) | `…::r8555000_an_arena_ticket_from_before_a_patch_is_cancelled_and_starts_no_match`, `…::r8555000_of_two_arena_tickets_that_would_pair_the_one_from_before_the_patch_is_cancelled`, `…::r8555000_a_sweep_on_the_old_epoch_cancels_no_arena_ticket_and_pairs_none` (new) |
 
 ## Not states (versions)
 

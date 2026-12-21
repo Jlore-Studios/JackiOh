@@ -491,11 +491,13 @@ standing lets it play; the socket's seat check asks with the match's mode, and p
 
 The qualifier and the Bot Arena (SPEC §9.14, #7861) are `bot_api/arena.rs`'s over `jackioh_shared::bot_arena`,
 their rows `bot_api/arena_store.rs`'s (`bot_arena_matches`, `bot_arena_tickets`, `bot_arena_ratings`,
-migration 0120). A qualifier or arena match is unranked Best of 1 with no seat of the owner's account and no
+migration 0120; a ticket's `catalog_version`, migration 0123). A qualifier or arena match is unranked Best of 1 with no seat of the owner's account and no
 in-match flag (R7861010); a house bot is a free bot of the ladder pool, claimed as a rematch claims one, and in a
 qualifier plays at `BOT_QUALIFY_STRENGTH` (`registry::bots_of`, R7861003). `conduct::reassess` moves a token on
 probation to good once `arena::judge_qualifier` finds it qualified (R7861000, R7861001). `arena::sweep` pairs the
-arena's tickets on each enqueue and each matchmaker beat while `BOT_API_LIVE` is on (R7861004, R7861005).
+arena's tickets on each enqueue and each matchmaker beat while `BOT_API_LIVE` is on (R7861004, R7861005),
+first cancelling, under the seat fence and with no churn, each open ticket taken under another catalog version
+(R8555000).
 The results writer rates an arena result on the arena's own ladder (`arena::rate_result`, R7861007), pays it as
 unranked and a qualifier nothing (`arena::pays`, R7861008), and leaves the owner's tickets alone.
 

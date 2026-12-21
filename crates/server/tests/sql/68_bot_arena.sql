@@ -55,13 +55,15 @@ values ('b7861000-0000-4000-8000-000000000001', '11111111-1111-1111-1111-1111111
 do $$
 begin
   -- Vacuity guard: an open ticket is taken.
-  insert into public.bot_arena_tickets (id, token_id, profile_id, rating, deck, enqueued_at, status)
+  insert into public.bot_arena_tickets (id, token_id, profile_id, rating, deck, catalog_version, enqueued_at,
+                                         status)
   values ('a7861000-0000-4000-8000-000000000001', 'b7861000-0000-4000-8000-000000000001',
-          '11111111-1111-1111-1111-111111111111', 1000, '{}', 10, 'open');
+          '11111111-1111-1111-1111-111111111111', 1000, '{}', 'v1', 10, 'open');
   begin
-    insert into public.bot_arena_tickets (id, token_id, profile_id, rating, deck, enqueued_at, status)
+    insert into public.bot_arena_tickets (id, token_id, profile_id, rating, deck, catalog_version, enqueued_at,
+                                         status)
     values ('a7861000-0000-4000-8000-000000000002', 'b7861000-0000-4000-8000-000000000001',
-            '11111111-1111-1111-1111-111111111111', 1000, '{}', 11, 'open');
+            '11111111-1111-1111-1111-111111111111', 1000, '{}', 'v1', 11, 'open');
     raise exception 'FAIL (R7861004): a token took a second open ticket';
   exception when unique_violation then
     raise notice 'OK (R7861004): one open ticket per token (%)', sqlstate;
@@ -81,9 +83,10 @@ begin
   -- A closed ticket frees its token for another.
   update public.bot_arena_tickets set status = 'cancelled', closed_at = 12
    where id = 'a7861000-0000-4000-8000-000000000001';
-  insert into public.bot_arena_tickets (id, token_id, profile_id, rating, deck, enqueued_at, status)
+  insert into public.bot_arena_tickets (id, token_id, profile_id, rating, deck, catalog_version, enqueued_at,
+                                         status)
   values ('a7861000-0000-4000-8000-000000000003', 'b7861000-0000-4000-8000-000000000001',
-          '11111111-1111-1111-1111-111111111111', 1000, '{}', 13, 'open');
+          '11111111-1111-1111-1111-111111111111', 1000, '{}', 'v1', 13, 'open');
 
   insert into public.bot_arena_ratings (token_id, profile_id, rating, deviation, volatility, updated_at)
   values ('b7861000-0000-4000-8000-000000000001', '11111111-1111-1111-1111-111111111111', 1000, 350, 0.06, 1);
