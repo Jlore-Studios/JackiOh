@@ -43873,9 +43873,15 @@
     "what": "plan #8539 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-21T00:15:43Z",
+    "at": "2026-12-21T00:22:48Z",
     "notes": [
-      "#8523: closed, so `bot:merging` is off"
+      "#8536 needs a plan",
+      "#8537 needs a plan",
+      "#8538 needs a plan",
+      "#8539: typed it Task",
+      "#8538: typed it Task",
+      "#8537: typed it Task",
+      "#8536: typed it Task"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -44581,7 +44587,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-21T00:15:43Z",
+  "loop_tick": "2026-12-21T00:22:48Z",
   "machine_disk": {
     "issue": null,
     "reading": {
