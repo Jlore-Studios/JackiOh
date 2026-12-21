@@ -1,4 +1,4 @@
-//! SPEC §8.11 TG #24 Goliath Situation (§5.1, §10.5, R33, R56, R61, R65, R70, R97, R99, R396, R2199005,
+//! SPEC §8.11 TG #24 Goliath Situation (§5.1, §10.5, R33, R56, R61, R65, R70, R97, R99, R386, R396, R2199005,
 //! R2476000, R8686000).
 //! A Field Trap stays after firing (§5.1, R33), so each Unit the opponent plays fires it ("On reveal",
 //! R2199005). C #10 Exile's trigger: §10.5's announce, the condition in `when` (R99, R61), "that Unit's cost"

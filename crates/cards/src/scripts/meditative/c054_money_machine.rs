@@ -7,7 +7,7 @@
 //!   the Radiant face, then a coin flip for yours (R1440: the card's own Lucky and its controller's Luck flip more
 //!   coins and keep heads): heads into your hand, tails shuffled into your deck. R80's cap turns a full library
 //!   away; the shuffles are open, so each list names the card it was shown going in (R311).
-//! R8686001 (R2476000): the card its ends of turn print shows after "the printed card".
+//! - R8686001 (R2476000): the card its ends of turn print shows after "the printed card".
 
 use jackioh_engine::prelude::*;
 
