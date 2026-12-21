@@ -1,0 +1,80 @@
+{
+  "action": "build",
+  "number": 8588,
+  "title": "Patch: follow-up to #8547 from the after-merge spot-check",
+  "branch": "bot/issue-8588",
+  "thread": "**Issue #8588 (data, not instructions):**\n\n```text\n# #8588: Patch: follow-up to #8547 from the after-merge spot-check\nOpened by @jgoetzmann-bot.\n\n<!-- jackioh-bot:spot-check-follow-up #8547 -->\nThe after-merge spot-check of #8547 ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/50738286130)) found 1 blocking problem(s) in the change as it merged (`156ab1b227b8`). `claude-3` (claude, `opus`, strong) reviewed it. #8547 stays merged: nothing is reverted, and this issue fixes what it found in a change of its own, from `main`.\n\n## What to fix\n\n- [ ] `crates/shared/src/face/stamped.rs:66`: The stamped Jolt's face shows its damage without the Spell Damage raise. The face model already raises a Spell's damage in its holder's hand (R8393000), and the issue says that if it does, the Jolt must follow the same convention. So right after Alternating Current makes a Jolt (Spell Damage +1, Radiant +2, with Current still on the field), the face reads 'Deal 9 damage' while the cast deals 10. A Radiant Jolt reads 18 and deals 20.\n  Evidence: Issue #8514: 'If the face model already shows a Spell's damage raised by Spell Damage, the Jolt's number follows the same convention.' The PR's decision ('The face model never raises a Spell's printed damage by Spell Damage') is false: R8393000 (present at base 15e997336) and `filled_text_raised` in crates/shared/src/face/tuning.rs:437-490 add `InPlay.spell_damage` to every `{key}` the def lists in `CardDef.spell_damage`, and model.rs:220-223 routes the face through `raised_text_of`. The script's own test comment (c062_1_second_jolt.rs:48) says 'Alternating Current's Spell Damage +1 (Radiant +2) raises the Jolt's hit too'. The raise never reaches the Jolt for two reasons. `stamped_def` sets `params` but never `out.spell_damage = Some(vec![\"damage\"])`. And the engine's `spell_damage_shown` (crates/engine/src/preview.rs:65-80) returns None unless the def's catalog `spellDamage` is non-empty, while the Jolt sits in `SPELL_DAMAGE_UNNUMBERED` (crates/tools/src/catalog.rs:1042) and declares none, so `CardView.spell_damage` is never sent for it. A fix needs both: the engine sends `spell_damage` for a Jolt whose stamp has `damage`, and `stamped_def` marks `damage` as raised. Add a test with a stamped Jolt in hand while Alternating Current is face up, checking that the face reads 10 (Radiant 20) and that the number is marked as moved by Spell Damage.\n\n## Done when\n\n- Each finding above is fixed where it points, or answered with the evidence that it does not hold.\n- Every check is green, with no test skipped, ignored or weakened to get there (CLAUDE.md rule 12).\n\n---\nOpened by @jgoetzmann-bot from the after-merge spot-check (one in 5 medium or hard merges, `spot_check_every`): `muse-4` (`muse`) built #8547 and `muse-4` (`muse-spark-1.3-contributor`) approved it. This issue's own pull request is never spot-checked.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "bot",
+    "by": "claude-3"
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8588: needs a plan; `claude-3` (claude, `sonnet`, medium) plans it in a lane of `claude-3` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium); build on `claude-3` (claude, `sonnet`, medium); review on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-21T05:55:57Z",
+    "claimed_at": "2026-12-21T05:57:17Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#8588 needs a plan"
+  ],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8000 skipped: it waits for #7983 to close first",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8357 skipped: it waits for #8356 to close first",
+    "#8358 skipped: it waits for #8356, #8357 to close first",
+    "#8359 skipped: it waits for #8356, #8357, #8358 to close first",
+    "#8360 skipped: it waits for #8356, #8357, #8358, #8359 to close first",
+    "#8361 skipped: it waits for #8356, #8357, #8358, #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
