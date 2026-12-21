@@ -46691,6 +46691,8 @@
       }
     },
     "8606": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-21T05:47:12Z",
@@ -46704,8 +46706,11 @@
         "trail": "3000\\ntitle: \\\"The AI's mulligan sends back the cheap cards its first turn's holds would keep\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-8583/spec/pending/8583.md\", \"content\": \"**[[R8583000]] The AI's mulligan sends back the cheap cards its first turn's holds would keep unplayed (issue \u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='spec/09-architecture/9.9-practice-ai.md'\\ns=open(p).read()\\nold=\\\"it keeps those its evaluation prices highest as a card in hand, ties in hand order ([[R4110000]\u2026\n- said: Now the config doc comments for the three hold lists.\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='crates/ai/src/config.rs'\\ns=open(p).read()\\nreps=[\\n(\\\"\\\"\\\"/// (`candidates::hold_last_resorts`).\\n/// Test-pinned: Spells; every card of its shape is listed or \u2026\n- said: Now the notes file, then clippy and the AI crate's whole suite.\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## State\\n\\nBuilder (opus), 2026-12-21. Plan above is followed as written.\\n- Done: `candidates::sent_back_at_mulligan` (+ `supported_at_mulligan`, `frees\u2026\n- Bash: {\"command\": \"cargo test -q -p jackioh-ai 2>&1 | grep -E \\\"test result|FAILED|panicked|failed\\\" | head -20\", \"description\": \"Run the AI crate's full test suite\", \"timeout\": 1800000, \"run_in_background\u2026\n- Bash: {\"command\": \"ls crates/ai/tests/fixtures | head; grep -rln \\\"classicplus-018\\\\|felinorsvshumans-037\\\\|classic-037\\\\|stinkyscapeplus-079\\\" crates/ai/tests crates/tools/tests crates/server/tests apps/w\u2026\n- Bash: {\"command\": \"grep -rn \\\"xp-selfplay\\\" crates/server/tests crates/server/src | head -3; grep -rn \\\"ai_selfplay\\\\|play_match\\\\|choose_ai\\\\|jackioh_ai\\\" crates/server/tests/*.rs 2>/dev/null | head -5\", \u2026\n- Bash: {\"command\": \"cat .github/ci/rust-test.toml | head -60\", \"description\": \"Read the CI rust test groups\"}\n- Bash: {\"command\": \"sleep 240; wc -l /home/runner/work/_temp/screen-8583/stdout.txt .screen-8583.jsonl; tail -c 600 /home/runner/work/_temp/screen-8583/stderr.txt; cat /tmp/claude-1001/-home-runner-work--te\u2026\n- Bash: {\"command\": \"sleep 420; wc -l .screen-8583.jsonl; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8583/cc0f0c3c-1eac-4c61-95b2-3353f80b1a0d/tasks/blg2rcdlo.output\", \"description\": \"Wait and ch\u2026\n- Bash: {\"command\": \"ps -eo pid,pcpu,etime,args --sort=-pcpu | head -8 | cut -c1-160\", \"description\": \"See what is using the CPU\"}\n- Bash: {\"command\": \"sleep 540; wc -l .screen-8583.jsonl; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8583/cc0f0c3c-1eac-4c61-95b2-3353f80b1a0d/tasks/blg2rcdlo.output\", \"description\": \"Wait for th\u2026\n- Bash: {\"command\": \"git check-ignore -v .screen-8583.jsonl; grep -n \\\"screen\\\\|save\\\" .gitignore | head\", \"description\": \"Check whether the save file is gitignored\"}\n- Bash: {\"command\": \"sleep 580; wc -l .screen-8583.jsonl; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8583/cc0f0c3c-1eac-4c61-95b2-3353f80b1a0d/tasks/blg2rcdlo.output\", \"description\": \"Wait for th\u2026\n- Bash: {\"command\": \"pkill -f \\\"screen-8583/candidate arena\\\"; sleep 3; pkill -f \\\"control-8583/jackioh agent\\\"; sleep 1; ps -eo pid,args | grep -c \\\"[c]ontrol-8583\\\"; rm -f .screen-8583.jsonl; git status --\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n- 07:05 stopped the deal screen at 26/200 deals after 55 min (~7 h projected on this runner with the suite competing); no read taken, save file deleted. Ful\u2026\n- said: Those areas pass (148 tests). Now the full suite in the background with a longer limit, plus `spec check` and `comments check`.\n- Bash: {\"command\": \"cargo test -q -p jackioh-ai 2>&1 | grep -E \\\"test result|FAILED|panicked|failures:|^ \\\" | head -40\", \"description\": \"Run the AI crate's full test suite\", \"timeout\": 5400000, \"run_in_back\u2026\n- Bash: {\"command\": \"cargo run -q --release -p jackioh-tools -- spec check 2>&1 | tail -15\", \"description\": \"Run the spec check\", \"timeout\": 1200000}\n- Bash: {\"command\": \"cargo run -q --release -p jackioh-tools -- comments check 2>&1 | tail -15; cargo fmt --check && echo fmt-ok\", \"description\": \"Run the comments check and rustfmt\", \"timeout\": 1200000}\n- Bash: {\"command\": \"git rev-parse --verify -q origin/main >/dev/null && echo has-origin; timeout 300 cargo run -q --release -p jackioh-tools -- classify --base 156ab1b227b8b1c7f3cfb6fe9c327fe76c77a027 --cla\u2026\n- said: `spec check`, `comments check`, `fmt` and `classify --claims` all pass; classify calls the change Internal. While the full suite runs, I'll review the diff.\n- Bash: {\"command\": \"git diff crates/ai/src/ crates/ai/README.md spec/09-architecture/\", \"description\": \"Review the source diff\"}\n- Bash: {\"command\": \"git diff --stat\", \"description\": \"Check the diff's size by file\"}\n- said: The size comes from \u00a79.9's single long paragraph line, so nothing unexpected. I'll rewrap the README lines I added to the file's width.\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-8583/crates/ai/README.md\", \"old_string\": \"`hand_card_value` under `AI_EVAL`, ties in hand order (R4110000). Before the curve ran\u2026\n- Bash: {\"command\": \"git diff crates/ai/src/mulligan.rs crates/ai/src/config.rs\", \"description\": \"Review the mulligan and config diffs\"}\n- said: The diff matches the plan. Waiting for the full AI suite.\n- Bash: {\"command\": \"sleep 500; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8583/cc0f0c3c-1eac-4c61-95b2-3353f80b1a0d/tasks/bxiukjhj8.output\", \"description\": \"Wait for the full AI suite\", \"timeout\u2026\n- said: The full AI suite passes. Cleaning up and finalizing the notes.\n- Bash: {\"command\": \"rm -rf /home/runner/work/_temp/screen-8583 /home/runner/work/_temp/control-8583; python3 -I - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\na=s.index('## State'); b=s.index('## Log')\\nst\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the AI's mulligan sends back the cards its candidate holds will not play\"} --> The AI's mulligan now sends back a cheap card if its first-turn holds would leave it unplayed. That covers Last Hurrah, A Glimpse into the Endless Sea, Gullible Treatler and \u2026"
       },
       "issue": 8583,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-21T07:34:32Z",
         "from_run": "50737883410",
         "gates": [
           {
@@ -46834,7 +46839,11 @@
         "source": "build",
         "until": "2026-12-21T08:03:27Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-21T07:33:27Z",
+      "run_id": "pending:5c107e82-1797838445",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17416961012,
@@ -46852,6 +46861,9 @@
         "provider": "claude-4",
         "run": "50737883410"
       },
+      "started_at": "2026-12-21T07:34:32Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -46865,9 +46877,9 @@
   },
   "labels_synced": "8af3bafc6a14f9f3",
   "last_run": {
-    "at": "2026-12-21T07:30:26Z",
+    "at": "2026-12-21T07:34:32Z",
     "url": "",
-    "what": "review #8564 on claude-4"
+    "what": "review #8606 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-21T07:30:43Z",
