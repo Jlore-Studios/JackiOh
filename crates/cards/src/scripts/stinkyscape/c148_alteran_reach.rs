@@ -232,7 +232,7 @@ mod tests {
             /// R5347010, R8566017: a dealt map holds no Mana node: each node before the edge is one of
             /// `STARSCAPE_DEALT_NODES`'s copies.
             #[test]
-            fn r8566017_a_map_is_dealt_every_copy_once_in_a_seeded_order() {
+            fn r8566017_r5347010_a_map_is_dealt_every_copy_once_in_a_seeded_order() {
                 let mut orders: Vec<Vec<StarscapeReward>> = Vec::new();
                 for n in 0..8 {
                     let mut s = board(&format!("s148-no-mana-{n}"), false);

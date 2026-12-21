@@ -1,4 +1,4 @@
-//! SPEC §8.11 TG #22 Right-Hand Felinor (R1420, R2194000).
+//! SPEC §8.11 TG #22 Right-Hand Felinor (R1420, R2194000, R653, R3546001, R13, R386).
 //! §3's lanes run 1 to 5 left to right from the owner's seat, so the Unit to its left is the pile top one
 //! lane lower on its own side and row (R2196002), read as the Cry resolves; never a Dormant one (R1839000),
 //! and beside a Felinor in the backrow only a standing Unit (`is_adjacent_card`, R1081000). Cry on a play only (R1).

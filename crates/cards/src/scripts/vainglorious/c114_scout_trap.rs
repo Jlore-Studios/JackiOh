@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #114 Scout Trap (R5865100, R7774010, R1125, R427, R2198003, R61).
+//! SPEC §8.16 VG #114 Scout Trap (R5865100, R7774010, R1125, R427, R2198003, R61, R8566011).
 //! `scoutsPlays` (R7774010): while it stands face-down, after each action the opponent's hand cards the
 //! Pareto judge (R1125) calls optimal in their main phase are revealed to its controller (R5865300), and
 //! each opponent play is judged as it is made.

@@ -1,4 +1,4 @@
-//! #77 Professor Curvature (SPEC §8.3, R48, R65, R363, R8566007, §2.2, §10.1, §8).
+//! #77 Professor Curvature (SPEC §8.3, R48, R65, R363, R8566007, §2.2, §10.1, §8, R386, R169).
 //! Its Cry leaves a price rule on its controller (E15, R455): the next (4)+ Cost card they play costs
 //! ({discount}) less, the rule spent with that play whenever it comes (`lasts: used`, R8566007). The
 //! threshold reads the flat price, after the other discounts (R363). Before #8566 it was a delayed player

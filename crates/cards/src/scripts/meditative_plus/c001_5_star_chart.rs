@@ -1,4 +1,4 @@
-//! Meditative+ #1.5 Star Chart (SPEC §8.9 row 1.5, §7, R2521008, R1847000, R1847001, R1847002, R386).
+//! Meditative+ #1.5 Star Chart (SPEC §8.9 row 1.5, §7, R2521008, R1847000, R1847001, R1847002, R386, R8566017).
 //! Each node is one `travel_starscape`, Alteran Reach's own travel (R1847001): the caster's map, charted
 //! from the match rng on first travel (R1847000), the node's reward, and at the 20th node the edge, S #148.1
 //! to the hand (a full hand burns it, §2.4). Nothing travels past the edge (R2521008). Travels are free

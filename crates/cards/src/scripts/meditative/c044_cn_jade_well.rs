@@ -231,7 +231,7 @@ mod tests {
     }
 
     #[test]
-    fn r767000_kept_before_balance_vg_ii_the_rock_has_lucky_1_more() {
+    fn r4154212_r767000_kept_before_balance_vg_ii_the_rock_has_lucky_1_more() {
         crate::under_kept(ID, script_before_balance_vg_ii(), || {
             for radiant in [false, true] {
                 assert_eq!(rock_lucky(radiant), printed_rock_lucky(radiant) + 1, "radiant {radiant}");

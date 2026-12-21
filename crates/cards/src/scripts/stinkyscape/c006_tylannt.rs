@@ -1,4 +1,4 @@
-//! Stinkyscape #6 Tylannt (SPEC §8.10 row 6).
+//! Stinkyscape #6 Tylannt (SPEC §8.10 row 6, R1).
 //! Tradable is a catalog keyword the engine plays (R1838000). `complete_quests` (R1854001) completes what is
 //! open on each Quest-tagged card its controller has acting on the field, in lane order, staged or not, each
 //! reward given at the next state check; the opponent's Quests and untagged cards are passed by. Embarking is
