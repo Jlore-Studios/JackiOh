@@ -76314,20 +76314,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "8679": {
-        "at": "2026-12-21T15:31:33Z",
-        "why": "Sweep suspect lines name search panic ai:hidden in the Bomb/Whisperer forced games behind the shadow_ban.rs:63-74 bans, and catch_scan.rs:6-16 pins no redacted-state composition, so build the battery after #8638 and keep it to entry points."
-      },
-      "8680": {
-        "at": "2026-12-21T15:31:39Z",
-        "why": "shadow_ban.rs:63-74 bans Bomb and Whisperer for error counts whose first errors sweep-2026-12-19.md:1501-1520 names as search panic ai:hidden, which open #8638 fixes, so re-prove locally and name the unban dispatch without hand-editing the table per R186."
-      },
-      "8681": {
-        "at": "2026-12-21T15:31:46Z",
-        "why": "catch_scan.rs:6-16 omits duos.rs and match_.rs with nine catch sites (duos.rs:150,251,449,574,1065,1121,1223; match_.rs:412,522) while EXEMPT stands empty, so add both files at once with named exemptions and no behavior change."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-21T00:21:21Z",
       "2026-12-21T00:21:21Z",
@@ -76371,7 +76358,10 @@
       "2026-12-21T15:22:01Z",
       "2026-12-21T15:23:36Z",
       "2026-12-21T15:23:36Z",
-      "2026-12-21T15:24:38Z"
+      "2026-12-21T15:24:38Z",
+      "2026-12-21T15:31:49Z",
+      "2026-12-21T15:31:49Z",
+      "2026-12-21T15:31:49Z"
     ],
     "decided": [
       {
