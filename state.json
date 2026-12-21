@@ -76122,7 +76122,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8674": {
+        "at": "2026-12-21T15:21:51Z",
+        "why": "Confirmed the three Minion roll/filter/summon loops at minions.rs:20-32, c192_1_vain_golem.rs:38-43 and c184_minion_tower.rs:15-20 duplicate each other behind the wrapper at query.rs:806-808, with no open issue or PR covering them, while the plan keeps the Golem dead-card luck read exact."
+      }
+    },
     "auto_approved": [
       "2026-12-20T13:42:00Z",
       "2026-12-20T13:42:00Z",
