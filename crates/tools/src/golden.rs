@@ -1,5 +1,6 @@
 //! `cargo jackioh golden check [--file <path> [--seed K]…]`, `cargo jackioh golden record --seeds A..B
-//! [--force ids] [--start S] [--format F] --out <path>` and `cargo jackioh golden record --duos --out <path>` (SURFACE §12, §13; part 23).
+//! [--force ids] [--start S] [--format F] [--endings] --out <path>`, `cargo jackioh golden record --duos --out
+//! <path>` and `cargo jackioh golden record --duos-seed K --out <path>` (SURFACE §12, §13; part 23).
 //!
 //! `check` with no `--file` folds the hotseat fixture, which must fold to `golden::HOTSEAT_HASH`, one
 //! short pinned co-op record (`tests/fixtures/duos-golden.json`), which must fold to `golden::DUOS_HASH` with no
@@ -8,7 +9,8 @@
 //! (`tests/fixtures/runstart-golden.json`), which must replay identically and end on `RUN_START_HASH`, and
 //! one short pinned record each for a dealt, a last-boards, a Glitch-boards, a core, a classic, a
 //! meditative and a stinkyscape format game (`tests/fixtures/{dealt,lastboards,glitchboards,core,classic,meditative,stinkyscape}-golden.json`),
-//! which must replay identically and end on the `*_HASH` of each (#7646, #7751, #7930).
+//! which must replay identically and end on the `*_HASH` of each (#7646, #7751, #7930), and a played co-op
+//! record and an endings-channel 1v1 record, likewise (#8559).
 //! `check --file <path>` replays a traces file against this build (`replay_game`, §13.3), checking each
 //! step's legal actions, hash, both seats' views and events, then the ending and length. A game's first
 //! mismatch names the seed, step, hash and action, and writes this build's canonical text to
@@ -22,8 +24,9 @@
 //! Legacy card are forced together (R2511001). The file replays with `check --file` on any build:
 //! `classify` records with it and has a parent build replay it. `--core` deals Core cards alone. `--start run|dealt|
 //! last-boards|glitch-boards` plays every seed from the fuzz gate's start of that kind and `--format` in a format
-//! (R6369000), both built by the gate's own `GameSetup` so their streams are the gate's (#7332). `golden bless`
-//! fails, pointing to `record`.
+//! (R6369000), both built by the gate's own `GameSetup` so their streams are the gate's (#7332). `--endings`
+//! takes the gate's endings channel; `--duos-seed K` plays the Duos wave's seed K on Core decks (#8559).
+//! `golden bless` fails, pointing to `record`.
 
 use std::fmt;
 use std::fs;
@@ -44,15 +47,18 @@ use jackioh_engine::testkit::golden::{
     replay_game, seed_number, view_texts,
 };
 use jackioh_engine::{
-    Action, ActionBody, CardDef, CreateGameArgs, DeckMark, DuosAction, DuosActionBody, DuosCreateOptions,
-    DuosDecks, DuosReplayInput, DuosSeat, Format, GameEvent, GameOverReason, GameState, Handicap,
-    LastBoardInput, PLAYER_IDS, PerPlayerOpt, PlayerId, SetName, Winner, begin_game, create_game, deckable,
-    duos_fold, hash_state, made_by_a_rule, reduce,
+    Action, ActionBody, CardDef, CreateGameArgs, DECK_SIZE, DUOS_DUELS, DUOS_HUMAN_TEAM, DeckMark,
+    DuosAction, DuosActionBody, DuosCreateOptions, DuosDecks, DuosHandicaps, DuosReplayInput, DuosSeat,
+    Format, GameEvent, GameOverReason, GameState, Handicap, LastBoardInput, PLAYER_IDS, PerPlayerOpt,
+    PlayerId, SetName, Winner, begin_game, create_game, deckable, duos_fold, hash_state, made_by_a_rule,
+    reduce,
 };
 
+use crate::duos_fuzz::{duos_options_dealt, play_duos_policy};
 use crate::fuzz::{
-    BoardPools, GameSetup, SHIPPED_FUZZ_POOL, SHIPPED_HANDICAP_POOL, SeedHandicap, StartKind, actor_of,
-    core_board_pools, deal_deck, decks_for_seed_from, handicap_decks_for_seed_from, handicap_for_seed,
+    BoardPools, ENDINGS_TERMINAL_REASONS, GameSetup, SHIPPED_FUZZ_POOL, SHIPPED_HANDICAP_POOL, SeedHandicap,
+    StartKind, actor_of, core_board_pools, deal_deck, decks_for_seed_from, endings_action,
+    handicap_decks_for_seed_from, handicap_for_seed,
 };
 use crate::steer::steered_action;
 
@@ -146,6 +152,33 @@ pub(crate) const MEDITATIVE_HASH: &str = "a0e27efa";
 /// The state hash `STINKYSCAPE_FIXTURE` ends on, re-recorded with #8341.
 pub(crate) const STINKYSCAPE_HASH: &str = "dc620d32";
 
+/// The pinned played co-op record: `golden record --duos-seed DUOS_PLAYED_SEED` (#8559).
+const DUOS_PLAYED_FIXTURE: &str = include_str!("../tests/fixtures/duos-played-golden.json");
+
+/// A Hard AI team seed (`k % 4 == 2`): of 2..=398, eight fold alike with every pool rotated (R380), all ending
+/// through the channel; of the three that play, pass and answer, 38 is the longest (85 actions).
+pub(crate) const DUOS_PLAYED_SEED: u32 = 38;
+
+/// The `duos_hash` `DUOS_PLAYED_FIXTURE` folds to.
+pub(crate) const DUOS_PLAYED_HASH: &str = "5c739577";
+
+/// `duos_core_decks`' stream: `<prefix><seed>-duel<n>`.
+const DUOS_PLAYED_DECKS_STREAM: &str = "jackioh-golden-duos-decks-";
+
+/// `--duos-seed`'s nonces, apart from `DUOS_NONCE_PREFIX` (§13.3).
+const DUOS_PLAYED_NONCE_PREFIX: &str = "golden-duos-";
+
+/// The pinned endings-channel record: `ENDINGS_FIXTURE_SEED` played by `golden record --endings --core` (#8559).
+const ENDINGS_FIXTURE: &str = include_str!("../tests/fixtures/endings-golden.json");
+
+/// Of 1..=200, eight replay alike with every pool rotated, play a card and end through the channel after its
+/// other actions; 166 (23 steps) is the shortest ending on an accepted draw (an offer and its answer, R36).
+#[cfg(test)]
+const ENDINGS_FIXTURE_SEED: u32 = 166;
+
+/// The state hash `ENDINGS_FIXTURE` ends on.
+pub(crate) const ENDINGS_HASH: &str = "f68c17df";
+
 /// The co-op record's pinned setup, which `golden record --duos` plays: its seed, then a deck for each seat of
 /// `DUOS_SEATS`, `core-NNN` from `DUOS_RECORD_FIRST_CARD` on, `DUOS_RECORD_DECK_SIZE` cards a seat, in seat order.
 const DUOS_RECORD_SEED: &str = "golden-duos-1";
@@ -238,19 +271,24 @@ pub(crate) const STEP_CAP: usize = 3000;
 pub(crate) fn check_duos_text(text: &str, pinned: &str) -> Result<String, String> {
     let game: DuosReplayInput = serde_json::from_str(text)
         .map_err(|error| format!("the co-op fixture is not {{options, log}}: {error}"))?;
+    check_duos_game("co-op", &game, pinned)
+}
+
+/// `check_duos_text`'s fold, `label` naming the fixture.
+fn check_duos_game(label: &str, game: &DuosReplayInput, pinned: &str) -> Result<String, String> {
     let seed = &game.options.seed;
-    let folded = duos_fold(&game);
+    let folded = duos_fold(game);
     if let Some(step) = folded.refused_at {
         let action = serde_json::to_string(&game.log[step]).unwrap_or_default();
         return Err(format!(
-            "the co-op fixture refuses an action: seed {seed} step {step} action {action} \
+            "the {label} fixture refuses an action: seed {seed} step {step} action {action} \
              (the accepted prefix folds to {})",
             folded.hash
         ));
     }
     if folded.hash != pinned {
         return Err(format!(
-            "the co-op fixture folds to {}, not {pinned}: seed {seed} step end after {} actions (SURFACE §5.2)",
+            "the {label} fixture folds to {}, not {pinned}: seed {seed} step end after {} actions (SURFACE §5.2)",
             folded.hash,
             game.log.len()
         ));
@@ -261,6 +299,61 @@ pub(crate) fn check_duos_text(text: &str, pinned: &str) -> Result<String, String
 /// `DUOS_FIXTURE` folds with no refusal to `DUOS_HASH`. Register the cards first.
 fn check_duos() -> Result<String, String> {
     check_duos_text(DUOS_FIXTURE, DUOS_HASH)
+}
+
+/// What a played co-op record lacks: AI team rules, team B handicaps, a played card or a pass.
+fn played_duos_gap(game: &DuosReplayInput) -> Option<&'static str> {
+    let options = &game.options;
+    let ai_rules = options
+        .teams
+        .as_ref()
+        .is_some_and(|teams| teams.b != DUOS_HUMAN_TEAM);
+    if !ai_rules {
+        return Some("team B plays the humans' rules, not an AI team's");
+    }
+    let handicapped = options
+        .handicaps
+        .as_ref()
+        .is_some_and(|handicaps| handicaps.b1.is_some() && handicaps.b2.is_some());
+    if !handicapped {
+        return Some("team B's seats carry no AI handicap");
+    }
+    let played = game.log.iter().any(|action| {
+        matches!(
+            action.body,
+            DuosActionBody::Duel {
+                body: ActionBody::Play { .. }
+            }
+        )
+    });
+    if !played {
+        return Some("no card is played");
+    }
+    if !game
+        .log
+        .iter()
+        .any(|action| matches!(action.body, DuosActionBody::Pass { .. }))
+    {
+        return Some("no seat passes");
+    }
+    None
+}
+
+/// `check_duos_text`, refusing a record `played_duos_gap` faults.
+pub(crate) fn check_duos_played_text(text: &str, pinned: &str) -> Result<String, String> {
+    let game: DuosReplayInput = serde_json::from_str(text)
+        .map_err(|error| format!("the played co-op fixture is not {{options, log}}: {error}"))?;
+    if let Some(gap) = played_duos_gap(&game) {
+        return Err(format!(
+            "the played co-op fixture is not an AI team's game, played ({gap}): seed {}",
+            game.options.seed
+        ));
+    }
+    check_duos_game("played co-op", &game, pinned)
+}
+
+fn check_duos_played() -> Result<String, String> {
+    check_duos_played_text(DUOS_PLAYED_FIXTURE, DUOS_PLAYED_HASH)
 }
 
 /// Replays a handicapped record (one line) and compares the hash its last step ends on with `pinned`: the hash,
@@ -389,6 +482,25 @@ fn check_stinkyscape() -> Result<String, String> {
     check_start_text("stinkyscape", STINKYSCAPE_FIXTURE, STINKYSCAPE_HASH, &["format"])
 }
 
+/// `check_start_text`, refusing a record that ends on none of `ENDINGS_TERMINAL_REASONS`.
+pub(crate) fn check_endings_text(text: &str, pinned: &str) -> Result<String, String> {
+    let game: Value = serde_json::from_str(text.trim())
+        .map_err(|error| format!("the endings fixture is not one golden record line: {error}"))?;
+    let reason = game["end"]["reason"].as_str().unwrap_or("none");
+    if !ENDINGS_TERMINAL_REASONS.contains(&reason) {
+        return Err(format!(
+            "the endings fixture does not end through the endings channel (it ends on {reason}, not one of {}): seed {}",
+            ENDINGS_TERMINAL_REASONS.join(", "),
+            game["seed"].as_str().unwrap_or("(no seed)")
+        ));
+    }
+    check_start_text("endings", text, pinned, &[])
+}
+
+fn check_endings() -> Result<String, String> {
+    check_endings_text(ENDINGS_FIXTURE, ENDINGS_HASH)
+}
+
 /// The start and format fixtures' outcomes, in the order `golden check` prints them.
 fn check_start_fixtures() -> [Result<String, String>; 7] {
     [
@@ -413,6 +525,21 @@ const START_FIXTURE_LABELS: [&str; 7] = [
     "stinkyscape",
 ];
 
+/// The fixtures folded after the start ones, by label.
+fn check_shape_fixtures() -> [(&'static str, Result<String, String>); 2] {
+    [("duos-played", check_duos_played()), ("endings", check_endings())]
+}
+
+/// Each `GameSetup::with_drawn_*` shape and the Duos wave, with the fixtures pinning it; acceptance's
+/// `every_gate_shape_holds_a_golden_fixture` holds it to the gate.
+#[cfg(test)]
+const GATE_SHAPE_FIXTURES: [(&str, &[&str]); 4] = [
+    ("start", &["dealt", "last-boards", "glitch-boards", "run-start"]),
+    ("format", &["core", "classic", "meditative", "stinkyscape"]),
+    ("endings", &["endings"]),
+    ("duos", &["duos", "duos-played"]),
+];
+
 /// Prints one fixture's line (`label: folds to {hash}` or `label: {message}`).
 fn report_fixture(label: &str, outcome: &Result<String, String>) {
     match outcome {
@@ -428,6 +555,12 @@ fn report_start_fixtures(starts: &[Result<String, String>; 7]) {
     }
 }
 
+fn report_shape_fixtures(shapes: &[(&str, Result<String, String>)]) {
+    for (label, outcome) in shapes {
+        report_fixture(label, outcome);
+    }
+}
+
 /// The first failed fixture's message, in the order given.
 fn first_failure<'a>(fixtures: &[&'a Result<String, String>]) -> Option<&'a str> {
     fixtures
@@ -436,7 +569,7 @@ fn first_failure<'a>(fixtures: &[&'a Result<String, String>]) -> Option<&'a str>
 }
 
 /// `golden check [--file <path> [--seed K]…]`, `golden record --seeds A..B [--force ids] [--start S]
-/// [--format F] --out <path>`.
+/// [--format F] [--endings] --out <path>`, `golden record --duos | --duos-seed K --out <path>`.
 #[derive(clap::Args)]
 pub struct Args {
     #[command(subcommand)]
@@ -445,18 +578,18 @@ pub struct Args {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Fold the hotseat, co-op, handicapped, run-start, dealt, last-boards, Glitch-boards, core, classic, meditative and stinkyscape fixtures; with --file, replay a recorded traces file too; exit 1 on a divergence.
+    /// Fold the hotseat, co-op, handicapped, run-start, dealt, last-boards, Glitch-boards, core, classic, meditative, stinkyscape, played co-op and endings fixtures; with --file, replay a recorded traces file too; exit 1 on a divergence.
     Check(CheckArgs),
     /// Retired with the 240 committed golden games (#2578).
     #[command(hide = true)]
     Bless(RetiredArgs),
-    /// Record golden seeds with cards forced into both decks, into another file.
+    /// Record golden seeds with cards forced into both decks, or a Duos record, into another file.
     Record(RecordArgs),
 }
 
 #[derive(clap::Args)]
 struct CheckArgs {
-    /// The traces to replay, as `golden record` writes them; without it, the hotseat, co-op, handicapped, run-start, dealt, last-boards, Glitch-boards, core, classic, meditative and stinkyscape fixtures alone.
+    /// The traces to replay, as `golden record` writes them; without it, the hotseat, co-op, handicapped, run-start, dealt, last-boards, Glitch-boards, core, classic, meditative, stinkyscape, played co-op and endings fixtures alone.
     #[arg(long, value_name = "PATH")]
     file: Option<PathBuf>,
     /// Replay only this seed (a record's number, as `golden record --seeds` writes it); repeatable; needs --file.
@@ -478,11 +611,18 @@ const BLESS_RETIRED: &str = "golden bless is retired with the 240 committed gold
 #[derive(clap::Args)]
 struct RecordArgs {
     /// The golden seeds to play, first..=last (each within 1–240).
-    #[arg(long, value_name = "A..B", required_unless_present = "duos")]
+    #[arg(long, value_name = "A..B", required_unless_present_any = ["duos", "duos_seed"])]
     seeds: Option<String>,
     /// Write the co-op fixture's pinned record (`tests/fixtures/duos-golden.json`).
     #[arg(long, conflicts_with_all = ["seeds", "force", "radiant", "core"])]
     duos: bool,
+    /// Play the Duos wave's seed K, decks dealt from Core cards alone.
+    #[arg(
+        long = "duos-seed",
+        value_name = "K",
+        conflicts_with_all = ["seeds", "duos", "force", "radiant", "core", "start", "format", "endings"]
+    )]
+    duos_seed: Option<u32>,
     /// Card ids to put into both decks; a token is forced through a card whose `refs` name it (R279).
     #[arg(long, value_name = "IDS", value_delimiter = ',')]
     force: Vec<String>,
@@ -500,6 +640,9 @@ struct RecordArgs {
     /// meditative or stinkyscape.
     #[arg(long, value_name = "FORMAT", value_parser = parse_format, conflicts_with = "duos")]
     format: Option<Format>,
+    /// Take the fuzz gate's endings channel in every game.
+    #[arg(long, conflicts_with = "duos")]
+    endings: bool,
     /// The file to write.
     #[arg(long, value_name = "PATH")]
     out: PathBuf,
@@ -626,9 +769,12 @@ fn run_check(args: &CheckArgs) -> Result<()> {
         report_fixture("run-start", &run_start);
         let starts = check_start_fixtures();
         report_start_fixtures(&starts);
+        let shapes = check_shape_fixtures();
+        report_shape_fixtures(&shapes);
         let all = [&hotseat, &duos, &handicap, &run_start]
             .into_iter()
             .chain(&starts)
+            .chain(shapes.iter().map(|(_, outcome)| outcome))
             .collect::<Vec<_>>();
         return match first_failure(&all) {
             Some(message) => bail!("{message}"),
@@ -717,14 +863,16 @@ fn run_check(args: &CheckArgs) -> Result<()> {
             check_handicap(),
             check_run_start(),
             check_start_fixtures(),
+            check_shape_fixtures(),
         )
     });
-    if let Some((hotseat, duos, handicap, run_start, starts)) = &fixtures {
+    if let Some((hotseat, duos, handicap, run_start, starts, shapes)) = &fixtures {
         report_fixture("hotseat", hotseat);
         report_fixture("duos", duos);
         report_fixture("handicap", handicap);
         report_fixture("run-start", run_start);
         report_start_fixtures(starts);
+        report_shape_fixtures(shapes);
     }
     println!(
         "golden check: {} of {games} games replayed identically ({steps} steps), {} diverged",
@@ -738,11 +886,12 @@ fn run_check(args: &CheckArgs) -> Result<()> {
             failures.len()
         );
     }
-    if let Some((hotseat, duos, handicap, run_start, starts)) = &fixtures
+    if let Some((hotseat, duos, handicap, run_start, starts, shapes)) = &fixtures
         && let Some(message) = first_failure(
             &[hotseat, duos, handicap, run_start]
                 .into_iter()
                 .chain(starts)
+                .chain(shapes.iter().map(|(_, outcome)| outcome))
                 .collect::<Vec<_>>(),
         )
     {
@@ -766,6 +915,8 @@ pub(crate) struct GameSpec {
     pub(crate) policy: String,
     /// R265: picks which seat answers first while both mulligans are open.
     pub(crate) order: String,
+    /// The endings channel's stream, if any.
+    pub(crate) endings: Option<String>,
 }
 
 /// §13.1: seed k's game, dealt as the fuzz file that owns k deals it, from the shipped sets alone (R1420).
@@ -789,6 +940,7 @@ fn spec_for_seed_from(k: u32, fuzz_pool: &[String], handicap_pool: &[String]) ->
             format: None,
             policy: format!("jackioh-fuzz-handicap-policy-{k}"),
             order: format!("jackioh-fuzz-handicap-policy-order-{k}"),
+            endings: None,
         });
     }
     if (PLAIN_FIRST..=PLAIN_LAST).contains(&k) {
@@ -803,6 +955,7 @@ fn spec_for_seed_from(k: u32, fuzz_pool: &[String], handicap_pool: &[String]) ->
             format: None,
             policy: format!("jackioh-fuzz-policy-{k}"),
             order: format!("jackioh-fuzz-policy-order-{k}"),
+            endings: None,
         });
     }
     bail!("{}", not_a_golden_seed(k))
@@ -815,14 +968,16 @@ fn not_a_golden_seed(k: u32) -> String {
     )
 }
 
-/// What `--start` and `--format` set a game up with (#7332): the gate's start kind, forced, and a format.
+/// What `--start`, `--format` and `--endings` set a game up with (#7332, #8559).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) struct Start {
     pub(crate) kind: StartKind,
     pub(crate) format: Option<Format>,
+    pub(crate) endings: bool,
 }
 
 impl Start {
+    /// Dealt as `spec_for_seed_from` deals: the channel does not change the deal.
     pub(crate) fn is_plain(self) -> bool {
         self.kind == StartKind::Plain && self.format.is_none()
     }
@@ -851,11 +1006,12 @@ fn spec_for_start_with(
 ) -> Result<GameSpec> {
     let (fuzz_pool, handicap_pool) = pools;
     let plain = spec_for_seed_from(k, fuzz_pool, handicap_pool)?;
-    if start.is_plain() {
-        return Ok(plain);
-    }
     let handicapped = (HANDICAP_FIRST..=HANDICAP_LAST).contains(&k);
     let setup = GameSetup::pinned(k, handicapped, start.kind, start.format);
+    let endings = start.endings.then(|| setup.stream("endings-steps-"));
+    if start.is_plain() {
+        return Ok(GameSpec { endings, ..plain });
+    }
     let decks = setup.decks_from(forced, (fuzz_pool, handicap_pool));
     if decks.0.is_empty() || decks.1.is_empty() {
         bail!(
@@ -878,6 +1034,7 @@ fn spec_for_start_with(
         format: options.format,
         policy: plain.policy,
         order: plain.order,
+        endings,
     })
 }
 
@@ -962,28 +1119,45 @@ fn record_game(spec: GameSpec, steer: &[String]) -> Result<GameLine> {
 
     let mut policy = Rng::new(&spec.policy, 0);
     let mut order = Rng::new(&spec.order, 0);
+    let mut endings = spec.endings.as_deref().map(|stream| Rng::new(stream, 0));
     let mut steps: Vec<StepLine> = Vec::new();
 
     while state.result.is_none() && steps.len() < STEP_CAP {
         let n = steps.len();
         let player = actor_of(&state, &mut order);
+        let sent = endings
+            .as_mut()
+            .and_then(|rng| endings_action(&state, player, rng));
+        let from_channel = sent.is_some();
+        let (player, chosen) = match sent {
+            Some(sent) => sent,
+            None => {
+                let chosen = steered_action(&state, player, steer)
+                    .or_else(|| choose_action(&state, player, &mut policy))
+                    .ok_or_else(|| {
+                        anyhow!(
+                            "{} step {n}: no legal action for {player} while the game is live (turn {}): R82 \
+                             auto-ends a turn with nothing left to do, so this is a stall",
+                            spec.seed,
+                            state.turn
+                        )
+                    })?;
+                (player, chosen)
+            }
+        };
+        // The acting seat's, which the channel may switch.
         let l = fnv1a32_utf16(&legal_text(&state, player));
-        let chosen = steered_action(&state, player, steer)
-            .or_else(|| choose_action(&state, player, &mut policy))
-            .ok_or_else(|| {
-            anyhow!(
-                "{} step {n}: no legal action for {player} while the game is live (turn {}): R82 auto-ends \
-                 a turn with nothing left to do, so this is a stall",
-                spec.seed,
-                state.turn
-            )
-        })?;
         let action = Action::new(chosen, player, format!("golden-{n}"));
         let result = reduce(&state, &action);
         if let Some(error) = result.error {
             bail!(
-                "{} step {n}: legalActions offered \"{}\" but reduce refused it: {error}",
+                "{} step {n}: {} \"{}\" but reduce refused it: {error}",
                 spec.seed,
+                if from_channel {
+                    "the endings channel sent"
+                } else {
+                    "legalActions offered"
+                },
                 action.action_type()
             );
         }
@@ -1271,18 +1445,90 @@ fn run_record_duos(out: &Path) -> Result<()> {
     Ok(())
 }
 
+/// Core decks, one shuffle per duel, each seat its handicap's size (R184): one four-seat shuffle cannot fill
+/// an AI team's larger decks from Core.
+fn duos_core_decks(seed: u32, handicaps: &DuosHandicaps) -> Result<DuosDecks> {
+    let pool = core_only(&SHIPPED_FUZZ_POOL);
+    let mut decks = DuosDecks::default();
+    for duel in 0..DUOS_DUELS {
+        let mut rng = Rng::new(&format!("{DUOS_PLAYED_DECKS_STREAM}{seed}-duel{duel}"), 0);
+        let mut shuffled = rng.shuffle(pool.as_slice()).into_iter();
+        for player in PLAYER_IDS {
+            let seat = DuosSeat::of(duel, player);
+            let size = handicaps
+                .get(seat)
+                .map_or(DECK_SIZE, |handicap| handicap.deck_size);
+            let size = usize::try_from(size).context("a negative deck size")?;
+            let deck = deal_deck(&mut shuffled, size);
+            if deck.len() < size {
+                bail!(
+                    "duos seed {seed}: {} Core cards do not deal {seat} a deck of {size} beside its duel's other seat",
+                    pool.len()
+                );
+            }
+            match seat {
+                DuosSeat::A1 => decks.a1 = deck,
+                DuosSeat::A2 => decks.a2 = deck,
+                DuosSeat::B1 => decks.b1 = deck,
+                DuosSeat::B2 => decks.b2 = deck,
+            }
+        }
+    }
+    Ok(decks)
+}
+
+/// The Duos wave's seed `seed` on `duos_core_decks`, played by `play_duos_policy`.
+pub(crate) fn duos_played_record(seed: u32) -> Result<DuosReplayInput> {
+    let mut options = duos_options_dealt(seed, |_| DuosDecks::default());
+    options.decks = duos_core_decks(seed, &options.handicaps.clone().unwrap_or_default())?;
+    let log = play_duos_policy(seed, &options, DUOS_PLAYED_NONCE_PREFIX)
+        .map_err(|error| anyhow!("duos seed {seed}: {error}"))?;
+    Ok(DuosReplayInput { options, log })
+}
+
+/// `golden record --duos-seed K`, as `run_record_duos` writes.
+fn run_record_duos_seed(seed: u32, out: &Path) -> Result<()> {
+    let record = duos_played_record(seed)?;
+    let folded = duos_fold(&record);
+    if let Some(step) = folded.refused_at {
+        let action = serde_json::to_string(&record.log[step]).unwrap_or_default();
+        bail!(
+            "duos seed {seed}'s record refuses an action on its fold: step {step} action {action}; nothing written"
+        );
+    }
+    let mut text = serde_json::to_string(&record).context("serializing the co-op record")?;
+    text.push('\n');
+    fs::write(out, text).with_context(|| format!("writing {}", out.display()))?;
+    println!(
+        "golden record: wrote duos seed {seed}'s played record ({} actions, folds to {}) to {}",
+        record.log.len(),
+        folded.hash,
+        out.display()
+    );
+    if seed == DUOS_PLAYED_SEED && folded.hash != DUOS_PLAYED_HASH {
+        println!(
+            "note: DUOS_PLAYED_HASH is {DUOS_PLAYED_HASH}; refresh it in golden.rs if this change is deliberate"
+        );
+    }
+    Ok(())
+}
+
 fn run_record(args: &RecordArgs) -> Result<()> {
     if args.duos {
         return run_record_duos(&args.out);
     }
+    if let Some(seed) = args.duos_seed {
+        return run_record_duos_seed(seed, &args.out);
+    }
     let range = args
         .seeds
         .as_deref()
-        .context("golden record needs --seeds A..B or --duos")?;
+        .context("golden record needs --seeds A..B, --duos or --duos-seed K")?;
     let seeds = parse_seed_range(range)?;
     let start = Start {
         kind: args.start.unwrap_or_default(),
         format: args.format,
+        endings: args.endings,
     };
     let recorded = record_seeds_with(
         &seeds,
@@ -1336,7 +1582,7 @@ mod tests {
     }
 
     /// #7130: a no-file fixture that answers a pick from a random pool is moved by the next card that joins the
-    /// pool in any set (R380), whatever its decks hold. Folding all eleven with every pool rotated, as the pool
+    /// pool in any set (R380), whatever its decks hold. Folding all thirteen with every pool rotated, as the pool
     /// probe does, holds them to records that no such card moves, in every pull request.
     #[test]
     fn every_no_file_fixture_folds_to_its_pinned_hash_with_every_pool_rotated() {
@@ -1355,6 +1601,8 @@ mod tests {
         assert_eq!(check_classic(), Ok(CLASSIC_HASH.to_string()));
         assert_eq!(check_meditative(), Ok(MEDITATIVE_HASH.to_string()));
         assert_eq!(check_stinkyscape(), Ok(STINKYSCAPE_HASH.to_string()));
+        assert_eq!(check_duos_played(), Ok(DUOS_PLAYED_HASH.to_string()));
+        assert_eq!(check_endings(), Ok(ENDINGS_HASH.to_string()));
     }
 
     #[test]
@@ -1393,6 +1641,230 @@ mod tests {
             assert!(deck.iter().all(|id| id.starts_with("core-")), "{deck:?}");
         }
         assert!(game.log.len() <= 30, "{} actions", game.log.len());
+    }
+
+    #[test]
+    fn the_played_duos_fixture_folds_to_its_pinned_hash() {
+        register_all();
+        assert_eq!(check_duos_played(), Ok(DUOS_PLAYED_HASH.to_string()));
+    }
+
+    #[test]
+    fn played_duos_fixture_is_core_dealt_hard_tier_and_plays_cards() {
+        use jackioh_engine::{AI_DIFFICULTY, Difficulty, duos_ai_team};
+        let game: DuosReplayInput = serde_json::from_str(DUOS_PLAYED_FIXTURE).expect("the fixture");
+        let options = &game.options;
+        assert_eq!(options.seed, format!("jackioh-duos-fuzz-{DUOS_PLAYED_SEED}"));
+        let teams = options.teams.as_ref().expect("team rules");
+        assert_eq!(teams.a, DUOS_HUMAN_TEAM);
+        assert_eq!(teams.b, duos_ai_team(Difficulty::Hard));
+        let handicaps = options.handicaps.as_ref().expect("handicaps");
+        let hard = AI_DIFFICULTY[Difficulty::Hard];
+        assert_eq!((handicaps.a1, handicaps.a2), (None, None));
+        assert_eq!((handicaps.b1, handicaps.b2), (Some(hard), Some(hard)));
+        for seat in [DuosSeat::A1, DuosSeat::A2, DuosSeat::B1, DuosSeat::B2] {
+            let deck = options.decks.of(seat);
+            let size = handicaps
+                .get(seat)
+                .map_or(DECK_SIZE, |handicap| handicap.deck_size);
+            assert_eq!(deck.len(), usize::try_from(size).unwrap(), "{seat}");
+            assert!(deck.iter().all(|id| id.starts_with("core-")), "{seat}: {deck:?}");
+        }
+        assert_eq!(played_duos_gap(&game), None);
+        let answered = game.log.iter().any(|action| {
+            matches!(
+                action.body,
+                DuosActionBody::Duel {
+                    body: ActionBody::Answer { .. }
+                }
+            )
+        });
+        assert!(answered, "the played record answers no prompt");
+        assert!(
+            game.log
+                .iter()
+                .all(|action| action.nonce.starts_with(DUOS_PLAYED_NONCE_PREFIX)),
+            "a nonce outside {DUOS_PLAYED_NONCE_PREFIX}"
+        );
+    }
+
+    #[test]
+    fn played_duos_core_decks_fill_each_seat_with_no_card_twice_in_a_duel() {
+        use jackioh_engine::{AI_DIFFICULTY, Difficulty};
+        register_all();
+        let hard = AI_DIFFICULTY[Difficulty::Hard];
+        let handicaps = DuosHandicaps {
+            b1: Some(hard),
+            b2: Some(hard),
+            ..DuosHandicaps::default()
+        };
+        let decks = duos_core_decks(DUOS_PLAYED_SEED, &handicaps).expect("Core deals both duels");
+        let size = usize::try_from(hard.deck_size).unwrap();
+        assert!(size > usize::try_from(DECK_SIZE).unwrap());
+        for (team_a, team_b) in [(&decks.a1, &decks.b1), (&decks.a2, &decks.b2)] {
+            assert_eq!(team_a.len(), usize::try_from(DECK_SIZE).unwrap());
+            assert_eq!(team_b.len(), size);
+            assert!(
+                team_a.iter().all(|id| !team_b.contains(id)),
+                "{team_a:?} {team_b:?}"
+            );
+        }
+        let four_seats = 2 * usize::try_from(DECK_SIZE).unwrap() + 2 * size;
+        assert!(core_only(&SHIPPED_FUZZ_POOL).len() < four_seats);
+    }
+
+    #[test]
+    fn played_duos_doctored_hash_is_named_with_seed_and_both_hashes() {
+        register_all();
+        let error = check_duos_played_text(DUOS_PLAYED_FIXTURE, "00000000").unwrap_err();
+        assert!(
+            error.contains(&format!("seed jackioh-duos-fuzz-{DUOS_PLAYED_SEED}")),
+            "{error}"
+        );
+        assert!(error.contains(DUOS_PLAYED_HASH), "{error}");
+        assert!(error.contains("not 00000000"), "{error}");
+        assert!(error.contains("played co-op fixture"), "{error}");
+    }
+
+    #[test]
+    fn played_duos_refused_action_is_named_with_seed_step_and_action() {
+        register_all();
+        let mut game: DuosReplayInput = serde_json::from_str(DUOS_PLAYED_FIXTURE).expect("the fixture");
+        // An action after the game's end: the fold refuses it.
+        let mut late = game.log[game.log.len() - 1].clone();
+        late.nonce = "doctored".into();
+        let step = game.log.len();
+        game.log.push(late.clone());
+        let text = serde_json::to_string(&game).expect("the doctored game");
+        let error = check_duos_played_text(&text, DUOS_PLAYED_HASH).unwrap_err();
+        assert!(
+            error.contains(&format!("seed jackioh-duos-fuzz-{DUOS_PLAYED_SEED}")),
+            "{error}"
+        );
+        assert!(error.contains(&format!("step {step}")), "{error}");
+        assert!(
+            error.contains(&serde_json::to_string(&late).expect("the action")),
+            "{error}"
+        );
+    }
+
+    #[test]
+    fn a_human_rules_or_unplayed_duos_record_is_refused_by_the_played_check() {
+        register_all();
+        let error = check_duos_played_text(DUOS_FIXTURE, DUOS_HASH).unwrap_err();
+        assert!(error.contains("humans' rules"), "{error}");
+        assert!(error.contains("seed golden-duos-1"), "{error}");
+        let played: DuosReplayInput = serde_json::from_str(DUOS_PLAYED_FIXTURE).expect("the fixture");
+        let mut unhandicapped = played.clone();
+        unhandicapped.options.handicaps = None;
+        assert_eq!(
+            played_duos_gap(&unhandicapped),
+            Some("team B's seats carry no AI handicap")
+        );
+        let mut unplayed = played.clone();
+        unplayed.log.retain(|action| {
+            !matches!(
+                action.body,
+                DuosActionBody::Duel {
+                    body: ActionBody::Play { .. }
+                }
+            )
+        });
+        assert_eq!(played_duos_gap(&unplayed), Some("no card is played"));
+        let mut unpassed = played;
+        unpassed
+            .log
+            .retain(|action| !matches!(action.body, DuosActionBody::Pass { .. }));
+        assert_eq!(played_duos_gap(&unpassed), Some("no seat passes"));
+    }
+
+    #[test]
+    fn endings_fixture_ends_through_the_channel_on_its_pinned_hash() {
+        register_all();
+        assert_eq!(check_endings(), Ok(ENDINGS_HASH.to_string()));
+        let game: Value = serde_json::from_str(ENDINGS_FIXTURE.trim()).expect("the fixture");
+        assert_eq!(
+            game["seed"].as_str(),
+            Some(format!("jackioh-fuzz-{ENDINGS_FIXTURE_SEED}").as_str())
+        );
+        let reason = game["end"]["reason"].as_str().unwrap_or_default();
+        assert!(ENDINGS_TERMINAL_REASONS.contains(&reason), "{reason}");
+        let args = game["args"].as_object().expect("args");
+        let mut keys: Vec<&str> = args.keys().map(String::as_str).collect();
+        keys.sort_unstable();
+        assert_eq!(keys, ["decks", "handicaps", "seed"]);
+    }
+
+    #[test]
+    fn endings_doctored_end_hash_is_named_with_seed_and_both_hashes() {
+        register_all();
+        let error = check_endings_text(ENDINGS_FIXTURE, "00000000").unwrap_err();
+        assert!(
+            error.contains(&format!("seed jackioh-fuzz-{ENDINGS_FIXTURE_SEED}")),
+            "{error}"
+        );
+        assert!(
+            error.contains(&format!("ends on {ENDINGS_HASH}, not 00000000")),
+            "{error}"
+        );
+    }
+
+    #[test]
+    fn a_record_that_does_not_end_through_the_channel_is_refused_by_the_endings_check() {
+        register_all();
+        let error = check_endings_text(DEALT_FIXTURE, DEALT_HASH).unwrap_err();
+        assert!(
+            error.contains("does not end through the endings channel"),
+            "{error}"
+        );
+        assert!(error.contains("seed jackioh-fuzz-"), "{error}");
+    }
+
+    #[test]
+    fn endings_takes_the_gate_stream_and_leaves_the_deal_alone() {
+        register_all();
+        let endings = Start {
+            endings: true,
+            ..Start::default()
+        };
+        for (k, stream) in [
+            (7, "jackioh-fuzz-endings-steps-7"),
+            (224, "jackioh-fuzz-handicap-endings-steps-224"),
+        ] {
+            let plain =
+                spec_for_start_from(k, Start::default(), 0, &SHIPPED_FUZZ_POOL, &SHIPPED_HANDICAP_POOL)
+                    .expect("plain");
+            let channel = spec_for_start_from(k, endings, 0, &SHIPPED_FUZZ_POOL, &SHIPPED_HANDICAP_POOL)
+                .expect("endings");
+            assert_eq!(plain.endings, None);
+            assert_eq!(channel.endings.as_deref(), Some(stream));
+            assert_eq!(
+                (&channel.seed, &channel.decks, &channel.policy, &channel.order),
+                (&plain.seed, &plain.decks, &plain.policy, &plain.order)
+            );
+            assert_eq!(channel.handicaps, plain.handicaps);
+        }
+    }
+
+    #[test]
+    fn every_gate_shape_label_is_a_fixture_golden_check_folds() {
+        register_all();
+        let mut folded: Vec<(&str, Result<String, String>)> =
+            vec![("duos", check_duos()), ("run-start", check_run_start())];
+        folded.extend(START_FIXTURE_LABELS.into_iter().zip(check_start_fixtures()));
+        folded.extend(check_shape_fixtures());
+        for (shape, labels) in GATE_SHAPE_FIXTURES {
+            for label in labels {
+                let outcome = folded
+                    .iter()
+                    .find(|(name, _)| name == label)
+                    .map(|(_, outcome)| outcome);
+                assert!(
+                    matches!(outcome, Some(Ok(_))),
+                    "shape {shape}: fixture {label} is not one golden check folds clean: {outcome:?}"
+                );
+            }
+        }
     }
 
     #[test]
@@ -1648,7 +2120,11 @@ mod tests {
                 StartKind::GlitchBoards,
                 StartKind::Run,
             ] {
-                let start = Start { kind, format: None };
+                let start = Start {
+                    kind,
+                    format: None,
+                    endings: false,
+                };
                 let spec = spec_for_start_from(k, start, 0, fuzz, handicap).unwrap();
                 assert_eq!(
                     (&spec.seed, &spec.policy, &spec.order),
@@ -1681,6 +2157,7 @@ mod tests {
         let format = |format| Start {
             kind: StartKind::Plain,
             format: Some(format),
+            endings: false,
         };
         let spec = spec_for_start_from(
             5,

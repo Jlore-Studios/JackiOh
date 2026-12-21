@@ -17,18 +17,19 @@
 //
 // The toggle is a button of the control bar (Board.tsx, #2645), which owns whether the panel is open.
 
-import { useCallback, useId, useRef, useState, type ReactElement } from "react";
+import { useCallback, useId, useMemo, useRef, useState, type ReactElement } from "react";
 
 import type { ActionBody, CardDef, MarketOfferView, PlayerView } from "@jackioh/shared";
 
 import { chineseName, drawnInChinese } from "../cards/chinese.ts";
-import { CardFace, faceModel, upgradeLines, useInspectTrigger } from "../cards/index.ts";
+import { CardFace, upgradeLines, useInspectTrigger } from "../cards/index.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { BackLayer } from "../net/backLayers.ts";
 import { useCardInfo } from "./catalog.ts";
 import { GLITCH_DEF_ID } from "../wire/engineConfig.ts";
 import { testid } from "./contract.ts";
-import { liveFace } from "./faces.ts";
+import { faceModelIn, liveFace, sameFaceInfo, useFaceModel } from "./faces.ts";
+import { useKept } from "./useKept.ts";
 import "./market.css";
 
 type MarketplaceProps = {
@@ -71,13 +72,28 @@ function BuffLines(props: { offer: MarketOfferView }): ReactElement | null {
  * the long-press sheet, so a lot can be read before it is bought; "Buy" is its own button, so a greyed
  * one never stops the face from being read.
  */
+/**
+ * R8190004: the Glitch over a glitched lot, at the view's price. A child of its own so its face is
+ * built only where the lot is glitched (#8678): a non-glitched offer crosses no glitch face.
+ */
+function GlitchFace({ offer }: { offer: number }) {
+  const glitch = useCardInfo(GLITCH_DEF_ID, false);
+  const face = useFaceModel({ defId: GLITCH_DEF_ID, def: glitch.def, name: glitch.name, radiant: false, chinese: false, inPlay: {} });
+  return (
+    <span className="market-glitch" data-testid={testid.marketGlitch(offer)} aria-hidden="true">
+      <CardFace face={face} layout="full" eagerArt />
+    </span>
+  );
+}
+
 function Offer(props: {
   view: PlayerView;
   offer: MarketOfferView;
   listed: MarketBuy | undefined;
   onAction: (action: ActionBody) => void;
 }) {
-  useLocale();
+  // A language change rebuilds the face, as CardFace's labels redraw (R711000).
+  const locale = useLocale();
   const { view, offer, listed } = props;
   // R3768000: the view a greyed "Buy" was pressed on. Only the press is kept, never the words: the reason
   // is read off the offer of the same view as the line draws, so the next view (a new object) drops the
@@ -85,14 +101,22 @@ function Offer(props: {
   const [pressedOn, setPressedOn] = useState<PlayerView | null>(null);
   const radiant = offer.radiant === true;
   const info = useCardInfo(offer.defId, radiant);
+  // #8678: the offer's face memoized on what it draws, as the prompt's options are (Prompt.tsx,
+  // #4511): a re-render that leaves the offer unchanged builds no face. The memo takes exactly one
+  // path — a Buffed offer's live card or any other offer's printed face — so the other path never
+  // crosses. `info` is a fresh object per render, so it keeps one identity while its `def`/`name`
+  // do not change, and `offer.card` keeps the view's own identity while the view does.
+  const kept = useKept(info, sameFaceInfo);
   // R7580003: a Buffed offer's card as its buy adds it, the Buffs on it; any other offer's printed face.
-  const face =
-    offer.card === undefined
-      ? faceModel({ defId: offer.defId, def: info.def, name: info.name, radiant, chinese: false, inPlay: {} })
-      : liveFace(info, offer.card, { inHand: true });
+  const face = useMemo(
+    () =>
+      offer.card === undefined
+        ? faceModelIn({ defId: offer.defId, def: kept.def, name: kept.name, radiant, chinese: false, inPlay: {} }, locale)
+        : liveFace(kept, offer.card, { inHand: true }, locale),
+    [kept, offer.card, offer.defId, radiant, locale],
+  );
   const glitched = offer.glitch === true;
   const glitch = useCardInfo(GLITCH_DEF_ID, false);
-  const glitchFace = faceModel({ defId: GLITCH_DEF_ID, def: glitch.def, name: glitch.name, radiant: false, chinese: false, inPlay: {} });
   const name = glitched ? readerName(GLITCH_DEF_ID, glitch.name, glitch.def) : readerName(offer.defId, info.name, info.def);
   // Lines of code is a hidden stat in matches.
   const inspect = useInspectTrigger({ key: `marketplace-offer-${String(offer.offer)}`, face }, { prefer: "above", showLoc: false });
@@ -106,11 +130,7 @@ function Offer(props: {
       <span className="marketplace-face" {...inspect.handlers}>
         <CardFace face={face} layout="full" eagerArt fetchPriority="high" />
       </span>
-      {glitched ? (
-        <span className="market-glitch" data-testid={testid.marketGlitch(offer.offer)} aria-hidden="true">
-          <CardFace face={glitchFace} layout="full" eagerArt />
-        </span>
-      ) : null}
+      {glitched ? <GlitchFace offer={offer.offer} /> : null}
       {inspect.overlay}
       <span className="market-caption">{name}</span>
       <span className="market-price">{t("{n} Credits", { n: formatNumber(offer.price) })}</span>

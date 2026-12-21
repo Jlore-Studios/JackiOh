@@ -577,7 +577,7 @@ describe("R2784000 #2792 the /dev/fx gallery and sub-look", () => {
       const game = screen.getByTestId("game");
       fireEvent.click(screen.getByTestId(fxGalleryTestid.playSetPiece));
       expect(game).toHaveAttribute("data-set-piece", GALLERY_SET_PIECE);
-      expect(screen.getByTestId("set-piece-skip")).toHaveTextContent("Tap to skip");
+      expect(screen.getByTestId("set-piece-skip")).toHaveTextContent("Tap or press Space to skip");
       fireEvent.click(game);
       expect(game).not.toHaveAttribute("data-set-piece");
       expect(screen.queryByTestId("set-piece-skip")).toBeNull();

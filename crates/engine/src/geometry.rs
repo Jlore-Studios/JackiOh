@@ -326,41 +326,45 @@ fn pull_order(hole: i32) -> Vec<i32> {
     lanes
 }
 
-/// R3554001, R5865990: lift `from`'s pile whole and set it down in `to`, its carried Unit kept; false if empty.
+/// R3554001, R5865990: lift `from`'s pile whole and set it down in `to`, its carried Unit kept; false, and
+/// nothing moved, if empty or if a card of it cannot land there (a wide or GIGA one beneath its top, #8559).
 pub(crate) fn move_pile(state: &mut GameState, from: ZoneSlot, to: &ZoneSlot) -> bool {
     let contents = crate::zones::zone_contents(state, from);
     let carried = crate::zones::carried_at(state, from).map(|unit| unit.id.clone());
     if contents.is_empty() {
         return false;
     }
+    let mut moved = state.clone();
     for card in &contents {
         let options = crate::zones::RemoveFromFieldOptions {
             with_pile: Some(true),
         };
-        crate::zones::remove_from_field(state, card, options);
+        crate::zones::remove_from_field(&mut moved, card, options);
     }
-    place_contents(state, &contents, carried.as_deref(), to);
+    if !place_contents(&mut moved, &contents, carried.as_deref(), to) {
+        return false;
+    }
+    *state = moved;
     true
 }
 
-/// Set a moved pile down bottom-up, as `rotation::rotate_rings` does.
-fn place_contents(state: &mut GameState, cards: &[CardInstance], carried: Option<&str>, to: &ZoneSlot) {
-    for (placed, card) in cards.iter().rev().enumerate() {
+/// Set a moved pile down bottom-up, as `rotation::rotate_rings` does; false at the first card that cannot land.
+fn place_contents(
+    state: &mut GameState,
+    cards: &[CardInstance],
+    carried: Option<&str>,
+    to: &ZoneSlot,
+) -> bool {
+    cards.iter().rev().enumerate().all(|(placed, card)| {
         let options = crate::zones::PlaceOnFieldOptions {
             stack: Some(placed > 0),
         };
-        let landed = if carried == Some(card.id.as_str()) {
+        if carried == Some(card.id.as_str()) {
             crate::zones::place_on_field(state, &mut card.clone(), to, options)
         } else {
             crate::zones::place_standing_on_field(state, &mut card.clone(), to, options)
-        };
-        if !landed {
-            panic!(
-                "R3554001: the pull could not place {} in {} {} {}",
-                card.id, to.player, to.row, to.lane
-            );
         }
-    }
+    })
 }
 
 /// R3554001: at `player`'s turn start, unless the hole pulls at turn end (`pull_at_turn_end`).

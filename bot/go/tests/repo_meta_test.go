@@ -361,7 +361,7 @@ func TestRepoMeta_EveryLabelInUseIsOnTheList(t *testing.T) {
 	assertEqual(t, named[:4], []string{"patch", "major version", "architecture", "night bot"})
 	used := setOf(named...)
 	for _, group := range [][]string{dashboard.Labels, disk.Labels, triage.TypeLabels,
-		{config.LabelHuman, config.LabelReady}, config.DifficultyLabels.Keys(),
+		{config.LabelHuman}, config.DifficultyLabels.Keys(),
 		{config.LabelPriorityHigh, config.LabelPriorityMedium, config.LabelPriorityLow}} {
 		for _, name := range group {
 			used[name] = true

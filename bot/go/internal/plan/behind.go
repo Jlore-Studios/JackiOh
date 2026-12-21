@@ -69,15 +69,14 @@ func (x *aheadWork) of(ctx *hctx.Context, state *pyjson.Object, lanes *Lanes) []
 }
 
 // WorkAhead is the work a build about to start could collide with: every open bot pull request into the
-// default branch, but one a person merges (`queue.PersonMerges`, which no other waits behind either) and one
-// handed to a person (`queue.ArchivedOf`), and every item a run is building now (`lanes`) for a pull request of
+// default branch, but one handed to a person (`queue.ArchivedOf`), and every item a run is building now (`lanes`) for a pull request of
 // its own. It raises what GitHub raises: a plan that cannot read them holds nothing.
 func WorkAhead(ctx *hctx.Context, state *pyjson.Object, lanes *Lanes) []Ahead {
 	found := []Ahead{}
 	for _, pull := range ctx.GH.ListPulls("open", "", AheadPulls) {
 		number := py.MustInt(py.Or(pull.Get("number"), 0))
 		names := queue.LabelNames(pull)
-		if number == 0 || !names[config.LabelPR] || queue.PersonMerges(names) ||
+		if number == 0 || !names[config.LabelPR] ||
 			!pyjson.Equal(pull.Obj("base").Get("ref"), ctx.Cfg.DefaultBranch) ||
 			queue.ArchivedOf(recordOf(state, strconv.Itoa(number))) != nil {
 			continue

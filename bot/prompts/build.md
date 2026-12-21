@@ -1,4 +1,4 @@
-<!-- version: 3 -->
+<!-- version: 4 -->
 # Build issue #$number
 
 You are the builder for issue #$number of `$repo`, on branch `$branch` (base `$base`).
@@ -51,6 +51,12 @@ issue up again in a fresh session to carry that answer out. If no trusted person
 they build your suggestion instead, and each other option becomes an issue of its own for a person
 to approve. Leave `suggestion` out only when no option keeps within the issue's limits; then it
 waits for a person.
+
+Where the decision judge is on (`decision_judge` in the bot's config), it answers at once
+instead of a person, choosing among your options by how maintainers decided questions like it, and
+the same lane carries its choice out; a person may still overrule it. So number every way you see,
+and let each option and its trade-off stand on their own: the judge reads them, your problem and past
+decisions, not your session. A stop only a person can act on (below) never goes to the judge.
 
 or, when nobody but a person can do it (a change under `.github/`, `.harness/`, `.squishy/` or
 `bot/`, which the harness puts back; a secret or a token; a setting in a dashboard, such as

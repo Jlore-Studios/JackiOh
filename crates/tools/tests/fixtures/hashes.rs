@@ -43,3 +43,15 @@ pub const MEDITATIVE_HASH: &str = "a0e27efa";
 
 /// The state hash the Stinkyscape-format record ends on.
 pub const STINKYSCAPE_HASH: &str = "dc620d32";
+
+/// The Duos wave's seed the played co-op record plays (`DUOS_PLAYED_SEED` in the bin, #8559).
+pub const DUOS_PLAYED_SEED: &str = "38";
+
+/// The `duos_hash` the played co-op record folds to.
+pub const DUOS_PLAYED_HASH: &str = "5c739577";
+
+/// The endings-channel record's golden seed (`ENDINGS_FIXTURE_SEED` in the bin, #8559).
+pub const ENDINGS_SEED: &str = "166";
+
+/// The state hash the endings-channel record ends on.
+pub const ENDINGS_HASH: &str = "f68c17df";

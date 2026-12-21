@@ -163,17 +163,28 @@ export function hasFace(defId: string): boolean {
   return defId !== HIDDEN_CARD && defId !== "";
 }
 
-export function listedFace(lookup: CardLookup | null, view: PlayerView, card: CardView): FaceModel | null {
+export function listedFace(
+  lookup: CardLookup | null,
+  view: PlayerView,
+  card: CardView,
+  /** The reader's language (R711000); the ambient one when the caller leaves it out, as `faceModel` reads it. */
+  locale: Locale = getLocale(),
+): FaceModel | null {
   if (!hasFace(card.defId)) return null;
   const info = infoFor(lookup, view, card.defId, card.radiant);
   const type = backrowType(card);
   const fieldPower = matchCardsOf(view).powers.get(card.instanceId);
   const copied = copiedDefOf(lookup, view, card);
-  return liveFace(info, card, {
-    ...(type === undefined ? {} : { type }),
-    ...(fieldPower === undefined ? {} : { fieldPower }),
-    ...(copied === undefined ? {} : { copied }),
-  });
+  return liveFace(
+    info,
+    card,
+    {
+      ...(type === undefined ? {} : { type }),
+      ...(fieldPower === undefined ? {} : { fieldPower }),
+      ...(copied === undefined ? {} : { copied }),
+    },
+    locale,
+  );
 }
 
 function copiedDefOf(lookup: CardLookup | null, view: PlayerView, card: CardView): CardDef | undefined {
@@ -195,20 +206,29 @@ export type NamedCard = {
  * drawn as it stands there (`listedFace`); one it no longer lists is its definition as the game shows it,
  * at `cost` when one is given.
  */
-export function namedFace(lookup: CardLookup | null, view: PlayerView, named: NamedCard): FaceModel | null {
+export function namedFace(
+  lookup: CardLookup | null,
+  view: PlayerView,
+  named: NamedCard,
+  /** The reader's language (R711000); the ambient one when the caller leaves it out, as `faceModel` reads it. */
+  locale: Locale = getLocale(),
+): FaceModel | null {
   if (!hasFace(named.defId)) return null;
   const listed = named.instanceId === undefined ? null : cardInView(view, named.instanceId);
-  if (listed !== null && listed.defId === named.defId) return listedFace(lookup, view, listed);
+  if (listed !== null && listed.defId === named.defId) return listedFace(lookup, view, listed, locale);
   const info = infoFor(lookup, view, named.defId, named.radiant);
-  return faceModel({
-    defId: named.defId,
-    def: info.def,
-    name: info.name,
-    type: info.type,
-    radiant: named.radiant,
-    ...(named.cost === undefined ? {} : { liveCost: named.cost }),
-    inPlay: {},
-  });
+  return faceModel(
+    {
+      defId: named.defId,
+      def: info.def,
+      name: info.name,
+      type: info.type,
+      radiant: named.radiant,
+      ...(named.cost === undefined ? {} : { liveCost: named.cost }),
+      inPlay: {},
+    },
+    locale,
+  );
 }
 
 /**

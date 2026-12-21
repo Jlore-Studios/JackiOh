@@ -1876,7 +1876,9 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
         lucky: 0.2,
         immune_to_spells: 1.0,
         // #841: untuned, conservative starts. R783000: Ranged spares its attacks the strike back, as First
-        // Strike spares a kill's, but guards nothing on defense: half First Strike's worth.
+        // Strike spares a kill's, but guards nothing on defense: half First Strike's worth. #8645: 1.0 on
+        // 400 games on improve-dev, 211-189, edge +0.055 (-0.001 to +0.111), 33 decided (22–11), 103
+        // diverged vs control 6183cae9c: reverted.
         ranged: 0.5,
         // R783002: `face_threat` and the reply already count the reach Flying denies ground attackers, so
         // on its own it is worth what Trample is.
@@ -2019,8 +2021,9 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // coming life at half its cost on the curve, and a unit a tick kills at Brittle's `brittle_discount`,
     // since both ends come at the same stage. #5006's screen of `unit_affliction` at 1.0 was inconclusive
     // (R4319000), its scenes (`tests/ai/affliction_threat.rs`) hold 0.5, and at 1.0 a unit its first tick
-    // kills is worth the same at every health, which R3822000's monotone test refuses. `unit_doomed` and
-    // `hero_affliction` are unscreened.
+    // kills is worth the same at every health, which R3822000's monotone test refuses. #8644's screen of
+    // `hero_affliction` at 1.0: 400 games vs 861d5fff9, 201-199, edge +0.005 (-0.017 to +0.027), 5 decided
+    // (3-2), 25 diverged: inconclusive; its scenes hold 0.5. `unit_doomed` is unscreened.
     unit_affliction: 0.5,
     unit_doomed: 0.5,
     hero_affliction: 0.5,
@@ -3218,11 +3221,14 @@ pub struct AiCompetenceWeights {
     pub complicated: u8,
     pub busted: u8,
     pub watched: u8,
+    /// R8631000: a watch row whose every face and tier pass 2 cleared (`sweep::PASS2_CLEARED`).
+    pub watched_cleared: u8,
     pub lifted: u8,
     pub banned: u8,
 }
 
 /// R6823000: the steps follow the sweep's at-risk rate by level at issue #6823; the worst verdict alone counts.
+/// R8631000: a watch pass 2 cleared everywhere takes half the watch points, its doubt one more sweep's (R600).
 pub const AI_COMPETENCE: AiCompetenceWeights = AiCompetenceWeights {
     full: 100,
     standard: 10,
@@ -3230,6 +3236,7 @@ pub const AI_COMPETENCE: AiCompetenceWeights = AiCompetenceWeights {
     complicated: 30,
     busted: 40,
     watched: 20,
+    watched_cleared: 10,
     lifted: 30,
     banned: 40,
 };
@@ -3237,6 +3244,7 @@ const _: () = assert!(
     AI_COMPETENCE.standard <= AI_COMPETENCE.involved
         && AI_COMPETENCE.involved <= AI_COMPETENCE.complicated
         && AI_COMPETENCE.complicated <= AI_COMPETENCE.busted
+        && AI_COMPETENCE.watched_cleared < AI_COMPETENCE.watched
         && AI_COMPETENCE.watched <= AI_COMPETENCE.lifted
         && AI_COMPETENCE.lifted <= AI_COMPETENCE.banned
         && AI_COMPETENCE.banned < AI_COMPETENCE.full

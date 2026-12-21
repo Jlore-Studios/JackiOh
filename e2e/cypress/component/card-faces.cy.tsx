@@ -512,9 +512,9 @@ describe("B21: the full board with the real catalog fits 1280x720 and 390x844", 
           }
         }
         // #2932, #3257: a phone's Activate controls and keyword marks sit top-left and the switch top-right
-        // (game/FieldBadges.tsx), so no mark covers a switch's glyph.
+        // (game/FieldBadges.tsx), so no mark covers a switch's glyph; nor does #8557's cost chip among them.
         const glyphs = [...doc.querySelectorAll<HTMLElement>(`${BOARD} .field .zone > .switch-button > .switch-glyph`)];
-        for (const mark of doc.querySelectorAll<HTMLElement>(`${BOARD} .field .field-badges :is(.activate-control, .keyword, .cf-kw-more)`)) {
+        for (const mark of doc.querySelectorAll<HTMLElement>(`${BOARD} .field .field-badges :is(.activate-control, .keyword, .cf-kw-more, .field-cost)`)) {
           const box = mark.getBoundingClientRect();
           if (box.width === 0 || box.height === 0) continue;
           for (const glyph of glyphs) {

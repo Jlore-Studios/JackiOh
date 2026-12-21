@@ -17,7 +17,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::config::{
     COSMIC_JADE_DEF_ID, CRAFT_ID_PREFIX, DORMANT_STARSHIP_DEF_ID, GLITCH_DEF_ID, GLITCH_ODDS_DENOMINATOR,
-    GLITCH_ODDS_PER_SYSTEM_PLAY, GRAPE_ODDS, POOL_TOKEN_TAGS, RollOdds, UNIQUE_RANDOM_DRAWS,
+    GLITCH_ODDS_PER_SYSTEM_PLAY, GRAPE_ODDS, MINION_ODDS, POOL_TOKEN_TAGS, RollOdds, UNIQUE_RANDOM_DRAWS,
     WARHERO_TAG_DEF_ID,
 };
 use crate::rng::Rng;
@@ -1446,6 +1446,12 @@ pub fn roll_weighted(rng: &mut Rng, table: &[RollOdds], lucky: i32) -> String {
 /// R382, BUILD §2: one Grape, rolled on `GRAPE_ODDS`.
 pub fn roll_grape(rng: &mut Rng, lucky: i32) -> String {
     roll_weighted(rng, GRAPE_ODDS, lucky)
+}
+
+/// R7776000: one random Minion's id, a weighted roll of `MINION_ODDS` at net luck `lucky` (worst to best, so
+/// luck above 0 keeps the rarer; R960, R987).
+pub fn roll_minion(rng: &mut Rng, lucky: i32) -> String {
+    roll_weighted(rng, MINION_ODDS, lucky)
 }
 
 /// `GRAPE_ODDS`'s ids, re-rolled when picked (R382).
