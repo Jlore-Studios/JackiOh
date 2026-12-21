@@ -60,6 +60,7 @@ pub mod hallucination;
 pub mod hand_value;
 pub mod heavy_steps;
 pub mod held_plays;
+pub mod hidden_card_reads;
 pub mod hidden_nerfs;
 pub mod infinite_mana;
 pub mod kept_sick;
