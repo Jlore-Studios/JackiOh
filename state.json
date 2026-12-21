@@ -73799,12 +73799,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "8622": {
-        "at": "2026-12-21T09:09:46Z",
-        "why": "Confirmed SeriesBanner.tsx:86-94 drops a failed series read with no retry and seriesOf:52-57 folds malformed into null, while match.tsx:174-203 retries ranks under config.ts:40-41; R336 already requires the banner."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-20T12:43:49Z",
       "2026-12-20T12:43:49Z",
@@ -73832,7 +73827,8 @@
       "2026-12-21T08:50:34Z",
       "2026-12-21T08:50:34Z",
       "2026-12-21T08:50:34Z",
-      "2026-12-21T08:56:06Z"
+      "2026-12-21T08:56:06Z",
+      "2026-12-21T09:09:48Z"
     ],
     "decided": [
       {
