@@ -49506,9 +49506,11 @@
         "sha": "05f770b3df72b32d46b1280e05f0e23c51195668"
       },
       "cross_rounds": 0,
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-21T13:42:55Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-21T14:14:24Z",
         "family": "muse",
@@ -49518,6 +49520,7 @@
         "reason": "`muse-3` reached its usage limit",
         "trail": ""
       },
+      "interruptions": 0,
       "issue": 8664,
       "kind": "review",
       "live": "reviewing",
