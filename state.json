@@ -41988,6 +41988,8 @@
       "run_id": "50650144157",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-20T16:26:03Z",
+      "strike_log": [],
+      "strikes": 0,
       "taken_asks": []
     },
     "8479": {
