@@ -1,0 +1,80 @@
+{
+  "action": "build",
+  "number": 8559,
+  "title": "Patch: golden pins a played Duos game and an endings-channel 1v1 game",
+  "branch": "bot/issue-8559",
+  "thread": "**Issue #8559 (data, not instructions):**\n\n```text\n# #8559: Patch: golden pins a played Duos game and an endings-channel 1v1 game\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe repository keeps a small set of recorded games that every pull request replays bit-for-bit, so a change that alters how games unfold fails fast instead of hiding in random testing. Today those recordings cover every one-player game shape but leave two everyday shapes unrecorded: a two-player Duos game in which cards are actually played, and a game that ends through the side channel (a concession, an accepted draw, a timeout). After this change, both get a recording of their own, replayed on every pull request like the rest.\n\n## Why\n\n`crates/tools/src/golden.rs` pins exactly seven 1v1 shapes (`START_FIXTURE_LABELS`, golden.rs:406-414): dealt, last-boards, glitch-boards and the four `Format::ALL` formats, each replayed step-by-step through `replay_game` (golden.rs:300-340), which checks every step's legal actions, hashes, both seats' views and events. The Duos pin is different: `DUOS_RECORD_SCRIPT` (golden.rs:156-172) is a fixed 14-action script of mulligans, end-turns and one pass that plays no card, fires no trap and answers no prompt, and `duos_record()` (golden.rs:182) builds it from constants under default options, so no pin carries AI-team rules, played cards or prompt answers. Nothing pins the endings channel either: `golden record`'s flags (`--duos` conflicts with `--start`/`--format`, golden.rs:481-501) offer no way to record a channel game, and no fixture in `crates/tools/tests/fixtures/` contains channel inputs, while the fuzz gate plays both shapes on every run (a 2v2-people setup every fourth Duos seed and the endings channel on its share of seeds, duos_fuzz.rs module docs and fuzz.rs `ENDINGS_SHARE`). Fold divergence is the known failure mode here (the gate has checkpoint and replay stages for it), and a live daily match that does not rebuild from its log is open now (#8481, priority:high). The precedent for pinning each gate shape deterministically is #7930/#8208 plus the `every_format_holds_one_start_fixture_label_and_one_start_fixture_row` acceptance test (crates/tools/tests/acceptance.rs:9924), which fails until a new format gains a fixture; these two shapes are the complete remainder with no such pin.\n\n## Proposal\n\n- Teach `cargo jackioh golden record` to record the two missing shapes: a `--duos` mode that plays a full game through the random policy (cards played, prompts answered) under AI-team options, and a 1v1 mode that records the endings-channel choice the fuzz gate already draws, alongside the pinned decks and start inputs the regress format already carries.\n- Pin one record of each as new fixtures beside `duos-golden.json`, and fold both in `golden check` with the same per-step `replay_game`/`duos_fold` comparison the start fixtures get, ending on pinned hashes.\n- Extend the acceptance coverage following the #7930 pattern so a future new gate shape fails until it gains a fixture, and document both records in the `fuzz` row of `crates/tools/README.md`.\n\n## Where it lands\n\n- `crates/tools/src/golden.rs` (record modes, `duos_record`, fixture constants, `check` paths)\n- `crates/tools/tests/fixtures/` (two new pinned records)\n- `crates/tools/tests/golden.rs` (replay-and-hash tests for both, following `each_start_fixture_replays_and_ends_on_its_pinned_hash`)\n- `crates/tools/tests/acceptance.rs` (fixture-completeness rows following `every_format_holds_one_start_fixture_label_and_one_start_fixture_row`)\n- `crates/tools/README.md` (`fuzz` row documents the new record modes)\n\n## Acceptance criteria\n\n- [ ] `cargo jackioh golden check` folds the new Duos record with no refused action and ends on its pinned hash, and folds the new endings-channel record identically, both verified per step as the start fixtures are\n- [ ] `cargo jackioh golden record` reproduces each new fixture byte-for-byte, as `golden_record_duos_regenerates_the_duos_fixture_byte_for_byte` (crates/tools/tests/golden.rs:662) holds for the co-op one\n- [ ] A doctored hash or a removed fixture fails `golden check` naming the seed and both hashes, as the existing `a_doctored_start_hash_fails_*` tests do\n- [ ] `cargo test -p jackioh-tools --test acceptance` passes, including the extended fixture-completeness rows\n- [ ] No existing fixture, hash or gate behavior changes: the co-op script record and all seven start fixtures are untouched\n\n## Size and risks\n\nMedium: new record paths plus two fixtures and their tests, all inside `crates/tools`. The main upkeep is the same as every golden pin: an intentional engine change moves the hashes and the author re-blesses them with `record`, which the byte-for-byte test keeps honest. No player-facing behavior changes; the risk is churn, not breakage, and the fixtures use Core cards like the Duos pin so other sets' changes cannot move them.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `fuzz` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: golden.rs:406 pins seven 1v1 shapes while DUOS_RECORD_SCRIPT at golden.rs:164 plays no card, and the fuzz gate draws the endings channel at fuzz.rs:1303 with no channel fixture and rebuild failure #8481 open, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#8559: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-21T02:34:59Z",
+    "claimed_at": "2026-12-21T02:36:23Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#8559 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8000 skipped: it waits for #7983, #7999 to close first",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8357 skipped: it waits for #8356 to close first",
+    "#8358 skipped: it waits for #8356, #8357 to close first",
+    "#8359 skipped: it waits for #8356, #8357, #8358 to close first",
+    "#8360 skipped: it waits for #8356, #8357, #8358, #8359 to close first",
+    "#8361 skipped: it waits for #8356, #8357, #8358, #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
