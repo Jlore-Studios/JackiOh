@@ -48458,6 +48458,18 @@
         "why": "Rule 2 (The AI: its decisions or its search, crates/ai/src/) decides it: the change retunes AI_EVAL.hero_affliction, which the AI's evaluation and reply valuation read"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8640,
+          8606
+        ],
+        "building": [],
+        "ends": "2026-12-21T13:58:01Z",
+        "paths": [
+          "crates/ai/src/config.rs"
+        ],
+        "since": "2026-12-21T11:58:01Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-21T11:49:40Z",
