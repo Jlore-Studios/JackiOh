@@ -43444,13 +43444,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "claude"
+        ],
         "builder": "claude",
         "built_by": "claude-8",
         "rejections": [],
-        "reviews": [],
-        "sha": "fa9630ff505938b760ae37ed79a7b95882625100",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-8",
+            "run": "50711549475",
+            "tier": "strong"
+          }
+        ],
+        "sha": "29fcc55a8630380824e0b28f65e4c75b967df8ee",
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "8527": {
