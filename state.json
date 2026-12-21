@@ -47866,6 +47866,8 @@
       }
     },
     "8635": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-21T09:39:43Z",
@@ -47879,8 +47881,11 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8625/apps/web/src; grep -n \\\"^import\\\\|useLocale\\\" game/Game.tsx | grep -n \\\"shortcuts\\\\|Kbd\\\\|SHORTCUTS\\\\|useLocale\\\"; grep -n \\\"const hints\\\\|setPi\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8625/apps/web/src; sed -n 374,382p game/Game.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8625/apps/web/src; python3 - <<'E'\\nimport re\\np='game/Game.tsx'; s=open(p).read()\\ns=s.replace('''import { SHORTCUTS } from \\\"../shortcuts/shortcuts\u2026\n- said: Now the tests.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8625/apps/web/src; python3 - <<'E'\\np='shortcuts/shortcuts.test.tsx'; s=open(p).read()\\ns=s.replace(''' expect(shortcutText(SHORTCUTS.replayBackTurn,\u2026\n- Monitor: {\"command\": \"until grep -qE \\\"Tests +[0-9]|ERR|Error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-8625/3550fcb8-b6b0-4116-ad9b-86766e262fae/tasks/bkqjyid6r.output; do sleep 10; done; tail -40\u2026\n- tool error: <tool_use_error>Error: No such tool available: Monitor. Monitor is disabled for this session, in subagents as well as here.</tool_use_error>\n- Bash: {\"command\": \"f=/tmp/claude-1001/-home-runner-work--temp-work-item-8625/3550fcb8-b6b0-4116-ad9b-86766e262fae/tasks/bkqjyid6r.output; for i in $(seq 1 50); do grep -qE \\\"Tests +[0-9]|ELIFECYCLE\\\" $f &&\u2026\n- said: Tests pass. Typecheck and lint:\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8625; (pnpm --dir apps/web typecheck 2>&1 | tail -8; pnpm exec eslint apps/web/src/game/Game.tsx apps/web/src/game/SetPieceBoard.test.tsx apps/web/sr\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the set-piece skip hint names Space where a key exists\"} --> The set-piece skip hint now reads \"Tap or press Space to skip\" on devices that have keys. Touch-only devices still read exactly \"Tap to skip\". The hold timing (`SET_PIECE_SKIP_HINT_MS`) is unc\u2026"
       },
       "issue": 8625,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-21T10:20:09Z",
         "from_run": "50772118203",
         "gates": [
           {
@@ -48005,7 +48010,11 @@
         "source": "build",
         "until": "2026-12-21T10:47:48Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-21T10:17:48Z",
+      "run_id": "pending:73fb18ac-1797848380",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17428125598,
@@ -48023,6 +48032,9 @@
         "provider": "claude-8",
         "run": "50772118203"
       },
+      "started_at": "2026-12-21T10:20:09Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -48187,9 +48199,9 @@
   },
   "labels_synced": "8af3bafc6a14f9f3",
   "last_run": {
-    "at": "2026-12-21T10:13:47Z",
+    "at": "2026-12-21T10:20:09Z",
     "url": "",
-    "what": "review #8634 on muse-1"
+    "what": "review #8635 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-21T10:10:00Z",
