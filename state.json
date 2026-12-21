@@ -49303,6 +49303,7 @@
     "8665": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-21T13:52:56Z",
         "difficulty": "medium",
