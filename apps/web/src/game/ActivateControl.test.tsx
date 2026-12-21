@@ -535,6 +535,29 @@ describe("R510 an activation is dragged from its control onto its target", () =>
     expect(onAction).toHaveBeenCalledWith(legal[0]);
   });
 
+  it("R510 the Healing Flask's control dragged onto a friendly unit sends activate pour with the target", () => {
+    const POUR: ActivationView = { ability: "pour", label: "Cast Book of Heal", usesLeft: 1, usable: true };
+    const base = activateView();
+    const view: PlayerView = {
+      ...base,
+      you: {
+        ...base.you,
+        backrow: [faceUpBackrow("p1", { instanceId: "flask", defId: "vainglorious-056", activations: [POUR] }), null, null, null, null],
+      },
+    };
+    const pour = (target: string): ActionBody => ({ type: "activate", instanceId: "flask", ability: "pour", targets: [at(target)] });
+    const { onAction } = renderGame([pour("u1"), pour("e1"), { type: "activate", instanceId: "flask", ability: "pour", targets: [{ pick: "hero", player: "p1" }] }], view);
+
+    drag(el(testid.activate("flask")), el(testid.card("u1")));
+    expect(el("drag-reticle")).toHaveAttribute("data-target", testid.card("u1"));
+    act(() => {
+      fireEvent.pointerUp(window, { pointerId: 1, button: 0, clientX: 420, clientY: 180 });
+    });
+
+    expect(onAction).toHaveBeenCalledTimes(1);
+    expect(onAction).toHaveBeenCalledWith({ type: "activate", instanceId: "flask", ability: "pour", targets: [at("u1")] });
+  });
+
   it("R510 a release on something that is not a target sends nothing and puts the activation down", () => {
     const { onAction } = renderGame([PING_E1, PING_E2]);
 

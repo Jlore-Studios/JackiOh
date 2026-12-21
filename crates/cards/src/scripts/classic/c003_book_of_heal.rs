@@ -9,7 +9,7 @@ use jackioh_engine::prelude::*;
 pub const ID: &str = "classic-003";
 
 /// R19.
-fn targets() -> Vec<TargetDecl> {
+pub fn targets() -> Vec<TargetDecl> {
     vec![
         // R656: a heal helps, so a random cast aims it at friends.
         TargetDecl {

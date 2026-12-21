@@ -378,6 +378,12 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:a-met-mighty-condition-always-plays-mighty-and-a-mighty",
         crate::scripts::vainglorious::c193_call_to_chaos_glorious_edition::script_before_8513,
     ),
+    // #8684 (R5865659): through the version before it the Healing Flask declared no target and its cast asked.
+    (
+        crate::scripts::vainglorious::c056_healing_flask::ID,
+        "fragment:healing-flask-s-book-of-heal-is-aimed-by-dragging-its",
+        crate::scripts::vainglorious::c056_healing_flask::script_before_8684,
+    ),
     // #7370 (R7370001).
     (
         c074_corpse_plantation::ID,

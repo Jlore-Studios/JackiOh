@@ -1,0 +1,21 @@
+{
+  "title": "Healing Flask's Book of Heal is aimed by dragging its Activate onto the target",
+  "sources": "#8684",
+  "notes": "Healing Flask's Activate now declares Book of Heal's target (one unit or hero on either side) on both faces, so it is aimed by dragging its Activate control onto the target like every other targeted Activate (R510), and the Book of Heal it casts asks no one; before, pressing Activate cast the Book and then opened a prompt for the target (R5865659).",
+  "player": {
+    "title": "Aim the Healing Flask by dragging",
+    "new": [],
+    "balance": [],
+    "changes": [
+      "Healing Flask's Activate is now aimed like any other targeted Activate: drag it onto the unit or hero to heal, on either face. Before, pressing it cast Book of Heal and then asked for the target."
+    ],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [
+    "vainglorious-056"
+  ],
+  "plays": [
+    "vainglorious-056"
+  ]
+}
