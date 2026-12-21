@@ -45897,6 +45897,8 @@
       }
     },
     "8567": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-21T02:24:12Z",
@@ -45910,8 +45912,11 @@
         "trail": "- Spec check is still building; everything else is green. I'll report once it lands.\n- **Status so far:** the cost-chip change is implemented and verified except for the pending spec check. `field-badges` (21/21), `position-switch` and `KeywordOrder` vitest files pass, `cargo fmt --check` and `pnpm typecheck` are clean, and ESLint is clean after reshaping the measure effect into the \u2026\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a marked field card on a phone keeps showing its cost, in its zone-corner stack\"} -->\n- A phone-portrait field unit with keyword marks or an Activate control now shows its cost as a small chip at the head of the `field-badges` stack, while the face gem keeps stepping aside under marks per #3257.\n- What changed:\n- - [FieldBadges.tsx](/home/runner/work/_temp/work/item-8557/apps/web/src/game/FieldBadges.tsx) takes a required `cost: FaceCost` prop (the face's cost, SPEC \u00a710.10) and renders it as a `.field-cost` chip above the Activate control, only for units and only inside an already-existing stack. The measur\u2026\n- - [FoldedKeywords.tsx](/home/runner/work/_temp/work/item-8557/apps/web/src/game/FoldedKeywords.tsx) gains an optional `count` prop so the `+n` number stays the keywords' own while the word list carries the cost. The face's own fold passes nothing and is unchanged.\n- - [Card.tsx](/home/runner/work/_temp/work/item-8557/apps/web/src/game/Card.tsx) passes `face.cost` on the phone-field path; backrow stacks get no chip.\n- - [board.css](/home/runner/work/_temp/work/item-8557/apps/web/src/game/board.css) adds one `.field-cost` rule (static flex item in the marks' chip shape, gem-toned, capped by the stack's `max-height`) and extends the `flex: none` item rule. The #3257 hide rule is untouched.\n- - Tests: new #8557 cases in `field-badges.test.tsx` (unmarked keeps gem, marked shows chip matching the gem, off-portrait unchanged, DEF folds cost into `+n` with keyword-only count, opponent seat), extended #3257 CSS-rule test plus a new #8557 CSS test in `position-switch.test.tsx`, and the new co\u2026\n- How I tested it:\n- - `pnpm --dir apps/web test src/game/field-badges.test.tsx` \u2014 21/21 pass.\n- - `pnpm --dir apps/web test src/game/field-badges.test.tsx src/game/position-switch.test.tsx src/cards/KeywordOrder.test.tsx` \u2014 all pass (one first-run failure was my own over-broad assertion, fixed by scoping to the unmarked card's zone).\n- - `pnpm --dir apps/web typecheck` \u2014 clean; `pnpm exec eslint` on all touched files \u2014 clean; `cargo fmt --check` \u2014 clean.\n- - `cargo jackioh spec check` \u2014 ok (3995 rulings, 8750 proofs).\n- Decisions the issue didn't settle:\n- - Folded cost words are `(${cost.text}) Cost` built from the face text, not run through `formatNumber`. This keeps chip and fold digits identical and works for X costs; I rejected `costPhrase` because it takes a number and would relocalize.\n- - The `count`/`words` split in `FoldedKeywords` is the mechanism for the plan's \"prepend words, keep count exact\" \u2014 words carry cost first, the number counts keywords only.\n- - In the narrow band where the cost folds but no mark does, there is no `+n` to carry it, so the cost reads via long-press sheet only. I rejected both `+0` and inflating the count, since either misreports the fold.\n- Look twice: the `count` prop contract in `FoldedKeywords` (cost in words, keywords in count), and the Cypress component specs in `e2e/cypress/component/board-layout.cy.tsx` and `card-faces.cy.tsx`, which I could not run here \u2014 their `MARKS` lists exclude `.field-cost` and their counts are keyword-b\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8557 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8557/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 8557,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-21T03:19:54Z",
         "from_run": "50714024691",
         "gates": [
           {
@@ -46036,7 +46041,14 @@
         "source": "build",
         "until": "2026-12-21T03:48:26Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-21T03:18:26Z",
+      "run_id": "pending:cf5822bf-1797823153",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-21T03:19:54Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -46050,9 +46062,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-21T03:12:30Z",
+    "at": "2026-12-21T03:19:54Z",
     "url": "",
-    "what": "review #8564 on muse-1"
+    "what": "review #8567 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-21T03:15:32Z",
