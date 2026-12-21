@@ -7,7 +7,7 @@
 // phone) or on a slow window the director sheds in the ruled order. R5390000: the looping decorations
 // first (to MOTION_LOOP_SHED_MAX, then to none), then motes, then far auras, then the moving faces
 // furthest from the pointer — and never a set piece's main beats. The director publishes its stage
-// here, on a quiet board's steady-state windows too; the aura layers and the motion slots read it.
+// here, on a quiet board's steady-state windows too; the aura layers, the motion slots and the backdrops read it.
 // Presentation only (CLAUDE.md rule 7): frame times and the pointer, never game state.
 
 import { MOTION_LOOP_MAX, MOTION_LOOP_SHED_MAX } from "../cards/constants.ts";
@@ -67,6 +67,15 @@ export function shedAuraScale(at: number = level): number {
 /** R3351000: the faces stage stills the moving faces past the pointer's own. */
 export function shedStillsFaces(at: number = level): boolean {
   return at >= SHED_FACES;
+}
+
+/**
+ * R8601000: the loops stage stills the board backdrop's particles; every earlier stage drifts.
+ * The backdrop is not in the loop budget (it draws no claim), but it sheds with the loops it
+ * resembles, the first shed past full, and resumes when the stage recovers to full.
+ */
+export function shedStillsBackdrop(at: number = level): boolean {
+  return at >= SHED_LOOPS;
 }
 
 /**
