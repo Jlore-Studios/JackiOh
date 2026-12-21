@@ -1,0 +1,81 @@
+{
+  "action": "build",
+  "number": 8645,
+  "title": "Patch: screen the AI's Ranged price at First Strike's",
+  "branch": "bot/issue-8645",
+  "thread": "**Issue #8645 (data, not instructions):**\n\n```text\n# #8645: Patch: screen the AI's Ranged price at First Strike's\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nRanged units skip most defenders' strike back, so their attacks land free where other units bleed for the same kill. The practice opponent currently values that keyword at half of First Strike's price, a conservative first guess from long ago. This screens pricing it whole instead. A player would notice an opponent that keeps and uses its Ranged units a little more eagerly in trades.\n\n## Why\n\n`crates/ai/src/config.rs:1878-1880` (#841) calls the Ranged weight an untuned, conservative start at half First Strike's worth (R783000), and no screen is recorded for it, while the file's convention records every screen in the comment. The scenes cannot pin the value: `crates/ai/tests/ai/ranged_flying.rs:197-211` asserts a Ranged unit is worth its weight more than a vanilla one by reading `AI_EVAL.keyword.ranged` itself, so it holds at any value, and the strike-back mechanics tests pin behavior, not the weight. No open issue and no rejected suggestion prices Ranged, and this touches neither the frozen greedy baseline (stays 0.0) nor any mulligan, trap, timeout or placeholder work.\n\n## Proposal\n\nChange `AI_EVAL.keyword.ranged` from 0.5 to 1.0 in `crates/ai/src/config.rs` and run one deal screen against a control built from the committed tip (`cargo jackioh arena --a self --b bin:<control> --set improve-dev`, 400 games floor, size fixed in advance per `training/improve.md`). Keep the change only when the paired edge's low end is above 0; otherwise revert. Record the tally, decided split and diverged count in the knob's config comment and the pull request.\n\n## Where it lands\n\n`crates/ai/src/config.rs` (`AI_EVAL.keyword.ranged`); SPEC \u00a79.9 with R783000; scenes in `crates/ai/tests/ai/ranged_flying.rs`.\n\n## Acceptance criteria\n\n- [ ] The screen ran once at the pre-declared size with tally, decided (wonBoth-lostBoth) and diverged counts recorded in the knob comment and the pull request\n- [ ] Kept only if `edgeLow` is above 0, reverted otherwise, never re-screened for a better read\n- [ ] `cargo test -p jackioh-ai` and `cargo clippy -p jackioh-ai --all-targets -- -D warnings` pass\n- [ ] The ranged and flying scenes and the practice-claim fixture still pass (fixture re-recorded with the change if it moves)\n- [ ] The tutorial and practice suites from `training/improve.md` (Beyond the screen) pass\n\n## Size and risks\n\nSmall diff, medium effort: one constant plus a 400-game screen; Ranged units appear across sets, so decided deals should be plentiful. Risk is the screen favoring neither arm, in which case the tally is recorded as inconclusive and the change reverted. Rejected arm 0.75: it splits the difference without precedent, while 1.0 directly tests the comment's half-of-First-Strike reasoning.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed crates/ai/src/config.rs:1878-1880 leaves ranged 0.5 as an untuned conservative start with no screen recorded, and the scene reads the knob itself, so the one deal screen decides keep or revert, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8645: needs a plan; `claude-8` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-8` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once",
+    "#8645: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-8` owns it from this run"
+  ],
+  "assignment": "plan on `claude-8` (claude, `sonnet`, medium); build on `claude-8` (claude, `sonnet`, medium); review on `claude-8` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-21T11:22:50Z",
+    "claimed_at": "2026-12-21T11:34:32Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#8557: not built yet, waits behind #8636, which edits the same files (`apps/web/src/game/Card.tsx`), until 07:34 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8000 skipped: it waits for #7983 to close first",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8357 skipped: it waits for #8356 to close first",
+    "#8358 skipped: it waits for #8356, #8357 to close first",
+    "#8359 skipped: it waits for #8356, #8357, #8358 to close first",
+    "#8360 skipped: it waits for #8356, #8357, #8358, #8359 to close first",
+    "#8361 skipped: it waits for #8356, #8357, #8358, #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
