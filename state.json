@@ -50118,6 +50118,8 @@
       }
     },
     "8683": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-21T12:34:14Z",
@@ -50131,8 +50133,11 @@
         "trail": "s8619/cand-turns4 arena --a self --b bin:/tmp/s8619/control-jackioh --set improve-dev --save screen-8619-turns4.jsonl --out /tmp/s8619/rec-turns4 > /tmp/s8619/turns4.log 2>&1; echo \u2026\n- Bash: {\"command\": \"sleep 60; tail -c 600 /tmp/s8619/turns4.log; wc -l screen-8619-turns4.jsonl\", \"description\": \"Check arm 1 screen is running\"}\n- said: Arm 1's screen is running (2 deals saved so far). While it plays, I'll build the arm 2 and arm 3 candidates. Builds slow the screen down but don't change its results, since games are seeded.\n- Bash: {\"command\": \"sed -i 's/^pub const AI_STANDING_FACE_DOWN_TURNS: i32 = 4;/pub const AI_STANDING_FACE_DOWN_TURNS: i32 = 16;/' crates/ai/src/config.rs && git diff | grep \\\"^[+-]pub\\\" && cargo build --rel\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ns=s.replace(\\\"- Arm 1 (turns 4): building candidate.\\\\n\\\",\\\"- Arm 1 (turns 4): built /tmp/s8619/cand-turns4; screen started in bac\u2026\n- Bash: {\"command\": \"sleep 240; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8619/bf61524d-d977-43db-b2f0-a985a2d14c16/tasks/bmte0tah7.output | tail -3; ls /tmp/s8619; wc -l /home/runner/work/_temp\u2026\n- Bash: {\"command\": \"sleep 300; tail -3 /tmp/claude-1001/-home-runner-work--temp-work-item-8619/bf61524d-d977-43db-b2f0-a985a2d14c16/tasks/bmte0tah7.output; ls /tmp/s8619; wc -l /home/runner/work/_temp/work/\u2026\n- said: All three candidates are built. I'm putting the source back to base until an arm earns a change.\n- Bash: {\"command\": \"git checkout -- crates/ai/src/config.rs && git status --short && date && wc -l screen-8619-turns4.jsonl && sleep 300 && date && wc -l screen-8619-turns4.jsonl\", \"description\": \"Revert so\u2026\n- Bash: {\"command\": \"top -bn1 | head -15\", \"description\": \"Check CPU utilization of screen\"}\n- said: The screen keeps all 4 cores busy (310% plus the control's process), so running the arms in parallel would gain nothing. They run one after another, and I'll wait on arm 1.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ns=s.replace(\\\"Building. Arms (fixed)\\\",\\\"Screening (source is back at base). Pace ~2.2 deals/min uncontended, ~90 min/arm: a conti\u2026\n- Bash: {\"command\": \"head -1 /home/runner/work/_temp/work/item-8619/screen-8619-turns4.jsonl | cut -c1-600; sed -n 2p /home/runner/work/_temp/work/item-8619/screen-8619-turns4.jsonl | cut -c1-400\", \"descript\u2026\n- Grep: {\"pattern\": \"400 games on improve-dev\", \"path\": \"crates/ai/src/config.rs\", \"output_mode\": \"content\", \"head_limit\": 8}\n- Bash: {\"command\": \"sed -n 1846,1852p crates/ai/src/config.rs; sed -n 2838,2846p crates/ai/src/config.rs\", \"description\": \"Read example screen record comments\"}\n- Bash: {\"command\": \"sleep 580; wc -l /home/runner/work/_temp/work/item-8619/screen-8619-turns4.jsonl; date\", \"description\": \"Wait on arm 1 screen\", \"timeout\": 600000}\n- Bash: {\"command\": \"sleep 590; wc -l /home/runner/work/_temp/work/item-8619/screen-8619-turns4.jsonl; date\", \"description\": \"Wait on arm 1 screen\", \"timeout\": 600000}\n- Bash: {\"command\": \"echo \\\"- Arm 1 at 101/200 deals at 13:42 UTC (pace slowed to ~1.5/min).\\\" >> .bot-notes.md; sleep 580; wc -l screen-8619-turns4.jsonl; date\", \"description\": \"Log progress and keep waitin\u2026\n- Bash: {\"command\": \"sleep 590; wc -l /home/runner/work/_temp/work/item-8619/screen-8619-turns4.jsonl; date\", \"description\": \"Wait on arm 1 screen\", \"timeout\": 600000}\n- said: Arm 1 (turns 4) has played 146 of 200 deals. At the current pace it should finish around 14:30 UTC. Still waiting; nothing is decided yet.\n- Bash: {\"command\": \"sleep 590; wc -l /home/runner/work/_temp/work/item-8619/screen-8619-turns4.jsonl; date\", \"description\": \"Wait on arm 1 screen\", \"timeout\": 600000}\n- Bash: {\"command\": \"echo \\\"- Arm 1 at 160/200 deals at 14:11 UTC.\\\" >> .bot-notes.md; sleep 590; wc -l screen-8619-turns4.jsonl; date\", \"description\": \"Log progress and keep waiting\", \"timeout\": 600000}\n- Bash: {\"command\": \"sleep 540; wc -l /home/runner/work/_temp/work/item-8619/screen-8619-turns4.jsonl; date; tail -c 1500 /tmp/s8619/turns4.log\", \"description\": \"Wait for arm 1 to finish\", \"timeout\": 600000}\n- Bash: {\"command\": \"sleep 150; wc -l /home/runner/work/_temp/work/item-8619/screen-8619-turns4.jsonl; tail -c 1500 /tmp/s8619/turns4.log\", \"description\": \"Wait for arm 1 tally\", \"timeout\": 300000}\n- Bash: {\"command\": \"/tmp/s8619/cand-turns16 arena --a self --b bin:/tmp/s8619/control-jackioh --set improve-dev --save screen-8619-turns16.jsonl --out /tmp/s8619/rec-turns16 > /tmp/s8619/turns16.log 2>&1; e\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-8619/crates/ai/src/config.rs\", \"old_string\": \"/// (`AI_EVAL.standing_face_down` each, `evaluate::standing_face_down`). Untuned s\u2026\n- Bash: {\"command\": \"mv screen-8619-turns4.jsonl /tmp/s8619/ && python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ns+=\\\"- Arm 1 DONE: 400 games, 200-200, edge 0.000 (0.000 to 0.000), 0 decided (0\\u20130\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ni=s.index(\\\"## State\\\"); j=s.index(\\\"## Log\\\")\\nstate=\\\"\\\"\\\"## State\\n\\nScreening, source at base except arm 1's record comment in\u2026\n- Bash: {\"command\": \"cargo fmt --check && echo fmt-ok\", \"description\": \"Run rustfmt check\"}\n- Bash: {\"command\": \"sleep 590; wc -l /home/runner/work/_temp/work/item-8619/screen-8619-turns16.jsonl; date\", \"description\": \"Wait on arm 2 screen\", \"timeout\": 600000}\n- Bash: {\"command\": \"echo \\\"- Arm 2 at 39/200 deals at 14:50 UTC.\\\" >> .bot-notes.md; sleep 580; wc -l screen-8619-turns16.jsonl; date\", \"description\": \"Log and wait on arm 2\", \"timeout\": 600000}\n- Bash: {\"command\": \"echo \\\"- Arm 2 at 67/200 deals at 15:00 UTC.\\\" >> .bot-notes.md; sleep 590; wc -l screen-8619-turns16.jsonl; date\", \"description\": \"Log and wait on arm 2\", \"timeout\": 600000}\n- tool error: Exit code 137 This command was cut off: it was killed while Claude Code was shutting down, so any exit code comes from the kill, not from the command. It will not be rerun automatically and may be ha\u2026"
       },
       "issue": 8619,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-21T15:42:18Z",
         "from_run": "50801688777",
         "gates": [
           {
@@ -50261,7 +50266,11 @@
         "source": "build",
         "until": "2026-12-21T16:10:49Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-21T15:40:49Z",
+      "run_id": "pending:2267266a-1797867697",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17453131183,
@@ -50279,6 +50288,9 @@
         "provider": "claude-6",
         "run": "50801688777"
       },
+      "started_at": "2026-12-21T15:42:18Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -50292,9 +50304,9 @@
   },
   "labels_synced": "8af3bafc6a14f9f3",
   "last_run": {
-    "at": "2026-12-21T15:36:58Z",
+    "at": "2026-12-21T15:42:18Z",
     "url": "",
-    "what": "build #8679 on muse-4"
+    "what": "review #8683 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-21T15:26:39Z",
