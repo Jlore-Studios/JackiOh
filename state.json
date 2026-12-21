@@ -72655,42 +72655,6 @@
         "approver": {
           "family": "muse",
           "model": "muse-spark-1.3-contributor",
-          "provider": "muse-2",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse-2"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-13T18:29:43Z",
-        "every": 5,
-        "findings": 1,
-        "follow_up": 7070,
-        "head": "785aa2291f80c8e7ab72d38cfd2a315d627266c8",
-        "issue": 7025,
-        "merged_at": "2026-12-13T18:23:20Z",
-        "n": 850,
-        "pr": 7046,
-        "queued_at": "2026-12-13T18:23:20Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-7",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49146614783",
-        "sha": "64415ec1b4deb0db46cb7a69f23d5eaac72017b6",
-        "started_at": "2026-12-13T18:24:35Z",
-        "status": "done",
-        "title": "Patch: the Live tab's replay reader offers Check again after a failed read",
-        "tries": 0,
-        "verdict": "findings"
-      },
-      {
-        "approver": {
-          "family": "muse",
-          "model": "muse-spark-1.3-contributor",
           "provider": "muse-4",
           "tier": "medium"
         },
@@ -76169,7 +76133,9 @@
           "provider": "muse-2"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-21T14:33:32Z",
         "every": 5,
+        "findings": 0,
         "head": "41e7397bdc1242596ec11eb7552e85533e9e6e71",
         "issue": 8649,
         "merged_at": "2026-12-21T13:57:16Z",
@@ -76182,12 +76148,13 @@
           "provider": "claude-8",
           "tier": "strong"
         },
-        "run_id": "pending:8c517391-1797863321",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50822569356",
         "sha": "2e2ff778b13af66548d84fc451a1851626663f4f",
         "started_at": "2026-12-21T14:29:18Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: one shared M:SS countdown for the queue banner, the inbox and the stats loader",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1352
