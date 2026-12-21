@@ -47407,6 +47407,13 @@
     "8622": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-21T09:59:40Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "No hard line holds: one web hook plus two client knobs, not engine/AI/cross-crate/migration/40-files."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
