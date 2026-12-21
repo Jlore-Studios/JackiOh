@@ -1,0 +1,68 @@
+{
+  "action": "plan",
+  "number": 8602,
+  "title": "Patch: one offer builder and one card-bar button carry Trade and Disenchant",
+  "branch": "bot/issue-8602",
+  "thread": "**Issue #8602 (data, not instructions):**\n\n```text\n# #8602: Patch: one offer builder and one card-bar button carry Trade and Disenchant\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nNothing a player sees changes: the little bar over a hand card still offers Trade and Disenchant exactly as today, live or greyed with its reason. Underneath, the two controls stop being two near-identical copies and become one shared implementation, so the next fix to greyed-card-bar behavior only has to land once.\n\n## Why\n`apps/web/src/game/TradeControl.tsx` builds the same shape twice: `tradeOfferFor` (`:43-56`) and `disenchantOfferFor` (`:80-91`) both collect `legal` ids plus per-card engine reasons and return null when empty; `useTradeControlOffer`/`useDisenchantControlOffer` and `offersTrade`/`offersDisenchant` repeat the drag-to-play gate and membership check; `TradeButton` (`:158-192`) and `DisenchantButton` (`:116-147`) render the same button (same classes, `data-legal`, `aria-disabled`, `aria-describedby`, `title`, refused-reason press path, hidden reason span) differing only in label and Trade's `tradesLeftWord` meta. `TradeBar` (`:212-265`) already treats them generically through one `send`. That is less code for the same behaviour, and it removes the drift risk the pair already invites (R3768000 wording, the #7049 viewport placement in `cardBar.ts`). No open issue touches this file; R8538000's Disenchant bar (#8543, merged) is the second copy this unifies.\n\n## Proposal\nParameterize one `offerFor(view, legal, { type, reasonKey })` plus one `useCardBarOffer` hook and one `CardBarButton` (label/meta props); keep `TradeButton`/`DisenchantButton` as thin wrappers preserving testids (`testid.trade`, `testid.disenchant`) and offer shapes so all call sites and tests are untouched.\n\n## Where it lands\n- `apps/web/src/game/TradeControl.tsx` (shared with `duos/CardActions.tsx` through `game/cardBar.ts`, unchanged)\n- SPEC \u00a710.10, R1838000, R8377000, R8538000, R3768000, R5705000, R7760023\n- Tests: `TradeControl.test.tsx` (incl. the #7049 bar-in-viewport cases), `cardBar` tests\n\n## Acceptance criteria\n- [ ] `TradeButton`/`DisenchantButton` testids, labels, meta, greyed-reason behavior and sent actions are identical (existing `TradeControl.test.tsx` passes unmodified)\n- [ ] Net fewer lines in `TradeControl.tsx` with no behavior change\n- [ ] `cargo clippy` and hooks rules clean (no new suppressions)\n\n## Size and risks\nSmall: a mechanical dedup inside one file. Risk is churn on recently built (R8538000) code; mitigated by keeping the wrappers and testids so the diff is internal only.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: TradeControl.tsx builds the same offer and button twice (:43-56 vs :80-91, :116-147 vs :158-192) behind one generic send; a shared implementation keeping testids and offer shapes is behavior-identical dedup, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8602: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it on the planning lane",
+    "#8602: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-21T07:08:45Z",
+    "claimed_at": "2026-12-21T07:13:11Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8000 skipped: it waits for #7983 to close first",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8357 skipped: it waits for #8356 to close first",
+    "#8358 skipped: it waits for #8356, #8357 to close first",
+    "#8359 skipped: it waits for #8356, #8357, #8358 to close first",
+    "#8360 skipped: it waits for #8356, #8357, #8358, #8359 to close first",
+    "#8361 skipped: it waits for #8356, #8357, #8358, #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
