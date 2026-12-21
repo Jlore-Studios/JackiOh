@@ -45229,6 +45229,13 @@
     "8557": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-21T03:17:58Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "UI-only change in two web files plus tests, so none of the hard lines (engine rules, AI, cross-crate design, migration, ~40 files) holds"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
