@@ -683,9 +683,9 @@ step that is not yet implemented says which BUILD task delivers it.
    bcrypt reads them, which is the client's own limit (`AUTH_PASSWORD_MAX_LENGTH`; #4000). Leave SSO
    (SAML 2.0) off: nothing here uses it, and both projects had it off on 2026-11-16 (#4001).
    Then Auth → URL Configuration, which decides where every emailed link lands:
-   - **Site URL:** the site's origin (`site_url` in `infra/supabase.tf`). Left at its default
+   - **Site URL:** the site's origin (`site_url` in `infra/supabase.json`). Left at its default
      (`http://localhost:3000`), every confirmation and reset link pointed at the reader's own machine.
-   - **Redirect URLs:** each site's `<origin>/login` (`uri_allow_list` in `infra/supabase.tf`), and
+   - **Redirect URLs:** each site's `<origin>/login` (`uri_allow_list` in `infra/supabase.json`), and
      `http://localhost:5173/login` for local development. The client
      asks for `<origin>/login` on every mailer (`authRedirectUrl`, B35), and the provider honors it
      only when it matches this allow-list, falling back to the Site URL otherwise.
@@ -721,7 +721,7 @@ step that is not yet implemented says which BUILD task delivers it.
      *verified* address matches an existing account signs into that account), and enable only
      providers that report whether an address is verified (all eight the client names do). Leave
      "Allow manual linking" on: `/account` links and unlinks a provider for a signed-in player (R3025000),
-     `security_manual_linking_enabled` in `infra/supabase.tf`.
+     `security_manual_linking_enabled` in `infra/supabase.json`.
      Before the first provider goes live, check one thing by hand on the project: sign up with a
      password for an address you own and do not confirm it, then sign in with the provider for the
      same address, then try the password. If the password still signs in, Supabase kept an

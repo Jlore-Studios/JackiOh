@@ -19,6 +19,7 @@ import {
   setFxSettings,
   useFxSettings,
 } from "../fx/settings.ts";
+import { resetShedForTests, setShedLevel, SHED_LOOPS } from "../fx/shed.ts";
 import Backdrop from "../game/Backdrop.tsx";
 import { currentCardMotion } from "../game/cardMotion.ts";
 import { BACKDROP_PARTICLE_MAX } from "../game/config.ts";
@@ -119,6 +120,24 @@ describe("R5128000 the Low graphics setting", () => {
     lowGraphics(true);
     expect(backdrop?.querySelectorAll(".board-backdrop-particle")).toHaveLength(0);
     expect(container.querySelector('.board-backdrop[data-backdrop="field-embers"]')).not.toBeNull();
+  });
+
+  it("R8601000 Low graphics still draws no particles while the shed stills the board", () => {
+    resetShedForTests();
+    const { container } = render(<Backdrop field="field-embers" />);
+    // Past full the layer stills, with its whole set of particles.
+    act(() => {
+      setShedLevel(SHED_LOOPS);
+    });
+    const backdrop = container.querySelector('.board-backdrop[data-backdrop="field-embers"]');
+    expect(backdrop?.getAttribute("data-shed")).toBe("");
+    expect(backdrop?.querySelectorAll(".board-backdrop-particle")).toHaveLength(BACKDROP_PARTICLE_MAX);
+    // Low graphics leaves the look and the shed attribute, and drops the particles.
+    lowGraphics(true);
+    expect(container.querySelector('.board-backdrop[data-backdrop="field-embers"]')).not.toBeNull();
+    expect(container.querySelector(".board-backdrop")?.getAttribute("data-shed")).toBe("");
+    expect(container.querySelectorAll(".board-backdrop-particle")).toHaveLength(0);
+    resetShedForTests();
   });
 
   it("R5128000 the sheets drop every backdrop blur and still the pads' and portraits' loops under the attribute", () => {

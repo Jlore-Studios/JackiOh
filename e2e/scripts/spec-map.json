@@ -1219,6 +1219,8 @@
     "layer-budgets.cy.tsx": [
       "apps/web/src/cards/",
       "apps/web/src/emotes/",
+      "apps/web/src/fx/",
+      "apps/web/src/game/",
       "apps/web/src/perf/",
       "apps/web/src/test/"
     ],

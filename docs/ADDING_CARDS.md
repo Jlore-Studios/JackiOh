@@ -215,7 +215,7 @@ many cards it reprints or plays, for wording alone and for a change to how cards
 release players read ([issues-and-patches.md](issues-and-patches.md), Version numbers). A change to a card's text or numbers also updates its long description, if it has one, or writes one when the new text is shorthand ([§1](#1-the-files-in-the-order-to-touch-them) row 13, R5693000). A branch claims its card changes with a pending fragment:
 
 ```
-cargo jackioh patches "<title>" --source "<issue or PR>" --notes "<what changed>" [--plays <ids>] [--rule] [--visual]
+cargo jackioh patches "<title>" --source "<issue or PR>" --notes "<what changed>" [--plays <ids>] [--rule] [--restarts <ids>] [--visual]
 ```
 
 It writes or updates `crates/cards/patches/pending/<slug>.json`, named after the title, containing the
@@ -226,6 +226,10 @@ names them, and CI's `rust (classify)` fails a pull request whose fragments clai
 finds (R1370000). A script edit that crosses 10, 20, 40, 60 or 100 code lines plays the cards that read
 the complexity levels or the simple cards (FvH #114, S #109, S #111, and the random fuses that name
 `simplest`, R5560000) differently, so `classify` asks a fragment to claim them with `--plays` (R5558000).
+Only the owner restarts a card's statistics with no change: `--restarts` names cards whose play did not
+change, which `patches ship` adds to the patch's plays so they start over, which no game backs and so no
+check refutes, and which `patches check` fails on a card any fragment claims a change of; its player note
+says so in one `balance` line naming each card in full (R8341012).
 A new script that calls `fuse_random_into` or `fuse_generated` names `simplest`, `true` to draw only its
 pool's simplest cards or `false` with a comment saying why, and `crates/tools/tests/acceptance.rs` fails
 one that does not (R5560000). It never changes the shipped

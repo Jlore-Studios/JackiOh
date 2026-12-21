@@ -19,6 +19,7 @@ import {
   shedLevel,
   shedLoopBudget,
   shedPointer,
+  shedStillsBackdrop,
   shedStillsFaces,
   subscribeShed,
 } from "./shed.ts";
@@ -94,6 +95,21 @@ describe("R3351000 the shared shed level", () => {
     expect(shedLoopBudget()).toBe(MOTION_LOOP_SHED_MAX);
     setShedLevel(SHED_STILL);
     expect(shedLoopBudget()).toBe(0);
+    resetShedForTests();
+  });
+
+  it("R8601000 shedStillsBackdrop is false only at SHED_FULL, true from the loops stage through SHED_MAX", () => {
+    expect(shedStillsBackdrop(SHED_FULL)).toBe(false);
+    for (let stage = SHED_LOOPS; stage <= SHED_MAX; stage += 1) expect(shedStillsBackdrop(stage), `stage ${stage}`).toBe(true);
+    // No argument reads the stage the director has shed to.
+    resetShedForTests();
+    expect(shedStillsBackdrop()).toBe(false);
+    setShedLevel(SHED_LOOPS);
+    expect(shedStillsBackdrop()).toBe(true);
+    setShedLevel(SHED_STILL);
+    expect(shedStillsBackdrop()).toBe(true);
+    setShedLevel(SHED_FULL);
+    expect(shedStillsBackdrop()).toBe(false);
     resetShedForTests();
   });
 

@@ -328,9 +328,9 @@ def expected_jobs(lines, event):
         return bot
     pull = event == "pull_request"
     n = bot + (1 if on("clippy") else 0)  # rust-lint
-    # rust-build's binaries, each on its line, and rust-checks, which also runs infra's steps (#6039).
+    # rust-build's binaries, each on its line, and rust-checks (#6039).
     n += sum(1 for entry in RUST_BUILD_BINARIES if not_off(entry["line"]))
-    n += 1 if not_off("jackioh_checks") or on("infra") else 0
+    n += 1 if not_off("jackioh_checks") else 0
     # rust-test-build and rust-test (#6040): each job its lines do not all turn off.
     for output in ("rust_test_build", "rust_test"):
         n += sum(1 for job in json.loads(lines.get(output) or "[]")

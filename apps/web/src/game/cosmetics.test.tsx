@@ -32,6 +32,8 @@ import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "../cards/settings.ts"
 import { closeInspect } from "../cards/inspect/store.ts";
 import { INSPECT_HOVER, INSPECT_SHEET } from "../cards/inspect/testids.ts";
 import { baseView, card, emptySide, faceUpBackrow, fullBoardView, pendingFor, resetIds, unit, withEvents } from "../test/fixtures.ts";
+import { resetShedForTests, setShedLevel, SHED_FULL, SHED_LOOPS, SHED_STILL } from "../fx/shed.ts";
+import Backdrop from "./Backdrop.tsx";
 import Board from "./Board.tsx";
 import { CatalogContext, lookupFromDefs } from "./catalog.ts";
 import { BACKDROP_PARTICLE_MAX } from "./config.ts";
@@ -214,6 +216,49 @@ describe("R1297000 the board's deck slots and the device's cosmetics", () => {
     expect(document.querySelectorAll("[data-card-back]")).toHaveLength(0);
     expect(backs(document).every((back) => back === null)).toBe(true);
     expect(document.querySelectorAll(".cf-back").length).toBeGreaterThan(0);
+  });
+});
+
+describe("R8601000 the shed stills the board backdrop", () => {
+  beforeEach(() => {
+    resetShedForTests();
+  });
+
+  afterEach(() => {
+    resetShedForTests();
+  });
+
+  it("R8601000 the backdrop's particles pause from the loops stage and run again at full", () => {
+    const first = render(<Backdrop field="field-snow" />);
+    const layer = first.container.querySelector<HTMLElement>(".board-backdrop");
+    // At full the markup is as today: no shed attribute, the whole set of particles.
+    expect(layer?.hasAttribute("data-shed")).toBe(false);
+    expect(first.container.innerHTML).not.toContain("data-shed");
+    expect(layer?.querySelectorAll(".board-backdrop-particle")).toHaveLength(BACKDROP_PARTICLE_MAX);
+
+    act(() => {
+      setShedLevel(SHED_LOOPS);
+    });
+    expect(layer?.getAttribute("data-shed")).toBe("");
+    expect(layer?.querySelectorAll(".board-backdrop-particle")).toHaveLength(BACKDROP_PARTICLE_MAX);
+
+    // The other half stills too, and deeper stages keep it still.
+    const second = render(<Backdrop field="field-snow" half="theirs" />);
+    const theirLayer = second.container.querySelector<HTMLElement>('.board-backdrop[data-half="theirs"]');
+    expect(theirLayer?.getAttribute("data-shed")).toBe("");
+    act(() => {
+      setShedLevel(SHED_STILL);
+    });
+    expect(layer?.hasAttribute("data-shed")).toBe(true);
+    expect(theirLayer?.hasAttribute("data-shed")).toBe(true);
+
+    // Recovering to full drops the attribute and the drift resumes; nothing sticks still.
+    act(() => {
+      setShedLevel(SHED_FULL);
+    });
+    expect(layer?.hasAttribute("data-shed")).toBe(false);
+    expect(theirLayer?.hasAttribute("data-shed")).toBe(false);
+    expect(layer?.querySelectorAll(".board-backdrop-particle")).toHaveLength(BACKDROP_PARTICLE_MAX);
   });
 });
 

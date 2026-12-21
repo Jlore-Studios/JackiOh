@@ -1,134 +1,51 @@
-# infra: the hosts' dashboard settings as Terraform
+# infra: the hosts' settings, as records a session applies
 
-This module is the contract for the settings around the hosts, the ones only a dashboard used to
-hold (#1708). Each host's build and routing was already in code, and stays there. A setting this
-module owns is changed here, by a pull request, and never in the dashboard: a dashboard edit is drift,
-and the next `terraform plan` shows it. Terraform 1.6 or later; OpenTofu reads the same files.
+This folder records the settings around the hosts that only a dashboard holds (#1708): GitHub's
+repository settings, Cloudflare's zone and Access, and Supabase Auth. Each host's build and routing
+is in code already and stays there. Terraform held these until #8591. Nobody ran `terraform apply`,
+so merged settings sat unapplied for weeks (TLS 1.2, the WAF, DNSSEC and CAA until 2026-12-21). Now
+each is a plain JSON record of what its host should hold, and a session applies a change through the
+host's API, then reads it back.
 
-## What it owns, and what it leaves
+## What each record holds
 
-| Host | Owned here | File | Left to |
+| Host | Record | Holds | Left to |
 | --- | --- | --- | --- |
-| Cloudflare | The jackioh.com zone's DNS records (its CAA records among them) and its Always Use HTTPS (#3485) and minimum TLS version (1.2) settings; its WAF's managed rules, its API flood guard (one rate-limiting rule) and DNSSEC (#2629); the Workers' custom domains (`jackioh.com` for `jackioh`, `staging.jackioh.com` for `jackioh-staging`, the dev dashboard's `admin.jackioh.com` for `jackioh-admin` and `admin-staging.jackioh.com` for `jackioh-admin-staging`, and `www.jackioh.com` once it serves); the Access applications and policies that keep staging to the team (all but its statistics files at `/stats/dev/`, which its server fetches with no sign-in, R8150006) and the dev dashboard to the devs (R3074000) | `cloudflare.tf` | `wrangler.jsonc` (both Workers, their assets, containers, settings and workers.dev routes) and `apps/admin/wrangler.jsonc` (the dashboard's two Workers), deployed by `promote-production.yml` and `deploy-staging.yml`; the server's secrets (`wrangler secret put`, `apps/edge/README.md`); the Access service token, whose secret would sit in the state; Bot Fight Mode, off: on the Free plan no rule can exempt the deploy jobs' and `cutover.yml`'s checks from GitHub's runners, so it waits on an owner's call (#2629) |
-| Supabase (production's `fuzpvmjdejvbjcarypyi`, staging's `exmjdaswedxhnzmpzqrq`) | Each project's Authentication Site URL, Redirect URLs, leaked-password protection, manual identity linking (R3025000), minimum password length, secure email change and refresh-token rotation, and the rest of Auth's security settings: sign-up and email confirmation, the providers on (Google's client id, never its secret), authenticator-app codes, CAPTCHA, Auth's rate limits, token and session lifetimes and SMTP but its password (#2629) | `supabase.tf` | the migrations, which `jackioh-server release` applies; the keys, which are secrets |
-| GitHub (`Jlore-Studios/JackiOh`) | `main`'s branch protection with its five required checks, `main`'s merge queue (the `main-merge-queue` ruleset), the `production` and `staging` rulesets, the runner gate (the `ci-runners` environment and the `CI_GATE_ENVIRONMENT` variable), the two owners (the `PIPELINE_OWNER` and `RELEASE_LINE_OWNER` variables), and the repository's Actions settings (every action allowed; the workflow token reads by default and may approve pull requests, which the daily promotion needs) | `github.tf` | `bot/go/internal/config` `Labels` (the labels, which the sweep restores); the organization's own Actions settings; the Actions event policy that allows `pull_request_target` (pull_request_target, below) |
+| GitHub (`Jlore-Studios/JackiOh`) | `github.json` | `main`'s branch protection with its five required checks, `main`'s merge queue (the `main-merge-queue` ruleset), the `production` and `staging` rulesets, the runner gate (the `ci-runners` environment and the `CI_GATE_ENVIRONMENT` variable), the two owners (the `PIPELINE_OWNER` and `RELEASE_LINE_OWNER` variables), `HUMAN_ALERT_ASSIGNEES`, and the repository's Actions settings (every action allowed; the workflow token reads by default and may approve pull requests, which the daily promotion needs) | `bot/go/internal/config` `Labels` (the labels, which the sweep restores); the Actions secrets; the organization's own settings; the Actions event policy that allows `pull_request_target` (pull_request_target, below) |
+| Cloudflare (the jackioh.com zone) | `cloudflare.json` | Always Use HTTPS (#3485) and minimum TLS 1.2, DNSSEC, the WAF's managed rules and the `/api/` flood guard (#2629), every DNS record but the custom domains' own (the CAA records among them), the four Workers' custom domains (`jackioh.com`, `staging.jackioh.com`, and the dev dashboard's `admin.jackioh.com` and `admin-staging.jackioh.com`, R3074000), and the Access applications and policies that keep staging to the team (all but its statistics files at `/stats/dev/`, which its server fetches with no sign-in, R8150006) and the dev dashboard to the devs | `wrangler.jsonc` and `apps/admin/wrangler.jsonc` (the Workers, their assets, containers, settings and workers.dev routes), deployed by `promote-production.yml` and `deploy-staging.yml`; the Workers' secrets (`apps/edge/README.md`); the Access service token's secret; Bot Fight Mode, off until an owner's call (#2629) |
+| Supabase (production's `fuzpvmjdejvbjcarypyi`, staging's `exmjdaswedxhnzmpzqrq`) | `supabase.json` | Each project's Authentication Site URL, Redirect URLs, leaked-password protection, manual identity linking (R3025000), minimum password length, secure email change and refresh-token rotation, and the rest of Auth's security settings: sign-up and email confirmation, the providers on (Google's client id, never its secret), authenticator-app codes, CAPTCHA, Auth's rate limits, token and session lifetimes, and SMTP but its password (#2629) | the migrations, which `jackioh-server release` applies; the keys, which are secrets |
 
-Not here at all: secret values (Actions secrets, the Workers' secrets, the Access service token),
-because the state would hold them. The server's `PUBLIC_ORIGINS` is in `wrangler.jsonc`'s `vars`.
-Nor the team's addresses for staging's Access policy, nor the devs' for the dev dashboard's: they are
-personal data in a public repository, so `var.staging_team_emails` and `var.admin_emails` are set in
-`infra/terraform.tfvars`, which git ignores (Running it).
+Each entry carries the host's own id where the host gives one, and a `why` where the setting has a
+reason. Not here at all: secret values, and the addresses Access lets into staging and the dev
+dashboard, which are personal data in a public repository and are set in Cloudflare's dashboard.
 
-`email-templates/` holds the four mail templates both Supabase projects send (R3024000). Terraform
-does not apply them: `cutover.yml`'s `email-links` step writes a project's, and refuses while its site
-runs a commit without them.
+`email-templates/` holds the four mail templates both Supabase projects send (R3024000).
+`cutover.yml`'s `email-links` step writes a project's, and refuses while its site runs a commit
+without them.
 
 `docs/deploy-cloudflare.md` §4 points here for the settings above.
 
-`versions.tf` pins Terraform and the three providers, exactly, and `.terraform.lock.hcl` holds their
-checksums for Linux, macOS (Apple silicon and Intel) and Windows; both are committed. Bumping a
-provider is a pull request that changes its `version` and the lock file together (`terraform
-providers lock`, below).
+## Changing a setting
 
-## Tokens
+A change is one pull request that edits the record, and the session that opens it applies the
+change through the host's API and reads it back. The session reaches each host through the owner's
+accounts connected to it, so no token sits in a file, a variable or an output. Each host has its own
+route:
 
-Each provider reads its token from the environment, and no file here and no output holds one:
-
-| Variable | What it is | Scope |
+| Record | Apply with | Read back with |
 | --- | --- | --- |
-| `CLOUDFLARE_API_TOKEN` | A Cloudflare API token of its own (My Profile -> API Tokens -> Create Custom Token), not the deploy job's | Account: Workers Scripts, Edit; Access: Apps and Policies, Edit. Zone `jackioh.com`: Zone, Read; DNS, Edit; Workers Routes, Edit; Zone Settings, Edit; Zone WAF, Edit (the managed rules and the rate limit) |
-| `SUPABASE_ACCESS_TOKEN` | A Supabase personal access token (Account -> Access Tokens) of a member of the project | the whole account: Supabase's tokens have no narrower scope |
-| `GITHUB_TOKEN` | A GitHub token of a repository admin | classic: `repo`; fine-grained, on this repository only: Administration, read and write |
-| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | The S3 pair of an R2 API token (R2 -> Manage API tokens), for the state | Object Read & Write, on the state bucket only |
+| `github.json` | `gh api` on `repos/{owner}/{repo}/branches/main/protection`, `…/rulesets/{id}`, `…/actions/permissions`, `…/actions/permissions/workflow`, `…/environments/{name}` and `…/actions/variables/{name}` | the same routes with `GET` |
+| `cloudflare.json` | Cloudflare's API: `zones/{zone}/settings/{setting}`, `zones/{zone}/dnssec`, `zones/{zone}/rulesets/phases/{phase}/entrypoint`, `zones/{zone}/dns_records`, `accounts/{account}/workers/domains` and `accounts/{account}/access/apps` and `access/policies` | the same routes with `GET` |
+| `supabase.json` | the Management API's `PATCH /v1/projects/{ref}/config/auth`, sending only the keys that change | `GET /v1/projects/{ref}/config/auth` |
 
-A plan with read-only tokens works; an apply needs the write scopes.
+A session's proxy may refuse some writes (GitHub's Actions variables, rulesets and settings, on
+2026-12-21). Then the pull request says so, and a person makes the change in Settings, as the record
+says. Removing a custom domain, a DNS record, the branch protection or a ruleset would take a site down
+or leave a branch unprotected (CLAUDE.md rule 13): ask a person first.
 
-## State
-
-The state holds whatever the providers read, so it lives in a remote backend and never in git
-(`.gitignore` ignores `.terraform/`, `*.tfstate`, `*.tfstate.*` and `*.tfvars`). `versions.tf` keeps
-it in the Cloudflare R2 bucket `jackioh-terraform-state` through the `s3` backend, since the account
-already exists. That is a recommendation: whoever sets the module up may pick another backend by
-changing that block, before the first `init`. There is no state lock, so one person applies at a
-time.
-
-## Running it
-
-From the repository root, with the variables above exported and `infra/terraform.tfvars` holding
-the team's addresses for staging (`staging_team_emails = ["you@example.com", ...]`) and the dev accounts'
-addresses for the dev dashboard (`admin_emails = [...]`; never commit it):
-
-```
-terraform -chdir=infra init       # the backend and the pinned providers
-terraform -chdir=infra plan       # what would change; "No changes." when the hosts match the files
-terraform -chdir=infra apply      # makes the hosts match the files, after showing the same plan
-```
-
-A change to a setting is one pull request: edit the file, run `plan`, put its output on the pull
-request (no token is in it), and `apply` once it merges. A `plan` that wants to destroy or replace a
-custom domain, a DNS record, the branch protection or the ruleset would take jackioh.com down or
-leave a branch unprotected (CLAUDE.md rule 13): stop and find out why instead of applying it.
-
-CI runs `terraform fmt -check -recursive`, `terraform init -backend=false` and `terraform validate`
-on a pull request that touches `infra/` (`ci.yml`'s `rust (checks, fuzz 200)`, on
-`scripts/ci-scope.sh`'s `infra` line), and fails when `init` had to write a lock file other than the
-committed one. `plan` and `apply` need the tokens, so they stay manual.
-
-## The first import
-
-Every resource here that already existed on the hosts comes in through an `import` block beside it,
-so the first `apply` changes nothing on them. The `production` ruleset did not exist (the repository
-had no rulesets on 2026-10-25), so the first `apply` creates it, which only adds protection. Once in
-the state, an `import` block does nothing, so they stay as the record of where each resource came
-from.
-
-1. **The state bucket.** Create the bucket (Cloudflare -> R2 -> Create bucket,
-   `jackioh-terraform-state`) and the R2 API token for it.
-2. **The ids only the accounts show** (filled in on 2026-10-25; redo this for a resource added
-   later):
-   - The custom domain's id in `cloudflare.tf`: the `id` of `jackioh.com` in
-     `curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" https://api.cloudflare.com/client/v4/accounts/3c0495fcdd2622a08e1a91b8de248b46/workers/domains`.
-     If that list also has `www.jackioh.com`, give it a `cloudflare_workers_custom_domain` and an
-     `import` block like the apex's (it had none on 2026-10-25).
-   - The DNS records: the zone's id is on its Overview page, and
-     `curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" https://api.cloudflare.com/client/v4/zones/<zone id>/dns_records`
-     lists its records. A custom domain's own record (read-only, made by the custom domain) stays
-     out; every other record gets a `cloudflare_dns_record` in `cloudflare.tf`, its
-     `name` the full hostname and its `type`, `content`, `ttl`, `proxied` (and `priority` for MX)
-     as listed, with an `import` block whose `id` is `<zone id>/<record id>`. On 2026-10-25 the
-     custom domain's record was the only one.
-   - A ruleset that already exists is imported as `<repository>:<ruleset id>`
-     (`gh api repos/Jlore-Studios/JackiOh/rulesets` lists them); `production`'s did not exist.
-3. **The lock file.** `terraform -chdir=infra providers lock -platform=linux_amd64
-   -platform=darwin_arm64 -platform=darwin_amd64 -platform=windows_amd64` writes
-   `.terraform.lock.hcl`; commit it.
-4. **Plan.** `init`, then `plan`. It reads `Plan: 4 to import, 1 to add, 2 to change, 0 to
-   destroy`. The one add is the `production` ruleset, and the two changes are the two
-   `supabase_settings`: an import reads every Supabase setting into the state, and the first apply
-   drops all but the Site URL, the Redirect URLs, leaked-password protection and manual identity linking (R3025000) from it, and turns
-   that protection on in both. Production's sends the URLs its project was set up with; staging's moves its project's Site URL from `https://jackioh.com` to
-   `https://staging.jackioh.com` and takes `https://jackioh.com/login` off its list, so apply it only
-   once production runs on its own project, as it has since 2026-11-03. Any other change
-   means a file differs from the host. Make the file say what the host says, and when the host is the one that is wrong,
-   say so on the pull request and let a person decide: a Redirect URL the list lacks (local
-   development's `http://localhost:5173/login`, say), or `strict` on `main`'s protection, which
-   `training/README.md` expects on ("require branches to be up to date") and the night bot's
-   `setup --repo-settings` writes off.
-5. **Apply**, then `plan` again: `No changes.` Put that output on the pull request, with anything
-   you would rather not publish (none of it is a secret) redacted.
-6. **The drift test.** Remove one Redirect URL in Supabase's dashboard (Authentication -> URL
-   Configuration). `plan` shows `uri_allow_list` changing back, and `apply` puts it back.
-
-## The dev dashboard
-
-The dashboard's two Access applications, their one policy (`admin_emails`) and the two custom
-domains (R3074000, `apps/admin/README.md`) did not exist, so they have no `import` blocks: the first
-`apply` after they merged creates them (`Plan: 5 to add`). A custom domain names a Worker, which must
-exist first: `deploy-staging.yml` makes `jackioh-admin-staging` on the first deploy of `main` after
-the merge, and `promote-production.yml` makes `jackioh-admin` on the next promotion. Until both have
-run, apply staging's alone with `-target=cloudflare_workers_custom_domain.admin_staging_jackioh_com`
-(Terraform takes its Access application and policy with it). Each domain waits on its Access
-application (`depends_on`), so the hostname never serves a request Access has not seen.
+A record says what its host should hold, not what it holds. When a session reads a host and finds it
+differs, it says so on the pull request or issue it is working, and either applies the record or, if
+the host is the one that is right, corrects the record.
 
 ## pull_request_target
 
@@ -170,14 +87,12 @@ target has room: it fills GitHub's 60 hosted runners to 57 (95%), counting every
 them and a share of what CI's runs going have yet to ask for, the merge queue's builds and the deploys
 first, which never wait (bot/README.md "The runner gate", bot/go/internal/cigate). The
 `CI_GATE_ENVIRONMENT` variable is what turns it on: ci.yml's `gate` job and super.yml's first
-jobs name the environment through it, so with the variable unset nothing waits. Neither existed, so the first `apply` creates
-both (`Plan: 2 to add`). Apply it only once the status loop runs a `main` that has
-bot/go/internal/cigate: until then nothing would approve the runs, and the sweep, which ticks the
-gate too, comes only every few minutes. After the `apply`, a pull request's next run shows
-"Waiting" on `what the change touches` and starts within 30 seconds while runners are free; the
-loop's log says `runner gate: started …`. To undo it, delete the variable (its resource here, or
-Settings -> Secrets and variables -> Actions) and apply: runs that start after it never wait, and an
-admin may approve one still waiting by hand.
+jobs name the environment through it, so with the variable unset nothing waits. Both are in
+`github.json`. While it is on, a pull request's run shows "Waiting" on `what the change touches` and
+starts within 30 seconds while runners are free; the loop's log says `runner gate: started …`. To
+undo it, delete the variable (Settings -> Secrets and variables -> Actions) and its entry in
+`github.json`: runs that start after it never wait, and an admin may approve one still waiting by
+hand.
 
 ## The two owners
 
@@ -254,9 +169,8 @@ other variable or loose though the job can write. Exempt are `ci.yml`, `pr-title
 | `dependency-audit.yml` | `RELEASE_LINE_OWNER` | the weekly vulnerable-dependency issue; its scans are loose |
 | `dequeued.yml` | `RELEASE_LINE_OWNER` | labels pull requests the merge queue dropped |
 
-**Set `false` in every copy.** `github.tf` sets both to `true` here (`Plan: 2 to add` on the first
-`apply`, or 1 where `PIPELINE_OWNER` is already there; Settings -> Secrets and variables -> Actions ->
-Variables does the same by hand). A copy that has neither runs every guarded workflow, as every copy did
+**Set `false` in every copy.** `github.json` has both `true` here (Settings -> Secrets and variables
+-> Actions -> Variables sets them). A copy that has neither runs every guarded workflow, as every copy did
 before #6036, and fails where it lacks the secrets: set both to `false` there by hand. To move one, set
 it to `false` in the old repository before setting it to `true` (or deleting it) in the new one.
 
@@ -271,27 +185,25 @@ closes its issue (the pipeline moved) is not told again until that workflow runs
 ## The merge queue
 
 `main-merge-queue` is a ruleset of its own, beside the branch protection, so the five checks stay
-where the bots read them (`bot/go/internal/gh` `RequiredChecks`). It did not exist, so its first
-`apply` creates it (`Plan: 1 to add`), and from then on nothing merges into `main` except through the
-queue: a merge button, `gh pr merge --auto` and the bots' auto-merge all put the pull request in the
+where the bots read them (`bot/go/internal/gh` `RequiredChecks`). Nothing merges into `main` except
+through the queue: a merge button, `gh pr merge --auto` and the bots' auto-merge all put the pull request in the
 queue once its own checks pass, and the queue lands it after ci.yml's `merge_group` run passes on
-`main` with it on top. Take the `merge_group` trigger in ci.yml to `main` before applying it: a
-queue whose checks never report takes every pull request out at the timeout.
+`main` with it on top. ci.yml must keep its `merge_group` trigger: a queue whose checks never report
+takes every pull request out at the timeout.
 
 It builds three pull requests at a time (`max_entries_to_build`, five until #3292's follow-up: five
 builds of about 40 jobs each overran the 12 hosted runners CI keeps, and a failure at the front threw
 away the four behind it). It stays three after the shared Rust build (#6040, #6042 step 3): from
 2026-12-14 to 12-18, 38 of the 60 builds the queue threw away were restarts behind an entry that left,
-which more builds at once would multiply. An `apply` from before that change shows it as `1 to change`, the
-`main_merge_queue` ruleset updated in place.
+which more builds at once would multiply. Its check timeout is 90 minutes (#6042), which the
+harness's look at an ended build reads too (`events.EvacEndedWithin`).
 
 When a pull request leaves the queue, the queue builds every one behind it again, and GitHub leaves
 their old builds running; each new build cancels its own pull request's older ones (ci.yml's
 `queue-supersede`), so a dead build never holds the runners the live ones wait for.
 
-After the first `apply`, watch the first few merges. Each queued pull request shows a
-`gh-readonly-queue/main/pr-<n>-<sha>` run of CI; the squash commit on `main` should be the pull
-request's title and number, as before (if it is the bot's own commit message instead, set Settings
--> General -> Pull Requests -> Allow squash merging -> Default commit message to "Pull request
-title"). To undo it, delete the `main_merge_queue` resource and apply, or set its `enforcement` to
-`disabled`: pull requests then merge as before, straight onto `main`.
+Each queued pull request shows a `gh-readonly-queue/main/pr-<n>-<sha>` run of CI; the squash commit
+on `main` is the pull request's title and number (if it is the bot's own commit message instead, set
+Settings -> General -> Pull Requests -> Allow squash merging -> Default commit message to "Pull
+request title"). To undo it, set the ruleset's `enforcement` to `disabled`, in GitHub and in
+`github.json`: pull requests then merge as before, straight onto `main`.

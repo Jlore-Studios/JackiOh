@@ -27,7 +27,7 @@ export const TOUCH_ONLY_QUERY = `(hover: none) and ${COARSE_POINTER_QUERY}`;
 
 export type ShortcutHints = { readonly shown: boolean; readonly apple: boolean };
 
-const ARROWS = { ArrowLeft: "←", ArrowRight: "→", ArrowUp: "↑", ArrowDown: "↓", Escape: "Esc" };
+const ARROWS = { ArrowLeft: "←", ArrowRight: "→", ArrowUp: "↑", ArrowDown: "↓", Escape: "Esc", " ": "Space" };
 const APPLE_LABELS: Readonly<Record<string, string>> = { ...ARROWS, [MOD]: "⌘", Shift: "⇧" };
 const OTHER_LABELS: Readonly<Record<string, string>> = { ...ARROWS, [MOD]: "Ctrl", Shift: "Shift" };
 
