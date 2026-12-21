@@ -1,4 +1,4 @@
-//! M #85 Playtester (SPEC §8.8 row 85, R62, R2179004, R387, R1161, R386, R767000).
+//! M #85 Playtester (SPEC §8.8 row 85, R62, R2179004, R387, R1161, R386, R767000, R8688001).
 //! At its controller's start of turn, one uniform pick of C+ #71 or C+ #72 by the match rng, then
 //! `add_to_hand` of {books} copies of it (Radiant: `radiant: true`). Both are named cards, so no pool
 //! and no R387. No prompt opens; the opponent sees a hidden card arrive.
@@ -62,6 +62,8 @@ fn playtester_v0_5_2(radiant: bool) -> Script {
                 add_books(ctx, id, radiant)
             }),
         )]),
+        // R8688001: the choice draws the two Books as cards.
+        mode_cards: vec![(BUFF, BUFF_BOOK), (NERF, NERF_BOOK)],
         ..Script::default()
     }
 }
@@ -224,6 +226,19 @@ mod tests {
                     assert_eq!(option_labels(&s), [BUFF.to_string(), NERF.to_string()]);
                     s.answer(json!(NERF));
                     assert_eq!(def_ids(&books_added(&s, &before)), vec![NERF_BOOK.to_string()]);
+                });
+            }
+
+            #[test]
+            fn r8688001_the_kept_choice_draws_the_two_books_as_cards() {
+                crate::under_kept(PLAYTESTER, script_v0_5_2(), || {
+                    let mut s = standing("playtester-kept-cards", false);
+                    s.start_turn();
+                    let Some(PendingView::ForYou(prompt)) = s.view(P1).pending else {
+                        panic!("the Choose one is open for its player");
+                    };
+                    let shown: Vec<Option<String>> = prompt.options.iter().map(|option| option.def_id.clone()).collect();
+                    assert_eq!(shown, vec![Some(BUFF_BOOK.to_string()), Some(NERF_BOOK.to_string())]);
                 });
             }
         }
