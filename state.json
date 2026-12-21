@@ -47920,6 +47920,8 @@
       }
     },
     "8637": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-21T09:30:18Z",
@@ -47933,8 +47935,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one shared touch bubble for every board badge, fold and mark\"} -->\n- Every touch bubble is now one component. `TouchBubble` lives in [badgeBubble.tsx](/home/runner/work/_temp/work/item-8623/apps/web/src/game/badgeBubble.tsx) beside `BadgeBubble`: the portal to the body, `useBubble`'s placement style, outside-press/resize/scroll close, stable id, `data-open`, and the\u2026\n- How I proved it: typecheck clean (after hoisting `event.target` to a `const` so narrowing survives the `refs.some` closure); the 12 bubble-related suites pass (136 tests, acceptance items unchanged); the full `src/game` folder passes (207 files, 3457 tests); the cards/routes suites that share the h\u2026\n- Decisions worth a second look. `TouchBubble` is presentational while each caller keeps its own `useBubble` call, so `touchTitles.test.ts` still detects every file with zero registry edits \u2014 the alternative (a state-owning component) would have forced test-parser changes for no behavior gain. Bubble\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8623 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8623/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 8623,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-21T10:38:07Z",
         "from_run": "50770478301",
         "gates": [
           {
@@ -48059,7 +48064,14 @@
         "source": "build",
         "until": "2026-12-21T11:06:56Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-21T10:36:56Z",
+      "run_id": "pending:e4382cce-1797849454",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-21T10:38:07Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -48073,9 +48085,9 @@
   },
   "labels_synced": "8af3bafc6a14f9f3",
   "last_run": {
-    "at": "2026-12-21T10:34:08Z",
+    "at": "2026-12-21T10:38:07Z",
     "url": "",
-    "what": "build #8627 on muse-2"
+    "what": "review #8637 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-21T10:16:55Z",
