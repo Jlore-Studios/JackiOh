@@ -72440,13 +72440,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T09:15:27Z",
-        "number": 6193,
-        "title": "Patch: Cast on Discard shares the GIGA-aware room check",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T08:22:35Z",
         "number": 6185,
         "title": "Patch: deck and trio saves refuse a write based on a stale copy",
@@ -73838,15 +73831,17 @@
         "title": "Patch: the AI's mulligan sends back the cards its candidate holds will not play",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-21T05:29:58Z",
+        "number": 8584,
+        "reason": "The two-card claim fails on main: stinkyscapeplus-079's entry (shadow_ban.rs:1275-1276) is at-risk-and-cleared with 86 plus 50 pass-2 plays, not a misleading neverPlayed verdict",
+        "title": "Patch: the sweep names the candidate hold behind a never-played card",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
-      {
-        "at": "2026-12-09T10:36:36Z",
-        "number": 6197,
-        "title": "Patch: a forced-card comparison can deal the card on its Radiant face",
-        "why": "closed unbuilt by a person (not planned)"
-      },
       {
         "at": "2026-12-09T09:15:27Z",
         "number": 6193,
@@ -75040,6 +75035,14 @@
         "number": 347,
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-12-21T05:29:58Z",
+        "number": 8584,
+        "reason": "The two-card claim fails on main: stinkyscapeplus-079's entry (shadow_ban.rs:1275-1276) is at-risk-and-cleared with 86 plus 50 pass-2 plays, not a misleading neverPlayed verdict",
+        "salvage": "Count hold-suppressed turns and name the last-resort hold for the confirmed classic-037 neverPlayed entry (shadow_ban.rs:387-389) with its test.",
+        "title": "Patch: the sweep names the candidate hold behind a never-played card",
+        "why": "rejected by the judge"
       }
     ],
     "idle_since": "2026-12-21T05:09:57Z",
