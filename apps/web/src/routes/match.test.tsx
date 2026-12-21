@@ -911,13 +911,17 @@ describe("R2388000 a ranked match's result shows the rank it moved each seat to"
     });
   }
 
-  /** Every `/ranks` URL answers the next body in turn (the last one repeats) and counts the read. */
+  /**
+   * Every `/ranks` URL answers the next body in turn (the last one repeats) and counts the
+   * read. An `Error` entry rejects instead, like a failed fetch at game over.
+   */
   function stubReads(bodies: unknown[]): () => number {
     let reads = 0;
     const fetchMock = vi.fn((url: string) => {
       if (String(url).includes("/ranks")) {
         const body = bodies[Math.min(reads, bodies.length - 1)];
         reads += 1;
+        if (body instanceof Error) return Promise.reject(body);
         return Promise.resolve({
           ok: true,
           status: 200,
@@ -1040,6 +1044,84 @@ describe("R2388000 a ranked match's result shows the rank it moved each seat to"
     expect(reads()).toBe(1 + MATCH_RANKS_READ_ATTEMPTS);
     expect(screen.queryByTestId("match-rank-move")).toBeNull();
     expect(screen.getByTestId("match-ranks")).toHaveTextContent("Max#3 (you) Normal Grape I");
+  });
+
+  it("R2388000 a rejected post-game ranks read retries until the record lands", async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    const reads = stubReads([before, new Error("offline at game over"), new Error("still offline"), moved]);
+    render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
+    attach();
+    await advance(0);
+    expect(screen.getByTestId("match-ranks")).toHaveTextContent("Max#3 (you) Normal Grape I");
+
+    pushView(finished);
+    await advance(0);
+    // The first post-game read failed: no moves yet, and the pre-game ranks stay on screen.
+    expect(screen.queryByTestId("match-rank-move")).toBeNull();
+    expect(screen.getByTestId("match-ranks")).toHaveTextContent("Max#3 (you) Normal Grape I");
+
+    await advance(MATCH_RANKS_RETRY_MS);
+    expect(screen.queryByTestId("match-rank-move")).toBeNull();
+
+    await advance(MATCH_RANKS_RETRY_MS);
+    const moves = screen.getAllByTestId("match-rank-move");
+    expect(moves.map((move) => move.getAttribute("data-seat"))).toEqual(["p1", "p2"]);
+    expect(moves[0]).toHaveTextContent("Max#3 (you): Normal Grape I · 2/3 pips → Large Grape III · 0/3 pips");
+    expect(moves[1]).toHaveTextContent("Rowan: Raisin · 2/5 placements → Raisin · 3/5 placements");
+    expect(reads()).toBe(4);
+    expect(reads()).toBeLessThanOrEqual(1 + MATCH_RANKS_READ_ATTEMPTS);
+    await advance(MATCH_RANKS_RETRY_MS * MATCH_RANKS_READ_ATTEMPTS);
+    expect(reads()).toBe(4);
+  });
+
+  it("R2388000 a malformed post-game ranks body retries within the same budget", async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    const reads = stubReads([before, { version: "v1", defs: {} }, moved]);
+    render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
+    attach();
+    await advance(0);
+
+    pushView(finished);
+    await advance(0);
+    // A garbled answer is as transient as a failed one: no moves yet, pre-game ranks stay visible.
+    expect(screen.queryByTestId("match-rank-move")).toBeNull();
+    expect(screen.getByTestId("match-ranks")).toHaveTextContent("Max#3 (you) Normal Grape I");
+
+    await advance(MATCH_RANKS_RETRY_MS);
+    const moves = screen.getAllByTestId("match-rank-move");
+    expect(moves.map((move) => move.getAttribute("data-seat"))).toEqual(["p1", "p2"]);
+    expect(moves[0]).toHaveTextContent("Max#3 (you): Normal Grape I · 2/3 pips → Large Grape III · 0/3 pips");
+    expect(moves[1]).toHaveTextContent("Rowan: Raisin · 2/5 placements → Raisin · 3/5 placements");
+    expect(reads()).toBe(3);
+    await advance(MATCH_RANKS_RETRY_MS * MATCH_RANKS_READ_ATTEMPTS);
+    expect(reads()).toBe(3);
+  });
+
+  it("R2388000 unmounting while a post-game ranks retry waits sends nothing further", async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    const reads = stubReads([before, new Error("offline at game over"), moved]);
+    const { unmount } = render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
+    attach();
+    await advance(0);
+
+    pushView(finished);
+    await advance(0);
+    expect(reads()).toBe(2);
+
+    act(() => {
+      unmount();
+    });
+    await advance(MATCH_RANKS_RETRY_MS * MATCH_RANKS_READ_ATTEMPTS);
+    expect(reads()).toBe(2);
   });
 });
 
