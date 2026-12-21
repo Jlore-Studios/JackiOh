@@ -2030,7 +2030,9 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     standing_unit_priced_once: true,
     enemy_face_down: 2.0,
     // R8571000: set by the standing_traps scenes (three Mr. Vanillas against 30 health and a (4), 16 seeds):
-    // fresh, the AI swings on 8; four of its turns on it swung on 8 at 0, 12 at 2.0 and 15 at 3.0. Unscreened.
+    // fresh, the AI swings on 8; four of its turns on it swung on 8 at 0, 12 at 2.0 and 15 at 3.0. #8619, at
+    // 6.0: 400 games on improve-dev, 202-198, edge +0.010 (-0.010 to +0.030), 4 decided (3–1), 30 diverged
+    // vs control 92d10ce46: inconclusive (R4319000), kept at 3.0.
     standing_face_down: 3.0,
     library_card: 0.1,
     library_comfort: 10.0,
