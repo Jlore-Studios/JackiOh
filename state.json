@@ -49951,9 +49951,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "muse-3",
-      "owner_since": "2026-12-21T16:51:52Z",
-      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
+      "owner": "claude-6",
+      "owner_since": "2026-12-21T19:44:39Z",
+      "owner_why": "handed off from `muse-3`: `muse-3` it refused a call; its limit resets at 2026-12-28T00:00:00Z",
       "paused": {
         "at": "2026-12-21T17:04:07Z",
         "interrupt": "usage",
@@ -49965,13 +49965,13 @@
       "planned_by_id": "claude-3",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "muse-3",
+      "provider": "claude-6",
       "queued_at": "2026-12-21T15:32:13Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "medium",
-      "run_id": "50850955377",
+      "run_id": "pending:70b5b04e-1797882241",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-21T16:51:52Z",
+      "started_at": "2026-12-21T19:44:39Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": [],
@@ -50940,9 +50940,9 @@
   },
   "labels_synced": "8af3bafc6a14f9f3",
   "last_run": {
-    "at": "2026-12-21T19:33:24Z",
+    "at": "2026-12-21T19:44:39Z",
     "url": "",
-    "what": "review #8707 on claude-8"
+    "what": "build #8681 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-21T19:30:19Z",
