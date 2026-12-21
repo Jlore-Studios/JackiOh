@@ -49905,6 +49905,13 @@
     "8674": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-21T16:25:29Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "Single-crate refactor in jackioh-cards reusing an existing engine roll: no engine-rules, AI, cross-crate, migration, or 40-file change, so no hard rule fires."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
