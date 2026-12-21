@@ -451,7 +451,7 @@ export const READY_PATH = "/readyz";
 /**
  * #3727: the daily games' sweep (crates/server/src/daily/notify.rs): ends the games whose move ran out
  * and sends the "your move" emails and pushes while nobody else wakes the server. Hourly, beside the
- * daily wake-up's cron, and posted to a path outside `/api` and `/ws`, which `isServerPath` never
+ * daily wake-up's cron, and posted to a path outside `/api` and `/ws`, which `isRoutedRequest` never
  * forwards from the public.
  */
 export const DAILY_SWEEP_CRON = "7 * * * *";
