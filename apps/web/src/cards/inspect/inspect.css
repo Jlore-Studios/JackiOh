@@ -71,7 +71,8 @@
   gap: 10px; /* PREVIEW_GLOSSARY_GAP_PX */
 }
 
-/* R2126000: the face with the key that opens it, "Focus the card, then press I to inspect", under it. */
+/* R2126000: the face with the key that opens it, "Press I to inspect", under it (R8685000), and a touch hold's
+   "Keep holding to pin the card" (.inspect-pin). */
 .inspect-face-column {
   display: flex;
   flex: none;
@@ -86,6 +87,38 @@
   background: var(--bg-raised);
   color: var(--text);
   font-size: var(--type-sm);
+}
+
+.inspect-pin {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-5) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--bg-raised);
+  color: var(--text);
+  font-size: var(--type-sm);
+  text-align: center;
+}
+
+/* R8685000: the bar fills over the PIN_HOLD_MS the hold has left, so a finger knows how long to stay. */
+.inspect-pin-bar {
+  display: block;
+  height: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--pal-gold-300);
+  transform-origin: left center;
+  animation: inspect-pin-fill var(--pin-ms) linear both;
+}
+
+@keyframes inspect-pin-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
 }
 
 .inspect-hover .inspect-extended {
@@ -859,6 +892,11 @@
   .inspect-scrim,
   .inspect-sheet,
   .inspect-detail {
+    animation: none;
+  }
+
+  /* R8685000: the pin's bar stands full and still; the words say what holding on does. */
+  .inspect-pin-bar {
     animation: none;
   }
 }
