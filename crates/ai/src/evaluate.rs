@@ -51,7 +51,7 @@ use jackioh_engine::{
 use serde::{Deserialize, Serialize};
 
 use crate::candidates::{Side, action_key, blow, cleaved_neighbours_with, side_of};
-use crate::config::AI_TRAP_PROBE_OWN_PLAYS;
+use crate::config::{AI_STANDING_FACE_DOWN_TURNS, AI_TRAP_PROBE_OWN_PLAYS};
 use crate::config::{
     AI_ACTIVATION_PROBE_NODES, AI_AFFLICTION_TICKS, AI_ATTACK_HOOK_PROBE_NODES, AI_AWAKEN_PROBE_NODES,
     AI_CLEAVE_BASE_SHARE, AI_CLEAVE_NEIGHBOUR_SHARE, AI_DEATH_PROBE_NODES, AI_DISENCHANT_WATCH_CREDIT_KEYS,
@@ -65,6 +65,7 @@ use crate::config::{
     AI_YARD_PROBES, EvalWeights, trace_cost,
 };
 use crate::crits::{crit_expected_share, crit_odds, crit_strike, printed_crit_odds, strike_pierces};
+use crate::observe::HIDDEN_DEF_ID;
 use crate::reply::{Known, answered_activation, hidden_card_ids};
 use crate::simulate::{
     AnswersTried, best_auto_answer, create_sub_counter, events_surcharge, note_sim_panic, probe_fires_start,
@@ -121,6 +122,40 @@ pub(crate) fn heal_converted(state: &GameState, player: PlayerId) -> bool {
 /// placeholder never may, asked first since the rule reads the definition.
 fn readable_by(state: &GameState, card: &CardInstance, seat: PlayerId) -> bool {
     find_def(Some(state), &card.def_id).is_some() && backrow_is_public(state, card, seat)
+}
+
+/// RSTAND: what a backrow card `seat` cannot read adds for the turns of the seat's it has stood:
+/// `w.standing_face_down` for each one past the first the seat had with it set, at most
+/// `AI_STANDING_FACE_DOWN_TURNS`. Its stamp (`summonedTurn`, the turn it was set) is public, as R185 keeps it.
+/// The count runs to the seat's latest turn (this one on its turn, the one before on the other's), so a
+/// line's leaf counts the same before and after the reply. A line that reveals or removes the card takes it
+/// off the ledger, so a trap the seat has played around for turns weighs on waiting, not only on the swing
+/// that springs it: sooner or later the AI swings into it or spends the answer it holds.
+pub(crate) fn standing_face_down(state: &GameState, card: &CardInstance, seat: PlayerId, w: &EvalWeights) -> f64 {
+    if w.standing_face_down == 0.0 {
+        return 0.0;
+    }
+    let Some(set_on) = card.summoned_turn else {
+        return 0.0;
+    };
+    let latest = if state.active == seat {
+        state.turn
+    } else {
+        state.turn - 1
+    };
+    let stood = ((latest - set_on).max(0) / 2).min(AI_STANDING_FACE_DOWN_TURNS);
+    if stood == 0 {
+        return 0.0;
+    }
+    // R351: the cost it shows: a placeholder's is the one `redact` parks on it, and R762 samples a world's
+    // trap at it.
+    let shown = if card.def_id == HIDDEN_DEF_ID {
+        card.cost_override.unwrap_or(0)
+    } else {
+        effective_cost(state, card, CostOptions::default())
+    }
+    .max(1);
+    w.standing_face_down * f64::from(shown) * f64::from(stood)
 }
 
 /// B3.3: the share of itself a card keeps under its Brittle count (`active_brittle_count`), 1 with none.
@@ -2216,8 +2251,9 @@ fn material(state: &GameState, player: PlayerId, seat: PlayerId, w: &EvalWeights
                     }
                 }
             }
-            // A card the seat cannot read counts alike whatever cost it shows (R4702003).
-            _ => value += w.enemy_face_down,
+            // A card the seat cannot read counts alike whatever cost it shows (R4702003), and more for each
+            // turn of the seat's it has stood (RSTAND).
+            _ => value += w.enemy_face_down + standing_face_down(state, card, seat, w),
         }
     }
     // R5413000: the infinite mana a card on the side's field will give it.

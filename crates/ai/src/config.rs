@@ -1718,6 +1718,10 @@ pub struct EvalWeights {
     pub standing_unit_priced_once: bool,
     /// A backrow card the seat cannot read (on the enemy's side of the ledger).
     pub enemy_face_down: f64,
+    /// RSTAND: what such a card adds to `enemy_face_down` for each turn of the seat's it has stood past the
+    /// first (`evaluate::standing_face_down`, at most `AI_STANDING_FACE_DOWN_TURNS`), so a line that reveals
+    /// or removes a trap the seat has long played around gains it back. 0 turns it off.
+    pub standing_face_down: f64,
     /// Per library card up to libraryComfort.
     pub library_card: f64,
     pub library_comfort: f64,
@@ -2021,6 +2025,8 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     backrow_per_cost: 0.8,
     standing_unit_priced_once: true,
     enemy_face_down: 2.0,
+    // RSTAND: untuned start, set by the standing_traps scenes.
+    standing_face_down: 3.0,
     library_card: 0.1,
     library_comfort: 10.0,
     // R5455000 (issue #5455): 0.5, untuned; core #42 Selective Breeding, core #28 and FvH #114
@@ -2812,6 +2818,10 @@ pub const AI_TRIGGER_PROBE_DAMAGE: i32 = 1;
 /// and a spawn more per one in hand: about two such Field Spells.
 pub const AI_PLAY_TRIGGER_PROBE_NODES: usize = 8;
 
+/// RSTAND: the most turns of the seat's an enemy face-down card's standing price counts
+/// (`AI_EVAL.standing_face_down` each, `evaluate::standing_face_down`). Untuned start.
+pub const AI_STANDING_FACE_DOWN_TURNS: i32 = 8;
+
 /// R7322000: the most nodes a decision's Trap reveal probes (`evaluate::trap_prices`) spend: about two
 /// Traps, one prompting. R7470000: the seat's own casts take what the other events leave.
 pub const AI_TRAP_PROBE_NODES: usize = 16;
@@ -2947,6 +2957,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     backrow_per_cost: 0.8,
     standing_unit_priced_once: false,
     enemy_face_down: 2.0,
+    standing_face_down: 0.0,
     library_card: 0.1,
     library_comfort: 10.0,
     library_marks: 0.0,
@@ -3614,6 +3625,7 @@ mod tests {
             backrow_per_cost,
             standing_unit_priced_once,
             enemy_face_down,
+            standing_face_down,
             library_card,
             library_comfort,
             library_marks,
@@ -3721,6 +3733,7 @@ mod tests {
         assert_eq!(backrow_per_cost, 0.8, "backrow_per_cost");
         assert!(!standing_unit_priced_once, "standing_unit_priced_once");
         assert_eq!(enemy_face_down, 2.0, "enemy_face_down");
+        assert_eq!(standing_face_down, 0.0, "standing_face_down");
         assert_eq!(library_card, 0.1, "library_card");
         assert_eq!(library_comfort, 10.0, "library_comfort");
         assert_eq!(library_marks, 0.0, "library_marks");
