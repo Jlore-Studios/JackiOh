@@ -9,7 +9,8 @@
 //! A build reads a day's rows from the tables that already hold them, each read seeking its time column
 //! (`*_SQL`, planned by `tests/store/admin_daily_plans.rs`), and [`figures_of`] counts them, the same code
 //! for both stores. The loop ([`run_builds`]) rebuilds today's and yesterday's rows at boot and then
-//! hourly; no pass names an older day, so an older row is final. A build merges its groups into the
+//! hourly; no pass rebuilds an older built day, so an older row is final, and the first pass of a boot
+//! ([`backfill_pass`]) builds the older days in range that were never built, a few at a time. A build merges its groups into the
 //! stored object, so a group it does not build (R6081000's peaks, on a rebuild) is kept. No figure names a
 //! player.
 
@@ -28,9 +29,9 @@ use jackioh_shared::economy::rewards::utc_day_bounds;
 use crate::api::http::log_warn;
 use crate::app::{App, now_ms};
 use crate::config::{
-    ADMIN_DAILY_BUILD_INTERVAL_SECONDS, ADMIN_DAILY_COHORT_DAYS, ADMIN_DAILY_HIGH_PERCENT,
-    ADMIN_DAILY_MEDIAN_PERCENT, ADMIN_DAILY_OPEN_DAYS, ADMIN_PEAKS_SAMPLE_MINUTES, MS_PER_DAY, MS_PER_SECOND,
-    NANOS_PER_MS, SECONDS_PER_MINUTE,
+    ADMIN_DAILY_BACKFILL_MAX, ADMIN_DAILY_BUILD_INTERVAL_SECONDS, ADMIN_DAILY_COHORT_DAYS,
+    ADMIN_DAILY_DAYS_MAX, ADMIN_DAILY_HIGH_PERCENT, ADMIN_DAILY_MEDIAN_PERCENT, ADMIN_DAILY_OPEN_DAYS,
+    ADMIN_PEAKS_SAMPLE_MINUTES, MS_PER_DAY, MS_PER_SECOND, NANOS_PER_MS, SECONDS_PER_MINUTE,
 };
 use crate::db::store::{StoreResult, Tx};
 use crate::loops::FailingStreak;
@@ -323,6 +324,46 @@ pub async fn build_pass(app: &App, now: i64) -> StoreResult<Vec<String>> {
     Ok(built)
 }
 
+/// R6026000: the starts of the days older than the open window, back to `ADMIN_DAILY_DAYS_MAX` days with
+/// today, that `stored` holds no figures for, newest first, at most `ADMIN_DAILY_BACKFILL_MAX`. A row that
+/// holds only R6081000's peaks (the drain writes one for a day no build reached) is not a built day.
+pub fn missing_days(now: i64, stored: &[AdminDailyRow]) -> Vec<i64> {
+    let today = utc_day_bounds(now).0;
+    (ADMIN_DAILY_OPEN_DAYS..ADMIN_DAILY_DAYS_MAX)
+        .map(|back| today - back * MS_PER_DAY)
+        .filter(|start| {
+            let day = day_of(*start);
+            !stored
+                .iter()
+                .any(|row| row.day == day && row.figures.get("games").is_some())
+        })
+        .take(ADMIN_DAILY_BACKFILL_MAX)
+        .collect()
+}
+
+/// R6026000: the boot's second pass at `now`: builds the days `missing_days` names, each in a transaction of
+/// its own and with no peaks held (memory keeps only the open days', so a missing peaks group stays missing
+/// and a stored one is kept). Answers the days built, newest first. A built day is never named.
+pub async fn backfill_pass(app: &App, now: i64) -> StoreResult<Vec<String>> {
+    let today = utc_day_bounds(now).0;
+    let mut tx = app.db.begin(None).await?;
+    let stored = tx
+        .admin_daily_range(
+            &day_of(today - (ADMIN_DAILY_DAYS_MAX - 1) * MS_PER_DAY),
+            &day_of(today - ADMIN_DAILY_OPEN_DAYS * MS_PER_DAY),
+        )
+        .await?;
+    tx.commit().await?;
+    let mut built = Vec::new();
+    for start in missing_days(now, &stored) {
+        let mut tx = app.db.begin(None).await?;
+        let (_, row) = build(&mut tx, start, now, None).await?;
+        tx.commit().await?;
+        built.push(row.day);
+    }
+    Ok(built)
+}
+
 /// R6081000: the drain's write of the peaks memory holds, the rest of each row kept.
 pub async fn store_peaks(app: &App, now: i64) -> StoreResult<Vec<String>> {
     let mut written = Vec::new();
@@ -347,6 +388,7 @@ pub async fn store_peaks(app: &App, now: i64) -> StoreResult<Vec<String>> {
 pub async fn run_builds(app: Arc<App>) {
     let mut building = FailingStreak::new("admin.daily");
     let mut next_pass = None;
+    let mut backfilled = false;
     loop {
         let now = now_ms();
         match sample(&app, now).await {
@@ -357,11 +399,23 @@ pub async fn run_builds(app: Arc<App>) {
             ),
         }
         if next_pass.is_none_or(|due| now >= due) {
-            if let Err(error) = building.track(build_pass(&app, now).await) {
+            let passed = build_pass(&app, now).await;
+            let window_built = passed.is_ok();
+            if let Err(error) = building.track(passed) {
                 log_warn(
                     "admin.daily.build_failed",
                     json!({ "message": error.to_string() }),
                 );
+            }
+            // Once a boot, after the first window pass that worked: a failed one would otherwise skip it.
+            if window_built && !backfilled {
+                match backfill_pass(&app, now).await {
+                    Ok(_) => backfilled = true,
+                    Err(error) => log_warn(
+                        "admin.daily.backfill_failed",
+                        json!({ "message": error.to_string() }),
+                    ),
+                }
             }
             next_pass = Some(now + ADMIN_DAILY_BUILD_INTERVAL_SECONDS * MS_PER_SECOND);
         }
@@ -980,5 +1034,30 @@ mod tests {
         assert_eq!(ADMIN_DAILY_RANGES_DAYS.last(), Some(&ADMIN_DAILY_DAYS_MAX));
         assert!(ADMIN_DAILY_RANGES_DAYS.windows(2).all(|pair| pair[0] < pair[1]));
         const { assert!(ADMIN_DAILY_OPEN_DAYS >= 1 && ADMIN_DAILY_OPEN_DAYS <= ADMIN_DAILY_DAYS_MAX) };
+    }
+
+    #[test]
+    fn r6026000_missing_days_skip_built_ones_and_stop_at_the_cap_and_the_range() {
+        use crate::config::ADMIN_DAILY_BACKFILL_MAX;
+        let now = parse_day("2026-12-20").expect("a day") + MS_PER_DAY / 2;
+        let today = utc_day_bounds(now).0;
+        let row = |back: i64, figures: Value| AdminDailyRow {
+            day: day_of(today - back * MS_PER_DAY),
+            figures,
+            built_at: 0,
+        };
+        let all = missing_days(now, &[]);
+        assert_eq!(all.len(), ADMIN_DAILY_BACKFILL_MAX);
+        assert_eq!(all[0], today - ADMIN_DAILY_OPEN_DAYS * MS_PER_DAY);
+        let stored = [
+            row(ADMIN_DAILY_OPEN_DAYS, json!({ "games": {} })),
+            row(ADMIN_DAILY_OPEN_DAYS + 1, json!({ "peaks": {} })),
+        ];
+        let some = missing_days(now, &stored);
+        assert_eq!(some[0], today - (ADMIN_DAILY_OPEN_DAYS + 1) * MS_PER_DAY);
+        let full: Vec<AdminDailyRow> = (ADMIN_DAILY_OPEN_DAYS..ADMIN_DAILY_DAYS_MAX)
+            .map(|back| row(back, json!({ "games": {} })))
+            .collect();
+        assert!(missing_days(now, &full).is_empty());
     }
 }

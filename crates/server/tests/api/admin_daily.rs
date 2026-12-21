@@ -7,10 +7,15 @@ use std::sync::Arc;
 
 use serde_json::{Value, json};
 
-use jackioh_server::admin::daily::{AdminDailyRow, build_pass, day_of, parse_day, store_peaks};
+use jackioh_server::admin::daily::{
+    AdminDailyRow, backfill_pass, build_pass, day_of, parse_day, store_peaks,
+};
 use jackioh_server::admin::peaks::{Sample, sample};
 use jackioh_server::app::{App, now_ms};
-use jackioh_server::config::{ADMIN_DAILY_DAYS_MAX, ADMIN_PEAKS_SAMPLE_MINUTES, MS_PER_DAY, PRESENCE_TTL_MS};
+use jackioh_server::config::{
+    ADMIN_DAILY_BACKFILL_MAX, ADMIN_DAILY_DAYS_MAX, ADMIN_DAILY_OPEN_DAYS, ADMIN_PEAKS_SAMPLE_MINUTES,
+    MS_PER_DAY, PRESENCE_TTL_MS,
+};
 use jackioh_shared::economy::rewards::utc_day_bounds;
 
 use crate::support::common::api;
@@ -127,6 +132,88 @@ async fn r6026000_a_boot_the_next_day_finishes_yesterday_and_a_later_pass_leaves
     let built = pass(&app, day + 2 * MS_PER_DAY + HOUR_MS).await;
     assert!(!built.contains(&name), "{built:?}");
     assert_eq!(stored(&app, &name).await, Some(finished));
+}
+
+/// Every day of the range older than the open window, built with an old stamp, but for those `gaps` back.
+async fn built_but(app: &App, today: i64, gaps: &[i64]) {
+    for back in ADMIN_DAILY_OPEN_DAYS..ADMIN_DAILY_DAYS_MAX {
+        if !gaps.contains(&back) {
+            put(app, &day_of(today - back * MS_PER_DAY), json!({ "games": { "total": 0 } }), 1).await;
+        }
+    }
+}
+
+#[tokio::test]
+async fn r6026000_a_boot_builds_a_missed_day_and_with_no_gap_only_the_open_window() {
+    let (app, _, _) = admin_app().await;
+    let today = parse_day("2026-12-20").expect("a day");
+    let now = today + 12 * HOUR_MS;
+    finish_game(&app, "game-gap", today - 5 * MS_PER_DAY + 3 * HOUR_MS).await;
+    built_but(&app, today, &[5]).await;
+
+    let window = pass(&app, now).await;
+    assert_eq!(window, vec![day_of(today), day_of(today - MS_PER_DAY)]);
+    let built = backfill_pass(&app, now).await.expect("a backfill");
+    assert_eq!(built, vec![day_of(today - 5 * MS_PER_DAY)]);
+    let row = stored(&app, &built[0]).await.expect("the gap's row");
+    assert_eq!(total(&row), json!(1), "{}", row.figures);
+    assert_eq!(row.built_at, now);
+
+    // Nothing is missing now: the next boot builds the window and nothing else.
+    assert_eq!(pass(&app, now).await.len(), ADMIN_DAILY_OPEN_DAYS as usize);
+    assert_eq!(backfill_pass(&app, now).await.expect("a backfill"), Vec::<String>::new());
+}
+
+#[tokio::test]
+async fn r6026000_a_backfill_leaves_built_days_alone_and_builds_a_day_holding_only_peaks() {
+    let (app, _, _) = admin_app().await;
+    let today = parse_day("2026-12-20").expect("a day");
+    let now = today + 12 * HOUR_MS;
+    built_but(&app, today, &[4, 9]).await;
+    let kept = day_of(today - 6 * MS_PER_DAY);
+    put(&app, &kept, json!({ "games": { "total": 3 }, "peaks": { "minutes": 5 } }), 7).await;
+    let peaks_only = day_of(today - 9 * MS_PER_DAY);
+    put(&app, &peaks_only, json!({ "peaks": { "minutes": 8 } }), 9).await;
+    let before =
+        q!(app, admin_daily_range(&day_of(today - ADMIN_DAILY_DAYS_MAX * MS_PER_DAY), &day_of(today)));
+
+    let built = backfill_pass(&app, now).await.expect("a backfill");
+    assert_eq!(built, vec![day_of(today - 4 * MS_PER_DAY), peaks_only.clone()]);
+
+    let after =
+        q!(app, admin_daily_range(&day_of(today - ADMIN_DAILY_DAYS_MAX * MS_PER_DAY), &day_of(today)));
+    for row in &before {
+        if row.day != peaks_only {
+            assert_eq!(after.iter().find(|r| r.day == row.day), Some(row), "{} changed", row.day);
+        }
+    }
+    let healed = stored(&app, &peaks_only).await.expect("the day's row");
+    assert!(healed.figures.get("games").is_some(), "{}", healed.figures);
+    assert_eq!(healed.figures["peaks"], json!({ "minutes": 8 }));
+    assert!(
+        stored(&app, &day_of(today - 4 * MS_PER_DAY)).await.expect("the gap").figures.get("peaks").is_none()
+    );
+}
+
+#[tokio::test]
+async fn r6026000_a_backfill_builds_at_most_the_cap_a_boot_newest_first() {
+    let (app, _, _) = admin_app().await;
+    let today = parse_day("2026-12-20").expect("a day");
+    let now = today + 12 * HOUR_MS;
+    let cap = i64::try_from(ADMIN_DAILY_BACKFILL_MAX).expect("a small cap");
+    assert!(ADMIN_DAILY_DAYS_MAX - ADMIN_DAILY_OPEN_DAYS > 2 * cap, "two boots stay inside the range");
+
+    let first = backfill_pass(&app, now).await.expect("a backfill");
+    let newest: Vec<String> = (ADMIN_DAILY_OPEN_DAYS..ADMIN_DAILY_OPEN_DAYS + cap)
+        .map(|back| day_of(today - back * MS_PER_DAY))
+        .collect();
+    assert_eq!(first, newest);
+    let second = backfill_pass(&app, now).await.expect("a backfill");
+    let next: Vec<String> = (ADMIN_DAILY_OPEN_DAYS + cap..ADMIN_DAILY_OPEN_DAYS + 2 * cap)
+        .map(|back| day_of(today - back * MS_PER_DAY))
+        .collect();
+    assert_eq!(second, next);
+    assert!(stored(&app, &day_of(today - ADMIN_DAILY_DAYS_MAX * MS_PER_DAY)).await.is_none());
 }
 
 #[tokio::test]
