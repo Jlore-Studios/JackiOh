@@ -44741,6 +44741,17 @@
       "action": "plan",
       "asks": [],
       "failures": 1,
+      "file_wait": {
+        "behind": [
+          8400
+        ],
+        "building": [],
+        "ends": "2026-12-21T04:23:01Z",
+        "paths": [
+          "apps/web/src/game/board.css"
+        ],
+        "since": "2026-12-21T02:23:01Z"
+      },
       "handoff": {
         "at": "2026-12-21T02:12:12Z",
         "family": "claude",
