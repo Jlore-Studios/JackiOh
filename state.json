@@ -75441,12 +75441,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "8655": {
-        "at": "2026-12-21T12:21:16Z",
-        "why": "Confirmed play_changed_cards never runs under handicap (crates/tools/src/fuzz.rs:316) while 10 of 48 corpus records carry handicapped:true, with added seeds capped to the fuzz budget."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-20T12:43:49Z",
       "2026-12-20T12:43:49Z",
@@ -75487,7 +75482,8 @@
       "2026-12-21T12:01:55Z",
       "2026-12-21T12:01:55Z",
       "2026-12-21T12:18:05Z",
-      "2026-12-21T12:18:05Z"
+      "2026-12-21T12:18:05Z",
+      "2026-12-21T12:21:19Z"
     ],
     "decided": [
       {
