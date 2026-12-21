@@ -49866,6 +49866,13 @@
     "8677": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-21T16:45:21Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "one file in crates/wasm (test cfg only); none of the hard lines (engine rules, AI, cross-crate design, migration, ~40 files) holds"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
