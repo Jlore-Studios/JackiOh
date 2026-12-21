@@ -49612,6 +49612,8 @@
       }
     },
     "8669": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-21T11:57:16Z",
@@ -49625,8 +49627,11 @@
         "trail": "RDS =\\\\|unitZone\\\" ; grep -n \\\"function unitZone\\\\|const BOARD\\\\|const FIELD\u2026\n- Bash: {\"command\": \"sed -n 1,4p e2e/cypress/component/board-layout.cy.tsx; sed -n 12,25p e2e/cypress/component/board-layout.cy.tsx; mkdir -p /tmp/probe8557 && cat > e2e/cypress/component/zz-probe-8557.cy.ts\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8557/e2e && ls cypress/support/; grep -n \\\"import\\\" cypress/support/component.ts* | head; sed -i '/index.css/d' cypress/component/zz-probe-8557.cy.ts\u2026\n- tool error: Exit code 1 ls: cannot access 'cypress/support/': No such file or directory grep: cypress/support/component.ts*: No such file or directory 1 \u001b[35m at async startServer (/home/runner/work/_temp/work/i\u2026\n- Bash: {\"command\": \"grep -E \\\"Error|EADDR\\\" /tmp/probe8557.log | head -3; tail -5 /tmp/cy8557.log | sed 's/\\\\x1b\\\\[[0-9;]*m//g'\"}\n- Bash: {\"command\": \"sleep 240; tail -4 /tmp/cy8557.log | sed 's/\\\\x1b\\\\[[0-9;]*m//g'\", \"timeout\": 300000}\n- Bash: {\"command\": \"sleep 200; tail -4 /tmp/cy8557.log | sed 's/\\\\x1b\\\\[[0-9;]*m//g'\", \"timeout\": 300000}\n- said: Still waiting on the slow `card-faces` spec (it checks every catalog face). Once it finishes I'll run a short probe to measure the stack's room.\n- Bash: {\"command\": \"sleep 240; tail -4 /tmp/cy8557.log | sed 's/\\\\x1b\\\\[[0-9;]*m//g'\", \"timeout\": 300000}\n- Bash: {\"command\": \"sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/cy8557.log | grep -E \\\"\\u2502 .*(passing|failing|\\u2716|\\u2714)|Spec Ran|Failing:|Passing:\\\" | head; cd /home/runner/work/_temp/work/item-8557/e2e && tim\u2026\n- tool error: Exit code 1 \u2502 Passing: 94 \u2502 \u2502 Failing: 7 \u2502 \u2502 Spec Ran: board-layout.cy.tsx \u2502 \u2502 Passing: 32 \u2502 \u2502 Failing: 0 \u2502 \u2502 Spec Ran: card-faces.cy.tsx \u2502 \u2502 \u2716 board-layout.cy.tsx 01:21 101 94 7 - - \u2502 \u2502 \u2714 card-faces\u2026\n- Bash: {\"command\": \"sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/probe8557.log | grep -vE \\\"^\\\\s+at \\\" | grep -iE \\\"error|fail\\\" | head -10\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8557/e2e && sed -i 's/ cy.wait(300);/ cy.get(`[data-testid=\\\"board\\\"] .field .card`).should(\\\"have.length\\\", 20);/' cypress/component/zz-probe-8557.c\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8557 && rm e2e/cypress/component/zz-probe-8557.cy.tsx && rm -rf /tmp/probe8557 e2e/artifacts && git status --short && python3 - <<'EOF'\\np='e2e/cypre\u2026\n- Bash: {\"command\": \"echo \\\"- $(date -u +%H:%M) probe: chip fits in ATK for control-only and 1 mark everywhere (1 mark+control at 844+), control+2 marks only at 430x932; rewrote cypress: new #8557 it with la\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8557 && git status --short --untracked-files=all | grep -v \\\"^ M\\\" | head; timeout 1200 pnpm --dir apps/web test src/game/field-badges.test.tsx src/g\u2026\n- Bash: {\"command\": \"git rev-parse --verify origin/main >/dev/null 2>&1 && echo has-origin; timeout 1800 pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src\u2026\n- said: While that runs, I'll update the notes and run the full web eslint and typecheck.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ni=s.index('## State'); j=s.index('# Plan for #8557')\\ns=s[:i]+'''## State\\n\\nBuild pass 1 from main (opus): BUILT. FieldBadges.tsx\u2026\n- Bash: {\"command\": \"grep -n \\\"comments check\\\" -A6 crates/tools/README.md | head -20\"}\n- Bash: {\"command\": \"grep -c \\\"\\\" crates/tools/comment-density.json; grep -n \\\"apps/web\\\\|\\\\\\\"web\\\\|game\\\\|tsx\\\" crates/tools/comment-density.json | head -5; ls target/release/jackioh 2>/dev/null\"}\n- tool error: Exit code 2 13 4: \"apps/web\": 148204,\n- Bash: {\"command\": \"cat crates/tools/comment-density.json; grep -n \\\"fn \\\\|ppm\\\\|density\\\" crates/tools/src/comments.rs | head -30\"}\n- said: The comment-density ratchet (`comments check`) counts `apps/web` and my change adds comments, so I'm running it now.\n- Bash: {\"command\": \"sed -n 136,146p crates/tools/src/comments.rs; timeout 1500 cargo jackioh comments check 2>&1 | tail -8\", \"timeout\": 1600000}\n- Bash: {\"command\": \"sleep 420; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8557/03dc15bf-4769-4315-8d6b-876074bdd698/tasks/bqg8jyvad.output | tail -5; grep -E \\\"FAIL|\\u00d7|Test Files|Tests \\\" /t\u2026\n- Bash: {\"command\": \"F=/tmp/claude-1001/-home-runner-work--temp-work-item-8557/03dc15bf-4769-4315-8d6b-876074bdd698/tasks/butmi80qf.output; grep -E \\\"Test Files|Tests |FAIL\\\" $F | head -30; grep -c \\\"\\u00d7\\\u2026\n- Bash: {\"command\": \"F=/tmp/claude-1001/-home-runner-work--temp-work-item-8557/03dc15bf-4769-4315-8d6b-876074bdd698/tasks/butmi80qf.output; grep -E \\\"^ FAIL\\\" $F | sed 's/ > .*//' | sort | uniq -c; grep -iE \u2026\n- Bash: {\"command\": \"echo \\\"- $(date -u +%H:%M) comments check green; vitest --changed run had 12 timeouts-looking failures during a parallel cargo build; rerunning idle\\\" >> .bot-notes.md; timeout 2400 pnpm\u2026\n- said: Meanwhile, a final read of the full diff:\n- Bash: {\"command\": \"git diff apps/web/src/game/FieldBadges.tsx apps/web/src/game/board.css apps/web/src/cards/cards.css apps/web/src/game/position-switch.test.tsx | head -230\"}\n- said: Diff reads as intended. Waiting for the idle rerun of the `--changed` web suite.\n- Bash: {\"command\": \"sleep 540; grep -E \\\"Test Files|Tests |^ FAIL\\\" /tmp/vt8557.log | head\", \"timeout\": 600000}\n- Bash: {\"command\": \"sleep 500; grep -E \\\"Test Files|Tests |^ FAIL\\\" /tmp/vt8557.log | head; tail -c 300 /tmp/vt8557.log\", \"timeout\": 600000}\n- Bash: {\"command\": \"sleep 540; grep -E \\\"Test Files|Tests |^ FAIL\\\" /tmp/vt8557.log | head -20\", \"timeout\": 600000}\n- Bash: {\"command\": \"echo \\\"- $(date -u +%H:%M) idle rerun of the harness's vitest --changed: 353 files passed (8249 tests). Done; writing report.\\\" >> .bot-notes.md; git status --short --untracked-files=all\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a marked field card on a phone keeps showing its cost, in its zone-corner stack\"} --> On a phone held upright, a field unit whose cost gem is hidden under its badge stack now shows that cost as a chip in the stack. The chip, `.field-cost`, sits after th\u2026"
       },
       "issue": 8557,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-21T14:16:16Z",
         "from_run": "50795366615",
         "gates": [
           {
@@ -49751,7 +49756,11 @@
         "source": "build",
         "until": "2026-12-21T14:44:48Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-21T14:14:48Z",
+      "run_id": "pending:69845fa7-1797862532",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17445278614,
@@ -49769,6 +49778,9 @@
         "provider": "claude-7",
         "run": "50795366615"
       },
+      "started_at": "2026-12-21T14:16:16Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -49782,9 +49794,9 @@
   },
   "labels_synced": "8af3bafc6a14f9f3",
   "last_run": {
-    "at": "2026-12-21T14:11:24Z",
+    "at": "2026-12-21T14:16:16Z",
     "url": "",
-    "what": "suggestions (client) on muse-2"
+    "what": "review #8669 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-21T13:52:23Z",
