@@ -41696,10 +41696,12 @@
           "provider": "claude-4",
           "tier": "strong"
         },
-        "at": "2026-12-21T04:38:08Z",
+        "at": "2026-12-21T05:35:15Z",
         "built_by": "claude-4",
         "by": "`claude` (strong)",
-        "sha": "7439a0751da3d2cd308bb373da788eb7a354a0d5"
+        "carried_from": "7439a0751da3d2cd308bb373da788eb7a354a0d5",
+        "resolved_by": "`claude` (strong)",
+        "sha": "da858214ed2a1500da345cda70d75f73722b7a7e"
       },
       "cross_rounds": 1,
       "died": 0,
