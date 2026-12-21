@@ -1,7 +1,7 @@
 {
   "title": "Halcyon Potion is a Potion",
   "sources": "#8341",
-  "notes": "The owner's answer to the question Stinkyscape++ Balance Changes VI (#8341) left open: Halcyon Potion (VG #32) carries the Potion tag beside Item and Consumable-Item (R8341011, amending R8341007), so the random Potion pools of Potion Pouch, Book of Potions and Maomao can add it. Card data alone: no script changes, and a replay on an earlier version folds under that version's catalog (R767000).",
+  "notes": "The owner's answer to the question Stinkyscape++ Balance Changes VI (#8341) left open: Halcyon Potion (VG #32) carries the Potion tag beside Item and Consumable-Item (R8341011, amending R8341007), so the random Potion pools of Potion Pouch, Book of Potions and Maomao can add it. Card data alone: no script changes, and a replay on an earlier version folds under that version's catalog (R767000). The plays are the cards whose forced games classify finds diverging (R1370000): Book of Potions, whose pool takes it, Healing Treant and Small Shopper, which cast it, and Galaxy, Antumbra, Raven and Catherine, whose games diverge with it.",
   "player": {
     "title": "Halcyon Potion is a Potion",
     "new": [],
@@ -14,5 +14,14 @@
   },
   "cards": [
     "vainglorious-032"
+  ],
+  "plays": [
+    "meditativeplus-015",
+    "stinkyscape-080",
+    "stinkyscapeplus-118",
+    "stinkyscapeplus-159",
+    "vainglorious-044",
+    "vainglorious-137",
+    "vainglorious-142"
   ]
 }
