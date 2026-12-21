@@ -75119,16 +75119,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "8649": {
-        "at": "2026-12-21T12:01:47Z",
-        "why": "Confirmed the three duplicated M:SS recipes at QueueBanner.tsx:27-31 (floor), inbox/order.ts:96-100 (ceil) and LoadProgress.tsx:35-39 (round), with unlike shapes rightly excluded; keep the helper a leaf and rounding at call sites."
-      },
-      "8650": {
-        "at": "2026-12-21T12:01:53Z",
-        "why": "Confirmed formatRunTime at RunTimer.tsx:15-16 is a one-line alias of formatElapsedTime in elapsed.ts:11 with the same comment, used at RunTimer.tsx:26 and RunOverScreen.tsx:70; delete it with no string change."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-20T12:43:49Z",
       "2026-12-20T12:43:49Z",
@@ -75165,7 +75156,9 @@
       "2026-12-21T09:31:47Z",
       "2026-12-21T11:06:32Z",
       "2026-12-21T11:22:38Z",
-      "2026-12-21T11:22:38Z"
+      "2026-12-21T11:22:38Z",
+      "2026-12-21T12:01:55Z",
+      "2026-12-21T12:01:55Z"
     ],
     "decided": [
       {
