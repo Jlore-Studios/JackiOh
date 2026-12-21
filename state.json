@@ -48754,10 +48754,13 @@
         ],
         "building": [],
         "ends": "2026-12-21T15:51:01Z",
+        "lifted": true,
+        "lifted_at": "2026-12-21T15:52:34Z",
         "paths": [
           "crates/engine/src/testkit/invariants.rs"
         ],
-        "since": "2026-12-21T13:51:01Z"
+        "since": "2026-12-21T13:51:01Z",
+        "why": "it waited 120 minutes behind #8552, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
