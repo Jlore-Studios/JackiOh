@@ -71782,7 +71782,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8559": {
+        "at": "2026-12-21T02:34:51Z",
+        "why": "Confirmed on main: golden.rs:406 pins seven 1v1 shapes while DUOS_RECORD_SCRIPT at golden.rs:164 plays no card, and the fuzz gate draws the endings channel at fuzz.rs:1303 with no channel fixture and rebuild failure #8481 open."
+      }
+    },
     "auto_approved": [
       "2026-12-20T12:43:49Z",
       "2026-12-20T12:43:49Z",
