@@ -1,18 +1,19 @@
 //! Meditative+ #14 Potion Pouch (SPEC §8.9 row 14, R1178000, R380, R1179003, R3563000).
 //! `add_random_from_catalog { query: { tags: [Potion] }, count }`: picks from the non-token Potion cards
 //! of shipped sets (R380, R1179003), no repeat until the pool runs out (R3563000); a crafted potion is transient and in no pool.
-//! Radiant adds them Radiant; count read via `param` (R386).
+//! Radiant adds them Radiant; count read via `param` (R386). R8341007: since #8341
+//! the pool takes the Potion tokens too (`withTokens`); R767000 keeps the token-free pool.
 
 use jackioh_engine::effects::add_random_from_catalog;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditativeplus-014";
 
-fn pouch(radiant: bool) -> Script {
+fn pouch(radiant: bool, with_tokens: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
             vec![add_random_from_catalog(json_as(json!({
-                "query": { "tags": ["Potion"] },
+                "query": { "tags": ["Potion"], "withTokens": with_tokens },
                 "count": param(&*ctx, "cards"),
                 "radiant": radiant,
             })))]
@@ -23,8 +24,15 @@ fn pouch(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: pouch(false),
-        radiant: pouch(true),
+        base: pouch(false, true),
+        radiant: pouch(true, true),
+    }
+}
+
+pub fn script_before_balance_vi() -> CardScripts {
+    CardScripts {
+        base: pouch(false, false),
+        radiant: pouch(true, false),
     }
 }
 
@@ -34,8 +42,8 @@ mod tests {
 
     const POUCH: &str = "meditativeplus-014";
     /// The Potion pool of shipped sets (R1179003): M+ #11 to #13, FvH #85, #86 and, since Vainglorious
-    /// ships (R8144000), VG #74, #75 and #77.
-    const POTIONS: [&str; 8] = [
+    /// ships (R8144000), VG #74, #75, #77 and #78.1 to #78.3 (R8341007).
+    const POTIONS: [&str; 11] = [
         "meditativeplus-011",
         "meditativeplus-012",
         "meditativeplus-013",
@@ -44,7 +52,12 @@ mod tests {
         "vainglorious-074",
         "vainglorious-075",
         "vainglorious-077",
+        "vainglorious-078-1",
+        "vainglorious-078-2",
+        "vainglorious-078-3",
     ];
+    /// R8341007: the three of them that are tokens.
+    const POTION_TOKENS: [&str; 3] = ["vainglorious-078-1", "vainglorious-078-2", "vainglorious-078-3"];
 
     fn added(s: &Scenario) -> Vec<String> {
         s.hand(P1).into_iter().filter(|card| card.def_id != FILLER).map(|card| card.def_id).collect()
@@ -79,8 +92,8 @@ mod tests {
         }
     }
 
-    /// R3563000: one play's picks are different Potions while the pool of eight lasts (R60's repeats no
-    /// longer stand for generated cards): two picks are two Potions, a Pouch Buffed to eight brings each once.
+    /// R3563000: one play's picks are different Potions while the pool of eleven lasts (R60's repeats no
+    /// longer stand for generated cards): two picks are two Potions, a Pouch Buffed to eleven brings each once.
     #[test]
     fn r1179003_r3563000_the_picks_are_distinct_until_the_pool_runs_out() {
         crate::register_all();
@@ -100,7 +113,12 @@ mod tests {
                 step_param(s.card_mut(POUCH), "cards", 1);
             }
             s.play(POUCH, json!({}));
-            let mut added = added(&s);
+            // Eleven do not fit beside the Filler in a hand of ten: the last two burn (§2.4), each still a pick.
+            let burned = s.last_events().iter().filter_map(|event| match event {
+                GameEvent::Burned { def_id, owner, .. } if *owner == P1 => Some(def_id.clone()),
+                _ => None,
+            });
+            let mut added: Vec<String> = added(&s).into_iter().chain(burned).collect();
             added.sort();
             let mut every = POTIONS.map(String::from).to_vec();
             every.sort();
@@ -109,12 +127,12 @@ mod tests {
     }
 
     #[test]
-    fn r1179003_once_the_set_ships_the_pool_is_the_eight_printed_potions() {
+    fn r8341007_once_the_set_ships_the_pool_is_the_eight_printed_potions_and_the_three_potion_tokens() {
         crate::register_all();
-        // Re-pinned: with no preview the pool is the non-token Potion cards of shipped sets (R1179003), so
-        // the Pouch adds two of them rather than fizzling. Read as is, not as the pool probe rotates it.
+        // With no preview the pool is the shipped sets' Potions, tokens included (R1179003, R8341007), so
+        // the Pouch adds two of them rather than fizzling.
         let pool: Vec<String> = jackioh_engine::testkit::with_pool_shift(0, || {
-            crate::query::query(&json_as(json!({ "tags": ["Potion"] })))
+            crate::query::query(&json_as(json!({ "tags": ["Potion"], "withTokens": true })))
         })
         .iter()
         .map(|def| def.id.clone())
@@ -131,6 +149,20 @@ mod tests {
         for def in &added {
             assert!(POTIONS.contains(&def.as_str()), "{def} is no Potion card");
         }
+    }
+
+    #[test]
+    fn r8341007_its_picks_take_the_potion_tokens_and_before_balance_vi_never_did() {
+        crate::register_all();
+        let picks = |seeds: u32| -> Vec<String> {
+            (0..seeds).flat_map(|n| added(&pouched(&format!("m+014-tokens-{n}"), false))).collect()
+        };
+        let now = picks(40);
+        assert!(now.iter().any(|def| POTION_TOKENS.contains(&def.as_str())), "{now:?}");
+        crate::under_kept(POUCH, super::super::script_before_balance_vi(), || {
+            let before = picks(40);
+            assert!(before.iter().all(|def| !POTION_TOKENS.contains(&def.as_str())), "{before:?}");
+        });
     }
 
     #[test]

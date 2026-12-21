@@ -1,7 +1,8 @@
 //! C+ #73 Call to Chaos (Classic Edition) (SPEC §8.7 row 73, B7, R28, R87, R423, R436, R382, R380, R5700052, R767000, R386, R311, R387, R77, R102, R65, R64, R35, R70, R60, R1240, R1420, R46, R4, R13, R177, R470, R179, R97).
 //! Core #95's subsystem with this edition's table (`CHAOS_PLUS_EFFECTS`): the roll, the announcement both
 //! players read (R436), the chain cap counting casts of either edition (R28) and the order the Radiant's
-//! three resolve in (R423) are the one rule both editions share.
+//! three resolve in (R423) are the one rule both editions share. Since #8341
+//! its third entry destroys all enemy Units, not every enemy permanent.
 
 use jackioh_engine::prelude::*;
 
@@ -27,6 +28,10 @@ fn rolling(table: &'static [subsystems::ChaosEffectDef]) -> CardScripts {
 
 pub fn script() -> CardScripts {
     rolling(subsystems::CHAOS_PLUS_EFFECTS)
+}
+
+pub fn script_before_balance_vi() -> CardScripts {
+    rolling(subsystems::CHAOS_PLUS_EFFECTS_BEFORE_BALANCE_VI)
 }
 
 pub fn script_before_5700() -> CardScripts {
@@ -230,10 +235,10 @@ mod tests {
             });
         }
 
-        #[test]
-        fn r46_3_10_destroys_every_enemy_permanent_face_down_ones_too_an_indestructible_one_stays_yours_stay() {
-            crate::register_all();
-            let s = chaos(
+        /// The destroy entry's board: two enemy Units, a face-down Trap, a face-up Spell and an Indestructible
+        /// one behind them, and a Unit of yours.
+        fn destroyed_board() -> Scenario {
+            chaos(
                 Some("destroy"),
                 Opts {
                     p1: Some(json!({ "hand": [{ "def": CHAOS }, VANILLA], "field": [TIMMY], "mana": 8 })),
@@ -247,11 +252,31 @@ mod tests {
                     })),
                     ..Opts::default()
                 },
-            );
+            )
+        }
+
+        #[test]
+        fn r46_3_10_destroys_every_enemy_unit_the_enemy_backrow_and_yours_stay() {
+            crate::register_all();
+            let s = destroyed_board();
             assert!([1, 2].iter().all(|lane| s.unit(P2, *lane).is_none()));
-            assert!([1, 2].iter().all(|lane| s.backrow(P2, *lane).is_none()));
-            assert_eq!(s.backrow(P2, 3).map(|card| card.def_id), Some(HEROIC_POWER.to_string()));
+            assert_eq!(
+                [1, 2, 3].map(|lane| s.backrow(P2, lane).map(|card| card.def_id)),
+                [Some(BEAR.to_string()), Some(TWINSPELL.to_string()), Some(HEROIC_POWER.to_string())],
+            );
             assert_eq!(s.unit(P1, 1).map(|unit| unit.def_id), Some(TIMMY.to_string()));
+            assert_eq!(events_of(&s, "chaosRolled")[0]["effects"], json!(["Destroy all enemy Units"]));
+        }
+
+        #[test]
+        fn r767000_r46_before_balance_vi_3_10_destroyed_every_enemy_permanent_face_down_ones_too_an_indestructible_one_stays_yours_stay() {
+            crate::under_kept(CHAOS, script_before_balance_vi(), || {
+                let s = destroyed_board();
+                assert!([1, 2].iter().all(|lane| s.unit(P2, *lane).is_none()));
+                assert!([1, 2].iter().all(|lane| s.backrow(P2, *lane).is_none()));
+                assert_eq!(s.backrow(P2, 3).map(|card| card.def_id), Some(HEROIC_POWER.to_string()));
+                assert_eq!(s.unit(P1, 1).map(|unit| unit.def_id), Some(TIMMY.to_string()));
+            });
         }
 
         #[test]

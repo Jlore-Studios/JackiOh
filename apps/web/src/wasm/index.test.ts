@@ -111,6 +111,8 @@ const WRAPPERS: readonly (readonly [string, (wasm: Wasm) => unknown])[] = [
   ["registeredCatalog", (w) => w.registeredCatalog()],
   ["catalogVersion", (w) => w.catalogVersion()],
   ["carriedVersions", (w) => w.carriedVersions()],
+  ["catalogAt", (w) => w.catalogAt(ANY)],
+  ["puzzleJudge", (w) => w.puzzleJudge(ANY, ANY)],
   ["runContent", (w) => w.runContent()],
   ["runContentAt", (w) => w.runContentAt(ANY)],
   ["runCheckSetup", (w) => w.runCheckSetup(ANY, ANY, ANY)],

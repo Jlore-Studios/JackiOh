@@ -383,10 +383,10 @@
     },
     "classicplus-034": {
       "base": {
-        "en": "Choose one as you play this; it keeps that effect:\nAt the end of each of your turns, Lock a random zone on your opponent's side that is not Locked yet.\nOr: after your opponent plays a Unit or Field Spell, a cast one included, Lock the zone it entered. A Trap never sets it off."
+        "en": "Choose one as you play this; it keeps that effect:\nActivate, once a turn: Lock a zone you choose on your opponent's side that is not Locked yet.\nOr: after your opponent plays a Unit or Field Spell, a cast one included, Lock the zone it entered. A Trap never sets it off."
       },
       "radiant": {
-        "en": "At the end of each of your turns, Lock a random zone on your opponent's side that is not Locked yet.\nAfter your opponent plays a Unit or Field Spell, a cast one included, Lock the zone it entered. A Trap never sets it off."
+        "en": "Activate, once a turn: Lock a zone you choose on your opponent's side that is not Locked yet.\nAfter your opponent plays a Unit or Field Spell, a cast one included, Lock the zone it entered. A Trap never sets it off."
       }
     },
     "classicplus-037": {
@@ -407,10 +407,10 @@
     },
     "classicplus-040": {
       "base": {
-        "en": "Choose one, where X is the mana you pay for this, at least 1. Each number is rounded down and is never below 1.\nMilitary: your Units on the field and in your hand get +(X−1) Attack and Rush.\nEducation: shuffle ⌊5X/3⌋−2 random Radiant Books into your deck. Each has Cast on draw and aims at enemies when it harms and at your side when it helps.\nCulture: each card on your side of the field, in your hand and in your deck has an 8X% chance to become Radiant.\nHealthcare: your Units on the field and in your hand get +(2X−2) Health and Armor X."
+        "en": "Choose one, where X is the mana you pay for this, at least 1. Each number is rounded down and is never below 1.\nMilitary: your Units on the field and in your hand get +(⌊X/2⌋+1) Attack and Rush.\nEducation: shuffle X random Radiant Books into your deck. Each has Cast on draw and aims at enemies when it harms and at your side when it helps.\nCulture: each card on your side of the field, in your hand and in your deck has a (9X+5)% chance to become Radiant.\nHealthcare: your Units on the field and in your hand get +2X Health and Armor X."
       },
       "radiant": {
-        "en": "Choose one, where X is the mana you pay for this, at least 1. Each number is rounded down and is never below 1.\nMilitary: your Units on the field and in your hand get +(3X−3) Attack and Rush.\nEducation: shuffle ⌊17X/5⌋−2 random Radiant Books into your deck. Each has Cast on draw and aims at enemies when it harms and at your side when it helps.\nCulture: each card on your side of the field, in your hand and in your deck has a 20X% chance to become Radiant.\nHealthcare: your Units on the field and in your hand get +(5X−1) Health and Armor 2X."
+        "en": "Choose one, where X is the mana you pay for this, at least 1. Each number is rounded down and is never below 1.\nMilitary: your Units on the field and in your hand get +⌊9X/4⌋ Attack and Rush.\nEducation: shuffle 3X−1 random Radiant Books into your deck. Each has Cast on draw and aims at enemies when it harms and at your side when it helps.\nCulture: each card on your side of the field, in your hand and in your deck has a (20X+10)% chance to become Radiant.\nHealthcare: your Units on the field and in your hand get +(5X+1) Health and Armor 2X."
       }
     },
     "classicplus-042": {
@@ -629,10 +629,10 @@
     },
     "meditative-043": {
       "base": {
-        "en": "X is the mana you pay for this, chosen as you play it, from 1 up to your current mana. Add X Auspicious Rocks to your hand; with a full hand, the extras burn."
+        "en": "X is the mana you pay for this, chosen as you play it, from 1 up to your current mana. Add X Auspicious Rocks to your hand; with a full hand, the extras burn. Then draw {draw|card|cards}."
       },
       "radiant": {
-        "en": "X is the mana you pay for this, chosen as you play it, from 1 up to your current mana. Add X Radiant Auspicious Rocks to your hand; with a full hand, the extras burn."
+        "en": "X is the mana you pay for this, chosen as you play it, from 1 up to your current mana. Add X Radiant Auspicious Rocks to your hand; with a full hand, the extras burn. Then draw {draw|card|cards}."
       }
     },
     "meditative-047": {
@@ -772,10 +772,10 @@
     },
     "meditativeplus-004": {
       "base": {
-        "en": "Choose one. It happens at the start of your turn {turns|turn|turns} from now, counting only your own turns, before you draw:\nDeal {damage} damage to every enemy Unit and then to the enemy hero, each hit with Pierce and Lifesteal.\nOr add {cards|random Radiant Jlockeed card|random Radiant Jlockeed cards} to your hand, and each costs ({suppliesCost}).\nEmbiggened (+2): It happens {embiggenedTurns|turn|turns} from now instead, and deals {embiggenedDamage} damage or adds {embiggenedCards} such cards."
+        "en": "Choose one. It happens at the start of your turn {turns|turn|turns} from now, counting only your own turns, before you draw:\nDeal {damage} damage to every enemy Unit and then to the enemy hero, each hit with Pierce and Lifesteal.\nOr add {cards|random Radiant Jlockeed card|random Radiant Jlockeed cards} to your hand, and each costs ({suppliesCost}).\nEmbiggened (+1): It happens {embiggenedTurns|turn|turns} from now instead, and deals {embiggenedDamage} damage or adds {embiggenedCards} such cards."
       },
       "radiant": {
-        "en": "Choose one. It happens at the start of your turn {turns|turn|turns} from now, counting only your own turns, before you draw:\nDeal {damage} damage to every enemy Unit and then to the enemy hero, each hit with Pierce and Lifesteal.\nOr add {cards|random Radiant Jlockeed card|random Radiant Jlockeed cards} to your hand, and each costs ({suppliesCost}).\nEmbiggened (+2): It happens {embiggenedTurns|turn|turns} from now instead, and deals {embiggenedDamage} damage or fills your hand with such cards, each costing ({suppliesCost})."
+        "en": "Choose one. It happens at the start of your turn {turns|turn|turns} from now, counting only your own turns, before you draw:\nDeal {damage} damage to every enemy Unit and then to the enemy hero, each hit with Pierce and Lifesteal.\nOr add {cards|random Radiant Jlockeed card|random Radiant Jlockeed cards} to your hand at ({suppliesCost}), and Buff each 3 times.\nEmbiggened (+1): It happens {embiggenedTurns|turn|turns} from now instead, and deals {embiggenedDamage} damage or fills your hand with such cards, each costing ({suppliesCost}) and Buffed 3 times."
       }
     },
     "meditativeplus-016": {
@@ -974,10 +974,10 @@
     },
     "stinkyscape-129": {
       "base": {
-        "en": "At the end of each of your turns, deal damage equal to this Unit's Attack, split one point at a time among random enemies, the enemy hero and enemy Units.\nEmbiggened (+1): Starship Piece."
+        "en": "At the end of each of your turns, deal damage equal to this Unit's Attack, split one point at a time among random enemies, the enemy hero and enemy Units.\nEmbiggened (+1): Starship Piece, and this has +{embiggenedAttack} Attack."
       },
       "radiant": {
-        "en": "At the end of each of your turns, deal damage equal to twice this Unit's Attack, split one point at a time among random enemies, the enemy hero and enemy Units.\nEmbiggened (+1): Starship Piece."
+        "en": "At the end of each of your turns, deal damage equal to twice this Unit's Attack, split one point at a time among random enemies, the enemy hero and enemy Units.\nEmbiggened (+1): Starship Piece, and this has +{embiggenedAttack} Attack."
       }
     },
     "stinkyscape-144": {
@@ -1295,10 +1295,10 @@
     },
     "stinkyscapeplus-057": {
       "base": {
-        "en": "At the end of each of your turns, add a Radiant Phase Fabric to your hand."
+        "en": "Tradable.\nActivate, once a turn: Add a Radiant Phase Fabric to your hand."
       },
       "radiant": {
-        "en": "Activate: Add a Radiant Phase Fabric to your hand. It costs (0). This face has no end-of-turn effect."
+        "en": "Tradable.\nActivate, once a turn: Add a Radiant Phase Fabric to your hand. It costs (0). This face has no end-of-turn effect."
       }
     },
     "stinkyscapeplus-058": {
@@ -1327,18 +1327,18 @@
     },
     "stinkyscapeplus-064": {
       "base": {
-        "en": "Can't attack, Taunt.\nAt the end of each of your turns, deal {damage} damage to every enemy Unit and to the enemy hero.\nEmbiggened (+3): It deals {embiggenedDamage} damage instead, and this is GIGA and 0/20."
+        "en": "Can't attack, Taunt.\nAt the end of each of your turns, deal {damage} damage to every enemy Unit and to the enemy hero.\nEmbiggened (+3): It deals {embiggenedDamage} damage instead, and this is GIGA and 0/25."
       },
       "radiant": {
-        "en": "Can't attack, Taunt.\nAt the end of each of your turns, deal {damage} damage to every enemy Unit and to the enemy hero.\nEmbiggened (+3): It deals {embiggenedDamage} damage instead, and this is GIGA and 0/40."
+        "en": "Can't attack, Taunt.\nAt the end of each of your turns, deal {damage} damage to every enemy Unit and to the enemy hero.\nEmbiggened (+3): It deals {embiggenedDamage} damage instead, and this is GIGA and 0/50."
       }
     },
     "stinkyscapeplus-066": {
       "base": {
-        "en": "Can't attack, Taunt.\nAt the end of each of your turns, this gains Divine Shield, which brings back a shield it has lost.\nEmbiggened (+3): This is GIGA and 0/16, and whenever it survives an attack, its own or an enemy's, it gains Divine Shield."
+        "en": "Can't attack, Taunt.\nAt the end of each of your turns, this gains Divine Shield, which brings back a shield it has lost.\nEmbiggened (+3): This is GIGA and 0/20, and whenever it survives an attack, its own or an enemy's, it gains Divine Shield."
       },
       "radiant": {
-        "en": "Can't attack, Taunt, Armor 2.\nAt the end of each of your turns, this gains Divine Shield, which brings back a shield it has lost.\nEmbiggened (+3): This is GIGA and 0/32, and whenever it survives an attack, its own or an enemy's, it gains Divine Shield."
+        "en": "Can't attack, Taunt, Armor 2.\nAt the end of each of your turns, this gains Divine Shield, which brings back a shield it has lost.\nEmbiggened (+3): This is GIGA and 0/40, and whenever it survives an attack, its own or an enemy's, it gains Divine Shield."
       }
     },
     "stinkyscapeplus-077": {
@@ -1755,7 +1755,7 @@
     },
     "felinorsvshumans-138": {
       "base": {
-        "en": "At the start of each of your turns, before you draw, deal {damage} damage to your own hero, then gain {mana} mana that lasts only that turn."
+        "en": "At the start of each of your turns, before you draw, deal {damage} damage with Pierce to your own hero, then gain {mana} mana that lasts only that turn."
       }
     },
     "felinorsvshumans-144": {

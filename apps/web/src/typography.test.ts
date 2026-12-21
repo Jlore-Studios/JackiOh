@@ -454,6 +454,7 @@ const FIELD_FILES: Readonly<Record<string, FieldEntry>> = {
   "routes/QueuePanel.tsx": { sizedBy: LOBBY_SELECTS },
   "routes/account.tsx": { exempt: FORM_CARD },
   "routes/dev/fx.tsx": { exempt: "a dev-only route" },
+  "routes/dev/puzzle.tsx": { exempt: "a dev-only route" },
   "routes/login.tsx": { exempt: FORM_CARD },
   "routes/reset-password.tsx": { exempt: FORM_CARD },
   "routes/stats.tsx": { sizedBy: [".stats-search-input", ".stats-select"] },

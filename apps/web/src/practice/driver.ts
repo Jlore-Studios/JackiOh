@@ -17,11 +17,11 @@
 import { CATALOG_VERSION } from "@jackioh/cards";
 import { createRng, registeredCatalog, type GameState, type ReplayOpen, type ReplayRefusal } from "@jackioh/engine";
 import { AI_BUDGET, decide, lethalHint, type SearchBudget } from "@jackioh/ai";
-import type { ActionBody, PlayerId } from "@jackioh/shared";
+import type { ActionBody, CardDefs, PlayerId } from "@jackioh/shared";
 
 import { PRACTICE_REPLAYS_CACHED } from "./config.ts";
 import { lessonById } from "../tutorial/lessons.ts";
-import { assaultFightReport, practiceCall, seatPlayedBy } from "../wasm/index.ts";
+import { assaultFightReport, catalogAt, practiceCall, seatPlayedBy } from "../wasm/index.ts";
 import { presetById } from "./decks.ts";
 import type { PracticeSaveStore } from "./saveStore.ts";
 import type { AiAsk } from "../wire/generated/AiAsk.ts";
@@ -30,6 +30,7 @@ import type { PracticeEvent } from "../wire/generated/PracticeEvent.ts";
 import type { PracticeHost as PracticeMachine } from "../wire/generated/PracticeHost.ts";
 import type { PracticeOutput } from "../wire/generated/PracticeOutput.ts";
 import type { PracticeReplay } from "../wire/generated/PracticeReplay.ts";
+import type { PuzzleVerdict } from "../wire/generated/PuzzleVerdict.ts";
 import type { ReplayVerdict } from "../wire/generated/ReplayVerdict.ts";
 import type { RunReport } from "../wire/generated/RunReport.ts";
 import type {
@@ -62,8 +63,8 @@ export type PracticeDriver = {
   handle(request: PracticeRequest): PracticeResponse;
 };
 
-/** R4582001: an Assault fight is kept in its own slot. */
-type SaveSlot = "free" | "run" | "assault";
+/** R4582001: an Assault fight is kept in its own slot; R8355000: a puzzle in none. */
+type SaveSlot = "free" | "run" | "assault" | "none";
 
 type Carried = {
   aiSeat?: PlayerId;
@@ -72,6 +73,7 @@ type Carried = {
   claim?: PracticeClaim;
   debug?: PracticeDebug;
   report?: RunReport;
+  verdict?: PuzzleVerdict;
   timers: PracticeTimer[];
 };
 
@@ -110,6 +112,7 @@ export function createPracticeDriver(env: PracticeDriverEnv): PracticeDriver {
   /** From the page's config, never the machine. */
   function saveSlot(): SaveSlot {
     if (assault) return "assault";
+    if (machine?.config.puzzle !== undefined) return "none";
     return machine?.config.run !== undefined ? "run" : "free";
   }
   /** R768: each kept game's verdict: null when it folds, else part 1's refusal. */
@@ -146,6 +149,7 @@ export function createPracticeDriver(env: PracticeDriverEnv): PracticeDriver {
           break;
         case "save":
           // R668, R3476000, R4582001: the free game, a run fight and an Assault fight each in its own slot.
+          if (slot === "none") break;
           if (slot === "assault") env.saves?.writeAssaultFight(output.save);
           else if (slot === "run") env.saves?.writeRunFight(output.save);
           else env.saves?.write(output.save);
@@ -183,6 +187,9 @@ export function createPracticeDriver(env: PracticeDriverEnv): PracticeDriver {
         case "runReport":
           carried.report = output.report;
           break;
+        case "puzzleReport":
+          carried.verdict = output.verdict;
+          break;
         case "failed":
           throw new Error(output.message);
         case "finished":
@@ -219,13 +226,21 @@ export function createPracticeDriver(env: PracticeDriverEnv): PracticeDriver {
     return carried.snapshot;
   }
 
+  /** R8355000: a puzzle shows the cards of the version it plays under. */
+  function defsOf(host: PracticeMachine): CardDefs {
+    if (host.config.puzzle === undefined) return registeredCatalog();
+    const defs = catalogAt(host.catalog);
+    if (defs === null) throw new Error(`this build carries no catalog ${host.catalog}`);
+    return defs;
+  }
+
   function started(id: number, carried: Carried): PracticeResponse {
     if (carried.aiSeat === undefined) throw new Error("the practice engine began no game");
     return {
       id,
       type: "started",
       snapshot: snapshotOf(carried),
-      defs: registeredCatalog(),
+      defs: defsOf(current()),
       aiSeat: carried.aiSeat,
       ...timersOf(carried),
     };
@@ -399,6 +414,16 @@ export function createPracticeDriver(env: PracticeDriverEnv): PracticeDriver {
       }
       case "assaultReport":
         return assaultReport(request.id);
+      case "undo":
+      case "reset":
+        current();
+        return actAnswer(request.id, step({ event: request.type }));
+      case "puzzleReport": {
+        current();
+        const { verdict } = step({ event: "puzzleReport" });
+        if (verdict === undefined) throw new Error("the practice engine answered with no verdict");
+        return { id: request.id, type: "puzzleReport", verdict };
+      }
     }
   }
 

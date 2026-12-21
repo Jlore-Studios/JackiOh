@@ -2611,5 +2611,18 @@
   {"version":"v0.9.1","commit":"443f7c5c2a07c82718f498d112b8f74d2c079e5a","pr":8476,"title":"bot: build pass 1 for #7980","kind":"ai"},
   {"version":"v0.9.1","commit":"2cf77192dc56ab3f44473824697496e9e42e2d80","pr":8478,"title":"patches cut: v0.9.1","kind":"app"},
   {"version":"v0.9.1","commit":"b954327954601275842db21dba4f427f5a6b1884","pr":8468,"title":"bot: build pass 1 for #7996","kind":"ai"},
-  {"version":"v0.9.1","commit":"3f6a6b201c1bf58ff22670b17480efde29be94f4","pr":8480,"title":"bot: build pass 1 for #7984","kind":"internal"}
+  {"version":"v0.9.1","commit":"3f6a6b201c1bf58ff22670b17480efde29be94f4","pr":8480,"title":"bot: build pass 1 for #7984","kind":"internal"},
+  {"version":"v0.9.1","commit":"dcd8f2d2de24db73f8727a2622dfb379dba6b70f","pr":8482,"title":"bot: build pass 1 for #7986","kind":"internal"},
+  {"version":"v0.9.1","commit":"fb11773b885e3cf9f8689386bd56c8233425fd0d","pr":8483,"title":"bot: build pass 1 for #7987","kind":"ai"},
+  {"version":"v0.9.1","commit":"77445be69411e6197083bba1e165b09e5c411252","pr":8479,"title":"a patches promotion or log is stuck","kind":"internal"},
+  {"version":"v0.9.1","commit":"464dd0f0db996d6a02517cf2234c556debdf0d56","pr":8490,"title":"patches log: e21eca1..3f6a6b2","kind":"app"},
+  {"version":"v0.9.1","commit":"4aa92072d1345c31584e3fa540106d03fa3c6788","pr":8372,"title":"the fuzz holds Mighty in-hand progress to the plays and Unlucky outcomes that feed it","kind":"internal"},
+  {"version":"v0.9.1","commit":"6c8688e9ca3ab9aa9540339cc375d0e5c3ad362d","pr":8496,"title":"bot: build pass 1 for #8491","kind":"app"},
+  {"version":"v0.9.1","commit":"28e4623a093e2956cf0e42cf688753ec362c6cdd","pr":8499,"title":"fold the pending §11 paragraphs, the rulings index and the card index into the spec","kind":"internal"},
+  {"version":"v0.9.1","commit":"3e8dc48d1352bc17221c54efb328c6146fe44613","pr":8500,"title":"bot: build pass 1 for #7991","kind":"ai"},
+  {"version":"v0.9.1","commit":"c1448c16fbe7f7e0c962585ab4d6c55efc5172c9","pr":8501,"title":"patches ship: v0.9.1b","kind":"app"},
+  {"version":"v0.9.1","commit":"5481e1861ce6e19432c6b796d9b640437f7ce1d0","pr":8488,"title":"bot: build pass 1 for #7988","kind":"ai"},
+  {"version":"v0.9.1","commit":"925b4298ccf400d414267001c5fb69c159b13818","pr":8502,"title":"bot: build pass 1 for #7994","kind":"internal"},
+  {"version":"v0.9.1","commit":"fe3b3860d90581f4ecca013b6a8c193ac1f80e8e","pr":8472,"title":"Vainglorious wave 2, the AI on VG-U's Disenchant, luck and Spell Damage","kind":"ai"},
+  {"version":"v0.9.1","commit":"1ea1aec4db8a6974738428ca17db6bddd9e6bec1","pr":8509,"title":"bot: build pass 1 for #7992","kind":"ai"}
 ]

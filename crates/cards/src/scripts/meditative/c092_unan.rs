@@ -35,7 +35,8 @@ mod tests {
 
     const UNAN: &str = "meditative-092";
     const ALLY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike"; // A plain Unit to guard.
-    const STRIKER: &str = "classic-049"; // Anti-Greed Machine: A plain Unit to strike with.
+    /// A plain 9/9 to strike with.
+    const STRIKER: &str = "stand-in (3) 9/9 Rush";
     const VITAL_KILL: &str = "classic-029"; // Book of Vital Kill: Sets a declared hero's health to 13.
     const HEAVY: &str = "stand-in (4) 13/14 R39/42";
     const BURN: &str = "classic-036"; // Burn: deal 2 damage to any unit or hero

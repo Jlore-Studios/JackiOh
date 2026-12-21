@@ -511,3 +511,30 @@ mod r686_r4592003_what_the_view_shows_the_copy_keeps {
         }
     }
 }
+
+mod r7599000_a_seen_card_on_the_concealed_copy {
+    use super::*;
+
+    #[test]
+    fn r7599000_the_concealed_copy_keeps_the_seen_cards_and_blanks_the_rest() {
+        let mut state = revealing_board(false, false);
+        let seen = state.players[P2].hand[1].id.clone();
+        state.players[P2].revealed_hand_cards = Some(vec![seen.clone()]);
+        let copy = concealed_copy(&state, P1);
+        assert_eq!(
+            hand_defs(&copy, P2),
+            vec![HIDDEN_CARD_DEF_ID.to_string(), OWN_BOARD.to_string()],
+            "the seen card keeps its face at its place"
+        );
+        assert_eq!(copy.players[P2].hand[1].id, seen);
+        // p2's own copy forgets which of its cards p1 saw.
+        assert_eq!(concealed_copy(&state, P2).players[P2].revealed_hand_cards, None);
+        for viewer in [P1, P2] {
+            assert_eq!(
+                concealed_copy_findings(&state, viewer),
+                Vec::<String>::new(),
+                "viewer {viewer}"
+            );
+        }
+    }
+}

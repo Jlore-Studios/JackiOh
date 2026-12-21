@@ -590,7 +590,8 @@ mod tests {
 
             let mut embiggen = tutor_with(&["core-059"]);
             embiggen.play(TUTOR, json!({})).answer(json!("Field Spell"));
-            assert_eq!(embiggen.prompt_modes(), vec!["2"]);
+            // Unbiased Immigration's base (1) since issue #8341, (2) before.
+            assert_eq!(embiggen.prompt_modes(), vec!["0-1"]);
         }
 
         #[test]

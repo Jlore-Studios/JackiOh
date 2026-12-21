@@ -1,7 +1,9 @@
-//! SPEC §8.11 TG #13 Explosive Runes (§4.2, §6.1, R44, R59, R121, R220, R2199001).
+//! SPEC §8.11 TG #13 Explosive Trap, Explosive Runes before #8341 (§4.2, §6.1, R44,
+//! R59, R121, R220, R2199001).
 //! Trigger: declared attack (forced opens no window, R121) on the hero in the §4.2 step 4 trap window after
 //! exertion (R44). `damage_all` before the state check (R59); a killing attacker resolves no combat (R220).
-//! R2199002: the trigger is an enemy Unit's declared attack on its controller's hero, and "all enemies" are the enemy hero and every enemy Unit.
+//! R2199002: the trigger is an enemy Unit's declared attack on its controller's hero. Since
+//! #8341 it hits every enemy Unit, no hero; R767000 keeps "all enemies".
 //! R33: it is set face down, and no identity shows until it fires. R386: its damage reads through `param`.
 
 use jackioh_engine::prelude::*;
@@ -21,11 +23,11 @@ fn attacks_your_hero(ctx: &mut EffectContext<'_>, event: &GameEvent) -> bool {
         && matches!(target, Some(AttackTarget::Hero { player }) if player == ctx.controller)
 }
 
-fn explosive_runes(pierce: bool) -> Script {
+fn explosive_runes(pierce: bool, heroes: bool) -> Script {
     Script {
         triggers: vec![
             TriggerDef::new("explosive-runes", &[GameEventType::AttackDeclared], move |ctx, _event| {
-                let mut args = json!({ "amount": param(&*ctx, "damage"), "side": "enemy", "heroes": true });
+                let mut args = json!({ "amount": param(&*ctx, "damage"), "side": "enemy", "heroes": heroes });
                 if pierce {
                     args["ignoreArmor"] = json!(true);
                 }
@@ -39,8 +41,15 @@ fn explosive_runes(pierce: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: explosive_runes(false),
-        radiant: explosive_runes(true),
+        base: explosive_runes(false, false),
+        radiant: explosive_runes(true, false),
+    }
+}
+
+pub fn script_before_balance_vi() -> CardScripts {
+    CardScripts {
+        base: explosive_runes(false, true),
+        radiant: explosive_runes(true, true),
     }
 }
 
@@ -128,20 +137,39 @@ mod tests {
         }
 
         #[test]
-        fn r59_it_deals_3_to_each_enemy_unit_and_the_enemy_hero_before_one_state_check() {
+        fn r59_it_deals_3_to_each_enemy_unit_and_not_the_enemy_hero_before_one_state_check() {
             let mut s = setup(json!({}), json!({ "field": [VANILLA, TIMMY, TIMMY] }), false);
             let attacker = s.unit(P2, 1).unwrap();
             s.attack(&attacker, "hero");
 
-            s.expect_health(P2, 27);
+            s.expect_health(P2, 30);
             let damage_before_death = s
                 .events()
                 .iter()
                 .take_while(|event| !matches!(event, GameEvent::Destroyed { .. }))
                 .filter(|event| matches!(event, GameEvent::Damage { .. }))
                 .count();
-            assert_eq!(damage_before_death, 4);
+            assert_eq!(damage_before_death, 3);
             assert!(s.unit(P2, 2).is_none() && s.unit(P2, 3).is_none());
+        }
+
+        #[test]
+        fn r767000_before_balance_vi_it_dealt_3_to_each_enemy_unit_and_the_enemy_hero_before_one_state_check() {
+            crate::under_kept(RUNES, super::super::script_before_balance_vi(), || {
+                let mut s = setup(json!({}), json!({ "field": [VANILLA, TIMMY, TIMMY] }), false);
+                let attacker = s.unit(P2, 1).unwrap();
+                s.attack(&attacker, "hero");
+
+                s.expect_health(P2, 27);
+                let damage_before_death = s
+                    .events()
+                    .iter()
+                    .take_while(|event| !matches!(event, GameEvent::Destroyed { .. }))
+                    .filter(|event| matches!(event, GameEvent::Damage { .. }))
+                    .count();
+                assert_eq!(damage_before_death, 4);
+                assert!(s.unit(P2, 2).is_none() && s.unit(P2, 3).is_none());
+            });
         }
 
         #[test]
@@ -245,7 +273,7 @@ mod tests {
             let attacker = s.unit(P2, 1).unwrap();
             s.attack(&attacker, "hero");
 
-            s.expect_health(P2, 26);
+            s.expect_health(P2, 30);
             s.expect_in_zone(VANILLA, "graveyard");
         }
     }
@@ -254,12 +282,12 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r2199002_it_deals_6_to_each_enemy() {
+        fn r2199002_it_deals_6_to_each_enemy_unit_and_not_the_enemy_hero() {
             let mut s = setup(json!({}), json!({ "field": [VANILLA, { "def": "core-019", "lane": 2 }] }), true);
             let attacker = s.unit(P2, 1).unwrap();
             s.attack(&attacker, "hero");
 
-            s.expect_health(P2, 24);
+            s.expect_health(P2, 30);
             s.expect_stats("core-019", json!({ "health": 3 }));
             s.expect_in_zone(VANILLA, "graveyard");
         }

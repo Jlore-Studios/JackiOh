@@ -20,6 +20,8 @@ export const routeChunks = {
   duosDev: DEV_ONLY ? routeChunk(() => import("../duos/DevDuosRoute.tsx")) : null,
   // R2784000: the card-animation motif gallery.
   fxGallery: DEV_ONLY ? routeChunk(() => import("./dev/fx.tsx")) : null,
+  // R8355000: a puzzle on the practice machine, for later parts and the e2e spec.
+  puzzleDev: DEV_ONLY ? routeChunk(() => import("./dev/puzzle.tsx")) : null,
   // #936 B61–B64: the networked co-op board.
   duos: routeChunk(() => import("../duos/DuosRoute.tsx")),
   /** R3730000: a private lobby. */

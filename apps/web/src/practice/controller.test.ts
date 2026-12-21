@@ -925,6 +925,84 @@ describe("R4582000 an Infinite Assault fight through the controller", () => {
   });
 });
 
+describe("R8355001 a puzzle through the controller", () => {
+  const PUZZLE: PracticeStartConfig = {
+    ...CONFIG,
+    puzzle: {
+      id: "ctl-puzzle",
+      catalogVersion: "test",
+      generatorVersion: 1,
+      policyVersion: "v1",
+      tier: "easy",
+      goal: { kind: "lethal" },
+      rating: 1000,
+      position: { seed: "ctl-puzzle", turn: 9, active: "p1", p1: {}, p2: {} },
+    },
+  };
+  const OVER = snap({ turn: 9, active: "p1", phase: "over", pending: null, result: { winner: "p1", reason: "hero-death" } }, false);
+
+  it("R8355001 undo and reset are sent from over and reopen the game; a refusal changes nothing", async () => {
+    writeLastBoard([{ defId: "core-001", radiant: false }]);
+    writePracticeResume(CONFIG);
+    const fake = fakeHost();
+    const controller = controllerFor(fake);
+    const started = controller.start(PUZZLE);
+    await flush();
+    expect(fake.requests.at(-1)?.body, "a puzzle brings no last board").toEqual({ type: "start", config: PUZZLE });
+    fake.respond({ type: "started", snapshot: OVER, defs: {}, aiSeat: "p2" });
+    await started;
+    await flush();
+    expect(controller.getState().phase).toBe("over");
+    expect(readPracticeResumeState()?.config ?? null, "the free game is still remembered").toEqual(CONFIG);
+
+    const undone = controller.undo();
+    await flush();
+    expect(fake.open().map((held) => held.body)).toEqual([{ type: "undo" }]);
+    fake.respond({ type: "snapshot", snapshot: humanTurn(9) });
+    await undone;
+    expect(controller.getState().phase).toBe("playing");
+
+    const refused = controller.undo();
+    await flush();
+    fake.respond({ type: "failed", message: "there is no action to undo" });
+    await expect(refused).rejects.toThrow("there is no action to undo");
+    expect(controller.getState().phase, "a refused undo leaves the game as it was").toBe("playing");
+
+    controller.act({ type: "endTurn" });
+    await flush();
+    fake.respond({ type: "snapshot", snapshot: OVER });
+    await flush();
+    expect(controller.getState().phase).toBe("over");
+    const reset = controller.reset();
+    await flush();
+    expect(fake.open().map((held) => held.body)).toEqual([{ type: "reset" }]);
+    fake.respond({ type: "snapshot", snapshot: humanTurn(9) });
+    await reset;
+    expect(controller.getState().phase).toBe("playing");
+    expect(readPracticeResumeState()?.config ?? null, "nor does it touch the free game").toEqual(CONFIG);
+    expect(fake.maxInFlight()).toBe(1);
+  });
+
+  it("R8355002 puzzleReport resolves the verdict and rejects a refusal", async () => {
+    const fake = fakeHost();
+    const controller = controllerFor(fake);
+    const started = controller.start(PUZZLE);
+    await flush();
+    fake.respond({ type: "started", snapshot: OVER, defs: {}, aiSeat: "p2" });
+    await started;
+    const verdict = { solved: true, reason: "the enemy hero fell on the solver's turn", finalHash: "h" };
+    const reported = controller.puzzleReport();
+    await flush();
+    expect(fake.open().map((held) => held.body)).toEqual([{ type: "puzzleReport" }]);
+    fake.respond({ type: "puzzleReport", verdict });
+    await expect(reported).resolves.toEqual(verdict);
+    const refused = controller.puzzleReport();
+    await flush();
+    fake.respond({ type: "failed", message: "a puzzle is judged only once its game is over" });
+    await expect(refused).rejects.toThrow("a puzzle is judged only once its game is over");
+  });
+});
+
 // R1563006: the practice machine states KY's Competition's window as a timer and answers Stop when it lapses;
 // the controller only keeps the timer and fires it back.
 

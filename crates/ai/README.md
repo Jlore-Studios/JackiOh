@@ -50,7 +50,8 @@ pub struct AiOptions<'a> {
 `decide` is the one entry point (a panic in its `ai_to_act` check comes back as an endTurn fallback counted
 in `sim_panics`, not as `None`, #7793). It reads the true `GameState` only through `ai_to_act` and `redact`
 (R185): `redact` blanks what the seat may not know (the opponent's hand (its Resources among it,
-R2250000) and library, the backrow cards it cannot read, an enemy face-down card its own prompt offers among
+R2250000) but each card in it the seat has seen, which keeps its face and its place (R7599000), and library,
+which of the seat's own cards the opponent saw, the backrow cards it cannot read, an enemy face-down card its own prompt offers among
 them (its option reads the view's `Face-down card`, R177), its own library's order, the cards in
 it that came from the opponent or that it was never shown (R312), what changed on its other cards there, each read
 as its owner's list shows it, by the definition and face it went in with and its Created mark, unless its own
@@ -124,7 +125,7 @@ opponent with nothing to do, and the reply ends that turn (`AI_SEARCH.hold_oppon
 
 `decide` runs a bounded lethal solver (`lethal.rs`), then a turn-level beam search, scoring the best
 lines one turn deeper after the opponent's reply (`reply.rs`: the cards it watched arrive or a hand its
-Ground Truth reveals, R7235000, the Activates
+Ground Truth reveals, R7235000, or cards of it the seat saw, R7599000, the Activates
 it can see on the field (the AI's hero first, then dealt over every card and ability at its most valuable
 cards, R4515000), then its attacks, a kill priced at what it removes (a unit with Reborn unspent
 less the body it comes back as, #1796, the engine's own read ahead of that body, `reborn_body_of`: its
@@ -1074,7 +1075,8 @@ its text needs nothing; a card's own AI reading goes in one of these, each with 
   reading in `evaluate.rs`'s `unit_worth`, `face_worth` or the combat reads, as Crit's (R5865500,
   `crits.rs`).
 - A mechanic's reading of a card's static flags in `evaluate.rs` (Cast on Discard's in
-  `doomed_hand_card_value`, R5865502), or in a module beside it with one call site there (a hit cap's,
+  `doomed_hand_card_value`, R5865502; a held Trace's, priced at its rarity's `trace_cost`, the mean cost of the
+  cards it may become, behind `EvalWeights::trace_cost_read`, R7993000), or in a module beside it with one call site there (a hit cap's,
   `defense_items.rs`: the hits of the enemy's hardest hitter a side's Units survive under their cap, priced by
   `EvalWeights::hit_cap_hit`, R7980000).
 - A player modifier's reading in `evaluate.rs`'s `lasting_mods_worth` (`AI_EVAL.lasting_player_mods_read`,

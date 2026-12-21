@@ -4,7 +4,7 @@
 //! (R845, R171). Freezes and thaws are R437's `marked`; R78's reset clears it. R1848000: `FROZEN_FOREVER`.
 
 use crate::combat::{ExertionKind, exertion_unspent};
-use crate::config::{FROZEN_FOREVER, FROZEN_MARK};
+use crate::config::{FROZEN_FOREVER, FROZEN_MARK, TURNS_PER_ROUND};
 use crate::script::EngineSink;
 use crate::state::{CardInstance, GameState, find_instance, find_instance_mut};
 use crate::wire::{GameEvent, Phase, PlayerId};
@@ -42,6 +42,19 @@ pub fn freeze_unit(sink: &mut EngineSink<'_>, instance_id: &str) {
 /// R1848000: thaw `FROZEN_FOREVER`, which no cleanup reaches nor later freeze lowers.
 pub fn freeze_unit_forever(sink: &mut EngineSink<'_>, instance_id: &str) {
     freeze_stamped(sink, instance_id, true);
+}
+
+/// R8341003: "Freeze for N turns": through `turns` of its controller's cleanups (`TURNS_PER_ROUND` apart),
+/// the later thaw kept; 1 is §6.3's Freeze.
+pub fn freeze_unit_for(sink: &mut EngineSink<'_>, instance_id: &str, turns: i32) {
+    let Some(unit) = find_instance(sink.state, instance_id) else {
+        return;
+    };
+    if cant_be_frozen(sink.state, unit) {
+        return;
+    }
+    let thaw = thaw_turn(sink.state, unit) + TURNS_PER_ROUND * (turns.max(1) - 1);
+    stamp(sink, instance_id, thaw);
 }
 
 /// R7759003: whether the game counts Freezes and Vanillas of enemy cards: once one is counted, or while a
@@ -92,6 +105,10 @@ fn freeze_stamped(sink: &mut EngineSink<'_>, instance_id: &str, forever: bool) {
     } else {
         thaw_turn(sink.state, unit)
     };
+    stamp(sink, instance_id, thaw);
+}
+
+fn stamp(sink: &mut EngineSink<'_>, instance_id: &str, thaw: i32) {
     let Some(live) = find_instance_mut(sink.state, instance_id) else {
         return;
     };

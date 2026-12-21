@@ -13,6 +13,7 @@ use jackioh_engine::{
     Handicap, LastBoardEntry, LeanPick, PerPlayer, PerPlayerOpt, PlayerId, PlayerView, PortraitId,
     ReplayRefusal, SetName,
 };
+use jackioh_run::puzzle::Puzzle;
 use jackioh_run::{AssaultFightSetup, RunAction, RunFightSetup};
 
 /// The human's deck as the setup asked for it (§9.9). A preset's cards are the web's list (`decks.ts`),
@@ -138,6 +139,10 @@ pub struct PracticeConfig {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub assault: Option<AssaultFightSetup>,
+    /// R8355000: a puzzle, whose position replaces the deal; the host drops its solution.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub puzzle: Option<Puzzle>,
 }
 
 impl PracticeConfig {
@@ -163,6 +168,7 @@ impl PracticeConfig {
             daily_deal: None,
             run: None,
             assault: None,
+            puzzle: None,
         }
     }
 
@@ -182,10 +188,14 @@ impl PracticeConfig {
         self.assault.is_some()
     }
 
-    /// A run's or the Assault's fight: no last board, never dealt. Only a run's is never kept (R2706000);
-    /// an Assault fight is (R5125000).
+    pub fn is_puzzle(&self) -> bool {
+        self.puzzle.is_some()
+    }
+
+    /// A run's or the Assault's fight, or a puzzle: no last board, never dealt. Only a run's and a puzzle
+    /// are never kept (R2706000, R8355000); an Assault fight is (R5125000).
     pub fn is_mode_fight(&self) -> bool {
-        self.is_run() || self.is_assault()
+        self.is_run() || self.is_assault() || self.is_puzzle()
     }
 
     pub fn is_earning(&self) -> bool {

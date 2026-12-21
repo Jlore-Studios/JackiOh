@@ -280,3 +280,25 @@ fn r4592005_the_ai_answers_data_points_discover() {
     assert!(s.state().pending.is_none());
     assert_eq!(s.hand(P1).len(), 1);
 }
+
+/// R7599000: a card the AI saw in the opponent's hand (a look's option) is known to the reply as the
+/// observation knows it, Ground Truth or none.
+#[test]
+fn r7599000_the_reply_knows_a_seen_card_and_agrees_with_the_observation() {
+    let mut ended = ended_on_four(VANILLA);
+    assert_eq!(
+        reply_winner(&ended),
+        None,
+        "unseen, the True Strike is not played"
+    );
+    let strike = ended.players[HUMAN].hand[0].id.clone();
+    ended.players[HUMAN].revealed_hand_cards = Some(vec![strike.clone()]);
+    assert!(!hidden_card_ids(&ended, AI).contains(&strike));
+    assert!(!hidden_instance_ids(&ended, AI).contains(&strike));
+    assert_agrees_with_the_observation(&ended);
+    assert_eq!(
+        reply_winner(&ended),
+        Some(Winner::from(HUMAN)),
+        "seen, the True Strike is cast for lethal"
+    );
+}

@@ -111,6 +111,7 @@ import "./notfound/hand.css";
 const HotseatRoute = routeChunks.hotseat?.Screen ?? null;
 const DevDuosRoute = routeChunks.duosDev?.Screen ?? null;
 const FxGalleryRoute = routeChunks.fxGallery?.Screen ?? null;
+const PuzzleDevRoute = routeChunks.puzzleDev?.Screen ?? null;
 const DuosRoute = routeChunks.duos.Screen;
 const LobbyScreen = routeChunks.lobby.Screen;
 const ReplaysRoute = routeChunks.replays.Screen;
@@ -783,6 +784,14 @@ export function App(): ReactElement {
       return (
         <EngineGate>
           <HotseatRoute />
+        </EngineGate>
+      );
+    }
+    if (path === paths.puzzleDev) {
+      if (PuzzleDevRoute === null) return <NotFound path={path} />;
+      return (
+        <EngineGate>
+          <PuzzleDevRoute />
         </EngineGate>
       );
     }
