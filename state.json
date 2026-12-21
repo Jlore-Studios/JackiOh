@@ -45419,6 +45419,13 @@
       "asks": [],
       "failures": 0,
       "forced": false,
+      "hold": {
+        "ends": "2026-12-21T04:22:45Z",
+        "owner": "claude-1",
+        "since": "2026-12-21T02:22:45Z",
+        "until": "2026-12-21T02:30:00Z",
+        "why": "5-hour usage is 36%, too close to its 40% cap outside its hours to start a long run (it starts under 35%)"
+      },
       "interruptions": 0,
       "kind": "build",
       "live": "planning",
