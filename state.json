@@ -45497,6 +45497,7 @@
     "8570": {
       "action": "revise",
       "asks": [],
+      "audit_tier": "",
       "cleared": {
         "approver": {
           "family": "claude",
@@ -45512,7 +45513,7 @@
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-21T02:31:03Z",
+      "feedback_since": "2026-12-21T05:46:15Z",
       "forced": false,
       "interruptions": 0,
       "issue": 8556,
@@ -45522,6 +45523,7 @@
       "merge_owner": "claude-1",
       "pending_request": false,
       "provider": "muse-2",
+      "question": "",
       "queued_at": "2026-12-21T04:50:33Z",
       "round_tier": "medium",
       "run_id": "50737768064",
@@ -45543,11 +45545,11 @@
         "provider": "claude-1",
         "run": "50714820132"
       },
-      "source": "conflict",
+      "source": "",
       "started_at": "2026-12-21T05:46:15Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0,
+      "verdict_rounds": 1,
       "votes": {
         "approvals": [
           "claude"
