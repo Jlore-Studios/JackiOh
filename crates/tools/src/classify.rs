@@ -109,7 +109,8 @@ const CARD_VISUALS: &str = "apps/web/src/cards/";
 /// R2529000: the systems the owner names, each by its tracker issue and a name; a fragment claims
 /// one (`patches --system <issue>`). Naming one is the owner's call, never a builder's (R2204000).
 /// R3944000: the claim no longer makes a patch; the system ships as a micro.
-pub(crate) const SYSTEM_RELEASES: &[(u32, &str)] = &[];
+/// The Bot API (#7857) is named by its part 8, #7865, which a person merges.
+pub(crate) const SYSTEM_RELEASES: &[(u32, &str)] = &[(7857, "The Bot API")];
 
 pub(crate) fn system_named(issue: u32) -> bool {
     SYSTEM_RELEASES.iter().any(|(named, _)| *named == issue)

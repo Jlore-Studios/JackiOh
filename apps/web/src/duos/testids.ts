@@ -28,6 +28,8 @@ export const duosTestid = {
   concede: "duos-concede",
   concedeStatus: "duos-concede-status",
   cardActions: "duos-card-actions",
+  /** R8539000: the line under a greyed Trade on the card bar, saying why after a press. */
+  tradeReason: "duos-trade-reason",
   result: "duos-result",
   resultBack: "duos-result-back",
   /** #4742: the result panel's Main menu, after `resultBack`; only where the route gives one. */

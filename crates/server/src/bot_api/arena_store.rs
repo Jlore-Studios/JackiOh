@@ -42,7 +42,8 @@ impl ArenaMatchRow {
         }
     }
 
-    fn holds(&self, owner_id: &str) -> bool {
+    /// Whether one of its seats is `owner_id`'s.
+    pub(crate) fn holds(&self, owner_id: &str) -> bool {
         [&self.seats.0, &self.seats.1]
             .into_iter()
             .flatten()
@@ -59,6 +60,8 @@ pub struct ArenaTicketRow {
     pub profile_id: String,
     pub rating: f64,
     pub deck: FrozenDeck,
+    /// The running catalog's version when it was taken; the sweep cancels an open ticket of another (R8555000).
+    pub catalog_version: String,
     /// The queuing request's IP hash (R7861004).
     pub ip_hash: Option<String>,
     pub enqueued_at: i64,
@@ -366,8 +369,8 @@ mod pg {
 
     macro_rules! ticket_columns {
         () => {
-            "id::text, token_id::text, profile_id::text, rating, deck, ip_hash, enqueued_at, status, \
-             match_id::text, closed_at"
+            "id::text, token_id::text, profile_id::text, rating, deck, catalog_version, ip_hash, enqueued_at, \
+             status, match_id::text, closed_at"
         };
     }
 
@@ -379,6 +382,7 @@ mod pg {
             profile_id: row.try_get("profile_id")?,
             rating: row.try_get("rating")?,
             deck: serde_json::from_value(row.try_get("deck")?)?,
+            catalog_version: row.try_get("catalog_version")?,
             ip_hash: row.try_get("ip_hash")?,
             enqueued_at: row.try_get("enqueued_at")?,
             status: ArenaTicketStatus::parse(&status)
@@ -390,15 +394,16 @@ mod pg {
 
     pub async fn tickets_insert(t: &mut PgTx<'_>, row: &ArenaTicketRow) -> Result<(), StoreError> {
         sqlx::query(
-            "insert into public.bot_arena_tickets (id, token_id, profile_id, rating, deck, ip_hash, enqueued_at,
-                                                   status, match_id, closed_at)
-             values ($1::uuid, $2::uuid, $3::uuid, $4, $5, $6, $7, $8, $9::uuid, $10)",
+            "insert into public.bot_arena_tickets (id, token_id, profile_id, rating, deck, catalog_version, ip_hash,
+                                                   enqueued_at, status, match_id, closed_at)
+             values ($1::uuid, $2::uuid, $3::uuid, $4, $5, $6, $7, $8, $9, $10::uuid, $11)",
         )
         .bind(&row.id)
         .bind(&row.token_id)
         .bind(&row.profile_id)
         .bind(row.rating)
         .bind(serde_json::to_value(&row.deck)?)
+        .bind(&row.catalog_version)
         .bind(&row.ip_hash)
         .bind(row.enqueued_at)
         .bind(row.status.as_str())

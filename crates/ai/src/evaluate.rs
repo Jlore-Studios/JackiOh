@@ -40,13 +40,13 @@ use jackioh_engine::{
     hero_burn_of, hero_toxic_of, hull_def_of, in_hole, is_asleep, is_dormant_starship, is_extra_turn_card,
     is_giga, is_locked, is_open, is_sick, is_slumbering, is_standing_unit, is_starship_piece,
     is_temporary_card, is_tradable, is_trap_type, lasting_text_dormant, left_field_after, legal_actions,
-    lost_refreshes_left, luck_of, lucky_on, modifier_is_live, new_instance, outcome_for, override_of,
-    owed_mana_of, own_cost, param_value, params_of, pays_credits_like_a_resource, pile_at, plague_on,
-    playable_from_graveyard, printed_cost, query_cost, queue_hook, reborn_body_of, reset_instance, script_of,
-    scripts_for, settle, slots_of, starship_pieces_of, start_slumber_on_field, stats_with_buffs, stays_sick,
-    stolen_mana_crystals_of, subsystems, sync_fused_scripts, takes_move, takes_strike_back, toxic_on,
-    tribute_cost_of, trigger_holders_with_hook, unit_damage_cap, unit_has, unit_view, units_on_field_of,
-    why_sandbox_refused, with_pool_hold, yard_at_turn_start,
+    lost_refreshes_left, luck_of, lucky_on, modifier_is_live, never_played, new_instance, outcome_for,
+    override_of, owed_mana_of, own_cost, param_value, params_of, pays_credits_like_a_resource, pile_at,
+    plague_on, playable_from_graveyard, printed_cost, query_cost, queue_hook, reborn_body_of, reset_instance,
+    script_of, scripts_for, settle, slots_of, starship_pieces_of, start_slumber_on_field, stats_with_buffs,
+    stays_sick, stolen_mana_crystals_of, subsystems, sync_fused_scripts, takes_move, takes_strike_back,
+    toxic_on, tribute_cost_of, trigger_holders_with_hook, unit_damage_cap, unit_has, unit_view,
+    units_on_field_of, why_sandbox_refused, with_pool_hold, yard_at_turn_start,
 };
 use serde::{Deserialize, Serialize};
 
@@ -58,16 +58,18 @@ use crate::config::{
     AI_DISENCHANT_WATCH_DISENCHANTS, AI_EVAL, AI_EVOLVE_PROBE_NODES, AI_FENG_SHUI_ROCK,
     AI_FRAGILE_KEPT_HEALTH, AI_HAND_ACTIVATION_PROBE_NODES, AI_INFINITE_MANA_MIN_FREED,
     AI_LANE_HOOK_PROBE_NODES, AI_LANE_HOOKS, AI_LOCKED_PLAYS, AI_PIECE_GRANT_PROBE_NODES, AI_PLAGUE_BOMBS,
-    AI_PLAY_TRIGGER_PROBE_NODES, AI_PROMPT_ACTIVATION_PROBE_NODES, AI_SEARCH, AI_STAY_FIRING_PROBE_NODES,
-    AI_STAY_FIRING_PROBES, AI_STAY_FIRING_REPEAT, AI_TAXED_PLAYS, AI_TRADED_UNFREED, AI_TRAP_PROBE_ANSWERS,
-    AI_TRAP_PROBE_ENEMY_UNIT_PLAYS, AI_TRAP_PROBE_NODES, AI_TRIGGER_PROBE_DAMAGE, AI_TRIGGER_PROBE_NODES,
-    AI_TRIGGER_PROBE_SPELL, AI_TRIGGER_PROBE_UNIT, AI_TURN_HOOK_PROBE_NODES, AI_YARD_LAUNCH_PROBE_NODES,
-    AI_YARD_PROBES, EvalWeights,
+    AI_PLAY_TRIGGER_PROBE_NODES, AI_PROMPT_ACTIVATION_PROBE_NODES, AI_SEARCH, AI_STANDING_FACE_DOWN_TURNS,
+    AI_STAY_FIRING_PROBE_NODES, AI_STAY_FIRING_PROBES, AI_STAY_FIRING_REPEAT, AI_TAXED_PLAYS,
+    AI_TRADED_UNFREED, AI_TRAP_PROBE_ANSWERS, AI_TRAP_PROBE_ENEMY_UNIT_PLAYS, AI_TRAP_PROBE_NODES,
+    AI_TRIGGER_PROBE_DAMAGE, AI_TRIGGER_PROBE_NODES, AI_TRIGGER_PROBE_SPELL, AI_TRIGGER_PROBE_UNIT,
+    AI_TURN_HOOK_PROBE_NODES, AI_YARD_LAUNCH_PROBE_NODES, AI_YARD_PROBES, EvalWeights, trace_cost,
 };
 use crate::crits::{crit_expected_share, crit_odds, crit_strike, printed_crit_odds, strike_pierces};
+use crate::observe::HIDDEN_DEF_ID;
 use crate::reply::{Known, answered_activation, hidden_card_ids};
 use crate::simulate::{
-    AnswersTried, best_auto_answer, create_sub_counter, events_surcharge, note_sim_panic, simulate,
+    AnswersTried, best_auto_answer, create_sub_counter, events_surcharge, note_sim_panic, probe_fires_start,
+    simulate,
 };
 use crate::types::NodeCounter;
 
@@ -120,6 +122,46 @@ pub(crate) fn heal_converted(state: &GameState, player: PlayerId) -> bool {
 /// placeholder never may, asked first since the rule reads the definition.
 fn readable_by(state: &GameState, card: &CardInstance, seat: PlayerId) -> bool {
     find_def(Some(state), &card.def_id).is_some() && backrow_is_public(state, card, seat)
+}
+
+/// R8571000: what a backrow card `seat` cannot read adds for the turns of the seat's it has stood:
+/// `w.standing_face_down` per crystal of the cost it shows (R351, at least 1) for each turn of the seat's
+/// begun since it was set, the first aside, at most `AI_STANDING_FACE_DOWN_TURNS`. Its stamp (`summonedTurn`,
+/// the turn it was set) is public, and R185 keeps it. The count runs to the seat's latest turn (this one on
+/// its turn, the one before on the other's), so the other player's turn adds none. A line that reveals or
+/// removes the card takes it off the ledger, so a trap the seat has played around for turns weighs on
+/// waiting, not only on the swing that springs it: sooner or later the AI swings into it or spends the
+/// answer it holds.
+pub(crate) fn standing_face_down(
+    state: &GameState,
+    card: &CardInstance,
+    seat: PlayerId,
+    w: &EvalWeights,
+) -> f64 {
+    if w.standing_face_down == 0.0 {
+        return 0.0;
+    }
+    let Some(set_on) = card.summoned_turn else {
+        return 0.0;
+    };
+    let latest = if state.active == seat {
+        state.turn
+    } else {
+        state.turn - 1
+    };
+    let stood = ((latest - set_on).max(0) / 2).min(AI_STANDING_FACE_DOWN_TURNS);
+    if stood == 0 {
+        return 0.0;
+    }
+    // R351: the cost it shows: a placeholder's is the one `redact` parks on it, and R762 samples a world's
+    // trap at it.
+    let shown = if card.def_id == HIDDEN_DEF_ID {
+        card.cost_override.unwrap_or(0)
+    } else {
+        effective_cost(state, card, CostOptions::default())
+    }
+    .max(1);
+    w.standing_face_down * f64::from(shown) * f64::from(stood)
 }
 
 /// B3.3: the share of itself a card keeps under its Brittle count (`active_brittle_count`), 1 with none.
@@ -1248,6 +1290,17 @@ fn price_shift(state: &GameState, card: &CardInstance, cap: f64) -> f64 {
     }
 }
 
+/// R7993000, R7767000: a held Trace's price, `None` for any other card or with the reading off.
+fn held_trace_cost(state: &GameState, card: &CardInstance, def: &CardDef, w: &EvalWeights) -> Option<f64> {
+    (w.trace_cost_read && def.tags.contains(&Tag::Trace) && never_played(state, card))
+        .then(|| trace_cost(def.rarity))
+}
+
+/// R7993000, R7767002: `price_shift` for a Trace, its set cost read against `price`.
+fn trace_price_shift(card: &CardInstance, price: f64, cap: f64) -> f64 {
+    override_of(card).map_or(0.0, |set| f64::from(set.max(0)).min(cap) - price.min(cap))
+}
+
 /// R5246000, B3.4, R386: the open Nerfs on hand `card`, each a written step that made it worse for its
 /// holder: a crystal dearer (R65), each `TUNE_STAT_TOTAL` (or part) its attack plus health stands below its
 /// face, a non-harmful keyword lost or a harmful one gained (a Nerf's Crater, R2657005), and a numbered
@@ -1411,9 +1464,10 @@ pub(crate) fn hand_card_value(state: &GameState, card: &CardInstance, w: &EvalWe
 /// of Temporary's share and `doomed_hand_discount`'s. R5865502: a Cast on Discard card keeps its whole worth.
 fn doomed_hand_card_value(state: &GameState, card: &CardInstance, doomed: bool, w: &EvalWeights) -> f64 {
     let def = find_def(Some(state), &card.def_id);
+    let trace = def.and_then(|def| held_trace_cost(state, card, def, w));
     let cost = match def {
         None => w.opponent_hand_cost,
-        Some(def) => f64::from(query_cost(def)),
+        Some(def) => trace.unwrap_or_else(|| f64::from(query_cost(def))),
     };
     let radiant = match def {
         _ if !card.radiant => 0.0,
@@ -1427,10 +1481,10 @@ fn doomed_hand_card_value(state: &GameState, card: &CardInstance, doomed: bool, 
         _ => w.radiant_in_hand,
     };
     // R7320001: a `costOverride` counts as its `costMod` does.
-    let shift = if def.is_none() {
-        0.0
-    } else {
-        w.hand_cost_delta * price_shift(state, card, w.hand_cost_cap)
+    let shift = match (def, trace) {
+        (None, _) => 0.0,
+        (Some(_), Some(price)) => w.hand_cost_delta * trace_price_shift(card, price, w.hand_cost_cap),
+        (Some(_), None) => w.hand_cost_delta * price_shift(state, card, w.hand_cost_cap),
     };
     // No reading at a zero share.
     let uplift = match def {
@@ -1812,6 +1866,46 @@ fn lasting_mods_worth(side: &PlayerState, own: bool, w: &EvalWeights) -> f64 {
         .sum()
 }
 
+/// R7999000, R7767006, R7319000: while `side` holds a `maxManaUpkeep` modifier, the crystals its next
+/// `turns` refreshes' maxima (the turns the decision's root expects the game to run on, `Prices::stay_turns`,
+/// else `expected_turns_left` on the state) stand above (signed) the maxima its count alone would give: its
+/// crystal count from public counts (turns started plus moved crystals, never the handicap's, R180), growing
+/// `CRYSTALS_PER_TURN` a turn to `MAX_MANA` plus its cap raise, plus crystals stolen past the cap, against
+/// that plus its lasting offset (`mana.perm_mod`, which Payday Loan's set makes) less the upkeep paid by
+/// then, each maximum floored at 0 as `max_mana_for` floors it. The count is never the maximum less
+/// `perm_mod`: once the upkeep drains the maximum to its floor, `perm_mod` keeps falling below it and that
+/// difference would overstate the count. Each modifier pays at the side's turn ends, so by the side's
+/// t-th coming refresh it has paid t times while it is the side's turn, once fewer otherwise or when made
+/// during this turn's end (`fromTurn`). 0 with no upkeep held: the evaluation reads no other max mana.
+fn upkeep_crystals(state: &GameState, player: PlayerId, side: &PlayerState, turns: i32) -> i32 {
+    let owing: Vec<(i32, bool)> = side
+        .mods
+        .iter()
+        .filter_map(|held| match held.kind {
+            ModifierKind::MaxManaUpkeep { amount, from_turn } if amount > 0 => {
+                Some((amount, state.active == player && from_turn != Some(state.turn)))
+            }
+            _ => None,
+        })
+        .collect();
+    if owing.is_empty() {
+        return 0;
+    }
+    let stolen = stolen_mana_crystals_of(side);
+    let count = side.turns_started + side.mana_crystals.unwrap_or(0);
+    let cap = MAX_MANA + side.mana_cap_bonus.unwrap_or(0);
+    (1..=turns)
+        .map(|ahead| {
+            let under_cap = (count + ahead * CRYSTALS_PER_TURN).min(cap) + stolen;
+            let paid: i32 = owing
+                .iter()
+                .map(|&(amount, pays_now)| amount * if pays_now { ahead } else { ahead - 1 })
+                .sum();
+            (under_cap + side.mana.perm_mod - paid).max(0) - under_cap.max(0)
+        })
+        .sum()
+}
+
 /// R848, R849: `player`'s progress toward a held alternative win in [0, 1]: `condition_met`'s measure (hero
 /// health, graveyard count, `board_totals`' lesser acting-Unit total) over the threshold (met at ≤ 0).
 fn alt_win_progress(state: &GameState, player: PlayerId, condition: AltWinCondition, threshold: i32) -> f64 {
@@ -2143,6 +2237,11 @@ fn material(state: &GameState, player: PlayerId, seat: PlayerId, w: &EvalWeights
     if w.lasting_player_mods_read {
         value += lasting_mods_worth(side, player == seat, w);
     }
+    // R7999000: a held max mana upkeep (VG #190's Payday Loan) against the maxima its count alone gives.
+    if w.max_mana_upkeep != 0.0 {
+        let turns = prices.stay_turns.unwrap_or_else(|| expected_turns_left(state));
+        value += w.max_mana_upkeep * f64::from(upkeep_crystals(state, player, side, turns));
+    }
     // R1225: on its controller's turn an unused base-face Jlarna is tributed at end of turn: worth nothing.
     let lapsing: Vec<String> = if state.active == player {
         credit_lapsing(state, player)
@@ -2203,8 +2302,9 @@ fn material(state: &GameState, player: PlayerId, seat: PlayerId, w: &EvalWeights
                     }
                 }
             }
-            // A card the seat cannot read counts alike whatever cost it shows (R4702003).
-            _ => value += w.enemy_face_down,
+            // A card the seat cannot read counts alike whatever cost it shows (R4702003), and more for each
+            // turn of the seat's it has stood (R8571000).
+            _ => value += w.enemy_face_down + standing_face_down(state, card, seat, w),
         }
     }
     // R5413000: the infinite mana a card on the side's field will give it.
@@ -3728,6 +3828,10 @@ fn hook_firing_price(
     hook: HookName,
     counter: &dyn NodeCounter,
 ) -> Option<Option<f64>> {
+    // R8417002: a turn-scorer's Start of turn is fired once a decision.
+    if hook == HookName::StartOfTurn && !probe_fires_start(counter, before, holder) {
+        return Some(None);
+    }
     if let Some(odds) = rolled_odds(before, &holder.card) {
         let Some(miss) = odds_firing_price(before, holder, hook, counter, 0)? else {
             return Some(None);
@@ -4206,6 +4310,9 @@ fn fire_turn_hooks(
         else {
             continue;
         };
+        if hook == HookName::StartOfTurn && !probe_fires_start(counter, current, &holder) {
+            continue;
+        }
         let after = settled_once(current, counter, |sink| {
             queue_hook(sink, &holder, hook);
         })??;

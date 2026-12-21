@@ -18,6 +18,7 @@ import {
 import { assaultFightTestid } from "../../../apps/web/src/assault/fight/testids.ts";
 import { assaultTestid } from "../../../apps/web/src/assault/testids.ts";
 import { ts } from "../../support/testids.ts";
+import { stored } from "../../support/ux.ts";
 
 /** Mirrors `paths.towerInfiniteAssault` in apps/web/src/net/navigate.ts (#8350; `/assault` redirects to it). */
 const ASSAULT = "/tower/infinite-assault";
@@ -42,13 +43,6 @@ type StoredAttempt = {
 };
 type StoredRecord = { date: string; best: number; checkpoints: number[]; attempts: number };
 type StoredRecords = { v: number; days: Record<string, StoredRecord> };
-
-function stored<T>(key: string): Cypress.Chainable<T | null> {
-  return cy.window({ log: false }).then((win) => {
-    const raw = win.localStorage.getItem(key);
-    return cy.wrap<T | null>(raw === null ? null : (JSON.parse(raw) as T), { log: false });
-  });
-}
 
 function storedAttempt(): Cypress.Chainable<StoredAttempt | null> {
   return stored<StoredAttempt>(ASSAULT_ATTEMPT_KEY);

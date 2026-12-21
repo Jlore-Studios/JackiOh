@@ -51,6 +51,7 @@ import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
 import { termsIn } from "../test/faceData.ts";
 import { rulePairs } from "../test/cssSheet.ts";
 import { def } from "../test/catalog.ts";
+import { withoutHeroicOptions } from "../test/heroicText.ts";
 
 const TOKEN_WORD = "Token";
 const SUMMIT_DEF_ID = "meditative-008";
@@ -394,10 +395,10 @@ describe("B8: the cost gem renders the model's cost", () => {
   });
 
   it("B8 an embiggen card's gem shows its base price and a .cf-cost-alt with the embiggen price", () => {
-    // Unbiased Immigration, "2 embiggen 4".
+    // Unbiased Immigration, "1 embiggen 4".
     const gem = one(catalogFace("core-059"), ".cost-gem");
-    expect(gemText(gem)).toBe("2");
-    expect(gem.getAttribute("data-cost")).toBe("2");
+    expect(gemText(gem)).toBe("1");
+    expect(gem.getAttribute("data-cost")).toBe("1");
     expect(one(gem, ".cf-cost-alt").textContent).toContain("4");
   });
 
@@ -571,7 +572,7 @@ describe("B10: RulesText marks terms in bold", () => {
           // Its whole text, or the short form that starts it (#1017).
           expect(one(cf, ".cf-text-base").textContent, card.id).toBe(faceText(model).shown.full);
           // The face's catalog text, its `{key}` numbers filled in with its printed values (B3.4 rule 5).
-          expect(text.full, card.id).toBe(fillParams(card, radiant ? "radiant" : "base"));
+          expect(text.full, card.id).toBe(withoutHeroicOptions(fillParams(card, radiant ? "radiant" : "base")));
           cleanup();
         }
       }
@@ -699,7 +700,7 @@ describe("B14: the radiant face", () => {
   });
 
   it("R5109001 an embiggen card's text labels its Embiggened version with its premium, never its price, on both faces", () => {
-    for (const [id, label] of [["core-059", "Embiggened (+2): "], ["core-056", "Embiggened (+1): "], ["meditative-081", "Embiggened (+1): "]] as const) {
+    for (const [id, label] of [["core-059", "Embiggened (+3): "], ["core-056", "Embiggened (+1): "], ["meditative-081", "Embiggened (+1): "]] as const) {
       for (const radiant of [false, true]) {
         const text = one(catalogFace(id, radiant), ".card-text").textContent ?? "";
         expect(text.split("\n").some((line) => line.startsWith(label)), `${id} ${String(radiant)}: ${text}`).toBe(true);

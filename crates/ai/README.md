@@ -50,7 +50,8 @@ pub struct AiOptions<'a> {
 `decide` is the one entry point (a panic in its `ai_to_act` check comes back as an endTurn fallback counted
 in `sim_panics`, not as `None`, #7793). It reads the true `GameState` only through `ai_to_act` and `redact`
 (R185): `redact` blanks what the seat may not know (the opponent's hand (its Resources among it,
-R2250000) and library, the backrow cards it cannot read, an enemy face-down card its own prompt offers among
+R2250000) but each card in it the seat has seen, which keeps its face and its place (R7599000), and library,
+which of the seat's own cards the opponent saw, the backrow cards it cannot read, an enemy face-down card its own prompt offers among
 them (its option reads the view's `Face-down card`, R177), its own library's order, the cards in
 it that came from the opponent or that it was never shown (R312), what changed on its other cards there, each read
 as its owner's list shows it, by the definition and face it went in with and its Created mark, unless its own
@@ -124,7 +125,7 @@ opponent with nothing to do, and the reply ends that turn (`AI_SEARCH.hold_oppon
 
 `decide` runs a bounded lethal solver (`lethal.rs`), then a turn-level beam search, scoring the best
 lines one turn deeper after the opponent's reply (`reply.rs`: the cards it watched arrive or a hand its
-Ground Truth reveals, R7235000, the Activates
+Ground Truth reveals, R7235000, or cards of it the seat saw, R7599000, the Activates
 it can see on the field (the AI's hero first, then dealt over every card and ability at its most valuable
 cards, R4515000), then its attacks, a kill priced at what it removes (a unit with Reborn unspent
 less the body it comes back as, #1796, the engine's own read ahead of that body, `reborn_body_of`: its
@@ -411,6 +412,12 @@ same lead-in. `material` adds
 chance, else one roll for each Unit the opponent could attack with, rolled again for luck), inside the Brittle
 share. The reply fires a set Trap on the attacks it plays, never on a hidden card's play, which is why the
 price is static. An enemy face-down card is never probed, and `GREEDY_EVAL` keeps 0.
+An enemy face-down card counts `AI_EVAL.enemy_face_down` against the seat, plus `AI_EVAL.standing_face_down`
+per crystal of the cost it shows (R351) for each of the seat's turns begun since it was set (its public
+`summonedTurn`), the first aside, at most `AI_STANDING_FACE_DOWN_TURNS` (`standing_face_down`, R8571000). A line
+that reveals or removes it takes that off the ledger with it, so waiting out a trap the seat cannot remove
+is not free: sooner or later the AI swings into it, or spends the removal it holds on it first. `GREEDY_EVAL`
+keeps 0.
 A passed line's Float counts toward the seat's own "Float reduces cost" cards (R3695000): the engine's
 `float_cuts_in_hand` reads what the Float took off each of them, and `float_credit` pays
 `AI_EVAL.float_discount` for each crystal that went toward one still above the seat's crystals (its
@@ -654,6 +661,12 @@ and once a step has run, for each such card it cast without playing it, from a g
 Once it has run, a step also pays `AI_SEARCH.catalog_discover_nodes` for each whole-catalog Discover of a
 `catalog_discover_def_ids` card (Half-True Craft a Card) it ran: once for a Discover it left open, and
 `catalog_cast_discovers` times for each cast of one it announced without playing it (R8127000).
+A Play or reveal of a `playable_first_def_ids` card (Zephrys Zealotism) pays `playable_first_nodes` up front on top of
+the ranking's, and an unpaid cast of one after the step, for the playable-first deal (R8417000). A step that leaves a
+new Discover of an `expensive_def_ids` card open, when neither its action's up-front charge nor an announced cast
+paid for the ranking (an answer to a Zephyrs' half prompt or to its Discover), pays `expensive_def_nodes` after it
+(R8417001). A decision's turn-hook probes fire a `turn_scorer_def_ids` card's Start of turn once for each controller,
+noted in its `SimMemo`: the stay probe's chained firings and later probes leave it unfired (R8417002).
 A step whose surcharge the counter cannot pay is refused in the beam (`simulate` answers `Some(Err)` and
 the beam tries the next), but cuts the opponent's reply (`simulate_reply` answers `None`, as for a spent
 counter: `reduce_for`, `best_try`), since a skipped reply step reads as an opponent who passed it up
@@ -1072,13 +1085,17 @@ its text needs nothing; a card's own AI reading goes in one of these, each with 
   reading in `evaluate.rs`'s `unit_worth`, `face_worth` or the combat reads, as Crit's (R5865500,
   `crits.rs`).
 - A mechanic's reading of a card's static flags in `evaluate.rs` (Cast on Discard's in
-  `doomed_hand_card_value`, R5865502), or in a module beside it with one call site there (a hit cap's,
+  `doomed_hand_card_value`, R5865502; a held Trace's, priced at its rarity's `trace_cost`, the mean cost of the
+  cards it may become, behind `EvalWeights::trace_cost_read`, R7993000), or in a module beside it with one call site there (a hit cap's,
   `defense_items.rs`: the hits of the enemy's hardest hitter a side's Units survive under their cap, priced by
   `EvalWeights::hit_cap_hit`, R7980000).
 - A player modifier's reading in `evaluate.rs`'s `lasting_mods_worth` (`AI_EVAL.lasting_player_mods_read`,
   off in `GREEDY_EVAL`): a rest-of-game Spell Damage at `spell_damage` a point (R7998002), a `PlayerLucky`
   at `keyword.lucky` a point (R7998003) and the seat's own Disenchant watch at one Disenchant's mean Credits
-  (R7998004); a "this turn" modifier is spent by the reply and read by none.
+  (R7998004); a "this turn" modifier is spent by the reply and read by none. A held max mana upkeep (VG #190's
+  Payday Loan) is read apart, in `upkeep_crystals` (`AI_EVAL.max_mana_upkeep`, 0 in `GREEDY_EVAL`,
+  R7999000): its side's coming maxima over the turns the root expects the game to run on (R7319000), against
+  those its crystal count alone would give, so the loan's burst above `MAX_MANA` and its drain both count.
 A Heroic card's options and its Mighty play are moves `legal_actions` lists (R5865020), so the search
 weighs each with no list; a premium paid as the Mighty version resolves is the simulation's.
 

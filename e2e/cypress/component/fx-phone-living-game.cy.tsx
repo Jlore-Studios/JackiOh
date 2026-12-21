@@ -26,6 +26,8 @@ import {
   unit,
   withEvents,
 } from "../../../apps/web/src/test/fixtures.ts";
+import { CANVAS, LAYER } from "../../support/fxLayer.tsx";
+import { mean, removals, sampleFrames } from "../../support/fxLayer.tsx";
 
 type PlayerView = ReturnType<typeof baseView>;
 type GameEvent = Parameters<typeof withEvents>[1][number];
@@ -35,14 +37,10 @@ const SIZES = [
   { label: "360x780", width: 360, height: 780 },
   { label: "844x390", width: 844, height: 390 },
 ] as const;
-const LAYER = '[data-testid="fx-layer"]';
-const CANVAS = '[data-testid="fx-canvas"]';
 const FX_DOM = '[data-testid="fx-dom"]';
 const GAME = '[data-testid="game"]';
 /** A Unit's tile aura, the default (R3342000) or its own on its tile in the aura layer (R3400000). */
 const TILE_AURAS = '.tile-aura, .aura[data-aura-scope="tile"]';
-/** Long enough to cross a set piece's hold, short enough to stay mid-flight. */
-const SAMPLE_MS = 2_000;
 /** How many fresh plays of a moment may be sampled before a starved window fails it (see `samplesMoment`). */
 const FRAME_ATTEMPTS = 3;
 /** R3344001: a pointer circles over the tilted card, one turn each CIRCLE_TURN_MS, at this share of the card's box from its middle. */
@@ -51,30 +49,6 @@ const CIRCLE_REACH = 0.45;
 /** 4x CPU throttling, Chrome DevTools Protocol, reset after every test. */
 const THROTTLED = 4;
 const UNTHROTTLED = 1;
-
-/** rAF deltas over SAMPLE_MS in the browser: what the player feels, as the director's adapt loop sees it. */
-function sampleFrames(): Cypress.Chainable<number[]> {
-  return cy.window().then(
-    (win) =>
-      new Cypress.Promise<number[]>((resolve) => {
-        const deltas: number[] = [];
-        const start = win.performance.now();
-        let last = start;
-        const tick = (): void => {
-          const now = win.performance.now();
-          deltas.push(now - last);
-          last = now;
-          if (now - start < SAMPLE_MS) win.requestAnimationFrame(tick);
-          else resolve(deltas);
-        };
-        win.requestAnimationFrame(tick);
-      }),
-  );
-}
-
-function mean(values: readonly number[]): number {
-  return values.reduce((a, b) => a + b, 0) / Math.max(1, values.length);
-}
 
 /** A sample of this many frames or fewer is a starved window, too few to read a mean from. */
 const MIN_FRAMES = 10;
@@ -185,16 +159,6 @@ function livingBoard(shipLaunched: number): PlayerView {
       ],
       backrow: [faceDownBackrow, faceDownBackrow, faceDownBackrow, faceDownBackrow, faceDownBackrow],
     }),
-  });
-}
-
-/** Every Unit on the board, as the removals of `type` a wipe streams. */
-function removals(view: PlayerView, type: "destroyed" | "exiled"): GameEvent[] {
-  return [...view.you.units, ...view.opponent.units].flatMap((u): GameEvent[] => {
-    if (u === null) return [];
-    return type === "destroyed"
-      ? [{ type, instanceId: u.instanceId, defId: u.defId, owner: u.owner, controller: u.controller, attack: u.attack, maxHealth: u.maxHealth, killerId: null }]
-      : [{ type, instanceId: u.instanceId, defId: u.defId, owner: u.owner }];
   });
 }
 

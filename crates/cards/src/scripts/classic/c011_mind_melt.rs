@@ -1,11 +1,11 @@
-//! C #11 Mind Melt (SPEC §8.6 row 11, §10.6, §10.8; R65, R81, R177, R386, R1838000, R1431).
-//! Tradable is catalog data the engine reads in the hand (`trade.rs`, R1838000); the shipped catalogs
-//! keep it off through v0.6.9n (R767000). The look is the prompt itself: `chooseFromHand`
-//! offers their hand to you, and `viewFor` shows its options to you alone, their owner reading only
-//! that a prompt is open (R177); exile is public. A shorter hand offers what it holds, an empty one asks
-//! nothing (`openPrompt`). The Radiant cost is each card's play cost now (R65, `effectiveCost`):
-//! `chooseCostInHand` groups the hand by it for a `number` prompt and `exileMatching` sweeps by the same
-//! cost, so the group chosen is the group exiled.
+//! C #11 Mind Melt (SPEC §8.6 row 11, §10.6, §10.8; R65, R81, R177, R386, R1838000, R1431, R7599000).
+//! Tradable is catalog data the engine reads in the hand (`trade.rs`, R1838000); the shipped catalogs keep it
+//! off through v0.6.9n (R767000). The look is the prompt itself: `chooseFromHand` offers their hand to you, and
+//! `viewFor` shows its options to you alone, their owner reading only that a prompt is open (R177); the cards
+//! it showed stay face up for you (R7599000); exile is public. A shorter hand offers what it holds, an empty
+//! one asks nothing (`openPrompt`). The Radiant cost is each card's play cost now (R65, `effectiveCost`):
+//! `chooseCostInHand` groups the hand by it for a `number` prompt and `exileMatching` sweeps by the same cost,
+//! so the group chosen is the group exiled.
 
 use jackioh_engine::prelude::*;
 
@@ -89,6 +89,25 @@ mod tests {
             "nonce": nonce,
         }));
         reduce(&revived, &action)
+    }
+
+    /// R7599000: (place, instance id) of each of p2's cards face up in p1's view.
+    fn seen_by_p1(s: &Scenario) -> Vec<(i32, String)> {
+        s.view(P1)
+            .opponent
+            .revealed_hand
+            .unwrap_or_default()
+            .into_iter()
+            .map(|shown| (shown.index, shown.card.instance_id))
+            .collect()
+    }
+
+    fn hand_of_p2(s: &Scenario) -> Vec<(i32, String)> {
+        s.hand(P2)
+            .iter()
+            .enumerate()
+            .map(|(index, card)| (index as i32, card.id.clone()))
+            .collect()
     }
 
     fn exiles(events: &[GameEvent], id: &str) -> bool {
@@ -188,7 +207,7 @@ mod tests {
         }
 
         #[test]
-        fn exile_is_public_both_players_read_the_exiled_card_and_your_view_names_none_of_their_remaining_hand() {
+        fn r7599000_exile_is_public_and_their_remaining_hand_stays_face_up_in_your_view_alone() {
             let mut s = melt(false, json!(THEIR_HAND));
             s.play(MELT, json!({}));
             let menace = s.card(MENACE).clone();
@@ -206,11 +225,8 @@ mod tests {
                     vec![json!({ "type": "exiled", "instanceId": menace.id, "defId": MENACE, "owner": "p2" })]
                 );
             }
-            let mine = serde_json::to_string(&s.view(P1)).unwrap();
-            for card in s.hand(P2) {
-                assert!(!mine.contains(&format!("\"{}\"", card.id)));
-                assert!(!mine.contains(&card.def_id));
-            }
+            assert_eq!(seen_by_p1(&s), hand_of_p2(&s), "each card the look showed stays face up");
+            assert_eq!(s.view(P2).opponent.revealed_hand, None, "p1's hand is not seen");
         }
 
         #[test]
@@ -313,16 +329,13 @@ mod tests {
         }
 
         #[test]
-        fn once_it_closes_your_view_names_none_of_their_remaining_hand() {
+        fn r7599000_once_it_closes_the_cards_its_groups_named_stay_face_up_in_your_view() {
             let mut s = melt(true, json!(THEIR_HAND));
             s.play(MELT, json!({}));
             s.answer(json!("3"));
-            let mine = serde_json::to_string(&s.view(P1)).unwrap();
-            for card in s.hand(P2) {
-                assert!(!mine.contains(&format!("\"{}\"", card.id)));
-                assert!(!mine.contains(&card.def_id));
-            }
-            assert!(mine.contains(MENACE));
+            assert!(!s.hand(P2).is_empty());
+            assert_eq!(seen_by_p1(&s), hand_of_p2(&s), "every card a group named and kept");
+            assert_eq!(s.view(P2).opponent.revealed_hand, None);
         }
 
         #[test]

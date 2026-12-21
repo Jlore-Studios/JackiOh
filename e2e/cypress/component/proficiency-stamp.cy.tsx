@@ -19,7 +19,7 @@
 import { CATALOG } from "@jackioh/cards";
 import { PROFICIENCY_LEVELS } from "@jackioh/server-config";
 import type { UnitView } from "@jackioh/shared";
-import { CardFace, FACE_ASPECT, MinionFace, faceModel } from "../../../apps/web/src/cards/index.ts";
+import { CardFace, MinionFace, faceModel } from "../../../apps/web/src/cards/index.ts";
 import { resetCosmeticsForTests } from "../../../apps/web/src/cards/cosmetics.ts";
 import { FullArtShown, OwnCopy } from "../../../apps/web/src/cards/fullArt.ts";
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "../../../apps/web/src/cards/settings.ts";
@@ -27,6 +27,8 @@ import { replaceOwnProficiency, resetProficiencyForTests } from "../../../apps/w
 import { VERSION_EXTENDED_ART_ID, VERSION_FULL_ART_ID } from "../../../apps/web/src/cards/versions.ts";
 import { __resetSettingsForTests } from "../../../apps/web/src/settings/index.ts";
 import { unit } from "../../../apps/web/src/test/fixtures.ts";
+import { heightFor } from "../../support/artPages.tsx";
+import { boxes, overlaps } from "../../support/layout.ts";
 
 type CardDef = (typeof CATALOG)[string];
 
@@ -68,21 +70,6 @@ const BUSY: Partial<UnitView> = { keywords: [{ kind: "Taunt" }, { kind: "Poisono
 
 /** How far a part may run into the stamp's box before it counts as covering it: sub-pixel rounding. */
 const SLACK_PX = 0.5;
-
-function heightFor(width: number): number {
-  return Math.round(width / FACE_ASPECT);
-}
-
-function overlaps(a: DOMRect, b: DOMRect): boolean {
-  return a.left < b.right - SLACK_PX && b.left < a.right - SLACK_PX && a.top < b.bottom - SLACK_PX && b.top < a.bottom - SLACK_PX;
-}
-
-/** The boxes of `cf`'s parts matching `selector` that draw. */
-function boxes(cf: HTMLElement, selector: string): DOMRect[] {
-  return [...cf.querySelectorAll<HTMLElement>(selector)]
-    .filter((element) => getComputedStyle(element).display !== "none" && element.getBoundingClientRect().width > 0)
-    .map((element) => element.getBoundingClientRect());
-}
 
 function Faces() {
   const looks = [

@@ -304,7 +304,7 @@ describe("R2784000 the per-set effects tables", () => {
       "stinkyscape-018-2": "balthasarLamp",
       "stinkyscape-018-3": "casperMirror",
       "stinkyscape-109": "freshJackVault",
-      "stinkyscape-110": "ikwzkiDawn",
+      "stinkyscape-110": "ikwzkiClutch",
       "stinkyscape-111": "shockwaveRing",
       "stinkyscape-112": "resumeTube",
       "stinkyscape-115": "scornGate",

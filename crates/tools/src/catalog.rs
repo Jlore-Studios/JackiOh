@@ -969,6 +969,249 @@ fn validate_buff_targets(failures: &mut Vec<String>, at: &str, value: &Object) {
     }
 }
 
+/// R8393001: a Spell's damage number its face keeps printed, with why a raise would misstate it: (id, key,
+/// reason). Every other `{key}` a Spell's text deals as damage is marked `spellDamage`.
+const SPELL_DAMAGE_PRINTED: &[(&str, &str, &str)] = &[
+    (
+        "core-024",
+        "damage",
+        "one hit of the number times X: Spell Damage adds once to the product",
+    ),
+    (
+        "core-074",
+        "damage",
+        "one hit of the number times X: Spell Damage adds once to the product",
+    ),
+    (
+        "classic-001",
+        "damage",
+        "one hit of the number times their exile's size",
+    ),
+    (
+        "classic-019",
+        "extraDamage",
+        "joins the one hit of `damage`, whose number shows the raise",
+    ),
+    (
+        "classicplus-012-2",
+        "amount",
+        "the same number prints as a heal, which Spell Damage leaves alone",
+    ),
+    (
+        "classicplus-065-2",
+        "amount",
+        "the same number prints as a heal, which Spell Damage leaves alone",
+    ),
+    (
+        "classicplus-065-3",
+        "amount",
+        "the same number prints as a heal, which Spell Damage leaves alone",
+    ),
+    (
+        "meditative-022",
+        "damage",
+        "dealt as its caster's next turn starts, Spell Damage read then",
+    ),
+    (
+        "meditativeplus-004",
+        "damage",
+        "dealt turns later, Spell Damage read then",
+    ),
+    (
+        "meditativeplus-004",
+        "embiggenedDamage",
+        "dealt turns later, Spell Damage read then",
+    ),
+    (
+        "infiniteassault-065",
+        "damage",
+        "dealt at the end of the turn, times the mana left unspent",
+    ),
+    (
+        "infiniteassault-072",
+        "damage",
+        "dealt at the end of the turn, Spell Damage read then",
+    ),
+];
+
+/// R8393001: a damaging Spell whose damage is no declared number (a formula, X, another card's stat) or, for
+/// the ten AI generated cards (R482), a printed literal: nothing on its face rises.
+const SPELL_DAMAGE_UNNUMBERED: &[&str] = &[
+    "core-031",
+    "felinorsvshumans-091",
+    "vainglorious-062-1",
+    "stinkyscape-137-3",
+    "classicplus-t-ai-06",
+];
+
+/// R482: the ten AI generated cards print their numbers and declare none.
+const AI_GENERATED_ID: &str = "-t-ai-";
+
+/// R8393001: the `{key}`s `text` writes as damage: directly before " damage" or " more damage", or either
+/// bound of "{low} to {high} damage". A key with agreeing words (`{key|one|many}`) counts by its key.
+fn damage_keys(text: &str) -> Vec<String> {
+    let mut found: Vec<(usize, usize, String)> = Vec::new();
+    let mut from = 0;
+    while let Some(open) = text[from..].find('{').map(|at| from + at) {
+        let Some(close) = text[open..].find('}').map(|at| open + at) else {
+            break;
+        };
+        let inner = &text[open + 1..close];
+        let key = inner.split('|').next().unwrap_or_default().to_string();
+        found.push((open, close + 1, key));
+        from = close + 1;
+    }
+    let mut keys: Vec<String> = Vec::new();
+    let mut push = |key: &str| {
+        if !keys.iter().any(|known| known == key) {
+            keys.push(key.to_string());
+        }
+    };
+    for (at, (_, end, key)) in found.iter().enumerate() {
+        let rest = &text[*end..];
+        if rest.starts_with(" damage") || rest.starts_with(" more damage") {
+            push(key);
+        } else if let Some((start, high_end, high)) = found.get(at + 1)
+            && &text[*end..*start] == " to "
+            && text[*high_end..].starts_with(" damage")
+        {
+            push(key);
+            push(high);
+        }
+    }
+    keys
+}
+
+/// R8393001: whether `text` prints a number as damage with digits ("Deal 1 damage").
+fn prints_literal_damage(text: &str) -> bool {
+    text.match_indices(" damage").any(|(at, _)| {
+        let before = &text[..at];
+        let digits = before.len() - before.trim_end_matches(|c: char| c.is_ascii_digit()).len();
+        digits > 0 && !before[..before.len() - digits].ends_with('{')
+    })
+}
+
+/// R8393001: `spellDamage` lists the declared numbers a Spell's face shows raised by Spell Damage (R8393000):
+/// on a Spell alone, each key a declared number, none twice. Every `{key}` a Spell's
+/// text deals as damage is listed or kept printed for a reason (`SPELL_DAMAGE_PRINTED`); a damaging Spell
+/// lists one, keeps one printed or deals no declared number (`SPELL_DAMAGE_UNNUMBERED`); and only the AI
+/// generated cards print damage with digits (R482).
+fn validate_spell_damage(failures: &mut Vec<String>, at: &str, id: &str, value: &Object) {
+    let card_type = value.get("type").and_then(Json::as_str).unwrap_or_default();
+    let params: Vec<&Object> = match value.get("params") {
+        Some(Json::Array(params)) => params.iter().filter_map(Json::as_object).collect(),
+        _ => Vec::new(),
+    };
+    let param = |key: &str| {
+        params
+            .iter()
+            .find(|param| param.get("key").and_then(Json::as_str) == Some(key))
+    };
+    let mut listed: Vec<&str> = Vec::new();
+    if let Some(marks) = value.get("spellDamage") {
+        if card_type != "Spell" {
+            fail(
+                failures,
+                at,
+                &format!("`spellDamage` marks a Spell, not a {card_type}"),
+            );
+        }
+        let keys: Vec<Option<&str>> = match marks {
+            Json::Array(keys) if !keys.is_empty() => keys.iter().map(Json::as_str).collect(),
+            _ => vec![None],
+        };
+        for key in keys {
+            let Some(key) = key else {
+                fail(
+                    failures,
+                    at,
+                    &format!(
+                        "`spellDamage` is a list of declared keys (got {})",
+                        describe(Some(marks))
+                    ),
+                );
+                break;
+            };
+            if listed.contains(&key) {
+                fail(failures, at, &format!("`spellDamage` lists `{key}` twice"));
+            }
+            listed.push(key);
+            if param(key).is_none() {
+                fail(
+                    failures,
+                    at,
+                    &format!("`spellDamage` lists `{key}`, which `params` does not declare"),
+                );
+            }
+        }
+    }
+    if card_type != "Spell" {
+        return;
+    }
+    let printed: Vec<&str> = SPELL_DAMAGE_PRINTED
+        .iter()
+        .filter(|(card, _, _)| *card == id)
+        .map(|(_, key, _)| *key)
+        .collect();
+    let texts: Vec<&str> = ["base", "radiant"]
+        .iter()
+        .filter_map(|face| match value.get(*face) {
+            Some(Json::Object(face)) => face.get("text").and_then(Json::as_str),
+            _ => None,
+        })
+        .collect();
+    let mut written: Vec<String> = Vec::new();
+    for text in &texts {
+        for key in damage_keys(text) {
+            if !written.contains(&key) {
+                written.push(key);
+            }
+        }
+    }
+    for key in &written {
+        if param(key).is_some() && !listed.contains(&key.as_str()) && !printed.contains(&key.as_str()) {
+            fail(
+                failures,
+                at,
+                &format!(
+                    "the text deals `{{{key}}}` as damage, but `spellDamage` does not list it nor `SPELL_DAMAGE_PRINTED` keep it printed (R8393001)"
+                ),
+            );
+        }
+    }
+    for key in &printed {
+        if listed.contains(key) {
+            fail(
+                failures,
+                at,
+                &format!("`spellDamage` lists `{key}`, which `SPELL_DAMAGE_PRINTED` keeps printed"),
+            );
+        }
+        if param(key).is_none() {
+            fail(
+                failures,
+                at,
+                &format!("`SPELL_DAMAGE_PRINTED` keeps `{key}` printed, which `params` does not declare"),
+            );
+        }
+    }
+    let deals_damage = value.get("dealsDamage") == Some(&Json::Bool(true));
+    if deals_damage && listed.is_empty() && printed.is_empty() && !SPELL_DAMAGE_UNNUMBERED.contains(&id) {
+        fail(
+            failures,
+            at,
+            "a damaging Spell lists its damage numbers in `spellDamage`, keeps them printed in `SPELL_DAMAGE_PRINTED` or deals none (`SPELL_DAMAGE_UNNUMBERED`) (R8393001)",
+        );
+    }
+    if !id.contains(AI_GENERATED_ID) && texts.iter().any(|text| prints_literal_damage(text)) {
+        fail(
+            failures,
+            at,
+            "a Spell writes its damage as a declared `{key}`, not digits (R482, R8393001)",
+        );
+    }
+}
+
 fn validate_fallback(failures: &mut Vec<String>, at: &str, value: &Object) {
     if value.get("radiantFallback") != Some(&Json::Bool(true)) {
         fail(
@@ -1414,6 +1657,8 @@ fn check_catalog_against(catalog: &Object, sets: Vec<SetExpectation>) -> Catalog
 
         // R1748001, R1748002: the Buff targets a card's data names.
         validate_buff_targets(&mut failures, &at, value);
+        // R8393001: the numbers a Spell's face shows raised by Spell Damage.
+        validate_spell_damage(&mut failures, &at, key, value);
 
         let known = [
             "id",
@@ -1430,6 +1675,7 @@ fn check_catalog_against(catalog: &Object, sets: Vec<SetExpectation>) -> Catalog
             "refs",
             "params",
             "dealsDamage",
+            "spellDamage",
             "usesPlague",
             // R1840000: a Resource's rarity and prices (`CardDef.resource`).
             "resource",
@@ -1765,7 +2011,7 @@ pub struct Args {
 
 #[derive(clap::Subcommand)]
 pub enum CatalogCommand {
-    /// The catalog's data checks (`validate-catalog.ts`): census, unions, faces, params, refs.
+    /// The catalog's data checks: census, unions, faces, params, refs.
     Check,
     /// Print a card script's lines of code (SURFACE §7.5), for a card added after v0.3.0.
     Loc {
@@ -2838,6 +3084,121 @@ mod tests {
             failures("core-035", Json::Bool(false)),
             ["catalog[\"core-035\"]: `dealsDamage` is `true` when present (got false)"]
         );
+    }
+
+    /// R8393001: the whole catalog marks every damage number a Spell's text writes, or keeps it printed for a
+    /// reason, and each kept row names a Spell's declared number.
+    #[test]
+    fn r8393001_the_catalog_passes_and_each_kept_row_names_a_spells_number() {
+        let catalog = shipped_catalog();
+        let failures: Vec<String> = check_catalog(&catalog)
+            .failures
+            .into_iter()
+            .filter(|failure| failure.contains("R8393001") || failure.contains("spellDamage"))
+            .collect();
+        assert_eq!(failures, Vec::<String>::new());
+        for (id, key, reason) in SPELL_DAMAGE_PRINTED.iter().copied() {
+            let Some(Json::Object(entry)) = catalog.get(id) else {
+                panic!("{id} is in the catalog");
+            };
+            assert_eq!(entry.get("type").and_then(Json::as_str), Some("Spell"), "{id}");
+            assert!(!reason.is_empty());
+            let declared = match entry.get("params") {
+                Some(Json::Array(params)) => params.iter().any(|param| {
+                    param
+                        .as_object()
+                        .and_then(|p| p.get("key"))
+                        .and_then(Json::as_str)
+                        == Some(key)
+                }),
+                _ => false,
+            };
+            assert!(declared, "{id} declares {key}");
+        }
+        for id in SPELL_DAMAGE_UNNUMBERED.iter().copied() {
+            let Some(Json::Object(entry)) = catalog.get(id) else {
+                panic!("{id} is in the catalog");
+            };
+            assert_eq!(entry.get("type").and_then(Json::as_str), Some("Spell"), "{id}");
+        }
+    }
+
+    /// R8393001: a damaging Spell that leaves a damage number unmarked fails, and so does one with no mark at
+    /// all; the mark is a Spell's alone, of declared numbers.
+    #[test]
+    fn r8393001_an_unmarked_damage_number_fails() {
+        let mut catalog = shipped_catalog();
+        if let Some(Json::Object(entry)) = catalog.get_mut("core-035") {
+            entry.shift_remove("spellDamage");
+        }
+        assert_eq!(
+            check_catalog(&catalog).failures,
+            [
+                "catalog[\"core-035\"]: the text deals `{damage}` as damage, but `spellDamage` does not list it nor `SPELL_DAMAGE_PRINTED` keep it printed (R8393001)",
+                "catalog[\"core-035\"]: a damaging Spell lists its damage numbers in `spellDamage`, keeps them printed in `SPELL_DAMAGE_PRINTED` or deals none (`SPELL_DAMAGE_UNNUMBERED`) (R8393001)",
+            ]
+        );
+        let failures = |id: &str, value: Json| check_catalog(&with_field(id, "spellDamage", value)).failures;
+        assert_eq!(
+            failures("felinorsvshumans-072-2", Json::Array(vec![Json::from("damage")])),
+            [
+                "catalog[\"felinorsvshumans-072-2\"]: the text deals `{splash}` as damage, but `spellDamage` does not list it nor `SPELL_DAMAGE_PRINTED` keep it printed (R8393001)"
+            ]
+        );
+        assert_eq!(
+            failures("meditative-007", Json::Array(vec![Json::from("heal")])),
+            ["catalog[\"meditative-007\"]: `spellDamage` marks a Spell, not a Field Spell"]
+        );
+        assert_eq!(
+            failures(
+                "core-035",
+                Json::Array(vec![Json::from("damage"), Json::from("nope")])
+            ),
+            ["catalog[\"core-035\"]: `spellDamage` lists `nope`, which `params` does not declare"]
+        );
+        assert_eq!(
+            failures("core-035", Json::Array(Vec::new()))
+                .first()
+                .map(String::as_str),
+            Some("catalog[\"core-035\"]: `spellDamage` is a list of declared keys (got [])")
+        );
+        assert_eq!(
+            failures("classicplus-012-2", Json::Array(vec![Json::from("amount")])),
+            [
+                "catalog[\"classicplus-012-2\"]: `spellDamage` lists `amount`, which `SPELL_DAMAGE_PRINTED` keeps printed"
+            ]
+        );
+    }
+
+    /// R8393001, R482: a Spell prints damage with digits only on an AI generated card.
+    #[test]
+    fn r8393001_a_literal_damage_number_fails() {
+        let Some(Json::Object(base)) = shipped_catalog()["core-035"]
+            .as_object()
+            .and_then(|e| e.get("base"))
+            .cloned()
+        else {
+            panic!("core-035 has a base face");
+        };
+        let mut face = base;
+        face.insert(
+            "text".to_string(),
+            Json::from("Deal {damage} damage. Deal 2 damage to your hero."),
+        );
+        let failures = check_catalog(&with_field("core-035", "base", Json::Object(face))).failures;
+        assert!(
+            failures.contains(&"catalog[\"core-035\"]: a Spell writes its damage as a declared `{key}`, not digits (R482, R8393001)".to_string()),
+            "{failures:?}"
+        );
+        assert!(!prints_literal_damage("Deal {damage} damage."));
+        assert!(!prints_literal_damage("Deal {damage}X damage."));
+        assert!(prints_literal_damage("Deal 1 damage to each hero."));
+        assert_eq!(damage_keys("Deal {low} to {high} damage."), ["low", "high"]);
+        assert_eq!(
+            damage_keys("Deal {damage} damage and {extra} more damage, or heal {heal}."),
+            ["damage", "extra"]
+        );
+        assert_eq!(damage_keys("Hit {missiles|time|times} damage"), ["missiles"]);
     }
 
     #[test]

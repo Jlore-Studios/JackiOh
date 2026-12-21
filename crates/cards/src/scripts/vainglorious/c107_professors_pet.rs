@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #107 Professor's Pet (R5865100, R7758000, R7760010, R7760011, R7782007; §6.3, R70, R453,
+//! SPEC §8.16 VG #107 Professor's Pet (R5865100, R7758000, R7760010, R7760011, R7782007, R8341008; §6.3, R70, R453,
 //! E39).
 //! Disciple of #106 Lyra. Cry: while its controller has a Mighty Lyra (`heroic_mighty`), a Cast of C+ #40
 //! Appropriations (Radiant: Radiant) choosing Culture with X 4 (`CastHow`'s `modes` and `x`). Else Lyra through
@@ -155,12 +155,12 @@ mod tests {
             mighty_casts_appropriations_as_culture_at_4(false);
         }
 
-        /// Base Culture at X 4 is 32% a card: X 3 would be 24%, X 5 40%.
+        /// Base Culture at X 4 is 41% a card since issue #8341 (R8341008): X 3 would be 32%, X 5 50%.
         #[test]
-        fn r7782007_mighty_culture_at_x_4_turns_about_32_percent_of_the_deck() {
+        fn r7782007_r8341008_mighty_culture_at_x_4_turns_about_41_percent_of_the_deck() {
             let (turned, stayed) = culture_share(false);
             let total = turned + stayed;
-            assert!(turned * 100 >= 27 * total && turned * 100 <= 37 * total, "{turned} of {total}");
+            assert!(turned * 100 >= 36 * total && turned * 100 <= 46 * total, "{turned} of {total}");
         }
     }
 
@@ -177,13 +177,13 @@ mod tests {
             mighty_casts_appropriations_as_culture_at_4(true);
         }
 
-        /// Radiant Culture at X 4 is 80% a card: X 3 would be 60%, X 5 every card.
+        /// R8341008: Radiant Culture at X 4 is 90% a card.
         #[test]
-        fn r7782007_mighty_radiant_culture_at_x_4_turns_about_80_percent_of_the_deck() {
+        fn r7782007_r8341008_mighty_radiant_culture_at_x_4_turns_about_90_percent_of_the_deck() {
             let (turned, stayed) = culture_share(true);
             let total = turned + stayed;
             assert!(stayed > 0, "X 5 would turn every card");
-            assert!(turned * 100 >= 72 * total && turned * 100 <= 88 * total, "{turned} of {total}");
+            assert!(turned * 100 >= 85 * total && turned * 100 <= 95 * total, "{turned} of {total}");
         }
     }
 }

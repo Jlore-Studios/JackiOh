@@ -16,6 +16,7 @@ import {
   WS_PING_INTERVAL_SECONDS,
 } from "@jackioh/server-config";
 
+import { parseAutomated, type AutomatedSeats } from "../bots/automated.ts";
 import type { CardCosmetics } from "../cards/cosmetics.ts";
 import { createLoadoutsHolder, parseCardLoadouts, parseSeatPicks, type CardLoadouts, type SeatLoadouts } from "../cards/loadouts.ts";
 import { economyField, type GameEconomy } from "../economy/xp.ts";
@@ -487,7 +488,7 @@ export type ServerFrame =
   | { type: "prompt"; prompt: PromptFrame }
   | { type: "clock"; now: number; clocks: MatchClocks }
   /** R642: both portraits. R1342: the account's dealt emote hand, if any. */
-  | { type: "portraits"; p1: PortraitId; p2: PortraitId; emotes: EmoteId[] | null; format: FormatPick }
+  | { type: "portraits"; p1: PortraitId; p2: PortraitId; emotes: EmoteId[] | null; format: FormatPick; automated: AutomatedSeats | null }
   /** R643: an emote the opponent sent, relayed by the actor. */
   | { type: "emote"; from: PlayerId; emote: EmoteId }
   /** R738: what the opponent is aiming at now, or null when its aim has ended. */
@@ -497,7 +498,7 @@ export type ServerFrame =
   /** #936 B51: how many friends are watching this match, sent when the count changes. */
   | { type: "watchers"; count: number }
   /** R1834003: both seats' frozen picks (R1834002), on every join and hello, before the view. */
-  | { type: "loadouts"; seats: Record<PlayerId, CardCosmetics> }
+  | { type: "loadouts"; seats: Record<PlayerId, CardCosmetics>; automated: AutomatedSeats | null }
   /** R1834003: the picks of one seat's cards the view before it newly showed. */
   | { type: "cardLoadouts"; cards: CardLoadouts }
   /** R2990001: a watch socket's own emote hand, sent to that watcher alone. */
@@ -508,6 +509,8 @@ export type ServerFrame =
   | (Extract<PostGameFrame, { type: "rematch" }> & Pick<RematchStatusResponse, "youOffered" | "opponentOffer">)
   /** R3213000: this seat's view of the game's series, as its `GET /api/matches/:id/series` answers it. */
   | (Omit<Extract<PostGameFrame, { type: "series" }>, "series"> & { series: SeriesView });
+
+export type { AutomatedSeats };
 
 /** Parse one text frame; unknown frames must not take the board down. */
 export function parseServerFrame(text: string): ServerFrame | null {
@@ -569,7 +572,7 @@ export function parseServerFrame(text: string): ServerFrame | null {
       // R6371000: the game's format, public, `"all"` when absent; a drawn Random format arrives as the one drawn.
       const format = parsed.format ?? FORMAT_ALL;
       if (format !== FORMAT_ALL && !isFormat(format)) return null;
-      return { type: "portraits", p1: parsed.p1, p2: parsed.p2, emotes, format };
+      return { type: "portraits", p1: parsed.p1, p2: parsed.p2, emotes, format, automated: parseAutomated(parsed.automated) };
     }
     case "emote": {
       if (!isEmoteId(parsed.emote)) return null;
@@ -596,7 +599,7 @@ export function parseServerFrame(text: string): ServerFrame | null {
     }
     case "loadouts": {
       const seats = parseSeatPicks(parsed);
-      return seats === null ? null : { type: "loadouts", seats };
+      return seats === null ? null : { type: "loadouts", seats, automated: parseAutomated(parsed.automated) };
     }
     case "cardLoadouts": {
       const cards = parseCardLoadouts(parsed);
@@ -745,6 +748,8 @@ export type MatchSnapshot = {
   ack: { nonce: string; seq: number } | null;
   /** R642: both seats' portraits, null until the first `portraits` frame arrives. */
   portraits: { p1: PortraitId; p2: PortraitId } | null;
+  /** R7859002: the seats a bot token drives, from the last `portraits` or `loadouts` frame; null when none is marked. */
+  automated: AutomatedSeats | null;
   /** R6371000: the format this game's random decks were dealt in, from the last `portraits` frame; "all" until one names it. */
   format: FormatPick;
   /** R1342: this account's own emote hand, from the last `portraits` frame; null until one deals it. */
@@ -832,6 +837,7 @@ const INITIAL: MatchSnapshot = {
   prompt: null,
   ack: null,
   portraits: null,
+  automated: null,
   format: FORMAT_ALL,
   emoteHand: null,
   emote: null,
@@ -946,7 +952,7 @@ export function createMatchClient(options: MatchClientOptions): MatchClient {
         patch({ clock: { now: frame.now, clocks: frame.clocks, receivedAt: monotonic() } });
         return;
       case "portraits":
-        patch({ portraits: { p1: frame.p1, p2: frame.p2 }, emoteHand: frame.emotes, format: frame.format });
+        patch({ portraits: { p1: frame.p1, p2: frame.p2 }, emoteHand: frame.emotes, format: frame.format, automated: frame.automated });
         return;
       case "emote":
         emoteSeq += 1;
@@ -962,7 +968,7 @@ export function createMatchClient(options: MatchClientOptions): MatchClient {
         patch({ watchers: frame.count });
         return;
       case "loadouts":
-        patch({ loadouts: loadouts.seats(frame.seats) });
+        patch({ loadouts: loadouts.seats(frame.seats), automated: frame.automated });
         return;
       case "cardLoadouts": {
         const next = loadouts.cards(frame.cards);

@@ -12,6 +12,7 @@ import { DEFAULT_FX_SETTINGS, setFxSettings } from "../../../apps/web/src/fx/set
 import { CatalogContext, lookupFromDefs } from "../../../apps/web/src/game/catalog.ts";
 import Game from "../../../apps/web/src/game/Game.tsx";
 import { fullBoardView, withEvents } from "../../../apps/web/src/test/fixtures.ts";
+import { LAYER } from "../../support/fxLayer.tsx";
 
 type PlayerView = ReturnType<typeof fullBoardView>;
 type GameEvent = Parameters<typeof withEvents>[1][number];
@@ -20,7 +21,6 @@ const VIEWPORTS = [
   { name: "desktop", width: 1280, height: 720 },
   { name: "phone", width: 390, height: 844 },
 ] as const;
-const LAYER = '[data-testid="fx-layer"]';
 const FX_DOM = '[data-testid="fx-dom"]';
 const GAME = '[data-testid="game"]';
 const PROBE = "stinkyscape-166";

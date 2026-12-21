@@ -123,9 +123,10 @@ mod tests {
             json!({}),
         );
         s.activate(ID, json!({}));
-        assert_eq!(spell_damage_of(s.state(), P1), 9);
+        // Magic Amplifier's +3 since issue #8341 (+2 before).
+        assert_eq!(spell_damage_of(s.state(), P1), 10);
         s.play(TRUE_STRIKE, json!({ "targets": pick::hero(P2) }));
-        assert_eq!(health(&s, P2), 17);
+        assert_eq!(health(&s, P2), 16);
     }
 
     #[test]

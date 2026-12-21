@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { testid } from "../game/contract.ts";
 import { baseView, card, emptySide } from "../test/fixtures.ts";
+import { disenchantOfferFor, type DisenchantOffer, type TradeOffer } from "../game/TradeControl.tsx";
 import { CardActions, type PingMarker } from "./CardActions.tsx";
 import { duosTestid } from "./testids.ts";
 
@@ -115,5 +116,144 @@ describe("#7049 the Duos card bar stays inside its board container", () => {
     expect(marker.style.top).toBe("0px");
     expect(marker.style.translate).toBe("145px 0px");
     expect(marker.style.width).toBe("100px");
+  });
+});
+
+describe("R8538000 the Duos card bar offers Disenchant on the seat's own hand, with drag to play off", () => {
+  const REASON = "Only in your main phase";
+  const DISENCHANT_H1 = { type: "disenchant", instanceId: "h1" } as const;
+  const disenchantView = baseView({
+    you: emptySide("p1", {
+      hand: [card({ instanceId: "h1", defId: "core-005", cost: 1, disenchantable: true, disenchantReason: REASON })],
+    }),
+  });
+
+  function DisenchantHost({ offer, onDisenchant }: { offer: DisenchantOffer | null; onDisenchant: (instanceId: string) => void }) {
+    const [container, setContainer] = useState<HTMLDivElement | null>(null);
+    return (
+      <div ref={setContainer}>
+        <div data-testid={testid.handCard("h1")} />
+        <CardActions
+          container={container}
+          view={disenchantView}
+          duel={0}
+          enabled={true}
+          pass={null}
+          onPass={vi.fn()}
+          disenchant={offer}
+          onDisenchant={onDisenchant}
+          onPing={vi.fn()}
+          markers={[]}
+        />
+      </div>
+    );
+  }
+
+  it("R8538000 a listed disenchant shows the live button, which sends it once", () => {
+    const onDisenchant = vi.fn();
+    render(<DisenchantHost offer={disenchantOfferFor(disenchantView, [DISENCHANT_H1])} onDisenchant={onDisenchant} />);
+    pointAt("h1");
+    const button = screen.getByTestId(testid.disenchant("h1"));
+    expect(button).toHaveAttribute("data-legal", "true");
+    fireEvent.click(button);
+    expect(onDisenchant.mock.calls).toEqual([["h1"]]);
+  });
+
+  it("R8538000 a disenchantReason alone shows the button greyed with the reason, and a press sends nothing", () => {
+    const onDisenchant = vi.fn();
+    render(<DisenchantHost offer={disenchantOfferFor(disenchantView, [])} onDisenchant={onDisenchant} />);
+    pointAt("h1");
+    const button = screen.getByTestId(testid.disenchant("h1"));
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button.title).toBe(REASON);
+    fireEvent.click(button);
+    expect(onDisenchant).not.toHaveBeenCalled();
+  });
+
+  it("R8538000 with no offer (drag to play on, or the teammate's board) the card bar shows no Disenchant", () => {
+    render(<DisenchantHost offer={null} onDisenchant={vi.fn()} />);
+    pointAt("h1");
+    expect(screen.getByTestId(duosTestid.cardActions)).toBeTruthy();
+    expect(screen.queryByTestId(testid.disenchant("h1"))).toBeNull();
+  });
+});
+
+describe("R8539000 a press on a greyed Trade on the Duos card bar says why, in a line in the bar", () => {
+  const REASON = "Only in your main phase";
+  const tradeView = (): ReturnType<typeof baseView> =>
+    baseView({
+      you: emptySide("p1", {
+        hand: ["h1", "h2"].map((instanceId) => card({ instanceId, defId: "core-005", cost: 1, tradeReason: REASON })),
+      }),
+    });
+  const greyed: TradeOffer = { legal: new Set(), reasons: new Map([["h1", REASON], ["h2", REASON]]), left: 0 };
+  const live: TradeOffer = { legal: new Set(["h1"]), reasons: new Map(), left: 1 };
+
+  function TradeHost({ offer, shown, onTrade }: { offer: TradeOffer | null; shown: ReturnType<typeof baseView>; onTrade: (instanceId: string) => void }) {
+    const [container, setContainer] = useState<HTMLDivElement | null>(null);
+    return (
+      <div ref={setContainer}>
+        <div data-testid={testid.handCard("h1")} />
+        <div data-testid={testid.handCard("h2")} />
+        <CardActions
+          container={container}
+          view={shown}
+          duel={0}
+          enabled={true}
+          pass={null}
+          onPass={vi.fn()}
+          trade={offer}
+          onTrade={onTrade}
+          onPing={vi.fn()}
+          markers={[]}
+        />
+      </div>
+    );
+  }
+
+  it("R8539000 a press on a greyed Trade shows the engine's reason by the bar and sends nothing", () => {
+    const onTrade = vi.fn();
+    const shown = tradeView();
+    render(<TradeHost offer={greyed} shown={shown} onTrade={onTrade} />);
+    pointAt("h1");
+    expect(screen.queryByTestId(duosTestid.tradeReason)).toBeNull();
+    fireEvent.click(screen.getByTestId(testid.trade("h1")));
+    expect(screen.getByTestId(duosTestid.tradeReason)).toHaveTextContent(REASON);
+    expect(onTrade).not.toHaveBeenCalled();
+    expect(screen.getByTestId(duosTestid.cardActions)).toBeTruthy();
+  });
+
+  it("R8539000 the reason line goes when the bar moves to another card or the view changes", () => {
+    const shown = tradeView();
+    const { rerender } = render(<TradeHost offer={greyed} shown={shown} onTrade={vi.fn()} />);
+    pointAt("h1");
+    fireEvent.click(screen.getByTestId(testid.trade("h1")));
+    expect(screen.getByTestId(duosTestid.tradeReason)).toBeTruthy();
+    pointAt("h2");
+    expect(screen.queryByTestId(duosTestid.tradeReason)).toBeNull();
+    pointAt("h1");
+    expect(screen.queryByTestId(duosTestid.tradeReason)).toBeNull();
+    fireEvent.click(screen.getByTestId(testid.trade("h1")));
+    expect(screen.getByTestId(duosTestid.tradeReason)).toBeTruthy();
+    rerender(<TradeHost offer={greyed} shown={tradeView()} onTrade={vi.fn()} />);
+    expect(screen.queryByTestId(duosTestid.tradeReason)).toBeNull();
+  });
+
+  it("R8539000 a press on a live Trade sends it once and closes the bar, with no line", () => {
+    const onTrade = vi.fn();
+    render(<TradeHost offer={live} shown={tradeView()} onTrade={onTrade} />);
+    pointAt("h1");
+    fireEvent.click(screen.getByTestId(testid.trade("h1")));
+    expect(onTrade.mock.calls).toEqual([["h1"]]);
+    expect(screen.queryByTestId(duosTestid.tradeReason)).toBeNull();
+    expect(screen.queryByTestId(duosTestid.cardActions)).toBeNull();
+  });
+
+  it("R8539000 with no offer (the teammate's board) the bar shows no Trade and no line", () => {
+    render(<TradeHost offer={null} shown={tradeView()} onTrade={vi.fn()} />);
+    pointAt("h1");
+    expect(screen.getByTestId(duosTestid.cardActions)).toBeTruthy();
+    expect(screen.queryByTestId(testid.trade("h1"))).toBeNull();
+    expect(screen.queryByTestId(duosTestid.tradeReason)).toBeNull();
   });
 });

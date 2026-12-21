@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #177 Malene (R5865100, R5865020, R5865403, R7758000, R7760030, R7782010, R7782012; §6.3,
+//! SPEC §8.16 VG #177 Malene (R5865100, R5865020, R5865403, R7758000, R7760030, R7782010, R7782012, R8394000; §6.3,
 //! R1174000). Heroic (E3), Mighty when played by Flashback (E9's `flashback` term, R7760030). Options, by
 //! key: Light Ribbons and Shadow Tendrils hit 4 different random enemy Units, on the field (`damage`, then a
 //! Freeze or Fragile that a dead one passes) or in the opponent's hand (`hit_hand_unit`: a Health loss, and a
@@ -123,6 +123,8 @@ fn face() -> Script {
         static_flags: Some(json_as(json!({ "mighty": { "flashback": true } }))),
         cry: Some(hook(cry)),
         death: Some(hook(death)),
+        // R8394000: the Death once Wicked Escapade's pick is kept.
+        death_when: Some(read_hook(|args| args.self_.memory.contains_key(ESCAPADE_KEY))),
         resume: IndexMap::from([(
             ESCAPADE_STEP,
             hook(|ctx| match chosen_options(ctx).into_iter().next() {
@@ -208,8 +210,21 @@ mod tests {
         assert!(s.unit_at(P2, 1).damage > 0, "the hits ran");
     }
 
+    fn shows_death(s: &Scenario) -> Option<bool> {
+        view_for(s.state(), P2).opponent.units[0].as_ref().expect("Malene in lane 1").has_death
+    }
+
     mod base {
         use super::*;
+
+        #[test]
+        fn r8394000_her_view_marks_a_death_only_once_wicked_escapade_gave_it() {
+            assert_eq!(shows_death(&played(false, RIBBONS)), None, "another pick leaves her no Death");
+            assert_eq!(shows_death(&played(false, AMNESTY)), None);
+            let mut s = played(false, ESCAPADE);
+            s.answer(pick::mode(RIBBONS));
+            assert_eq!(shows_death(&s), Some(true), "Wicked Escapade's Death is hers");
+        }
 
         #[test]
         fn r7782010_light_ribbons_hits_field_and_hand_and_freezes_survivors() {

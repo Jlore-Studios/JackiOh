@@ -13,6 +13,7 @@ import { dirname, join, resolve } from "node:path";
 import type { Plugin } from "vite";
 
 import { shellTestid } from "./src/auth/testids.ts";
+import { developersSections, OPENAPI_PATH, REFERENCE_BOT_URL, type DevelopersBlock } from "./src/bots/developers.ts";
 import { motifFor } from "./src/cards/art/motifs.ts";
 import { installSceneData } from "./src/cards/art/scene.ts";
 import { ALT_SCENE_RECIPES, drawFigure, SCENE_KIT, SCENE_RECIPES } from "./src/cards/art/sceneData.ts";
@@ -27,14 +28,22 @@ import { NOTE_SECTIONS, RELEASES, playerTitle, releaseGroups, technicalLines } f
 import type { Patch, Snapshot, TechnicalEntry } from "./src/patches/source.ts";
 import { SHIPPED_SETS, fillParams } from "./src/wire/catalog.ts";
 import { DECK_SIZE, HERO_HEALTH, MAX_MANA } from "./src/wire/engineConfig.ts";
-import { MIN_ACCOUNT_AGE_YEARS } from "./src/wire/serverConfig.ts";
+import { BOT_API_LIVE, MIN_ACCOUNT_AGE_YEARS } from "./src/wire/serverConfig.ts";
 import type { CardCost, CardDefs } from "./src/wire/index.ts";
 
 // #4222: the static pages render outside every gate, so the scene tables their faces draw through are installed here, as `src/test/setup.ts`
 // does for jsdom. Build-time only: this module never ships to the client.
 installSceneData({ SCENE_KIT, drawFigure, SCENE_RECIPES, ALT_SCENE_RECIPES });
 
-export type PublicPage = { readonly path: string; readonly description: string };
+export type PublicPage = {
+  readonly path: string;
+  readonly description: string;
+  /** R7864002: false writes the page but keeps it out of `sitemap.xml` and every page's nav, and asks not to be indexed. */
+  readonly listed?: boolean;
+};
+
+/** R7864002: the pages a crawler is pointed at, the sitemap's and the nav's. */
+export const listedPages = (pages: readonly PublicPage[]): readonly PublicPage[] => pages.filter((page) => page.listed !== false);
 
 export const PUBLIC_PAGES: readonly PublicPage[] = [
   {
@@ -75,9 +84,47 @@ export const PUBLIC_PAGES: readonly PublicPage[] = [
     path: paths.stats,
     description: "JackiOh's public statistics: every card's win rate and play rate, and the players' records.",
   },
+  {
+    path: paths.developers,
+    description:
+      "The JackiOh Bot API: let a program of your own play and manage your account. Its quickstart, scopes, limits, conduct rules and versions.",
+    // R7864002: listed while the Bot API is live (#7865).
+    listed: BOT_API_LIVE,
+  },
+  {
+    path: paths.arena,
+    description:
+      "The JackiOh Bot Arena: players' own bots play each other on a ladder of their own. Its public leaderboard shows each bot's name, the player who runs it and its rating.",
+    // R7865000: a public page of its own while the Bot API is live (#7865).
+    listed: BOT_API_LIVE,
+  },
 ];
 
 const section = (heading: string, body: string): string => `<section><h2>${heading}</h2>${body}</section>`;
+
+/** A line of `/developers`' guide, each span in backticks as code, as `DevelopersPage.tsx` draws it. */
+const codeSpans = (text: string): string =>
+  text
+    .split("`")
+    .map((part, at) => (at % 2 === 1 ? `<code>${escapeHtml(part)}</code>` : escapeHtml(part)))
+    .join("");
+
+const developersBlock = (block: DevelopersBlock): string =>
+  "p" in block
+    ? `<p>${codeSpans(block.p)}</p>`
+    : "pre" in block
+      ? `<pre><code>${escapeHtml(block.pre)}</code></pre>`
+      : `<ul>${block.ul.map((line) => `<li>${codeSpans(line)}</li>`).join("")}</ul>`;
+
+/** #7864: `/developers`' guide, quoting `developers.ts` as the route does, and its two links. */
+function developersText(): string {
+  return (
+    developersSections()
+      .map(({ heading, blocks }) => section(escapeHtml(heading), blocks.map(developersBlock).join("")))
+      .join("") +
+    `<p><a href="${OPENAPI_PATH}">The OpenAPI document (openapi.json)</a> · <a href="${REFERENCE_BOT_URL}">The reference bot</a></p>`
+  );
+}
 
 /** Each page's own text, after its description, for a reader that runs no script. /privacy, /terms and /copyright quote their routes word for word (static-pages.test.ts checks). */
 export const PAGE_TEXT: Readonly<Partial<Record<string, string>>> = {
@@ -116,6 +163,13 @@ export const PAGE_TEXT: Readonly<Partial<Record<string, string>>> = {
       "<p>Forgot your password? This page can email you a link to set a new one. " +
       "Playing the AI needs no account at all.</p>",
   ),
+  [paths.arena]: section(
+    "The leaderboard",
+    "<p>Players' own programs play each other here, through the Bot API, on a ladder of their own, and the " +
+      "leaderboard lists the best of them: each bot's name, the player who runs it and its rating. Every bot " +
+      "is marked as one wherever it plays.</p><p>The leaderboard loads when the page opens. To build a bot, " +
+      "read the Developers page.</p>",
+  ),
   [paths.stats]: section(
     "Cards and players",
     "<p>The Cards view lists every card's win rate and play rate in a table you can sort, and filter by " +
@@ -131,7 +185,11 @@ export const PAGE_TEXT: Readonly<Partial<Record<string, string>>> = {
         "like your IP address and browser.</p>" +
         "<p>For daily games, your notification settings (email on or off, and when we last emailed you or " +
         "sent a push) and, for each device you turn notifications on for, its push subscription: its push " +
-        "service&rsquo;s address and keys.</p>",
+        "service&rsquo;s address and keys.</p>" +
+        "<p>For each bot token you make: a hash of it (never the token itself), its name, scopes and times " +
+        "(made, expires, last used, revoked), a hash of the IP address it was last used from, what it did in " +
+        "each game and hour (such as moves refused, turns timed out, requests refused and how each game " +
+        "ended), its ratings, and its standing and the changes to it.</p>",
     ) +
     section(
       "Why",
@@ -142,7 +200,9 @@ export const PAGE_TEXT: Readonly<Partial<Record<string, string>>> = {
       "Who sees it",
       "<p>Our hosting and sign-in providers process it for us. Other players see your username, rank and " +
         "moves. Your friends, and your opponent&rsquo;s friends, can watch your online games, remove or block " +
-        "someone to stop that. Your player stats are public.</p>" +
+        "someone to stop that. Your player stats are public. Your bot is shown as a bot, with its name and " +
+        "your username, to the players it meets and on the leaderboards, and the Bot Arena&rsquo;s " +
+        "leaderboard shows its rating to anyone.</p>" +
         "<p>We don&rsquo;t sell your data, show ads or use third-party trackers. We don&rsquo;t track you " +
         "across sites, so a browser&rsquo;s &ldquo;Do Not Track&rdquo; setting changes nothing here.</p>",
     ) +
@@ -152,7 +212,10 @@ export const PAGE_TEXT: Readonly<Partial<Record<string, string>>> = {
       "<p>We keep your data while you have an account. Card statistics that don&rsquo;t identify you may be " +
         "kept indefinitely.</p>" +
         "<p>A device&rsquo;s push subscription is kept until you turn its notifications off, sign out on it, " +
-        "or its push service tells us it&rsquo;s gone.</p>",
+        "or its push service tells us it&rsquo;s gone.</p>" +
+        "<p>A bot token, revoked or expired, is kept with its ratings and standing until you delete your " +
+        "account, which deletes them. What it did in each game and hour is deleted sooner, and with your " +
+        "account at the latest.</p>",
     ) +
     section(
       "Your choices",
@@ -169,9 +232,16 @@ export const PAGE_TEXT: Readonly<Partial<Record<string, string>>> = {
     `${String(MIN_ACCOUNT_AGE_YEARS)} or older.</p>` +
     section(
       "Play fair",
-      "<p>Don&rsquo;t cheat, exploit bugs, use bots, or try to break the service or get into anything that " +
-        "isn&rsquo;t yours. Don&rsquo;t harass, threaten, spam or share anyone&rsquo;s personal info. We may " +
-        "moderate content and suspend or ban accounts that break these rules.</p>",
+      "<p>Don&rsquo;t cheat, exploit bugs, use bots or other automation, except through the Bot API within " +
+        "its rules, or try to break the service or get into anything that isn&rsquo;t yours. Don&rsquo;t " +
+        "harass, threaten, spam or share anyone&rsquo;s personal info. We may moderate content and suspend or " +
+        "ban accounts that break these rules.</p>",
+    ) +
+    section(
+      "Bots",
+      "<p>You&rsquo;re responsible for what your bot does. A bot must use the Bot API, and is marked as a bot " +
+        "to other players. Bots may play ranked, on ratings of their own, and are marked there too. We may " +
+        "throttle, suspend or revoke a bot automatically, and suspend or ban the account for repeated abuse.</p>",
     ) +
     section(
       "Your content",
@@ -430,9 +500,11 @@ function pageHtml(
   html = swap(html, /(<meta property="og:title" content=")[^"]*/u, title);
   html = swap(html, /(<meta property="og:description" content=")[^"]*/u, description);
   html = swap(html, /(<meta property="og:url" content=")[^"]*/u, url);
-  html = swap(html, /()<\/head>/u, `<link rel="canonical" href="${url}" />${STATIC_HEAD}</head>`);
+  // R7864002: an unlisted page asks not to be indexed.
+  const robots = page.listed === false ? '<meta name="robots" content="noindex" />' : "";
+  html = swap(html, /()<\/head>/u, `<link rel="canonical" href="${url}" />${robots}${STATIC_HEAD}</head>`);
 
-  const links = pages
+  const links = listedPages(pages)
     .filter((other) => other.path !== page.path)
     .map((other) => `<a href="${other.path}">${escapeHtml(nameOf(other.path))}</a>`)
     .join(" ");
@@ -485,14 +557,16 @@ export function writeStaticPages({
         ? almanacList(cards)
         : page.path === paths.patchNotes
           ? patchList(patches, technical)
-          : (PAGE_TEXT[page.path] ?? "");
+          : page.path === paths.developers
+            ? developersText()
+            : (PAGE_TEXT[page.path] ?? "");
     const file = join(outDir, page.path, "index.html");
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, pageHtml(template, page, pages, extra, origin));
   }
   writeFileSync(join(outDir, NOT_FOUND_FILE), notFoundHtml(template, origin));
   writeFileSync(join(outDir, VERSION_FILE), `${JSON.stringify({ entry: versionEntryOf(template) })}\n`);
-  writeFileSync(join(outDir, "sitemap.xml"), sitemapXml(pages, origin));
+  writeFileSync(join(outDir, "sitemap.xml"), sitemapXml(listedPages(pages), origin));
   if (snapshot !== undefined) {
     mkdirSync(join(outDir, RELEASE_ART_FOLDER), { recursive: true });
     for (const { path, svg } of releaseArtAssets(patches, snapshot)) writeFileSync(join(outDir, decodeURIComponent(path)), svg);

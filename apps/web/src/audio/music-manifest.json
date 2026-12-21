@@ -1911,16 +1911,16 @@
       "handoff": 8.205128
     },
     "intro-stinkyscape-110": {
-      "hash": "b514c1ff959ac51a",
-      "bytes": 95980,
-      "bpm": 118,
+      "hash": "9334e704728a8916",
+      "bytes": 106653,
+      "bpm": 105,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 8.135593,
-      "duration": 9.335593,
+      "intro": 9.142857,
+      "duration": 10.342857,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 8.135593
+      "handoff": 9.142857
     },
     "intro-stinkyscape-111": {
       "hash": "3e208016a8edbec1",
@@ -2881,6 +2881,18 @@
       "loopStart": null,
       "loopEnd": null,
       "handoff": 6.605505
+    },
+    "intro-stinkyscapeplus-154": {
+      "hash": "20bcf71e185bd85d",
+      "bytes": 71725,
+      "bpm": 156,
+      "beatsPerBar": 5,
+      "loop": false,
+      "intro": 5.769231,
+      "duration": 6.969231,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 5.769231
     },
     "intro-stinkyscapeplus-155": {
       "hash": "06fd0f45e071cf65",

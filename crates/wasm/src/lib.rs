@@ -37,6 +37,18 @@ pub fn catalog() -> Result<String, JsError> {
     js(wasm_core::catalog())
 }
 
+/// R8355000: `CardDefs` for a catalog version: the build's own, a carried version's, or `null`.
+#[wasm_bindgen]
+pub fn catalog_at(version_json: &str) -> Result<String, JsError> {
+    js(wasm_core::catalog_at(version_json))
+}
+
+/// R8355002: the judge's `PuzzleVerdict` on a puzzle's log.
+#[wasm_bindgen]
+pub fn puzzle_judge(puzzle_json: &str, log_json: &str) -> Result<String, JsError> {
+    js(wasm_core::puzzle_judge(puzzle_json, log_json))
+}
+
 /// The catalog version compiled in (SURFACE §11.3).
 #[wasm_bindgen]
 pub fn catalog_version() -> String {

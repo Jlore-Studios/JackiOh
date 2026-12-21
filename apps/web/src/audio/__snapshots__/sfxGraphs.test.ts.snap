@@ -3294,73 +3294,6 @@ exports[`B14 R3405001 R3407001 each recipe builds the graph it was tuned to by e
   frequency: set 59.000000 @0.850000; exponential 118.000000 @1.180000; exponential 76.700000 @1.600000"
 `;
 
-exports[`B14 R3405001 R3407001 each recipe builds the graph it was tuned to by ear > B14 harpGliss: every node, wire, start, stop and automation as recorded 1`] = `
-"length 1.500000
-#0 biquad lowpass -> out
-  frequency: set 4200.000000 @0.000000
-  Q: set 0.700000 @0.000000
-#1 oscillator triangle start 0.000000 stop 0.400000 -> #2
-  frequency: set 262.000000 @0.000000
-#2 gain -> #0
-  gain: set 0.000000 @0.000000; linear 0.140000 @0.003000; exponential 0.000100 @0.400000
-#3 oscillator triangle start 0.040000 stop 0.440000 -> #4
-  frequency: set 294.000000 @0.040000
-#4 gain -> #0
-  gain: set 0.000000 @0.040000; linear 0.140000 @0.043000; exponential 0.000100 @0.440000
-#5 oscillator triangle start 0.080000 stop 0.480000 -> #6
-  frequency: set 330.000000 @0.080000
-#6 gain -> #0
-  gain: set 0.000000 @0.080000; linear 0.140000 @0.083000; exponential 0.000100 @0.480000
-#7 oscillator triangle start 0.120000 stop 0.520000 -> #8
-  frequency: set 392.000000 @0.120000
-#8 gain -> #0
-  gain: set 0.000000 @0.120000; linear 0.140000 @0.123000; exponential 0.000100 @0.520000
-#9 oscillator triangle start 0.160000 stop 0.560000 -> #10
-  frequency: set 440.000000 @0.160000
-#10 gain -> #0
-  gain: set 0.000000 @0.160000; linear 0.140000 @0.163000; exponential 0.000100 @0.560000
-#11 oscillator triangle start 0.200000 stop 0.600000 -> #12
-  frequency: set 523.000000 @0.200000
-#12 gain -> #0
-  gain: set 0.000000 @0.200000; linear 0.140000 @0.203000; exponential 0.000100 @0.600000
-#13 oscillator triangle start 0.240000 stop 0.640000 -> #14
-  frequency: set 587.000000 @0.240000
-#14 gain -> #0
-  gain: set 0.000000 @0.240000; linear 0.140000 @0.243000; exponential 0.000100 @0.640000
-#15 oscillator triangle start 0.280000 stop 0.680000 -> #16
-  frequency: set 659.000000 @0.280000
-#16 gain -> #0
-  gain: set 0.000000 @0.280000; linear 0.140000 @0.283000; exponential 0.000100 @0.680000
-#17 oscillator triangle start 0.320000 stop 0.720000 -> #18
-  frequency: set 784.000000 @0.320000
-#18 gain -> #0
-  gain: set 0.000000 @0.320000; linear 0.140000 @0.323000; exponential 0.000100 @0.720000
-#19 oscillator triangle start 0.360000 stop 0.760000 -> #20
-  frequency: set 880.000000 @0.360000
-#20 gain -> #0
-  gain: set 0.000000 @0.360000; linear 0.140000 @0.363000; exponential 0.000100 @0.760000
-#21 oscillator triangle start 0.400000 stop 0.800000 -> #22
-  frequency: set 1047.000000 @0.400000
-#22 gain -> #0
-  gain: set 0.000000 @0.400000; linear 0.140000 @0.403000; exponential 0.000100 @0.800000
-#23 oscillator sine start 0.600000 stop 1.100000 -> #26
-  frequency: set 523.000000 @0.600000
-#24 oscillator sine start 0.600000 stop 1.100000 -> #25
-  frequency: set 1046.000000 @0.600000
-#25 gain -> #23.frequency
-  gain: set 90.000000 @0.600000; exponential 4.500000 @1.100000
-#26 gain -> out
-  gain: set 0.000000 @0.600000; linear 0.260000 @0.610000; exponential 0.000100 @1.100000
-#27 oscillator sine start 0.850000 stop 1.500000 -> #30
-  frequency: set 784.000000 @0.850000
-#28 oscillator sine start 0.850000 stop 1.500000 -> #29
-  frequency: set 1568.000000 @0.850000
-#29 gain -> #27.frequency
-  gain: set 70.000000 @0.850000; exponential 3.500000 @1.500000
-#30 gain -> out
-  gain: set 0.000000 @0.850000; linear 0.220000 @0.860000; exponential 0.000100 @1.500000"
-`;
-
 exports[`B14 R3405001 R3407001 each recipe builds the graph it was tuned to by ear > B14 hatchWeld: every node, wire, start, stop and automation as recorded 1`] = `
 "length 1.500000
 #0 bufferSource loop buffer 44100 start 0.000000 stop 0.080000 -> #1
@@ -4217,6 +4150,57 @@ exports[`B14 R3405001 R3407001 each recipe builds the graph it was tuned to by e
   frequency: set 40.000000 @0.550000; exponential 33.000000 @1.600000
 #14 gain -> out
   gain: set 0.000000 @0.550000; linear 0.220000 @0.850000; exponential 0.000100 @1.600000"
+`;
+
+exports[`B14 R3405001 R3407001 each recipe builds the graph it was tuned to by ear > B14 levelUpArp: every node, wire, start, stop and automation as recorded 1`] = `
+"length 1.500000
+#0 biquad lowpass -> out
+  frequency: set 5200.000000 @0.000000
+  Q: set 0.700000 @0.000000
+#1 oscillator square start 0.000000 stop 0.180000 -> #2
+  frequency: set 523.000000 @0.000000
+#2 gain -> #0
+  gain: set 0.000000 @0.000000; linear 0.100000 @0.002000; exponential 0.000100 @0.180000
+#3 oscillator square start 0.050000 stop 0.230000 -> #4
+  frequency: set 659.000000 @0.050000
+#4 gain -> #0
+  gain: set 0.000000 @0.050000; linear 0.100000 @0.052000; exponential 0.000100 @0.230000
+#5 oscillator square start 0.100000 stop 0.280000 -> #6
+  frequency: set 784.000000 @0.100000
+#6 gain -> #0
+  gain: set 0.000000 @0.100000; linear 0.100000 @0.102000; exponential 0.000100 @0.280000
+#7 oscillator square start 0.150000 stop 0.330000 -> #8
+  frequency: set 1047.000000 @0.150000
+#8 gain -> #0
+  gain: set 0.000000 @0.150000; linear 0.100000 @0.152000; exponential 0.000100 @0.330000
+#9 oscillator square start 0.200000 stop 0.380000 -> #10
+  frequency: set 1319.000000 @0.200000
+#10 gain -> #0
+  gain: set 0.000000 @0.200000; linear 0.100000 @0.202000; exponential 0.000100 @0.380000
+#11 oscillator square start 0.250000 stop 0.430000 -> #12
+  frequency: set 1568.000000 @0.250000
+#12 gain -> #0
+  gain: set 0.000000 @0.250000; linear 0.100000 @0.252000; exponential 0.000100 @0.430000
+#13 oscillator square start 0.300000 stop 0.480000 -> #14
+  frequency: set 2093.000000 @0.300000
+#14 gain -> #0
+  gain: set 0.000000 @0.300000; linear 0.100000 @0.302000; exponential 0.000100 @0.480000
+#15 oscillator sine start 0.600000 stop 1.100000 -> #18
+  frequency: set 1047.000000 @0.600000
+#16 oscillator sine start 0.600000 stop 1.100000 -> #17
+  frequency: set 2094.000000 @0.600000
+#17 gain -> #15.frequency
+  gain: set 90.000000 @0.600000; exponential 4.500000 @1.100000
+#18 gain -> out
+  gain: set 0.000000 @0.600000; linear 0.260000 @0.610000; exponential 0.000100 @1.100000
+#19 oscillator sine start 0.850000 stop 1.500000 -> #22
+  frequency: set 1568.000000 @0.850000
+#20 oscillator sine start 0.850000 stop 1.500000 -> #21
+  frequency: set 3136.000000 @0.850000
+#21 gain -> #19.frequency
+  gain: set 70.000000 @0.850000; exponential 3.500000 @1.500000
+#22 gain -> out
+  gain: set 0.000000 @0.850000; linear 0.220000 @0.860000; exponential 0.000100 @1.500000"
 `;
 
 exports[`B14 R3405001 R3407001 each recipe builds the graph it was tuned to by ear > B14 lock: every node, wire, start, stop and automation as recorded 1`] = `

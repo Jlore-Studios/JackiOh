@@ -12,6 +12,8 @@ mod bot_arena;
 mod bot_conduct;
 #[path = "bot_people.rs"]
 mod bot_people;
+#[path = "bot_play.rs"]
+mod bot_play;
 #[path = "bots_boundary.rs"]
 mod bots_boundary;
 #[path = "bots_cosmetics.rs"]
@@ -61,6 +63,8 @@ mod loadout_freeze;
 mod log;
 #[path = "practice.rs"]
 mod practice;
+#[path = "practice_puzzle.rs"]
+mod practice_puzzle;
 #[path = "ranked_game.rs"]
 mod ranked_game;
 #[path = "rematch.rs"]

@@ -23,6 +23,7 @@ import { SET_MARK_MIN_FACE_PX } from "../../../apps/web/src/cards/setMark.ts";
 import { CatalogContext, lookupFromDefs } from "../../../apps/web/src/game/catalog.ts";
 import Game from "../../../apps/web/src/game/Game.tsx";
 import { baseView, card, emptySide, faceUpBackrow, unit } from "../../../apps/web/src/test/fixtures.ts";
+import { overlaps } from "../../support/layout.ts";
 
 const MEDITATIVE: readonly CardDef[] = Object.values(CATALOG).filter((def) => def.set === "Meditative" && def.id !== GLITCH_DEF_ID);
 
@@ -315,11 +316,6 @@ describe("MN09: every Meditative card where the board draws it — the hand, a u
 
 /** What the set mark must never cover (R503). */
 const CLEAR_OF = [".cost-gem", ".card-name", ".cf-gem", ".card-text", ".cf-atk", ".cf-hp", ".cf-crest"] as const;
-
-function overlaps(a: DOMRect, b: DOMRect): boolean {
-  const SLACK = 0.5;
-  return a.left < b.right - SLACK && b.left < a.right - SLACK && a.top < b.bottom - SLACK && b.top < a.bottom - SLACK;
-}
 
 /** The mark's sizes: the two inspect sizes, and R503's 170 px and 100 px wide faces (the smaller a hand card's). */
 const MARK_HEIGHTS = [PREVIEW_HEIGHT_PX, INSPECT_SIZES[1]?.height ?? PREVIEW_HEIGHT_PX, Math.round(170 / FACE_ASPECT), Math.round(100 / FACE_ASPECT)] as const;

@@ -22,6 +22,12 @@ pub const SERIES_MAX_GAMES: i32 = 7;
 /// SPEC §11 R333: how long both players have to pick their deck for the next series game.
 pub const SERIES_PICK_SECONDS: i64 = 60;
 
+/// R5865904: how many times as much a Radiant Second Jolt (VG #62.1) deals and heals as the numbers stamped on
+/// it (R5865303). It restates `RADIANT_TIMES` in `c062_1_second_jolt.rs`, which the shared face model cannot
+/// read (the cards crate takes none of this one); `tests/face.rs` pins the two together
+/// (`r5865303_a_radiant_second_jolt_deals_and_heals_what_its_face_words`).
+pub const SECOND_JOLT_RADIANT_TIMES: i32 = 2;
+
 /// R637, R2179001: the Temporary count at which a hand card is discarded at its owner's next end of turn;
 /// the face model's badge counts above it (`face/state.rs`).
 pub const TEMPORARY_LAST_COUNT: i32 = 1;
@@ -153,6 +159,14 @@ pub const BOT_HUMAN_QUEUE_MIN_ARENA_GAMES: u32 = 20;
 /// R7862000: the arena rating a token holds before it may meet a person: the rating every token starts the
 /// arena at (`RATING_START`), so a token that has lost more than it won against the arena's field stays there.
 pub const BOT_HUMAN_QUEUE_MIN_RATING: f64 = RATING_START;
+/// R7864001: the reference bot's most actions in one turn.
+pub const BOT_PLAY_TURN_ACTIONS_MAX: u32 = 40;
+/// R7864001: its wait after a bare 429 or on a standing that admits no game.
+pub const BOT_PLAY_RETRY_MS: i64 = 30 * MS_PER_SECOND;
+/// R7864001: its least gap between two actions.
+pub const BOT_PLAY_ACTION_GAP_MS: i64 = MS_PER_SECOND / 4;
+/// R7864001: how often it polls its arena ticket.
+pub const BOT_PLAY_POLL_MS: i64 = 2 * MS_PER_SECOND;
 
 /// SPEC §11 R738: the least time between two `aim` frames relayed for one seat. Faster aims are
 /// coalesced, never queued: the newest waits out the interval and goes alone, so the opponent's arrow ends

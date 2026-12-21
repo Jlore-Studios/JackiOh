@@ -7,7 +7,7 @@ import {
 } from "../../../apps/web/src/wire/serverConfig.ts";
 import { allCardIds, cardId } from "../../support/cards.ts";
 import { mintId } from "../../support/commands.ts";
-import { accounts, apiUrl, bearerHeaders, constants, routes, seedFor, timeouts, type E2EAccount } from "../../support/config.ts";
+import { accounts, apiUrl, bearerHeaders, constants, seedFor, timeouts, type E2EAccount } from "../../support/config.ts";
 import { revealPoolCard } from "../../support/pool.ts";
 import { addPoolId, deckCardId, deckRowId, trioCardId, trioOpenDeckId, trioRowId, ts } from "../../support/testids.ts";
 import type { FixtureDeck } from "../../support/types.ts";
@@ -33,6 +33,7 @@ import {
   TRIO_VERDICT,
   WORKSHOP,
 } from "../../../apps/web/src/game/deckbuilder/testids.ts";
+import { openWorkshop } from "../../support/ux.ts";
 
 function workshopAccount(): E2EAccount {
   return accounts.p2();
@@ -46,11 +47,6 @@ const DECK_SIZE = constants.DECK_SIZE;
 const RETRY_TIMEOUT_MS = DECK_AUTOSAVE_RETRY_SECONDS * MS_PER_SECOND + timeouts.view;
 
 const DECK_ROWS = `${ts(DECK_LIST)} [data-testid^="${deckRowId("")}"]`;
-
-function openWorkshop(account: E2EAccount): void {
-  cy.visitAs(account, routes.deckbuilder());
-  cy.get(ts(WORKSHOP), { timeout: timeouts.view }).should("exist");
-}
 
 function openDeckId(): Cypress.Chainable<string> {
   return cy

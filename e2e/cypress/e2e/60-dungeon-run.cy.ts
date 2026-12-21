@@ -22,6 +22,7 @@ import { dungeonTestid } from "../../../apps/web/src/dungeon/testids.ts";
 import type { RunAction } from "../../../apps/web/src/wire/generated/RunAction.ts";
 import type { RunFile } from "../../../apps/web/src/wire/generated/RunFile.ts";
 import { ts } from "../../support/testids.ts";
+import { stored } from "../../support/ux.ts";
 
 /** Mirrors `paths.dungeon` in apps/web/src/net/navigate.ts. */
 const DUNGEON = "/dungeon";
@@ -43,13 +44,6 @@ const LOST_FIGHT: RunAction = { type: "fightOver", won: false, hp: 0, damageDeal
 type StoredRun = { v: number; file: RunFile };
 type StoredProgress = { v: number; embers: number };
 type StoredHistory = { v: number; runs: { seed?: string; won?: boolean }[] };
-
-function stored<T>(key: string): Cypress.Chainable<T | null> {
-  return cy.window({ log: false }).then((win) => {
-    const raw = win.localStorage.getItem(key);
-    return cy.wrap<T | null>(raw === null ? null : (JSON.parse(raw) as T), { log: false });
-  });
-}
 
 /** The kept run's log as the run folded it: each `go` and `fightOver` the device holds. */
 function storedLog(): Cypress.Chainable<RunAction[]> {

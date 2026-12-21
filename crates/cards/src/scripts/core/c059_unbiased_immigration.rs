@@ -243,10 +243,10 @@ mod tests {
         }
 
         #[test]
-        fn r65_paid_2_the_added_card_keeps_its_own_cost() {
+        fn r65_paid_1_the_added_card_keeps_its_own_cost() {
             let mut g = in_hand(false);
 
-            g.play("core-059", json!({ "zone": 1 })).expect_mana(P1, 2);
+            g.play("core-059", json!({ "zone": 1 })).expect_mana(P1, 3);
             g.activate("core-059", json!({}));
 
             let added = only_added(&g);

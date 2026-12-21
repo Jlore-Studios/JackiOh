@@ -33,6 +33,7 @@ const NEW_PLAYER: Settings = {
   lowGraphics: false,
   muteOpponentEmotes: false,
   muteSpectatorEmotes: false,
+  matchPlayerBots: false,
 };
 
 const ALL_FLIPPED = Object.fromEntries(Object.entries(NEW_PLAYER).map(([key, on]) => [key, !on])) as Settings;

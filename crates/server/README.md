@@ -199,8 +199,10 @@ live `Authorization: Bot <token>` holding the scope, of an active account. Only 
 any other answers one 403 `bot_forbidden` (R7858002), and a refused token one 401 after
 `BOT_AUTH_RESPONSE_FLOOR_MS` (R7858001). A token's request also counts against `BOT_REQUESTS_PER_MINUTE`
 for the token (R7858005), never refreshes presence, runs its transactions stamped with its id so every
-ledger row records it (R7858000), and `/api/bot/` carries no CORS header (R7858006). All of it is off
-while `BOT_API_LIVE` is false.
+ledger row records it (R7858000), and `/api/bot/` carries no CORS header (R7858006). `BOT_API_LIVE` turns
+all of it on, and has since #7865; turned off, all of it is off. The retention loop deletes a token's
+conduct rows past `BOT_CONDUCT_RETENTION_DAYS` and its hour counts past `BOT_HOUR_COUNTS_RETENTION_DAYS`, and
+both of a token its account's deletion took (`purge_bot_records`, R7865001).
 
 | Method | Path | Auth | What |
 | --- | --- | --- | --- |
@@ -217,6 +219,7 @@ while `BOT_API_LIVE` is false.
 | `POST` | `/api/account/bots` | active | `{ name, scopes, expiresInDays }`: mints a bot token, 201 `{ token, bot }`, the token's only showing; 409 while `BOT_API_LIVE` is false or at `BOT_TOKENS_MAX` live tokens, 403 `email_unverified` or `forbidden` (younger than `BOT_ACCOUNT_MIN_AGE_DAYS`), 400 for a bad name, scope or life (R7858003) |
 | `GET` | `/api/account/bots` | active | `{ bots }`: every token of the account, newest first, never its hash (R7858003) |
 | `DELETE` | `/api/account/bots/:id` | active | revokes a token, again harmlessly; 404 for one the account lacks (R7858003) |
+| `GET` | `/api/account/bots/:id/standing` | active | `BotTokenHealth`: one of the account's tokens' standing as `GET /api/bot/v1/standing` answers it, its qualifier progress and its arena rating, for the bots page; 404 for one the account lacks (R7863000) |
 | `GET` | `/api/bot/v1/me` | bot account:read | `BotApiMe`: the account, the token's name, scopes, standing and expiry (R7858000) |
 | `GET` | `/api/bot/v1/standing` | bot account:read | `BotApiStanding`: the token's standing (an ended suspension lapsed first), strikes, `suspendedUntil`, the reasons last set and every signal's reading over the games since the standing began (R7860020) |
 | `GET` | `/api/bot/v1/collection` | bot account:read | `BotApiCollection`: each card owned, by id |
@@ -490,11 +493,13 @@ standing lets it play; the socket's seat check asks with the match's mode, and p
 
 The qualifier and the Bot Arena (SPEC §9.14, #7861) are `bot_api/arena.rs`'s over `jackioh_shared::bot_arena`,
 their rows `bot_api/arena_store.rs`'s (`bot_arena_matches`, `bot_arena_tickets`, `bot_arena_ratings`,
-migration 0120). A qualifier or arena match is unranked Best of 1 with no seat of the owner's account and no
+migration 0120; a ticket's `catalog_version`, migration 0123). A qualifier or arena match is unranked Best of 1 with no seat of the owner's account and no
 in-match flag (R7861010); a house bot is a free bot of the ladder pool, claimed as a rematch claims one, and in a
 qualifier plays at `BOT_QUALIFY_STRENGTH` (`registry::bots_of`, R7861003). `conduct::reassess` moves a token on
 probation to good once `arena::judge_qualifier` finds it qualified (R7861000, R7861001). `arena::sweep` pairs the
-arena's tickets on each enqueue and each matchmaker beat while `BOT_API_LIVE` is on (R7861004, R7861005).
+arena's tickets on each enqueue and each matchmaker beat while `BOT_API_LIVE` is on (R7861004, R7861005),
+first cancelling, under the seat fence and with no churn, each open ticket taken under another catalog version
+(R8555000).
 The results writer rates an arena result on the arena's own ladder (`arena::rate_result`, R7861007), pays it as
 unranked and a qualifier nothing (`arena::pays`, R7861008), and leaves the owner's tickets alone.
 
@@ -1026,7 +1031,7 @@ has failed on at least `LOOP_FAILING_ALERT_PASSES` passes in a row over at least
 pass), with the failure's text in the line's `message` (the issue shows only the event name, the email every
 field); `ALERT_WINDOW_MS` then holds the event to one notice an hour. The steps are `matchmaker`,
 `matches.reaper`, `matches.open_reaper`, `seats.reconcile`, `series.sweeper`, `duos.sweeper`, `challenges.sweeper`, `daily.sweeper`, `admin.daily` and the retention
-purge's twelve, `game_records.fold`, `game_records.refile`, `stats.roll_up`, `retention.purge`, `shares.purge`, `tickets.purge`, `chat.purge`, `duos.logs.purge`,
+purge's thirteen, `game_records.fold`, `game_records.refile`, `stats.roll_up`, `retention.purge`, `shares.purge`, `tickets.purge`, `bots.purge`, `chat.purge`, `duos.logs.purge`,
 `idempotency.sweep`, `lobbies.sweep`, `practice.sweep` and `practice.prune`. Each step's text in `alerts::meaning` names its job and what
 players notice while it fails (for the matchmaker, that nobody who queues gets a game), and says that the
 email's `message` field holds the error. A reaper pass in which any match would not reap counts as failed,
@@ -1974,6 +1979,7 @@ the card and deck slot cosmetics, the full arts and the portraits, the registry 
 - A socket's address carries no secret in a log: no line holds a request's query (#4017), and the server
   reads no credential from it (R1379000, #7257).
 - Anything the spec does not decide is marked `// NOT IN SPEC:` where it is decided.
+- An awaited future larger than `clippy.toml`'s `future-size-threshold` (16 KiB) is boxed (`Box::pin(…).await`); `clippy::large_futures` (`src/lib.rs`) fails CI's clippy on one that isn't. CI's e2e server is built at opt-level 0 (`ci.yml`'s `rust (release build jackioh-server)`), where a handler's stack frame holds each future it awaits inline, and the daily sweep's chain of 60 KB futures overflowed a tokio thread's 2 MiB stack in `53-daily-time-up.cy.ts` (#8504).
 - Symmetric encryption is an AEAD (AES-GCM or ChaCha20-Poly1305, through `ring`), never CBC or another
   bare block mode, whose padding errors decrypt a ciphertext byte by byte; today Web Push's
   `aes128gcm` (`daily/webpush.rs`) is the only one. Nothing parses XML from a player or another

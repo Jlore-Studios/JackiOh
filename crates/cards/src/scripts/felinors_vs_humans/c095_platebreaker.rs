@@ -65,7 +65,7 @@ mod tests {
     const ARMORED: &str = "stand-in (4) 7/7 Armor 7";
     /// KY's Math Equation: 1 damage to a target at its first play.
     const MATH: &str = "core-031";
-    /// Explosive Runes: 3 damage to all enemies when an enemy Unit attacks your hero.
+    /// TG #13 Explosive Trap: 3 damage to all enemy Units when an enemy Unit attacks your hero.
     const RUNES: &str = "traininggrounds-013";
 
     /// R346: a resolving Spell and a springing Trap of yours pierce, so an Armor 7 Unit takes every point.

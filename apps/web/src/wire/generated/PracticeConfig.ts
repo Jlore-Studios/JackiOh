@@ -8,6 +8,7 @@ import type { PerPlayer } from "./PerPlayer";
 import type { PlayerId } from "./PlayerId";
 import type { PortraitId } from "./PortraitId";
 import type { PracticeDeckChoice } from "./PracticeDeckChoice";
+import type { Puzzle } from "./Puzzle";
 import type { RunFightSetup } from "./RunFightSetup";
 
 /**
@@ -61,4 +62,8 @@ run?: RunFightSetup,
 /**
  * R4582000: an Infinite Assault level's fight, whose setup replaces the free game's deal.
  */
-assault?: AssaultFightSetup, };
+assault?: AssaultFightSetup, 
+/**
+ * R8355000: a puzzle, whose position replaces the deal; the host drops its solution.
+ */
+puzzle?: Puzzle, };

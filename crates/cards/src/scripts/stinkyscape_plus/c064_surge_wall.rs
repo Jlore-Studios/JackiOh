@@ -1,5 +1,5 @@
 //! SPEC §8.12 S+ #64 Surge Wall (R1420, R3535000; R62, R346, R3555001, R3935000, R767000, R1878001, R3546002,
-//! R5700001). The Walls' shared embiggened text (R3555001) plus an end-of-turn hit on every enemy (R62):
+//! R5700001, R8341000). The Walls' shared embiggened text (R3555001) plus an end-of-turn hit on every enemy (R62):
 //! `damage` unembiggened, `embiggenedDamage` embiggened, both declared. The Radiant face's Pierce and
 //! Armor 2 are catalog data and gone (R767000), so its hits stop at Armor as the base's do (R346).
 
@@ -31,6 +31,13 @@ pub fn script() -> CardScripts {
     CardScripts {
         base: surge_wall(super::c065_thorium_wall::embiggened_wall()),
         radiant: surge_wall(super::c065_thorium_wall::embiggened_wall()),
+    }
+}
+
+pub fn script_before_balance_vi() -> CardScripts {
+    CardScripts {
+        base: surge_wall(super::c065_thorium_wall::embiggened_wall_before_balance_vi()),
+        radiant: surge_wall(super::c065_thorium_wall::embiggened_wall_before_balance_vi()),
     }
 }
 
@@ -110,11 +117,11 @@ mod tests {
         }
 
         #[test]
-        fn r3555001_r5700001_embiggened_it_is_0_20_and_deals_3() {
+        fn r3555001_r8341000_r5700001_embiggened_it_is_0_25_and_deals_3() {
             let mut s = holding(false, "s64-embiggened");
             s.play(ID, json!({ "zone": 1, "embiggen": true }));
             assert_eq!(s.card(ID).giga, Some(true));
-            s.expect_stats(ID, json!({ "attack": 0, "maxHealth": 20 }));
+            s.expect_stats(ID, json!({ "attack": 0, "maxHealth": 25 }));
             s.end_turn();
             s.expect_health(P2, 30 - 3);
         }
@@ -140,11 +147,11 @@ mod tests {
         }
 
         #[test]
-        fn r3555001_r5700001_embiggened_it_is_0_40_and_deals_6() {
+        fn r3555001_r8341000_r5700001_embiggened_it_is_0_50_and_deals_6() {
             let mut s = holding(true, "s64-radiant-embiggened");
             s.play(ID, json!({ "zone": 1, "embiggen": true }));
             assert_eq!(s.card(ID).giga, Some(true));
-            s.expect_stats(ID, json!({ "attack": 0, "maxHealth": 40 }));
+            s.expect_stats(ID, json!({ "attack": 0, "maxHealth": 50 }));
             s.end_turn();
             s.expect_health(P2, 30 - 6);
         }

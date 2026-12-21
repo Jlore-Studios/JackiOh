@@ -13,7 +13,7 @@ use jackioh_server::config::{
 use jackioh_shared::bot_api::BotScope;
 use serde_json::{Value, json};
 
-use crate::support::common::{api, api_expect, bot_app, bot_call, code_is, mint_bot, now_ms};
+use crate::support::common::{api, api_expect, bot_app, bot_call, code_is, dark_app, mint_bot, now_ms};
 use crate::support::deps::{add_user, empty_test_app};
 use crate::support::store::{account, fake, uuid};
 use crate::support::test_app::API_RATE_WINDOW_MS;
@@ -64,7 +64,7 @@ async fn r7858001_revoked_expired_unknown_and_not_live_tokens_get_one_401() {
     };
 
     // The same live-looking row in an app whose switch is off.
-    let dark = empty_test_app().await;
+    let dark = dark_app().await;
     let dark_owner = account(&dark, 1, "Dark").await;
     let not_live = mint_token();
     let mut tx = dark.db.begin(Some(&dark_owner.id)).await.expect("a transaction");
@@ -146,11 +146,26 @@ async fn r7858003_minting_refuses_a_token_and_while_not_live() {
         assert!(code_is(&body, "bot_forbidden"), "{body}");
     }
 
-    let dark = empty_test_app().await;
+    let dark = dark_app().await;
     let dark_owner = account(&dark, 1, "Dark").await;
     let (status, body) = api(&dark, "POST", "/api/account/bots", &dark_owner.token, mint_body(30)).await;
     assert_eq!(status, 409, "{body}");
     assert!(code_is(&body, "conflict"), "{body}");
+}
+
+/// #7865: the Bot API is live. An app built from the configuration as it ships, with no switch turned in
+/// the test, mints a token, lists it, and takes it on the facade; with `BOT_API_LIVE` off the mint answers 409.
+#[tokio::test]
+async fn r7858001_r7858003_the_bot_api_is_live_as_shipped_minting_answers_and_the_facade_takes_the_token() {
+    let app = empty_test_app().await;
+    let owner = account(&app, 1, "Live").await;
+    let minted = api_expect(201, &app, "POST", "/api/account/bots", &owner.token, mint_body(30)).await;
+    let token = minted["token"].as_str().expect("a token, shown once").to_string();
+    let listed = api_expect(200, &app, "GET", "/api/account/bots", &owner.token, Value::Null).await;
+    assert_eq!(listed["bots"][0]["id"], minted["bot"]["id"], "{listed}");
+    let (status, _, me) = bot_call(&app, "GET", ME, &token, Value::Null, None).await;
+    assert_eq!(status, 200, "{me}");
+    assert_eq!(me["profileId"], json!(owner.id));
 }
 
 #[tokio::test]
@@ -269,4 +284,38 @@ async fn a_revoke_is_harmless_twice_and_404_for_another_accounts_token() {
     api_expect(200, &app, "DELETE", &path, &owner.token, json!({})).await;
     let list = api_expect(200, &app, "GET", "/api/account/bots", &owner.token, Value::Null).await;
     assert!(list["bots"][0]["revokedAt"].is_i64(), "{list}");
+}
+
+// R7863000: a person reads one of their own tokens' health through their session: its standing as the
+// token's own `GET /api/bot/v1/standing` answers it, its qualifier progress and its arena rating. Another
+// account's token, and a token itself, are refused.
+#[tokio::test]
+async fn r7863000_a_person_reads_their_tokens_standing_qualifier_and_arena_rating() {
+    let (app, owner) = bot_app().await;
+    let other = account(&app, 2, "Other").await;
+    let token = mint_bot(&app, &owner, &["account:read"]).await;
+    let id = q_token_id(&app, &owner.id).await;
+    let path = format!("/api/account/bots/{id}/standing");
+
+    let health = api_expect(200, &app, "GET", &path, &owner.token, Value::Null).await;
+    let (status, _, own) = bot_call(&app, "GET", "/api/bot/v1/standing", &token, Value::Null, None).await;
+    assert_eq!(status, 200, "{own}");
+    assert_eq!(health["standing"], own, "the person reads what the token reads");
+    assert_eq!(health["standing"]["standing"], json!("probation"));
+    assert_eq!(health["qualifier"]["games"], json!(0));
+    assert_eq!(health["qualifier"]["qualified"], json!(false));
+    assert_eq!(health["arena"]["tokenId"], json!(id));
+    assert_eq!(health["arena"]["games"], json!(0));
+
+    api_expect(404, &app, "GET", &path, &other.token, Value::Null).await;
+    api_expect(404, &app, "GET", "/api/account/bots/not-a-token/standing", &owner.token, Value::Null).await;
+    let (status, _, refused) = bot_call(&app, "GET", &path, &token, Value::Null, None).await;
+    assert_eq!(status, 403, "a token never reads a person's route: {refused}");
+}
+
+async fn q_token_id(app: &Arc<App>, profile_id: &str) -> String {
+    let mut tx = app.db.begin(Some(profile_id)).await.expect("a transaction");
+    let tokens = tx.bot_tokens_list(profile_id).await.expect("the tokens");
+    tx.commit().await.expect("the commit");
+    tokens.into_iter().next().expect("one token").id
 }

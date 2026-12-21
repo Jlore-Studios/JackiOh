@@ -142,12 +142,12 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r5382010_played_it_gains_2_mana_next_turn_and_15_credits_and_summons_a_living_travertine() {
+        fn r5382010_played_it_gains_1_mana_next_turn_and_20_credits_and_summons_a_living_travertine() {
             let mut s = holding("fvh016-1-played", false, json!(FILLER));
             s.play(ID, json!({}));
-            expect_payout(&mut s, MAX_MANA - LOWERED, 2, 15, false);
+            expect_payout(&mut s, MAX_MANA - LOWERED, 1, 20, false);
             crate::next_turn_of(&mut s, P1);
-            s.expect_mana(P1, MAX_MANA + 2);
+            s.expect_mana(P1, MAX_MANA + 1);
         }
 
         #[test]
@@ -155,7 +155,7 @@ mod tests {
             crate::under_kept(ID, super::super::script_before_5382(), || {
                 let mut s = holding("fvh016-1-kept", false, json!(FILLER));
                 s.play(ID, json!({}));
-                expect_payout(&mut s, MAX_MANA - LOWERED + 2, 0, 15, false);
+                expect_payout(&mut s, MAX_MANA - LOWERED + 1, 0, 20, false);
             });
         }
 
@@ -167,12 +167,12 @@ mod tests {
             s.play(HINDER, json!({}));
             s.expect_in_zone(&stack, "graveyard");
             assert_eq!(s.last_count("discarded"), 1);
-            expect_payout(&mut s, MAX_MANA - hinder, 2, 15, false);
+            expect_payout(&mut s, MAX_MANA - hinder, 1, 20, false);
         }
 
         #[test]
-        fn r5382010_a_temporary_discard_pays_out_and_its_2_mana_comes_at_the_next_refresh() {
-            discarded_by_temporary("fvh016-1-temporary", false, 2, 15);
+        fn r5382010_a_temporary_discard_pays_out_and_its_1_mana_comes_at_the_next_refresh() {
+            discarded_by_temporary("fvh016-1-temporary", false, 1, 20);
         }
 
         #[test]
@@ -186,7 +186,7 @@ mod tests {
             });
             assert!(cast, "Cast on Discard cast it, as no play (R5865010)");
             s.expect_in_zone(&stack, "graveyard");
-            assert_eq!(credits(&s), 15, "paid out once");
+            assert_eq!(credits(&s), 20, "paid out once");
         }
 
         #[test]
@@ -196,7 +196,7 @@ mod tests {
                 let hinder = query_cost(&crate::card_def(HINDER));
                 s.play(HINDER, json!({}));
                 assert_eq!(s.last_count("cardPlayed"), 1, "Hinder's play alone");
-                expect_payout(&mut s, MAX_MANA - hinder, 2, 15, false);
+                expect_payout(&mut s, MAX_MANA - hinder, 1, 20, false);
             });
         }
 
@@ -212,7 +212,7 @@ mod tests {
             );
             s.play(ID, json!({}));
             s.expect_mana(P1, MAX_MANA - LOWERED);
-            assert_eq!(credits(&s), 15);
+            assert_eq!(credits(&s), 20);
             assert_eq!(s.last_count("summoned"), 0);
         }
     }
@@ -221,15 +221,15 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r5382010_played_it_gains_4_mana_next_turn_and_30_credits_and_summons_a_radiant_living_travertine() {
+        fn r5382010_played_it_gains_2_mana_next_turn_and_40_credits_and_summons_a_radiant_living_travertine() {
             let mut s = holding("fvh016-1-radiant", true, json!(FILLER));
             s.play(ID, json!({}));
-            expect_payout(&mut s, MAX_MANA - LOWERED, 4, 30, true);
+            expect_payout(&mut s, MAX_MANA - LOWERED, 2, 40, true);
         }
 
         #[test]
-        fn r5382010_a_temporary_discard_pays_out_and_its_4_mana_comes_at_the_next_refresh() {
-            discarded_by_temporary("fvh016-1-radiant-temporary", true, 4, 30);
+        fn r5382010_a_temporary_discard_pays_out_and_its_2_mana_comes_at_the_next_refresh() {
+            discarded_by_temporary("fvh016-1-radiant-temporary", true, 2, 40);
         }
 
         #[test]
@@ -237,7 +237,7 @@ mod tests {
             let mut s = holding("fvh016-1-radiant-discarded", true, json!(HINDER));
             let hinder = query_cost(&crate::card_def(HINDER));
             s.play(HINDER, json!({}));
-            expect_payout(&mut s, MAX_MANA - hinder, 4, 30, true);
+            expect_payout(&mut s, MAX_MANA - hinder, 2, 40, true);
         }
     }
 }

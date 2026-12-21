@@ -22,6 +22,7 @@ import {
   NOT_FOUND_HAND,
   PAGE_TEXT,
   PUBLIC_PAGES,
+  listedPages,
   VERSION_FILE,
   connectSources,
   notFoundHtml,
@@ -30,6 +31,7 @@ import {
   versionEntryOf,
   writeStaticPages,
 } from "../static-pages.ts";
+import DevelopersPage from "./bots/DevelopersPage.tsx";
 import { CardFace } from "./cards/CardFace.tsx";
 import { faceModel } from "./cards/model.ts";
 import { DEFAULT_FILTER, DEFAULT_SORT, almanacPool } from "./game/deckbuilder/filters.ts";
@@ -45,6 +47,7 @@ import CopyrightRoute from "./routes/copyright.tsx";
 import PrivacyRoute from "./routes/privacy.tsx";
 import TermsRoute from "./routes/terms.tsx";
 import { SHIPPED_SETS } from "./wire/catalog.ts";
+import { BOT_API_LIVE } from "./wire/serverConfig.ts";
 import { cssFiles } from "./test/sourceFiles.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -171,7 +174,7 @@ describe("the static pages", () => {
       expect(attr(doc, 'meta[property="og:description"]', "content"), path).toBe(description);
       expect(doc.querySelectorAll("h1"), path).toHaveLength(1);
       const links = [...doc.querySelectorAll("#root .static-body nav a")].map((a) => a.getAttribute("href"));
-      expect(links, path).toEqual(PUBLIC_PAGES.map((other) => other.path).filter((other) => other !== path));
+      expect(links, path).toEqual(listedPages(PUBLIC_PAGES).map((other) => other.path).filter((other) => other !== path));
     }
     const source = new DOMParser().parseFromString(TEMPLATE, "text/html");
     expect(PUBLIC_PAGES[0]?.description).toBe(attr(source, 'meta[name="description"]', "content"));
@@ -240,12 +243,43 @@ describe("the static pages", () => {
     }
   });
 
+  it("R7864002 write /developers either way, but keep it out of the sitemap and the nav, and unindexed, until the Bot API is live", () => {
+    const developers = PUBLIC_PAGES.find((page) => page.path === paths.developers);
+    expect(developers?.listed).toBe(BOT_API_LIVE);
+    for (const live of [false, true]) {
+      const pages = PUBLIC_PAGES.map((page) => (page.path === paths.developers ? { ...page, listed: live } : page));
+      const outDir = publicFiles();
+      writeStaticPages({ template: TEMPLATE, pages, cards: {}, patches: [], outDir, origin: SITE_ORIGIN });
+      const { doc } = read(outDir, paths.developers);
+      expect(doc.querySelector('meta[name="robots"]')?.getAttribute("content") ?? null, `live ${String(live)}`).toBe(
+        live ? null : "noindex",
+      );
+      expect(doc.querySelector("#root .static-body section h2")?.textContent).toBe("Quickstart");
+      const sitemap = readFileSync(join(outDir, "sitemap.xml"), "utf8");
+      expect(sitemap.includes(`${SITE_ORIGIN}${paths.developers}<`), `live ${String(live)}`).toBe(live);
+      const nav = [...read(outDir, paths.almanac).doc.querySelectorAll("#root .static-body nav a")].map((a) => a.getAttribute("href"));
+      expect(nav.includes(paths.developers), `live ${String(live)}`).toBe(live);
+    }
+  });
+
+  it("R7865000 write /arena as a public page, listed in the sitemap and every page's nav while the Bot API is live", () => {
+    const arena = PUBLIC_PAGES.find((page) => page.path === paths.arena);
+    expect(arena?.listed).toBe(BOT_API_LIVE);
+    const outDir = writeAll({}, []);
+    const { doc } = read(outDir, paths.arena);
+    expect(doc.querySelector('meta[name="robots"]')).toBeNull();
+    expect(doc.querySelector("#root .static-body section h2")?.textContent).toBe("The leaderboard");
+    expect(readFileSync(join(outDir, "sitemap.xml"), "utf8")).toContain(`<loc>${SITE_ORIGIN}${paths.arena}</loc>`);
+    const nav = [...read(outDir, paths.terms).doc.querySelectorAll("#root .static-body nav a")].map((a) => a.getAttribute("href"));
+    expect(nav).toEqual(expect.arrayContaining([paths.arena, paths.developers]));
+  });
+
   it("write the sitemap from the page table and SITE_ORIGIN: addresses only", () => {
     const outDir = writeAll({}, []);
     const sitemap = readFileSync(join(outDir, "sitemap.xml"), "utf8");
-    expect(sitemap).toBe(sitemapXml(PUBLIC_PAGES));
+    expect(sitemap).toBe(sitemapXml(listedPages(PUBLIC_PAGES)));
     const locs = [...sitemap.matchAll(/<loc>([^<]*)<\/loc>/gu)].map((match) => match[1]);
-    expect(locs).toEqual(PUBLIC_PAGES.map((page) => `${SITE_ORIGIN}${page.path}`));
+    expect(locs).toEqual(listedPages(PUBLIC_PAGES).map((page) => `${SITE_ORIGIN}${page.path}`));
     expect(sitemap).not.toMatch(/lastmod|changefreq|priority/u);
   });
 
@@ -291,7 +325,7 @@ describe("the static pages", () => {
       const locs = [...readFileSync(join(outDir, "sitemap.xml"), "utf8").matchAll(/<loc>([^<]*)<\/loc>/gu)].map(
         (match) => match[1],
       );
-      expect(locs, `${origin} sitemap`).toEqual(PUBLIC_PAGES.map((page) => `${origin}${page.path}`));
+      expect(locs, `${origin} sitemap`).toEqual(listedPages(PUBLIC_PAGES).map((page) => `${origin}${page.path}`));
       const robots = readFileSync(join(outDir, "robots.txt"), "utf8");
       expect(robots, `${origin} robots.txt`).toContain(`Sitemap: ${origin}/sitemap.xml`);
       expect(robots, `${origin} robots.txt names no other host`).not.toContain(other);
@@ -370,7 +404,8 @@ describe("the static pages", () => {
       const body = doc.querySelector("#root .static-body");
       expect(body?.querySelector("p")?.textContent, path).toBe(description);
       if (path === paths.almanac || path === paths.patchNotes) continue;
-      expect(PAGE_TEXT[path], path).toBeDefined();
+      // #7864: /developers' text is `bots/developers.ts`', which its route draws too.
+      if (path !== paths.developers) expect(PAGE_TEXT[path], path).toBeDefined();
       const sections = [...(body?.querySelectorAll("section") ?? [])];
       expect(sections.length, `${path} has a section`).toBeGreaterThan(0);
       for (const element of sections) {
@@ -388,6 +423,7 @@ describe("the static pages", () => {
       [PrivacyRoute, paths.privacy],
       [TermsRoute, paths.terms],
       [CopyrightRoute, paths.copyright],
+      [DevelopersPage, paths.developers],
     ] as const;
     for (const [Route, path] of cases) {
       const { unmount } = render(createElement(Route));

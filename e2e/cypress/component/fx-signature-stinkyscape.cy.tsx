@@ -17,12 +17,11 @@ import { galleryBoardOf, galleryCardEvents, galleryFieldView, galleryPlayOf } fr
 import { DEFAULT_FX_SETTINGS, setFxSettings } from "../../../apps/web/src/fx/settings.ts";
 import { takeoverLookOf, TAKEOVER_ART_LOOKS } from "../../../apps/web/src/fx/takeover.ts";
 import { fullBoardView, withEvents } from "../../../apps/web/src/test/fixtures.ts";
+import { LAYER, LIT_WAIT_MS, canvasLit } from "../../support/fxLayer.tsx";
 
 type PlayerView = ReturnType<typeof fullBoardView>;
 
 const FX_DOM = '[data-testid="fx-dom"]';
-const LAYER = '[data-testid="fx-layer"]';
-const CANVAS = '[data-testid="fx-canvas"]';
 const GAME = '[data-testid="game"]';
 const VIEWPORTS = [
   { width: 1280, height: 720 },
@@ -52,22 +51,8 @@ function mountShown(initial: PlayerView, shown: PlayerView, onShown: () => void 
   });
 }
 
-/** True once the effects canvas has drawn anything. */
-function canvasLit(win: Window): boolean {
-  const canvas = win.document.querySelector<HTMLCanvasElement>(CANVAS);
-  if (canvas === null || canvas.width === 0 || canvas.height === 0) return false;
-  const ctx = canvas.getContext("2d");
-  if (ctx === null) return false;
-  const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-  for (let i = 3; i < data.length; i += 4) {
-    if ((data[i] ?? 0) > 0) return true;
-  }
-  return false;
-}
-
 /** How often the canvas is sampled, and for how long at most. */
 const LIT_POLL_MS = 50;
-const LIT_WAIT_MS = 15_000;
 
 /**
  * Samples the effects layer from now on until it has drawn anything, on its canvas or as one of its DOM

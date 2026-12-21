@@ -1,11 +1,11 @@
-//! SPEC §8.12 S+ #93 Recessive Replicators (R1420, R3535000, R3542002, R4423000, R2476000, R7619000).
+//! SPEC §8.12 S+ #93 Recessive Replicators (R1420, R3535000, R3542002, R4423000, R2476000, R7619000, R8394000).
 //! R3542002: "it" is the first friendly card that died as a Unit this stay (R4423000, superseding R3542002's
 //! "whose definition is a Unit"; a token included), remembered with its face behind the first-time mark
 //! (`first_time`, R7619000). A Unit set face-down by its Cloaked and destroyed before it reveals died as a
 //! Field Trap and counts for nothing; an Animated Field Spell or Trap killed in a unit zone died as a Unit,
 //! and is resummoned as its printed card, which a summon places in the backrow. A later death, or this
-//! dying in the same pass as the Unit, remembers nothing more. It gains the Death (`gainedDeaths`), read as
-//! it dies (R78), which resummons a fresh copy of that Unit (`summon`, R1: no Cry, R64's zone), Radiant when
+//! dying in the same pass as the Unit, remembers nothing more. It gains the Death (`gainedDeaths`, under a
+//! part key once fused), read as it dies (R78), which resummons a fresh copy of that Unit (`summon`, R1: no Cry, R64's zone), Radiant when
 //! that Unit died Radiant and always on the Radiant face. The preview names that Unit on the field to both
 //! seats: the death was public (R2476000). `script_before_7619` keeps the Evolve, and `script_v0_6_9i` its
 //! reading of the definition's type, for v0.6.9l and before (R767000).
@@ -41,6 +41,15 @@ fn gained_in(stored: Option<&Value>) -> Vec<ThatUnit> {
     }
 }
 
+/// R8394000: whether any memory entry of the Death holds a unit: the plain key, or the key a Fuse moved under
+/// its ingredient's path (`gainedDeaths@0`, `gainedDeaths@0.1`), which the condition cannot read by path.
+fn has_gained(memory: &IndexMap<String, Value>) -> bool {
+    memory.iter().any(|(key, stored)| {
+        let is_gained = key == GAINED || key.strip_prefix(GAINED).is_some_and(|rest| rest.starts_with('@'));
+        is_gained && !gained_in(Some(stored)).is_empty()
+    })
+}
+
 /// R2476000: the preview, on the field only.
 fn preview() -> PreviewHook {
     condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
@@ -61,7 +70,7 @@ fn replicators(radiant: bool) -> Script {
         triggers: vec![TriggerDef::new(
             "replicators-mourn",
             &[GameEventType::Destroyed],
-            // The condition is read in `run`, as a `when` would be for a trigger that is no trap (R2271000).
+            // The condition is read in `run`, as a non-trap trigger's `when` (R2271000).
             move |ctx, event| {
                 let view: &EffectContext = ctx;
                 let GameEvent::Destroyed {
@@ -102,6 +111,8 @@ fn replicators(radiant: bool) -> Script {
                 })
                 .collect()
         })),
+        // R8394000: the Death once it remembers one.
+        death_when: Some(read_hook(|args| has_gained(&args.self_.memory))),
         preview: Some(preview()),
         ..Script::default()
     }
@@ -150,6 +161,14 @@ mod before_7619 {
             Some(Value::Array(list)) => list.iter().filter_map(|unit| that_unit_in(Some(unit))).collect(),
             _ => Vec::new(),
         }
+    }
+
+    /// R8394000: as the file's own, for the kept script.
+    fn has_gained(memory: &IndexMap<String, Value>) -> bool {
+        memory.iter().any(|(key, stored)| {
+            let is_gained = key == GAINED || key.strip_prefix(GAINED).is_some_and(|rest| rest.starts_with('@'));
+            is_gained && !gained_in(Some(stored)).is_empty()
+        })
     }
 
     fn preview() -> PreviewHook {
@@ -223,6 +242,7 @@ mod before_7619 {
                     })
                     .collect()
             })),
+            death_when: Some(read_hook(|args| has_gained(&args.self_.memory))),
             preview: Some(preview()),
             ..Script::default()
         }
@@ -279,6 +299,58 @@ mod tests {
 
     mod base {
         use super::*;
+
+        fn shows_death(s: &Scenario) -> Option<bool> {
+            view_for(s.state(), P2).opponent.units[0].as_ref().expect("the Replicators in lane 1").has_death
+        }
+
+        #[test]
+        fn r8394000_its_view_marks_a_death_only_once_a_friendly_death_gave_it() {
+            let mut s = board("s093-icon", false, json!([VANILLA]), json!([]));
+            assert_eq!(shows_death(&s), None, "no Death before a friendly Unit dies");
+            kill(&mut s, P1, 2);
+            assert_eq!(shows_death(&s), Some(true), "it gained the Death");
+        }
+
+        /// p1's Replicators fused as the kept card with a Vanilla phantom ingredient, at `index` among them.
+        fn fuse_replicators(s: &mut Scenario, index: usize) -> CardInstance {
+            let kept = s.card(s.unit_at(P1, 1).id.as_str()).clone();
+            let seed = s.state().seed.clone();
+            let cursor = s.state().rng_cursor;
+            let mut events: Vec<GameEvent> = Vec::new();
+            let mut rng = Rng::new(&seed, cursor);
+            let state = s.state_mut();
+            let phantom = new_instance(state, VANILLA, P1, Zone::Gone { player: P1 });
+            let mut ingredients = vec![phantom];
+            ingredients.insert(index, kept.clone());
+            let mut sink = EngineSink::new(state, &mut events, &mut rng);
+            let fused = subsystems::fuse(
+                &mut sink,
+                subsystems::FuseArgs { ingredients, target: Some(kept), ..subsystems::FuseArgs::default() },
+            );
+            fused.expect("the fusion")
+        }
+
+        #[test]
+        fn r8394000_a_fused_one_that_gained_a_death_still_shows_it() {
+            for index in [0, 1] {
+                let mut s = board("s093-fused-icon", false, json!([VANILLA]), json!([]));
+                kill(&mut s, P1, 2);
+                let fused = fuse_replicators(&mut s, index);
+                let key = format!("gainedDeaths@{index}");
+                let memory = &s.card(fused.id.as_str()).memory;
+                assert!(memory.contains_key(&key), "the Fuse moved the memory under {key}");
+                assert!(!memory.contains_key("gainedDeaths"), "no plain key is left");
+                assert_eq!(shows_death(&s), Some(true), "ingredient {index} gained the Death");
+            }
+        }
+
+        #[test]
+        fn r8394000_a_fused_one_that_gained_nothing_shows_no_death() {
+            let mut s = board("s093-fused-none", false, json!([VANILLA]), json!([]));
+            fuse_replicators(&mut s, 0);
+            assert_eq!(shows_death(&s), None, "no friendly Unit died, so no Death");
+        }
 
         #[test]
         fn r3542002_a_friendly_death_is_remembered_and_its_death_resummons_that_unit() {
@@ -384,8 +456,7 @@ mod tests {
         }
     }
 
-    /// R2476000: it names that Unit on the field, to both seats, a Radiant one as Radiant; before a death,
-    /// the dash.
+    /// R2476000: a Radiant one as Radiant; the dash before a death.
     #[test]
     fn r2476000_it_names_that_unit_on_the_field_to_both_seats() {
         let mut s = board("s093-preview", false, json!([card_spec(VANILLA, true)]), json!([]));
@@ -404,8 +475,7 @@ mod tests {
 
         const FILLER: &str = "core-005";
 
-        /// p1 sets a Cloaked Toe Cracker and destroys it with Magic Jammed before it reveals; the Replicators'
-        /// id and the set card's.
+        /// p1's Cloaked Toe Cracker, set and destroyed by Magic Jammed before it reveals.
         fn jammed() -> (Scenario, String, String) {
             let mut s = scenario(json!({
                 "seed": "s093-cloaked",
@@ -430,8 +500,7 @@ mod tests {
             assert!(!first_time_spent(&s, replicators.as_str()));
         }
 
-        /// p1's set Catnip animates after p2's Spell and p2's Hit Job kills it in its unit zone: it counts
-        /// the Replicators, whose Death resummons it as the printed Field Trap it is, in the backrow.
+        /// p2's Hit Job kills p1's animated Catnip in its unit zone: the Death resummons the Field Trap.
         #[test]
         fn r4423000_an_animated_field_trap_killed_in_a_unit_zone_is_a_unit_death_for_it() {
             let mut s = scenario(json!({
