@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #32 Halcyon Potion (R5865656, R8341011).
+//! SPEC §8.16 VG #32 Halcyon Potion (R5865656, R8341011; an older version's replay folds without the tag, R767000).
 //! "Heal 5 your hero 1" reads "heal your hero 5": heal {heal}, gain {armor} Armor, draw {draw} (§2.4);
 //! Radiant then refreshes {refresh} spent mana crystals (§2.3's Replenish).
 
