@@ -47829,7 +47829,16 @@
       "failures": 0,
       "feedback_since": "2026-12-21T09:39:43Z",
       "issue": 8625,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-8",
+        "rejections": [],
+        "reviews": [],
+        "sha": "9e1edb821b749ccef361cb05ab07d6aea3136d0a",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "8af3bafc6a14f9f3",
