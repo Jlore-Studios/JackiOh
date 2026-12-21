@@ -41,10 +41,16 @@ export interface BubbleState<T extends HTMLElement> {
 
 /**
  * What closes an open bubble or bubble-like panel: a press outside every ref given, a resize or a
- * capturing scroll that does not come from inside one of them. The modifier-list panel adopts this and keeps its own Escape key; every bubble
+ * capturing scroll that does not come from inside one of them. The modifier-list panel adopts the press alone (`closeOn: "press"`) and keeps its own Escape key; every bubble
  * reaches it through `useBubble`.
  */
-export function useBubbleClose(open: boolean, onClose: () => void, refs: readonly RefObject<HTMLElement | null>[]): void {
+export function useBubbleClose(
+  open: boolean,
+  onClose: () => void,
+  refs: readonly RefObject<HTMLElement | null>[],
+  /** `press` closes on an outside press alone: for a panel that stays put (`position: fixed`), which a resize or a scroll elsewhere (the game log following its newest line) leaves where it was. */
+  closeOn: "press" | "press-resize-scroll" = "press-resize-scroll",
+): void {
   useEffect(() => {
     if (!open) return;
     function close(): void {
@@ -65,6 +71,11 @@ export function useBubbleClose(open: boolean, onClose: () => void, refs: readonl
       close();
     }
     window.addEventListener("pointerdown", onPointer);
+    if (closeOn === "press") {
+      return () => {
+        window.removeEventListener("pointerdown", onPointer);
+      };
+    }
     // The bubble is placed once; a scroll or a resize would leave it behind, so it goes.
     window.addEventListener("resize", close);
     window.addEventListener("scroll", onScroll, true);
@@ -73,7 +84,7 @@ export function useBubbleClose(open: boolean, onClose: () => void, refs: readonl
       window.removeEventListener("resize", close);
       window.removeEventListener("scroll", onScroll, true);
     };
-  }, [open, onClose, refs]);
+  }, [open, onClose, refs, closeOn]);
 }
 
 export function useBubble<T extends HTMLElement>(): BubbleState<T> {

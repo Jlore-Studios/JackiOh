@@ -38,10 +38,10 @@ export function ModifierList({ view, opponentLabel }: ModifierListProps): ReactE
   const theirs = view.opponent.modifiers ?? [];
   const count = yours.length + theirs.length;
 
-  // The panel closes like every touch bubble (an outside press, a resize, a scroll) and,
-  // as before, on Escape and Back (BackLayer below, R2127000). It keeps its own panel: no placement
-  // style, no shared portal.
-  useBubbleClose(open, () => setOpen(false), [root, panel]);
+  // The panel closes on an outside press through the shared close and, as before, on Escape and Back
+  // (BackLayer below, R2127000). It is `position: fixed`, so a resize or a scroll elsewhere (the game log
+  // following its newest line) cannot leave it out of place and does not close it.
+  useBubbleClose(open, () => setOpen(false), [root, panel], "press");
 
   useEffect(() => {
     if (!open) return;

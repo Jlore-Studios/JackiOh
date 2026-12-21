@@ -71,24 +71,21 @@ describe("R169 the modifier list", () => {
   });
 });
 
-describe("#8623 the modifier list closes like every touch bubble", () => {
-  it("#8623 closes on a resize and on a scroll of the page, but a scroll inside its own panel keeps it open", () => {
+describe("#8623 the modifier list's shared close", () => {
+  it("#8623 closes on an outside press but a resize or a scroll elsewhere (the game log) leaves it open", () => {
     render(<ModifierList view={fullBoardView()} opponentLabel="AI" />);
     const chip = screen.getByTestId(modifierListTestid.chip);
 
     fireEvent.click(chip);
     fireEvent(window, new Event("resize"));
-    expect(screen.queryByTestId(modifierListTestid.panel)).toBeNull();
-
-    fireEvent.click(chip);
     fireEvent.scroll(document.body);
-    expect(screen.queryByTestId(modifierListTestid.panel)).toBeNull();
+    const log = document.body.appendChild(document.createElement("div"));
+    fireEvent.scroll(log);
+    expect(screen.getByTestId(modifierListTestid.panel), "the panel is fixed: nothing it could be left behind by").toBeInTheDocument();
 
-    fireEvent.click(chip);
-    const panel = screen.getByTestId(modifierListTestid.panel);
-    fireEvent.scroll(panel);
-    fireEvent.scroll(panel.firstElementChild ?? panel);
-    expect(screen.getByTestId(modifierListTestid.panel), "a long list scrolls in its own box").toBeInTheDocument();
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByTestId(modifierListTestid.panel)).toBeNull();
+    log.remove();
   });
 });
 
