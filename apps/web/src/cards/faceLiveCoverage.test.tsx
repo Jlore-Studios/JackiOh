@@ -420,6 +420,21 @@ const ROWS: Row[] = [
   },
   {
     source: "InPlay",
+    field: "stamped",
+    target: "h-jolt",
+    surface: "board",
+    strip: (view) => {
+      delete findCard(view, "h-jolt").stamped;
+    },
+    expectPresent: () => {
+      // R5865303: the stamped numbers word the face; unstamped it keeps its printed words.
+      const text = textOf(handRoot("h-jolt"), ".card-text", "stamped");
+      expect(text, "stamped").toContain("Costs (3).");
+      expect(text, "stamped").toContain("Deal 9 damage and heal your hero by 9.");
+    },
+  },
+  {
+    source: "InPlay",
     field: "spellDamage",
     target: "h-sd",
     surface: "board",
@@ -931,6 +946,14 @@ function maxedView(): PlayerView {
         card({ instanceId: "h-x", defId: "core-024", cost: 0, fixedX: 3, label: "FO" }),
         card({ instanceId: "h-pow", defId: "core-098", cost: 0, power: "burn", params: { shot: 8 } }),
         card({ instanceId: "h-sd", defId: "core-035", cost: 1, params: { damage: 3, discount: 1 }, spellDamage: 2 }),
+        // R5865303: a Second Jolt made with its numbers printed on it, as the engine's own test pins it.
+        card({
+          instanceId: "h-jolt",
+          defId: "vainglorious-062-1",
+          cost: 3,
+          fixedX: 3,
+          stamped: { cost: 3, damage: 9, heal: 9 },
+        }),
         card({ instanceId: "h-fuse", defId: fusedId, cost: 2, attack: 5, health: 5 }),
       ],
       units: [
