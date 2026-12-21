@@ -958,6 +958,10 @@ pub const CARD_STATS_MEMORY_BUDGET_BYTES: usize = 256 * 1024 * 1024;
 /// a 191 MiB peak before, 141 after.
 pub const PLAY_VERSIONS_MEMORY_BUDGET_BYTES: usize = 168 * 1024 * 1024;
 
+/// SPEC §11 R8340003: `tests/stats_memory_files.rs`' peak above the app. Measured when set: a 266 MiB peak
+/// before, 134 after.
+pub const STATS_FILES_MEMORY_BUDGET_BYTES: usize = 160 * 1024 * 1024;
+
 /// SPEC §11 R8053000: the kept windows' weight, as JSON bytes; they held about 1.5 times this when set.
 pub const CARD_STATS_KEPT_WINDOWS_BYTES: usize = 24 * 1024 * 1024;
 
