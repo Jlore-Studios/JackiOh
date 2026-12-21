@@ -1718,6 +1718,11 @@ pub struct EvalWeights {
     pub standing_unit_priced_once: bool,
     /// A backrow card the seat cannot read (on the enemy's side of the ledger).
     pub enemy_face_down: f64,
+    /// R8571000: what such a card adds to `enemy_face_down`, per crystal of the cost it shows, for each turn
+    /// of the seat's it has stood past the first (`evaluate::standing_face_down`, at most
+    /// `AI_STANDING_FACE_DOWN_TURNS`), so a line that reveals or removes a trap the seat has long played
+    /// around gains it back. 0 turns it off.
+    pub standing_face_down: f64,
     /// Per library card up to libraryComfort.
     pub library_card: f64,
     pub library_comfort: f64,
@@ -1753,6 +1758,9 @@ pub struct EvalWeights {
     /// R5353000: per play the seat's opponent's coming turn loses to Locks on its empty unit zones
     /// (`evaluate::locked_unit_plays`), in crystals, scaled by `next_turn_mana`. The seat's own side is never read.
     pub enemy_zone_lock: f64,
+    /// R7999000: per crystal a side's coming maxima stand above (signed) those its count alone gives while it
+    /// holds a max mana upkeep (VG #190's Payday Loan; `evaluate::upkeep_crystals`).
+    pub max_mana_upkeep: f64,
     /// R5413000: per crystal an infinite-mana card on a side's field will free it (its hand's cost above
     /// its maximum mana, `evaluate::infinite_mana_worth`), scaled by `next_turn_mana` and the card's
     /// nearness to waking.
@@ -2021,6 +2029,9 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     backrow_per_cost: 0.8,
     standing_unit_priced_once: true,
     enemy_face_down: 2.0,
+    // R8571000: set by the standing_traps scenes (three Mr. Vanillas against 30 health and a (4), 16 seeds):
+    // fresh, the AI swings on 8; four of its turns on it swung on 8 at 0, 12 at 2.0 and 15 at 3.0. Unscreened.
+    standing_face_down: 3.0,
     library_card: 0.1,
     library_comfort: 10.0,
     // R5455000 (issue #5455): 0.5, untuned; core #42 Selective Breeding, core #28 and FvH #114
@@ -2053,6 +2064,9 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // R5353000 (issue #5353): 2.0, about a two-crystal play, untuned (Meditative #98 Showdown, IA #125
     // Zone Lock, S #3 Meteor). Screen inconclusive (R4319000). 0 turns it off (GREEDY_EVAL).
     enemy_zone_lock: 2.0,
+    // R7999000: by reasoning, unscreened (#7999): a crystal of a coming turn's maximum at half the crystal
+    // `unspent_mana` prices, since a later turn's mana may find nothing to buy. 0 turns it off (GREEDY_EVAL).
+    max_mana_upkeep: 0.4,
     // R5413000 (issue #5413): 2.0, untuned (S+ #56 Impact Reactor); its scenes pass from 0.5 to at least
     // 4.0. Screen inconclusive (R4319000). 0 turns it off (GREEDY_EVAL).
     infinite_mana: 2.0,
@@ -2087,6 +2101,8 @@ const _: () = assert!(AI_LOCKED_PLAYS >= 1);
 pub const AI_INFINITE_MANA_MIN_FREED: f64 = 2.0;
 const _: () = assert!(AI_INFINITE_MANA_MIN_FREED >= 0.0);
 const _: () = assert!(AI_EVAL.infinite_mana >= 0.0);
+
+const _: () = assert!(AI_EVAL.max_mana_upkeep >= 0.0);
 const _: () = assert!(AI_EVAL.library_marks >= 0.0 && AI_EVAL.library_marks < 1.0);
 
 /// R7980000: the most hits a Unit counts surviving under its side's hit cap (`defense_items::capped_hits`):
@@ -2812,6 +2828,10 @@ pub const AI_TRIGGER_PROBE_DAMAGE: i32 = 1;
 /// and a spawn more per one in hand: about two such Field Spells.
 pub const AI_PLAY_TRIGGER_PROBE_NODES: usize = 8;
 
+/// R8571000: the most turns of the seat's an enemy face-down card's standing price counts
+/// (`AI_EVAL.standing_face_down` each, `evaluate::standing_face_down`). Untuned start.
+pub const AI_STANDING_FACE_DOWN_TURNS: i32 = 8;
+
 /// R7322000: the most nodes a decision's Trap reveal probes (`evaluate::trap_prices`) spend: about two
 /// Traps, one prompting. R7470000: the seat's own casts take what the other events leave.
 pub const AI_TRAP_PROBE_NODES: usize = 16;
@@ -2947,6 +2967,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     backrow_per_cost: 0.8,
     standing_unit_priced_once: false,
     enemy_face_down: 2.0,
+    standing_face_down: 0.0,
     library_card: 0.1,
     library_comfort: 10.0,
     library_marks: 0.0,
@@ -2959,6 +2980,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     enemy_hand_nerf: 0.0,
     random_targets: 0.0,
     enemy_zone_lock: 0.0,
+    max_mana_upkeep: 0.0,
     infinite_mana: 0.0,
     threat_per_damage: 0.4,
     lethal_threat: 150.0,
@@ -3614,6 +3636,7 @@ mod tests {
             backrow_per_cost,
             standing_unit_priced_once,
             enemy_face_down,
+            standing_face_down,
             library_card,
             library_comfort,
             library_marks,
@@ -3626,6 +3649,7 @@ mod tests {
             enemy_hand_nerf,
             random_targets,
             enemy_zone_lock,
+            max_mana_upkeep,
             infinite_mana,
             threat_per_damage,
             lethal_threat,
@@ -3721,6 +3745,7 @@ mod tests {
         assert_eq!(backrow_per_cost, 0.8, "backrow_per_cost");
         assert!(!standing_unit_priced_once, "standing_unit_priced_once");
         assert_eq!(enemy_face_down, 2.0, "enemy_face_down");
+        assert_eq!(standing_face_down, 0.0, "standing_face_down");
         assert_eq!(library_card, 0.1, "library_card");
         assert_eq!(library_comfort, 10.0, "library_comfort");
         assert_eq!(library_marks, 0.0, "library_marks");
@@ -3733,6 +3758,7 @@ mod tests {
         assert_eq!(enemy_hand_nerf, 0.0, "enemy_hand_nerf");
         assert_eq!(random_targets, 0.0, "random_targets");
         assert_eq!(enemy_zone_lock, 0.0, "enemy_zone_lock");
+        assert_eq!(max_mana_upkeep, 0.0, "max_mana_upkeep");
         assert_eq!(infinite_mana, 0.0, "infinite_mana");
         assert_eq!(threat_per_damage, 0.4, "threat_per_damage");
         assert_eq!(lethal_threat, 150.0, "lethal_threat");
