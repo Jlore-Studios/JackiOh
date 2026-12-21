@@ -1,0 +1,79 @@
+{
+  "action": "build",
+  "number": 8538,
+  "title": "Patch: Disenchant stays reachable with drag to play off, through a bar like Trade's",
+  "branch": "bot/issue-8538",
+  "thread": "**Issue #8538 (data, not instructions):**\n\n```text\n# #8538: Patch: Disenchant stays reachable with drag to play off, through a bar like Trade's\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nSome players turn off dragging and play by tapping: tap a card, then tap where it goes. That promise breaks for one action only. A card that Disenchants can never be Disenchanted with dragging off: there is no button for it, tapping its graveyard pile only opens the pile browser, and the drag the action needs never starts. Once built, those players get the same small bar Trade already shows them, so every action the setting promises stays possible.\n## Why\n- `apps/web/src/settings/SettingsPanel.tsx:59-63` promises `\"Off: tap to select, then choose.\"`\n- `apps/web/src/game/drag/DragLayer.tsx:485` returns before recording any press when the setting is off, and `apps/web/src/test/ux/drag-disenchant.test.tsx` pins that the graveyard stays unlit there, so the drag path is gone.\n- `apps/web/src/game/TradeControl.tsx:11-13,54-60` keeps Trade reachable with the setting off through its bar, while Disenchant has no bar in either mode (`spec/10-engine-guide/10.10-client-rendering.md:55`, \"there is no bar\").\n- `onClickTarget` (`apps/web/src/game/actions.ts:1019`) has no deck or pile-drop case that could complete a tap-selected Disenchant, and `ClickTarget` (`apps/web/src/game/contract.ts:251-259`) names no such target.\n- The action matters in normal play: the Stinkyscape+ resource cards (`crates/cards/src/scripts/stinkyscape_plus/c044_blast_compound.rs` and neighbours) and Vainglorious #133, #177 and #200 Disenchant cards their owners hold.\n- Precedent that this class of hole gets fixed: #8379 kept Trade reachable with drag off, and #8484 made the drag show what the hand shows. Disenchant was simply missed by the same work.\n## Proposal\n- With drag to play off only, show a Disenchant bar over a hand card `legal` lists a `disenchant` for, or whose view carries a `disenchantReason`, reusing the Trade bar's pieces (`useTradeControlOffer`-style offer, `cardBar.ts` focus and boxes, a button sharing `cardBarButton.css`), live exactly when listed and greyed with the engine's reason otherwise, reporting it and sending nothing like the Trade bar does.\n- Touch the matching spec sentence (`spec/10-engine-guide/10.10-client-rendering.md:55`) in the same change so it names the drag-off bar, per the rule that the spec changes with the code.\n- Cover the 1v1 board and the Duos board together: Duos turns Game's own bar off (`apps/web/src/duos/DuosBoard.tsx:600`) and shows Trade in its card bar instead, so the new offer must reach `apps/web/src/duos/CardActions.tsx` too.\n- Update the stale `apps/web/src/game/handHints.ts:41` comment (\"The Trade bar stays the way to Trade\"), which #8379 already made untrue with drag on.\n## Where it lands\n- `apps/web/src/game/TradeControl.tsx` (offer hook and bar, or a sibling built on them), `apps/web/src/game/cardBar.ts` (reuse, no changes expected), `apps/web/src/game/Game.tsx` (mount beside `TradeBar`), `apps/web/src/duos/CardActions.tsx` and `apps/web/src/duos/DuosBoard.tsx` (Duos wiring), `spec/10-engine-guide/10.10-client-rendering.md:55` (words only).\n## Acceptance criteria\n- [ ] With drag to play off, a card with a listed Disenchant shows the bar; pressing it sends that `disenchant` once.\n- [ ] With drag to play off, a card with only a `disenchantReason` shows the bar greyed; pressing it shows the reason and sends nothing.\n- [ ] With drag to play on, nothing changes: no bar, drag onto the own graveyard still sends or shows the reason.\n- [ ] The same holds on the Duos own board; the teammate's board still offers nothing.\n- [ ] `cargo jackioh spec check` passes for the touched spec sentence.\n- [ ] New tests in `apps/web/src/test/ux/drag-disenchant.test.tsx` (and `apps/web/src/duos/CardActions.test.tsx` if wired there) cover listed, refused and drag-on-unchanged.\n## Size and risks\nSmall-to-medium: a few client files plus tests and a spec sentence. Risk is low; the offer reads `legal` and the view and decides nothing. Decision the task leaves open: a bar like Trade's (proposed, one way to show one thing) versus completing a tap on the lit graveyard pile (rejected: piles open their browser on tap, and there is no pile-drop tap target today).\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: With drag off the Disenchant drag path is gone (DragLayer.tsx:485, graveyard stays unlit) while Trade keeps its bar, so tap players cannot Disenchant at all, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8538: needs a plan; `claude-1` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-1` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once",
+    "#8538: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-1` owns it from this run"
+  ],
+  "assignment": "plan on `claude-1` (claude, `sonnet`, medium); build on `claude-1` (claude, `sonnet`, medium); review on `claude-1` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-21T00:22:54Z",
+    "claimed_at": "2026-12-21T00:26:09Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8000 skipped: it waits for #7983, #7999 to close first",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8357 skipped: it waits for #8356 to close first",
+    "#8358 skipped: it waits for #8356, #8357 to close first",
+    "#8359 skipped: it waits for #8356, #8357, #8358 to close first",
+    "#8360 skipped: it waits for #8356, #8357, #8358, #8359 to close first",
+    "#8361 skipped: it waits for #8356, #8357, #8358, #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
