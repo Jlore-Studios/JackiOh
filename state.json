@@ -46933,9 +46933,11 @@
         "by": "`claude` (strong)",
         "sha": "0ecf9646a9180d18092fa9f38007da1e16254dda"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-21T07:23:45Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-21T07:43:33Z",
         "family": "claude",
@@ -46945,6 +46947,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8602/apps/web/src/game/TradeControl.tsx\"}\n- Bash: {\"command\": \"head -c 1500 .bot-notes.md; sed -n 50,80p apps/web/src/test/touchTitles.registry.ts\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/web/src/game/TradeControl.tsx'\\ns=open(p).read()\\na=s.index('export type TradeOffer = {')\\nb=s.index('/** The class the 1v1 bar wears')\\nnew='''/** What a card\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8602/apps/web/src && grep -n \\\"export function t\\\\b\\\\|export function t(\\\" -B3 -A12 i18n/i18n.ts | head -50; grep -n \\\"tradesLeftWord\\\" -A6 game/coun\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8602 && python3 - <<'EOF'\\np='apps/web/src/game/TradeControl.tsx'\\ns=open(p).read()\\ndef rep(a,b):\\n global s\\n assert a in s, a\\n s=s.replace(a,b)\\n\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/web/src/game/TradeControl.tsx'\\ns=open(p).read()\\ndef rep(a,b):\\n global s\\n assert a in s, a\\n s=s.replace(a,b)\\nrep('''function offerFor(\\n view: PlayerView,\u2026\n- said: Net \u22126. Now run the checks.\n- Bash: {\"command\": \"pnpm exec eslint apps/web/src/game/TradeControl.tsx apps/web/src/test/touchTitles.registry.ts 2>&1 | tail -20; pnpm --dir apps/web typecheck 2>&1 | tail -15\", \"timeout\": 600000}\n- Bash: {\"command\": \"pnpm --dir apps/web test src/game/TradeControl.test.tsx src/duos/CardActions.test.tsx src/game/cardBar src/test/touchTitles.test.ts 2>&1 | tail -30\", \"timeout\": 600000}\n- Bash: {\"command\": \"pnpm --dir apps/web typecheck 2>&1 | tail -8; ls apps/web/src/test/touchTitles*; git status --short\", \"timeout\": 600000}\n- Bash: {\"command\": \"grep -rl \\\"touchTitles.registry\\\" apps/web/src | head\"}\n- Bash: {\"command\": \"pnpm --dir apps/web exec vitest run src/game/touchTitles.test.ts src/duos 2>&1 | tail -12\", \"timeout\": 600000}\n- Bash: {\"command\": \"cat > .bot-notes.md.new <<'EOF'\\n## State\\nDone: TradeControl.tsx deduped (offerFor, useCardBarOffer, CardBarButton, thin wrappers); touchTitles registry count dropped. Tests, typecheck,\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one offer builder and one card-bar button carry Trade and Disenchant\"} --> `TradeControl.tsx` now builds its Trade and Disenchant offers with one function and draws both buttons with one component. Nothing a player sees should change. `TradeControl.test\u2026"
       },
+      "interruptions": 0,
       "issue": 8602,
       "kind": "review",
       "live": "reviewing",
