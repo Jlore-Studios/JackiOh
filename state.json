@@ -71630,13 +71630,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T23:07:37Z",
-        "number": 4646,
-        "title": "Patch: run-sim writes its per-run rows as machine-readable JSONL",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T22:57:18Z",
         "number": 4645,
         "title": "Patch: a fuzz rotation offers and answers draws",
@@ -73028,15 +73021,17 @@
         "title": "Patch: a card extracted in a dungeon run is never dealt back into that run by a pack, a shop or an event",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-21T01:47:55Z",
+        "number": 8551,
+        "reason": "Vainglorious never reaches gate decks: AI_DECK_GATED_SETS holds it alone (crates/ai/src/config.rs:3131) while the Duos gate deals every seat through build_ai_deck's gated default (crates/ai/src/duos.rs:1292-1300), so no matchup plays the 214 new cards",
+        "title": "Patch: re-measure the Duos gate's slowest-decision ceiling now Vainglorious ships in the AI's decks",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
-      {
-        "at": "2026-11-24T14:41:06Z",
-        "number": 4693,
-        "title": "Patch: a GIGA Unit with Crater locks all four of its spanned zones on arrival",
-        "why": "closed unbuilt by a person (completed)"
-      },
       {
         "at": "2026-11-24T09:18:26Z",
         "number": 4688,
@@ -74230,6 +74225,14 @@
         "number": 4190,
         "title": "Patch: a card extracted in a dungeon run is never dealt back into that run by a pack, a shop or an event",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-21T01:47:55Z",
+        "number": 8551,
+        "reason": "Vainglorious never reaches gate decks: AI_DECK_GATED_SETS holds it alone (crates/ai/src/config.rs:3131) while the Duos gate deals every seat through build_ai_deck's gated default (crates/ai/src/duos.rs:1292-1300), so no matchup plays the 214 new cards",
+        "salvage": "Re-run cargo jackioh gate --duos on main to confirm DUOS_GATE_MAX_DECISION_MS (crates/ai/src/config.rs:197) still has headroom after duos.rs's post-measurement changes, refreshing only the comment's date and numbers.",
+        "title": "Patch: re-measure the Duos gate's slowest-decision ceiling now Vainglorious ships in the AI's decks",
+        "why": "rejected by the judge"
       }
     ],
     "idle_since": null,
