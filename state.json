@@ -49224,6 +49224,13 @@
     "8665": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-21T13:52:56Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Rule 3 does not hold: it is one app (apps/admin worker), about 10 lines plus tests, with no engine, AI, cross-crate contract, migration or 40-file change."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
