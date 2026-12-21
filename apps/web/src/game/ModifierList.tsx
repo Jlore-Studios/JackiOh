@@ -12,6 +12,7 @@ import type { PlayerView } from "@jackioh/shared";
 import { Icon } from "../icons/Icon.tsx";
 import { formatNumber, t } from "../i18n/i18n.ts";
 import { activeModifiersWord } from "./countWords.ts";
+import { useBubbleClose } from "./useBubble.ts";
 import { BackLayer } from "../net/backLayers.ts";
 import "./modifierList.css";
 
@@ -37,21 +38,19 @@ export function ModifierList({ view, opponentLabel }: ModifierListProps): ReactE
   const theirs = view.opponent.modifiers ?? [];
   const count = yours.length + theirs.length;
 
+  // The panel closes on an outside press through the shared close and, as before, on Escape and Back
+  // (BackLayer below, R2127000). It is `position: fixed`, so a resize or a scroll elsewhere (the game log
+  // following its newest line) cannot leave it out of place and does not close it.
+  useBubbleClose(open, () => setOpen(false), [root, panel], "press");
+
   useEffect(() => {
     if (!open) return;
     function onKey(event: KeyboardEvent): void {
       if (event.key === "Escape") setOpen(false);
     }
-    function onPointer(event: PointerEvent): void {
-      if (!(event.target instanceof Node)) return;
-      if (root.current?.contains(event.target) === true || panel.current?.contains(event.target) === true) return;
-      setOpen(false);
-    }
     window.addEventListener("keydown", onKey);
-    window.addEventListener("pointerdown", onPointer);
     return () => {
       window.removeEventListener("keydown", onKey);
-      window.removeEventListener("pointerdown", onPointer);
     };
   }, [open]);
 
