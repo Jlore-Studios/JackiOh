@@ -5403,6 +5403,122 @@ fn readme_the_command_table_is_the_clis() {
     );
 }
 
+/// One top-level `Commands:` entry of `jackioh -h`: its command and its description, with
+/// wrapped continuation lines joined (#8494).
+fn top_level_entries(help: &str) -> Vec<(String, String)> {
+    let mut entries = Vec::new();
+    let mut section = "";
+    for line in help.lines() {
+        if !line.starts_with(' ') {
+            section = line;
+            continue;
+        }
+        if section != "Commands:" {
+            continue;
+        }
+        let trimmed = line.trim_start();
+        if line.len() - trimmed.len() == 2 {
+            let name = trimmed.split_whitespace().next().unwrap_or_default().to_string();
+            entries.push((name, trimmed.to_string()));
+        } else if let Some((_, text)) = entries.last_mut() {
+            text.push(' ');
+            text.push_str(trimmed);
+        }
+    }
+    entries
+}
+
+/// Each `<command> <word>` the help names: the word after `<command> `, leaving out placeholders.
+fn help_command_words(help: &str, command: &str) -> Vec<String> {
+    let prefix = format!("{command} ");
+    let mut words = Vec::new();
+    for chunk in help.split(&prefix).skip(1) {
+        let token = chunk.split_whitespace().next().unwrap_or_default();
+        if token.contains(['<', '>', '"', '\'']) {
+            continue;
+        }
+        let word = token.trim_matches(|c: char| !c.is_ascii_alphanumeric() && c != '-');
+        if is_command_word(word) && !words.iter().any(|known| known == word) {
+            words.push(word.to_string());
+        }
+    }
+    words.sort();
+    words
+}
+
+/// Every top-level line of `jackioh -h` names each of its subcommands as `<command> <subcommand>`,
+/// and `patches`' line names every word of `jackioh patches --help` (#8494).
+#[test]
+fn help_names_every_subcommand() {
+    let tree = cli_tree();
+    let top = &tree[&Vec::new()];
+    assert!(
+        !tree.is_empty() && top.subcommands.len() > 15,
+        "no CLI tree read off `jackioh -h`; clap's help format changed"
+    );
+    let out = Command::new(BIN).arg("-h").output().expect("jackioh runs");
+    assert!(
+        out.status.success(),
+        "jackioh -h: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let entries = top_level_entries(&String::from_utf8_lossy(&out.stdout));
+    assert!(
+        entries.len() > 15,
+        "only {} top-level entries read off `jackioh -h`; clap's help format changed",
+        entries.len()
+    );
+    let by_name: BTreeMap<&str, &str> = entries
+        .iter()
+        .map(|(name, text)| (name.as_str(), text.as_str()))
+        .collect();
+    for (path, command) in &tree {
+        if path.len() != 1 {
+            continue;
+        }
+        let name = path[0].as_str();
+        if HAND_PARSED.contains(&name) || command.subcommands.is_empty() {
+            continue;
+        }
+        let entry = by_name
+            .get(name)
+            .unwrap_or_else(|| panic!("`jackioh {name}` is in the CLI but has no top-level help line"));
+        for sub in &command.subcommands {
+            assert!(
+                entry.contains(&format!("{name} {sub}")),
+                "`jackioh -h`'s `{name}` line names no `{name} {sub}` (#8494)"
+            );
+        }
+    }
+    let entry = by_name.get("patches").expect("no `patches` top-level line");
+    let out = Command::new(BIN)
+        .args(["patches", "--help"])
+        .output()
+        .expect("jackioh runs");
+    assert!(
+        out.status.success(),
+        "jackioh patches --help: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let words = help_command_words(&String::from_utf8_lossy(&out.stdout), "patches");
+    assert!(
+        !words.is_empty(),
+        "no command words read off `jackioh patches --help`; its format changed"
+    );
+    for word in &words {
+        assert!(
+            entry.contains(&format!("patches {word}")),
+            "`jackioh -h`'s `patches` line names no `patches {word}` (#8494)"
+        );
+    }
+    for word in help_command_words(entry, "patches") {
+        assert!(
+            words.contains(&word),
+            "`jackioh -h`'s `patches` line names `patches {word}`, which `patches --help` does not"
+        );
+    }
+}
+
 #[test]
 fn readme_the_command_table_cites_existing_e2e_specs_that_use_the_command() {
     let readme = fs::read_to_string(repo().join("crates/tools/README.md")).expect("the tools README");
