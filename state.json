@@ -47185,6 +47185,13 @@
         "sha": "0ecf9646a9180d18092fa9f38007da1e16254dda",
         "tiers": {}
       }
+    },
+    "8610": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-21T07:11:53Z",
+      "issue": 8600,
+      "kind": "revise"
     }
   },
   "labels_synced": "8af3bafc6a14f9f3",
