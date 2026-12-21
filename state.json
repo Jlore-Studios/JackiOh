@@ -50547,9 +50547,11 @@
     "8691": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-21T15:27:44Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-21T16:41:39Z",
         "family": "muse",
@@ -50559,6 +50561,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- The workspace suite is still running in the background. I'll report once its result arrives \u2014 ending here to avoid polling it.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Duos-less WASM stubs answer their refusal test in the workspace build\"} -->\n- ## What changed\n- `crates/wasm/core/src/lib.rs` only, exactly as the issue proposed:\n- - The `duos_stubs` module gate widened from `#[cfg(not(feature = \"duos\"))]` to `#[cfg(any(test, not(feature = \"duos\")))]`, so the stubs compile in test builds even when `duos` is on.\n- - The `duos_stub_tests` module gate widened the same way, so the refusal test compiles and runs in the ordinary workspace test run.\n- - The refusal test's five assertions now call the stubs by module path (`duos_stubs::duos_create`, `duos_begin`, `duos_reduce`, `duos_legal_actions`, `duos_view_for`), since the feature-off `pub use` no longer routes to them when `duos` is on. Public re-exports, bodies, and everything `preview` are\u2026\n- ## How I tested it\n- - `cargo fmt --check` \u2014 clean (one assert needed joining to a single line first).\n- - `cargo test -p jackioh-wasm-core duos_bodies_answer_the_reason_without_the_duos_feature` (no features) \u2014 passes.\n- - `cargo test -p jackioh-wasm-core --features duos duos_bodies_answer_the_reason_without_the_duos_feature` \u2014 passes; this is the test that was previously compiled out, now running with `duos` on, which is the configuration the workspace build produces via the dev-dependency.\n- - `cargo test -p jackioh-wasm-core` \u2014 62 passed, 0 failed; with `--features duos` \u2014 64 passed, 0 failed.\n- - `cargo test -p jackioh-tools --test acceptance duos_` \u2014 7 passed (the #4542 hold is unmodified and still holds).\n- - `cargo clippy --workspace --all-targets -- -D warnings` \u2014 clean with both modules compiled under test.\n- - `cargo test --workspace` (the issue's first criterion verbatim): started but had not finished when the exec wait limit stopped it \u2014 the suite runs long and its output pipeline prints only at completion. The configuration it exercises for this crate (wasm-core with `duos` on) is already proven gre\u2026\n- ## Decisions the issue did not settle\n- - I kept both `cfg` lines on the test module (`#[cfg(test)]` plus the widened `#[cfg(any(test, not(feature = \"duos\")))]`) rather than deleting the now-redundant second line. Reason: the issue describes the change as reshaping two `cfg` attributes, and the redundant line keeps the module's gate shap\u2026\n- - No SPEC section and no ruling note, per the plan: the refusal strings carry no game rule.\n- A reviewer should look twice at the redundant double-`cfg` on `duos_stub_tests` \u2014 harmless, but the first thing someone will want to \"simplify.\"\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8677 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8677/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files\n- muse: stopping 1 background process still running after the run ended"
       },
+      "interruptions": 0,
       "issue": 8677,
       "kind": "review",
       "live": "reviewing",
