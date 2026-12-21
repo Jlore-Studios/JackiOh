@@ -73470,7 +73470,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8617": {
+        "at": "2026-12-21T08:50:19Z",
+        "why": "The 2026-12-19 sweep bans twelve cards on re-timed timeouts (training/history/sweep-2026-12-19.md first-failing games) already live in crates/ai/src/shadow_ban.rs:100, and AI_GATE_BUDGET equals AI_BUDGET (crates/ai/src/config.rs:77), so charging the slow probes follows precedent #8528."
+      }
+    },
     "auto_approved": [
       "2026-12-20T12:43:49Z",
       "2026-12-20T12:43:49Z",
