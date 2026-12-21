@@ -46079,9 +46079,10 @@
     "what": "revise #8564 on muse-2"
   },
   "last_sweep": {
-    "at": "2026-12-21T06:26:36Z",
+    "at": "2026-12-21T06:33:07Z",
     "notes": [
-      "#8564: `web (unit 6/6)`, `web` red in CI run 50739977211; its other early jobs have until 2026-12-21T06:27:35Z to report"
+      "could not sync `bot:needs-plan`: GET /repos/Jlore-Studios/JackiOh/issues?state=open&labels=bot%3Aneeds-plan&per_page=100&page=1: HTTP 304: ",
+      "runner gate: started 1 of 1 waiting run(s) (run 50744183078 on dependabot/cargo/rustls-0.23.46, 45 job(s)); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -46787,7 +46788,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-21T06:26:36Z",
+  "loop_tick": "2026-12-21T06:33:07Z",
   "machine_disk": {
     "issue": null,
     "reading": {
