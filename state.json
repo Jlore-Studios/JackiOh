@@ -44505,22 +44505,32 @@
       "verdict_rounds": 1,
       "votes": {
         "approvals": [
-          "claude"
+          "muse"
         ],
-        "builder": "claude",
-        "built_by": "claude-3",
+        "builder": "muse",
+        "built_by": "muse-4",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "apps/web/src/wire/generated/InPlay.ts",
+            "crates/shared/src/face/live.rs",
+            "crates/shared/src/face/types.rs"
+          ],
+          "from": "d1c2556600889ed015e1d9dbf568402ede053e59",
+          "main": "87c4e68bb323809d0e88e12d21f5acd1dd6bb044"
+        },
         "rejections": [],
         "reviews": [
           {
-            "family": "claude",
-            "provider": "claude-3",
-            "run": "50706534098",
-            "tier": "strong"
+            "family": "muse",
+            "provider": "muse-4",
+            "run": "50721212549",
+            "tier": "medium"
           }
         ],
-        "sha": "d1c2556600889ed015e1d9dbf568402ede053e59",
+        "sha": "7d3043165a0214f6ace3dda905627c33fb2d4309",
         "tiers": {
-          "claude": "strong"
+          "muse": "medium"
         }
       }
     },
