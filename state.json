@@ -48481,9 +48481,9 @@
       "provider": "claude-8",
       "queued_at": "2026-12-21T11:22:50Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "50791663995",
+      "run_id": "pending:fbfe20b9-1797853650",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-21T11:34:32Z",
+      "started_at": "2026-12-21T11:48:06Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -48665,9 +48665,9 @@
   },
   "labels_synced": "8af3bafc6a14f9f3",
   "last_run": {
-    "at": "2026-12-21T11:47:16Z",
+    "at": "2026-12-21T11:48:06Z",
     "url": "",
-    "what": "review #8647 on claude-1"
+    "what": "build #8645 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-21T11:28:02Z",
