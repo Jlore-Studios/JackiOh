@@ -43955,12 +43955,10 @@
           "provider": "claude-8",
           "tier": "strong"
         },
-        "at": "2026-12-21T05:14:13Z",
+        "at": "2026-12-21T07:50:30Z",
         "built_by": "claude-8",
         "by": "`claude` (strong)",
-        "carried_from": "40f88d025665bd1556968a35cd7396c39e324bdd",
-        "resolved_by": "`claude` (strong)",
-        "sha": "df6c8ce056eb5aa17d4f085406829bfb53c7ed9e"
+        "sha": "c727a2b7708422360ad60057960eba01be9649d8"
       },
       "died": 0,
       "difficulty": "hard",
