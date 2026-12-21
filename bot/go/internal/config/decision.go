@@ -18,7 +18,7 @@ func init() {
 }
 
 // LabelNeedsDecision is a question a person answers and the bot carries out (#2986, section 3;
-// #3009, section 1). Both bots share it, as `ready for merge`, beside `bot:blocked`. A hand-over
+// #3009, section 1). Both bots share it, beside `bot:blocked`. A hand-over
 // (`human required`) never carries it. It comes off, and its assignees are unassigned, when a
 // trusted person answers (`queue.SetStateLabel`), when the bot goes ahead on the default, and when
 // the item closes (`plan.SyncDecisions`).
