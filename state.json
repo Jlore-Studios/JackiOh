@@ -47067,6 +47067,7 @@
       "run_id": "50774260485",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 1340,
       "started_at": "2026-12-21T09:52:09Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -74525,9 +74526,33 @@
         "title": "Patch: a met Mighty condition always plays Mighty, and a Mighty choice says Mighty, not Radiant",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-1",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-1"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "30ee5ed9bb153be63e51abd4a8ad509f713814b6",
+        "issue": 8601,
+        "merged_at": "2026-12-21T10:55:01Z",
+        "n": 1340,
+        "pr": 8616,
+        "queued_at": "2026-12-21T10:55:01Z",
+        "sha": "f3c6bb30f7f808ad18f360c493eb8b14bdb5bbfe",
+        "status": "queued",
+        "title": "Patch: the board backdrop holds still while the effects director sheds loops",
+        "tries": 0
       }
     ],
-    "count": 1339
+    "count": 1340
   },
   "statistics": {
     "at": "2026-12-21T10:54:27Z"
