@@ -41686,7 +41686,7 @@
     "8474": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "ci_early": true,
       "ci_fixed_head": "ef6247eaf10cfccb153b473c19963bfd8312f940",
       "ci_fixes": 2,
@@ -41709,7 +41709,7 @@
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
-      "feedback_since": "2026-12-20T20:07:04Z",
+      "feedback_since": "2026-12-20T22:32:52Z",
       "forced": false,
       "handoff": {
         "at": "2026-12-20T21:42:21Z",
@@ -41753,7 +41753,7 @@
         "provider": "claude-4",
         "run": "50678308494"
       },
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-20T22:32:52Z",
       "stop_requested": false,
       "taken_asks": [],
