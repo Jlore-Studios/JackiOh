@@ -49079,9 +49079,11 @@
         "by": "`claude` (strong)",
         "sha": "3da6e24da2cb867c0b5815fc58ddd1f8eea2121c"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-21T12:04:19Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-21T12:50:57Z",
         "family": "claude",
@@ -49091,6 +49093,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null | head -40; git diff 92d10ce46b5c994c61d2c9c5249a67c2ef2c0c5c...HEAD\"}\n- said: The only red check is a 5 s timeout in the i18n scan test. I'll run it alone to see if my change caused it.\n- Bash: {\"command\": \"cd apps/web && grep -rn formatRunTime src; (time pnpm exec vitest run --project web src/i18n/i18n.test.ts src/dungeon/fight/RunTimer.test.tsx src/dungeon/elapsed.test.ts 2>&1 | tail -25)\u2026\n- Bash: {\"command\": \"cd apps/web && pnpm exec vitest run --project web src/i18n/i18n.test.ts --reporter=verbose 2>&1 | grep -E \\\"every sentence|Duration\\\"; pnpm exec eslint src/dungeon/fight src/dungeon/map/\u2026\n- Bash: {\"command\": \"pnpm exec vitest run --project web src/i18n/i18n.test.ts --reporter=verbose 2>&1 | grep -E \\\"every sentence|Duration\\\"; pnpm exec eslint src/dungeon/fight src/dungeon/map/RunOverScreen.t\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the dungeon run timer reads formatElapsedTime directly, dropping its alias\"} --> ## What changed The run clock's alias is gone, so `formatElapsedTime` in `apps/web/src/dungeon/elapsed.ts` is the only name. Nothing a player reads changes. - `apps/web/src\u2026"
       },
+      "interruptions": 0,
       "issue": 8650,
       "kind": "review",
       "live": "reviewing",
