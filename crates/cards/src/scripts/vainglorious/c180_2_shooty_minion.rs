@@ -19,32 +19,16 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use crate::testing::*;
-
-    fn credits_after_death(radiant: bool) -> (i32, i32) {
-        let mut s = scenario(json!({
-            "p1": { "hand": [HIT_JOB], "library": filler(4), "mana": 10 },
-            "p2": { "field": [{ "def": ID, "radiant": radiant }], "hand": [FILLER], "library": filler(4) },
-        }));
-        let minion = s.card(ID).clone();
-        s.play(HIT_JOB, pick::targets(pick::instance(&minion)));
-        (market_credits_of(s.state(), P2), market_credits_of(s.state(), P1))
-    }
-
-    fn credits(radiant: bool) -> i32 {
-        let def = card_def(ID);
-        let param = def.params.as_ref().and_then(|params| params.iter().find(|p| p.key == "credits")).expect("credits");
-        if radiant { param.radiant } else { param.base }
-    }
+    use crate::scripts::vainglorious::c180_1_stabby_minion::proof::*;
 
     #[test]
     fn r7776001_base_its_death_gains_its_controller_its_credits() {
-        assert_eq!(credits_after_death(false), (credits(false), 0));
+        assert_eq!(credits_after_death(ID, false), (credits_of(ID, false), 0));
     }
 
     #[test]
     fn r7776001_radiant_its_death_gains_twice_the_credits() {
-        assert_eq!(credits(true), 2 * credits(false));
-        assert_eq!(credits_after_death(true), (credits(true), 0));
+        assert_eq!(credits_of(ID, true), 2 * credits_of(ID, false));
+        assert_eq!(credits_after_death(ID, true), (credits_of(ID, true), 0));
     }
 }

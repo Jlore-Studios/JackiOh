@@ -1,0 +1,57 @@
+/* R8656000: the Almanac's Easter eggs dialog (EasterEggs.tsx), a dev account's list of the cards only a rule or a
+   rare roll brings into play. Portalled to the body under a tavern shell that draws no box of its own, as the Dev
+   tools' panel is (dev-panel.css). */
+
+.tavern.app-shell.easter-eggs-layer {
+  display: contents;
+}
+
+.dialog.easter-eggs {
+  align-items: stretch;
+  gap: var(--space-6);
+  box-sizing: border-box;
+  width: min(720px, 100%);
+  max-height: calc(100dvh - 48px);
+  padding: var(--space-8) var(--space-9) var(--space-9);
+  overflow-y: auto;
+  border: 1px solid var(--tavern-brass);
+  border-radius: var(--radius-lg);
+  background: var(--tavern-night);
+  text-align: start;
+}
+
+.easter-eggs__list {
+  display: grid;
+  gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.easter-egg {
+  display: grid;
+  gap: var(--space-3);
+  padding-block-end: var(--space-5);
+  border-block-end: 1px solid color-mix(in srgb, var(--tavern-brass) 40%, transparent);
+}
+
+.easter-egg__cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.easter-egg__how {
+  margin: 0;
+}
+
+.easter-egg__facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+}
+
+.easter-egg__facts dd {
+  margin: 0;
+}

@@ -1,5 +1,6 @@
-//! SPEC §8.15 S++ #40 Mencion Stronghold (R62, R5685002).
-//! Aura: your Units have its stance, changed each start of your turn.
+//! SPEC §8.15 S++ #40 Mencion Stronghold (R62, R5685002, R2476000, R8686001).
+//! Aura: your Units have its stance, changed each start of your turn. R8686001: the stance it holds shows as a
+//! check after its name in the list (R2476000).
 
 use indexmap::IndexSet;
 use jackioh_engine::prelude::*;
@@ -67,8 +68,20 @@ fn stance_aura() -> AuraHook {
     })
 }
 
+/// R8686001: a check after the stance it holds, as C+ #34 marks its chosen line.
+fn preview() -> PreviewHook {
+    condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
+        if ctx.zone != ConditionZone::Field {
+            return vec![];
+        }
+        let stance = ctx.self_.memory.get(STANCE).and_then(Value::as_str).unwrap_or(IMMUNE);
+        vec![PreviewValue { label: stance.to_string(), value: 1, display: Some("✓".to_string()), ids: None }]
+    })
+}
+
 fn stronghold(start_of_turn: Hook) -> Script {
     Script {
+        preview: Some(preview()),
         aura: Some(stance_aura()),
         start_of_turn: Some(start_of_turn),
         ..Script::default()
@@ -351,5 +364,29 @@ mod tests {
             KeywordKind::ImmuneToSpells
         ));
         assert!(stances(&s, P2).is_empty());
+    }
+
+    mod r8686001_shows_what_it_remembers {
+        use super::*;
+        fn board(def: Value) -> Scenario {
+            scenario(json!({
+                "seed": "remembered",
+                "p1": { "backrow": [def], "hand": [FILLER, FILLER], "library": crate::filler(4), "mana": 10 },
+                "p2": idle(),
+            }))
+        }
+
+        fn checked(stance: &str) -> Vec<(String, i32, Option<String>)> {
+            vec![(stance.to_string(), 1, Some("✓".to_string()))]
+        }
+
+        #[test]
+        fn r8686001_it_checks_the_stance_it_holds_immune_to_spells_before_any() {
+            let mut s = board(json!({ "def": super::super::ID, "faceUp": true }));
+            let id = s.card(super::super::ID).id.clone();
+            assert_eq!(crate::preview_seen(&s, P1, &id), checked(super::super::IMMUNE));
+            crate::remembering(&mut s, &id, super::super::STANCE, json!(super::super::EVASIVE));
+            assert_eq!(crate::preview_seen(&s, P2, &id), checked(super::super::EVASIVE));
+        }
     }
 }

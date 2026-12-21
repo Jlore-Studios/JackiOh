@@ -13,7 +13,8 @@ import type { Rect } from "./placement.ts";
 import "../../game/dialog.css";
 
 type InspectMode = "hover" | "sheet";
-type ActiveInspect = { readonly key: string; readonly mode: InspectMode; readonly anchor: Rect };
+/** `pinMs`: R8685000, a touch hold's preview, which turns into the sheet after that many ms more of the hold. */
+type ActiveInspect = { readonly key: string; readonly mode: InspectMode; readonly anchor: Rect; readonly pinMs?: number };
 
 let active: ActiveInspect | null = null;
 let detail: { readonly key: string; readonly close: () => void } | null = null;

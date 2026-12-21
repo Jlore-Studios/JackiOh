@@ -75,6 +75,7 @@ describe("R4747000 the keyword marks follow the face's fixed order", () => {
         keywords={faceKeywords}
         words={faceWords}
         join=", "
+        cost={{ text: "3", value: "3", tone: "base", alt: null }}
       />,
     );
     expect(kindsOf(document)).toEqual(["Can't Defend", "Flying", "Ranged"]);

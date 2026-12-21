@@ -3,10 +3,10 @@
 
 use serde_json::json;
 
-use crate::catalog::{def_id_by_index, roll_weighted};
+use crate::catalog::{def_id_by_index, roll_minion};
 use crate::config::{
     CHAOS_VAIN_CRIT, CHAOS_VAIN_DISENCHANT_WATCH_CAP, CHAOS_VAIN_HAND_CAP, CHAOS_VAIN_INFUSION_KEY,
-    CHAOS_VAIN_INFUSION_LEVEL, CHAOS_VAIN_LUCKY, CHAOS_VAIN_TRACE_COST, MINION_ODDS, UNIT_ZONES,
+    CHAOS_VAIN_INFUSION_LEVEL, CHAOS_VAIN_LUCKY, CHAOS_VAIN_TRACE_COST, UNIT_ZONES,
 };
 use crate::effects::summon::{SummonPlacement, summon_fresh};
 use crate::prelude::json_as;
@@ -102,7 +102,7 @@ fn build_minions() -> Effect {
             let slots = crate::zones::fill_board_zones(ctx.state, player);
             let lucky = crate::query::luck_of(&*ctx.sink.state, player);
             for slot in slots {
-                let def_id = roll_weighted(ctx.sink.rng, MINION_ODDS, lucky);
+                let def_id = roll_minion(ctx.sink.rng, lucky);
                 if def_id.is_empty() {
                     return;
                 }

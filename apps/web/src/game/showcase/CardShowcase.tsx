@@ -11,6 +11,7 @@ import {
   useContext,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -50,7 +51,7 @@ import {
   type ShowcaseKind,
 } from "./constants.ts";
 import { capQueue, chaosRollsIn, eventsSince, rollsIn, showcasePlays, type ShowcasePlay } from "./plan.ts";
-import { formatNumber, t } from "../../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
 import "./showcase.css";
 
 export type CardShowcaseProps = {
@@ -424,16 +425,32 @@ export default function CardShowcase({ view, queue }: CardShowcaseProps): ReactE
   const worn = wearer !== null && play !== null && play.player === wearer;
   const theirs = useTheirLoadout(play === null || worn ? null : play.player);
   const { cardBack } = useSeatDeckCosmetics(play?.player ?? null);
+  // A language change rebuilds the face, as CardFace's labels redraw (R711000).
+  const locale = useLocale();
   // SPEC §10.10: use the current face, or the paid-cost definition once it has left the view.
-  const face =
-    play === null || play.defId === null
-      ? null
-      : namedFace(lookup, view, {
-          defId: play.defId,
-          radiant: play.radiant,
-          ...(play.instanceId === undefined ? {} : { instanceId: play.instanceId }),
-          ...(play.costPaid === undefined ? {} : { cost: play.costPaid }),
-        });
+  // #8678: memoized on the play's named fields and the view: the hold timer's advance and the
+  // chaos/roll announcements re-render with the same view and build no face.
+  const playDefId = play?.defId ?? null;
+  const playRadiant = play?.radiant ?? false;
+  const playInstanceId = play?.instanceId;
+  const playCostPaid = play?.costPaid;
+  const face = useMemo(
+    () =>
+      playDefId === null
+        ? null
+        : namedFace(
+            lookup,
+            view,
+            {
+              defId: playDefId,
+              radiant: playRadiant,
+              ...(playInstanceId === undefined ? {} : { instanceId: playInstanceId }),
+              ...(playCostPaid === undefined ? {} : { cost: playCostPaid }),
+            },
+            locale,
+          ),
+    [lookup, view, playDefId, playRadiant, playInstanceId, playCostPaid, locale],
+  );
   const kind = play === null ? null : kindOf(play);
   const castBy = play?.castBy;
   // A lone trap gets no badge; a trap never gets the cast-on-draw ribbon.

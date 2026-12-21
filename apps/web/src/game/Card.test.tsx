@@ -28,6 +28,7 @@ import {
 } from "../cards/index.ts";
 import { GLOSSARY } from "../test/faceData.ts";
 import { TERM_HOVER_DELAY_MS } from "../cards/constants.ts";
+import { LONG_PRESS_MS } from "../cards/inspect/constants.ts";
 import { isFullArtCard } from "../cards/fullArt.ts";
 import { defaultLookOf, isFullBleed } from "../cards/versions.ts";
 import { KEYWORD_VISUALS } from "../cards/keywordVisuals.ts";
@@ -217,10 +218,10 @@ describe("B16: a face-down card is a back and nothing else", () => {
     fireEvent.pointerLeave(speciesist, { pointerType: "mouse" });
     expect(screen.queryByTestId(INSPECT_HOVER)).toBeNull();
 
-    // R2617000: the hold is the hover, open while the finger is down.
+    // R2617000: the hold is the hover, open while the finger is down, until R8685000's pin would turn it into the sheet.
     fireEvent.pointerDown(speciesist, { pointerType: "touch", clientX: 10, clientY: 10 });
     act(() => {
-      vi.advanceTimersByTime(PAST_ANY_INSPECT_DELAY_MS);
+      vi.advanceTimersByTime(LONG_PRESS_MS);
     });
     expect(screen.getByTestId(INSPECT_HOVER)).toBeInTheDocument();
     fireEvent.pointerUp(speciesist, { pointerType: "touch", clientX: 10, clientY: 10 });

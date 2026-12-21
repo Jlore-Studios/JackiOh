@@ -907,7 +907,9 @@ flag, threshold or ban. `cargo jackioh run-sim` sets `deckMarks` for a dungeon r
 well this AI can be expected to use it (SPEC §9.11): `AI_COMPETENCE.full` (100) less the points its
 complexity level takes (R5558000, `complexity_of`) and the points the worst of the shadow ban's verdicts
 takes (`sweep_standing`: `SHADOW_BAN`, else `SHADOW_UNBANNED`, else `SHADOW_WATCH`, else clear), every
-number in `AI_COMPETENCE` (`src/config.rs`). A vanilla unit is 100%; a definition with no level (a fused or
+number in `AI_COMPETENCE` (`src/config.rs`). A watched card whose row pass 2 cleared on every face and tier
+(`pass_2_cleared_everywhere`, reading the `PASS2_CLEARED` phrase `sweep_verdict` writes) takes
+`watched_cleared` (10), not `watched` (20), by `card_sweep_penalty` (R8631000). A vanilla unit is 100%; a definition with no level (a fused or
 crafted one) is `None`. It needs the catalog registered, reaches the client through the WebAssembly
 module's `ai_competence`, and nothing in the AI reads it, so it changes no decision and no deal; a sweep of
 record that rewrites the tables, or an edit that moves a script's level, moves it.

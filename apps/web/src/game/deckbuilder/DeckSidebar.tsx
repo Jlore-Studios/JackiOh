@@ -121,6 +121,10 @@ function DeckTile({ deckName, cardId, def, owned, conflict, issue, onRemove, onI
       onInspect(cardId);
     },
     keyHint: SHORTCUTS.inspect,
+    // R8685000: I on the hovered tile opens its detail, as it does from the focused tile.
+    onKeyInspect: def === undefined ? undefined : () => {
+      onInspect(cardId);
+    },
   });
   const problem = issue === undefined ? undefined : t(issue.message);
   const label =

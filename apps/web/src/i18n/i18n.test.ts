@@ -743,7 +743,7 @@ const KEEP_RAW: Readonly<Record<string, string>> = {
   number: '"Deck {number}", "Trio {number}" and "(copy {number})" number the deck, they count nothing (R711000)',
   seed: "a run's seed is an identifier the player copies back, not an amount (R711000)",
   season: '"Season {season}" names the season the server sent, as a string (R711000)',
-  time: '"Next quest in {time}", "Time: {time}" and "Disconnected … in {time}" own their digits through countdownWords, formatRunTime or formatClock (R711000, R439)',
+  time: '"Next quest in {time}", "Time: {time}" and "Disconnected … in {time}" own their digits through countdownWords, formatElapsedTime or formatClock (R711000, R439)',
   when: '"Last seen {when}" reads through agoWords, which owns its words (R711000)',
   date: '"{date} · Best level …" reads through formatDay, which owns its digits (R711000)',
 };

@@ -503,8 +503,8 @@ describe("#2876, #2932 phone portrait cards keep a card shape and the field keep
   const CORNER_PX = 4;
   /** The lanes that carry a badged unit in the specs of #3257: the first, a middle one and the last. */
   const BADGED_LANES = [1, 3, 5] as const;
-  /** A badge stack's items: the Activate control, the keyword marks and the "+n" (`FieldBadges.tsx`). */
-  const MARKS = ".activate-control, .keyword-icon, .cf-kw-more";
+  /** A badge stack's items: the Activate control, the keyword marks, the cost chip (#8557) and the "+n" (`FieldBadges.tsx`). */
+  const MARKS = ".activate-control, .keyword-icon, .field-cost, .cf-kw-more";
   /** B29's touch floor. */
   const TOUCH_PX = 44;
   /** How much of current `main`'s seat a plate may still be: #2932 asks for at least 20% off. */
@@ -1075,7 +1075,10 @@ describe("#2876, #2932 phone portrait cards keep a card shape and the field keep
           expect(stack.querySelector(".activate-control") !== null, `the control is there if and only if the unit has an ability ${at}`).to.eq(withActivate);
           const more = stack.querySelector<HTMLElement>(".cf-kw-more");
           const folded = more === null ? 0 : Number(/^\+(\d+)$/.exec(more.textContent ?? "")?.[1] ?? 0);
-          expect(stack.querySelectorAll(".keyword-icon").length + folded, `both marks are named or counted in the +n ${at}`).to.eq(2);
+          // #8557: a cost that does not stand as its chip leads the +n and is counted in it (the stack carries a cost here: it holds marks).
+          const costFolded = more !== null && stack.querySelector(".field-cost") === null;
+          expect(costFolded && !/^\(\d+\) Cost/.test(more.getAttribute("title") ?? ""), `a folded cost leads the +n ${at}`).to.eq(false);
+          expect(stack.querySelectorAll(".keyword-icon").length + folded - (costFolded ? 1 : 0), `both marks are named or counted in the +n ${at}`).to.eq(2);
           // The band above a turned card is about 4px at 390x664: no named mark fits there, so the +n must stand for them.
           if (size.height === 664) expect(more, `the +n stands for the marks that do not fit ${at}`).to.not.eq(null);
           const zoneBox = zone.getBoundingClientRect();
@@ -1111,6 +1114,55 @@ describe("#2876, #2932 phone portrait cards keep a card shape and the field keep
         // Lane 4's unit has only a Stack, which is no mark: no stack, and its cost stays.
         expect(unitZone(doc, 4).querySelector(":scope > .field-badges"), `lane 4 holds no marks at ${where}`).to.eq(null);
         expect(getComputedStyle(costOf(4)).visibility, `a cost with no marks over it stays at ${where}`).to.eq("visible");
+      });
+    });
+
+    it(`#8557 a marked unit's stack carries the cost its hidden gem would show, where it fits, at ${where}`, () => {
+      cy.viewport(size.width, size.height);
+      const base = badged("ATK");
+      // Lane 1: an Activate control alone; lane 3: the control and two keywords (as badged); lane 5: one keyword alone.
+      const units = base.you.units.map((each, index) =>
+        each === null
+          ? each
+          : index === 0
+            ? { ...each, keywords: [], activations: [PING] }
+            : index === 4
+              ? { ...each, keywords: [{ kind: "Rush" as const }], activations: [] }
+              : each,
+      );
+      cy.mount(
+        <div className="app-shell app-shell--wide">
+          <Game view={{ ...base, you: { ...base.you, units } }} legal={[]} onAction={() => undefined} />
+        </div>,
+      );
+      cy.get(FIELD_CARDS).should("have.length", FIELD_CARD_COUNT);
+      cy.document({ log: false }).should((doc) => {
+        const gemOf = (lane: number): HTMLElement => {
+          const gem = unitZone(doc, lane).querySelector<HTMLElement>(":scope > .card .cost-gem");
+          expect(gem, `lane ${lane}'s unit has a cost gem at ${where}`).to.not.eq(null);
+          return gem as HTMLElement;
+        };
+        const chipOf = (lane: number): HTMLElement | null => unitZone(doc, lane).querySelector<HTMLElement>(":scope > .field-badges .field-cost");
+        // A control or a mark and the chip under it fit above the name plate on every phone: the cost reads there, the gem steps aside.
+        for (const lane of [1, 5]) {
+          const chip = chipOf(lane);
+          expect(chip, `lane ${lane}'s stack carries its cost at ${where}`).to.not.eq(null);
+          expect(chip?.textContent, `lane ${lane}'s chip reads the gem's number at ${where}`).to.eq(gemOf(lane).textContent);
+          expect(getComputedStyle(gemOf(lane)).visibility, `lane ${lane}'s face shows no gem at ${where}`).to.eq("hidden");
+          expect(chip?.getBoundingClientRect().height ?? 0, `lane ${lane}'s chip is drawn at ${where}`).to.be.greaterThan(0);
+        }
+        // Lane 3's room may not hold the control, both marks and the chip: the chip then never pushes a mark out. It stands, or it
+        // leads the +n, or, with every mark named and no +n, it is left out.
+        const crowded = unitZone(doc, 3).querySelector<HTMLElement>(":scope > .field-badges");
+        expect(crowded, `lane 3 holds its stack at ${where}`).to.not.eq(null);
+        const more = crowded?.querySelector<HTMLElement>(".cf-kw-more") ?? null;
+        const named = crowded?.querySelectorAll(".keyword-icon").length ?? 0;
+        if (chipOf(3) !== null) expect(chipOf(3)?.textContent, `lane 3's chip reads the gem's number at ${where}`).to.eq(gemOf(3).textContent);
+        else if (more !== null) expect(more.getAttribute("title") ?? "", `lane 3's +n leads with the cost at ${where}`).to.match(/^\(\d+\) Cost/);
+        else expect(named, `lane 3 names both marks, so its cost is left out at ${where}`).to.eq(2);
+        // Lane 4 carries no mark: its gem stays on its face, and no stack carries the cost.
+        expect(unitZone(doc, 4).querySelector(".field-cost"), `lane 4 has no chip at ${where}`).to.eq(null);
+        expect(getComputedStyle(gemOf(4)).visibility, `lane 4's gem stays at ${where}`).to.eq("visible");
       });
     });
   }

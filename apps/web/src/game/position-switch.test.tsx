@@ -343,6 +343,26 @@ describe("#2932 a phone held upright draws field cards in a card shape that grow
     expect(cost).toContain("visibility: hidden;");
   });
 
+  it("#8557 the stack's cost chip is a fixed flex item and the face gem still steps aside", () => {
+    const phone = phoneBlock();
+    // The chip keeps its size as a mark does, in a rule of its own: the marks' rule and #3257's hide rule stay as they were.
+    const chip = /\.board \.field-badges \.field-cost\s*\{([\s\S]*?)\}/.exec(phone)?.[1] ?? "";
+    expect(chip).toContain("flex: none;");
+    // Sized as a mark by the keyword chips' own rule (cards.css), so the fold measures it as one; it wears the gem's mana blue.
+    expect(readSheet("src/cards/cards.css")).toMatch(/:is\(\.cf, \.field-badges\) \.keyword,\s*:is\(\.cf, \.field-badges\) \.cf-kw-more,\s*\.field-badges \.field-cost\s*\{/);
+    expect(chip).toContain("--kw: var(--mana);");
+    // It reads the gem's tones.
+    expect(phone).toMatch(/\.board \.field-badges \.field-cost\[data-tone="down"\]\s*\{[^}]*color: var\(--tone-green\);/);
+    expect(phone).toMatch(/\.board \.field-badges \.field-cost\[data-tone="up"\]\s*\{[^}]*color: var\(--tone-cost-red\);/);
+    // #3257's call stands: the gem steps aside under the control and the marks, and the chip is not one of what hides it.
+    const hide = /\.board \.zone:has\(>\s*\.field-badges :is\(([^)]*)\)\)\s*>\s*\.card \.cost-gem\s*\{([\s\S]*?)\}/.exec(phone);
+    expect(hide?.[1]).toBe(".activate-control, .keyword, .cf-kw-more");
+    expect(hide?.[2]).toContain("visibility: hidden;");
+    // No selector names the chip and the gem together (the comments aside).
+    const rules = phone.replace(/\/\*[\s\S]*?\*\//g, "");
+    expect(rules).not.toMatch(/\.field-cost[^{}]*\.cost-gem[^{}]*\{/);
+  });
+
   it("#3257 over a DEF card the stack stops above the turned card, so it covers no turned name, attack or health", () => {
     const phone = phoneBlock();
     const def = /\.board \.zone:has\(>\s*\.card\[data-position="DEF"\]\)\s*>\s*\.field-badges\s*\{([\s\S]*?)\}/.exec(phone)?.[1];
