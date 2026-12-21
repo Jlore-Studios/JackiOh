@@ -73828,6 +73828,10 @@
       "8624": {
         "at": "2026-12-21T09:28:39Z",
         "why": "Confirmed double live-face crossing (HandHints.tsx:36 plus Card.tsx:282 via Hand.tsx:210) with shipped hints in handHints.ts:43-66 ignoring the face, so reuse Card's face with a before/after crossing count and no memo churn."
+      },
+      "8625": {
+        "at": "2026-12-21T09:28:44Z",
+        "why": "Confirmed Game.tsx:1231 hardcodes Tap to skip while Space skips (Game.tsx:743-744, shortcuts.ts:22, R2785000), so show the shortcut's label except on touch-only per TOUCH_ONLY_QUERY."
       }
     },
     "auto_approved": [
