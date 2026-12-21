@@ -1066,6 +1066,16 @@ pub fn add_card_total(cards: &mut IndexMap<String, CardTotal>, card: String, tot
     }
 }
 
+/// SPEC §11 R8340001: `stats` without the parts only the Cards tab reads, as Postgres reads them, null.
+pub fn drop_cards_tab_parts(stats: &mut CardStats) {
+    stats.choices = Sparse::default();
+    for part in [&mut stats.swing, &mut stats.created_swing] {
+        let mut tally = part.take();
+        tally.made_acting = IndexMap::new();
+        *part = Sparse::from(tally);
+    }
+}
+
 /// R5368000: rolled versions' card totals by key, card by card: `card_rollups` (each in its play version's
 /// first, with drills) or `card_thin_tallies` (each version's breakdowns alone, `thin_stats`).
 pub type CardRowsByKey = IndexMap<TotalsKey, IndexMap<String, CardTotal>>;
@@ -1146,16 +1156,10 @@ pub fn totals_read(
             let Some((_, into)) = totals.cards.get_index_mut(at) else {
                 continue;
             };
-            // R8340001: dropped as Postgres reads them, null.
             let stats = || {
                 let mut stats = total.stats.clone();
                 if !query.cards.reads_cards_tab_parts() {
-                    stats.choices = Sparse::default();
-                    for part in [&mut stats.swing, &mut stats.created_swing] {
-                        let mut tally = part.take();
-                        tally.made_acting = IndexMap::new();
-                        *part = Sparse::from(tally);
-                    }
+                    drop_cards_tab_parts(&mut stats);
                 }
                 stats
             };
