@@ -156,8 +156,7 @@ Chrome and browser launches as found. The pin fetches the milestone index, then 
 `CFT_ATTEMPTS` (3) times each, `CFT_RETRY_DELAY_MS` (5 s) apart, each attempt cut off after
 `CFT_ATTEMPT_TIMEOUT_MS` (30 s); a pin that still cannot be set up stops the run at its start with the
 reason, since the broken Chrome would fail every spec of it (#5178).
-Drop 155 from the list now the runner image ships 156 and later, and 158 once the Cypress in
-`e2e/package.json` runs the smoke specs on it.
+Drop 158 from the list once the Cypress in `e2e/package.json` runs the smoke specs on it.
 
 Endpoints are overridable, so nothing in a spec has to change when a port moves:
 

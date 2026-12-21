@@ -69,19 +69,9 @@ fn as_their_main_phase(state: &GameState, player: PlayerId) -> Option<GameState>
 pub fn reveal_scouted(state: &mut GameState) {
     for player in crate::wire::PLAYER_IDS {
         let ids = scouted_ids(state, opponent_of(player));
-        if ids.is_empty() {
-            continue;
+        if !ids.is_empty() {
+            crate::revealed_hand::note_seen(state, player, ids.iter().map(String::as_str));
         }
-        let mut held = state.players[player]
-            .revealed_hand_cards
-            .take()
-            .unwrap_or_default();
-        for id in ids {
-            if !held.contains(&id) {
-                held.push(id);
-            }
-        }
-        state.players[player].revealed_hand_cards = Some(held);
     }
 }
 

@@ -10,7 +10,7 @@
 // job waiting for a reviewer holds no runner. This package is that reviewer.
 //
 // The order (the owner's of 2026-11-13): the merge queue's builds never wait and take their runners
-// first (the queue builds `max_entries_to_build`, 3, at once, infra/github.tf); staging's and
+// first (the queue builds `max_entries_to_build`, 3, at once, infra/github.json); staging's and
 // production's deploys and promotions (`Deploys`) never wait either; then their checks (super.yml,
 // and CI on a promotion's pull request into `_production`), at most `ReleaseJobs` at once; then
 // `main`'s CI; then pull requests': a ready one's, then a draft's, each the oldest first. Past the
@@ -28,7 +28,7 @@
 // so; the tick after reads again.
 //
 // ci.yml's `gate` job, after `changes`, names the environment (through the repository variable
-// CI_GATE_ENVIRONMENT, set in infra/github.tf) for a pull request's run and a push to `main` (but a
+// CI_GATE_ENVIRONMENT, set in infra/github.json) for a pull request's run and a push to `main` (but a
 // push whose commit a merge-queue build already passed, which does not wait, #6039), and its
 // name carries the run's size in jobs (`GateJob`); super.yml's first jobs name it for every run but
 // its schedule's. A person's dispatch of ci.yml never waits. The status loop runs a tick every
@@ -52,7 +52,7 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 )
 
-// Environment is the environment the runs wait in (infra/github.tf `ci_runners`).
+// Environment is the environment the runs wait in (infra/github.json `ci-runners`).
 var Environment = "ci-runners"
 
 // Reviewer is the environment's one required reviewer: only a process with its token approves.

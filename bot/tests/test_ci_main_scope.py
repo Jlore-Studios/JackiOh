@@ -57,10 +57,10 @@ ALWAYS_ON = sorted({name for name, _ in main_scope.ALWAYS} | {"db", "full"})
 
 class MainScopeTests(unittest.TestCase):
     def test_what_the_queue_ran_is_off_and_what_it_skipped_runs(self):
-        # 6a8b8d5b0's build (2026-11-09): the web, e2e, the Rust tools and infra ran; the rest did not.
-        built = queue(true=("web", "e2e", "rust_tools_wasm", "infra"))
+        # 6a8b8d5b0's build (2026-11-09): the web, e2e and the Rust tools ran; the rest did not.
+        built = queue(true=("web", "e2e", "rust_tools_wasm"))
         lines, why = main_scope.scope(EVERY, built, ["apps/web/src/App.tsx"])
-        for name in ("web", "web_promote", "e2e", "rust_tools_wasm", "infra"):
+        for name in ("web", "web_promote", "e2e", "rust_tools_wasm"):
             self.assertEqual(lines[name], "false", name)
         for name in ("clippy", "rust_engine", "rust_server", "db_sql", "db_store", "db_deploy", "db", "bot"):
             self.assertEqual(lines[name], "true", name)
@@ -295,10 +295,11 @@ class WorkflowTests(unittest.TestCase):
                       self.job("gate"))
 
     def test_the_checks_and_the_builds_run_on_their_own_lines(self):
-        # #6039: `jackioh_checks` turns the checks off, and infra's steps still find their job.
+        # #6039: `jackioh_checks` turns the checks off, and the job with them (#8591 took infra's
+        # terraform steps out of it).
         checks = self.job("rust-checks")
-        self.assertIn("if: ${{ needs.changes.outputs.full == 'true' && (needs.changes.outputs.jackioh_checks != 'false' "
-                      "|| needs.changes.outputs.infra == 'true') }}", checks)
+        self.assertIn("if: ${{ needs.changes.outputs.full == 'true' && needs.changes.outputs.jackioh_checks != 'false' }}",
+                      checks)
         for step in ("catalog check", "patches check", "spec check", "fuzz --seeds 200"):
             before = checks[:checks.index(f"jackioh {step}")]
             self.assertIn("needs.changes.outputs.jackioh_checks != 'false'", before[before.rindex("\n      - "):], step)
@@ -308,7 +309,8 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("key: jackioh-main-${{ github.sha }}", build)
         self.assertIn("jackioh_build", [name for name, _ in main_scope.ALWAYS])
         summary = self.job("rust")
-        self.assertIn('if [ "$CHECKS_SCOPE" = false ] && [ "$INFRA" != true ]; then', summary)
+        self.assertIn('if [ "$CHECKS_SCOPE" = false ]; then', summary)
+        self.assertNotIn("INFRA", summary)
 
     def test_the_changes_job_may_read_runs(self):
         job = self.text[self.text.index("  changes:\n"):]

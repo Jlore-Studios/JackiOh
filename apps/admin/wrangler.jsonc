@@ -1,7 +1,7 @@
 // The dev dashboard on Cloudflare Workers (#3074, apps/admin/README.md), one Worker per environment.
 // The top level is production: `jackioh-admin`, at admin.jackioh.com. `env.staging` is staging:
 // `jackioh-admin-staging`, at admin-staging.jackioh.com. Both hostnames, and the Cloudflare Access
-// application in front of each, are infra/cloudflare.tf's, not this file's: no route or custom domain here.
+// application in front of each, are infra/cloudflare.json's, not this file's: no route or custom domain here.
 //
 // Each serves apps/admin/dist as static assets, which no Worker code runs for, and sends `/api/*`
 // (`run_worker_first`) to worker/index.ts, which hands the dashboard's own routes to the site's Worker of

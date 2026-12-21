@@ -84,7 +84,7 @@ env:
   # The Cloudflare account both Workers live in, as promote-production.yml has it: an identifier, not
   # a secret.
   CLOUDFLARE_ACCOUNT_ID: 3c0495fcdd2622a08e1a91b8de248b46
-  # Staging's address, behind Cloudflare Access (infra/cloudflare.tf).
+  # Staging's address, behind Cloudflare Access (infra/cloudflare.json).
   SITE: https://staging.jackioh.com
   # How long the live check waits for the server to report the deployed commit, as production's.
   LIVE_SECONDS: "900"
@@ -297,7 +297,7 @@ jobs:
         run: |
           set -euo pipefail
           if ! curl -sS --max-time 60 "${DEV_TOTALS_URL}stamp.json" | jq -e '.generation | numbers' > /dev/null; then
-            echo "::error::${DEV_TOTALS_URL}stamp.json did not answer with the files' stamp to a request with no sign-in, so the server cannot read its statistics files (R8150006). Behind Access, /stats/dev/ needs the bypass application of infra/cloudflare.tf."
+            echo "::error::${DEV_TOTALS_URL}stamp.json did not answer with the files' stamp to a request with no sign-in, so the server cannot read its statistics files (R8150006). Behind Access, /stats/dev/ needs the bypass application of infra/cloudflare.json."
             exit 1
           fi
 
@@ -314,7 +314,7 @@ jobs:
 
       # R3074000: the dev dashboard (apps/admin), a Worker of its own that binds this one, so it goes
       # after the site's. Its address, admin-staging.jackioh.com, and the Access application in front
-      # of it are infra/cloudflare.tf's; until they are applied the Worker serves nothing. A commit
+      # of it are infra/cloudflare.json's; until they are applied the Worker serves nothing. A commit
       # from before the dashboard has no apps/admin, so it deploys none, as promote-production.yml's
       # step does (deploy-staging run 41938332424 failed on one with ENOENT).
       - name: build and deploy the dev dashboard
