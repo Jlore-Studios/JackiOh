@@ -992,7 +992,8 @@ function typeBlock(source: string, typeName: string): string {
   const text = readFileSync(join(HERE, source), "utf8");
   const match = new RegExp(`export type ${typeName} = \\{([\\s\\S]*?)\\};`, "").exec(text);
   if (match?.[1] === undefined) throw new Error(`no ${typeName} in ${source}`);
-  return match[1];
+  // Comments name rulings with colons (`R1301: ...`), which would scan as fields.
+  return match[1].replace(/\/\*[\s\S]*?\*\//g, "");
 }
 
 /**
@@ -1031,9 +1032,6 @@ function fieldsOf(source: Source): string[] {
     .sort();
 }
 
-/** `FaceSource`'s live inputs the map keys on: definition identity (`def`, `name`, `type`) is not live. */
-const FACE_SOURCE_LIVE = ["chinese", "fixedX", "inPlay", "live", "liveCost", "liveEmbiggenCost", "radiant", "tags"].sort();
-
 beforeEach(() => {
   vi.useFakeTimers();
   writeCardSettings({ fullArt: false });
@@ -1057,10 +1055,15 @@ afterEach(() => {
 
 describe("face live coverage: the map is total over the live inputs", () => {
   it("every FaceSource live input has a map row", () => {
-    for (const field of FACE_SOURCE_LIVE) {
-      expect(readFileSync(join(HERE, "../wire/generated/FaceSource.ts"), "utf8"), field).toContain(field);
-    }
-    expect(fieldsOf("FaceSource")).toEqual(FACE_SOURCE_LIVE);
+    // Definition identity is not live: the catalog's, else the view's match-made ones, else the id.
+    const identity = ["def", "defId", "name", "type"];
+    const live = [
+      ...optionalFields("../wire/generated/FaceSource.ts", "FaceSource"),
+      ...requiredFields("../wire/generated/FaceSource.ts", "FaceSource"),
+    ]
+      .filter((field) => !identity.includes(field))
+      .sort();
+    expect(fieldsOf("FaceSource")).toEqual(live);
   });
 
   it("every optional field of InPlay has a map row", () => {
@@ -1123,6 +1126,20 @@ describe("face live coverage: the same fields render on every §10.10 surface", 
     const veiled = cardRoot("b-unrev");
     expect(veiled.getAttribute("data-unrevealed"), "unrevealed veil").toBe("true");
     expect(veiled.textContent, "unrevealed tag").toContain("Face down");
+  });
+
+  it("the match-made fused card in hand renders its fused name, falling back to its id without the view's definitions", () => {
+    const view = maxedView();
+    const fusedId = findCard(view, "h-fuse").defId;
+    renderBoard(view);
+    const root = handRoot("h-fuse");
+    expect(textOf(root, ".card-name", "fused name")).toBe("Tempo Timmy + Corpse Eater");
+    expect(root.textContent, "fused id").not.toContain(fusedId);
+    cleanup();
+    const { defs: _defs, ...bare } = view;
+    renderBoard(bare);
+    // Without the view's match-made definitions the same card has only its id to draw.
+    expect(textOf(handRoot("h-fuse"), ".card-name", "fused fallback")).toBe(fusedId);
   });
 
   it("a mulligan prompt option draws the maxed hand card's live face", () => {
