@@ -49741,7 +49741,8 @@
     "8674": {
       "owner": "muse-3",
       "owner_since": "2026-12-21T15:21:49Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8675": {
       "owner": "muse-3",
@@ -76178,13 +76179,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-25T02:04:29Z",
-        "number": 4829,
-        "title": "Patch: the C module's tests preview a set that has not shipped, pinning the accept and refusal paths",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-25T02:18:47Z",
         "number": 4819,
         "title": "Patch: a 1v1 replay's viewer offers Download JSON for the game's own replays, as its list rows and the Duos viewer already do",
@@ -77577,6 +77571,13 @@
         "title": "Patch: the fuzz holds I14 branches to the hole and void standing checks",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-21T15:22:03Z",
+        "number": 8674,
+        "title": "Patch: the Minion summoners share one roll helper",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
