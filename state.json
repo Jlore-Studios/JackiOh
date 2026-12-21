@@ -45356,15 +45356,6 @@
       "failures": 0,
       "feedback_since": "2026-12-21T06:35:15Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-21T07:05:01Z",
-        "family": "muse",
-        "kind": "work",
-        "notes": "## State\n\nCI revision of PR #8564 (`bot/issue-8558`): CI failed only on\n`every optional field of InPlay has a map row` \u2014 `main`'s merge added\n`InPlay.stamped` (R5865303, from #8547 Second Jolt) and the map had no row.\nFixed by adding a `stamped` row plus an `h-jolt` fixture card (stamped Second\nJolt, `vainglorious-062-1`, numbers 3/9/9 as the engine test pins them).\nFull file green: 112/112. Typecheck, eslint, `cargo fmt --check`,\n`cargo jackioh spec check` (4005 rulings) all clean. Only\n`apps/web/src/cards/faceLiveCoverage.test.tsx` changed (+23). No extra\nworktrees were ever created.\n\n## Log\n\n- Reproduced the failing totality test locally after `scripts/build-wasm.sh`.\n- Added the `h-jolt` fixture card and the `InPlay.stamped` row; full file passes.\n- Proof done: vitest file (112), typecheck, eslint, fmt, spec check.\n",
-        "provider": "muse-2",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a test holds every live number and word the view gives a face to its rendering, on every board surface\"} -->\n- CI failed on one test: the merge brought in `InPlay.stamped` (Second Jolt's stamped numbers, R5865303 from #8547) and the map had no row for it. I reproduced the failure locally, then added the missing row.\n- - Added an `h-jolt` fixture card (a Second Jolt stamped 3/9/9, mirroring the engine test's own setup) and an `InPlay.stamped` row asserting the face words `Costs (3). Deal 9 damage and heal your hero by 9.` Unstamped, the card keeps its printed words, so the row is load-bearing through its assertio\u2026\n- - No production, spec, or ruling changes; the cited ruling is #8547's own.\n- Proof: the full file passes 112/112, `pnpm typecheck` and `eslint` are clean, `cargo fmt --check` is clean, and `cargo jackioh spec check` passes (4005 rulings). Clippy and cargo tests have nothing to read \u2014 the diff is one web test file (+23 lines). No extra worktrees were created.\n- Decisions the task left open: none beyond the fix itself \u2014 I placed the row between `params` and `spellDamage` to mirror the type's declaration order, and kept the fixture non-Radiant so the row asserts the plain stamped wording rather than the doubled Radiant one.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8564 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8564/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
-      },
       "interruptions": 0,
       "issue": 8558,
       "kind": "review",
