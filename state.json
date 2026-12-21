@@ -74926,7 +74926,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8641": {
+        "at": "2026-12-21T11:06:29Z",
+        "why": "Confirmed the duplicated death-credits tests in c180_1 (c180_1_stabby_minion.rs:24-49), identical in c180_2/c180_3, with c180_4 sharing the shape beside aura tests, and the Roll Lock shared-proof precedent in c163_roll_lock_top.rs:75."
+      }
+    },
     "auto_approved": [
       "2026-12-20T12:43:49Z",
       "2026-12-20T12:43:49Z",
