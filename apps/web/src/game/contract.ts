@@ -142,6 +142,8 @@ export const testid = {
    */
   trade: (instanceId: string): string => `trade-${instanceId}`,
   tradeBar: "trade-bar",
+  /** R8538000: the Disenchant control on the viewer's own Disenchant hand card, in the same bar or the Duos card bar. */
+  disenchant: (instanceId: string): string => `disenchant-${instanceId}`,
   /** R1853003: the Marketplace's toggle (Marketplace.tsx), and the panel it opens. */
   marketplace: "marketplace-button",
   marketplacePanel: "marketplace-panel",
