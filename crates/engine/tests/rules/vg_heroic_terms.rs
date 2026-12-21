@@ -4,7 +4,7 @@
 use jackioh_engine::effects;
 use jackioh_engine::heroic::{
     HeroicMemory, MIGHTY, granted_by, has_option, heroic_modes, heroic_option_effects, keywords_by_option,
-    spells,
+    optional_mighty, spells,
 };
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -584,6 +584,173 @@ mod r5865401_mighty_unlocks {
             })
             .collect();
         assert_eq!(spelled, vec![(false, false), (true, true)]);
+    }
+}
+
+mod r8513000_forced_mighty {
+    use super::*;
+
+    /// The refusal of a normal play once the Mighty play is the only one.
+    const FORCED: &str = "is played Mighty now";
+
+    /// `listed`, one of each (a play is listed once per zone).
+    fn kinds(s: &Scenario, id: &str) -> Vec<(bool, Vec<String>, usize)> {
+        let mut out: Vec<(bool, Vec<String>, usize)> = Vec::new();
+        for play in listed(s, id) {
+            if !out.contains(&play) {
+                out.push(play);
+            }
+        }
+        out
+    }
+
+    /// Only the Mighty play listed.
+    fn only_mighty(s: &Scenario, id: &str) -> bool {
+        kinds(s, id) == vec![(true, vec![MIGHTY.to_string()], 0)]
+    }
+
+    /// Both a normal and a Mighty play listed.
+    fn both_plays(s: &Scenario, id: &str) -> bool {
+        let plays = listed(s, id);
+        plays.iter().any(|(mighty, _, _)| *mighty) && plays.iter().any(|(mighty, _, _)| !*mighty)
+    }
+
+    /// A normal play declaring one option is refused, `embiggen` false or omitted.
+    fn refuses_normal(s: &mut Scenario, id: &str) {
+        s.expect_refused_with(|s| s.play(id, json!({ "modes": ["two"] })), FORCED);
+        s.expect_refused_with(
+            |s| s.play(id, json!({ "embiggen": false, "modes": ["two"] })),
+            FORCED,
+        );
+    }
+
+    /// `id` in P1's hand marked Mighty (`forced` as given) with both prices (0), as Call to Chaos's entry 1.
+    fn mark(s: &mut Scenario, id: &str, forced: bool) {
+        let card = find_instance_mut(s.state_mut(), id).expect("in hand");
+        card.heroic = Some(HeroicMemory {
+            mighty: Some(true),
+            forced: forced.then_some(true),
+            ..HeroicMemory::default()
+        });
+        card.cost_override = Some(0);
+        card.embiggen_cost_override = Some(0);
+    }
+
+    #[test]
+    fn r8513000_met_unlucky_and_letters_terms_list_only_the_mighty_play() {
+        let mut s = board(
+            "r8513000-unlucky",
+            "p1",
+            json!({ "hand": [GAMBLER, TAILS, TAILS] }),
+            json!({}),
+        );
+        let id = in_hand(&s, P1, GAMBLER);
+        let normal: Vec<(bool, Vec<String>, usize)> = OPTIONS
+            .iter()
+            .map(|option| (false, vec![option.to_string()], 0))
+            .collect();
+        assert_eq!(kinds(&s, &id), normal, "shut: the normal plays alone, as before");
+        play_of(&mut s, P1, TAILS);
+        play_of(&mut s, P1, TAILS);
+        assert!(only_mighty(&s, &id), "met: {:?}", kinds(&s, &id));
+        refuses_normal(&mut s, &id);
+        s.play(id.as_str(), json!({ "embiggen": true, "modes": [MIGHTY] }));
+        assert_eq!(hits(&s), every_hit());
+        assert_eq!(s.state().players[P1].mana.current, MANA - PRICE);
+
+        let mut s = board(
+            "r8513000-letters",
+            "p1",
+            json!({ "hand": [SPELLER, MOUSE] }),
+            json!({}),
+        );
+        let id = in_hand(&s, P1, SPELLER);
+        assert_eq!(kinds(&s, &id), normal);
+        play_of(&mut s, P1, MOUSE);
+        assert!(only_mighty(&s, &id), "spelled: {:?}", kinds(&s, &id));
+        refuses_normal(&mut s, &id);
+        s.play(id.as_str(), json!({ "embiggen": true, "modes": [MIGHTY] }));
+        assert_eq!(hits(&s), every_hit());
+    }
+
+    #[test]
+    fn r8513000_a_forced_mark_asking_no_premium_lists_only_the_mighty_play() {
+        let mut s = board(
+            "r8513000-mark",
+            "p1",
+            json!({ "hand": [GRANTER, GAMBLER] }),
+            json!({}),
+        );
+        for def_id in [GRANTER, GAMBLER] {
+            let id = in_hand(&s, P1, def_id);
+            mark(&mut s, &id, true);
+            assert!(only_mighty(&s, &id), "{def_id}: {:?}", kinds(&s, &id));
+            refuses_normal(&mut s, &id);
+        }
+        let id = in_hand(&s, P1, GRANTER);
+        s.play(id.as_str(), json!({ "embiggen": true, "modes": [MIGHTY] }));
+        assert_eq!(s.state().players[P1].mana.current, MANA, "both prices (0)");
+        assert_eq!(hits(&s), vec![BLAST]);
+    }
+
+    #[test]
+    fn r8513000_a_mark_without_forced_keeps_the_choice() {
+        let mut s = board("r8513000-unforced", "p1", json!({ "hand": [GRANTER] }), json!({}));
+        let id = in_hand(&s, P1, GRANTER);
+        mark(&mut s, &id, false);
+        assert!(both_plays(&s, &id), "{:?}", listed(&s, &id));
+        s.play(id.as_str(), json!({ "modes": ["blast"] }));
+        assert_eq!(hits(&s), vec![BLAST]);
+    }
+
+    #[test]
+    fn r8513000_tribute_discard_and_mana_premiums_still_offer_both_plays() {
+        let mut s = board(
+            "r8513000-premiums",
+            "p1",
+            json!({ "hand": [TRIBUTER, DISCARDER, GRANTER, FODDER], "field": [FODDER, FODDER, FODDER] }),
+            json!({}),
+        );
+        for def_id in [TRIBUTER, DISCARDER, GRANTER] {
+            let id = in_hand(&s, P1, def_id);
+            assert!(both_plays(&s, &id), "{def_id}: {:?}", listed(&s, &id));
+        }
+        // A forced mark leaves a Tribute or a discarded hand a premium all the same.
+        for def_id in [TRIBUTER, DISCARDER] {
+            let id = in_hand(&s, P1, def_id);
+            mark(&mut s, &id, true);
+            assert!(both_plays(&s, &id), "marked {def_id}: {:?}", listed(&s, &id));
+        }
+        let id = in_hand(&s, P1, DISCARDER);
+        s.play(id.as_str(), json!({ "modes": ["two"] }));
+        assert_eq!(hits(&s), vec![option_hit("two")]);
+    }
+
+    /// R767000: the scripts kept for the versions before #8513 mark their terms `optional`, so met terms
+    /// only open the Mighty play there.
+    #[test]
+    fn r8513000_the_kept_scripts_flag_keeps_the_choice() {
+        let mut s = board(
+            "r8513000-kept",
+            "p1",
+            json!({ "hand": [GAMBLER, TAILS, TAILS] }),
+            json!({}),
+        );
+        let mut scripts: IndexMap<String, CardScripts> = registered_scripts().clone();
+        scripts.insert(
+            GAMBLER.into(),
+            optional_mighty(faces(
+                json!({ "unlucky": UNLUCKY_NEED }),
+                json!({ "unlucky": RADIANT_UNLUCKY_NEED }),
+            )),
+        );
+        register_scripts(scripts);
+        let id = in_hand(&s, P1, GAMBLER);
+        play_of(&mut s, P1, TAILS);
+        play_of(&mut s, P1, TAILS);
+        assert!(both_plays(&s, &id), "{:?}", listed(&s, &id));
+        s.play(id.as_str(), json!({ "modes": ["two"] }));
+        assert_eq!(hits(&s), vec![option_hit("two")]);
     }
 }
 

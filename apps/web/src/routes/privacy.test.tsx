@@ -85,10 +85,13 @@ afterEach(() => {
   document.head.querySelector('link[rel="canonical"]')?.remove();
 });
 
+/** The line a page keeps until the owner approves its text (docs/compliance.md). */
+const DRAFT_LINE = "// DRAFT — needs owner and legal review";
+
 describe("the privacy policy", () => {
-  it("opens as a draft for the owner: its first source line says so", () => {
+  it("is no longer a draft: the owner approved it, so no source line says so", () => {
     const source = readFileSync(join(HERE, "privacy.tsx"), "utf8");
-    expect(source.split("\n")[0]).toBe("// DRAFT — needs owner and legal review");
+    expect(source).not.toContain(DRAFT_LINE);
   });
 
   it("shows the date it was last updated", () => {
@@ -230,11 +233,9 @@ describe("the legal pages", () => {
     expect(screen.queryByRole("region", { name: "Ranked play" })).toBeNull();
   });
 
-  it("open as drafts for the owner: their first source lines say so", () => {
-    for (const file of ["terms.tsx", "copyright.tsx"]) {
-      const source = readFileSync(join(HERE, file), "utf8");
-      expect(source.split("\n")[0], file).toBe("// DRAFT — needs owner and legal review");
-    }
+  it("are drafts only where the owner has not approved them: /copyright is, /terms is not", () => {
+    expect(readFileSync(join(HERE, "copyright.tsx"), "utf8").split("\n")[0]).toBe(DRAFT_LINE);
+    expect(readFileSync(join(HERE, "terms.tsx"), "utf8")).not.toContain(DRAFT_LINE);
   });
 
   it("are in the sitemap", () => {

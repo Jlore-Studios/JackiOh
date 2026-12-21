@@ -444,7 +444,8 @@ time. A deck riffles once per action, after its last `shuffledIn` or `traded` (`
 their hand into it. The opening hand (a game whose first view is in the mulligan phase, `game/opening.ts`) is
 dealt a card at a time from the deck, `DEAL_STAGGER_MS` apart, the opponent's as backs; a tap ends it and goes
 on to what it was on. The fan springs where it reflows on `translate` (`game/handSpring.ts`,
-`--ease-overshoot`), and a hovered card parts its neighbours. A dragged card's ghost leans with the pointer's
+`--ease-overshoot`), and a timer ends a spring still in flight `HAND_SPRING_GRACE_MS` past its own end, since a
+browser that draws no frame never moves a transition (#8546); a hovered card parts its neighbours. A dragged card's ghost leans with the pointer's
 speed up to `DRAG_TILT_MAX_DEG` and settles flat, the tile under it lifts (`data-drag-over`), and a card let go
 over nothing springs back to the hand (`game/drag/tilt.ts`). Pick-up, drag-over, drop, return, deal and riffle
 each have a soft sound (`audio/sfx.ts`), and lifting a card buzzes a phone (`haptics/`). Speed scales it all

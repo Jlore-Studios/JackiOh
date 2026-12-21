@@ -28,7 +28,7 @@ import { VERSION_EXTENDED_ART_ID, VERSION_FULL_ART_ID } from "../../../apps/web/
 import { __resetSettingsForTests } from "../../../apps/web/src/settings/index.ts";
 import { unit } from "../../../apps/web/src/test/fixtures.ts";
 import { heightFor } from "../../support/artPages.tsx";
-import { boxes } from "../../support/layout.ts";
+import { boxes, overlaps } from "../../support/layout.ts";
 
 type CardDef = (typeof CATALOG)[string];
 
@@ -70,10 +70,6 @@ const BUSY: Partial<UnitView> = { keywords: [{ kind: "Taunt" }, { kind: "Poisono
 
 /** How far a part may run into the stamp's box before it counts as covering it: sub-pixel rounding. */
 const SLACK_PX = 0.5;
-
-function overlaps(a: DOMRect, b: DOMRect): boolean {
-  return a.left < b.right - SLACK_PX && b.left < a.right - SLACK_PX && a.top < b.bottom - SLACK_PX && b.top < a.bottom - SLACK_PX;
-}
 
 function Faces() {
   const looks = [
