@@ -80120,18 +80120,5 @@
     "issue": 2890,
     "pinned": true
   },
-  "usage_spool": {
-    "readings": [
-      "2026-12-21T14:31:40Z,claude-8,ping,before,50822738024,5,2026-12-21T18:00:00Z,,,allowed,85,,",
-      "2026-12-21T14:44:42Z,claude-8,stream,call,50822738024,6,2026-12-21T18:00:00Z,,,allowed,85,,",
-      "2026-12-21T15:43:45Z,claude-8,stream,call,50822738024,8,2026-12-21T18:00:00Z,,,allowed,85,,",
-      "2026-12-21T16:04:01Z,claude-8,stream,call,50822738024,9,2026-12-21T18:00:00Z,,,allowed,85,,",
-      "2026-12-21T16:24:02Z,claude-8,stream,call,50822738024,10,2026-12-21T18:00:00Z,,,allowed,85,,",
-      "2026-12-21T16:54:36Z,claude-8,stream,call,50822738024,10,2026-12-21T18:00:00Z,,,allowed,85,,"
-    ],
-    "runs": [
-      "2026-12-21T17:18:41Z,50822738024,claude-8,opus,build,8644,hard,built,,142.7,72,11425,1591903,0.9113,5,10,,,187.5,claude-3,fresh,other,1,,,"
-    ]
-  },
   "version": 1
 }
