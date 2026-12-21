@@ -725,6 +725,14 @@ button.modifier-badge[data-open="true"] {
   border-radius: var(--radius-md);
 }
 
+/* #8662: while a card springs (handSpring.ts marks the hand until every card stands at its place), what
+   passes the hand's sides is cut there: a spring no frame moved left the last card 44px out, past a
+   phone's edge after a resize. `clip` leaves the other axis visible, so a lifted card still rises over the
+   seat above; a spring starts from the place the card had, inside the row, so a settled fan loses nothing. */
+.hand[data-springing] {
+  overflow-x: clip;
+}
+
 .hand-opponent {
   /* The backs' height as a share of `--card-h`: the row's height in every layout, backs or revealed
      faces alike (R434, below), so the row never grows when the game ends (#7906). */
