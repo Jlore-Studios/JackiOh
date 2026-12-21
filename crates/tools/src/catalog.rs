@@ -1765,7 +1765,7 @@ pub struct Args {
 
 #[derive(clap::Subcommand)]
 pub enum CatalogCommand {
-    /// The catalog's data checks (`validate-catalog.ts`): census, unions, faces, params, refs.
+    /// The catalog's data checks: census, unions, faces, params, refs.
     Check,
     /// Print a card script's lines of code (SURFACE §7.5), for a card added after v0.3.0.
     Loc {
