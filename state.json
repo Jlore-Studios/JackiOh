@@ -43905,15 +43905,11 @@
     "what": "plan #8539 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-21T00:22:48Z",
+    "at": "2026-12-21T00:34:47Z",
     "notes": [
-      "#8536 needs a plan",
-      "#8537 needs a plan",
-      "#8538 needs a plan",
-      "#8539: typed it Task",
-      "#8538: typed it Task",
-      "#8537: typed it Task",
-      "#8536: typed it Task"
+      "delivered plan #8539 on claude-3 (run 50700874510): planned",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is idle, but nothing queued is for it; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
+      "pruned 1 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -44619,7 +44615,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-21T00:22:48Z",
+  "loop_tick": "2026-12-21T00:34:47Z",
   "machine_disk": {
     "issue": null,
     "reading": {
