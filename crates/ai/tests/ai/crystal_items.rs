@@ -1,5 +1,5 @@
-//! Vainglorious wave 2's Crystal Items (#7983): backrow Spell Damage (R7983000), the unlisted Activates
-//! (R7983001) and the turn's draw between chained firings (R7983002).
+//! Vainglorious wave 2's Crystal Items (#7983): backrow Spell Damage (R7983000) and the unlisted Activates
+//! (R7983001).
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -189,62 +189,6 @@ fn r7983001_hard_plays_clockwork() {
             "stand-in (2) 2/2",
             "stand-in (6) 6/6"
         ]),
-        json!([]),
-        json!(["stand-in (2) 2/2"]),
-        json!([STOCKPILE]),
-        4,
-        30,
-    );
-    let line = line(&state, seed);
-    assert!(plays(&line, &state, CLOCKWORK), "{line:?}");
-}
-
-/// One firing empties the hand; the turn's draw refills it before the next.
-#[test]
-fn r7983002_radiant_clockworks_later_firings_meet_the_turns_draw() {
-    let state = scene(
-        "crystal-clockwork-chain",
-        json!([{ "def": CLOCKWORK, "radiant": true }, "stand-in (3) 3/3", "stand-in (1) 1/1"]),
-        json!([]),
-        json!(["stand-in (2) 2/2"]),
-        json!([STOCKPILE]),
-        4,
-        30,
-    );
-    let prices = decision_prices_at(&state, AI);
-    let entry = prices
-        .turn_hooks
-        .iter()
-        .find(|entry| entry.def_id == CLOCKWORK && entry.radiant)
-        .expect("Radiant Clockwork is priced from the hand");
-    assert!(entry.price > 0.0, "{entry:?}");
-    assert!(entry.later.iter().all(|gain| *gain > 0.0), "{entry:?}");
-}
-
-/// The case the sweep flagged: Radiant Clockwork against a (4) 4/5 the same crystals pay for.
-#[test]
-fn r7983002_hard_plays_radiant_clockwork_over_an_affordable_four_drop() {
-    let seed = "crystal-clockwork-four-drop";
-    let state = scene(
-        seed,
-        json!([{ "def": CLOCKWORK, "radiant": true }, "stand-in (4) 4/5"]),
-        json!([]),
-        json!(["stand-in (2) 2/2"]),
-        json!([STOCKPILE]),
-        4,
-        30,
-    );
-    let line = line(&state, seed);
-    assert!(plays(&line, &state, CLOCKWORK), "{line:?}");
-}
-
-/// A hand of a (3) and a (1), which one firing empties.
-#[test]
-fn r7983002_hard_plays_radiant_clockwork_on_a_short_hand() {
-    let seed = "crystal-clockwork-short-hand";
-    let state = scene(
-        seed,
-        json!([{ "def": CLOCKWORK, "radiant": true }, "stand-in (3) 3/3", "stand-in (1) 1/1"]),
         json!([]),
         json!(["stand-in (2) 2/2"]),
         json!([STOCKPILE]),

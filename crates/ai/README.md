@@ -284,14 +284,12 @@ firing priced a roll as it came out, so S+ #55 Thorium Reactor's 12% blow-up for
 A staying card's hooks are also fired in a chain (`chained_firings`, R7391001), up to `AI_STAY_FIRING_PROBES`
 within `AI_STAY_FIRING_PROBE_NODES`; where the second firing's gain differs from the first's by more than
 `AI_STAY_FIRING_REPEAT`, `TurnHookPrice::later` keeps the later gains and `stay_hook_value` counts each
-turn's own firing from those already run since the root (`priced_on`). Each firing after the first follows
-its controller's `DRAWS_PER_TURN` draw on the sandbox, whose own worth it leaves out (R7983002), so VG #65
-Clockwork's discounts meet a refilled hand. The Field Spells a hand card names in its `refs` are priced the
-same, set first (`summoned_field_spells`, R7391000): S+ #61 Jayaad's Shawarma Law. A hand Field Spell whose
-hook reads the backrow zones beside it (`AI_LANE_HOOKS`, VG #30 Thieves Gloves) is set instead in each open
-backrow zone of the seat's beside a taken one, within `AI_LANE_HOOK_PROBE_NODES` more, and each price keyed by
-that lane (`TurnHookPrice::lane`), so a play reads the price of the zone it takes and a zone with nothing
-beside it reads none (R7981005).
+turn's own firing from those already run since the root (`priced_on`). The Field Spells a hand card names
+in its `refs` are priced the same, set first (`summoned_field_spells`, R7391000): S+ #61 Jayaad's Shawarma
+Law. A hand Field Spell whose hook reads the backrow zones beside it (`AI_LANE_HOOKS`, VG #30 Thieves Gloves)
+is set instead in each open backrow zone of the seat's beside a taken one, within `AI_LANE_HOOK_PROBE_NODES`
+more, and each price keyed by that lane (`TurnHookPrice::lane`), so a play reads the price of the zone it
+takes and a zone with nothing beside it reads none (R7981005).
 A unit holding an End of turn another card granted it (FvH #79's, R5237006) is priced the same, as the
 engine runs it as the unit's own, its price kept apart from a bare copy's of the same card (R5436000).
 A unit's Activate counts by one use (R2564000), and so does a face-up backrow card's, a Field Spell's

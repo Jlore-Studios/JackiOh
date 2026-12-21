@@ -26,28 +26,27 @@ use jackioh_engine::multipliers::{Multiplied, extra_runs};
 use jackioh_engine::state::GrantOn;
 use jackioh_engine::{
     ActionBody, AltWinCondition, AttackHealth, AttackTarget, CardDef, CardInstance, CardType, CastOptions,
-    CostOptions, DRAWS_PER_TURN, DamageArgs, DamageTarget, EngineSink, FengShuiOutcome, GameEvent,
-    GameEventType, GameState, Grant, HasHook, HookArgs, HookName, Keyword, KeywordKind, ModifierExpiry,
-    ModifierKind, NumberedKey, PERCENT, PLAYER_IDS, ParamBetter, ParamValueOptions, Phase, PlayerId,
-    PlayerState, Position, Rng, Row, SandboxOp, SeatOutcome, SettleOptions, Slumber, SpawnZone, Tag,
-    TriggerHolder, TriggerZone, Tuning, TurnLog, UnitView, Zone, ZoneName, acting_with_flag,
-    active_brittle_count, active_units_of, acts_to_awaken, animated_with_stats, apply_sandbox, armor_of,
-    attack_restriction, attack_targets, attacks_per_turn, awaken_card, backrow_is_public, board_totals,
-    brittle_due_by, burn_on, can_attack, cannot_attack, card_at, card_keywords, card_type_of_face, cast_card,
-    converts_to, credit_lapsing, damage_pool_of, deal_damage, death_hook_of, declare_attack, declared_or,
-    draw, effective_cost, effective_life, exit_mark, face_of, find_def, find_instance, find_instance_mut,
-    first_entry_zone, flags_of, freed_by_tribute, frozen_next_turn, gauntlet_acts, giga, has_keyword,
-    heal_multiplier_of, hero_armor_of, hero_burn_of, hero_toxic_of, hull_def_of, in_hole, is_asleep,
-    is_dormant_starship, is_extra_turn_card, is_giga, is_locked, is_open, is_sick, is_slumbering,
-    is_standing_unit, is_starship_piece, is_temporary_card, is_tradable, is_trap_type, lasting_text_dormant,
-    lasting_text_off, left_field_after, legal_actions, lost_refreshes_left, luck_of, lucky_on,
-    modifier_is_live, never_played, new_instance, outcome_for, override_of, owed_mana_of, own_cost,
-    param_value, params_of, pays_credits_like_a_resource, pile_at, plague_on, playable_from_graveyard,
-    printed_cost, query_cost, queue_hook, reborn_body_of, reset_instance, script_of, scripts_for, settle,
-    slots_of, starship_pieces_of, start_slumber_on_field, stats_with_buffs, stays_sick,
-    stolen_mana_crystals_of, subsystems, sync_fused_scripts, takes_move, takes_strike_back, toxic_on,
-    tribute_cost_of, trigger_holders_with_hook, unit_damage_cap, unit_has, unit_view, units_on_field_of,
-    why_sandbox_refused, with_pool_hold, yard_at_turn_start,
+    CostOptions, DamageArgs, DamageTarget, EngineSink, FengShuiOutcome, GameEvent, GameEventType, GameState,
+    Grant, HasHook, HookArgs, HookName, Keyword, KeywordKind, ModifierExpiry, ModifierKind, NumberedKey,
+    PERCENT, PLAYER_IDS, ParamBetter, ParamValueOptions, Phase, PlayerId, PlayerState, Position, Rng, Row,
+    SandboxOp, SeatOutcome, SettleOptions, Slumber, SpawnZone, Tag, TriggerHolder, TriggerZone, Tuning,
+    TurnLog, UnitView, Zone, ZoneName, acting_with_flag, active_brittle_count, active_units_of,
+    acts_to_awaken, animated_with_stats, apply_sandbox, armor_of, attack_restriction, attack_targets,
+    attacks_per_turn, awaken_card, backrow_is_public, board_totals, brittle_due_by, burn_on, can_attack,
+    cannot_attack, card_at, card_keywords, card_type_of_face, cast_card, converts_to, credit_lapsing,
+    damage_pool_of, deal_damage, death_hook_of, declare_attack, declared_or, effective_cost, effective_life,
+    exit_mark, face_of, find_def, find_instance, find_instance_mut, first_entry_zone, flags_of,
+    freed_by_tribute, frozen_next_turn, gauntlet_acts, giga, has_keyword, heal_multiplier_of, hero_armor_of,
+    hero_burn_of, hero_toxic_of, hull_def_of, in_hole, is_asleep, is_dormant_starship, is_extra_turn_card,
+    is_giga, is_locked, is_open, is_sick, is_slumbering, is_standing_unit, is_starship_piece,
+    is_temporary_card, is_tradable, is_trap_type, lasting_text_dormant, lasting_text_off, left_field_after,
+    legal_actions, lost_refreshes_left, luck_of, lucky_on, modifier_is_live, never_played, new_instance,
+    outcome_for, override_of, owed_mana_of, own_cost, param_value, params_of, pays_credits_like_a_resource,
+    pile_at, plague_on, playable_from_graveyard, printed_cost, query_cost, queue_hook, reborn_body_of,
+    reset_instance, script_of, scripts_for, settle, slots_of, starship_pieces_of, start_slumber_on_field,
+    stats_with_buffs, stays_sick, stolen_mana_crystals_of, subsystems, sync_fused_scripts, takes_move,
+    takes_strike_back, toxic_on, tribute_cost_of, trigger_holders_with_hook, unit_damage_cap, unit_has,
+    unit_view, units_on_field_of, why_sandbox_refused, with_pool_hold, yard_at_turn_start,
 };
 use serde::{Deserialize, Serialize};
 
@@ -4294,16 +4293,7 @@ fn chained_firings(
     }
     let mut state = before.clone();
     let mut gains = Vec::new();
-    for firing in 0..AI_STAY_FIRING_PROBES {
-        // R7983002: the turn's draw comes between two firings (§2.2); its own worth is no gain of the text.
-        if firing > 0 {
-            let Some(Some(drawn)) = settled_once(&state, counter, |sink| {
-                draw(sink, owner, DRAWS_PER_TURN);
-            }) else {
-                break;
-            };
-            state = drawn;
-        }
+    for _ in 0..AI_STAY_FIRING_PROBES {
         let Some(after) = fire_turn_hooks(&state, owner, instance_id, counter) else {
             break;
         };

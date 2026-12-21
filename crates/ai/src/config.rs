@@ -2759,8 +2759,7 @@ pub const AI_LANE_HOOK_PROBE_NODES: usize = 8;
 /// R7391001: the firings of a staying card's turn hooks a root probes in a chain, the first included.
 pub const AI_STAY_FIRING_PROBES: usize = 4;
 
-/// R7391001: the most nodes a decision's chained firings spend, apart from `AI_TURN_HOOK_PROBE_NODES`, the
-/// turn's draw before each firing after the first among them (R7983002).
+/// R7391001: the most nodes a decision's chained firings spend, apart from `AI_TURN_HOOK_PROBE_NODES`.
 pub const AI_STAY_FIRING_PROBE_NODES: usize = 8;
 
 /// R7391001: the evaluation points within which a chained second firing repeats the first, ending the chain.
