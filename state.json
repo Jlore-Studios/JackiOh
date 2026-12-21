@@ -50346,6 +50346,7 @@
       "review_notes": "",
       "run_id": "50860123636",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1360,
       "started_at": "2026-12-21T17:38:46Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -77245,9 +77246,33 @@
         "title": "Patch: the dashboard's Complete quest button re-checks its quest before sending",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "sonnet",
+          "provider": "claude-8",
+          "tier": "medium"
+        },
+        "builder": {
+          "family": "muse",
+          "provider": "muse-3"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "7a3d7d2c2914cf1d26682ff8d4c364e7db562b49",
+        "issue": 8674,
+        "merged_at": "2026-12-21T18:20:58Z",
+        "n": 1360,
+        "pr": 8687,
+        "queued_at": "2026-12-21T18:20:58Z",
+        "sha": "7f302a7210ef20db6b4e4e7f9f58786cf65ad1ab",
+        "status": "queued",
+        "title": "Patch: the Minion summoners share one roll helper",
+        "tries": 0
       }
     ],
-    "count": 1359
+    "count": 1360
   },
   "statistics": {
     "at": "2026-12-21T18:19:22Z"
