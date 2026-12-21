@@ -46926,18 +46926,19 @@
       "merge_owner": "claude-1",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-1",
+      "provider": "claude-7",
       "question": "",
       "queued_at": "2026-12-21T09:51:05Z",
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "medium",
-      "run_id": "50774260485",
+      "run_id": "pending:950bae70-1797852784",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 1340,
-      "started_at": "2026-12-21T09:52:09Z",
+      "started_at": "2026-12-21T11:33:36Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 1,
@@ -48536,9 +48537,9 @@
   },
   "labels_synced": "8af3bafc6a14f9f3",
   "last_run": {
-    "at": "2026-12-21T11:32:50Z",
+    "at": "2026-12-21T11:33:36Z",
     "url": "",
-    "what": "revise #8637 on claude-4"
+    "what": "spot-check #8616 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-21T11:12:01Z",
@@ -74933,7 +74934,15 @@
         "n": 1340,
         "pr": 8616,
         "queued_at": "2026-12-21T10:55:01Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "run_id": "pending:950bae70-1797852784",
         "sha": "f3c6bb30f7f808ad18f360c493eb8b14bdb5bbfe",
+        "started_at": "2026-12-21T11:33:36Z",
         "status": "queued",
         "title": "Patch: the board backdrop holds still while the effects director sheds loops",
         "tries": 0
