@@ -123,7 +123,7 @@ fn face() -> Script {
         static_flags: Some(json_as(json!({ "mighty": { "flashback": true } }))),
         cry: Some(hook(cry)),
         death: Some(hook(death)),
-        // R8394000: her text has the Death once Wicked Escapade's pick is remembered.
+        // R8394000: the Death once Wicked Escapade's pick is kept.
         death_when: Some(read_hook(|args| args.self_.memory.contains_key(ESCAPADE_KEY))),
         resume: IndexMap::from([(
             ESCAPADE_STEP,
@@ -210,7 +210,6 @@ mod tests {
         assert!(s.unit_at(P2, 1).damage > 0, "the hits ran");
     }
 
-    /// R8394000: the Death icon's flag, as P2 sees her.
     fn shows_death(s: &Scenario) -> Option<bool> {
         view_for(s.state(), P2).opponent.units[0].as_ref().expect("Malene in lane 1").has_death
     }

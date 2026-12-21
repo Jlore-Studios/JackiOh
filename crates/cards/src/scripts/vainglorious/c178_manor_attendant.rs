@@ -63,7 +63,7 @@ fn face(radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| cry(ctx, radiant))),
         death: Some(hook(move |ctx| death(ctx, radiant))),
-        // R8394000: its text has the Death only on the Disciple branch, which remembers it.
+        // R8394000: the Death only on the Disciple branch.
         death_when: Some(read_hook(|args| args.self_.memory.get(DEATH_KEY) == Some(&Value::Bool(true)))),
         ..Script::default()
     }
@@ -144,7 +144,6 @@ mod tests {
         assert_eq!(cost_of(&s, P2, UNIT), 3, "only that turn");
     }
 
-    /// R8394000: the Death icon's flag, as P2 sees it.
     fn shows_death(s: &Scenario) -> Option<bool> {
         view_for(s.state(), P2).opponent.units[0].as_ref().expect("the Attendant in lane 1").has_death
     }
