@@ -1,6 +1,8 @@
 // The bubble a modifier badge (R169, #2321), a folded "+n" keyword list (#6896), the title-only badges
 // (#6988, badgeBubble.tsx) and the hero tray's overflow list (#2877) open on a press: where it
 // sits (`bubblePlacement`), when it opens and when it goes. One badge's state, shared so all read one way.
+// The portal itself is the shared `TouchBubble` (badgeBubble.tsx); the modifier-list panel keeps its own
+// panel and only adopts the close below (`useBubbleClose`).
 
 import { useEffect, useId, useRef, useState, type CSSProperties, type FocusEvent, type RefObject } from "react";
 
@@ -37,21 +39,21 @@ export interface BubbleState<T extends HTMLElement> {
   onBlur: (event: FocusEvent<T>) => void;
 }
 
-export function useBubble<T extends HTMLElement>(): BubbleState<T> {
-  const [at, setAt] = useState<CSSProperties | null>(null);
-  const bubbleId = useId();
-  const badge = useRef<T>(null);
-  const bubble = useRef<HTMLSpanElement>(null);
-  const open = at !== null;
-
+/**
+ * What closes an open bubble or bubble-like panel: a press outside every ref given, a resize or a
+ * capturing scroll. The modifier-list panel adopts this and keeps its own Escape key; every bubble
+ * reaches it through `useBubble`.
+ */
+export function useBubbleClose(open: boolean, onClose: () => void, refs: readonly RefObject<HTMLElement | null>[]): void {
   useEffect(() => {
     if (!open) return;
     function close(): void {
-      setAt(null);
+      onClose();
     }
     function onPointer(event: PointerEvent): void {
-      if (!(event.target instanceof Node)) return;
-      if (badge.current?.contains(event.target) === true || bubble.current?.contains(event.target) === true) return;
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (refs.some((ref) => ref.current?.contains(target) === true)) return;
       close();
     }
     window.addEventListener("pointerdown", onPointer);
@@ -63,7 +65,17 @@ export function useBubble<T extends HTMLElement>(): BubbleState<T> {
       window.removeEventListener("resize", close);
       window.removeEventListener("scroll", close, true);
     };
-  }, [open]);
+  }, [open, onClose, refs]);
+}
+
+export function useBubble<T extends HTMLElement>(): BubbleState<T> {
+  const [at, setAt] = useState<CSSProperties | null>(null);
+  const bubbleId = useId();
+  const badge = useRef<T>(null);
+  const bubble = useRef<HTMLSpanElement>(null);
+  const open = at !== null;
+
+  useBubbleClose(open, () => setAt(null), [badge, bubble]);
 
   return {
     at,
