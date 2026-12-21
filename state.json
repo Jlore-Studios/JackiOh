@@ -43933,6 +43933,13 @@
     "8537": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-21T01:23:35Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "CLAUDE.md rule 11 decides it: the change stays inside jackioh-tools (perf counter, report field, smoke assertion, one doc sentence), touching no engine rules, AI, cross-crate design, migration, or ~40 files"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
