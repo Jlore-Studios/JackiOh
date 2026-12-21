@@ -45475,15 +45475,6 @@
       "failures": 0,
       "feedback_since": "2026-12-21T08:51:55Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-21T09:39:49Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State\nRevise (cross-review): replaced two #fff in board.css .field-cost with var(--pal-white); palette.test + position-switch pass. Nothing left.\n\n## Log\n- fixed palette literals, ran tests\n",
-        "provider": "claude-8",
-        "reason": "used its 3 review rounds with this owner; the work is kept for its final audit, another subscription's when one is free",
-        "trail": ""
-      },
       "interruptions": 0,
       "issue": 8557,
       "kind": "revise",
