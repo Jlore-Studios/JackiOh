@@ -48902,7 +48902,7 @@
       "taken_asks": []
     },
     "8653": {
-      "action": "build",
+      "action": "plan",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-21T12:28:08Z",
@@ -48924,17 +48924,17 @@
       },
       "interruptions": 0,
       "kind": "build",
-      "live": "building",
-      "owner": "muse-1",
-      "owner_since": "2026-12-21T12:23:50Z",
-      "owner_why": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken",
+      "live": "planning",
+      "owner": "claude-3",
+      "owner_since": "2026-12-21T12:29:32Z",
+      "owner_why": "handed off from `muse-1`: its owner `muse-1` has no strong seat, which it needs",
       "pending_request": false,
-      "provider": "muse-1",
+      "provider": "claude-3",
       "queued_at": "2026-12-21T12:18:10Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "50799906276",
+      "run_id": "pending:844e0ee4-1797856129",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-21T12:23:50Z",
+      "started_at": "2026-12-21T12:29:32Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -48978,9 +48978,9 @@
   },
   "labels_synced": "8af3bafc6a14f9f3",
   "last_run": {
-    "at": "2026-12-21T12:24:43Z",
+    "at": "2026-12-21T12:29:32Z",
     "url": "",
-    "what": "build #8654 on claude-8"
+    "what": "plan #8653 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-21T12:12:23Z",
