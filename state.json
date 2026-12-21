@@ -44611,7 +44611,7 @@
       "taken_asks": []
     },
     "8546": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "failures": 1,
       "file_wait": {
@@ -44638,21 +44638,21 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8546; wc -c .bot-plan.md; head -5 .bot-plan.md; git status --porcelain | head; git log -1 --format=%h\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8546; git log --oneline b6e637840..HEAD | head; git diff --stat b6e637840 HEAD -- apps/web/src/game e2e/cypress/e2e/12-rotation-and-swaps.cy.ts | tai\u2026\n- said: Planned."
       },
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-12-21T01:18:51Z",
-      "owner_why": "it plans it",
+      "live": "building",
+      "owner": "claude-1",
+      "owner_since": "2026-12-21T02:33:11Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-21T02:17:25Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
       "planned_by_id": "claude-3",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-3",
+      "provider": "claude-1",
       "round_tier": "",
-      "run_id": "50712336434",
+      "run_id": "pending:92fc2725-1797820338",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-21T02:09:58Z",
+      "started_at": "2026-12-21T02:33:11Z",
       "stop_requested": false,
       "strike_log": [
         "the run failed: RuntimeError: the planner on opus wrote no plan: its call stopped at its call limit of 45 minutes (`call_timeout_minutes`), not at a usage cap; its draft is kept for the next planner"
@@ -45371,9 +45371,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-21T02:32:04Z",
+    "at": "2026-12-21T02:33:11Z",
     "url": "",
-    "what": "spot-check #8400 on claude-4"
+    "what": "build #8546 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-21T02:23:31Z",
