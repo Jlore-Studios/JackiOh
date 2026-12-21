@@ -74952,6 +74952,10 @@
       "8644": {
         "at": "2026-12-21T11:22:25Z",
         "why": "Confirmed crates/ai/src/config.rs:2026 leaves hero_affliction 0.5 unscreened and reply.rs:400-423 with evaluate.rs:2160-2168 price it, so the one deal screen decides keep or revert."
+      },
+      "8645": {
+        "at": "2026-12-21T11:22:35Z",
+        "why": "Confirmed crates/ai/src/config.rs:1878-1880 leaves ranged 0.5 as an untuned conservative start with no screen recorded, and the scene reads the knob itself, so the one deal screen decides keep or revert."
       }
     },
     "auto_approved": [
