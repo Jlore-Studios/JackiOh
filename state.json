@@ -48148,6 +48148,7 @@
       "review_notes": "",
       "run_id": "50790180668",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1345,
       "started_at": "2026-12-21T11:25:38Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -75042,9 +75043,33 @@
         "title": "Patch: the board backdrop holds still while the effects director sheds loops",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "sonnet",
+          "provider": "claude-8",
+          "tier": "medium"
+        },
+        "builder": {
+          "family": "muse",
+          "provider": "muse-2"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "70d41255d947ce75761d3ad160d9a17a2c6a0139",
+        "issue": 8627,
+        "merged_at": "2026-12-21T12:07:11Z",
+        "n": 1345,
+        "pr": 8639,
+        "queued_at": "2026-12-21T12:07:11Z",
+        "sha": "92d10ce46b5c994c61d2c9c5249a67c2ef2c0c5c",
+        "status": "queued",
+        "title": "Patch: drop Chrome 155 from the e2e pin's broken list",
+        "tries": 0
       }
     ],
-    "count": 1344
+    "count": 1345
   },
   "statistics": {
     "at": "2026-12-21T11:56:19Z"
