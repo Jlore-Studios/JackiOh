@@ -44356,6 +44356,13 @@
         "sha": "0e3c611281107c2ea6c1c8e3e668be51181b2a55",
         "tiers": {}
       }
+    },
+    "8542": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-20T22:24:46Z",
+      "issue": 8356,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
