@@ -44012,6 +44012,13 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "8540": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-21T00:00:24Z",
+      "issue": 8515,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
