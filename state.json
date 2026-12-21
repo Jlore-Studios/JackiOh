@@ -50073,10 +50073,16 @@
       },
       "interruptions": 0,
       "kind": "build",
+      "last_findings": [],
       "live": "building",
       "owner": "muse-3",
       "owner_since": "2026-12-21T16:51:52Z",
       "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
+      "paused": {
+        "at": "2026-12-21T17:04:07Z",
+        "interrupt": "usage",
+        "provider": "muse-3"
+      },
       "pending_request": false,
       "planned_at": "2026-12-21T15:58:56Z",
       "planned_by": "`claude-3` (claude, `sonnet`, medium)",
@@ -50086,12 +50092,14 @@
       "provider": "muse-3",
       "queued_at": "2026-12-21T15:32:13Z",
       "requested_by": "jgoetzmann-bot",
+      "round_tier": "medium",
       "run_id": "50850955377",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-21T16:51:52Z",
       "stop_requested": false,
       "suggestion": true,
-      "taken_asks": []
+      "taken_asks": [],
+      "verdict_rounds": 0
     },
     "8682": {
       "action": "review",
