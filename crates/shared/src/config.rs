@@ -22,6 +22,12 @@ pub const SERIES_MAX_GAMES: i32 = 7;
 /// SPEC §11 R333: how long both players have to pick their deck for the next series game.
 pub const SERIES_PICK_SECONDS: i64 = 60;
 
+/// R5865904: how many times as much a Radiant Second Jolt (VG #62.1) deals and heals as the numbers stamped on
+/// it (R5865303). It restates `RADIANT_TIMES` in `c062_1_second_jolt.rs`, which the shared face model cannot
+/// read (the cards crate takes none of this one); `tests/face.rs` pins the two together
+/// (`r5865303_a_radiant_second_jolt_deals_and_heals_what_its_face_words`).
+pub const SECOND_JOLT_RADIANT_TIMES: i32 = 2;
+
 /// R637, R2179001: the Temporary count at which a hand card is discarded at its owner's next end of turn;
 /// the face model's badge counts above it (`face/state.rs`).
 pub const TEMPORARY_LAST_COUNT: i32 = 1;
