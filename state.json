@@ -74943,7 +74943,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8644": {
+        "at": "2026-12-21T11:22:25Z",
+        "why": "Confirmed crates/ai/src/config.rs:2026 leaves hero_affliction 0.5 unscreened and reply.rs:400-423 with evaluate.rs:2160-2168 price it, so the one deal screen decides keep or revert."
+      }
+    },
     "auto_approved": [
       "2026-12-20T12:43:49Z",
       "2026-12-20T12:43:49Z",
