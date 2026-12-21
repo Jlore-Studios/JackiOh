@@ -71363,41 +71363,6 @@
     "checks": [
       {
         "approver": {
-          "family": "muse",
-          "model": "muse-spark-1.3-contributor",
-          "provider": "muse-3",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse-3"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-13T16:29:04Z",
-        "every": 5,
-        "findings": 0,
-        "head": "fd337e493c504b14cead2e186efc017013d72559",
-        "issue": 7016,
-        "merged_at": "2026-12-13T16:14:27Z",
-        "n": 840,
-        "pr": 7029,
-        "queued_at": "2026-12-13T16:14:27Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-3",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49133349764",
-        "sha": "e28b451eb6f422c4d896bf3d206466645a5ca013",
-        "started_at": "2026-12-13T16:20:02Z",
-        "status": "done",
-        "title": "Patch: a retired corpus record must name an id the catalog no longer ships",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
           "family": "claude",
           "model": "opus",
           "provider": "claude-7",
@@ -74878,7 +74843,9 @@
           "provider": "claude-1"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-21T11:44:47Z",
         "every": 5,
+        "findings": 0,
         "head": "30ee5ed9bb153be63e51abd4a8ad509f713814b6",
         "issue": 8601,
         "merged_at": "2026-12-21T10:55:01Z",
@@ -74891,12 +74858,13 @@
           "provider": "claude-7",
           "tier": "strong"
         },
-        "run_id": "pending:950bae70-1797852784",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50791507534",
         "sha": "f3c6bb30f7f808ad18f360c493eb8b14bdb5bbfe",
         "started_at": "2026-12-21T11:33:36Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the board backdrop holds still while the effects director sheds loops",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1341
