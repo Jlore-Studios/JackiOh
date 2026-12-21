@@ -45021,6 +45021,13 @@
         "sha": "4931402c15b6fbe3c52036e1c98f2eee66dbc802",
         "tiers": {}
       }
+    },
+    "8549": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-21T00:24:11Z",
+      "issue": 8536,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
