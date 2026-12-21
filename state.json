@@ -43704,6 +43704,7 @@
         "by": "`claude` (strong)",
         "sha": "d5d3e1f0eef8d8524fb573b03ee48ea5d4fd0397"
       },
+      "closed_at": "2026-12-21T01:02:48Z",
       "cross_rounds": 0,
       "died": 0,
       "difficulty": "hard",
@@ -43719,6 +43720,7 @@
         "provider": "claude-3",
         "sha": "d5d3e1f0eef8d8524fb573b03ee48ea5d4fd0397"
       },
+      "merged": true,
       "pending_request": false,
       "provider": "claude-3",
       "queued_at": "2026-12-20T21:05:17Z",
