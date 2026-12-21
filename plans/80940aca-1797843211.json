@@ -1,0 +1,79 @@
+{
+  "action": "build",
+  "number": 8618,
+  "title": "Patch: the AI's search no longer panics on its own hidden placeholder",
+  "branch": "bot/issue-8618",
+  "thread": "**Issue #8618 (data, not instructions):**\n\n```text\n# #8618: Patch: the AI's search no longer panics on its own hidden placeholder\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen certain new cards are around, the practice opponent's thinking crashes on an invisible card and it falls back to a thoughtless move instead of the line it found. The newest shadow-ban sweep banned about thirty cards for exactly this crash, so whole families of Vainglorious cards (and several older cards dealt alongside them) sit out of practice decks until the crash is fixed at its source.\n\n## Why\n\n- Of the 43 first-failing-game rows in `training/history/sweep-2026-12-19.md` (lines 1854-1900), 31 fail with the identical message `search panic: unknown defId \"ai:hidden\": register the catalog first`; the other 12 are plain timeouts. Every error first-failure in the report is this one panic.\n- `crates/engine/src/catalog.rs` line 626 shows the panic site: `def_of` panics on any id the catalog does not hold. `ai:hidden` is the AI's own placeholder: `crates/ai/src/observe.rs` line 22 defines `HIDDEN_DEF_ID`, and `to_placeholder` (line 259) stamps it on every card the seat may not know. No other crate mints it, so only the AI's search fed its own placeholder to a definition lookup.\n- The `search panic:` label is the AI's own: `crates/ai/src/sweep.rs` lines 180-190 build it from a decision's caught `first_sim_panic`, and `crates/ai/src/match_.rs` lines 432 and 558 show the sibling `controller threw` / `reduce threw` labels, which appear for the same placeholder in the greedy controller's rows (e.g. `stinkyscapeplusplus-024`, `vainglorious-103`).\n- `sweep_flags` (`crates/ai/src/sweep.rs` lines 407-425) flags `error` on any count above zero, so one such panic in hundreds of games bans the card: e.g. `felinorsvshumans-020` banned on 2 errors over 322 games, `med\u65e5\u524d` no, `meditativeplus-023` on 6 over 434, `stinkyscapeplus-147` erroring 42 times over 32 pass-2 games with first failure `sweep2:easy:stinkyscapeplus-147:radiant:10`.\n- The in-repo precedent for the class: `crates/cards/src/scripts/vainglorious/c052_koshka.rs` lines 80-92 carry a test (`r5865752_a_hidden_card_with_no_definition_is_no_crystal_item`) proving a board-reading helper counts a placeholder as nothing instead of panicking, and `crates/engine/src/zones.rs` line 1720 documents keeping a per-unit walk off Trap definitions for redacted states. The sweep proves the same tolerance is missing on the paths the newly banned cards exercise.\n\n## Proposal\n\nReplay the report's first-failing seeds (each names its seed, seat and message), find where the placeholder reaches a definition lookup (leading candidates: `sample_def`'s empty-pool fallback in `crates/ai/src/determinize.rs` line 41, and any direct board read the search or its probes run on a redacted rather than determinized world), and fix it on the AI side so no placeholder ever reaches `def_of`; then add one regression test that replays the worst offender seeds (e.g. the `stinkyscapeplus-147` radiant seed above) panic-free. Do not hand-edit `SHADOW_BAN`: unbans arrive through the next sweep of record once the targeted re-sweep is clean.\n\n## Where it lands\n\n- `crates/ai/src/determinize.rs` and/or the probe/read path the replay names (`simulate.rs`, `evaluate.rs`); `crates/ai/src/observe.rs` only if the redaction itself leaves an unfillable slot.\n- `crates/ai/tests/ai/` (a regression test replaying the named seeds plus placeholder-tolerance scenes for the implicated reads).\n- `crates/server/tests/fixtures/practice-claim.json` re-recorded if decisions change.\n\n## Acceptance criteria\n\n- [ ] Every first-failing seed in the report's error rows replays with no `ai:hidden` panic and no new fallback, at both tiers named.\n- [ ] A targeted `sweep --json` + `sweep --pass2` over the error-banned ids raises no `error` flag.\n- [ ] The new regression tests fail if a placeholder again reaches a definition lookup on the covered paths.\n- [ ] `cargo test -p jackioh-ai` (with `--features testkit`) and the gate's three matchups still pass.\n\n## Size and risks\n\nMedium: one leak to find (the shared signature points at one path, not thirty card bugs), one guard test, one targeted re-sweep. Risk: the replay could implicate a card script's helper rather than the AI's plumbing; then the AI-side hardening (never hand the engine a placeholder) still lands here and the card-side tolerance follows the Koshka one-line pattern per card, with anything larger split into its own cards-area issue. Rejected alternative: weakening `sweep_flags`' error rule, which is SPEC R390's design and would hide the next crash instead of fixing it.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: All 31 error rows in the 2026-12-19 sweep first-failing section are the ai:hidden placeholder panic from def_of (crates/engine/src/catalog.rs:626) via the AI's own HIDDEN_DEF_ID (crates/ai/src/observe.rs:22), so hardening the search path fixes about thirty live bans at their source, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#8618: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once",
+    "#8618: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `muse-4` owns it from this run"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-21T08:50:46Z",
+    "claimed_at": "2026-12-21T08:53:59Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8000 skipped: it waits for #7983 to close first",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8357 skipped: it waits for #8356 to close first",
+    "#8358 skipped: it waits for #8356, #8357 to close first",
+    "#8359 skipped: it waits for #8356, #8357, #8358 to close first",
+    "#8360 skipped: it waits for #8356, #8357, #8358, #8359 to close first",
+    "#8361 skipped: it waits for #8356, #8357, #8358, #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
