@@ -390,6 +390,8 @@
   font-size: var(--type-xs-em);
   text-align: center;
   overflow-wrap: anywhere;
+  /* The bar is pointer-events: none; the line turns it back on, so a pointer resting on it stays on the bar. */
+  pointer-events: auto;
 }
 
 /* A ping's mark (B64): a ring over the spot and its glyph on top, for PING_SHOW_MS. */
