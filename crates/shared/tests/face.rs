@@ -2202,3 +2202,46 @@ fn r8393000_a_stamped_second_jolt_with_no_spell_damage_reads_its_stamped_damage(
     let faces = view_faces(mine);
     assert!(words(&faces[&id].text.spans).contains("Deal 9 damage"));
 }
+
+/// R63: a hit of 0 gets no Spell Damage, so a Jolt stamped with damage 0 (made from a 0-Attack Unit) while
+/// Alternating Current is face up reads 0, sends no raise, marks nothing, and deals 0.
+#[test]
+fn r8393000_a_stamped_second_jolt_with_zero_damage_reads_no_raise() {
+    use jackioh_engine::testkit::{pick, scenario};
+
+    const CURRENT: &str = "vainglorious-062";
+    const FRIEND: &str = "core-008";
+    const HERO: i32 = 30;
+    ready();
+    let mut built = scenario(json!({
+        "seed": "r8393000-jolt-zero",
+        "active": "p1",
+        "p1": {
+            "hand": [JOLT],
+            "backrow": [{ "def": CURRENT, "faceUp": true }],
+            "library": ["core-005", "core-005"],
+            "mana": 10,
+        },
+        "p2": { "library": ["core-005", "core-005"], "field": [FRIEND] },
+    }));
+    let numbers: indexmap::IndexMap<String, i32> =
+        serde_json::from_value(json!({ "cost": STAMPED_COST, "damage": 0, "heal": STAMPED_HEAL }))
+            .expect("a stamp");
+    built.state_mut().players[PlayerId::P1].hand[0].stamped = Some(numbers);
+    built.state_mut().players[PlayerId::P1].hand[0].fixed_x = Some(STAMPED_COST);
+    let state = built.state().clone();
+    let mine = jackioh_engine::view_for(&state, PlayerId::P1);
+    let jackioh_engine::wire::HandView::Cards(hand) = &mine.you.hand else { panic!("the owner reads it") };
+    assert_eq!(hand[0].spell_damage, None, "a hit of 0 takes no Spell Damage");
+    let id = hand[0].instance_id.clone();
+    let faces = view_faces(mine);
+    let spans = &faces[&id].text.spans;
+    assert!(words(spans).contains("Deal 0 damage"), "{}", words(spans));
+    assert!(
+        flatten(spans).into_iter().all(|span| !matches!(span, Span::Number { spell_damage: Some(_), .. })),
+        "nothing is marked raised"
+    );
+    let jolt = built.hand(PlayerId::P1).remove(0);
+    built.play(&jolt, json!({ "targets": pick::hero(PlayerId::P2) }));
+    built.expect_health(PlayerId::P2, HERO);
+}

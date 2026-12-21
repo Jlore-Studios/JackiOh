@@ -65,7 +65,8 @@ fn may_preview(state: &GameState, card: &CardInstance, viewer: PlayerId, zone: C
 const STAMPED_DAMAGE_KEY: &str = "damage";
 
 /// R8393000, R5865303: what `viewer`'s own hand card adds to its marked numbers. A card made with a `damage`
-/// stamped on it (a Second Jolt) marks it, though its catalog entry lists none: its script deals the stamp.
+/// above 0 stamped on it (a Second Jolt) marks it, though its catalog entry lists none: its script deals the
+/// stamp. A stamped 0 is no hit, so Spell Damage adds nothing to it (R63).
 pub fn spell_damage_shown(state: &GameState, card: &CardInstance, viewer: PlayerId) -> Option<i32> {
     if !may_preview(state, card, viewer, ConditionZone::Hand) {
         return None;
@@ -78,7 +79,8 @@ pub fn spell_damage_shown(state: &GameState, card: &CardInstance, viewer: Player
     let stamped_damage = card
         .stamped
         .as_ref()
-        .is_some_and(|stamp| stamp.contains_key(STAMPED_DAMAGE_KEY));
+        .and_then(|stamp| stamp.get(STAMPED_DAMAGE_KEY))
+        .is_some_and(|damage| *damage > 0);
     let face = crate::subsystems::copied_text::text_face_of(state, card);
     if !stamped_damage && !marks(&card.def_id) && !marks(&face.def_id) {
         return None;

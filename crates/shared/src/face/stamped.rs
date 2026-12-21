@@ -80,7 +80,7 @@ pub(crate) fn stamped_def(def: CardDef, stamp: Option<&IndexMap<String, i32>>, c
     out.spell_damage = Some(
         row.spell_damage
             .iter()
-            .filter(|key| stamp.contains_key(**key))
+            .filter(|key| stamp.get(**key).is_some_and(|number| *number > 0))
             .map(|key| (*key).to_string())
             .collect(),
     );
