@@ -73402,12 +73402,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "8611": {
-        "at": "2026-12-21T08:22:27Z",
-        "why": "Confirmed three take-push-store writers in crates/engine/src/revealed_hand.rs:41-60, 80-99 and 153-162 with None-when-empty pinned at crates/cards/src/scripts/vainglorious/c114_scout_trap.rs:165, so the one-helper refactor is behavior-identical and touches only that file"
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-20T12:43:49Z",
       "2026-12-20T12:43:49Z",
@@ -73430,7 +73425,8 @@
       "2026-12-21T06:20:46Z",
       "2026-12-21T07:08:24Z",
       "2026-12-21T07:08:24Z",
-      "2026-12-21T07:08:24Z"
+      "2026-12-21T07:08:24Z",
+      "2026-12-21T08:22:29Z"
     ],
     "decided": [
       {
