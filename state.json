@@ -46213,6 +46213,8 @@
       }
     },
     "8574": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-21T02:47:17Z",
@@ -46226,8 +46228,13 @@
         "trail": "- Bash: {\"command\": \"grep -n \\\"pub memory\\\" crates/engine/src/*.rs crates/engine/src/wire/*.rs | head; grep -n \\\"IndexMap\\\" crates/engine/src/prelude.rs | head -3; sed -n 1,40p crates/cards/src/scripts/class\u2026\n- said: Now the edits.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/cards/src/scripts/stinkyscape_plus/c093_recessive_replicators.rs'\\ns=open(p).read()\\nhelper_outer='''fn gained_in(stored: Option<&Value>) -> Vec<ThatUnit> {\\\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-8561/crates/cards/src/scripts/stinkyscape_plus/c093_recessive_replicators.rs\", \"old_string\": \" _ => Vec::new(),\\n }\\n}\\n\\n/// R2\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-8561/crates/cards/src/scripts/stinkyscape_plus/c093_recessive_replicators.rs\", \"old_string\": \" _ => Vec::new(),\\n }\\n }\\n\\n fn p\u2026\n- Bash: {\"command\": \"f=crates/cards/src/scripts/stinkyscape_plus/c093_recessive_replicators.rs && sed -i 's/death_when: Some(read_hook(|args| !gained_in(args.self_.memory.get(GAINED)).is_empty())),/death_whe\u2026\n- said: Tidy the header wrap and add the tests.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/cards/src/scripts/stinkyscape_plus/c093_recessive_replicators.rs'\\ns=open(p).read()\\ns=s.replace('''//! part key once fused), read as\\n//! it dies (R78), whi\u2026\n- Bash: {\"command\": \"echo \\\"- running cargo test c093_recessive (bg, first build slow); edits+tests written in c093 file\\\" >> .bot-notes.md; sleep 400; cat /tmp/claude-1001/-home-runner-work--temp-work-item-\u2026\n- said: Tests pass. Now I'll confirm the new test fails without the fix, by temporarily reverting line 116.\n- Bash: {\"command\": \"f=crates/cards/src/scripts/stinkyscape_plus/c093_recessive_replicators.rs && cp $f /tmp/c093.bak && sed -i '116s/.*/ death_when: Some(read_hook(|args| !gained_in(args.self_.memory.get(GA\u2026\n- Bash: {\"command\": \"f=crates/cards/src/scripts/stinkyscape_plus/c093_recessive_replicators.rs && sed -i '116s/.*/ death_when: Some(read_hook(|args| !gained_in(args.self_.memory.get(GAINED)).is_empty())),/' \u2026\n- Bash: {\"command\": \"f=crates/cards/src/scripts/stinkyscape_plus/c093_recessive_replicators.rs && sed -i '115s/.*/ death_when: Some(read_hook(|args| !gained_in(args.self_.memory.get(GAINED)).is_empty())),/' \u2026\n- Bash: {\"command\": \"sleep 240; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8561/*/tasks/bbsbvhytd.output; cd /home/runner/work/_temp/work/item-8561 && sed -n 115p crates/cards/src/scripts/stinkys\u2026\n- said: The new test fails without the fix and passes with it. The fix is restored. Now the remaining checks.\n- Bash: {\"command\": \"cargo fmt --check 2>&1 | head -30; cargo jackioh spec check 2>&1 | tail -5; cargo jackioh comments check 2>&1 | tail -5\", \"timeout\": 600000}\n- Bash: {\"command\": \"cargo clippy -p jackioh-cards --all-targets -- -D warnings 2>&1 | tail -8; git status --short\", \"timeout\": 600000}\n- Bash: {\"command\": \"timeout 550 cargo jackioh classify --base origin/main --claims 2>&1 | tail -12\", \"timeout\": 580000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: follow-up to #8400 from the after-merge spot-check\"} --> A fused Recessive Replicators that has gained its Death now shows the Death icon (`hasDeath`). The fix is in `crates/cards/src/scripts/stinkyscape_plus/c093_recessive_replicators.rs` only. **Why i\u2026"
       },
       "issue": 8561,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-21T04:04:45Z",
+      "run_id": "pending:b85b01ac-1797826093",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17406370881,
@@ -46245,6 +46252,9 @@
         "provider": "claude-4",
         "run": "50716671169"
       },
+      "started_at": "2026-12-21T04:08:58Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -46258,9 +46268,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-21T03:57:49Z",
+    "at": "2026-12-21T04:08:58Z",
     "url": "",
-    "what": "review #8573 on claude-1"
+    "what": "review #8574 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-21T04:01:34Z",
