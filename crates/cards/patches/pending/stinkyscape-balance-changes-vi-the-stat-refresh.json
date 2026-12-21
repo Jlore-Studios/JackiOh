@@ -1,0 +1,23 @@
+{
+  "title": "Stinkyscape++ Balance Changes VI: the stat refresh",
+  "sources": "#8341",
+  "notes": "The Refresh historical stats item of the owner's Stinkyscape++ Balance Changes VI (#8341), which its first pull request (#8505) left undone: Legacy: Jlockeed Shredder-10 (traininggrounds-048), Buff Billy (classicplus-069), Goetzmann Game Design (traininggrounds-040), Ice Miner mk4 (stinkyscapeplusplus-017) and Ice Miner mk5 (stinkyscapeplusplus-018) restart their statistics with nothing about them changed, claimed through --restarts at the owner's word, \"Just to ghost a balance change that nothing happens in\" (R8341012).",
+  "player": {
+    "title": "Five cards' statistics start over",
+    "new": [],
+    "balance": [
+      "Legacy: Jlockeed Shredder-10, Buff Billy, Goetzmann Game Design, Ice Miner mk4 and Ice Miner mk5 start their statistics over; nothing about them changed."
+    ],
+    "changes": [],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [],
+  "restarts": [
+    "traininggrounds-048",
+    "classicplus-069",
+    "traininggrounds-040",
+    "stinkyscapeplusplus-017",
+    "stinkyscapeplusplus-018"
+  ]
+}
