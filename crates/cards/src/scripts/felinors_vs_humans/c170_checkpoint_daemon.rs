@@ -174,14 +174,18 @@ mod tests {
         #[test]
         fn r8686001_it_shows_its_last_snapshot_and_the_dash_before_one() {
             let mut s = scenario(json!({
-                "p1": { "field": [{ "def": super::super::ID, "lane": 1 }], "hand": [FILLER], "library": crate::filler(3), "health": 25 },
+                "p1": { "field": [{ "def": super::super::ID, "lane": 1 }], "hand": [super::super::ID], "library": crate::filler(3), "mana": 10, "health": 25 },
                 "p2": idle(),
             }));
-            let id = s.card(super::super::ID).id.clone();
+            let placed = s.unit_at(P1, 1).id;
             let shown = |health: i32, display: &str| vec![("that snapshot".to_string(), health, Some(display.to_string()))];
-            assert_eq!(crate::preview_seen(&s, P1, &id), shown(0, "—"));
+            assert_eq!(crate::preview_seen(&s, P1, &placed), shown(0, "—"));
+            s.play(super::super::ID, json!({ "zone": 2 }));
+            let played = s.unit_at(P1, 2).id;
+            assert_eq!(crate::preview_seen(&s, P1, &played), shown(25, "25"));
             s.end_turn();
-            assert_eq!(crate::preview_seen(&s, P2, &id), shown(25, "25"));
+            // Since #8566 only the Cry snapshots: the one placed without it still shows the dash.
+            assert_eq!(crate::preview_seen(&s, P2, &placed), shown(0, "—"));
         }
     }
 }
