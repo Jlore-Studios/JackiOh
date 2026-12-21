@@ -25,9 +25,6 @@ export const INBOX_SEEN_MAX = 100;
 /** How often an open inbox and the bell redraw a challenge's time left (a challenge lives two minutes). */
 export const INBOX_TICK_MS = 1_000;
 
-export const SECONDS_PER_MINUTE = 60;
-export const INBOX_CLOCK_DIGITS = 2;
-
 /**
  * R4039001: where this browser keeps whether the player turned desktop notifications on ("on"); the browser's own
  * permission must be granted too. A setting of this device's, never the server's.

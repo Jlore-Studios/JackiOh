@@ -90,6 +90,7 @@ import { winClaim, winShapeOf } from "../fx/wins/index.ts";
 import CardShowcase from "./showcase/CardShowcase.tsx";
 import { WearerProvider } from "./wearer.ts";
 import { useSetting } from "../settings/index.ts";
+import { ShortcutHint, useShortcutHints } from "../shortcuts/Kbd.tsx";
 import { SHORTCUTS } from "../shortcuts/shortcuts.ts";
 import { isTyping } from "../replay/ReplayToolbar.tsx";
 import "./animations.css";
@@ -376,6 +377,7 @@ export default function Game({
   concedeBody,
 }: GameProps): ReactElement {
   useLocale();
+  const shortcutHints = useShortcutHints();
   // #3609: a view is fresh JSON, so the cards it holds unchanged are made the objects the last one held
   // (shareView.ts); every card below keys its drawing on its object.
   const view = useSharedView(incoming);
@@ -1228,7 +1230,11 @@ export default function Game({
       {/* R2785000: the first skip control there is, faded in SET_PIECE_SKIP_HINT_MS into the hold. */}
       {setPiece === undefined ? null : (
         <p className="set-piece-skip" data-testid="set-piece-skip" aria-hidden="true">
-          {t("Tap to skip")}
+          {shortcutHints.shown ? (
+            <ShortcutHint keys={[SHORTCUTS.skipSetPiece]} words={t("Tap or press {keys} to skip")} testid="set-piece-skip-keys" />
+          ) : (
+            t("Tap to skip")
+          )}
         </p>
       )}
       <OpponentAim view={shown} aim={shown.result === null ? (aim?.opponent ?? null) : null} />

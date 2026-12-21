@@ -65,7 +65,7 @@ export {
   useAlwaysFullText,
   useInspectTrigger,
 } from "./inspect/index.ts";
-export type { CardListEntry, InspectOverlayState, InspectRenderSubject, InspectSubject } from "./inspect/index.ts";
+export type { CardListDescriptor, CardListEntry, CardListSource, InspectOverlayState, InspectRenderSubject, InspectSubject } from "./inspect/index.ts";
 
 // R3344001: Tilt and queue hold state
 export { isHeld, useIsHeld, useTiltHold } from "./tilt.ts";

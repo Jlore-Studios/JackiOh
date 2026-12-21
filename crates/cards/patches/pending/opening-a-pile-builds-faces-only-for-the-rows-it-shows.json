@@ -1,0 +1,17 @@
+{
+  "title": "Opening a pile builds faces only for the rows it shows",
+  "sources": "#8626",
+  "notes": "Opening a pile (graveyard, exile, deck) built a card face for every card inside; the hover preview now builds at most its capped rows and the sheet only its mounted window rows. No card, rule or row changed: what each row shows, its order, count, back and Play wiring are as before (SPEC §10.8, §10.10), so it is claimed as a visual change in apps/web/src/cards/ only (R2529000).",
+  "player": {
+    "title": "Big piles open faster",
+    "new": [],
+    "balance": [],
+    "changes": [],
+    "text": [],
+    "fixes": [
+      "Opening a long graveyard, exile or deck pile is quicker: only the cards on screen are drawn, and the list shows the same cards in the same order."
+    ]
+  },
+  "cards": [],
+  "visual": true
+}

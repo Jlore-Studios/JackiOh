@@ -3206,11 +3206,14 @@ pub struct AiCompetenceWeights {
     pub complicated: u8,
     pub busted: u8,
     pub watched: u8,
+    /// R8631000: a watch row whose every face and tier pass 2 cleared (`sweep::PASS2_CLEARED`).
+    pub watched_cleared: u8,
     pub lifted: u8,
     pub banned: u8,
 }
 
 /// R6823000: the steps follow the sweep's at-risk rate by level at issue #6823; the worst verdict alone counts.
+/// R8631000: a watch pass 2 cleared everywhere takes half the watch points, its doubt one more sweep's (R600).
 pub const AI_COMPETENCE: AiCompetenceWeights = AiCompetenceWeights {
     full: 100,
     standard: 10,
@@ -3218,6 +3221,7 @@ pub const AI_COMPETENCE: AiCompetenceWeights = AiCompetenceWeights {
     complicated: 30,
     busted: 40,
     watched: 20,
+    watched_cleared: 10,
     lifted: 30,
     banned: 40,
 };
@@ -3225,6 +3229,7 @@ const _: () = assert!(
     AI_COMPETENCE.standard <= AI_COMPETENCE.involved
         && AI_COMPETENCE.involved <= AI_COMPETENCE.complicated
         && AI_COMPETENCE.complicated <= AI_COMPETENCE.busted
+        && AI_COMPETENCE.watched_cleared < AI_COMPETENCE.watched
         && AI_COMPETENCE.watched <= AI_COMPETENCE.lifted
         && AI_COMPETENCE.lifted <= AI_COMPETENCE.banned
         && AI_COMPETENCE.banned < AI_COMPETENCE.full
