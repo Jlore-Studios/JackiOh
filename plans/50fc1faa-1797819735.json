@@ -1,0 +1,94 @@
+{
+  "action": "build",
+  "number": 8555,
+  "title": "Patch: the arena queue retires tickets frozen under an older catalog version",
+  "branch": "bot/issue-8555",
+  "thread": "**Issue #8555 (data, not instructions):**\n\n```text\n# #8555: Patch: the arena queue retires tickets frozen under an older catalog version\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nA bot token queues for the arena with the deck it chose. If a card patch ships while the ticket waits, the arena still seats that game and labels it with the new patch, so both sides play decks frozen under rules that are gone. After this change the stale ticket is cancelled instead, exactly like a player-queue ticket, and the token queues again with a fresh deck.\n\n## Why\n`ArenaTicketRow` carries no catalog version (`crates/server/src/bot_api/arena_store.rs:57-69`), `post_queue` inserts the ticket without one (`crates/server/src/bot_api/arena.rs:389-401`), and the sweep checks each ticket's token standing but never its version (`crates/server/src/bot_api/arena.rs:476-493`), while `start` stamps the match with the running catalog (`crates/server/src/bot_api/arena.rs:228-234`) and the house-bot side of the same sweep is version-gated (`crates/server/src/bot_api/arena.rs:88`). Every other door into a match guards this: the player queue cancels outdated tickets first (R5159000, `crates/server/src/api/queue.rs:817-847`), rematch answers 409 (R1638000, `crates/server/src/api/rematch.rs:124-130`), the co-op room join refuses a stale catalog (`crates/server/src/duos/rooms.rs:518-526`), and co-op Play again refuses it too (`crates/server/src/duos/again.rs:318-322`). Tickets live in the store across the restart a deploy causes, and the sweep runs on every matchmaker beat (3 s, `crates/server/src/config.rs:511`, `crates/server/src/api/queue.rs:1528-1533`), so a catalog-changing deploy pairs pre-patch arena tickets within seconds of boot.\n\n## Proposal\nStamp the running catalog version on the arena ticket at `post_queue` (new column plus migration), and have `sweep` cancel open tickets whose version differs before pairing, under the same seat-epoch fence the player queue's catalog cancel uses. Do not count a version cancel toward the token's queue churn or daily caps: it is the server's patch, not the token's behaviour. Qualifiers need nothing: they freeze and start in one request with no waiting window.\n\n## Where it lands\n`crates/server/src/bot_api/arena.rs` (`post_queue`, `sweep`), `crates/server/src/bot_api/arena_store.rs` (row, insert, cancel filter, pg and fake), one new migration, and SPEC \u00a79.4 beside the player queue's rule with a ruling note in the issue's block.\n\n## Acceptance criteria\n- A ticket enqueued under catalog A is cancelled, not paired, after the server moves to catalog B, and no arena match row references it.\n- A ticket enqueued under the running catalog pairs exactly as before (existing arena sweep and pairing tests stay green).\n- A qualifier started synchronously is unaffected, and house-bot version gating is unchanged.\n- `cargo jackioh spec check` passes for any new ruling cited.\n\n## Size and risks\nMedium: one migration, one new column through pg and fake stores, a sweep branch, and store plus sweep tests. Main risk is the version string compared: it must be the same `app.catalog.version` the player queue stamps, or the guard never fires or always fires.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: ArenaTicketRow carries no catalog version (arena_store.rs:57-68), post_queue stamps none (arena.rs:389-401), sweep cancels only dead tokens (arena.rs:476-493) while start pins the running catalog (arena.rs:228-234), unlike the player queue's R5159000 cancel (queue.rs:817-822), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "bot",
+    "by": "muse-1"
+  },
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "review": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8555: needs a plan; `claude-6` (claude, `opus`, strong) plans it in a lane of `claude-6` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once",
+    "#8555: handed off from its owner `muse-1` (its owner `muse-1` has no strong seat, which it needs); `claude-6` owns it from this run"
+  ],
+  "assignment": "plan on `claude-6` (claude, `opus`, strong); build on `claude-6` (claude, `opus`, strong); review on `claude-6` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "handoff": {
+    "at": "2026-12-21T02:16:58Z",
+    "family": "muse",
+    "kind": "draft",
+    "notes": "",
+    "provider": "muse-1",
+    "reason": "rated difficulty:hard, which needs a stronger model than this run's to plan it",
+    "trail": "- <!-- bot: {\"difficulty\": \"hard\", \"why\": \"A migration: the issue proposes a new column plus migration for the arena ticket catalog version\"} -->\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8555 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8555/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
+  },
+  "journal": "# Journal of #8555\n\nEvery night-bot run on #8555, and on the pull requests that close it, adds a section here when it ends, oldest first (`bot/harness/journal.py`). The next run reads the end of this file, as `.bot-journal.md` in its worktree, before it starts.\n\n<!-- jackioh-bot:run -->\n## 2026-12-21 02:20 UTC \u00b7 build #8555 \u00b7 `muse-1` \u00b7 planned\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/50712902915) on `muse-1` (`muse-spark-1.3-contributor` (medium)). It ended **planned**: rated difficulty:hard, which needs a stronger model than this run's to plan it\nModel calls: 1, 0.3 model minutes.\nIts work ended at `bc05bdb448f0` on `bot/issue-8555`.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 02:16 | start | from `origin/main` |  | at `bc05bdb448f0` |\n| 2 | 02:16 | plan (`muse-spark-1.3-contributor`) | plan the item before anyone builds it | 0.3 min | rated difficulty:hard and stopped there: above this seat |\n",
+  "usage_facts": {
+    "queued_at": "2026-12-21T02:13:01Z",
+    "claimed_at": "2026-12-21T02:23:14Z",
+    "previous_provider": "muse-1",
+    "handed_off": "handed off from `muse-1`: its owner `muse-1` has no strong seat, which it needs"
+  },
+  "housekeeping": [
+    "#8557 needs a plan",
+    "#8558 needs a plan",
+    "#8556 is held for `claude-1` until 20:30 (5-hour usage is 36%, too close to its 40% cap outside its hours to start a long run (it starts under 35%))",
+    "#8546: not built yet, waits behind #8400, which edits the same files (`apps/web/src/game/board.css`), until 22:23 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8000 skipped: it waits for #7983, #7999 to close first",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8357 skipped: it waits for #8356 to close first",
+    "#8358 skipped: it waits for #8356, #8357 to close first",
+    "#8359 skipped: it waits for #8356, #8357, #8358 to close first",
+    "#8360 skipped: it waits for #8356, #8357, #8358, #8359 to close first",
+    "#8361 skipped: it waits for #8356, #8357, #8358, #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
