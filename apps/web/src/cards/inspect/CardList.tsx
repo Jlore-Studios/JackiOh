@@ -7,7 +7,9 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { ReactElement } from "react";
 import { createPortal } from "react-dom";
-import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
+import type { PlayerView } from "@jackioh/shared";
+import { formatNumber, t, useLocale, type Locale } from "../../i18n/i18n.ts";
+import type { CardLookup } from "../../game/catalog.ts";
 import { cardsWord } from "../../game/countWords.ts";
 import { DialogClose } from "../../game/Dialog.tsx";
 import { POOL_FIRST_CARDS, mountedAt, poolCell, type PoolWindow } from "../../game/deckbuilder/poolWindow.ts";
@@ -58,6 +60,31 @@ export type CardListEntry = {
 /** B5 E11: a card the viewer may play from this pile now. `testId` is the button's (`pile-play-<id>`, game/contract.ts). */
 export type CardListPlay = { testId: string; glow: boolean; onPlay: () => void };
 
+/**
+ * #8626: a pile row without its face: everything the list shows but the face (key, count,
+ * play, back). The board builds one per card of the whole pile without calling the face
+ * model; the preview and the sheet build faces only for the rows they show.
+ */
+export type CardListDescriptor = {
+  key: string;
+  count?: number;
+  play?: CardListPlay;
+  /** R1297000: the card back a faceless entry wears (the viewer's own pick, board.tsx). */
+  back?: string;
+};
+
+/**
+ * #8626: a pile's lazy list: its faceless descriptors in order, a face builder over them,
+ * and what invalidates the sheet's face cache. `faceAt(at)` builds the face of
+ * `descriptors[at]` (null for a back, R312); the sheet calls it only for mounted rows.
+ */
+export type CardListSource = {
+  descriptors: readonly CardListDescriptor[];
+  faceAt: (at: number) => FaceModel | null;
+  view: PlayerView;
+  lookup: CardLookup | null;
+};
+
 const PLAY_WORD = "Play";
 
 /** R1571000: the StateNotes glyph's sibling. */
@@ -86,11 +113,11 @@ export const DEFAULT_ORDER = "Newest first";
 /** What a card back in the list is called (R312). */
 const UNKNOWN_NAME = "Unknown card";
 
-function countOf(entry: CardListEntry): number {
+function countOf(entry: { count?: number }): number {
   return entry.count ?? 1;
 }
 
-function totalOf(entries: readonly CardListEntry[]): number {
+function totalOf(entries: readonly { count?: number }[]): number {
   return entries.reduce((sum, entry) => sum + countOf(entry), 0);
 }
 
@@ -154,17 +181,46 @@ function viewportSize(): { width: number; height: number } {
   return { width: window.innerWidth, height: window.innerHeight };
 }
 
+/** #8626: what the hover preview lists: either faced entries (a small hand) or a lazy pile source. */
+export type CardListPreviewProps = {
+  title: string;
+  order?: string;
+  anchor: Rect;
+  prefer?: PreviewPrefer;
+} & ({ entries: readonly CardListEntry[]; source?: undefined } | { source: CardListSource; entries?: undefined });
+
 export function CardListPreview({
   title,
-  entries,
   order = DEFAULT_ORDER,
   anchor,
   prefer = "beside",
-}: CardListProps & { anchor: Rect; prefer?: PreviewPrefer }): ReactElement {
+  ...rest
+}: CardListPreviewProps): ReactElement {
   useLocale();
   const ref = useRef<HTMLDivElement>(null);
-  const shown = entries.slice(0, LIST_PREVIEW_MAX);
-  const total = totalOf(entries);
+  // #8626: cap-then-build for a pile source: at most LIST_PREVIEW_MAX faces, while the
+  // totals still count the whole pile. An eager caller keeps the old slice-then-show.
+  let shown: CardListEntry[];
+  let total: number;
+  if (rest.source !== undefined) {
+    const { descriptors, faceAt } = rest.source;
+    total = totalOf(descriptors);
+    shown = [];
+    for (let at = 0; at < descriptors.length && at < LIST_PREVIEW_MAX; at += 1) {
+      const descriptor = descriptors[at];
+      if (descriptor === undefined) continue;
+      shown.push({
+        key: descriptor.key,
+        face: faceAt(at),
+        ...(descriptor.count === undefined ? {} : { count: descriptor.count }),
+        ...(descriptor.play === undefined ? {} : { play: descriptor.play }),
+        ...(descriptor.back === undefined ? {} : { back: descriptor.back }),
+      });
+    }
+  } else {
+    shown = rest.entries.slice(0, LIST_PREVIEW_MAX);
+    total = totalOf(rest.entries);
+  }
   // The cards the faces left out, not the faces: a grouped entry stands for several.
   const more = total - totalOf(shown);
   const placed = placePreview(anchor, viewportSize(), estimatedSize(shown.length, more > 0), prefer);
@@ -307,12 +363,33 @@ function FaceTile({
   );
 }
 
-export function CardListSheet({
+/** #8626: what the list sheet lists: either faced entries (a small hand) or a lazy pile source. */
+export type CardListSheetProps = {
+  title: string;
+  order?: string;
+  onClose: () => void;
+} & ({ entries: readonly CardListEntry[]; source?: undefined } | { source: CardListSource; entries?: undefined });
+
+export function CardListSheet(props: CardListSheetProps): ReactElement {
+  if (props.source !== undefined) {
+    const { title, source, order = DEFAULT_ORDER, onClose } = props;
+    return <CardListSheetLazy title={title} source={source} order={order} onClose={onClose} />;
+  }
+  const { title, entries, order = DEFAULT_ORDER, onClose } = props;
+  return <CardListSheetEager title={title} entries={entries} order={order} onClose={onClose} />;
+}
+
+function CardListSheetEager({
   title,
   entries,
   order = DEFAULT_ORDER,
   onClose,
-}: CardListProps & { onClose: () => void }): ReactElement {
+}: {
+  title: string;
+  entries: readonly CardListEntry[];
+  order?: string;
+  onClose: () => void;
+}): ReactElement {
   useLocale();
   const closeButton = useRef<HTMLButtonElement>(null);
   const backButton = useRef<HTMLButtonElement>(null);
@@ -401,6 +478,225 @@ export function CardListSheet({
           >
             {mounted.map((at) => {
               const entry = entries[at];
+              if (entry === undefined) return null;
+              const area = rows === null ? undefined : poolCell(at, rows.columns);
+              return (
+                <li key={entry.key} className="inspect-list-item">
+                  {entry.face === null ? (
+                    <span
+                      className={
+                        area === undefined
+                          ? "inspect-list-face inspect-list-face--unknown"
+                          : "inspect-list-face inspect-list-face--unknown inspect-list-placed"
+                      }
+                      style={area === undefined ? undefined : { gridArea: area }}
+                      data-testid={INSPECT_LIST_CARD}
+                      data-def-name=""
+                      data-count={countOf(entry)}
+                      data-unknown="true"
+                      role="img"
+                      aria-label={entryLabel(entry)}
+                    >
+                      <EntryFace entry={entry} />
+                    </span>
+                  ) : (
+                    <FaceTile
+                      entry={entry}
+                      face={entry.face}
+                      area={area}
+                      onOpen={() => setOpen(entry.key)}
+                      onClose={onClose}
+                    />
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <div className="inspect-list-detail" data-testid={INSPECT_LIST_DETAIL}>
+            {/* R2098000: a pile's dialog allows controls, so the opened face's terms are tab stops that show their rule. */}
+            <TermTips focusable>
+              <div className="inspect-face inspect-face--list" data-testid={INSPECT_FACE}>
+                <CardFace face={opened} layout="full" />
+              </div>
+              <Printed face={opened} />
+            </TermTips>
+            <Glossary entries={opened.glossary} />
+          </div>
+        )}
+
+        {/* The row of answers to a face opened large; the grid has none. */}
+        {opened === undefined ? null : (
+          <div className="inspect-list-actions">
+            {openedPlay !== undefined && openedEntry !== undefined ? (
+              <PlayButton entry={openedEntry} play={openedPlay} onClose={onClose} />
+            ) : null}
+            {openedReason === undefined ? null : <PlayReason reason={openedReason} />}
+            <button
+              ref={backButton}
+              type="button"
+              className="inspect-close inspect-list-back"
+              data-testid={INSPECT_LIST_BACK}
+              onClick={() => {
+                returnTo.current = open;
+                setOpen(null);
+              }}
+            >
+              {t("All cards")}
+            </button>
+          </div>
+        )}
+        {/* R3221000: the one ✕ every dialog closes by, at the top right. */}
+        <DialogClose buttonRef={closeButton} testid={INSPECT_CLOSE} {...modal.dismissProps} />
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+/**
+ * #8626: the pile sheet over a lazy source: the window math (`usePoolWindow` + `mountedAt` +
+ * `poolCell` + `POOL_OVERSCAN`) is the eager sheet's verbatim, but faces are built only for
+ * mounted rows, through the log's keyed cache (#8178): a new view, lookup or locale empties
+ * it, and a cached null (a back, R312) counts as cached. The key is the entry's stable key
+ * (an instance id, a library group, `"unknown"`), never its position, so a window move never
+ * shows a stale face. Faces build synchronously during render of mounted rows only;
+ * scrolling only moves the window, never awaits a face.
+ */
+function CardListSheetLazy({
+  title,
+  source,
+  order = DEFAULT_ORDER,
+  onClose,
+}: {
+  title: string;
+  source: CardListSource;
+  order?: string;
+  onClose: () => void;
+}): ReactElement {
+  const locale = useLocale();
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const backButton = useRef<HTMLButtonElement>(null);
+  const grid = useRef<HTMLUListElement>(null);
+  const modal = useModalOverlay(onClose, closeButton);
+  const { sheetRef, scrimRef, handlers: swipeHandlers } = useSheetSwipe(modal.close);
+  const [open, setOpen] = useState<string | null>(null);
+  const { descriptors, faceAt, view, lookup } = source;
+  // #7222: the grid mounts only the rows near the view, like the pool's, as the eager sheet does.
+  const poolView = usePoolWindow(grid, descriptors.length, SHEET_CARD);
+  // The card that has focus stays mounted where the grid scrolls away from it, or the focus would
+  // fall to the page; the Back button's return below finds its tile the same way.
+  const [held, setHeld] = useState<string | null>(null);
+  const rows = poolView === null || poolView === "all" ? null : poolView;
+  const heldAt = held === null ? -1 : descriptors.findIndex((descriptor) => descriptor.key === held);
+  const mounted = mountedAt(poolView, descriptors.length, heldAt, POOL_FIRST_CARDS);
+  // A back opens nothing: it has no face to show large. Its index joins the fill below so the
+  // opened face reads from the same cache as the grid's tiles.
+  const openedAt = open === null ? -1 : descriptors.findIndex((descriptor) => descriptor.key === open);
+  type FaceCache = { lookup: CardLookup | null; view: PlayerView; locale: Locale; map: ReadonlyMap<string, FaceModel | null> };
+  const [faceCache, setFaceCache] = useState<FaceCache>(() => ({ lookup, view, locale, map: new Map() }));
+  let latest = faceCache;
+  if (faceCache.lookup !== lookup || faceCache.view !== view || faceCache.locale !== locale) {
+    latest = { lookup, view, locale, map: new Map() };
+  }
+  const missing: { at: number; key: string }[] = [];
+  const needed = openedAt < 0 ? mounted : [...mounted, openedAt];
+  for (const at of needed) {
+    const descriptor = descriptors[at];
+    if (descriptor === undefined) continue;
+    if (!latest.map.has(descriptor.key)) missing.push({ at, key: descriptor.key });
+  }
+  if (missing.length > 0) {
+    const map = new Map(latest.map);
+    for (const { at, key } of missing) map.set(key, faceAt(at));
+    latest = { lookup, view, locale, map };
+  }
+  if (latest !== faceCache) setFaceCache(latest);
+  const faceOf = (at: number): FaceModel | null => {
+    const descriptor = descriptors[at];
+    if (descriptor === undefined) return null;
+    return latest.map.get(descriptor.key) ?? null;
+  };
+  const entryOf = (at: number): CardListEntry | undefined => {
+    const descriptor = descriptors[at];
+    if (descriptor === undefined) return undefined;
+    return {
+      key: descriptor.key,
+      face: faceOf(at),
+      ...(descriptor.count === undefined ? {} : { count: descriptor.count }),
+      ...(descriptor.play === undefined ? {} : { play: descriptor.play }),
+      ...(descriptor.back === undefined ? {} : { back: descriptor.back }),
+    };
+  };
+  const openedEntry = openedAt < 0 ? undefined : entryOf(openedAt);
+  const opened: FaceModel | undefined = openedEntry?.face ?? undefined;
+  // B5 E11: the face opened large keeps its "Play" while it is listed.
+  const openedPlay = opened === undefined ? undefined : openedEntry?.play;
+  const openedReason = openedPlay === undefined ? opened?.playReason : undefined;
+  const total = totalOf(descriptors);
+  /** The face last opened, so Back refocuses it rather than dropping focus on <body>. */
+  const returnTo = useRef<string | null>(null);
+
+  // Changing views removes the focused button, so move focus to Back or its returning tile.
+  useLayoutEffect(() => {
+    if (opened !== undefined) {
+      backButton.current?.focus({ preventScroll: true });
+      return;
+    }
+    const key = returnTo.current;
+    if (key === null) return;
+    returnTo.current = null;
+    const tile = [...(grid.current?.querySelectorAll<HTMLButtonElement>("[data-entry-key]") ?? [])].find(
+      (element) => element.dataset.entryKey === key,
+    );
+    tile?.focus();
+  }, [opened]);
+
+  return createPortal(
+    <div className="inspect-layer inspect-layer--list" {...modal.layerProps}>
+      <div className="inspect-scrim" ref={scrimRef} data-testid={INSPECT_SCRIM} aria-hidden="true" {...modal.dismissProps} />
+      <div
+        className="inspect-list-sheet"
+        ref={sheetRef}
+        data-testid={INSPECT_LIST_SHEET}
+        role="dialog"
+        aria-modal="true"
+        aria-label={t(title)}
+        {...swipeHandlers}
+      >
+        <SheetGrip />
+        <header className="inspect-list-head" {...SHEET_HANDLE_PROPS}>
+          <h2 className="inspect-list-title">{t(title)}</h2>
+          <span className="inspect-list-count" data-testid={INSPECT_LIST_COUNT} data-count={total}>
+            {cardsWord(total)}
+          </span>
+          <span className="inspect-list-order">{t(order)}</span>
+        </header>
+
+        {opened === undefined ? (
+          <ul
+            ref={grid}
+            className={
+              rows === null
+                ? "inspect-list-grid inspect-list-grid--sheet"
+                : "inspect-list-grid inspect-list-grid--sheet inspect-list-grid--virtual"
+            }
+            style={rows === null ? undefined : { gridTemplateRows: sheetRowTracks(descriptors.length, rows) }}
+            onFocus={(event) => {
+              const item =
+                event.target instanceof Element
+                  ? event.target.closest<HTMLElement>("li.inspect-list-item")
+                  : null;
+              setHeld(item?.querySelector<HTMLElement>("[data-entry-key]")?.dataset.entryKey ?? null);
+            }}
+            onBlur={(event) => {
+              // Focus moving to another tile of the grid is the next tile's focus to say.
+              if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)))
+                setHeld(null);
+            }}
+          >
+            {mounted.map((at) => {
+              const entry = entryOf(at);
               if (entry === undefined) return null;
               const area = rows === null ? undefined : poolCell(at, rows.columns);
               return (
