@@ -75490,23 +75490,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "8663": {
-        "at": "2026-12-21T13:36:53Z",
-        "why": "Confirmed `in_again_window` (again.rs:20-22) reads open for any `now` before the end, inherited by `in_rematch_window` (rematch.rs:27-29), against R2685000/R1398000's from-the-end window; no open work overlaps it."
-      },
-      "8664": {
-        "at": "2026-12-21T13:36:58Z",
-        "why": "Confirmed the Complete quest onClick (Holdings.tsx:209-216) sends with no re-check while its siblings (108-110,133-135) and News/Stats guard first, and it is the last unguarded send; keep it to this button plus a test."
-      },
-      "8665": {
-        "at": "2026-12-21T13:37:04Z",
-        "why": "Confirmed `await cache.put` blocks the uncached path (traffic.ts:503) while the site Worker uses `waitUntil` (routing.ts:206-212) and the admin fetch drops context (index.ts:71); the plan must report before/after uncached latencies."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-20T13:32:16Z",
-      "2026-12-20T13:32:16Z",
       "2026-12-20T13:42:00Z",
       "2026-12-20T13:42:00Z",
       "2026-12-21T00:21:21Z",
@@ -75544,7 +75529,10 @@
       "2026-12-21T12:18:05Z",
       "2026-12-21T12:18:05Z",
       "2026-12-21T12:21:19Z",
-      "2026-12-21T12:58:22Z"
+      "2026-12-21T12:58:22Z",
+      "2026-12-21T13:37:06Z",
+      "2026-12-21T13:37:06Z",
+      "2026-12-21T13:37:06Z"
     ],
     "decided": [
       {
