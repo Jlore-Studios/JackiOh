@@ -45756,9 +45756,11 @@
         "sha": "1d422fdf71d2f5a66182bc2ea3dfccc3ba1943c6"
       },
       "cross_rounds": 0,
+      "died": 0,
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-21T02:33:11Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-21T05:25:54Z",
         "family": "claude",
@@ -45768,6 +45770,7 @@
         "reason": "`claude-1` reached its usage limit",
         "trail": "- Bash: {\"command\": \"git show --stat HEAD && git show HEAD -- e2e/scripts/spec-map.json && cat .bot-notes.md 2>/dev/null | head -50\"}\n- Bash: {\"command\": \"sed -n 50,200p .bot-notes.md; git status --short\"}\n- said: The finding was already answered by pass 2 (commit `1d422fdf7`); CI's red run was on pass 1's head. Let me verify the entry is accurate and the test is green on HEAD.\n- Bash: {\"command\": \"echo \\\"- pass 3: verifying the pass-2 spec-map fix against HEAD (e2e-smoke-selection + handSpring vitests)\\\" >> .bot-notes.md && grep -n \\\"^import\\\" e2e/cypress/component/hand-fan-resize\u2026\n- Bash: {\"command\": \"timeout 900 pnpm exec vitest run --project web src/net/e2e-smoke-selection.test.ts src/game/handSpring.test.tsx 2>&1 | tail -15\", \"timeout\": 920000}\n- Grep: {\"pattern\": \"spec-map\", \"glob\": \"!**/spec-map.json\", \"output_mode\": \"files_with_matches\"}\n- Bash: {\"command\": \"grep -n \\\"spec-map\\\" e2e/README.md | head; grep -n \\\"spec-map\\\\|--check\\\\|check\\\" e2e/scripts/shard-specs.mjs | head -20\"}\n- Bash: {\"command\": \"pnpm exec eslint e2e/cypress/component/hand-fan-resize.cy.tsx apps/web/src/game/handSpring.ts apps/web/src/game/handSpring.test.tsx apps/web/src/game/config.ts 2>&1 | tail -5; node -e 'J\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ns=s.replace(\\\"## State\\\\n\\\",\\\"## State\\\\n\\\\n- PASS 3 (opus): the only finding (web unit 2/6, spec map) was CI on pass 1's head 6ee\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"CI: daily super run failed\"} --> Closes #8546 This fixes the daily super run's **e2e (7/8)** job. Spec 12's phone fit check found the page 412px wide at 390\u00d7844. The cause was in the client. When a card leaves the hand, the cards around it slide back to their \u2026"
       },
+      "interruptions": 0,
       "issue": 8546,
       "kind": "review",
       "live": "reviewing",
