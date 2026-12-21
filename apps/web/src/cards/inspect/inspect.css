@@ -106,7 +106,7 @@
 .inspect-pin-bar {
   display: block;
   height: 3px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-xs);
   background: var(--pal-gold-300);
   transform-origin: left center;
   animation: inspect-pin-fill var(--pin-ms) linear both;
