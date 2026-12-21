@@ -45045,11 +45045,11 @@
       "audit_tier": "",
       "died": 0,
       "difficulty_by": {
-        "at": "2026-12-21T09:39:33Z",
+        "at": "2026-12-21T11:45:23Z",
         "difficulty": "hard",
-        "provider": "step-up",
-        "tier": "",
-        "why": "failed 3 times at difficulty:medium"
+        "provider": "claude-1",
+        "tier": "strong",
+        "why": "Already rated hard and it can't go lower; not 'design across crates', since the change stays in crates/tools, but the Duos pin must reuse the gate's Duos loop and a deck deal that fits Core, the endings pin needs a fix to how record_game computes l, and the bot's earlier PR was blocked twice (an Eas"
       },
       "failures": 0,
       "forced": false,
