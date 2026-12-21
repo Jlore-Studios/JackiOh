@@ -18,15 +18,13 @@
 //! A branch that changes `catalog.json`, or a card's play some other way, adds one fragment,
 //! `pending/<slug>.json`, with no version: `ship` names it from the patch's tier (R1366000). Its `plays`
 //! and `rule` (R2455000) are never set from the diff, since only the classifier's second stage
-//! (R1365000) tells a refactor from a change. R8341012: its `restarts` name shipped cards whose statistics
-//! the owner restarts though nothing about them changed, which `ship` adds to the patch's `plays`. A
-//! fragment may carry the win rates of record
+//! (R1365000) tells a refactor from a change. R8341012: its `restarts`, cards the owner restarts with no
+//! change, join the shipped `plays`. A fragment may carry the win rates of record
 //! (`records`, which `cargo jackioh winrates --refresh` writes in, R3882000), and `ship` freezes them
 //! as `records/<version>.json`. Branches never edit `patches.json`, the snapshots, the tables under
 //! `win_rates/` and `records/`, `index.json` or `shipped.json`. `check` fails, naming the card, on an
 //! entry that differs from the newest shipped snapshot without exactly one fragment's claim or is
-//! claimed and does not, a `plays` id that is no shipped card, a `restarts` id that is no shipped card or
-//! whose change a fragment claims (R8341012), a fragment that claims nothing (a kept
+//! claimed and does not, a `plays` id that is no shipped card, a bad `restarts` id (R8341012), a fragment that claims nothing (a kept
 //! script keyed by it counts as a claim, R4844000), carries
 //! win rates of record with no row, or leaves its title, sources or notes empty (R388), a player note
 //! that breaks the note rules (R724001), a carried
@@ -804,8 +802,7 @@ pub mod patches_io {
         /// (R8341012) the ones `restarts` names, so their statistics restart too.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub plays: Option<Vec<String>>,
-        /// R8341012: the sorted families in `plays` the owner restarted though nothing about them
-        /// changed. Absent on a patch that restarts none, and on a cut, which restates its micros' plays.
+        /// R8341012: the families in `plays` restarted with no change; none on a cut.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub restarts: Option<Vec<String>>,
         /// R2529000: a system the owner names (`classify::SYSTEM_RELEASES`) alone made this patch one.
@@ -1412,8 +1409,7 @@ pub mod patches_io {
         pub cards: Vec<String>,
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         pub plays: Vec<String>,
-        /// R8341012: shipped cards whose statistics the owner restarts though nothing about them changed
-        /// (`--restarts`); no stage 2 game backs them, and they claim no play.
+        /// R8341012: cards restarted with no change (`--restarts`), which claim no play.
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         pub restarts: Vec<String>,
         /// R1366000: divergences no card explains, a rule every game meets, which makes a patch (R2455000).
@@ -1755,7 +1751,6 @@ pub mod patches_io {
                 }
             }
         }
-        // R8341012: a restart is for a card nothing changed; a claimed change restarts its statistics already.
         for NamedFragment { name, fragment } in args.files {
             for id in &fragment.restarts {
                 let family = crate::classify::family(id);
@@ -1960,8 +1955,7 @@ pub struct FragmentArgs {
     pub plays: Option<Vec<String>>,
     /// `--rule`: a divergence no card explains (R1366000). Left out, a fragment written again keeps it.
     pub rule: Option<bool>,
-    /// `--restarts`: the shipped cards whose statistics the owner restarts though nothing about them
-    /// changed (R8341012). Left out, a fragment written again keeps the ones it holds.
+    /// `--restarts` (R8341012). Left out, a fragment written again keeps it.
     pub restarts: Option<Vec<String>>,
     /// `--visual`: a change to how cards look (R2529000). Left out, a fragment written again keeps it.
     pub visual: Option<bool>,
@@ -2447,9 +2441,8 @@ pub(crate) fn sets_of(catalog: &Catalog) -> Vec<SetName> {
 
 /// R1366000: the classifier's reading of a fragment, its tier and the families that play differently in
 /// it (`classify::read_diff`, `classify::classify`, R1365000); the fragment's `plays` and `rule` count as
-/// stage 2's, which the pull request's `classify` check confirmed, and so (R8341012) do its `restarts`,
-/// which no game backs, so the families it returns hold them and their statistics restart. A patch that changes no card (R2529000)
-/// reads as a micro. R3944000: `ship_patches` names the version from `classify::shipped_tier` of this
+/// stage 2's, which the pull request's `classify` check confirmed, and so do its `restarts` (R8341012). A
+/// patch that changes no card (R2529000) reads as a micro. R3944000: `ship_patches` names the version from `classify::shipped_tier` of this
 /// tier, a major or a micro, since only the day's cut (`cut_patch`) makes a patch.
 fn tier_of(previous: &Catalog, snapshot: &Catalog, fragment: &PendingFragment) -> (Tier, Vec<String>) {
     let before = classify::Side::of_catalog(previous.clone(), sets_of(previous));
@@ -2665,7 +2658,6 @@ pub fn ship_patches(repo_root: &Path) -> anyhow::Result<ShipResult> {
         prior = snapshot;
         let shipped_before = prior_version.replace(version.clone());
         let fragment_records = fragment.records;
-        // R8341012: the families restarted with no change, beside the `plays` that hold them.
         let restarts: std::collections::BTreeSet<String> =
             fragment.restarts.iter().map(|id| classify::family(id)).collect();
         let timestamp = git(repo_root, &["log", "-1", "--format=%ct", &commit], &[])?;
@@ -3662,8 +3654,7 @@ mod tests {
                 );
             }
 
-            /// R8341012: a fragment of restarts alone claims something; a restart names a card of the newest
-            /// shipped snapshot that no fragment claims a change of, through `cards` or `plays`.
+            /// R8341012: a restart alone is a claim, of a shipped card whose change no fragment claims.
             #[test]
             fn r8341012_check_holds_a_restart_to_a_shipped_card_no_fragment_claims_a_change_of() {
                 let newest = catalog_of(vec![card("aaa", 1), card("bbb", 1), card("ccc", 1)]);
@@ -4975,9 +4966,7 @@ mod tests {
                 assert_eq!(shipped_patch(&dir, "v0.1.1d").plays, Some(ids(bar + 1, bar + 2)));
             }
 
-            /// R8341012: a fragment of restarts ships as a micro that changes no card: the restarted families
-            /// are its `plays` and its `restarts`, so each starts a play version there (R4675000), and the
-            /// snapshot is the one before. `--restarts` sets them, and writing the fragment again keeps them.
+            /// R8341012: restarts ship as a micro changing no card, in `plays` and `restarts` (R4675000).
             #[test]
             fn r8341012_ships_a_restart_as_a_micro_whose_plays_start_the_cards_over_and_change_nothing() {
                 let base = cards(4);

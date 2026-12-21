@@ -5,8 +5,7 @@
 //! and no fragment claims it; when a `plays` claim this change adds names a family stage 2 shows playing as
 //! before; when a rule every game meets (`RULE_MIN_GAMES`, R2455000) goes unclaimed, or a new rule claim has
 //! none behind it; and, R2529000, when a change to the cards' look and a `visual` claim do not match.
-//! R8341012: a fragment's `restarts`, the owner's restart of cards whose play did not change, claim no
-//! play: stage 2 refutes none of them, and a family that plays differently still needs `cards` or `plays`.
+//! R8341012: a fragment's `restarts` claim no play, so stage 2 refutes none.
 //!
 //! The catalog claims are `patches check`'s (R646). CI runs this on every pull request
 //! (`.github/workflows/ci.yml`, `rust (classify)`), with stage 2 against main's build of the base whenever
@@ -260,8 +259,6 @@ mod tests {
         assert!(problems(&none, &[visual("faces.json")], &[visual("faces.json")]).is_empty());
     }
 
-    // R8341012: a restart is no play claim: stage 2 finding the card playing as before refutes nothing,
-    // and a card that does play differently is unclaimed until `plays` or `cards` names it.
     #[test]
     fn r8341012_a_restart_claims_no_play_and_no_game_refutes_it() {
         let restart = NamedFragment {
