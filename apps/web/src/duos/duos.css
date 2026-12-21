@@ -378,6 +378,20 @@
   opacity: 0.55;
 }
 
+/* R8539000: a press on a greyed Trade says why, in a line in the card bar (CardActions.tsx), as the
+   Marketplace's does under its Buy (R3768000, game/market.css). */
+.duos-trade-reason {
+  max-width: 100%;
+  min-width: 0;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--line-bright);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--pal-wood-950) 88%, transparent);
+  font-size: 0.72em;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
 /* A ping's mark (B64): a ring over the spot and its glyph on top, for PING_SHOW_MS. */
 
 .duos-ping-marker {
