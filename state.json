@@ -45043,6 +45043,8 @@
       }
     },
     "8549": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-21T00:24:11Z",
@@ -45056,8 +45058,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the e2e shared-helper homes are each defined once, held by a test\"} -->\n- What changed: the defined-once holding test now covers the nine documented browser-helper families. [acceptance.rs](crates/tools/tests/acceptance.rs) gains nine `SHARED_TEST_HELPERS` rows (pixels, art pages, effects layer, layout over `e2e/cypress/component`; network, showcase, hotseat, commands, c\u2026\n- How tested: `cargo test -p jackioh-tools --test acceptance helpers_the_ts_scan` (3 new unit tests pass), the holding test and the scratch-copy test pass on the real tree, the full acceptance suite passes 161/161, and `cargo fmt --check`, `cargo clippy -p jackioh-tools --all-targets -- -D warnings`,\u2026\n- Decisions the issue left open: the function matcher is `function`-keyword-only, so nested `const read`/`const boxes` locals never flag (this keeps `read` and `boxes` listable); same-name locals with different bodies or values (`handOf`, `nameOf`, `overlaps`, `changedShare`, `mountShown`, `TURN_BUDG\u2026\n- Reviewer, look twice: the struct field-set matcher treats `type Viewport = \u2026[number]` aliases as bodiless (no false positive from the many spec-local `Viewport` types), and the `default-looks` dedupe relies on the home's unconstrained `<T>` accepting the spec's former `<T extends Element>` call sit\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8536 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8536/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 8536,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-21T01:40:43Z",
         "from_run": "50700604941",
         "gates": [
           {
@@ -45178,7 +45183,14 @@
         "source": "build",
         "until": "2026-12-21T02:09:04Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-21T01:39:04Z",
+      "run_id": "pending:9a07d152-1797817193",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-21T01:40:43Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -45192,9 +45204,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-21T01:36:51Z",
+    "at": "2026-12-21T01:40:43Z",
     "url": "",
-    "what": "review #8540 on claude-1"
+    "what": "review #8549 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-21T01:37:35Z",
