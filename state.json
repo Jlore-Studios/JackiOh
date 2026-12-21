@@ -39597,11 +39597,11 @@
           {
             "family": "claude",
             "provider": "claude-6",
-            "run": "50681618667",
+            "run": "50697695498",
             "tier": "strong"
           }
         ],
-        "sha": "56c20434529401eab488b9c020d10cb11ab612c2",
+        "sha": "bad40b23232f447cc2800a86853124189bda50c2",
         "tiers": {
           "claude": "strong"
         }
