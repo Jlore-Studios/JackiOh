@@ -45301,21 +45301,13 @@
       "taken_asks": []
     },
     "8556": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "failures": 0,
       "forced": false,
-      "hold": {
-        "ends": "2026-12-21T04:22:45Z",
-        "lifted": "2026-12-21T02:30:45Z",
-        "owner": "claude-1",
-        "since": "2026-12-21T02:22:45Z",
-        "until": "2026-12-21T02:30:00Z",
-        "why": "5-hour usage is 36%, too close to its 40% cap outside its hours to start a long run (it starts under 35%)"
-      },
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-21T02:15:43Z",
       "owner_why": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken",
@@ -45323,9 +45315,9 @@
       "provider": "claude-1",
       "queued_at": "2026-12-21T02:13:10Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "50713032132",
+      "run_id": "pending:93f661c5-1797820214",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-21T02:15:43Z",
+      "started_at": "2026-12-21T02:31:03Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": [],
@@ -45378,9 +45370,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-21T02:29:59Z",
+    "at": "2026-12-21T02:31:03Z",
     "url": "",
-    "what": "revise #8541 on claude-8"
+    "what": "build #8556 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-21T02:23:31Z",
