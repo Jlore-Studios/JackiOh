@@ -44631,11 +44631,11 @@
       "verdict_rounds": 0,
       "votes": {
         "approvals": [],
-        "builder": "muse",
-        "built_by": "muse-4",
+        "builder": "claude",
+        "built_by": "claude-8",
         "rejections": [],
         "reviews": [],
-        "sha": "bb5e72962e48477372710f056e72e5f56c233eee",
+        "sha": "cd210f6a722a0d5a86b76f1651b6db39edf2e5a3",
         "tiers": {}
       }
     },
