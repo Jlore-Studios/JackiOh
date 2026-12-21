@@ -71786,6 +71786,10 @@
       "8555": {
         "at": "2026-12-21T02:12:46Z",
         "why": "Confirmed: ArenaTicketRow carries no catalog version (arena_store.rs:57-68), post_queue stamps none (arena.rs:389-401), sweep cancels only dead tokens (arena.rs:476-493) while start pins the running catalog (arena.rs:228-234), unlike the player queue's R5159000 cancel (queue.rs:817-822)."
+      },
+      "8556": {
+        "at": "2026-12-21T02:12:52Z",
+        "why": "Confirmed per-ticket bot_tokens_list loop (people.rs:199-205), per-row loop (challenges.rs:170-181) and per-owner loop (arena.rs:461-467); the plan measures query counts before/after and ships only on identical pairings, so keep it to batching."
       }
     },
     "auto_approved": [
