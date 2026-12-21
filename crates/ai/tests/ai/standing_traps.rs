@@ -1,4 +1,4 @@
-//! RSTAND: an enemy face-down card weighs more on the evaluation for each turn of the seat's it has stood
+//! R8571000: an enemy face-down card weighs more on the evaluation for each turn of the seat's it has stood
 //! (`evaluate::standing_face_down`), so the AI does not wait out a trap it cannot remove forever: sooner or
 //! later it swings into it, or spends the answer it holds on it first.
 
@@ -85,7 +85,7 @@ fn face_down(state: &GameState) -> &CardInstance {
 }
 
 #[test]
-fn rstand_a_face_down_card_weighs_its_shown_cost_more_for_each_turn_of_the_seats_past_the_first() {
+fn r8571000_a_face_down_card_weighs_its_shown_cost_more_for_each_turn_of_the_seats_past_the_first() {
     close(
         weight_of(&board(GATINSIR, 0, 3, &[]), &AI_EVAL),
         AI_EVAL.enemy_face_down,
@@ -101,8 +101,7 @@ fn rstand_a_face_down_card_weighs_its_shown_cost_more_for_each_turn_of_the_seats
             &board(GATINSIR, AI_STANDING_FACE_DOWN_TURNS + 3, 3, &[]),
             &AI_EVAL,
         ),
-        AI_EVAL.enemy_face_down
-            + AI_EVAL.standing_face_down * 4.0 * f64::from(AI_STANDING_FACE_DOWN_TURNS),
+        AI_EVAL.enemy_face_down + AI_EVAL.standing_face_down * 4.0 * f64::from(AI_STANDING_FACE_DOWN_TURNS),
     );
     // A (1) weighs a quarter of what a (4) does.
     close(
@@ -112,7 +111,7 @@ fn rstand_a_face_down_card_weighs_its_shown_cost_more_for_each_turn_of_the_seats
 }
 
 #[test]
-fn rstand_the_count_holds_through_the_other_players_turn_and_a_card_with_no_stamp_counts_none() {
+fn r8571000_the_count_holds_through_the_other_players_turn_and_a_card_with_no_stamp_counts_none() {
     let mine = board(GATINSIR, 2, 3, &[]);
     let mut theirs = mine.clone();
     theirs.active = HUMAN;
@@ -126,7 +125,7 @@ fn rstand_the_count_holds_through_the_other_players_turn_and_a_card_with_no_stam
 }
 
 #[test]
-fn rstand_greedy_eval_keeps_the_flat_price() {
+fn r8571000_greedy_eval_keeps_the_flat_price() {
     assert_eq!(GREEDY_EVAL.standing_face_down, 0.0);
     close(
         weight_of(&board(GATINSIR, 5, 3, &[]), &GREEDY_EVAL),
@@ -137,7 +136,7 @@ fn rstand_greedy_eval_keeps_the_flat_price() {
 /// R185: the price reads only what the seat sees: two cards that show the same cost price alike, and so
 /// does the redaction.
 #[test]
-fn rstand_r185_the_price_reads_the_shown_cost_and_the_stamp_alone() {
+fn r8571000_r185_the_price_reads_the_shown_cost_and_the_stamp_alone() {
     let gatinsir = board(GATINSIR, 3, 3, &[]);
     let shroom = board(DOOM_SHROOM, 3, 3, &[]);
     let priced = weight_of(&gatinsir, &AI_EVAL);
@@ -149,7 +148,7 @@ fn rstand_r185_the_price_reads_the_shown_cost_and_the_stamp_alone() {
 /// A trap set from the hand carries the turn it was set, and the redaction keeps it, so the count runs in a
 /// real game and not only in these scenes.
 #[test]
-fn rstand_a_trap_set_from_the_hand_is_stamped_with_its_turn_and_the_redaction_keeps_the_stamp() {
+fn r8571000_a_trap_set_from_the_hand_is_stamped_with_its_turn_and_the_redaction_keeps_the_stamp() {
     register_cards();
     let mut s = scenario(json!({
         "seed": "standing-trap-set",
@@ -174,7 +173,7 @@ fn rstand_a_trap_set_from_the_hand_is_stamped_with_its_turn_and_the_redaction_ke
 /// its first world springs the trap; four of its turns on, the trap's standing price has it swing on nearly
 /// every seed.
 #[test]
-fn rstand_the_ai_swings_into_a_face_down_4_it_has_played_around_for_four_turns() {
+fn r8571000_the_ai_swings_into_a_face_down_4_it_has_played_around_for_four_turns() {
     let swung = |stood: i32| {
         decisions(&board(GATINSIR, stood, 3, &[]))
             .iter()
@@ -195,7 +194,7 @@ fn rstand_the_ai_swings_into_a_face_down_4_it_has_played_around_for_four_turns()
 
 /// With Magic Jammed in hand, the AI spends it on a trap that has stood four of its turns before it swings.
 #[test]
-fn rstand_the_ai_answers_a_standing_trap_it_can_remove_before_it_swings() {
+fn r8571000_the_ai_answers_a_standing_trap_it_can_remove_before_it_swings() {
     let state = board(GATINSIR, 4, 3, &[MAGIC_JAMMED]);
     let trap = face_down(&state).id.clone();
     for (at, decision) in decisions(&state).iter().enumerate() {

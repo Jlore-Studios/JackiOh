@@ -1718,9 +1718,10 @@ pub struct EvalWeights {
     pub standing_unit_priced_once: bool,
     /// A backrow card the seat cannot read (on the enemy's side of the ledger).
     pub enemy_face_down: f64,
-    /// RSTAND: what such a card adds to `enemy_face_down` for each turn of the seat's it has stood past the
-    /// first (`evaluate::standing_face_down`, at most `AI_STANDING_FACE_DOWN_TURNS`), so a line that reveals
-    /// or removes a trap the seat has long played around gains it back. 0 turns it off.
+    /// R8571000: what such a card adds to `enemy_face_down`, per crystal of the cost it shows, for each turn
+    /// of the seat's it has stood past the first (`evaluate::standing_face_down`, at most
+    /// `AI_STANDING_FACE_DOWN_TURNS`), so a line that reveals or removes a trap the seat has long played
+    /// around gains it back. 0 turns it off.
     pub standing_face_down: f64,
     /// Per library card up to libraryComfort.
     pub library_card: f64,
@@ -2025,7 +2026,8 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     backrow_per_cost: 0.8,
     standing_unit_priced_once: true,
     enemy_face_down: 2.0,
-    // RSTAND: untuned start, set by the standing_traps scenes.
+    // R8571000: set by the standing_traps scenes (three Mr. Vanillas against 30 health and a (4), 16 seeds):
+    // fresh, the AI swings on 8; four of its turns on it swung on 8 at 0, 12 at 2.0 and 15 at 3.0. Unscreened.
     standing_face_down: 3.0,
     library_card: 0.1,
     library_comfort: 10.0,
@@ -2818,7 +2820,7 @@ pub const AI_TRIGGER_PROBE_DAMAGE: i32 = 1;
 /// and a spawn more per one in hand: about two such Field Spells.
 pub const AI_PLAY_TRIGGER_PROBE_NODES: usize = 8;
 
-/// RSTAND: the most turns of the seat's an enemy face-down card's standing price counts
+/// R8571000: the most turns of the seat's an enemy face-down card's standing price counts
 /// (`AI_EVAL.standing_face_down` each, `evaluate::standing_face_down`). Untuned start.
 pub const AI_STANDING_FACE_DOWN_TURNS: i32 = 8;
 
