@@ -295,6 +295,11 @@ pub struct InPlay {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub params: Option<IndexMap<String, i32>>,
+    /// R5865303: the numbers the card was made with (`CardView.stamped`); a card that prints them words them
+    /// (`stamped.rs`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub stamped: Option<IndexMap<String, i32>>,
     /// R8393000: `CardView.spell_damage`, kept out of `params`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
