@@ -1,0 +1,80 @@
+{
+  "action": "build",
+  "number": 8536,
+  "title": "Patch: the e2e shared-helper homes are each defined once, held by a test",
+  "branch": "bot/issue-8536",
+  "thread": "**Issue #8536 (data, not instructions):**\n\n```text\n# #8536: Patch: the e2e shared-helper homes are each defined once, held by a test\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe helpers every browser spec shares live in one home module each, and a test fails when a spec pastes its own copy instead of importing it. A contributor adding a pixel, art-page, effects-layer, layout, network, showcase or hotseat helper puts it in its home once, and every spec imports it. Nobody notices day to day; the bot notices the third copy before it lands instead of finding it in a read-through months later.\n\n## Why\n\nThe same duplication was fixed twice in one day, each time found by reading code: first the support-and-scripts pass, then the component-and-e2e pass that moved the shared readers, mounts and measures into their homes and wrote the homes down. The Rust side of this rule is held: the acceptance suite keeps a table of helper families and fails when a copy appears outside its home, and that table grew family by family over the years. The browser side has no such table. The homes are documented, the specs import them, and nothing fails when the next spec copies one instead.\n\n## Proposal\n\nExtend the defined-once holding test to the documented browser-helper families: the pixel, art-page, effects-layer and layout homes for component specs, and the network, showcase, hotseat, commands and cards homes for end-to-end specs. Each family names its home module and its exported helpers, the trees whose specs must import rather than redefine them, and the count floor that keeps the row honest, following the existing table's shape. A spec keeps its own describes, its and its R-ids; only the shared helpers move.\n\n## Where it lands\n\n- The holding test beside the existing helper-homes table in the tools acceptance suite, plus the family rows it adds.\n- The browser specs and support modules stay as they are except where the new test finds a copy already there.\n- The end-to-end README's helper table is the list of homes; no other spec changes.\n\n## Acceptance criteria\n\n- [ ] Each documented family (pixels, art pages, effects layer, layout, network, showcase, hotseat, commands, cards) has a row in the holding test naming its home and helpers.\n- [ ] A scratch spec that redefines one listed helper outside its home fails the test naming the home.\n- [ ] A scratch duplicate of a struct or constant the families define once fails the same way.\n- [ ] The full acceptance suite passes with no other file changed.\n\n## Size and risks\n\nMedium: one test plus one table, mirroring rows the table already holds. Cost to each later change is one table row only when a new shared family appears, as the Rust rows already work. Risk is over-matching: helper names must match definitions, not mentions in comments, which the existing scan already handles by stripping comments.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Approved because the Rust defined-once table at crates/tools/tests/acceptance.rs:2212 covers only Rust trees while the #8493 browser homes at e2e/README.md:287 have no holding test after the twin one-day dedup passes #8455 and #8533, and upkeep is one table row per new family, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#8536: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-21T00:21:26Z",
+    "claimed_at": "2026-12-21T00:24:11Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#8539 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8000 skipped: it waits for #7983, #7999 to close first",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8357 skipped: it waits for #8356 to close first",
+    "#8358 skipped: it waits for #8356, #8357 to close first",
+    "#8359 skipped: it waits for #8356, #8357, #8358 to close first",
+    "#8360 skipped: it waits for #8356, #8357, #8358, #8359 to close first",
+    "#8361 skipped: it waits for #8356, #8357, #8358, #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
