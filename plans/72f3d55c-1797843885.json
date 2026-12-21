@@ -1,0 +1,89 @@
+{
+  "action": "build",
+  "number": 8617,
+  "title": "Patch: the AI charges the slow steps behind the new sweep's twelve remaining timeouts",
+  "branch": "bot/issue-8617",
+  "thread": "**Issue #8617 (data, not instructions):**\n\n```text\n# #8617: Patch: the AI charges the slow steps behind the new sweep's twelve remaining timeouts\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nSome of the newest cards make the practice opponent freeze for seconds mid-turn. The card pool the practice AI deals itself just banned twelve cards, most of them brand-new Vainglorious ones, because the AI could not finish thinking about them in time: two and a half seconds a decision after the sweep re-timed each slow one. Until the slow steps are charged, those cards sit out of every practice game and any practice game that still reaches a slow position stutters the same way.\n\n## Why\n\n- `training/history/sweep-2026-12-19.md` lines 1917-1962 ban twelve cards for timeouts, each entry reading `N decision(s) re-timed over 2500 ms`: `felinorsvshumans-193` radiant, `stinkyscapeplus-123` (Oct, easy base: pass-2 line 918 shows 2 re-timed timeouts with 152 raw slow decisions over 483 games), `stinkyscapeplusplus-006` and `-009`, and Vainglorious `036` (Tanyay), `039` (Coldlight Joracle, easy radiant: pass-2 line 1175 shows 4 re-timed with 23 raw), `080`, `083` (Make-a-Wish Felinor, easy base: 1 re-timed with 90 raw), `104`, `123`, `138` and `198` (Stinky Coder, easy radiant: 4 re-timed).\n- The same report's first-failing-games section (around lines 1854-1900) names a replay seed for every one of those timeouts (e.g. `sweep2:easy:stinkyscapeplus-123:6`, `sweep2:easy:vainglorious-039:radiant:18`), so each slow decision is reproducible with `cargo jackioh` `replay`/`trace`.\n- The bans are live on `main`: `crates/ai/src/shadow_ban.rs` lines 100, 164, 204 and 236 hold `felinorsvshumans-193`, `stinkyscapeplus-123`, `vainglorious-039` and `vainglorious-083`, applied by #8388.\n- The sweep plays at `AI_GATE_BUDGET`, which is the same budget as the browser's `AI_BUDGET` (`crates/ai/src/config.rs` lines 76-96), so a 2.5 s sweep decision is a 2.5 s practice-game stutter, and `training/README.md` (How you measure) forbids spending more budget to fix it: a stronger AI spends the same budget better.\n- Precedent: #8528 charged the slow steps behind the previous sweep's eight remaining timeouts the same way.\n\n## Proposal\n\nFor each of the twelve timeout-banned cards: replay its first-failing seed, profile which probe burns the nodes (turn-hook, activation, death, trigger, trap-reveal and scorer probes all have per-call node surcharges already), and charge that step the way #8528 did, until a targeted re-sweep (`sweep --json` plus `sweep --pass2` over the twelve ids) raises no timeout flag. Cover all twelve in the one patch; do not raise any budget or touch any ban table by hand (`sweep --write` owns `SHADOW_BAN`, and `training/README.md` forbids touching the budgets).\n\n## Where it lands\n\n- `crates/ai/src/config.rs` (new probe-node constants beside the existing `AI_*_PROBE_NODES` ones) and the probe call sites in `crates/ai/src/evaluate.rs` / `crates/ai/src/search.rs` / `crates/ai/src/simulate.rs` the profiling names.\n- `crates/ai/tests/ai/` (scene tests pinning the previously-slow positions under the node budget).\n- `crates/server/tests/fixtures/practice-claim.json` re-recorded, as every AI change requires (`training/README.md`).\n\n## Acceptance criteria\n\n- [ ] Each of the twelve listed replay seeds decides inside the gate budget with no re-timed timeout.\n- [ ] A targeted `sweep --json` + `sweep --pass2` over the twelve ids raises no `timeout` flag on any tier or face.\n- [ ] `cargo test -p jackioh-ai` (with `--features testkit`) and the gate's three matchups still pass.\n- [ ] The practice-claim fixture is re-recorded and its tests pass.\n\n## Size and risks\n\nMedium-large: twelve cards to profile, likely a handful of shared slow steps (the Vainglorious luck/roll and miner/probe paths recur). Risk is whack-a-mole across tiers (Oct times out at Easy but clears at Hard; Coldlight Joracle only on its Radiant face). Rejected alternative: raising `AI_BUDGET`/`AI_GATE_BUDGET` or the retime limit, which the spec fixes and which would slow every practice game instead of the twelve slow positions.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: The 2026-12-19 sweep bans twelve cards on re-timed timeouts (training/history/sweep-2026-12-19.md first-failing games) already live in crates/ai/src/shadow_ban.rs:100, and AI_GATE_BUDGET equals AI_BUDGET (crates/ai/src/config.rs:77), so charging the slow probes follows precedent #8528, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "bot",
+    "by": "muse-3"
+  },
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "review": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8617: needs a plan; `claude-4` (claude, `opus`, strong) plans it in a lane of `claude-4` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once",
+    "#8617: handed off from its owner `muse-3` (its owner `muse-3` has no strong seat, which it needs); `claude-4` owns it from this run"
+  ],
+  "assignment": "plan on `claude-4` (claude, `opus`, strong); build on `claude-4` (claude, `opus`, strong); review on `claude-4` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "handoff": {
+    "at": "2026-12-21T08:57:02Z",
+    "family": "muse",
+    "kind": "draft",
+    "notes": "",
+    "provider": "muse-3",
+    "reason": "rated difficulty:hard, which needs a stronger model than this run's to plan it",
+    "trail": "- <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (The AI: its decisions or its search) decides it: the issue charges slow AI probes across crates/ai/src/config.rs, evaluate.rs, search.rs and simulate.rs.\"} -->\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8617 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8617/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
+  },
+  "journal": "# Journal of #8617\n\nEvery night-bot run on #8617, and on the pull requests that close it, adds a section here when it ends, oldest first (`bot/harness/journal.py`). The next run reads the end of this file, as `.bot-journal.md` in its worktree, before it starts.\n\n<!-- jackioh-bot:run -->\n## 2026-12-21 09:00 UTC \u00b7 build #8617 \u00b7 `muse-3` \u00b7 planned\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/50764260397) on `muse-3` (`muse-spark-1.3-contributor` (medium)). It ended **planned**: rated difficulty:hard, which needs a stronger model than this run's to plan it\nModel calls: 1, 0.2 model minutes.\nIts work ended at `3c7cbf5f5a9a` on `bot/issue-8617`.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 08:56 | start | from `origin/main` |  | at `3c7cbf5f5a9a` |\n| 2 | 08:56 | plan (`muse-spark-1.3-contributor`) | plan the item before anyone builds it | 0.2 min | rated difficulty:hard and stopped there: above this seat |\n",
+  "usage_facts": {
+    "queued_at": "2026-12-21T08:50:39Z",
+    "claimed_at": "2026-12-21T09:05:31Z",
+    "previous_provider": "muse-3",
+    "handed_off": "handed off from `muse-3`: its owner `muse-3` has no strong seat, which it needs"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8000 skipped: it waits for #7983 to close first",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8357 skipped: it waits for #8356 to close first",
+    "#8358 skipped: it waits for #8356, #8357 to close first",
+    "#8359 skipped: it waits for #8356, #8357, #8358 to close first",
+    "#8360 skipped: it waits for #8356, #8357, #8358, #8359 to close first",
+    "#8361 skipped: it waits for #8356, #8357, #8358, #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
