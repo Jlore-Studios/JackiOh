@@ -48442,32 +48442,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "muse",
-          "claude"
-        ],
-        "builder": "muse",
-        "built_by": "muse-1",
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-1",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-1",
-            "run": "50788972102",
-            "tier": "medium"
-          },
-          {
-            "family": "claude",
-            "provider": "claude-1",
-            "run": "50792515912",
-            "tier": "medium"
-          }
-        ],
-        "sha": "a23b1c3f2e2482c6d0b7c0e17567d77d8814dd74",
-        "tiers": {
-          "claude": "medium",
-          "muse": "medium"
-        }
+        "reviews": [],
+        "sha": "c90301b894b769ce587a02e82cd2196618463db2",
+        "tiers": {}
       }
     },
     "8644": {
