@@ -43984,6 +43984,7 @@
       "run_id": "50748208536",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 1335,
       "started_at": "2026-12-21T07:05:07Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -73348,9 +73349,33 @@
         "title": "Patch: Second Jolt's face shows the damage and heal stamped on it",
         "tries": 0,
         "verdict": "findings"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-8"
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "c727a2b7708422360ad60057960eba01be9649d8",
+        "issue": 8513,
+        "merged_at": "2026-12-21T08:15:50Z",
+        "n": 1335,
+        "pr": 8541,
+        "queued_at": "2026-12-21T08:15:50Z",
+        "sha": "4d33cbf0cc1683cfa799be574f57118b82b8fab5",
+        "status": "queued",
+        "title": "Patch: a met Mighty condition always plays Mighty, and a Mighty choice says Mighty, not Radiant",
+        "tries": 0
       }
     ],
-    "count": 1334
+    "count": 1335
   },
   "statistics": {
     "at": "2026-12-21T08:04:21Z"
