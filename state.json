@@ -48142,14 +48142,15 @@
       "merge_owner": "claude-8",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-8",
+      "provider": "claude-1",
       "queued_at": "2026-12-21T11:10:40Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "50790180668",
+      "run_id": "pending:6c2a08a6-1797854950",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1345,
-      "started_at": "2026-12-21T11:25:38Z",
+      "started_at": "2026-12-21T12:09:47Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -48863,9 +48864,9 @@
   },
   "labels_synced": "8af3bafc6a14f9f3",
   "last_run": {
-    "at": "2026-12-21T12:08:56Z",
+    "at": "2026-12-21T12:09:47Z",
     "url": "",
-    "what": "review #8651 on muse-4"
+    "what": "spot-check #8639 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-21T12:00:23Z",
@@ -75257,7 +75258,15 @@
         "n": 1345,
         "pr": 8639,
         "queued_at": "2026-12-21T12:07:11Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-1",
+          "tier": "strong"
+        },
+        "run_id": "pending:6c2a08a6-1797854950",
         "sha": "92d10ce46b5c994c61d2c9c5249a67c2ef2c0c5c",
+        "started_at": "2026-12-21T12:09:47Z",
         "status": "queued",
         "title": "Patch: drop Chrome 155 from the e2e pin's broken list",
         "tries": 0
