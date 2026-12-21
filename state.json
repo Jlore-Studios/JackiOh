@@ -45949,9 +45949,11 @@
     "8577": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-21T02:36:23Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-21T04:41:45Z",
         "family": "muse",
@@ -45961,6 +45963,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- The implementation is complete and every scoped gate is green. The full crate suite is still running in the background; I'll confirm its result when it lands and then hand off.\n- Current state: `golden record --endings` and `golden record --duos-played` are implemented with two new pinned fixtures (duos seed 76 \u2192 `46c2e9cd`, endings seed 26 \u2192 `4299f820`), `golden check` folds thirteen fixtures, and the README, SURFACE \u00a713, and acceptance inventory are updated. Verified so f\u2026\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: golden pins a played Duos game and an endings-channel 1v1 game\"} -->\n- What changed: `golden check` now folds thirteen fixtures instead of eleven. Two new pins cover the gate's last unpinned everyday shapes. `golden record --endings` plays a 1v1 game with the endings channel in the policy's place on its share of seeds, from the gate's own `endings-` and `endings-steps\u2026\n- How I tested it: `cargo test -p jackioh-tools --test golden` (23 passed, including the new replay, byte-for-byte regen, doctored-hash and flag-conflict tests), `cargo test -p jackioh-tools --bin jackioh golden::` (43 passed, including the extended pool-rotation fold), `cargo test -p jackioh-tools -\u2026\n- Decisions the issue left open: seed 76 over seed 0 (outside the gate's 1..=200 range) and seed 180 (only 20 steps, 3 played, no traps or prompt answers); seed 26 over seed 69 (draw-accepted, 42 steps) as the smallest stable channel-ending seed, mirroring how the start pins were picked. The 1v1 reco\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8559 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8559/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 8559,
       "kind": "review",
       "live": "reviewing",
