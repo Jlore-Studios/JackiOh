@@ -45559,6 +45559,7 @@
         "by": "`claude` (strong)",
         "sha": "6b9a3b16bc624425d6df3c29da2c4fd41ef6b74b"
       },
+      "closed_at": "2026-12-21T04:13:34Z",
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
@@ -45573,6 +45574,7 @@
         "provider": "claude-6",
         "sha": "6b9a3b16bc624425d6df3c29da2c4fd41ef6b74b"
       },
+      "merged": true,
       "pending_request": false,
       "provider": "claude-6",
       "queued_at": "2026-12-21T03:10:03Z",
