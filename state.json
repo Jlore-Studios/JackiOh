@@ -45237,9 +45237,11 @@
       "asks": [],
       "ci_fixed_head": "2acdc78980474cb0425ab34d9a01f522da4b6be5",
       "ci_fixes": 1,
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-21T02:25:13Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-21T03:07:09Z",
         "family": "muse",
@@ -45249,6 +45251,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a test holds every live number and word the view gives a face to its rendering, on every board surface\"} -->\n- New test module [faceLiveCoverage.test.tsx](/home/runner/work/_temp/work/item-8558/apps/web/src/cards/faceLiveCoverage.test.tsx) (the only change in the worktree): a maxed-out `CardView`/`UnitView` in a real `PlayerView` rendered through each \u00a710.10 surface's own component, with a 48-row field-to-s\u2026\n- How I proved it: `pnpm exec vitest run --project web src/cards/faceLiveCoverage.test.tsx` \u2192 107 passed; `pnpm --dir apps/web typecheck` clean; `eslint` on the file clean; `cargo fmt --check` clean; `cargo jackioh spec check` ok (3995 rulings). I also deleted the rank row and confirmed the totality \u2026\n- Decisions the issue left open: totality keyed on live inputs (containers `live`/`inPlay` included), not `FaceModel` output; load-bearing falls back to surface-HTML diff for container rows whose flag is always true on listed cards; unrevealed asserts the back/veil path, not face fields; `inHand`/`fa\u2026\n- Reviewer, look twice at: the `inPlay` container row (its flag can't go false on a listed card, so its load-bearing rests on the stripped variant's HTML diff); and the `inHand` rows (both InPlay and LiveFacts assert the same Temporary badge, documented in the rows).\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8558 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8558/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 8558,
       "kind": "review",
       "live": "reviewing",
