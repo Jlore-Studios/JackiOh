@@ -1708,7 +1708,8 @@ pub struct EvalWeights {
     /// cost on `hero_value`'s curve that its side loses. For the enemy hero, the same share of that life
     /// also counts at `enemy_health`.
     pub hero_affliction: f64,
-    /// An unseen hand card is valued as if it cost this.
+    /// A hidden enemy hand card is valued as if it cost this; a seen one (R7599000) counts at its
+    /// `hand_card_value` instead, and sizes `infinite_mana_freed` by its shown cost (issue #8659).
     pub opponent_hand_cost: f64,
     /// A readable backrow card: backrowBase + backrowPerCost × queryCost(def).
     pub backrow_base: f64,
@@ -2024,6 +2025,10 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     unit_affliction: 0.5,
     unit_doomed: 0.5,
     hero_affliction: 0.5,
+    // Issue #8659: seen enemy hand cards price by face (evaluate.rs), hidden keep this. Deal screen on
+    // improve-dev vs control (~/control-jackioh, base d6d44d8e1) in progress: `cargo jackioh arena --a
+    // self --b bin:$HOME/control-jackioh --set improve-dev --save ./arena-8659.save` resumes the missing
+    // deals and prints the tally; keep only if edgeLow is above 0, then record it here and delete the save.
     opponent_hand_cost: 2.0,
     backrow_base: 1.5,
     backrow_per_cost: 0.8,

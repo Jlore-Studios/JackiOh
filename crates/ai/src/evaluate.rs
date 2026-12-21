@@ -2193,7 +2193,8 @@ fn library_marks_worth(state: &GameState, side: &PlayerState, w: &EvalWeights) -
 
 /// Everything on one side but the hero: board and dormant piles, bank, coming refreshes, misfires on its next
 /// Spells (R5246000), backrow (an enemy face-down card by shown cost, a standing Unit never, R2490000), the
-/// infinite mana its field will give (R5413000), hand (an enemy's by size less its Nerfs, R5246000),
+/// infinite mana its field will give (R5413000), hand (an enemy's seen cards by face and its hidden ones
+/// by size at `opponent_hand_cost`, less its Nerfs, R5246000, R7599000),
 /// graveyard plays, library (size, plus the seat's own marks, R5455000) and fatigue draws taken.
 fn material(state: &GameState, player: PlayerId, seat: PlayerId, w: &EvalWeights, prices: &Prices) -> f64 {
     let side = &state.players[player];
@@ -2328,17 +2329,32 @@ fn material(state: &GameState, player: PlayerId, seat: PlayerId, w: &EvalWeights
             value += w.feng_shui_outlook * feng_shui_outlook(state, seat, w);
         }
     } else {
-        let mut unseen = side.hand.len() as f64 * (w.hand_card + w.hand_per_cost * w.opponent_hand_cost);
+        // A seen enemy hand card counts as the card it is (`hand_card_value`, R7599000); only a card
+        // still hidden counts as an unseen one at `opponent_hand_cost`. Sampled stand-ins for hidden
+        // cards keep the flat price by construction, since their ids stay in `hidden_card_ids`.
+        let hidden = hidden_card_ids(state, seat);
+        let flat = w.hand_card + w.hand_per_cost * w.opponent_hand_cost;
+        let mut hand_value: f64 = side
+            .hand
+            .iter()
+            .map(|card| {
+                if hidden.contains(&card.id) {
+                    flat
+                } else {
+                    hand_card_value(state, card, w)
+                }
+            })
+            .sum();
         // R5246000: each open Nerf on an enemy hand card, in the hand's doomed share; `redact` drops hidden
         // cards' Nerfs, so only a line's own and a readable card's count (R185).
         if w.enemy_hand_nerf != 0.0 {
             let nerfs: i32 = side.hand.iter().map(|card| hand_nerfs(state, card)).sum();
-            unseen -= w.enemy_hand_nerf * f64::from(nerfs);
+            hand_value -= w.enemy_hand_nerf * f64::from(nerfs);
         }
         value += if doomed {
-            (1.0 - w.doomed_hand_discount) * unseen
+            (1.0 - w.doomed_hand_discount) * hand_value
         } else {
-            unseen
+            hand_value
         };
     }
     // R454, R65: a card its owner may still play from this graveyard is one more play, at
@@ -2374,7 +2390,8 @@ fn backrow_spell_damage(state: &GameState, card: &CardInstance) -> i32 {
 
 /// R5413000: the crystals an infinite-mana card frees `player`: its hand's cost above its maximum mana, at
 /// least `AI_INFINITE_MANA_MIN_FREED`: the seat's own card by card (X costs 0, an infinite-mana card none),
-/// an enemy's by size at `opponent_hand_cost` (R185).
+/// an enemy's seen cards the same way by their shown faces (R7599000) and its still-hidden cards by size at
+/// `opponent_hand_cost` (R185). Sampled stand-ins for hidden cards keep the flat price by construction.
 pub fn infinite_mana_freed(state: &GameState, player: PlayerId, seat: PlayerId, w: &EvalWeights) -> f64 {
     let side = &state.players[player];
     let cost = if player == seat {
@@ -2384,7 +2401,19 @@ pub fn infinite_mana_freed(state: &GameState, player: PlayerId, seat: PlayerId, 
             .map(|card| f64::from(own_cost(state, card).unwrap_or(0).max(0)))
             .sum::<f64>()
     } else {
-        side.hand.len() as f64 * w.opponent_hand_cost
+        let hidden = hidden_card_ids(state, seat);
+        side.hand
+            .iter()
+            .map(|card| {
+                if hidden.contains(&card.id) {
+                    w.opponent_hand_cost
+                } else if flags_of(state, card).infinite_mana == Some(true) {
+                    0.0
+                } else {
+                    f64::from(own_cost(state, card).unwrap_or(0).max(0))
+                }
+            })
+            .sum::<f64>()
     };
     (cost - f64::from(side.mana.max)).max(AI_INFINITE_MANA_MIN_FREED)
 }
