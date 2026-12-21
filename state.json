@@ -44937,6 +44937,17 @@
         "why": "The bot already rated it hard (step-up) and a rating can't go lower; by the rule alone it would be medium (client-only, about 8 files, no engine, AI, cross-crate design or migration)"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8636
+        ],
+        "building": [],
+        "ends": "2026-12-21T13:34:19Z",
+        "paths": [
+          "apps/web/src/game/Card.tsx"
+        ],
+        "since": "2026-12-21T11:34:19Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-21T10:28:54Z",
