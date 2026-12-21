@@ -69562,10 +69562,6 @@
       "refused_until": "2026-12-21T00:00:00Z",
       "spent": [
         {
-          "at": "2026-12-15T01:14:14Z",
-          "minutes": 5.4
-        },
-        {
           "at": "2026-12-15T01:30:50Z",
           "minutes": 8.2
         },
@@ -70360,17 +70356,21 @@
         {
           "at": "2026-12-21T12:46:03Z",
           "minutes": 10.2
+        },
+        {
+          "at": "2026-12-21T13:09:44Z",
+          "minutes": 12.6
         }
       ],
       "usage": {
         "five_hour": {
           "resets_at": "2026-12-21T15:05:00Z",
-          "utilization": 0.55
+          "utilization": 0.77
         },
-        "observed_at": "2026-12-21T12:46:03Z",
+        "observed_at": "2026-12-21T13:09:44Z",
         "seven_day": {
           "resets_at": "2026-12-28T00:00:00Z",
-          "utilization": 0.75
+          "utilization": 0.83
         },
         "status": "allowed"
       }
@@ -78225,7 +78225,9 @@
       "2026-12-21T13:03:21Z,claude-3,stream,call,50806405698,4,2026-12-21T17:20:00Z,,,allowed,,,",
       "2026-12-21T12:57:34Z,claude-1,ping,before,50805204906,96,2026-12-21T13:30:00Z,,,allowed_warning,100,,",
       "2026-12-21T12:57:54Z,claude-1,stream,call,50805204906,97,2026-12-21T13:30:00Z,,,allowed_warning,100,,",
-      "2026-12-21T13:04:48Z,claude-1,stream,call,50805204906,98,2026-12-21T13:30:00Z,,,allowed_warning,40,,"
+      "2026-12-21T13:04:48Z,claude-1,stream,call,50805204906,98,2026-12-21T13:30:00Z,,,allowed_warning,40,,",
+      "2026-12-21T12:51:52Z,muse-2,usage-command,before,50804228891,73,2026-12-21T15:05:00Z,81,2026-12-28T00:00:00Z,allowed,100,100,",
+      "2026-12-21T13:02:03Z,muse-2,usage-command,call,50804228891,77,2026-12-21T15:05:00Z,83,2026-12-28T00:00:00Z,allowed,100,100,"
     ],
     "runs": [
       "2026-12-21T12:53:43Z,50798602536,claude-1,sonnet+opus,revise,8643,medium,built,,14.6,34,4564,729972,0.2745,90,91,,,2.1,claude-1,fresh,,1,,,",
