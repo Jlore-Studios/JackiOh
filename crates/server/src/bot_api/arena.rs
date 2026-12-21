@@ -360,6 +360,15 @@ async fn latest_ticket(app: &App, token_id: &str) -> Result<Option<ArenaTicketRo
     Ok(ticket)
 }
 
+/// R7861004's 409: the token is already queued, and `ticket_id` is the open ticket that holds its place.
+fn already_queued(ticket_id: &str) -> ApiError {
+    ApiError::with_details(
+        ApiErrorCode::AlreadyQueued,
+        "this token is already in the arena queue",
+        json!({ "ticketId": ticket_id }),
+    )
+}
+
 /// `POST /api/bot/v1/arena/queue` (`play:arena`, R7861004): `{ deckId }`. Queues the token at its arena
 /// rating; the sweep this runs may pair it at once. 403 `bot_forbidden` unless its standing admits the
 /// arena (Good or Watch, or Throttled under its hourly cap), 409 `already_queued` with an open ticket, 409 or
@@ -375,34 +384,51 @@ pub async fn post_queue(app: &Arc<App>, req: Req) -> ApiResult {
             .await?
             .filter(|ticket| ticket.status == ArenaTicketStatus::Open)
         {
-            return Err(ApiError::with_details(
-                ApiErrorCode::AlreadyQueued,
-                "this token is already in the arena queue",
-                json!({ "ticketId": open.id }),
-            ));
+            return Err(already_queued(&open.id));
         }
         check_caps(app, &owner_id, now).await?;
-        let mut tx = app.db.begin(None).await?;
-        let rating = tx
-            .bot_arena_ratings_get(&token_id)
-            .await?
-            .map_or(ARENA_START.rating, |row| row.glicko.rating);
-        let ticket = ArenaTicketRow {
-            id: new_uuid(),
-            token_id: token_id.clone(),
-            profile_id: owner_id.clone(),
-            rating,
-            deck,
-            catalog_version: app.catalog.version.clone(),
-            ip_hash: Some(req.address.clone()),
-            enqueued_at: now,
-            status: ArenaTicketStatus::Open,
-            match_id: None,
-            closed_at: None,
-        };
-        tx.bot_arena_tickets_insert(&ticket).await?;
-        tx.commit().await?;
-        ticket.id
+        // `bot_arena_tickets_open_key` is the race-proof half of "not already queued": two overlapping
+        // enqueues both pass the read above and one loses the insert here. The transaction is scoped to
+        // the insert, so the re-read below runs on a fresh one (a failed Postgres statement aborts its
+        // own, and the fake's lock is held per transaction).
+        let inserted: Result<String, StoreError> = async {
+            let mut tx = app.db.begin(None).await?;
+            let rating = tx
+                .bot_arena_ratings_get(&token_id)
+                .await?
+                .map_or(ARENA_START.rating, |row| row.glicko.rating);
+            let ticket = ArenaTicketRow {
+                id: new_uuid(),
+                token_id: token_id.clone(),
+                profile_id: owner_id.clone(),
+                rating,
+                deck,
+                catalog_version: app.catalog.version.clone(),
+                ip_hash: Some(req.address.clone()),
+                enqueued_at: now,
+                status: ArenaTicketStatus::Open,
+                match_id: None,
+                closed_at: None,
+            };
+            tx.bot_arena_tickets_insert(&ticket).await?;
+            tx.commit().await?;
+            Ok(ticket.id)
+        }
+        .await;
+        match inserted {
+            Ok(ticket_id) => ticket_id,
+            Err(error) => {
+                // As the person's queue: the loser re-reads, and an open ticket answers the documented
+                // 409 with the winner's id; only a genuinely missing ticket is a 500 (R7861004).
+                if let Some(open) = latest_ticket(app, &token_id)
+                    .await?
+                    .filter(|ticket| ticket.status == ArenaTicketStatus::Open)
+                {
+                    return Err(already_queued(&open.id));
+                }
+                return Err(ApiError::internal(error.to_string()));
+            }
+        }
     };
     // As the person's queue (R5418000): the sweep runs on a task of its own, so a cut-off request still
     // leaves each claimed pair started or undone.

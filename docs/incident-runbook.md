@@ -13,7 +13,7 @@ not exist yet, this page says it is missing rather than describing one.
 ## Who decides
 
 The two owners, @jgoetzmann and @MaxGoetzmann: the people `.github/CODEOWNERS` names and
-`HUMAN_ALERT_ASSIGNEES` assigns every alert issue to (`infra/github.tf`). Nobody else, and no bot.
+`HUMAN_ALERT_ASSIGNEES` assigns every alert issue to (`infra/github.json`). Nobody else, and no bot.
 
 - Either owner may pull any lever in [Put the site in a safe state](#put-the-site-in-a-safe-state) alone,
   and tells the other at once.
@@ -67,7 +67,7 @@ From the least to the most. None of these deletes anything.
 | Cut the server off from its database | The server can open no new database connection, and once it restarts it does not start at all: every `/api` and `/ws` request fails while the static pages still load. The Worker opens `server.unreachable` and emails `ALERT_EMAILS` (`apps/edge/README.md`) | Change the database password in Supabase, then redeploy so the running container restarts; its `release` fails and exits (`docs/deploy-cloudflare.md` §5, The server will not start). Restore by putting the new `DATABASE_URL` on the Worker and redeploying. Crude, and the only way the repo's docs show to stop the server |
 
 **Missing:** there is no maintenance switch that answers players with a notice, and nothing in the repo
-closes `jackioh.com` itself. Staging's Cloudflare Access application (`infra/cloudflare.tf`) is the
+closes `jackioh.com` itself. Staging's Cloudflare Access application (`infra/cloudflare.json`) is the
 pattern a closed site would follow; production has none. Writing one down, or adding a switch, is a
 follow-up of #2629.
 
@@ -99,10 +99,10 @@ General rules, from `docs/deploy-cloudflare.md` §4 and §5:
 | `RESEND_API_KEY` | Repository secret (Full access) | A new key in Resend, replace the secret | `cutover`'s `email` step only |
 | `VAPID_PRIVATE_KEY`, `VAPID_PUBLIC_KEY` | Each Worker, one pair each | A new pair (`docs/deploy-cloudflare.md` §3), both secrets, redeploy | Every device's push subscription; each player turns push on again |
 | `CLOUDFLARE_API_TOKEN` (deploys) | Repository secret | My Profile -> API Tokens, from the Edit Cloudflare Workers template plus Containers (`docs/deploy-cloudflare.md` §4); replace the secret; delete the old token | Both deploy jobs |
-| Terraform's tokens: `CLOUDFLARE_API_TOKEN`, `SUPABASE_ACCESS_TOKEN`, `GITHUB_TOKEN`, the R2 pair | A person's environment (`infra/README.md`, Tokens) | New tokens with the scopes that table lists | `terraform plan` and `apply` only |
+| The access a session applies `infra/`'s records with | The owner's Cloudflare and Supabase accounts connected to the session, never a file (`infra/README.md`, Changing a setting) | Disconnect the account, then connect it again | Applying `infra/` only |
 | `SUPABASE_ACCESS_TOKEN` (repository secret) | Repository secret, for `cutover.yml` | Account -> Access Tokens; replace; revoke the old. It reaches the whole Supabase account | `cutover` only |
 | `CLOUDFLARE_BILLING_TOKEN`, `CLOUDFLARE_ANALYTICS_TOKEN` | Repository secrets | Custom tokens with the permissions `docs/repository-secrets.md` lists | `cf-spend` |
-| `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` | Repository secrets; the token in Zero Trust, made 2026-11-02 for a year | A new service token in Zero Trust, the pair into both secrets, then revoke the old. Staging's policy admits any valid service token (`infra/cloudflare.tf`), so Terraform needs no change | staging's deploy check and `cutover` |
+| `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` | Repository secrets; the token in Zero Trust, made 2026-11-02 for a year | A new service token in Zero Trust, the pair into both secrets, then revoke the old. Staging's policy admits any valid service token (`infra/cloudflare.json`), so Terraform needs no change | staging's deploy check and `cutover` |
 | `ACCESS_AUD`, `CF_ANALYTICS_TOKEN`, `GITHUB_READ_TOKEN` | Each admin Worker (`apps/admin/README.md`, Left to a person) | `wrangler secret put … --config ../admin/wrangler.jsonc` for each environment | One part of the dev dashboard each |
 | `BOT_GITHUB_TOKEN` | Repository secret | `docs/repository-secrets.md`, When `BOT_GITHUB_TOKEN` is refused, steps 1 to 5 | Promotions, the spec fold, releases, the bots |
 | `SQUISHY_GITHUB_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN*`, `CODEX_AUTH_JSON`, `MUSE_*` | Repository secrets | `bot/README.md`, Setting it up and Setting up each subscription | The bots |

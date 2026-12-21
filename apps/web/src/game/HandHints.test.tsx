@@ -9,16 +9,33 @@ import { fileURLToPath } from "node:url";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { CATALOG } from "@jackioh/cards";
 import { faceModel } from "../cards/index.ts";
 import { resetLocaleForTests, setLocale, t } from "../i18n/i18n.ts";
 import { withCatalog } from "../test/board.tsx";
 import { baseView, card } from "../test/fixtures.ts";
 import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
+import type { FaceAnswer } from "../wire/generated/FaceAnswer.ts";
+import type { FaceCall } from "../wire/generated/FaceCall.ts";
 import { BADGE_BUBBLE_TESTID } from "./badgeBubble.tsx";
 import Hand from "./Hand.tsx";
 import HandHints, { handHintsTestid } from "./HandHints.tsx";
 import { HAND_HINTS, ONCE_PER_GAME_SPENT_HINT, TRIBUTE_HINT, hintsFor, type HandHint } from "./handHints.ts";
-import { testid } from "./contract.ts";
+import { testid, type AnimatingMap } from "./contract.ts";
+
+/** Every engine `face` call the suite made since the calls were last cleared, in order. */
+const calls = vi.hoisted(() => [] as FaceCall[]);
+
+vi.mock("../wasm/index.ts", async (importOriginal) => {
+  const real = await importOriginal<typeof import("../wasm/index.ts")>();
+  return {
+    ...real,
+    face: (request: FaceCall): FaceAnswer => {
+      calls.push(request);
+      return real.face(request);
+    },
+  };
+});
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
@@ -276,6 +293,41 @@ describe("#2267 Hand.tsx draws the row on the viewer's own hand cards only", () 
     fireEvent.click(screen.getByTestId(handHintsTestid("h1")).querySelector(".hand-hint") as Element);
     expect(screen.getByTestId(testid.handCard("h1")).closest(".hand-slot")).toHaveAttribute("data-lifted", "true");
     expect(onClick).toHaveBeenCalledWith({ on: "hand", instanceId: "h1" });
+  });
+});
+
+describe("#8624 the hint row reuses its card's face", () => {
+  it("#8624 a full hand crosses the face model once per hinted card, and a queue step crosses nothing again", () => {
+    const hand = [card({ instanceId: "x-a", tribute: 1 }), card({ instanceId: "x-b", tribute: 2 }), card({ instanceId: "x-c", tradable: true })];
+    calls.length = 0;
+    const rendered = render(<Hand side="you" view={VIEW} hand={hand} />);
+    const first = calls
+      .filter((request) => request.call === "live")
+      .map((request) => request.card.instanceId);
+    for (const c of hand) expect(first.filter((id) => id === c.instanceId)).toHaveLength(1);
+    // The pips still draw exactly as before.
+    expect(rendered.container.querySelectorAll('[data-hint="tribute"]')).toHaveLength(2);
+    expect(rendered.container.querySelectorAll('[data-hint="tradable"]')).toHaveLength(1);
+
+    // A queue step whose keys name no card of the hand draws no card again: no new crossings,
+    // and the pips stay put.
+    calls.length = 0;
+    rendered.rerender(<Hand side="you" view={VIEW} hand={hand} animating={new Map([["card-elsewhere", "damage"]]) as AnimatingMap} />);
+    expect(calls).toHaveLength(0);
+    expect(rendered.container.querySelectorAll('[data-hint="tribute"]')).toHaveLength(2);
+    expect(rendered.container.querySelectorAll('[data-hint="tradable"]')).toHaveLength(1);
+  });
+
+  it("#8624 a face-reading custom hint gets the card's face through the Hand path", () => {
+    const FACE_HINT: HandHint = {
+      id: "test-face",
+      icon: "target",
+      applies: (_card, _view, face) => ({ label: face.name }),
+    };
+    const expected = CATALOG["core-001"]?.name ?? "core-001";
+    render(withCatalog(<Hand side="you" view={VIEW} hand={[card({ instanceId: "fh", defId: "core-001" })]} hints={[FACE_HINT]} />));
+    const row = screen.getByTestId(handHintsTestid("fh"));
+    expect(within(row).getByRole("img", { name: expected })).toHaveAttribute("data-hint", "test-face");
   });
 });
 

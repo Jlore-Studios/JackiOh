@@ -6,7 +6,7 @@
 Every job of a guarded workflow opens with an `if:` on PIPELINE_OWNER or RELEASE_LINE_OWNER
 (infra/README.md, The two owners), so where a variable reads `false` the run ends as skipped: no
 runner, no failure, no issue. That is right in a copy of this repository and silent here, where a
-variable set to `false` by mistake (a Terraform apply gone wrong, a hand in the settings) stops every
+variable set to `false` by mistake (an apply gone wrong, a hand in the settings) stops every
 deploy, promotion or bot run without a word. owner-check.yml runs this daily; it only reads, and
 carries no guard itself, since it must run when a variable reads `false`.
 
@@ -126,7 +126,7 @@ def body(items: list[dict[str, Any]], env: dict[str, str], run_url: str) -> str:
     off = sorted({v for item in items for v in item["variables"] if env.get(v) == "false"})
     why = (f"{' and '.join(f'`{v}`' for v in off)} "
            f"{'reads' if len(off) == 1 else 'read'} `false` in this repository's Actions variables, so every job "
-           "guarded on it skips: apply `infra/github.tf` (infra/README.md, The two owners), or set it to `true` by "
+           "guarded on it skips: apply `infra/github.json` (infra/README.md, The two owners), or set it to `true` by "
            "hand in Settings -> Secrets and variables -> Actions -> Variables."
            if off else
            "Neither variable reads `false` now, so either one was turned off and back on, and the runs below were "

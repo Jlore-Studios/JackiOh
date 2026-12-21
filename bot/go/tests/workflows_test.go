@@ -1159,7 +1159,7 @@ func TestWorkflows_EveryRequiredCheckIsAJobThatRunsOnEveryPullRequest(t *testing
 	assertEqual(t, missing, []string{}, "required checks with no job", missing, "jobs", sortedKeys(names))
 }
 
-// `main`'s merge queue (infra/github.tf) waits for the same checks on its own builds: a workflow
+// `main`'s merge queue (infra/github.json) waits for the same checks on its own builds: a workflow
 // that reports one and not on `merge_group` takes every pull request out at the queue's timeout.
 // The `changes` job scopes a group's diff as a pull request's.
 func TestWorkflows_TheRequiredChecksRunInTheMergeQueueToo(t *testing.T) {

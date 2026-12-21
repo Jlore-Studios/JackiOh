@@ -430,17 +430,19 @@ fn r3207001_the_live_game_poll_is_exported_and_slower_than_the_queues() {
     assert_eq!(exported("LIVE_GAME_POLL_SECONDS"), json!(c::LIVE_GAME_POLL_SECONDS));
 }
 
-// #2629: both Supabase projects' minimum password length.
+// #2629: both Supabase projects' minimum password length, as infra/supabase.json records it (#8591).
 #[test]
 fn supabase_password_min_length_is_the_servers() {
-    let tf = include_str!("../../../infra/supabase.tf");
-    let lengths: Vec<usize> = tf
-        .lines()
-        .filter_map(|line| line.trim().strip_prefix("password_min_length"))
-        .map(|rest| {
-            let value = rest.trim().trim_start_matches('=').trim();
-            value.parse().unwrap_or_else(|_| panic!("password_min_length = {value:?}"))
+    let record: serde_json::Value =
+        serde_json::from_str(include_str!("../../../infra/supabase.json")).expect("infra/supabase.json");
+    let lengths: Vec<u64> = ["production", "staging"]
+        .iter()
+        .map(|project| {
+            record["projects"][project]["auth"]["password_min_length"]
+                .as_u64()
+                .unwrap_or_else(|| panic!("{project}'s auth has no password_min_length"))
         })
         .collect();
-    assert_eq!(lengths, vec![c::AUTH_PASSWORD_MIN_LENGTH; 2], "production's and staging's");
+    let server = u64::try_from(c::AUTH_PASSWORD_MIN_LENGTH).expect("a length");
+    assert_eq!(lengths, vec![server; 2], "production's and staging's");
 }

@@ -441,11 +441,11 @@ func TestOwners_TheCheckReadsWhatItShould(t *testing.T) {
 	}
 }
 
-// infra/github.tf holds both variables, `true` here; infra/README.md says what each is, that at most
+// infra/github.json holds both variables, `true` here; infra/README.md says what each is, that at most
 // one repository may have each other than `false`, and that a guard runs unless its variable reads
 // `false`: the guards reached `main` before the variables, so an unset one must not skip a run.
 func TestOwners_InfraHoldsBothVariables(t *testing.T) {
-	tf := readText(t, filepath.Join(config.RepoRoot, "infra", "github.tf"))
+	variables := readInfraGitHub(t).Variables
 	readme := readText(t, filepath.Join(config.RepoRoot, "infra", "README.md"))
 	assertIn(t, "\n## The two owners\n", readme)
 	section := readme[strIndex(t, readme, "\n## The two owners\n"):]
@@ -453,10 +453,8 @@ func TestOwners_InfraHoldsBothVariables(t *testing.T) {
 	assertIn(t, "at most one repository", section)
 	assertIn(t, "A guard runs its job unless its\nvariable reads `false`", section)
 	for _, variable := range []string{pipelineOwner, releaseLineOwner} {
-		block := regexp.MustCompile(`(?s)resource "github_actions_variable" "` + strings.ToLower(variable) +
-			`" \{[^}]*?variable_name = "` + variable + `"[^}]*?value\s*= "true"`)
-		if !block.MatchString(tf) {
-			t.Errorf(`infra/github.tf has no github_actions_variable setting %s to "true"`, variable)
+		if variables[variable].Value != "true" {
+			t.Errorf(`infra/github.json's variables set %s to %q, not "true"`, variable, variables[variable].Value)
 		}
 		assertIn(t, "`"+variable+"`", section)
 	}

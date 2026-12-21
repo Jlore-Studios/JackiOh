@@ -51,16 +51,7 @@ pub fn reveal_scouted(state: &mut GameState) {
     if ids.is_empty() {
         return;
     }
-    let mut held = state.players[player]
-        .revealed_hand_cards
-        .take()
-        .unwrap_or_default();
-    for id in ids {
-        if !held.contains(&id) {
-            held.push(id);
-        }
-    }
-    state.players[player].revealed_hand_cards = Some(held);
+    crate::revealed_hand::note_seen(state, player, ids.iter().map(String::as_str));
 }
 
 /// R7774010: whether `judge_play` called `instance_id` optimal this turn, as it was played; a card set

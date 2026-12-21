@@ -327,7 +327,8 @@ through `aliases.json`'s `marked`; `versions: 4` is today's.
   changed how it plays, with no catalog change, is claimed with `--plays <ids>`, and a rule every
   game meets with `--rule`, as `cargo jackioh classify --base origin/main --parent-bin <main's
   jackioh>` names them (R1366000). A change to how cards look is claimed with `--visual`, and a
-  system the owner names with `--system <issue>` (R2529000). After the branch merges `patches ship` promotes it, naming it
+  system the owner names with `--system <issue>` (R2529000). Cards whose statistics the owner
+  restarts with nothing about them changed are claimed with `--restarts <ids>` (R8341012). After the branch merges `patches ship` promotes it, naming it
   the next micro (a major if it ships a set, R3944000), appending it to `patches.json` and bumping the
   catalog version everywhere it lives (`crates/cards/README.md` §6), and the next deploy reseeds the
   database; that day's `patches cut` rolls it into the day's patch. The PR that adds the fragment is the last part, and the patch is
@@ -384,7 +385,9 @@ part that narrows the task shows the gap instead of hiding it.
 - **One fact per line, under its heading.**
   - `new`: the cards, tokens, keywords and tags the patch brings.
   - `balance`: a cost, stat, number or rarity, written from and to ("Hit Job costs (3), up from
-    (2).").
+    (2)."), and the owner's restart of cards nothing changed (`--restarts`, R8341012), one line
+    naming each card in full ("Buff Billy and Ice Miner mk4 start their statistics over; nothing
+    about them changed.").
   - `changes`: how a card or a rule plays.
   - `text`: wording only, nothing plays differently.
   - `fixes`: what was broken and now works.

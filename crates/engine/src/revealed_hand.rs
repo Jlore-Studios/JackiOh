@@ -47,16 +47,21 @@ pub fn reveal_hand_now(state: &mut GameState, holder: PlayerId) {
     if ids.is_empty() {
         return;
     }
+    note_seen(state, holder, ids.iter().map(String::as_str));
+}
+
+/// R5865300, R7599000: append each id not yet marked in `holder`'s hand, in order, keeping `None` when empty.
+pub(crate) fn note_seen<'a>(state: &mut GameState, holder: PlayerId, ids: impl IntoIterator<Item = &'a str>) {
     let mut held = state.players[holder]
         .revealed_hand_cards
         .take()
         .unwrap_or_default();
     for id in ids {
-        if !held.contains(&id) {
-            held.push(id);
+        if !held.iter().any(|seen| seen == id) {
+            held.push(id.to_string());
         }
     }
-    state.players[holder].revealed_hand_cards = Some(held);
+    state.players[holder].revealed_hand_cards = (!held.is_empty()).then_some(held);
 }
 
 /// R5865300: a card leaving a hand is hidden again should it come back. Every hand removal calls it through
@@ -85,17 +90,11 @@ pub fn mark_seen<'a>(state: &mut GameState, viewer: PlayerId, ids: impl IntoIter
         return;
     }
     let holder = opponent_of(viewer);
-    let mut held = state.players[holder]
-        .revealed_hand_cards
-        .take()
-        .unwrap_or_default();
-    for id in ids {
-        let in_hand = state.players[holder].hand.iter().any(|card| card.id == id);
-        if in_hand && !held.iter().any(|seen| seen == id) {
-            held.push(id.to_string());
-        }
-    }
-    state.players[holder].revealed_hand_cards = (!held.is_empty()).then_some(held);
+    let in_hand: Vec<&str> = ids
+        .into_iter()
+        .filter(|id| state.players[holder].hand.iter().any(|card| card.id == *id))
+        .collect();
+    note_seen(state, holder, in_hand);
 }
 
 /// R7599000: an open prompt marks each card of the other seat's hand it offers its chooser.
@@ -153,12 +152,7 @@ pub fn is_marked(state: &GameState, holder: PlayerId, instance_id: &str) -> bool
 /// R7599000: mark `instance_id` in `holder`'s hand again, where a move kept its place (a refused summon put
 /// back, R4990000) or a Transform replaced it there.
 pub fn remark(state: &mut GameState, holder: PlayerId, instance_id: &str) {
-    let held = state.players[holder]
-        .revealed_hand_cards
-        .get_or_insert_with(Vec::new);
-    if !held.iter().any(|id| id == instance_id) {
-        held.push(instance_id.to_string());
-    }
+    note_seen(state, holder, [instance_id]);
 }
 
 /// R7599000: both hands changed holders whole (IA #48 Ego Death): no card is seen where it now sits.

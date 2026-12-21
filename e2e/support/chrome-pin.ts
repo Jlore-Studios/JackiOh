@@ -9,18 +9,19 @@
 // 49260842448, 49383712873 and 49427522259: every e2e shard on box-ci-1 failed, every one on pc-ci-1 passed). So on CI (or
 // with E2E_CHROME_PIN=1) such an entry is replaced, keeping its name, by Chrome for Testing PINNED_CHROME_MILESTONE
 // cached in .cache/, each fetch tried CFT_ATTEMPTS times; a pin that cannot be set up stops the run (#5178). Remove
-// 155 from BROKEN_CHROME_MAJORS now the image ships 156 and later, and 158 and 159 once e2e/package.json's Cypress
-// runs the smoke specs on them; the file goes with the last.
+// 158 and 159 from BROKEN_CHROME_MAJORS once e2e/package.json's Cypress runs the smoke specs on them; the file goes
+// with the last.
 
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 /**
- * Google Chrome majors that break under Cypress: 155's network service dies under its DevTools interception, and 158
- * and 159 refuse one of its DevTools calls at every spec's start ("* is not a valid URL").
+ * Google Chrome majors that break under Cypress: 158 and 159 refuse one of its DevTools calls at every spec's start
+ * ("* is not a valid URL"). (155's network service used to die under its DevTools interception, fixed in 156, and
+ * left the list now the runners ship 156 and later.)
  */
-export const BROKEN_CHROME_MAJORS: readonly number[] = [155, 158, 159];
+export const BROKEN_CHROME_MAJORS: readonly number[] = [158, 159];
 
 /** The Chrome for Testing milestone launched in their place: the last major this suite passed on. */
 export const PINNED_CHROME_MILESTONE = "154";
