@@ -75392,7 +75392,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8653": {
+        "at": "2026-12-21T12:17:57Z",
+        "why": "Confirmed branch_listing_findings at invariants.rs:4009 holds hole/void/lying only while hidden at line 7451 holds Mighty listing, and mighty_listing_findings at line 5492 reads only hand memory so it is branch-safe, with shipped Mighty bugs #8372 and #8541 behind it."
+      }
+    },
     "auto_approved": [
       "2026-12-20T12:43:49Z",
       "2026-12-20T12:43:49Z",
