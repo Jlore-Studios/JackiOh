@@ -49440,6 +49440,8 @@
       }
     },
     "8668": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-21T13:42:55Z",
@@ -49453,8 +49455,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the dashboard's Complete quest button re-checks its quest before sending\"} -->\n- ## What changed\n- - [Holdings.tsx](apps/admin/src/Holdings.tsx): the Complete quest `onClick` now returns early when `chosen === \"\"`, mirroring the Give XP / Give Jlore guards. The `disabled` state and the `chosen` fallback are untouched.\n- - [Dashboard.test.tsx](apps/admin/src/Dashboard.test.tsx): new test `Complete quest sends nothing with no quest held` opens the account tab with an empty quest list, asserts the button is disabled, force-clicks it, and asserts zero `POST` calls to any `/api/dev/quests/*` route.\n- No server or spec change: the dev dashboard isn't game rules, and the server keeps refusing unknown ids as before.\n- ## How I tested it\n- - `pnpm --dir apps/admin test`: 34 files / 572 tests pass, including the new test and the existing `Complete quest sends the held quest chosen` (still sends exactly one `POST` to `/api/dev/quests/q-2/complete`).\n- - `pnpm --dir apps/admin typecheck` clean; `eslint` on both touched files clean.\n- ## Decisions the issue didn't settle\n- - **Kept the test in the sibling no-send style even though it can't trip the guard in jsdom.** I verified with throwaway probes that clicks on a disabled button never reach the React handler here (`fireEvent.click`, DOM-unlocked clicks, and raw `dispatchEvent` all yielded zero handler calls), so th\u2026\n- ## For the reviewer\n- The guard is DOM-unreachable by construction (`disabled` mirrors the same condition), so it's defense-in-depth for non-DOM invocation paths \u2014 same standing as the sibling guards it mirrors.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8664 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8664/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 8664,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-21T14:09:32Z",
         "from_run": "50813839295",
         "gates": [
           {
@@ -49573,7 +49578,14 @@
         "source": "build",
         "until": "2026-12-21T14:36:59Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-21T14:06:59Z",
+      "run_id": "pending:a10cc403-1797862127",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-21T14:09:32Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -49587,9 +49599,9 @@
   },
   "labels_synced": "8af3bafc6a14f9f3",
   "last_run": {
-    "at": "2026-12-21T13:55:25Z",
+    "at": "2026-12-21T14:09:32Z",
     "url": "",
-    "what": "build #8665 on claude-4"
+    "what": "review #8668 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-21T13:52:23Z",
