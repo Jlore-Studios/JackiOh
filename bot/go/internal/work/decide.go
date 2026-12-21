@@ -44,7 +44,8 @@ func (x *Worker) decide(report *verdicts.BuildReport) {
 	if x.Wt != nil {
 		cwd = x.Wt.Cwd
 	}
-	prompt := x.Render("decide", precedents.Values(x.Cfg.Repo, q, picked, precedents.Rulings(cwd, q.Text())))
+	prompt := x.Render("decide", precedents.Values(x.Cfg.Repo, q, picked, precedents.Rulings(cwd, q.Text()),
+		precedents.BaseRate(set, nil)))
 	var verdict *precedents.Verdict
 	left := ""
 	if err := herr.Try(func() {

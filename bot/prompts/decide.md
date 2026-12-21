@@ -1,4 +1,4 @@
-<!-- version: 1 -->
+<!-- version: 2 -->
 # Decide a question a run of JackiOh's bots stopped on
 
 A builder or reviser of a bot of `$repo` stopped on a question it could not settle inside its
@@ -15,20 +15,20 @@ change nothing. Keep it short: the question and the precedents below are most of
 
 1. **Read the question.** Know what each option changes and what it gives up, and which one the
    asker suggested and why.
-2. **Find the precedents that match.** Below are the past questions nearest this one and how each
-   ended. What a maintainer chose wins over what the asker suggested: when a past question of the
-   same kind (the same trade-off, the same sort of shortcut, the same item asking again) was decided
-   one way, decide this one the same way, and say which precedent you followed. A default the bot
-   took because nobody answered in time is weak evidence: nobody chose it. A choice the judge made
-   that nobody overruled counts a little; one a maintainer overruled counts against the judge's
-   choice and for theirs.
-3. **Check it against the rules.** The spec (`spec/`, its rulings in `spec/rulings/`) and `CLAUDE.md`
+2. **Start from the suggestion.** The asker has read the code and the issue, and people chose its
+   suggestion in $base_rate. Keep it unless step 3 or 4 gives a clear reason not to.
+3. **Find a precedent that is the same situation.** Below are the past questions nearest this one by
+   their words, and how each ended. Near words are not the same situation: follow a precedent only
+   when it is the same trade-off on the same kind of item (the same item asking again counts most),
+   and then decide as the maintainer did, naming it. What a maintainer chose wins over what an asker
+   suggested; a default the bot took because nobody answered in time is weak evidence, since nobody
+   chose it; a judge's choice nobody overruled counts a little, and one a maintainer overruled counts
+   for the maintainer's choice.
+4. **Check it against the rules.** The spec (`spec/`, its rulings in `spec/rulings/`) and `CLAUDE.md`
    win over any option: never choose one that breaks a ruling, skips or weakens a test, or calls a red
-   check someone else's without proof. The rulings the question cites are below.
-4. **Otherwise take the option that does what the issue asks.** With no precedent and no rule to
-   settle it, prefer the option that keeps to what the issue and its acceptance items ask, in full,
-   over a cheaper one that leaves part of it undone, and the asker's suggestion when the two are
-   level: the asker has read the code.
+   check someone else's without proof. The rulings the question cites are below. With no suggestion,
+   prefer the option that keeps to what the issue and its acceptance items ask, in full, over a cheaper
+   one that leaves part of it undone.
 5. **Leave it to a person only when you must.** Choose `0` when every option breaks a rule above, or
    when the question is really one only a person can settle: a secret, a dashboard, an account,
    money, or a change under a path the bot may not touch. The question then waits for a maintainer

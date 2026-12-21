@@ -234,13 +234,34 @@ func CitedOf(v *Verdict, picked []Scored) []*Decision {
 	return out
 }
 
-// Values are `prompts/decide.md`'s placeholders for question `q`, its picked precedents and the rulings it
-// cites ("" for none).
-func Values(repo string, q *Question, picked []Scored, rulings string) *pyjson.Object {
+// BaseRate is how often people chose the asker's suggestion, among the decisions `keep` lets through (nil:
+// all) where a person chose one of two or more numbered options: the judge's prompt starts from it.
+func BaseRate(set *Set, keep func(*Decision) bool) string {
+	chose, took := 0, 0
+	for _, d := range set.Decisions {
+		if keep != nil && !keep(d) {
+			continue
+		}
+		if d.Structured() && PersonChose(d.Outcome) && d.Option > 0 {
+			chose++
+			if d.Option == d.Suggestion {
+				took++
+			}
+		}
+	}
+	if chose == 0 {
+		return "every case so far (no past decision of a person's is on record yet)"
+	}
+	return fmt.Sprintf("%d of the %d past questions where a person chose one of its numbered options", took, chose)
+}
+
+// Values are `prompts/decide.md`'s placeholders for question `q`, its picked precedents, the rulings it cites
+// ("" for none) and how often people took the suggestion (`BaseRate`).
+func Values(repo string, q *Question, picked []Scored, rulings, baseRate string) *pyjson.Object {
 	if py.Strip(rulings) == "" {
 		rulings = "(none)"
 	}
-	return pyjson.New("repo", repo, "why_chars", WhyAsk,
+	return pyjson.New("repo", repo, "why_chars", WhyAsk, "base_rate", baseRate,
 		"question", prompts.Data(q.Brief(), "The question the run stopped on"),
 		"rulings", prompts.Data(rulings, "The rulings it cites"),
 		"precedents", prompts.Data(PrecedentsText(picked), "The nearest past questions and how each ended"))

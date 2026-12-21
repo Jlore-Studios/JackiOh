@@ -412,3 +412,49 @@ func TestDecisionJudge_AReplyAfterItsWindowOrOnAClosedItemOverrulesNothing(t *te
 	assertTrue(t, decisionOf(h, 12) == nil)
 	assertTrue(t, queue.JudgedOf(state.Item(h.ctx.Store.Load(), 12)) == nil)
 }
+
+func TestDecisionJudge_TheMeasurementHoldsOutWhatPeopleChose(t *testing.T) {
+	two := []precedents.Option{{Change: "(A) Rerun"}, {Change: "(B) File it"}}
+	set := &precedents.Set{Repo: "o/r", CollectedAt: "2026-12-01T00:00:00Z", Decisions: []*precedents.Decision{
+		{Thread: 4, AskedAt: "2026-10-04T00:00:00Z", Options: two, Suggestion: 1, Outcome: precedents.Answered, Option: 2},
+		{Thread: 1, AskedAt: "2026-10-01T00:00:00Z", Options: two, Suggestion: 1, Outcome: precedents.Answered, Option: 1},
+		{Thread: 2, AskedAt: "2026-10-02T00:00:00Z", Options: two, Suggestion: 1, Outcome: precedents.Answered},
+		{Thread: 3, AskedAt: "2026-10-03T00:00:00Z", Options: two, Suggestion: 1, Outcome: precedents.Default, Option: 1},
+		{Thread: 5, AskedAt: "2026-10-05T00:00:00Z", Options: two[:1], Suggestion: 1, Outcome: precedents.Command, Option: 1},
+		{Thread: 6, AskedAt: "2026-10-06T00:00:00Z", Options: two, Suggestion: 2, Outcome: precedents.Command, Option: 2},
+	}}
+	threads := func(ds []*precedents.Decision) []int {
+		var out []int
+		for _, d := range ds {
+			out = append(out, d.Thread)
+		}
+		return out
+	}
+	// only a person's choice among two or more numbered options counts, oldest first; n keeps the latest
+	assertEqual(t, threads(precedents.HoldOut(set, 0)), []int{1, 4, 6})
+	assertEqual(t, threads(precedents.HoldOut(set, 2)), []int{4, 6})
+	assertEqual(t, precedents.BaseRate(set, nil), "2 of the 3 past questions where a person chose one of its numbered options")
+	before := func(d *precedents.Decision) bool { return d.AskedAt < "2026-10-02T00:00:00Z" }
+	assertEqual(t, precedents.BaseRate(set, before), "1 of the 1 past questions where a person chose one of its numbered options")
+	assertIn(t, "no past decision", precedents.BaseRate(&precedents.Set{}, nil))
+	q := precedents.QuestionOf(set.Decisions[0])
+	assertEqual(t, []any{q.Number, q.Suggestion, len(q.Options)}, []any{1, 1, 2})
+
+	held := precedents.HoldOut(set, 0)
+	trials := []*precedents.Trial{
+		{Decision: held[0], Choice: 1, Cited: []int{7}},
+		{Decision: held[1], Choice: 1, Why: "P1 is the same."},
+		{Decision: held[2], Failed: "timed out"},
+	}
+	assertEqual(t, []bool{trials[0].Agrees(), trials[1].Agrees(), trials[2].Agrees()}, []bool{true, false, false})
+	assertEqual(t, trials[1].Line(), "chose 1, the person 2, the asker suggested 1")
+	assertEqual(t, trials[2].Line(), "failed: timed out")
+	report := precedents.Report(set, trials, "`seat`", "2026-12-02T00:00:00Z")
+	assertIn(t, "**The judge agreed with the person on 1 of 2 (50%)**", report)
+	assertIn(t, "counting a failed call as a disagreement: 1 of 3 (33%)", report)
+	assertIn(t, "**Baseline: the asker's own suggestion** matched the person on 2 of 3 (67%)", report)
+	assertIn(t, "failed to answer 1; on 1 the person chose an option the asker had not suggested", report)
+	assertIn(t, "| [#1]() 2026-10-01 | 2 | 1 | 1 | 1 | yes | #7 |", report)
+	assertIn(t, "- #4 (2026-10-04): the person chose 2, the judge 1. P1 is the same.", report)
+	assertIn(t, "- #6 (2026-10-06): the person chose 2, the judge 0. failed: timed out", report)
+}
