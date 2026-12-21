@@ -45317,7 +45317,7 @@
       "provider": "claude-4",
       "queued_at": "2026-12-21T02:45:53Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "pending:34de2e71-1797821196",
+      "run_id": "50716671169",
       "runs_on": "ubuntu-latest",
       "spot_check_of": 8400,
       "started_at": "2026-12-21T02:47:17Z",
