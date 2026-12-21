@@ -45467,7 +45467,7 @@
       }
     },
     "8567": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "medium",
       "ci_early": true,
@@ -45493,7 +45493,7 @@
           "where": "apps/web/src/game/board.css:4150"
         }
       ],
-      "live": "reviewing",
+      "live": "revising",
       "pending_request": false,
       "provider": "claude-8",
       "question": "",
@@ -45502,10 +45502,10 @@
       "review_floor": "",
       "review_notes": "",
       "round_tier": "medium",
-      "run_id": "50762457427",
+      "run_id": "pending:33e99ebb-1797843085",
       "runs_on": "ubuntu-latest",
       "source": "cross-review",
-      "started_at": "2026-12-21T08:41:46Z",
+      "started_at": "2026-12-21T08:51:55Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 2,
@@ -47137,9 +47137,9 @@
   },
   "labels_synced": "8af3bafc6a14f9f3",
   "last_run": {
-    "at": "2026-12-21T08:45:53Z",
+    "at": "2026-12-21T08:51:55Z",
     "url": "",
-    "what": "review #8474 on claude-7"
+    "what": "revise #8567 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-21T08:41:56Z",
