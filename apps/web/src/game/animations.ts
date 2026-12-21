@@ -6,7 +6,7 @@
 // the board turns into `data-animating="<eventType>"`. The effects layer (`apps/web/src/fx`,
 // https://github.com/Jlore-Studios/JackiOh/blob/41a9e93012f74da140de19a0da2d1a7af53e49d4/docs/polish/1-animations.md) decorates this stream and paces nothing (R200).
 
-import type { CardType, GameEvent, GameEventType, PlayerId, PlayerView, Zone } from "@jackioh/shared";
+import type { CardType, GameEvent, GameEventType, PlayerId, PlayerView, UnitView, Zone } from "@jackioh/shared";
 
 import type { FxDescriptor } from "../fx/types.ts";
 import { getFxSettings, normalizeSpeed, type FxBigMoments, type FxSettings } from "../fx/settings.ts";
@@ -1119,6 +1119,12 @@ export type AnimationEntry = {
   riffle?: EntryRiffle;
   /** R3338000: a Terminus card's signature moment, one run of its hook's events (or its first cast), which its set piece claims. */
   signature?: EntrySignature;
+  /**
+   * Issue #8515: the Units summoned earlier in this batch that later events send to attack, standing
+   * in while the board still shows the pre-batch view. The board overlays them on its empty lanes;
+   * absent when nothing in the batch needs one, so entries planned without a resolver stay as they are.
+   */
+  landed?: readonly LandedUnit[];
 };
 
 /**
@@ -1206,6 +1212,59 @@ export function landingOf(event: GameEvent): LandingEvent | null {
   if (event.type === "animated") return event.defId === HIDDEN_ID ? null : event;
   if (event.type === "summoned") return event.row === "units" && event.defId !== HIDDEN_ID ? event : null;
   return null;
+}
+
+/**
+ * Issue #8515: a Unit summoned earlier in the same batch, standing in for it while the board still
+ * shows the pre-batch view. Only a Unit a later event of the same batch sends to attack (its
+ * `attackDeclared.attackerId`), so an ordinary landing keeps its present look. Never a rule
+ * (CLAUDE.md rule 7): the face comes from the `summoned` event and the newest view or the catalog.
+ */
+export type LandedUnit = {
+  instanceId: string;
+  side: Side;
+  row: "units";
+  lane: number;
+  unit: UnitView;
+};
+
+/** Issue #8515: the stand-in Unit a landing event draws, or null when it draws none (R97's sentinel). */
+export type LandedResolver = (event: LandingEvent) => UnitView | null;
+
+/** Where a landing event stands on the board it was planned for. Null when it stands nowhere there. */
+function landedPlace(base: PlayerView, event: LandingEvent): { side: Side; row: "units"; lane: number } | null {
+  if (event.type === "summoned") {
+    if (event.row !== "units") return null;
+    return { side: sideOf(base, event.player), row: "units", lane: event.lane };
+  }
+  return { side: sideOf(base, event.player), row: "units", lane: event.unitLane };
+}
+
+/**
+ * Issue #8515: `base` with `landed` laid over its empty lanes. Lanes already holding a Unit keep
+ * it: the overlay never replaces or stacks. Returns the base view itself when nothing lands, so an
+ * entry planned with no stand-in keeps the exact object it was planned against.
+ */
+export function withLanded(base: PlayerView, landed: readonly LandedUnit[]): PlayerView {
+  if (landed.length === 0) return base;
+  const youUnits = [...base.you.units];
+  const opponentUnits = [...base.opponent.units];
+  const kept: LandedUnit[] = [];
+  for (const entry of landed) {
+    const units = entry.side === "you" ? youUnits : opponentUnits;
+    const at = entry.lane - 1;
+    if (at < 0 || at >= units.length || units[at] !== null) continue;
+    units[at] = entry.unit;
+    kept.push(entry);
+  }
+  if (kept.length === 0) return base;
+  // The caller keeps `landed` as the entries' overlay; the view holds only what fits, in order.
+  void kept;
+  return {
+    ...base,
+    you: { ...base.you, units: youUnits },
+    opponent: { ...base.opponent, units: opponentUnits },
+  };
 }
 
 /**
@@ -1542,6 +1601,7 @@ export function planEntries(
   plays: PlayTracker = createPlayTracker(),
   wipeOf: (defId: string) => boolean = () => false,
   signatureOf: (defId: string) => readonly GameEventType[] | "cast" | null = () => null,
+  landedOf?: LandedResolver,
 ): AnimationEntry[] {
   const out: AnimationEntry[] = [];
   const timed = (ms: number): number => (reducedMotion ? 0 : ms);
@@ -1549,6 +1609,35 @@ export function planEntries(
     const run = events.slice(from, from + length);
     for (const event of run) plays.see(event);
     return run;
+  };
+  // Issue #8515: only a Unit a later event sends to attack gets a stand-in, so an ordinary
+  // landing keeps its present look.
+  const attackers =
+    landedOf === undefined
+      ? null
+      : new Set(
+          events.flatMap((event) => (event.type === "attackDeclared" ? [event.attackerId] : [])),
+        );
+  let landed: LandedUnit[] = [];
+  let overlay: PlayerView = view;
+  const landedSnapshot = (): readonly LandedUnit[] | undefined => (landed.length === 0 ? undefined : [...landed]);
+  /** Fold qualifying landings in `run` into the overlay, in order, skipping occupied lanes. */
+  const landRun = (run: readonly GameEvent[]): void => {
+    if (landedOf === undefined || attackers === null) return;
+    for (const item of run) {
+      const landing = landingOf(item);
+      if (landing === null || !attackers.has(landing.instanceId)) continue;
+      if (landed.some((kept) => kept.instanceId === landing.instanceId)) continue;
+      const unit = landedOf(landing);
+      if (unit === null) continue;
+      const place = landedPlace(view, landing);
+      if (place === null) continue;
+      const units = place.side === "you" ? overlay.you.units : overlay.opponent.units;
+      const at = place.lane - 1;
+      if (at < 0 || at >= units.length || units[at] !== null) continue;
+      landed = [...landed, { instanceId: landing.instanceId, side: place.side, row: place.row, lane: place.lane, unit }];
+      overlay = withLanded(view, landed);
+    }
   };
   let i = 0;
   while (i < events.length) {
@@ -1558,15 +1647,18 @@ export function planEntries(
       continue;
     }
 
-    const sweep = sweepAt(events, i, view);
+    const sweep = sweepAt(events, i, overlay);
     if (sweep !== null) {
       const run = take(i, sweep.length);
+      landRun(run);
+      const entryView = overlay;
       out.push({
         events: run,
         type: event.type,
         durationMs: timed(SWEEP_MS),
-        frames: frameMap(run.map((e) => [targetFor(e, view), e.type] as const)),
-        view,
+        frames: frameMap(run.map((e) => [targetFor(e, entryView), e.type] as const)),
+        view: entryView,
+        ...(landedSnapshot() === undefined ? {} : { landed: landedSnapshot() }),
         sweep: sweep.sweep,
       });
       i += sweep.length;
@@ -1574,16 +1666,19 @@ export function planEntries(
     }
 
     // R2800000: a set-piece card's hook removing cards, one run of them, plays as one pinned entry.
-    const wiped = wipeAt(events, i, view, plays.hook(), wipeOf);
+    const wiped = wipeAt(events, i, overlay, plays.hook(), wipeOf);
     if (wiped !== null) {
       const run = take(i, wiped.length);
       plays.closeHook();
+      landRun(run);
+      const entryView = overlay;
       out.push({
         events: run,
         type: event.type,
         durationMs: timed(WIPE_MS),
-        frames: frameMap(run.map((e) => [frameFor(e, view, plays), e.type] as const)),
-        view,
+        frames: frameMap(run.map((e) => [frameFor(e, entryView, plays), e.type] as const)),
+        view: entryView,
+        ...(landedSnapshot() === undefined ? {} : { landed: landedSnapshot() }),
         wipe: wiped.wipe,
       });
       i += wiped.length;
@@ -1595,12 +1690,15 @@ export function planEntries(
     if (signed !== null) {
       const run = take(i, signed.length);
       plays.closeHook();
+      landRun(run);
+      const entryView = overlay;
       out.push({
         events: run,
         type: event.type,
         durationMs: timed(SIGNATURE_RUN_MS),
-        frames: frameMap(run.map((e) => [frameFor(e, view, plays), e.type] as const)),
-        view,
+        frames: frameMap(run.map((e) => [frameFor(e, entryView, plays), e.type] as const)),
+        view: entryView,
+        ...(landedSnapshot() === undefined ? {} : { landed: landedSnapshot() }),
         signature: signed.signature,
       });
       i += signed.length;
@@ -1608,15 +1706,18 @@ export function planEntries(
     }
 
     // R2801000: pieces fusing one after another into one Starship play as one fuse run.
-    const fusing = fuseRunAt(events, i, view);
+    const fusing = fuseRunAt(events, i, overlay);
     if (fusing !== null) {
       const run = take(i, fusing.length);
+      landRun(run);
+      const entryView = overlay;
       out.push({
         events: run,
         type: "starshipFused",
         durationMs: timed(starshipFuseMs(fusing.fuse.pieces.length)),
-        frames: frameMap(run.map((e) => [frameFor(e, view, plays), e.type] as const)),
-        view,
+        frames: frameMap(run.map((e) => [frameFor(e, entryView, plays), e.type] as const)),
+        view: entryView,
+        ...(landedSnapshot() === undefined ? {} : { landed: landedSnapshot() }),
         fuse: fusing.fuse,
       });
       i += fusing.length;
@@ -1624,15 +1725,18 @@ export function planEntries(
     }
 
     // R2801000: a Starship's launch, which its set piece claims.
-    const launch = launchAt(events, i, view);
+    const launch = launchAt(events, i, overlay);
     if (launch !== null) {
-      take(i, 1);
+      const run = take(i, 1);
+      landRun(run);
+      const entryView = overlay;
       out.push({
         events: [event],
         type: event.type,
         durationMs: durationFor(event.type, reducedMotion),
-        frames: frameMap([[frameFor(event, view, plays), event.type]]),
-        view,
+        frames: frameMap([[frameFor(event, entryView, plays), event.type]]),
+        view: entryView,
+        ...(landedSnapshot() === undefined ? {} : { landed: landedSnapshot() }),
         launch,
       });
       i += 1;
@@ -1641,15 +1745,18 @@ export function planEntries(
 
     // R3337003: an Anomaly's lay, its side's cards going and its board's coming, plays as one pinned
     // entry its set piece claims. The board's own swap motion yields to it (no frame for the board).
-    const rifted = riftAt(events, i, view, plays.current());
+    const rifted = riftAt(events, i, overlay, plays.current());
     if (rifted !== null) {
       const run = take(i, rifted.length);
+      landRun(run);
+      const entryView = overlay;
       out.push({
         events: run,
         type: event.type,
         durationMs: timed(ANOMALY_LAND_MS),
-        frames: frameMap(run.slice(1).map((e) => [frameFor(e, view, plays), e.type] as const)),
-        view,
+        frames: frameMap(run.slice(1).map((e) => [frameFor(e, entryView, plays), e.type] as const)),
+        view: entryView,
+        ...(landedSnapshot() === undefined ? {} : { landed: landedSnapshot() }),
         rift: rifted.rift,
       });
       i += rifted.length;
@@ -1659,30 +1766,36 @@ export function planEntries(
     // #1443: one volley's same-source damage flies as one entry that starts together, behind
     // FX_FLAVOR_LIVE (off until part 8). Sweeps still win (checked first).
     if (FX_FLAVOR_LIVE) {
-      const volley = volleyAt(events, i, view);
+      const volley = volleyAt(events, i, overlay);
       if (volley !== null) {
         const run = take(i, volley.length);
+        landRun(run);
+        const entryView = overlay;
         out.push({
           events: run,
           type: "damage",
           durationMs: durationFor("damage", reducedMotion),
-          frames: frameMap(run.map((e) => [targetFor(e, view), e.type] as const)),
-          view,
+          frames: frameMap(run.map((e) => [targetFor(e, entryView), e.type] as const)),
+          view: entryView,
+          ...(landedSnapshot() === undefined ? {} : { landed: landedSnapshot() }),
         });
         i += volley.length;
         continue;
       }
     }
 
-    const pileRun = pileRunAt(events, i, view, plays.current());
+    const pileRun = pileRunAt(events, i, overlay, plays.current());
     if (pileRun !== null && pileRun.whole) {
       const run = take(i, pileRun.length);
+      landRun(run);
+      const entryView = overlay;
       out.push({
         events: run,
         type: event.type,
         durationMs: timed(ZONE_IMPACT_MS),
         frames: frameMap([[pileTestid(pileRun.pile), event.type]]),
-        view,
+        view: entryView,
+        ...(landedSnapshot() === undefined ? {} : { landed: landedSnapshot() }),
         zone: { ...pileRun.pile, count: pileRun.count, events: pileRun.length },
       });
       i += pileRun.length;
@@ -1698,8 +1811,8 @@ export function planEntries(
       (event.type === "cardPlayed" || (event.type === "cardAnnounced" && sameCard(event.instanceId, played.instanceId)));
     if (casting && played.type === "cardPlayed") {
       const at = event === played ? i : i + 1;
-      const landed = events[at + 1];
-      const length = at - i + 1 + (isSummonOfPlay(played, landed) ? 1 : 0);
+      const lands = events[at + 1];
+      const length = at - i + 1 + (isSummonOfPlay(played, lands) ? 1 : 0);
       const run = events.slice(i, i + length);
       let cast: { by: string; ordinal: number } | null = null;
       let signature: EntrySignature | undefined;
@@ -1712,12 +1825,15 @@ export function planEntries(
           signature = { by: made.by.defId, sourceId: made.by.instanceId, player: made.by.player };
         }
       }
+      landRun(run);
+      const entryView = overlay;
       out.push({
         events: run,
         type: "cardPlayed",
         durationMs: timed(CAST_ENTRY_MS),
-        frames: frameMap(run.map((e) => [castFrame(e, view), e.type] as const)),
-        view,
+        frames: frameMap(run.map((e) => [castFrame(e, entryView), e.type] as const)),
+        view: entryView,
+        ...(landedSnapshot() === undefined ? {} : { landed: landedSnapshot() }),
         cast: cast ?? { by: HIDDEN_ID, ordinal: 1 },
         ...(signature === undefined ? {} : { signature }),
       });
@@ -1727,18 +1843,21 @@ export function planEntries(
 
     const next = events[i + 1];
     if (isSummonOfPlay(event, next) && next !== undefined) {
+      const run = take(i, 2);
+      landRun(run);
+      const entryView = overlay;
       const frames = frameMap([
-        [frameFor(event, view, plays), event.type],
-        [frameFor(next, view, plays), next.type],
+        [frameFor(event, entryView, plays), event.type],
+        [frameFor(next, entryView, plays), next.type],
       ]);
-      take(i, 2);
       out.push({
         events: [event, next],
         type: event.type,
         // The pair's duration is the `cardPlayed` duration: one motion, one span of time.
         durationMs: durationFor(event.type, reducedMotion),
         frames,
-        view,
+        view: entryView,
+        ...(landedSnapshot() === undefined ? {} : { landed: landedSnapshot() }),
       });
       i += 2;
       continue;
@@ -1746,14 +1865,17 @@ export function planEntries(
     // R2657001: a face-up Field Trap firing again reveals nothing, so it plays as an activation does
     // (the `activated` row's time and its flare, fx/cues.ts), never the reveal's flip and hold.
     const shown = firesAgain(event) ? "activated" : event.type;
-    const frames = frameMap([[frameFor(event, view, plays), shown]]);
-    take(i, 1);
+    const run = take(i, 1);
+    landRun(run);
+    const entryView = overlay;
+    const frames = frameMap([[frameFor(event, entryView, plays), shown]]);
     out.push({
       events: [event],
       type: shown,
       durationMs: durationFor(shown, reducedMotion),
       frames,
-      view,
+      view: entryView,
+      ...(landedSnapshot() === undefined ? {} : { landed: landedSnapshot() }),
     });
     i += 1;
   }
@@ -1802,7 +1924,7 @@ export type AnimationQueue = {
 };
 
 /** The options a queue reads when it uses them, which `configure` can replace after it is built. */
-export type LiveQueueOptions = Pick<AnimationQueueOptions, "onSettled" | "slamOf" | "entranceOf" | "setPieceOf">;
+export type LiveQueueOptions = Pick<AnimationQueueOptions, "onSettled" | "slamOf" | "entranceOf" | "setPieceOf" | "landedOf">;
 
 /**
  * What the effects layer hears from the runner (https://github.com/Jlore-Studios/JackiOh/blob/41a9e93012f74da140de19a0da2d1a7af53e49d4/docs/polish/1-animations.md, S4). It listens and
@@ -1858,6 +1980,8 @@ export type AnimationQueueOptions = {
   wipeOf?: (defId: string) => boolean;
   /** R3338000: a Terminus card's signature moment (`planEntries`). Absent: none has one. */
   signatureOf?: (defId: string) => readonly GameEventType[] | "cast" | null;
+  /** Issue #8515: the stand-in Unit a landing draws, read at every enqueue. Absent: no stand-in. */
+  landedOf?: LandedResolver;
 };
 
 const EMPTY_ANIMATING: AnimatingMap = new Map<string, GameEventType>();
@@ -1969,6 +2093,7 @@ export function createAnimationQueue(options: AnimationQueueOptions = {}): Anima
     slamOf: options.slamOf,
     entranceOf: options.entranceOf,
     setPieceOf: options.setPieceOf,
+    landedOf: options.landedOf,
   };
   const burstBudgetMs = options.burstBudgetMs ?? BURST_BUDGET_MS;
   const castBudgetMs = options.castBudgetMs ?? CAST_BUDGET_MS;
@@ -2075,7 +2200,8 @@ export function createAnimationQueue(options: AnimationQueueOptions = {}): Anima
       // Read live, so a change in the settings panel applies from the next action on (R201).
       const settings = readSettings();
       const reduced = reducedMotion || settings.motion === "reduce" || readPanelSettings().reduceMotion;
-      const planned = planEntries(events, view, reduced, plays, options.wipeOf, options.signatureOf);
+      const landedOf = live.landedOf ?? options.landedOf;
+      const planned = planEntries(events, view, reduced, plays, options.wipeOf, options.signatureOf, landedOf);
       const slammed = live.slamOf === undefined ? planned : slamEntries(planned, live.slamOf, reduced);
       const scaled = slammed.map((entry) => ({ ...entry, durationMs: scaleForSpeed(entry.durationMs, settings.speed) }));
       // #3347: with the effects off there are no leaves to wait for, so the riffle takes no time (its sound stays).

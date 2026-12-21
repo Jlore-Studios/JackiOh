@@ -6,6 +6,8 @@ and the deck validator it runs locally are the Rust crates compiled to WebAssemb
 
 `game/Game.tsx` is the one board; each of its layers has one owning module: animations (`game/animations.ts`),
 effects (`fx/`), audio (`audio/`), cards (`cards/`), drag (`game/drag/`) and settings (`settings/`).
+A Unit summoned and sent to attack in the same batch (issue #8515) is drawn from its `summoned` event
+through its attack, then its death when it dies there.
 
 ## The one rule
 
