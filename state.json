@@ -49965,6 +49965,13 @@
     "8681": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-21T15:58:52Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Only crates/ai/tests/ai/catch_scan.rs changes (no crates/ai/src behavior, no engine, one file), so none of the hard rule's lines hold."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
