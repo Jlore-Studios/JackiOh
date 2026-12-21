@@ -15,7 +15,7 @@ pub const HANDICAP_HASH: &str = "a3eb4b0b";
 pub const RUN_START_SEED: &str = "58";
 
 /// The state hash the dungeon-fight record ends on.
-pub const RUN_START_HASH: &str = "8bd8bdd6";
+pub const RUN_START_HASH: &str = "23fb22b3";
 
 /// The seed the dealt, last-boards, Glitch-boards, Core, Classic and Meditative records share.
 pub const START_FIXTURE_SEED: &str = "1";
@@ -24,22 +24,22 @@ pub const START_FIXTURE_SEED: &str = "1";
 pub const STINKYSCAPE_FIXTURE_SEED: &str = "19";
 
 /// The state hash the dealt-seats record ends on.
-pub const DEALT_HASH: &str = "a6ed2258";
+pub const DEALT_HASH: &str = "6b92ce42";
 
 /// The state hash the last-boards record ends on.
-pub const LAST_BOARDS_HASH: &str = "63a497f0";
+pub const LAST_BOARDS_HASH: &str = "8a152476";
 
 /// The state hash the Glitch-boards record ends on.
-pub const GLITCH_BOARDS_HASH: &str = "f06a77f3";
+pub const GLITCH_BOARDS_HASH: &str = "20155213";
 
 /// The state hash the Core-format record ends on.
-pub const CORE_HASH: &str = "d4242deb";
+pub const CORE_HASH: &str = "5190f12b";
 
 /// The state hash the Classic-format record ends on.
-pub const CLASSIC_HASH: &str = "bbc33b0e";
+pub const CLASSIC_HASH: &str = "3ea2e4f4";
 
 /// The state hash the Meditative-format record ends on.
-pub const MEDITATIVE_HASH: &str = "56508b9c";
+pub const MEDITATIVE_HASH: &str = "a0e27efa";
 
 /// The state hash the Stinkyscape-format record ends on.
 pub const STINKYSCAPE_HASH: &str = "dc620d32";

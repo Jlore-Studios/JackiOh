@@ -216,6 +216,13 @@ fn face(radiant: bool, choose: bool, balance_vg_ii: bool) -> Script {
                 };
                 let unit = find_instance(&*ctx.state, &id)
                     .is_some_and(|card| card_type_of(&*ctx.state, card) == CardType::Unit);
+                // R78: a Unit already off the field (it died in its own play) keeps nothing.
+                let standing = jackioh_engine::zones::active_units_of(&*ctx.state, ctx.controller)
+                    .iter()
+                    .any(|card| card.id == id);
+                if unit && !standing {
+                    return Vec::new();
+                }
                 midas_touch(&id, unit)
             }),
         )]),
@@ -508,6 +515,28 @@ mod tests {
             s.hand(P1).iter().all(|card| !card.radiant),
             "the base face reaches no card in hand"
         );
+    }
+
+    #[test]
+    fn r8566016_a_unit_destroyed_in_its_own_play_keeps_no_fragile_in_the_graveyard() {
+        let mut s = scenario(json!({
+            "seed": "devil-midas-dies",
+            "p1": { "hand": [ID, VANILLA], "field": [WALL], "library": filler(4), "mana": 10 },
+            "p2": {
+                "backrow": [{ "def": "traininggrounds-014", "faceUp": false }],
+                "library": filler(4),
+            },
+        }));
+        s.state_mut().players[P1].auto_end_turn = Some(false);
+        s.play(ID, json!({ "modes": [DEAL_NAMES[MIDAS as usize]] }));
+        s.play(VANILLA, json!({ "zone": 2 }));
+        let dead = s.state().players[P1]
+            .graveyard
+            .iter()
+            .find(|card| card.def_id == VANILLA)
+            .cloned()
+            .expect("PREMISE: Explosive Runes destroys the Vanilla");
+        assert!(dead.granted_keywords.is_empty(), "{:?}", dead.granted_keywords);
     }
 
     #[test]

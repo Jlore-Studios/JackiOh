@@ -735,10 +735,10 @@ mod r1370_a_deck_that_leans_on_a_set {
                     "core-014",
                     "core-007",
                     "core-045",
-                    "classicplus-005",
-                    "classicplus-044",
+                    "classicplus-007",
+                    "classicplus-036",
                     "core-085",
-                    "classicplus-029",
+                    "classicplus-032",
                 ],
             ),
             (
@@ -763,7 +763,7 @@ mod r1370_a_deck_that_leans_on_a_set {
                     "core-030",
                     "classic-052",
                     "classicplus-067",
-                    "classic-030",
+                    "classic-032",
                     "classicplus-070",
                     "core-046",
                     "core-053",
@@ -803,7 +803,7 @@ mod r1370_a_deck_that_leans_on_a_set {
                     "core-026",
                     "classic-017",
                     "classic-020",
-                    "core-095",
+                    "core-094",
                     "classic-086",
                 ],
             ),
@@ -831,7 +831,7 @@ mod r1370_a_deck_that_leans_on_a_set {
                     "core-071",
                     "classicplus-064",
                     "core-093",
-                    "classic-083",
+                    "classic-088",
                     "classicplus-026",
                 ],
             ),
@@ -872,7 +872,7 @@ mod r1370_a_deck_that_leans_on_a_set {
         // Recorded deals read the pools as they are, not as the pool probe (#3117) rotates them: `gatedSets`
         // (R1390) and R1420 keep a later set out, and a set's release re-pins them by design. Every pin is
         // dealt before any is compared, so one failure shows every new deck and cursor. Re-pinned when Pile On
-        // went to (6) (R7203031), and the easy deck when #8341 moved costs.
+        // went to (6) (R7203031), the easy deck when #8341 moved costs, and four decks when #8566 moved rarities and costs.
         with_pool_shift(0, || {
             let mut dealt = Vec::new();
             let mut pinned = Vec::new();
@@ -2310,7 +2310,7 @@ mod r6368000_a_deck_dealt_in_a_format {
                     "classicplus-012",
                     "core-033",
                     "core-026",
-                    "core-055",
+                    "core-057",
                 ],
             ),
             (
@@ -2343,7 +2343,7 @@ mod r6368000_a_deck_dealt_in_a_format {
                     "classic-049",
                     "core-049",
                     "core-043",
-                    "core-070",
+                    "core-066",
                 ],
             ),
             (
