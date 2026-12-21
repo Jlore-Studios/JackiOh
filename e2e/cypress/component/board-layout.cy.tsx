@@ -869,7 +869,7 @@ describe("#2876, #2932 phone portrait cards keep a card shape and the field keep
 
     it(`#3257 a unit's Activate control and keyword marks stand inside its own zone's top-left corner, on and off DEF, at ${where}`, () => {
       cy.viewport(size.width, size.height);
-      const seen: { atk?: Record<number, DOMRect[]> } = {};
+      const seen: { atk?: Record<number, { control: DOMRect; items: { key: string; box: DOMRect }[] }> } = {};
       const mountBadged = (position: "ATK" | "DEF"): void => {
         const view = badged(position);
         // Every unit's switch is live, so each zone holds its ⟳ at the top-right.
@@ -906,6 +906,21 @@ describe("#2876, #2932 phone portrait cards keep a card shape and the field keep
             const zoneBox = zone.getBoundingClientRect();
             const flipBox = flip.getBoundingClientRect();
             const boxes = marks.map((mark) => mark.getBoundingClientRect());
+            // #8557: the cost chip heads the stack where it fits and folds into the "+n" where it does
+            // not, so an item is matched by element across positions, not by index.
+            const keyOf = (mark: HTMLElement): string => {
+              if (mark === control) return "control";
+              if (mark.classList.contains("field-cost")) return "cost";
+              if (mark.classList.contains("cf-kw-more")) return "more";
+              return `kw:${mark.dataset.keyword ?? ""}`;
+            };
+            const uses: Record<string, number> = {};
+            const items = marks.map((mark, index) => {
+              const base = keyOf(mark);
+              const use = uses[base] ?? 0;
+              uses[base] = use + 1;
+              return { key: `${base}#${use}`, box: boxes[index] as DOMRect };
+            });
             for (const box of boxes) {
               // Wholly inside its own zone.
               expect(box.left, `a mark is inside its zone's left: ${at}`).to.be.at.least(zoneBox.left - SLACK_PX);
@@ -971,25 +986,31 @@ describe("#2876, #2932 phone portrait cards keep a card shape and the field keep
               expect(box.bottom, `a mark is above the name plate or the turned card: ${at}`).to.be.at.most(limit + SLACK_PX / 2);
             });
             if (position === "ATK") {
-              (seen.atk ??= {})[lane] = boxes;
+              (seen.atk ??= {})[lane] = { control: controlBox, items };
             } else {
               // DEF rotates neither the control nor the marks, and moves neither: the stack starts where it did, and is cut
-              // shorter, so the marks that no longer fit are the "+n" (which may be as wide as it likes).
-              const before = seen.atk?.[lane] ?? [];
-              expect(boxes.length, `no more marks in DEF than in ATK: ${at}`).to.be.at.most(before.length);
-              const was = before[0];
-              expect(was, `the control was measured in ATK: ${at}`).to.not.eq(undefined);
-              const now = boxes[0];
-              if (was === undefined || now === undefined) return;
-              for (const side of ["left", "top", "right", "bottom"] as const) {
-                expect(now[side], `the control's ${side} is the same in DEF: ${at}`).to.be.closeTo(was[side], 0.5);
+              // shorter, so the marks that no longer fit are the "+n" (which may be as wide as it likes). #8557: the cost
+              // chip folds away on a short band, moving what stays up by what folded above it, so the control keeps its
+              // left and right (the stack is a column) and every other item keeps its left, while an item keeps its top
+              // only where nothing above it folded.
+              const before = seen.atk?.[lane];
+              expect(before, `the stack was measured in ATK: ${at}`).to.not.eq(undefined);
+              if (before === undefined) return;
+              expect(items.length, `no more marks in DEF than in ATK: ${at}`).to.be.at.most(before.items.length);
+              for (const side of ["left", "right"] as const) {
+                expect(controlBox[side], `the control's ${side} is the same in DEF: ${at}`).to.be.closeTo(before.control[side], 0.5);
               }
-              boxes.forEach((box, index) => {
-                const earlier = before[index];
-                if (earlier === undefined) return;
-                expect(box.left, `a mark's left is the same in DEF: ${at}`).to.be.closeTo(earlier.left, 0.5);
-                expect(box.top, `a mark's top is the same in DEF: ${at}`).to.be.closeTo(earlier.top, 0.5);
-              });
+              const now = new Set(items.map((item) => item.key));
+              const earlier = new Map(before.items.map((item) => [item.key, item.box]));
+              for (const { key, box } of items) {
+                const was = earlier.get(key);
+                if (was === undefined) continue;
+                expect(box.left, `a mark's left is the same in DEF: ${at}`).to.be.closeTo(was.left, 0.5);
+                const above = before.items.slice(0, before.items.findIndex((item) => item.key === key)).map((item) => item.key);
+                if (above.every((other) => now.has(other))) {
+                  expect(box.top, `a mark's top is the same in DEF: ${at}`).to.be.closeTo(was.top, 0.5);
+                }
+              }
             }
           }
         });
