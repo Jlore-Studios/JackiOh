@@ -216,7 +216,6 @@ fn face(radiant: bool, choose: bool, balance_vg_ii: bool) -> Script {
                 };
                 let unit = find_instance(&*ctx.state, &id)
                     .is_some_and(|card| card_type_of(&*ctx.state, card) == CardType::Unit);
-                // R78: a Unit already off the field (it died in its own play) keeps nothing.
                 let standing = jackioh_engine::zones::active_units_of(&*ctx.state, ctx.controller)
                     .iter()
                     .any(|card| card.id == id);

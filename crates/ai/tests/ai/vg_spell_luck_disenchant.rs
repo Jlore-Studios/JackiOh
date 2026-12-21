@@ -237,7 +237,6 @@ mod r7998001_the_waived_field_spells_are_played_and_activated {
                 !s.activations_of(id.as_str()).is_empty(),
                 "the reward's Activate, radiant {radiant}"
             );
-            // The Rush Tokens its Unit Disenchants summoned go, so no swing stands in for the Activate.
             let mut state = s.state().clone();
             for zone in &mut state.players[AI].units {
                 *zone = None;

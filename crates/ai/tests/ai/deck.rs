@@ -872,7 +872,7 @@ mod r1370_a_deck_that_leans_on_a_set {
         // Recorded deals read the pools as they are, not as the pool probe (#3117) rotates them: `gatedSets`
         // (R1390) and R1420 keep a later set out, and a set's release re-pins them by design. Every pin is
         // dealt before any is compared, so one failure shows every new deck and cursor. Re-pinned when Pile On
-        // went to (6) (R7203031), the easy deck when #8341 moved costs, and four decks when #8566 moved rarities and costs.
+        // went to (6) (R7203031), the easy deck when #8341 moved costs, and #8566.
         with_pool_shift(0, || {
             let mut dealt = Vec::new();
             let mut pinned = Vec::new();

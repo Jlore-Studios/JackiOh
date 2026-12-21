@@ -1,8 +1,7 @@
 //! #2825: the move order ranks hero attacks, winning trades and even trades together by the opponent
 //! model's values (`reply.rs`): a kill by `trade_value`, a hit on the hero by `reply_face_value`.
 //!
-//! The cards: Mr. Vanilla 4/4; Jay Sharpshooter 1/4, whose Activate pings (the engine since #8566 made
-//! Trenful Trickster 1/2: its
+//! The cards: Mr. Vanilla 4/4; Jay Sharpshooter 1/4 (the engine: its
 //! kill, 4 × `AI_EVAL.health` + 1 × `AI_EVAL.attack` = 5.2, beats a Vanilla's 4 on the face at
 //! `AI_REPLY.face_per_damage` 1.0); and Zoomerbin Oomen 1/2 (its kill, 3.2, does not).
 

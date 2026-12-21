@@ -156,8 +156,7 @@ fn r7319000_an_enemy_mana_well_counts_its_stay_against_the_seat() {
     );
 }
 
-/// A face-down Sheepish given FvH #79's "End of turn" (R5237006): no plain Trap has a turn hook of its own
-/// since #8566 made Ace in the Hole a Field Trap.
+/// A face-down Sheepish given FvH #79's "End of turn" (R5237006).
 fn sheepish_with_an_end_of_turn() -> GameState {
     let mut state = board(json!([SHEEPISH]), json!([]), json!([]));
     let trap = state.players[AI]
@@ -181,7 +180,6 @@ fn r7319000_a_unit_and_a_trap_count_one_firing_whatever_the_stay() {
         (board(json!([]), json!([GATLING_PEA]), json!([])), GATLING_PEA),
         (sheepish_with_an_end_of_turn(), SHEEPISH),
     ] {
-        // The End of turn the card was given, as `end_of_turn_grants` keys a price.
         let grants: Vec<Grant> = state.players[AI]
             .backrow
             .iter()
