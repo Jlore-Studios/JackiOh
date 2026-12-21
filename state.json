@@ -48670,6 +48670,13 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "8651": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-21T11:07:36Z",
+      "issue": 8641,
+      "kind": "revise"
     }
   },
   "labels_synced": "8af3bafc6a14f9f3",
