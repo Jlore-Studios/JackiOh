@@ -50648,12 +50648,13 @@
       "merge_owner": "claude-1",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-1",
+      "provider": "claude-8",
       "queued_at": "2026-12-21T21:28:29Z",
-      "run_id": "50903626792",
+      "run_id": "pending:71fa7312-1797894129",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1370,
-      "started_at": "2026-12-21T21:29:55Z",
+      "started_at": "2026-12-21T23:02:44Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -50680,9 +50681,9 @@
   },
   "labels_synced": "d797620bba6ea530",
   "last_run": {
-    "at": "2026-12-21T22:55:35Z",
+    "at": "2026-12-21T23:02:44Z",
     "url": "",
-    "what": "revise #8604 on claude-3"
+    "what": "spot-check #8711 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-21T22:57:58Z",
@@ -77068,7 +77069,15 @@
         "n": 1370,
         "pr": 8711,
         "queued_at": "2026-12-21T23:00:47Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "run_id": "pending:71fa7312-1797894129",
         "sha": "91f32a596407b9d499b0232ae47410b238efda37",
+        "started_at": "2026-12-21T23:02:44Z",
         "status": "queued",
         "title": "Patch: FvH Bomb and Whisperer of KY are re-proved after the search placeholder fix, for their unban",
         "tries": 0
