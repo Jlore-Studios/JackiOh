@@ -73207,42 +73207,6 @@
         "approver": {
           "family": "muse",
           "model": "muse-spark-1.3-contributor",
-          "provider": "muse-4",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse-4"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-13T20:33:54Z",
-        "every": 5,
-        "findings": 2,
-        "follow_up": 7093,
-        "head": "cae2ba5ce4000d5dca15816b301283d7e18d76cc",
-        "issue": 7074,
-        "merged_at": "2026-12-13T20:28:44Z",
-        "n": 855,
-        "pr": 7083,
-        "queued_at": "2026-12-13T20:28:44Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49160016607",
-        "sha": "3bd0341eb77f77f64eeb338cd8316692935149d4",
-        "started_at": "2026-12-13T20:30:27Z",
-        "status": "done",
-        "title": "Patch: the GIGA placement pads keep a finger-sized hit area on phones",
-        "tries": 0,
-        "verdict": "findings"
-      },
-      {
-        "approver": {
-          "family": "muse",
-          "model": "muse-spark-1.3-contributor",
           "provider": "muse-3",
           "tier": "medium"
         },
@@ -76720,7 +76684,9 @@
           "provider": "muse-3"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-21T15:46:54Z",
         "every": 5,
+        "findings": 0,
         "head": "05f770b3df72b32d46b1280e05f0e23c51195668",
         "issue": 8664,
         "merged_at": "2026-12-21T15:23:14Z",
@@ -76733,12 +76699,13 @@
           "provider": "claude-4",
           "tier": "strong"
         },
-        "run_id": "pending:96b3e5db-1797867309",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50835755945",
         "sha": "0f639188a7e1149d15fa3942df788358a92f0a89",
         "started_at": "2026-12-21T15:35:54Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the dashboard's Complete quest button re-checks its quest before sending",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1356
