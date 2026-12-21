@@ -50007,10 +50007,13 @@
         ],
         "building": [],
         "ends": "2026-12-21T18:51:39Z",
+        "lifted": true,
+        "lifted_at": "2026-12-21T16:56:23Z",
         "paths": [
           "crates/ai/tests/ai/mod.rs"
         ],
-        "since": "2026-12-21T16:51:39Z"
+        "since": "2026-12-21T16:51:39Z",
+        "why": "#8638, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
