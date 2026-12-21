@@ -48017,6 +48017,13 @@
         "sha": "9e1edb821b749ccef361cb05ab07d6aea3136d0a",
         "tiers": {}
       }
+    },
+    "8636": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-21T09:32:49Z",
+      "issue": 8624,
+      "kind": "revise"
     }
   },
   "labels_synced": "8af3bafc6a14f9f3",
