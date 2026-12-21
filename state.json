@@ -48207,14 +48207,6 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": " `ARMORED` stand-in Unit for lane 5.\n- Bash: {\"command\": \"sed -i 's/ { \\\"def\\\": FILLER, \\\"lane\\\": 5 },/ { \\\"def\\\": ARMORED, \\\"lane\\\": 5 },/' crates/cards/src/scripts/vainglorious/c162_joule.rs && grep -n '\\\"def\\\": ARMORED, \\\"lane\\\": 5' crates/c\u2026\n- said: Wide Units are anchored at their center lane (they span L\u22121..L+1), not at their left lane. Moving the blocker to lane 4 and starting Joule in lane 5:\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/cards/src/scripts/vainglorious/c162_joule.rs'\\ns=open(p).read()\\ndef rep(a,b):\\n global s\\n assert s.count(a)==1, a\\n s=s.replace(a,b)\\nrep(''' { \\\"def\\\": ID\u2026\n- said: Still moves. Checking how `is_wide` and `wide_slots` read the card:\n- Bash: {\"command\": \"grep -n 'pub fn is_wide\\\\|pub fn wide_slots\\\\|fn wide_slots' -A12 crates/engine/src/giga.rs | head -40\", \"description\": \"Read is_wide and wide_slots\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/cards/src/scripts/vainglorious/c162_joule.rs'\\ns=open(p).read()\\ndef rep(a,b):\\n global s\\n assert s.count(a)==1, a\\n s=s.replace(a,b)\\nrep(''' let beneath =\u2026\n- said: Green. Now proving the test is red without the fix: temporarily restoring `main`'s `geometry.rs`.\n- Bash: {\"command\": \"cp crates/engine/src/geometry.rs /tmp/geometry.fixed && git show HEAD:crates/engine/src/geometry.rs > crates/engine/src/geometry.rs && cargo test -p jackioh-cards --lib c162_joule::tests\u2026\n- Bash: {\"command\": \"sleep 280; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8647/959cffb0-c280-4028-b2c4-c01fd9111e08/tasks/bzlp7w08e.output | grep -E 'test result|panicked at|geometry' -A1 | head\u2026\n- said: Without the fix the test fails with the same panic CI hit; with it, it passes, and the fix is restored. Now replaying seed 12655 on the fixed build, plus a 1,000-seed window around it:\n- Bash: {\"command\": \"echo \\\"- test red without fix (same R3554001 panic), green with. Replaying 12655 + window 12000..12999 on fixed build.\\\" >> .bot-notes.md; cargo jackioh fuzz --from 12655 --seeds 1 2>&1 \u2026\n- Bash: {\"command\": \"cargo jackioh fuzz --from 12655 --seeds 1 2>&1 | tail -3; (cargo jackioh fuzz --from 12000 --seeds 1000 > /tmp/window.log 2>&1; echo EXIT $? >> /tmp/window.log)\", \"description\": \"Confirm\u2026\n- Bash: {\"command\": \"sleep 30; head -c 600 /tmp/claude-1001/-home-runner-work--temp-work-item-8647/959cffb0-c280-4028-b2c4-c01fd9111e08/tasks/b44ydgi08.output; for i in $(seq 1 50); do grep -q '^EXIT' /tmp/w\u2026\n- Bash: {\"command\": \"for i in $(seq 1 50); do grep -q '^EXIT' /tmp/window.log 2>/dev/null && break; sleep 10; done; grep -E 'seeds failed|passed|^EXIT|message:' /tmp/window.log | head; grep -m1 -E 'M4 fuzz g\u2026\n- said: Seeds 12000\u201312999 pass, 12655 included. Next, broader regression for the engine change: the engine's rule tests and the cards' tests that move piles, then clippy and the repo checks.\n- Bash: {\"command\": \"echo \\\"- fuzz 12000..12999 all pass on fixed build. Running engine rules tests + cards vainglorious/stinkyscapeplus\\\" >> .bot-notes.md; (cargo test -p jackioh-engine --features testkit -\u2026\n- Bash: {\"command\": \"for i in $(seq 1 57); do grep -q '^EXIT' /tmp/cards.log 2>/dev/null && break; sleep 10; done; grep -E 'test result|FAILED|^EXIT' /tmp/rules.log | head; grep -E 'test result|FAILED|^EXIT'\u2026\n- Bash: {\"command\": \"for i in $(seq 1 57); do grep -q '^EXIT' /tmp/cards.log 2>/dev/null && break; sleep 10; done; grep -E 'test result|FAILED|^EXIT' /tmp/rules.log | head; grep -E 'test result|FAILED|^EXIT'\u2026\n- Bash: {\"command\": \"tail -5 /tmp/cards.log\", \"description\": \"See cards test failure\"}\n- said: Engine rule tests pass (3,679 + 728 + 1,254). The cards run was a usage error on my part (two filters need `--`); rerunning it:\n- Bash: {\"command\": \"cargo test -p jackioh-cards --lib -- vainglorious:: stinkyscapeplus:: 2>&1 | grep -E 'test result|FAILED|panicked' | head\", \"description\": \"Run related cards tests\", \"timeout\": 1200000}\n- said: Cards pass (1,241). Now fmt, clippy on the three crates, and the repo checks.\n- Bash: {\"command\": \"cargo fmt --check && echo FMT-OK; cargo clippy -p jackioh-engine -p jackioh-cards -p jackioh-tools --all-targets -- -D warnings 2>&1 | grep -E '^(error|warning)|Finished' -A6 | head -30\"\u2026\n- Bash: {\"command\": \"cargo jackioh spec check 2>&1 | tail -1; cargo jackioh comments check 2>&1 | tail -2; cargo jackioh catalog check 2>&1 | tail -1 | cut -c1-120; cargo jackioh patches check 2>&1 | tail -1\u2026\n- said: All green. Last, `classify --claims` (CI's `rust (classify)`), with the locally built `main` binary as the parent:\n- Bash: {\"command\": \"cargo jackioh classify --base origin/main --parent-bin /tmp/main-target/release/jackioh --claims 2>&1 | grep -v Compiling | tail -15\", \"description\": \"Run classify with claims\", \"timeout\u2026\n- said: `classify` reports `Internal`, so no fragment is owed. Re-running the golden tests and CI's 200-seed fuzz gate on the fixed engine:\n- Bash: {\"command\": \"cargo test -p jackioh-tools --test golden 2>&1 | grep -E 'test result|FAILED'; cargo test -p jackioh-tools --bin jackioh golden:: 2>&1 | grep -E 'test result|FAILED'; cargo jackioh fuzz \u2026\n- said: Everything passes. Removing the temporary `main` worktree and updating the notes.\n- Bash: {\"command\": \"git worktree remove --force /tmp/main-wt && git worktree list; rm -rf /tmp/main-target; git status --short; python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\na=s.index('## State');\u2026\n- Bash: {\"command\": \"grep -n '^## \\\\|^# ' .bot-notes.md | head; wc -l .bot-notes.md\", \"description\": \"Inspect notes structure\"}\n- Bash: {\"command\": \"cat .bot-notes.md; cat > .bot-notes.md.tmp <<'EOF'\\n## State\\n\\nRevise of #8647 for CI (run 50793497014, `rust (fuzz, daily size 4/7)`, seed 12655). Done.\\n- The seed failed identically \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: golden pins a played Duos game and an endings-channel 1v1 game\"} --> `rust (fuzz, daily size 4/7)` failed on seed 12655. The crash is in the engine and fails the same way on `main`, so this branch didn't cause it, but I fixed it here. That job ran on th\u2026"
       },
-      "hold": {
-        "ends": "2026-12-21T18:47:00Z",
-        "lifted": "2026-12-21T18:31:22Z",
-        "owner": "claude-1",
-        "since": "2026-12-21T16:47:00Z",
-        "until": "2026-12-21T18:30:00Z",
-        "why": "5-hour usage is 63%, too close to its 40% cap outside its hours to start a long run (it starts under 35%)"
-      },
       "interruptions": 0,
       "issue": 8559,
       "kind": "review",
@@ -48222,7 +48214,8 @@
       "live": "reviewing",
       "merge_owner": "claude-1",
       "own_review": {
-        "claimed_at": "2026-12-21T16:38:14Z",
+        "claimed": true,
+        "claimed_at": "2026-12-21T18:31:45Z",
         "from_run": "50812289647",
         "gates": [
           {
@@ -48357,7 +48350,7 @@
       "queued_at": "2026-12-21T16:36:50Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "",
-      "run_id": "50848269044",
+      "run_id": "pending:5ba33bdd-1797877851",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "revise",
@@ -48377,7 +48370,7 @@
         "run": "50812289647"
       },
       "source": "",
-      "started_at": "2026-12-21T16:38:14Z",
+      "started_at": "2026-12-21T18:31:45Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -50888,9 +50881,9 @@
   },
   "labels_synced": "8af3bafc6a14f9f3",
   "last_run": {
-    "at": "2026-12-21T18:07:45Z",
+    "at": "2026-12-21T18:31:45Z",
     "url": "",
-    "what": "revise #8694 on claude-6"
+    "what": "review #8647 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-21T18:26:27Z",
