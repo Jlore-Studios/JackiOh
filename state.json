@@ -47021,14 +47021,14 @@
       "cleared": {
         "approver": {
           "family": "claude",
-          "model": "sonnet",
+          "model": "opus",
           "provider": "claude-1",
-          "tier": "medium"
+          "tier": "strong"
         },
-        "at": "2026-12-21T09:01:37Z",
-        "built_by": "muse-4",
-        "by": "`muse` (medium), `claude` (medium)",
-        "sha": "c6ac2b2d7fb318f128904e728df9741b8b709a32"
+        "at": "2026-12-21T10:05:24Z",
+        "built_by": "claude-1",
+        "by": "`claude` (strong)",
+        "sha": "30ee5ed9bb153be63e51abd4a8ad509f713814b6"
       },
       "cross_rounds": 0,
       "died": 0,
