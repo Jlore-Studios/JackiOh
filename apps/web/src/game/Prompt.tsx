@@ -186,6 +186,60 @@ const QUEST_COMPLETE_PREFIX = /^quest complete[:!]?\s*/i;
 /** R515: what a card that would go over a pick's budget says in its tooltip and its label. */
 const OVER_BUDGET = "Over the budget";
 
+/**
+ * The one actions bar both prompt branches render (board-pick and cards): the Confirm/Ready
+ * submit, Cancel and the board peek. The submit keeps `aria-disabled` (never `disabled`) so an
+ * out-of-range tap still arrives; while out of range it carries the already-rendered count words
+ * as its `title` and `aria-describedby`, so the tap reports instead of dying. In range it renders
+ * exactly as before.
+ */
+function PromptActions(props: {
+  showSubmit: boolean;
+  submitLabel: string;
+  inRange: boolean;
+  /** The count line's words, or null where the branch renders no count line. */
+  hint: string | null;
+  hintId: string;
+  onSubmit: () => void;
+  extras?: ReactNode;
+  showCancel: boolean;
+  onCancel?: () => void;
+  showPeek: boolean;
+  folded?: boolean;
+  onToggleFold?: () => void;
+}) {
+  return (
+    <div className="prompt-actions">
+      {props.extras}
+      {props.showSubmit ? (
+        <button
+          type="button"
+          className="button-primary"
+          data-testid="prompt-submit"
+          aria-disabled={!props.inRange}
+          title={props.inRange || props.hint === null ? undefined : props.hint}
+          aria-describedby={props.inRange || props.hint === null ? undefined : props.hintId}
+          onClick={() => {
+            if (props.inRange) props.onSubmit();
+          }}
+        >
+          {props.submitLabel}
+        </button>
+      ) : null}
+      {props.showCancel ? (
+        <button type="button" data-testid="prompt-cancel" onClick={props.onCancel}>
+          {t("Cancel")}
+        </button>
+      ) : null}
+      {props.showPeek ? (
+        <button type="button" data-testid="prompt-peek" aria-pressed={props.folded} onClick={props.onToggleFold}>
+          {props.folded ? t("Back to the choice") : t("View the board")}
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
 type PickerItem = {
   key: string;
   label: string;
@@ -1426,6 +1480,13 @@ function PromptModal(props: {
   /** One tap answers: no Confirm. A pick that may answer with nothing (`min` 0) keeps Confirm for that. */
   const oneTap = isCardLayout(picker) && picker.immediate && picker.min >= 1;
   const askLabel = useAskLabel(picker);
+  /** The count line's id, so the shared submit's `aria-describedby` names the words it surfaces. */
+  const countId = useId();
+  /** The words both count lines already render; the shared submit surfaces this same string out of range. */
+  const countText = t("Choose {range}: {count} chosen", {
+    range: pickRange(picker.min, picker.max),
+    count: formatNumber(selected.length),
+  });
 
   function send(keys: readonly string[]): void {
     if (readOnly) return;
@@ -1821,7 +1882,6 @@ function PromptModal(props: {
         ? picker.items.filter((item) => !named.has(item.key) || (confirms && selected.includes(item.key)))
         : [];
     const cancels = !readOnly && props.onCancel !== undefined;
-    const range = pickRange(picker.min, picker.max);
     return (
       <div className="prompt-scrim" data-testid="prompt-scrim" data-read-only={readOnly ? "true" : undefined}>
         {picker.lanes === undefined ? null : <LanePick lanes={picker.lanes} readOnly={readOnly} />}
@@ -1846,39 +1906,28 @@ function PromptModal(props: {
             <BoardHint chrome={picker.lanes === undefined ? "zone" : picker.chrome} lane={picker.lanes !== undefined} />
           )}
           {confirms ? (
-            <p className="prompt-count" aria-live="polite">{t("Choose {range}: {count} chosen", { range, count: formatNumber(selected.length) })}</p>
+            <p id={countId} className="prompt-count" aria-live="polite">{countText}</p>
           ) : null}
           {extras.length === 0 && !cancels && !confirms ? null : (
-            <div className="prompt-actions">
-              {extras.map((item) => (
+            <PromptActions
+              showSubmit={confirms}
+              submitLabel={t("Confirm")}
+              inRange={inRange}
+              hint={confirms ? countText : null}
+              hintId={countId}
+              onSubmit={() => send(selected)}
+              extras={extras.map((item) => (
                 <PlainOption key={item.key} item={item} pressed={pressed(item.key)} readOnly={readOnly} onPick={() => pick(item.key)} />
               ))}
-              {confirms ? (
-                <button
-                  type="button"
-                  className="button-primary"
-                  data-testid="prompt-submit"
-                  aria-disabled={!inRange}
-                  onClick={() => {
-                    if (inRange) send(selected);
-                  }}
-                >
-                  {t("Confirm")}
-                </button>
-              ) : null}
-              {cancels ? (
-                <button type="button" data-testid="prompt-cancel" onClick={props.onCancel}>
-                  {t("Cancel")}
-                </button>
-              ) : null}
-            </div>
+              showCancel={cancels}
+              onCancel={props.onCancel}
+              showPeek={false}
+            />
           )}
         </div>
       </div>
     );
   }
-
-  const range = pickRange(picker.min, picker.max);
 
   return (
     <div
@@ -1919,8 +1968,8 @@ function PromptModal(props: {
         {folded ? null : (
           <>
             {picker.uncounted === true || bare ? null : (
-              <p className="prompt-count">
-                {t("Choose {range}: {count} chosen", { range, count: formatNumber(selected.length) })}
+              <p id={countId} className="prompt-count">
+                {countText}
               </p>
             )}
             {props.status}
@@ -1937,32 +1986,20 @@ function PromptModal(props: {
             {props.source === "play" ? <BoardHint chrome={picker.chrome} /> : null}
           </>
         )}
-        <div className="prompt-actions">
-          {folded || readOnly || oneTap ? null : (
-            <button
-              type="button"
-              className="button-primary"
-              data-testid="prompt-submit"
-              aria-disabled={!inRange}
-              onClick={() => {
-                if (inRange) send(selected);
-              }}
-            >
-              {/* R265: the mulligan's answer is sealed until both seats have given theirs. */}
-              {picker.chrome === "mulligan" ? t("Ready") : t("Confirm")}
-            </button>
-          )}
-          {folded || readOnly || props.onCancel === undefined ? null : (
-            <button type="button" data-testid="prompt-cancel" onClick={props.onCancel}>
-              {t("Cancel")}
-            </button>
-          )}
-          {isCardLayout(picker) || readOnly ? (
-            <button type="button" data-testid="prompt-peek" aria-pressed={folded} onClick={() => setFolded((was) => !was)}>
-              {folded ? t("Back to the choice") : t("View the board")}
-            </button>
-          ) : null}
-        </div>
+        {/* R265: the mulligan's answer is sealed until both seats have given theirs. */}
+        <PromptActions
+          showSubmit={!folded && !readOnly && !oneTap}
+          submitLabel={picker.chrome === "mulligan" ? t("Ready") : t("Confirm")}
+          inRange={inRange}
+          hint={picker.uncounted === true || bare ? null : countText}
+          hintId={countId}
+          onSubmit={() => send(selected)}
+          showCancel={!folded && !readOnly && props.onCancel !== undefined}
+          onCancel={props.onCancel}
+          showPeek={isCardLayout(picker) || readOnly}
+          folded={folded}
+          onToggleFold={() => setFolded((was) => !was)}
+        />
       </div>
     </div>
   );

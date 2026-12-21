@@ -230,6 +230,40 @@ describe("R81 inline pickers submit a play with no PendingChoice at all", () => 
     });
   });
 
+  it("out-of-range Confirm surfaces the count words and sends nothing", () => {
+    const onAction = vi.fn();
+    const view = viewWith();
+    const interaction = playing([
+      { type: "play", instanceId: "h1", zone: { row: "units", lane: 1 }, tributes: ["u1", "u2"] },
+      { type: "play", instanceId: "h1", zone: { row: "units", lane: 1 }, tributes: ["u1", "e1"] },
+    ]);
+
+    render(<Prompt view={view} interaction={interaction} onAction={onAction} />);
+
+    const count = document.querySelector(".prompt-count");
+    expect(count).not.toBeNull();
+    const words = count?.textContent ?? "";
+    const confirm = screen.getByTestId("prompt-submit");
+    expect(confirm).toHaveAttribute("aria-disabled", "true");
+    expect(confirm.getAttribute("title")).toBe(words);
+    expect(confirm.getAttribute("aria-describedby")).toBe(count?.id);
+    fireEvent.click(confirm);
+    expect(onAction).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId("prompt-option-u1"));
+    fireEvent.click(screen.getByTestId("prompt-option-u2"));
+    expect(confirm).toHaveAttribute("aria-disabled", "false");
+    expect(confirm.getAttribute("title")).toBeNull();
+    expect(confirm.getAttribute("aria-describedby")).toBeNull();
+    fireEvent.click(confirm);
+    expect(onAction).toHaveBeenCalledWith({
+      type: "play",
+      instanceId: "h1",
+      zone: { row: "units", lane: 1 },
+      tributes: ["u1", "u2"],
+    });
+  });
+
   it("direction is two arrows and builds the play's modes", () => {
     const onAction = vi.fn();
     const view = viewWith();
