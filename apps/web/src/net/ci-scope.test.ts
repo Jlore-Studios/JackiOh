@@ -45,7 +45,6 @@ const NAMES = [
   "web_fx",
   "e2e",
   "e2e_new",
-  "infra",
 ] as const;
 type Name = (typeof NAMES)[number];
 type Answer = Record<Name, boolean>;
@@ -302,7 +301,7 @@ describe("scripts/ci-scope.sh", () => {
     "docs/CONTRIBUTING.md",
     "analysis-copy/x.py",
     "crates/tools/analysis/x.rs",
-    "infra/versions.tf",
+    "infra/github.json",
   ])("runs everything the moment %s changes, alone or beside the bot's code", (file) => {
     expect(fullFor(file), file).toBe(true);
     expect(fullFor("bot/harness/state.py", file), `bot + ${file}`).toBe(true);
@@ -395,12 +394,8 @@ describe("scripts/ci-scope.sh", () => {
   });
 
   it("runs every job but the db suites for the workspace's manifests, toolchain, cargo settings, workflows and this script", () => {
-    for (const file of ["Cargo.toml", "rust-toolchain.toml", ".cargo/config.toml"]) {
+    for (const file of ["Cargo.toml", "rust-toolchain.toml", ".cargo/config.toml", ".github/workflows/ci.yml", ".github/actions/setup/action.yml", "scripts/ci-scope.sh"]) {
       expect(onFor(file), file).toEqual(["full", "clippy", ...RUST, "web", "web_promote", "web_audio", "web_fx", "e2e"]);
-    }
-    // The workflows and this script also run infra/'s terraform steps.
-    for (const file of [".github/workflows/ci.yml", ".github/actions/setup/action.yml", "scripts/ci-scope.sh"]) {
-      expect(onFor(file), file).toEqual(["full", "clippy", ...RUST, "web", "web_promote", "web_audio", "web_fx", "e2e", "infra"]);
     }
     // The lockfile also picks the store's sqlx, so it runs two db suites.
     expect(onFor("Cargo.lock")).toEqual(["full", "db", "db_store", "db_deploy", "clippy", ...RUST, "web", "web_promote", "web_audio", "web_fx", "e2e"]);
@@ -424,10 +419,17 @@ describe("scripts/ci-scope.sh", () => {
     // The seed test counts the shipped sets' tags (#2204).
     ["crates/cards/catalog.json", [false, true, false]],
     ["crates/engine/src/wire/catalog_types.rs", [false, true, false]],
+    // The store's SQL outside src/db/ (#8554).
+    ["crates/server/src/bot_api/store.rs", [false, true, false]],
+    ["crates/server/src/bot_api/arena_store.rs", [false, true, false]],
+    ["crates/server/src/admin/daily.rs", [false, true, false]],
+    ["crates/server/src/runs.rs", [false, true, false]],
+    ["crates/server/src/cli/seed_accounts.rs", [false, true, false]],
     ["crates/server/src/env.rs", [false, false, true]],
     ["crates/server/src/main.rs", [false, false, true]],
     ["crates/server/src/app.rs", [false, false, true]],
-    ["crates/server/src/cli/seed_catalog.rs", [false, false, true]],
+    // The catalog's seeding, which tests/store/seed_catalog.rs runs on Postgres (#8554).
+    ["crates/server/src/cli/seed_catalog.rs", [false, true, true]],
     ["crates/server/src/api/catalog.rs", [false, false, true]],
     ["crates/server/Dockerfile", [false, false, true]],
     // The rehearsal builds and runs the image as wrangler.jsonc says.
@@ -507,7 +509,7 @@ describe("scripts/ci-scope.sh", () => {
         "training/history/improve.jsonl",
         "reviews/x.md",
         "analysis/README.md",
-        "infra/versions.tf",
+        "infra/github.json",
         "SPEC.md",
         "BUILD.md",
         "REVIEW.md",
@@ -548,7 +550,7 @@ describe("scripts/ci-scope.sh", () => {
         "training/history/improve.jsonl",
         "reviews/x.md",
         "analysis/README.md",
-        "infra/versions.tf",
+        "infra/github.json",
         "SPEC.md",
         "JackiOh_Core_Cards.md",
         "crates/server/Dockerfile",
@@ -706,12 +708,13 @@ describe("scripts/ci-scope.sh", () => {
     expect(answerFor(...P5624).web_audio).toBe(true);
   });
 
-  // infra/'s terraform steps (#1708): nothing but infra/ reads it.
-  it.each(["infra/versions.tf", "infra/.terraform.lock.hcl", "infra/README.md"])("runs infra/'s terraform steps, and nothing else, for %s", (file) => {
-    expect(onFor(file), file).toEqual(["full", "infra"]);
+  // infra/'s records (#8591): bot/go/tests reads infra/github.json and infra/README.md (ci.yml's own
+  // `bot` line), and no job reads the email templates, so each runs only the checks on every diff.
+  it.each(["infra/github.json", "infra/README.md", "infra/email-templates/recovery.html"])("runs nothing but the checks on every diff for %s", (file) => {
+    expect(onFor(file), file).toEqual(["full"]);
   });
   it("#6039 runs the jackioh build and the checks on it whenever anything past the skip list changed", () => {
-    for (const file of [ENGINE, "apps/web/src/App.tsx", "docs/architecture.md", "infra/cloudflare.tf", ".github/workflows/triage.yml", "scripts/mutants.sh", "scripts/mutants-runner.sh"]) {
+    for (const file of [ENGINE, "apps/web/src/App.tsx", "docs/architecture.md", "infra/cloudflare.json", ".github/workflows/triage.yml", "scripts/mutants.sh", "scripts/mutants-runner.sh"]) {
       const answer = answerFor(file);
       expect([file, answer.full, ...ALWAYS.map((name) => answer[name])]).toEqual([file, true, true, true]);
     }
@@ -889,20 +892,11 @@ describe("scripts/ci-scope.sh", () => {
     expect(answerFor(ENGINE, "apps/web/src/App.cy.tsx").e2e_new).toBe(false);
   });
 
-  it("runs infra/'s terraform steps and web, and nothing else, for infra/cloudflare.tf, which the Worker's config test reads", () => {
-    expect(onFor("infra/cloudflare.tf")).toEqual(["full", "web", "infra"]);
+  it("runs web, and nothing else, for infra/cloudflare.json, which the Worker's, the dashboard's and the deploy's config tests read", () => {
+    expect(onFor("infra/cloudflare.json")).toEqual(["full", "web"]);
   });
-  it.each([
-    "crates/engine/src/reduce.rs",
-    "apps/web/src/main.tsx",
-    "Cargo.toml",
-    "wrangler.jsonc",
-    "apps/edge/src/index.ts",
-    "docs/deploy-cloudflare.md",
-    "infra-copy/versions.tf",
-  ])("leaves infra/'s terraform steps off for %s, unless infra/ changed beside it", (file) => {
-    expect(answerFor(file).infra, file).toBe(false);
-    expect(answerFor("infra/versions.tf", file).infra, `infra + ${file}`).toBe(true);
+  it("runs the server's group, and nothing else, for infra/supabase.json, which export_config.rs reads", () => {
+    expect(onFor("infra/supabase.json")).toEqual(["full", "rust_server"]);
   });
 
   // One path per pattern of the script's crate map.
@@ -978,7 +972,7 @@ describe("scripts/ci-scope.sh", () => {
     "SPEC.md",
     "wrangler.jsonc",
     "apps/edge/src/index.ts",
-    "infra/versions.tf",
+    "infra/github.json",
   ])("runs no Rust test group for %s, which no Rust test reads, unless something else turns them on", (file) => {
     expect(groups(file), file).toEqual([]);
     expect(groups(ENGINE, file), `engine + ${file}`).toEqual([...RUST]);
@@ -1019,6 +1013,20 @@ describe("scripts/ci-scope.sh", () => {
     expect(tools({ "apps/web/src/x.ts": "console.log(password);\n" })).toBe(false);
     expect(tools({ "crates/server/tests/x.rs": "let password = 1;\n" })).toBe(false);
     expect(tools({ "crates/server/src/x.rs": "pub const X: u32 = 1;\n" })).toBe(false);
+  });
+
+  it("runs the tools group when a diff adds a line under crates/server/src that runs SQL, which acceptance.rs holds to db_store (#8554)", () => {
+    const tools = (contents: Record<string, string>): boolean => {
+      const { base, head } = changeFiles(contents);
+      return lines(base, head).rust_tools_wasm;
+    };
+    expect(tools({ "crates/server/src/x.rs": 'sqlx::query("delete from t")\n' })).toBe(true);
+    expect(tools({ "crates/server/src/x.rs": "let n = sqlx::query_scalar::<_, i64>(SQL);\n" })).toBe(true);
+    expect(tools({ "crates/server/src/x.rs": "sqlx::raw_sql(SQL)\n" })).toBe(true);
+    expect(tools({ "crates/server/src/x.rs": "use sqlx::Executor;\n" })).toBe(true);
+    expect(tools({ "crates/server/src/x.rs": "    use sqlx::{\n" })).toBe(true);
+    expect(tools({ "crates/server/tests/x.rs": 'sqlx::query("delete from t")\n' })).toBe(false);
+    expect(tools({ "crates/server/src/x.rs": "let pool = sqlx::postgres::PgPoolOptions::new();\n" })).toBe(false);
   });
 
   it("#7244 runs the tools group when a diff adds a line naming an invariant range, which its scan reads", () => {
@@ -1079,7 +1087,7 @@ describe("scripts/ci-scope.sh", () => {
   it("#4094 runs only the cards, server and tools groups for a patches ship diff", () => {
     expect(onFor(...SHIP)).toEqual(SHIP_ON);
     const answer = answerFor(...SHIP);
-    for (const line of ["e2e", "web", "web_promote", "rust_ai", "rust_ai_slow", "rust_engine", "rust_engine_rules", "clippy", "db", "db_deploy", "infra"] as const) {
+    for (const line of ["e2e", "web", "web_promote", "rust_ai", "rust_ai_slow", "rust_engine", "rust_engine_rules", "clippy", "db", "db_deploy"] as const) {
       expect(answer[line], line).toBe(false);
     }
   });
@@ -1255,7 +1263,7 @@ describe("scripts/ci-scope.sh against the paths the sources name", () => {
       expect.arrayContaining([
         "crates/server/src/env.rs",
         "crates/engine/tests/fixtures/code-input-cases.json",
-        "infra/cloudflare.tf",
+        "infra/cloudflare.json",
         ".github/workflows/x",
       ]),
     );

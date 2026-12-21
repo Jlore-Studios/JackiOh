@@ -348,6 +348,15 @@ describe("#2757 a Choose one of lanes is answered on the board", () => {
     expect(onAction).toHaveBeenCalledWith(answerOf(4));
   });
 
+  it("#2757 a lane pick is its hint and Cancel: no Confirm and no count", () => {
+    startPlay();
+    expect(el("prompt-modal")).toHaveAttribute("data-lane-pick", "true");
+    expect(document.querySelector(".prompt-board-hint")).not.toBeNull();
+    expect(el("prompt-cancel")).toBeInTheDocument();
+    expect(screen.queryByTestId("prompt-submit")).toBeNull();
+    expect(document.querySelector(".prompt-count")).toBeNull();
+  });
+
   it("#2757 a Choose one that mixes a lane with another option is no lane pick", () => {
     expect(isLanePick(["lane-1", "lane-5"])).toBe(true);
     for (const options of [["lane-1", "draw"], ["lane-6"], ["lane-0"], ["lane-01"], ["lane-"], []]) {

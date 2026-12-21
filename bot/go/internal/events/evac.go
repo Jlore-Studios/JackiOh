@@ -3,7 +3,7 @@ package events
 // Evacuating the merge queue (2026-11-07): a pull request whose merge-queue build failed a
 // required job of its own leaves the queue at once, not when the build's slowest job ends.
 //
-// GitHub's merge queue (infra/github.tf `main_merge_queue`) takes a pull request out only once a
+// GitHub's merge queue (infra/github.json `main-merge-queue`) takes a pull request out only once a
 // required check reports red, and each of ci.yml's summary checks (`rust`, `web`, `e2e smoke`,
 // `db`) reports only once every job it gathers has ended: a job that failed in a build's third
 // minute held the queue, and every pull request behind it, often twenty minutes. So at each tick
@@ -81,7 +81,7 @@ var EvacRuns = 100
 var EvacEndedAfter = time.Minute
 
 // EvacEndedWithin is how long after a build ended the look still reads it: the queue's own check
-// timeout (infra/github.tf `check_response_timeout_minutes`, #6042).
+// timeout (infra/github.json `check_response_timeout_minutes`, #6042).
 var EvacEndedWithin = 90 * time.Minute
 
 // EvacUnbuiltAfter is how long a queue entry's `gh-readonly-queue` ref may stand with no CI run of
