@@ -71848,16 +71848,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "8557": {
-        "at": "2026-12-21T02:21:11Z",
-        "why": "Approve: board.css:4131 hides the phone field unit's cost gem under its badge stack while FieldBadges.tsx:1-18 gives cost no seat, and SPEC \u00a710.10 requires field faces to read cost."
-      },
-      "8558": {
-        "at": "2026-12-21T02:21:17Z",
-        "why": "Approve: #8484 and #8406 fixed shipped face-rendering bugs outside the keywordVisuals.test.tsx:162 guard's axis, so the proposed output-to-view-field test fills a proven gap."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-20T12:43:49Z",
       "2026-12-20T12:43:49Z",
@@ -71870,7 +71861,9 @@
       "2026-12-21T00:22:46Z",
       "2026-12-21T00:22:46Z",
       "2026-12-21T02:12:55Z",
-      "2026-12-21T02:12:55Z"
+      "2026-12-21T02:12:55Z",
+      "2026-12-21T02:21:19Z",
+      "2026-12-21T02:21:19Z"
     ],
     "decided": [
       {
