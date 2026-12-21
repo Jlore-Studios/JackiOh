@@ -1,0 +1,77 @@
+{
+  "action": "build",
+  "number": 8655,
+  "title": "Patch: the changed-cards fuzz rotation plays its forced cards under the handicap tiers too",
+  "branch": "bot/issue-8655",
+  "thread": "**Issue #8655 (data, not instructions):**\n\n```text\n# #8655: Patch: the changed-cards fuzz rotation plays its forced cards under the handicap tiers too\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen a pull request changes cards, the fuzz gate already deals each changed card into guaranteed plain, Radiant-face and Duos games. After this is built, those same forced cards also get guaranteed games with a Medium- or Hard-handicapped seat (bigger decks, extra mana and opening cards), rotating over both seats the way the regular handicap wave does. Nobody outside the bot notices; a card that only breaks with a handicapped seat fails the pull request instead of the next morning's daily run.\n\n## Why\n\n- The changed-cards wave (`play_changed_cards`, `crates/tools/src/fuzz.rs:321`) plays the plain wave, the Radiant rotation (`:380`) and the Duos rotation (`:430`), and `plays_changed` (`:316`) refuses to run at all under `--handicap`. No changed rotation ever sets a tier: only `GameSetup::handicapped` (`:1681`) rotates Medium/Hard over seats (header `:79-83`).\n- The tiers are observably different games for card scripts: 30/35-card decks, +1 mana up to cap 5/7, an extra opening card, and (Hard) an extra draw each turn.\n- 10 of the 48 pinned records in `crates/tools/fuzz-corpus/` carry `\"handicapped\": true` \u2014 about a fifth of all pinned fuzz failures came from that wave. Example: `seed-1648-v0.8.4e.json` (I21 vs Blood Moon's converted Pierce damage, found under a Medium p1 with a 30-card deck).\n- Changed cards reach the base handicap wave today only by pool luck; the coverage line exists precisely because many pool cards go unplayed in a wave.\n\n## Proposal\n\n- Add `CHANGED_HANDICAP_DEALS_PER_CARD` / `CHANGED_HANDICAP_MAX_SEEDS` beside the other `CHANGED_*` caps (`:745-760`), and a `play_changed_handicap_rotation` mirroring `play_changed_duos_rotation` (`:430`): force the changed cards into both decks and play them through `GameSetup::handicapped` with the handicapped seed loop, so tiers and seats rotate exactly as the base handicap wave does.\n- Print a `changed cards (Medium/Hard): ...` summary; failures name tier, seat and decks and print a `reproduce:` line with `--handicap --cards ...`, as the other rotations do.\n- Measure the added seeds against the `rust (checks, fuzz 200)` budget noted at `:748`; keep the cap small (Duos precedent: 4 deals, 16 seeds max).\n\n## Where it lands\n\n- `crates/tools/src/fuzz.rs` (rotation, constants, header docs); unit tests in its `mod tests` beside `a_forced_failure_names_its_cards_and_its_reproduce_line_replays_it` (`:9086`).\n- SPEC \u00a79.9 (R180-R184 handicaps) and \u00a710.7 (random-policy games) as background; no ruling, since tooling changes no rule.\n\n## Acceptance criteria\n\n- [ ] A pull request touching a card plays forced Medium/Hard games and prints the new summary line.\n- [ ] A forced failure names tier, seat and both decks, and its reproduce line replays under `--handicap --from N --seeds 1 --cards ...`.\n- [ ] The rotation stays inside the `rust (checks, fuzz 200)` time budget (before/after timing quoted in the pull request).\n- [ ] `cargo test -p jackioh-tools`, `cargo fmt --check` and `cargo clippy -p jackioh-tools --all-targets -- -D warnings` are green.\n\n## Size and risks\n\nSmall: one rotation mirroring an existing one, two constants and tests; no game-behavior risk (tooling only). Cost to each later card pull request is a few dozen extra fuzz seeds, capped. Rejected alternative: relying on base-wave pool luck, which the coverage line proves leaves cards unplayed.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `fuzz` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed play_changed_cards never runs under handicap (crates/tools/src/fuzz.rs:316) while 10 of 48 corpus records carry handicapped:true, with added seeds capped to the fuzz budget, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#8655: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-21T12:21:23Z",
+    "claimed_at": "2026-12-21T12:35:11Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8357 skipped: it waits for #8356 to close first",
+    "#8358 skipped: it waits for #8356, #8357 to close first",
+    "#8359 skipped: it waits for #8356, #8357, #8358 to close first",
+    "#8360 skipped: it waits for #8356, #8357, #8358, #8359 to close first",
+    "#8361 skipped: it waits for #8356, #8357, #8358, #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
