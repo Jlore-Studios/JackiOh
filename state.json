@@ -45934,7 +45934,8 @@
     "8585": {
       "owner": "muse-4",
       "owner_since": "2026-12-21T05:36:30Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8586": {
       "owner": "muse-4",
@@ -72347,13 +72348,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T08:22:35Z",
-        "number": 6185,
-        "title": "Patch: deck and trio saves refuse a write based on a stale copy",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T08:22:03Z",
         "number": 6184,
         "title": "Patch: e2e deck checks read the engine's numbers and the catalog instead of restating them",
@@ -73746,6 +73740,13 @@
         "title": "Patch: the sweep names the candidate hold behind a never-played card",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-21T05:36:43Z",
+        "number": 8585,
+        "title": "Patch: the queue sweep reads only the series and seats it judges",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
