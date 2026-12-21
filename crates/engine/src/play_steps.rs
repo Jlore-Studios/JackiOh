@@ -34,9 +34,9 @@ use crate::multipliers::{Multiplied, extra_runs};
 use crate::play_choices::{
     DECLARATION_SLICES_KEY, active_target_decls, chooses_x, declaration_slices, declared_modes,
     declared_targets, default_zone_for, equip_host_at, in_declared_order, interceptor_fits_decl,
-    legal_selections_for, mode_option_allowed, play_made_radiant, play_uses, plays_on_stack, resolving_face,
-    selections_per_declaration, targeting_decls_of, targeting_discards_required, targets_follow_modes,
-    why_choices_refused,
+    legal_selections_for, mode_option_allowed, paid_selections_for, play_made_radiant, play_uses,
+    plays_on_stack, resolving_face, selections_per_declaration, targeting_decls_of,
+    targeting_discards_required, targets_follow_modes, why_choices_refused,
 };
 use crate::play_counts::record_play;
 use crate::prompts::{
@@ -404,6 +404,9 @@ pub struct PlayRun {
     /// MD-B22, R946: an aimed cast's first pick, taken when legal (Meditative #98).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub aim_at: Option<String>,
+    /// R8684000: `aim_at`'s targeting cost is paid already.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub aim_paid: Option<bool>,
     // Meditative+ (issue #1180)
     /// R1180004 (Meditative+ #6 Bloodbloom): the health paid instead of mana, lost at step 2 (D9).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -473,6 +476,7 @@ fn blank_run(instance_id: String, def_id: String, player: PlayerId) -> PlayRun {
         copied: None,
         extra_cries: None,
         aim_at: None,
+        aim_paid: None,
         equip_host: None,
         health_price: None,
         health_echo: None,
@@ -2681,20 +2685,29 @@ fn ask_repeat_targets(
             continue;
         }
         let options = cast_target_options(sink.state, run, card, decl);
-        if options.is_empty() {
-            continue;
-        }
         // MD-B22, R946: an aimed cast's named legal pick first; R1180005: heroes by prompt key, cards by id.
         if at == 0
             && run.cast == Some(true)
             && let Some(aimed) = run.aim_at.clone()
-            && let Some(pick) = options
-                .iter()
-                .find(|option| crate::targeted::aims_at_pick(option, &aimed))
         {
-            if let Some(repeat) = run.repeat.as_mut() {
-                repeat.targets.push(pick.clone());
+            // R8684000: the cast's own pick of a paid-for aim; a repeat (R81) picks afresh.
+            let paid = if step == PlayStepName::CastChoices && run.aim_paid == Some(true) {
+                paid_selections_for(sink.state, run.player, card, decl)
+            } else {
+                Vec::new()
+            };
+            let pick = paid
+                .iter()
+                .chain(&options)
+                .find(|option| crate::targeted::aims_at_pick(option, &aimed));
+            if let Some(pick) = pick {
+                if let Some(repeat) = run.repeat.as_mut() {
+                    repeat.targets.push(pick.clone());
+                }
+                continue;
             }
+        }
+        if options.is_empty() {
             continue;
         }
         // R1200: a Mayor draws `target` repeats at random.
@@ -3392,6 +3405,7 @@ pub fn cast_through_pipeline(sink: &mut EngineSink<'_>, instance: &CardInstance,
     }
     // MD-B22, R946: an aimed cast names its first pick.
     run.aim_at = options.aim_at.clone();
+    run.aim_paid = options.aim_paid;
     run.mana_before = Some(sink.state.players[player].mana.current);
     // Past step 2: no targeting cost.
     run.targeting_owed = 0;

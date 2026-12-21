@@ -1318,6 +1318,7 @@ fn reachable(
     card: &CardInstance,
     decl: &TargetDecl,
     candidate: &CardInstance,
+    paid: bool,
 ) -> bool {
     // R1839000: never a Dormant card.
     if crate::slumber::is_slumbering(candidate) {
@@ -1349,6 +1350,7 @@ fn reachable(
         }
     }
     decl.kind != PromptKind::Target
+        || paid
         || crate::targeting::can_pay_to_target(state, player, candidate, Some(card.id.as_str()))
 }
 
@@ -1360,6 +1362,27 @@ pub fn legal_selections_for(
     player: PlayerId,
     card: &CardInstance,
     decl: &TargetDecl,
+) -> Vec<Selection> {
+    selections_for(state, player, card, decl, false)
+}
+
+/// R8684000: `legal_selections_for` for a pick whose targeting cost (Classic #89) is paid already: the hand is
+/// not asked to afford it again.
+pub(crate) fn paid_selections_for(
+    state: &GameState,
+    player: PlayerId,
+    card: &CardInstance,
+    decl: &TargetDecl,
+) -> Vec<Selection> {
+    selections_for(state, player, card, decl, true)
+}
+
+fn selections_for(
+    state: &GameState,
+    player: PlayerId,
+    card: &CardInstance,
+    decl: &TargetDecl,
+    paid: bool,
 ) -> Vec<Selection> {
     let filter = decl.filter.as_ref();
     let kinds = pick_kinds_for(decl);
@@ -1379,7 +1402,7 @@ pub fn legal_selections_for(
     let stacks = stacks_on_target(state, card);
     let on_field = |held: &CardInstance| -> bool {
         card_allowed(state, filter, held, card, player)
-            && reachable(state, player, card, decl, held)
+            && reachable(state, player, card, decl, held, paid)
             && (!stacks || stackable_target(state, held))
     };
 

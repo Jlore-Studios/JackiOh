@@ -40,6 +40,10 @@ pub struct CastHow {
     /// R1180005 (Meditative+ #17): cast nothing unless the aim is a legal first pick as the cast begins.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub aim_only: Option<bool>,
+    /// R8684000: the action that declared the aim already paid its targeting cost (R682), so neither the
+    /// `aim_only` check nor the aimed first pick asks the hand to afford it again.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub aim_paid: Option<bool>,
     /// R453: a resolved Spell goes to exile, not its graveyard.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub afterward: Option<CastAfterward>,
@@ -89,6 +93,7 @@ fn options_of(how: &CastHow) -> CastOptions {
         },
         afterward: how.afterward,
         aim_at: how.aim_at.clone(),
+        aim_paid: how.aim_paid,
         modes: how.modes.clone(),
         ..CastOptions::default()
     }
@@ -120,9 +125,7 @@ pub fn cast(args: CastArgs) -> Effect {
         }
         let controller = ctx.controller;
         // R1180005: an illegal aim casts nothing.
-        if args.how.aim_only == Some(true)
-            && !aim_is_legal(ctx.sink.state, controller, &card, args.how.aim_at.as_deref())
-        {
+        if args.how.aim_only == Some(true) && !aim_is_legal(ctx.sink.state, controller, &card, &args.how) {
             return;
         }
         if let Some(live) = find_instance_mut(ctx.sink.state, &card.id) {
@@ -134,14 +137,14 @@ pub fn cast(args: CastArgs) -> Effect {
     })
 }
 
-/// R1180005: is `aimed` a legal first pick for `caster` now (R81, R90).
+/// R1180005: is the aim a legal first pick for `caster` now (R81, R90; R8684000 when paid for).
 fn aim_is_legal(
     state: &crate::state::GameState,
     caster: PlayerId,
     card: &crate::state::CardInstance,
-    aimed: Option<&str>,
+    how: &CastHow,
 ) -> bool {
-    let Some(aimed) = aimed else {
+    let Some(aimed) = how.aim_at.as_deref() else {
         return false;
     };
     let face = crate::subsystems::copied_text::text_face_of(state, card);
@@ -150,7 +153,12 @@ fn aim_is_legal(
     let Some(first) = decls.first() else {
         return false;
     };
-    crate::play_choices::legal_selections_for(state, caster, &face, first)
+    let options = if how.aim_paid == Some(true) {
+        crate::play_choices::paid_selections_for(state, caster, &face, first)
+    } else {
+        crate::play_choices::legal_selections_for(state, caster, &face, first)
+    };
+    options
         .iter()
         .any(|option| crate::targeted::aims_at_pick(option, aimed))
 }
@@ -269,9 +277,7 @@ pub fn cast_new(args: CastNewArgs) -> Effect {
             card.x = Some(x);
         }
         // R1180005, R1875006: an illegal aim casts nothing (Stinkyscape #138).
-        if args.how.aim_only == Some(true)
-            && !aim_is_legal(ctx.sink.state, controller, &card, args.how.aim_at.as_deref())
-        {
+        if args.how.aim_only == Some(true) && !aim_is_legal(ctx.sink.state, controller, &card, &args.how) {
             return;
         }
         crate::generators::record_generator(ctx, &card);
@@ -491,6 +497,7 @@ fn cast_random_with(args: CastRandomArgs, aim_at: Option<String>) -> Effect {
             afterward: args.afterward,
             aim_at: aim_at.clone(),
             aim_only: None,
+            aim_paid: None,
             friends_only: None,
             caster: None,
             modes: None,

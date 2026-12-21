@@ -186,6 +186,8 @@ pub struct CastOptions {
     pub afterward: Option<CastAfterward>,
     /// MD-B22, R946: a named legal pick for the first target declaration.
     pub aim_at: Option<String>,
+    /// R8684000: the action that declared `aim_at` already paid its targeting cost.
+    pub aim_paid: Option<bool>,
     /// R3920001: a cast from the deck, no play (`deck_cast.rs`).
     pub from_deck: Option<bool>,
     /// R5865010: a Cast on Discard, no play (`discard_cast.rs`).

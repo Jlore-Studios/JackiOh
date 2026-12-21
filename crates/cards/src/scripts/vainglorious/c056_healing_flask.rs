@@ -1,11 +1,13 @@
-//! SPEC §8.16 VG #56 Healing Flask (R5865659, R384, R453, R5236000, R81, R767000).
+//! SPEC §8.16 VG #56 Healing Flask (R5865659, R8684000, R384, R453, R5236000, R81, R767000).
 //! Activate once a turn (R384), spending a Durability (R5236000): cast a new Book of Heal, Classic #3 (R453;
-//! Radiant: its Radiant face) at the target the Activate declares, Book of Heal's own declaration (R19, R656),
-//! so the pick rides the action (R81) and the cast asks no one (`aimAt`, `aimOnly`). Through the version before
-//! #8684 the Activate declared none and the cast asked; `script_before_8684` keeps that for those versions'
-//! replays (R767000).
+//! Radiant: its Radiant face) at the target the Activate declares. That is Book of Heal's own declaration
+//! (R19, R656) less what the Book, a Spell, could not aim at (R450, R4353002), so the pick rides the action
+//! (R81) and the cast asks no one (`aimAt`, `aimOnly`), its targeting cost paid by the Activate (`aimPaid`,
+//! R8684000). Through the version before #8684 the Activate declared none and the cast asked;
+//! `script_before_8684` keeps that for those versions' replays (R767000).
 
 use jackioh_engine::effects::cast_new;
+use jackioh_engine::legal_selections_for;
 use jackioh_engine::prelude::*;
 
 use crate::scripts::classic::c003_book_of_heal;
@@ -15,13 +17,36 @@ pub const ID: &str = "vainglorious-056";
 const BOOK_OF_HEAL: &str = "classic-003";
 const USES: i32 = 1;
 
+/// The target Checks rule.
+const BOOK_CAN_AIM: &str = "bookOfHealCanAim";
+
+/// R5865659: Book of Heal's declaration, narrowed to what the Book it casts can aim at.
+fn targets() -> Vec<TargetDecl> {
+    let mut targets = c003_book_of_heal::targets();
+    for filter in targets.iter_mut().filter_map(|decl| decl.filter.as_mut()) {
+        filter.check = Some(BOOK_CAN_AIM.to_string());
+    }
+    targets
+}
+
+/// Whether a new Book of Heal could pick this now. The Flask is no Spell, so its own pick would offer a unit
+/// or hero Immune to Spells, or an Evasive unit, that the cast then could not aim at.
+fn book_can_aim(args: TargetCheckArgs<'_>) -> bool {
+    // A scratch counter: the probe is read and dropped, never in the game.
+    let mut book = new_instance(&mut 0_u32, BOOK_OF_HEAL, args.player, Zone::Resolving { player: args.player });
+    book.radiant = args.radiant;
+    c003_book_of_heal::targets()
+        .iter()
+        .any(|decl| legal_selections_for(args.state, args.player, &book, decl).contains(args.selection))
+}
+
 fn face(radiant: bool) -> Script {
     let pour = ActivationDecl {
         id: "pour".to_string(),
         label: if radiant { "Cast a Radiant Book of Heal" } else { "Cast Book of Heal" }.to_string(),
         uses: ActivationUses::Count(USES),
         cost: None,
-        targets: c003_book_of_heal::targets(),
+        targets: targets(),
         modes: Vec::new(),
         can_activate: None,
         has: None,
@@ -34,11 +59,13 @@ fn face(radiant: bool) -> Script {
                 "radiant": radiant,
                 "aimAt": aim,
                 "aimOnly": true,
+                "aimPaid": true,
             })))]
         }),
     };
     Script {
         activations: vec![pour],
+        target_checks: IndexMap::from([(BOOK_CAN_AIM, target_check(book_can_aim))]),
         ..Script::default()
     }
 }
@@ -78,6 +105,8 @@ mod tests {
 
     const BOOK_OF_HEAL: &str = "classic-003";
     const BODY: &str = "stand-in (1) 4/4";
+    const AEGIS: &str = "vainglorious-008";
+    const GHOST: &str = "classic-089";
 
     fn flask(radiant: bool) -> Scenario {
         let mut s = scenario(json!({
@@ -125,7 +154,10 @@ mod tests {
         let scripts = super::script();
         let book = c003_book_of_heal::script();
         for (face, radiant) in [(&scripts.base, false), (&scripts.radiant, true)] {
-            assert_eq!(js(&face.activations[0].targets), js(&book.base.targets), "radiant: {radiant}");
+            let mut declared = js(&face.activations[0].targets);
+            let check = declared[0]["filter"].as_object_mut().and_then(|filter| filter.remove("check"));
+            assert_eq!(check, Some(json!("bookOfHealCanAim")), "radiant: {radiant}");
+            assert_eq!(declared, js(&book.base.targets), "radiant: {radiant}");
         }
         for radiant in [false, true] {
             let s = flask(radiant);
@@ -147,6 +179,71 @@ mod tests {
             s.end_turn();
             pour(&mut s);
             s.expect_in_zone(super::ID, "graveyard");
+        }
+    }
+
+    /// Aegis (VG #8) makes `p1`'s hero and its Units Immune to Spells: the Book could aim at neither, so the
+    /// pour offers neither.
+    #[test]
+    fn r5865659_an_immune_to_spells_unit_or_hero_is_not_offered() {
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "p1": {
+                    "hand": [FILLER],
+                    "backrow": [{ "def": super::ID, "radiant": radiant, "faceUp": true }, { "def": AEGIS, "faceUp": true }],
+                    "field": [BODY],
+                    "library": filler(6),
+                },
+                "p2": { "hand": [FILLER], "field": [BODY], "library": filler(6) },
+            }));
+            let pours = offered_pours(&s);
+            assert_eq!(pours.len(), 2, "the enemy's unit and hero: {pours:?}");
+            for target in [pick::unit_at(&s, P2, 1)[0].clone(), pick::hero("p2")[0].clone()] {
+                assert!(pours.contains(&json!([target])), "{target} is offered: {pours:?}");
+            }
+            s.expect_refused(|s| s.activate(super::ID, json!({ "ability": "pour", "targets": pick::hero("p1") })));
+            let own = pick::unit_at(&s, P1, 1);
+            s.expect_refused(|s| s.activate(super::ID, json!({ "ability": "pour", "targets": own })));
+        }
+    }
+
+    /// An Evasive Unit is no Spell's `target` (R4353002), so not the pour's either, even with the Flask
+    /// standing as a Unit (Animated, with stats), whose own picks Evasive does not bar.
+    #[test]
+    fn r5865659_an_evasive_unit_is_not_offered_to_a_flask_standing_as_a_unit() {
+        let mut s = flask(false);
+        let body = s.unit_at(P1, 1).id.clone();
+        s.card_mut(&body).granted_keywords.push(json_as(json!({ "kind": "Evasive" })));
+        let item = s.card_mut(super::ID);
+        item.stats_override = Some(json_as(json!({ "attack": 1, "health": 1 })));
+        item.granted_keywords.push(json_as(json!({ "kind": "Animated on your turn" })));
+        s.end_turn();
+        s.end_turn();
+        let standing = pick::unit_at(&s, P1, 2);
+        assert_eq!(s.unit_at(P1, 2).def_id, super::ID, "setup: the Flask stands as a Unit");
+        let pours = offered_pours(&s);
+        assert_eq!(pours.len(), 3, "the Flask itself and both heroes, not the Evasive unit: {pours:?}");
+        assert!(pours.contains(&json!([standing[0]])), "the Flask is offered: {pours:?}");
+    }
+
+    /// Paul Allen's Ghost (C #89) costs two discards to target: the Activate pays them, and the cast it makes
+    /// does not ask the hand to afford it again, so a hand of exactly two still heals it.
+    #[test]
+    fn r8684000_the_cast_heals_a_target_whose_cost_the_activate_paid() {
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "p1": {
+                    "hand": [FILLER, FILLER],
+                    "backrow": [{ "def": super::ID, "radiant": radiant, "faceUp": true }],
+                    "library": filler(6),
+                },
+                "p2": { "hand": [FILLER], "field": [{ "def": GHOST, "damage": 4 }], "library": filler(6) },
+            }));
+            let ghost = pick::unit_at(&s, P2, 1);
+            s.activate(super::ID, json!({ "ability": "pour", "targets": ghost }));
+            assert!(s.state().pending.is_none(), "the cast opens no prompt");
+            assert!(s.hand(P1).is_empty(), "radiant {radiant}: the two discards are paid once");
+            assert_eq!(s.unit_at(P2, 1).damage, (4 - book_heal(radiant)).max(0), "radiant {radiant}");
         }
     }
 
