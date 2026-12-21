@@ -48746,6 +48746,17 @@
         "why": "Engine rules: the change edits crates/engine/src/testkit/invariants.rs, inside crates/engine/src/, adding a testkit seam to the fuzz's I14 branch checks"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8552
+        ],
+        "building": [],
+        "ends": "2026-12-21T15:51:01Z",
+        "paths": [
+          "crates/engine/src/testkit/invariants.rs"
+        ],
+        "since": "2026-12-21T13:51:01Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-21T12:34:52Z",
