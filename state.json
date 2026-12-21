@@ -47149,6 +47149,15 @@
       },
       "failures": 0,
       "forced": false,
+      "handoff": {
+        "at": "2026-12-21T08:57:08Z",
+        "family": "claude",
+        "kind": "draft",
+        "notes": "",
+        "provider": "claude-6",
+        "reason": "rated difficulty:hard, which needs a stronger model than this run's to plan it",
+        "trail": "- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (The AI): the change retunes AI_EVAL.standing_face_down and AI_STANDING_FACE_DOWN_TURNS in crates/ai/src/config.rs, which change the practice AI's decisions in every trap standoff.\"} -->"
+      },
       "interruptions": 0,
       "kind": "build",
       "live": "building",
