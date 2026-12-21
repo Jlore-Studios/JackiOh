@@ -11,7 +11,7 @@ use std::time::Duration;
 
 use axum::body::Body;
 use jackioh_server::auth::Auth;
-use jackioh_server::config::POOL_PING_AFTER_IDLE_MS;
+use jackioh_server::config::{BOT_API_LIVE, POOL_PING_AFTER_IDLE_MS};
 use jackioh_server::db::pg;
 use jackioh_server::db::store::Db;
 use serde_json::Value;
@@ -234,8 +234,10 @@ async fn pins_a_one_row_authenticated_read() {
 /// #6128: `GET /api/leaderboard` with no standing: the caller lookup's 4 (as in
 /// `ONE_ROW_READ_ROUND_TRIPS`), then `BEGIN` with the session statement, the standings select, `COMMIT`
 /// and the release ping. Before #6128, 9: the read began as the viewer and every statement in it reads as
-/// nobody, so the standings read sent the session statement again.
-const LEADERBOARD_ROUND_TRIPS: usize = 8;
+/// nobody, so the standings read sent the session statement again. R7862005: while the Bot API is live, one
+/// more, the tokens' standings select (`bot_people_standings`); with no token on the ladder, the read of
+/// their owners' usernames is skipped.
+const LEADERBOARD_ROUND_TRIPS: usize = 8 + if BOT_API_LIVE { 1 } else { 0 };
 
 #[tokio::test]
 async fn pins_the_leaderboard_read() {
