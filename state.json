@@ -50536,16 +50536,12 @@
       "verdict_rounds": 0,
       "votes": {
         "approvals": [],
-        "builder": "muse",
-        "built_by": "muse-2",
-        "rejections": [
-          "claude"
-        ],
+        "builder": "claude",
+        "built_by": "claude-6",
+        "rejections": [],
         "reviews": [],
-        "sha": "ac7935ea4fd98df18bcbd04c4aced8333efe359c",
-        "tiers": {
-          "claude": "medium"
-        }
+        "sha": "e954e04576cfb88efd0a9727ccf8a83ab5c74523",
+        "tiers": {}
       }
     },
     "8696": {
