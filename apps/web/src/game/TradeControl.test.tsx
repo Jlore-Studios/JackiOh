@@ -14,7 +14,7 @@ import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { testid } from "./contract.ts";
 import Game from "./Game.tsx";
 import { handHintsTestid } from "./HandHints.tsx";
-import { offersTrade, tradeOfferFor, useTradeControlOffer } from "./TradeControl.tsx";
+import { disenchantOfferFor, offersDisenchant, offersTrade, tradeOfferFor, useDisenchantControlOffer, useTradeControlOffer } from "./TradeControl.tsx";
 import { __resetSettingsForTests, writeSettings } from "../settings/index.ts";
 import { withCatalog } from "../test/board.tsx";
 import { baseView, card, emptySide } from "../test/fixtures.ts";
@@ -411,5 +411,42 @@ describe("R8377000 with drag to play on, a Trade is a drag onto the Deck, as a D
     pointAt("h1");
     expect(screen.getByTestId(duosTestid.pass)).toBeTruthy();
     expect(screen.queryByTestId(testid.trade("h1"))).toBeNull();
+  });
+});
+
+describe("R8538000 the Disenchant offer is the view's and legal's", () => {
+  const DISENCHANT_H1: ActionBody = { type: "disenchant", instanceId: "h1" };
+  const withHand = (reason?: string): PlayerView =>
+    baseView({
+      you: emptySide("p1", {
+        hand: [
+          card({ instanceId: "h1", defId: "core-005", cost: 1, disenchantable: true, ...(reason === undefined ? {} : { disenchantReason: reason }) }),
+          card({ instanceId: "h2", defId: "core-005", cost: 1 }),
+        ],
+      }),
+    });
+
+  it("R8538000 lists the cards legal lets Disenchant and the reasons the view gives the others, with no trades in the view", () => {
+    const listed = disenchantOfferFor(withHand(), [DISENCHANT_H1, END_TURN]);
+    expect(listed).not.toBeNull();
+    expect(listed && offersDisenchant(listed, "h1")).toBe(true);
+    expect(listed && offersDisenchant(listed, "h2")).toBe(false);
+    const refused = disenchantOfferFor(withHand(REASON), [END_TURN]);
+    expect(refused?.legal.size).toBe(0);
+    expect(refused?.reasons.get("h1")).toBe(REASON);
+    expect(refused && offersDisenchant(refused, "h1")).toBe(true);
+  });
+
+  it("R8538000 no offer while the viewer has no listed disenchant and no reason", () => {
+    expect(disenchantOfferFor(withHand(), [END_TURN])).toBeNull();
+  });
+
+  it("R8538000 the offer is null with drag to play on and the view's offer with it off", () => {
+    const view = withHand();
+    const legal = [DISENCHANT_H1, END_TURN];
+    writeSettings({ dragToPlay: true });
+    expect(renderHook(() => useDisenchantControlOffer(view, legal)).result.current).toBeNull();
+    writeSettings({ dragToPlay: false });
+    expect(renderHook(() => useDisenchantControlOffer(view, legal)).result.current).toEqual(disenchantOfferFor(view, legal));
   });
 });

@@ -7,7 +7,8 @@ import { AI_GATE_BUDGET } from "@jackioh/ai";
 
 import { testid } from "../../game/contract.ts";
 import { memorySaveStore } from "../../practice/saveStore.ts";
-import { createPracticeHost } from "../../practice/host.ts";
+import { createPracticeHost, type PracticeHost } from "../../practice/host.ts";
+import type { PracticeRequestBody } from "../../practice/protocol.ts";
 import { catalogVersion } from "../../wasm/index.ts";
 import type { Puzzle } from "../../wire/generated/Puzzle.ts";
 import PuzzleDevRoute, { puzzleDevTestid } from "./puzzle.tsx";
@@ -28,6 +29,22 @@ function lethal(): Puzzle {
 
 function host() {
   return createPracticeHost({ forceInThread: true, env: { now: () => 0, budget: AI_GATE_BUDGET, saves: memorySaveStore() } });
+}
+
+/** The real in-thread host, recording every request the route's controller sends it. */
+function recordingHost(sent: PracticeRequestBody[]): () => PracticeHost {
+  return () => {
+    const inner = host();
+    return {
+      request(body) {
+        sent.push(body);
+        return inner.request(body);
+      },
+      dispose() {
+        inner.dispose();
+      },
+    };
+  };
 }
 
 afterEach(() => {
@@ -56,6 +73,22 @@ describe("R8355000 /dev/puzzle", () => {
     await waitFor(() => {
       expect(screen.queryByTestId(puzzleDevTestid.verdict)).toBeNull();
     });
+  });
+
+  it("R8352001 /dev/puzzle pins the automatic turn end off: Start sends no setAutoEndTurn and shows no action error", async () => {
+    // The setting is left at its default (on): the board must not ask a puzzle game to change it.
+    const sent: PracticeRequestBody[] = [];
+    render(<PuzzleDevRoute createHost={recordingHost(sent)} />);
+    fireEvent.change(screen.getByTestId(puzzleDevTestid.paste), { target: { value: JSON.stringify(lethal()) } });
+    fireEvent.click(screen.getByTestId(puzzleDevTestid.start));
+
+    await screen.findByTestId(testid.endTurn, undefined, { timeout: 10_000 });
+    await waitFor(() => {
+      expect(screen.getByTestId(testid.endTurn)).not.toBeDisabled();
+    });
+    expect(sent.some((body) => body.type === "start")).toBe(true);
+    expect(sent.filter((body) => body.type === "act" && body.action.type === "setAutoEndTurn")).toEqual([]);
+    expect(screen.queryByTestId("action-error")).toBeNull();
   });
 
   it("R8355000 a puzzle that is not JSON, or one the machine refuses, says why", async () => {

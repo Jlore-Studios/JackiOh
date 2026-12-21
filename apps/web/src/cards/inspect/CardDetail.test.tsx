@@ -231,6 +231,25 @@ describe("CardDetail (B29)", () => {
     for (const term of ["Taunt", "Divine Shield", "Reborn", "Death"]) expect(terms).toContain(term);
   });
 
+  it("R8395000 a Heroic card's detail lists every option's name and words beside its terms, and prints no option line on its face", () => {
+    const def = defOf("vainglorious-044");
+    render(<CardDetail def={def} onClose={() => undefined} />);
+    const detail = screen.getByTestId(INSPECT_DETAIL);
+    const entries = Array.from(detail.querySelectorAll(`[data-testid="${INSPECT_GLOSSARY}"] li[data-glossary-term^="Heroic option "]`));
+    expect(entries.map((entry) => entry.getAttribute("data-glossary-term"))).toEqual([
+      "Heroic option captainOfTheGuard",
+      "Heroic option mercilessPursuit",
+      "Heroic option stormguard",
+      "Heroic option blastTremor",
+    ]);
+    expect(entries[0]?.textContent).toBe("Captain of the Guard Gain +1 Armor for each time this game you've Frozen or Vanilla'd an enemy.");
+    expect(entries[3]?.textContent).toContain("Vanilla all enemies, then deal 2 damage to each of them.");
+    // The face's own rules box names them on the Heroic line and holds none of the words.
+    const rules = faceRoot(INSPECT_FACE_BASE).textContent ?? "";
+    expect(rules).toContain("Heroic: Captain of the Guard, Merciless Pursuit, Stormguard or Blast Tremor.");
+    expect(rules).not.toContain("Gain Rush, Windfury and First Strike.");
+  });
+
   it("B29 a card whose faces name no term and carry no keyword renders no glossary", () => {
     // Every Core card names a term or carries a keyword on one face (R276), so the def is made up.
     const def: CardDef = {

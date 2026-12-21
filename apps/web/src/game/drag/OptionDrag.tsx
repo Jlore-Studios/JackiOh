@@ -46,6 +46,7 @@ function overPanel(option: HTMLElement, point: Point): boolean {
 function nameOf(option: HTMLElement): string {
   const label = option.getAttribute("aria-label");
   if (label !== null && label !== "") return label;
+  // Stryker disable next-line StringLiteral: an element's textContent is never null
   return (option.textContent ?? "").replace(/\s+/g, " ").trim();
 }
 
@@ -68,6 +69,7 @@ export default function OptionDrag(): ReactElement | null {
       const pointer = pendingPointer;
       pendingPointer = null;
       const ghost = ghostRef.current;
+      // Stryker disable next-line ConditionalExpression: no point is pending outside a flight
       if (ending === null || pointer === null || ghost === null) return;
       ghost.style.translate = `${pointer.x}px ${pointer.y}px`;
     }
@@ -94,6 +96,7 @@ export default function OptionDrag(): ReactElement | null {
       flight = null;
       press = null;
       cancelPointer();
+      // Stryker disable next-line ConditionalExpression: stop() only runs in flight
       if (ending !== null) {
         root.removeAttribute("data-dragging");
         ending.option.removeAttribute(DRAG_SOURCE_ATTRIBUTE);
@@ -176,6 +179,7 @@ export default function OptionDrag(): ReactElement | null {
     }
 
     function cancel(): void {
+      // Stryker disable next-line ConditionalExpression,BlockStatement: stop() with no flight only clears the press
       if (flight === null) {
         press = null;
         return;
@@ -244,7 +248,9 @@ export default function OptionDrag(): ReactElement | null {
       flight = null;
       press = null;
     };
-  }, []);
+  },
+  // Stryker disable next-line ArrayDeclaration: a constant dependency never changes
+  []);
 
   if (drawn === null) return null;
   const style: CSSProperties = { translate: `${drawn.pointer.x}px ${drawn.pointer.y}px` };

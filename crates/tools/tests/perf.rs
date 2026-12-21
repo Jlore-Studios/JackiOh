@@ -73,6 +73,18 @@ fn names(value: &Value) -> Vec<String> {
     names
 }
 
+/// The richest co-op position's forecast-attack count must clear this floor, so the Duos
+/// combat-forecast timing always measures a real fight: half the measured peak (2), rounded down.
+const MIN_DUOS_FORECAST_ATTACKS: u64 = 1;
+
+fn assert_duos_forecast_floor(corpus: &Value, floor: u64) {
+    assert!(
+        corpus["maxDuosForecastAttacks"].as_u64() >= Some(floor),
+        "maxDuosForecastAttacks {} is under its floor of {floor}: {corpus:#}",
+        corpus["maxDuosForecastAttacks"]
+    );
+}
+
 #[test]
 fn perf_smoke_times_the_corpus_once() {
     const MIN_FORECAST_ATTACKS: u64 = 10;
@@ -100,6 +112,7 @@ fn perf_smoke_times_the_corpus_once() {
         corpus["maxForecastAttacks"].as_u64() >= Some(MIN_FORECAST_ATTACKS),
         "{report:#}"
     );
+    assert_duos_forecast_floor(corpus, MIN_DUOS_FORECAST_ATTACKS);
     assert!(report["fold"]["actions"].as_u64() >= Some(1), "{report:#}");
     assert!(report["duosFold"]["actions"].as_u64() >= Some(1), "{report:#}");
 
@@ -167,6 +180,25 @@ fn perf_smoke_times_the_corpus_once() {
         .find(|row| row["measure"] == "duos_fold")
         .unwrap_or_else(|| panic!("no duos_fold row: {report:#}"));
     assert_eq!(row["unit"], "us/action", "{row}");
+}
+
+#[test]
+fn a_duos_peak_under_its_floor_fails_naming_the_floor() {
+    let corpus = serde_json::json!({"maxDuosForecastAttacks": MIN_DUOS_FORECAST_ATTACKS - 1});
+    let result = std::panic::catch_unwind(|| assert_duos_forecast_floor(&corpus, MIN_DUOS_FORECAST_ATTACKS));
+    let Err(payload) = result else {
+        panic!("a co-op peak under its floor must fail the smoke test");
+    };
+    let message = payload
+        .downcast_ref::<String>()
+        .cloned()
+        .or_else(|| payload.downcast_ref::<&str>().map(|s| s.to_string()))
+        .expect("the failure names the floor");
+    assert!(message.contains("maxDuosForecastAttacks"), "{message}");
+    assert!(
+        message.contains(&MIN_DUOS_FORECAST_ATTACKS.to_string()),
+        "{message}"
+    );
 }
 
 #[test]

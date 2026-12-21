@@ -10,7 +10,6 @@
 // density, as fx-phone-living-game.cy.tsx throttles its CPU.
 // Run: E2E_COMPONENT_PORT=5281 pnpm --dir e2e test:component --spec cypress/component/fx-phone-layers.cy.tsx
 
-import { CATALOG } from "@jackioh/cards";
 
 import { FX_CARD_TABLE } from "../../../apps/web/src/fx/cards/tables.ts";
 import {
@@ -24,9 +23,8 @@ import {
 import { galleryCardEvents } from "../../../apps/web/src/fx/motifs/gallery.ts";
 import { DEFAULT_FX_SETTINGS, setFxSettings } from "../../../apps/web/src/fx/settings.ts";
 import { BIG_CRUNCH } from "../../../apps/web/src/fx/terminus/ids.ts";
-import { CatalogContext, lookupFromDefs } from "../../../apps/web/src/game/catalog.ts";
-import Game from "../../../apps/web/src/game/Game.tsx";
 import { baseView, dormantStarship, emptySide, fullBoardView, unit, withEvents } from "../../../apps/web/src/test/fixtures.ts";
+import { mountScene, removals } from "../../support/fxLayer.tsx";
 
 type PlayerView = ReturnType<typeof fullBoardView>;
 type GameEvent = Parameters<typeof withEvents>[1][number];
@@ -34,7 +32,6 @@ type GameEvent = Parameters<typeof withEvents>[1][number];
 const PHONE = { width: 390, height: 844 };
 /** An iPhone's density, which the layers are held at. */
 const DPR = 3;
-const LAYER = '[data-testid="fx-layer"]';
 const FX_DOM = '[data-testid="fx-dom"]';
 const GAME = '[data-testid="game"]';
 /** The longest a scene is read for: past its set piece's hold and its tail. */
@@ -138,33 +135,6 @@ function holdsLayers(label: string, layers: Layers): void {
   expect(layers.parts.length, `${label}: parts read`).to.be.greaterThan(0);
   for (const part of layers.parts) expect(part.screens, `${label}: ${part.label}`).to.be.at.most(FX_LAYER_MAX_SCREENS);
   expect(layers.peakBytes, line).to.be.at.most(FX_PHONE_LAYER_BUDGET_MB * FX_BYTES_PER_MB);
-}
-
-/** Mounts the board, then plays `events` over `shown`. */
-function mountScene(initial: PlayerView, shown: PlayerView, events: GameEvent[]): void {
-  const lookup = lookupFromDefs(CATALOG);
-  const noop = (): void => undefined;
-  const board = (view: PlayerView) => (
-    <CatalogContext.Provider value={lookup}>
-      <div className="app-shell app-shell--wide">
-        <Game view={view} legal={[]} onAction={noop} />
-      </div>
-    </CatalogContext.Provider>
-  );
-  cy.mount(board(initial)).then(({ rerender }) => {
-    cy.get(LAYER).should("have.attr", "data-fx", "on");
-    cy.then(() => rerender(board(withEvents(shown, events))));
-  });
-}
-
-/** Every Unit on the board, as the removals of `type` a wipe streams. */
-function removals(view: PlayerView, type: "destroyed" | "exiled"): GameEvent[] {
-  return [...view.you.units, ...view.opponent.units].flatMap((u): GameEvent[] => {
-    if (u === null) return [];
-    return type === "destroyed"
-      ? [{ type, instanceId: u.instanceId, defId: u.defId, owner: u.owner, controller: u.controller, attack: u.attack, maxHealth: u.maxHealth, killerId: null }]
-      : [{ type, instanceId: u.instanceId, defId: u.defId, owner: u.owner }];
-  });
 }
 
 /** A Mythic played and summoned by the viewer. */

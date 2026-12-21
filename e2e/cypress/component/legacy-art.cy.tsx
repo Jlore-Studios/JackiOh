@@ -4,6 +4,7 @@
 import { CATALOG } from "@jackioh/cards";
 
 import { CardFace, FACE_ASPECT, faceModel } from "../../../apps/web/src/cards/index.ts";
+import { CHANNEL_SLACK, MIN_CHANGED_SHARE, pixelsOf } from "../../support/pixels.ts";
 
 type CardDef = (typeof CATALOG)[string];
 
@@ -11,12 +12,6 @@ type CardDef = (typeof CATALOG)[string];
 const SETTLE_TIMEOUT_MS = 20_000;
 /** Each face's width on the page; the height follows the faces' aspect. */
 const FACE_WIDTH_PX = 140;
-/** Each picture is sampled down to this square before its pixels are compared. */
-const SAMPLE_PX = 48;
-/** Two channel values within this distance count as the same. */
-const CHANNEL_SLACK = 24;
-/** At least this share of a Legacy picture's pixels differs from its Core card's. */
-const MIN_CHANGED_SHARE = 0.25;
 
 /** The twenty Legacy defs. */
 const LEGACY: readonly CardDef[] = Object.values(CATALOG).filter((def) => def.tags.includes("Legacy"));
@@ -54,29 +49,6 @@ function pictureOf(doc: Document, id: string): string {
   const art = doc.querySelector(`[data-face="${id}"] .cf-art`);
   if (art === null || !(art instanceof HTMLElement)) return "";
   return /^url\("(data:image\/svg\+xml,[^"]*)"\)$/.exec(getComputedStyle(art).backgroundImage)?.[1] ?? "";
-}
-
-/** A picture's pixels, sampled down to SAMPLE_PX square. */
-function pixelsOf(uri: string): Promise<Uint8ClampedArray> {
-  return new Promise((resolve, reject) => {
-    const image = new Image();
-    image.onload = (): void => {
-      const canvas = document.createElement("canvas");
-      canvas.width = SAMPLE_PX;
-      canvas.height = SAMPLE_PX;
-      const context = canvas.getContext("2d");
-      if (context === null) {
-        reject(new Error("no 2d context"));
-        return;
-      }
-      context.drawImage(image, 0, 0, SAMPLE_PX, SAMPLE_PX);
-      resolve(context.getImageData(0, 0, SAMPLE_PX, SAMPLE_PX).data);
-    };
-    image.onerror = (): void => {
-      reject(new Error("the art did not load"));
-    };
-    image.src = uri;
-  });
 }
 
 /** The share of pixels whose red, green or blue differ by more than CHANNEL_SLACK. */

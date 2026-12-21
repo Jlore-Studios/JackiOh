@@ -8,7 +8,6 @@ import { CARD_NAMES } from "../../support/cards.ts";
 import { CARD_SETTINGS_KEY, seedFor, timeouts } from "../../support/config.ts";
 import {
   BROWSABLE,
-  LEGAL,
   LOG_CARD,
   PROMPT,
   PROMPT_SUBMIT,
@@ -24,7 +23,7 @@ import {
   ts,
   zoneId,
 } from "../../support/testids.ts";
-import type { GameStateLike, Lane, PlayerId, Row } from "../../support/types.ts";
+import type { Lane, PlayerId, Row } from "../../support/types.ts";
 import {
   INSPECT_CLOSE,
   INSPECT_HOVER,
@@ -37,6 +36,7 @@ import {
   INSPECT_SHEET,
 } from "../../../apps/web/src/cards/inspect/testids.ts";
 import { testid as gameTestid } from "../../../apps/web/src/game/contract.ts";
+import { UNIT_DEF_IDS, ensureSeatWhenNamed, firstLegal, handOf } from "../../support/showcase.ts";
 
 /** Every spec sets a seed (BUILD M8); `--expose seed=…` overrides it. */
 const SEED = seedFor("17-showcase");
@@ -57,12 +57,6 @@ const LIVE_DECK_B = "08-do-nothing-b";
 /** #98 Heroic Power's printed cost, read off the catalog: a balance patch moves it (#4044 made it 1) without restating it here. */
 const HEROIC_POWER_COST = String((catalogJson as unknown as Record<string, { cost: number }>)["core-098"]?.cost);
 
-/** Choice-free Unit and Spell ids in the fixtures. */
-const UNIT_DEF_IDS: ReadonlySet<string> = new Set([
-  "core-001", "core-003", "core-008", "core-011", "core-015", "core-019", "core-020", "core-025",
-  "core-032", "core-045", "core-053", "core-056", "core-077", "core-081", "core-089", "core-091",
-  "core-092",
-]);
 const SPELL_DEF_IDS: ReadonlySet<string> = new Set(["core-005", "core-010", "core-062"]);
 
 /** Turns to seek an offered 0- to 2-cost card. */
@@ -173,27 +167,6 @@ function expectHeldAboutASecond(defId: string, count = 1): void {
 
 // Hotseat play helper
 
-type HandCard = { id: string; defId: string };
-
-function handOf(state: GameStateLike, player: PlayerId): HandCard[] {
-  const side = state.players[player] as { hand?: HandCard[] };
-  return side.hand ?? [];
-}
-
-function firstLegal(testids: readonly string[]): Cypress.Chainable<string | null> {
-  return cy.get("body", { log: false }).then(($body) => {
-    const found = testids.find((testid) => $body.find(`${ts(testid)}${LEGAL}`).length > 0);
-    return cy.wrap(found ?? null, { log: false });
-  });
-}
-
-/** BUILD M5-T3: act from the seat holding the hotseat device. */
-function ensureSeat(player: PlayerId): void {
-  cy.jackioh().then((handle) => {
-    if (handle.seat !== undefined && handle.seat !== player) cy.handOver();
-  });
-}
-
 type Played = { instanceId: string; defId: string; seat: PlayerId | "" };
 
 function playOffered(kinds: ReadonlySet<string>, played: Played, turnsLeft = TURN_BUDGET): void {
@@ -201,7 +174,7 @@ function playOffered(kinds: ReadonlySet<string>, played: Played, turnsLeft = TUR
     expect(turnsLeft, "the client offered such a card inside the turn budget").to.be.greaterThan(0);
     expect(state.result, "the game is still running").to.eq(null);
     const seat = state.active;
-    ensureSeat(seat);
+    ensureSeatWhenNamed(seat);
     const cards = handOf(state, seat).filter((card) => kinds.has(card.defId));
 
     firstLegal(cards.map((card) => handCardId(card.id))).then((testid) => {
@@ -374,10 +347,10 @@ describe("17 — the opponent's play held up, and the log and the piles looked i
   it("R97 / R227 a trap the opponent sets face down is held up as a back that names nothing", () => {
     cy.seedGame({ seed: TRAP_SEED, a: TRAP_DECK_A, b: TRAP_DECK_B });
     cy.gameState().then((state) => {
-      ensureSeat(state.active);
+      ensureSeatWhenNamed(state.active);
       cy.endTurn();
     });
-    ensureSeat("p2");
+    ensureSeatWhenNamed("p2");
     cy.playByName(TRAP_NAME, { zone: { side: "you", row: "backrow", lane: 3 } });
     cy.get(ts(SHOWCASE)).should("not.exist");
 

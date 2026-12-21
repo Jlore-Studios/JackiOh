@@ -44,7 +44,7 @@ use crate::own_library::own_library_view;
 use crate::params::params_view;
 use crate::plague::plague_on;
 use crate::play_choices::{embiggen_play_cost, hand_play_choices_truncated, tribute_cost_of};
-use crate::preview::{backrow_is_public, is_face_down, mode_preview_of, preview_of};
+use crate::preview::{backrow_is_public, is_face_down, mode_preview_of, preview_of, spell_damage_shown};
 use crate::script::ConditionZone;
 use crate::setup::{mulligan_prompt_for, returned_awaiting_shuffle};
 use crate::state::{
@@ -491,6 +491,7 @@ fn bare_card_view(instance_id: String, def_id: String, radiant: bool, cost: i32)
         choices_truncated: None,
         preview: None,
         mode_preview: None,
+        spell_damage: None,
         type_: None,
         brittle: None,
         element: None,
@@ -993,6 +994,12 @@ fn unit_view_of(
         tracked_plays: top.tracked_plays.clone(),
         // ME-GRANT (MD-D13): granted Death abilities, as its lines read them.
         grants: crate::grants::grant_texts(state, top),
+        // R8394000
+        has_death: if crate::grants::has_death_ability(state, top) {
+            Some(true)
+        } else {
+            None
+        },
         // R849000: sick with neither Rush nor Charge, from public facts.
         sick: if is_asleep(state, top, &layers.keywords) {
             Some(true)
@@ -1640,6 +1647,10 @@ fn side_view(
                         card,
                         viewer,
                     );
+                    let view = CardView {
+                        spell_damage: spell_damage_shown(state, card, viewer),
+                        ..view
+                    };
                     with_mode_preview(
                         with_disenchant(
                             with_tradable(

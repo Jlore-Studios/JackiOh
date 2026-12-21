@@ -9,8 +9,6 @@
 // proxies `/api` to the server). Daily only, as every spec outside scripts/shard-specs.mjs's SMOKE.
 
 import {
-  MATCHMAKER_SWEEP_INTERVAL_SECONDS,
-  RATING_WINDOW_FULL_AFTER_SECONDS,
   SERIES_POLL_SECONDS,
   STARTER_CARDS,
 } from "../../../apps/web/src/wire/serverConfig.ts";
@@ -31,13 +29,7 @@ import {
 import type { AwaitServerResult } from "../../support/tasks/awaitServer.ts";
 import { testids as admin } from "../../../apps/admin/src/testids.ts";
 import { ts } from "../../support/testids.ts";
-
-const MS_PER_SECOND = 1000;
-
-/** Pairing waits out the rating window's widening (R640001), a sweep and a poll, as in specs 37 and 45. */
-const PAIRING_TIMEOUT_MS =
-  (RATING_WINDOW_FULL_AFTER_SECONDS + MATCHMAKER_SWEEP_INTERVAL_SECONDS + SERIES_POLL_SECONDS) * MS_PER_SECOND +
-  timeouts.view;
+import { MS_PER_SECOND, PAIRING_TIMEOUT_MS, read } from "../../support/online.ts";
 
 /** How often the Node task asks the server again while it waits. */
 const POLL_EVERY_MS = 500;
@@ -57,15 +49,6 @@ type WalletBody = { jlore: number };
 type RatingBody = {
   ladders: Array<{ ladder: string; rating: number; handSet: boolean; earned: { rating: number } | null }>;
 };
-
-function read<T extends object>(account: E2EAccount, path: string): Cypress.Chainable<T> {
-  return cy
-    .request<T>({ method: "GET", url: apiUrl(path), headers: bearerHeaders(account.token) })
-    .then((response) => {
-      expect(response.status, `GET ${path}`).to.eq(200);
-    })
-    .its("body");
-}
 
 /** The server's answer at `path`, once its `key` is set (support/tasks/awaitServer.ts). */
 function awaitServer(account: E2EAccount, path: string, key: string, timeoutMs: number): Cypress.Chainable<unknown> {

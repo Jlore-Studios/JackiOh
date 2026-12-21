@@ -5,6 +5,8 @@ import type { AxeResults, ImpactValue, NodeResult, Result } from "axe-core";
 
 import { AXE_EXCEPTIONS, type AxeException } from "./axe-exceptions.ts";
 import { timeouts } from "./config.ts";
+import { DEALING, ts } from "./testids.ts";
+import { landingTestid } from "../../apps/web/src/auth/testids.ts";
 
 /** The WCAG 2.0, 2.1 and 2.2 A and AA rule tags (axe-core's own names). */
 export const AXE_WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22a", "wcag22aa"] as const;
@@ -124,5 +126,18 @@ function checkResults(win: AxeWindow, route: string, results: AxeResults): void 
       stale.map((exception) => `${exception.rule} ${exception.selector}`),
       `${route}: exceptions in axe-exceptions.ts that no longer fire`,
     ).to.deep.equal([]);
+  });
+}
+
+/** The opening deal flies the hand over the deck pile after `cy.settled()`: axe then measures the cards, not the pile. */
+export function dealt(): void {
+  cy.get(DEALING, { timeout: timeouts.animation, log: false }).should("not.exist");
+}
+
+/** The landing's fan is dealt in (R704): checked once every card is drawn, so the check sees them. */
+export function fanDealt(): void {
+  cy.get(`${ts(landingTestid.fan)} .landing-fan-card--face`, { timeout: timeouts.view }).should(($cards) => {
+    expect($cards.length, "the fan holds its cards").to.be.greaterThan(0);
+    for (const card of $cards.toArray()) expect(getComputedStyle(card).opacity, "a dealt card").to.eq("1");
   });
 }

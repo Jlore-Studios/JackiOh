@@ -21,17 +21,18 @@ import {
   type CosmeticId,
 } from "../../../apps/web/src/cards/cosmetics.ts";
 import {
-  FULL_ARTS_OF_CARD,
   FULL_ART_LAYOUT_TIERS,
   FullArtShown,
   OwnCopy,
-  fullArtPickOf,
-  fullArtSource,
   type FullArtTier,
 } from "../../../apps/web/src/cards/fullArt.ts";
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "../../../apps/web/src/cards/settings.ts";
 import { __resetSettingsForTests, writeSettings } from "../../../apps/web/src/settings/index.ts";
 import { unit } from "../../../apps/web/src/test/fixtures.ts";
+import { PIXEL_DELTA_MIN, pixelAt, screenshot } from "../../support/pixels.ts";
+import type { Point, Shot } from "../../support/pixels.ts";
+import { running } from "../../support/layout.ts";
+import { pickFor } from "../../support/artPages.tsx";
 
 type CardDef = (typeof CATALOG)[string];
 
@@ -70,9 +71,6 @@ const FACE_GAP_PX = 8;
  */
 const RASTER_TILE_PX = 256;
 
-/** How far a channel must move for a pixel to count as drawn differently. */
-const PIXEL_DELTA_MIN = 4;
-
 /** The least share of a worn box's sampled points a finish must change to count as drawn. */
 const FINISH_CHANGED_SHARE_MIN = 0.1;
 
@@ -81,14 +79,6 @@ const CONTROL_CHANGED_SHARE_MAX = 0.01;
 
 /** The parts a finish's band must sit under. */
 const PARTS = [".cost-gem", ".cf-gem", ".card-name", ".cf-crest", ".cf-set", ".cf-stats", ".cf-signature"] as const;
-
-/** The pick that shows `tier` of the full art the card `id` prints. */
-function pickFor(id: string, tier: FullArtTier): boolean | string {
-  const source = fullArtSource(id);
-  const fullArt = FULL_ARTS_OF_CARD.get(source)?.get(tier);
-  if (fullArt === undefined) throw new Error(`no ${tier} full art for ${source}`);
-  return fullArtPickOf(source, fullArt);
-}
 
 /** Clears the cards' own picks, so their faces wear the defaults. */
 function clearPicks(): void {
@@ -185,44 +175,6 @@ function scaleOf(cf: HTMLElement): HTMLElement {
   return scale;
 }
 
-/** Whether anything under `root` runs an animation. */
-function running(root: Element): boolean {
-  return root.getAnimations({ subtree: true }).some((animation) => animation.playState === "running");
-}
-
-type Shot = { width: number; height: number; data: Uint8ClampedArray; scale: number };
-
-/** The viewport as Chrome painted it, decoded to RGBA, with the device pixels per CSS pixel. */
-function screenshot(name: string): Cypress.Chainable<Shot> {
-  let path = "";
-  return cy
-    .screenshot(name, { capture: "viewport", overwrite: true, onAfterScreenshot: (_el, props) => { path = props.path; } })
-    .then(() => cy.readFile(path, null))
-    .then((bytes: Uint8Array) => cy.window().then((win) => ({ bytes, innerWidth: win.innerWidth })))
-    .then(({ bytes, innerWidth }) =>
-      cy.wrap(
-        (async (): Promise<Shot> => {
-          const bitmap = await createImageBitmap(new Blob([new Uint8Array(bytes)], { type: "image/png" }));
-          const canvas = document.createElement("canvas");
-          canvas.width = bitmap.width;
-          canvas.height = bitmap.height;
-          const ctx = canvas.getContext("2d");
-          if (ctx === null) throw new Error("this browser has no 2D canvas");
-          ctx.drawImage(bitmap, 0, 0);
-          return { width: bitmap.width, height: bitmap.height, data: ctx.getImageData(0, 0, bitmap.width, bitmap.height).data, scale: bitmap.width / innerWidth };
-        })(),
-        { log: false },
-      ),
-    );
-}
-
-function pixelAt(shot: Shot, { x, y }: { x: number; y: number }): [number, number, number] {
-  const at = (Math.round(y * shot.scale) * shot.width + Math.round(x * shot.scale)) * 4;
-  return [shot.data[at] ?? -1, shot.data[at + 1] ?? -1, shot.data[at + 2] ?? -1];
-}
-
-type Point = { x: number; y: number };
-
 /**
  * The share of the worn box's sampled points whose color differs from the point at the same offset
  * in the plain box: the finish's paint, since the two faces are alike but for the worn pick.
@@ -305,7 +257,7 @@ describe("R2720000 every finish on a full-art face", () => {
               }
             }
           });
-          screenshot(`R2720000-${finish}-${width}-${id}`).then((shot) => {
+          screenshot(`R2720000-${finish}-${width}-${id}`, { freeze: true }).then((shot) => {
             cy.document().then((doc) => {
               for (const tier of FULL_ART_LAYOUT_TIERS) {
                 const wornBox = faceIn(doc, tier, "worn").parentElement?.getBoundingClientRect();
@@ -333,7 +285,7 @@ describe("R2720000 every finish on a full-art face", () => {
           clearPicks();
         });
         cy.mount(<Twins id={id} width={width} />);
-        screenshot(`R2720000-control-${width}-${id}`).then((shot) => {
+        screenshot(`R2720000-control-${width}-${id}`, { freeze: true }).then((shot) => {
           cy.document().then((doc) => {
             for (const tier of FULL_ART_LAYOUT_TIERS) {
               const wornBox = faceIn(doc, tier, "worn").parentElement?.getBoundingClientRect();

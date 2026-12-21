@@ -11,20 +11,21 @@
 // No `FullArtOwned` is mounted, so every full art counts as owned, as in practice.
 
 import { CATALOG } from "@jackioh/cards";
-import { CardFace, FACE_ASPECT, faceModel } from "../../../apps/web/src/cards/index.ts";
+import { CardFace, faceModel } from "../../../apps/web/src/cards/index.ts";
 import { resetCosmeticsForTests } from "../../../apps/web/src/cards/cosmetics.ts";
 import {
-  FULL_ARTS_OF_CARD,
   FULL_ART_LAYOUT_TIERS,
   FullArtShown,
   OwnCopy,
-  fullArtPickOf,
   fullArtSource,
   type FullArtTier,
 } from "../../../apps/web/src/cards/fullArt.ts";
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "../../../apps/web/src/cards/settings.ts";
 import { SIGNATURE_FACES, signatureFaceOf } from "../../../apps/web/src/cards/signatureFaces.ts";
 import { __resetSettingsForTests, writeSettings } from "../../../apps/web/src/settings/index.ts";
+import { heightFor } from "../../support/artPages.tsx";
+import { overlaps } from "../../support/layout.ts";
+import { pickFor } from "../../support/artPages.tsx";
 
 type CardDef = (typeof CATALOG)[string];
 
@@ -60,23 +61,6 @@ const SMALL_FACE_MAX_WIDTH = 100;
 
 /** Retries cover `useFitText`'s passes, and a signature's signing, done under a second after it mounts (R2715002). */
 const SETTLE_TIMEOUT_MS = 8_000;
-
-function heightFor(width: number): number {
-  return Math.round(width / FACE_ASPECT);
-}
-
-function overlaps(a: DOMRect, b: DOMRect): boolean {
-  const SLACK = 0.5;
-  return a.left < b.right - SLACK && b.left < a.right - SLACK && a.top < b.bottom - SLACK && b.top < a.bottom - SLACK;
-}
-
-/** The pick that shows `tier` of the full art the card `id` prints (its parent's, for a token). */
-function pickFor(id: string, tier: FullArtTier): boolean | string {
-  const source = fullArtSource(id);
-  const fullArt = FULL_ARTS_OF_CARD.get(source)?.get(tier);
-  if (fullArt === undefined) throw new Error(`no ${tier} full art for ${source}`);
-  return fullArtPickOf(source, fullArt);
-}
 
 /** Every card of `CARDS`, or (`ids`) some of them, each at every tier. */
 function Faces({ width, ids = CARDS.map(({ id }) => id) }: { width: number; ids?: readonly string[] }) {

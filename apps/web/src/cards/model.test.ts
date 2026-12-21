@@ -15,6 +15,7 @@ import { faceModel, type FaceModel, type FaceSource } from "./model.ts";
 import { legacyText, markedText, termsIn } from "../test/faceData.ts";
 import { keywordLineOrder } from "../wasm/index.ts";
 import { def } from "../test/catalog.ts";
+import { withoutHeroicOptions } from "../test/heroicText.ts";
 
 /** R4747000: `keywords` in the keyword line's one order, as the face model sorts them; a kind with no place keeps its own order after the rest. */
 function inLineOrder(keywords: readonly Keyword[]): Keyword[] {
@@ -137,7 +138,7 @@ describe("B7: faceModel copies the def and picks the face", () => {
         expect(f.keywords, where).toEqual(inLineOrder(shown.keywords));
         // Each face prints its own catalog text whole, its `{key}` numbers filled in (B3.4 rule 5); only
         // a radiant face marks anything (R277).
-        expect(f.text.full, where).toBe(fillParams(card, radiant ? "radiant" : "base"));
+        expect(f.text.full, where).toBe(withoutHeroicOptions(fillParams(card, radiant ? "radiant" : "base")));
         if (!radiant) expect(legacyText(f.text).marks, where).toEqual([]);
 
         // B3.1 rule 1: an Animated face that prints stats shows them, the stats of the Unit it becomes
@@ -314,7 +315,7 @@ describe("R277: a Radiant face prints its whole text and marks what differs from
     ]);
     for (const card of DEFS) {
       const f = face(card.id, true);
-      expect(f.text.full, card.id).toBe(fillParams(card, "radiant"));
+      expect(f.text.full, card.id).toBe(withoutHeroicOptions(fillParams(card, "radiant")));
       if (fillParams(card, "radiant") === fillParams(card, "base") || pureDeletions.has(card.id)) {
         expect(legacyText(f.text).marks, card.id).toEqual([]);
         continue;

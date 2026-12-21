@@ -4,9 +4,13 @@
 // server's (apps/web/src/net/daily.ts), restated as far as the specs read them, since e2e type-checks alone.
 
 import { apiUrl, bearerHeaders, type E2EAccount } from "./config.ts";
+import { ts } from "./testids.ts";
 import type { ActionBody } from "./types.ts";
+import { dailyTestid } from "../../apps/web/src/daily/testids.ts";
 
-type PlayerRef = { profileId: string; username: string };
+export type PlayerRef = { profileId: string; username: string };
+export type RequestBody = { requestId: string; from: PlayerRef; to: PlayerRef };
+export type MeBody = { profile: { id: string }; username?: { name: string } };
 
 export type DailyInviteBody = { id: string; kind: "challenge" | "seek"; from: PlayerRef; to: PlayerRef | null; mode: string };
 
@@ -34,10 +38,11 @@ export type DailyGameBody = {
   nextGame: string | null;
 };
 
-type FriendsBody = {
-  friends: PlayerRef[];
-  incoming: { requestId: string; from: PlayerRef }[];
-  outgoing: { requestId: string; to: PlayerRef }[];
+export type FriendsBody = {
+  friends: (PlayerRef & { status: string })[];
+  incoming: RequestBody[];
+  outgoing: RequestBody[];
+  blocked: PlayerRef[];
 };
 
 /** `POST /api/e2e/daily-clock`: moves the E2E server's daily clock by `offsetMs` (0 puts it back). */
@@ -146,7 +151,11 @@ export function clearDaily(account: E2EAccount): void {
   });
 }
 
-function friendsOf(account: E2EAccount): Cypress.Chainable<FriendsBody> {
+export function me(account: E2EAccount): Cypress.Chainable<MeBody> {
+  return cy.request<MeBody>({ method: "GET", url: apiUrl("/api/auth/me"), headers: bearerHeaders(account.token) }).its("body");
+}
+
+export function friendsOf(account: E2EAccount): Cypress.Chainable<FriendsBody> {
   return cy.request<FriendsBody>({ method: "GET", url: apiUrl("/api/friends"), headers: bearerHeaders(account.token) }).its("body");
 }
 
@@ -184,4 +193,8 @@ export function setDailyClock(offsetMs: number): void {
 /** Asks the server to settle the games whose move ran out, as the Worker's cron does. */
 export function sweepDaily(): void {
   cy.request({ method: "POST", url: apiUrl(DAILY_SWEEP_PATH), failOnStatusCode: false });
+}
+
+export function gameRow(matchId: string): string {
+  return `${ts(dailyTestid.gameRow)}[data-match-id="${matchId}"]`;
 }

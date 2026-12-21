@@ -10,11 +10,11 @@ import { FX_FIRST_STRIKE_BREAK_REACH, FX_SPEED_DEFAULT, FX_SPEED_MIN } from "../
 import { setFxSettings } from "../../../apps/web/src/fx/settings.ts";
 import Game from "../../../apps/web/src/game/Game.tsx";
 import { fullBoardView, withEvents } from "../../../apps/web/src/test/fixtures.ts";
+import { LAYER } from "../../support/fxLayer.tsx";
 
 type PlayerView = ReturnType<typeof fullBoardView>;
 type GameEvent = Parameters<typeof withEvents>[1][number];
 
-const LAYER = '[data-testid="fx-layer"]';
 const FX_DOM = '[data-testid="fx-dom"]';
 /** A quarter speed stretches every entry to four times its table time, so a mid-flight frame is there to catch. */
 const SLOW = { timeout: 12_000 } as const;

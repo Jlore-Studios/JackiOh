@@ -161,6 +161,7 @@ mod tests {
                 key: "damage".to_string(),
                 printed: 2,
                 way: crate::face::types::Way::Better,
+                spell_damage: None,
             }],
         };
         let got = copied_text(&own, &chars("copy."), &copied);

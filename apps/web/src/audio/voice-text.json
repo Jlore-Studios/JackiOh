@@ -3655,16 +3655,16 @@
     },
     "stinkyscape-110": {
       "play": [
-        "Duo up, bestie!",
-        "Squad up, bestie!"
+        "Duo up. I'll carry.",
+        "Squad up. Easy clap."
       ],
       "attack": "Let's go!",
       "death": [
-        "Solo queue again...",
-        "Bestie, carry me..."
+        "Ping spike, I swear...",
+        "Controller drift, honestly..."
       ],
-      "hurt": "Ow, rude!",
-      "hit": "Duo diff!"
+      "hurt": "Lucky shot, bro.",
+      "hit": "Diff."
     },
     "stinkyscape-111": {
       "play": [

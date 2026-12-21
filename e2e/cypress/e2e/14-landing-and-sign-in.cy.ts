@@ -25,7 +25,7 @@ import {
   rememberPendingReset,
 } from "../../../apps/web/src/net/session.ts";
 import { SESSION_STORAGE_KEY as FIXTURE_SESSION_KEY, routes } from "../../support/config.ts";
-import { PLAY_SCREEN, PLAY_SIGN_IN } from "../../support/testids.ts";
+import { PLAY_SCREEN, PLAY_SIGN_IN, ts as byTestid } from "../../support/testids.ts";
 
 // Values from config
 
@@ -68,10 +68,6 @@ const NOT_FOUND = {
 /** Routes omitted from support/config.ts, copied from navigate.ts because e2e type-checks alone. */
 const LANDING = "/";
 const RESET_PASSWORD = "/reset-password";
-
-function byTestid(testid: string): string {
-  return `[data-testid="${testid}"]`;
-}
 
 // Stubbed API
 

@@ -2,10 +2,11 @@
 // Showing, stacking or clearing notices alters zero board dimensions, leaving the field, seats,
 // hands and End turn at fixed positions and sizes across desktop, phone portrait and phone landscape.
 
+import { expectBoxesUnchanged, measureBoxes, toRect, type BoardBoxes, type Rect } from "../../support/boardBoxes.ts";
 import { seedFor } from "../../support/config.ts";
 import { ACTION_ERROR, DRAW_TOAST, handCardId, ts, zoneId } from "../../support/testids.ts";
-import type { PlayerId } from "../../support/types.ts";
 import { testid as gameTestid } from "../../../apps/web/src/game/contract.ts";
+import { ensureSeat } from "../../support/hotseat.ts";
 
 const SEED = seedFor("32-tribute-18");
 const ATTACK_REASON = "attack-reason";
@@ -15,89 +16,6 @@ const VIEWPORTS = [
   { label: "phone-portrait", width: 390, height: 844 },
   { label: "phone-landscape", width: 844, height: 390 },
 ] as const;
-
-type Rect = {
-  top: number;
-  left: number;
-  right: number;
-  bottom: number;
-  width: number;
-  height: number;
-};
-
-type BoardBoxes = {
-  field: Rect;
-  seatOpponent: Rect;
-  seatYou: Rect;
-  handOpponent: Rect;
-  handYou: Rect;
-  endTurn: Rect;
-};
-
-function toRect(domRect: DOMRect): Rect {
-  return {
-    top: domRect.top,
-    left: domRect.left,
-    right: domRect.right,
-    bottom: domRect.bottom,
-    width: domRect.width,
-    height: domRect.height,
-  };
-}
-
-function ensureSeat(player: PlayerId): void {
-  cy.jackioh().then((handle) => {
-    if (handle.seat !== player) cy.handOver();
-  });
-}
-
-function measureBoxes(): Cypress.Chainable<BoardBoxes> {
-  return cy.document().then((doc) => {
-    const field = doc.querySelector<HTMLElement>(".field");
-    const seatOpponent = doc.querySelector<HTMLElement>(".seat-opponent");
-    const seatYou = doc.querySelector<HTMLElement>(".seat-you");
-    const handOpponent = doc.querySelector<HTMLElement>(".hand-opponent");
-    const handYou = doc.querySelector<HTMLElement>(".hand-you");
-    const endTurn = doc.querySelector<HTMLElement>(`[data-testid="${gameTestid.endTurn}"]`);
-
-    expect(field, "field element exists").to.not.eq(null);
-    expect(seatOpponent, "seatOpponent element exists").to.not.eq(null);
-    expect(seatYou, "seatYou element exists").to.not.eq(null);
-    expect(handOpponent, "handOpponent element exists").to.not.eq(null);
-    expect(handYou, "handYou element exists").to.not.eq(null);
-    expect(endTurn, "endTurn element exists").to.not.eq(null);
-
-    return {
-      field: toRect(field!.getBoundingClientRect()),
-      seatOpponent: toRect(seatOpponent!.getBoundingClientRect()),
-      seatYou: toRect(seatYou!.getBoundingClientRect()),
-      handOpponent: toRect(handOpponent!.getBoundingClientRect()),
-      handYou: toRect(handYou!.getBoundingClientRect()),
-      endTurn: toRect(endTurn!.getBoundingClientRect()),
-    };
-  });
-}
-
-function expectBoxesUnchanged(current: BoardBoxes, baseline: BoardBoxes, context: string): void {
-  const keys: (keyof BoardBoxes)[] = [
-    "field",
-    "seatOpponent",
-    "seatYou",
-    "handOpponent",
-    "handYou",
-    "endTurn",
-  ];
-  for (const key of keys) {
-    const cur = current[key];
-    const base = baseline[key];
-    for (const prop of ["top", "left", "width", "height"] as const) {
-      expect(
-        Math.abs(cur[prop] - base[prop]),
-        `${key}.${prop} shifted by > 1px (${context}): baseline=${base[prop]}, current=${cur[prop]}`,
-      ).to.be.at.most(1);
-    }
-  }
-}
 
 function expectNoticeValid(
   selector: string,
