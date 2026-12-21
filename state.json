@@ -50590,12 +50590,13 @@
       "merge_owner": "claude-6",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-6",
+      "provider": "claude-3",
       "queued_at": "2026-12-21T17:40:48Z",
-      "run_id": "50860817626",
+      "run_id": "pending:7e5c8c12-1797882775",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1365,
-      "started_at": "2026-12-21T17:42:27Z",
+      "started_at": "2026-12-21T19:53:29Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -50693,9 +50694,9 @@
   },
   "labels_synced": "8af3bafc6a14f9f3",
   "last_run": {
-    "at": "2026-12-21T19:44:39Z",
+    "at": "2026-12-21T19:53:29Z",
     "url": "",
-    "what": "build #8681 on claude-6"
+    "what": "spot-check #8703 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-21T19:42:19Z",
@@ -77080,7 +77081,15 @@
         "n": 1365,
         "pr": 8703,
         "queued_at": "2026-12-21T19:51:17Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "run_id": "pending:7e5c8c12-1797882775",
         "sha": "d097de04e6fbf76fe7915aa1246de2089221d07d",
+        "started_at": "2026-12-21T19:53:29Z",
         "status": "queued",
         "title": "Patch: daily super run failed",
         "tries": 0
