@@ -20,6 +20,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
+    use crate::scripts::vainglorious::c180_1_stabby_minion::proof::*;
     use crate::testing::*;
 
     const STABBY: &str = "vainglorious-180-1";
@@ -75,14 +76,7 @@ mod tests {
     #[test]
     fn r7776001_its_death_gains_its_controller_its_credits() {
         for radiant in [false, true] {
-            let mut s = scenario(json!({
-                "p1": { "hand": [HIT_JOB], "library": filler(4), "mana": 10 },
-                "p2": { "field": [{ "def": ID, "radiant": radiant }], "hand": [FILLER], "library": filler(4) },
-            }));
-            let minion = s.card(ID).clone();
-            s.play(HIT_JOB, pick::targets(pick::instance(&minion)));
-            assert_eq!(market_credits_of(s.state(), P2), param("credits", radiant));
-            assert_eq!(market_credits_of(s.state(), P1), 0);
+            assert_eq!(credits_after_death(ID, radiant), (credits_of(ID, radiant), 0));
         }
     }
 }
