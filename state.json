@@ -44494,6 +44494,7 @@
       "run_id": "50721212549",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 1330,
       "started_at": "2026-12-21T03:26:43Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -72409,9 +72410,33 @@
         "title": "Patch: Death and Durability icons on the board, apart from the keyword chips",
         "tries": 0,
         "verdict": "findings"
+      },
+      {
+        "approver": {
+          "family": "muse",
+          "model": "muse-spark-1.3-contributor",
+          "provider": "muse-4",
+          "tier": "medium"
+        },
+        "builder": {
+          "family": "muse",
+          "provider": "muse-4"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "7d3043165a0214f6ace3dda905627c33fb2d4309",
+        "issue": 8514,
+        "merged_at": "2026-12-21T05:48:30Z",
+        "n": 1330,
+        "pr": 8547,
+        "queued_at": "2026-12-21T05:48:30Z",
+        "sha": "156ab1b227b8b1c7f3cfb6fe9c327fe76c77a027",
+        "status": "queued",
+        "title": "Patch: Second Jolt's face shows the damage and heal stamped on it",
+        "tries": 0
       }
     ],
-    "count": 1329
+    "count": 1330
   },
   "statistics": {
     "at": "2026-12-21T05:38:43Z"
