@@ -46408,6 +46408,8 @@
       "taken_asks": []
     },
     "8603": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-21T05:38:19Z",
@@ -46421,8 +46423,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the queue sweep reads only the series and seats it judges\"} -->\n- ## What changed and why\n- Every 3s sweep and every queue join, `try_pair` re-reads tables to decide who is busy before pairing. It pulled full profile rows plus an unscoped `series_active` scan when it only needed membership of the open tickets' owners. The sweep now issues three owner-scoped reads \u2014 new id-only `profiles_i\u2026\n- Pass-1 implementation notes: no new `series_active_for_many` was added \u2014 both series call sites reuse the existing `presence_in_series` (same `status <> 'over'` predicate, scoped `p1/p2 = any($1)`), and `pair_with_bots` plus `kick_off_bot_match` scope their series read to the bot roster. One new st\u2026\n- ## How it was tested\n- - New regression test `sweep_busy_set_identical_with_outside_series_seeded` ([queue.rs](/home/runner/work/_temp/work/item-8585/crates/server/tests/api/queue.rs)): in-match, in-series, and token-ticket owners plus five live series outside the owners \u2014 the free pair forms, nobody else moves, and no `\u2026\n- - New contract tests `scoped_in_match_read_returns_only_busy_owners` and `scoped_series_membership_ignores_outside_owners` ([contract.rs](/home/runner/work/_temp/work/item-8585/crates/server/tests/store/contract.rs)), on both Postgres and memory stores.\n- - Results: `api::queue` 94 passed; 4 scoped contract tests passed; `cargo clippy -p jackioh-server --all-targets -- -D warnings` clean; `cargo fmt --check` clean; `cargo jackioh comments check` 11 units under ceilings; `cargo jackioh spec check` ok (4005 rulings, 8770 proofs). Diff confirms `people\u2026\n- ## Decisions\n- - Reused `presence_in_series` instead of adding a new row-returning method: both callers consume only membership ids, so a second method would add surface nobody reads.\n- - Scoped bot-side reads to the full bot roster, not grinder ids only: a grinder-only scope would miss in-series opponents and change pairing outcomes via claim failures.\n- - `pair_with_bots` does its own roster-scoped read when fallback-due tickets exist rather than reusing the sweep's owner set, which would stop excluding in-series bots.\n- - Pass 2 trimmed added prose comments to short R-citing lines (R264/R641000/R7862003 kept, so spec traceability holds) instead of deleting citations; no code or assertions changed.\n- ## Findings\n- - **Blocking finding (comments check red): held.** Reproduced the math from the failure output: 1,164,591 comment bytes over 9,205,272 total against a 126,495 ppm ceiling needs at least ~195 comment bytes removed. Fixed honestly by shortening the branch's own added comments in the 6 touched files \u2014\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8585 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8585/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 8585,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-21T07:19:21Z",
         "from_run": "50736763433",
         "gates": [
           {
@@ -46546,7 +46551,14 @@
         "source": "build",
         "until": "2026-12-21T07:48:19Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-21T07:18:19Z",
+      "run_id": "pending:0757ff14-1797837534",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-21T07:19:21Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -46560,9 +46572,9 @@
   },
   "labels_synced": "8af3bafc6a14f9f3",
   "last_run": {
-    "at": "2026-12-21T07:13:11Z",
+    "at": "2026-12-21T07:19:21Z",
     "url": "",
-    "what": "plan #8602 on claude-3"
+    "what": "review #8603 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-21T07:09:53Z",
