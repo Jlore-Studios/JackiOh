@@ -49,8 +49,6 @@
 #   e2e                `e2e smoke`
 #   e2e_new            `e2e smoke (new specs, run k/3)`, a pull request's three runs of each e2e or component
 #                      spec it adds (#6014)
-#   infra              `rust (checks, fuzz 200)`'s terraform steps over infra/ (#1708): fmt, init
-#                      without the backend, validate, and the lock file
 #
 # ci.yml's `changes` job runs `main`'s copy of this script, the base's, not a pull request's own
 # (#2986): an edit here scopes the pull requests after it lands, never the one that makes it, which
@@ -116,10 +114,11 @@
 #  - Run web alone: the seven workflows above, so a diff of only these runs `full` and `web` (#5002);
 #    the case sits ahead of the `.github/` one below.
 #  - Run everything but the db suites: the workspace's Cargo.toml, Cargo.lock, rust-toolchain.toml,
-#    .cargo/ but .cargo/mutants.toml, anything under .github/ that is not on the skip list or one of those seven, and this script. Of these, only
-#    .github/ and this script run infra too: the terraform steps read no cargo file.
-#  - infra: infra/, of which only infra/cloudflare.tf turns web on (apps/edge's config
-#    test reads it, #4011); no e2e line turns on for it.
+#    .cargo/ but .cargo/mutants.toml, anything under .github/ that is not on the skip list or one of those seven, and this script.
+#  - infra/ (#8591): infra/cloudflare.json turns web on (apps/edge's and apps/admin's config tests and
+#    env-production.test.ts read it, #4011, R8150006) and infra/supabase.json rust_server
+#    (export_config.rs reads it); ci.yml's own `bot` line takes infra/github.json and infra/README.md,
+#    which bot/go/tests reads. No e2e line turns on for any of it.
 #  - The db suites, each on what its script exercises (each script's header says): the migrations
 #    all three; tests/sql/ the sql invariants; the store (src/db/), the Supabase bootstrap
 #    (tests/db/bootstrap.sql), the server's manifest and Cargo.lock the store contract and the deploy
@@ -221,7 +220,7 @@
 #    which two web tests read), docs/, training/ (but training/file-day.sh,
 #    training/file-production.sh, training/file-staging.sh, training/gather-due.sh and training/gather-alert.sh,
 #    which env-production.test.ts holds to R1933001, R5335000, R5363000 and R5664000), reviews/, analysis/, infra/ but
-#    infra/cloudflare.tf (#4011) and the top-level
+#    infra/cloudflare.json (#4011) and the top-level
 #    Markdown. The Worker in front of the server, apps/edge/, and wrangler.jsonc are among what it
 #    runs for: the job lints, typechecks and tests the Worker, and cloudflare-config.test.ts reads
 #    the file.
@@ -304,7 +303,7 @@ head=$2
 # a glob.
 set -f
 
-LINES="full db db_sql db_store db_deploy clippy rust_engine_rules rust_engine rust_cards_lib rust_cards rust_server rust_ai rust_ai_slow rust_tools_wasm jackioh_build jackioh_checks daily_tests daily_tests_ai daily_tests_tools daily_tests_others pool_probe fuzz_full web web_promote web_audio web_fx e2e e2e_new infra"
+LINES="full db db_sql db_store db_deploy clippy rust_engine_rules rust_engine rust_cards_lib rust_cards rust_server rust_ai rust_ai_slow rust_tools_wasm jackioh_build jackioh_checks daily_tests daily_tests_ai daily_tests_tools daily_tests_others pool_probe fuzz_full web web_promote web_audio web_fx e2e e2e_new"
 RUST="rust_engine_rules rust_engine rust_cards_lib rust_cards rust_server rust_ai rust_ai_slow rust_tools_wasm"
 
 # Every line, set to $1.
@@ -428,7 +427,7 @@ for file in $files; do
 
   # The workflows that run the bot or watch the repo (#5002): env-production.test.ts reads every file of
   # .github/workflows/, so web runs for them and no other job does. `continue` keeps the `.github/*` cases
-  # below (every job, and infra) and the e2e catch-all from firing.
+  # below (every job) and the e2e catch-all from firing.
   case "$file" in
     .github/workflows/bot-commands.yml | .github/workflows/bot-night.yml | \
       .github/workflows/squishy-run.yml | .github/workflows/squishy-commands.yml | \
@@ -444,10 +443,6 @@ for file in $files; do
       echo "ci-scope: $file runs every job" >&2
       on clippy $RUST web web_promote web_audio web_fx e2e
       ;;
-  esac
-
-  case "$file" in
-    infra/* | .github/* | scripts/ci-scope.sh) on infra ;;
   esac
 
   case "$file" in
@@ -484,8 +479,8 @@ for file in $files; do
     # `bot-api openapi`'s staleness test reads the v1 snapshot and the document it writes (R7864000).
     crates/server/tests/bot_api_v1.schema.json | apps/web/public/bot-api/*) on rust_server rust_tools_wasm ;;
     crates/server/*) on rust_server ;;
-    # export_config.rs holds supabase.tf's password_min_length to AUTH_PASSWORD_MIN_LENGTH (#2629).
-    infra/supabase.tf) on rust_server ;;
+    # export_config.rs holds supabase.json's password_min_length to AUTH_PASSWORD_MIN_LENGTH (#2629).
+    infra/supabase.json) on rust_server ;;
     crates/shared/* | crates/run/*) on rust_server rust_tools_wasm ;;
     crates/tools/* | crates/wasm/*) on rust_tools_wasm ;;
     crates/*)
@@ -557,7 +552,7 @@ for file in $files; do
     crates/server/* | crates/tools/* | crates/*/README.md) ;;
     crates/engine/tests/* | crates/cards/tests/* | crates/ai/tests/* | crates/wasm/tests/* | crates/shared/tests/*) ;;
     training/file-day.sh | training/file-production.sh | training/file-staging.sh | training/gather-due.sh | training/gather-alert.sh) on web ;;
-    infra/cloudflare.tf) on web ;;
+    infra/cloudflare.json) on web ;;
     docs/* | training/* | reviews/* | analysis/* | infra/*) ;;
     SPEC.md | BUILD.md | REVIEW.md | README.md | ARCHITECTURE-CCG.md | JackiOh_*.md) ;;
     scripts/fuzz-slice.sh | scripts/comments-go.go | scripts/pool-probe.sh | \
