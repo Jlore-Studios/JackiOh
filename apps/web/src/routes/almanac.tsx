@@ -9,6 +9,8 @@
 // with words opens a hover preview with its whole text beside it, and R3838002 a reference's tooltip does too
 // (`AlwaysFullText`).
 // R5131000: its shelf, set chips and tag chips take in the Infinite Assault's single-player set (`ALMANAC_SETS`).
+// R8656000: a dev account also gets an Easter eggs button, the list of cards only a rule or a rare roll makes
+// (EasterEggs.tsx).
 
 import { useCallback, useMemo, useState, type ReactElement } from "react";
 
@@ -33,6 +35,7 @@ import { useAccount } from "../net/gate.ts";
 import { navigate, paths, useSearch } from "../net/navigate.ts";
 import { useAlmanacOwnCopies } from "./almanacOwnership.ts";
 import { CardTextButton, CardTextFaces, useCardText } from "./cardText.tsx";
+import { EasterEggsButton } from "./EasterEggs.tsx";
 import { BackLink } from "./nav.tsx";
 import { PAGE_TITLE_ID } from "./PageTitle.tsx";
 
@@ -97,6 +100,7 @@ export default function AlmanacRoute(): ReactElement {
             <header className="db-header">
               <BackLink title={t("Almanac")}>
                 <CardTextButton shown={cardText.shown} onToggle={cardText.toggle} />
+                <EasterEggsButton account={account} cards={catalog.cards} onOpenCard={openDetail} />
               </BackLink>
             </header>
             {/* R7363000 */}
