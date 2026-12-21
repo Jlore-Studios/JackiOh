@@ -61,7 +61,8 @@ fn r5691005_the_new_stats() {
         ("traininggrounds-038", [3, 8, 6, 16]),
         ("stinkyscapeplus-038", [0, 2, 0, 4]),
         ("stinkyscapeplus-165", [3, 9, 6, 18]),
-        ("stinkyscapeplus-015", [1, 8, 2, 16]),
+        // Issue #8566 made Hull Repairer mk2 2/8, Radiant 4/16.
+        ("stinkyscapeplus-015", [2, 8, 4, 16]),
     ] {
         assert_eq!(stats(id), stat.map(Some), "{id}");
     }

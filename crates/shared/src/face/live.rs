@@ -61,7 +61,7 @@ pub struct LiveCard {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub fixed_x: Option<i32>,
-    /// R5865303: `CardView.stamped`, the numbers printed on the card when it was made.
+    /// R5865303, R8566010: `CardView.stamped`, the numbers printed on the card when it was made.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub stamped: Option<IndexMap<String, i32>>,
@@ -83,10 +83,6 @@ pub struct LiveCard {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub label: Option<String>,
-    /// R5865303, R8566010: `CardView.stamped`, the numbers printed on it as it was made.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[cfg_attr(feature = "ts", ts(optional))]
-    pub stamped: Option<IndexMap<String, i32>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub vanilla: Option<bool>,
@@ -188,7 +184,6 @@ impl From<&CardView> for LiveCard {
             keywords: card.keywords.clone(),
             power: card.power.clone(),
             label: card.label.clone(),
-            stamped: card.stamped.clone(),
             preview: card.preview.clone(),
             type_: card.type_,
             tags: card.tags.clone(),
