@@ -4143,11 +4143,11 @@ button.modifier-badge[data-open="true"] {
     padding: max(1.5px, 0.8cqmin) max(2.5px, 1.4cqmin);
     border: 0;
     border-radius: var(--radius-card-chip);
-    background: linear-gradient(180deg, color-mix(in srgb, var(--mana) 88%, #fff), color-mix(in srgb, var(--mana) 80%, var(--pal-black)));
+    background: linear-gradient(180deg, color-mix(in srgb, var(--mana) 88%, var(--pal-white)), color-mix(in srgb, var(--mana) 80%, var(--pal-black)));
     box-shadow:
       0 0 0 1px color-mix(in srgb, var(--pal-black) 75%, transparent),
       0 1px 2px color-mix(in srgb, var(--pal-black) 50%, transparent);
-    color: #fff;
+    color: var(--pal-white);
     font-size: var(--type-xs);
     font-variant-numeric: tabular-nums;
     font-weight: 800;
