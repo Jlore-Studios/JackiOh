@@ -71,7 +71,7 @@ pub fn script_before_balance_vg_ii() -> CardScripts {
 mod tests {
     use super::{ID, ITEM_PRICE_PERCENT, script_before_balance_vg_ii};
     use crate::testing::*;
-    use jackioh_engine::effects::{GainMarketCreditsArgs, destroy, gain_market_credits};
+    use jackioh_engine::effects::{GainMarketCreditsArgs, gain_market_credits};
     use jackioh_engine::market_auras::{is_item, market_shape_for};
 
     const BIG: &str = "stand-in (1) 9/9";
@@ -161,10 +161,20 @@ mod tests {
 
     /// p1's own effect destroys its 9/9: no kill by p2, yet an enemy Unit of p2's died.
     fn own_unit_destroyed() -> [i32; 2] {
-        let mut s = shop(false);
-        let big = s.unit_at(P1, 1).id;
-        run_as(&mut s, destroy(json_as(json!({ "target": { "of": "instance", "instanceId": big } }))), P1);
-        s.expect_in_zone(&big, "graveyard");
+        let mut s = scenario(json!({
+            "seed": "rivershop-own",
+            "p1": {
+                "hand": [ID, HIT_JOB, FILLER],
+                "field": [BIG],
+                "library": crate::filler(6),
+                "mana": 10,
+            },
+            "p2": { "hand": [FILLER], "field": [VANILLA], "library": crate::filler(6) },
+        }));
+        s.play(ID, json!({}));
+        let big = s.unit_at(P1, 1);
+        s.play(HIT_JOB, pick::targets(pick::instance(&big)));
+        s.expect_in_zone(&big.id, "graveyard");
         [P1, P2].map(|seat| market_credits_of(s.state(), seat))
     }
 

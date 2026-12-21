@@ -289,14 +289,14 @@ mod tests {
         use super::*;
 
         #[test]
-        fn declares_its_four_numbers_r386_choices_3_discard_exile_draw_1_radiant_2() {
+        fn declares_its_four_numbers_r386_choices_3_discard_draw_1_radiant_2_exile_3_radiant_6() {
             crate::register_all();
             assert_eq!(
                 js(&crate::card_def(PICKLE).params),
                 json!([
                     { "key": "choices", "base": 3, "radiant": 3, "better": "up", "step": 1, "min": 1 },
                     { "key": "discard", "base": 1, "radiant": 2, "better": "up", "step": 1, "min": 1 },
-                    { "key": "exile", "base": 1, "radiant": 2, "better": "up", "step": 1, "min": 1 },
+                    { "key": "exile", "base": 3, "radiant": 6, "better": "up", "step": 1, "min": 1 },
                     { "key": "draw", "base": 1, "radiant": 2, "better": "up", "step": 1, "min": 1 },
                 ])
             );
@@ -332,7 +332,7 @@ mod tests {
                 s.answer(json!("discard"));
                 s.answer(json!("draw"));
                 assert_no_prompt(&s);
-                assert_eq!(def_ids(&s.pile(P2, "exile")), vec![THEIR_DECK[3]]);
+                assert_eq!(def_ids(&s.pile(P2, "exile")), vec![THEIR_DECK[3], THEIR_DECK[2], THEIR_DECK[1]]);
                 let grave = def_ids(&s.pile(P2, "graveyard"));
                 assert_eq!(grave.len(), 1);
                 // The questions open in their turn's delayed stage, before its draw (§2.2).
@@ -479,14 +479,14 @@ mod tests {
             }
 
             #[test]
-            fn exile_takes_the_bottom_card_of_their_deck() {
+            fn exile_takes_the_bottom_3_cards_of_their_deck() {
                 crate::register_all();
                 let mut s = pickle(false, Piles::default());
                 s.play(PICKLE, json!({}));
                 s.end_turn();
                 s.answer(json!("exile"));
-                assert_eq!(def_ids(&s.pile(P2, "exile")), vec![THEIR_DECK[3]]);
-                assert_eq!(def_ids(&s.pile(P2, "library")), THEIR_DECK[..3].to_vec());
+                assert_eq!(def_ids(&s.pile(P2, "exile")), vec![THEIR_DECK[3], THEIR_DECK[2], THEIR_DECK[1]]);
+                assert_eq!(def_ids(&s.pile(P2, "library")), THEIR_DECK[..1].to_vec());
             }
 
             #[test]
@@ -499,7 +499,7 @@ mod tests {
                 s.answer(json!("discard"));
                 s.answer(json!("draw"));
                 assert_no_prompt(&s);
-                assert_eq!(def_ids(&s.pile(P2, "exile")), vec![THEIR_DECK[3]]);
+                assert_eq!(def_ids(&s.pile(P2, "exile")), vec![THEIR_DECK[3], THEIR_DECK[2], THEIR_DECK[1]]);
                 let grave = def_ids(&s.pile(P2, "graveyard"));
                 assert_eq!(grave.len(), 1);
                 let mut possible = THEIR_HAND.to_vec();
@@ -634,7 +634,7 @@ mod tests {
                 assert_eq!(theirs["forYou"], json!(true));
                 assert_eq!(
                     labels(&s),
-                    vec!["Discard 1 card", "Exile the bottom 1 card of your deck", "Your opponent draws 1 card"]
+                    vec!["Discard 1 card", "Exile the bottom 3 cards of your deck", "Your opponent draws 1 card"]
                 );
                 // R2739000: the asker is told how many choices, never which.
                 assert_eq!(js(&s.view(P1))["pending"], json!({ "forYou": false, "pendingFor": "p2", "optionCount": 3 }));
@@ -741,7 +741,7 @@ mod tests {
             }
 
             #[test]
-            fn r386_an_upgrade_of_discard_makes_them_discard_2_and_of_exile_exiles_2() {
+            fn r386_an_upgrade_of_discard_makes_them_discard_2_and_of_exile_exiles_4() {
                 crate::register_all();
                 let mut s = pickle(false, Piles::default());
                 step_param(s.card_mut(PICKLE), "discard", 1);
@@ -757,7 +757,10 @@ mod tests {
                     assert!(possible.contains(&def_id.as_str()));
                 }
                 s.answer(json!("exile"));
-                assert_eq!(def_ids(&s.pile(P2, "exile")), vec![THEIR_DECK[3], THEIR_DECK[2]]);
+                assert_eq!(
+                    def_ids(&s.pile(P2, "exile")),
+                    vec![THEIR_DECK[3], THEIR_DECK[2], THEIR_DECK[1], THEIR_DECK[0]]
+                );
             }
 
             #[test]
@@ -810,7 +813,7 @@ mod tests {
                 s.end_turn();
                 assert_eq!(
                     labels(&s),
-                    vec!["Discard 2 cards", "Exile the bottom 2 cards of your deck", "Your opponent draws 2 cards"]
+                    vec!["Discard 2 cards", "Exile the bottom 6 cards of your deck", "Your opponent draws 2 cards"]
                 );
                 s.answer(json!("discard"));
                 assert_eq!(open(&s).kind, PromptKind::Mode);
@@ -838,13 +841,16 @@ mod tests {
             }
 
             #[test]
-            fn they_exile_the_bottom_2_cards_of_their_deck() {
+            fn they_exile_the_bottom_6_cards_of_their_deck_all_4_of_it() {
                 crate::register_all();
                 let mut s = pickle(true, Piles::default());
                 s.play(PICKLE, json!({}));
                 s.end_turn();
                 s.answer(json!("exile"));
-                assert_eq!(def_ids(&s.pile(P2, "exile")), vec![THEIR_DECK[3], THEIR_DECK[2]]);
+                assert_eq!(
+                    def_ids(&s.pile(P2, "exile")),
+                    vec![THEIR_DECK[3], THEIR_DECK[2], THEIR_DECK[1], THEIR_DECK[0]]
+                );
             }
 
             #[test]

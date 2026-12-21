@@ -366,9 +366,10 @@ mod tests {
 
     /// The Quests summoned since the scenario began, read off the summons: a Quest whose reward Tributes it
     /// (VG #121 Cull, R8144000) may have left by now.
+    /// The Quests the last action summoned (the setup's Heists are earlier).
     fn embarked(s: &Scenario) -> Vec<CardInstance> {
         collect_events!(
-            s.events(),
+            s.last_events(),
             GameEvent::Summoned { instance_id, .. } => instance_id.clone()
         )
         .into_iter()

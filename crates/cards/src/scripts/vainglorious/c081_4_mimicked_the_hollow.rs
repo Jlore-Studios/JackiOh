@@ -123,7 +123,9 @@ mod tests {
         s.end_turn();
         let then = s.state().players.p1.hero.health;
         s.attack(attacker.as_str(), "hero");
-        assert_eq!(s.state().players.p1.hero.health, then - 6, "radiant {radiant}: no longer immune");
+        // R8566003: the Cry's Armor (3, Radiant 6) takes its share of the 6.
+        let armor = if radiant { 6 } else { 3 };
+        assert_eq!(s.state().players.p1.hero.health, then - (6 - armor), "radiant {radiant}: no longer immune");
     }
 
     #[test]

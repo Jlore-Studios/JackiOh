@@ -23,7 +23,7 @@ use crate::script::{
     read_hook,
 };
 use crate::state::GameState;
-use crate::subsystems::activate::{abilities_of, ability_uses_this_turn, mark_ability_use};
+use crate::subsystems::activate::{ability_uses_this_turn, mark_ability_use};
 use crate::wire::{PlayerId, StarscapeNodeView, StarscapeReward, StarscapeView};
 
 /// R1847002: the paid travel's id.
@@ -147,12 +147,15 @@ fn spend_sibling_use(sibling: &'static str) -> Effect {
     })
 }
 
-/// R8566017: whether `card`'s travel abilities share their uses (an Activate N, each use spending both).
+/// R8566017: whether `card`'s travel abilities share their uses (an Activate N, each use spending both). Read
+/// from the declarations themselves: their `has` hooks read this count, so `abilities_of` would recurse.
 fn shares_travel_uses(state: &GameState, card: &crate::state::CardInstance) -> bool {
-    abilities_of(state, card).iter().any(|decl| {
-        (decl.id == STARSCAPE_FREE_TRAVEL_ABILITY || decl.id == STARSCAPE_TRAVEL_ABILITY)
-            && matches!(decl.uses, ActivationUses::Count(_))
-    })
+    crate::script::activation_decls(&crate::scripts::script_of(state, card))
+        .iter()
+        .any(|decl| {
+            (decl.id == STARSCAPE_FREE_TRAVEL_ABILITY || decl.id == STARSCAPE_TRAVEL_ABILITY)
+                && matches!(decl.uses, ActivationUses::Count(_))
+        })
 }
 
 /// R4154203: travel-ability uses this turn by `player`'s field cards (R1751000), free or paid; travels that

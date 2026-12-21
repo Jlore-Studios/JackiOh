@@ -144,13 +144,23 @@ mod tests {
             .collect()
     }
 
-    /// The instance ids Mutate's activations are offered as targets, each once, in offer order.
+    /// Whether the counter-removing Activate is legal now (R8566004's placing one aside).
+    fn can_remove(s: &Scenario) -> bool {
+        legal_actions(s.state(), P1)
+            .iter()
+            .any(|action| js(action)["type"] == json!("activate") && js(action)["ability"] == json!(super::REMOVE_ABILITY))
+    }
+
+    /// The instance ids Mutate's counter-removing activation is offered as targets, each once, in offer order
+    /// (R8566004's placing one targets any permanent).
     fn offered(s: &Scenario) -> Vec<String> {
         let targets: Vec<Selection> = s
             .activations_of(MUTATE)
             .into_iter()
             .flat_map(|activation| match activation {
-                ActionBody::Activate { targets, .. } => targets.unwrap_or_default(),
+                ActionBody::Activate { targets, ability, .. } if ability.as_deref() == Some(super::REMOVE_ABILITY) => {
+                    targets.unwrap_or_default()
+                }
                 _ => Vec::new(),
             })
             .collect();
@@ -362,7 +372,7 @@ mod tests {
                 "p2": { "hand": [FILLER], "field": [MENACE] }
             }));
 
-            assert!(!legal_actions(s.state(), P1).iter().any(|action| js(action)["type"] == json!("activate")));
+            assert!(!can_remove(&s));
             let menace = s.card(MENACE).clone();
             s.expect_refused(|s| s.activate(MUTATE, json!({ "ability": "mutate", "targets": pick::instance(&menace) })));
             let view = js(&s.view(P1))["you"]["backrow"][0].clone();
@@ -411,7 +421,7 @@ mod tests {
 
             s.activate(MUTATE, json!({ "ability": "mutate", "targets": pick::instance(&vanilla) }));
             s.expect_in_zone(&vanilla, "exile");
-            assert!(!legal_actions(s.state(), P1).iter().any(|action| js(action)["type"] == json!("activate")));
+            assert!(!can_remove(&s));
             s.expect_refused(|s| s.activate(MUTATE, json!({ "ability": "mutate", "targets": pick::instance(&menace) })));
             assert!(!s.events().iter().any(|event| matches!(event, GameEvent::CardPlayed { .. })));
             assert_eq!(s.state().players.p1.turn_log.cards_played, played);
@@ -545,7 +555,7 @@ mod tests {
                 json!({ "turn": turn, "count": ACTIVATE_UNLIMITED_CAP }),
             );
 
-            assert!(!legal_actions(s.state(), P1).iter().any(|action| js(action)["type"] == json!("activate")));
+            assert!(!can_remove(&s));
             let vanilla = s.card(VANILLA).clone();
             s.expect_refused_with(|s| s.activate(MUTATE, json!({ "ability": "mutate", "targets": pick::instance(&vanilla) })), "100 times");
         }

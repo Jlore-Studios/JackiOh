@@ -264,9 +264,12 @@ mod tests {
                 let spare_ids = spares(&s, P1);
                 let offered: Vec<ActionBody> = legal_actions(s.state(), P1)
                     .into_iter()
-                    .filter(|action| matches!(action, ActionBody::Activate { instance_id, .. } if *instance_id == mutate))
+                    .filter(|action| {
+                        matches!(action, ActionBody::Activate { instance_id, ability, .. }
+                            if *instance_id == mutate && ability.as_deref() == Some("mutate"))
+                    })
                     .collect();
-                // R682: one action, carrying no discards.
+                // R682: one action, carrying no discards (Mutate's counter-removing Activate; R8566004 adds a placing one).
                 assert_eq!(offered.len(), 1);
                 assert!(offered.iter().all(carries_no_discards));
                 let mut nonce = 0;

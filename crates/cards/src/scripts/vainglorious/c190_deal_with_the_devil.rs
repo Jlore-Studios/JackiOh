@@ -465,6 +465,20 @@ mod tests {
     }
 
     /// p2 passes, so p1's next turn starts.
+    /// Few turns started, so a turn's start would grow a crystal (a scenario starts at the cap); max mana
+    /// stays where it is.
+    fn room_to_grow(s: &mut Scenario) {
+        let side = &mut s.state_mut().players[P1];
+        let before = jackioh_engine::mana::mana_crystal_count(side).min(jackioh_engine::mana::mana_cap_of(side));
+        side.turns_started = ROOM_TO_GROW;
+        let after = jackioh_engine::mana::mana_crystal_count(side).min(jackioh_engine::mana::mana_cap_of(side));
+        side.mana.perm_mod += before - after;
+        assert!(after < jackioh_engine::mana::mana_cap_of(side), "a crystal can grow");
+    }
+
+    /// Turns started in `room_to_grow`: well under the cap.
+    const ROOM_TO_GROW: i32 = 3;
+
     fn to_my_next_turn(s: &mut Scenario) {
         s.state_mut().players[P2].auto_end_turn = Some(false);
         s.end_turn();
@@ -475,6 +489,7 @@ mod tests {
     #[test]
     fn r8566015_payday_loan_stops_the_crystals_so_max_mana_walks_down_a_step_a_turn() {
         let mut s = devil(false, 3);
+        room_to_grow(&mut s);
         assert_eq!(s.state().players[P1].mana.max, 8);
         to_my_next_turn(&mut s);
         assert_eq!(s.state().players[P1].mana.max, 7, "the upkeep, and no crystal at the turn's start");
@@ -514,6 +529,7 @@ mod tests {
             s.play(VANILLA, json!({ "zone": 2 }));
             assert!(!s.unit_at(P1, 2).radiant);
             let mut s = devil(false, 3);
+            room_to_grow(&mut s);
             to_my_next_turn(&mut s);
             assert_eq!(s.state().players[P1].mana.max, 8, "a crystal gained, one lost");
         });

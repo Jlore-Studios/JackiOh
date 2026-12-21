@@ -209,18 +209,32 @@ mod tests {
         lucky_on(s.state(), &rock)
     }
 
-    #[test]
-    fn the_rock_has_no_lucky_on_either_face() {
-        for radiant in [false, true] {
-            assert_eq!(rock_lucky(radiant), 0, "radiant {radiant}");
-        }
+    /// The Rock's own Lucky (none on its base face; its Radiant face prints some).
+    fn printed_rock_lucky(radiant: bool) -> i32 {
+        let def = crate::card_def(ROCK);
+        let face = if radiant { &def.radiant } else { &def.base };
+        face.keywords
+            .iter()
+            .find_map(|keyword| match keyword {
+                Keyword::Lucky { n } => Some(*n),
+                _ => None,
+            })
+            .unwrap_or(0)
     }
 
     #[test]
-    fn r767000_kept_before_balance_vg_ii_the_rock_has_lucky_1() {
+    fn the_rock_has_no_lucky_beyond_its_own_on_either_face() {
+        for radiant in [false, true] {
+            assert_eq!(rock_lucky(radiant), printed_rock_lucky(radiant), "radiant {radiant}");
+        }
+        assert_eq!(rock_lucky(false), 0);
+    }
+
+    #[test]
+    fn r767000_kept_before_balance_vg_ii_the_rock_has_lucky_1_more() {
         crate::under_kept(ID, script_before_balance_vg_ii(), || {
             for radiant in [false, true] {
-                assert_eq!(rock_lucky(radiant), 1, "radiant {radiant}");
+                assert_eq!(rock_lucky(radiant), printed_rock_lucky(radiant) + 1, "radiant {radiant}");
             }
         });
     }

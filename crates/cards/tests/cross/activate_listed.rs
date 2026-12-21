@@ -364,7 +364,8 @@ fn units(s: &Scenario, player: PlayerId) -> Vec<CardInstance> {
 const ENGINE_ACTIVATES: [&str; 2] = ["stinkyscape-t-dormant-starship", "stinkyscape-148"];
 
 /// Cards whose text names an Activate without printing one: S+ #43 Segment counters one (SPEC §8.12 row 43).
-const NAMES_AN_ACTIVATE: [&str; 1] = ["stinkyscapeplus-043"];
+// Issue #8566: SS+ #63 Overdrive Dome's "your Activates can be used 1 more time each turn".
+const NAMES_AN_ACTIVATE: [&str; 2] = ["stinkyscapeplus-043", "stinkyscapeplus-063"];
 
 /// The census: the cards covered here are exactly those whose text has an Activate and whose script declares
 /// one, among shipped sets (R1857000).
@@ -880,7 +881,9 @@ mod c_n78_mutate_spell {
         assert_eq!(s.hand(P1).len(), hand + 2);
         assert_eq!(s.card(&well).counters.plague.unwrap_or(0), 0);
         let id = s.card(MUTATE_SPELL).id.clone();
-        assert!(listed(&s, &id).is_empty(), "once per turn");
+        // Issue #8566's second Activate, placing a counter, stays listed.
+        let removes = listed(&s, &id).iter().filter(|action| ability_of(action).as_deref() == Some("mutate")).count();
+        assert_eq!(removes, 0, "once per turn");
         let mut s = mutate(false);
         activate_listed(&mut s, MUTATE_SPELL, at(enemy.clone()));
         s.expect_in_zone(&enemy, "exile");

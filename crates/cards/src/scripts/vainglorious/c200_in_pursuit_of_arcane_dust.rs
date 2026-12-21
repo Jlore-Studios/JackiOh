@@ -290,6 +290,9 @@ mod tests {
         assert!(!s.activations_of(ID).is_empty(), "the reward's Activate");
         let target = s.hand(P2)[0].id.clone();
         let held = s.hand(P2).len();
+        // The Coins the dusts made, over the turns the cap spread them across, fill p1's hand (R317 would burn
+        // the reward's): clear them first.
+        s.state_mut().players.p1.hand.retain(|card| card.def_id != COIN);
         let coins = |s: &Scenario| s.hand(P1).iter().filter(|card| card.def_id == COIN).count();
         let before = coins(&s);
         s.activate(ID, json!({}));

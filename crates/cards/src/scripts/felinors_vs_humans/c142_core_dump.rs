@@ -93,13 +93,26 @@ mod tests {
             .collect()
     }
 
-    /// R8566002: a Buff is a tuning (R386), so a Buffed copy carries one, on either face.
+    /// R8566002: each copy shuffled in is Buffed once (an `upgraded`, R386), on either face.
     #[test]
     fn r8566002_each_copy_is_buffed_once() {
         for radiant in [false, true] {
             let s = dumped(radiant);
-            for copy in nonempty(dumped_copies(&s), "the copies") {
-                assert!(copy.tuning.is_some(), "radiant {radiant}: Buffed");
+            let copies = nonempty(dumped_copies(&s), "the copies");
+            let upgraded: Vec<String> = s
+                .events()
+                .iter()
+                .filter_map(|event| match event {
+                    GameEvent::Upgraded { instance_id, .. } => Some(instance_id.clone()),
+                    _ => None,
+                })
+                .collect();
+            for copy in &copies {
+                assert_eq!(
+                    upgraded.iter().filter(|id| **id == copy.id).count(),
+                    1,
+                    "radiant {radiant}: Buffed once"
+                );
             }
         }
     }
@@ -108,9 +121,8 @@ mod tests {
     fn r767000_kept_before_balance_vg_ii_the_copies_are_not_buffed() {
         crate::under_kept(ID, script_before_balance_vg_ii(), || {
             let s = dumped(false);
-            for copy in nonempty(dumped_copies(&s), "the copies") {
-                assert!(copy.tuning.is_none());
-            }
+            nonempty(dumped_copies(&s), "the copies");
+            assert_eq!(s.count(GameEventType::Upgraded), 0);
         });
     }
 

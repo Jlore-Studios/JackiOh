@@ -256,10 +256,10 @@ mod tests {
     }
 
     #[test]
-    fn it_costs_2_on_both_faces() {
+    fn it_costs_1_on_both_faces() {
         for radiant in [false, true] {
             let s = holding(radiant, "heist-cost", &[]);
-            assert_eq!(effective_cost(s.state(), s.card(ID), Default::default()), 2, "radiant {radiant}");
+            assert_eq!(effective_cost(s.state(), s.card(ID), Default::default()), 1, "radiant {radiant}");
         }
     }
 
@@ -288,8 +288,13 @@ mod tests {
         subsystems::quest_memory_of(heist).and_then(|line| line.stage)
     }
 
+    /// An Acclaimed Unit to die; since issue #8566 its Cry asks a Choose One (R8566000), and embarking leaves
+    /// the standing Heist's stage alone.
     fn tylannt(s: &mut Scenario, lane: i32) {
-        s.play(TYLANNT, json!({ "zone": lane }));
+        s.play(
+            TYLANNT,
+            json!({ "zone": lane, "modes": [crate::scripts::stinkyscape::c006_tylannt::EMBARK] }),
+        );
     }
 
     /// R5382012: over the seeds every Jelly Bean comes.

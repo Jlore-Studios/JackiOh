@@ -1139,8 +1139,26 @@ const STINKYSCAPE: &[SpecRow] = &[
         st(12, 12),
         st(24, 24),
     ),
-    row("T-drone-core-xxx", "Drone Core XXX", c(0), T::Spell, &[G::DroneCore, G::Token], R::Token, NO_STATS, NO_STATS),
-    row("T-map-to-the-ancient-fleet", "Map to the Ancient Fleet", c(0), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
+    row(
+        "T-drone-core-xxx",
+        "Drone Core XXX",
+        c(0),
+        T::Spell,
+        &[G::DroneCore, G::Token],
+        R::Token,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row(
+        "T-map-to-the-ancient-fleet",
+        "Map to the Ancient Fleet",
+        c(0),
+        T::Spell,
+        &[G::Token],
+        R::Token,
+        NO_STATS,
+        NO_STATS,
+    ),
     row("T-reknite", "Reknite", c(0), T::Spell, &[G::Resource, G::Token], R::Token, NO_STATS, NO_STATS),
     row("T-korrelite", "Korrelite", c(0), T::Spell, &[G::Resource, G::Token], R::Token, NO_STATS, NO_STATS),
     row("T-gellium", "Gellium", c(0), T::Spell, &[G::Resource, G::Token], R::Token, NO_STATS, NO_STATS),
@@ -1508,16 +1526,7 @@ const STINKYSCAPE_PLUS: &[SpecRow] = &[
     row("122", "Quad", c(3), T::Unit, &[G::Mindustrial, G::AutomaDelta], R::Epic, st(3, 9), st(6, 18)),
     row("123", "Oct", c(4), T::Unit, &[G::Mindustrial, G::AutomaOmega], R::Legendary, st(4, 16), st(8, 32)),
     row("124", "Sei", c(3), T::Unit, &[G::Mindustrial, G::AutomaDelta], R::Epic, st(5, 12), st(10, 24)),
-    row(
-        "125",
-        "Omura",
-        c(4),
-        T::Unit,
-        &[G::Mindustrial, G::AutomaOmega],
-        R::Legendary,
-        st(4, 12),
-        st(8, 36),
-    ),
+    row("125", "Omura", c(4), T::Unit, &[G::Mindustrial, G::AutomaOmega], R::Legendary, st(4, 12), st(8, 36)),
     row("126", "Vela", c(3), T::Unit, &[G::Mindustrial, G::AutomaDelta], R::Epic, st(0, 10), st(0, 20)),
     row(
         "127",
@@ -2909,7 +2918,16 @@ const FELINORS_VS_HUMANS: &[SpecRow] = &[
         NO_STATS,
         NO_STATS,
     ),
-    row("127", "Plagiarized: Glitch Specter", c(1), T::Unit, &[G::Plagiarized], R::Common, st(4, 1), st(8, 2)),
+    row(
+        "127",
+        "Plagiarized: Glitch Specter",
+        c(1),
+        T::Unit,
+        &[G::Plagiarized],
+        R::Common,
+        st(4, 1),
+        st(8, 2),
+    ),
     row("128", "Plagiarized: Moore's Law", c(1), T::Spell, &[G::Plagiarized], R::Rare, NO_STATS, NO_STATS),
     row("129", "Plagiarized: Overflow Error", c(1), T::Trap, &[G::Plagiarized], R::Rare, NO_STATS, NO_STATS),
     row(
@@ -3199,7 +3217,16 @@ const FELINORS_VS_HUMANS: &[SpecRow] = &[
         st(8, 12),
     ),
     row("182", "Plagiarized: Takeoff", c(3), T::Spell, &[G::Plagiarized], R::Epic, NO_STATS, NO_STATS),
-    row("183", "Plagiarized: Zero Trust", c(2), T::FieldSpell, &[G::Plagiarized], R::Rare, NO_STATS, NO_STATS),
+    row(
+        "183",
+        "Plagiarized: Zero Trust",
+        c(2),
+        T::FieldSpell,
+        &[G::Plagiarized],
+        R::Rare,
+        NO_STATS,
+        NO_STATS,
+    ),
     row(
         "184",
         "Plagiarized: Assault Mainframe",
@@ -3468,13 +3495,31 @@ const VAINGLORIOUS: &[SpecRow] = &[
     row("54.1", "Harmony Note", c(1), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
     row("54.2", "Discord Note", c(1), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
     row("55", "Shatterglass", c(4), T::FieldSpell, &[G::Item, G::CrystalItem], R::Epic, NO_STATS, NO_STATS),
-    row("56", "Healing Flask", c(2), T::FieldSpell, &[G::Item, G::ConsumableItem], R::Rare, NO_STATS, NO_STATS),
+    row(
+        "56",
+        "Healing Flask",
+        c(2),
+        T::FieldSpell,
+        &[G::Item, G::ConsumableItem],
+        R::Rare,
+        NO_STATS,
+        NO_STATS,
+    ),
     row("57", "Eclipse Prism", c(2), T::FieldSpell, &[G::Item, G::CrystalItem], R::Rare, NO_STATS, NO_STATS),
     row("58", "Heavy Prism", c(3), T::FieldSpell, &[G::Item, G::CrystalItem], R::Rare, NO_STATS, NO_STATS),
     row("59", "Frostburn", c(3), T::FieldSpell, &[G::Item, G::CrystalItem], R::Rare, NO_STATS, NO_STATS),
     row("60", "Broken Myth", c(4), T::FieldSpell, &[G::Item, G::CrystalItem], R::Epic, NO_STATS, NO_STATS),
     row("61", "Churnwalker", c(4), T::Unit, &[], R::Legendary, st(2, 12), st(4, 24)),
-    row("62", "Alternating Current", c(2), T::FieldSpell, &[G::Item, G::CrystalItem], R::Rare, NO_STATS, NO_STATS),
+    row(
+        "62",
+        "Alternating Current",
+        c(2),
+        T::FieldSpell,
+        &[G::Item, G::CrystalItem],
+        R::Rare,
+        NO_STATS,
+        NO_STATS,
+    ),
     row("62.1", "Second Jolt", X, T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
     row("63", "Kestrel", c(2), T::Unit, &[], R::Epic, st(5, 2), st(10, 4)),
     row("64", "Void Battery", c(2), T::FieldSpell, &[G::Item, G::CrystalItem], R::Rare, NO_STATS, NO_STATS),
@@ -4598,7 +4643,8 @@ mod r1857000_every_stinkyscape_entry_equals_its_fixture_row_while_the_set_is_bui
         };
         let indices =
             |from: usize, to: usize| -> Vec<String> { (from..=to).map(|n| n.to_string()).collect() };
-        assert_eq!(carrying(Tag::DroneCore), indices(27, 36));
+        // R8566018: and the hidden T-Drone Core XXX since issue #8566.
+        assert_eq!(carrying(Tag::DroneCore), [indices(27, 36), vec!["T-drone-core-xxx".to_string()]].concat());
         assert_eq!(carrying(Tag::Weapon), [indices(50, 61), indices(140, 143)].concat());
         assert_eq!(carrying(Tag::WarDoctrine), ["137.1", "137.2", "137.3", "137.4"]);
         // R7619000: since issue #7619 no card carries the Swarm tag.

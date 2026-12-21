@@ -3173,6 +3173,13 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         crate::scripts::vainglorious::c081_1_mimicked_frost_lich::script_before_balance_vg_ii,
     ),
     (
+        // R767000: v0.9.0 and v0.9.0b printed no `minAttack` (it reads 5 by default), so they get an entry of
+        // their own, the same script.
+        crate::scripts::vainglorious::c081_3_mimicked_shadowreaper::ID,
+        "v0.9.0b",
+        crate::scripts::vainglorious::c081_3_mimicked_shadowreaper::script_before_balance_vg_ii,
+    ),
+    (
         crate::scripts::vainglorious::c081_3_mimicked_shadowreaper::ID,
         "fragment:vainglorious-balance-changes-ii",
         crate::scripts::vainglorious::c081_3_mimicked_shadowreaper::script_before_balance_vg_ii,

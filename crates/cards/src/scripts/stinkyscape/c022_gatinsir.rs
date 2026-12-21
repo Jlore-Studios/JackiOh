@@ -109,8 +109,12 @@ mod tests {
 
     /// The Weapons each Phalanx and each Halo Discovers (their `weapons`).
     const PHALANX_PICKS: usize = 2;
+    /// A Halo's one Discover, its pick fused in twice (R4285003).
+    const HALO_PICKS: usize = 1;
     /// A Phalanx and two Halos.
     const CRIERS: usize = 3;
+    /// Their Discovers: the Phalanx's two and a Halo's one each.
+    const DISCOVERS: usize = PHALANX_PICKS + 2 * HALO_PICKS;
     const CHANCE: i32 = 30;
 
     fn trapped(seed: &str, radiant: bool, p2_field: Value) -> Scenario {
@@ -244,7 +248,7 @@ mod tests {
                 defs_in(&s, Row::Units),
                 vec![(PHALANX.to_string(), false), (HALO.to_string(), false), (HALO.to_string(), false)]
             );
-            assert_eq!(discovers_answered(&s), CRIERS * PHALANX_PICKS);
+            assert_eq!(discovers_answered(&s), DISCOVERS);
             s.expect_in_zone(ID, "graveyard");
             // R1875002: the attack goes on; the two base Disruptors arrive Dormant, their +2 off (R6510002).
             s.expect_health(P2, HERO_HEALTH - 4);
@@ -256,7 +260,7 @@ mod tests {
             roll_next(&mut s, CHANCE, true);
             let attacker = s.unit_at(P1, 1);
             s.attack(&attacker, "hero");
-            assert_eq!(discovers_answered(&s), CRIERS * PHALANX_PICKS);
+            assert_eq!(discovers_answered(&s), DISCOVERS);
             // Each took two Weapons (R1862002), then the combat went on.
             assert_eq!(picks_per_phalanx(&s), [PHALANX_PICKS; CRIERS]);
             // The two base Disruptors arrive Dormant, their +2 off (R6510002).
@@ -273,7 +277,7 @@ mod tests {
                 let attacker = s.unit_at(P1, 1);
                 s.attack(&attacker, "hero");
                 assert_eq!(s.state().active, P1, "still p1's turn");
-                assert_eq!(discovers_answered(&s), CRIERS * PHALANX_PICKS);
+                assert_eq!(discovers_answered(&s), DISCOVERS);
                 assert_eq!(picks_per_phalanx(&s), [PHALANX_PICKS; CRIERS]);
                 phalanx_fusions(&s)
             };
@@ -357,7 +361,7 @@ mod tests {
                 summoned_defs(&s),
                 [WARP_DISRUPTOR, WARP_DISRUPTOR, WARP_DISRUPTOR, PHALANX, PHALANX, HALO].map(String::from)
             );
-            assert_eq!(discovers_answered(&s), CRIERS * PHALANX_PICKS);
+            assert_eq!(discovers_answered(&s), 2 * PHALANX_PICKS + HALO_PICKS);
         }
     }
 
@@ -379,7 +383,7 @@ mod tests {
                 defs_in(&s, Row::Units),
                 vec![(PHALANX.to_string(), true), (HALO.to_string(), true), (HALO.to_string(), true)]
             );
-            assert_eq!(discovers_answered(&s), CRIERS * PHALANX_PICKS);
+            assert_eq!(discovers_answered(&s), DISCOVERS);
             assert_eq!(picks_per_phalanx(&s), [PHALANX_PICKS; CRIERS]);
         }
 

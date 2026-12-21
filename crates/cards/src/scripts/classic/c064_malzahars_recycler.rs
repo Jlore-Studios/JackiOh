@@ -362,7 +362,12 @@ mod tests {
             #[test]
             fn c_8_pickle_played_against_you_the_random_discard_is_yours_and_draws_2_behind_the_questions() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [MENACE, FILLER], "backrow": [RECYCLER], "library": [VANILLA, VANILLA, VANILLA, VANILLA] },
+                    "p1": {
+                        "hand": [MENACE, FILLER],
+                        "backrow": [RECYCLER],
+                        // Two exiles of 3 (R8566000's Pickle) leave 2 to draw.
+                        "library": [VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA],
+                    },
                     "p2": { "hand": [PICKLE, FILLER], "library": [VANILLA, VANILLA] },
                     "active": "p2",
                 }));

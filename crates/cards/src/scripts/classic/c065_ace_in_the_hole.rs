@@ -228,6 +228,27 @@ mod tests {
                 );
             }
 
+            /// R8566005: the base face recruits 1, Buffs it, then Tributes itself to the graveyard.
+            #[test]
+            fn r8566005_base_heads_buffs_the_recruit_and_tributes_itself() {
+                crate::register_all();
+                let mut s = with_coin(Coin::Heads, json!({}));
+                let ace = s.card(ACE).clone();
+                s.end_turn();
+                assert_eq!(s.count(GameEventType::TrapFired), 1);
+                assert_eq!(units(&s), lanes([Some(VANILLA), None, None, None, None]));
+                assert_eq!(s.count(GameEventType::Upgraded), 1);
+                s.expect_in_zone(&ace, "graveyard");
+            }
+
+            /// R8566005: both faces are Field Traps.
+            #[test]
+            fn r8566005_it_is_a_field_trap() {
+                crate::register_all();
+                let def = jackioh_engine::catalog::def_of(None, ACE);
+                assert_eq!(def.type_, CardType::FieldTrap);
+            }
+
             /// R1438, R1440: set from the hand with Lucky 1 given, it flips twice and keeps heads.
             #[test]
             fn r1438_r1440_given_lucky_1_tails_then_heads_fires_it() {
@@ -575,8 +596,9 @@ mod tests {
         mod radiant {
             use super::*;
 
+            /// R8566005: a Field Trap, it fires, recruits 3 and stays to flip again.
             #[test]
-            fn heads_it_fires_and_recruits_3() {
+            fn r8566005_heads_it_fires_recruits_3_and_stays() {
                 crate::register_all();
                 let mut s = with_coin(Coin::Heads, json!({ "radiant": true }));
                 s.end_turn();
@@ -585,7 +607,21 @@ mod tests {
                     units(&s),
                     lanes([Some(VANILLA), Some(GARY), Some(VANILLA), None, None])
                 );
-                s.expect_in_zone(ACE, "graveyard");
+                assert_eq!(s.count(GameEventType::Upgraded), 3);
+                s.expect_in_zone(ACE, "field");
+            }
+
+            /// R767000: the kept script's heads recruits unbuffed (its Trap type is the catalog's, folded by version).
+            #[test]
+            fn r8566005_the_kept_script_recruits_unbuffed() {
+                crate::register_all();
+                crate::under_kept(ACE, super::super::super::script_before_balance_vg_ii(), || {
+                    let mut s = with_coin(Coin::Heads, json!({ "radiant": true }));
+                    s.end_turn();
+                    assert_eq!(s.count(GameEventType::TrapFired), 1);
+                    assert_eq!(s.count(GameEventType::Upgraded), 0);
+                    assert_eq!(units(&s), lanes([Some(VANILLA), Some(GARY), Some(VANILLA), None, None]));
+                });
             }
 
             #[test]
@@ -661,14 +697,9 @@ mod tests {
                 assert_eq!(frozen.state, live.state);
                 assert_eq!(frozen.events, live.events);
                 assert_eq!(live.state.rng_cursor, s.state().rng_cursor + 1);
-                assert_eq!(
-                    live.events
-                        .iter()
-                        .map(js)
-                        .filter(|event| event["type"] == "summoned")
-                        .count(),
-                    1
-                );
+                let summoned: Vec<Value> =
+                    live.events.iter().map(js).filter(|event| event["type"] == "summoned").collect();
+                assert_eq!(summoned.len(), 1, "{summoned:?}");
                 assert!(
                     !live
                         .events

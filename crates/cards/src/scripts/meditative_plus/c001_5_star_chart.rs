@@ -217,11 +217,15 @@ mod tests {
             let mut s = charting("star-chart-dealt", false, None);
             s.play(ID, json!({}));
             let map = s.state().players.p1.starscape.clone().expect("the first travel charts a map");
-            let dealt: Vec<(StarscapeReward, usize)> = jackioh_engine::config::STARSCAPE_DEALT_NODES
-                .iter()
-                .map(|&(reward, copies)| (reward, copies as usize))
-                .collect();
-            assert_eq!(counts(&map.nodes), dealt, "{:?}", map.nodes);
+            // Each dealt copy is there, unless it rolled the rare Ancient Fleet in its place.
+            let fleets = map.nodes.iter().filter(|node| **node == StarscapeReward::AncientFleet).count();
+            let mut missing = 0;
+            for ((reward, held), &(_, copies)) in counts(&map.nodes).into_iter().zip(jackioh_engine::config::STARSCAPE_DEALT_NODES) {
+                let copies = copies as usize;
+                assert!(held <= copies, "{reward:?} in {:?}", map.nodes);
+                missing += copies - held;
+            }
+            assert_eq!(missing, fleets, "{:?}", map.nodes);
             assert_eq!(map.nodes.last(), Some(&StarscapeReward::Edge));
         }
 
