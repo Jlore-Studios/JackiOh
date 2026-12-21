@@ -2,10 +2,12 @@
 // slides from where it was to where it now sits, on board.css's `translate` transition (an overshoot at
 // full card motion), instead of jumping. FLIP: read each slot's layout place after a render that changes the hand, set the
 // slot back at its old place with no transition, force a layout, and let go. View state only (CLAUDE.md rule 7).
+// #8546: a transition moves only on a frame the browser draws, so a timer ends each spring that is still in flight past its
+// own end: with no frame drawn (CI's headless Chrome), a card stayed at its old place, past a phone's edge after a resize.
 
 import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 
-import { HAND_SPRING_MIN_PX } from "./config.ts";
+import { HAND_SPRING_GRACE_MS, HAND_SPRING_MIN_PX } from "./config.ts";
 
 /**
  * `before − after` for each key in both maps whose move is at least `minPx` either way: how far back from
@@ -39,6 +41,9 @@ const KEY_JOIN = "\u0000";
 export function useHandSpring(root: RefObject<HTMLElement | null>, keys: readonly string[]): void {
   const places = useRef<Map<string, number>>(new Map());
   const placed = useRef<string | null>(null);
+  // #8546: the timers that end the springs in flight. A change of the hand leaves them be, so a card still springing
+  // when the next change comes is ended on time too; they go with the hand.
+  const timers = useRef<Set<number>>(new Set());
   const joined = keys.join(KEY_JOIN);
 
   useLayoutEffect(() => {
@@ -66,7 +71,16 @@ export function useHandSpring(root: RefObject<HTMLElement | null>, keys: readonl
       slot.style.transition = "";
       slot.style.translate = "";
     }
+    endOnTime(sprung, timers.current);
   }, [root, joined]);
+
+  useEffect(() => {
+    const pending = timers.current;
+    return () => {
+      for (const timer of pending) window.clearTimeout(timer);
+      pending.clear();
+    };
+  }, []);
 
   // #8397: a resize moves the slots with no change of keys: forget the stale places, so the next change springs nothing.
   // (A ResizeObserver re-reading them forced a layout on every change of the hand's width.)
@@ -79,6 +93,33 @@ export function useHandSpring(root: RefObject<HTMLElement | null>, keys: readonl
       window.removeEventListener("resize", forget);
     };
   }, []);
+}
+
+/**
+ * #8546: ends each spring of `slots` (its `translate` transition) that is still in flight `HAND_SPRING_GRACE_MS` past the
+ * latest one's end, on a timer, which runs whether or not the browser draws a frame. Listing a slot's animations brings
+ * its style up to date, which starts the transition the let-go above set off; jsdom lists none, and a still motion
+ * setting (`--anim-scale` 0) starts none, so neither sets a timer.
+ */
+function endOnTime(slots: readonly HTMLElement[], timers: Set<number>): void {
+  const springs = slots.flatMap(springsOf);
+  if (springs.length === 0) return;
+  const lastEnd = Math.max(...springs.map((spring) => Number(spring.effect?.getComputedTiming().endTime ?? 0)));
+  const timer = window.setTimeout(() => {
+    timers.delete(timer);
+    for (const spring of springs) {
+      if (spring.playState === "running") spring.finish();
+    }
+  }, lastEnd + HAND_SPRING_GRACE_MS);
+  timers.add(timer);
+}
+
+/** The `translate` transitions running on `slot`: its spring, or none where the browser cannot list animations (jsdom). */
+function springsOf(slot: HTMLElement): Animation[] {
+  if (typeof slot.getAnimations !== "function") return [];
+  return slot
+    .getAnimations()
+    .filter((animation) => "transitionProperty" in animation && animation.transitionProperty === "translate");
 }
 
 /** The keys `joined` was joined from. */
