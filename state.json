@@ -45457,7 +45457,7 @@
     "8567": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "medium",
+      "audit_tier": "",
       "ci_early": true,
       "ci_fixed_head": "ea110495f7f13aa53884901ae605a6d753aaeca8",
       "ci_fixes": 1,
@@ -45468,19 +45468,12 @@
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-21T08:51:55Z",
+      "feedback_since": "2026-12-21T09:47:36Z",
       "forced": false,
       "interruptions": 0,
       "issue": 8557,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "For a unit with an Activate control and no keyword mark, the cost chip is never folded. On a DEF card, or any short band, it pushes the control down over the turned card's attack and name, which the stack's `max-height` exists to prevent.",
-          "evidence": "The measure effect only sets `price:false` when `fit.room < chips.length`, which is false when `chips.length === 0`, so the chip stays even while `overflows()` is true. The chip is the first flex item, so it moves the control down by about 12px plus the gap. The DEF `max-height` in board.css (`(100cqh - card-w*def-scale)/2 - inset`) is the band above the turned card. The control already hangs over the attack gem on the shortest phone only (#3268), and the Cypress `mayHang` allowance covers only the control and the \"+n\". The jsdom test \"a unit with an Activate control but no mark keeps its cost chip\" asserts the chip stays at `stubLayout(\"3.7px\")`, so it encodes the overflow. No Cypress case has a control-only unit: every `badged()` lane has keywords. The issue requires the stack to overlap nothing new, and #3257 says it never covers the name, attack or health. Fix: let the chip drop when it overflows and no \"+n\" carries it (the cost then reads through the sheet, as before this change), or find a fit that never pushes the control down. Add a DEF control-only layout case, in Cypress with a real layout or in jsdom, that asserts the control's bottom does not move past its pre-change position.",
-          "severity": "blocking",
-          "where": "apps/web/src/game/FieldBadges.tsx:123-128"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-8",
@@ -45489,7 +45482,7 @@
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
-      "round_tier": "medium",
+      "round_tier": "",
       "run_id": "50773479658",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -45509,11 +45502,11 @@
         "provider": "claude-8",
         "run": "50764043724"
       },
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-21T09:47:36Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 3,
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [],
         "builder": "claude",
