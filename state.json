@@ -49794,9 +49794,11 @@
         "by": "`claude` (strong)",
         "sha": "4ea57c205604fd0eadfcf7d54240cfbda545e6cd"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-21T13:55:25Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-21T14:37:17Z",
         "family": "claude",
@@ -49806,6 +49808,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"git diff 2e2ff778b13af66548d84fc451a1851626663f4f...HEAD -- apps/admin; cat .bot-notes.md 2>/dev/null | head -30\"}\n- Bash: {\"command\": \"cargo jackioh comments check 2>&1 | tail -5; git stash list | head -0; grep -rn \\\"comments\\\" crates/tools/README.md | head\"}\n- Bash: {\"command\": \"cd apps/admin/worker && python3 - <<'E'\\nimport re\\ndef sub(f,pairs):\\n s=open(f).read()\\n for a,b in pairs:\\n assert a in s,(f,a); s=s.replace(a,b)\\n open(f,'w').write(s)\\nsub('traffic.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8665 && sleep 60; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8665/*/tasks/b8kooq9kg.output | tail -5\"}\n- Bash: {\"command\": \"timeout 580 cargo jackioh comments check 2>&1 | tail -5\", \"timeout\": 600000}\n- Bash: {\"command\": \"pnpm exec vitest run --project admin apps/admin/worker 2>&1 | tail -8; pnpm --dir apps/admin typecheck 2>&1 | tail -3; pnpm exec eslint apps/admin 2>&1 | tail -3\", \"timeout\": 400000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the admin Worker's traffic answer no longer waits on its own cache write\"} --> ## What changed The admin Worker's Traffic route no longer waits on its own cache write. - **`apps/admin/worker/index.ts`**: `fetch(request, env, ctx)` now passes the executi\u2026"
       },
+      "interruptions": 0,
       "issue": 8665,
       "kind": "review",
       "live": "reviewing",
