@@ -46966,6 +46966,13 @@
     },
     "8617": {
       "action": "build",
+      "archived": {
+        "at": "2026-12-21T11:23:39Z",
+        "branch": "",
+        "head": "",
+        "pr": null,
+        "why": "None of the twelve cards times out on main any more, so there is no slow step left to charge and this pull request has no diff. The twelve bans come off only through a sweep of record. To get the cards back before the next AI promotion, start the sweep workflow by hand: Actions \u2192 `.github/workflows/sweep.yml` \u2192 Run workflow on `main`, with the `ids` input set to `felinorsvshumans-193 stinkyscapeplus-123 stinkyscapeplusplus-006 stinkyscapeplusplus-009 vainglorious-036 vainglorious-039 vainglorious-080 vainglorious-083 vainglorious-104 vainglorious-123 vainglorious-138 vainglorious-198`. Its record pull request will update `SHADOW_BAN` by `sweep --write`. Otherwise close this issue and let the next sweep of record clear them."
+      },
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-21T11:23:28Z",
@@ -46974,8 +46981,6 @@
         "tier": "strong",
         "why": "Rule 2 (The AI: its decisions or its search) holds: the change charges search steps in crates/ai/src/simulate.rs, evaluate.rs and config.rs, measured by re-sweeping on HEAD"
       },
-      "failures": 0,
-      "forced": false,
       "handoff": {
         "at": "2026-12-21T08:57:02Z",
         "family": "muse",
@@ -46986,23 +46991,17 @@
         "trail": "- <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (The AI: its decisions or its search) decides it: the issue charges slow AI probes across crates/ai/src/config.rs, evaluate.rs, search.rs and simulate.rs.\"} -->\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8617 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8617/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "interruptions": 0,
-      "kind": "build",
       "live": "building",
-      "owner": "claude-4",
-      "owner_since": "2026-12-21T09:05:31Z",
-      "owner_why": "handed off from `muse-3`: its owner `muse-3` has no strong seat, which it needs",
-      "pending_request": false,
+      "owner": "",
       "planned_at": "2026-12-21T11:23:30Z",
       "planned_by": "`claude-4` (claude, `opus`, strong)",
       "planned_by_id": "claude-4",
       "planned_tier": "strong",
       "provider": "claude-4",
-      "queued_at": "2026-12-21T08:50:39Z",
-      "requested_by": "jgoetzmann-bot",
+      "question": "None of the twelve cards times out on main any more, so there is no slow step left to charge and this pull request has no diff. The twelve bans come off only through a sweep of record. To get the cards back before the next AI promotion, start the sweep workflow by hand: Actions \u2192 `.github/workflows/sweep.yml` \u2192 Run workflow on `main`, with the `ids` input set to `felinorsvshumans-193 stinkyscapeplus-123 stinkyscapeplusplus-006 stinkyscapeplusplus-009 vainglorious-036 vainglorious-039 vainglorious-080 vainglorious-083 vainglorious-104 vainglorious-123 vainglorious-138 vainglorious-198`. Its record pull request will update `SHADOW_BAN` by `sweep --write`. Otherwise close this issue and let the next sweep of record clear them.",
       "run_id": "50766219612",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-21T09:05:31Z",
-      "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
     },
