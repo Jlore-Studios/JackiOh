@@ -17,7 +17,7 @@ import (
 // one: GitHub's search reads comments, and a question's lead is in every one since the first (#2986). Each
 // runs for issues and for pull requests (the search API asks for one of them).
 var Searches = []string{`"need a decision before" in:comments`, `"needs a decision before" in:comments`,
-	`"(option" in:title`}
+	`"Decided by the judge" in:comments`, `"(option" in:title`}
 
 // SearchLimit is the most threads one search reads (GitHub's search answers at most 1,000).
 var SearchLimit = 1000

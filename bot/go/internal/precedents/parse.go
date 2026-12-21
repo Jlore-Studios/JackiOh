@@ -219,6 +219,12 @@ func Outcome(d *Decision, comments []Comment, at int, bots []Bot) {
 	replies := map[string]*Comment{} // each person's first plain reply
 	judged := false
 	d.Outcome = Open
+	if asked := comments[at]; strings.Contains(asked.Body, JudgedMark) {
+		// The judge answered it in the question's own comment (#8630): a person's reply after it overrules it.
+		judged = true
+		d.Outcome, d.By, d.At = Judged, "judge", asked.At
+		d.Option = judgedOption(asked.Body, len(d.Options))
+	}
 	for i := at + 1; i < len(comments); i++ {
 		c := comments[i]
 		if isBot(c) {

@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/prompts"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/py"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/verdicts"
@@ -231,4 +232,16 @@ func CitedOf(v *Verdict, picked []Scored) []*Decision {
 		out = append(out, picked[n-1].Decision)
 	}
 	return out
+}
+
+// Values are `prompts/decide.md`'s placeholders for question `q`, its picked precedents and the rulings it
+// cites ("" for none).
+func Values(repo string, q *Question, picked []Scored, rulings string) *pyjson.Object {
+	if py.Strip(rulings) == "" {
+		rulings = "(none)"
+	}
+	return pyjson.New("repo", repo, "why_chars", WhyAsk,
+		"question", prompts.Data(q.Brief(), "The question the run stopped on"),
+		"rulings", prompts.Data(rulings, "The rulings it cites"),
+		"precedents", prompts.Data(PrecedentsText(picked), "The nearest past questions and how each ended"))
 }
