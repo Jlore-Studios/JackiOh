@@ -5048,3 +5048,15 @@ ended_at,run_id,subscription,models,kind,item,difficulty,outcome,stop_reason,mod
 2026-12-21T01:04:09Z,50698073353,muse-2,muse-spark-1.3-contributor,build,8494,medium,built,,21.2,0,0,0,,0,11,0,3,619,claude-3,none,other,1,,,
 2026-12-21T01:12:22Z,50705353492,claude-7,opus,review,8530,hard,reviewed,,3.1,34,17075,1716314,1.4895,47,52,,,,,none,,1,,,
 2026-12-21T01:12:30Z,50696974017,claude-3,sonnet+opus,build,8514,medium,built,,39.3,94,23294,4125950,1.0877,38,46,,,314.9,claude-3,fresh,,1,,,
+2026-12-21T01:18:53Z,50704249820,muse-1,muse-spark-1.3-contributor,review,8540,medium,approved,,17.6,0,0,0,,28,28,9,9,1.6,,none,,1,,,
+2026-12-21T01:21:01Z,50700689232,muse-3,muse-spark-1.3-contributor,build,8537,medium,built,,20.8,0,0,0,,12,23,4,7,3.4,,none,other,2,,,
+2026-12-21T01:22:29Z,50706043315,muse-2,muse-spark-1.3-contributor,review,8544,medium,approved,,5.9,0,0,0,,29,29,9,9,2.7,,none,,1,,,
+2026-12-21T01:27:01Z,50706759652,claude-3,opus,plan,8545,hard,planned,,4,50,21807,1696010,1.4382,51,55,,,4.7,,fresh,,1,,,
+2026-12-21T01:30:24Z,50705922487,claude-1,sonnet+opus,review,8543,medium,approved,,16.2,28,7427,795583,0.7431,18,24,,,2.8,,none,,1,,,
+2026-12-21T01:34:23Z,50700604941,muse-4,muse-spark-1.3-contributor,build,8536,medium,built,,23.2,0,0,0,,11,23,3,7,2.8,,none,,2,,,
+2026-12-21T01:39:45Z,50708639726,claude-1,opus+sonnet,review,8540,medium,reviewed,,1.5,28,10333,882650,0.4837,26,28,,,14,muse-1,none,,1,,,
+2026-12-21T01:45:21Z,50707957143,muse-2,muse-spark-1.3-contributor,suggest,,,suggested,,12.8,0,0,0,,32,37,10,12,,,none,,2,1,0,4
+2026-12-21T01:42:27Z,50707416697,muse-3,muse-spark-1.3-contributor,review,8548,medium,approved,,14.6,0,0,0,,32,36,10,12,1.7,,none,,1,,,
+2026-12-21T01:45:30Z,50689287404,claude-3,opus,build,8517,hard,built,,150,0,0,0,,9,48,,,227.7,claude-3,fresh,,1,,,
+2026-12-21T01:47:19Z,50709445414,claude-1,opus+sonnet,review,8544,medium,reviewed,,1.5,20,10198,468589,0.3325,30,31,,,16.5,muse-2,none,,1,,,
+2026-12-21T01:49:12Z,50707815179,muse-1,muse-spark-1.3-contributor,suggest,,,suggested,,18,0,0,0,,32,37,10,12,,,none,,2,1,0,4
