@@ -424,10 +424,17 @@ describe("scripts/ci-scope.sh", () => {
     // The seed test counts the shipped sets' tags (#2204).
     ["crates/cards/catalog.json", [false, true, false]],
     ["crates/engine/src/wire/catalog_types.rs", [false, true, false]],
+    // The store's SQL outside src/db/ (#8554).
+    ["crates/server/src/bot_api/store.rs", [false, true, false]],
+    ["crates/server/src/bot_api/arena_store.rs", [false, true, false]],
+    ["crates/server/src/admin/daily.rs", [false, true, false]],
+    ["crates/server/src/runs.rs", [false, true, false]],
+    ["crates/server/src/cli/seed_accounts.rs", [false, true, false]],
     ["crates/server/src/env.rs", [false, false, true]],
     ["crates/server/src/main.rs", [false, false, true]],
     ["crates/server/src/app.rs", [false, false, true]],
-    ["crates/server/src/cli/seed_catalog.rs", [false, false, true]],
+    // The catalog's seeding, which tests/store/seed_catalog.rs runs on Postgres (#8554).
+    ["crates/server/src/cli/seed_catalog.rs", [false, true, true]],
     ["crates/server/src/api/catalog.rs", [false, false, true]],
     ["crates/server/Dockerfile", [false, false, true]],
     // The rehearsal builds and runs the image as wrangler.jsonc says.
@@ -1019,6 +1026,20 @@ describe("scripts/ci-scope.sh", () => {
     expect(tools({ "apps/web/src/x.ts": "console.log(password);\n" })).toBe(false);
     expect(tools({ "crates/server/tests/x.rs": "let password = 1;\n" })).toBe(false);
     expect(tools({ "crates/server/src/x.rs": "pub const X: u32 = 1;\n" })).toBe(false);
+  });
+
+  it("runs the tools group when a diff adds a line under crates/server/src that runs SQL, which acceptance.rs holds to db_store (#8554)", () => {
+    const tools = (contents: Record<string, string>): boolean => {
+      const { base, head } = changeFiles(contents);
+      return lines(base, head).rust_tools_wasm;
+    };
+    expect(tools({ "crates/server/src/x.rs": 'sqlx::query("delete from t")\n' })).toBe(true);
+    expect(tools({ "crates/server/src/x.rs": "let n = sqlx::query_scalar::<_, i64>(SQL);\n" })).toBe(true);
+    expect(tools({ "crates/server/src/x.rs": "sqlx::raw_sql(SQL)\n" })).toBe(true);
+    expect(tools({ "crates/server/src/x.rs": "use sqlx::Executor;\n" })).toBe(true);
+    expect(tools({ "crates/server/src/x.rs": "    use sqlx::{\n" })).toBe(true);
+    expect(tools({ "crates/server/tests/x.rs": 'sqlx::query("delete from t")\n' })).toBe(false);
+    expect(tools({ "crates/server/src/x.rs": "let pool = sqlx::postgres::PgPoolOptions::new();\n" })).toBe(false);
   });
 
   it("#7244 runs the tools group when a diff adds a line naming an invariant range, which its scan reads", () => {
