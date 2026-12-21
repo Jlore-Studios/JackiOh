@@ -76178,13 +76178,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-25T02:04:31Z",
-        "number": 4830,
-        "title": "Patch: the perf budgets hold a Duos seat's view size, as they hold a 1v1 seat's",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-25T02:04:29Z",
         "number": 4829,
         "title": "Patch: the C module's tests preview a set that has not shipped, pinning the accept and refusal paths",
@@ -77576,16 +77569,18 @@
         "title": "Patch: practice offers a Beginner opponent below Easy, one that starts behind",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-21T15:21:58Z",
+        "number": 8675,
+        "reason": "Branches already run both checks through branch_state_findings at invariants.rs:1083-1092, which extends state_check_findings at invariants.rs:919-920, called by both the 1v1 runner at invariants.rs:4499 and the Duos runner at invariants.rs:4657",
+        "title": "Patch: the fuzz holds I14 branches to the hole and void standing checks",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
       {
-        "at": "2026-11-25T02:04:31Z",
-        "number": 4830,
-        "title": "Patch: the perf budgets hold a Duos seat's view size, as they hold a 1v1 seat's",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-25T02:04:29Z",
         "number": 4829,
         "title": "Patch: the C module's tests preview a set that has not shipped, pinning the accept and refusal paths",
@@ -78778,6 +78773,13 @@
         "number": 1990,
         "title": "Patch: practice offers a Beginner opponent below Easy, one that starts behind",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-21T15:21:58Z",
+        "number": 8675,
+        "reason": "Branches already run both checks through branch_state_findings at invariants.rs:1083-1092, which extends state_check_findings at invariants.rs:919-920, called by both the 1v1 runner at invariants.rs:4499 and the Duos runner at invariants.rs:4657",
+        "title": "Patch: the fuzz holds I14 branches to the hole and void standing checks",
+        "why": "rejected by the judge"
       }
     ],
     "idle_since": null,
