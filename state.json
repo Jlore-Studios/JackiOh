@@ -76170,7 +76170,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8676": {
+        "at": "2026-12-21T15:23:27Z",
+        "why": "The gap is real on main since no PerfKind or record flag takes the endings channel in perf.rs:368 while fuzz deals it to a quarter of seeds in fuzz.rs:1303, so keep the plan to two pinned records."
+      }
+    },
     "auto_approved": [
       "2026-12-21T00:21:21Z",
       "2026-12-21T00:21:21Z",
