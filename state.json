@@ -48046,6 +48046,8 @@
       }
     },
     "8636": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-21T09:32:49Z",
@@ -48059,8 +48061,11 @@
         "trail": "- Rust formatting is clean. Still waiting on the web suite; I'll continue once its result arrives.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the hand hint row reuses its card's face instead of crossing for a second one\"} -->\n- This patch removes the hint row's second face-model crossing: `Card` now feeds the face it already computed into `HandHints`, so a full hand performs one live-face crossing per hinted card with identical pips.\n- What changed:\n- - [`HandHints.tsx`](apps/web/src/game/HandHints.tsx) accepts `Card`'s model as an optional `face` prop and renders the pips straight from it. With no face it crosses on its own exactly as before (`LiveHandHints`), so today's bare-row renders keep working.\n- - [`Card.tsx`](apps/web/src/game/Card.tsx) takes the row's inputs (`hintView`, `hints`) instead of a prebuilt `hintRow` element and renders `<HandHints \u2026 face={face}>` itself with its already-computed model. `sameCardProps` compares the new inputs by value (`sameData`); the old element-identity hel\u2026\n- - [`Hand.tsx`](apps/web/src/game/Hand.tsx) passes `hintView`/`hints` to `Card` rather than a `<HandHints>` element, under the same condition as before (viewer's own hand with a view).\n- - [`handHints.ts`](apps/web/src/game/handHints.ts) header now states the contract: production hints read `Card`'s model; bare rows read an identically computed face. No pip, testid, label, CSS, or `hintsFor` signature changes, and no spec or ruling change (SPEC \u00a710.8; the flags the hints read are R\u2026\n- How I tested it: `HandHints.test.tsx` passes 25/25, including the two new `#8624` tests \u2014 a full-hand crossing count (wasm `face` mocked with the real implementation behind it, exactly one `live` call per `instanceId`, then zero new calls after a rerender with a fresh `animating` map) and a face-re\u2026\n- Decisions the issue left open:\n- - Passed the drawn `face` (with the type spread) rather than the pre-spread `model`; for hand cards they are the same object, and \"the card's face\" is what the card draws. Rejected the inspect `sheetFace`, which carries display-only sickness wording hints never read.\n- - Compared `hintView`/`hints` by value in `sameCardProps` instead of by identity. Rejected identity comparison because test callers pass inline hint lists, which would redraw every hand card on every parent render and fail the zero-new-crossings assertion.\n- Reviewers should look twice at: whether value-comparing `hints` (whose entries hold `applies` closures) is the right memo trade-off versus interning the list in `Hand`; and that `LiveHandHints` keeps hooks unconditional so the optional-face branch never violates the rules of hooks.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8624 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8624/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 8624,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-21T10:20:52Z",
         "from_run": "50770931627",
         "gates": [
           {
@@ -48185,7 +48190,14 @@
         "source": "build",
         "until": "2026-12-21T10:49:03Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-21T10:19:03Z",
+      "run_id": "pending:3253b27b-1797848422",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-21T10:20:52Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -48199,9 +48211,9 @@
   },
   "labels_synced": "8af3bafc6a14f9f3",
   "last_run": {
-    "at": "2026-12-21T10:20:09Z",
+    "at": "2026-12-21T10:20:52Z",
     "url": "",
-    "what": "review #8635 on claude-8"
+    "what": "review #8636 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-21T10:10:00Z",
