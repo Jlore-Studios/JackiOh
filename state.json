@@ -43976,16 +43976,17 @@
       "merge_owner": "claude-8",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-8",
+      "provider": "claude-6",
       "question": "",
       "queued_at": "2026-12-21T07:04:02Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "strong",
-      "run_id": "50748208536",
+      "run_id": "pending:5d04218f-1797841033",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 1335,
-      "started_at": "2026-12-21T07:05:07Z",
+      "started_at": "2026-12-21T08:17:43Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 3,
@@ -46981,9 +46982,9 @@
   },
   "labels_synced": "8af3bafc6a14f9f3",
   "last_run": {
-    "at": "2026-12-21T08:09:54Z",
+    "at": "2026-12-21T08:17:43Z",
     "url": "",
-    "what": "suggestions (rules) on muse-2"
+    "what": "spot-check #8541 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-21T08:12:55Z",
@@ -73371,7 +73372,15 @@
         "n": 1335,
         "pr": 8541,
         "queued_at": "2026-12-21T08:15:50Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "run_id": "pending:5d04218f-1797841033",
         "sha": "4d33cbf0cc1683cfa799be574f57118b82b8fab5",
+        "started_at": "2026-12-21T08:17:43Z",
         "status": "queued",
         "title": "Patch: a met Mighty condition always plays Mighty, and a Mighty choice says Mighty, not Radiant",
         "tries": 0
