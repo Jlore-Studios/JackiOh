@@ -3458,7 +3458,7 @@ const VAINGLORIOUS: &[SpecRow] = &[
     row("29", "Serpent Mask", c(2), T::FieldSpell, &[G::Item, G::PowerItem], R::Rare, NO_STATS, NO_STATS),
     row("30", "Thieves Gloves", c(3), T::FieldSpell, &[], R::Rare, NO_STATS, NO_STATS),
     row("31", "VG Flare", c(1), T::Spell, &[G::Item, G::ConsumableItem], R::Common, NO_STATS, NO_STATS),
-    row("32", "Halcyon Potion", c(1), T::Spell, &[G::Item, G::ConsumableItem], R::Common, NO_STATS, NO_STATS),
+    row("32", "Halcyon Potion", c(1), T::Spell, &[G::Item, G::ConsumableItem, G::Potion], R::Common, NO_STATS, NO_STATS),
     row("33", "Glaive", c(4), T::Unit, &[G::Felinor], R::Epic, st(5, 11), st(10, 22)),
     row("34", "Taka", c(2), T::Unit, &[], R::Rare, st(3, 2), st(6, 4)),
     row("35", "Grumpjaw", c(4), T::Unit, &[], R::Legendary, st(3, 10), st(6, 20)),

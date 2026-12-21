@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #32 Halcyon Potion (R5865656).
+//! SPEC §8.16 VG #32 Halcyon Potion (R5865656, R8341011).
 //! "Heal 5 your hero 1" reads "heal your hero 5": heal {heal}, gain {armor} Armor, draw {draw} (§2.4);
 //! Radiant then refreshes {refresh} spent mana crystals (§2.3's Replenish).
 
@@ -44,8 +44,37 @@ mod tests {
         s
     }
 
+    /// Whether Potion Pouch, over `seeds` seeds, ever adds a Halcyon Potion.
+    fn pouch_adds_it(seeds: u32) -> bool {
+        (0..seeds).any(|n| {
+            let mut s = scenario(json!({
+                "seed": format!("vg032-pouch-{n}"),
+                "p1": { "hand": ["meditativeplus-014", FILLER] },
+                "p2": { "hand": [FILLER] },
+            }));
+            s.play("meditativeplus-014", json!({}));
+            s.hand(P1).iter().any(|card| card.def_id == super::ID)
+        })
+    }
+
     mod base {
         use super::*;
+
+        #[test]
+        fn r8341011_it_is_a_potion_so_the_potion_pools_and_potion_pouch_reach_it() {
+            crate::register_all();
+            assert!(crate::card_def(super::super::ID).tags.contains(&Tag::Potion));
+            for with_tokens in [false, true] {
+                let pool: Vec<String> = jackioh_engine::testkit::with_pool_shift(0, || {
+                    crate::query::query(&json_as(json!({ "tags": ["Potion"], "withTokens": with_tokens })))
+                })
+                .iter()
+                .map(|def| def.id.clone())
+                .collect();
+                assert!(pool.iter().any(|id| id == super::super::ID), "withTokens {with_tokens}: {pool:?}");
+            }
+            assert!(pouch_adds_it(60));
+        }
 
         #[test]
         fn r5865656_heals_its_hero_5_gives_it_armor_1_and_draws_1() {
