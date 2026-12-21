@@ -5037,3 +5037,6 @@ ended_at,run_id,subscription,models,kind,item,difficulty,outcome,stop_reason,mod
 2026-12-20T23:47:00Z,50695784454,claude-3,opus,review,8535,hard,approved,,7.4,20,4162,402106,0.4615,36,37,,,1.1,,none,,1,,,
 2026-12-20T23:54:12Z,50681618667,claude-6,opus,review,8403,hard,approved,,93.4,206,53543,9494640,5.3906,50,4,,,1.3,claude-6,fresh,,3,,,
 2026-12-20T23:55:25Z,50694594877,claude-1,opus,review,8523,hard,approved,,27.6,32,8403,1103876,0.9593,4,5,,,7.9,claude-1,none,,1,,,
+2026-12-21T00:19:42Z,50698373369,muse-4,muse-spark-1.3-contributor,suggest,,,suggested,,14.1,0,0,0,,3,11,1,3,,,none,,2,2,2,4
+2026-12-21T00:19:50Z,50698290879,muse-3,muse-spark-1.3-contributor,suggest,,,suggested,,14.8,0,0,0,,3,11,1,3,,,none,,2,2,2,4
+2026-12-21T00:35:03Z,50700874510,claude-3,opus,plan,8539,medium,planned,,6.9,6,325,110999,0.313,45,46,,,3.7,,fresh,other,1,,,
