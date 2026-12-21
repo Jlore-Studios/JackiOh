@@ -48687,6 +48687,8 @@
       "taken_asks": []
     },
     "8651": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-21T11:07:36Z",
@@ -48700,8 +48702,11 @@
         "trail": "- No change since the last update: the acceptance run is still building, with clippy clean and the `c180` tests green. Still to come: the acceptance result, `spec check`, and the final message.\n- The acceptance gate passed and I've recorded the state in `.bot-notes.md`. Only `spec check` (release build) is still running \u2014 I'll post the final message once it delivers.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the four Minion scripts share one death-credits proof, as the Roll Locks do\"} -->\n- ## What changed\n- The four Vainglorious Minion scripts shared one copy-pasted death-credits test each. That test now lives in one place: `c180_1_stabby_minion.rs` gained a `#[cfg(test)] pub(crate) mod proof` with `credits_after_death(id: &str, radiant: bool)` and `credits_of(id: &str, radiant: bool)`, following the \u2026\n- Files: [c180_1_stabby_minion.rs](crates/cards/src/scripts/vainglorious/c180_1_stabby_minion.rs), [c180_2_shooty_minion.rs](crates/cards/src/scripts/vainglorious/c180_2_shooty_minion.rs), [c180_3_big_minion.rs](crates/cards/src/scripts/vainglorious/c180_3_big_minion.rs), [c180_4_minion_captain.rs](c\u2026\n- ## How I tested it\n- - `cargo test -p jackioh-cards --features jackioh-engine/testkit c180` \u2014 27 passed, 0 failed, including all six Minion death tests and the Captain's two aura tests.\n- - `cargo test -p jackioh-tools --test acceptance scripts_every_card_file_holds_its_tests_or_names_its_prover` \u2014 ok.\n- - `cargo fmt --check` \u2014 clean; `cargo clippy -p jackioh-cards --all-targets -- -D warnings` \u2014 exit 0.\n- - `cargo jackioh spec check` \u2014 ok (4007 rulings, 8785 proofs, 100359 citations), so R7776001's `proven_in` still holds in all four files.\n- ## Decisions the issue left open\n- - **Did not share `script()`.** The issue offered it as optional; each file keeps its own constructor because `crates/cards/build.rs` wires the registry to each file's own `script` fn, so sharing would trade runtime cross-file coupling for ~10 lines with no test win.\n- - **Kept the Captain's local `param()` helper.** It still serves the aura tests (`buff`), so the file now has two small param readers by design; merging them would couple the aura tests to the shared proof for no benefit.\n- - **Proof helpers are plain `pub(crate) fn`, never `#[test]`.** This mirrors `c163` exactly: the proof module holds no tests of its own, and each file's wrappers keep the `r7776001` names `spec check` requires.\n- Nothing was left half-done and no check was weakened. Reviewers should look hardest at [c180_4_minion_captain.rs](crates/cards/src/scripts/vainglorious/c180_4_minion_captain.rs), where the death test's loop now delegates to the shared proof \u2014 the assertion content is identical, but it is the one pl\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8641 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8641/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 8641,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-21T12:08:56Z",
         "from_run": "50787046955",
         "gates": [
           {
@@ -48837,7 +48842,14 @@
         "source": "build",
         "until": "2026-12-21T12:37:34Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-21T12:07:34Z",
+      "run_id": "pending:ce304690-1797854898",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-21T12:08:56Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -48851,9 +48863,9 @@
   },
   "labels_synced": "8af3bafc6a14f9f3",
   "last_run": {
-    "at": "2026-12-21T12:04:19Z",
+    "at": "2026-12-21T12:08:56Z",
     "url": "",
-    "what": "build #8650 on claude-1"
+    "what": "review #8651 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-21T12:00:23Z",
