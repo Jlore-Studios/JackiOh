@@ -48419,11 +48419,11 @@
       "action": "build",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-21T11:44:02Z",
+        "at": "2026-12-21T14:21:02Z",
         "difficulty": "hard",
         "provider": "claude-8",
-        "tier": "medium",
-        "why": "Rule 2 (The AI): the change edits an evaluation weight in crates/ai/src/config.rs, which shifts the AI's decisions, and keeping it depends on a 400-game arena screen."
+        "tier": "strong",
+        "why": "Rule 2 (The AI): the change edits an evaluation weight in crates/ai/src/config.rs that shifts the AI's trade decisions, and whether it is kept depends on a 400-game arena screen."
       },
       "failures": 0,
       "forced": false,
