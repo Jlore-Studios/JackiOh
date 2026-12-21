@@ -13,6 +13,8 @@ import { MENU_SIZES, accounts, routes, timeouts } from "../../support/config.ts"
 import { expectShellNav } from "../../support/shell.ts";
 import { COLLECTION_SCREEN, PLAY_HUB, SHOP_STOREFRONT, ts } from "../../support/testids.ts";
 import { friendsTestid } from "../../../apps/web/src/together/testids.ts";
+import { fanDealt } from "../../support/a11y.ts";
+import { navItem } from "../../support/shell.ts";
 
 /**
  * R109 refuses an account past 300 requests a minute and each size opens about ten screens, so the sizes sign in
@@ -48,19 +50,6 @@ const SHOT_SCREENS = [
   { screen: "play", path: routes.play, root: PLAY_HUB },
   { screen: "collection", path: routes.collection, root: COLLECTION_SCREEN },
 ] as const;
-
-/** An item of the shell's navigation, never a control of the same testid elsewhere on the screen. */
-function navItem(testid: string): Cypress.Chainable<JQuery> {
-  return cy.get(ts(menuShellTestid.nav), { timeout: timeouts.view }).find(ts(testid), { timeout: timeouts.view });
-}
-
-/** The landing's fan is dealt in (R704): the first test and the Home shot both wait until every card is drawn. */
-function fanDealt(): void {
-  cy.get(`${ts(landingTestid.fan)} .landing-fan-card--face`, { timeout: timeouts.view }).should(($cards) => {
-    expect($cards.length, "the fan holds its cards").to.be.greaterThan(0);
-    for (const card of $cards.toArray()) expect(getComputedStyle(card).opacity, "a dealt card").to.eq("1");
-  });
-}
 
 function openDrawer(): void {
   navItem(friendsTestid.button).click();

@@ -15,6 +15,7 @@ import {
   unit,
 } from "../../../apps/web/src/test/fixtures.ts";
 import { ts } from "../../support/testids.ts";
+import { rectOf } from "../../support/layout.ts";
 
 type GameProps = Parameters<typeof Game>[0];
 type View = GameProps["view"];
@@ -38,10 +39,6 @@ function mountGame(view: View, legal: Legal = []): void {
       <Game view={view} legal={legal} onAction={() => undefined} />
     </div>,
   );
-}
-
-function rectOf(element: Element): DOMRect {
-  return element.getBoundingClientRect();
 }
 
 function boxShadowOf(element: Element): string {

@@ -139,6 +139,9 @@ type Args struct {
 
 	UsageCommand string
 	Since        string
+
+	PrecedentsCommand string
+	Holdout           int
 }
 
 func argsOf(ns map[string]any) *Args {
@@ -155,6 +158,7 @@ func argsOf(ns map[string]any) *Args {
 		Sweep: b("sweep"), Stats: b("stats"), Companions: b("companions"), Controller: b("controller"),
 		SectionOnly: b("section_only"), Offline: b("offline"), Work: b("work"),
 		RepoSettings: b("repo_settings"), UsageCommand: s("usage_command"), Since: s("since"),
+		PrecedentsCommand: s("precedents_command"), Holdout: n("holdout"),
 	}
 	if q, ok := ns["quiet_ok"].(string); ok {
 		a.QuietOK = &q
@@ -1762,6 +1766,16 @@ func Parser() *ArgumentParser {
 	what := p.subparsers("usage_command", true)
 	p = what.addParser(p, "backfill", "read the journal into it again: runs and cut-offs since --since")
 	p.option("--since", "", "the first day to read, YYYY-MM-DD (2026-10-06 by default)")
+	p = sub.addParser(top, "precedents", "the decision judge's precedents (#8630)")
+	which := p.subparsers("precedents_command", true)
+	p = which.addParser(p, "collect", "read every question the bots asked, and how it ended, into the "+
+		"precedents file")
+	p.option("--out", "", "the file to write (`decision_judge.precedents` by default)")
+	p = which.addParser(p, "measure", "hold out the latest decisions a person made and report how often the "+
+		"judge chose as they did (model calls)")
+	p.option("--holdout", 30, "how many of the latest decisions a person made to hold out").isInt = true
+	p.option("--provider", "", "the subscription whose CLI and main model judge (the first Claude one by default)")
+	p.option("--out", "", "the report to write (Markdown); none prints it alone")
 	return top
 }
 
@@ -1793,6 +1807,7 @@ var Commands = map[string]func(cfg *config.Config, args *Args) int{
 	"forget":     CmdForget,
 	"triage":     CmdTriage,
 	"usage":      CmdUsage,
+	"precedents": CmdPrecedents,
 }
 
 var loadConfig = func() *config.Config { return config.Load("", nil) }

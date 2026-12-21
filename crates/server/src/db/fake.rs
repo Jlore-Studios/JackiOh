@@ -214,7 +214,7 @@ pub struct FakeTables {
     pub notifications: crate::notifications::store::NotificationTables,
     /// R6027000: finished runs counted per day; store methods in `crate::runs`.
     pub runs: crate::runs::RunTables,
-    /// R8356000: migration 0123's puzzles, attempts and players; store methods in `crate::puzzles::store`.
+    /// R8356000: migration 0124's puzzles, attempts and players; store methods in `crate::puzzles::store`.
     pub puzzles: crate::puzzles::store::PuzzleTables,
     /// SPEC §9.14: `public.bot_tokens`; store methods in `crate::bot_api::store`.
     pub bot_tokens: Vec<crate::bot_api::store::BotToken>,
@@ -1081,6 +1081,22 @@ pub fn profiles_seated(f: &mut FakeTx<'_>) -> Result<Vec<SeatedProfile>, StoreEr
         .collect();
     rows.sort_by(|a, b| by_profile_id(&a.profile_id, &b.profile_id));
     Ok(rows)
+}
+
+/// (R264): those named in a match, in order.
+pub fn profiles_in_match(f: &mut FakeTx<'_>, profile_ids: &[String]) -> Result<Vec<String>, StoreError> {
+    call(f, "profiles.inMatch")?;
+    let tables = f.tables();
+    Ok(profile_ids
+        .iter()
+        .filter(|id| {
+            tables
+                .profiles
+                .iter()
+                .any(|profile| &profile.id == *id && profile.in_match_id.is_some())
+        })
+        .cloned()
+        .collect())
 }
 
 /// R1523000: the one lock keeps a bump out mid-claim; a claim begun after one sees it, as in Postgres.

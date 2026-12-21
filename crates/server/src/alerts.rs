@@ -537,6 +537,10 @@ pub fn meaning(event: &str) -> &'static str {
             "The queue ticket purge (R4446000), which deletes cancelled queue tickets enqueued over `QUEUE_TICKET_CANCELLED_KEEP_SECONDS` ago, is failing.",
             "Nothing players see yet: cancelled tickets, each a copy of a deck, pile up in the database."
         ),
+        "bots.purge.failing" => failing_step!(
+            "The bot records purge (R7865001), which deletes a bot token's conduct rows past `BOT_CONDUCT_RETENTION_DAYS`, its hour counts past `BOT_HOUR_COUNTS_RETENTION_DAYS` and both for a token that is gone, is failing.",
+            "Nothing players see yet: those rows, a deleted account's among them, stay past what the Privacy Policy says."
+        ),
         "practice.sweep.failing" => failing_step!(
             "The practice settle sweep (R2422000), which settles practice claims unsettled after `PRACTICE_SETTLE_GRACE_SECONDS`, is failing.",
             "Practice claims are not paid or refused, so rewards are late."
@@ -873,7 +877,7 @@ mod tests {
         names
     }
 
-    const FAILING_STEPS: [&str; 22] = [
+    const FAILING_STEPS: [&str; 23] = [
         "matchmaker",
         "matches.reaper",
         "seats.reconcile",
@@ -884,6 +888,7 @@ mod tests {
         "retention.purge",
         "shares.purge",
         "tickets.purge",
+        "bots.purge",
         "chat.purge",
         "duos.logs.purge",
         "idempotency.sweep",

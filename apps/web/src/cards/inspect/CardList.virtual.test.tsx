@@ -11,10 +11,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CATALOG } from "@jackioh/cards";
 
 import { CatalogContext, lookupFromDefs } from "../../game/catalog.ts";
+import { baseView } from "../../test/fixtures.ts";
 import { must } from "../../test/stubServer.ts";
 import { faceModel } from "../model.ts";
-import { CardListSheet, type CardListEntry } from "./CardList.tsx";
-import { poolWindow, type PoolBand, type PoolShape } from "../../game/deckbuilder/poolWindow.ts";
+import { CardListSheet, type CardListDescriptor, type CardListEntry, type CardListSource } from "./CardList.tsx";
+import { mountedAt, POOL_FIRST_CARDS, poolWindow, type PoolBand, type PoolShape } from "../../game/deckbuilder/poolWindow.ts";
 import {
   INSPECT_LIST_BACK,
   INSPECT_LIST_CARD,
@@ -251,5 +252,53 @@ describe("#7222 the pile sheet windows its grid like the pool", () => {
     render(renderSheet(entries, vi.fn()));
     expect(mounted()).toEqual(expected(entries, 0, entries.length));
     expect(document.querySelector(".inspect-list-grid--virtual")).toBeNull();
+  });
+});
+
+describe("#8626 the pile sheet faces only its mounted rows", () => {
+  it("a scroll faces newly mounted rows without stale faces, bounded by the new window", () => {
+    // Sixty faceless rows over a lazy source; `faceAt` counts the faces the sheet builds.
+    const specs = [...IDS.slice(0, 59).map((defId) => ({ defId })), { defId: must(IDS[0], "the first id") }];
+    const descriptors: CardListDescriptor[] = specs.map((_, at) => ({ key: `pile-${String(at)}` }));
+    const names = new Map(descriptors.map((descriptor, at) => [descriptor.key, face(must(specs[at], "the spec").defId).name]));
+    let builds = 0;
+    const source: CardListSource = {
+      descriptors,
+      faceAt: (at) => {
+        const spec = specs[at];
+        if (spec === undefined) return null;
+        builds += 1;
+        return face(spec.defId);
+      },
+      view: baseView(),
+      lookup,
+    };
+    render(
+      <CatalogContext.Provider value={lookup}>
+        <CardListSheet title="Your library" source={source} order="Order hidden" onClose={vi.fn()} />
+      </CatalogContext.Provider>,
+    );
+    // The mount faced its rows; what the scroll below builds is what this test counts.
+    builds = 0;
+
+    const band = { top: 2000, bottom: 2600 };
+    act(() => {
+      scrollTo(band);
+    });
+    const windowed = mountedAt(poolWindow(descriptors.length, SHAPE, band), descriptors.length, -1, POOL_FIRST_CARDS);
+    expect(windowed.length).toBeGreaterThan(0);
+    expect(builds).toBeGreaterThan(0);
+    expect(builds).toBeLessThanOrEqual(windowed.length);
+
+    // Every mounted tile shows its own entry's face, and the first row has dropped.
+    const tiles = [...document.querySelectorAll<HTMLElement>(`[data-testid="${INSPECT_LIST_CARD}"]`)];
+    expect(tiles).toHaveLength(windowed.length);
+    for (const tile of tiles) {
+      const key = tile.getAttribute("data-entry-key");
+      expect(key).not.toBeNull();
+      expect(tile.dataset.defName).toBe(names.get(key ?? ""));
+    }
+    expect(document.querySelector('[data-entry-key="pile-0"]')).toBeNull();
+    expect(screen.getByTestId(INSPECT_LIST_COUNT)).toHaveTextContent("60 cards");
   });
 });

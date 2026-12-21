@@ -11,7 +11,6 @@
 //   Headquarters (R3405001); Classic+'s two heaviest (R3399000, `PHONE_HEAVIEST_SIGNATURES`).
 // Run: E2E_COMPONENT_PORT=5281 pnpm --dir e2e test:component --spec cypress/component/fx-phone-frame.cy.tsx
 
-import { CATALOG } from "@jackioh/cards";
 
 import { dioramaOf } from "../../../apps/web/src/cards/art/dioramas/index.ts";
 import { planAuras } from "../../../apps/web/src/fx/aura/plan.ts";
@@ -29,8 +28,6 @@ import {
   galleryPlayOf,
 } from "../../../apps/web/src/fx/motifs/gallery.ts";
 import { DEFAULT_FX_SETTINGS, setFxSettings } from "../../../apps/web/src/fx/settings.ts";
-import { CatalogContext, lookupFromDefs } from "../../../apps/web/src/game/catalog.ts";
-import Game from "../../../apps/web/src/game/Game.tsx";
 import {
   baseView,
   card,
@@ -42,46 +39,20 @@ import {
   withEvents,
 } from "../../../apps/web/src/test/fixtures.ts";
 import { tileBoardView } from "../../../apps/web/src/test/tileBoard.ts";
+import { CANVAS } from "../../support/fxLayer.tsx";
+import { mean, mountScene, removals, sampleFrames } from "../../support/fxLayer.tsx";
 
 type PlayerView = ReturnType<typeof fullBoardView>;
 type GameEvent = Parameters<typeof withEvents>[1][number];
 
 const PHONE = { width: 390, height: 844 };
-const LAYER = '[data-testid="fx-layer"]';
-const CANVAS = '[data-testid="fx-canvas"]';
 const FX_DOM = '[data-testid="fx-dom"]';
 const GAME = '[data-testid="game"]';
-/** Long enough to cross a set piece's hold, short enough to stay mid-flight. */
-const SAMPLE_MS = 2_000;
 /** How many fresh mounts of a scene may be sampled before its budget is called broken (see `holdsBudget`). */
 const FRAME_ATTEMPTS = 3;
 /** R3344001: a pointer circles over the tilted card, one turn each CIRCLE_TURN_MS, at this share of the card's box from its middle. */
 const CIRCLE_TURN_MS = 2_500;
 const CIRCLE_REACH = 0.45;
-
-/** rAF deltas over SAMPLE_MS in the browser: what the player feels, as the director's adapt loop sees it. */
-function sampleFrames(): Cypress.Chainable<number[]> {
-  return cy.window().then(
-    (win) =>
-      new Cypress.Promise<number[]>((resolve) => {
-        const deltas: number[] = [];
-        const start = win.performance.now();
-        let last = start;
-        const tick = (): void => {
-          const now = win.performance.now();
-          deltas.push(now - last);
-          last = now;
-          if (now - start < SAMPLE_MS) win.requestAnimationFrame(tick);
-          else resolve(deltas);
-        };
-        win.requestAnimationFrame(tick);
-      }),
-  );
-}
-
-function mean(values: readonly number[]): number {
-  return values.reduce((a, b) => a + b, 0) / Math.max(1, values.length);
-}
 
 /** A sample's mean frame time (its first delta, which runs from the sample's start, left out) and the line the log carries. */
 function summary(label: string, deltas: readonly number[]): { meanMs: number; line: string } {
@@ -109,33 +80,6 @@ function holdsBudget(label: string, scene: () => Cypress.Chainable<number[]>, at
       return;
     }
     holdsBudget(label, scene, attempt + 1);
-  });
-}
-
-/** Mounts the board, then plays `events` over `shown`. */
-function mountScene(initial: PlayerView, shown: PlayerView, events: GameEvent[]): void {
-  const lookup = lookupFromDefs(CATALOG);
-  const noop = (): void => undefined;
-  const board = (view: PlayerView) => (
-    <CatalogContext.Provider value={lookup}>
-      <div className="app-shell app-shell--wide">
-        <Game view={view} legal={[]} onAction={noop} />
-      </div>
-    </CatalogContext.Provider>
-  );
-  cy.mount(board(initial)).then(({ rerender }) => {
-    cy.get(LAYER).should("have.attr", "data-fx", "on");
-    cy.then(() => rerender(board(withEvents(shown, events))));
-  });
-}
-
-/** Every Unit on the board, as the removals of `type` a wipe streams. */
-function removals(view: PlayerView, type: "destroyed" | "exiled"): GameEvent[] {
-  return [...view.you.units, ...view.opponent.units].flatMap((u): GameEvent[] => {
-    if (u === null) return [];
-    return type === "destroyed"
-      ? [{ type, instanceId: u.instanceId, defId: u.defId, owner: u.owner, controller: u.controller, attack: u.attack, maxHealth: u.maxHealth, killerId: null }]
-      : [{ type, instanceId: u.instanceId, defId: u.defId, owner: u.owner }];
   });
 }
 

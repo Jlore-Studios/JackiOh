@@ -6,11 +6,16 @@
 // lists that card's `trade`, and otherwise greyed (`aria-disabled`, still focusable), the engine's reason its
 // tooltip and its accessible description, and a press reports that reason (R3768000) and sends nothing
 // (CLAUDE.md rule 7: no keyword, cost or count is read here to decide anything). On a Duos board the
-// Trade button rides the card bar beside the pass control instead, and Game's own bar is off (`tradeBar`).
+// Trade button rides the card bar beside the pass control instead, and Game's own bar is off (`tradeBar`);
+// its press shows the reason in a line in that bar (R8539000).
 //
 // R8377000: with drag to play on, neither bar offers Trade: a Tradable card is Traded by dragging it onto
-// the viewer's own Deck (R5705000), as a Disenchant card is dragged onto the graveyard with no bar
-// (R7760023). The control stays only with drag to play off, the one way to Trade without a drag.
+// the viewer's own Deck (R5705000), as a Disenchant card is dragged onto the graveyard (R7760023). The
+// control stays only with drag to play off, the one way to Trade without a drag.
+//
+// R8538000: the same bar carries "Disenchant" on a hand card `legal` lists a `disenchant` for, or whose view
+// carries a `disenchantReason`, again only with drag to play off: the one way to Disenchant without a drag.
+// It is live and greyed as Trade is, and a card that is both gets both buttons in the one bar.
 
 import { useId, useMemo, type ReactElement } from "react";
 
@@ -25,55 +30,88 @@ import { testid } from "./contract.ts";
 import "./cardBarButton.css";
 import "./trade.css";
 
-export type TradeOffer = {
-  /** The hand cards `legal` lists a `trade` for, by instance id: only these are live. */
+/** What a card-bar control (Trade, Disenchant) offers: the hand cards it is live on, and the greyed ones' reasons. */
+export type CardBarOffer = {
+  /** The hand cards `legal` lists the control's action for, by instance id: only these are live. */
   legal: ReadonlySet<string>;
-  /** The engine's refusal for each Tradable hand card it lists no `trade` for (`tradeReason`). */
+  /** The engine's refusal for each hand card it lists no such action for (`tradeReason`, `disenchantReason`). */
   reasons: ReadonlyMap<string, string>;
-  /** The Trades left this turn, as the view says it. */
-  left: number;
 };
+/** The Trades left this turn, as the view says it, beside the offer. */
+export type TradeOffer = CardBarOffer & { left: number };
+export type DisenchantOffer = CardBarOffer;
+
+/** The offer for one action `type` and its per-card reason field, or null while the viewer holds no card to offer. */
+function offerFor(view: PlayerView, legal: readonly ActionBody[], type: "trade" | "disenchant", reasonKey: "tradeReason" | "disenchantReason"): CardBarOffer | null {
+  const listed = new Set<string>();
+  for (const body of legal) {
+    if (body.type === type) listed.add(body.instanceId);
+  }
+  const reasons = new Map<string, string>();
+  for (const card of Array.isArray(view.you.hand) ? view.you.hand : []) {
+    const reason = card[reasonKey];
+    if (reason !== undefined) reasons.set(card.instanceId, reason);
+  }
+  if (listed.size === 0 && reasons.size === 0) return null;
+  return { legal: listed, reasons };
+}
 
 /** The Trade offer the view and `legal` make, or null while the viewer holds no Tradable card. */
 export function tradeOfferFor(view: PlayerView, legal: readonly ActionBody[]): TradeOffer | null {
   const trades = view.trades;
   if (trades === undefined) return null;
-  const listed = new Set<string>();
-  for (const body of legal) {
-    if (body.type === "trade") listed.add(body.instanceId);
-  }
-  const reasons = new Map<string, string>();
-  for (const card of Array.isArray(view.you.hand) ? view.you.hand : []) {
-    if (card.tradeReason !== undefined) reasons.set(card.instanceId, card.tradeReason);
-  }
-  if (listed.size === 0 && reasons.size === 0) return null;
-  return { legal: listed, reasons, left: trades.left };
+  const offer = offerFor(view, legal, "trade", "tradeReason");
+  return offer === null ? null : { ...offer, left: trades.left };
+}
+
+/** R8538000: the Disenchant offer the view and `legal` make, or null while the viewer holds none to offer. */
+export function disenchantOfferFor(view: PlayerView, legal: readonly ActionBody[]): DisenchantOffer | null {
+  return offerFor(view, legal, "disenchant", "disenchantReason");
+}
+
+/** The offer `build` makes, or null while drag to play is on: the card is then dragged onto its target. */
+function useCardBarOffer<T>(view: PlayerView, legal: readonly ActionBody[], build: (view: PlayerView, legal: readonly ActionBody[]) => T | null): T | null {
+  const dragToPlay = useSetting("dragToPlay");
+  return useMemo(() => (dragToPlay ? null : build(view, legal)), [dragToPlay, build, view, legal]);
 }
 
 /**
  * R8377000: the offer a Trade control shows, or null while drag to play is on, when the card is dragged
- * onto the Deck instead (R5705000), as a Disenchant card onto the graveyard (R7760023).
+ * onto the Deck instead (R5705000).
  */
 export function useTradeControlOffer(view: PlayerView, legal: readonly ActionBody[]): TradeOffer | null {
-  const dragToPlay = useSetting("dragToPlay");
-  return useMemo(() => (dragToPlay ? null : tradeOfferFor(view, legal)), [dragToPlay, view, legal]);
+  return useCardBarOffer(view, legal, tradeOfferFor);
 }
 
-/** Whether the offer puts a Trade control on this hand card, live or greyed. */
-export function offersTrade(offer: TradeOffer, instanceId: string): boolean {
+/**
+ * R8538000: the offer a Disenchant control shows, or null while drag to play is on, when the card is dragged
+ * onto the viewer's own graveyard instead (R7760023).
+ */
+export function useDisenchantControlOffer(view: PlayerView, legal: readonly ActionBody[]): DisenchantOffer | null {
+  return useCardBarOffer(view, legal, disenchantOfferFor);
+}
+
+/** Whether the offer puts its Trade or Disenchant control on this hand card, live or greyed. */
+function offersCardBar(offer: CardBarOffer, instanceId: string): boolean {
   return offer.legal.has(instanceId) || offer.reasons.has(instanceId);
 }
+export const offersTrade = offersCardBar;
+export const offersDisenchant = offersCardBar;
 
-export type TradeButtonProps = {
-  offer: TradeOffer;
+type CardBarButtonProps = {
+  testId: string;
+  label: string;
+  /** Trade's count after the label; none for Disenchant. */
+  meta?: string;
+  offer: CardBarOffer;
   instanceId: string;
-  onTrade: (instanceId: string) => void;
+  onPress: (instanceId: string) => void;
   /** A press on the greyed control, with the engine's reason (R3768000); nothing is sent. */
   onRefused?: (reason: string) => void;
 };
 
-/** "Trade" on one hand card: the Duos pass control's button (`duos-pass`), with its look from `cardBarButton.css`, shared with it. */
-export function TradeButton({ offer, instanceId, onTrade, onRefused }: TradeButtonProps): ReactElement {
+/** One hand card's bar button: the Duos pass control's (`duos-pass`), with its look from `cardBarButton.css`, shared with it. */
+function CardBarButton({ testId, label, meta, offer, instanceId, onPress, onRefused }: CardBarButtonProps): ReactElement {
   useLocale();
   const reasonId = useId();
   const live = offer.legal.has(instanceId);
@@ -82,7 +120,7 @@ export function TradeButton({ offer, instanceId, onTrade, onRefused }: TradeButt
     <button
       type="button"
       className="duos-pass card-bar-button trade-control"
-      data-testid={testid.trade(instanceId)}
+      data-testid={testId}
       data-instance-id={instanceId}
       data-legal={live ? "true" : "false"}
       aria-disabled={live ? undefined : "true"}
@@ -93,19 +131,57 @@ export function TradeButton({ offer, instanceId, onTrade, onRefused }: TradeButt
           if (reason !== undefined) onRefused?.(reason);
           return;
         }
-        onTrade(instanceId);
+        onPress(instanceId);
       }}
     >
-      <span className="card-bar-button__label">{t("Trade")}</span>
-      <span className="card-bar-button__meta">
-        {tradesLeftWord(offer.left)}
-      </span>
+      <span className="card-bar-button__label">{label}</span>
+      {meta === undefined ? null : <span className="card-bar-button__meta">{meta}</span>}
       {!live && reason !== undefined ? (
         <span id={reasonId} className="trade-reason" hidden>
           {t(reason)}
         </span>
       ) : null}
     </button>
+  );
+}
+
+export type DisenchantButtonProps = Pick<CardBarButtonProps, "offer" | "instanceId" | "onRefused"> & {
+  onDisenchant: (instanceId: string) => void;
+};
+
+/** R8538000: "Disenchant" on one hand card, drawn as the Trade button is (`cardBarButton.css`), with no count. */
+export function DisenchantButton({ offer, instanceId, onDisenchant, onRefused }: DisenchantButtonProps): ReactElement {
+  useLocale();
+  return (
+    <CardBarButton
+      testId={testid.disenchant(instanceId)}
+      label={t("Disenchant")}
+      offer={offer}
+      instanceId={instanceId}
+      onPress={onDisenchant}
+      onRefused={onRefused}
+    />
+  );
+}
+
+export type TradeButtonProps = Pick<CardBarButtonProps, "instanceId" | "onRefused"> & {
+  offer: TradeOffer;
+  onTrade: (instanceId: string) => void;
+};
+
+/** "Trade" on one hand card, with the Trades left as its count. */
+export function TradeButton({ offer, instanceId, onTrade, onRefused }: TradeButtonProps): ReactElement {
+  useLocale();
+  return (
+    <CardBarButton
+      testId={testid.trade(instanceId)}
+      label={t("Trade")}
+      meta={tradesLeftWord(offer.left)}
+      offer={offer}
+      instanceId={instanceId}
+      onPress={onTrade}
+      onRefused={onRefused}
+    />
   );
 }
 
@@ -117,22 +193,35 @@ export type TradeBarProps = {
   container: HTMLDivElement | null;
   view: PlayerView;
   legal: readonly ActionBody[];
+  /** Sends the listed `trade` or (R8538000) `disenchant`. */
   onTrade: (body: ActionBody) => void;
-  /** A press on the greyed control, with the engine's reason (R3768000). */
+  /** A press on a greyed control, with the engine's reason (R3768000). */
   onRefused?: (reason: string) => void;
 };
 
-/** The 1v1 board's Trade bar: over the pointed-at hand card while the offer puts a control on it, with drag to play off (R8377000). */
+/**
+ * The 1v1 board's hand-card bar: over the pointed-at hand card while an offer puts a Trade (R8377000) or a
+ * Disenchant (R8538000) control on it, with drag to play off.
+ */
 export function TradeBar({ container, view, legal, onTrade, onRefused }: TradeBarProps): ReactElement | null {
   const offer = useTradeControlOffer(view, legal);
+  const disenchant = useDisenchantControlOffer(view, legal);
   const { focus, close } = useCardBarFocus(container, TRADE_BAR_CLASS, CARD_BAR_HOVER_GRACE_MS);
-  const card = offer !== null && focus?.at === "hand" && offersTrade(offer, focus.instanceId) ? focus.instanceId : null;
+  const focused = focus?.at === "hand" ? focus.instanceId : null;
+  const trading = offer !== null && focused !== null && offersTrade(offer, focused);
+  const disenchanting = disenchant !== null && focused !== null && offersDisenchant(disenchant, focused);
+  const card = trading || disenchanting ? focused : null;
   const boxes = useBoxes(container, card === null ? "" : testid.handCard(card), "viewport");
   const box = card === null || focus === null ? undefined : boxes.get(spotTestid(focus));
   // The bar is fixed, so its room is the viewport's.
   const [barRef, barCenter] = useBarCenter(box === undefined ? 0 : box.left + box.width / 2, "viewport");
-  if (offer === null || card === null || focus === null) return null;
+  if (card === null || focus === null) return null;
   if (box === undefined) return null;
+  const send = (type: "trade" | "disenchant", instanceId: string): void => {
+    const body = legal.find((action) => action.type === type && action.instanceId === instanceId);
+    if (body !== undefined) onTrade(body);
+    close();
+  };
   return (
     <div
       ref={barRef}
@@ -141,18 +230,30 @@ export function TradeBar({ container, view, legal, onTrade, onRefused }: TradeBa
       data-spot={spotTestid(focus)}
       style={{ position: "fixed", left: 0, top: 0, translate: `${barCenter}px ${box.top}px` }}
     >
-      <TradeButton
-        offer={offer}
-        instanceId={card}
-        onRefused={(reason) => {
-          onRefused?.(reason);
-        }}
-        onTrade={(instanceId) => {
-          const body = legal.find((action) => action.type === "trade" && action.instanceId === instanceId);
-          if (body !== undefined) onTrade(body);
-          close();
-        }}
-      />
+      {trading ? (
+        <TradeButton
+          offer={offer}
+          instanceId={card}
+          onRefused={(reason) => {
+            onRefused?.(reason);
+          }}
+          onTrade={(instanceId) => {
+            send("trade", instanceId);
+          }}
+        />
+      ) : null}
+      {disenchanting ? (
+        <DisenchantButton
+          offer={disenchant}
+          instanceId={card}
+          onRefused={(reason) => {
+            onRefused?.(reason);
+          }}
+          onDisenchant={(instanceId) => {
+            send("disenchant", instanceId);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

@@ -6,9 +6,9 @@
 // (cards/MinionFace.tsx) and the phone's stack beside the card (FieldBadges.tsx).
 
 import type { ReactElement } from "react";
-import { createPortal } from "react-dom";
 
 import { formatNumber } from "../i18n/i18n.ts";
+import { TouchBubble } from "./badgeBubble.tsx";
 import { useBubble } from "./useBubble.ts";
 
 export function foldedBubbleTestid(): string {
@@ -37,24 +37,14 @@ export default function FoldedKeywords({ words, join }: { words: readonly string
       >
         +{formatNumber(words.length)}
       </button>
-      {at === null
-        ? null
-        : createPortal(
-            // tabIndex -1: a click on the bubble focuses it, so reading it is no blur that closes it.
-            <span
-              ref={bubble}
-              id={bubbleId}
-              className="modifier-full"
-              data-testid={foldedBubbleTestid()}
-              role="note"
-              tabIndex={-1}
-              style={at}
-              onClick={(event) => event.stopPropagation()}
-            >
-              {list}
-            </span>,
-            document.body,
-          )}
+      <TouchBubble
+        at={at}
+        bubbleId={bubbleId}
+        bubbleRef={bubble}
+        testid={foldedBubbleTestid()}
+        note={list}
+        stopBubblePress
+      />
     </>
   );
 }

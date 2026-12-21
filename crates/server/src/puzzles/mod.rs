@@ -32,7 +32,7 @@ use crate::config::{
     PUZZLE_START_DEVIATION, PUZZLE_VERIFY_CONCURRENCY,
 };
 
-/// Migration 0123's `puzzles.kind`.
+/// Migration 0124's `puzzles.kind`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PuzzleKind {
     Generated,
@@ -56,7 +56,7 @@ impl PuzzleKind {
     }
 }
 
-/// Migration 0123's `puzzle_attempts.mode`.
+/// Migration 0124's `puzzle_attempts.mode`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AttemptMode {
     Infinite,
@@ -102,7 +102,7 @@ impl AttemptMode {
     }
 }
 
-/// `Tier`'s wire name, which migration 0123 stores.
+/// `Tier`'s wire name, which migration 0124 stores.
 pub fn tier_text(tier: Tier) -> &'static str {
     match tier {
         Tier::Easy => "easy",

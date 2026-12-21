@@ -25,6 +25,7 @@ import { dropPlayerStatsCache } from "../../../apps/web/src/stats/store.ts";
 import LoginRoute from "../../../apps/web/src/routes/login.tsx";
 import ResetPasswordRoute from "../../../apps/web/src/routes/reset-password.tsx";
 import { expectNoFocusZoom } from "../../support/focusZoom.ts";
+import { ts as byTestid } from "../../support/testids.ts";
 
 import "../../../apps/web/src/auth/auth.css";
 import "../../../apps/web/src/auth/tavern.css";
@@ -60,10 +61,6 @@ function grouped(characters: string): string {
   return groups.join(INVITE_CODE_SEPARATOR);
 }
 const FULL_CODE = grouped(BARE_CODE);
-
-function byTestid(testid: string): string {
-  return `[data-testid="${testid}"]`;
-}
 
 function where(viewport: Viewport): string {
   return `${viewport.label} ${String(viewport.width)}x${String(viewport.height)}`;

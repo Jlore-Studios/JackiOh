@@ -206,9 +206,9 @@ describe("#4011 nothing in front caches /api/*", () => {
     expect(wrangler).not.toMatch(/cache/i);
   });
 
-  it("caches nothing in infra/cloudflare.tf", () => {
-    const tf = readFileSync(join(ROOT, "infra/cloudflare.tf"), "utf8");
-    expect(tf).not.toMatch(/cache/i);
+  it("caches nothing in infra/cloudflare.json", () => {
+    const record = readFileSync(join(ROOT, "infra/cloudflare.json"), "utf8");
+    expect(record).not.toMatch(/cache/i);
   });
 
   it("R4691002 R5365000 call the Cache API only for a shipped patch's catalog and the public stats reads, through edgeCachedRead", () => {

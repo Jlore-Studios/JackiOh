@@ -75,6 +75,7 @@
   "Plague Counters": "瘟疫指示物",
   "Better than printed: {printed}": "优于印刷值：{printed}",
   "Worse than printed: {printed}": "低于印刷值：{printed}",
+  "{delta} Spell Damage": "法术伤害{delta}",
   "Cards buried under this pile": "压在这个牌堆下的牌",
   "backrow": "后场",
   "Call to Chaos": "混沌召唤",

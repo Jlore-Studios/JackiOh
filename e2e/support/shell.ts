@@ -50,3 +50,8 @@ export function asPending(owes: Record<string, boolean> = {}): void {
     });
   });
 }
+
+/** An item of the shell's navigation, never a control of the same testid elsewhere on the screen. */
+export function navItem(testid: string): Cypress.Chainable<JQuery> {
+  return cy.get(ts(menuShellTestid.nav), { timeout: timeouts.view }).find(ts(testid), { timeout: timeouts.view });
+}

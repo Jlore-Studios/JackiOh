@@ -48,7 +48,7 @@ export default function DevelopersPage({ live = botApiLive }: DevelopersPageProp
       <article className="panel panel--auth privacy-policy">
         {live ? null : (
           <p className="notice" data-testid={developersTestid.notLive}>
-            The Bot API isn&rsquo;t open yet: this page describes it ahead of time, and no token can be minted.
+            The Bot API is closed for now: no token can be minted, and none is accepted.
           </p>
         )}
         {developersSections().map((section) => (

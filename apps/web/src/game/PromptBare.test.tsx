@@ -588,6 +588,68 @@ describe("#2738 non-card, folded, read-only and lesson pickers keep the panel", 
     expect(modal().querySelector(".prompt-title")).toHaveTextContent("Keep which cards?");
     expect(modal().querySelector(".prompt-count")).toHaveTextContent("Choose 0–3: 3 chosen");
   });
+
+  it("#2738 a lesson mulligan's Ready reports the count while short and answers when met", () => {
+    const onAction = renderPending(
+      pendingFor(
+        "mulligan",
+        ["h1", "h2", "h3"].map((id) => ({ key: id, label: id, instanceId: id })),
+        { min: 1, max: 3, prompt: "Keep which cards?" },
+      ),
+      vi.fn(),
+      { lesson: true },
+    );
+    const ready = screen.getByTestId("prompt-submit");
+    expect(ready).toHaveTextContent("Ready");
+
+    for (const id of ["h1", "h2", "h3"]) fireEvent.click(screen.getByTestId(`prompt-option-${id}`));
+    const count = modal().querySelector(".prompt-count");
+    expect(count).not.toBeNull();
+    const words = count?.textContent ?? "";
+    expect(ready).toHaveAttribute("aria-disabled", "true");
+    expect(ready.getAttribute("title")).toBe(words);
+    expect(ready.getAttribute("aria-describedby")).toBe(count?.id);
+    fireEvent.click(ready);
+    expect(onAction).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId("prompt-option-h2"));
+    expect(ready).toHaveAttribute("aria-disabled", "false");
+    expect(ready.getAttribute("title")).toBeNull();
+    expect(ready.getAttribute("aria-describedby")).toBeNull();
+    fireEvent.click(ready);
+    expect(onAction).toHaveBeenCalledWith({ type: "mulligan", keep: ["h2"] });
+  });
+
+  it("#2738 a bare multi-pick's Confirm stays silent with no count line to surface", () => {
+    const onAction = renderPending(
+      pendingFor("pick", [
+        { key: "instance:h1", label: "One", instanceId: "h1" },
+        { key: "instance:h2", label: "Two", instanceId: "h2" },
+        { key: "instance:h3", label: "Three", instanceId: "h3" },
+      ], { min: 1, max: 2 }),
+    );
+    expect(modal()).toHaveAttribute("data-bare", "true");
+    expect(modal().querySelector(".prompt-count")).toBeNull();
+    const confirm = screen.getByTestId("prompt-submit");
+    expect(confirm).toHaveAttribute("aria-disabled", "true");
+    expect(confirm.getAttribute("title")).toBeNull();
+    expect(confirm.getAttribute("aria-describedby")).toBeNull();
+    fireEvent.click(confirm);
+    expect(onAction).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId("prompt-option-instance:h1"));
+    fireEvent.click(screen.getByTestId("prompt-option-instance:h2"));
+    expect(confirm).toHaveAttribute("aria-disabled", "false");
+    fireEvent.click(confirm);
+    expect(onAction).toHaveBeenCalledWith({
+      type: "answer",
+      choiceId: "ch1",
+      selection: [
+        { pick: "instance", instanceId: "h1" },
+        { pick: "instance", instanceId: "h2" },
+      ],
+    });
+  });
 });
 
 describe("#2738 prompt.css draws a bare picker with no panel", () => {

@@ -35,7 +35,7 @@ export const SFX_IDS: readonly SfxId[] = [
   "inkSummit", "plowHeave", "cursorTear", "seanceChant", "slateRap", "diceGong", "timberLash", "pencilArpeggio",
   "silasScratch", "crucibleChoir", "hatchWeld", "pocketZip", "stadiumCheer", "jackpotReels", "pawnWaltz",
   "wishWind", "heroicFanfare", "forgeAnvil",
-  "ballotBeep", "lullabySigh", "compactTut", "glitchDrop", "harpGliss", "markerThunder", "stampTrill", "tillRattle",
+  "ballotBeep", "lullabySigh", "compactTut", "glitchDrop", "levelUpArp", "markerThunder", "stampTrill", "tillRattle",
   "gavelSlam", "dockingChime", "keyboardPing", "synthSnap", "blobDrum", "warpSparkle", "tearChoir", "cackleThunder",
   "kazooRatchet", "thrusterSniff", "marbleGong", "sanctumBell", "cashWhistle", "whisperClink", "crystalRise",
   "bowlBreath", "peakFlute", "ticketHorn", "forgeQuench", "brushGuzheng", "wellGush", "minePick", "jadeZither",
@@ -3004,17 +3004,17 @@ const glitchDrop: SfxRecipe = (ctx, out, at) => {
 };
 
 /** iKwzki. */
-const harpGliss: SfxRecipe = (ctx, out, at) => {
+const levelUpArp: SfxRecipe = (ctx, out, at) => {
   const len = 1.5;
   const k = kit(ctx, out, at, len);
-  const strings = biquad(k, "lowpass", 4200, 0.7);
-  chain(strings, out);
-  for (const [n, hz] of [262, 294, 330, 392, 440, 523, 587, 659, 784, 880, 1047].entries()) {
-    const start = 0.04 * n;
-    tone(k, strings, "triangle", hz, start, 0.003, 0.14, start + 0.4);
+  const pads = biquad(k, "lowpass", 5200, 0.7);
+  chain(pads, out);
+  for (const [n, hz] of [523, 659, 784, 1047, 1319, 1568, 2093].entries()) {
+    const start = 0.05 * n;
+    tone(k, pads, "square", hz, start, 0.002, 0.1, start + 0.18);
   }
-  fmBell(k, out, 523, 2, 90, 0.6, 0.01, 0.26, 1.1);
-  fmBell(k, out, 784, 2, 70, 0.85, 0.01, 0.22, len);
+  fmBell(k, out, 1047, 2, 90, 0.6, 0.01, 0.26, 1.1);
+  fmBell(k, out, 1568, 2, 70, 0.85, 0.01, 0.22, len);
   return len;
 };
 
@@ -5175,7 +5175,7 @@ export const SFX: { readonly [K in SfxId]: SfxSpec } = {
   lullabySigh: { recipe: lullabySigh, durationMs: 1500, gain: 0.4 },
   compactTut: { recipe: compactTut, durationMs: 1300, gain: 0.8 },
   glitchDrop: { recipe: glitchDrop, durationMs: 1500, gain: 0.25 },
-  harpGliss: { recipe: harpGliss, durationMs: 1500, gain: 0.8 },
+  levelUpArp: { recipe: levelUpArp, durationMs: 1500, gain: 0.8 },
   markerThunder: { recipe: markerThunder, durationMs: 1500, gain: 0.66 },
   stampTrill: { recipe: stampTrill, durationMs: 1400, gain: 0.4 },
   tillRattle: { recipe: tillRattle, durationMs: 1600, gain: 0.79 },

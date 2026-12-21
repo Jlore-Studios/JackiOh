@@ -41,7 +41,7 @@ a sign-in by username, which it makes with the account's address and answers wit
 | Play together | `social/` | friends, requests, blocks and presence, friend challenges, chat (masked by the usernames' filter), replay shares, the watch socket and the social socket (§9.4, §9.5, R3214000) |
 | Duos co-op | `duos/` | co-op rooms, the co-op actor (a `DuosState` in memory, the AI team's seats played by `jackioh_ai::duos_decide`, or a 2v2's team B two more people, R3731002; the round clock, team pings), `finish_match`, which writes a result once and pays every person (R1502000, R3731003), and `live_match_of` (§13) |
 | Economy | `economy/store.rs`, `grants.rs`, `rewards.rs`, `packs.rs`, `cosmetic_packs.rs`, `practice.rs`, `quests.rs`, `idempotency.rs`, `news.rs`, `news.json`, `proficiency.rs` | migration 0045's tables (§14.11): `Tx`'s `economy_*` methods, each grant writing its holding and its ledger row together and refusing what the schema's checks refuse before either store, `economy_lock_account`, an opening's lock on its account (R1301003), 0047's practice seeds, and 0067's idempotency keys, a spend's key and the answer it committed, read and written in the spend's transaction under that lock so a retry replays its answer and spends nothing again (R2124000); `grants.rs`, which writes an economy outcome (the `LedgerGrant`s `jackioh_shared::economy` answers, in order, each as its holding's new value and its ledger row) and reads an account's counter rows into the plain counters a decision takes; the pure math, the level curve and pity, forced on top of a card pack's rolled slots (R1298000, R1339001), the tiered roll every drop goes through, one integer draw on a weight table whose lowest tier is the fallback, a floor a fallback too, and the odds it answers (R1339000), the card pack roll, its slots' tiered rarities, the card draw and the dupe chain with a duplicate's global roll for an account cosmetic, in R1339002's draw order (R1301001, R1301002, R1339000–R1339002, R1661001), the token bars (every slot adding its rolled rarity's points to both whatever it grants, `slot_points`, R1953000, R1999000; each bar paying when it reaches its size, R1305000), the cosmetic pack roll and a set track's reward table are `jackioh-shared`'s `economy` since #3104, which `packs.rs` and `cosmetic_packs.rs` call as `decide(records, inputs, seed, now_ms) -> outcome`. A finished game's pay is another (#3104 part 2): `jackioh_shared::economy::rewards::pay_game` decides the Jlore and XP at each mode's rate, the daily cap's partial pay, the track levels and the quests (the pool, `crates/shared/quests.json`, the rhythm, the draws and what each goal counts) from the records `rewards.rs` reads under the account's lock, and `rewards.rs` and `quests.rs` write its grants; the reward hook a finished game pays through (§14.8), for ladder, unranked, Conquest, practice and co-op games at each one's rates (R1502000), holding the Jlore an account's games pay to `JLORE_GAMES_DAILY_CAP` over the UTC day under the account's lock (R1483000), and answering what it paid (`GameEconomy`: each set track's XP before and after and each level it reached, `TrackGain`, and each quest it completed) for the result to animate (#1657); buying and opening a pack, what an opening did to each token bar answered as `BarsSettled`, each in one transaction, the opening's catalog version, cosmetics, seed and result logged in its rows' `ref` (R1301003); opening a cosmetic pack, its slots' cosmetic rarities tiered rolls from a seed and logged the same way (R1306003), and the Chase Shard bar it fills and what the bar buys (R1306000–R1306003); a practice claim's check, its log folded from the seed's setup to the claimed result, no AI move re-run (§14.8, R1303000–R1303003, R2560000); each claim's outcome counted by UTC day in 0078's `practice_claim_counts` (`ClaimBucket`, #2884); and the daily quests (§14.9): their pool and its check (every payout from `QUEST_JLORE_MIN` to `QUEST_JLORE_MAX`, a harder entry paying more), a quest for the cards of every set that ships, and position switches and Radiant upgrades counted as the game's record counts them (R2253000), their rhythm and top-up, the store's read locking the account's schedule so two top-ups at once bring a quest once (R1304000), what a finished game moves through the reward hook and the payout of one that completes (R1304001), and a held quest's daily replace by a fresh draw, counted from the day's `removed` rows (R2210000); and the news (§14.13): `news.json`'s entries, checked at boot (a slug id, a summary of at most `NEWS_SUMMARY_MAX_SENTENCES` sentences, a patch's version in `patches.json`, a known reward, a left-out one defaulting by its patch, R2875003), each live `NEWS_TTL_DAYS` from its `postedAt` (R2875001), and its reward's claim, once per account and entry (R2875000); and card proficiency (§14.14): each seat's own dealt plays from hand (`proficiency_plays`), counted by the reward hook for a ladder, unranked or Conquest game in the result's transaction, each card's level on `PROFICIENCY_LEVEL_PLAYS`, never falling (R3013000) |
-| Puzzles | `puzzles/` (`mod.rs`, `store.rs`, `pool.rs`) | §17.8, §17.9 (#8356): migration 0123's tables (`puzzles`, `puzzle_attempts`, `puzzle_profiles`) over Postgres and the fake; the three routes, the pick and its serve check (`jackioh_run::puzzle::revalidate`, R8356000), the judge off the runtime and the one rated, once-counted attempt (`jackioh_shared::ranked::glicko2::rate_game_scored`, R8356001), all behind `App.puzzles` (`PUZZLES_OPEN`, or `E2E=1`, R8356004); and the `puzzles.pool` loop, which keeps each tier's rating buckets at `PUZZLE_POOL_LOW_WATER` with `jackioh_run::puzzle::generate` (R8356003) |
+| Puzzles | `puzzles/` (`mod.rs`, `store.rs`, `pool.rs`) | §17.8, §17.9 (#8356): migration 0124's tables (`puzzles`, `puzzle_attempts`, `puzzle_profiles`) over Postgres and the fake; the three routes, the pick and its serve check (`jackioh_run::puzzle::revalidate`, R8356000), the judge off the runtime and the one rated, once-counted attempt (`jackioh_shared::ranked::glicko2::rate_game_scored`, R8356001), all behind `App.puzzles` (`PUZZLES_OPEN`, or `E2E=1`, R8356004); and the `puzzles.pool` loop, which keeps each tier's rating buckets at `PUZZLE_POOL_LOW_WATER` with `jackioh_run::puzzle::generate` (R8356003) |
 | Dev tools | `api/dev.rs` | a dev account's own grants and clears (§14.10, R1300000): XP, Jlore, the fill, every cosmetic alone (R3156001), the clears and a token bar filled so it pays (R1310003), each one transaction of ledger rows marked `dev`; 403 `forbidden` to any account `DEV_PROFILE_IDS` does not list (and, under `E2E=1`, to any but the `e2e-econ` fixture, R1310004) |
 | Config | `env.rs`, `config.rs` | every environment variable and every server number |
 
@@ -200,8 +200,10 @@ live `Authorization: Bot <token>` holding the scope, of an active account. Only 
 any other answers one 403 `bot_forbidden` (R7858002), and a refused token one 401 after
 `BOT_AUTH_RESPONSE_FLOOR_MS` (R7858001). A token's request also counts against `BOT_REQUESTS_PER_MINUTE`
 for the token (R7858005), never refreshes presence, runs its transactions stamped with its id so every
-ledger row records it (R7858000), and `/api/bot/` carries no CORS header (R7858006). All of it is off
-while `BOT_API_LIVE` is false.
+ledger row records it (R7858000), and `/api/bot/` carries no CORS header (R7858006). `BOT_API_LIVE` turns
+all of it on, and has since #7865; turned off, all of it is off. The retention loop deletes a token's
+conduct rows past `BOT_CONDUCT_RETENTION_DAYS` and its hour counts past `BOT_HOUR_COUNTS_RETENTION_DAYS`, and
+both of a token its account's deletion took (`purge_bot_records`, R7865001).
 
 | Method | Path | Auth | What |
 | --- | --- | --- | --- |
@@ -495,11 +497,13 @@ standing lets it play; the socket's seat check asks with the match's mode, and p
 
 The qualifier and the Bot Arena (SPEC §9.14, #7861) are `bot_api/arena.rs`'s over `jackioh_shared::bot_arena`,
 their rows `bot_api/arena_store.rs`'s (`bot_arena_matches`, `bot_arena_tickets`, `bot_arena_ratings`,
-migration 0120). A qualifier or arena match is unranked Best of 1 with no seat of the owner's account and no
+migration 0120; a ticket's `catalog_version`, migration 0123). A qualifier or arena match is unranked Best of 1 with no seat of the owner's account and no
 in-match flag (R7861010); a house bot is a free bot of the ladder pool, claimed as a rematch claims one, and in a
 qualifier plays at `BOT_QUALIFY_STRENGTH` (`registry::bots_of`, R7861003). `conduct::reassess` moves a token on
 probation to good once `arena::judge_qualifier` finds it qualified (R7861000, R7861001). `arena::sweep` pairs the
-arena's tickets on each enqueue and each matchmaker beat while `BOT_API_LIVE` is on (R7861004, R7861005).
+arena's tickets on each enqueue and each matchmaker beat while `BOT_API_LIVE` is on (R7861004, R7861005),
+first cancelling, under the seat fence and with no churn, each open ticket taken under another catalog version
+(R8555000).
 The results writer rates an arena result on the arena's own ladder (`arena::rate_result`, R7861007), pays it as
 unranked and a qualifier nothing (`arena::pays`, R7861008), and leaves the owner's tickets alone.
 
@@ -1031,7 +1035,7 @@ has failed on at least `LOOP_FAILING_ALERT_PASSES` passes in a row over at least
 pass), with the failure's text in the line's `message` (the issue shows only the event name, the email every
 field); `ALERT_WINDOW_MS` then holds the event to one notice an hour. The steps are `matchmaker`,
 `matches.reaper`, `matches.open_reaper`, `seats.reconcile`, `series.sweeper`, `duos.sweeper`, `challenges.sweeper`, `daily.sweeper`, `admin.daily` and the retention
-purge's twelve, `game_records.fold`, `game_records.refile`, `stats.roll_up`, `retention.purge`, `shares.purge`, `tickets.purge`, `chat.purge`, `duos.logs.purge`,
+purge's thirteen, `game_records.fold`, `game_records.refile`, `stats.roll_up`, `retention.purge`, `shares.purge`, `tickets.purge`, `bots.purge`, `chat.purge`, `duos.logs.purge`,
 `idempotency.sweep`, `lobbies.sweep`, `practice.sweep` and `practice.prune`. Each step's text in `alerts::meaning` names its job and what
 players notice while it fails (for the matchmaker, that nobody who queues gets a game), and says that the
 email's `message` field holds the error. A reaper pass in which any match would not reap counts as failed,
@@ -1065,7 +1069,10 @@ high), practice claims, finished runs and the economy without dev rows, counts a
 `admin::daily`'s loop, `admin.daily`, rebuilds today's and yesterday's rows (`ADMIN_DAILY_OPEN_DAYS`) at
 boot and then every `ADMIN_DAILY_BUILD_INTERVAL_SECONDS`: the server sleeps when idle, so the boot is what
 finishes yesterday's row on a quiet day, and the Worker's daily `/readyz` wake brings one every day. No pass
-names an older day, so its row is final; a dev rebuilds one by hand (`POST /api/admin/stats/daily/rebuild`).
+rebuilds an older built day, so its row is final; a dev rebuilds one by hand (`POST /api/admin/stats/daily/rebuild`).
+After its first window pass that worked, a boot also builds the older days back to `ADMIN_DAILY_DAYS_MAX` that
+hold no figures (a day the window skipped, or one with only peaks), newest first, at most
+`ADMIN_DAILY_BACKFILL_MAX`, with no peaks (`backfill_pass`); the hourly pass stays windowed.
 A build reads each source once through an index that leads with its time column (`*_SQL`, each looked up
 row by row through a scalar subquery rather than a join a planner may hash; `tests/store/admin_daily_plans.rs`
 plans each), counts in `figures_of` for both stores alike, and merges its groups into the stored object, so a

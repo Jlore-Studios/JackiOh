@@ -445,7 +445,7 @@ declare
   -- reads. `bot_hour_counts` (0119, R7860010): a bot token's refusals and queue churn by hour, as `bot_conduct`.
   -- `bot_arena_matches`, `bot_arena_tickets` and `bot_arena_ratings` (0120, R7861003, R7861004, R7861007):
   -- the qualifier's and the Bot Arena's rows, as `bot_conduct`; the public leaderboard is the server's answer.
-  -- `puzzles`, `puzzle_attempts` and `puzzle_profiles` (0123, R8356000, R8356001): every puzzle with its
+  -- `puzzles`, `puzzle_attempts` and `puzzle_profiles` (0124, R8356000, R8356001): every puzzle with its
   -- solution, each stored attempt and each player's puzzle counters, which the server alone reads and writes.
   forbidden constant text[] := array['invite_codes', 'code_attempts', 'matches', 'match_actions', 'match_checkpoints',
                                      'series', 'game_records', 'player_stats',

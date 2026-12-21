@@ -12,6 +12,8 @@
 //!    graph: a change runs every `rust-test` group that tests its crate or one built on it, and no
 //!    other; so does a file included, or read at run time (a literal joined to a root or the crate's
 //!    manifest directory, #5723), from outside its crate's directory;
+//!  - CI scope, db (#8554): every file under `crates/server/src` that runs SQL through sqlx turns on
+//!    `db_store`, the store suite against Postgres;
 //!  - CI scope, e2e (#4219): `crates/tools/src/replay.rs`, outside its `#[cfg(test)]` items, names no
 //!    other module of the crate, since e2e runs only `replay` and `catalog-version`;
 //!  - Daily: every `#[ignore]` under `crates/` reads `#[ignore = "daily: <why>"]`;
@@ -89,6 +91,9 @@
 //!    `AI_CATCHES` entry for its `fn` naming the counting call its handler makes (CLAUDE.md rule 15).
 //!  - One-shot drivers (#8030): every plain one-shot `Command::new(BIN)` under `crates/tools/tests`
 //!    calls the shared `support::jackioh` runner instead of spelling out its own launch (CLAUDE.md rule 15).
+//!  - Chrome pin (#8652, follow-up to #8639): each `e2e/cypress.config.ts` pin comment names every
+//!    `BROKEN_CHROME_MAJORS` major as `Chrome <major>`, and no other major, so the reasons move with
+//!    the list instead of going stale again (CLAUDE.md rule 15).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -1471,6 +1476,23 @@ fn rust_sources(dir: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
+/// The `.cy.ts`/`.cy.tsx` specs under a browser-helper tree (#8536).
+fn ts_sources(dir: &Path, out: &mut Vec<PathBuf>) {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            if entry.file_name() != "node_modules" {
+                ts_sources(&path, out);
+            }
+        } else if path.extension().is_some_and(|ext| ext == "ts" || ext == "tsx") {
+            out.push(path);
+        }
+    }
+}
+
 #[test]
 fn ci_scope_runs_a_crates_groups_for_every_file_it_includes_from_outside_it() {
     let root = repo();
@@ -1710,6 +1732,82 @@ pub fn after() {
 }
 "#;
     assert_eq!(module_paths_outside_tests(text), [1, 5, 6, 24]);
+}
+
+/// True for a source that runs SQL through sqlx: a `sqlx::query*`, `sqlx::raw_sql` or
+/// `sqlx::Executor` path, or a `use sqlx::…;` that imports one of them.
+fn runs_sqlx_sql(text: &str) -> bool {
+    let named = |word: &str| word.starts_with("query") || word == "raw_sql" || word == "Executor";
+    if ["sqlx::query", "sqlx::raw_sql", "sqlx::Executor"]
+        .iter()
+        .any(|path| text.contains(path))
+    {
+        return true;
+    }
+    text.match_indices("use sqlx::").any(|(at, _)| {
+        let rest = &text[at..];
+        let statement = &rest[..rest.find(';').unwrap_or(rest.len())];
+        statement
+            .split(|c: char| !(c.is_alphanumeric() || c == '_'))
+            .any(named)
+    })
+}
+
+#[test]
+fn ci_scope_runs_the_store_suite_for_every_server_source_with_sql() {
+    let root = repo();
+    let mut files = Vec::new();
+    rust_sources(&root.join("crates/server/src"), &mut files);
+    files.sort();
+    let mut found: Vec<String> = Vec::new();
+    let mut missed: Vec<String> = Vec::new();
+    for file in files {
+        let Ok(text) = fs::read_to_string(&file) else {
+            continue;
+        };
+        if !runs_sqlx_sql(&text) {
+            continue;
+        }
+        let relative = fold(file.strip_prefix(&root).unwrap_or(&file)).unwrap_or_default();
+        let on = scope_lines(&[(relative.as_str(), "x\n")]);
+        if !on.iter().any(|(name, on)| *on && name == "db_store") {
+            missed.push(relative.clone());
+        }
+        found.push(relative);
+    }
+    for expected in ["crates/server/src/db/pg.rs", "crates/server/src/bot_api/store.rs"] {
+        assert!(
+            found.iter().any(|path| path == expected),
+            "the scan found no SQL in {expected}: {found:?}"
+        );
+    }
+    assert!(
+        missed.is_empty(),
+        "these server sources run SQL on Postgres, but scripts/ci-scope.sh leaves db_store off for them, so a pull request that changes their SQL never runs the store suite (#8554): add each to the db block's db_store case: {missed:#?}"
+    );
+}
+
+#[test]
+fn ci_scope_sql_scan_finds_each_way_to_run_sql() {
+    for text in [
+        "sqlx::query(\"delete from t\")",
+        "sqlx::query_as::<_, Row>(SQL)",
+        "sqlx::query_scalar(SQL)",
+        "sqlx::raw_sql(SQL)",
+        "sqlx::Executor::execute(&mut *conn, SQL)",
+        "use sqlx::query;",
+        "use sqlx::{\n    Row,\n    query_as,\n};",
+        "use sqlx::{Connection, Executor};",
+    ] {
+        assert!(runs_sqlx_sql(text), "{text}");
+    }
+    for text in [
+        "use sqlx::Row;\nuse sqlx::postgres::PgRow;",
+        "let pool = sqlx::postgres::PgPoolOptions::new();",
+        "fn parse_query(query: &str) {}",
+    ] {
+        assert!(!runs_sqlx_sql(text), "{text}");
+    }
 }
 
 fn ignored_without_a_daily_reason(text: &str) -> Vec<usize> {
@@ -2323,7 +2421,129 @@ const SHARED_TEST_HELPERS: &[SharedHelpers] = &[
         dirs: &["crates/ai/tests"],
         more_than: 40,
     },
+    // #8536: the browser-helper homes `e2e/README.md` ("What `support/` owns", #8493) documents. Each
+    // row names the home module and the helpers its specs import rather than redefine; same-named
+    // locals with different bodies or values are left out on purpose (see `is_ts_home`'s callers).
+    SharedHelpers {
+        home: "e2e/support/pixels.ts",
+        names: &["screenshot", "pixelAt", "differingShare", "pixelsOf"],
+        statics: &[
+            "SAMPLE_INSET_PX",
+            "SAMPLE_PX",
+            "CHANNEL_SLACK",
+            "MIN_CHANGED_SHARE",
+        ],
+        structs: &[&["x", "y"], &["width", "height", "data", "scale"]],
+        dirs: &[COMPONENT_SPECS],
+        more_than: 80,
+    },
+    SharedHelpers {
+        home: "e2e/support/artPages.tsx",
+        names: &[
+            "Page",
+            "pagesOf",
+            "heightFor",
+            "viewportPagesOf",
+            "faceArtOf",
+            "radiantDiffers",
+        ],
+        statics: &["GAP_PX"],
+        structs: &[&["label", "width", "height", "hand", "sheet"]],
+        dirs: &[COMPONENT_SPECS],
+        more_than: 80,
+    },
+    SharedHelpers {
+        home: "e2e/support/fxLayer.tsx",
+        names: &[
+            "canvasLit",
+            "waitLit",
+            "waitLitByFrame",
+            "litNear",
+            "sampleFrames",
+        ],
+        statics: &["LIT_WAIT_MS", "SAMPLE_MS"],
+        structs: &[],
+        dirs: &[COMPONENT_SPECS],
+        more_than: 80,
+    },
+    SharedHelpers {
+        home: "e2e/support/layout.ts",
+        names: &["must", "boxes", "overlaps"],
+        statics: &[],
+        structs: &[],
+        dirs: &[COMPONENT_SPECS],
+        more_than: 80,
+    },
+    SharedHelpers {
+        home: "e2e/support/online.ts",
+        names: &[
+            "currentOf",
+            "read",
+            "browserHand",
+            "seriesPicking",
+            "seatTwoConcedes",
+            "installed",
+            "deckOf",
+            "waitForMyTurn",
+        ],
+        statics: &["PAIRING_TIMEOUT_MS", "SEAT_TWO"],
+        structs: &[
+            &["ticketId", "status", "matchId", "seriesId", "mode"],
+            &["matchId", "seriesId", "code", "seat", "mode"],
+            &["currentMatchId", "currentSeriesId"],
+        ],
+        dirs: &[E2E_SPECS],
+        more_than: 50,
+    },
+    SharedHelpers {
+        home: "e2e/support/showcase.ts",
+        names: &["ensureSeatWhenNamed"],
+        statics: &["UNIT_DEF_IDS"],
+        structs: &[&["id", "defId"]],
+        dirs: &[E2E_SPECS],
+        more_than: 50,
+    },
+    SharedHelpers {
+        home: "e2e/support/hotseat.ts",
+        names: &["ensureSeat", "passTurn", "advanceUntil"],
+        statics: &[],
+        structs: &[],
+        dirs: &[E2E_SPECS],
+        more_than: 50,
+    },
+    SharedHelpers {
+        home: "e2e/support/commands.ts",
+        names: &["peek", "mintId", "mintIds", "loadoutFrom"],
+        statics: &["DECKS_STORAGE_KEY", "INSTALLED_DECK_NAMES", "INSTALLED_TRIO_NAME"],
+        structs: &[
+            &["id", "defId", "radiant", "costMod"],
+            &[
+                "hero",
+                "mana",
+                "hand",
+                "library",
+                "units",
+                "backrow",
+                "graveyard",
+                "turnsStarted",
+            ],
+        ],
+        dirs: &[E2E_SPECS],
+        more_than: 50,
+    },
+    SharedHelpers {
+        home: "e2e/support/cards.ts",
+        names: &["cardId", "allCardIds", "tokenId"],
+        statics: &["CARD_NAMES", "CORE_CARD_COUNT", "TOKEN_NAMES"],
+        structs: &[],
+        dirs: &[E2E_SPECS],
+        more_than: 50,
+    },
 ];
+
+/// The trees the browser-helper rows cover (#8536): the component specs and the end-to-end specs.
+const COMPONENT_SPECS: &str = "e2e/cypress/component";
+const E2E_SPECS: &str = "e2e/cypress/e2e";
 
 /// The engine testkit's one-pick builders and `targets`, their only home (#1826, #3827).
 const PICK_HOME: &str = "crates/engine/src/testkit/pick.rs";
@@ -2430,6 +2650,169 @@ fn shared_struct_definitions(text: &str, field_sets: &[&[&str]]) -> Vec<usize> {
                 let mut wanted = set.to_vec();
                 wanted.sort_unstable();
                 fields == wanted
+            })
+        })
+        .map(|index| index + 1)
+        .collect()
+}
+
+/// Whether a SHARED_TEST_HELPERS home is TypeScript (#8536): its trees hold `.cy.ts`/`.cy.tsx`
+/// specs, and its rows are scanned with the `shared_ts_*` matchers below rather than the Rust ones.
+fn is_ts_home(home: &str) -> bool {
+    home.ends_with(".ts") || home.ends_with(".tsx")
+}
+
+/// Whether `word` defines `name`: exactly it, or it opening a generic (`read<T`), or it opening the
+/// parameter list (`screenshot(`); a longer name (`screenshotOf`), a call (`cy.screenshot(`) and a
+/// property are none (#8536).
+fn ts_defines(word: &str, name: &str) -> bool {
+    word == name
+        || word
+            .strip_prefix(name)
+            .is_some_and(|rest| rest.starts_with(['(', '<']))
+}
+
+/// The 1-based lines of `text` that define one of `names` as a TypeScript function: `function name(`
+/// or `function name<`, exported, async, nested or defaulted, with comments aside via
+/// `strip_ts_comments` (#4287): its one pass keeps a `/*` inside a `//` comment from opening a
+/// block that would swallow real code (as in 33-almanac.cy.ts:94), while newlines hold line
+/// numbers. Only `function` declarations count: calls, imports, methods and `const name =` arrow
+/// locals are none, so same-named locals that are no function copy stay out (#8536).
+fn shared_ts_function_definitions(text: &str, names: &[&str]) -> Vec<usize> {
+    let stripped = strip_ts_comments(text);
+    stripped
+        .lines()
+        .enumerate()
+        .filter(|(_, line)| {
+            let code: Vec<&str> = line.split_whitespace().collect();
+            code.windows(2)
+                .any(|pair| pair[0] == "function" && names.iter().any(|name| ts_defines(pair[1], name)))
+        })
+        .map(|(index, _)| index + 1)
+        .collect()
+}
+
+/// The 1-based lines of `text` that declare one of `statics` as a TypeScript constant: `const NAME =`
+/// or `const NAME: Type =`, exported, declared or nested, with comments aside. Imports,
+/// destructuring (`const { NAME }`), uses and longer names are none (#8536).
+fn shared_ts_const_declarations(text: &str, statics: &[&str]) -> Vec<usize> {
+    let stripped = strip_ts_comments(text);
+    stripped
+        .lines()
+        .enumerate()
+        .filter(|(_, line)| {
+            let code: Vec<&str> = line.split_whitespace().collect();
+            code.windows(2).any(|pair| {
+                pair[0] == "const"
+                    && statics
+                        .iter()
+                        .any(|name| pair[1].strip_suffix(':').unwrap_or(pair[1]) == *name)
+            })
+        })
+        .map(|(index, _)| index + 1)
+        .collect()
+}
+
+/// The field names of a TypeScript object type body: its top-level entries' names before `:`, `?`
+/// and `readonly` aside, nested bodies not descended into, so `hero?: { health: number }` is `hero`
+/// and an index signature is no field (#8536).
+fn ts_type_fields(body: &str) -> Vec<String> {
+    let mut fields = Vec::new();
+    let mut depth = 0_i32;
+    let mut current = String::new();
+    let flush =
+        |segment: &str, fields: &mut Vec<String>| {
+            if let Some((name, _)) = segment.split_once(':') {
+                let name = name.trim().trim_end_matches('?').trim();
+                let name = name.strip_prefix("readonly ").unwrap_or(name).trim();
+                if let Some(field) = name.split_whitespace().last().filter(|field| {
+                    !field.is_empty() && field.chars().all(|c| c.is_alphanumeric() || c == '_')
+                }) {
+                    fields.push(field.to_string());
+                }
+            }
+        };
+    for c in body.chars() {
+        match c {
+            '{' | '(' | '[' => {
+                depth += 1;
+                current.push(c);
+            }
+            '}' | ')' | ']' => {
+                depth -= 1;
+                current.push(c);
+            }
+            ';' | ',' | '\n' if depth == 0 => {
+                flush(&current, &mut fields);
+                current.clear();
+            }
+            _ => current.push(c),
+        }
+    }
+    flush(&current, &mut fields);
+    fields
+}
+
+/// The 1-based lines of `text` that define a TypeScript `type` or interface whose field list is
+/// exactly one of `field_sets`, in any order: a same-named, different-bodied local is none, and a
+/// different-named, same-bodied copy is one. Aliases without a body (`type Viewport = …[number];`)
+/// and comment-held declarations are none (#8536).
+fn shared_ts_struct_definitions(text: &str, field_sets: &[&[&str]]) -> Vec<usize> {
+    if field_sets.is_empty() {
+        return Vec::new();
+    }
+    let stripped = strip_ts_comments(text);
+    let code: Vec<&str> = stripped.lines().collect();
+    (0..code.len())
+        .filter(|&index| {
+            let tokens: Vec<&str> = code[index].split_whitespace().collect();
+            let Some(at) = tokens
+                .iter()
+                .position(|word| *word == "type" || *word == "interface")
+            else {
+                return false;
+            };
+            if tokens.get(at + 1).is_none() {
+                return false;
+            }
+            let rest = tokens[at..].join(" ") + "\n" + &code[index + 1..].join("\n");
+            let mut chars = rest.chars();
+            let mut body = None;
+            while let Some(c) = chars.next() {
+                if c == '{' {
+                    let mut depth = 1;
+                    let mut collected = String::new();
+                    for c in chars.by_ref() {
+                        match c {
+                            '{' => {
+                                depth += 1;
+                                collected.push(c);
+                            }
+                            '}' => {
+                                depth -= 1;
+                                if depth == 0 {
+                                    break;
+                                }
+                                collected.push(c);
+                            }
+                            _ => collected.push(c),
+                        }
+                    }
+                    body = Some(collected);
+                    break;
+                }
+                if c == ';' {
+                    break;
+                }
+            }
+            body.is_some_and(|body| {
+                let mut fields = ts_type_fields(&body);
+                fields.sort_unstable();
+                field_sets.iter().any(|set| {
+                    let mut wanted = set.to_vec();
+                    wanted.sort_unstable();
+                    fields == wanted
+                })
             })
         })
         .map(|index| index + 1)
@@ -2556,7 +2939,8 @@ fn state_lookup_definitions(text: &str) -> Vec<usize> {
 }
 
 /// Every copy of a shared test helper under `root`, as `<path from root>:<line>`: a definition, a
-/// static or a struct of a SHARED_TEST_HELPERS row outside its home, a one-pick builder under
+/// static or a struct of a SHARED_TEST_HELPERS row outside its home (a function, a constant or a
+/// type of a TypeScript row outside its home, #8536), a one-pick builder under
 /// KIT_READERS, a state lookup under LOOKUP_READERS and a Mode extraction under MODE_READERS.
 fn shared_helper_copies(root: &Path) -> Vec<String> {
     let at =
@@ -2564,6 +2948,18 @@ fn shared_helper_copies(root: &Path) -> Vec<String> {
     let mut copies = Vec::new();
     for row in SHARED_TEST_HELPERS {
         for dir in row.dirs {
+            if is_ts_home(row.home) {
+                let mut files = Vec::new();
+                ts_sources(&root.join(dir), &mut files);
+                for file in files.iter().filter(|file| !file.ends_with(row.home)) {
+                    let text = fs::read_to_string(file).unwrap_or_default();
+                    let mut lines = shared_ts_function_definitions(&text, row.names);
+                    lines.extend(shared_ts_const_declarations(&text, row.statics));
+                    lines.extend(shared_ts_struct_definitions(&text, row.structs));
+                    copies.extend(lines.into_iter().map(|line| at(file, line)));
+                }
+                continue;
+            }
             let mut files = Vec::new();
             rust_sources(&root.join(dir), &mut files);
             for file in files.iter().filter(|file| !file.ends_with(row.home)) {
@@ -2618,6 +3014,44 @@ fn shared_helper_copies(root: &Path) -> Vec<String> {
 fn helpers_each_test_takes_its_shared_helpers_from_their_home() {
     let root = repo();
     for row in SHARED_TEST_HELPERS {
+        if is_ts_home(row.home) {
+            let mut files = Vec::new();
+            for dir in row.dirs {
+                ts_sources(&root.join(dir), &mut files);
+            }
+            assert!(
+                files.len() > row.more_than,
+                "only {} files found under {:?}",
+                files.len(),
+                row.dirs
+            );
+            let home = fs::read_to_string(root.join(row.home)).unwrap_or_default();
+            for name in row.names {
+                assert_eq!(
+                    shared_ts_function_definitions(&home, &[name]).len(),
+                    1,
+                    "{} defines `{name}` once (#8536)",
+                    row.home
+                );
+            }
+            for name in row.statics {
+                assert_eq!(
+                    shared_ts_const_declarations(&home, &[name]).len(),
+                    1,
+                    "{} declares `const {name}` once (#8536)",
+                    row.home
+                );
+            }
+            for fields in row.structs {
+                assert_eq!(
+                    shared_ts_struct_definitions(&home, &[fields]).len(),
+                    1,
+                    "{} defines a type of exactly {fields:?} once (#8536)",
+                    row.home
+                );
+            }
+            continue;
+        }
         let mut files = Vec::new();
         for dir in row.dirs {
             rust_sources(&root.join(dir), &mut files);
@@ -2664,7 +3098,7 @@ fn helpers_each_test_takes_its_shared_helpers_from_their_home() {
     let homes: Vec<&str> = SHARED_TEST_HELPERS.iter().map(|row| row.home).collect();
     assert!(
         copies.is_empty(),
-        "a test defines its own copy of a shared helper, nonce counter or sink bench, looks a card up in a state under a name of its own, or reads a prompt's Mode options by hand (#1777, #1826, #1997, #2023, #2024, #3796, #3827, #3913, #5501): import the one in {homes:?} or {PICK_HOME}, or give a helper whose body differs another name: {copies:?}"
+        "a test defines its own copy of a shared helper, nonce counter or sink bench, looks a card up in a state under a name of its own, or reads a prompt's Mode options by hand (#1777, #1826, #1997, #2023, #2024, #3796, #3827, #3913, #5501, #8536): import the one in {homes:?} or {PICK_HOME}, or give a helper whose body differs another name: {copies:?}"
     );
 }
 
@@ -2672,6 +3106,96 @@ fn helpers_each_test_takes_its_shared_helpers_from_their_home() {
 fn helpers_the_scan_finds_each_local_copy() {
     let text = "fn both(script: Script) -> CardScripts {\n}\n    pub fn spread(mut base: Value, extra: Value) -> Value {\n}\npub(crate) fn both<T>(script: T) {}\nfn both_faces() {}\nfn spreads(x: i32) {}\n// fn both(script)\nlet scripts = both(script);\n";
     assert_eq!(shared_helper_definitions(text, &["both", "spread"]), [1, 3, 5]);
+}
+
+#[test]
+fn helpers_the_ts_scan_finds_each_local_copy() {
+    let text = [
+        "export function screenshot(name: string): Shot {",
+        "async function pixelsOf(uri: string): Promise<Uint8ClampedArray> {",
+        "function differingShare<T>(shot: T, delta: number): number {",
+        "  function nested(): void {}",
+        "// function screenshot(name: string): Shot {",
+        "/* function pixelsOf(uri: string): Promise<Uint8ClampedArray> { */",
+        "/*",
+        "function differingShare(shot: Shot): number {",
+        "*/",
+        "import { screenshot } from \"../support/pixels.ts\";",
+        "const shot = screenshot(\"a\");",
+        "cy.screenshot(\"a\");",
+        "pixels.screenshot(\"a\");",
+        "export const screenshot = (name: string): Shot => shot;",
+        "function screenshotOf(shot: Shot): void {}",
+    ]
+    .join("\n");
+    assert_eq!(
+        shared_ts_function_definitions(&text, &["screenshot", "pixelsOf", "differingShare", "nested"]),
+        [1, 2, 3, 4]
+    );
+}
+
+#[test]
+fn helpers_the_ts_scan_finds_each_local_const() {
+    let text = [
+        "export const SAMPLE_PX = 48;",
+        "const SEAT_TWO: string = \"seat-two\";",
+        "  const nested = 1;",
+        "// const SAMPLE_PX = 48;",
+        "/* const SEAT_TWO = \"seat-two\"; */",
+        "import { SAMPLE_PX } from \"../support/pixels.ts\";",
+        "const SAMPLE_PX_ADJUSTED = 1;",
+        "expect(box.width).to.eq(SAMPLE_PX);",
+        "const { SAMPLE_PX } = opts;",
+    ]
+    .join("\n");
+    assert_eq!(
+        shared_ts_const_declarations(&text, &["SAMPLE_PX", "SEAT_TWO", "nested"]),
+        [1, 2, 3]
+    );
+}
+
+#[test]
+fn helpers_the_ts_scan_finds_each_local_struct() {
+    let text = [
+        "export type Shot = { width: number; height: number; data: Uint8ClampedArray; scale: number };",
+        "type HandCard = {",
+        "  id: string;",
+        "  defId: string;",
+        "};",
+        "interface Alias { id: string; defId: string }",
+        "type Other = { id: string; name: string };",
+        "type Lookup = { [id: string]: string };",
+        "// type Shot = { width: number; height: number; data: Uint8ClampedArray; scale: number };",
+        "/* interface Alias { id: string; defId: string } */",
+        "type Viewport = (typeof VIEWPORTS)[number];",
+        "const shot: Shot = { width: 1, height: 1, data, scale: 1 };",
+    ]
+    .join("\n");
+    assert_eq!(
+        shared_ts_struct_definitions(&text, &[&["width", "height", "data", "scale"], &["id", "defId"]]),
+        [1, 2, 6]
+    );
+}
+
+#[test]
+fn helpers_the_ts_scan_keeps_code_after_a_block_opener_inside_a_line_comment() {
+    // A `/*` inside a `//` comment opens nothing, and a `//` inside a block stays inside it:
+    // the old block-first stripper swallowed line 2 into a "block" ending at line 3's `*/`
+    // (and to end of file when no later closer exists, as in 33-almanac.cy.ts:94) (#8536).
+    let text = [
+        "// R654: `/api/stats/*` is public and cacheable, with no later closer.",
+        "export function screenshot(name: string): Shot {",
+        "/* a block holding a // line-looking comment */",
+        "export const SAMPLE_PX = 48;",
+        "export type Shot = { width: number; height: number; data: Uint8ClampedArray; scale: number };",
+    ]
+    .join("\n");
+    assert_eq!(shared_ts_function_definitions(&text, &["screenshot"]), [2]);
+    assert_eq!(shared_ts_const_declarations(&text, &["SAMPLE_PX"]), [4]);
+    assert_eq!(
+        shared_ts_struct_definitions(&text, &[&["width", "height", "data", "scale"]]),
+        [5]
+    );
 }
 
 #[test]
@@ -2819,6 +3343,32 @@ fn helpers_the_check_refuses_a_copy_in_each_covered_directory() {
     };
     let mut expected = Vec::new();
     for (i, row) in SHARED_TEST_HELPERS.iter().enumerate() {
+        // #8536: a TypeScript row plants TypeScript definitions, which the `shared_ts_*` scans find.
+        if is_ts_home(row.home) {
+            let defs: String = row
+                .names
+                .iter()
+                .map(|name| format!("export function {name}(): void {{}}\n"))
+                .chain(
+                    row.statics
+                        .iter()
+                        .map(|name| format!("export const {name}: number = 0;\n")),
+                )
+                .chain(row.structs.iter().enumerate().map(|(j, fields)| {
+                    let fields: Vec<String> = fields.iter().map(|field| format!("{field}: number")).collect();
+                    format!("export type Planted{j} = {{ {} }};\n", fields.join("; "))
+                }))
+                .collect();
+            write(row.home, &defs);
+            for dir in row.dirs {
+                write(&format!("{dir}/copy_{i}.ts"), &defs);
+                expected.extend(
+                    (1..=row.names.len() + row.statics.len() + row.structs.len())
+                        .map(|line| format!("{dir}/copy_{i}.ts:{line}")),
+                );
+            }
+            continue;
+        }
         let defs: String = row
             .names
             .iter()
@@ -4932,6 +5482,122 @@ fn readme_the_command_table_is_the_clis() {
         problems.is_empty(),
         "crates/tools/README.md's command table and `jackioh` disagree (#1720): fix the row, or the CLI: {problems:#?}"
     );
+}
+
+/// One top-level `Commands:` entry of `jackioh -h`: its command and its description, with
+/// wrapped continuation lines joined (#8494).
+fn top_level_entries(help: &str) -> Vec<(String, String)> {
+    let mut entries = Vec::new();
+    let mut section = "";
+    for line in help.lines() {
+        if !line.starts_with(' ') {
+            section = line;
+            continue;
+        }
+        if section != "Commands:" {
+            continue;
+        }
+        let trimmed = line.trim_start();
+        if line.len() - trimmed.len() == 2 {
+            let name = trimmed.split_whitespace().next().unwrap_or_default().to_string();
+            entries.push((name, trimmed.to_string()));
+        } else if let Some((_, text)) = entries.last_mut() {
+            text.push(' ');
+            text.push_str(trimmed);
+        }
+    }
+    entries
+}
+
+/// Each `<command> <word>` the help names: the word after `<command> `, leaving out placeholders.
+fn help_command_words(help: &str, command: &str) -> Vec<String> {
+    let prefix = format!("{command} ");
+    let mut words = Vec::new();
+    for chunk in help.split(&prefix).skip(1) {
+        let token = chunk.split_whitespace().next().unwrap_or_default();
+        if token.contains(['<', '>', '"', '\'']) {
+            continue;
+        }
+        let word = token.trim_matches(|c: char| !c.is_ascii_alphanumeric() && c != '-');
+        if is_command_word(word) && !words.iter().any(|known| known == word) {
+            words.push(word.to_string());
+        }
+    }
+    words.sort();
+    words
+}
+
+/// Every top-level line of `jackioh -h` names each of its subcommands as `<command> <subcommand>`,
+/// and `patches`' line names every word of `jackioh patches --help` (#8494).
+#[test]
+fn help_names_every_subcommand() {
+    let tree = cli_tree();
+    let top = &tree[&Vec::new()];
+    assert!(
+        !tree.is_empty() && top.subcommands.len() > 15,
+        "no CLI tree read off `jackioh -h`; clap's help format changed"
+    );
+    let out = Command::new(BIN).arg("-h").output().expect("jackioh runs");
+    assert!(
+        out.status.success(),
+        "jackioh -h: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let entries = top_level_entries(&String::from_utf8_lossy(&out.stdout));
+    assert!(
+        entries.len() > 15,
+        "only {} top-level entries read off `jackioh -h`; clap's help format changed",
+        entries.len()
+    );
+    let by_name: BTreeMap<&str, &str> = entries
+        .iter()
+        .map(|(name, text)| (name.as_str(), text.as_str()))
+        .collect();
+    for (path, command) in &tree {
+        if path.len() != 1 {
+            continue;
+        }
+        let name = path[0].as_str();
+        if HAND_PARSED.contains(&name) || command.subcommands.is_empty() {
+            continue;
+        }
+        let entry = by_name
+            .get(name)
+            .unwrap_or_else(|| panic!("`jackioh {name}` is in the CLI but has no top-level help line"));
+        for sub in &command.subcommands {
+            assert!(
+                entry.contains(&format!("{name} {sub}")),
+                "`jackioh -h`'s `{name}` line names no `{name} {sub}` (#8494)"
+            );
+        }
+    }
+    let entry = by_name.get("patches").expect("no `patches` top-level line");
+    let out = Command::new(BIN)
+        .args(["patches", "--help"])
+        .output()
+        .expect("jackioh runs");
+    assert!(
+        out.status.success(),
+        "jackioh patches --help: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let words = help_command_words(&String::from_utf8_lossy(&out.stdout), "patches");
+    assert!(
+        !words.is_empty(),
+        "no command words read off `jackioh patches --help`; its format changed"
+    );
+    for word in &words {
+        assert!(
+            entry.contains(&format!("patches {word}")),
+            "`jackioh -h`'s `patches` line names no `patches {word}` (#8494)"
+        );
+    }
+    for word in help_command_words(entry, "patches") {
+        assert!(
+            words.contains(&word),
+            "`jackioh -h`'s `patches` line names `patches {word}`, which `patches --help` does not"
+        );
+    }
 }
 
 #[test]
@@ -10113,4 +10779,153 @@ fn oneshot_the_scan_flags_a_plain_driver_and_passes_each_carve_out() {
     // The filename carve-outs stay silent.
     assert!(oneshot_plain_drivers("crates/tools/tests/acceptance.rs", &plain).is_empty());
     assert!(oneshot_plain_drivers("crates/tools/tests/support.rs", &plain).is_empty());
+}
+
+/// The pin comments' drift (#8652, follow-up to #8639): `cypress.config.ts` once gave Chrome 155's
+/// network-service crash as the reason `chrome` is pinned after the pin had moved to 158 and 159.
+/// Each `setupNodeEvents` block above a `pinChrome(` call must name every major
+/// `e2e/support/chrome-pin.ts` lists in `BROKEN_CHROME_MAJORS` as `Chrome <major>`, and no other
+/// major, so the reasons move with the list. The pinned milestone never matches: the comments write
+/// it `Chrome for Testing <milestone>`, without `Chrome <major>`.
+fn broken_chrome_majors(pin_source: &str) -> Vec<u32> {
+    let decl = pin_source
+        .find("BROKEN_CHROME_MAJORS")
+        .expect("chrome-pin.ts declares BROKEN_CHROME_MAJORS");
+    let assigned = &pin_source[decl..];
+    let assigned = &assigned[assigned
+        .find('=')
+        .expect("BROKEN_CHROME_MAJORS assigns its majors")
+        + 1..];
+    let listed = assigned
+        .trim_start()
+        .strip_prefix('[')
+        .expect("BROKEN_CHROME_MAJORS lists its majors in [...]");
+    let close = listed.find(']').expect("BROKEN_CHROME_MAJORS closes its list");
+    listed[..close]
+        .split(',')
+        .map(|entry| {
+            entry
+                .trim()
+                .parse::<u32>()
+                .expect("each BROKEN_CHROME_MAJORS entry is a major")
+        })
+        .collect()
+}
+
+/// The `//` comment lines sitting directly above each `pinChrome(` call in `config`, in file order.
+fn chrome_pin_comment_blocks(config: &str) -> Vec<String> {
+    let lines: Vec<&str> = config.lines().collect();
+    let mut blocks = Vec::new();
+    for (index, line) in lines.iter().enumerate() {
+        if !line.contains("pinChrome(") {
+            continue;
+        }
+        let mut block = Vec::new();
+        let mut at = index;
+        while at > 0 {
+            at -= 1;
+            let trimmed = lines[at].trim_start();
+            if !trimmed.starts_with("//") {
+                break;
+            }
+            block.push(trimmed);
+        }
+        block.reverse();
+        blocks.push(block.join("\n"));
+    }
+    blocks
+}
+
+/// The majors a pin comment gives as pin reasons: each `Chrome <three-digit major>` it names.
+fn chrome_pin_named_majors(block: &str) -> Vec<u32> {
+    let mut named = Vec::new();
+    let mut search = 0;
+    while let Some(found) = block[search..].find("Chrome ") {
+        let rest = &block[search + found + "Chrome ".len()..];
+        let digits: String = rest.chars().take_while(|c| c.is_ascii_digit()).collect();
+        if digits.len() == 3
+            && let Ok(major) = digits.parse::<u32>()
+            && !named.contains(&major)
+        {
+            named.push(major);
+        }
+        search += found + "Chrome ".len();
+    }
+    named.sort_unstable();
+    named
+}
+
+/// Every way `config`'s pin comments disagree with `broken`: the wrong block count, a listed major a
+/// block does not name, or a major a block names that the list does not hold.
+fn chrome_pin_comment_problems(config: &str, broken: &[u32]) -> Vec<String> {
+    let mut want = broken.to_vec();
+    want.sort_unstable();
+    let mut problems = Vec::new();
+    let blocks = chrome_pin_comment_blocks(config);
+    if blocks.len() != 2 {
+        problems.push(format!(
+            "found {} `pinChrome(` pin comments, want 2 (the e2e and component `setupNodeEvents` blocks)",
+            blocks.len()
+        ));
+    }
+    for (n, block) in blocks.iter().enumerate() {
+        let named = chrome_pin_named_majors(block);
+        if named != want {
+            problems.push(format!(
+                "pin comment {} names Chrome majors {named:?} as pin reasons, but BROKEN_CHROME_MAJORS is {want:?}",
+                n + 1
+            ));
+        }
+    }
+    problems
+}
+
+#[test]
+fn e2e_chrome_pin_comments_name_every_broken_major() {
+    let root = repo();
+    let pin_source = fs::read_to_string(root.join("e2e/support/chrome-pin.ts")).expect("chrome-pin.ts");
+    let broken = broken_chrome_majors(&pin_source);
+    let config = fs::read_to_string(root.join("e2e/cypress.config.ts")).expect("cypress.config.ts");
+    let problems = chrome_pin_comment_problems(&config, &broken);
+    assert!(
+        problems.is_empty(),
+        "the pin comments drifted from BROKEN_CHROME_MAJORS (#8652): {problems:?}"
+    );
+}
+
+#[test]
+fn e2e_chrome_pin_comment_scan_finds_a_stale_wording_and_passes_a_true_one() {
+    let broken = broken_chrome_majors("export const BROKEN_CHROME_MAJORS: readonly number[] = [158, 159];\n");
+    assert_eq!(broken.as_slice(), [158, 159]);
+    // The pre-#8652 wording: 155 given as a reason, 159 missing, in both blocks.
+    let stale = "      // Chrome 155's network service dies under Cypress's DevTools interception and Chrome 158 fails every spec\n\
+        // at its start, so on CI `chrome` is Chrome for Testing 154 (support/chrome-pin.ts).\n\
+        config.browsers = await pinChrome(config.browsers, root);\n\
+        // Same Chrome 155 network-service crash as the e2e block above: component specs fetch\n\
+        // Vite modules through the same DevTools interception, and Chrome 158 fails them at their start\n\
+        // the same way, so `chrome` is pinned the same way (support/chrome-pin.ts).\n\
+        config.browsers = await pinChrome(config.browsers, root);\n";
+    let problems = chrome_pin_comment_problems(stale, &broken);
+    assert_eq!(
+        problems.len(),
+        2,
+        "the stale wording names 155 and misses 159 in both blocks: {problems:?}"
+    );
+    // The #8652 wording: 158 and 159 as the reasons, 155 gone, the milestone untouched.
+    let fresh = "      // Chrome 158 and Chrome 159 fail every spec at their start under Cypress's DevTools interception,\n\
+        // so on CI `chrome` is Chrome for Testing 154 (support/chrome-pin.ts).\n\
+        config.browsers = await pinChrome(config.browsers, root);\n\
+        // Same Chrome 158 and Chrome 159 failure as the e2e block above: component specs fetch\n\
+        // Vite modules through the same DevTools interception and fail at their start\n\
+        // the same way, so `chrome` is pinned the same way (support/chrome-pin.ts).\n\
+        config.browsers = await pinChrome(config.browsers, root);\n";
+    assert!(
+        chrome_pin_comment_problems(fresh, &broken).is_empty(),
+        "the #8652 wording names exactly the listed majors"
+    );
+    // A config that lost a pin block says so, rather than passing on the one that is left.
+    assert_eq!(
+        chrome_pin_comment_problems("config.browsers = browsers;\n", &broken).len(),
+        1
+    );
 }

@@ -563,6 +563,7 @@ fn stand_in(id: &str, type_: CardType) -> CardDef {
         refs: None,
         params: None,
         deals_damage: None,
+        spell_damage: None,
         uses_plague: None,
         resource: None,
         loc: None,

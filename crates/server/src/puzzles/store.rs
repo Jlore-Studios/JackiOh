@@ -1,4 +1,4 @@
-//! Migration 0123's tables over Postgres (`pg`) or the fake (`FakeTables::puzzles`), each method a `Tx`
+//! Migration 0124's tables over Postgres (`pg`) or the fake (`FakeTables::puzzles`), each method a `Tx`
 //! method `puzzles_*`, `puzzle_profiles_*` or `puzzle_attempts_*`, as `runs.rs` is shaped. Times are epoch ms.
 
 use jackioh_run::puzzle::Tier;

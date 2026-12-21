@@ -60,6 +60,7 @@ import {
   newEventsSince,
   planEntries,
   slamEntries,
+  withLanded,
   type AnimationEntry,
   type SetPieceClaimer,
 } from "./animations.ts";
@@ -70,7 +71,7 @@ import { aimDeal, clearDeal, planOpening, type OpeningPlan } from "./opening.ts"
 import { damageFeel, damageTier, SLAM_LAND_AT, UNIT_SLAM, type DamageTier } from "./damageFeel.ts";
 import { slamSand } from "./SandSurface.tsx";
 import { useSharedView } from "./shareView.ts";
-import { createEntranceResolver, createSlamResolver } from "./slamResolver.ts";
+import { createEntranceResolver, createLandedResolver, createSlamResolver } from "./slamResolver.ts";
 import TakeoverStill from "./TakeoverStill.tsx";
 import { GameResult, theirHandOf, type ResultForm } from "./Result.tsx";
 import { useOsReducedMotion } from "./useOsReducedMotion.ts";
@@ -89,6 +90,7 @@ import { winClaim, winShapeOf } from "../fx/wins/index.ts";
 import CardShowcase from "./showcase/CardShowcase.tsx";
 import { WearerProvider } from "./wearer.ts";
 import { useSetting } from "../settings/index.ts";
+import { ShortcutHint, useShortcutHints } from "../shortcuts/Kbd.tsx";
 import { SHORTCUTS } from "../shortcuts/shortcuts.ts";
 import { isTyping } from "../replay/ReplayToolbar.tsx";
 import "./animations.css";
@@ -267,7 +269,7 @@ export type GameProps = {
    * outlines the opponent's hero and End turn and says "You have lethal", never how.
    */
   lethalHint?: boolean;
-  /** R1838000: the board's own Trade bar, shown with drag to play off (R8377000); the Duos board turns it off and puts Trade in its card bar. */
+  /** R1838000: the board's own Trade and Disenchant bar (R8538000), shown with drag to play off (R8377000); the Duos board turns it off and puts both in its card bar. */
   tradeBar?: boolean;
   /** §9.9, R188: the board's Offer draw (Board's `showOfferDraw`); the practice route turns it off, its AI declining every offer. */
   showOfferDraw?: boolean;
@@ -375,6 +377,7 @@ export default function Game({
   concedeBody,
 }: GameProps): ReactElement {
   useLocale();
+  const shortcutHints = useShortcutHints();
   // #3609: a view is fresh JSON, so the cards it holds unchanged are made the objects the last one held
   // (shareView.ts); every card below keys its drawing on its object.
   const view = useSharedView(incoming);
@@ -619,6 +622,9 @@ export default function Game({
     runner.configure({
       slamOf: createSlamResolver(() => view, () => catalog),
       entranceOf: createEntranceResolver(() => catalog),
+      // Issue #8515: a Unit summoned and sent to attack in the same batch is drawn from its
+      // `summoned` event, reading the newest view and the catalog at each enqueue.
+      landedOf: createLandedResolver(() => view, () => catalog),
       // R7053000: a winning card's win piece holds the `gameOver` entry before the result shows.
       setPieceOf: (entry) =>
         setPieceOf?.(entry) ?? winClaim(entry) ?? wipeClaim(entry) ?? signatureClaim(entry) ?? questClaim(entry) ?? starshipClaim(entry) ?? anomalyClaim(entry),
@@ -1025,6 +1031,15 @@ export default function Game({
     () => [...burst, ...lingering].map((entry) => ({ frames: entry.frames, events: entry.events })),
     [burst, lingering],
   );
+  // Issue #8515: the board the viewer sees while an entry plays: `shown` with a Unit summoned and
+  // sent to attack in the same batch laid over its empty lane, so later entries have a real card to
+  // move. `shown` itself stays as it is: `shown === view` and `legal` depend on its identity, and the
+  // overlay is never interactive because `legal` is already empty while `shown !== view`.
+  const boardView = useMemo(() => {
+    const landed = inFlight?.landed;
+    if (landed === undefined || landed.length === 0) return shown;
+    return withLanded(shown, landed);
+  }, [shown, inFlight]);
 
   /**
    * One hero's emote surface (R643–R644). The picker opens only on your own portrait and only while
@@ -1147,7 +1162,7 @@ export default function Game({
       ) : null}
 
       <Board
-        view={shown}
+        view={boardView}
         wearCosmetics={wearCosmetics && !replay}
         deckCosmetics={deckCosmetics}
         loadouts={loadouts}
@@ -1215,7 +1230,11 @@ export default function Game({
       {/* R2785000: the first skip control there is, faded in SET_PIECE_SKIP_HINT_MS into the hold. */}
       {setPiece === undefined ? null : (
         <p className="set-piece-skip" data-testid="set-piece-skip" aria-hidden="true">
-          {t("Tap to skip")}
+          {shortcutHints.shown ? (
+            <ShortcutHint keys={[SHORTCUTS.skipSetPiece]} words={t("Tap or press {keys} to skip")} testid="set-piece-skip-keys" />
+          ) : (
+            t("Tap to skip")
+          )}
         </p>
       )}
       <OpponentAim view={shown} aim={shown.result === null ? (aim?.opponent ?? null) : null} />

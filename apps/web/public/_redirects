@@ -23,8 +23,7 @@
 /account/ / 200
 /account/bots / 200
 /account/bots/ / 200
-/arena / 200
-/arena/ / 200
+/arena /arena/ 200
 /developers /developers/ 200
 /practice /practice/ 200
 /tutorial / 200

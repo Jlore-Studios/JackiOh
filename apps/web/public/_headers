@@ -12,7 +12,7 @@
 # page promises no third-party trackers. Cloudflare's automatic setup injects it into every page of a
 # proxied zone by default, so that setting is off (docs/deploy-cloudflare.md section 3); a CSP error
 # naming the beacon means it came back on, not that this policy is wrong.
-# #3485: Strict-Transport-Security pairs with Always Use HTTPS (infra/cloudflare.tf). It ships to
+# #3485: Strict-Transport-Security pairs with Always Use HTTPS (infra/cloudflare.json). It ships to
 # staging and *.workers.dev deliberately: all are HTTPS-only, and promote-production.yml's live check
 # (bundle content, /decks 200, a Content-Security-Policy header, /not-a-page 404) asserts nothing it
 # breaks. No `preload`: the domain was never submitted.

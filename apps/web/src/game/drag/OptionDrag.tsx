@@ -46,6 +46,7 @@ function overPanel(option: HTMLElement, point: Point): boolean {
 function nameOf(option: HTMLElement): string {
   const label = option.getAttribute("aria-label");
   if (label !== null && label !== "") return label;
+  // Stryker disable next-line StringLiteral: an element's textContent is never null
   return (option.textContent ?? "").replace(/\s+/g, " ").trim();
 }
 
@@ -64,11 +65,10 @@ export default function OptionDrag(): ReactElement | null {
 
     function flushPointer(): void {
       raf = null;
-      const ending = flight;
       const pointer = pendingPointer;
       pendingPointer = null;
       const ghost = ghostRef.current;
-      if (ending === null || pointer === null || ghost === null) return;
+      if (pointer === null || ghost === null) return;
       ghost.style.translate = `${pointer.x}px ${pointer.y}px`;
     }
 
@@ -89,28 +89,25 @@ export default function OptionDrag(): ReactElement | null {
       pendingPointer = null;
     }
 
-    function stop(): void {
-      const ending = flight;
+    function stop(ending: Flight): void {
       flight = null;
       press = null;
       cancelPointer();
-      if (ending !== null) {
-        root.removeAttribute("data-dragging");
-        ending.option.removeAttribute(DRAG_SOURCE_ATTRIBUTE);
-        try {
-          if (ending.option.hasPointerCapture(ending.pointerId)) ending.option.releasePointerCapture(ending.pointerId);
-        } catch {
-          // jsdom has no pointer capture.
-        }
-        swallowClick = true;
+      root.removeAttribute("data-dragging");
+      ending.option.removeAttribute(DRAG_SOURCE_ATTRIBUTE);
+      try {
+        if (ending.option.hasPointerCapture(ending.pointerId)) ending.option.releasePointerCapture(ending.pointerId);
+      } catch {
+        // jsdom has no pointer capture.
       }
+      swallowClick = true;
       setDrawn(null);
     }
 
     function onPointerDown(event: PointerEvent): void {
       if (flight !== null) {
         if (event.pointerId !== flight.pointerId) return;
-        stop();
+        stop(flight);
       }
       swallowClick = false;
       press = null;
@@ -166,7 +163,7 @@ export default function OptionDrag(): ReactElement | null {
       if (event.pointerId !== flight.pointerId) return;
       const { option } = flight;
       const drop = !overPanel(option, { x: event.clientX, y: event.clientY }) && option.isConnected;
-      stop();
+      stop(flight);
       // The drop is the option's own click, sent before the swallow takes the release's click.
       if (drop) {
         swallowClick = false;
@@ -180,7 +177,7 @@ export default function OptionDrag(): ReactElement | null {
         press = null;
         return;
       }
-      stop();
+      stop(flight);
     }
 
     function onPointerCancel(event: PointerEvent): void {
@@ -244,7 +241,9 @@ export default function OptionDrag(): ReactElement | null {
       flight = null;
       press = null;
     };
-  }, []);
+  },
+  // Stryker disable next-line ArrayDeclaration: a constant dependency never changes
+  []);
 
   if (drawn === null) return null;
   const style: CSSProperties = { translate: `${drawn.pointer.x}px ${drawn.pointer.y}px` };

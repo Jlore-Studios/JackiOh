@@ -57,7 +57,7 @@ export const SIGNATURE_SFX: Readonly<Record<string, SignatureSound>> = {
   // xxFreshJack.
   "stinkyscape-109": { sfx: "glitchDrop", on: "summoned", row: "units" },
   // iKwzki.
-  "stinkyscape-110": { sfx: "harpGliss", on: "summoned", row: "units" },
+  "stinkyscape-110": { sfx: "levelUpArp", on: "summoned", row: "units" },
   // Shockwave447.
   "stinkyscape-111": { sfx: "markerThunder", on: "summoned", row: "units" },
   // Job Application.

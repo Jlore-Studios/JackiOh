@@ -13,6 +13,8 @@ import { FX_MAX_DPR } from "../../../apps/web/src/fx/constants.ts";
 import { CatalogContext, lookupFromDefs } from "../../../apps/web/src/game/catalog.ts";
 import Game from "../../../apps/web/src/game/Game.tsx";
 import { baseView, dormantStarship, emptySide, fullBoardView, unit, withEvents } from "../../../apps/web/src/test/fixtures.ts";
+import { CANVAS, LAYER } from "../../support/fxLayer.tsx";
+import { litNear } from "../../support/fxLayer.tsx";
 
 type PlayerView = ReturnType<typeof fullBoardView>;
 type GameEvent = Parameters<typeof withEvents>[1][number];
@@ -23,8 +25,6 @@ const VIEWPORTS = [
 ] as const;
 
 const BOARD = '[data-testid="board"]';
-const LAYER = '[data-testid="fx-layer"]';
-const CANVAS = '[data-testid="fx-canvas"]';
 const FX_DOM = '[data-testid="fx-dom"]';
 const SPLAT = '[data-fx="splat"]';
 
@@ -45,25 +45,6 @@ function burstFor(view: PlayerView): { events: GameEvent[]; targetId: string } {
       { type: "turnStarted", player: view.viewer, turn: view.turn + 1 },
     ],
   };
-}
-
-function litNear(canvas: HTMLCanvasElement, box: DOMRect, margin: number): boolean {
-  const ctx = canvas.getContext("2d");
-  if (ctx === null) return false;
-  const rect = canvas.getBoundingClientRect();
-  if (rect.width === 0 || rect.height === 0) return false;
-  const sx = canvas.width / rect.width;
-  const sy = canvas.height / rect.height;
-  const x0 = Math.max(0, Math.floor((box.left - margin - rect.left) * sx));
-  const y0 = Math.max(0, Math.floor((box.top - margin - rect.top) * sy));
-  const x1 = Math.min(canvas.width, Math.ceil((box.right + margin - rect.left) * sx));
-  const y1 = Math.min(canvas.height, Math.ceil((box.bottom + margin - rect.top) * sy));
-  if (x1 <= x0 || y1 <= y0) return false;
-  const data = ctx.getImageData(x0, y0, x1 - x0, y1 - y0).data;
-  for (let i = 3; i < data.length; i += 4) {
-    if ((data[i] ?? 0) > 0) return true;
-  }
-  return false;
 }
 
 /** Page-time watcher budget, past every effect tail. */
@@ -281,7 +262,7 @@ describe("R2785000 a set piece is skipped on a real board", () => {
         cy.then(() => rerender(board(withEvents(view, events))));
       });
       cy.get(GAME).should("have.attr", "data-set-piece", "takeover");
-      cy.get('[data-testid="set-piece-skip"]').should("contain.text", "Tap to skip");
+      cy.get('[data-testid="set-piece-skip"]').should("contain.text", "Tap or press Space to skip");
       cy.then(skip);
       // At once: far inside what is left of the hold, the board has caught up and the takeover is gone.
       cy.get("[data-animating]", { timeout: 300 }).should("not.exist");

@@ -1,4 +1,4 @@
-//! §17.8, §17.9: the puzzle routes (`src/puzzles/`, migration 0123; issue #8356): the pick and its serve check
+//! §17.8, §17.9: the puzzle routes (`src/puzzles/`, migration 0124; issue #8356): the pick and its serve check
 //! (R8356000), verified attempts (R8356001), shown ratings (R8356002) and who may call them (R8356004).
 
 use std::sync::Arc;

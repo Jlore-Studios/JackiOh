@@ -108,7 +108,7 @@ pub fn hashed_state_text(state: &GameState) -> String {
 /// builds: `createdBy` (R1956001), `sourceDefId`/`sourceRadiant` (R2646000), `hookResolving` (R2783000),
 /// `armorGained` (R3857000), `damageNullified` (R5045000), `armorWorn` (R5183000), `via` (R2783001),
 /// `animated` (R4395001), `optionCount` (R2739000), `printedOn` (R3291000), `hiddenTargets` (R3777001),
-/// `switchReason` (R3821000), `diedAs` (R4423000), whose effect the state text shows, `gameOver`'s
+/// `switchReason` (R3821000), `hasDeath`, `diedAs` (R4423000), whose effect the state text shows, `gameOver`'s
 /// `wonBy` (R7053001), `cardPlayed`'s `runs` (R7600000), and `resourceGained` (R7769005), whose count the gain's
 /// own event shows.
 pub fn view_texts(state: &GameState) -> [String; 2] {
@@ -127,6 +127,7 @@ pub fn view_texts(state: &GameState) -> [String; 2] {
         strip_key(&mut value, "printedOn");
         strip_key(&mut value, "hiddenTargets");
         strip_key(&mut value, "switchReason");
+        strip_key(&mut value, "hasDeath");
         strip_key(&mut value, "wonBy");
         strip_key(&mut value, "runs");
         canonical(&value)

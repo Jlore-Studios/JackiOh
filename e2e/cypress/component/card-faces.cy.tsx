@@ -13,7 +13,6 @@
 import { CATALOG } from "@jackioh/cards";
 import {
   CardFace,
-  FACE_ASPECT,
   LONG_FACES,
   POWER_WORDS,
   faceModel,
@@ -28,6 +27,8 @@ import { CatalogContext, lookupFromDefs } from "../../../apps/web/src/game/catal
 import Game from "../../../apps/web/src/game/Game.tsx";
 import { FAN_CARD_MAX_PX, rotationPool } from "../../../apps/web/src/routes/landingFan.ts";
 import { baseView, card, emptySide, fullBoardView, fusedDef, pendingFor } from "../../../apps/web/src/test/fixtures.ts";
+import { heightFor } from "../../support/artPages.tsx";
+import { overlaps } from "../../support/layout.ts";
 
 type CardDef = (typeof CATALOG)[string];
 
@@ -97,10 +98,6 @@ const FACES = [
   { label: "base", radiant: false },
   { label: "radiant", radiant: true },
 ] as const;
-
-function heightFor(width: number): number {
-  return Math.round(width / FACE_ASPECT);
-}
 
 /** What the face prints: its whole text, a radiant face's included (R277). */
 function printedLength(def: CardDef, radiant: boolean): number {
@@ -306,11 +303,6 @@ describe("R503: the set mark, printed rarity and the new families on real faces"
 
   /** What the mark must never cover. */
   const CLEAR_OF = [".cost-gem", ".card-name", ".cf-gem", ".card-text", ".cf-atk", ".cf-hp", ".cf-crest"] as const;
-
-  function overlaps(a: DOMRect, b: DOMRect): boolean {
-    const SLACK = 0.5;
-    return a.left < b.right - SLACK && b.left < a.right - SLACK && a.top < b.bottom - SLACK && b.top < a.bottom - SLACK;
-  }
 
   function Faces({ width, radiant = false }: { width: number; radiant?: boolean }) {
     return (
@@ -520,9 +512,9 @@ describe("B21: the full board with the real catalog fits 1280x720 and 390x844", 
           }
         }
         // #2932, #3257: a phone's Activate controls and keyword marks sit top-left and the switch top-right
-        // (game/FieldBadges.tsx), so no mark covers a switch's glyph.
+        // (game/FieldBadges.tsx), so no mark covers a switch's glyph; nor does #8557's cost chip among them.
         const glyphs = [...doc.querySelectorAll<HTMLElement>(`${BOARD} .field .zone > .switch-button > .switch-glyph`)];
-        for (const mark of doc.querySelectorAll<HTMLElement>(`${BOARD} .field .field-badges :is(.activate-control, .keyword, .cf-kw-more)`)) {
+        for (const mark of doc.querySelectorAll<HTMLElement>(`${BOARD} .field .field-badges :is(.activate-control, .keyword, .cf-kw-more, .field-cost)`)) {
           const box = mark.getBoundingClientRect();
           if (box.width === 0 || box.height === 0) continue;
           for (const glyph of glyphs) {

@@ -399,6 +399,13 @@ pub struct AiSearch {
     pub expensive_def_ids: &'static [&'static str],
     /// Nodes a Play of an `expensive_def_ids` card pays beyond the one every `simulate` takes.
     pub expensive_def_nodes: i32,
+    /// R8417000: the `expensive_def_ids` cards whose ranking also tries every ranked card for a play (R7407000's
+    /// `playableFirst` deal: C+ #27 Zephrys Zealotism). A fused card holding one counts (`stands_for_any`).
+    /// Test-pinned: each is an `expensive_def_ids` card.
+    pub playable_first_def_ids: &'static [&'static str],
+    /// R8417000: the nodes a Play, reveal or unpaid cast of a `playable_first_def_ids` card pays on top of
+    /// `expensive_def_nodes`, sized from the sweep of 2026-12-15's replays.
+    pub playable_first_nodes: i32,
     /// R5679000: cards whose Start of turn ranks every shipped card (S #147.2 Wardrum Blob, VG #83): a step that
     /// starts a turn pays `expensive_def_nodes` for each its player's field holds.
     /// Test-pinned: a Start of turn on each face; and every catalog card with one on each face is listed or
@@ -534,6 +541,8 @@ pub const AI_SEARCH: AiSearch = AiSearch {
     fat_budget_nodes: 600,
     expensive_def_ids: &["core-097", "classicplus-027"],
     expensive_def_nodes: 100,
+    playable_first_def_ids: &["classicplus-027"],
+    playable_first_nodes: 100,
     turn_scorer_def_ids: &["stinkyscape-147-2", "vainglorious-083"],
     memo_steps: 8,
     ai_turn_trap_ids: &["core-096"],
@@ -666,10 +675,6 @@ pub const TURN_SCORER_WAIVED: &[(&str, &str)] = &[
 ///   field never is, and the sweep deals no token, so none can carry the flag a listing takes.
 /// - R5868000's shipyard keep, which already does for S+ #157 what a listing would.
 ///
-/// R5865662: a held Vainglorious Item whose Activate is one step, which the walk reaches unlisted.
-const VG_B_ACTIVATE: &str = "a one-step Activate (a Freeze, a keyword, a cast or a Discover) the walk reaches \
-     unlisted: vainglorious_b.rs's Boots, Flask and Battery scenes (R5865662); the sweep is the release's";
-
 /// Test-pinned: sorted by id, each reason given, no listed card, an Activate on each face; and every
 /// catalog card with an Activate on each face is listed or here.
 pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
@@ -1065,7 +1070,7 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ),
     (
         "vainglorious-053",
-        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 4 times in 4 plays and 8 playable turns (Radiant 3 in 3 and 5)",
+        "Hard plays it: no Hard flag in pass 1 of sweep-2026-12-19.md",
     ),
     (
         "vainglorious-054",
@@ -1073,7 +1078,7 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ),
     (
         "vainglorious-055",
-        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 2 times in 2 plays and 4 playable turns (Radiant 0 in 0 and 7)",
+        "Hard plays it: no Hard flag in pass 1 of sweep-2026-12-19.md",
     ),
     (
         "vainglorious-056",
@@ -1081,29 +1086,32 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ),
     (
         "vainglorious-057",
-        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 3 times in 3 plays and 14 playable turns (Radiant 2 in 2 and 3)",
+        "Hard plays it: no Hard flag in pass 1 of sweep-2026-12-19.md",
     ),
     (
         "vainglorious-058",
-        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 4 times in 3 plays and 14 playable turns (Radiant 3 in 2 and 8)",
+        "Hard plays it: sweep-2026-12-19.md pass 2, 5 plays and 12 uses in 23 playable turns (Radiant 5 and 10 in 8)",
     ),
     (
         "vainglorious-059",
-        "listing candidate: #5865's sweep of 2026-12-15 (pass 1): Hard never played it (10 and 7 playable turns); its Activate's worth, a cost on the enemy's hand, is past the beam's depth and unpriced by the evaluation",
+        "Hard plays it: sweep-2026-12-19.md pass 2, 5 plays and 13 uses in 41 playable turns (Radiant 3 and 4 in 29); its tax is an open Nerf the evaluation prices (R5246000), one step the walk reaches unlisted (R7983001)",
     ),
     (
         "vainglorious-060",
-        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 2 times in 2 plays and 10 playable turns (Radiant 0 in 0 and 4)",
+        "Hard plays it: sweep-2026-12-19.md pass 2, 5 plays and 7 uses in 19 playable turns (Radiant 8 and 14 in 20)",
     ),
     (
         "vainglorious-062",
-        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used once in 1 plays and 14 playable turns (Radiant 0 in 0 and 5)",
+        "Hard plays it: sweep-2026-12-19.md pass 2, 3 plays and 2 uses in 47 playable turns (Radiant 3 and 5 in 11)",
     ),
     (
         "vainglorious-063",
         "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 3 times in 2 plays and 3 playable turns (Radiant 0 in 2 and 2)",
     ),
-    ("vainglorious-064", VG_B_ACTIVATE),
+    (
+        "vainglorious-064",
+        "Hard plays it: sweep-2026-12-19.md pass 2, 3 plays and 6 uses in 29 playable turns (Radiant 6 and 13 in 30); its Discover is one step the walk reaches unlisted (R5865662, R7983001)",
+    ),
     (
         "vainglorious-069",
         "listing candidate: #5865's sweep of 2026-12-15 (pass 1): Hard played it 3 times in 6 playable turns (Radiant 1 in 2) and never used an Activate, which only its Wolf's Maw or Iron Mandate option grants; listing it is that Heroic choice's question",
@@ -1150,7 +1158,7 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ),
     (
         "vainglorious-097-2",
-        "unjudged: #7782's build-a-companion, a token with no sweep yet (sweep-2026-12-15.md)",
+        "token summoned onto the field only (VG #97 Deathstalker Dario's eternal hunt), never played from a hand (R7997005)",
     ),
     (
         "vainglorious-108",
@@ -1525,7 +1533,8 @@ pub struct EvalWeights {
     pub armor_point: f64,
     /// Per keyword (`KeywordWeights`).
     pub keyword: KeywordWeights,
-    /// E6: per point of Spell Damage a unit has (a Spell its controller casts deals that much more).
+    /// E6: per point of Spell Damage a unit has (a Spell its controller casts deals that much more), or a
+    /// backrow card acting face-up lends, inside its Brittle share (R7983000).
     pub spell_damage: f64,
     /// B3.3: a card with a Brittle count n is worth (1 − brittleDiscount / n) of itself — half at
     /// Brittle 1, the next tick away from crumbling — on the board, in the backrow and in the own hand.
@@ -1709,6 +1718,11 @@ pub struct EvalWeights {
     pub standing_unit_priced_once: bool,
     /// A backrow card the seat cannot read (on the enemy's side of the ledger).
     pub enemy_face_down: f64,
+    /// R8571000: what such a card adds to `enemy_face_down`, per crystal of the cost it shows, for each turn
+    /// of the seat's it has stood past the first (`evaluate::standing_face_down`, at most
+    /// `AI_STANDING_FACE_DOWN_TURNS`), so a line that reveals or removes a trap the seat has long played
+    /// around gains it back. 0 turns it off.
+    pub standing_face_down: f64,
     /// Per library card up to libraryComfort.
     pub library_card: f64,
     pub library_comfort: f64,
@@ -1744,6 +1758,9 @@ pub struct EvalWeights {
     /// R5353000: per play the seat's opponent's coming turn loses to Locks on its empty unit zones
     /// (`evaluate::locked_unit_plays`), in crystals, scaled by `next_turn_mana`. The seat's own side is never read.
     pub enemy_zone_lock: f64,
+    /// R7999000: per crystal a side's coming maxima stand above (signed) those its count alone gives while it
+    /// holds a max mana upkeep (VG #190's Payday Loan; `evaluate::upkeep_crystals`).
+    pub max_mana_upkeep: f64,
     /// R5413000: per crystal an infinite-mana card on a side's field will free it (its hand's cost above
     /// its maximum mana, `evaluate::infinite_mana_worth`), scaled by `next_turn_mana` and the card's
     /// nearness to waking.
@@ -1859,7 +1876,9 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
         lucky: 0.2,
         immune_to_spells: 1.0,
         // #841: untuned, conservative starts. R783000: Ranged spares its attacks the strike back, as First
-        // Strike spares a kill's, but guards nothing on defense: half First Strike's worth.
+        // Strike spares a kill's, but guards nothing on defense: half First Strike's worth. #8645: 1.0 on
+        // 400 games on improve-dev, 211-189, edge +0.055 (-0.001 to +0.111), 33 decided (22–11), 103
+        // diverged vs control 6183cae9c: reverted.
         ranged: 0.5,
         // R783002: `face_threat` and the reply already count the reach Flying denies ground attackers, so
         // on its own it is worth what Trample is.
@@ -2012,6 +2031,9 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     backrow_per_cost: 0.8,
     standing_unit_priced_once: true,
     enemy_face_down: 2.0,
+    // R8571000: set by the standing_traps scenes (three Mr. Vanillas against 30 health and a (4), 16 seeds):
+    // fresh, the AI swings on 8; four of its turns on it swung on 8 at 0, 12 at 2.0 and 15 at 3.0. Unscreened.
+    standing_face_down: 3.0,
     library_card: 0.1,
     library_comfort: 10.0,
     // R5455000 (issue #5455): 0.5, untuned; core #42 Selective Breeding, core #28 and FvH #114
@@ -2044,6 +2066,9 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // R5353000 (issue #5353): 2.0, about a two-crystal play, untuned (Meditative #98 Showdown, IA #125
     // Zone Lock, S #3 Meteor). Screen inconclusive (R4319000). 0 turns it off (GREEDY_EVAL).
     enemy_zone_lock: 2.0,
+    // R7999000: by reasoning, unscreened (#7999): a crystal of a coming turn's maximum at half the crystal
+    // `unspent_mana` prices, since a later turn's mana may find nothing to buy. 0 turns it off (GREEDY_EVAL).
+    max_mana_upkeep: 0.4,
     // R5413000 (issue #5413): 2.0, untuned (S+ #56 Impact Reactor); its scenes pass from 0.5 to at least
     // 4.0. Screen inconclusive (R4319000). 0 turns it off (GREEDY_EVAL).
     infinite_mana: 2.0,
@@ -2078,6 +2103,8 @@ const _: () = assert!(AI_LOCKED_PLAYS >= 1);
 pub const AI_INFINITE_MANA_MIN_FREED: f64 = 2.0;
 const _: () = assert!(AI_INFINITE_MANA_MIN_FREED >= 0.0);
 const _: () = assert!(AI_EVAL.infinite_mana >= 0.0);
+
+const _: () = assert!(AI_EVAL.max_mana_upkeep >= 0.0);
 const _: () = assert!(AI_EVAL.library_marks >= 0.0 && AI_EVAL.library_marks < 1.0);
 
 /// R7980000: the most hits a Unit counts surviving under its side's hit cap (`defense_items::capped_hits`):
@@ -2326,12 +2353,6 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
 ];
 
 /// #7155: a clear that removes nothing.
-/// R7758000: a Vainglorious complete-list card (#7758's foundation), held with a stub script its slice
-/// (docs/vainglorious-set.md VG5) replaces; no sweep has judged it, so it is waived until its slice or the AI's
-/// pass over the set lists it or gives the reason it is not listed.
-const VG_STUB_UNJUDGED: &str = "unjudged: a held Vainglorious stub (#7758), whose script and AI judgment its slice \
-     owes (docs/vainglorious-set.md VG5)";
-
 const CLEAR_NO_REMOVAL: &str =
     "it takes no Unit off the board and damages none, so no clear is read one step in";
 const CLEAR_TRACE_BECOMES: &str = "a Trace, never played as itself (R7767000): its random card of its rarity \
@@ -2344,6 +2365,11 @@ const CLEAR_UNLISTED: &str = "a clear R5858000 leaves unlisted: its keep is Dark
 /// R7991000: a token Spell only VG #191 Vain Crystal casts, never played from a hand.
 const CLEAR_CAST_BY_VG_191: &str = "a token Spell that only VG #191 Vain Crystal's Activate casts new (R7776004), \
      never a Play from a hand, which is all a clear listing marks: vg_minions.rs's scene casts it unlisted (R7991000)";
+
+/// R7997005: VG #193 Call to Chaos (Glorious Edition), whose "random" is its pick among ten effects.
+const CLEAR_VG_193: &str = "its \"random\" is one effect of ten (Radiant: three), none of which takes a Unit \
+     off the board itself: a damage it does is that of the random Vainglorious card or Call to Chaos one entry \
+     casts, so its line holds no clear a listing (R5858000) could keep for it (R7997005)";
 
 /// R5865662: a sure clear, scored as it lands.
 const VG_B_CLEAR: &str = "a sure clear, its board scored one step in: vainglorious_b.rs's scenes cast and hold it \
@@ -2491,7 +2517,7 @@ pub const CLEAR_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-176", CLEAR_UNLISTED),
     ("vainglorious-191-1", CLEAR_CAST_BY_VG_191),
     ("vainglorious-191-2", CLEAR_CAST_BY_VG_191),
-    ("vainglorious-193", VG_STUB_UNJUDGED),
+    ("vainglorious-193", CLEAR_VG_193),
     ("vainglorious-215-3", CLEAR_NO_REMOVAL),
 ];
 
@@ -2804,6 +2830,10 @@ pub const AI_TRIGGER_PROBE_DAMAGE: i32 = 1;
 /// and a spawn more per one in hand: about two such Field Spells.
 pub const AI_PLAY_TRIGGER_PROBE_NODES: usize = 8;
 
+/// R8571000: the most turns of the seat's an enemy face-down card's standing price counts
+/// (`AI_EVAL.standing_face_down` each, `evaluate::standing_face_down`). Untuned start.
+pub const AI_STANDING_FACE_DOWN_TURNS: i32 = 8;
+
 /// R7322000: the most nodes a decision's Trap reveal probes (`evaluate::trap_prices`) spend: about two
 /// Traps, one prompting. R7470000: the seat's own casts take what the other events leave.
 pub const AI_TRAP_PROBE_NODES: usize = 16;
@@ -2939,6 +2969,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     backrow_per_cost: 0.8,
     standing_unit_priced_once: false,
     enemy_face_down: 2.0,
+    standing_face_down: 0.0,
     library_card: 0.1,
     library_comfort: 10.0,
     library_marks: 0.0,
@@ -2951,6 +2982,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     enemy_hand_nerf: 0.0,
     random_targets: 0.0,
     enemy_zone_lock: 0.0,
+    max_mana_upkeep: 0.0,
     infinite_mana: 0.0,
     threat_per_damage: 0.4,
     lethal_threat: 150.0,
@@ -3176,11 +3208,14 @@ pub struct AiCompetenceWeights {
     pub complicated: u8,
     pub busted: u8,
     pub watched: u8,
+    /// R8631000: a watch row whose every face and tier pass 2 cleared (`sweep::PASS2_CLEARED`).
+    pub watched_cleared: u8,
     pub lifted: u8,
     pub banned: u8,
 }
 
 /// R6823000: the steps follow the sweep's at-risk rate by level at issue #6823; the worst verdict alone counts.
+/// R8631000: a watch pass 2 cleared everywhere takes half the watch points, its doubt one more sweep's (R600).
 pub const AI_COMPETENCE: AiCompetenceWeights = AiCompetenceWeights {
     full: 100,
     standard: 10,
@@ -3188,6 +3223,7 @@ pub const AI_COMPETENCE: AiCompetenceWeights = AiCompetenceWeights {
     complicated: 30,
     busted: 40,
     watched: 20,
+    watched_cleared: 10,
     lifted: 30,
     banned: 40,
 };
@@ -3195,6 +3231,7 @@ const _: () = assert!(
     AI_COMPETENCE.standard <= AI_COMPETENCE.involved
         && AI_COMPETENCE.involved <= AI_COMPETENCE.complicated
         && AI_COMPETENCE.complicated <= AI_COMPETENCE.busted
+        && AI_COMPETENCE.watched_cleared < AI_COMPETENCE.watched
         && AI_COMPETENCE.watched <= AI_COMPETENCE.lifted
         && AI_COMPETENCE.lifted <= AI_COMPETENCE.banned
         && AI_COMPETENCE.banned < AI_COMPETENCE.full
@@ -3606,6 +3643,7 @@ mod tests {
             backrow_per_cost,
             standing_unit_priced_once,
             enemy_face_down,
+            standing_face_down,
             library_card,
             library_comfort,
             library_marks,
@@ -3618,6 +3656,7 @@ mod tests {
             enemy_hand_nerf,
             random_targets,
             enemy_zone_lock,
+            max_mana_upkeep,
             infinite_mana,
             threat_per_damage,
             lethal_threat,
@@ -3713,6 +3752,7 @@ mod tests {
         assert_eq!(backrow_per_cost, 0.8, "backrow_per_cost");
         assert!(!standing_unit_priced_once, "standing_unit_priced_once");
         assert_eq!(enemy_face_down, 2.0, "enemy_face_down");
+        assert_eq!(standing_face_down, 0.0, "standing_face_down");
         assert_eq!(library_card, 0.1, "library_card");
         assert_eq!(library_comfort, 10.0, "library_comfort");
         assert_eq!(library_marks, 0.0, "library_marks");
@@ -3725,6 +3765,7 @@ mod tests {
         assert_eq!(enemy_hand_nerf, 0.0, "enemy_hand_nerf");
         assert_eq!(random_targets, 0.0, "random_targets");
         assert_eq!(enemy_zone_lock, 0.0, "enemy_zone_lock");
+        assert_eq!(max_mana_upkeep, 0.0, "max_mana_upkeep");
         assert_eq!(infinite_mana, 0.0, "infinite_mana");
         assert_eq!(threat_per_damage, 0.4, "threat_per_damage");
         assert_eq!(lethal_threat, 150.0, "lethal_threat");
@@ -4440,6 +4481,17 @@ mod tests {
             assert!(
                 either_face_reads(id, perfect),
                 "expensive_def_ids lists {id}, whose text says no \"perfect\""
+            );
+        }
+    }
+
+    /// R8417000: a playable-first charge is paid only on top of a ranking's.
+    #[test]
+    fn every_playable_first_card_is_an_expensive_card() {
+        for id in AI_SEARCH.playable_first_def_ids {
+            assert!(
+                AI_SEARCH.expensive_def_ids.contains(id),
+                "playable_first_def_ids lists {id}, which expensive_def_ids does not"
             );
         }
     }
@@ -5162,6 +5214,61 @@ mod tests {
         assert!(
             judged >= 5,
             "the Activates of VG #180, #183 and #191 and the clears of #191's two tokens are waived"
+        );
+    }
+
+    /// R7997005: VG-T's ten cards and two tokens (#7997) leave no waiver "unjudged" in any table, and
+    /// #193's clear waiver and #97.2's Activate waiver say what each does instead.
+    #[test]
+    fn r7997005_no_vg_t_waiver_reads_unjudged() {
+        const VG_T: [&str; 12] = [
+            "vainglorious-091",
+            "vainglorious-097",
+            "vainglorious-097-1",
+            "vainglorious-097-2",
+            "vainglorious-106",
+            "vainglorious-107",
+            "vainglorious-123",
+            "vainglorious-124",
+            "vainglorious-177",
+            "vainglorious-178",
+            "vainglorious-179",
+            "vainglorious-193",
+        ];
+        let tables: [(&str, &[(&str, &str)]); 13] = [
+            ("TURN_SCORER_WAIVED", TURN_SCORER_WAIVED),
+            ("ACTIVATION_LINE_WAIVED", ACTIVATION_LINE_WAIVED),
+            ("LAUNCH_DEATH_WAIVED", LAUNCH_DEATH_WAIVED),
+            ("PLAGUE_BOMB_WAIVED", PLAGUE_BOMB_WAIVED),
+            ("DISCOUNT_WAIVED", DISCOUNT_WAIVED),
+            ("CLEAR_WAIVED", CLEAR_WAIVED),
+            ("EXPENSIVE_WAIVED", EXPENSIVE_WAIVED),
+            ("ATTACK_TRAP_WAIVED", ATTACK_TRAP_WAIVED),
+            ("LAST_RESORT_WAIVED", LAST_RESORT_WAIVED),
+            ("LAST_RESORT_REFILLED_WAIVED", LAST_RESORT_REFILLED_WAIVED),
+            ("HELD_WHILE_DOOMED_WAIVED", HELD_WHILE_DOOMED_WAIVED),
+            ("HELD_UNSUPPORTED_WAIVED", HELD_UNSUPPORTED_WAIVED),
+            ("TRADED_UNFREED_WAIVED", TRADED_UNFREED_WAIVED),
+        ];
+        for (name, table) in tables {
+            for (id, reason) in table.iter().filter(|(id, _)| VG_T.contains(id)) {
+                assert!(
+                    !reason.starts_with("unjudged"),
+                    "{name} still leaves {id} unjudged: {reason}"
+                );
+            }
+        }
+        fn reason(table: &'static [(&'static str, &'static str)], id: &str) -> Option<&'static str> {
+            table
+                .iter()
+                .find(|(waived, _)| *waived == id)
+                .map(|(_, reason)| *reason)
+        }
+        assert_eq!(reason(CLEAR_WAIVED, "vainglorious-193"), Some(CLEAR_VG_193));
+        assert!(
+            reason(ACTIVATION_LINE_WAIVED, "vainglorious-097-2")
+                .is_some_and(|reason| reason.starts_with("token summoned onto the field only")),
+            "build-a-companion is waived as the token the eternal hunt summons"
         );
     }
 

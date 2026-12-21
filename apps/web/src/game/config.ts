@@ -40,6 +40,14 @@ export const BACKDROP_PARTICLE_DELAY_STEP_MS = 430;
 export const MATCH_RANKS_READ_ATTEMPTS = 5;
 export const MATCH_RANKS_RETRY_MS = 1000;
 
+/**
+ * R336: a Conquest game's banner reads its series the same bounded way: a transport failure
+ * or a malformed body is read again, this many reads in all, this far apart, then settles
+ * silently. Only a well-formed `{ series: null }` latches "no series" at once.
+ */
+export const SERIES_BANNER_READ_ATTEMPTS = 5;
+export const SERIES_BANNER_RETRY_MS = 1000;
+
 /** #2645: board.css's two phone layouts, where the control bar keeps to one row. */
 export const PHONE_BAR_QUERY = PHONE_SHEET_QUERY;
 
@@ -75,6 +83,12 @@ export const RIFFLE_LEAVES = 6;
 
 /** #3347: the least a hand card's place must have moved, in pixels, for the fan to spring it there instead of leaving it. */
 export const HAND_SPRING_MIN_PX = 2;
+
+/**
+ * #8546: how long past a hand card's spring's own end handSpring.ts waits before it ends one still in flight. A browser that
+ * draws frames has ended it by then, so the wait only ends a spring no frame moved, and never cuts one short.
+ */
+export const HAND_SPRING_GRACE_MS = 100;
 
 /**
  * #3341: each board layout's card height, `clamp(minPx, (100cqh - fixedPx) / rows, maxPx)`: `fixedPx`

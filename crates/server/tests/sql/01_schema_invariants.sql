@@ -100,7 +100,7 @@ declare
   -- R7859005), and a bot token's hour counts, bot_hour_counts (0119, R7860010), and the Bot Arena's bot_arena_matches,
   -- bot_arena_tickets and bot_arena_ratings (0120, R7861003, R7861004, R7861007), and bots meeting people's
   -- queue_ticket_terms, bot_people_seats, bot_people_ratings, bot_people_ranks, bot_reports and bot_challenges
-  -- (0121, R7862000 to R7862009), and the puzzles' puzzles, puzzle_attempts and puzzle_profiles (0123,
+  -- (0121, R7862000 to R7862009), and the puzzles' puzzles, puzzle_attempts and puzzle_profiles (0124,
   -- R8356000, R8356001).
   -- 0005, 0006, 0008, 0010, 0012, 0013, 0015, 0016, 0019, 0020, 0023, 0024, 0025, 0026, 0027, 0028,
   -- 0030, 0031, 0033, 0035, 0036, 0040, 0043, 0044, 0046, 0048, 0049, 0050, 0051, 0052, 0053, 0054,

@@ -1,5 +1,5 @@
--- Puzzles, verified attempts and the puzzle rating (migration 0123, SPEC §17.8, §17.9; R8356000, R8356001;
--- issue #8356). Runs after 70_drop_dev_stats.sql; profile 2 (22222222-…) exists by then.
+-- Puzzles, verified attempts and the puzzle rating (migration 0124, SPEC §17.8, §17.9; R8356000, R8356001;
+-- issue #8356). Runs after 71_bot_arena_ticket_catalog.sql; profile 2 (22222222-…) exists by then.
 -- Each table's checks, the one rated and one counted attempt per account and puzzle, and the cascades. The
 -- client's refusal on all three tables is 02_rls_as_client.sql's CHECK 3; their RLS is 01's.
 \set ON_ERROR_STOP on

@@ -123,6 +123,7 @@ fn every_catalog_card_has_a_face_in_both_locales_whose_spans_say_its_text() {
                         },
                         None,
                     );
+                    let filled = jackioh_shared::face::heroic::shown_text(&filled, &[]);
                     assert_eq!(face.text.full, filled, "{id}: {written}");
                     assert_eq!(face.name, def.name, "{id}");
                 }
@@ -1780,6 +1781,173 @@ fn r5865551_heroic_and_cast_on_discard_are_terms_and_heroic_power_stays_plain() 
     }
 }
 
+const HEROIC_CARDS: [(&str, [&str; 4]); 7] = [
+    ("vainglorious-038", ["reizan", "shingetsu", "tsukuyomi", "unguarded"]),
+    ("vainglorious-044", ["captainOfTheGuard", "mercilessPursuit", "stormguard", "blastTremor"]),
+    ("vainglorious-054", ["melodiousTune", "harmony", "discord", "powerBallad"]),
+    ("vainglorious-069", ["devastationFlail", "wolfsMaw", "overwhelm", "ironMandate"]),
+    ("vainglorious-096-1", ["verdantAria", "starlightSonata", "ironRequiem", "staticLullaby"]),
+    ("vainglorious-106", ["arcanePassage", "principalArcanum", "imperialSigil", "brightBulwark"]),
+    ("vainglorious-177", ["lightRibbons", "shadowTendrils", "royalAmnesty", "wickedEscapade"]),
+];
+
+fn heroic_options_of(face: &FaceModel) -> &[jackioh_shared::face::types::HeroicOption] {
+    face.heroic_options.as_deref().unwrap_or_default()
+}
+
+fn option_lines_of(face: &FaceModel) -> Vec<String> {
+    face.text
+        .full
+        .lines()
+        .filter(|line| {
+            heroic_options_of(face).iter().any(|option| {
+                line.starts_with(&format!("{}: ", option.name))
+                    || line.starts_with(&format!("{}：", option.name))
+            })
+        })
+        .map(str::to_string)
+        .collect()
+}
+
+#[test]
+fn r8395000_a_heroic_face_prints_its_names_and_not_its_options_lines() {
+    for (id, keys) in HEROIC_CARDS {
+        for radiant in [false, true] {
+            for locale in [Locale::En, Locale::ZhCn] {
+                let at = format!("{id} {} {}", if radiant { "radiant" } else { "base" }, locale_name(locale));
+                let face = printed(id, radiant, locale);
+                let label = if locale == Locale::En { "Heroic: " } else { "英勇：" };
+                assert!(face.text.full.contains(label), "{at}: the Heroic line stays: {}", face.text.full);
+                assert_eq!(heroic_options_of(&face).len(), 4, "{at}");
+                assert_eq!(
+                    heroic_options_of(&face).iter().map(|option| option.key.as_str()).collect::<Vec<_>>(),
+                    keys,
+                    "{at}: the keys are the plays' modes"
+                );
+                for option in heroic_options_of(&face) {
+                    assert!(!option.name.is_empty() && !option.words.is_empty(), "{at}: {option:?}");
+                    assert!(
+                        face.text.full.contains(&option.name),
+                        "{at}: the Heroic line names {}",
+                        option.name
+                    );
+                    assert!(!option.words.contains('{'), "{at}: numbers are filled: {}", option.words);
+                    assert!(!face.text.full.contains(&option.words), "{at}: {} printed", option.name);
+                }
+                assert_eq!(option_lines_of(&face), Vec::<String>::new(), "{at}");
+                let reminders: Vec<&str> = face
+                    .glossary
+                    .iter()
+                    .filter(|entry| entry.id.starts_with("Heroic option "))
+                    .map(|entry| entry.label.as_str())
+                    .collect();
+                assert_eq!(
+                    reminders,
+                    heroic_options_of(&face).iter().map(|option| option.name.as_str()).collect::<Vec<_>>(),
+                    "{at}"
+                );
+                if locale == Locale::ZhCn {
+                    let english = printed(id, radiant, Locale::En);
+                    assert_ne!(heroic_options_of(&face)[0].name, heroic_options_of(&english)[0].name, "{at}");
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn r8395000_a_heroic_face_keeps_its_other_lines() {
+    let face = printed("vainglorious-044", false, Locale::En);
+    assert_eq!(
+        face.text.full,
+        "Heroic: Captain of the Guard, Merciless Pursuit, Stormguard or Blast Tremor.\nMighty: Tribute 3.\nWhen this attacks, Freeze and Vanilla its target."
+    );
+    assert_eq!(heroic_options_of(&face)[0].name, "Captain of the Guard");
+    assert_eq!(
+        heroic_options_of(&face)[0].words,
+        "Gain +1 Armor for each time this game you've Frozen or Vanilla'd an enemy."
+    );
+    let viola = printed("vainglorious-054", true, Locale::En);
+    assert!(viola.text.full.contains("\nCry: Become Immune until your next turn."), "{}", viola.text.full);
+    assert!(viola.text.full.contains("\nMighty: Discard your hand.\n"), "{}", viola.text.full);
+    let plain = printed("core-001", false, Locale::En);
+    assert!(heroic_options_of(&plain).is_empty());
+}
+
+#[test]
+fn r8395000_a_field_heroic_card_prints_its_kept_options_lines() {
+    let field = |locale: Locale, heroic: Value| {
+        in_play("vainglorious-054", false, locale, json!({ "inPlay": { "heroic": heroic } }))
+    };
+    let harmony = field(Locale::En, json!({ "options": ["harmony"] }));
+    assert!(
+        harmony.text.full.contains("\nHarmony: Gain \"Activate: Cast a Harmony Note.\""),
+        "{}",
+        harmony.text.full
+    );
+    for dropped in ["Melodious Tune: ", "Discord: ", "Power Ballad: "] {
+        assert!(!harmony.text.full.contains(&format!("\n{dropped}")), "{dropped}");
+    }
+    assert!(heroic_options_of(&harmony).is_empty(), "a field card prints its options, it lists none");
+    assert!(harmony.text.full.starts_with("Heroic: Melodious Tune, Harmony, Discord or Power Ballad."));
+    let mighty = field(
+        Locale::En,
+        json!({ "options": ["melodiousTune", "harmony", "discord", "powerBallad"], "mighty": true }),
+    );
+    for name in ["Melodious Tune", "Harmony", "Discord", "Power Ballad"] {
+        assert!(mighty.text.full.contains(&format!("\n{name}: ")), "{name}: {}", mighty.text.full);
+    }
+    let zh = field(Locale::ZhCn, json!({ "options": ["harmony"] }));
+    assert!(zh.text.full.contains("\n和谐：获得“激活：施放一个和谐音符。”"), "{}", zh.text.full);
+    assert!(!zh.text.full.contains("\n不和："));
+    let none = field(Locale::En, json!({}));
+    assert_eq!(option_lines_of(&none), Vec::<String>::new());
+    let radiant = in_play(
+        "vainglorious-054",
+        true,
+        Locale::En,
+        json!({ "inPlay": { "heroic": { "options": ["harmony"] } } }),
+    );
+    assert!(radiant.text.full.contains("\nHarmony: "), "{}", radiant.text.full);
+    assert!(radiant.short.is_none() || radiant.clamp, "{:?}", radiant.short);
+}
+
+#[test]
+fn r8395000_a_heroic_face_in_hand_keeps_the_reminders_of_its_options_words() {
+    for (id, keys) in HEROIC_CARDS {
+        for radiant in [false, true] {
+            for locale in [Locale::En, Locale::ZhCn] {
+                let at = format!("{id} {} {}", if radiant { "radiant" } else { "base" }, locale_name(locale));
+                let hand = printed(id, radiant, locale);
+                let all = in_play(
+                    id,
+                    radiant,
+                    locale,
+                    json!({ "inPlay": { "heroic": { "options": keys, "mighty": true } } }),
+                );
+                let held: Vec<&str> = hand.glossary.iter().map(|entry| entry.id.as_str()).collect();
+                for entry in all.glossary.iter() {
+                    assert!(held.contains(&entry.id.as_str()), "{at}: {} lost: {held:?}", entry.id);
+                }
+            }
+        }
+    }
+    let hand: Vec<String> =
+        printed("vainglorious-044", false, Locale::En).glossary.into_iter().map(|entry| entry.id).collect();
+    for term in ["Armor", "Rush", "Windfury"] {
+        assert!(hand.iter().any(|id| id == term), "{term}: {hand:?}");
+    }
+}
+
+#[test]
+fn r8395000_a_face_without_a_heroic_line_is_as_it_was() {
+    let plain = in_play("core-001", false, Locale::En, json!({}));
+    let with =
+        in_play("core-001", false, Locale::En, json!({ "inPlay": { "heroic": { "options": ["x"] } } }));
+    assert_eq!(plain.text, with.text);
+    assert!(heroic_options_of(&with).is_empty());
+}
+
 /// R7599000: a seen card in the opponent's hand is listed face up; its unseen neighbor is not.
 #[test]
 fn r7599000_a_seen_card_in_the_opponents_hand_has_its_live_face() {
@@ -1801,4 +1969,156 @@ fn r7599000_a_seen_card_in_the_opponents_hand_has_its_live_face() {
     assert!(face.in_play);
     assert!(!faces.contains_key(&hand[0]), "the unseen card has no face");
     assert_eq!(named_face(&view, named("core-008", false, Some(&hand[1]), None)).def_id, "core-008");
+}
+
+// ---- R5865303: the numbers a card was made with, on its face ----
+
+const JOLT: &str = "vainglorious-062-1";
+const JOLT_PRINTED_EN: &str =
+    "Costs its Unit's cost. Deal damage equal to its Unit's Attack and heal your hero by its Unit's Health.";
+const JOLT_PRINTED_ZH: &str =
+    "法力值消耗与其单位相同。造成等同于其单位攻击力的伤害，并为你的英雄恢复等同于其单位生命值的生命值。";
+const STAMPED_COST: i32 = 3;
+const STAMPED_DAMAGE: i32 = 9;
+const STAMPED_HEAL: i32 = 9;
+/// What a Radiant Jolt deals and heals for those: the script's `RADIANT_TIMES` (its own test pins it) times.
+const RADIANT_DAMAGE: i32 = 18;
+
+fn stamp() -> Value {
+    json!({ "cost": STAMPED_COST, "damage": STAMPED_DAMAGE, "heal": STAMPED_HEAL })
+}
+
+fn jolt_in(radiant: bool, stamped: Option<Value>) -> jackioh_engine::wire::CardView {
+    let mut card = json!({
+        "instanceId": "jolt1",
+        "defId": JOLT,
+        "radiant": radiant,
+        "cost": STAMPED_COST,
+        "fixedX": STAMPED_COST,
+    });
+    if let Some(stamped) = stamped {
+        card["stamped"] = stamped;
+    }
+    pile_card(card)
+}
+
+fn jolt_text(radiant: bool, stamped: Option<Value>, locale: Locale) -> (String, Vec<String>) {
+    ready();
+    let mut view = a_view();
+    view.you.graveyard.push(jolt_in(radiant, stamped));
+    let FaceAnswer::Faces { faces } = apply(&FaceCall::View { view: Box::new(view), locale }) else {
+        panic!("faces")
+    };
+    let face = &faces["jolt1"];
+    (words(&face.text.spans), marked(&face.text.spans))
+}
+
+#[test]
+fn r5865303_a_stamped_second_jolt_words_its_damage_and_heal() {
+    let (en, _) = jolt_text(false, Some(stamp()), Locale::En);
+    assert_eq!(en, "Costs (3). Deal 9 damage and heal your hero by 9.");
+    let (zh, _) = jolt_text(false, Some(stamp()), Locale::ZhCn);
+    assert_eq!(zh, "法力值消耗为(3)。造成9点伤害，并为你的英雄恢复9点生命值。");
+    let (en, marks) = jolt_text(true, Some(stamp()), Locale::En);
+    assert_eq!(en, "Costs (3). Deal 18 damage and heal your hero by 18.");
+    assert_eq!(
+        marks,
+        [RADIANT_DAMAGE.to_string(), RADIANT_DAMAGE.to_string()],
+        "the doubled numbers are marked"
+    );
+    let (zh, marks) = jolt_text(true, Some(stamp()), Locale::ZhCn);
+    assert_eq!(zh, "法力值消耗为(3)。造成18点伤害，并为你的英雄恢复18点生命值。");
+    assert_eq!(marks.len(), 2);
+}
+
+/// A name the stamp lacks is 0, as the script reads it; a stamp with no cost keeps the cost line.
+#[test]
+fn r5865303_a_stamp_missing_a_number_words_it_as_the_script_reads_it() {
+    let (en, _) = jolt_text(false, Some(json!({ "damage": STAMPED_DAMAGE })), Locale::En);
+    assert_eq!(en, "Costs its Unit's cost. Deal 9 damage and heal your hero by 0.");
+    let (zh, _) = jolt_text(false, Some(json!({ "damage": STAMPED_DAMAGE })), Locale::ZhCn);
+    assert_eq!(zh, "法力值消耗与其单位相同。造成9点伤害，并为你的英雄恢复0点生命值。");
+}
+
+#[test]
+fn r5865303_an_unstamped_second_jolt_keeps_its_printed_words() {
+    for stamped in [None, Some(json!({})), Some(json!({ "other": 4 }))] {
+        for radiant in [false, true] {
+            let (en, _) = jolt_text(radiant, stamped.clone(), Locale::En);
+            let (zh, _) = jolt_text(radiant, stamped.clone(), Locale::ZhCn);
+            let printed_en = printed(JOLT, radiant, Locale::En).text.full;
+            let printed_zh = printed(JOLT, radiant, Locale::ZhCn).text.full;
+            assert_eq!((en.as_str(), zh.as_str()), (printed_en.as_str(), printed_zh.as_str()));
+            if !radiant {
+                assert_eq!((en.as_str(), zh.as_str()), (JOLT_PRINTED_EN, JOLT_PRINTED_ZH));
+            }
+        }
+    }
+}
+
+/// The cast card (the log's and the one shown on its cast) is named by its instance, and reads the pile it
+/// stands in: in `resolving` both seats read it.
+#[test]
+fn r5865303_a_cast_second_jolt_named_by_its_instance_shows_its_numbers() {
+    ready();
+    let mut view = a_view();
+    view.opponent.resolving.push(jolt_in(false, Some(stamp())));
+    let listed = named_face(&view, named(JOLT, false, Some("jolt1"), None));
+    assert_eq!(words(&listed.text.spans), "Costs (3). Deal 9 damage and heal your hero by 9.");
+    let unlisted = named_face(&view, named(JOLT, false, None, None));
+    assert_eq!(unlisted.text.full, JOLT_PRINTED_EN, "a card named with no instance keeps its printed words");
+}
+
+/// R243, rule 7: the rival's view of a Jolt in its owner's hand is a count, with no face and no numbers.
+#[test]
+fn r5865303_the_rival_sees_no_numbers_on_a_jolt_in_a_hand() {
+    use jackioh_engine::testkit::scenario;
+
+    ready();
+    let mut built = scenario(json!({
+        "seed": "r5865303-face",
+        "active": "p1",
+        "p1": { "hand": [JOLT], "library": ["core-005", "core-005"] },
+        "p2": { "library": ["core-005", "core-005"] },
+    }));
+    let numbers: indexmap::IndexMap<String, i32> = serde_json::from_value(stamp()).expect("a stamp");
+    built.state_mut().players[PlayerId::P1].hand[0].stamped = Some(numbers);
+    let state = built.state().clone();
+    let mine = jackioh_engine::view_for(&state, PlayerId::P1);
+    let rival = jackioh_engine::view_for(&state, PlayerId::P2);
+    let jackioh_engine::wire::HandView::Cards(hand) = &mine.you.hand else { panic!("the owner reads it") };
+    let id = hand[0].instance_id.clone();
+    let owner = view_faces(mine);
+    assert_eq!(words(&owner[&id].text.spans), "Costs (3). Deal 9 damage and heal your hero by 9.");
+    assert!(matches!(rival.opponent.hand, jackioh_engine::wire::HandView::Count { .. }));
+    let faces = view_faces(rival.clone());
+    assert!(!faces.contains_key(&id), "no face for a hidden card");
+    let sent = serde_json::to_string(&rival).expect("a view");
+    assert!(!sent.contains("stamped"), "the rival's view holds no stamp");
+    assert!(!sent.contains(&id), "nor the card");
+}
+
+/// The face's doubling (`SECOND_JOLT_RADIANT_TIMES`) is the script's: a Radiant Jolt stamped 9 and 9, cast,
+/// deals and heals what its face words.
+#[test]
+fn r5865303_a_radiant_second_jolt_deals_and_heals_what_its_face_words() {
+    use jackioh_engine::testkit::{pick, scenario};
+
+    ready();
+    const WOUND: i32 = 25;
+    const HERO: i32 = 30;
+    let mut built = scenario(json!({
+        "seed": "r5865904-face",
+        "active": "p1",
+        "p1": { "hand": [{ "def": JOLT, "radiant": true }], "library": ["core-005", "core-005"], "mana": 10 },
+        "p2": { "library": ["core-005", "core-005"] },
+    }));
+    let numbers: indexmap::IndexMap<String, i32> = serde_json::from_value(stamp()).expect("a stamp");
+    built.state_mut().players[PlayerId::P1].hand[0].stamped = Some(numbers);
+    built.state_mut().players[PlayerId::P1].hand[0].fixed_x = Some(STAMPED_COST);
+    built.state_mut().players[PlayerId::P1].hero.health = HERO - WOUND;
+    let jolt = built.hand(PlayerId::P1).remove(0);
+    built.play(&jolt, json!({ "targets": pick::hero(PlayerId::P2) }));
+    built.expect_health(PlayerId::P2, HERO - RADIANT_DAMAGE);
+    built.expect_health(PlayerId::P1, HERO - WOUND + RADIANT_DAMAGE);
 }

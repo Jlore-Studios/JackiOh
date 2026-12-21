@@ -1,8 +1,9 @@
 //! The qualifier and the Bot Arena (SPEC §9.14, #7861): a qualifier's start and its house bot (R7861003),
 //! qualifying through its results (R7861000, R7861001), the arena queue's pairing and house fill (R7861004,
 //! R7861005), the account's caps (R7861006), the arena ladder beside the human one (R7861007), the pay
-//! (R7861008), the public leaderboard (R7861009) and the token-bound seat and churn (R7861010). The pure
-//! rules are `crates/shared/tests/bot_arena.rs`'; the seat check's, `bot_api::seat`'s unit tests.
+//! (R7861008), the public leaderboard (R7861009), the token-bound seat and churn (R7861010) and a ticket from
+//! before a card patch (R8555000). The pure rules are `crates/shared/tests/bot_arena.rs`'; the seat check's,
+//! `bot_api::seat`'s unit tests.
 
 use std::sync::Arc;
 
@@ -13,7 +14,7 @@ use jackioh_server::actor::contracts::{RecordResultInput, TerminalOutcome};
 use jackioh_server::api::collection::grant_entire_catalog;
 use jackioh_server::api::results::record_result;
 use jackioh_server::app::{App, now_ms};
-use jackioh_server::bot_api::arena::{house_strength, sweep};
+use jackioh_server::bot_api::arena::{ArenaSweep, house_strength, sweep};
 use jackioh_server::bot_api::arena_store::{ArenaMatchRow, ArenaRatingRow};
 use jackioh_server::bot_api::conduct::reassess;
 use jackioh_server::bot_api::store::{BotConductRow, BotStandingUpdate};
@@ -23,12 +24,12 @@ use jackioh_server::config::{
 };
 use jackioh_server::db::store::{BotDeck, MatchRow, MatchSeat, NewBot};
 use jackioh_server::economy::store::{JloreGrant, JloreReason};
-use jackioh_shared::bot_arena::{ARENA_START, ArenaKind, ArenaTicketStatus, house_glicko};
+use jackioh_shared::bot_arena::{ARENA_START, ArenaKind, ArenaTicketStatus, day_start, house_glicko};
 use jackioh_shared::bot_conduct::{BotStanding, GameEnding};
 
 use crate::support::common::{bot_app, bot_call, mint_bot};
 use crate::support::deps::call;
-use crate::support::store::{Account, account, fake_lock, from, q, uuid};
+use crate::support::store::{Account, account, fake_lock, from, q, record_calls, uuid};
 
 const ARENA: &[&str] = &["play:arena", "account:read"];
 
@@ -336,6 +337,132 @@ async fn r7861004_the_arena_never_pairs_one_owners_tokens_or_a_linked_cluster() 
     assert_eq!(body["matchId"], json!(report.started[0]));
 }
 
+/// A sweep reads every waiting owner's tokens in one query; what it decides is what a query per owner
+/// decided: an owner's second token joins its cluster, a token that can no longer play is let go.
+#[tokio::test]
+async fn a_sweep_reads_every_owners_tokens_once_and_decides_as_before() {
+    let (app, a) = bench().await;
+    set_standing(&app, &a.token_id, BotStanding::Good).await;
+    let second_token = mint_bot(&app, &a.account, ARENA).await;
+    let second_id = q!(app, bot_tokens_list(&a.account.id))
+        .into_iter()
+        .find(|token| token.id != a.token_id)
+        .expect("the second token")
+        .id;
+    set_standing(&app, &second_id, BotStanding::Good).await;
+    let a2 = Owner {
+        account: Account {
+            id: a.account.id.clone(),
+            name: a.account.name.clone(),
+            token: a.account.token.clone(),
+        },
+        token: second_token,
+        token_id: second_id,
+        deck_id: a.deck_id.clone(),
+    };
+    let b = owner(&app, account(&app, 2, "Bea").await, 2).await;
+    let c = owner(&app, account(&app, 3, "Cy").await, 3).await;
+    set_standing(&app, &b.token_id, BotStanding::Good).await;
+    set_standing(&app, &c.token_id, BotStanding::Good).await;
+    for token in [&a, &a2, &b, &c] {
+        let (status, body) = enqueue(&app, token).await;
+        assert_eq!((status, body["status"].as_str()), (200, Some("open")), "{body}");
+    }
+    // C's only token is revoked after its ticket opened: its ticket is let go.
+    assert!(q!(app, bot_tokens_revoke(&c.account.id, &c.token_id, now_ms())));
+    let calls = record_calls(&app).await;
+    let reads = |name: &str| calls.lock().expect("the log").iter().filter(|call| *call == name).count();
+
+    // One address for A and B: a cluster, so nothing starts; C's ticket is cancelled.
+    let report = sweep(&app, now_ms()).await.expect("a sweep");
+    assert!(report.started.is_empty(), "{report:?}");
+    assert_eq!(report.cancelled.len(), 1, "{report:?}");
+    assert_eq!((reads("botTokens.list"), reads("botTokens.listOf")), (0, 1));
+
+    // B on an address of its own meets A.
+    {
+        let mut data = fake_lock(&app).await;
+        for token in data.tables.bot_tokens.iter_mut().filter(|token| token.profile_id == b.account.id) {
+            token.last_ip_hash = Some("ip-b".to_string());
+        }
+        for ticket in
+            data.tables.bot_arena_tickets.iter_mut().filter(|ticket| ticket.profile_id == b.account.id)
+        {
+            ticket.ip_hash = Some("ip-b".to_string());
+        }
+    }
+    let report = sweep(&app, now_ms()).await.expect("a sweep");
+    assert_eq!(report.started.len(), 1, "{report:?}");
+    assert!(report.cancelled.is_empty(), "{report:?}");
+    assert_eq!((reads("botTokens.list"), reads("botTokens.listOf")), (0, 2));
+}
+
+/// R7861004: an insert that loses the race on `bot_arena_tickets_open_key` answers the documented 409
+/// with the winner's ticket, never a 500.
+#[tokio::test]
+async fn r7861004_a_queue_insert_that_loses_the_race_answers_already_queued_with_the_winners_ticket() {
+    use jackioh_server::bot_api::arena_store::ArenaTicketRow;
+    use jackioh_server::db::fake::{CallOutcome, FakeTables};
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    let (app, o) = bench().await;
+    set_standing(&app, &o.token_id, BotStanding::Good).await;
+    let rival_id = uuid(7_861_999);
+    let profile_id = o.account.id.clone();
+    let catalog_version = app.catalog.version.clone();
+    let deck_cards = a_deck(0);
+    let raced = Arc::new(AtomicBool::new(false));
+    {
+        let mut data = fake_lock(&app).await;
+        let raced = Arc::clone(&raced);
+        let hook_rival = rival_id.clone();
+        let (token_id, profile_id, catalog_version, deck_cards) =
+            (o.token_id.clone(), profile_id.clone(), catalog_version.clone(), deck_cards.clone());
+        data.before_call = Some(Arc::new(move |method: &str, tables: &mut FakeTables| {
+            // `check_caps`'s own transaction: it commits, after the open-ticket read check and before
+            // the insert, so the rival is the committed winner the insert loses to.
+            if method == "botArena.held" && !raced.swap(true, Ordering::SeqCst) {
+                tables.bot_arena_tickets.push(ArenaTicketRow {
+                    id: hook_rival.clone(),
+                    token_id: token_id.clone(),
+                    profile_id: profile_id.clone(),
+                    rating: ARENA_START.rating,
+                    deck: jackioh_shared::deck::FrozenDeck {
+                        name: "Arena".to_string(),
+                        cards: deck_cards.clone(),
+                        portrait: None,
+                        slots: None,
+                    },
+                    catalog_version: catalog_version.clone(),
+                    ip_hash: None,
+                    enqueued_at: now_ms(),
+                    status: ArenaTicketStatus::Open,
+                    match_id: None,
+                    closed_at: None,
+                });
+            }
+            CallOutcome::Proceed
+        }));
+    }
+
+    let (status, body) = enqueue(&app, &o).await;
+    fake_lock(&app).await.before_call = None;
+
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["error"]["code"], json!("already_queued"), "{body}");
+    assert_eq!(body["error"]["details"]["ticketId"], json!(rival_id), "{body}");
+    let open = q!(app, bot_arena_tickets_open());
+    assert_eq!(open.len(), 1, "no second open row: {open:?}");
+    assert_eq!(open[0].id, rival_id);
+    let latest = q!(app, bot_arena_tickets_latest(&o.token_id)).expect("the ticket");
+    assert_eq!((latest.id, latest.status), (rival_id.clone(), ArenaTicketStatus::Open));
+    let (status, _, body) =
+        bot_call(&app, "GET", "/api/bot/v1/arena/queue", &o.token, Value::Null, None).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["status"], json!("open"), "{body}");
+    assert_eq!(body["ticketId"], json!(rival_id), "{body}");
+}
+
 #[tokio::test]
 async fn r7861005_a_house_bot_fills_the_seat_after_the_wait() {
     let (app, o) = bench().await;
@@ -618,4 +745,120 @@ async fn r7861005_the_sweep_cancels_a_ticket_whose_token_its_owner_revoked() {
     assert_eq!(report.cancelled, vec![ticket.id.clone()]);
     assert!(q!(app, bot_arena_tickets_open()).is_empty());
     assert!(app.bot_tally.take(&o.token_id).is_empty(), "the sweep's cancel is no churn");
+}
+
+/// R8555000: a catalog version no running server holds, as one before a card patch.
+const OLDER_CATALOG: &str = "v-before-the-patch";
+
+/// R8555000: stamps `token_id`'s open ticket as taken under `OLDER_CATALOG`, as a deploy that changed the
+/// catalog leaves it.
+async fn restamp_older(app: &App, token_id: &str) {
+    let mut data = fake_lock(app).await;
+    let ticket = data
+        .tables
+        .bot_arena_tickets
+        .iter_mut()
+        .find(|ticket| ticket.token_id == token_id && ticket.status == ArenaTicketStatus::Open)
+        .expect("the token's open ticket");
+    ticket.catalog_version = OLDER_CATALOG.to_string();
+}
+
+#[tokio::test]
+async fn r8555000_an_arena_ticket_from_before_a_patch_is_cancelled_and_starts_no_match() {
+    let (app, o) = bench().await;
+    set_standing(&app, &o.token_id, BotStanding::Good).await;
+    house(&app, 1, 0).await;
+    let (status, body) = enqueue(&app, &o).await;
+    assert_eq!((status, body["status"].as_str()), (200, Some("open")), "{body}");
+    let open = q!(app, bot_arena_tickets_open());
+    assert_eq!(open[0].catalog_version, app.catalog.version, "the enqueue stamps the running catalog");
+    let enqueued = open[0].enqueued_at;
+    restamp_older(&app, &o.token_id).await;
+
+    // Past the wait, so a current ticket would get the free house bot.
+    let report = sweep(&app, enqueued + BOT_ARENA_WAIT_MS).await.expect("a sweep");
+
+    assert!(report.started.is_empty(), "{report:?}");
+    let ticket = q!(app, bot_arena_tickets_latest(&o.token_id)).expect("the ticket");
+    assert_eq!((ticket.status, ticket.match_id.clone()), (ArenaTicketStatus::Cancelled, None));
+    assert_eq!(report.cancelled, vec![ticket.id.clone()]);
+    assert!(fake_lock(&app).await.tables.bot_arena_matches.is_empty(), "no arena match row");
+    assert!(app.bot_tally.take(&o.token_id).is_empty(), "the catalog's cancel is no churn");
+    assert_eq!(q!(app, bot_arena_held(&o.account.id)), 0, "the cancelled ticket is held no more");
+    assert_eq!(
+        q!(app, bot_arena_started_since(&o.account.id, day_start(enqueued))),
+        0,
+        "nor counted toward the day's starts"
+    );
+
+    // The token queues again, its deck frozen under today's catalog.
+    let (status, body) = enqueue(&app, &o).await;
+    assert_eq!((status, body["status"].as_str()), (200, Some("open")), "{body}");
+    let again = q!(app, bot_arena_tickets_latest(&o.token_id)).expect("the new ticket");
+    assert_ne!(again.id, ticket.id);
+    assert_eq!(again.catalog_version, app.catalog.version);
+}
+
+/// R8555000: two Good tokens of two accounts at two addresses, each with an open ticket the sweep would pair,
+/// A's stamped as taken before a card patch.
+async fn rivals_one_from_before_the_patch() -> (Arc<App>, Owner, Owner) {
+    let (app, a) = bench().await;
+    set_standing(&app, &a.token_id, BotStanding::Good).await;
+    let b = owner(&app, account(&app, 2, "Rival").await, 2).await;
+    set_standing(&app, &b.token_id, BotStanding::Good).await;
+    // Both queue from one address, so neither enqueue's sweep pairs them.
+    let (status, body) = enqueue(&app, &a).await;
+    assert_eq!((status, body["status"].as_str()), (200, Some("open")), "{body}");
+    let (status, body) = enqueue(&app, &b).await;
+    assert_eq!((status, body["status"].as_str()), (200, Some("open")), "{body}");
+    // Unlinked, as `r7861004_the_arena_never_pairs_one_owners_tokens_or_a_linked_cluster` pairs them.
+    {
+        let mut data = fake_lock(&app).await;
+        for token in data.tables.bot_tokens.iter_mut().filter(|token| token.profile_id == b.account.id) {
+            token.last_ip_hash = Some("ip-b".to_string());
+        }
+        for ticket in
+            data.tables.bot_arena_tickets.iter_mut().filter(|ticket| ticket.profile_id == b.account.id)
+        {
+            ticket.ip_hash = Some("ip-b".to_string());
+        }
+    }
+    restamp_older(&app, &a.token_id).await;
+    (app, a, b)
+}
+
+#[tokio::test]
+async fn r8555000_of_two_arena_tickets_that_would_pair_the_one_from_before_the_patch_is_cancelled() {
+    let (app, a, b) = rivals_one_from_before_the_patch().await;
+
+    let report = sweep(&app, now_ms()).await.expect("a sweep");
+
+    assert!(report.started.is_empty(), "{report:?}");
+    let older = q!(app, bot_arena_tickets_latest(&a.token_id)).expect("A's ticket");
+    assert_eq!((older.status, older.match_id.clone()), (ArenaTicketStatus::Cancelled, None));
+    assert_eq!(report.cancelled, vec![older.id.clone()]);
+    let current = q!(app, bot_arena_tickets_latest(&b.token_id)).expect("B's ticket");
+    assert_eq!((current.status, current.match_id), (ArenaTicketStatus::Open, None));
+    assert!(fake_lock(&app).await.tables.bot_arena_matches.is_empty(), "no arena match row");
+}
+
+#[tokio::test]
+async fn r8555000_a_sweep_on_the_old_epoch_cancels_no_arena_ticket_and_pairs_none() {
+    let (app, a, b) = rivals_one_from_before_the_patch().await;
+    // A newer server has booted: the queue is its, and this one's cancel is fenced. A pair takes no fence, so
+    // only the version keeps A's ticket out of it.
+    fake_lock(&app).await.tables.seat_epoch += 1;
+
+    let report = sweep(&app, now_ms()).await.expect("a sweep");
+
+    assert_eq!(report, ArenaSweep::default(), "nothing cancelled, nothing started");
+    for token_id in [&a.token_id, &b.token_id] {
+        let ticket = q!(app, bot_arena_tickets_latest(token_id)).expect("the ticket");
+        assert_eq!(
+            (ticket.status, ticket.match_id),
+            (ArenaTicketStatus::Open, None),
+            "left to the newer server"
+        );
+    }
+    assert!(fake_lock(&app).await.tables.bot_arena_matches.is_empty(), "no arena match row");
 }

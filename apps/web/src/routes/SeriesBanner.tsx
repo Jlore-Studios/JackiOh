@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactElement } from "react";
 
 import { SERIES_POLL_SECONDS } from "@jackioh/server-config";
 import { BadgeBubble } from "../game/badgeBubble.tsx";
+import { SERIES_BANNER_READ_ATTEMPTS, SERIES_BANNER_RETRY_MS } from "../game/config.ts";
 import { pollWhileVisible } from "../game/net.ts";
 import { formatNumber, t } from "../i18n/i18n.ts";
 import { getSeriesForMatch, type SeriesView } from "../net/api.ts";
@@ -57,7 +58,20 @@ function seriesOf(answer: unknown): SeriesView | null {
 }
 
 /**
- * Poll on mount and, once a game ends, while its series continues; ignore optional-banner failures.
+ * Whether the answer is a well-formed `{ series: null }`: only this latches "no series" at
+ * once. Anything else `seriesOf` rejects (a non-object answer, a missing or non-object
+ * `series`, an object without a string `id`) is transient like a rejection and retries.
+ */
+function isSeriesNull(answer: unknown): boolean {
+  if (typeof answer !== "object" || answer === null) return false;
+  return (answer as { series?: unknown }).series === null;
+}
+
+/**
+ * Poll on mount and, once a game ends, while its series continues. A failed read or a
+ * malformed body is read again, up to SERIES_BANNER_READ_ATTEMPTS reads spaced
+ * SERIES_BANNER_RETRY_MS apart, then settles silently (CLAUDE.md rule 7: the banner shows
+ * what the server sent, never an error of its own).
  * R3213000: while the match socket holds a pushed view (`MatchSnapshot.series`), that is the series and
  * nothing is read; once it goes back to null (the socket dropped) the reads start again.
  */
@@ -80,30 +94,59 @@ export function useMatchSeries(
   }
 
   useEffect(() => {
-    if (notSeries || live) return;
     let canceled = false;
-    const read = (): void => {
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    // A failed read or a malformed body retries within the same budget, before the game is
+    // over and after it alike; a spent budget settles silently, sending nothing further.
+    // Exhaustion latches nothing, so a later `gameOver` flip still gets its own fresh budget
+    // through this effect running again.
+    function scheduleRetry(reads: number): void {
+      if (canceled || reads >= SERIES_BANNER_READ_ATTEMPTS) return;
+      retry = setTimeout(() => {
+        read(reads + 1);
+      }, SERIES_BANNER_RETRY_MS);
+    }
+    function read(reads: number): void {
+      if (canceled) return;
       attempt(() => getSeriesForMatch(token, matchId)).then(
         (answer) => {
           if (canceled) return;
           const found = seriesOf(answer);
-          if (found === null) setNotSeries(true);
-          else setSeries(found);
+          if (found !== null) {
+            setSeries(found);
+            return;
+          }
+          if (isSeriesNull(answer)) setNotSeries(true);
+          else scheduleRetry(reads);
         },
-        () => undefined,
+        () => {
+          if (!canceled) scheduleRetry(reads);
+        },
       );
-    };
-    read();
-    if (!poll) {
+    }
+    // A pushed view wins over every read (R3213000); a push landing mid-retry cancels the
+    // retry's timer through the cleanup below, as unmounting does.
+    if (notSeries || live) {
       return () => {
         canceled = true;
+        if (retry !== undefined) clearTimeout(retry);
       };
+    }
+    read(1);
+    const stopRetry = (): void => {
+      canceled = true;
+      if (retry !== undefined) clearTimeout(retry);
+    };
+    if (!poll) {
+      return stopRetry;
     }
     // R3205000: a hidden tab reads nothing, and reads once when it shows again; the pick itself is read
     // by the series route, which keeps running.
-    const stopPolling = pollWhileVisible(read, SERIES_POLL_SECONDS * MS_PER_SECOND);
+    // A tick is itself the retry of a live series: it reads once and, with its budget already spent,
+    // schedules none, so an outage sends one read a period, not a chain per tick.
+    const stopPolling = pollWhileVisible(() => read(SERIES_BANNER_READ_ATTEMPTS), SERIES_POLL_SECONDS * MS_PER_SECOND);
     return () => {
-      canceled = true;
+      stopRetry();
       stopPolling();
     };
   }, [token, matchId, gameOver, poll, notSeries, live]);

@@ -4,10 +4,12 @@
 // overridable for §4's 20-seed run.
 
 import { seedFor, timeouts } from "../../support/config.ts";
-import { LEGAL, cardId, handCardId, heroId, ts, zoneId } from "../../support/testids.ts";
+import { cardId, handCardId, heroId, ts, zoneId } from "../../support/testids.ts";
 import type { GameStateLike, Lane, PlayerId, Row } from "../../support/types.ts";
 import { ensureSeat } from "../../support/hotseat.ts";
 import { testid as gameTestid } from "../../../apps/web/src/game/contract.ts";
+import { peek } from "../../support/commands.ts";
+import { firstLegal } from "../../support/showcase.ts";
 
 /** BUILD M8's seed; `--expose seed=…` overrides it for the nightly sweep. */
 const SEED = seedFor("01-hotseat");
@@ -23,16 +25,6 @@ function other(player: PlayerId): PlayerId {
   return player === "p1" ? "p2" : "p1";
 }
 
-/** Read only likely instance IDs; assertions stay on DOM `viewFor` (CLAUDE.md rule 7). */
-type SidePeek = {
-  hand?: { id: string; defId: string }[];
-  units?: ({ id: string }[] | null)[];
-};
-
-function peek(state: GameStateLike, player: PlayerId): SidePeek {
-  return state.players[player] as SidePeek;
-}
-
 function handOf(state: GameStateLike, player: PlayerId): string[] {
   return (peek(state, player).hand ?? []).map((card) => card.id);
 }
@@ -42,15 +34,6 @@ function unitsOf(state: GameStateLike, player: PlayerId): string[] {
   return (peek(state, player).units ?? []).flatMap((pile) => {
     const top = pile === null ? undefined : pile[0];
     return top === undefined ? [] : [top.id];
-  });
-}
-
-/** `data-legal` mirrors engine `legalActions` (BUILD M5-T2). */
-function firstLegal(testids: readonly string[]): Cypress.Chainable<string | null> {
-  return cy.get("body", { log: false }).then(($body) => {
-    const found = testids.find((testid) => $body.find(`${ts(testid)}${LEGAL}`).length > 0);
-    // Cypress treats bare `null` as the current subject, so wrap the answer.
-    return cy.wrap(found ?? null, { log: false });
   });
 }
 

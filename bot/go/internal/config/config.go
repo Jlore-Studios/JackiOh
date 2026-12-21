@@ -158,6 +158,8 @@ var shared = []labelDef{
 	{"human", "ededed", "People do this: the night bot never queues, plans, builds or labels it"},
 	{"human required", "e99695", "The night bot found it cannot do this (bot/, .github/, a secret, a dashboard): people do it"},
 	{"person merges", "1d76db", "The bot builds it, but a person reviews and merges its pull request"},
+	// #8575: a judge-approved suggestion of the night bot's, and its pull request (`LabelOriginSuggestion`).
+	{"origin: suggestion", "d4c5f9", "The night bot suggested it and its judge approved it; its pull request carries it too"},
 	{"difficulty:medium", "fef2c0", "A medium model or stronger builds it (the default with no difficulty label)"},
 	{"difficulty:hard", "b60205", "Only a strong model (Opus) plans, builds and reviews it"},
 	{"priority:high", "d73a4a", "The night bot picks this up first"},
@@ -369,6 +371,11 @@ var LabelPR = LabelPrefix + "pr"
 // LabelSuggestion is one of the bot's own ideas (`prompts/suggest.md`): a person who queues it
 // approves it, and the label comes off (`queue.queue_build`).
 var LabelSuggestion = LabelPrefix + "suggestion"
+
+// LabelOriginSuggestion is a suggestion the bot opened that its judge approved (#8575), and the pull
+// request built from it: unlike `LabelSuggestion` it stays once the issue is queued, so the work
+// the bot thought of itself can be told apart from a person's.
+var LabelOriginSuggestion = "origin: suggestion"
 
 // LabelReady is a bot pull request the review rule approved but which auto-merge could not take
 // (a review-only path, `main`'s protection, GitHub refusing it, or `auto_merge` off): it waits for
@@ -659,6 +666,8 @@ type Config struct {
 	DecisionWaitHours int
 	// DecisionAssignees: the people a question assigns while it waits (#3009, `decision.go`).
 	DecisionAssignees []string
+	// DecisionJudge: the decision judge that answers a question at once (#8630, `decision.go`); off as committed.
+	DecisionJudge     DecisionJudge
 	UploadTranscripts bool
 	Install           *Gate
 	Gates             []*Gate

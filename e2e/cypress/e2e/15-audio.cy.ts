@@ -3,9 +3,10 @@
 // The choice-free 01-aggro decks let the test end turns until a unit is offered.
 
 import { seedFor } from "../../support/config.ts";
-import { LEGAL, cardId, handCardId, ts, zoneId } from "../../support/testids.ts";
-import type { GameStateLike, Lane, PlayerId } from "../../support/types.ts";
+import { cardId, handCardId, ts, zoneId } from "../../support/testids.ts";
+import type { Lane } from "../../support/types.ts";
 import { testid as gameTestid } from "../../../apps/web/src/game/contract.ts";
+import { UNIT_DEF_IDS, ensureSeatWhenNamed, firstLegal, handOf } from "../../support/showcase.ts";
 
 const SEED = seedFor("15-audio");
 const DECK_A = "01-aggro-a";
@@ -14,13 +15,6 @@ const DECK_B = "01-aggro-b";
 const AUDIO_TOGGLE = "audio-toggle";
 const AUDIO_SETTINGS_KEY = "jackioh.audio.v1";
 const CORE_004_PLAY_URL = "/audio/voice/core-004-play.m4a";
-
-/** Unit ids in the 01-aggro decks; spells use a cast line rather than a play line. */
-const UNIT_DEF_IDS: ReadonlySet<string> = new Set([
-  "core-001", "core-003", "core-008", "core-011", "core-015", "core-019", "core-020", "core-025",
-  "core-032", "core-045", "core-053", "core-056", "core-077", "core-081", "core-089", "core-091",
-  "core-092",
-]);
 
 const TURN_BUDGET = 8;
 
@@ -70,27 +64,6 @@ function voiceCues(audio: AudioDebugHandleLike): Extract<PlayedCueLike, { kind: 
 
 // Playing a unit through the UI
 
-type HandCard = { id: string; defId: string };
-
-function handOf(state: GameStateLike, player: PlayerId): HandCard[] {
-  const side = state.players[player] as { hand?: HandCard[] };
-  return side.hand ?? [];
-}
-
-function firstLegal(testids: readonly string[]): Cypress.Chainable<string | null> {
-  return cy.get("body", { log: false }).then(($body) => {
-    const found = testids.find((testid) => $body.find(`${ts(testid)}${LEGAL}`).length > 0);
-    return cy.wrap(found ?? null, { log: false });
-  });
-}
-
-/** BUILD M5-T3: hand the device to the acting seat. */
-function ensureSeat(player: PlayerId): void {
-  cy.jackioh().then((handle) => {
-    if (handle.seat !== undefined && handle.seat !== player) cy.handOver();
-  });
-}
-
 type Played = { instanceId: string; defId: string };
 
 function playOfferedUnit(played: Played, beforePlay: () => void, turnsLeft = TURN_BUDGET): void {
@@ -98,7 +71,7 @@ function playOfferedUnit(played: Played, beforePlay: () => void, turnsLeft = TUR
     expect(turnsLeft, "the client offered a unit inside the turn budget").to.be.greaterThan(0);
     expect(state.result, "the game is still running").to.eq(null);
     const seat = state.active;
-    ensureSeat(seat);
+    ensureSeatWhenNamed(seat);
     const units = handOf(state, seat).filter((card) => UNIT_DEF_IDS.has(card.defId));
 
     firstLegal(units.map((card) => handCardId(card.id))).then((testid) => {

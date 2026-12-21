@@ -37,6 +37,9 @@ import {
   togetherTestid,
 } from "../../../apps/web/src/together/testids.ts";
 import { landedOn } from "../../support/play.ts";
+import { friendsOf, me } from "../../support/daily.ts";
+import type { PlayerRef } from "../../support/daily.ts";
+import { SEAT_TWO } from "../../support/online.ts";
 
 /** Mirrors `paths.together` in apps/web/src/net/navigate.ts. */
 const TOGETHER = "/together";
@@ -62,8 +65,6 @@ const REPLY = "You too, see you at the table";
 
 /** No deck to bring: the server deals both seats one (R257), so the challenge needs no loadout. */
 const MODE: QueueMode = "random";
-
-const SEAT_TWO = "seat-two";
 
 /** The room's host is seat p1 (§9.5), the browser; the joiner is p2, `wsPlayer`. */
 const ONE_SEAT: PlayerId = "p1";
@@ -98,29 +99,12 @@ const END_FIELDS: Record<string, string> = { hero: "at,player", zone: "at,lane,p
 
 // HTTP contract (SPEC S7), as far as this spec reads it
 
-type PlayerRef = { profileId: string; username: string };
-type RequestBody = { requestId: string; from: PlayerRef; to: PlayerRef };
-type FriendsBody = {
-  friends: (PlayerRef & { status: string })[];
-  incoming: RequestBody[];
-  outgoing: RequestBody[];
-  blocked: PlayerRef[];
-};
 type ChallengeBody = { challengeId: string; from: PlayerRef; to: PlayerRef; roomCode: string; mode: QueueMode };
 type ChallengesBody = { incoming: ChallengeBody[]; outgoing: ChallengeBody[] };
 type ChatBody = { messages: { id: string; from: string; body: string }[] };
-type MeBody = { profile: { id: string }; username?: { name: string } };
 type JoinBody = { matchId: string | null; code: string; mode: QueueMode };
 type SharedBody = { shared: { matchId: string; sharer: PlayerRef }[] };
 type RoomBody = { code: string };
-
-function me(account: E2EAccount): Cypress.Chainable<MeBody> {
-  return cy.request<MeBody>({ method: "GET", url: apiUrl("/api/auth/me"), headers: bearerHeaders(account.token) }).its("body");
-}
-
-function friendsOf(account: E2EAccount): Cypress.Chainable<FriendsBody> {
-  return cy.request<FriendsBody>({ method: "GET", url: apiUrl("/api/friends"), headers: bearerHeaders(account.token) }).its("body");
-}
 
 function challengesOf(account: E2EAccount): Cypress.Chainable<ChallengesBody> {
   return cy

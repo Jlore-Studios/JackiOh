@@ -614,3 +614,48 @@ fn r7599000_a_seen_mark_on_a_card_out_of_the_hand_is_an_i16_finding() {
         found[0]
     );
 }
+
+/// R7599000: every mark writer stores each id once, the marked first and the new after them in order, keeps an
+/// unmarked side at `None`, and `remark` marks a card put back before it is in the hand (R4990000).
+#[test]
+fn r7599000_the_mark_writers_store_each_id_once_in_order_and_none_when_empty() {
+    use jackioh_engine::revealed_hand::{mark_seen, remark, reveal_hand_now};
+    let mut s = board(
+        "r7599000-writers",
+        json!({ "hand": [] }),
+        json!({ "hand": [BLANK, PAWN, BLANK] }),
+    );
+    let ids = hand_ids(s.state(), P2);
+    let state = s.state_mut();
+    let lifted = state.players[P2].hand.remove(1);
+    remark(state, P2, &ids[1]);
+    state.players[P2].hand.insert(1, lifted);
+    assert_eq!(state.players[P2].revealed_hand_cards, Some(vec![ids[1].clone()]));
+    remark(state, P2, &ids[1]);
+    assert_eq!(state.players[P2].revealed_hand_cards, Some(vec![ids[1].clone()]));
+    reveal_hand_now(state, P2);
+    assert_eq!(
+        state.players[P2].revealed_hand_cards,
+        Some(vec![ids[1].clone(), ids[0].clone(), ids[2].clone()])
+    );
+    reveal_hand_now(state, P1);
+    assert_eq!(state.players[P1].revealed_hand_cards, None);
+    state.players[P2].revealed_hand_cards = None;
+    mark_seen(state, P1, []);
+    mark_seen(state, P1, ["not-in-the-hand"]);
+    assert_eq!(state.players[P2].revealed_hand_cards, None);
+    mark_seen(
+        state,
+        P1,
+        [
+            ids[2].as_str(),
+            ids[2].as_str(),
+            "not-in-the-hand",
+            ids[0].as_str(),
+        ],
+    );
+    assert_eq!(
+        state.players[P2].revealed_hand_cards,
+        Some(vec![ids[2].clone(), ids[0].clone()])
+    );
+}

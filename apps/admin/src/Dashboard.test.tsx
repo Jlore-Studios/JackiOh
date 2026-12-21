@@ -473,6 +473,19 @@ describe("Holdings and Dev tools", () => {
     });
   });
 
+  it("Complete quest sends nothing with no quest held", async () => {
+    const { fake, user } = open({ "GET /api/quests": { body: { quests: [] } } });
+    await loadedOverview();
+    await openTab(user, "account");
+    await screen.findByTestId(testids.ratingValue("constructed"));
+    await screen.findByText("None held.");
+    const complete = screen.getByTestId(testids.questComplete);
+    expect(complete).toBeDisabled();
+    fireEvent.click(complete);
+    await act(async () => {});
+    expect(fake.calls.filter((call) => call.method === "POST" && call.url.includes("/api/dev/quests/"))).toHaveLength(0);
+  });
+
   it("Give XP and Give Jlore send nothing while their field holds no usable number", async () => {
     const { fake, user } = open({
       "POST /api/dev/xp": { body: { track: { setId: SHIPPED_SETS[0], xp: 250, level: 2, rewardsClaimed: 1 } } },

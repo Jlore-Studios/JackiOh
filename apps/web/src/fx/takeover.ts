@@ -89,7 +89,7 @@ export const TAKEOVER_TINTS: Readonly<Record<TakeoverLook, FxTint>> = {
   abyss: { rim: "#1e3a8a", core: "#0b1026", glow: "#7c3aed" },
   // R3407000: Stinkyscape's Mythics of part two, each its own.
   freshJack: { rim: "#2dd4bf", core: "#fdf4ff", glow: "#e879f9" },
-  ikwzki: { rim: "#fb7185", core: "#fff1f2", glow: "#67e8f9" },
+  ikwzki: { rim: "#4ade80", core: "#ecfeff", glow: "#38bdf8" },
   shockwave: { rim: "#3b82f6", core: "#eff6ff", glow: "#60a5fa" },
   alteran: { rim: "#8b5cf6", core: "#ede9fe", glow: "#a78bfa" },
   edge: { rim: "#f8fafc", core: "#ffffff", glow: "#e2e8f0" },
