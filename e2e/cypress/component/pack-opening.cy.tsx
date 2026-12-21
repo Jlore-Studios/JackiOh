@@ -76,7 +76,7 @@ function TrackedScene(): React.JSX.Element {
   );
 }
 
-function overlaps(a: DOMRect, b: DOMRect): boolean {
+function edgeOverlaps(a: DOMRect, b: DOMRect): boolean {
   return a.left < b.right - EDGE_EPSILON && b.left < a.right - EDGE_EPSILON && a.top < b.bottom - EDGE_EPSILON && b.top < a.bottom - EDGE_EPSILON;
 }
 
@@ -113,7 +113,7 @@ function expectHudClearOfSlots(): void {
     const slots = Array.from($hud[0]!.ownerDocument.querySelectorAll(".pack-slot"));
     expect(slots, "five cards").to.have.length(5);
     for (const [index, slot] of slots.entries()) {
-      expect(overlaps(hud, slot.getBoundingClientRect()), `the HUD covers card ${String(index)}`).to.equal(false);
+      expect(edgeOverlaps(hud, slot.getBoundingClientRect()), `the HUD covers card ${String(index)}`).to.equal(false);
     }
   });
 }
@@ -358,7 +358,7 @@ describe("#1308 the pack-opening scene", () => {
         }
         for (let a = 0; a < rects.length; a += 1) {
           for (let b = a + 1; b < rects.length; b += 1) {
-            expect(overlaps(rects[a]!, rects[b]!), `faces ${String(a)} and ${String(b)} overlap`).to.equal(false);
+            expect(edgeOverlaps(rects[a]!, rects[b]!), `faces ${String(a)} and ${String(b)} overlap`).to.equal(false);
           }
         }
       });
@@ -446,7 +446,7 @@ describe("#1999 the pack-opening scene on a phone", () => {
       // R3221000: the ✕ steps down under the HUD, which spans a phone's width (packs.css).
       cy.get(ts(packTestid.close)).should(($close) => {
         const hud = $close[0]!.ownerDocument.querySelector(ts(packTestid.bars))!.getBoundingClientRect();
-        expect(overlaps(hud, $close[0]!.getBoundingClientRect()), "the HUD covers the ✕").to.equal(false);
+        expect(edgeOverlaps(hud, $close[0]!.getBoundingClientRect()), "the HUD covers the ✕").to.equal(false);
       });
     });
   }

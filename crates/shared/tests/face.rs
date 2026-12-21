@@ -1970,3 +1970,155 @@ fn r7599000_a_seen_card_in_the_opponents_hand_has_its_live_face() {
     assert!(!faces.contains_key(&hand[0]), "the unseen card has no face");
     assert_eq!(named_face(&view, named("core-008", false, Some(&hand[1]), None)).def_id, "core-008");
 }
+
+// ---- R5865303: the numbers a card was made with, on its face ----
+
+const JOLT: &str = "vainglorious-062-1";
+const JOLT_PRINTED_EN: &str =
+    "Costs its Unit's cost. Deal damage equal to its Unit's Attack and heal your hero by its Unit's Health.";
+const JOLT_PRINTED_ZH: &str =
+    "法力值消耗与其单位相同。造成等同于其单位攻击力的伤害，并为你的英雄恢复等同于其单位生命值的生命值。";
+const STAMPED_COST: i32 = 3;
+const STAMPED_DAMAGE: i32 = 9;
+const STAMPED_HEAL: i32 = 9;
+/// What a Radiant Jolt deals and heals for those: the script's `RADIANT_TIMES` (its own test pins it) times.
+const RADIANT_DAMAGE: i32 = 18;
+
+fn stamp() -> Value {
+    json!({ "cost": STAMPED_COST, "damage": STAMPED_DAMAGE, "heal": STAMPED_HEAL })
+}
+
+fn jolt_in(radiant: bool, stamped: Option<Value>) -> jackioh_engine::wire::CardView {
+    let mut card = json!({
+        "instanceId": "jolt1",
+        "defId": JOLT,
+        "radiant": radiant,
+        "cost": STAMPED_COST,
+        "fixedX": STAMPED_COST,
+    });
+    if let Some(stamped) = stamped {
+        card["stamped"] = stamped;
+    }
+    pile_card(card)
+}
+
+fn jolt_text(radiant: bool, stamped: Option<Value>, locale: Locale) -> (String, Vec<String>) {
+    ready();
+    let mut view = a_view();
+    view.you.graveyard.push(jolt_in(radiant, stamped));
+    let FaceAnswer::Faces { faces } = apply(&FaceCall::View { view: Box::new(view), locale }) else {
+        panic!("faces")
+    };
+    let face = &faces["jolt1"];
+    (words(&face.text.spans), marked(&face.text.spans))
+}
+
+#[test]
+fn r5865303_a_stamped_second_jolt_words_its_damage_and_heal() {
+    let (en, _) = jolt_text(false, Some(stamp()), Locale::En);
+    assert_eq!(en, "Costs (3). Deal 9 damage and heal your hero by 9.");
+    let (zh, _) = jolt_text(false, Some(stamp()), Locale::ZhCn);
+    assert_eq!(zh, "法力值消耗为(3)。造成9点伤害，并为你的英雄恢复9点生命值。");
+    let (en, marks) = jolt_text(true, Some(stamp()), Locale::En);
+    assert_eq!(en, "Costs (3). Deal 18 damage and heal your hero by 18.");
+    assert_eq!(
+        marks,
+        [RADIANT_DAMAGE.to_string(), RADIANT_DAMAGE.to_string()],
+        "the doubled numbers are marked"
+    );
+    let (zh, marks) = jolt_text(true, Some(stamp()), Locale::ZhCn);
+    assert_eq!(zh, "法力值消耗为(3)。造成18点伤害，并为你的英雄恢复18点生命值。");
+    assert_eq!(marks.len(), 2);
+}
+
+/// A name the stamp lacks is 0, as the script reads it; a stamp with no cost keeps the cost line.
+#[test]
+fn r5865303_a_stamp_missing_a_number_words_it_as_the_script_reads_it() {
+    let (en, _) = jolt_text(false, Some(json!({ "damage": STAMPED_DAMAGE })), Locale::En);
+    assert_eq!(en, "Costs its Unit's cost. Deal 9 damage and heal your hero by 0.");
+    let (zh, _) = jolt_text(false, Some(json!({ "damage": STAMPED_DAMAGE })), Locale::ZhCn);
+    assert_eq!(zh, "法力值消耗与其单位相同。造成9点伤害，并为你的英雄恢复0点生命值。");
+}
+
+#[test]
+fn r5865303_an_unstamped_second_jolt_keeps_its_printed_words() {
+    for stamped in [None, Some(json!({})), Some(json!({ "other": 4 }))] {
+        for radiant in [false, true] {
+            let (en, _) = jolt_text(radiant, stamped.clone(), Locale::En);
+            let (zh, _) = jolt_text(radiant, stamped.clone(), Locale::ZhCn);
+            let printed_en = printed(JOLT, radiant, Locale::En).text.full;
+            let printed_zh = printed(JOLT, radiant, Locale::ZhCn).text.full;
+            assert_eq!((en.as_str(), zh.as_str()), (printed_en.as_str(), printed_zh.as_str()));
+            if !radiant {
+                assert_eq!((en.as_str(), zh.as_str()), (JOLT_PRINTED_EN, JOLT_PRINTED_ZH));
+            }
+        }
+    }
+}
+
+/// The cast card (the log's and the one shown on its cast) is named by its instance, and reads the pile it
+/// stands in: in `resolving` both seats read it.
+#[test]
+fn r5865303_a_cast_second_jolt_named_by_its_instance_shows_its_numbers() {
+    ready();
+    let mut view = a_view();
+    view.opponent.resolving.push(jolt_in(false, Some(stamp())));
+    let listed = named_face(&view, named(JOLT, false, Some("jolt1"), None));
+    assert_eq!(words(&listed.text.spans), "Costs (3). Deal 9 damage and heal your hero by 9.");
+    let unlisted = named_face(&view, named(JOLT, false, None, None));
+    assert_eq!(unlisted.text.full, JOLT_PRINTED_EN, "a card named with no instance keeps its printed words");
+}
+
+/// R243, rule 7: the rival's view of a Jolt in its owner's hand is a count, with no face and no numbers.
+#[test]
+fn r5865303_the_rival_sees_no_numbers_on_a_jolt_in_a_hand() {
+    use jackioh_engine::testkit::scenario;
+
+    ready();
+    let mut built = scenario(json!({
+        "seed": "r5865303-face",
+        "active": "p1",
+        "p1": { "hand": [JOLT], "library": ["core-005", "core-005"] },
+        "p2": { "library": ["core-005", "core-005"] },
+    }));
+    let numbers: indexmap::IndexMap<String, i32> = serde_json::from_value(stamp()).expect("a stamp");
+    built.state_mut().players[PlayerId::P1].hand[0].stamped = Some(numbers);
+    let state = built.state().clone();
+    let mine = jackioh_engine::view_for(&state, PlayerId::P1);
+    let rival = jackioh_engine::view_for(&state, PlayerId::P2);
+    let jackioh_engine::wire::HandView::Cards(hand) = &mine.you.hand else { panic!("the owner reads it") };
+    let id = hand[0].instance_id.clone();
+    let owner = view_faces(mine);
+    assert_eq!(words(&owner[&id].text.spans), "Costs (3). Deal 9 damage and heal your hero by 9.");
+    assert!(matches!(rival.opponent.hand, jackioh_engine::wire::HandView::Count { .. }));
+    let faces = view_faces(rival.clone());
+    assert!(!faces.contains_key(&id), "no face for a hidden card");
+    let sent = serde_json::to_string(&rival).expect("a view");
+    assert!(!sent.contains("stamped"), "the rival's view holds no stamp");
+    assert!(!sent.contains(&id), "nor the card");
+}
+
+/// The face's doubling (`SECOND_JOLT_RADIANT_TIMES`) is the script's: a Radiant Jolt stamped 9 and 9, cast,
+/// deals and heals what its face words.
+#[test]
+fn r5865303_a_radiant_second_jolt_deals_and_heals_what_its_face_words() {
+    use jackioh_engine::testkit::{pick, scenario};
+
+    ready();
+    const WOUND: i32 = 25;
+    const HERO: i32 = 30;
+    let mut built = scenario(json!({
+        "seed": "r5865904-face",
+        "active": "p1",
+        "p1": { "hand": [{ "def": JOLT, "radiant": true }], "library": ["core-005", "core-005"], "mana": 10 },
+        "p2": { "library": ["core-005", "core-005"] },
+    }));
+    let numbers: indexmap::IndexMap<String, i32> = serde_json::from_value(stamp()).expect("a stamp");
+    built.state_mut().players[PlayerId::P1].hand[0].stamped = Some(numbers);
+    built.state_mut().players[PlayerId::P1].hand[0].fixed_x = Some(STAMPED_COST);
+    built.state_mut().players[PlayerId::P1].hero.health = HERO - WOUND;
+    let jolt = built.hand(PlayerId::P1).remove(0);
+    built.play(&jolt, json!({ "targets": pick::hero(PlayerId::P2) }));
+    built.expect_health(PlayerId::P2, HERO - RADIANT_DAMAGE);
+    built.expect_health(PlayerId::P1, HERO - WOUND + RADIANT_DAMAGE);
+}

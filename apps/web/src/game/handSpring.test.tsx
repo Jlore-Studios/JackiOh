@@ -1,11 +1,12 @@
 // #3347: the hand's fan springs where it reflows: FLIP deltas, and the hook's use of them.
 // #8397: a render that keeps the hand's cards reads no place.
+// #8546: a spring still in flight past its own end is ended on a timer, which runs with no frame drawn.
 
 import { act, cleanup, render } from "@testing-library/react";
 import { useRef, type ReactElement } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { HAND_SPRING_MIN_PX } from "./config.ts";
+import { HAND_SPRING_GRACE_MS, HAND_SPRING_MIN_PX } from "./config.ts";
 import { flipDeltas, useHandSpring } from "./handSpring.ts";
 
 const places = (entries: readonly [string, number][]): Map<string, number> => new Map(entries);
@@ -159,5 +160,120 @@ describe("#3347 useHandSpring", () => {
     });
     expect(counter.reads).toBe(2);
     expect(cWrites).toEqual(["100px 0", ""]);
+  });
+
+  /** A spring as the browser lists it: a `translate` transition, or another property's, ending at `endTime`. */
+  type FakeAnimation = {
+    transitionProperty: string;
+    playState: AnimationPlayState;
+    finish: () => void;
+    effect: { getComputedTiming: () => { endTime: number } };
+  };
+
+  function fakeAnimation(transitionProperty: string, playState: AnimationPlayState, endTime: number): FakeAnimation {
+    const animation: FakeAnimation = {
+      transitionProperty,
+      playState,
+      finish: vi.fn(() => {
+        animation.playState = "finished";
+      }),
+      effect: { getComputedTiming: () => ({ endTime }) },
+    };
+    return animation;
+  }
+
+  /** `slot` lists `animations` as its own, as a browser lists the transitions its style started. */
+  function animate(slot: HTMLElement, animations: FakeAnimation[]): void {
+    Object.defineProperty(slot, "getAnimations", { configurable: true, value: () => animations });
+  }
+
+  /** Mounts a fan of a, b and c and returns its slot by id. */
+  function mountFan(): { rerender: (ui: ReactElement) => void; unmount: () => void; slot: (id: string) => HTMLElement } {
+    layout();
+    const { rerender, unmount, getByTestId } = render(<Fan ids={["a", "b", "c"]} />);
+    const slot = (id: string): HTMLElement => getByTestId("fan").querySelector<HTMLElement>(`[data-slot="${id}"]`) as HTMLElement;
+    return { rerender, unmount, slot };
+  }
+
+  it("#8546 a spring still in flight past its end and HAND_SPRING_GRACE_MS is ended on a timer, with no frame drawn", () => {
+    vi.useFakeTimers();
+    try {
+      const { rerender, slot } = mountFan();
+      const spring = fakeAnimation("translate", "running", 250);
+      const tilt = fakeAnimation("transform", "running", 150);
+      animate(slot("c"), [spring, tilt]);
+      act(() => {
+        rerender(<Fan ids={["a", "c"]} />);
+      });
+      act(() => {
+        vi.advanceTimersByTime(250 + HAND_SPRING_GRACE_MS - 1);
+      });
+      expect(spring.finish).not.toHaveBeenCalled();
+      act(() => {
+        vi.advanceTimersByTime(1);
+      });
+      expect(spring.finish).toHaveBeenCalledTimes(1);
+      expect(tilt.finish).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("#8546 a spring the browser ended on its own is left as it is", () => {
+    vi.useFakeTimers();
+    try {
+      const { rerender, slot } = mountFan();
+      const spring = fakeAnimation("translate", "running", 250);
+      animate(slot("c"), [spring]);
+      act(() => {
+        rerender(<Fan ids={["a", "c"]} />);
+      });
+      spring.playState = "finished";
+      act(() => {
+        vi.advanceTimersByTime(250 + HAND_SPRING_GRACE_MS);
+      });
+      expect(spring.finish).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("#8546 a spring set off before the next change of the hand is still ended on time", () => {
+    vi.useFakeTimers();
+    try {
+      const { rerender, slot } = mountFan();
+      const spring = fakeAnimation("translate", "running", 250);
+      animate(slot("c"), [spring]);
+      act(() => {
+        rerender(<Fan ids={["a", "c"]} />);
+      });
+      act(() => {
+        rerender(<Fan ids={["a", "c", "d"]} />);
+      });
+      act(() => {
+        vi.advanceTimersByTime(250 + HAND_SPRING_GRACE_MS);
+      });
+      expect(spring.finish).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("#8546 a hand that goes takes its timers with it", () => {
+    vi.useFakeTimers();
+    try {
+      const { rerender, unmount, slot } = mountFan();
+      const spring = fakeAnimation("translate", "running", 250);
+      animate(slot("c"), [spring]);
+      act(() => {
+        rerender(<Fan ids={["a", "c"]} />);
+      });
+      expect(vi.getTimerCount()).toBe(1);
+      unmount();
+      expect(vi.getTimerCount()).toBe(0);
+      expect(spring.finish).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

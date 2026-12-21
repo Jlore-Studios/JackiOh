@@ -9,6 +9,7 @@ import type { Keyword, UnitView } from "@jackioh/shared";
 import { CardFace, MinionFace, faceModel } from "../../../apps/web/src/cards/index.ts";
 import { __resetSettingsForTests } from "../../../apps/web/src/settings/index.ts";
 import { unit } from "../../../apps/web/src/test/fixtures.ts";
+import { boxes, overlaps } from "../../support/layout.ts";
 
 /** Unit boxes on the board (keyword-visuals.cy.tsx's). */
 const SIZES = [
@@ -37,14 +38,6 @@ const BUSY: Partial<UnitView> = {
 
 /** Sub-pixel rounding. */
 const SLACK_PX = 0.5;
-
-const overlaps = (a: DOMRect, b: DOMRect): boolean => a.left < b.right - SLACK_PX && b.left < a.right - SLACK_PX && a.top < b.bottom - SLACK_PX && b.top < a.bottom - SLACK_PX;
-
-function boxes(cf: HTMLElement, selector: string): DOMRect[] {
-  return [...cf.querySelectorAll<HTMLElement>(selector)]
-    .filter((element) => getComputedStyle(element).display !== "none" && element.getBoundingClientRect().width > 0)
-    .map((element) => element.getBoundingClientRect());
-}
 
 function Minion({ defId, width, height }: { defId: string; width: number; height: number }) {
   const u = unit("p1", { defId, attack: 3, health: 4, maxHealth: 4, ...BUSY });

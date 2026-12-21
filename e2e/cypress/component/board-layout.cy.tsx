@@ -597,7 +597,7 @@ describe("#2876, #2932 phone portrait cards keep a card shape and the field keep
     return probePx(board, "var(--card-h)");
   }
 
-  function overlaps(a: DOMRect, b: DOMRect): boolean {
+  function strictOverlaps(a: DOMRect, b: DOMRect): boolean {
     return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
   }
 
@@ -913,9 +913,9 @@ describe("#2876, #2932 phone portrait cards keep a card shape and the field keep
               expect(box.right, `a mark is inside its zone's right: ${at}`).to.be.at.most(zoneBox.right + SLACK_PX);
               expect(box.bottom, `a mark is inside its zone's bottom: ${at}`).to.be.at.most(zoneBox.bottom + SLACK_PX);
               // Over no other zone, and not over this zone's own ⟳.
-              expect(overlaps(box, flipBox), `a mark overlaps its zone's switch: ${at}`).to.eq(false);
+              expect(strictOverlaps(box, flipBox), `a mark overlaps its zone's switch: ${at}`).to.eq(false);
               for (const other of zones) {
-                if (other !== zone) expect(overlaps(box, other.getBoundingClientRect()), `a mark overlaps another zone: ${at}`).to.eq(false);
+                if (other !== zone) expect(strictOverlaps(box, other.getBoundingClientRect()), `a mark overlaps another zone: ${at}`).to.eq(false);
               }
             }
             // The first item (the cost chip, #8557) starts at the zone's inner top-left corner.
@@ -966,8 +966,8 @@ describe("#2876, #2932 phone portrait cards keep a card shape and the field keep
               const box = boxes[index];
               if (box === undefined) return;
               if (mayHang(mark, box)) return;
-              if (name !== undefined) expect(overlaps(box, name), `a mark overlaps the name: ${at}`).to.eq(false);
-              for (const stat of stats) expect(overlaps(box, stat), `a mark overlaps a stat: ${at}`).to.eq(false);
+              if (name !== undefined) expect(strictOverlaps(box, name), `a mark overlaps the name: ${at}`).to.eq(false);
+              for (const stat of stats) expect(strictOverlaps(box, stat), `a mark overlaps a stat: ${at}`).to.eq(false);
               expect(box.bottom, `a mark is above the name plate or the turned card: ${at}`).to.be.at.most(limit + SLACK_PX / 2);
             });
             if (position === "ATK") {
