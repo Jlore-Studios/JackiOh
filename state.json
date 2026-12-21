@@ -47728,6 +47728,13 @@
       "queued_at": "2026-12-21T09:59:26Z",
       "requested_by": "jgoetzmann",
       "stop_requested": false
+    },
+    "8632": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-21T09:12:32Z",
+      "issue": 8622,
+      "kind": "revise"
     }
   },
   "labels_synced": "8af3bafc6a14f9f3",
