@@ -44616,7 +44616,7 @@
     "8546": {
       "action": "build",
       "asks": [],
-      "failures": 1,
+      "failures": 0,
       "file_wait": {
         "behind": [
           8400
@@ -44641,6 +44641,7 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8546; wc -c .bot-plan.md; head -5 .bot-plan.md; git status --porcelain | head; git log -1 --format=%h\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8546; git log --oneline b6e637840..HEAD | head; git diff --stat b6e637840 HEAD -- apps/web/src/game e2e/cypress/e2e/12-rotation-and-swaps.cy.ts | tai\u2026\n- said: Planned."
       },
       "kind": "build",
+      "last_findings": [],
       "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-21T02:33:11Z",
@@ -44651,8 +44652,10 @@
       "planned_by_id": "claude-3",
       "planned_model": "opus",
       "planned_tier": "strong",
+      "pr": 8573,
       "provider": "claude-1",
-      "round_tier": "",
+      "question": "",
+      "round_tier": "strong",
       "run_id": "50715062443",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-21T02:33:11Z",
