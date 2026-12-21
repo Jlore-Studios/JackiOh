@@ -50878,6 +50878,8 @@
       }
     },
     "8707": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-21T18:04:23Z",
@@ -50891,8 +50893,11 @@
         "trail": "ariants.rs\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/engine/src/testkit/invariants.rs'\\ns=open(p).read()\\nreps=[\\n(\\\"\\\"\\\"//! I21, I22, I23 and the I29 step, plus the branch result's own listing (I13, I15, I25, \u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport textwrap,re\\np='crates/engine/src/testkit/invariants.rs'\\nlines=open(p).read().split('\\\\n')\\ndef find(prefix_text):\\n for i,l in enumerate(lines):\\n if prefix_t\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport textwrap,re\\np='crates/engine/src/testkit/invariants.rs'\\ns=open(p).read()\\ns=s.replace(\\\"duel; the listing half also I14's sampled branches.\\\",\\\"duel; the list\u2026\n- Bash: {\"command\": \"grep -n \\\"listed_refused(\\\\|branch_listing_findings(\\\" crates/engine/src/testkit/invariants.rs crates/engine/tests/rules/invariants.rs | head; grep -n \\\"EndTurn\\\" crates/engine/src/wire/\u2026\n- Bash: {\"command\": \"sed -n 3955,3985p crates/engine/tests/rules/invariants.rs; awk 'NR>8000 && /^mod tests|^ use /' crates/engine/src/testkit/invariants.rs | head -30; grep -n \\\"^mod tests\\\\|^#\\\\[cfg(test)\\\u2026\n- Bash: {\"command\": \"sed -n 7789,7810p crates/engine/src/testkit/invariants.rs\"}\n- said: Seam and call are in; now the two tests in `mod i32_heroic`.\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-8653/crates/engine/src/testkit/invariants.rs\", \"old_string\": \" assert!(mighty_listing_findings(s.state(), P1, &legal).is_empty()\u2026\n- Bash: {\"command\": \"while pgrep -f \\\"cargo test -p jackioh-engine\\\" >/dev/null; do sleep 10; done; tail -3 /tmp/build1.log; timeout 1200 cargo test -p jackioh-engine --features testkit --lib i32_ 2>&1 | tai\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ns=s.replace(\\\"- Done: (updating as I go)\\\\n- Next: seam + call in `branch_listing_findings`, doc edits, two tests in `mod i32_hero\u2026\n- Bash: {\"command\": \"sleep 240; tail -5 /tmp/claude-1001/-home-runner-work--temp-work-item-8653/49801288-f341-40f3-8683-93b7a88f6ce3/tasks/bzqjlhfmi.output; tail -3 /tmp/build-tools.log\", \"timeout\": 300000}\n- Bash: {\"command\": \"grep -B5 -A25 \\\"panicked\\\\|FAILED\\\\|failures:\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-8653/49801288-f341-40f3-8683-93b7a88f6ce3/tasks/bzqjlhfmi.output | head -60\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/engine/src/testkit/invariants.rs'\\ns=open(p).read()\\nfor a,b in [('listing[0].contains(\\\"Gambler\\\")','listing[0].contains(GAMBLER)'),('listing[1].contains(\\\"\u2026\n- said: Both new tests pass. Next I'll check that the proving test actually fails when the new call is removed.\n- Bash: {\"command\": \"sed -i 's|^ violations.extend(mighty_listing_findings(state, viewer, &legal));| // MUT violations.extend(mighty_listing_findings(state, viewer, \\\\&legal));|' crates/engine/src/testkit/in\u2026\n- said: Restored. Now fmt, comments check and clippy.\n- Bash: {\"command\": \"grep -n \\\"violations.extend(mighty_listing\\\" crates/engine/src/testkit/invariants.rs; cargo fmt --check 2>&1 | head -30; ./target/release/jackioh comments check 2>&1 | tail -5 || /home/r\u2026\n- Bash: {\"command\": \"/home/runner/work/JackiOh/JackiOh/target/release/jackioh comments check; echo \\\"exit $?\\\"; /home/runner/work/JackiOh/JackiOh/target/release/jackioh comments report --paths crates/engine \u2026\n- Bash: {\"command\": \"echo \\\"- run 3: tests pass, mutation (call removed) fails the proving test; fmt + comments check clean (engine 13.55% < 13.561%). Running clippy and rules tests.\\\" >> .bot-notes.md; time\u2026\n- Bash: {\"command\": \"timeout 3000 cargo test -p jackioh-engine --features testkit --test 'rules*' > /tmp/rules.log 2>&1; echo \\\"exit $?\\\" >> /tmp/rules.log\", \"timeout\": 3100000, \"run_in_background\": true}\n- Bash: {\"command\": \"nproc; free -g | head -2\"}\n- Bash: {\"command\": \"git diff | sed -n 60,140p\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/engine/src/testkit/invariants.rs'\\ns=open(p).read()\\na=\\\"\\\"\\\"`listed` is I14 (I19, I21, I22, I23 and I29 on each\\n/// branch, I32's listing on sampled ones).\u2026\n- Bash: {\"command\": \"sleep 500; tail -5 /tmp/rules.log\", \"timeout\": 560000}\n- Bash: {\"command\": \"sleep 420; grep -E \\\"^test result|exit |FAILED|panicked\\\" /tmp/rules.log | head -20\", \"timeout\": 500000}\n- said: All three rules binaries pass (3679 + 728 + 1254). Now the 200-seed fuzz on a fresh release build.\n- Bash: {\"command\": \"echo \\\"- run 3: rules* all green (3679/728/1254). Running fuzz --seeds 200.\\\" >> .bot-notes.md; (time timeout 3000 cargo jackioh fuzz --seeds 200) > /tmp/fuzz.log 2>&1; echo \\\"exit $?\\\" \u2026\n- Bash: {\"command\": \"sleep 540; tail -8 /tmp/fuzz.log\", \"timeout\": 600000}\n- Bash: {\"command\": \"grep -iE \\\"violat|fail|I32|seeds|games|passed|clean\\\" /tmp/fuzz.log | head -15; grep -c Compiling /tmp/fuzz.log\"}\n- Bash: {\"command\": \"echo \\\"- run 3: fuzz 200 seeds: 200 passed, 0 invariant violations (75 s). Next: duos fuzz 50, engine lib tests.\\\" >> .bot-notes.md; (timeout 1500 cargo jackioh fuzz --duos --seeds 50 > \u2026\n- Bash: {\"command\": \"sleep 420; tail -4 /tmp/duos.log; tail -3 /tmp/lib.log\", \"timeout\": 500000}\n- Bash: {\"command\": \"grep -E \\\"passed,|violation\\\" /tmp/duos.log | head; cd /home/runner/work/_temp/work/item-8653 && /home/runner/work/JackiOh/JackiOh/target/release/jackioh spec check 2>&1 | tail -3; git s\u2026\n- Bash: {\"command\": \"grep -iE \\\"seeds|failed|panic\\\" /tmp/duos.log | head\"}\n- Bash: {\"command\": \"J=/home/runner/work/JackiOh/JackiOh/target/release/jackioh; $J patches check 2>&1 | tail -2; timeout 600 $J classify --base origin/main --claims 2>&1 | tail -8\", \"timeout\": 660000}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ns=s.replace(\\\"- Next: run `i32_` lib tests, rules i14_, rules, fuzz 200, comments check, fmt, clippy.\\\",\\\"- Verified: lib tests 41\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the fuzz holds I14 branch results to Mighty shut-listing, as played states are held\"} --> The fuzz's branch checks (I14) now also hold each sampled branch result's listing to I32's Mighty rule. No real branch tripped it: 200 normal fuzz seeds and 50 Duo\u2026"
       },
       "issue": 8653,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-21T19:33:24Z",
         "from_run": "50864945046",
         "gates": [
           {
@@ -51024,7 +51029,11 @@
         "source": "build",
         "until": "2026-12-21T20:01:55Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-21T19:31:55Z",
+      "run_id": "pending:5e960652-1797881567",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17473450884,
@@ -51042,6 +51051,9 @@
         "provider": "claude-8",
         "run": "50864945046"
       },
+      "started_at": "2026-12-21T19:33:24Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -51055,9 +51067,9 @@
   },
   "labels_synced": "8af3bafc6a14f9f3",
   "last_run": {
-    "at": "2026-12-21T19:26:07Z",
+    "at": "2026-12-21T19:33:24Z",
     "url": "",
-    "what": "review #8667 on claude-7"
+    "what": "review #8707 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-21T19:18:26Z",
