@@ -50570,9 +50570,11 @@
         "sha": "463cf1458ccc639d651bfe3e2224e08f1ed3f2d7"
       },
       "cross_rounds": 0,
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-21T15:49:08Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-21T16:59:57Z",
         "family": "muse",
@@ -50582,6 +50584,7 @@
         "reason": "`muse-4` reached its usage limit",
         "trail": ""
       },
+      "interruptions": 0,
       "issue": 8678,
       "kind": "review",
       "live": "reviewing",
