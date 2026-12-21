@@ -49048,13 +49048,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "muse"
+        ],
         "builder": "muse",
         "built_by": "muse-3",
         "rejections": [],
-        "reviews": [],
+        "reviews": [
+          {
+            "family": "muse",
+            "provider": "muse-3",
+            "run": "50809478819",
+            "tier": "medium"
+          }
+        ],
         "sha": "391abec288defe26f4e41bff6ebce826c951b25b",
-        "tiers": {}
+        "tiers": {
+          "muse": "medium"
+        }
       }
     },
     "8662": {
