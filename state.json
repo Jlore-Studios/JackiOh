@@ -41882,7 +41882,7 @@
       "started_at": "2026-12-21T00:53:49Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 2,
+      "verdict_rounds": 5,
       "votes": {
         "approvals": [],
         "builder": "claude",
