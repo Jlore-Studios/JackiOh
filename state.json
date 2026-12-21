@@ -50719,6 +50719,7 @@
           }
         ],
         "head": "463cf1458ccc639d651bfe3e2224e08f1ed3f2d7",
+        "interruptions": 1,
         "kind": "build",
         "model": "muse-spark-1.3-contributor",
         "provider": "muse-4",
