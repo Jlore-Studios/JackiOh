@@ -44130,16 +44130,24 @@
         ],
         "builder": "claude",
         "built_by": "claude-8",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "crates/cards/src/scripts/vainglorious/c177_malene.rs"
+          ],
+          "from": "b162f0c102dc3b8607ace12ea66d26af4eef97f7",
+          "main": "ec6595e8f4c11c27b794263e10a6f2d78b7e6c42"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-8",
-            "run": "50705134483",
+            "run": "50714680811",
             "tier": "strong"
           }
         ],
-        "sha": "b162f0c102dc3b8607ace12ea66d26af4eef97f7",
+        "sha": "40f88d025665bd1556968a35cd7396c39e324bdd",
         "tiers": {
           "claude": "strong"
         }
