@@ -841,7 +841,8 @@
     "board-marks.cy.tsx": [
       "apps/web/src/cards/",
       "apps/web/src/settings/",
-      "apps/web/src/test/"
+      "apps/web/src/test/",
+      "e2e/support/layout.ts"
     ],
     "board-scroll-lock.cy.tsx": [
       "apps/web/src/game/",
@@ -885,6 +886,7 @@
       "apps/web/src/settings/",
       "apps/web/src/test/",
       "e2e/support/artPages.tsx",
+      "e2e/support/layout.ts",
       "e2e/support/pixels.ts"
     ],
     "card-fullscreen.cy.tsx": [
@@ -1008,7 +1010,8 @@
       "apps/web/src/collection/",
       "apps/web/src/game/",
       "apps/web/src/settings/",
-      "apps/web/src/test/"
+      "apps/web/src/test/",
+      "e2e/support/layout.ts"
     ],
     "emotes-layout.cy.tsx": [
       "apps/web/src/emotes/",
