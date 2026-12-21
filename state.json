@@ -73488,6 +73488,10 @@
       "8618": {
         "at": "2026-12-21T08:50:24Z",
         "why": "All 31 error rows in the 2026-12-19 sweep first-failing section are the ai:hidden placeholder panic from def_of (crates/engine/src/catalog.rs:626) via the AI's own HIDDEN_DEF_ID (crates/ai/src/observe.rs:22), so hardening the search path fixes about thirty live bans at their source."
+      },
+      "8619": {
+        "at": "2026-12-21T08:50:31Z",
+        "why": "Both knobs ship explicitly unscreened (crates/ai/src/config.rs:2034 and crates/ai/src/config.rs:2832 read Unscreened and Untuned start) after the #8569 trap-wait fix, so screening 3.0 and 8 turns on improve-dev per training/improve.md settles the bravery trade by measurement."
       }
     },
     "auto_approved": [
