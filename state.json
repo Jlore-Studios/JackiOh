@@ -27584,10 +27584,8 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-20T06:32:39Z",
       "stop_requested": false,
-      "strike_log": [
-        "`claude-4` (claude, opus) rejected it: `task`: The issue allows at most 1 of the 9 cards banned by this branch's sweep. The PR reports 2 (#60 Broken Myth and #65 Clockwork), and #65 was n"
-      ],
-      "strikes": 1,
+      "strike_log": [],
+      "strikes": 0,
       "taken_asks": [],
       "verdict_rounds": 3
     },
