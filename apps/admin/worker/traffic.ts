@@ -430,7 +430,6 @@ async function serveKept(kept: Response): Promise<Response> {
   return new Response(await kept.clone().arrayBuffer(), { status: kept.status, headers });
 }
 
-/** #8665: best-effort, so a write that rejects or throws costs the next load one query and never fails this answer. */
 async function keepReport(cache: Cache, key: string, copy: Response): Promise<void> {
   try {
     await cache.put(key, copy);
@@ -510,7 +509,6 @@ export async function trafficResponse(
     },
   });
   // Successful answers only: a missing token or a failed query retries on the next refresh.
-  // #8665: the copy kept for the next load is written after the answer goes out, not before it, as the site Worker's `keepIn` does.
   ctx.waitUntil(keepReport(cache, key, stored.clone()));
   return serveKept(stored);
 }

@@ -91,7 +91,6 @@ function harness(): { env: Env; site: ReturnType<typeof vi.fn> } {
 const incoming = (path: string, init: RequestInit): Parameters<typeof worker.fetch>[0] =>
   new Request(`${ORIGIN}${path}`, init) as Parameters<typeof worker.fetch>[0];
 
-/** #8665: the runtime's execution context, which only the traffic route uses. */
 const ctx = { waitUntil: (_work: Promise<unknown>): void => undefined, passThroughOnException: (): void => undefined } as unknown as ExecutionContext;
 
 const call = (env: Env, method: string, path: string): Promise<Response> => worker.fetch(incoming(path, { method }), env, ctx);

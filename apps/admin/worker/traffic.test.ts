@@ -157,10 +157,8 @@ function canned(): unknown {
   };
 }
 
-/** #8665: the context the last `harness()` made; `pending` holds each promise handed to `waitUntil`. */
 let context: { waitUntil: Mock<(work: Promise<unknown>) => void>; pending: Promise<unknown>[] };
 
-/** The cache's `put` the last `harness()` stubbed in. */
 const cachePut = (): ReturnType<typeof vi.fn> => (caches as unknown as { default: { put: ReturnType<typeof vi.fn> } }).default.put;
 
 function harness(graphql: unknown = canned()): {
@@ -280,7 +278,6 @@ describe("#6025 the traffic route answers Cloudflare's analytics", () => {
     let release: () => void = () => undefined;
     cachePut().mockImplementationOnce(() => new Promise<void>((resolve) => void (release = resolve)));
     const answer = await confirmed(second.env);
-    // The write is still pending, and the answer is out.
     expect(context.waitUntil).toHaveBeenCalledTimes(1);
     expect(await answer.text()).toBe(awaited);
     release();
@@ -295,7 +292,6 @@ describe("#6025 the traffic route answers Cloudflare's analytics", () => {
     expect(cachePut()).toHaveBeenCalledTimes(1);
     expect((await reportOf(await confirmed(env))).hosts).toHaveLength(2);
     expect(analytics).toHaveBeenCalledTimes(1);
-    // A cache hit writes nothing.
     expect(context.waitUntil).toHaveBeenCalledTimes(1);
   });
 
@@ -316,7 +312,6 @@ describe("#6025 the traffic route answers Cloudflare's analytics", () => {
     await expect(Promise.all(context.pending)).resolves.toBeDefined();
     expect(warn).toHaveBeenCalledWith("admin.traffic_cache_unwritten", expect.any(Error));
     warn.mockRestore();
-    // Nothing was kept, so the next load asks again, as on any cache miss.
     await reportOf(await confirmed(env));
     expect(analytics).toHaveBeenCalledTimes(2);
   });
