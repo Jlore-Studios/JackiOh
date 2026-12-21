@@ -44726,11 +44726,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-21T01:15:14Z",
+        "at": "2026-12-21T01:34:05Z",
         "difficulty": "hard",
-        "provider": "claude-7",
+        "provider": "claude-3",
         "tier": "strong",
-        "why": "the after-merge spot-check's follow-up of #8530, a hard change"
+        "why": "rule 5 doesn't apply (about 8 files), so on the rule alone it reads medium, but it was already rated hard and can't go lower; it also needs mutant-by-mutant reasoning across apps/web and apps/edge"
       },
       "failures": 0,
       "forced": false,
