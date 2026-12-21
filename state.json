@@ -43915,6 +43915,13 @@
     "8536": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-21T01:38:35Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "hard needs engine/AI/cross-crate/migration/40+ files, and this is one acceptance-suite table plus conditional spec dedupes, none of those"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
