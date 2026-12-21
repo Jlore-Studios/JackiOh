@@ -44190,9 +44190,12 @@
     "what": "review #8540 on muse-1"
   },
   "last_sweep": {
-    "at": "2026-12-21T00:45:38Z",
+    "at": "2026-12-21T00:53:21Z",
     "notes": [
-      "runner gate: started 1 of 1 waiting run(s) (super run 50703027639 on _staging, 20 job(s)); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered build #8515 on muse-1 (run 50697980842): built",
+      "started review #8540 on muse-1 (run 50704249820)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is idle, but nothing queued is for it; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #8539 behind #8403 (`spec/10-engine-guide/10.10-client-rendering.md`), until 20:37 at most",
+      "pruned 2 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -44898,7 +44901,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-21T00:45:38Z",
+  "loop_tick": "2026-12-21T00:53:21Z",
   "machine_disk": {
     "issue": null,
     "reading": {
