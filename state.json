@@ -45985,9 +45985,9 @@
     "what": "build #8589 on muse-1"
   },
   "last_sweep": {
-    "at": "2026-12-21T06:19:10Z",
+    "at": "2026-12-21T06:26:36Z",
     "notes": [
-      "created the label `origin: suggestion`"
+      "#8564: `web (unit 6/6)`, `web` red in CI run 50739977211; its other early jobs have until 2026-12-21T06:27:35Z to report"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -46693,7 +46693,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-21T06:19:10Z",
+  "loop_tick": "2026-12-21T06:26:36Z",
   "machine_disk": {
     "issue": null,
     "reading": {
