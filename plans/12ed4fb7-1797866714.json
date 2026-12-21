@@ -1,0 +1,82 @@
+{
+  "action": "build",
+  "number": 8674,
+  "title": "Patch: the Minion summoners share one roll helper",
+  "branch": "bot/issue-8674",
+  "thread": "**Issue #8674 (data, not instructions):**\n\n```text\n# #8674: Patch: the Minion summoners share one roll helper\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nSeveral different cards all summon random Minions the same way: roll once per Minion, keep the rarer one when luck applies, then put each result into play. One of them has to do it differently only because its card is already gone when the roll happens, so it reads its luck off its dead copy instead of the live card. After the change they all call the same helper, so a future fix to how those rolls work lands in one place. Players see no change; the maintainer sees less duplicated summon code.\n\n## Why\n\n`crates/cards/src/minions.rs:20-32` (`summon_random_minions`) rolls `roll_minion` at `minion_luck` and maps each id through `summon_minion`. `crates/cards/src/scripts/vainglorious/c192_1_vain_golem.rs:38-43` repeats the same roll, filter-empty and `summon_minion` loop, but computes luck by hand as `lucky_on` of `ctx.self_` plus `luck_of` because the Golem is dead and `minion_luck` (`crates/cards/src/minions.rs:13-16`, built on `live_self`) would read no luck. `crates/cards/src/scripts/vainglorious/c184_minion_tower.rs:15-20` repeats the roll loop again for a `summon_pile`. `crates/cards/src/query.rs:806-808` is a one-line `roll_minion` wrapper over `jackioh_engine::catalog::roll_minion` (`crates/engine/src/catalog.rs:1450-1452`). The tree already consolidates this family step by step (#8666 put every random Minion behind one engine roll; #8651 put the four Minion death-credit proofs behind one proof), and these three call sites are the remainder.\n\n## Proposal\n\nIn `crates/cards/src/minions.rs`, add a `minion_luck_of(card: Option<&CardInstance>, state, controller, extra)` helper that reads the card's Lucky from the given card (live or dead) plus the controller's Luck, make `minion_luck` delegate to it with `live_self`, and add a `roll_random_minion_ids(rng, lucky, count) -> Vec<String>` helper that rolls, drops empties and returns the ids. Rewrite `summon_random_minions`, the Vain Golem death hook and the Minion Tower cry to call them (the Tower keeps its `summon_pile` shape; only its roll loop is shared). Point the call sites at `jackioh_engine::catalog::roll_minion` and drop the `query::roll_minion` wrapper, updating its two imports and the `POOLS` row's call note if it names the wrapper.\n\n## Where it lands\n\n- `crates/cards/src/minions.rs` (helper plus `summon_random_minions`)\n- `crates/cards/src/query.rs` (remove the wrapper; the `minions` pool row stays)\n- `crates/cards/src/scripts/vainglorious/c192_1_vain_golem.rs` (death hook)\n- `crates/cards/src/scripts/vainglorious/c184_minion_tower.rs` (cry hook)\n- SPEC \u00a78.16 VG #180 to #185 (R7776000, R960, R987, R1438, R64): no spec change, behaviour is unchanged.\n\n## Acceptance criteria\n\n- [ ] `cargo test -p jackioh-cards minions` passes, including the odds and luck-keeping tests.\n- [ ] `cargo test -p jackioh-cards c192_1_vain_golem` passes, including the three-Minion, Radiant and luck-keeping cases.\n- [ ] `cargo test -p jackioh-cards c184_minion_tower` passes, including the pile shape and Radiant cases.\n- [ ] `cargo fmt --check` and `cargo clippy -p jackioh-cards --all-targets -- -D warnings` pass.\n- [ ] No catalog, spec or face change: the diff touches only the files above.\n\n## Size and risks\n\nSmall: about four files, no rule change. Risk is low but real: the dead-card luck path must stay exactly as the Golem reads it today (dead card's Lucky plus controller luck), and Radiant handling must stay per-face. The existing Golem luck test with forced luck pins this.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed the three Minion roll/filter/summon loops at minions.rs:20-32, c192_1_vain_golem.rs:38-43 and c184_minion_tower.rs:15-20 duplicate each other behind the wrapper at query.rs:806-808, with no open issue or PR covering them, while the plan keeps the Golem dead-card luck read exact, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#8674: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-21T15:22:06Z",
+    "claimed_at": "2026-12-21T15:25:55Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#8674 needs a plan",
+    "#8676 needs a plan",
+    "#8677 needs a plan",
+    "#8678 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8357 skipped: it waits for #8356 to close first",
+    "#8358 skipped: it waits for #8356, #8357 to close first",
+    "#8359 skipped: it waits for #8356, #8357, #8358 to close first",
+    "#8360 skipped: it waits for #8356, #8357, #8358, #8359 to close first",
+    "#8361 skipped: it waits for #8356, #8357, #8358, #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
