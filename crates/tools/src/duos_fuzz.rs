@@ -285,24 +285,34 @@ pub(crate) fn record_duos_game(seed: u32) -> Result<DuosReplayInput> {
         .collect();
     let handicaps = options.handicaps.clone().unwrap_or_default();
     options.decks = duos_decks_from(seed, &handicaps, &pool);
-    let decks = [
-        (DuosSeat::A1, &options.decks.a1),
-        (DuosSeat::A2, &options.decks.a2),
-        (DuosSeat::B1, &options.decks.b1),
-        (DuosSeat::B2, &options.decks.b2),
-    ];
-    for (seat, deck) in decks {
+    // The Core pool is 90 cards: an AI team's handicapped decks outgrow it, so a seat the pool left short is
+    // topped up from a second shuffle of its own (the gate's pool is far larger), never with a repeated card.
+    let mut topup = Rng::new(&format!("jackioh-duos-fuzz-topup-{seed}"), 0);
+    for seat in DUOS_SEATS {
         let want = usize::try_from(
             handicaps
                 .get(seat)
                 .map_or(DECK_SIZE, |handicap| handicap.deck_size),
         )
         .unwrap_or(0);
-        if deck.len() != want {
-            bail!(
-                "jackioh-duos-fuzz-{seed}: {seat}'s Core deck holds {} of {want} cards: the pool is short",
-                deck.len()
-            );
+        let deck = match seat {
+            DuosSeat::A1 => &mut options.decks.a1,
+            DuosSeat::A2 => &mut options.decks.a2,
+            DuosSeat::B1 => &mut options.decks.b1,
+            DuosSeat::B2 => &mut options.decks.b2,
+        };
+        if deck.len() < want {
+            let mut rest = topup.shuffle(&pool).into_iter();
+            while deck.len() < want {
+                let Some(id) = rest.next() else {
+                    bail!(
+                        "jackioh-duos-fuzz-{seed}: {seat}'s deck cannot reach {want} cards from the Core pool"
+                    );
+                };
+                if !deck.contains(&id) {
+                    deck.push(id);
+                }
+            }
         }
     }
     let begun = duos_begin(&duos_create(&options));

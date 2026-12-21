@@ -720,7 +720,7 @@ fn each_new_duos_record_replays_and_ends_on_its_pinned_hash() {
     assert_eq!(folded.hash, DUOS_PLAYED_HASH, "ends on its pinned hash");
     assert_eq!(
         folded.state.result.as_ref().map(|result| result.reason.as_str()),
-        Some("ceiling"),
+        Some("concede"),
         "the channel ends it"
     );
 }

@@ -149,13 +149,13 @@ pub(crate) const STINKYSCAPE_HASH: &str = "dc620d32";
 /// The pinned full-policy co-op record: `DUOS_PLAYED_SEED` played by `golden record --duos-played` (#8559).
 const DUOS_PLAYED_FIXTURE: &str = include_str!("../tests/fixtures/duos-played-golden.json");
 
-/// The seed `DUOS_PLAYED_FIXTURE` records: 76, the smallest Easy AI-team seed in the gate's range whose
-/// full-policy log plays cards, fires traps and answers prompts, ending through the channel, stable with
-/// every pool rotated. Read by `golden record --duos-played`, so not `#[cfg(test)]`.
-const DUOS_PLAYED_SEED: u32 = 76;
+/// The seed `DUOS_PLAYED_FIXTURE` records: 38, the smallest Hard AI-team seed in the gate's range (team B's
+/// free passes, its pool health and its seats' handicaps) whose full-policy log plays cards, fires traps and
+/// answers prompts, ending by a concession, stable with every pool rotated. Read by `golden record --duos-played`, so not `#[cfg(test)]`.
+const DUOS_PLAYED_SEED: u32 = 38;
 
 /// The duos hash `DUOS_PLAYED_FIXTURE` folds to. Refresh it with the record, on a deliberate fold change.
-pub(crate) const DUOS_PLAYED_HASH: &str = "46c2e9cd";
+pub(crate) const DUOS_PLAYED_HASH: &str = "ac079830";
 
 /// The pinned endings-channel 1v1 record: `ENDINGS_CHANNEL_SEED` played by
 /// `golden record --seeds <seed> --core --endings`, plain with the channel the gate draws (#8559).
@@ -2158,35 +2158,50 @@ mod tests {
         register_all();
         let game: DuosReplayInput = serde_json::from_str(DUOS_PLAYED_FIXTURE).expect("the fixture");
         assert_eq!(game.options.seed, format!("jackioh-duos-fuzz-{DUOS_PLAYED_SEED}"));
-        // Team B as the AI team at Easy: no handicaps stored, two seats' decks dealt, the gate's own setup.
-        assert!(game.options.teams.is_some(), "no team rules");
-        assert!(
-            game.options.handicaps.as_ref().is_some_and(|handicaps| {
-                handicaps.a1.is_none()
-                    && handicaps.a2.is_none()
-                    && handicaps.b1.is_none()
-                    && handicaps.b2.is_none()
-            }),
-            "an Easy AI team stores no handicap"
+        // Team B is the Hard AI team, the tier with every AI-team rule: free passes, a smaller pool's health
+        // and handicapped seats with larger decks.
+        let hard = jackioh_engine::Difficulty::Hard;
+        let teams = game.options.teams.as_ref().expect("no team rules");
+        assert_eq!(
+            serde_json::to_value(teams.b).expect("rules serialize"),
+            serde_json::to_value(jackioh_engine::duos_ai_team(hard)).expect("rules serialize"),
+            "team B plays the Hard AI team's rules"
         );
         assert_eq!(
+            serde_json::to_value(teams.a).expect("rules serialize"),
+            serde_json::to_value(jackioh_engine::DUOS_HUMAN_TEAM).expect("rules serialize"),
+            "team A plays the humans' rules"
+        );
+        let handicap = jackioh_engine::AI_DIFFICULTY[hard];
+        let handicaps = game.options.handicaps.as_ref().expect("no handicaps");
+        assert!(
+            handicaps.a1.is_none() && handicaps.a2.is_none(),
+            "team A carries no handicap"
+        );
+        assert_eq!(handicaps.b1, Some(handicap), "B1 carries the Hard handicap");
+        assert_eq!(handicaps.b2, Some(handicap), "B2 carries the Hard handicap");
+        assert_eq!(
             serde_json::to_value(&game.options.dealt).expect("dealt serializes"),
-            serde_json::json!(["a1", "a2"]),
-            "seed 76 deals A1's and A2's decks"
+            serde_json::json!(["a1"]),
+            "seed 38 deals A1's deck"
         );
         let decks = [
-            &game.options.decks.a1,
-            &game.options.decks.a2,
-            &game.options.decks.b1,
-            &game.options.decks.b2,
+            (&game.options.decks.a1, jackioh_engine::DECK_SIZE),
+            (&game.options.decks.a2, jackioh_engine::DECK_SIZE),
+            (&game.options.decks.b1, handicap.deck_size),
+            (&game.options.decks.b2, handicap.deck_size),
         ];
-        for deck in decks {
-            assert_eq!(deck.len(), 25, "an Easy seat's deck");
+        for (deck, size) in decks {
+            assert_eq!(
+                i64::try_from(deck.len()).expect("a length"),
+                i64::from(size),
+                "a seat's deck"
+            );
             for id in deck {
                 assert_eq!(CATALOG[id.as_str()].set, SetName::Core, "{id}");
             }
         }
-        // The log plays cards, fires traps and answers prompts, ending through the channel.
+        // The log plays cards, fires traps and answers prompts, ending by a concession.
         let begun = duos_begin(&duos_create(&game.options));
         let mut state = begun.state;
         let (mut played, mut trapped, mut prompted) = (0, 0, 0);
@@ -2219,7 +2234,7 @@ mod tests {
         assert!(trapped > 0, "the log fires no trap");
         assert!(prompted > 0, "the log answers no prompt");
         let result = state.result.expect("the game ends");
-        assert_eq!(result.reason.as_str(), "ceiling", "the channel ends it");
+        assert_eq!(result.reason.as_str(), "concede", "the channel ends it");
         assert!(game.log.len() <= 300, "{} actions", game.log.len());
     }
 
