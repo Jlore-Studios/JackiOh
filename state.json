@@ -45776,6 +45776,8 @@
       "action": "review",
       "asks": [],
       "audit_tier": "",
+      "ci_fixed_head": "45488aefb6b511633400295deed7a0cf4698c24a",
+      "ci_fixes": 1,
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
