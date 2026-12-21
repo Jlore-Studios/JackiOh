@@ -44454,7 +44454,7 @@
       "verdict_rounds": 2
     },
     "8547": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "audit_tier": "",
       "ci_fixed_head": "d1c2556600889ed015e1d9dbf568402ede053e59",
@@ -44481,21 +44481,22 @@
       "forced": false,
       "interruptions": 0,
       "issue": 8514,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "resolving",
+      "live": "reviewing",
       "merge_owner": "muse-4",
       "merged": true,
       "pending_request": false,
-      "provider": "muse-4",
+      "provider": "claude-3",
       "question": "",
       "queued_at": "2026-12-21T03:08:02Z",
       "round_tier": "medium",
-      "run_id": "50721212549",
+      "run_id": "pending:50155158-1797832192",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 1330,
-      "started_at": "2026-12-21T03:26:43Z",
+      "started_at": "2026-12-21T05:50:29Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 1,
@@ -46040,9 +46041,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-21T05:47:12Z",
+    "at": "2026-12-21T05:50:29Z",
     "url": "",
-    "what": "build #8583 on claude-4"
+    "what": "spot-check #8547 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-21T05:43:53Z",
@@ -72428,7 +72429,15 @@
         "n": 1330,
         "pr": 8547,
         "queued_at": "2026-12-21T05:48:30Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "run_id": "pending:50155158-1797832192",
         "sha": "156ab1b227b8b1c7f3cfb6fe9c327fe76c77a027",
+        "started_at": "2026-12-21T05:50:29Z",
         "status": "queued",
         "title": "Patch: Second Jolt's face shows the damage and heal stamped on it",
         "tries": 0
