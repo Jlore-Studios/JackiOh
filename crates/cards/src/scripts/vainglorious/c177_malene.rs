@@ -1,8 +1,8 @@
-//! SPEC §8.16 VG #177 Malene (R5865100, R5865020, R5865403, R7758000, R7760030, R7782010, R7782012, R8394000; §6.3,
-//! R1174000). Heroic (E3), Mighty when played by Flashback (E9's `flashback` term, R7760030). Options, by
-//! key: Light Ribbons and Shadow Tendrils hit 4 different random enemy Units, on the field (`damage`, then a
-//! Freeze or Fragile that a dead one passes) or in the opponent's hand (`hit_hand_unit`: a Health loss, and a
-//! Freeze it lands with, R7782010); Royal
+//! SPEC §8.16 VG #177 Malene (R5865100, R5865020, R5865403, R7758000, R7760030, R7782010, R7782012, R8394000,
+//! R8513000; §6.3, R1174000). Heroic (E3), Mighty when played by Flashback (E9's `flashback` term, R7760030).
+//! Options, by key: Light Ribbons and Shadow Tendrils hit 4 different random enemy Units, on the field
+//! (`damage`, then a Freeze or Fragile that a dead one passes) or in the opponent's hand (`hit_hand_unit`: a
+//! Health loss, and a Freeze it lands with, R7782010); Royal
 //! Amnesty buffs her; Wicked Escapade grants Reborn and a Choose one of the other three, remembered and run
 //! at her Death (Royal Amnesty there doing nothing). Radiant prints Disenchant (catalog data, R7760020).
 
@@ -143,13 +143,19 @@ pub fn script() -> CardScripts {
     }
 }
 
+/// R767000, R8513000.
+pub fn script_before_8513() -> CardScripts {
+    optional_mighty(script())
+}
+
 #[cfg(test)]
 mod tests {
     use crate::testing::*;
 
     use jackioh_engine::effects::FREEZE_ON_LANDING;
+    use jackioh_engine::heroic::MIGHTY;
 
-    use super::{AMNESTY, ESCAPADE, HIT_DAMAGE, ID, RIBBONS, TENDRILS};
+    use super::{AMNESTY, ESCAPADE, HIT_DAMAGE, ID, RIBBONS, TENDRILS, script_before_8513};
 
     const BIG: &str = "stand-in (5) 2/9";
     const SMALL: &str = "stand-in (1) 1/3";
@@ -210,12 +216,65 @@ mod tests {
         assert!(s.unit_at(P2, 1).damage > 0, "the hits ran");
     }
 
+    fn flashback_only_mighty_hand_only_normal(radiant: bool) {
+        let s = scenario(json!({
+            "p1": { "hand": [{ "def": ID, "radiant": radiant }], "mana": 10, "library": filler(4) },
+            "p2": { "library": filler(4) },
+        }));
+        assert_eq!(embiggens_in(s.state(), P1, &s.card(ID).id), vec![false], "in hand");
+        let mut s = scenario(json!({
+            "p1": { "graveyard": [{ "def": ID, "radiant": radiant }], "mana": 10, "library": filler(4) },
+            "p2": { "field": [BIG], "library": filler(4) },
+        }));
+        let id = s.card(ID).id.clone();
+        assert_eq!(embiggens_in(s.state(), P1, &id), vec![true], "her Flashback play");
+        let mighty = plays_in(s.state(), P1, &id).remove(0);
+        let ActionBody::Play { embiggen, modes, .. } = &mighty else { panic!("a play") };
+        assert_eq!((*embiggen, modes.clone()), (Some(true), Some(vec![MIGHTY.to_string()])));
+        for normal in [Some(false), None] {
+            let mut refused = mighty.clone();
+            if let ActionBody::Play { embiggen, modes, .. } = &mut refused {
+                *embiggen = normal;
+                *modes = Some(vec![AMNESTY.to_string()]);
+            }
+            s.expect_refused_with(|s| s.act(refused, P1, "Malene's normal Flashback play"), "is played Mighty now");
+        }
+        s.act(mighty, P1, "Malene's Mighty Flashback play");
+        s.answer(pick::mode(AMNESTY));
+        assert_eq!(s.unit_at(P1, 1).buffs.health, 4, "Royal Amnesty ran");
+    }
+
+    #[test]
+    fn r8513000_the_script_kept_for_before_8513_offers_the_choice() {
+        crate::under_kept(ID, script_before_8513(), || {
+            let mut s = scenario(json!({
+                "p1": { "graveyard": [{ "def": ID }], "mana": 10, "library": filler(4) },
+                "p2": { "library": filler(4) },
+            }));
+            let id = s.card(ID).id.clone();
+            assert_eq!(embiggens_in(s.state(), P1, &id), vec![false, true]);
+            let normal = plays_in(s.state(), P1, &id)
+                .into_iter()
+                .find(|action| {
+                    matches!(action, ActionBody::Play { modes: Some(modes), .. } if modes == &vec![AMNESTY.to_string()])
+                })
+                .expect("her normal Royal Amnesty play");
+            s.act(normal, P1, "Malene's normal Flashback play");
+            assert_eq!(s.unit_at(P1, 1).buffs.health, 4);
+        });
+    }
+
     fn shows_death(s: &Scenario) -> Option<bool> {
         view_for(s.state(), P2).opponent.units[0].as_ref().expect("Malene in lane 1").has_death
     }
 
     mod base {
         use super::*;
+
+        #[test]
+        fn r8513000_her_flashback_play_is_only_mighty_and_her_hand_play_only_normal() {
+            flashback_only_mighty_hand_only_normal(false);
+        }
 
         #[test]
         fn r8394000_her_view_marks_a_death_only_once_wicked_escapade_gave_it() {
@@ -301,6 +360,11 @@ mod tests {
 
     mod radiant {
         use super::*;
+
+        #[test]
+        fn r8513000_her_radiant_flashback_play_is_only_mighty_and_her_hand_play_only_normal() {
+            flashback_only_mighty_hand_only_normal(true);
+        }
 
         #[test]
         fn r7782010_radiant_light_ribbons_hits_field_and_hand() {

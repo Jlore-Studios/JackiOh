@@ -1,0 +1,28 @@
+{
+  "title": "Patch: a met Mighty condition always plays Mighty, and a Mighty choice says Mighty, not Radiant",
+  "sources": "issue #8513",
+  "notes": "Issue #8513 (R8513000): a Heroic card whose Mighty terms are a condition (Miho's Unlucky count, Yates's letters, Lyra's Books, The Last Hero's empty deck and its Radiant face's Always, Malene's Flashback) plays only Mighty once the condition holds, its normal plays refused; so does a Heroic card Call to Chaos (Glorious Edition) adds marked Mighty, when its Mighty play asks no premium. A Mighty play that asks a premium (a Tribute, a discarded hand, more mana) stays a choice, which the client now names Mighty, never Radiant (R5865551). No card's text or numbers change; the scripts kept for the versions before this keep the old choice for replays (R767000). Beside the six cards (Hero's Journey's family holds The Last Hero), the classifier lists Olivian Expanse, whose games diverge on the base build.",
+  "player": {
+    "title": "Mighty once met means Mighty",
+    "new": [],
+    "balance": [],
+    "changes": [
+      "Miho, Yates, Lyra, The Last Hero and Malene: once their Mighty condition is met, they are always played Mighty; there is no normal version to pick any more.",
+      "Malene: her Flashback play is always Mighty; played from your hand she is never Mighty.",
+      "Call to Chaos (Glorious Edition): the Heroic card its first effect adds Mighty is always played Mighty, unless its Mighty version asks a Tribute or your hand.",
+      "Catherine and Viola still let you choose, and the choice now reads \"Play the normal or the Mighty version?\" with a Mighty card instead of a Radiant one."
+    ],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [],
+  "plays": [
+    "stinkyscape-004",
+    "vainglorious-038",
+    "vainglorious-069",
+    "vainglorious-096",
+    "vainglorious-106",
+    "vainglorious-177",
+    "vainglorious-193"
+  ]
+}

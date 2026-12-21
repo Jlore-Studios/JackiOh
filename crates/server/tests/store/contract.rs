@@ -797,6 +797,35 @@ mod profiles {
         assert_eq!(q!(harness, collection_get(&profile.id)), granted);
     }
 
+    /// (R264): only named owners in a match, in order.
+    async fn scoped_in_match_read_returns_only_busy_owners(harness: &StoreHarness) {
+        let [busy_a, idle, busy_b] = active_profiles(harness).await;
+        let match_id = id();
+        let other = id();
+        q!(harness, matches_create(&match_row(&match_id, &busy_a.id, &busy_b.id, harness, harness.now())));
+        q!(harness, matches_create(&match_row(&other, &idle.id, &busy_a.id, harness, harness.now())));
+        q!(harness, profiles_set_in_match(&busy_a.id, Some(match_id.as_str())));
+        q!(harness, profiles_set_in_match(&busy_b.id, Some(match_id.as_str())));
+        q!(harness, profiles_set_in_match(&idle.id, Some(other.as_str())));
+        q!(harness, profiles_set_in_match(&idle.id, None));
+
+        let named = vec![idle.id.clone(), busy_b.id.clone(), "not-a-uuid".to_string(), busy_a.id.clone()];
+        assert_eq!(
+            q!(harness, profiles_in_match(&named)),
+            vec![busy_b.id.clone(), busy_a.id.clone()],
+            "{}",
+            harness.name
+        );
+        assert!(q!(harness, profiles_in_match(&[])).is_empty(), "{}", harness.name);
+        assert!(
+            q!(harness, profiles_in_match(std::slice::from_ref(&idle.id))).is_empty(),
+            "{}",
+            harness.name
+        );
+        let junk = "not-a-uuid".to_string();
+        assert!(q!(harness, profiles_in_match(std::slice::from_ref(&junk))).is_empty(), "{}", harness.name);
+    }
+
     /// R1705002: the fixture catalog holds nine of the eleven (core-089 and core-091 lie past it).
     async fn r1705002_an_account_becoming_active_owns_the_added_starter_cards(harness: &StoreHarness) {
         const ADDED: [&str; 11] = [
@@ -829,6 +858,7 @@ mod profiles {
         r603_round_trips_the_whole_glicko_triple,
         r111_r1310000_grants_one_copy_of_each_starter_card_on_pending_active_idempotently,
         r1705002_an_account_becoming_active_owns_the_added_starter_cards,
+        scoped_in_match_read_returns_only_busy_owners,
     );
 }
 
@@ -8974,6 +9004,38 @@ mod social {
         assert!(q!(harness, presence_duos_blocked("not-a-uuid", &games)).is_empty());
     }
 
+    /// (R264): only named owners a live series holds.
+    async fn scoped_series_membership_ignores_outside_owners(harness: &StoreHarness) {
+        let [owner_a, owner_b, idle, out_a, out_b, out_c, out_d, out_e] = active_profiles(harness).await;
+        let now = harness.now();
+        q!(harness, series_create(&super::series::series_row(harness, &out_a.id, &out_b.id, json!({}))));
+        q!(harness, series_create(&super::series::series_row(harness, &owner_a.id, &out_c.id, json!({}))));
+        q!(harness, series_create(&super::series::series_row(harness, &out_d.id, &owner_b.id, json!({}))));
+        q!(
+            harness,
+            series_create(&super::series::series_row(
+                harness,
+                &idle.id,
+                &out_e.id,
+                json!({ "status": "over", "winner": "p1", "endReason": "forfeit", "endedAt": now }),
+            ))
+        );
+
+        let named = vec![idle.id.clone(), owner_a.id.clone(), owner_b.id.clone(), "not-a-uuid".to_string()];
+        assert_eq!(
+            q!(harness, presence_in_series(&named)),
+            vec![owner_a.id.clone(), owner_b.id.clone()],
+            "{}",
+            harness.name
+        );
+        assert!(q!(harness, presence_in_series(&[])).is_empty(), "{}", harness.name);
+        assert!(
+            q!(harness, presence_in_series(&[idle.id.clone(), "not-a-uuid".to_string()])).is_empty(),
+            "{}",
+            harness.name
+        );
+    }
+
     /// R1435000: judged as the friend's own read (seat, friends, no block), first shared first.
     async fn r1435000_a_sharers_shares_are_read_while_each_friend_may_read_them(harness: &StoreHarness) {
         let [a, b, c, d] = active_profiles(harness).await;
@@ -9154,6 +9216,7 @@ mod social {
         r1435000_a_sharers_shares_are_read_while_each_friend_may_read_them,
         s7_a_deleted_profile_takes_its_social_rows,
         s7_presence_reads_many_profiles_at_once,
+        scoped_series_membership_ignores_outside_owners,
         s7_shares_between_a_pair_go_together,
         s7_challenges_lapsed_by_now_are_purged_whatever_their_state,
         r4390001_shares_of_a_match_with_no_log_left_are_purged,
@@ -15345,7 +15408,50 @@ mod r7858000_bot_tokens {
         assert_eq!(revoked_at(revoked), Some(5_000), "{}: an earlier revoke stands", harness.name);
     }
 
-    both_stores!(r7858000_a_minted_token_is_stored_as_its_sha256_only, r7858004_banning_revokes_live_tokens);
+    /// One batched read answers what a `bot_tokens_list` per owner does: the same tokens, in the same order.
+    async fn bot_tokens_list_of_groups_what_a_list_per_owner_reads(harness: &StoreHarness) {
+        let [many, one, none] = active_profiles::<3>(harness).await;
+        let rows = [
+            ("b0000000-0000-4000-8000-000000785811", &many.id, 1_000, None),
+            ("b0000000-0000-4000-8000-000000785812", &many.id, 1_000, Some(5_000)),
+            ("b0000000-0000-4000-8000-000000785813", &many.id, 3_000, None),
+            ("b0000000-0000-4000-8000-000000785814", &one.id, 2_000, None),
+        ];
+        for (id, owner, created_at, revoked_at) in rows {
+            let token = BotToken {
+                created_at,
+                last_ip_hash: Some(format!("ip-{id}")),
+                ..token_row(id, owner, &mint_token(), revoked_at)
+            };
+            q!(harness, bot_tokens_insert(&token));
+        }
+        let asked = vec![many.id.clone(), one.id.clone(), none.id.clone(), "not-a-uuid".to_string()];
+        let grouped = q!(harness, bot_tokens_list_of(&asked));
+        assert_eq!(grouped.len(), 2, "{}: the owner with none is left out: {grouped:?}", harness.name);
+        for owner in [&many, &one] {
+            assert_eq!(
+                grouped.get(&owner.id),
+                Some(&q!(harness, bot_tokens_list(&owner.id))),
+                "{}",
+                harness.name
+            );
+        }
+        assert_eq!(grouped[&many.id].len(), 3, "{}", harness.name);
+        let only_one = q!(harness, bot_tokens_list_of(std::slice::from_ref(&one.id)));
+        assert_eq!(only_one.keys().collect::<Vec<_>>(), vec![&one.id], "{}", harness.name);
+        assert!(q!(harness, bot_tokens_list_of(&[])).is_empty(), "{}", harness.name);
+        assert!(
+            q!(harness, bot_tokens_list_of(std::slice::from_ref(&none.id))).is_empty(),
+            "{}",
+            harness.name
+        );
+    }
+
+    both_stores!(
+        r7858000_a_minted_token_is_stored_as_its_sha256_only,
+        r7858004_banning_revokes_live_tokens,
+        bot_tokens_list_of_groups_what_a_list_per_owner_reads
+    );
 }
 
 mod r7859005_bot_conduct {
