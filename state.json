@@ -67811,41 +67811,6 @@
     "checks": [
       {
         "approver": {
-          "family": "muse",
-          "model": "muse-spark-1.3-contributor",
-          "provider": "muse-1",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse-1"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-13T10:33:51Z",
-        "every": 5,
-        "findings": 0,
-        "head": "eeee694a1eb19f7ba328f618e04409196b9db185",
-        "issue": 6979,
-        "merged_at": "2026-12-13T10:27:09Z",
-        "n": 820,
-        "pr": 6983,
-        "queued_at": "2026-12-13T10:27:09Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49098348318",
-        "sha": "3b1d096f9c055031eb71d2078ac709beaa1765d7",
-        "started_at": "2026-12-13T10:27:56Z",
-        "status": "done",
-        "title": "Patch: the Duos triage carries the gate's first pool-loss panic",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
           "family": "claude",
           "model": "opus",
           "provider": "claude-7",
@@ -71332,7 +71297,10 @@
           "provider": "claude-4"
         },
         "difficulty": "hard",
+        "done_at": "2026-12-21T01:15:12Z",
         "every": 5,
+        "findings": 1,
+        "follow_up": 8545,
         "head": "d5d3e1f0eef8d8524fb573b03ee48ea5d4fd0397",
         "issue": 8510,
         "merged_at": "2026-12-21T01:03:02Z",
@@ -71345,12 +71313,13 @@
           "provider": "claude-7",
           "tier": "strong"
         },
-        "run_id": "pending:d5f67f4d-1797815206",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50705353492",
         "sha": "8565840307d428ec057823990b24437c65f111e7",
         "started_at": "2026-12-21T01:07:33Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: sort week 2972's mutation survivors",
-        "tries": 0
+        "tries": 0,
+        "verdict": "findings"
       }
     ],
     "count": 1320
