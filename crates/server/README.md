@@ -1065,7 +1065,10 @@ high), practice claims, finished runs and the economy without dev rows, counts a
 `admin::daily`'s loop, `admin.daily`, rebuilds today's and yesterday's rows (`ADMIN_DAILY_OPEN_DAYS`) at
 boot and then every `ADMIN_DAILY_BUILD_INTERVAL_SECONDS`: the server sleeps when idle, so the boot is what
 finishes yesterday's row on a quiet day, and the Worker's daily `/readyz` wake brings one every day. No pass
-names an older day, so its row is final; a dev rebuilds one by hand (`POST /api/admin/stats/daily/rebuild`).
+rebuilds an older built day, so its row is final; a dev rebuilds one by hand (`POST /api/admin/stats/daily/rebuild`).
+After its first window pass that worked, a boot also builds the older days back to `ADMIN_DAILY_DAYS_MAX` that
+hold no figures (a day the window skipped, or one with only peaks), newest first, at most
+`ADMIN_DAILY_BACKFILL_MAX`, with no peaks (`backfill_pass`); the hourly pass stays windowed.
 A build reads each source once through an index that leads with its time column (`*_SQL`, each looked up
 row by row through a scalar subquery rather than a join a planner may hash; `tests/store/admin_daily_plans.rs`
 plans each), counts in `figures_of` for both stores alike, and merges its groups into the stored object, so a

@@ -38,6 +38,10 @@ pub struct MightyTerms {
     /// R7760030: always.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub always: Option<bool>,
+    /// R8513000, R767000: met terms only open the Mighty play, as before #8513; only ever `Some(true)`, set by
+    /// the scripts kept for the versions before it (`optional_mighty`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub optional: Option<bool>,
 }
 
 impl MightyTerms {
@@ -72,6 +76,11 @@ pub struct HeroicMemory {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub mighty: Option<bool>,
+    /// R8513000: the Mighty mark (`mighty`, in hand) forces the Mighty play when it asks no premium; a mark
+    /// without it, which the scripts kept for before #8513 give (R767000), only opens it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
+    pub forced: Option<bool>,
 }
 
 /// The options, then `MIGHTY`.
@@ -274,6 +283,47 @@ pub fn mighty_open(state: &GameState, card: &CardInstance) -> bool {
         && (terms.flashback != Some(true) || matches!(card.zone, crate::wire::Zone::Graveyard { .. }))
 }
 
+/// R8513000: whether the Mighty play is its only one: its terms a condition now met (R5865401,
+/// R7760030) or a forced Mighty mark in hand (R7782008), and the Mighty play asking nothing the
+/// normal one does not (no Tribute, no discarded hand, no more mana). A Garden's Radiant price is no Mighty.
+pub fn mighty_forced(state: &GameState, card: &CardInstance) -> bool {
+    let terms = mighty_terms(state, card);
+    if terms.is_none() && !crate::play_choices::has_embiggen_price(state, card) {
+        return false;
+    }
+    let met = terms.as_ref().is_some_and(|terms| {
+        (terms.open_in_hand() || terms.flashback == Some(true))
+            && terms.optional != Some(true)
+            && mighty_open(state, card)
+    });
+    let memory = card.heroic.as_ref();
+    let marked = card.zone.z() == crate::wire::ZoneName::Hand
+        && memory.and_then(|memory| memory.mighty) == Some(true)
+        && memory.and_then(|memory| memory.forced) == Some(true);
+    if !met && !marked {
+        return false;
+    }
+    let stamped = |mighty: bool| CardInstance {
+        embiggened: Some(mighty),
+        ..card.clone()
+    };
+    let (normal, mighty) = (stamped(false), stamped(true));
+    mighty_tribute(state, &mighty) == 0
+        && !mighty_discards_hand(state, &mighty)
+        && crate::mana::play_cost(state, &mighty) <= crate::mana::play_cost(state, &normal)
+}
+
+/// R8513000, R767000: `scripts` with every face's Mighty terms marked `optional`, for the scripts kept for
+/// the versions before #8513.
+pub fn optional_mighty(mut scripts: crate::script::CardScripts) -> crate::script::CardScripts {
+    for face in [&mut scripts.base, &mut scripts.radiant] {
+        if let Some(terms) = face.static_flags.as_mut().and_then(|flags| flags.mighty.as_mut()) {
+            terms.optional = Some(true);
+        }
+    }
+    scripts
+}
+
 /// R7760030: the Books its terms ask, tuned as `books`.
 pub fn mighty_books_needed(state: &GameState, card: &CardInstance) -> Option<i32> {
     mighty_terms(state, card)?
@@ -326,6 +376,7 @@ pub(crate) fn end_hand_stay(card: &mut CardInstance) {
         memory.unlucky = None;
         memory.spelled = None;
         memory.mighty = None;
+        memory.forced = None;
         if *memory == HeroicMemory::default() {
             card.heroic = None;
         }
