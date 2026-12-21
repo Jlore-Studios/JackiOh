@@ -46991,6 +46991,7 @@
         "trail": "- <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (The AI: its decisions or its search) decides it: the issue charges slow AI probes across crates/ai/src/config.rs, evaluate.rs, search.rs and simulate.rs.\"} -->\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8617 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8617/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "interruptions": 0,
+      "last_findings": [],
       "live": "building",
       "owner": "",
       "planned_at": "2026-12-21T11:23:30Z",
