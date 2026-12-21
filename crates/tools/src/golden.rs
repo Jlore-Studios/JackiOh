@@ -177,7 +177,7 @@ const ENDINGS_FIXTURE: &str = include_str!("../tests/fixtures/endings-golden.jso
 const ENDINGS_FIXTURE_SEED: u32 = 166;
 
 /// The state hash `ENDINGS_FIXTURE` ends on.
-pub(crate) const ENDINGS_HASH: &str = "f68c17df";
+pub(crate) const ENDINGS_HASH: &str = "e0117795";
 
 /// The co-op record's pinned setup, which `golden record --duos` plays: its seed, then a deck for each seat of
 /// `DUOS_SEATS`, `core-NNN` from `DUOS_RECORD_FIRST_CARD` on, `DUOS_RECORD_DECK_SIZE` cards a seat, in seat order.

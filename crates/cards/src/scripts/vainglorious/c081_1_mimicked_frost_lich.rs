@@ -1,8 +1,9 @@
 //! SPEC §8.16 VG #81.1 Mimicked Frost Lich (R5865100, R1, R384, R346, R4577000, R5865960).
+//! Also R767000.
 //! A Field Spell token of #81. Cry: summon a Mimicked Elemental (#81.2), Radiant on the Radiant face. Activate,
 //! once a turn: 1 damage (Radiant 2) with Pierce to any character; if a Unit target left the field since, an
 //! Elemental is summoned.
-//! Since issue #8566 its Cry also gives your hero `armor` Armor (3, Radiant 6; `with_hero_armor`, R8566003).
+//! Since #8566 its Cry also gives your hero `armor` Armor (3, Radiant 6; `with_hero_armor`, R8566003).
 
 use jackioh_engine::prelude::*;
 
@@ -71,7 +72,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000, R8566003: through issue #8566 its Cry gave no Armor.
+/// R767000, R8566003: through #8566 its Cry gave no Armor.
 pub fn script_before_balance_vg_ii() -> CardScripts {
     CardScripts {
         base: lich(false),

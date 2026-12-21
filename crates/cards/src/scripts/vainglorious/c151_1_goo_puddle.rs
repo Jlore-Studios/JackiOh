@@ -1,6 +1,6 @@
 //! SPEC §8.16 VG #151.1 Goo Puddle (R5865100, R7770002, R7770004, R8566020).
 //! A stack base (engine F, E25) any Unit may be played onto, and a Unit Stacked on it that is attacked gets
-//! Burn `burn` as its combat begins (`stackedAttackedBurn`, R7770004). Since issue #8566 it is a 0/1 Unit
+//! Burn `burn` as its combat begins (`stackedAttackedBurn`, R7770004). Since #8566 it is a 0/1 Unit
 //! (Radiant 0/2) with Flexible, Immutable, Can't attack and Can't Defend (R8566020): a stack base in its unit
 //! row; standing in a backrow zone it is a standing Unit, which no Unit is played onto (R7770002).
 

@@ -22,9 +22,7 @@ const MODES: [&str; 4] = [
     "Mimicked Bloodreaver",
 ];
 
-/// R8566003: since issue #8566 each of the four Field Spells' Cry also gives its controller's hero the declared
-/// `armor` (3, Radiant 6), after the rest of its Cry. Each keeps its Cry without it as
-/// `script_before_balance_vg_ii` (R767000).
+/// R8566003: the Cry also gives its hero the declared `armor`, last; kept without (R767000).
 pub(crate) fn with_hero_armor(mut script: Script) -> Script {
     let inner = script.cry.take();
     script.cry = Some(hook(move |ctx| {
@@ -35,8 +33,7 @@ pub(crate) fn with_hero_armor(mut script: Script) -> Script {
     script
 }
 
-/// R8566003: the hero Armor `def_id`'s Cry gives, played from the hand onto an empty board (`kept` under its
-/// pre-#8566 script).
+/// R8566003: the hero Armor `def_id`'s Cry gives (`kept`: the pre-#8566 script).
 #[cfg(test)]
 pub(crate) fn armor_from_cry(def_id: &str, radiant: bool, kept: Option<CardScripts>) -> i32 {
     use crate::testing::*;

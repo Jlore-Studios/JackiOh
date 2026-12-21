@@ -2,7 +2,7 @@
 //! Its Cry leaves a price rule on its controller (E15, R455): the next (4)+ Cost card they play costs
 //! ({discount}) less, the rule spent with that play whenever it comes (`lasts: used`, R8566007). The
 //! threshold reads the flat price, after the other discounts (R363). Before #8566 it was a delayed player
-//! modifier on every (4)+ card through its controller's next turn (R48), kept for replays.
+//! modifier on every (4)+ card through its controller's next turn (R48), kept for replays (R767000).
 
 use jackioh_engine::effects::{add_cost_rule, add_player_modifier};
 use jackioh_engine::prelude::*;
@@ -25,7 +25,7 @@ fn professor_curvature() -> Script {
     }
 }
 
-/// Before Vainglorious Balance Changes II (#8566): every (4)+ card through the controller's next turn (R48).
+/// Before #8566: every (4)+ card through the controller's next turn (R48).
 fn curvature_before_balance_vg_ii() -> Script {
     Script {
         cry: Some(hook(|ctx| {
@@ -50,7 +50,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-/// Before Vainglorious Balance Changes II (#8566), kept for replays.
+/// Before #8566, kept for replays.
 pub fn script_before_balance_vg_ii() -> CardScripts {
     let base = curvature_before_balance_vg_ii();
     let radiant = base.clone();

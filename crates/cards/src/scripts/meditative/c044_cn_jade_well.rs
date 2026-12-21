@@ -56,7 +56,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: from R4154212 through issue #8566 the Rock had Lucky 1.
+/// R767000: from R4154212 through #8566 the Rock had Lucky 1.
 pub fn script_before_balance_vg_ii() -> CardScripts {
     CardScripts {
         base: well(false, true),

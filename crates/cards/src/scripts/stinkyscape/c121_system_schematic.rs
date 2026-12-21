@@ -3,7 +3,7 @@
 //! Tradable is a catalog keyword the engine plays, on both faces: one Trade a turn from the hand. Four
 //! modes, one per System (S #117 to #120), chosen with the play (R81), not at random (ST-S14-10); the Cry
 //! is one `add_to_hand` of the chosen System, a full hand burning it. Radiant: the one added is Radiant
-//! (R5355001). Since issue #8566 it costs (0) and its Cry pays Overload (`overload`, 1) as `next_turn_mana`
+//! (R5355001). Since #8566 it costs (0) and its Cry pays Overload (`overload`, 1) as `next_turn_mana`
 //! (R5382004's shape), and it lost Flashback (card data); `script_before_balance_vg_ii` keeps the Cry
 //! without Overload (R767000).
 
@@ -51,7 +51,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through issue #8566 its Cry paid no Overload.
+/// R767000: through #8566 its Cry paid no Overload.
 pub fn script_before_balance_vg_ii() -> CardScripts {
     CardScripts {
         base: schematic(false, false),

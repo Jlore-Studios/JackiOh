@@ -4,7 +4,7 @@
 //! IA #111's trigger shape on a Field Trap: it answers its controller's Unit deaths (`is_unit_death`, R4423000)
 //! and shuffles a fresh copy of the card that died on its face (R4577002) into its deck, up to the library cap
 //! (R80, R316). A Field Trap fires again, so every death shuffles another copy (R2657001); Radiant always
-//! shuffles a Radiant copy. Since issue #8566 the copy is Buffed once (`buffs`) where it lies (R8566002), on
+//! shuffles a Radiant copy. Since #8566 the copy is Buffed once (`buffs`) where it lies (R8566002), on
 //! both faces; `script_before_balance_vg_ii` keeps it unbuffed (R767000).
 
 use jackioh_engine::prelude::*;
@@ -51,7 +51,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through issue #8566 the copy was not Buffed.
+/// R767000: through #8566 the copy was not Buffed.
 pub fn script_before_balance_vg_ii() -> CardScripts {
     CardScripts {
         base: core_dump(false, 0),

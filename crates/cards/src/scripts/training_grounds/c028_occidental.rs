@@ -1,9 +1,7 @@
 //! SPEC §8.11 TG #28 Occidental (§3, §3.1, R446, R653, R1420, R2194000, R2196003, R3546001, R8566008, R13).
-//! C+ #24 Crushing Walls' sweep on the enemy's permanents in the rightmost lane (`UNIT_ZONES`; §3: lanes run
-//! left to right from each owner's seat), Radiant the two rightmost (R8566008), each zone's top card in both
-//! rows, passing a Unit standing on an Ivory Tower as its play resolves (R446, R653). A GIGA covering a swept
-//! lane is in it (R3546001). Before #8566 the base face swept both sides, itself included (R2196003), kept for
-//! replays.
+//! C+ #24 Crushing Walls' sweep on the enemy's permanents in the rightmost lane (§3), Radiant the two
+//! rightmost (R8566008), both rows, passing an Ivory Tower's Unit as it resolves (R446, R653), a GIGA
+//! included (R3546001). Before #8566 the base face swept both sides (R2196003), kept for replays (R767000).
 
 use jackioh_engine::prelude::*;
 

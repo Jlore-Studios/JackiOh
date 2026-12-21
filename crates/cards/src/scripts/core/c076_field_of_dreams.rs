@@ -3,7 +3,7 @@
 //! Reminisce discovers from (R50); a unit-token card there ceases to exist (R11). N is the hand size AT
 //! RESOLUTION: §10.5 step 4 already moved this card to `resolving`. R4's cap never bites (N ≤ HAND_CAP − 1,
 //! emptied hand). `discard_random` would shift `rng_cursor` and break replay parity (§9.3, §10.7).
-//! Since issue #8566 it adds one more Reminisce than the hand held (`EXTRA`), N + 1 ≤ HAND_CAP still;
+//! Since #8566 it adds one more Reminisce than the hand held (`EXTRA`), N + 1 ≤ HAND_CAP still;
 //! `script_before_balance_vg_ii` adds N (R767000).
 
 use jackioh_engine::effects::{add_to_hand, discard_hand, exile};
@@ -47,7 +47,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through issue #8566, as many Reminisces as the hand held.
+/// R767000: through #8566, as many Reminisces as the hand held.
 pub fn script_before_balance_vg_ii() -> CardScripts {
     CardScripts {
         base: field_of_dreams(false, 0),

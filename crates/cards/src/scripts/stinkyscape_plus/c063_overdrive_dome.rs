@@ -1,4 +1,5 @@
 //! SPEC §8.12 S+ #63 Overdrive Dome (R3556000, R3556001, R3556008, R4665002, R8566009; R62, R1420, R386,
+//! Also R884000, R384.
 //! R767000, §6.2).
 //! Dormant `dormant` turns (R3556000). Awake (R3556008), every Unit of its controller's gains Charge and
 //! Windfury (as S #23's aura), their Spells resolve `spellEcho` more times (R3556001), and each of their
@@ -64,7 +65,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// Before Vainglorious Balance Changes II (#8566): no extra Activate uses (R8566009), kept for replays.
+/// Before #8566: no extra Activate uses (R8566009), kept for replays.
 pub fn script_before_balance_vg_ii() -> CardScripts {
     CardScripts {
         base: overdrive(false, DORMANT_TURNS, false),

@@ -2,7 +2,7 @@
 //! §8.13, R5235001, R5691005, R767000).
 //! A copy, not a re-export, so later IA patches do not move it.
 //! `remember` keeps the hero's Health and the Death reads it back with `recalled` (latest wins, R4589005).
-//! Since issue #8566 the snapshot is taken by its Cry, once, as it is played, not at each of its end of turns;
+//! Since #8566 the snapshot is taken by its Cry, once, as it is played, not at each of its end of turns;
 //! `script_before_balance_vg_ii` keeps the end-of-turn snapshots (R767000). With no snapshot (it reached the
 //! field without its Cry) the Death sets nothing, though the Radiant face still gains its Armor; `set_health`
 //! may lower Health.
@@ -54,7 +54,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through issue #8566 it snapped at each of its end of turns.
+/// R767000: through #8566 it snapped at each of its end of turns.
 pub fn script_before_balance_vg_ii() -> CardScripts {
     CardScripts {
         base: daemon(false, false),

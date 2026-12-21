@@ -1,8 +1,9 @@
 //! SPEC §8.16 VG #81.3 Mimicked Shadowreaper (R5865100, R1, R59, R46, R384, R346, R3548003, R119, R5865961).
+//! Also R767000.
 //! A Field Spell token of #81. Cry: destroys every Unit with 5 or more Attack (Radiant: the enemy's), all
 //! marked together. Activate, once a turn: 2 damage (Radiant 3, with Pierce) to any character. After each card
 //! its controller plays and resolves (not the play that put it there, nor a cast on draw), it refreshes.
-//! Since issue #8566 its Cry also gives your hero `armor` Armor (3, Radiant 6; `with_hero_armor`, R8566003).
+//! Since #8566 its Cry also gives your hero `armor` Armor (3, Radiant 6; `with_hero_armor`, R8566003).
 
 use jackioh_engine::prelude::*;
 
@@ -112,7 +113,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000, R8566003: through issue #8566 its Cry gave no Armor.
+/// R767000, R8566003: through #8566 its Cry gave no Armor.
 pub fn script_before_balance_vg_ii() -> CardScripts {
     CardScripts {
         base: reaper(false),

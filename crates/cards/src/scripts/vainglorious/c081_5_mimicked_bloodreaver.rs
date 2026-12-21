@@ -1,8 +1,9 @@
 //! SPEC §8.16 VG #81.5 Mimicked Bloodreaver (R5865100, R1, R5865310, R384, R85).
+//! Also R767000.
 //! A Field Spell token of #81. Cry: `summon_from_deaths`, a Unit of its controller's that died this game per
 //! open zone, each death once, on its face (base: at random; Radiant: strongest first, +2/+2). Activate, once
 //! a turn: 3 damage (Radiant 6) to any character, its controller healed by what it dealt (R85's Lifesteal).
-//! Since issue #8566 its Cry also gives your hero `armor` Armor (3, Radiant 6; `with_hero_armor`, R8566003).
+//! Since #8566 its Cry also gives your hero `armor` Armor (3, Radiant 6; `with_hero_armor`, R8566003).
 
 use jackioh_engine::effects::{SummonFromDeathsArgs, summon_from_deaths};
 use jackioh_engine::prelude::*;
@@ -65,7 +66,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000, R8566003: through issue #8566 its Cry gave no Armor.
+/// R767000, R8566003: through #8566 its Cry gave no Armor.
 pub fn script_before_balance_vg_ii() -> CardScripts {
     CardScripts {
         base: reaver(false),

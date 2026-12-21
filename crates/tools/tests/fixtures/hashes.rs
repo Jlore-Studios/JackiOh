@@ -54,4 +54,4 @@ pub const DUOS_PLAYED_HASH: &str = "5c739577";
 pub const ENDINGS_SEED: &str = "166";
 
 /// The state hash the endings-channel record ends on.
-pub const ENDINGS_HASH: &str = "f68c17df";
+pub const ENDINGS_HASH: &str = "e0117795";

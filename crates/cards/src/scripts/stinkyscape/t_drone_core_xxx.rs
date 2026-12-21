@@ -1,4 +1,5 @@
 //! S T-drone-core-xxx Drone Core XXX (SPEC §7 row T-drone-core-xxx; §3.2, R1, R1842000, R8566018).
+//! Also R8190008, R8566019.
 //! Rule-made (R8566018): a card adding a Drone Core adds this in its place once in
 //! `DRONE_CORE_XXX_ODDS_DENOMINATOR` (`draw::add_to_hand`, off a side stream, R8190000), and the Map to the
 //! Ancient Fleet adds it. It summons `battleships` Radiant Drone Battleships, each S #36's three layer tokens

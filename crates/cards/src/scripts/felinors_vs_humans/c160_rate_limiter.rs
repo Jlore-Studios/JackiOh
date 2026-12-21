@@ -4,7 +4,7 @@
 //! A static flag capping the Units the opponent attacks with this turn (R4591002): a Unit already counted
 //! may attack again (Windfury), Units that attacked then left still count, the lowest of several limits
 //! holds. The engine's limit serves both copies, so a forced attacker counts but is never refused (R7167001).
-//! Since issue #8566 the limits are two (Radiant one), from three (two), and it is 1/5 (Radiant 2/10);
+//! Since #8566 the limits are two (Radiant one), from three (two), and it is 1/5 (Radiant 2/10);
 //! `script_before_balance_vg_ii` keeps the old limits (R767000).
 
 use jackioh_engine::prelude::*;
@@ -37,7 +37,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through issue #8566, three Units (Radiant two).
+/// R767000: through #8566, three Units (Radiant two).
 pub fn script_before_balance_vg_ii() -> CardScripts {
     CardScripts {
         base: limiter(BASE_LIMIT_BEFORE_BALANCE_VG_II),

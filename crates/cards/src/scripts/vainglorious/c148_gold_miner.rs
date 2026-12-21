@@ -41,7 +41,7 @@ pub fn script() -> CardScripts {
     gold_miner(PAST_TURN)
 }
 
-/// R767000: the threshold through issue #8566, past turn 10; `KEPT_SCRIPTS`.
+/// R767000: the threshold through #8566, past turn 10; `KEPT_SCRIPTS`.
 pub fn script_before_balance_vg_ii() -> CardScripts {
     gold_miner(PAST_TURN_BEFORE_BALANCE_VG_II)
 }

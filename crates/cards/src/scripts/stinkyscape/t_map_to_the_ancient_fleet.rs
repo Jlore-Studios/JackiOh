@@ -1,4 +1,5 @@
 //! S T-map-to-the-ancient-fleet Map to the Ancient Fleet (SPEC §7 row T-map-to-the-ancient-fleet;
+//! Also R8190008.
 //! §2.4, R8566017, R8566018). Rule-made (R8566018): a dealt starscape node is the Ancient Fleet once in
 //! `STARSCAPE_ANCIENT_FLEET_ODDS_DENOMINATOR` (R8566017), and traveling it adds this. It adds a Drone Core
 //! XXX, Radiant on its Radiant face; a full hand burns it (§2.4).

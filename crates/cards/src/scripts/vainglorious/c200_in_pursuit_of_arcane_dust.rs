@@ -114,8 +114,7 @@ fn dust(radiant: bool, capped: bool) -> TriggerDef {
     })
 }
 
-/// R8566014: the reward's run: the card type of the opponent's leftmost hand card, read before it goes, runs
-/// its line for this card's controller.
+/// R8566014: the reward runs the taken card's line for this card's controller.
 fn take_and_dust(radiant: bool) -> Hook {
     hook(move |ctx| {
         let enemy = opponent_of(ctx.controller);
@@ -201,7 +200,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// Before Vainglorious Balance Changes II (#8566), kept for replays (R767000).
+/// Before #8566, kept for replays (R767000).
 pub fn script_before_balance_vg_ii() -> CardScripts {
     CardScripts {
         base: face(false, false),

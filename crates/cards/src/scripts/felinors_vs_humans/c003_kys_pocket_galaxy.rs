@@ -1,7 +1,7 @@
 //! SPEC §8.14 FvH #3 KY's Pocket Galaxy (R5235000, R1748003).
 //! `for_each_card` over the caster's hand and deck as it resolves, a `set_cost_override` on each, so a later
 //! price change still moves it (R65) and an Embiggened price follows the normal one (R5109000); a card that
-//! arrives later keeps its own. Radiant: then §6.3 Replenish (R364). Since issue #8566 it costs (2) and pays
+//! arrives later keeps its own. Radiant: then §6.3 Replenish (R364). Since #8566 it costs (2) and pays
 //! Overload (`overload`, 1) as `next_turn_mana` (R5382004's shape); `script_before_balance_vg_ii` keeps it
 //! without (R767000).
 
@@ -56,7 +56,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through issue #8566 it paid no Overload.
+/// R767000: through #8566 it paid no Overload.
 pub fn script_before_balance_vg_ii() -> CardScripts {
     CardScripts {
         base: face(false, false),

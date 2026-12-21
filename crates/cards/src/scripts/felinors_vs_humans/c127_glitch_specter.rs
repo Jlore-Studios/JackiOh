@@ -1,7 +1,7 @@
 //! SPEC §8.14 FvH #127 Plagiarized: Glitch Specter (R2195003, R4577000, R4586001, R5235001).
 //! A copy of IA #32 (§8.13) as of the set's founding (FV4), not a re-export; no change. `conditional_keywords`
 //! over `face_down_count`: a face-down card of its controller's, one set by Cloaked included and a Revealed one
-//! not, lends it Evasive (R4586001), and since issue #8566 First Strike too, and it is 4/1 (Radiant 8/2);
+//! not, lends it Evasive (R4586001), and since #8566 First Strike too, and it is 4/1 (Radiant 8/2);
 //! `script_before_balance_vg_ii` lends Evasive alone (R767000).
 
 use jackioh_engine::prelude::*;
@@ -32,7 +32,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through issue #8566 a face-down card lent Evasive alone.
+/// R767000: through #8566 a face-down card lent Evasive alone.
 pub fn script_before_balance_vg_ii() -> CardScripts {
     CardScripts {
         base: specter(false),

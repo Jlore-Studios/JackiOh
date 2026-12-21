@@ -1,8 +1,7 @@
 //! C #58 Common Resources (SPEC §8.6 row 58; §6.3 Steal, §3.2, §2.4, §2.2, §6.2, §10.1; R12, R58, R62, R97, R113, R153, R317, R386, R457, R549).
 //! Each draw is `drawFromOpponent`, the other library's bottom card. The drawer's draw limit stops it before any card moves (R457); then the owner changes as it leaves (R12; a `stolen` event hidden per zone, R97) and §2.4's draw finishes it as the drawer's own: cast on draw (R58), hand-cap burn (R317), per-turn count (§10.1).
 //! An empty enemy deck gives nothing, and no fatigue. "Draw N" is N effects (R386); a cast on draw that asks pauses the list (R113). The hooks run on their controller's turn only (R153), the start one before the turn's own draw (R62).
-
-//! Since issue #8566 each card it draws costs `discount` (1) less once in hand (R8566001); `script_before_balance_vg_ii`
+//! Since #8566 each card it draws costs `discount` (1) less once in hand (R8566001); `script_before_balance_vg_ii`
 //! keeps the plain draws (R767000).
 
 use jackioh_engine::prelude::*;
@@ -18,7 +17,7 @@ fn draw_bottoms(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
         .collect()
 }
 
-/// R767000: through issue #8566, the plain draws.
+/// R767000: through #8566, the plain draws.
 fn draw_bottoms_before_balance_vg_ii(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     (0..param(ctx, "cards")).map(|_| draw_from_opponent(json_as(json!({ "end": "bottom" })))).collect()
 }
@@ -42,7 +41,7 @@ pub fn script() -> CardScripts {
     resources(draw_bottoms)
 }
 
-/// R767000: through issue #8566 the drawn card kept its price.
+/// R767000: through #8566 the drawn card kept its price.
 pub fn script_before_balance_vg_ii() -> CardScripts {
     resources(draw_bottoms_before_balance_vg_ii)
 }

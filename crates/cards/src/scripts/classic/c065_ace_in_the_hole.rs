@@ -99,7 +99,7 @@ pub fn script() -> CardScripts {
     ace(true)
 }
 
-/// R767000: through issue #8566, the Trap's: recruits unbuffed, and nothing Tributed.
+/// R767000: through #8566, the Trap's: recruits unbuffed, and nothing Tributed.
 pub fn script_before_balance_vg_ii() -> CardScripts {
     ace(false)
 }

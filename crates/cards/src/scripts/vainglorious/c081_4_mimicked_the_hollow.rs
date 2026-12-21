@@ -1,8 +1,9 @@
 //! SPEC §8.16 VG #81.4 Mimicked The Hollow (R5865100, R1, R757, R384, R5865309, R5865962, R5865969).
+//! Also R767000.
 //! A Field Spell token of #81. Cry: its hero Immune until its controller's next turn begins. Activate, once a
 //! turn: `cast_last_played`, a copy of the last Spell or Unit its controller played, at its printed cost less 2
 //! (Radiant: free), on that play's face; offered only while there is one and its price can be paid.
-//! Since issue #8566 its Cry also gives your hero `armor` Armor (3, Radiant 6; `with_hero_armor`, R8566003).
+//! Since #8566 its Cry also gives your hero `armor` Armor (3, Radiant 6; `with_hero_armor`, R8566003).
 
 use jackioh_engine::credit::can_pay;
 use jackioh_engine::effects::{CastLastPlayedArgs, cast_last_played, last_played_copy_price};
@@ -80,7 +81,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000, R8566003: through issue #8566 its Cry gave no Armor.
+/// R767000, R8566003: through #8566 its Cry gave no Armor.
 pub fn script_before_balance_vg_ii() -> CardScripts {
     CardScripts {
         base: hollow(false),

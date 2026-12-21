@@ -1,11 +1,8 @@
 //! S #22 Gatinsir (SPEC §8.10 row 22; R1849009, R1875002).
-//! Set face-down, it answers an attack an enemy Unit declares (never a forced one, R121; R1875002) with a
-//! chance to reveal (`revealChance`, R1849009): the match rng rolls once against `chance`, its controller's
-//! Luck rolling again (R987); a miss leaves it set (R33). A hit fires it in §4.2 step 4's trap window:
-//! {disruptors} S #23 into open backrow zones, then {phalanxes} S #82 and {halos} S #83 into open unit zones
-//! (R64; #8566 traded the second Phalanx for two Halos). A summon that names its card fires its Cry (R411):
-//! each Phalanx and Halo runs its Cry for Gatinsir's controller in arrival order (R2176000), their Discovers
-//! drawn inside the attack (R5710000). The attack then goes on as declared (ST9's AMBUSH, R1875002).
+//! Set face-down, it answers an enemy Unit's declared attack (never a forced one, R121) with a chance to
+//! reveal (`revealChance`, R1849009; Luck rolls again, R987; a miss leaves it set, R33). A hit summons
+//! {disruptors} S #23, then {phalanxes} S #82 and {halos} S #83 (R64; #8566), each Cry run in arrival order
+//! (R411, R2176000, R5710000); the attack goes on (R1875002). Kept for replays (R767000).
 
 use jackioh_engine::effects::summon;
 use jackioh_engine::prelude::*;
@@ -93,7 +90,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// Before Vainglorious Balance Changes II (#8566): two Phalanxes and no Halo, kept for replays.
+/// Before #8566: two Phalanxes and no Halo, kept for replays.
 pub fn script_before_balance_vg_ii() -> CardScripts {
     CardScripts {
         base: gatinsir(false, false),

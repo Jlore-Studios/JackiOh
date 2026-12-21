@@ -1,4 +1,5 @@
 //! SPEC §8.16 VG #120 Rivershop (R5865100, R7769000, R7769001, R7769002, R7769003, R7775005, R8566012).
+//! Also R767000.
 //! Its standing shape (`market_shape`, R7769003): one Item offer first, 25% cheaper, the other offers Vainglorious
 //! cards at equal odds with the table's Stinkyscape ones, both players' (Radiant: its controller's); its Cry
 //! rerolls the open offers under it (R7775005). Either player's turn start gives that player Credits
@@ -59,7 +60,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// Before Vainglorious Balance Changes II (#8566): Credits for a kill (R7769002), kept for replays.
+/// Before #8566: Credits for a kill (R7769002), kept for replays.
 pub fn script_before_balance_vg_ii() -> CardScripts {
     CardScripts {
         base: rivershop(false, false),

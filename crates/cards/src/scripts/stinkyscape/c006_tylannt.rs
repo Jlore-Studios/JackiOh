@@ -2,7 +2,7 @@
 //! Tradable is a catalog keyword the engine plays (R1838000). `complete_quests` (R1854001) completes what is
 //! open on each Quest-tagged card its controller has acting on the field, in lane order, staged or not, each
 //! reward given at the next state check; the opponent's Quests and untagged cards are passed by. Embarking is
-//! VG #122's (R7781006, R1873003). Since #8566 (R8566000) the base face is a Choose One (R81, rolled
+//! VG #122's (R7781006, R1873003, R64, R411). Since #8566 (R8566000) the base face is a Choose One (R81, rolled
 //! when undeclared, R7784010): embark or complete; Radiant embarks, then completes. Kept for replays
 //! (R767000): `script_before_balance_vg_ii` (R1873000, R7867000) and `script_before_balance_v`.
 

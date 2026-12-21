@@ -3,7 +3,7 @@
 //! A copy, not a re-export, so later IA patches do not move it.
 //! C #30 Recycle's shape as a Death: the whole graveyard as it runs, this card included (R4589002), shuffled
 //! into the deck at random positions up to the library cap (R80, R316). The Radiant face then draws two (§2.4).
-//! Since issue #8566 (R8566006) each card it shuffled in costs `discount` (1) less, a cost mod it keeps from the
+//! Since #8566 (R8566006) each card it shuffled in costs `discount` (1) less, a cost mod it keeps from the
 //! library into the hand (R65); a card the cap turned away stays in the graveyard at its price.
 //! `script_before_balance_vg_ii` keeps the plain shuffle (R767000).
 
@@ -74,7 +74,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through issue #8566 the shuffled cards kept their price.
+/// R767000: through #8566 the shuffled cards kept their price.
 pub fn script_before_balance_vg_ii() -> CardScripts {
     CardScripts {
         base: ouroboros(false, false),

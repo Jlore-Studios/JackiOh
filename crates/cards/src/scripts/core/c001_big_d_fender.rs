@@ -1,6 +1,6 @@
 //! SPEC §8.1 #1 Big D-fender (R386, R1081000).
 //! An aura on `position == DEF` (§10.4 layer 5); armor sums with Defense Position's (§4.1). 0 attack, so
-//! R7 stops it attacking (§8). Since issue #8566 the aura also gives those Units +`attack` Attack (2, Radiant 4),
+//! R7 stops it attacking (§8). Since #8566 the aura also gives those Units +`attack` Attack (2, Radiant 4),
 //! and it is 0/6 (Radiant 0/12); `script_before_balance_vg_ii` keeps the Armor alone (R767000).
 
 use jackioh_engine::prelude::*;
@@ -44,7 +44,7 @@ pub fn script() -> CardScripts {
     d_fender(true)
 }
 
-/// R767000: through issue #8566 the aura gave Armor alone.
+/// R767000: through #8566 the aura gave Armor alone.
 pub fn script_before_balance_vg_ii() -> CardScripts {
     d_fender(false)
 }

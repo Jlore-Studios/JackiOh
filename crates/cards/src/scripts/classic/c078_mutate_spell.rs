@@ -1,6 +1,6 @@
 //! C #78 Mutate Spell (SPEC §8.6 row 78; §6.2, §4.2; R53, R81, R96, R384, R402, R13, §2.4, §3.2, R77, R177, R386, R1081000).
 //! Activate (once a turn on base, Activate ♾️ on Radiant) removes a Plague Counter; its target is declared in the action (R402, R81). Forced attack (R53, §4.2), spending the unit's exertion (R7167000); the Radiant's second attack happens only if the unit is still on the field (R96).
-//! Since issue #8566 (R8566004) a second Activate, once a turn on both faces, pays `placeCost` mana (3, Radiant 2)
+//! Since #8566 (R8566004) a second Activate, once a turn on both faces, pays `placeCost` mana (3, Radiant 2)
 //! to place a Plague Counter on a declared permanent, either side's, as C #53's Cry places one;
 //! `script_before_balance_vg_ii` keeps the first alone (R767000).
 
@@ -95,7 +95,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through issue #8566, the counter-removing Activate alone.
+/// R767000: through #8566, the counter-removing Activate alone.
 pub fn script_before_balance_vg_ii() -> CardScripts {
     CardScripts {
         base: mutate(ActivationUses::Count(1), false),

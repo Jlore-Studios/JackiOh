@@ -3,7 +3,7 @@
 //! A copy of IA #105 as of the set's founding (FV4), not a re-export; no change. The Death takes the newest
 //! entry of the controller's `played_this_game` log (R4589000) that is a Spell (a Field Spell is none, R4589002)
 //! and adds it on the face it was played with, twice on Radiant. No such entry: nothing (R129).
-//! Since issue #8566 it costs (1), Embiggened (+1), and its Cry gives an Embiggened play Reborn for good, as
+//! Since #8566 it costs (1), Embiggened (+1), and its Cry gives an Embiggened play Reborn for good, as
 //! VG #72 Ringo's gives Durability (R5865852's shape); `script_before_balance_vg_ii` keeps the Death alone
 //! (R767000).
 
@@ -56,7 +56,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through issue #8566 it had no Embiggened text.
+/// R767000: through #8566 it had no Embiggened text.
 pub fn script_before_balance_vg_ii() -> CardScripts {
     CardScripts {
         base: callback(COPIES, false),

@@ -1,6 +1,6 @@
 //! SPEC §8.16 VG #100 Street Magician (R5865100, R380, R382, R4189000).
 //! Combo is S+ #102's `played_earlier`; the Item is non-token, printed at (0) or (1) (`ITEM_MAX_COST`) of any
-//! rarity since issue #8566, priced (0). `script_before_balance_vg_ii` keeps the Common Item (R767000).
+//! rarity since #8566, priced (0). `script_before_balance_vg_ii` keeps the Common Item (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -42,7 +42,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through issue #8566 its Item was a random Common one.
+/// R767000: through #8566 its Item was a random Common one.
 pub fn script_before_balance_vg_ii() -> CardScripts {
     CardScripts {
         base: face(false, false),
