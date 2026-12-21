@@ -74396,6 +74396,9 @@
   "usage_spool": {
     "readings": [
       "2026-12-21T01:56:53Z,claude-1,ping,before,50710688236,32,2026-12-21T03:30:00Z,,,allowed,40,,"
+    ],
+    "runs": [
+      "2026-12-21T01:57:14Z,50710688236,claude-1,opus+sonnet,review,8548,medium,reviewed,,0.3,4,2305,72949,0.1395,32,32,,,6.8,muse-3,none,,1,,,"
     ]
   },
   "version": 1
