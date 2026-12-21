@@ -49890,6 +49890,13 @@
     "8679": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-21T15:46:08Z",
+        "difficulty": "hard",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "The AI: its decisions or its search (crates/ai/src/) \u2014 battery pins decide/duos_pool_loss/skill_miss_action and fixes definition-less reads"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
