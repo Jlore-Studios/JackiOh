@@ -144,8 +144,11 @@ function Stack({
   const keywords = faceKeywords;
   const wordsOf = (keyword: Keyword): string => words[keywords.indexOf(keyword)] ?? keywordKey(keyword);
   const rest = chips.slice(fit.room);
-  // The chip joins a unit's stack only: a face-up backrow card's cost is its own rule (SPEC §10.10, R370).
-  const priced = unit != null && fit.price;
+  // The chip joins a unit's stack only where the face gem steps aside: a face-up backrow card's
+  // cost is its own rule (SPEC §10.10, R370), and an icons-only stack (R8394000 Death/Durability
+  // alone) leaves the gem visible, since board.css hides it only under a control, a mark, or the
+  // "+n". #8557 scopes the chip to marks-or-control.
+  const priced = unit != null && fit.price && ((card.activations ?? []).length > 0 || chips.length > 0);
   // Folded with a mark, the cost reads in the "+n" bubble and title, ahead of the keywords; the measure
   // above never folds the chip without one, so a unit's cost is always in the stack while the gem steps aside.
   const folded = rest.length > 0 && !priced && unit != null ? [costWords(cost), ...rest.map(wordsOf)] : rest.map(wordsOf);
