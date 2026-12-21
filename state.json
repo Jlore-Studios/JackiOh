@@ -46106,6 +46106,13 @@
     "8585": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-21T07:17:52Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "Single-crate server refactor (two call sites plus store trait/backends/tests), not engine rules, AI, cross-crate design, a migration, or ~40 files."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
