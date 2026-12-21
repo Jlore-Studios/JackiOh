@@ -58,6 +58,50 @@ describe("pending choice", () => {
     expect(onAction).toHaveBeenCalledTimes(1);
   });
 
+  it("a pending multi-pick's Confirm surfaces the count words out of range and answers in range", () => {
+    const onAction = vi.fn();
+    renderPrompt(
+      baseView({
+        you: emptySide("p1", { hand: [card({ instanceId: "h1", defId: "core-002" })] }),
+        opponent: emptySide("p2", { hand: { count: 3 } }),
+        pending: pendingFor(
+          "target",
+          [
+            { key: "instance:h1", label: "One", instanceId: "h1" },
+            { key: "instance:e1", label: "Enemy", instanceId: "e1" },
+          ],
+          { min: 2, max: 2, prompt: "Choose two" },
+        ),
+      }),
+      onAction,
+    );
+    const count = document.querySelector(".prompt-count");
+    expect(count).not.toBeNull();
+    const words = count?.textContent ?? "";
+    const confirm = screen.getByTestId("prompt-submit");
+    expect(confirm).toHaveAttribute("aria-disabled", "true");
+    expect(confirm.getAttribute("title")).toBe(words);
+    expect(confirm.getAttribute("aria-describedby")).toBe(count?.id);
+    fireEvent.click(confirm);
+    expect(onAction).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId("prompt-option-instance:h1"));
+    fireEvent.click(screen.getByTestId("prompt-option-instance:e1"));
+    expect(confirm).toHaveAttribute("aria-disabled", "false");
+    expect(confirm.getAttribute("title")).toBeNull();
+    expect(confirm.getAttribute("aria-describedby")).toBeNull();
+    fireEvent.click(confirm);
+    expect(onAction).toHaveBeenCalledTimes(1);
+    expect(onAction).toHaveBeenCalledWith({
+      type: "answer",
+      choiceId: "ch1",
+      selection: [
+        { pick: "instance", instanceId: "h1" },
+        { pick: "instance", instanceId: "e1" },
+      ],
+    });
+  });
+
   it("the seat only watching renders the waiting notice, with no prompt kind and no options", () => {
     const view = baseView({
       you: emptySide("p1", { hand: [card({ instanceId: "h1", defId: "core-002" })] }),

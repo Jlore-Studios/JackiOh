@@ -65,6 +65,21 @@ describe("#617 the Meditative play-time choices", () => {
     expect(onAction).toHaveBeenCalledWith({ type: "play", instanceId: "h1", modes: ["lane-2"] });
   });
 
+  it("#617 Showdown's lane modal keeps its hint and Cancel with no Confirm", () => {
+    const legal = LANES.map((mode): ActionBody => ({ type: "play", instanceId: "h1", modes: [mode] }));
+    render(
+      <CatalogContext.Provider value={lookupFromDefs(CATALOG)}>
+        <Game view={playView("meditative-098")} legal={legal} onAction={vi.fn()} />
+      </CatalogContext.Provider>,
+    );
+    fireEvent.click(screen.getByTestId("hand-card-h1"));
+    expect(screen.getByTestId("prompt-modal")).toHaveAttribute("data-lane-pick", "true");
+    expect(document.querySelector(".prompt-board-hint")).not.toBeNull();
+    expect(screen.getByTestId("prompt-cancel")).toBeInTheDocument();
+    expect(screen.queryByTestId("prompt-submit")).toBeNull();
+    expect(document.querySelector(".prompt-count")).toBeNull();
+  });
+
   it("#617 R2617000 a touch held on the card's name over a list of choices (Swear Loyalities' factions) shows its preview and picks nothing", () => {
     vi.useFakeTimers();
     const onAction = renderChoice("stinkyscape-163", FACTIONS);
