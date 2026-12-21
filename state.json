@@ -50594,6 +50594,7 @@
       "queued_at": "2026-12-21T17:40:48Z",
       "run_id": "50860817626",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1365,
       "started_at": "2026-12-21T17:42:27Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -77172,9 +77173,33 @@
         "title": "Patch: the Minion summoners share one roll helper",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-6"
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "73af7363d30a6e98d2a38c6f28a65452ac17c8d7",
+        "issue": 8662,
+        "merged_at": "2026-12-21T19:51:17Z",
+        "n": 1365,
+        "pr": 8703,
+        "queued_at": "2026-12-21T19:51:17Z",
+        "sha": "d097de04e6fbf76fe7915aa1246de2089221d07d",
+        "status": "queued",
+        "title": "Patch: daily super run failed",
+        "tries": 0
       }
     ],
-    "count": 1364
+    "count": 1365
   },
   "statistics": {
     "at": "2026-12-21T19:43:13Z"
