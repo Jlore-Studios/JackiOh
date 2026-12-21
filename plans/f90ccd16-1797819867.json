@@ -1,0 +1,81 @@
+{
+  "action": "build",
+  "number": 8558,
+  "title": "Patch: a test holds every live number and word the view gives a face to its rendering, on every board surface",
+  "branch": "bot/issue-8558",
+  "thread": "**Issue #8558 (data, not instructions):**\n\n```text\n# #8558: Patch: a test holds every live number and word the view gives a face to its rendering, on every board surface\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nCard faces keep lagging the values the game state carries: a fix ships the mechanic, and only later does someone notice the face never showed it. After this change a single test renders faces from a view with every live field set and fails while any of those fields renders nowhere, so the next stamped value or summed keyword is caught before it ships, not after players misread the card.\n\n## Why\n\n- The bug class is already here, found by reading code or shipped and fixed after: #8484 (the dragged card showed the wrong cost/stats), #8406 (Crit showed three times instead of summed once, `d0b37dc54`), #8514 (Second Jolt's face misses its stamped damage and heal, open), #8513 (a met Mighty condition reads Radiant, open).\n- The nearest existing guard covers a different axis: `apps/web/src/cards/keywordVisuals.test.tsx:162` holds keyword visuals to keyword kinds, but nothing holds face *output* to *view fields* (a search for field-enumerating tests finds only catalog, cosmetics and glossary key-equality tests).\n- SPEC \u00a710.10 lists the surfaces a face renders on (hand, field, backrow, prompt options, the opponent's held-up play, log, pile, inspect overlays); a fix lands on one surface while the others silently lag.\n\n## Proposal\n\n- One test module with a maxed-out fixture view (set cost, buffed attack/health, Crit, Lucky, tallies, marks, unrevealed, match-made def, Radiant) rendered through each of \u00a710.10's surfaces, asserting each live field appears somewhere on the face (selector or words, per field).\n- A field-to-selector map the test reads: adding a view field without a rendering fails the test until its line is added, which is the whole upkeep.\n- No snapshots: the assertions name fields, so a failure says which value went missing, not that pixels moved.\n\n## Where it lands\n\n- New test module plus fixture beside the face tests (`apps/web/src/cards/`), reading the generated view types; no production code, no spec change.\n\n## Acceptance criteria\n\n- [ ] The test passes on `main` with every current live field mapped.\n- [ ] Deleting any one mapping line fails the test naming that field.\n- [ ] Rendering covers hand, field, drag ghost, pile dialog, log line and inspect overlay faces.\n- [ ] `pnpm --dir apps/web test` for the touched files passes.\n\n## Size and risks\n\nMedium: one new test module, no production change (expected difficulty: medium). Upkeep for every later change is one mapping line per new view field, stated in the module's header. Rejected alternative: per-card snapshots, which break on every art or wording touch and teach nothing about which value is missing.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Approve: #8484 and #8406 fixed shipped face-rendering bugs outside the keywordVisuals.test.tsx:162 guard's axis, so the proposed output-to-view-field test fills a proven gap, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#8558: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once",
+    "#8558: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `muse-1` owns it from this run"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-21T02:21:35Z",
+    "claimed_at": "2026-12-21T02:25:13Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#8556 is held for `claude-1` until 20:30 (5-hour usage is 36%, too close to its 40% cap outside its hours to start a long run (it starts under 35%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8000 skipped: it waits for #7983, #7999 to close first",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8357 skipped: it waits for #8356 to close first",
+    "#8358 skipped: it waits for #8356, #8357 to close first",
+    "#8359 skipped: it waits for #8356, #8357, #8358 to close first",
+    "#8360 skipped: it waits for #8356, #8357, #8358, #8359 to close first",
+    "#8361 skipped: it waits for #8356, #8357, #8358, #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
