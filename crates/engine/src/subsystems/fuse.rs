@@ -442,6 +442,7 @@ fn build_def(
         refs,
         params: None,
         deals_damage: None,
+        spell_damage: None,
         uses_plague: None,
         resource: None,
         loc,

@@ -213,7 +213,9 @@ holds one back.
 3. **One it would approve goes ahead by itself.** With `wait_hours` at 0 (committed), delivery
    queues it at once (`plan.AutoApprove`); above 0, the sweep does after the wait (with `votes` on,
    a vote, a comment not the bot's or a 👎 holds it for a person, for good). It is queued as a
-   person's `approve` would, under every gate, and `/harness stop` takes it out.
+   person's `approve` would, under every gate, and `/harness stop` takes it out. The judge's approval
+   also puts `origin: suggestion` on it (#8575), which outlives `bot:suggestion` and goes on to its
+   pull request.
 4. **At `priority:low`, with no daily cap.** `per_day` caps approvals in 24 hours
    (`suggest.auto_approved`); 0, as committed, caps none. Surveys run only on spare lanes. Approvals
    log as `auto-approved`, which the judge counts as no person's decision.
@@ -357,6 +359,7 @@ colours and descriptions. Squishy uses `squishy:*` for `bot:*`.
 | `bot:pr-open` | the issue has an open bot pull request |
 | `bot:pr` | a pull request the bot opened |
 | `bot:suggestion` | a proposed improvement at its class's priority ([One night](#one-night-step-by-step), step 1). The judge decides it on opening: approved goes ahead at `priority:low` (`wait_hours` 0) without this label; rejected closes as not planned. With `suggestions.auto_approve.votes` on, people vote ([Suggestions that approve themselves](#suggestions-that-approve-themselves)) |
+| `origin: suggestion` | a suggestion the judge approved (#8575): it goes on as the judge approves it (as it opens, or when a later survey judges it again) and stays once `bot:suggestion` comes off, and the pull request built from it carries it from the issue (`deliver.Carried`). A rejected one never gets it |
 | `ready for merge` | approved, but auto-merge could not turn on (a review-only path, a data-losing migration such as an `UPDATE` with no `WHERE`, an access change, an edit `main` has, a new package in a lock, branch protection, GitHub refusing, or `auto_merge` off; the comment names which); the operator is @-mentioned. Off when it requeues; triage never adds it |
 | `tracking` | a tracker or status issue: the bot comments, never queues, plans, builds or splits it ([above](#priority-and-human)) |
 | `difficulty:medium`, `difficulty:hard` | the weakest tier that may plan, build and approve it. Set by a person or the planner ([how hard it is](#how-hard-it-is)); three own failures raise it ([below](#rating-strikes-and-the-step-up)). None, or a stale `easy`, is medium; the hardest of several counts |

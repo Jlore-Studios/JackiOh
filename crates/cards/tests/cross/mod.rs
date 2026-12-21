@@ -182,6 +182,7 @@ pub mod resolving_face;
 pub mod row_numbers;
 pub mod self_generation;
 pub mod setup_and_mulligan;
+pub mod spell_damage_face;
 pub mod stacks_and_reborn;
 pub mod stats_traits;
 pub mod tributes;

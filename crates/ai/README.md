@@ -412,6 +412,12 @@ same lead-in. `material` adds
 chance, else one roll for each Unit the opponent could attack with, rolled again for luck), inside the Brittle
 share. The reply fires a set Trap on the attacks it plays, never on a hidden card's play, which is why the
 price is static. An enemy face-down card is never probed, and `GREEDY_EVAL` keeps 0.
+An enemy face-down card counts `AI_EVAL.enemy_face_down` against the seat, plus `AI_EVAL.standing_face_down`
+per crystal of the cost it shows (R351) for each of the seat's turns begun since it was set (its public
+`summonedTurn`), the first aside, at most `AI_STANDING_FACE_DOWN_TURNS` (`standing_face_down`, R8571000). A line
+that reveals or removes it takes that off the ledger with it, so waiting out a trap the seat cannot remove
+is not free: sooner or later the AI swings into it, or spends the removal it holds on it first. `GREEDY_EVAL`
+keeps 0.
 A passed line's Float counts toward the seat's own "Float reduces cost" cards (R3695000): the engine's
 `float_cuts_in_hand` reads what the Float took off each of them, and `float_credit` pays
 `AI_EVAL.float_discount` for each crystal that went toward one still above the seat's crystals (its
@@ -1086,7 +1092,10 @@ its text needs nothing; a card's own AI reading goes in one of these, each with 
 - A player modifier's reading in `evaluate.rs`'s `lasting_mods_worth` (`AI_EVAL.lasting_player_mods_read`,
   off in `GREEDY_EVAL`): a rest-of-game Spell Damage at `spell_damage` a point (R7998002), a `PlayerLucky`
   at `keyword.lucky` a point (R7998003) and the seat's own Disenchant watch at one Disenchant's mean Credits
-  (R7998004); a "this turn" modifier is spent by the reply and read by none.
+  (R7998004); a "this turn" modifier is spent by the reply and read by none. A held max mana upkeep (VG #190's
+  Payday Loan) is read apart, in `upkeep_crystals` (`AI_EVAL.max_mana_upkeep`, 0 in `GREEDY_EVAL`,
+  R7999000): its side's coming maxima over the turns the root expects the game to run on (R7319000), against
+  those its crystal count alone would give, so the loan's burst above `MAX_MANA` and its drain both count.
 A Heroic card's options and its Mighty play are moves `legal_actions` lists (R5865020), so the search
 weighs each with no list; a premium paid as the Mighty version resolves is the simulation's.
 

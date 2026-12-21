@@ -296,6 +296,24 @@ impl Tx<'_> {
     pub async fn bot_hour_counts_clear(&mut self, token_id: &str, hour_start: i64) -> StoreResult<()> {
         bot_dispatch!(self, hour_counts_clear(token_id, hour_start))
     }
+
+    /// R7865001: the retention purge's step for a token's own records: deletes every conduct row recorded
+    /// before `conduct_before`, every hour row of an hour that started before `hours_before`, and both of
+    /// any token whose row is gone (its account deleted).
+    pub async fn bot_records_purge(
+        &mut self,
+        conduct_before: i64,
+        hours_before: i64,
+    ) -> StoreResult<BotRecordsPurged> {
+        bot_dispatch!(self, records_purge(conduct_before, hours_before))
+    }
+}
+
+/// R7865001: what one pass of `Tx::bot_records_purge` deleted.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct BotRecordsPurged {
+    pub conduct: u64,
+    pub hours: u64,
 }
 
 pub(super) mod pg {
@@ -305,7 +323,8 @@ pub(super) mod pg {
     use jackioh_shared::bot_conduct::{BotStanding, GameEnding};
 
     use super::{
-        BotConductRow, BotHourCountsRow, BotStandingRow, BotStandingUpdate, BotToken, reasons_of, scopes_of,
+        BotConductRow, BotHourCountsRow, BotRecordsPurged, BotStandingRow, BotStandingUpdate, BotToken,
+        reasons_of, scopes_of,
     };
     use crate::db::pg::PgTx;
     use crate::db::store::StoreError;
@@ -747,13 +766,41 @@ pub(super) mod pg {
             .await?;
         Ok(())
     }
+
+    pub async fn records_purge(
+        t: &mut PgTx<'_>,
+        conduct_before: i64,
+        hours_before: i64,
+    ) -> Result<BotRecordsPurged, StoreError> {
+        // Neither table holds a foreign key to its token (0118, 0119), so a deleted account's go here.
+        let conduct = sqlx::query(
+            "delete from public.bot_conduct c
+              where c.recorded_at < $1
+                 or not exists (select 1 from public.bot_tokens bt where bt.id = c.token_id)",
+        )
+        .bind(conduct_before)
+        .execute(&mut **t)
+        .await?
+        .rows_affected();
+        let hours = sqlx::query(
+            "delete from public.bot_hour_counts h
+              where h.hour_start < $1
+                 or not exists (select 1 from public.bot_tokens bt where bt.id = h.token_id)",
+        )
+        .bind(hours_before)
+        .execute(&mut **t)
+        .await?
+        .rows_affected();
+        Ok(BotRecordsPurged { conduct, hours })
+    }
 }
 
 mod fake {
     use jackioh_shared::bot_conduct::BotStanding;
 
     use super::{
-        BotConductRow, BotHourCountsRow, BotStandingRow, BotStandingUpdate, BotToken, FakeBotStanding,
+        BotConductRow, BotHourCountsRow, BotRecordsPurged, BotStandingRow, BotStandingUpdate, BotToken,
+        FakeBotStanding,
     };
     use crate::db::fake::FakeTx;
     use crate::db::store::StoreError;
@@ -1104,5 +1151,27 @@ mod fake {
             .bot_hour_counts
             .retain(|held| !(held.token_id == token_id && held.hour_start == hour_start));
         Ok(())
+    }
+
+    pub fn records_purge(
+        f: &mut FakeTx<'_>,
+        conduct_before: i64,
+        hours_before: i64,
+    ) -> Result<BotRecordsPurged, StoreError> {
+        crate::db::fake::call(f, "botRecords.purge")?;
+        let tables = f.tables();
+        let tokens: Vec<String> = tables.bot_tokens.iter().map(|token| token.id.clone()).collect();
+        let held = |token_id: &str| tokens.iter().any(|id| id == token_id);
+        let before = (tables.bot_conduct.len(), tables.bot_hour_counts.len());
+        tables
+            .bot_conduct
+            .retain(|row| row.recorded_at >= conduct_before && held(&row.token_id));
+        tables
+            .bot_hour_counts
+            .retain(|row| row.hour_start >= hours_before && held(&row.token_id));
+        Ok(BotRecordsPurged {
+            conduct: (before.0 - tables.bot_conduct.len()) as u64,
+            hours: (before.1 - tables.bot_hour_counts.len()) as u64,
+        })
     }
 }
