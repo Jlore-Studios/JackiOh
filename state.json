@@ -49794,6 +49794,8 @@
       }
     },
     "8672": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-21T13:55:25Z",
@@ -49807,8 +49809,11 @@
         "trail": "- Bash: {\"command\": \"git diff 2e2ff778b13af66548d84fc451a1851626663f4f...HEAD -- apps/admin; cat .bot-notes.md 2>/dev/null | head -30\"}\n- Bash: {\"command\": \"cargo jackioh comments check 2>&1 | tail -5; git stash list | head -0; grep -rn \\\"comments\\\" crates/tools/README.md | head\"}\n- Bash: {\"command\": \"cd apps/admin/worker && python3 - <<'E'\\nimport re\\ndef sub(f,pairs):\\n s=open(f).read()\\n for a,b in pairs:\\n assert a in s,(f,a); s=s.replace(a,b)\\n open(f,'w').write(s)\\nsub('traffic.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8665 && sleep 60; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8665/*/tasks/b8kooq9kg.output | tail -5\"}\n- Bash: {\"command\": \"timeout 580 cargo jackioh comments check 2>&1 | tail -5\", \"timeout\": 600000}\n- Bash: {\"command\": \"pnpm exec vitest run --project admin apps/admin/worker 2>&1 | tail -8; pnpm --dir apps/admin typecheck 2>&1 | tail -3; pnpm exec eslint apps/admin 2>&1 | tail -3\", \"timeout\": 400000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the admin Worker's traffic answer no longer waits on its own cache write\"} --> ## What changed The admin Worker's Traffic route no longer waits on its own cache write. - **`apps/admin/worker/index.ts`**: `fetch(request, env, ctx)` now passes the executi\u2026"
       },
       "issue": 8665,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-21T14:40:27Z",
         "from_run": "50816078212",
         "gates": [
           {
@@ -49933,7 +49938,11 @@
         "source": "build",
         "until": "2026-12-21T15:08:54Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-21T14:38:54Z",
+      "run_id": "pending:b292e41e-1797863980",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17448645191,
@@ -49951,6 +49960,9 @@
         "provider": "claude-4",
         "run": "50816078212"
       },
+      "started_at": "2026-12-21T14:40:27Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -49964,9 +49976,9 @@
   },
   "labels_synced": "8af3bafc6a14f9f3",
   "last_run": {
-    "at": "2026-12-21T14:34:42Z",
+    "at": "2026-12-21T14:40:27Z",
     "url": "",
-    "what": "build #8663 on claude-8"
+    "what": "review #8672 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-21T14:32:18Z",
