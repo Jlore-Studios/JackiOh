@@ -46228,6 +46228,13 @@
         "sha": "af751197e53c7fcd8e1e7eb90a51a4e4b7603832",
         "tiers": {}
       }
+    },
+    "8573": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-21T02:33:11Z",
+      "issue": 8546,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
