@@ -45401,7 +45401,8 @@
     "8556": {
       "owner": "muse-1",
       "owner_since": "2026-12-21T02:12:50Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -71815,13 +71816,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T09:15:27Z",
-        "number": 6193,
-        "title": "Patch: Cast on Discard shares the GIGA-aware room check",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T08:22:35Z",
         "number": 6185,
         "title": "Patch: deck and trio saves refuse a write based on a stale copy",
@@ -73211,6 +73205,13 @@
         "at": "2026-12-21T02:12:58Z",
         "number": 8555,
         "title": "Patch: the arena queue retires tickets frozen under an older catalog version",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-21T02:13:06Z",
+        "number": 8556,
+        "title": "Patch: the Bot API pairing reads each owner's tokens once per sweep, not once per ticket",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
