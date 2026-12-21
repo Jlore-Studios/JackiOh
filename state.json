@@ -50010,6 +50010,17 @@
         "why": "The change is scene tests in crates/ai/tests and an evidence note under training/history. It leaves crates/ai/src alone, so no rule 1-5 line holds. The plan flags that #8638's fix is not in this base."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8638
+        ],
+        "building": [],
+        "ends": "2026-12-21T18:51:39Z",
+        "paths": [
+          "crates/ai/tests/ai/mod.rs"
+        ],
+        "since": "2026-12-21T16:51:39Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-21T15:45:32Z",
