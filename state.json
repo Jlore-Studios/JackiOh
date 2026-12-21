@@ -44079,10 +44079,13 @@
         ],
         "building": [],
         "ends": "2026-12-21T02:37:13Z",
+        "lifted": true,
+        "lifted_at": "2026-12-21T02:41:56Z",
         "paths": [
           "spec/10-engine-guide/10.10-client-rendering.md"
         ],
-        "since": "2026-12-21T00:37:13Z"
+        "since": "2026-12-21T00:37:13Z",
+        "why": "it waited 120 minutes behind #8403, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
