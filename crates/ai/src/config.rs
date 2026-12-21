@@ -2021,8 +2021,9 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // coming life at half its cost on the curve, and a unit a tick kills at Brittle's `brittle_discount`,
     // since both ends come at the same stage. #5006's screen of `unit_affliction` at 1.0 was inconclusive
     // (R4319000), its scenes (`tests/ai/affliction_threat.rs`) hold 0.5, and at 1.0 a unit its first tick
-    // kills is worth the same at every health, which R3822000's monotone test refuses. `unit_doomed` and
-    // `hero_affliction` are unscreened.
+    // kills is worth the same at every health, which R3822000's monotone test refuses. #8644's screen of
+    // `hero_affliction` at 1.0: 400 games vs 861d5fff9, 201-199, edge +0.005 (-0.017 to +0.027), 5 decided
+    // (3-2), 25 diverged: inconclusive; its scenes hold 0.5. `unit_doomed` is unscreened.
     unit_affliction: 0.5,
     unit_doomed: 0.5,
     hero_affliction: 0.5,

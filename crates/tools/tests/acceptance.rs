@@ -10548,6 +10548,225 @@ const START_FIXTURES: [StartFixture; 2] = [
     assert!(gaps[0].contains("not one"), "{gaps:?}");
 }
 
+/// #8559: each `fn with_drawn_<shape>(` in `crates/tools/src/fuzz.rs`, in order.
+fn drawn_gate_shapes(source: &str) -> Vec<String> {
+    source
+        .split("fn with_drawn_")
+        .skip(1)
+        .filter_map(|rest| rest.split_once('(').map(|(shape, _)| shape.to_string()))
+        .filter(|shape| !shape.is_empty() && shape.chars().all(|ch| ch.is_ascii_alphanumeric() || ch == '_'))
+        .collect()
+}
+
+/// #8559: `GATE_SHAPE_FIXTURES`' rows in `crates/tools/src/golden.rs`: each shape and its fixtures' labels.
+fn gate_shape_rows(source: &str) -> Vec<(String, Vec<String>)> {
+    let Some(table) = source.split("const GATE_SHAPE_FIXTURES").nth(1) else {
+        return Vec::new();
+    };
+    let Some(array) = table.split("= [").nth(1) else {
+        return Vec::new();
+    };
+    let array = array.split("];").next().unwrap_or("");
+    array
+        .split("]),")
+        .filter_map(|row| {
+            let mut quoted = row.split('"').skip(1).step_by(2).map(str::to_string);
+            let shape = quoted.next()?;
+            Some((shape, quoted.collect()))
+        })
+        .collect()
+}
+
+/// #8559: the labels `golden check` prints: `report_fixture("<label>"`, `START_FIXTURE_LABELS` and
+/// `("<label>", check_…)`.
+fn golden_check_labels(source: &str) -> Vec<String> {
+    let mut labels: Vec<String> = source
+        .split("report_fixture(\"")
+        .skip(1)
+        .filter_map(|rest| rest.split_once('"').map(|(label, _)| label.to_string()))
+        .collect();
+    labels.extend(start_fixture_labels(source));
+    labels.extend(source.split("(\"").skip(1).filter_map(|rest| {
+        let (label, after) = rest.split_once('"')?;
+        after
+            .trim_start()
+            .strip_prefix(',')?
+            .trim_start()
+            .starts_with("check_")
+            .then(|| label.to_string())
+    }));
+    labels
+}
+
+/// #8559: the gate shapes that come from no `with_drawn_*`: the Duos wave.
+const UNDRAWN_GATE_SHAPES: [&str; 1] = ["duos"];
+
+/// #8559: each gate shape without exactly one row, each row for no shape, naming no fixture, or naming one
+/// `golden check` does not fold or `crates/tools/tests/golden.rs` does not assert.
+fn gate_shape_gaps(
+    drawn: &[&str],
+    rows: &[(String, Vec<String>)],
+    checked: &[&str],
+    tests: &str,
+) -> Vec<String> {
+    let mut gaps = Vec::new();
+    let played: Vec<&str> = drawn.iter().chain(UNDRAWN_GATE_SHAPES.iter()).copied().collect();
+    for shape in &played {
+        match rows.iter().filter(|(row, _)| row == shape).count() {
+            1 => {}
+            0 => gaps.push(format!(
+                "the gate plays shape `{shape}` but `GATE_SHAPE_FIXTURES` (crates/tools/src/golden.rs) holds no row for it, so it runs with no golden pin (#8559)"
+            )),
+            n => gaps.push(format!(
+                "shape `{shape}` holds {n} rows in `GATE_SHAPE_FIXTURES` (crates/tools/src/golden.rs), not one (#8559)"
+            )),
+        }
+    }
+    for (shape, labels) in rows {
+        if !played.contains(&shape.as_str()) {
+            gaps.push(format!(
+                "`GATE_SHAPE_FIXTURES` names shape `{shape}`, which no `fn with_drawn_{shape}` in crates/tools/src/fuzz.rs draws (#8559)"
+            ));
+        }
+        if labels.is_empty() {
+            gaps.push(format!(
+                "shape `{shape}` names no fixture in `GATE_SHAPE_FIXTURES` (#8559)"
+            ));
+        }
+        for label in labels {
+            if !checked.contains(&label.as_str()) {
+                gaps.push(format!(
+                    "shape `{shape}`'s fixture `{label}` is not one `golden check` folds (crates/tools/src/golden.rs) (#8559)"
+                ));
+            }
+            let row = format!("label: \"{label}\"");
+            let line = format!("\"{label} fixture: folds to");
+            if !tests.contains(&row) && !tests.contains(&line) {
+                gaps.push(format!(
+                    "shape `{shape}`'s fixture `{label}` is asserted by no test in crates/tools/tests/golden.rs (#8559)"
+                ));
+            }
+        }
+    }
+    gaps
+}
+
+#[test]
+fn every_gate_shape_holds_a_golden_fixture() {
+    let fuzz = fs::read_to_string(repo().join("crates/tools/src/fuzz.rs")).expect("crates/tools/src/fuzz.rs");
+    let golden =
+        fs::read_to_string(repo().join("crates/tools/src/golden.rs")).expect("crates/tools/src/golden.rs");
+    let tests = fs::read_to_string(repo().join("crates/tools/tests/golden.rs"))
+        .expect("crates/tools/tests/golden.rs");
+    let drawn = drawn_gate_shapes(&fuzz);
+    assert!(
+        drawn.len() >= 3,
+        "the gate's `GameSetup::with_drawn_*` draws moved out of crates/tools/src/fuzz.rs: update `drawn_gate_shapes` ({drawn:?})"
+    );
+    let rows = gate_shape_rows(&golden);
+    assert!(
+        !rows.is_empty(),
+        "`GATE_SHAPE_FIXTURES` moved out of crates/tools/src/golden.rs: update `gate_shape_rows`"
+    );
+    let checked = golden_check_labels(&golden);
+    let drawn: Vec<&str> = drawn.iter().map(String::as_str).collect();
+    let checked: Vec<&str> = checked.iter().map(String::as_str).collect();
+    let gaps = gate_shape_gaps(&drawn, &rows, &checked, &tests);
+    assert!(
+        gaps.is_empty(),
+        "a fuzz gate shape with no golden fixture: each `with_drawn_*` and the Duos wave hold one `GATE_SHAPE_FIXTURES` row naming fixtures `golden check` folds and a test asserts (#8559): {gaps:#?}"
+    );
+}
+
+#[test]
+fn the_gate_shape_scan_finds_each_gap() {
+    let fuzz = "\
+    fn with_drawn_start(self) -> GameSetup {
+    fn with_drawn_endings(self) -> GameSetup {
+    // a with_drawn_ in a comment names no fn
+";
+    assert_eq!(drawn_gate_shapes(fuzz), ["start", "endings"]);
+    let golden = "\
+const GATE_SHAPE_FIXTURES: [(&str, &[&str]); 3] = [
+    (\"start\", &[\"dealt\", \"run-start\"]),
+    (\"endings\", &[\"endings\"]),
+    (\"duos\", &[\"duos\"]),
+];
+const START_FIXTURE_LABELS: [&str; 1] = [
+    \"dealt\",
+];
+fn check_shape_fixtures() -> [(&'static str, Result<String, String>); 1] {
+    [(\"endings\", check_endings())]
+}
+    report_fixture(\"duos\", &duos);
+    report_fixture(\"run-start\", &run_start);
+";
+    let rows = gate_shape_rows(golden);
+    assert_eq!(rows.len(), 3, "{rows:?}");
+    assert_eq!(
+        rows[0],
+        (
+            "start".to_string(),
+            vec!["dealt".to_string(), "run-start".to_string()]
+        )
+    );
+    let mut checked = golden_check_labels(golden);
+    checked.sort();
+    assert_eq!(checked, ["dealt", "duos", "endings", "run-start"]);
+    let checked: Vec<&str> = checked.iter().map(String::as_str).collect();
+    let tests = "\
+        label: \"dealt\",
+        \"run-start fixture: folds to {RUN_START_HASH}\"
+        \"endings fixture: folds to {ENDINGS_HASH}\"
+        \"duos fixture: folds to {DUOS_HASH}\"
+";
+    let drawn = ["start", "endings"];
+    assert!(gate_shape_gaps(&drawn, &rows, &checked, tests).is_empty());
+    // A new draw with no row.
+    let gaps = gate_shape_gaps(&["start", "endings", "weather"], &rows, &checked, tests);
+    assert_eq!(gaps.len(), 1, "{gaps:?}");
+    assert!(
+        gaps[0].contains("`weather`") && gaps[0].contains("no row"),
+        "{gaps:?}"
+    );
+    // A draw removed while its row stays.
+    let gaps = gate_shape_gaps(&["start"], &rows, &checked, tests);
+    assert_eq!(gaps.len(), 1, "{gaps:?}");
+    assert!(
+        gaps[0].contains("`endings`") && gaps[0].contains("no `fn with_drawn_endings`"),
+        "{gaps:?}"
+    );
+    // The Duos wave's row removed.
+    let gaps = gate_shape_gaps(&drawn, &rows[..2], &checked, tests);
+    assert_eq!(gaps.len(), 1, "{gaps:?}");
+    assert!(gaps[0].contains("`duos`"), "{gaps:?}");
+    // A fixture `golden check` no longer folds.
+    let gaps = gate_shape_gaps(&drawn, &rows, &["dealt", "duos", "run-start"], tests);
+    assert_eq!(gaps.len(), 1, "{gaps:?}");
+    assert!(
+        gaps[0].contains("`endings`") && gaps[0].contains("golden check"),
+        "{gaps:?}"
+    );
+    // A fixture no test asserts.
+    let gaps = gate_shape_gaps(&drawn, &rows, &checked, "label: \"dealt\",");
+    assert_eq!(gaps.len(), 3, "{gaps:?}");
+    assert!(gaps.iter().all(|gap| gap.contains("no test")), "{gaps:?}");
+    // A row naming no fixture, and a shape wired twice.
+    let bare = vec![
+        ("start".to_string(), Vec::new()),
+        ("endings".to_string(), vec!["endings".to_string()]),
+        ("endings".to_string(), vec!["endings".to_string()]),
+        ("duos".to_string(), vec!["duos".to_string()]),
+    ];
+    let gaps = gate_shape_gaps(&drawn, &bare, &checked, tests);
+    assert_eq!(gaps.len(), 2, "{gaps:?}");
+    assert!(
+        gaps.iter().any(|gap| gap.contains("names no fixture")),
+        "{gaps:?}"
+    );
+    assert!(gaps.iter().any(|gap| gap.contains("2 rows")), "{gaps:?}");
+}
+
 /// Whether `statement` passes a non-literal path to a singular `.arg(`: the arena `--out`
 /// (`agent.rs`'s `zero_skill_hashes` passes `out: &Path`), beyond the literal args a one-shot
 /// `support::jackioh` call takes. A `//` comment aside.

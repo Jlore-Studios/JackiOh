@@ -229,7 +229,7 @@ fn duos_decks_for_handicaps(seed: u32, handicaps: &DuosHandicaps) -> DuosDecks {
 
 /// `duos_decks_for_handicaps` over `pool`.
 fn duos_decks_from(seed: u32, handicaps: &DuosHandicaps, pool: &[String]) -> DuosDecks {
-    let mut rng = Rng::new(&format!("jackioh-duos-fuzz-decks-{seed}"), 0);
+    let mut rng = Rng::new(&duos_stream("decks-", seed), 0);
     let mut rest = rng.shuffle(pool).into_iter();
     let mut deal = |seat: DuosSeat| -> Vec<String> {
         let size = handicaps
@@ -255,11 +255,28 @@ fn duos_options_for_seed(seed: u32) -> DuosCreateOptions {
 
 /// `duos_options_for_seed` with `forcing`'s cards in all four seats' decks (#4369).
 fn duos_options_for_seed_forced(seed: u32, forcing: &Forcing) -> DuosCreateOptions {
+    duos_options_dealt(seed, |handicaps| {
+        forcing.deal_duos(seed, duos_decks_for_handicaps(seed, handicaps))
+    })
+}
+
+/// The stream named `kind` for seed `seed`'s game (`""` for the game's own, `decks-`, `policy-`, `order-`,
+/// `endings-`, `endings-steps-`): `jackioh-duos-fuzz-<kind><seed>`.
+pub(crate) fn duos_stream(kind: &str, seed: u32) -> String {
+    format!("jackioh-duos-fuzz-{kind}{seed}")
+}
+
+/// Seed `seed`'s setup (#1573: its stream, team rules, handicaps and dealt seats) with the decks `deal`
+/// gives for its handicaps: the wave's own deal, or (`golden record --duos-seed`) Core cards alone.
+pub(crate) fn duos_options_dealt(
+    seed: u32,
+    deal: impl FnOnce(&DuosHandicaps) -> DuosDecks,
+) -> DuosCreateOptions {
     let setup = duos_setup_for_seed(seed);
     let handicaps = setup.handicaps();
     DuosCreateOptions {
-        seed: format!("jackioh-duos-fuzz-{seed}"),
-        decks: forcing.deal_duos(seed, duos_decks_for_handicaps(seed, &handicaps)),
+        seed: duos_stream("", seed),
+        decks: deal(&handicaps),
         teams: Some(setup.teams()),
         handicaps: Some(handicaps),
         dealt: (!setup.dealt.is_empty()).then(|| setup.dealt.to_vec()),
@@ -269,7 +286,7 @@ fn duos_options_for_seed_forced(seed: u32, forcing: &Forcing) -> DuosCreateOptio
 
 /// Actions one Duos game may take before it is non-terminating: the 1v1 gate's bound for each duel (R2's
 /// cap times a turn's playout cap), so it fires only on a genuine loop.
-fn max_duos_actions() -> usize {
+pub(crate) fn max_duos_actions() -> usize {
     usize::try_from(TURN_CAP_PLAYER_TURNS).unwrap_or(0) * AI_PLAYOUT_STEP_CAP * DUOS_DUELS
 }
 
@@ -452,7 +469,7 @@ fn choose(state: &DuosState, seat: DuosSeat, rng: &mut Rng) -> Option<DuosAction
 
 /// Whether the game for `seed` takes the endings channel (#1572): `ENDINGS_SHARE` of seeds.
 fn duos_takes_endings(seed: u32) -> bool {
-    Rng::new(&format!("jackioh-duos-fuzz-endings-{seed}"), 0).chance(ENDINGS_SHARE)
+    Rng::new(&duos_stream("endings-", seed), 0).chance(ENDINGS_SHARE)
 }
 
 /// What the endings channel sends at `state` in the policy's place, and from which seat, or `None` when the
@@ -511,6 +528,66 @@ fn duos_endings_action(
         .filter(|seat| duos_legal_actions(state, *seat).contains(&DuosActionBody::Concede))
         .collect();
     rng.pick(&conceding).map(|seat| (*seat, DuosActionBody::Concede))
+}
+
+/// Seed `seed`'s game from `options`, played as `play_duos_game_from` plays it (the same streams, seat order,
+/// endings channel and policy, in that order each step) with none of its checks: the log, its nonces
+/// `{nonce_prefix}{n}`, or why it stopped (a refusal, a stall, no ending within `max_duos_actions`).
+/// `golden record --duos-seed` records with it.
+pub(crate) fn play_duos_policy(
+    seed: u32,
+    options: &DuosCreateOptions,
+    nonce_prefix: &str,
+) -> Result<Vec<DuosAction>, String> {
+    let mut state = duos_begin(&duos_create(options)).state;
+    let mut policy = Rng::new(&duos_stream("policy-", seed), 0);
+    let mut order = Rng::new(&duos_stream("order-", seed), 0);
+    let mut endings = duos_takes_endings(seed).then(|| Rng::new(&duos_stream("endings-steps-", seed), 0));
+    let max_actions = max_duos_actions();
+    let mut log: Vec<DuosAction> = Vec::new();
+    while state.result.is_none() {
+        if log.len() >= max_actions {
+            return Err(format!(
+                "no ending within {max_actions} actions (round {})",
+                state.round
+            ));
+        }
+        let seats = duos_seats_to_act(&state);
+        let Some(&seat) = order.pick(&seats) else {
+            return Err(format!(
+                "no seat may act in round {} while the game is live: a stall",
+                state.round
+            ));
+        };
+        let sent = endings
+            .as_mut()
+            .and_then(|rng| duos_endings_action(&state, &seats, rng));
+        let (seat, body) = match sent {
+            Some(sent) => sent,
+            None => {
+                let body = choose(&state, seat, &mut policy).ok_or_else(|| {
+                    format!("{seat} was waited on but chose nothing in round {}", state.round)
+                })?;
+                (seat, body)
+            }
+        };
+        let action = DuosAction {
+            seat,
+            nonce: format!("{nonce_prefix}{}", log.len()),
+            body,
+        };
+        let result = duos_reduce(&state, &action);
+        if let Some(error) = result.error {
+            return Err(format!(
+                "step {}: {} was refused: {error}",
+                log.len(),
+                duos_action_name(&action.body)
+            ));
+        }
+        state = result.state;
+        log.push(action);
+    }
+    Ok(log)
 }
 
 /// What a probe's forged action, I14's listed branch (R7358000) or a checkpoint's continuation (#3712) goes
@@ -743,11 +820,11 @@ where
         paused_steps.push(0);
     }
 
-    let mut policy = Rng::new(&format!("jackioh-duos-fuzz-policy-{seed}"), 0);
-    let mut order = Rng::new(&format!("jackioh-duos-fuzz-order-{seed}"), 0);
+    let mut policy = Rng::new(&duos_stream("policy-", seed), 0);
+    let mut order = Rng::new(&duos_stream("order-", seed), 0);
     // #1572: the endings channel's own stream.
     let takes_endings = duos_takes_endings(seed);
-    let mut endings = takes_endings.then(|| Rng::new(&format!("jackioh-duos-fuzz-endings-steps-{seed}"), 0));
+    let mut endings = takes_endings.then(|| Rng::new(&duos_stream("endings-steps-", seed), 0));
     let mut log: Vec<DuosAction> = Vec::new();
     let mut heaviest = Heaviest::default();
     let max_actions = max_duos_actions();

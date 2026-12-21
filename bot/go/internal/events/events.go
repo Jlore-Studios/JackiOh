@@ -1148,7 +1148,7 @@ func OnQueueCI(ctx *hctx.Context, run *pyjson.Object) []string {
 func queueFix(ctx *hctx.Context, number int, pull *pyjson.Object, run *pyjson.Object, failed string, early bool) string {
 	names := queue.LabelNames(pull)
 	record := ctx.Store.Load().Obj("items").Obj(strconv.Itoa(number))
-	if intersects(names, config.LabelBlocked, config.LabelRevise, config.LabelReady, config.LabelPersonMerges) ||
+	if intersects(names, config.LabelBlocked, config.LabelRevise) ||
 		config.IsLive(names) || queue.IsHuman(names) || record.Truthy("stop_requested") ||
 		queue.ArchivedOf(record) != nil {
 		return fmt.Sprintf("#%d: out of the merge queue, and held, so left alone", number)

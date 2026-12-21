@@ -5,6 +5,12 @@
 export const HOVER_DELAY_MS = 300;
 /** A touch held this long opens the inspect sheet, or calls `onLongPress` (B24). */
 export const LONG_PRESS_MS = 450;
+/**
+ * R8685000: a touch hold whose preview (R2617000) is kept this much longer pins the card: its inspect sheet opens
+ * and stays when the finger lifts, so a phone reads the full text at leisure. A look shorter than
+ * LONG_PRESS_MS + PIN_HOLD_MS still closes on the lift.
+ */
+export const PIN_HOLD_MS = 800;
 /** A touch that moves further than this from where it started is a drag, not a long-press. */
 export const LONG_PRESS_SLOP_PX = 10;
 /** After a long-press fires, the next click on the trigger is swallowed for at most this long. */

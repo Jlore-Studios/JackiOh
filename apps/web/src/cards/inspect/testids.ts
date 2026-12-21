@@ -15,6 +15,8 @@ export const INSPECT_GLOSSARY = "inspect-glossary";
 export const INSPECT_PRINTED = "inspect-printed";
 /** #1017: a face's whole text, on its left in the preview, where the face prints less of it. */
 export const INSPECT_EXTENDED = "inspect-extended";
+/** R8685000: a touch hold's preview's line that holding on pins the card. */
+export const INSPECT_PIN = "inspect-pin";
 /** R279: the hover preview's column of the cards a face's text names. */
 export const INSPECT_REFS = "inspect-refs";
 /** R660: a card's flavour line and artist credit. */

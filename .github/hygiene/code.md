@@ -1,8 +1,8 @@
 The code audit ([this run](<!-- run -->), every three days while none is open) asks for one pull request
 that removes dead code, merges duplicated logic and maps the states the code holds without naming them,
 checking each behaves as expected, and proves every change. Its first three parts repeat #900's audit
-(its findings and their proofs are on that issue), whose pull request was #953. A person reviews and
-merges it (`person merges`), so make each change easy to check. Dead files and the agent instructions
+(its findings and their proofs are on that issue), whose pull request was #953. It merges itself
+once its reviews approve it and CI passes (#8695), so prove each change with a test or a search. Dead files and the agent instructions
 have the weekly hygiene run's own issues: leave them to those.
 
 ## 1. Dead code
