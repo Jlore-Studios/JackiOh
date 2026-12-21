@@ -142,7 +142,9 @@ export function useMatchSeries(
     }
     // R3205000: a hidden tab reads nothing, and reads once when it shows again; the pick itself is read
     // by the series route, which keeps running.
-    const stopPolling = pollWhileVisible(() => read(1), SERIES_POLL_SECONDS * MS_PER_SECOND);
+    // A tick is itself the retry of a live series: it reads once and, with its budget already spent,
+    // schedules none, so an outage sends one read a period, not a chain per tick.
+    const stopPolling = pollWhileVisible(() => read(SERIES_BANNER_READ_ATTEMPTS), SERIES_POLL_SECONDS * MS_PER_SECOND);
     return () => {
       stopRetry();
       stopPolling();

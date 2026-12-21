@@ -466,6 +466,22 @@ describe("the series read's bounded retry (R336)", () => {
     await advance(PERIOD * 3);
     expect(reads()).toBe(1);
   });
+
+  it("a failing poll tick reads once per period, with no retry chain of its own", async () => {
+    vi.useFakeTimers();
+    const reads = stubSeriesReads([{ series: series() }, new Error("offline")]);
+    render(<Harness gameOver />);
+    await advance(0);
+    expect(screen.getByTestId(seriesBannerTestid.banner)).toBeInTheDocument();
+    // The effect's own read after the series landed spends its bounded chain; by the third
+    // period it is over, so only the ticks read from here on.
+    await advance(PERIOD * 3);
+    const settled = reads();
+    await advance(PERIOD * 5);
+    expect(reads() - settled).toBe(5);
+    // The failure left the last good banner on screen.
+    expect(screen.getByTestId(seriesBannerTestid.banner)).toBeInTheDocument();
+  });
 });
 
 describe("R3213000 the series the match socket pushes", () => {
