@@ -67,6 +67,7 @@ fn cross_over(radiant: bool, with_equip: bool) -> Script {
                     enters_evolved: None,
                     enchantments: None,
                     mighty: None,
+                    mighty_unforced: None,
                 };
                 if radiant {
                     args.radiant = Some(true);

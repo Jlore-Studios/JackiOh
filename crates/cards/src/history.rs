@@ -332,6 +332,52 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:a-radiant-the-last-hero-summons-and-adds-the-plain-cards-its",
         crate::scripts::vainglorious::c096_1_the_last_hero::script_before_8486,
     ),
+    // #8513 (R8513000); through v0.9.0b three declared fewer numbers, read printed there (`param_or`).
+    (
+        crate::scripts::vainglorious::c038_miho::ID,
+        "v0.9.0b",
+        crate::scripts::vainglorious::c038_miho::script_before_8513,
+    ),
+    (
+        crate::scripts::vainglorious::c106_lyra::ID,
+        "v0.9.0b",
+        crate::scripts::vainglorious::c106_lyra::script_before_8513,
+    ),
+    (
+        crate::scripts::vainglorious::c177_malene::ID,
+        "v0.9.0b",
+        crate::scripts::vainglorious::c177_malene::script_before_8513,
+    ),
+    (
+        crate::scripts::vainglorious::c038_miho::ID,
+        "fragment:a-met-mighty-condition-always-plays-mighty-and-a-mighty",
+        crate::scripts::vainglorious::c038_miho::script_before_8513,
+    ),
+    (
+        crate::scripts::vainglorious::c069_yates::ID,
+        "fragment:a-met-mighty-condition-always-plays-mighty-and-a-mighty",
+        crate::scripts::vainglorious::c069_yates::script_before_8513,
+    ),
+    (
+        crate::scripts::vainglorious::c096_1_the_last_hero::ID,
+        "fragment:a-met-mighty-condition-always-plays-mighty-and-a-mighty",
+        crate::scripts::vainglorious::c096_1_the_last_hero::script_before_8513,
+    ),
+    (
+        crate::scripts::vainglorious::c106_lyra::ID,
+        "fragment:a-met-mighty-condition-always-plays-mighty-and-a-mighty",
+        crate::scripts::vainglorious::c106_lyra::script_before_8513,
+    ),
+    (
+        crate::scripts::vainglorious::c177_malene::ID,
+        "fragment:a-met-mighty-condition-always-plays-mighty-and-a-mighty",
+        crate::scripts::vainglorious::c177_malene::script_before_8513,
+    ),
+    (
+        crate::scripts::vainglorious::c193_call_to_chaos_glorious_edition::ID,
+        "fragment:a-met-mighty-condition-always-plays-mighty-and-a-mighty",
+        crate::scripts::vainglorious::c193_call_to_chaos_glorious_edition::script_before_8513,
+    ),
     // #7370 (R7370001).
     (
         c074_corpse_plantation::ID,

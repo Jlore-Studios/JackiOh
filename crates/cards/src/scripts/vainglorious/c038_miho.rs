@@ -1,5 +1,5 @@
 //! SPEC §8.16 VG #38 Miho (R5865100, R5865020, R5865313, R5865401, R5865402, R5865403, R5865457, R5865754;
-//! §6.3, R437, R963, R1140, R5238008).
+//! R8513000, §6.3, R437, R963, R1140, R5238008).
 //! Heroic, in printed order when Mighty, at the normal price but open once its holder has been Unlucky 5
 //! times (Radiant once, the tuned `unlucky`, R5865754) with Miho in hand. Options: Reizan, Charge and Divine
 //! Shield; Shingetsu marks 4 random cards of the opponent's hand, stolen at her controller's next turn start;
@@ -117,6 +117,11 @@ pub fn script() -> CardScripts {
         base: face(UNLUCKY),
         radiant: face(RADIANT_UNLUCKY),
     }
+}
+
+/// R767000, R8513000.
+pub fn script_before_8513() -> CardScripts {
+    optional_mighty(script())
 }
 
 #[cfg(test)]
@@ -263,6 +268,35 @@ mod tests {
         assert!(!offers(&s));
         unlucky_in_hand(&mut s, UNLUCKY);
         assert!(offers(&s));
+    }
+
+    #[test]
+    fn r8513000_met_unlucky_plays_only_mighty() {
+        for (radiant, need) in [(false, UNLUCKY), (true, RADIANT_UNLUCKY)] {
+            let mut s = board(radiant, json!([VANILLA]), json!(filler(1)));
+            let id = miho(&s).id;
+            unlucky_in_hand(&mut s, need - 1);
+            assert_eq!(embiggens_in(s.state(), P1, &id), vec![false], "radiant {radiant}: shut");
+            unlucky_in_hand(&mut s, need);
+            assert_eq!(embiggens_in(s.state(), P1, &id), vec![true], "radiant {radiant}: only Mighty");
+            s.expect_refused_with(|s| s.play(id.as_str(), json!({ "modes": [REIZAN] })), "is played Mighty now");
+            let target = s.unit_at(P2, 1);
+            s.play(id.as_str(), json!({ "embiggen": true, "modes": [MIGHTY], "targets": pick::instance(&target) }));
+            let options = miho(&s).heroic.and_then(|memory| memory.options).unwrap_or_default();
+            assert_eq!(options.len(), OPTIONS.len(), "radiant {radiant}: every option");
+        }
+    }
+
+    #[test]
+    fn r8513000_the_script_kept_for_before_8513_offers_the_choice() {
+        crate::under_kept(ID, script_before_8513(), || {
+            let mut s = board(false, json!([]), json!(filler(1)));
+            let id = miho(&s).id;
+            unlucky_in_hand(&mut s, UNLUCKY);
+            assert_eq!(embiggens_in(s.state(), P1, &id), vec![false, true]);
+            s.play(id.as_str(), json!({ "modes": [REIZAN] }));
+            assert!(s.stats(miho(&s)).keywords.contains(&Keyword::Charge));
+        });
     }
 
     /// R5865754: a tuned `unlucky` moves the count Mighty waits for, down and up.

@@ -1,5 +1,5 @@
 //! SPEC §8.16 VG #193 Call to Chaos (Glorious Edition) (R5865100, R7758000, R7782000, R7782008, R7782009;
-//! R28, R87, R423, R436, R452, R453, R1748003).
+//! R8513000, R28, R87, R423, R436, R452, R453, R1748003).
 //! Subsystem call_to_chaos (Core #95) with `CHAOS_GLORIOUS_EFFECTS`: one of ten (Radiant: three different, list
 //! order, R423), announced (R436), its recursion under R28's cap. Each entry is a part built as it is reached
 //! (`lazy_part`, R87): the counts it fills read the board then.
@@ -49,6 +49,17 @@ fn free_heroic(radiant: bool, mighty: bool) -> Effect {
 /// 1. R7782008: a Heroic card marked Mighty, both its prices (0).
 fn build_mighty() -> Effect {
     free_heroic(false, true)
+}
+
+/// R767000, R8513000.
+fn build_mighty_before_8513() -> Effect {
+    add_random_from_catalog(AddRandomFromCatalogArgs {
+        query: Some(heroic_cards()),
+        cost_override: Some(FREE),
+        embiggen_cost_override: Some(FREE),
+        mighty_unforced: Some(true),
+        ..AddRandomFromCatalogArgs::default()
+    })
 }
 
 /// 2. A Radiant Heroic card at (0).
@@ -147,7 +158,16 @@ fn build_other_chaos() -> Effect {
 }
 
 /// The ten entries in the order the card prints them; each `label` is the clause `chaosRolled` names (R436).
-pub const CHAOS_GLORIOUS_EFFECTS: &[subsystems::ChaosEffectDef] = &[
+pub const CHAOS_GLORIOUS_EFFECTS: &[subsystems::ChaosEffectDef] = &EFFECTS;
+
+/// R767000, R8513000.
+const EFFECTS_BEFORE_8513: [subsystems::ChaosEffectDef; 10] = {
+    let mut effects = EFFECTS;
+    effects[0].build = build_mighty_before_8513;
+    effects
+};
+
+const EFFECTS: [subsystems::ChaosEffectDef; 10] = [
     subsystems::ChaosEffectDef {
         name: "mightyHeroic",
         group: subsystems::ChaosGroup::Unique,
@@ -210,23 +230,31 @@ pub const CHAOS_GLORIOUS_EFFECTS: &[subsystems::ChaosEffectDef] = &[
     },
 ];
 
-fn face(radiant: bool) -> Script {
+fn face(radiant: bool, table: &'static [subsystems::ChaosEffectDef]) -> Script {
     Script {
         cry: Some(hook(move |_ctx| {
             vec![subsystems::call_to_chaos(subsystems::CallToChaosArgs {
                 radiant: Some(radiant),
-                table: Some(CHAOS_GLORIOUS_EFFECTS),
+                table: Some(table),
             })]
         })),
-        chaos_table: Some(CHAOS_GLORIOUS_EFFECTS),
+        chaos_table: Some(table),
         ..Script::default()
     }
 }
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(false),
-        radiant: face(true),
+        base: face(false, CHAOS_GLORIOUS_EFFECTS),
+        radiant: face(true, CHAOS_GLORIOUS_EFFECTS),
+    }
+}
+
+/// R767000, R8513000.
+pub fn script_before_8513() -> CardScripts {
+    CardScripts {
+        base: face(false, &EFFECTS_BEFORE_8513),
+        radiant: face(true, &EFFECTS_BEFORE_8513),
     }
 }
 
@@ -287,6 +315,37 @@ mod tests {
         assert!(mighty_open(s.state(), heroic), "its terms held met");
         assert_eq!(cost_of(&s, heroic), 0);
         assert_eq!(heroic.embiggen_cost_override, Some(0));
+    }
+
+    #[test]
+    fn r8513000_entry_1_marks_a_forced_mighty_card() {
+        let s = chaos("mightyHeroic", vec![]);
+        let heroic = added(&s).remove(0);
+        let memory = heroic.heroic.clone().expect("marked");
+        assert_eq!((memory.mighty, memory.forced), (Some(true), Some(true)));
+        let premium = jackioh_engine::heroic::mighty_terms(s.state(), &heroic)
+            .is_some_and(|terms| terms.tribute.is_some() || terms.discard_hand == Some(true));
+        assert_eq!(mighty_forced(s.state(), &heroic), !premium, "{}", heroic.def_id);
+        if !premium {
+            assert_eq!(embiggens_in(s.state(), P1, &heroic.id), vec![true], "{}: only the Mighty play", heroic.def_id);
+        }
+        use super::super::{c038_miho, c069_yates, c096_1_the_last_hero, c106_lyra, c177_malene};
+        let kept = vec![
+            (ID, script_before_8513()),
+            (c038_miho::ID, c038_miho::script_before_8513()),
+            (c069_yates::ID, c069_yates::script_before_8513()),
+            (c096_1_the_last_hero::ID, c096_1_the_last_hero::script_before_8513()),
+            (c106_lyra::ID, c106_lyra::script_before_8513()),
+            (c177_malene::ID, c177_malene::script_before_8513()),
+        ];
+        crate::under_kept_all(kept, || {
+            let s = chaos("mightyHeroic", vec![]);
+            let heroic = added(&s).remove(0);
+            let memory = heroic.heroic.clone().expect("marked");
+            assert_eq!((memory.mighty, memory.forced), (Some(true), None));
+            assert!(!mighty_forced(s.state(), &heroic));
+            assert!(embiggens_in(s.state(), P1, &heroic.id).contains(&false), "{}: a normal play", heroic.def_id);
+        });
     }
 
     #[test]

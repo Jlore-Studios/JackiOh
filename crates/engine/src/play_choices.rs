@@ -949,6 +949,9 @@ pub fn legal_embiggen_choices(state: &GameState, card: &CardInstance) -> Vec<boo
     {
         // R5865401: a Mighty its terms keep shut.
         vec![false]
+    } else if crate::heroic::mighty_forced(state, card) {
+        // R8513000: met terms asking no premium leave only the Mighty play.
+        vec![true]
     } else {
         vec![false, true]
     }
@@ -2985,7 +2988,12 @@ pub(crate) fn refuse_embiggen(
     card: &CardInstance,
     embiggen: Option<bool>,
 ) -> Result<(), EngineError> {
-    if embiggen != Some(true) || legal_embiggen_choices(state, card).contains(&true) {
+    let choices = legal_embiggen_choices(state, card);
+    if embiggen != Some(true) && choices == [true] {
+        // R8513000: an omitted choice is the normal play, refused too.
+        return refuse(format!("{} is played Mighty now", name_of(state, &card.def_id)));
+    }
+    if embiggen != Some(true) || choices.contains(&true) {
         return Ok(());
     }
     if has_embiggen_price(state, card) {
