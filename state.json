@@ -49022,7 +49022,8 @@
     "8654": {
       "owner": "muse-3",
       "owner_since": "2026-12-21T12:18:00Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "8af3bafc6a14f9f3",
@@ -75458,13 +75459,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T18:08:41Z",
-        "number": 6241,
-        "title": "Patch: the daily scene and Alt art component specs read each set's pass and counts from the module the per-pull-request art tests hold, as set-scenes now does",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T18:07:11Z",
         "number": 6239,
         "title": "Patch: the ladder bots are calibrated again now that the AI deals itself Stinkyscape++",
@@ -76854,6 +76848,13 @@
         "at": "2026-12-21T12:18:07Z",
         "number": 8653,
         "title": "Patch: the fuzz holds I14 branch results to Mighty shut-listing, as played states are held",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-21T12:18:16Z",
+        "number": 8654,
+        "title": "Patch: one engine roll_minion helper deals every random Minion",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
