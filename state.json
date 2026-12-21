@@ -47170,7 +47170,7 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "8616": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "ci_early": true,
       "ci_fixes": 1,
@@ -47198,7 +47198,7 @@
       "interruptions": 0,
       "issue": 8601,
       "kind": "revise",
-      "live": "reviewing",
+      "live": "fixing-ci",
       "merge_owner": "claude-1",
       "pending_request": false,
       "provider": "claude-1",
@@ -47206,10 +47206,10 @@
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "50764154396",
+      "run_id": "pending:19b7cd06-1797844226",
       "runs_on": "ubuntu-latest",
       "source": "ci",
-      "started_at": "2026-12-21T08:52:37Z",
+      "started_at": "2026-12-21T09:10:59Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -47415,9 +47415,9 @@
   },
   "labels_synced": "8af3bafc6a14f9f3",
   "last_run": {
-    "at": "2026-12-21T09:06:20Z",
+    "at": "2026-12-21T09:10:59Z",
     "url": "",
-    "what": "build #8618 on claude-6"
+    "what": "revise #8616 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-21T08:50:44Z",
