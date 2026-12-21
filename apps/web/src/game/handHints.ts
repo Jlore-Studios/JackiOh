@@ -38,7 +38,7 @@ export type HandHint = {
  * so a player can see which cards in a big hand are Tradable without pointing at each one.
  * Reads `card.tradable` from the engine (§10.8), which includes aura-lent Tradable cards; the
  * client works out no aura itself (CLAUDE.md rule 7). Only an explicit `left === 0` dims it, so a
- * view that simply carries no trade state never dims the pip. The Trade bar stays the way to Trade.
+ * view that simply carries no trade state never dims the pip. With drag to play on a Tradable card is dragged onto the Deck; with it off the Trade bar is the way to Trade.
  */
 const TRADABLE: HandHint = {
   id: "tradable",

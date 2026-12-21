@@ -70,6 +70,8 @@ const CARD_KEYS = {
   params: "data",
   dealsDamage: "data",
   usesPlague: "data",
+  // R8393001: which numbers a Spell in hand shows raised by Spell Damage.
+  spellDamage: "data",
   resource: "printed",
   loc: "data",
   radiantFallback: "printed",
@@ -111,6 +113,7 @@ export const FIELD_LABEL = {
   radiantFallback: "Radiant form",
   dealsDamage: "Deals damage",
   usesPlague: "Uses its Plague Counters",
+  spellDamage: "Numbers Spell Damage raises",
   snapshotOf: "Copy of",
   resource: "Resource prices",
   ingredients: "Ingredients",
@@ -276,6 +279,7 @@ function fieldChanges(before: CardDef, after: CardDef, names: DiffNames): FieldC
   );
   value("dealsDamage", before.dealsDamage === true ? "yes" : "no", after.dealsDamage === true ? "yes" : "no");
   value("usesPlague", before.usesPlague === true ? "yes" : "no", after.usesPlague === true ? "yes" : "no");
+  value("spellDamage", listText(before.spellDamage ?? []), listText(after.spellDamage ?? []));
   value("snapshotOf", copiedText(before, names.before), copiedText(after, names.after));
   value("resource", resourceText(before.resource), resourceText(after.resource));
   value("ingredients", dataText(before.ingredients), dataText(after.ingredients));

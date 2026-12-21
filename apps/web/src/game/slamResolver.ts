@@ -8,7 +8,7 @@
 
 import type { PlayerView, UnitView } from "@jackioh/shared";
 
-import type { EntranceResolver, LandingEvent, SlamResolver } from "./animations.ts";
+import { HIDDEN_ID, type EntranceResolver, type LandedResolver, type LandingEvent, type SlamResolver } from "./animations.ts";
 import type { CardLookup } from "./catalog.ts";
 import { printedTributes, slamStatsOf, slamTier, type SlamTier } from "./unitSlam.ts";
 
@@ -30,6 +30,46 @@ export function slamTierFor(event: LandingEvent, view: PlayerView, lookup: CardL
 /** The queue's resolver, reading the newest view and the catalog each time it is asked. */
 export function createSlamResolver(view: () => PlayerView, lookup: () => CardLookup | null): SlamResolver {
   return (event) => slamTierFor(event, view(), lookup());
+}
+
+/**
+ * Issue #8515: the stand-in Unit for a landing the queue animates while the board still shows the
+ * pre-batch view. The Unit from the newest view when it survived there, else one built from the
+ * catalog's printed face (CLAUDE.md rule 7: only what `view_for` and the events already show; an
+ * opponent's hidden summon stays behind R97's sentinel because `landingOf` never names it and this
+ * returns null for `HIDDEN_ID`).
+ */
+export function landedUnitOf(view: PlayerView, lookup: CardLookup | null, event: LandingEvent): UnitView | null {
+  if (event.defId === HIDDEN_ID) return null;
+  const found = unitIn(view, event.instanceId);
+  if (found !== null) return found;
+  const info = lookup?.(event.defId, false);
+  if (info === undefined) return null;
+  const attack = info.attack ?? 0;
+  const health = info.health ?? 0;
+  const cost = typeof info.def?.cost === "number" ? info.def.cost : 0;
+  return {
+    instanceId: event.instanceId,
+    defId: event.defId,
+    radiant: false,
+    cost,
+    owner: event.player,
+    controller: event.player,
+    attack,
+    maxHealth: health,
+    health,
+    keywords: [],
+    armor: 0,
+    position: "ATK",
+    counters: {},
+    buried: 0,
+    canAct: true,
+  };
+}
+
+/** Issue #8515: the queue's stand-in resolver, reading the newest view and the catalog at each enqueue. */
+export function createLandedResolver(view: () => PlayerView, lookup: () => CardLookup | null): LandedResolver {
+  return (event) => landedUnitOf(view(), lookup(), event);
 }
 
 /**

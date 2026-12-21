@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #178 Manor Attendant (R5865100, R7758000, R7760011, R7782002; §6.3, R455, R458, R766).
+//! SPEC §8.16 VG #178 Manor Attendant (R5865100, R7758000, R7760011, R7782002, R8394000; §6.3, R455, R458, R766).
 //! Disciple of #177 Malene. Cry: with a Malene in its controller's graveyard, a price rule on the opponent's
 //! Units through their next turn (`add_cost_rule`, R458). Else Malene through `addWherever` (Radiant: Radiant)
 //! and the Death remembered on itself, which lowers each Malene its controller holds in hand or deck (where a
@@ -63,6 +63,8 @@ fn face(radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| cry(ctx, radiant))),
         death: Some(hook(move |ctx| death(ctx, radiant))),
+        // R8394000: the Death only on the Disciple branch.
+        death_when: Some(read_hook(|args| args.self_.memory.get(DEATH_KEY) == Some(&Value::Bool(true)))),
         ..Script::default()
     }
 }
@@ -142,8 +144,22 @@ mod tests {
         assert_eq!(cost_of(&s, P2, UNIT), 3, "only that turn");
     }
 
+    fn shows_death(s: &Scenario) -> Option<bool> {
+        view_for(s.state(), P2).opponent.units[0].as_ref().expect("the Attendant in lane 1").has_death
+    }
+
     mod base {
         use super::*;
+
+        #[test]
+        fn r8394000_its_view_marks_a_death_only_on_the_branch_that_gained_one() {
+            let mut gained = board(false, json!([]));
+            gained.play(ID, json!({}));
+            assert_eq!(shows_death(&gained), Some(true), "Malene was added with the Death");
+            let mut none = board(false, json!([MALENE]));
+            none.play(ID, json!({}));
+            assert_eq!(shows_death(&none), None, "the graveyard branch gains no Death");
+        }
 
         #[test]
         fn r7782002_adds_malene_and_its_death_lowers_her() {

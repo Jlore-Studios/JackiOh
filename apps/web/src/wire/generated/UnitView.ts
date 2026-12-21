@@ -102,6 +102,10 @@ wide?: true,
  */
 grants?: Array<string>, 
 /**
+ * R8394000: its text has a Death ability, printed or granted; never `false`.
+ */
+hasDeath?: true, 
+/**
  * §4.1, R849000: summoning sick with neither Rush nor Charge, on both seats; never `false`.
  */
 sick?: true, 

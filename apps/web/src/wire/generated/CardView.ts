@@ -121,6 +121,10 @@ preview?: Array<PreviewValue>,
  */
 modePreview?: Array<ModePreview>, 
 /**
+ * R8393000: absent at 0.
+ */
+spellDamage?: number, 
+/**
  * B2.7: the card's type now, only where it differs from its definition's.
  */
 type?: CardType, 

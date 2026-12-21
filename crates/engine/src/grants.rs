@@ -31,6 +31,21 @@ pub fn death_hook_of(state: &GameState, snapshot: &CardInstance) -> Option<Hook>
     with_grants(own, grants_on(snapshot, GrantOn::Death))
 }
 
+/// R8394000: whether the card's text has a Death ability, own (a `death_when` one only while it holds) or
+/// granted.
+pub fn has_death_ability(state: &GameState, card: &CardInstance) -> bool {
+    let script = crate::scripts::script_of(state, card);
+    let own = script.death.is_some()
+        && script.death_when.as_ref().is_none_or(|when| {
+            when(crate::script::HookArgs {
+                state,
+                self_: card,
+                radiant: card.radiant,
+            })
+        });
+    own || !grants_on(card, GrantOn::Death).is_empty()
+}
+
 /// R5237006: the grants a card holds that run `on` (absent is Death), in order.
 fn grants_on(card: &CardInstance, on: GrantOn) -> Vec<Grant> {
     card.grants

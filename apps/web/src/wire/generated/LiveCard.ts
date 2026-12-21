@@ -31,4 +31,8 @@ stamped?: { [key in string]: number }, attack?: number, health?: number, maxHeal
 /**
  * R7771000: a card's or a Unit's rank; a backrow card's view carries none.
  */
-rank?: number, params?: { [key in string]: number }, tuning?: Tuning, enchantments?: Array<Enchantment>, marks?: Array<CardMark>, quest?: QuestView, copies?: CopiedTextView, animated?: AnimatedView, berserk?: boolean, frozen?: boolean, slumber?: Slumber, frozenForever?: boolean, starship?: StarshipMemory, grants?: Array<string>, attackReason?: string, switchReason?: string, tallies?: Array<TallyView>, playReason?: string, heroic?: HeroicView, };
+rank?: number, params?: { [key in string]: number }, 
+/**
+ * R8393000: `CardView.spell_damage`.
+ */
+spellDamage?: number, tuning?: Tuning, enchantments?: Array<Enchantment>, marks?: Array<CardMark>, quest?: QuestView, copies?: CopiedTextView, animated?: AnimatedView, berserk?: boolean, frozen?: boolean, slumber?: Slumber, frozenForever?: boolean, starship?: StarshipMemory, grants?: Array<string>, attackReason?: string, switchReason?: string, tallies?: Array<TallyView>, playReason?: string, heroic?: HeroicView, };

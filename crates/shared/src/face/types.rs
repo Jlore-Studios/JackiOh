@@ -88,13 +88,16 @@ pub enum Span {
         children: Vec<Span>,
     },
     /// A number the view moved off its printed value (B3.4, R386): `way` is better or worse for the
-    /// controller, `printed` the printed value, `title` the words that say so.
+    /// controller, `printed` the printed value, `title` the words that say so; R8393000's `spellDamage`.
     Number {
         text: String,
         key: String,
         printed: i32,
         way: Way,
         title: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "ts", ts(optional))]
+        spell_damage: Option<i32>,
     },
     /// A name that points at another card (R279), printed face `radiant` or base.
     Card {
@@ -292,6 +295,10 @@ pub struct InPlay {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub stamped: Option<IndexMap<String, i32>>,
+    /// R8393000: `CardView.spell_damage`, kept out of `params`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub spell_damage: Option<i32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub brittle: Option<i32>,

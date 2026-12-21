@@ -838,6 +838,11 @@
       "apps/web/src/rank/",
       "apps/web/src/test/"
     ],
+    "board-marks.cy.tsx": [
+      "apps/web/src/cards/",
+      "apps/web/src/settings/",
+      "apps/web/src/test/"
+    ],
     "board-scroll-lock.cy.tsx": [
       "apps/web/src/game/",
       "apps/web/src/game/deckbuilder/",

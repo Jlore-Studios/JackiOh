@@ -11,6 +11,7 @@ const view = baseView();
 const shuffledIn = (player: "p1" | "p2", n: number): GameEvent => ({ type: "shuffledIn", player, instanceId: `s${String(n)}`, defId: "core-070", position: n });
 const traded: GameEvent = { type: "traded", player: "p1" };
 const drawn: GameEvent = { type: "drawn", player: "p1", instanceId: "cY", defId: "core-055" };
+const theirDraw: GameEvent = { type: "drawn", player: "p2", instanceId: "cZ", defId: "core-055" };
 const played: GameEvent[] = [
   { type: "cardPlayed", player: "p1", instanceId: "c1", defId: "core-002", costPaid: 1 },
   { type: "summoned", player: "p1", instanceId: "c1", defId: "core-002", row: "units", lane: 2 },
@@ -42,6 +43,25 @@ describe("#3347 the riffle", () => {
     const marked = entries.filter((entry) => entry.riffle !== undefined);
     expect(marked).toHaveLength(1);
     expect(marked[0]?.riffle?.sides).toEqual(["you", "opponent"]);
+  });
+
+  it("#3347 both seats shuffling, you first, riffle you first", () => {
+    const entries = riffled([shuffledIn("p1", 1), shuffledIn("p2", 2)]);
+    expect(entries.find((entry) => entry.riffle !== undefined)?.riffle?.sides).toEqual(["you", "opponent"]);
+  });
+
+  it("#3347 an opponent's Trade alone riffles the opponent's deck", () => {
+    const entries = riffled([{ type: "traded", player: "p2" }]);
+    expect(entries.find((entry) => entry.riffle !== undefined)?.riffle?.sides).toEqual(["opponent"]);
+  });
+
+  it("#3347 an entry mixing a shuffle with another seat's draw riffles only the shuffled deck", () => {
+    const planned = planEntries([shuffledIn("p1", 1)], view, false).map((entry) => ({
+      ...entry,
+      events: [...entry.events, theirDraw],
+    }));
+    const [entry] = riffleEntries(planned, FULL);
+    expect(entry?.riffle?.sides).toEqual(["you"]);
   });
 
   it("#3347 no shuffle, no riffle, and the entries come back as they were", () => {

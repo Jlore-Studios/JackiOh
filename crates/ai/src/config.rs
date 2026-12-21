@@ -1159,7 +1159,7 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ),
     (
         "vainglorious-097-2",
-        "unjudged: #7782's build-a-companion, a token with no sweep yet (sweep-2026-12-15.md)",
+        "token summoned onto the field only (VG #97 Deathstalker Dario's eternal hunt), never played from a hand (R7997005)",
     ),
     (
         "vainglorious-108",
@@ -2335,12 +2335,6 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
 ];
 
 /// #7155: a clear that removes nothing.
-/// R7758000: a Vainglorious complete-list card (#7758's foundation), held with a stub script its slice
-/// (docs/vainglorious-set.md VG5) replaces; no sweep has judged it, so it is waived until its slice or the AI's
-/// pass over the set lists it or gives the reason it is not listed.
-const VG_STUB_UNJUDGED: &str = "unjudged: a held Vainglorious stub (#7758), whose script and AI judgment its slice \
-     owes (docs/vainglorious-set.md VG5)";
-
 const CLEAR_NO_REMOVAL: &str =
     "it takes no Unit off the board and damages none, so no clear is read one step in";
 const CLEAR_TRACE_BECOMES: &str = "a Trace, never played as itself (R7767000): its random card of its rarity \
@@ -2353,6 +2347,11 @@ const CLEAR_UNLISTED: &str = "a clear R5858000 leaves unlisted: its keep is Dark
 /// R7991000: a token Spell only VG #191 Vain Crystal casts, never played from a hand.
 const CLEAR_CAST_BY_VG_191: &str = "a token Spell that only VG #191 Vain Crystal's Activate casts new (R7776004), \
      never a Play from a hand, which is all a clear listing marks: vg_minions.rs's scene casts it unlisted (R7991000)";
+
+/// R7997005: VG #193 Call to Chaos (Glorious Edition), whose "random" is its pick among ten effects.
+const CLEAR_VG_193: &str = "its \"random\" is one effect of ten (Radiant: three), none of which takes a Unit \
+     off the board itself: a damage it does is that of the random Vainglorious card or Call to Chaos one entry \
+     casts, so its line holds no clear a listing (R5858000) could keep for it (R7997005)";
 
 /// R5865662: a sure clear, scored as it lands.
 const VG_B_CLEAR: &str = "a sure clear, its board scored one step in: vainglorious_b.rs's scenes cast and hold it \
@@ -2500,7 +2499,7 @@ pub const CLEAR_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-176", CLEAR_UNLISTED),
     ("vainglorious-191-1", CLEAR_CAST_BY_VG_191),
     ("vainglorious-191-2", CLEAR_CAST_BY_VG_191),
-    ("vainglorious-193", VG_STUB_UNJUDGED),
+    ("vainglorious-193", CLEAR_VG_193),
     ("vainglorious-215-3", CLEAR_NO_REMOVAL),
 ];
 
@@ -5182,6 +5181,61 @@ mod tests {
         assert!(
             judged >= 5,
             "the Activates of VG #180, #183 and #191 and the clears of #191's two tokens are waived"
+        );
+    }
+
+    /// R7997005: VG-T's ten cards and two tokens (#7997) leave no waiver "unjudged" in any table, and
+    /// #193's clear waiver and #97.2's Activate waiver say what each does instead.
+    #[test]
+    fn r7997005_no_vg_t_waiver_reads_unjudged() {
+        const VG_T: [&str; 12] = [
+            "vainglorious-091",
+            "vainglorious-097",
+            "vainglorious-097-1",
+            "vainglorious-097-2",
+            "vainglorious-106",
+            "vainglorious-107",
+            "vainglorious-123",
+            "vainglorious-124",
+            "vainglorious-177",
+            "vainglorious-178",
+            "vainglorious-179",
+            "vainglorious-193",
+        ];
+        let tables: [(&str, &[(&str, &str)]); 13] = [
+            ("TURN_SCORER_WAIVED", TURN_SCORER_WAIVED),
+            ("ACTIVATION_LINE_WAIVED", ACTIVATION_LINE_WAIVED),
+            ("LAUNCH_DEATH_WAIVED", LAUNCH_DEATH_WAIVED),
+            ("PLAGUE_BOMB_WAIVED", PLAGUE_BOMB_WAIVED),
+            ("DISCOUNT_WAIVED", DISCOUNT_WAIVED),
+            ("CLEAR_WAIVED", CLEAR_WAIVED),
+            ("EXPENSIVE_WAIVED", EXPENSIVE_WAIVED),
+            ("ATTACK_TRAP_WAIVED", ATTACK_TRAP_WAIVED),
+            ("LAST_RESORT_WAIVED", LAST_RESORT_WAIVED),
+            ("LAST_RESORT_REFILLED_WAIVED", LAST_RESORT_REFILLED_WAIVED),
+            ("HELD_WHILE_DOOMED_WAIVED", HELD_WHILE_DOOMED_WAIVED),
+            ("HELD_UNSUPPORTED_WAIVED", HELD_UNSUPPORTED_WAIVED),
+            ("TRADED_UNFREED_WAIVED", TRADED_UNFREED_WAIVED),
+        ];
+        for (name, table) in tables {
+            for (id, reason) in table.iter().filter(|(id, _)| VG_T.contains(id)) {
+                assert!(
+                    !reason.starts_with("unjudged"),
+                    "{name} still leaves {id} unjudged: {reason}"
+                );
+            }
+        }
+        fn reason(table: &'static [(&'static str, &'static str)], id: &str) -> Option<&'static str> {
+            table
+                .iter()
+                .find(|(waived, _)| *waived == id)
+                .map(|(_, reason)| *reason)
+        }
+        assert_eq!(reason(CLEAR_WAIVED, "vainglorious-193"), Some(CLEAR_VG_193));
+        assert!(
+            reason(ACTIVATION_LINE_WAIVED, "vainglorious-097-2")
+                .is_some_and(|reason| reason.starts_with("token summoned onto the field only")),
+            "build-a-companion is waived as the token the eternal hunt summons"
         );
     }
 

@@ -29,7 +29,11 @@ handKeywords?: Array<Keyword>, vanilla?: boolean, power?: RolledPower, label?: s
  * R5865303: the numbers the card was made with (`CardView.stamped`); a card that prints them words them
  * (`stamped.rs`).
  */
-stamped?: { [key in string]: number }, brittle?: number, 
+stamped?: { [key in string]: number }, 
+/**
+ * R8393000: `CardView.spell_damage`, kept out of `params`.
+ */
+spellDamage?: number, brittle?: number, 
 /**
  * #2437: the card lies in a hand, the one zone its Temporary counts in (R637).
  */

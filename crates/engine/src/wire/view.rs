@@ -163,6 +163,10 @@ pub struct CardView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub mode_preview: Option<Vec<ModePreview>>,
+    /// R8393000: absent at 0.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub spell_damage: Option<i32>,
     // ---- B2.7, B3, B5 ----
     /// B2.7: the card's type now, only where it differs from its definition's.
     #[serde(rename = "type", default, skip_serializing_if = "Option::is_none")]
@@ -710,6 +714,10 @@ pub struct UnitView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub grants: Option<Vec<String>>,
+    /// R8394000: its text has a Death ability, printed or granted; never `false`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
+    pub has_death: Option<bool>,
     /// §4.1, R849000: summoning sick with neither Rush nor Charge, on both seats; never `false`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]

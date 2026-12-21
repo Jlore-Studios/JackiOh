@@ -108,6 +108,10 @@ pub struct LiveCard {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub params: Option<IndexMap<String, i32>>,
+    /// R8393000: `CardView.spell_damage`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub spell_damage: Option<i32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub tuning: Option<Tuning>,
@@ -187,6 +191,7 @@ impl From<&CardView> for LiveCard {
             element: card.element,
             rank: card.rank,
             params: card.params.clone(),
+            spell_damage: card.spell_damage,
             tuning: card.tuning.clone(),
             enchantments: card.enchantments.clone(),
             marks: card.marks.clone(),
@@ -346,6 +351,7 @@ pub fn live_source(
     in_play.params = card.params.clone();
     // R5865303: the numbers it was made with word a card that prints them (`stamped.rs`).
     in_play.stamped = card.stamped.clone();
+    in_play.spell_damage = card.spell_damage.filter(|raise| *raise != 0);
     in_play.tuning = card.tuning.clone();
     // B3.3, R385: the Brittle count; B5 E39: the enchantments.
     in_play.brittle = card.brittle;

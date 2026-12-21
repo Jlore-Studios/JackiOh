@@ -43,7 +43,8 @@ use super::stamped::stamped_def;
 use super::state::{BadgeFacts, state_badges};
 use super::text::{Text, copied_text};
 use super::tuning::{
-    LiveNumbers, MINUS, as_host, face_tuning, filled_text, filled_text_of, with_part_numbers,
+    LiveNumbers, MINUS, as_host, face_tuning, filled_face_text, filled_text, filled_text_of,
+    with_part_numbers,
 };
 use super::types::{
     CostTone, DefMap, EquippedFace, FaceCost, FaceCredits, FaceModel, FaceSource, FaceStats, GlossaryEntry,
@@ -215,9 +216,11 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
     let in_play = source.in_play.as_ref();
     let vanilla = in_play.is_some_and(|play| play.vanilla == Some(true));
     let printed_text = text_of(def.as_ref(), radiant, None);
-    let own_text = match in_play.and_then(|play| play.params.as_ref()) {
-        None => printed_text.clone(),
-        Some(params) => text_of(def.as_ref(), radiant, Some(params)),
+    // R8393000: added to the marked numbers.
+    let spell_damage = in_play.and_then(|play| play.spell_damage);
+    let own_text = match (in_play.and_then(|play| play.params.as_ref()), spell_damage) {
+        (None, None) => printed_text.clone(),
+        (params, _) => raised_text_of(def.as_ref(), radiant, params, spell_damage),
     };
     // B5 E14, R511: a copier's words are the copied Spell's text (Chinese on a Chinese copier, R1301).
     let copies = in_play.and_then(|play| play.copies.as_ref()).map(|copies| {
@@ -241,7 +244,12 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
             copied_text(
                 &own_text,
                 &sentence,
-                &text_of(Some(&copies.def), copies.radiant, copies.params.as_ref()),
+                &raised_text_of(
+                    Some(&copies.def),
+                    copies.radiant,
+                    copies.params.as_ref(),
+                    spell_damage,
+                ),
             )
         }
     };
@@ -507,10 +515,11 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
         // R3941001: the written words, filled as the whole text is: numbers the view's (R386), a Radiant
         // face's marks what its base face's written words lack (R277).
         Some(ShortForm::Written { .. }) => def.as_ref().map(|def| {
-            text_of(
+            raised_text_of(
                 Some(&written_def(def, &source.def_id, chinese)),
                 radiant,
                 in_play.and_then(|play| play.params.as_ref()),
+                spell_damage,
             )
         }),
         _ => form.and_then(|form| cut_text(&text.full, form)).map(|cut| Text {
@@ -969,8 +978,18 @@ fn long_def(def: &CardDef, def_id: &str, chinese: bool) -> Option<CardDef> {
 /// A face's text with its `{key}` numbers filled in (B3.4 rule 5): printed values, or `values` in play. A
 /// Radiant face marks what the base text lacks (R277); a fused one's lines, its ingredients' (`diff.rs`).
 fn text_of(def: Option<&CardDef>, radiant: bool, values: Option<&IndexMap<String, i32>>) -> Text {
+    raised_text_of(def, radiant, values, None)
+}
+
+/// R8393000: `text_of` with Spell Damage on the marked numbers.
+fn raised_text_of(
+    def: Option<&CardDef>,
+    radiant: bool,
+    values: Option<&IndexMap<String, i32>>,
+    spell_damage: Option<i32>,
+) -> Text {
     let Some(def) = def else { return Text::default() };
-    let (full, tuned) = filled_text(def, radiant, values);
+    let (full, tuned) = filled_face_text(def, radiant, values, spell_damage);
     let full: Vec<char> = full.chars().collect();
     if !radiant {
         return Text {
