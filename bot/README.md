@@ -393,19 +393,17 @@ colours and descriptions. Squishy uses `squishy:*` for `bot:*`.
 | `bot:planning`, `bot:splitting`, `bot:building`, `bot:revising`, `bot:fixing-ci`, `bot:resolving`, `bot:reviewing` | the live labels, one while a run holds the thread: plan, split, build, revision, CI or merge-queue fix (`source` `ci`), merge-conflict fix on the owning lane (`source` `conflict`, [below](#ownership-and-the-hold)), review (an [after-merge spot-check](#the-after-merge-spot-check)'s too). The claim sets it (`config.LiveRun`, record `live`); deliver removes it. `bot:reviewing` goes on when a build hands its lane to its [own review run](#the-own-review-run), reserved `own_review_reserve_minutes` (30); if that run cannot start, `bot:waiting` or `bot:cross-review`. The retired `bot:working` still counts as held (`config.HeldLabels`, `config.IsLive`) |
 | `bot:waiting` | beside `bot:build`, `bot:revise` or `bot:reviewing`: held for an owner only its 5-hour session stops, who can start within `hold_minutes` (120). Its comment says for whom, until when, why, and `/harness handoff …`; off when the owner can start, the hold ends, or the item leaves the queue ([Ownership and the hold](#ownership-and-the-hold)) |
 | `bot:waiting-turn` | an approved draft whose final check conflicts with an overlapping pull request approved earlier ([The own review run](#the-own-review-run)); auto-merge off, no lane held. When that merges, or after `hold_minutes` (120), the same subscription and model revise it (`bot:resolving`). Any other state removes it |
-| `bot:merging` | auto-merge on, in CI or the merge queue; off when auto-merge goes off, on merge or close, or by the sweep. Never on `ready for merge` |
+| `bot:merging` | auto-merge on, in CI or the merge queue; off when auto-merge goes off, on merge or close, or by the sweep |
 | `bot:blocked` | needs a person: a question (with `needs decision`, [A question and its answer](#a-question-and-its-answer)), findings the reviewer kept, or repeated failures. Never for a question the decision judge answered (`decision_judge`) |
 | `bot:stuck` | beside `bot:blocked`: a hard build or revision used every round (`max_review_cycles`, 10) unapproved; its comment explains round by round (`go/internal/failures/`). Read it before a retry; an approval removes it |
 | `bot:pr-open` | the issue has an open bot pull request |
 | `bot:pr` | a pull request the bot opened |
 | `bot:suggestion` | a proposed improvement at its class's priority ([One night](#one-night-step-by-step), step 1). The judge decides it on opening: approved goes ahead at `priority:low` (`wait_hours` 0) without this label; rejected closes as not planned. With `suggestions.auto_approve.votes` on, people vote ([Suggestions that approve themselves](#suggestions-that-approve-themselves)) |
 | `origin: suggestion` | a suggestion the judge approved (#8575): it goes on as the judge approves it (as it opens, or when a later survey judges it again) and stays once `bot:suggestion` comes off, and the pull request built from it carries it from the issue (`deliver.Carried`). A rejected one never gets it |
-| `ready for merge` | approved, but auto-merge could not turn on (a review-only path, a data-losing migration such as an `UPDATE` with no `WHERE`, an access change, an edit `main` has, a new package in a lock, branch protection, GitHub refusing, or `auto_merge` off; the comment names which); the operator is @-mentioned. Off when it requeues; triage never adds it |
 | `tracking` | a tracker or status issue: the bot comments, never queues, plans, builds or splits it ([above](#priority-and-human)) |
 | `difficulty:medium`, `difficulty:hard` | the weakest tier that may plan, build and approve it. Set by a person or the planner ([how hard it is](#how-hard-it-is)); three own failures raise it ([below](#rating-strikes-and-the-step-up)). None, or a stale `easy`, is medium; the hardest of several counts |
 | `priority:high`, `priority:medium`, `priority:low` | the pickup order: high, medium, none, low ([above](#priority-and-human)) |
 | `human` | people do it; the bot never queues, plans, builds or labels it. Putting it on hands the issue to both people ([Triage](#triage)) |
-| `person merges` | a person merges the pull request: it carries the label, and approval adds `ready for merge` instead of auto-merge |
 | `human required` | the bot's hand-over when only a person can act (`bot/`, `.github/`, a secret, a dashboard, an account): its labels off, itself unassigned, both people assigned, work archived (pull request a draft, auto-merge off, records but `archived` forgotten), one summary saying why, where and what to do. Then like `human`; never beside `needs decision` ([above](#priority-and-human)) |
 | `needs decision` | beside `bot:blocked`, both bots: a comment numbering options with trade-offs, a suggestion and how to answer; assigns `decision_assignees`. A trusted reply (no command) requeues it on the asking lane as the decision. Off, with its assignees, on that, after `decision_wait_hours` (24) when the bot takes its suggestion, on a command, or on close. Never with `human required`; listed atop the status issue. With `decision_judge` on, only on a question the judge left to a person or could not answer ([A question and its answer](#a-question-and-its-answer)) |
 
@@ -789,7 +787,7 @@ free: plan, run 1 and run 2 are one lane and one model, each a fresh session
 files were built side by side and then met in the final check below: one waited its turn and paid
 for a conflict revision. So when a planned item is about to be given to a builder, the paths of
 its plan's **Files to touch** table (`issueplan.FilesToTouch`) are compared with the files each
-open bot pull request into `main` changes (`pulls/<n>/files`; not one a person merges or one
+open bot pull request into `main` changes (`pulls/<n>/files`; not one
 handed to a person) and with the tables of the items being built now. Sharing a path with one of
 them (the same file, or a file under a directory the other names), it is **not built yet**
 (`plan.WaitBehind`): its record's `file_wait` holds what it waits behind, the shared paths and
@@ -1106,9 +1104,8 @@ Work stays with its owner unless a person hands it off (#2748;
 - **The lane owns its pull request until it merges** (#2948): a `main` conflict on a cleared bot
   pull request goes to its `merge_owner` first (`events.fixCI`, `plan.Own`), held or handed off by
   the same rules, carrying `bot:resolving`; so does one waiting its turn, on the approving model.
-- **Waiting on a person** gives that up: once a pull request a person merges (`ready for merge`,
-  `person merges`, paths a person reviews) is cleared with CI green, the sweep drops its
-  `merge_owner` (`merge_owner_gave_up` records whose and which head), and nothing waits behind it.
+- **No person merges a bot pull request** (#8695), so none gives its lane up to wait for one. A record
+  from before then may still hold `merge_owner_gave_up`, which `queue.MergeOwner` reads.
 - **A plan's build is its planner's**: the plan keeps its lane for the build (`build_next`); a
   5-hour cap within `hold_minutes` holds it (`queue.BuildReserved`, no lane kept); anything else
   hands it off and drops the reservation (`plan.Release`, or the taker's claim).
@@ -1564,14 +1561,25 @@ loop is gone everything works as below (rule 13). Plans are pruned after a week
   approve. Opus on another subscription [spot-checks](#the-after-merge-spot-check) every 5th merged
   medium or hard change. Then every CI check must pass before auto-merge merges. Deliver turns
   auto-merge on only after finding every `required_checks` check in `main`'s protection; without
-  protection it leaves the pull request for a person.
-- **Some changes always wait for a person.** A change touching a review-only path (`review_paths`)
-  keeps auto-merge off; once the reviews approve it is labelled `ready for merge` and the bot
-  @-mentions you, naming why. The paths: `rust-toolchain.toml`, `rustfmt.toml`, the crates'
+  protection, or with `auto_merge` off, it hands the item over (`human required`): a setting only a
+  person can change. When GitHub refuses auto-merge (or the protection cannot be read), it records
+  `merge_retry` and the sweep tries again (`merge_retries`, `queue.RetryMerge`), up to
+  `queue.MergeRetries` (3) times at that commit, then hands it over.
+- **No person merges a bot pull request** (#8695): `ready for merge` and `person merges` are retired
+  (`config.RetiredMergeLabels`; the sweep deletes them). Two automatic checks stand in for one:
+  - **A change that loosens a check that judges it goes back for a revision** (`mergegate.Loosens`,
+    `deliver.sendBack`, `source: loosened`): a ban gone from a `clippy.toml`, an ESLint rule turned
+    off or down, more `eslint-suppressions.json` entries, a strict TypeScript option turned off. The
+    revision is told to put the check back and fix the code instead (CLAUDE.md rules 12 and 15).
+  - **A risky change waits for a strong model's final audit** (`deliver.auditFirst`): one touching a
+    review path (`review_paths`), or held by a merge gate below, merges itself only once Opus approved
+    its head, on another subscription when one is set up (`review_floor` strong, `plan.ReviewSeat`);
+    the builder's own lane's Opus counts only when no other subscription can give a strong review.
+    The review paths: `rust-toolchain.toml`, `rustfmt.toml`, the crates'
   `clippy.toml`, `.cargo/`, the vitest, vite, eslint, TypeScript and Cypress configs,
   `wrangler.jsonc`, `apps/edge/`, `apps/web/public/_headers`, `.npmrc`, `.nvmrc`,
   `pnpm-workspace.yaml`, `scripts/promote-production.sh` and `scripts/promote-staging.sh`.
-- **Some merge themselves only on a condition** (#2986; `deliver/mergegate.go`,
+- **Some wait for that audit only on a condition** (#2986; `deliver/mergegate.go`,
   `internal/mergegate`). A database migration (`migration_paths`) merges itself unless it loses data
   (outside SQL comments, function bodies included: a drop of a table, schema or column, `TRUNCATE`,
   `DELETE FROM`, an `UPDATE … SET` with no `WHERE` of its own, `UPDATE … FROM` included, a
@@ -1582,7 +1590,7 @@ loop is gone everything works as below (rule 13). Plans are pruned after a week
   or lock (`Cargo.toml`, `package.json`, `lock_files`: `Cargo.lock`, `pnpm-lock.yaml`) merges itself
   unless a lock gains a package name `main`'s lacks, or a changed `Cargo.toml` names a package its
   `Cargo.lock` does not hold; a version change merges itself. Each comment names the statement or
-  package that sends it to a person. `build.rs`, the server's `Dockerfile` and the rest of
+  package that sends it to a strong audit. `build.rs`, the server's `Dockerfile` and the rest of
   `scripts/` merge themselves, `scripts/ci-scope.sh` too: ci.yml runs the base's copy and only reads
   the pull request's `LINES=`, so a pull request cannot shrink its own CI.
 - **It cannot change its own rules.** `.github/`, `.harness/`, `bot/`, `.claude/`, `.mcp.json`,
@@ -1928,8 +1936,8 @@ Squishy's words by its marker (`marker` in `.harness/config.json`'s `others`,
 Squishy reads everything from `@jgoetzmann-bot` as the night bot's.
 
 **The weekly hygiene run.** Tuesdays at 22:07 UTC, `.github/workflows/hygiene.yml` (#839, #888)
-opens, each unless its last is still open, two issues that hand cleanup to a bot (`difficulty:hard`,
-`person merges`): `Architecture: weekly hygiene, dead files and archives, <date>` (`bot:build`, #3676)
+opens, each unless its last is still open, two issues that hand cleanup to a bot (`difficulty:hard`;
+each pull request merges itself once approved, #8695): `Architecture: weekly hygiene, dead files and archives, <date>` (`bot:build`, #3676)
 and `…, agent instructions, <date>` (`squishy:build`). The second carries a digest of Anthropic's
 guidance the workflow's model reads (on `CLAUDE_CODE_OAUTH_TOKEN`), and leaves the skills to a third
 issue. Neither bot may change `.claude/`, the skills included: Claude Code's own guard on `.claude/`
@@ -1961,7 +1969,7 @@ variable `HYGIENE_REPORT_ISSUE` is `true`: which of the two is the owners' pick.
 
 **The code audit.** Every three days at 22:17 UTC, `.github/workflows/code-audit.yml` (#2142) opens
 `Patch: audit the codebase for dead code, duplicates and zombie routes, <date>` (`bot:build`,
-`difficulty:hard`, `person merges`) unless the last is open, from `.github/hygiene/code.md`.
+`difficulty:hard`) unless the last is open, from `.github/hygiene/code.md`.
 
 **Status.** Squishy has a section in **Night bot status**: each tick `bot-status` runs it in its
 own process (`harness dashboard --companions`) to sweep and draw its lanes as boxes, its queue, trees and last runs,
