@@ -44641,6 +44641,18 @@
     "8544": {
       "action": "review",
       "asks": [],
+      "cleared": {
+        "approver": {
+          "family": "claude",
+          "model": "sonnet",
+          "provider": "claude-1",
+          "tier": "medium"
+        },
+        "at": "2026-12-21T01:53:17Z",
+        "built_by": "muse-2",
+        "by": "`muse` (medium), `claude` (medium)",
+        "sha": "b6bbd2b33458d4363baaa32f9b13fd86fe7dc208"
+      },
       "cross_rounds": 0,
       "died": 0,
       "difficulty": "medium",
@@ -44651,6 +44663,7 @@
       "issue": 8494,
       "kind": "review",
       "live": "reviewing",
+      "merge_owner": "claude-1",
       "pending_request": false,
       "provider": "claude-1",
       "queued_at": "2026-12-21T01:27:40Z",
