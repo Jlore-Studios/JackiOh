@@ -126,6 +126,7 @@ pub mod skill;
 pub mod slash;
 pub mod slumber;
 pub mod spice_sales;
+pub mod standing_traps;
 pub mod starship;
 pub mod starship_equip;
 pub mod static_attack_flags;
