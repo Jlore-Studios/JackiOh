@@ -45206,6 +45206,8 @@
     "8563": {
       "action": "review",
       "asks": [],
+      "ci_fixed_head": "a7d75acada7af2f081bdac78874ecf1dd3168a82",
+      "ci_fixes": 1,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-21T02:42:05Z",
