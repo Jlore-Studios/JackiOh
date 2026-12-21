@@ -3115,7 +3115,8 @@ pub struct AiMulliganCurve {
 }
 
 /// #993: the curve the AI's mulligan keeps its cheap cards to (`mulligan_keep_curved`). The greedy
-/// baseline's mulligan never reads it.
+/// baseline's mulligan never reads it. Held cards go back (R8583000); #8583's deal screen (`--save`,
+/// vs 156ab1b22): in progress, unread.
 pub const AI_MULLIGAN_CURVE: AiMulliganCurve = AiMulliganCurve {
     on: true,
     first_turn_max_cost: 1,
