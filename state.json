@@ -47525,6 +47525,8 @@
       "suggestion": true
     },
     "8629": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-21T08:34:00Z",
@@ -47538,8 +47540,11 @@
         "trail": "- said: Now the edits. First the helper and its three callers in `revealed_hand.rs`.\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-8611/crates/engine/src/revealed_hand.rs\", \"old_string\": \" if ids.is_empty() {\\n return;\\n }\\n let mut held = state.players[holde\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-8611/crates/engine/src/revealed_hand.rs\", \"old_string\": \" let holder = opponent_of(viewer);\\n let mut held = state.players[holde\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-8611/crates/engine/src/revealed_hand.rs\", \"old_string\": \"pub fn remark(state: &mut GameState, holder: PlayerId, instance_id: &st\u2026\n- said: Now the fourth copy, in `pareto.rs`.\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-8611/crates/engine/src/subsystems/pareto.rs\", \"old_string\": \" if ids.is_empty() {\\n return;\\n }\\n let mut held = state.players[p\u2026\n- Bash: {\"command\": \"grep -n \\\"fn state_mut\\\\|fn board\\\\b\\\" crates/engine/src/testkit/*.rs | head; sed -n 84,170p crates/engine/tests/rules/seen_hand.rs\", \"description\": \"Look up the scenario helpers for the\u2026\n- Bash: {\"command\": \"grep -n \\\"impl Drop\\\" crates/engine/src/testkit/*.rs | head; tail -30 crates/engine/tests/rules/seen_hand.rs\", \"description\": \"Check for a drop guard and see the file's tail\"}\n- Bash: {\"command\": \"grep -n -A10 \\\"pub fn asked_off_turn\\\" crates/engine/src/prompts.rs; grep -n \\\"pub use\\\\|revealed_hand\\\" crates/engine/src/testkit/mod.rs | head\", \"description\": \"Check the off-turn guar\u2026\n- said: Writing the test (active is P1, so `mark_seen` with viewer P1 passes its guards).\n- Bash: {\"command\": \"cat >> crates/engine/tests/rules/seen_hand.rs <<'EOF'\\n\\n/// R7599000: every mark writer stores each id once, the marked first and the new after them in order, keeps an\\n/// unmarked sid\u2026\n- Bash: {\"command\": \"printf '## State\\\\nBuilt: note_seen helper in revealed_hand.rs; reveal_hand_now, mark_seen, remark and pareto::reveal_scouted route through it; new test r7599000_the_mark_writers_store_e\u2026\n- said: The new test and the 11 existing R7599000 tests pass. Next: the whole engine suite, the card tests that pin the marks, clippy, and the tool checks.\n- Bash: {\"command\": \"timeout 2400 cargo test -p jackioh-engine --features testkit 2>&1 | grep -E \\\"test result|FAILED|panicked|^error\\\" | tail -20\", \"description\": \"Run the whole engine test suite\", \"timeout\u2026\n- Bash: {\"command\": \"for f in c114_scout_trap c115_scout_mine c031_vg_flare c011_mind_melt; do timeout 1500 cargo test -p jackioh-cards $f 2>&1 | grep -E \\\"test result: ok. [1-9]|FAILED|panicked|^error\\\"; do\u2026\n- Bash: {\"command\": \"cargo fmt --check && echo FMT_OK; timeout 1500 cargo clippy -p jackioh-engine --all-targets --features testkit -- -D warnings 2>&1 | tail -3; timeout 900 cargo jackioh comments check 2>&\u2026\n- said: fmt, clippy (with testkit), comments check and spec check all pass. Next: clippy without the feature, as the harness runs it, then classify.\n- Bash: {\"command\": \"timeout 1500 cargo clippy -p jackioh-engine --all-targets -- -D warnings 2>&1 | tail -2; git rev-parse --verify -q origin/main >/dev/null && echo has_origin_main; timeout 1500 cargo jack\u2026\n- said: `classify` reports `Internal`, so no card plays differently. Running the 200-seed fuzz gate too, because the stored mark order feeds the replay hash.\n- Bash: {\"command\": \"echo \\\"- tests/clippy/fmt/comments/spec/classify green; running fuzz 200\\\" >> .bot-notes.md; timeout 1700 cargo jackioh fuzz --seeds 200 2>&1 | grep -v \\\"^seeds\\\\|heartbeat\\\\|in flight\\\"\u2026\n- Bash: {\"command\": \"timeout 1700 cargo jackioh fuzz --seeds 200 > /tmp/fuzz.log 2>&1; echo exit=$?; grep -nE \\\"failed|FAIL|^changed cards:\\\" /tmp/fuzz.log | grep -v \\\" 0 failed\\\" | head\", \"description\": \"Re\u2026\n- Bash: {\"command\": \"git status --porcelain; head -c 1200 .bot-notes.md\", \"description\": \"Confirm the delivered files and the notes\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ns=s.replace(\\\"Next: run tests, clippy, comments/spec check.\\\",\\\"Done: engine suite, card tests (c114/c115/c031/c011), fmt, clippy \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one helper adds revealed-hand marks, for the three places that do\"} --> ## What changed All the code that adds revealed-hand marks now goes through one helper. Nothing a player sees changes. - **`crates/engine/src/revealed_hand.rs`:** adds `pub(crate) f\u2026"
       },
       "issue": 8611,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-21T09:55:44Z",
         "from_run": "50761241002",
         "gates": [
           {
@@ -47672,7 +47677,11 @@
         "source": "build",
         "until": "2026-12-21T10:24:34Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-21T09:54:34Z",
+      "run_id": "pending:1dc43c40-1797846914",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17424999053,
@@ -47690,6 +47699,9 @@
         "provider": "claude-1",
         "run": "50761241002"
       },
+      "started_at": "2026-12-21T09:55:44Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -47703,9 +47715,9 @@
   },
   "labels_synced": "8af3bafc6a14f9f3",
   "last_run": {
-    "at": "2026-12-21T09:52:51Z",
+    "at": "2026-12-21T09:55:44Z",
     "url": "",
-    "what": "review #8567 on claude-8"
+    "what": "review #8629 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-21T09:49:08Z",
