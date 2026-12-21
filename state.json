@@ -75401,6 +75401,10 @@
       "8653": {
         "at": "2026-12-21T12:17:57Z",
         "why": "Confirmed branch_listing_findings at invariants.rs:4009 holds hole/void/lying only while hidden at line 7451 holds Mighty listing, and mighty_listing_findings at line 5492 reads only hand memory so it is branch-safe, with shipped Mighty bugs #8372 and #8541 behind it."
+      },
+      "8654": {
+        "at": "2026-12-21T12:18:03Z",
+        "why": "Confirmed call_to_chaos_vain.rs:105 rolls MINION_ODDS direct while minions roll through query roll_minion at query.rs:806, and engine takes cards only as a dev-dependency so the shared helper belongs beside roll_grape in engine catalog."
       }
     },
     "auto_approved": [
