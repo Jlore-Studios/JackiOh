@@ -47118,6 +47118,13 @@
     "8618": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-21T08:59:56Z",
+        "difficulty": "hard",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "The AI: its decisions or its search (crates/ai/src/) \u2014 the placeholder panic fix lands in the AI search/determinize path"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
