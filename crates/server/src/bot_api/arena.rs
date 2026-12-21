@@ -5,7 +5,8 @@
 //!   `BOT_QUALIFY_STRENGTH` (R7861003); [`judge_qualifier`] moves it to Good once its window qualifies
 //!   (R7861001, R7861002).
 //! - [`post_queue`] and [`delete_queue`]: a qualified token's arena ticket; [`sweep`] pairs tickets
-//!   (R7861004, R7861005) or fills a seat with a house bot after `BOT_ARENA_WAIT_MS`.
+//!   (R7861004, R7861005) or fills a seat with a house bot after `BOT_ARENA_WAIT_MS`, once it has cancelled
+//!   each ticket of another catalog version (R8555000).
 //! - [`rate_result`]: an arena result moves the tokens' arena ratings only (R7861007), in the result's
 //!   transaction; [`pays`] says what the result's pay hook does (R7861008).
 //! - [`get_leaderboard`]: the public top `ARENA_LEADERBOARD_SIZE` (R7861009).
@@ -392,6 +393,7 @@ pub async fn post_queue(app: &Arc<App>, req: Req) -> ApiResult {
             profile_id: owner_id.clone(),
             rating,
             deck,
+            catalog_version: app.catalog.version.clone(),
             ip_hash: Some(req.address.clone()),
             enqueued_at: now,
             status: ArenaTicketStatus::Open,
@@ -450,29 +452,33 @@ pub struct ArenaSweep {
 /// R7861004, R7861005: pairs the open tickets at `now` (`plan_arena`), and fills with a house bot each that
 /// waited `BOT_ARENA_WAIT_MS` unpaired. A ticket whose token can no longer play the arena (revoked, expired,
 /// or a standing that refuses it) is cancelled first. The claims are single-shot, so sweeps may overlap.
+/// R8555000: a ticket taken under another catalog version is cancelled before either, under the seat fence.
 pub async fn sweep(app: &Arc<App>, now: i64) -> Result<ArenaSweep, ApiError> {
     let mut report = ArenaSweep::default();
     if !app.bot_api_live {
         return Ok(report);
     }
     let mut tx = app.db.begin(None).await?;
-    let open = tx.bot_arena_tickets_open().await?;
+    let listed = tx.bot_arena_tickets_open().await?;
+    // R8555000: a ticket that waited through a card patch never pairs here, even when its cancel is fenced.
+    let (open, outdated): (Vec<ArenaTicketRow>, Vec<ArenaTicketRow>) = listed
+        .into_iter()
+        .partition(|ticket| ticket.catalog_version == app.catalog.version);
     // R7861004: each owner's tokens' last addresses, which link two owners' tickets as one cluster.
-    let mut owners: Vec<(String, Vec<super::store::BotToken>)> = Vec::new();
+    let mut owner_ids: Vec<String> = Vec::new();
     for ticket in &open {
-        if !owners.iter().any(|(owner, _)| owner == &ticket.profile_id) {
-            let tokens = tx.bot_tokens_list(&ticket.profile_id).await?;
-            owners.push((ticket.profile_id.clone(), tokens));
+        if !owner_ids.contains(&ticket.profile_id) {
+            owner_ids.push(ticket.profile_id.clone());
         }
     }
+    let owners = tx.bot_tokens_list_of(&owner_ids).await?;
     tx.commit().await?;
-    let tokens_of = |owner: &str| {
-        owners
-            .iter()
-            .find(|(held, _)| held == owner)
-            .map(|(_, tokens)| tokens.as_slice())
-            .unwrap_or(&[])
-    };
+    for ticket in &outdated {
+        if cancel_outdated(app, ticket, now).await? {
+            report.cancelled.push(ticket.id.clone());
+        }
+    }
+    let tokens_of = |owner: &str| owners.get(owner).map(Vec::as_slice).unwrap_or(&[]);
     let mut tickets: Vec<ArenaTicket> = Vec::new();
     for ticket in &open {
         let token = tokens_of(&ticket.profile_id)
@@ -575,6 +581,34 @@ pub async fn sweep(app: &Arc<App>, now: i64) -> Result<ArenaSweep, ApiError> {
         }
     }
     Ok(report)
+}
+
+/// R8555000: cancels `ticket`, taken under another catalog version, under the seat epoch's fence (R1523000), as
+/// the player queue's catalog cancel is (R5159000, R6313000): a draining older server cancels nothing and
+/// leaves the ticket to the newer one's sweep (`false`). Counted as no churn, so the token is not charged.
+async fn cancel_outdated(app: &App, ticket: &ArenaTicketRow, now: i64) -> Result<bool, StoreError> {
+    let mut tx = app.db.begin(None).await?;
+    let cancelled: Result<bool, StoreError> = async {
+        tx.seats_fence(app.seats.epoch()).await?;
+        tx.bot_arena_tickets_cancel(&ticket.id, now).await
+    }
+    .await;
+    match cancelled {
+        Ok(cancelled) => {
+            tx.commit().await?;
+            if cancelled {
+                tracing::info!(
+                    event = "arena.catalog_changed",
+                    ticketId = %ticket.id,
+                    tokenId = %ticket.token_id,
+                    catalogVersion = %ticket.catalog_version,
+                );
+            }
+            Ok(cancelled)
+        }
+        Err(StoreError::Fenced) => Ok(false),
+        Err(error) => Err(error),
+    }
 }
 
 /// R7861004: starts the arena game of two tickets the plan paired, the older side seated by the seed's coin

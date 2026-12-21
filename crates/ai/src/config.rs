@@ -1758,6 +1758,9 @@ pub struct EvalWeights {
     /// R5353000: per play the seat's opponent's coming turn loses to Locks on its empty unit zones
     /// (`evaluate::locked_unit_plays`), in crystals, scaled by `next_turn_mana`. The seat's own side is never read.
     pub enemy_zone_lock: f64,
+    /// R7999000: per crystal a side's coming maxima stand above (signed) those its count alone gives while it
+    /// holds a max mana upkeep (VG #190's Payday Loan; `evaluate::upkeep_crystals`).
+    pub max_mana_upkeep: f64,
     /// R5413000: per crystal an infinite-mana card on a side's field will free it (its hand's cost above
     /// its maximum mana, `evaluate::infinite_mana_worth`), scaled by `next_turn_mana` and the card's
     /// nearness to waking.
@@ -2061,6 +2064,9 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // R5353000 (issue #5353): 2.0, about a two-crystal play, untuned (Meditative #98 Showdown, IA #125
     // Zone Lock, S #3 Meteor). Screen inconclusive (R4319000). 0 turns it off (GREEDY_EVAL).
     enemy_zone_lock: 2.0,
+    // R7999000: by reasoning, unscreened (#7999): a crystal of a coming turn's maximum at half the crystal
+    // `unspent_mana` prices, since a later turn's mana may find nothing to buy. 0 turns it off (GREEDY_EVAL).
+    max_mana_upkeep: 0.4,
     // R5413000 (issue #5413): 2.0, untuned (S+ #56 Impact Reactor); its scenes pass from 0.5 to at least
     // 4.0. Screen inconclusive (R4319000). 0 turns it off (GREEDY_EVAL).
     infinite_mana: 2.0,
@@ -2095,6 +2101,8 @@ const _: () = assert!(AI_LOCKED_PLAYS >= 1);
 pub const AI_INFINITE_MANA_MIN_FREED: f64 = 2.0;
 const _: () = assert!(AI_INFINITE_MANA_MIN_FREED >= 0.0);
 const _: () = assert!(AI_EVAL.infinite_mana >= 0.0);
+
+const _: () = assert!(AI_EVAL.max_mana_upkeep >= 0.0);
 const _: () = assert!(AI_EVAL.library_marks >= 0.0 && AI_EVAL.library_marks < 1.0);
 
 /// R7980000: the most hits a Unit counts surviving under its side's hit cap (`defense_items::capped_hits`):
@@ -2973,6 +2981,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     enemy_hand_nerf: 0.0,
     random_targets: 0.0,
     enemy_zone_lock: 0.0,
+    max_mana_upkeep: 0.0,
     infinite_mana: 0.0,
     threat_per_damage: 0.4,
     lethal_threat: 150.0,
@@ -3641,6 +3650,7 @@ mod tests {
             enemy_hand_nerf,
             random_targets,
             enemy_zone_lock,
+            max_mana_upkeep,
             infinite_mana,
             threat_per_damage,
             lethal_threat,
@@ -3749,6 +3759,7 @@ mod tests {
         assert_eq!(enemy_hand_nerf, 0.0, "enemy_hand_nerf");
         assert_eq!(random_targets, 0.0, "random_targets");
         assert_eq!(enemy_zone_lock, 0.0, "enemy_zone_lock");
+        assert_eq!(max_mana_upkeep, 0.0, "max_mana_upkeep");
         assert_eq!(infinite_mana, 0.0, "infinite_mana");
         assert_eq!(threat_per_damage, 0.4, "threat_per_damage");
         assert_eq!(lethal_threat, 150.0, "lethal_threat");

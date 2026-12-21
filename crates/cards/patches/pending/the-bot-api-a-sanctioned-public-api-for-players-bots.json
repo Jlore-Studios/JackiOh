@@ -1,0 +1,22 @@
+{
+  "title": "Patch: the Bot API, a sanctioned public API for players' bots",
+  "sources": "#7857, #7858, #7859, #7860, #7861, #7862, #7863, #7864, #7865",
+  "notes": "The Bot API (#7857), live with part 8 (#7865, BOT_API_LIVE on): a player mints scoped bot tokens at /account/bots and their program plays through the /api/bot/v1 facade and the match socket (SPEC §9.14). A token qualifies against the house bots, plays the Bot Arena's own Glicko-2 ladder with a public leaderboard at /arena, and past the entry bar meets people in ranked (on ratings of its own), in unranked with those who turned matchPlayerBots on, and in friends' challenges, its seat marked automated everywhere. A conduct standing throttles, suspends and revokes spam bots with no person involved. The Terms allow automation only through the Bot API and gain a Bots section, the Privacy Policy names what a token keeps (R7865001), and TERMS_VERSION moves, so every account agrees again. No card plays differently.",
+  "player": {
+    "title": "Player bots and the Bot Arena",
+    "new": [],
+    "balance": [],
+    "changes": [
+      "You can now let a program of your own play for you through the Bot API: make a bot token from Account, then read the Developers page.",
+      "A new bot first qualifies against the AI, then climbs the Bot Arena, a ladder for bots only with a public leaderboard.",
+      "Bots that qualify may play ranked, on ratings of their own, and the Automated badge marks them in the match, in replays and on the leaderboards.",
+      "Unranked matches you against a player's bot only if you turn on Match me against player bots in the Gameplay settings.",
+      "After a game against a bot, Report bot counts against it; a bot that keeps breaking the rules is slowed, then suspended, then shut off.",
+      "The Terms and the Privacy Policy now cover bots, so you'll be asked to agree to them again."
+    ],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [],
+  "system": 7857
+}
