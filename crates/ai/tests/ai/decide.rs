@@ -5,14 +5,14 @@
 //! owes nothing gets null. B20: the mulligan returns the cards costing more than AI_MULLIGAN.keepMaxCost
 //! plus the seat's mana bonus within its cap (R2977000) and keeps the cheap ones to AI_MULLIGAN_CURVE
 //! (#993), ranked by the evaluation's price of a card in hand (R4110000), a Tribute card priced by its
-//! units too (R3936000). B21, R188: the AI declines an unanswered draw offer at once, and never concedes,
+//! units too (R3936000), less the cheap cards the first turn's holds would keep unplayed (R8583000). B21, R188: the AI declines an unanswered draw offer at once, and never concedes,
 //! offers a draw or accepts one.
 
 use jackioh_ai::{
-    AI_GATE, AI_GATE_BUDGET, AI_MULLIGAN, AI_MULLIGAN_CURVE, AiMulliganCurve, AiOptions, Decision,
-    DecisionReason, GREEDY_MULLIGAN, MatchHooks, Matchup, SeatController, ai_to_act, decide, game_config,
-    mulligan_cost, mulligan_keep, mulligan_keep_bound, mulligan_keep_curved, mulligan_keep_plain, play_match,
-    unanswered_draw_offer,
+    AI_GATE, AI_GATE_BUDGET, AI_HELD_UNSUPPORTED, AI_HELD_WHILE_DOOMED, AI_LAST_RESORT, AI_MULLIGAN,
+    AI_MULLIGAN_CURVE, AiMulliganCurve, AiOptions, Decision, DecisionReason, GREEDY_MULLIGAN, MatchHooks,
+    Matchup, SeatController, ai_to_act, decide, game_config, mulligan_cost, mulligan_keep,
+    mulligan_keep_bound, mulligan_keep_curved, mulligan_keep_plain, play_match, unanswered_draw_offer,
 };
 use jackioh_engine::float::TRIBUTE_LOWERED_KEY;
 use jackioh_engine::testkit::{
@@ -1085,6 +1085,173 @@ mod the_mulligans_curve {
         let decision = must_decide(&state, PlayerId::P1, seed);
         assert_eq!(kept(&decision), hand_at(&state, PlayerId::P1, [0, 2]));
         act(&state, PlayerId::P1, &decision.action);
+    }
+
+    const TREATLER: &str = "classicplus-018"; // Gullible Treatler, 2
+    const GRUM: &str = "felinorsvshumans-037"; // Old Grum, 2
+    const LAST_HURRAH: &str = "classic-037"; // Last Hurrah, 0
+    const GLIMPSE: &str = "stinkyscapeplus-079"; // A Glimpse into the Endless Sea, 4
+    const BOOK_OF_STATS: &str = "classicplus-057"; // gives a Unit +5/+5, 1
+    const WEAPONS: &str = "core-014"; // Jlockeed's Weapons: "Your Units have +Attack", 4
+
+    /// `costs_hold`, the held cards' lists and costs, and the supporters' costs the R8583000 tests assume.
+    fn held_costs_hold() {
+        costs_hold();
+        assert!(AI_HELD_WHILE_DOOMED.contains(&TREATLER));
+        assert!(AI_HELD_UNSUPPORTED.contains(&GRUM));
+        assert!(AI_LAST_RESORT.contains(&LAST_HURRAH));
+        assert!(AI_LAST_RESORT.contains(&GLIMPSE));
+        for (id, cost) in [
+            (TREATLER, 2),
+            (GRUM, 2),
+            (LAST_HURRAH, 0),
+            (GLIMPSE, 4),
+            (BOOK_OF_STATS, 1),
+            (WEAPONS, 4),
+            (SIX, 6),
+        ] {
+            assert_eq!(query_cost(def_of(None, id)), cost, "{id}");
+        }
+        assert!(query_cost(def_of(None, TREATLER)) <= AI_MULLIGAN_CURVE.early_turn);
+        assert!(query_cost(def_of(None, LAST_HURRAH)) <= AI_MULLIGAN_CURVE.first_turn_max_cost);
+        assert!(query_cost(def_of(None, WEAPONS)) > AI_MULLIGAN.keep_max_cost);
+    }
+
+    /// p1's opening (three cards, no bonus, no Coin) dealt `def_ids` on plain faces.
+    fn p1_opening(seed: &str, def_ids: &[&str]) -> GameState {
+        let mut state = seat_mulligan_with(seed, PlayerId::P1, def_ids);
+        assert_eq!(state.players.p1.hand.len(), def_ids.len(), "{seed}");
+        plain_hand(&mut state, PlayerId::P1);
+        state
+    }
+
+    /// `decide`'s keep for `seat`, checked against `mulligan_keep_curved` with the rng unread.
+    fn decided_keep(state: &GameState, seat: PlayerId, seed: &str) -> Vec<String> {
+        let mut options = AiOptions::new(create_rng(seed, 0));
+        let decision = decide(state, seat, &mut options).expect("a decision");
+        assert_eq!(decision.reason, DecisionReason::Mulligan, "{seed}");
+        assert_eq!(options.rng.cursor(), 0, "{seed}");
+        let keep = kept(&decision);
+        assert_eq!(
+            keep,
+            sorted(mulligan_keep_curved(
+                state,
+                seat,
+                AI_MULLIGAN.keep_max_cost,
+                &AI_MULLIGAN_CURVE
+            )),
+            "{seed}"
+        );
+        act(state, seat, &decision.action);
+        keep
+    }
+
+    /// With the curve off the mulligan is `mulligan_keep_plain`, the held cards kept.
+    fn off_is_plain(state: &GameState, seat: PlayerId) {
+        assert_eq!(
+            sorted(mulligan_keep_curved(state, seat, AI_MULLIGAN.keep_max_cost, &OFF)),
+            sorted(mulligan_keep_plain(state, seat, AI_MULLIGAN.keep_max_cost))
+        );
+    }
+
+    #[test]
+    fn r8583000_a_treatler_with_dear_cards_goes_back_and_the_hand_digs() {
+        held_costs_hold();
+        // Treatler was the only early play and the curve kept it; its glow is on with no Field Spell or
+        // Trap standing, so its first turn's hold (R5691020) would keep it unplayed.
+        let seed = "decide-r8583000-treatler";
+        let state = p1_opening(seed, &[TREATLER, SIX, SIX]);
+        assert_eq!(decided_keep(&state, PlayerId::P1, seed), Vec::<String>::new());
+        off_is_plain(&state, PlayerId::P1);
+        assert_eq!(
+            sorted(mulligan_keep_plain(
+                &state,
+                PlayerId::P1,
+                AI_MULLIGAN.keep_max_cost
+            )),
+            hand_at(&state, PlayerId::P1, [0])
+        );
+        // Without it the hand has no early play, so it keeps its cheapest card to dig.
+        let state = p1_opening(seed, &[TREATLER, THREE, THREE]);
+        assert_eq!(
+            decided_keep(&state, PlayerId::P1, seed),
+            hand_at(&state, PlayerId::P1, [1])
+        );
+        // Radiant, its glow lights unless any player controls one: no one does yet.
+        let mut radiant = p1_opening(seed, &[TREATLER, ONE, SIX]);
+        radiant.players.p1.hand[0].radiant = true;
+        assert_eq!(
+            decided_keep(&radiant, PlayerId::P1, seed),
+            hand_at(&radiant, PlayerId::P1, [1])
+        );
+    }
+
+    #[test]
+    fn r8583000_old_grum_goes_back_without_a_kept_supporter_and_stays_with_one() {
+        held_costs_hold();
+        let seed = "decide-r8583000-grum";
+        let state = p1_opening(seed, &[GRUM, SIX, SIX]);
+        assert_eq!(decided_keep(&state, PlayerId::P1, seed), Vec::<String>::new());
+        off_is_plain(&state, PlayerId::P1);
+        // A kept card that gives a Unit stats frees its hold (R5691021), so it stays beside the Book.
+        let state = p1_opening(seed, &[GRUM, BOOK_OF_STATS, SIX]);
+        assert_eq!(
+            decided_keep(&state, PlayerId::P1, seed),
+            hand_at(&state, PlayerId::P1, [0, 1])
+        );
+        // A supporter dearer than the bound goes back, and Grum with it.
+        let state = p1_opening(seed, &[GRUM, WEAPONS, SIX]);
+        assert_eq!(decided_keep(&state, PlayerId::P1, seed), Vec::<String>::new());
+        // Another Grum supports nothing: both go back.
+        let state = p1_opening(seed, &[GRUM, GRUM, TWO]);
+        assert_eq!(
+            decided_keep(&state, PlayerId::P1, seed),
+            hand_at(&state, PlayerId::P1, [2])
+        );
+    }
+
+    #[test]
+    fn r8583000_last_hurrah_goes_back_even_as_the_only_one_drop() {
+        held_costs_hold();
+        // Kept, it would be the turn's only play and its hold's "no other play" release (R4783040) would
+        // draw the whole deck on turn 1.
+        let seed = "decide-r8583000-hurrah";
+        let state = p1_opening(seed, &[LAST_HURRAH, SIX, SIX]);
+        assert_eq!(decided_keep(&state, PlayerId::P1, seed), Vec::<String>::new());
+        off_is_plain(&state, PlayerId::P1);
+        // Beside one better one-drop it filled the curve's second one-drop slot; now it goes back alone.
+        let state = p1_opening(seed, &[LAST_HURRAH, ONE, TWO]);
+        assert_eq!(
+            decided_keep(&state, PlayerId::P1, seed),
+            hand_at(&state, PlayerId::P1, [1, 2])
+        );
+    }
+
+    #[test]
+    fn r8583000_a_hard_seat_sends_a_glimpse_back_within_its_raised_bound() {
+        held_costs_hold();
+        let seed = "decide-r8583000-glimpse";
+        let mut hard = hard_p2_mulligan_with(seed, &[GLIMPSE, FOUR, TWO, ONE, SIX]);
+        plain_hand(&mut hard, PlayerId::P2);
+        // Hard's bound is 4 (R2977000), so the Glimpse is a cheap card, and it goes back as a last resort.
+        assert!(
+            sorted(mulligan_keep_plain(
+                &hard,
+                PlayerId::P2,
+                mulligan_keep_bound(&hard, PlayerId::P2, 3)
+            ))
+            .contains(&hard.players.p2.hand[0].id)
+        );
+        assert_eq!(
+            decided_keep(&hard, PlayerId::P2, seed),
+            hand_at(&hard, PlayerId::P2, 1..4)
+        );
+        // An Easy seat's bound sends it back by cost, as before.
+        let easy = on(&hard, None);
+        assert_eq!(
+            decided_keep(&easy, PlayerId::P2, seed),
+            hand_at(&easy, PlayerId::P2, 2..4)
+        );
     }
 }
 

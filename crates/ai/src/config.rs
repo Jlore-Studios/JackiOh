@@ -2573,7 +2573,7 @@ pub const ATTACK_TRAP_WAIVED: &[(&str, &str)] = &[
 /// exiles its deck and every permanent for a countdown to a win. The search prices either far above its
 /// cost (a fatigue draw counts nothing, `AI_EVAL.fatigue_draw`; a countdown to a win, a share of the win,
 /// R3696000), so one is a candidate only while the seat's times are dire or it has no other play
-/// (`candidates::hold_last_resorts`).
+/// (`candidates::hold_last_resorts`). The mulligan sends one back always (R8583000).
 /// Test-pinned: Spells; every card of its shape is listed or waived (#7209).
 pub const AI_LAST_RESORT: &[&str] = &["classic-037", "stinkyscapeplus-079"];
 
@@ -2648,7 +2648,8 @@ pub const AI_LAST_RESORT_DIRE_LIFE: i32 = HERO_HEALTH / 3;
 /// (R195, the script's `conditionMet` on the field) lights while it fails (issue #5691): Classic+ #18
 /// Gullible Treatler, Tributed at its controller's start of turn unless they control a Field Spell or Trap,
 /// on its Radiant face unless any player does. A play of one is a candidate only while that glow, read as if
-/// the card stood on the seat's field now, is off (`candidates::hold_doomed`); its Trade stays one.
+/// the card stood on the seat's field now, is off (`candidates::hold_doomed`); its Trade stays one. The
+/// mulligan sends one back while that glow is on (R8583000).
 /// Test-pinned: a field glow on each face; every card of its shape is listed or waived (#7209).
 pub const AI_HELD_WHILE_DOOMED: &[&str] = &["classicplus-018"];
 
@@ -2672,7 +2673,8 @@ pub const HELD_WHILE_DOOMED_WAIVED: &[(&str, &str)] = &[
 /// R5691021: the cards the AI holds back unless a card of its hand would give a Unit Taunt or more stats
 /// (`candidates::supports_in_hand`) or it has no other card to play (issue #5691): Felinors vs Humans #37
 /// Old Grum, a 20/20 GIGA that never takes Defense Position and is summoning sick until it is Reborn, so
-/// alone it neither attacks nor draws an attack (`candidates::hold_unsupported`).
+/// alone it neither attacks nor draws an attack (`candidates::hold_unsupported`). The mulligan sends one
+/// back unless another card it keeps supports or frees it (R8583000).
 /// Test-pinned: Units; every card of its shape is listed or waived (#7209).
 pub const AI_HELD_UNSUPPORTED: &[&str] = &["felinorsvshumans-037"];
 

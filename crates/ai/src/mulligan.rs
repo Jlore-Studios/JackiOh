@@ -1,8 +1,9 @@
 //! The AI's mulligan (SPEC §2.1, §9.9): send back everything costing more than AI_MULLIGAN.keepMaxCost plus
 //! the seat's mana bonus, within its mana cap (`mulligan_keep_bound`, R2977000), and keep the cheap ones to
 //! AI_MULLIGAN_CURVE's curve (#993, `mulligan_keep_curved`), ranked by the evaluation's price of a card in
-//! hand (R4110000). The answer is R9-shaped (the ids kept). A card's cost here is its `mulligan_cost`
-//! (R3936000); the greedy baseline's `mulligan_keep` reads mana alone.
+//! hand (R4110000), less the cheap cards the first turn's holds would keep unplayed (R8583000). The answer is
+//! R9-shaped (the ids kept). A card's cost here is its `mulligan_cost` (R3936000); the greedy baseline's
+//! `mulligan_keep` reads mana alone.
 
 use jackioh_engine::config::OPENING_COINS;
 use jackioh_engine::{
@@ -10,6 +11,7 @@ use jackioh_engine::{
     tribute_cost_of,
 };
 
+use crate::candidates::sent_back_at_mulligan;
 use crate::config::{AI_EVAL, AI_MULLIGAN_TRIBUTE_ALLOWANCE, AiMulliganCurve};
 use crate::evaluate::hand_card_value;
 
@@ -64,7 +66,10 @@ pub fn mulligan_keep_plain(state: &GameState, seat: PlayerId, keep_max_cost: i32
 /// #993: filters `mulligan_keep_plain`'s cards (priced by `mulligan_cost`, R3936000) to `curve`, ranked by
 /// `hand_card_value` under AI_EVAL (R4110000): caps first-turn plays and requires early curve targets
 /// accounting for bonus mana (R181) and The Coin (R244). `keep_max_cost` is a no-bonus seat's bound;
-/// `mulligan_keep_bound` raises it by the mana bonus first (R2977000).
+/// `mulligan_keep_bound` raises it by the mana bonus first (R2977000). R8583000: before the curve ranks
+/// them, the cheap cards `candidates::sent_back_at_mulligan` names go back (a last resort, a doomed Gullible
+/// Treatler, an unsupported Old Grum), so none fills a one-drop slot or counts as the early play. The
+/// switch off (`curve.on` false) keeps `mulligan_keep_plain` whole.
 pub fn mulligan_keep_curved(
     state: &GameState,
     seat: PlayerId,
@@ -77,9 +82,11 @@ pub fn mulligan_keep_curved(
         return plain;
     }
     let side = &state.players[seat];
+    let within: Vec<&CardInstance> = side.hand.iter().filter(|card| plain.contains(&card.id)).collect();
     let mut cheap: Vec<(&str, i32, f64)> = Vec::new();
-    for card in &side.hand {
-        if !plain.contains(&card.id) {
+    for &card in &within {
+        // R8583000: a card the first turn's holds would keep unplayed goes back before the curve ranks.
+        if sent_back_at_mulligan(state, seat, card, &within) {
             continue;
         }
         let Some(def) = find_def(Some(state), &card.def_id) else {

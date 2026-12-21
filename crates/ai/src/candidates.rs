@@ -1055,7 +1055,8 @@ fn sell_owed_first(state: &GameState, seat: PlayerId, legal: Vec<ActionBody>) ->
 }
 
 /// R5691020, R4783040, R5888008, R5691021: `legal` less the held-back plays, in this order, so no hold's
-/// "other play" is one an earlier hold dropped.
+/// "other play" is one an earlier hold dropped. The mulligan sends back the cards these holds would keep
+/// unplayed on the first turn (`sent_back_at_mulligan`, R8583000), so a card listed for a hold reaches both.
 fn hold_back(state: &GameState, seat: PlayerId, legal: Vec<ActionBody>) -> Vec<ActionBody> {
     let all = legal.clone();
     let legal = hold_doomed(state, seat, legal);
@@ -1063,6 +1064,55 @@ fn hold_back(state: &GameState, seat: PlayerId, legal: Vec<ActionBody>) -> Vec<A
     let legal = hold_traded_unfreed(state, seat, legal);
     let legal = hold_unsupported(state, seat, legal);
     keep_castable(state, seat, &all, legal)
+}
+
+/// R8583000: whether the AI's mulligan sends back `card`, one of `cheap` (the hand cards within its bound),
+/// because a hold of `hold_back` would drop its play on the seat's first turn: an `AI_LAST_RESORT` card
+/// always (neither "no other play" nor dire life frees one at the mulligan, R4783040), an
+/// `AI_HELD_WHILE_DOOMED` one while its field glow is on, as `hold_doomed` reads it (R5691020), and an
+/// `AI_HELD_UNSUPPORTED` one unless another card the mulligan keeps supports or frees it, as
+/// `hold_unsupported` reads the hand (R5691021), never for having no other play. `AI_TRADED_UNFREED`'s hold
+/// drops a play only while its Trade is legal, so such a card is never dead in hand and stays. It reads only
+/// the seat's own cards (R185) and never the rng.
+pub(crate) fn sent_back_at_mulligan(
+    state: &GameState,
+    seat: PlayerId,
+    card: &CardInstance,
+    cheap: &[&CardInstance],
+) -> bool {
+    let def_id = card.def_id.as_str();
+    if AI_LAST_RESORT.contains(&def_id) {
+        return true;
+    }
+    if AI_HELD_WHILE_DOOMED.contains(&def_id) && condition_active(state, card, seat, ConditionZone::Field) {
+        return true;
+    }
+    AI_HELD_UNSUPPORTED.contains(&def_id) && !supported_at_mulligan(state, seat, card, cheap)
+}
+
+/// R8583000: whether a card of `cheap` other than `card` and the held ones, which the mulligan sends back or
+/// keeps unplayed, gives a Unit Taunt or stats or frees a held Unit, or a card of the seat's field frees one.
+fn supported_at_mulligan(
+    state: &GameState,
+    seat: PlayerId,
+    card: &CardInstance,
+    cheap: &[&CardInstance],
+) -> bool {
+    let held = |other: &CardInstance| {
+        let def_id = other.def_id.as_str();
+        AI_LAST_RESORT.contains(&def_id)
+            || AI_HELD_WHILE_DOOMED.contains(&def_id)
+            || AI_HELD_UNSUPPORTED.contains(&def_id)
+    };
+    let side = &state.players[seat];
+    cheap
+        .iter()
+        .filter(|other| other.id != card.id && !held(other))
+        .any(|other| gives_taunt_or_stats(state, other) || frees(state, other))
+        || units_on_field_of(state, seat)
+            .into_iter()
+            .chain(side.backrow.iter().flatten())
+            .any(|other| frees(state, other))
 }
 
 /// R7403000: `held` less the Trade of a card neither dead (`dead_in_hand`) nor with a play `all` lists and
@@ -1189,12 +1239,15 @@ pub(crate) fn frees_held(state: &GameState, seat: PlayerId) -> bool {
         .iter()
         .chain(units_on_field_of(state, seat))
         .chain(side.backrow.iter().flatten())
-        .any(|card| {
-            !AI_TRADED_UNFREED.contains(&card.def_id.as_str()) && {
-                let text = running_text(state, card);
-                FREEING_PHRASES.iter().any(|phrase| text.contains(phrase))
-            }
-        })
+        .any(|card| frees(state, card))
+}
+
+/// R5888008: whether `card`, not an `AI_TRADED_UNFREED` one, frees a held Unit (`FREEING_PHRASES`).
+fn frees(state: &GameState, card: &CardInstance) -> bool {
+    !AI_TRADED_UNFREED.contains(&card.def_id.as_str()) && {
+        let text = running_text(state, card);
+        FREEING_PHRASES.iter().any(|phrase| text.contains(phrase))
+    }
 }
 
 /// R5691021: lowercase phrases naming a Unit a card gives something to that may be any of its controller's,
