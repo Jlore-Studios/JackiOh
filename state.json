@@ -45878,13 +45878,9 @@
     "what": "review #8564 on muse-1"
   },
   "last_sweep": {
-    "at": "2026-12-21T03:03:32Z",
+    "at": "2026-12-21T03:15:32Z",
     "notes": [
-      "delivered build #8539 on claude-3 (run 50716080071): built",
-      "started review #8563 on claude-3 (run 50718815584)",
-      "nothing more to start: nothing is queued",
-      "pruned 1 plan file(s) older than 7 days",
-      "#8403: closed, so `bot:merging` is off"
+      "#8563: `web (unit 5/6)`, `web` red in CI run 50718594917; stopped the rest of it; the run that holds it, or is queued for it, reads its CI"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -46590,7 +46586,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-21T03:03:32Z",
+  "loop_tick": "2026-12-21T03:15:32Z",
   "machine_disk": {
     "issue": null,
     "reading": {
