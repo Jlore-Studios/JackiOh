@@ -45770,27 +45770,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
-        "builder": "muse",
-        "built_by": "muse-2",
-        "rejections": [
-          "claude"
-        ],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-2",
-            "run": "50730363668",
-            "tier": "medium"
-          }
-        ],
-        "sha": "a4f5582ad3fd65084a2e0f6b738e4f922f43e29c",
-        "tiers": {
-          "claude": "medium",
-          "muse": "medium"
-        }
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-6",
+        "rejections": [],
+        "reviews": [],
+        "sha": "735eabc52172e4ce309080035ec267c2cc264afa",
+        "tiers": {}
       }
     },
     "8583": {
