@@ -2581,20 +2581,6 @@ fn is_ts_home(home: &str) -> bool {
     home.ends_with(".ts") || home.ends_with(".tsx")
 }
 
-/// The TypeScript of `text` with its `/* … */` blocks cut out; they may span lines, unlike the
-/// `//` lines the Rust scans strip per line (#8536).
-fn strip_ts_block_comments(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    let mut rest = text;
-    while let Some(open) = rest.find("/*") {
-        out.push_str(&rest[..open]);
-        rest = &rest[open + 2..];
-        rest = rest.find("*/").map_or("", |close| &rest[close + 2..]);
-    }
-    out.push_str(rest);
-    out
-}
-
 /// Whether `word` defines `name`: exactly it, or it opening a generic (`read<T`), or it opening the
 /// parameter list (`screenshot(`); a longer name (`screenshotOf`), a call (`cy.screenshot(`) and a
 /// property are none (#8536).
@@ -2606,16 +2592,18 @@ fn ts_defines(word: &str, name: &str) -> bool {
 }
 
 /// The 1-based lines of `text` that define one of `names` as a TypeScript function: `function name(`
-/// or `function name<`, exported, async, nested or defaulted, with `//` and `/* … */` comments
-/// aside. Only `function` declarations count: calls, imports, methods and `const name =` arrow
+/// or `function name<`, exported, async, nested or defaulted, with comments aside via
+/// `strip_ts_comments` (#4287): its one pass keeps a `/*` inside a `//` comment from opening a
+/// block that would swallow real code (as in 33-almanac.cy.ts:94), while newlines hold line
+/// numbers. Only `function` declarations count: calls, imports, methods and `const name =` arrow
 /// locals are none, so same-named locals that are no function copy stay out (#8536).
 fn shared_ts_function_definitions(text: &str, names: &[&str]) -> Vec<usize> {
-    let stripped = strip_ts_block_comments(text);
+    let stripped = strip_ts_comments(text);
     stripped
         .lines()
         .enumerate()
         .filter(|(_, line)| {
-            let code: Vec<&str> = line.split("//").next().unwrap_or("").split_whitespace().collect();
+            let code: Vec<&str> = line.split_whitespace().collect();
             code.windows(2)
                 .any(|pair| pair[0] == "function" && names.iter().any(|name| ts_defines(pair[1], name)))
         })
@@ -2627,12 +2615,12 @@ fn shared_ts_function_definitions(text: &str, names: &[&str]) -> Vec<usize> {
 /// or `const NAME: Type =`, exported, declared or nested, with comments aside. Imports,
 /// destructuring (`const { NAME }`), uses and longer names are none (#8536).
 fn shared_ts_const_declarations(text: &str, statics: &[&str]) -> Vec<usize> {
-    let stripped = strip_ts_block_comments(text);
+    let stripped = strip_ts_comments(text);
     stripped
         .lines()
         .enumerate()
         .filter(|(_, line)| {
-            let code: Vec<&str> = line.split("//").next().unwrap_or("").split_whitespace().collect();
+            let code: Vec<&str> = line.split_whitespace().collect();
             code.windows(2).any(|pair| {
                 pair[0] == "const"
                     && statics
@@ -2692,11 +2680,8 @@ fn shared_ts_struct_definitions(text: &str, field_sets: &[&[&str]]) -> Vec<usize
     if field_sets.is_empty() {
         return Vec::new();
     }
-    let stripped = strip_ts_block_comments(text);
-    let code: Vec<&str> = stripped
-        .lines()
-        .map(|line| line.split("//").next().unwrap_or(""))
-        .collect();
+    let stripped = strip_ts_comments(text);
+    let code: Vec<&str> = stripped.lines().collect();
     (0..code.len())
         .filter(|&index| {
             let tokens: Vec<&str> = code[index].split_whitespace().collect();
@@ -3108,6 +3093,27 @@ fn helpers_the_ts_scan_finds_each_local_struct() {
     assert_eq!(
         shared_ts_struct_definitions(&text, &[&["width", "height", "data", "scale"], &["id", "defId"]]),
         [1, 2, 6]
+    );
+}
+
+#[test]
+fn helpers_the_ts_scan_keeps_code_after_a_block_opener_inside_a_line_comment() {
+    // A `/*` inside a `//` comment opens nothing, and a `//` inside a block stays inside it:
+    // the old block-first stripper swallowed line 2 into a "block" ending at line 3's `*/`
+    // (and to end of file when no later closer exists, as in 33-almanac.cy.ts:94) (#8536).
+    let text = [
+        "// R654: `/api/stats/*` is public and cacheable, with no later closer.",
+        "export function screenshot(name: string): Shot {",
+        "/* a block holding a // line-looking comment */",
+        "export const SAMPLE_PX = 48;",
+        "export type Shot = { width: number; height: number; data: Uint8ClampedArray; scale: number };",
+    ]
+    .join("\n");
+    assert_eq!(shared_ts_function_definitions(&text, &["screenshot"]), [2]);
+    assert_eq!(shared_ts_const_declarations(&text, &["SAMPLE_PX"]), [4]);
+    assert_eq!(
+        shared_ts_struct_definitions(&text, &[&["width", "height", "data", "scale"]]),
+        [5]
     );
 }
 
