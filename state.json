@@ -78830,15 +78830,6 @@
         "run_id": "50829638997",
         "taken_asks": []
       },
-      "2": {
-        "area": "tests",
-        "count": 4,
-        "last_run": "2026-12-21T15:06:36Z",
-        "provider": "muse-2",
-        "rejudge": [],
-        "run_id": "50829826451",
-        "taken_asks": []
-      },
       "4": {
         "area": "ai",
         "count": 4,
