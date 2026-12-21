@@ -44951,6 +44951,8 @@
       "stop_requested": false
     },
     "8547": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-20T23:50:02Z",
@@ -44964,8 +44966,11 @@
         "trail": "e/src/testkit/*.rs | head -20; sed -n 1,60p crates/engine/tests/rules/vg_stamp.rs; grep -n \\\"face\\\" crates/shar\u2026\n- Bash: {\"command\": \"sed -n 60,140p crates/engine/tests/rules/vg_stamp.rs; grep -n \\\"fn a_view\\\" -A25 crates/shared/tests/face.rs; grep -n \\\"pub struct StampArgs\\\" -B3 -A20 crates/engine/src/effects/*.rs | h\u2026\n- Bash: {\"command\": \"grep -n \\\"pub stamped\\\" -B3 crates/engine/src/state.rs; grep -n \\\"pub hand\\\" crates/engine/src/state.rs | head; grep -n \\\"pub fn state_mut\\\\|pub fn state(\\\" -A3 crates/engine/src/testkit\u2026\n- said: Now the tests.\n- Bash: {\"command\": \"cat >> crates/shared/tests/face.rs <<'EOF'\\n\\n// ---- R5865303: the numbers a card was made with, on its face ----\\n\\nconst JOLT: &str = \\\"vainglorious-062-1\\\";\\nconst JOLT_PRINTED_EN: &\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/shared/tests/face.rs'\\ns=open(p).read()\\ns=s.replace('fn jolt_in(zone: &str, radiant: bool','fn jolt_in(radiant: bool').replace(' let _ = zone;\\\\n','')\\ns=s.\u2026\n- Bash: {\"command\": \"sleep 100; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8514/480d21fe-4c2c-46a5-a6c8-7f4c54019537/tasks/bzsjnwj41.output | tail -40\"}\n- Bash: {\"command\": \"sleep 240; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8514/480d21fe-4c2c-46a5-a6c8-7f4c54019537/tasks/bzsjnwj41.output | tail -40\"}\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-8514/480d21fe-4c2c-46a5-a6c8-7f4c54019537/tasks/bzsjnwj41.output | tail -50\"}\n- Bash: {\"command\": \"grep -n \\\"pub mod pick\\\" -A25 crates/engine/src/testkit/*.rs | head -40; grep -n \\\"pub fn play\\\\b\\\\|pub fn expect_health\\\\|pub fn hand(\\\" crates/engine/src/testkit/scenario.rs\"}\n- Bash: {\"command\": \"cat >> crates/shared/tests/face.rs <<'EOF'\\n\\n/// The face's doubling (`SECOND_JOLT_RADIANT_TIMES`) is the script's: a Radiant Jolt stamped 9 and 9, cast,\\n/// deals and heals what its f\u2026\n- said: Meanwhile, ruling file and the doc comment.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='spec/rulings/R5865303.md'\\ns=open(p).read()\\ns=s.replace(\\\" - crates/engine/tests/rules/vg_stamp.rs\\\\n\\\",\\\" - crates/engine/tests/rules/vg_stamp.rs\\\\n - crates/shar\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/shared/src/config.rs'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\"/// read (the cards crate takes none of this one); `r5865904_a_radiant_second_jolt_deals_and_heals\u2026\n- Bash: {\"command\": \"sed -i 's/r5865904_a_radiant_second_jolt_deals_and_heals_what_its_face_words/r5865303_a_radiant_second_jolt_deals_and_heals_what_its_face_words/' crates/shared/tests/face.rs crates/share\u2026\n- Bash: {\"command\": \"sleep 110; tail -15 /tmp/t1.out\"}\n- Bash: {\"command\": \"grep -n \\\"pub fixed_x\\\" -B3 crates/engine/src/state.rs | head\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/shared/tests/face.rs'\\ns=open(p).read()\\ns=s.replace('''json!({ \\\"cost\\\": 0, \\\"damage\\\": STAMPED_DAMAGE, \\\"heal\\\": STAMPED_HEAL })''','''stamp()''',1)\\ns=s.r\u2026\n- Bash: {\"command\": \"cargo fmt && git status --short; timeout 580 cargo test -p jackioh-shared --features jackioh-engine/testkit,jackioh-engine/ts 2>&1 | grep -E \\\"test result|FAILED|failed|panicked\\\" | head\u2026\n- Bash: {\"command\": \"grep -n \\\"ts\\\" crates/shared/Cargo.toml | head; grep -rn \\\"stamped\\\" apps/web/src/wire/generated/*.ts | head -3\"}\n- Bash: {\"command\": \"timeout 590 cargo test -p jackioh-shared --features ts,jackioh-engine/testkit,jackioh-engine/ts --lib 2>&1 | grep -E \\\"test result|error\\\" | head; git status --short apps\"}\n- said: Now other gates: clippy, checks, cards tests (parallel where possible).\n- Bash: {\"command\": \"git diff apps | head -40; cargo fmt --check && echo fmt ok; timeout 580 cargo clippy -p jackioh-shared --all-targets -- -D warnings 2>&1 | tail -15\"}\n- Bash: {\"command\": \"timeout 590 cargo clippy -p jackioh-shared --all-targets --features jackioh-engine/testkit -- -D warnings 2>&1 | tail -15\"}\n- said: Now the cargo jackioh checks.\n- Bash: {\"command\": \"(timeout 590 cargo jackioh spec check 2>&1 | tail -8; cargo jackioh catalog check 2>&1 | tail -3; cargo jackioh patches check 2>&1 | tail -3; cargo jackioh comments check 2>&1 | tail -5)\u2026\n- Bash: {\"command\": \"sleep 115; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8514/480d21fe-4c2c-46a5-a6c8-7f4c54019537/tasks/bz6mp31wj.output\"}\n- Bash: {\"command\": \"sleep 118; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8514/480d21fe-4c2c-46a5-a6c8-7f4c54019537/tasks/bz6mp31wj.output\"}\n- Bash: {\"command\": \"sleep 118; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8514/480d21fe-4c2c-46a5-a6c8-7f4c54019537/tasks/bz6mp31wj.output; ps aux | grep -c cargo\"}\n- said: Now classify with claims.\n- Bash: {\"command\": \"git fetch -q origin main 2>&1 | tail -1; git rev-parse origin/main 2>&1 | head -1; timeout 110 cargo jackioh classify --base origin/main --claims 2>&1 | tail -20\"}\n- Bash: {\"command\": \"git stash list >/dev/null; timeout 110 cargo jackioh classify --base ac0124e15 --claims 2>&1 | tail -8; echo exit $?; ls crates/cards/patches/pending | head -5; \"}\n- Bash: {\"command\": \"timeout 590 cargo test -p jackioh-cards c062 2>&1 | grep -E \\\"test result|FAILED\\\" | head\"}\n- Bash: {\"command\": \"sleep 115; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8514/480d21fe-4c2c-46a5-a6c8-7f4c54019537/tasks/bdto33hy0.output\"}\n- Bash: {\"command\": \"sleep 118; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8514/480d21fe-4c2c-46a5-a6c8-7f4c54019537/tasks/bdto33hy0.output\"}\n- Bash: {\"command\": \"sleep 118; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8514/480d21fe-4c2c-46a5-a6c8-7f4c54019537/tasks/bdto33hy0.output\"}\n- Bash: {\"command\": \"sleep 118; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8514/480d21fe-4c2c-46a5-a6c8-7f4c54019537/tasks/bdto33hy0.output\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Second Jolt's face shows the damage and heal stamped on it\"} --> A Second Jolt's face now words its stamped damage and heal in the hand, graveyard, `resolving` pile and log, in English and Chinese. All the checks I ran pass, but I did not run the web's \u2026"
       },
       "issue": 8514,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-21T01:17:48Z",
         "from_run": "50696974017",
         "gates": [
           {
@@ -45092,7 +45097,11 @@
         "source": "build",
         "until": "2026-12-21T01:46:13Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-21T01:16:13Z",
+      "run_id": "pending:1b2c69c6-1797815821",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17397802908,
@@ -45110,6 +45119,9 @@
         "provider": "claude-3",
         "run": "50696974017"
       },
+      "started_at": "2026-12-21T01:17:48Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -45123,9 +45135,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-21T01:13:34Z",
+    "at": "2026-12-21T01:17:48Z",
     "url": "",
-    "what": "review #8544 on muse-2"
+    "what": "review #8547 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-21T01:05:38Z",
