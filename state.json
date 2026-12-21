@@ -44956,10 +44956,13 @@
         ],
         "building": [],
         "ends": "2026-12-21T13:34:19Z",
+        "lifted": true,
+        "lifted_at": "2026-12-21T11:57:02Z",
         "paths": [
           "apps/web/src/game/Card.tsx"
         ],
-        "since": "2026-12-21T11:34:19Z"
+        "since": "2026-12-21T11:34:19Z",
+        "why": "#8636, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
