@@ -45460,7 +45460,7 @@
       }
     },
     "8567": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "medium",
       "ci_early": true,
@@ -45486,7 +45486,7 @@
           "where": "apps/web/src/game/FieldBadges.tsx:123-128"
         }
       ],
-      "live": "reviewing",
+      "live": "revising",
       "pending_request": false,
       "provider": "claude-8",
       "question": "",
@@ -45495,7 +45495,7 @@
       "review_floor": "",
       "review_notes": "",
       "round_tier": "medium",
-      "run_id": "50772550533",
+      "run_id": "pending:5d51da3b-1797846425",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "revise",
@@ -45515,7 +45515,7 @@
         "run": "50764043724"
       },
       "source": "cross-review",
-      "started_at": "2026-12-21T09:42:13Z",
+      "started_at": "2026-12-21T09:47:36Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 3,
@@ -47393,9 +47393,9 @@
   },
   "labels_synced": "8af3bafc6a14f9f3",
   "last_run": {
-    "at": "2026-12-21T09:42:13Z",
+    "at": "2026-12-21T09:47:36Z",
     "url": "",
-    "what": "review #8567 on claude-8"
+    "what": "revise #8567 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-21T09:40:01Z",
