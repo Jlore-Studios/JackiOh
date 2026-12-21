@@ -45465,7 +45465,7 @@
     "8567": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "medium",
+      "audit_tier": "",
       "ci_early": true,
       "ci_fixed_head": "ea110495f7f13aa53884901ae605a6d753aaeca8",
       "ci_fixes": 1,
@@ -45476,19 +45476,12 @@
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-21T07:02:27Z",
+      "feedback_since": "2026-12-21T08:51:55Z",
       "forced": false,
       "interruptions": 0,
       "issue": 8557,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "The new `.field-cost` rule adds two raw `#fff` color literals to board.css, which fails palette.test.ts \"#2105 the board's stylesheets state no color but the palette's\".",
-          "evidence": "The rule has `background: linear-gradient(180deg, color-mix(in srgb, var(--mana) 88%, #fff), ...)` and `color: #fff;`. palette.test.ts builds BOARD_SHEETS from `game/*.css` (board.css included) and asserts `colorLiterals(...)` is `[]`; its LITERAL regex matches `#[0-9a-f]{3,8}(?![\\w-])`. I ran the same regex over the comment-stripped board.css at the base commit and found no literals. At HEAD it finds `['#fff','#fff']`. The builder's `vitest --changed` run follows the import graph, so it skipped this test, which reads CSS through fs. board.css already uses `var(--pal-white)` (lines 112, 119, 204). Fix: replace both `#fff` with `var(--pal-white)`.",
-          "severity": "blocking",
-          "where": "apps/web/src/game/board.css:4150"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-8",
@@ -45500,7 +45493,7 @@
       "round_tier": "medium",
       "run_id": "50764043724",
       "runs_on": "ubuntu-latest",
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-21T08:51:55Z",
       "stop_requested": false,
       "taken_asks": [],
