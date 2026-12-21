@@ -44471,6 +44471,7 @@
         "resolved_by": "`muse` (medium)",
         "sha": "7d3043165a0214f6ace3dda905627c33fb2d4309"
       },
+      "closed_at": "2026-12-21T05:48:22Z",
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -44482,6 +44483,7 @@
       "last_findings": [],
       "live": "resolving",
       "merge_owner": "muse-4",
+      "merged": true,
       "pending_request": false,
       "provider": "muse-4",
       "question": "",
