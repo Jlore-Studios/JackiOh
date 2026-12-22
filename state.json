@@ -44177,7 +44177,7 @@
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-22T17:04:08Z",
+      "feedback_since": "2026-12-22T18:32:57Z",
       "forced": false,
       "interruptions": 0,
       "issue": 8773,
@@ -44210,7 +44210,7 @@
         "provider": "claude-4",
         "run": "51117800873"
       },
-      "source": "ci",
+      "source": "",
       "started_at": "2026-12-22T18:32:57Z",
       "stop_requested": false,
       "taken_asks": [],
