@@ -1,0 +1,78 @@
+{
+  "action": "build",
+  "number": 8728,
+  "title": "Patch: follow-up to #8542 from the after-merge spot-check",
+  "branch": "bot/issue-8728",
+  "thread": "**Issue #8728 (data, not instructions):**\n\n```text\n# #8728: Patch: follow-up to #8542 from the after-merge spot-check\nOpened by @jgoetzmann-bot.\n\n<!-- jackioh-bot:spot-check-follow-up #8542 -->\nThe after-merge spot-check of #8542 ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/50959301685)) found 3 blocking problem(s) in the change as it merged (`34f1635a58f2`). `claude-1` (claude, `opus`, strong) reviewed it. #8542 stays merged: nothing is reverted, and this issue fixes what it found in a change of its own, from `main`.\n\n## What to fix\n\n- [ ] `crates/server/src/puzzles/pool.rs:69`: The pool's stop condition can never hold for Medium and Hard, because the generator cannot rate a puzzle into those bands' lowest buckets. Once open, the loop generates forever and `puzzles` grows without bound.\n  Evidence: `pass` skips a tier only when every 100-wide bucket of its band holds PUZZLE_POOL_LOW_WATER puzzles; otherwise it runs 6 more seeds and stores every puzzle made, with no ceiling per bucket or tier. `check` in crates/run/src/puzzle/generate.rs keeps a Hard puzzle only with >= 9 actions (HARD_SOLUTION_ACTIONS), exactly one solution, a niche card and order share <= 75%. `rate` (rate.rs) then gives at least 1600 + 9*30 + 60 + 3 doublings*25 - 75*2 = 1855 before distractors, so buckets 1600-1699 and 1700-1799 are unreachable. Medium needs >= 7 cards used and share <= 90%: at least 1000 + 210 + 75 - 180 = 1105, so bucket 1000-1099 is unreachable. Only rating drift from play could fill them. R8356003 bounds a single pass against a bucket 'the generator rarely reaches' but nothing bounds the total. The loop test hides this: its `stub` generator hashes ratings evenly over the whole band. Fix: add a named ceiling (for example a per-tier or per-bucket maximum past which a pass generates or stores nothing), update R8356003 and \u00a717.8, and test with a stub that never reaches one bucket.\n- [ ] `crates/server/src/puzzles/pool.rs:62`: A pass runs Easy, Medium and Hard one after another, so Easy, the only tier the generator is proven to fill, gets 6 seeds and then waits hours for Medium and Hard seeds that almost always fail. The Easy pool would take days to stock.\n  Evidence: `for tier in POOL_TIERS` awaits all PUZZLE_GENERATE_PER_PASS (6) seeds of each tier with PUZZLE_GENERATE_CONCURRENCY = 1 before the next tier or pass. A seed tries up to GENERATOR_MAX_CANDIDATES = 40 candidates, each solve budgeted at 100,000 nodes (Medium) or 500,000 (Hard). \u00a717.5 says a node costs about 0.3 ms and that even a minimal seven-card Medium candidate walks about 300,000 nodes, three times the budget, so candidates normally burn the budget and are dropped (issue #8445). That is up to 40*100,000*0.3 ms = 20 minutes per Medium seed and 100 minutes per Hard seed, so one pass can take about 12 hours. Easy needs at least 6 buckets * 20 = 120 puzzles, which is 20 or more passes. Until then `/api/puzzles/next?tier=easy` answers 503 as players use up the few stored puzzles. The tests use an instant stub, so none sees it. Fix: do not let a slow tier hold back another, for example by interleaving one seed per short tier and favouring the tier that yields, or by leaving Medium and Hard out of the pool until #8445 lands. Test with a generator that is slow or refuses for Medium and Hard.\n- [ ] `crates/server/src/puzzles/mod.rs:564`: `POST /api/puzzles/attempts` stores the submitted log whole whatever its size, even one the judge refuses for being too long, so one account can write tens of MB an hour into `puzzle_attempts` permanently.\n  Evidence: `post_attempt` checks only that `log` parses as `Vec<Action>` and that `clientMs` >= 0. `judge` (crates/run/src/puzzle/judge.rs) returns an ordinary unsolved verdict when the log exceeds PUZZLE_LOG_MAX_ACTIONS (200), and `post_attempt` then puts `request.log` into the AttemptRow, which `settle` inserts. The only size bound is API_MAX_BODY_BYTES = 262,144 bytes (crates/server/src/config.rs). At PUZZLE_ATTEMPTS_PER_HOUR = 240 that is about 60 MB an hour per account, on repeat attempts at a single puzzle. Migration 0124 caps neither the log's length nor its size, and the change adds no purge of attempts. A 200-action log can also carry very long id or nonce strings. Fix: answer 400 before judging when the log holds more than PUZZLE_LOG_MAX_ACTIONS actions or its JSON exceeds a named byte cap, and add a route test that nothing is stored. Note the bound in \u00a79.8 and R8356001.\n\n## Done when\n\n- Each finding above is fixed where it points, or answered with the evidence that it does not hold.\n- Every check is green, with no test skipped, ignored or weakened to get there (CLAUDE.md rule 12).\n\n---\nOpened by @jgoetzmann-bot from the after-merge spot-check (one in 5 medium or hard merges, `spot_check_every`): `claude-8` (`claude`) built #8542 and `claude-3` (`opus`) approved it. This issue's own pull request is never spot-checked.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "bot",
+    "by": "claude-1"
+  },
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "review": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8728: needs a plan; `claude-8` (claude, `opus`, strong) plans it in a lane of `claude-8` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `claude-8` (claude, `opus`, strong); build on `claude-8` (claude, `opus`, strong); review on `claude-8` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-22T03:06:03Z",
+    "claimed_at": "2026-12-22T03:06:50Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#8728 needs a plan"
+  ],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8358 skipped: it waits for #8357 to close first",
+    "#8359 skipped: it waits for #8357, #8358 to close first",
+    "#8360 skipped: it waits for #8357, #8358, #8359 to close first",
+    "#8361 skipped: it waits for #8357, #8358, #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8357, #8358, #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8357, #8358, #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8357, #8358, #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
