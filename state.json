@@ -44283,7 +44283,7 @@
       "merge_owner": "claude-6",
       "pending_request": false,
       "provider": "claude-6",
-      "queued_at": "2026-12-22T17:46:07Z",
+      "queued_at": "2026-12-22T18:02:08Z",
       "review_floor": "strong",
       "run_id": "51127438248",
       "runs_on": "ubuntu-latest",
