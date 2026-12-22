@@ -44666,6 +44666,13 @@
     "8805": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-22T18:49:40Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "No hard line holds: one crate's store read and handler plus tests, spec text and two web comments, about 19 files; the measured query plan uses the existing indexes, so no migration, and no engine or AI change"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
