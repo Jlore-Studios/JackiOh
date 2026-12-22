@@ -69245,71 +69245,16 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "8766": {
-        "at": "2026-12-22T15:20:59Z",
-        "why": "Confirmed: WatchRoute.tsx:205 resets tries on open, and watch.rs refuses only after the upgrade, so 1011 and 4429 retry forever against R8491000's cap; the R8491000 test skips open to pass. Move the reset to the first view, as R4250000 does."
-      },
-      "8767": {
-        "at": "2026-12-22T15:21:02Z",
-        "why": "Confirmed: BotsPage.tsx:386, account.tsx:266, QuestsPanel.tsx:194 and leaderboard.tsx:72 store a good answer without clearing the error, unlike Shop.tsx:70. Minting after a failed list read shows it in normal use. Build it as written, with no new helper or scan."
-      },
-      "8768": {
-        "at": "2026-12-22T15:21:05Z",
-        "why": "Confirmed: ReportBot.tsx:33 keeps done in its own state, and the fold (Result.tsx) and the replay (match.tsx:459) unmount it; post_report's only 409 is an already reported match. Key the lifted state by matchId: main.tsx:716 does not key MatchRoute by match."
-      },
-      "8769": {
-        "at": "2026-12-22T15:21:08Z",
-        "why": "Confirmed: LooksScreen.tsx:292, BotsPage.tsx:238 and 328 and ReportBot.tsx:67 draw server refusals without t(), against R711000, and the bot refusals have no zh-CN entry. A search found no other server refusal drawn raw. Add only refusals a person can meet."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-21T00:21:21Z",
-      "2026-12-21T00:21:21Z",
-      "2026-12-21T00:22:46Z",
-      "2026-12-21T00:22:46Z",
-      "2026-12-21T02:12:55Z",
-      "2026-12-21T02:12:55Z",
-      "2026-12-21T02:21:19Z",
-      "2026-12-21T02:21:19Z",
-      "2026-12-21T02:34:53Z",
-      "2026-12-21T05:29:55Z",
-      "2026-12-21T05:36:41Z",
-      "2026-12-21T05:36:41Z",
-      "2026-12-21T06:20:46Z",
-      "2026-12-21T07:08:24Z",
-      "2026-12-21T07:08:24Z",
-      "2026-12-21T07:08:24Z",
-      "2026-12-21T08:22:29Z",
-      "2026-12-21T08:50:34Z",
-      "2026-12-21T08:50:34Z",
-      "2026-12-21T08:50:34Z",
-      "2026-12-21T08:56:06Z",
-      "2026-12-21T09:09:48Z",
-      "2026-12-21T09:28:51Z",
-      "2026-12-21T09:28:51Z",
-      "2026-12-21T09:28:51Z",
-      "2026-12-21T09:28:51Z",
-      "2026-12-21T09:31:47Z",
-      "2026-12-21T11:06:32Z",
-      "2026-12-21T11:22:38Z",
-      "2026-12-21T11:22:38Z",
-      "2026-12-21T12:01:55Z",
-      "2026-12-21T12:01:55Z",
-      "2026-12-21T12:18:05Z",
-      "2026-12-21T12:18:05Z",
-      "2026-12-21T12:21:19Z",
-      "2026-12-21T12:58:22Z",
-      "2026-12-21T13:37:06Z",
-      "2026-12-21T13:37:06Z",
-      "2026-12-21T13:37:06Z",
       "2026-12-21T15:22:01Z",
       "2026-12-21T15:23:36Z",
       "2026-12-21T15:23:36Z",
       "2026-12-21T15:24:38Z",
       "2026-12-21T15:31:49Z",
       "2026-12-21T15:31:49Z",
-      "2026-12-21T15:31:49Z"
+      "2026-12-21T15:31:49Z",
+      "2026-12-22T15:21:37Z"
     ],
     "decided": [
       {
