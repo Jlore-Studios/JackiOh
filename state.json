@@ -46230,6 +46230,13 @@
         "sha": "581b5a176736d580c170c706e5ffac0f38017668",
         "tiers": {}
       }
+    },
+    "8830": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-22T20:47:59Z",
+      "issue": 8782,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
