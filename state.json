@@ -45733,6 +45733,15 @@
       "failures": 0,
       "feedback_since": "2026-12-22T22:11:46Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-22T22:25:55Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "## State\n- Feature work complete and approved in earlier runs (server queue.rs, tests, R8775000, docs). See .bot-journal.md.\n- This run (ci fix, sonnet): CI 51178033603 failed only `web (unit 2/6)`: cardText.test.tsx R3838000 30 s timeout. Branch touches no web file.\n- Next: reproduce locally (build wasm, run the shard).\n\n## Log\n- About to build wasm and run CI's web unit shard 2/6.\n- Shard 2/6 locally: 139 files / 2083 tests passed (83 skipped). cardText alone: the timed-out test took 15.1 s (limit 30 s).\n- DONE: nothing changed; report ci_local passed. No newer main to merge at HEAD 3c168cd9b.\n",
+        "provider": "claude-3",
+        "reason": "the failing CI check passed locally and nothing needed changing, so CI runs again on the same head, with no commit",
+        "trail": "- Bash: {\"command\": \"sed -n 1,80p .bot-notes.md; echo ----; wc -l .bot-journal.md; git log --oneline -6\"}\n- Bash: {\"command\": \"cat apps/web/src/routes/cardText.test.tsx; cat .github/workflows/ci.yml | grep -n -B5 -A50 'web (unit\\\\|^ web-unit\\\\|^ web_unit' | head -120\"}\n- Bash: {\"command\": \"tail -80 .bot-journal.md; git diff 7e1c4636c73d7381c589ef8f752ef4b09ff6c3eb...HEAD --stat; git status --short; nproc; git log origin/main --oneline -8; git log -3 --format='%h %ad %s' --\u2026\n- Bash: {\"command\": \"cat > .bot-notes.md <<'EOF'\\n## State\\n- Feature work complete and approved in earlier runs (server queue.rs, tests, R8775000, docs). See .bot-journal.md.\\n- This run (ci fix, sonnet): C\u2026\n- Bash: {\"command\": \"(time pnpm exec vitest run --project web --project edge --project admin --shard=2/6 --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts' -\u2026\n- Bash: {\"command\": \"pnpm exec vitest run --project web src/routes/cardText.test.tsx --reporter=verbose 2>&1 | tail -16; git status --short; git diff --name-only 7e1c4636c73d7381c589ef8f752ef4b09ff6c3eb...HE\u2026\n- said: The failing shard passes locally: 139 files, 2083 tests, none failed. I'm checking that the server change can't reach the web build before I call the failure unrelated.\n- Bash: {\"command\": \"grep -rn 'jackioh-server\\\\|jackioh_server' crates/wasm/Cargo.toml crates/wasm/*/Cargo.toml scripts/build-wasm.sh; echo \\\"grep exit $?\\\"\\ncat >> .bot-notes.md <<'EOF'\\n- Shard 2/6 locally\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a restarted server seats nobody it has not heard from, so a player who left the queue takes no ranked loss\", \"ci_local\": \"passed\"} --> I changed nothing: the failing CI shard passes locally on this head, so CI should run again. **What failed (CI run 511\u2026"
+      },
       "interruptions": 0,
       "issue": 8775,
       "kind": "revise",
