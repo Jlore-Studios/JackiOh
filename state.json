@@ -41161,6 +41161,8 @@
       "action": "review",
       "asks": [],
       "audit_tier": "",
+      "ci_fixed_head": "226eb1021cb3048521b45c54613213cecf236b41",
+      "ci_fixes": 1,
       "cross_rounds": 2,
       "died": 0,
       "difficulty": "medium",
