@@ -41534,7 +41534,8 @@
       "stopped_at": "2026-12-22T00:36:39Z",
       "stopped_by": "MaxGoetzmann",
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 0,
+      "waiting_comment": 7932559890
     }
   },
   "labels_synced": "d797620bba6ea530",
