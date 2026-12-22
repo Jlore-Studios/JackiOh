@@ -67619,41 +67619,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-4"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-14T05:10:00Z",
-        "every": 5,
-        "findings": 0,
-        "head": "ad275b2719a5d5c0d1c55d374e662c2e4b12e2d5",
-        "issue": 7164,
-        "merged_at": "2026-12-14T05:05:51Z",
-        "n": 890,
-        "pr": 7169,
-        "queued_at": "2026-12-14T05:05:51Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49216984633",
-        "sha": "200e03ff089c7b8cc5a89adc4421dc746c244bb3",
-        "started_at": "2026-12-14T05:06:52Z",
-        "status": "done",
-        "title": "Patch: the admin live-game view clears a spent missing notice and a stale view",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-8",
           "tier": "strong"
         },
@@ -71130,7 +71095,9 @@
           "provider": "claude-8"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-22T18:18:22Z",
         "every": 5,
+        "findings": 0,
         "head": "4c95dc259a641df659b4317b38e17fb437272d4d",
         "issue": 8771,
         "merged_at": "2026-12-22T17:59:51Z",
@@ -71143,12 +71110,13 @@
           "provider": "claude-4",
           "tier": "strong"
         },
-        "run_id": "pending:2b4cafea-1797963261",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51133365879",
         "sha": "8ebd769b9fedf4afc2ed538e79e2d2c8f9ca4c49",
         "started_at": "2026-12-22T18:14:53Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: a toggle, tab or choice you just picked shows as picked at once, not as hovered",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1390
