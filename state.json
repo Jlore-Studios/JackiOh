@@ -36688,9 +36688,7 @@
     },
     "8542": {
       "action": "review",
-      "asks": [
-        "c:7934297576"
-      ],
+      "asks": [],
       "audit_tier": "",
       "cleared": {
         "approver": {
@@ -36716,14 +36714,14 @@
       "live": "reviewing",
       "merge_owner": "claude-8",
       "pending_request": false,
-      "provider": "claude-8",
+      "provider": "claude-3",
       "question": "",
       "queued_at": "2026-12-22T02:24:36Z",
       "requested_by": "jgoetzmann",
       "review_floor": "strong",
       "review_notes": "Final audit for #8695: this was approved on a0e6302e as `ready for merge`, a label since retired, so no strong audit of the `apps/edge/src/serverRoutes.ts` change was ever queued.",
       "round_tier": "strong",
-      "run_id": "50889371602",
+      "run_id": "pending:ddccf79a-1797906301",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "review",
@@ -36743,9 +36741,11 @@
         "run": "50889371602"
       },
       "source": "",
-      "started_at": "2026-12-21T20:14:54Z",
+      "started_at": "2026-12-22T02:25:30Z",
       "stop_requested": false,
-      "taken_asks": [],
+      "taken_asks": [
+        "c:7934297576"
+      ],
       "verdict_rounds": 2,
       "votes": {
         "approvals": [
@@ -41606,9 +41606,9 @@
   },
   "labels_synced": "d797620bba6ea530",
   "last_run": {
-    "at": "2026-12-22T01:49:30Z",
+    "at": "2026-12-22T02:25:30Z",
     "url": "",
-    "what": "build #8659 on claude-6"
+    "what": "review #8542 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-22T02:17:33Z",
