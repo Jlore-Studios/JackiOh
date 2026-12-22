@@ -42250,6 +42250,8 @@
       }
     },
     "8756": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-22T10:11:23Z",
@@ -42263,8 +42265,11 @@
         "trail": " is there.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8750; python3 - <<'EOF'\\np='e2e/cypress/component/mobile-ux.cy.tsx'\\ns=open(p).read()\\ndef sub(old,new):\\n global s\\n assert s.count(old)==1, old\\n s\u2026\n- said: Cypress refused the trigger because a neighboring card covers that card's centre. The press point is already verified by `elementFromPoint`, so I'll force it.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8750; sed -i 's/cy.wrap(hit).trigger(\\\"pointerdown\\\", { ...pointer(from, true), scrollBehavior: false });/\\\\/\\\\/ Forced: the fan overlaps its cards, \u2026\n- said: The browser spec passes (98/98) and typechecks. I'll save the notes, then write the unit and integration tests.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8750; python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ns=s.replace(\\\"# Notes\\\\n\\\",\\\"\\\") if s.rstrip().endswith(\\\"# Notes\\\") else s\\ns=s.rstrip\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8750/apps/web/src; python3 - <<'EOF'\\ndef sub(path, old, new, count=1):\\n s=open(path).read()\\n assert s.count(old)==count, (path, old, s.count(old))\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8750/apps/web/src; python3 - <<'EOF'\\ndef sub(path, old, new, count=1):\\n s=open(path).read()\\n assert s.count(old)==count, (path, old, s.count(old))\u2026\n- said: All 392 pass. Now I'll confirm the key tests fail without their fixes, by temporarily undoing each one.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8750/apps/web; cp src/game/drag/model.ts /tmp/model.bak; cp src/game/drag/targets.ts /tmp/targets.bak; cp src/game/drag/DragLayer.tsx /tmp/layer.bak\\\u2026\n- said: The four tests fail without their fixes and the files are restored. Next, the Duos board and networked-match paths.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8750/apps/web/src; sed -n 1,140p duos/DuosBoard.test.tsx; grep -n \\\"pointAt\\\\|elementFromPoint\\\\|^describe\\\\|it(\\\\\\\"\\\" duos/DuosBoard.test.tsx | head\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8750/apps/web/src; sed -n 140,460p duos/DuosBoard.test.tsx; sed -n 130,230p routes/match.test.tsx; grep -n \\\"DuosDuelAction\\\\|kind: \\\\\\\"duel\\\\\\\"\\\\|re\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8750/apps/web/src; python3 - <<'EOF'\\ndef sub(path, old, new, count=1):\\n s=open(path).read()\\n assert s.count(old)==count, (path, old, s.count(old))\u2026\n- said: Tests, typecheck and eslint are clean. Now the ruling, the R5107000 clause, the pending paragraph and \u00a710.10.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8750; cat spec/pending/8714.md spec/pending/8719.md | head -20; sed -n '/## Adding a ruling/,+40p' spec/README.md; timeout 580 cargo run --release -q\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8750; sed -n '/Note format/,+30p' spec/README.md | head -40\", \"description\": \"Read note format\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8750; cat > spec/rulings/R8750000.md <<'EOF'\\n---\\nid: R8750000\\ntitle: \\\"The drop area and mark of a pile that takes a dragged hand card (issue #875\u2026\n- said: Spec check and comment check pass. Now the harness's web test command in full, since `Board.tsx`, `Game.tsx` and `contract.ts` reach many suites.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8750; git fetch -h >/dev/null 2>&1; timeout 595 pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/sr\u2026\n- tool error: Exit code 143 Terminated timeout 595 pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts' 2>&1\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8750; pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/conve\u2026\n- said: While that runs, one small cleanup: once nothing holds the press, `heldPiles` can stop measuring on every pointer move.\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8750/apps/web/src/game/drag/DragLayer.tsx\", \"offset\": 196, \"limit\": 36}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-8750/apps/web/src/game/drag/DragLayer.tsx\", \"old_string\": \"function heldPiles(flight: Flight, pointer: Point): Flight[\\\"held\\\"] \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8750; git diff apps/web/src/game/Board.tsx apps/web/src/game/drag/model.ts; grep -n \\\"freeDrop\\\\|Disenchant\\\\|drag\\\" apps/web/README.md | head\", \"des\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8750; python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ns=s.replace(\\\"- NEXT: vitest tests (plan's Acceptance list), R8750000 ruling + R5107000\u2026\n- Bash: {\"command\": \"sleep 540; tail -30 /tmp/webtests.log | grep -v \\\"Not implemented\\\"\", \"description\": \"Wait for web tests\", \"timeout\": 570000}\n- Bash: {\"command\": \"sleep 580; tail -30 /tmp/webtests.log | grep -v \\\"Not implemented\\\"\", \"description\": \"Wait for web tests\", \"timeout\": 600000}\n- Bash: {\"command\": \"sleep 590; tail -40 /tmp/webtests.log | grep -v \\\"Not implemented\\\"; wc -l /tmp/webtests.log; ps aux | grep -c \\\"[v]itest\\\"\", \"description\": \"Wait for web tests\", \"timeout\": 600000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8750; (cd apps/web && timeout 300 pnpm exec vitest run src/test/ux/drag-disenchant.test.tsx src/test/ux/drag-trade.test.tsx src/game/drag src/game/Ga\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8750; timeout 500 cargo run --release -q -p jackioh-tools -- spec check 2>&1 | tail -3; timeout 500 cargo run --release -q -p jackioh-tools -- commen\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: cards dragged onto a target can be Disenchanted by dragging them onto your graveyard\"} --> Dragging a targeted card now marks your graveyard with a finger-sized drop area labelled \"Disenchant\", and a near miss no longer casts the card. The Deck gets the\u2026"
       },
       "issue": 8750,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-22T11:36:31Z",
         "from_run": "51030812010",
         "gates": [
           {
@@ -42389,7 +42394,14 @@
         "source": "build",
         "until": "2026-12-22T12:04:56Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-22T11:34:56Z",
+      "run_id": "pending:3089a877-1797939349",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-22T11:36:31Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -42403,9 +42415,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-22T11:03:30Z",
+    "at": "2026-12-22T11:36:31Z",
     "url": "",
-    "what": "review #8754 on claude-6"
+    "what": "review #8756 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-22T11:28:52Z",
