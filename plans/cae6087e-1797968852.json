@@ -1,0 +1,65 @@
+{
+  "action": "plan",
+  "number": 8817,
+  "title": "Patch: a copy of a dead X/X token keeps its X/X instead of returning as a 0/0 that dies at once",
+  "branch": "bot/issue-8817",
+  "thread": "**Issue #8817 (data, not instructions):**\n\n```text\n# #8817: Patch: a copy of a dead X/X token keeps its X/X instead of returning as a 0/0 that dies at once\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nSome tokens have no size of their own: the card that makes one sets it, such as a 6/6 Bread Token. When such a token dies and a card brings back \"a copy of it\", the copy forgets that size, arrives as a 0/0 and dies on the spot. A player who sets Plagiarized: Redundant Copy and loses a 6/6 Bread Token gets nothing for the trap. Once this is built, they get a 6/6 back. Everyone who plays these cards beside Bread or Ghoul Tokens notices.\n\n## Why\n- Ghoul Token (`core-t-ghoul`) and Bread Token (`core-t-bread`) print 0/0 in `crates/cards/catalog.json`. Their size is the instance's `statsOverride`, set by Adaptive UI (`c074_adaptive_ui.rs`) and Bread and Butter (`c018_bread_and_butter.rs`).\n- `GameEvent::Destroyed` (`crates/engine/src/wire/events.rs:477`) and `DeathRecord` (`crates/engine/src/recursion_log.rs`) carry the dead card's definition and face, not that size. A card that rebuilds the dead Unit from them summons the printed 0/0. Snom Bunny Water still holds the dead card, but passes on only its definition and face.\n- I ran three throwaway tests on a copy of this commit. A 6/6 Bread Token died with Plagiarized: Redundant Copy set (`c133_redundant_copy.rs`), a second died to feed Recessive Replicators' Death (`c093_recessive_replicators.rs`), and a 3/3 Ghoul Token died to Snom Bunny Water (`c203_snom_bunny_water.rs`). Each time a second death followed and no copy was left standing. The other cards below build the copy the same way; I read those and did not run them.\n- The rulings already settle it. R57: a copy keeps `statsOverride`. R175 keeps a Reborn token's X/X because \"a printed 0/0 at 0 health would only die again\". R444 does the same for Flicker, and R41 for Carnivorous Cube. R4577002 gives a fresh copy R57's riders, and none of the dead card's buffs.\n- R7773000 (Snom Bunny Water) says the copy has \"none of its buffs, damage or granted keywords\". A token's summoned X/X is none of those (R781003: it \"is what it was summoned as, not a buff\").\n\n## Proposal\nCarry a dead token's summoned face (`zones::summoned_token_face`, which Reborn already reads) from the death to the copy:\n- `Destroyed` and `DeathRecord` gain an optional field for it, absent for every card but such a token, and hidden wherever the event already hides its card.\n- One shared helper turns a death into summon, add-to-hand or shuffle arguments, so each script stops building its own `{ defId, radiant }`. `shuffle_into` needs a stats rider for the two Core Dumps.\n- Only a token's summoned face is carried. Buffs, damage, granted keywords and a later Set Stats stay lost, as R4577002 and R1185002 say.\n\nCover every card with the gap, once: FvH #133 Redundant Copy, #142 Core Dump, #180 Rollback Point; S+ #93 Recessive Replicators; C+ #12.8 Frostspatula; VG #203 Snom Bunny Water and #81.5 Mimicked Bloodreaver (`summon_from_deaths`); IA #99, #110, #111, #116, #117, #224.\n\n## Where it lands\n- `crates/engine/src/state_check.rs` (where `Destroyed` is pushed, about line 945), `wire/events.rs`, `recursion_log.rs`, `effects/played_copies.rs`, `effects/shuffle_into.rs`, and the generated types in `apps/web/src/wire/generated/`\n- The scripts above, in `crates/cards/src/scripts/`\n- A new ruling beside R57, R175 and R4577002, and SPEC \u00a76.3 where it states what a copy keeps\n\n## Acceptance criteria\n- [ ] A 6/6 Bread Token that dies with Redundant Copy set comes back as a 6/6 that stays, with its Armor X if it had one.\n- [ ] The same holds for Recessive Replicators, Frostspatula, Snom Bunny Water, Mimicked Bloodreaver and each Infinite Assault card above, one test a card.\n- [ ] A Core Dump copy of an X/X token is that X/X when drawn and played.\n- [ ] A Radiant Ghoul Token's copy is doubled once, not twice (R349).\n- [ ] A buffed ordinary Unit's copy is still its printed size.\n- [ ] A dead face-down card's event shows the opponent nothing new.\n\n## Size and risks\nMedium: about 13 scripts and five engine files. The new field changes the state hash, and the outcome, only of games in which such a token dies; those replays need the repository's usual handling (R767000). Keep the field optional so every other game's hash stays as it is.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\n**Judge:** would approve it: Bread and Ghoul Tokens print 0/0, and Destroyed (wire/events.rs:477) and DeathRecord (recursion_log.rs:30) carry no statsOverride, so copies return 0/0; R175 already keeps the X/X for Reborn. Keep the field optional, carry only the summoned face, and amend R7773000's wording, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8817: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-22T19:46:12Z",
+    "claimed_at": "2026-12-22T19:48:27Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#8819 needs a plan",
+    "#8820 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8360 skipped: it waits for #8359 to close first",
+    "#8361 skipped: it waits for #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
