@@ -1,6 +1,8 @@
 //! C #58 Common Resources (SPEC §8.6 row 58; §6.3 Steal, §3.2, §2.4, §2.2, §6.2, §10.1; R12, R58, R62, R97, R113, R153, R317, R386, R457, R549).
 //! Each draw is `drawFromOpponent`, the other library's bottom card. The drawer's draw limit stops it before any card moves (R457); then the owner changes as it leaves (R12; a `stolen` event hidden per zone, R97) and §2.4's draw finishes it as the drawer's own: cast on draw (R58), hand-cap burn (R317), per-turn count (§10.1).
 //! An empty enemy deck gives nothing, and no fatigue. "Draw N" is N effects (R386); a cast on draw that asks pauses the list (R113). The hooks run on their controller's turn only (R153), the start one before the turn's own draw (R62).
+//! Since #8566 each card it draws costs `discount` (1) less once in hand (R8566001); `script_before_balance_vg_ii`
+//! keeps the plain draws (R767000).
 
 use jackioh_engine::prelude::*;
 use jackioh_engine::effects::draw_from_opponent;
@@ -9,22 +11,39 @@ pub const ID: &str = "classic-058";
 
 /// "Draw {cards} from the bottom of your opponent's deck": that many separate draws (§2.4).
 fn draw_bottoms(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
+    let discount = param(ctx, "discount");
+    (0..param(ctx, "cards"))
+        .map(|_| draw_from_opponent(json_as(json!({ "end": "bottom", "discount": discount }))))
+        .collect()
+}
+
+/// R767000: through #8566, the plain draws.
+fn draw_bottoms_before_balance_vg_ii(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     (0..param(ctx, "cards")).map(|_| draw_from_opponent(json_as(json!({ "end": "bottom" })))).collect()
 }
 
-pub fn script() -> CardScripts {
+fn resources(draws: fn(&mut EffectContext<'_>) -> Vec<Effect>) -> CardScripts {
     let base = Script {
-        start_of_turn: Some(hook(draw_bottoms)),
+        start_of_turn: Some(hook(draws)),
         ..Script::default()
     };
 
     let radiant = Script {
-        start_of_turn: Some(hook(draw_bottoms)),
-        end_of_turn: Some(hook(draw_bottoms)),
+        start_of_turn: Some(hook(draws)),
+        end_of_turn: Some(hook(draws)),
         ..Script::default()
     };
 
     CardScripts { base, radiant }
+}
+
+pub fn script() -> CardScripts {
+    resources(draw_bottoms)
+}
+
+/// R767000: through #8566 the drawn card kept its price.
+pub fn script_before_balance_vg_ii() -> CardScripts {
+    resources(draw_bottoms_before_balance_vg_ii)
 }
 
 // The opponent's view never names the card (R97). The draw limit is C #49's; the start trigger is the turn's first draw, so a limit of 1 stops the turn's own.
@@ -86,6 +105,29 @@ mod tests {
                     drawn_by(s.last_events(), PlayerId::P1).iter().map(|event| event["defId"].clone()).collect::<Vec<Value>>(),
                     vec![json!(MENACE), json!(STOCKPILE)],
                 );
+            }
+
+            #[test]
+            fn r8566001_the_card_it_draws_costs_1_less_on_either_face() {
+                crate::register_all();
+                for radiant in [false, true] {
+                    let mut s = waiting(json!({ "radiant": radiant }));
+                    let bottom = s.card(MENACE).id.clone();
+                    s.end_turn();
+                    s.expect_in_zone(&bottom, "hand");
+                    assert_eq!(s.card(&bottom).cost_mod, -1, "radiant {radiant}");
+                }
+            }
+
+            #[test]
+            fn r767000_kept_before_balance_vg_ii_the_card_keeps_its_price() {
+                crate::register_all();
+                crate::under_kept(RESOURCES, super::super::super::script_before_balance_vg_ii(), || {
+                    let mut s = waiting(json!({}));
+                    let bottom = s.card(MENACE).id.clone();
+                    s.end_turn();
+                    assert_eq!(s.card(&bottom).cost_mod, 0);
+                });
             }
 
             #[test]

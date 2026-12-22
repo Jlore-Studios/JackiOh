@@ -1,8 +1,10 @@
 //! SPEC §8.11 TG #25 Trigor (R1420, R2194000, R2197002, R2197004; §6.3, §10.4, §10.5, R57, R64, R78, R101,
 //! R391, R1181, R1828003, R2198000, R2198001, R2206000, R2476000).
 //! Tribute 3 play cost (C #61). Death (§10.4 layer 1) summons a fresh Trigor in the leftmost zone. Chain
-//! mark (S #24) prevents a same-turn loop; TG #34. Since #8341 its
-//! Cry gives it Rush (`grant_keyword`), so one its Death summons has none; R767000 keeps the old faces.
+//! mark (S #24) prevents a same-turn loop; TG #34. From #8341 its
+//! Cry gave it Rush (`grant_keyword`), so one its Death summoned had none; since #8566 Rush and Can't
+//! Defend are catalog keywords, so every Trigor has them and the Cry is gone. R767000 keeps the old faces
+//! (`script_before_balance_vi`, `script_before_balance_vg_ii`).
 
 use jackioh_engine::prelude::*;
 
@@ -84,6 +86,14 @@ fn trigor(rushes: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
+        base: trigor(false),
+        radiant: trigor(false),
+    }
+}
+
+/// R767000: from #8341 through #8566 its Cry gave it Rush; `KEPT_SCRIPTS`.
+pub fn script_before_balance_vg_ii() -> CardScripts {
+    CardScripts {
         base: trigor(true),
         radiant: trigor(true),
     }
@@ -98,7 +108,7 @@ pub fn script_before_balance_vi() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use super::{ID, script_before_balance_vi};
+    use super::{ID, script_before_balance_vg_ii, script_before_balance_vi};
     use crate::testing::*;
 
     const VANILLA: &str = "core-008";
@@ -177,33 +187,47 @@ mod tests {
         }
 
         #[test]
-        fn its_cry_gives_it_rush_on_both_faces() {
+        fn it_has_rush_and_cant_defend_on_both_faces() {
             for radiant in [false, true] {
                 let mut s = game(json!([VANILLA, VANILLA, VANILLA]), json!([card_spec(ID, radiant), FILLER]));
                 let three: Vec<String> = (1..=3).map(|lane| s.unit_at(P1, lane).id).collect();
                 s.play(ID, json!({ "tributes": three, "zone": 1 }));
                 let trigor = s.unit_at(P1, 1);
-                assert!(keywords_of(s.state(), &trigor).contains(&Keyword::Rush), "radiant {radiant}");
+                let keywords = keywords_of(s.state(), &trigor);
+                assert!(keywords.contains(&Keyword::Rush), "radiant {radiant}");
+                assert!(keywords.contains(&Keyword::CantDefend), "radiant {radiant}");
+                assert!(trigor.granted_keywords.is_empty(), "no Cry grants it anything");
             }
         }
 
         #[test]
-        fn the_one_its_death_summons_fires_no_cry_so_has_no_rush() {
+        fn the_one_its_death_summons_has_rush_too() {
             let mut s = game(json!([ID]), json!([HIT_JOB, FILLER]));
             let first = trigor_id(&s);
             hit(&mut s, &first);
             let next = s.unit_at(P1, 1);
-            assert!(!keywords_of(s.state(), &next).contains(&Keyword::Rush));
+            assert!(keywords_of(s.state(), &next).contains(&Keyword::Rush));
         }
 
         #[test]
-        fn r767000_kept_before_balance_vi_it_has_no_rush() {
+        fn r767000_kept_before_balance_vg_ii_its_cry_grants_rush() {
+            crate::under_kept(ID, script_before_balance_vg_ii(), || {
+                let mut s = game(json!([VANILLA, VANILLA, VANILLA]), json!([ID, FILLER]));
+                let three: Vec<String> = (1..=3).map(|lane| s.unit_at(P1, lane).id).collect();
+                s.play(ID, json!({ "tributes": three, "zone": 1 }));
+                let trigor = s.unit_at(P1, 1);
+                assert!(trigor.granted_keywords.contains(&Keyword::Rush));
+            });
+        }
+
+        #[test]
+        fn r767000_kept_before_balance_vi_its_cry_grants_nothing() {
             crate::under_kept(ID, script_before_balance_vi(), || {
                 let mut s = game(json!([VANILLA, VANILLA, VANILLA]), json!([ID, FILLER]));
                 let three: Vec<String> = (1..=3).map(|lane| s.unit_at(P1, lane).id).collect();
                 s.play(ID, json!({ "tributes": three, "zone": 1 }));
                 let trigor = s.unit_at(P1, 1);
-                assert!(!keywords_of(s.state(), &trigor).contains(&Keyword::Rush));
+                assert!(trigor.granted_keywords.is_empty());
             });
         }
 
@@ -230,7 +254,8 @@ mod tests {
             assert_eq!(trigors(&s), vec![(1, 6, 6, false)]);
             let next = s.unit_at(P1, 1);
             assert_eq!(next.buffs, AttackHealth::default());
-            assert!(keywords_of(s.state(), &next).is_empty());
+            assert!(next.granted_keywords.is_empty());
+            assert!(!keywords_of(s.state(), &next).contains(&Keyword::Taunt));
         }
 
         #[test]

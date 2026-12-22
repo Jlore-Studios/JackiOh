@@ -162,12 +162,19 @@ string_union! {
 
 string_union! {
     /// R1847000: what a starscape node gives (config `STARSCAPE_REWARDS`); `Edge` is the last node's.
+    /// R8566017: the dealt map's nodes (`STARSCAPE_DEALT_NODES`) and its rare `AncientFleet`.
     pub enum StarscapeReward {
         Heal = "heal",
         Draw = "draw",
         Mana = "mana",
         Damage = "damage",
         Edge = "edge",
+        Empty = "empty",
+        Asteroid = "asteroid",
+        FriendlyDrone = "friendlyDrone",
+        JadeComet = "jadeComet",
+        SpiceCrate = "spiceCrate",
+        AncientFleet = "ancientFleet",
     }
 }
 

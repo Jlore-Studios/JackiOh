@@ -237,6 +237,7 @@ fn level_name(level: AuthLevel) -> &'static str {
         AuthLevel::None => "none",
         AuthLevel::User => "user",
         AuthLevel::Active => "active",
+        AuthLevel::ActiveOrGuest => "active or guest",
         AuthLevel::Bot(BotScope::AccountRead) => "bot account:read",
         AuthLevel::Bot(BotScope::DecksWrite) => "bot decks:write",
         AuthLevel::Bot(BotScope::EconomyWrite) => "bot economy:write",

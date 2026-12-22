@@ -154,35 +154,35 @@ mod tests {
             }
 
             #[test]
-            fn r1225_a_line_at_its_limit_lapses() {
+            fn r1225_a_line_borrowed_on_then_unused_lapses() {
                 let mut s = fielded("jlarna-full", false);
-                // Owe the full 4: the turn's borrowing keeps Jlarna this time...
                 s.play(VANILLA, json!({ "zone": 1 }));
                 s.play(VANILLA, json!({ "zone": 2 }));
                 s.play(VANILLA, json!({ "zone": 3 }));
                 s.play(VANILLA, json!({ "zone": 4 }));
                 assert_eq!(owed_mana_of(s.state(), P1), 4);
-                assert_eq!(credit_available(s.state(), P1), 0);
+                assert_eq!(credit_available(s.state(), P1), 1);
                 s.end_turn();
                 s.expect_in_zone(ID, "field");
-                assert_eq!(spendable_mana(s.state(), P1), s.state().players.p1.mana.current);
+                assert_eq!(spendable_mana(s.state(), P1), s.state().players.p1.mana.current + 1);
                 s.end_turn();
                 // ...and the instalment p1's refresh takes frees 1 of the limit again. Unused, the
                 // line lapses at that turn's end.
                 assert_eq!(owed_mana_of(s.state(), P1), 3);
-                assert_eq!(credit_available(s.state(), P1), 1);
+                assert_eq!(credit_available(s.state(), P1), 2);
                 s.end_turn();
                 s.expect_in_zone(ID, "graveyard");
             }
             #[test]
-            fn r1223_spend_mana_you_dont_have_owing_up_to_4_at_once() {
+            fn r1223_spend_mana_you_dont_have_owing_up_to_5_at_once() {
                 let mut s = fielded("jlarna-limit", false);
-                assert_eq!(credit_available(s.state(), P1), 4);
+                assert_eq!(credit_available(s.state(), P1), 5);
                 for lane in 1..=4 {
                     s.play(VANILLA, json!({ "zone": lane }));
                 }
                 assert_eq!(s.state().players.p1.mana.current, 0);
                 assert_eq!(owed_mana_of(s.state(), P1), 4);
+                assert_eq!(credit_available(s.state(), P1), 1);
                 s.expect_refused(|s| s.play(FILLER, json!({})));
             }
 
@@ -254,11 +254,11 @@ mod tests {
                     },
                     "p2": { "hand": [FILLER], "library": [FILLER, FILLER] },
                 }));
-                assert_eq!(credit_available(s.state(), P1), 4, "one line of 4, not two");
+                assert_eq!(credit_available(s.state(), P1), 5, "one line of 5, not two");
                 for lane in 1..=4 {
                     s.play(VANILLA, json!({ "zone": lane }));
                 }
-                assert_eq!(credit_available(s.state(), P1), 0);
+                assert_eq!(credit_available(s.state(), P1), 1);
                 s.expect_refused(|s| s.play(FILLER, json!({})));
                 assert_eq!(s.state().players.p1.owed_instalments, Some(vec![1, 1, 1, 1]));
             }
@@ -266,8 +266,8 @@ mod tests {
             #[test]
             fn r1223_r1224_credit_and_instalments_read_through_param() {
                 let mut s = fielded("jlarna-tuned", false);
-                assert_eq!(crate::upgrade_number(&mut s, ID, "credit"), 5);
-                assert_eq!(credit_available(s.state(), P1), 5);
+                assert_eq!(crate::upgrade_number(&mut s, ID, "credit"), 6);
+                assert_eq!(credit_available(s.state(), P1), 6);
                 assert_eq!(crate::upgrade_number(&mut s, ID, "instalments"), 5);
                 // Borrow 5: two (1)s and a (3) Hit Job; 5 instalments of 1, not 2, 1, 1, 1.
                 s.play(VANILLA, json!({ "zone": 1 }));
@@ -309,14 +309,15 @@ mod tests {
                         .expect(key)
                         .clone()
                 };
-                assert_eq!((number("credit").base, number("credit").radiant), (4, 4));
+                assert_eq!((number("credit").base, number("credit").radiant), (5, 8));
                 assert_eq!(
                     (number("instalments").base, number("instalments").radiant),
                     (4, 4)
                 );
                 let entry = registered_entry(ID).expect("registered");
                 let flags = |face: &Script| face.static_flags.clone().unwrap_or_default();
-                assert_eq!(flags(&entry.base).credit_line, Some(4));
+                assert_eq!(flags(&entry.base).credit_line, Some(5));
+                assert_eq!(flags(&entry.radiant).credit_line, Some(8));
                 assert_eq!(flags(&entry.base).credit_instalments, Some(4));
                 assert_eq!(flags(&entry.base).credit_lapses, Some(true));
                 assert_eq!(flags(&entry.radiant).credit_lapses, None);

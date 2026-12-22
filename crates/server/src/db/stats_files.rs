@@ -3,14 +3,19 @@
 //! whole, `StatsFilesAt::read` a version at a time, both as `store::totals_read` does, and `TotalsSource`
 //! (R8150003) adds the files' development games to the database's live ones.
 
+use std::fmt;
 use std::io::{Read, Write};
+use std::marker::PhantomData;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use flate2::Compression;
 use flate2::read::GzDecoder;
 use flate2::write::GzEncoder;
 use indexmap::{IndexMap, IndexSet};
-use serde::de::DeserializeOwned;
+use serde::de::{
+    self, DeserializeOwned, DeserializeSeed, Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor,
+};
 use serde::{Deserialize, Serialize};
 
 use jackioh_engine::wire::{
@@ -20,7 +25,8 @@ use jackioh_engine::wire::{
 
 use crate::config::{STATS_FILE_PART_BYTES, STATS_FILES_FORMAT};
 use crate::db::store::{
-    BatchFolded, CardRows, CardRowsByKey, Db, StatsTotalsQuery, StoreError, add_card_total, totals_read,
+    BatchFolded, CardRows, CardRowsByKey, Db, StatsTotalsQuery, StoreError, add_card_total,
+    drop_cards_tab_parts, totals_read,
 };
 use crate::env::DEV_TOTALS_URL;
 
@@ -350,13 +356,12 @@ impl StatsFilesAt {
         Ok(index)
     }
 
-    /// One part, read off the runtime: gunzipping and parsing one is a CPU's work of a second.
-    async fn part<T: DeserializeOwned + Send + 'static>(
-        &self,
-        name: String,
-    ) -> Result<PartRows<T>, StoreError> {
+    /// One part as `keep` keeps it, read off the runtime: gunzipping and parsing one is a CPU's work of a
+    /// second.
+    async fn part<T: PartRow>(&self, name: String, keep: &Arc<Keep>) -> Result<PartRows<T>, StoreError> {
         let bytes = self.get(&name).await?;
-        tokio::task::spawn_blocking(move || decode::<T>(&bytes))
+        let keep = Arc::clone(keep);
+        tokio::task::spawn_blocking(move || decode_kept::<T>(&bytes, &keep))
             .await
             .map_err(|error| StoreError::from(format!("reading {name} stopped: {error}")))?
     }
@@ -386,10 +391,11 @@ impl StatsFilesAt {
             return Ok(totals);
         }
         let reads_rollups = query.cards.reads_rollups(query.patch.as_deref());
+        let keep = Arc::new(Keep::of(query));
         let mut rollups: IndexMap<String, CardRowsByKey> = IndexMap::new();
         if reads_rollups {
             for n in 0..index.rollups {
-                for (key, cards) in self.part::<CardTotal>(rollups_name(n)).await? {
+                for (key, cards) in self.part::<CardTotal>(rollups_name(n), &keep).await? {
                     let into = rollups
                         .entry(key.patch.clone())
                         .or_default()
@@ -413,7 +419,10 @@ impl StatsFilesAt {
             let parts = index.versions.get(&version).copied().unwrap_or_default();
             let mut held = StatsTotals::default();
             for n in 0..parts.cards {
-                for (key, cards) in self.part::<CardStats>(part_name("cards", &version, n)).await? {
+                for (key, cards) in self
+                    .part::<CardStats>(part_name("cards", &version, n), &keep)
+                    .await?
+                {
                     let into = held.cards.entry(key).or_default();
                     for (card, stats) in cards {
                         add_card_total(into, card, with_stats(stats));
@@ -422,7 +431,10 @@ impl StatsFilesAt {
             }
             if query.drills {
                 for n in 0..parts.drills {
-                    for (key, cards) in self.part::<Drills>(part_name("drills", &version, n)).await? {
+                    for (key, cards) in self
+                        .part::<Drills>(part_name("drills", &version, n), &keep)
+                        .await?
+                    {
                         let into = held.cards.entry(key).or_default();
                         for (card, drills) in cards {
                             put_drills(into, card, drills);
@@ -433,7 +445,10 @@ impl StatsFilesAt {
             let mut thin = CardRowsByKey::new();
             if !reads_rollups {
                 for n in 0..parts.thin {
-                    for (key, cards) in self.part::<CardStats>(part_name("thin", &version, n)).await? {
+                    for (key, cards) in self
+                        .part::<CardStats>(part_name("thin", &version, n), &keep)
+                        .await?
+                    {
                         let into = thin.entry(key).or_default();
                         for (card, stats) in cards {
                             add_card_total(into, card, with_stats(stats));
@@ -675,12 +690,192 @@ fn gzip(json: &[u8]) -> Result<Vec<u8>, StoreError> {
         .map_err(|error| StoreError::from(format!("gzip: {error}")))
 }
 
-fn decode<T: DeserializeOwned>(gzipped: &[u8]) -> Result<PartRows<T>, StoreError> {
+fn decode<T: PartRow>(gzipped: &[u8]) -> Result<PartRows<T>, StoreError> {
+    decode_kept(gzipped, &Keep::all())
+}
+
+/// SPEC §11 R8340003: a part as `keep` keeps it (`Kept`).
+fn decode_kept<T: PartRow>(gzipped: &[u8], keep: &Keep) -> Result<PartRows<T>, StoreError> {
     let mut json = Vec::new();
+    // Unmade, the read grows it as it would have.
+    let _ = json.try_reserve_exact(gunzipped_len(gzipped));
     GzDecoder::new(gzipped)
         .read_to_end(&mut json)
         .map_err(|error| StoreError::from(format!("gunzip: {error}")))?;
-    Ok(serde_json::from_slice(&json)?)
+    let mut parsed = serde_json::Deserializer::from_slice(&json);
+    let part = Kept {
+        keep,
+        row: PhantomData,
+    }
+    .deserialize(&mut parsed)?;
+    parsed.end()?;
+    Ok(part)
+}
+
+/// SPEC §11 R8340003: what a read keeps of a part's rows: the cards `rows` files, and neither the Cards
+/// tab's parts (R8340001) unless it reads them nor the drills unless it reads them.
+struct Keep {
+    rows: CardRows,
+    cards_tab: bool,
+    drills: bool,
+}
+
+impl Keep {
+    /// Every row whole, a command's.
+    fn all() -> Keep {
+        Keep {
+            rows: CardRows::All,
+            cards_tab: true,
+            drills: true,
+        }
+    }
+
+    fn of(query: &StatsTotalsQuery) -> Keep {
+        Keep {
+            rows: query.cards.clone(),
+            cards_tab: query.cards.reads_cards_tab_parts(),
+            drills: query.drills,
+        }
+    }
+}
+
+/// SPEC §11 R8340003: a part's length gunzipped, off gzip's trailer (RFC 1952's ISIZE), so its buffer is
+/// made once, never doubled from half of it. Parts run a little past `STATS_FILE_PART_BYTES`.
+fn gunzipped_len(gzipped: &[u8]) -> usize {
+    let isize = gzipped
+        .last_chunk::<4>()
+        .map_or(0, |isize| u32::from_le_bytes(*isize));
+    usize::try_from(isize).unwrap_or(0)
+}
+
+/// A part's row: a card's totals, or its drills.
+trait PartRow: DeserializeOwned + Send + 'static {
+    fn drop_unkept(&mut self, keep: &Keep);
+}
+
+impl PartRow for CardStats {
+    fn drop_unkept(&mut self, keep: &Keep) {
+        if !keep.cards_tab {
+            drop_cards_tab_parts(self);
+        }
+    }
+}
+
+impl PartRow for CardTotal {
+    fn drop_unkept(&mut self, keep: &Keep) {
+        self.stats.drop_unkept(keep);
+        if !keep.drills {
+            self.turns = IndexMap::new();
+            self.co = IndexMap::new();
+            self.radiant = Sparse::default();
+            self.normal = Sparse::default();
+        }
+    }
+}
+
+impl PartRow for Drills {
+    fn drop_unkept(&mut self, _: &Keep) {}
+}
+
+/// SPEC §11 R8340003: a part's rows as `keep` keeps them, each card it drops skipped as it is parsed, so no
+/// read holds a part whole.
+struct Kept<'a, T> {
+    keep: &'a Keep,
+    row: PhantomData<T>,
+}
+
+impl<T> Kept<'_, T> {
+    fn again(&self) -> Kept<'_, T> {
+        Kept {
+            keep: self.keep,
+            row: PhantomData,
+        }
+    }
+}
+
+struct KeptRow<'a, T>(Kept<'a, T>);
+
+struct KeptCards<'a, 'p, T>(Kept<'a, T>, &'p str);
+
+impl<'de, T: PartRow> DeserializeSeed<'de> for Kept<'_, T> {
+    type Value = PartRows<T>;
+
+    fn deserialize<D: Deserializer<'de>>(self, deserializer: D) -> Result<PartRows<T>, D::Error> {
+        deserializer.deserialize_seq(self)
+    }
+}
+
+impl<'de, T: PartRow> Visitor<'de> for Kept<'_, T> {
+    type Value = PartRows<T>;
+
+    fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+        formatter.write_str("a part's rows")
+    }
+
+    fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<PartRows<T>, A::Error> {
+        let mut rows = Vec::new();
+        while let Some(row) = seq.next_element_seed(KeptRow(self.again()))? {
+            rows.push(row);
+        }
+        Ok(rows)
+    }
+}
+
+impl<'de, T: PartRow> DeserializeSeed<'de> for KeptRow<'_, T> {
+    type Value = (TotalsKey, IndexMap<String, T>);
+
+    fn deserialize<D: Deserializer<'de>>(self, deserializer: D) -> Result<Self::Value, D::Error> {
+        deserializer.deserialize_tuple(2, self)
+    }
+}
+
+impl<'de, T: PartRow> Visitor<'de> for KeptRow<'_, T> {
+    type Value = (TotalsKey, IndexMap<String, T>);
+
+    fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+        formatter.write_str("a key and its cards")
+    }
+
+    fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<Self::Value, A::Error> {
+        let key: TotalsKey = seq
+            .next_element()?
+            .ok_or_else(|| de::Error::invalid_length(0, &self))?;
+        let cards = seq
+            .next_element_seed(KeptCards(self.0.again(), &key.patch))?
+            .ok_or_else(|| de::Error::invalid_length(1, &self))?;
+        Ok((key, cards))
+    }
+}
+
+impl<'de, T: PartRow> DeserializeSeed<'de> for KeptCards<'_, '_, T> {
+    type Value = IndexMap<String, T>;
+
+    fn deserialize<D: Deserializer<'de>>(self, deserializer: D) -> Result<Self::Value, D::Error> {
+        deserializer.deserialize_map(self)
+    }
+}
+
+impl<'de, T: PartRow> Visitor<'de> for KeptCards<'_, '_, T> {
+    type Value = IndexMap<String, T>;
+
+    fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+        formatter.write_str("cards' totals by card")
+    }
+
+    fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Self::Value, A::Error> {
+        let KeptCards(kept, patch) = self;
+        let mut cards = IndexMap::new();
+        while let Some(card) = map.next_key::<String>()? {
+            if kept.keep.rows.file(patch, &card).is_none() {
+                map.next_value::<IgnoredAny>()?;
+                continue;
+            }
+            let mut row: T = map.next_value()?;
+            row.drop_unkept(kept.keep);
+            cards.insert(card, row);
+        }
+        Ok(cards)
+    }
 }
 
 /// The index, then its stamp (R8150003), last of a directory's files.
@@ -702,4 +897,95 @@ fn write_file(path: &Path, bytes: &[u8]) -> Result<(), StoreError> {
 
 fn io(path: &Path) -> impl Fn(std::io::Error) -> StoreError + '_ {
     move |error| StoreError::from(format!("{}: {error}", path.display()))
+}
+
+#[cfg(test)]
+mod tests {
+    use jackioh_engine::wire::{FaceTally, GameMode, Pilot, Tally};
+
+    use super::*;
+    use crate::db::store::CardFolds;
+
+    fn key() -> TotalsKey {
+        TotalsKey {
+            patch: "v0.2.4".to_owned(),
+            source: GameSource::Dev,
+            mode: GameMode::Random,
+            pilot: Pilot::Ai,
+        }
+    }
+
+    /// A total holding every part a read may drop: choices, a made card's turns and drills.
+    fn total(card: &str) -> CardTotal {
+        let mut total = CardTotal::new(card);
+        let tally = Tally {
+            games: 4,
+            wins: 2,
+            draws: 1,
+        };
+        total.stats.played = tally;
+        total.stats.choices.get_mut().variants.insert(
+            "first".to_owned(),
+            FaceTally {
+                radiant: tally,
+                normal: tally,
+            },
+        );
+        total
+            .stats
+            .swing
+            .get_mut()
+            .made_acting
+            .insert("core-002".to_owned(), 3);
+        total.turns.insert(5, DrillCount { games: 2, wins: 1 });
+        total
+    }
+
+    fn folded(drills: bool) -> StatsTotalsQuery {
+        StatsTotalsQuery {
+            source: SourceFilter::All,
+            mode: None,
+            patch: None,
+            drills,
+            cards: CardRows::Folds(CardFolds {
+                versions: ["v0.2.4".to_owned()].into_iter().collect(),
+                shared: vec![(0, 0)],
+                plays: Some(["core-001".to_owned()].into_iter().collect()),
+                ..CardFolds::default()
+            }),
+        }
+    }
+
+    #[test]
+    fn r8340003_a_part_parses_as_the_read_keeps_it() {
+        let part: PartRows<CardTotal> = vec![(
+            key(),
+            ["core-001", "t-1:core-001"]
+                .into_iter()
+                .map(|card| (card.to_owned(), total(card)))
+                .collect(),
+        )];
+        let gzipped = gzip(&serde_json::to_vec(&part).expect("a part")).expect("gzipped");
+        assert_eq!(decode::<CardTotal>(&gzipped).expect("whole"), part);
+
+        let kept = decode_kept::<CardTotal>(&gzipped, &Keep::of(&folded(false))).expect("kept");
+        let mut only = total("core-001");
+        drop_cards_tab_parts(&mut only.stats);
+        only.turns = IndexMap::new();
+        assert_eq!(
+            kept,
+            vec![(key(), IndexMap::from([("core-001".to_owned(), only.clone())]))]
+        );
+        assert!(
+            only.stats.choices.is_empty()
+                && only
+                    .stats
+                    .swing
+                    .get()
+                    .is_none_or(|swing| swing.made_acting.is_empty())
+        );
+
+        let with_drills = decode_kept::<CardTotal>(&gzipped, &Keep::of(&folded(true))).expect("kept");
+        assert_eq!(with_drills[0].1["core-001"].turns, total("core-001").turns);
+    }
 }

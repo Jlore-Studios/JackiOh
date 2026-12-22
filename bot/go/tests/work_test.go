@@ -391,8 +391,8 @@ func TestWork_ApprovedOnTheFirstRound(t *testing.T) {
 	assertEqual(t, w.bundleHead(), result.Get("head"))
 	assertEqual(t, workRoles(r), []string{"build", "review"})
 	assertEqual(t, r.Calls[0].Model, "opus")
-	assertEqual(t, r.Calls[0].Effort, "high") // builds run at `build_effort` (#5841)
-	assertEqual(t, r.Calls[1].Effort, "high") // reviews run one notch down (#695)
+	assertEqual(t, r.Calls[0].Effort, "medium") // builds run at `build_effort` (#5841, #8718)
+	assertEqual(t, r.Calls[1].Effort, "medium") // reviews at `review_effort`
 	assertEqual(t, r.Calls[1].MaxTurns, w.cfg.MaxTurns.Get("review"))
 }
 
@@ -619,13 +619,13 @@ func TestWork_ARevokedClaudeTokenStopsTheRunBeforeAnyCheck(t *testing.T) {
 	assertFalse(t, anyGates)
 }
 
-func TestWork_ABlockedBuilderAsksItsQuestion(t *testing.T) {
+func TestWork_ABuilderOnlyAPersonCanUnblockStopsAtOnce(t *testing.T) {
 	w := newWorkWorld(t)
-	blocked := "<!-- bot: {\"status\": \"blocked\", \"question\": \"Coin or no coin?\"} -->\nI stopped."
+	blocked := humanBlocked("Set the secret.", true)
 	r := workFake(map[string]any{"build": workBuilder(map[string]any{}, blocked)})
 	result := w.worker(r).Run()
 	assertEqual(t, result.Get("status"), "blocked")
-	assertEqual(t, result.Get("question"), "Coin or no coin?")
+	assertEqual(t, result.Get("question"), "Set the secret.")
 	assertEqual(t, len(r.Calls), 1)
 }
 

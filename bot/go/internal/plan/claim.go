@@ -115,18 +115,8 @@ func Claim(ctx *hctx.Context, candidate *queue.Candidate, assignment *Assignment
 			"previous_findings", py.Or(record.Get("last_findings"), []any{}),
 			"previous_question", py.Or(record.Get("question"), ""),
 		)
-		switch decision := queue.DecisionOf(record); queue.Resumes(decision) {
-		case "answer":
-			planned.Set("on_answer", decision)
-			planned.Set("previous_question", "")
-			planned.Set("answer_note", AnswerNote(decision))
-		case "default":
-			planned.Set("on_default", decision)
-			planned.Set("previous_question", "")
-			planned.Set("default_note", DefaultNote(decision))
-		}
 		written := issueplan.PlanOf(py.OrStr(thread.Get("body"), ""))
-		if written != "" && assignment.Action == "build" {
+		if written != "" && assignment.Action == "build" && !(candidate.Escalated && queue.NeedsPlan(candidate)) {
 			planned.Set("plan_in_issue", written)
 		}
 		if names[config.LabelPlanFirst] {
@@ -159,8 +149,8 @@ func Claim(ctx *hctx.Context, candidate *queue.Candidate, assignment *Assignment
 			planned.Set("build_next", true)
 			message = fmt.Sprintf("Planning this now%s, on %s (`%s`), in a lane of `%s`: it is "+
 				"difficulty:%s. The plan goes into this issue's description, under **Plan**; then this "+
-				"lane is kept for its build, which starts at once on the same model in a fresh session, "+
-				"and that build hands the lane on to its own review run, on the same model too.",
+				"lane is kept for its build, which starts at once in a fresh session, "+
+				"and that build hands the lane on to its own review run.",
 				RunLink(cfg), assignment.Plan.Describe(), labelNeedsPlan, provider.ID, candidate.Difficulty)
 		case assignment.Action == "plan":
 			message = fmt.Sprintf("Planning this now%s, on %s (`%s`): it is difficulty:%s. The plan "+
@@ -235,15 +225,6 @@ func Claim(ctx *hctx.Context, candidate *queue.Candidate, assignment *Assignment
 					feedback += "\n\n" + CILocalNote(rerunsLeft)
 				}
 			}
-			decision := queue.DecisionOf(record)
-			switch queue.Resumes(decision) {
-			case "answer":
-				feedback += "\n\n" + AnswerNote(decision)
-			case "default":
-				feedback += "\n\n" + DefaultNote(decision)
-			default:
-				decision = nil
-			}
 			if (source == "cross-review" || source == queue.SourceLoosened) && record.Truthy("last_findings") {
 				var lines []string
 				for _, f := range pyjson.List(record.Get("last_findings")) {
@@ -273,9 +254,6 @@ func Claim(ctx *hctx.Context, candidate *queue.Candidate, assignment *Assignment
 			)
 			message = fmt.Sprintf("Starting a revision now%s, because of: %s. %s",
 				RunLink(cfg), source, startMessage(assignment, cfg, chains))
-			if decision != nil {
-				planned.Set("on_"+queue.Resumes(decision), decision) // `on_answer` or `on_default`
-			}
 			if rerunsLeft >= 0 {
 				planned.Set("ci_reruns_left", rerunsLeft)
 			}
@@ -297,6 +275,11 @@ func Claim(ctx *hctx.Context, candidate *queue.Candidate, assignment *Assignment
 		planned.Set("runs_on", assignment.RunsOn) // its fill-in runners, or its own
 	}
 	planned.Set("difficulty", candidate.Difficulty)
+	if escalated := queue.EscalatedOf(recordOf(ctx.Store.Load(),
+		strconv.Itoa(queue.OwnerItem(ctx.Store.Load(), number)))); candidate.Escalated && escalated != nil {
+		planned.Set(queue.EscalatedKey, escalated)
+		message += " " + escalatedNote(candidate, assignment)
+	}
 	planned.Set("seats", assignment.Seats())
 	planned.Set("routing", pyjson.ListOf(assignment.Notes))
 	planned.Set("assignment", assignment.Describe())
@@ -310,12 +293,10 @@ func Claim(ctx *hctx.Context, candidate *queue.Candidate, assignment *Assignment
 	if record.Truthy("handoff") {
 		planned.Set("handoff", record.Get("handoff"))
 	}
-	if record.Truthy("session") && !candidate.OwnReview && !candidate.TurnNext && !planned.Has("on_default") &&
-		!planned.Has("on_answer") {
+	if record.Truthy("session") && !candidate.OwnReview && !candidate.TurnNext {
 		// The Claude session the item's last run kept, which a run on its subscription resumes (#2748): the record
 		// only; the work job fetches the sealed file itself. Not an own review run's (fresh sessions, #2903), nor a
-		// turn's resolution (#2948), nor a go-ahead on a question's default (#2986), nor a run that carries a
-		// person's answer out (#3009).
+		// turn's resolution (#2948).
 		planned.Set("session", record.Get("session"))
 	}
 	journalOf := journal.Key(planned)
@@ -403,6 +384,23 @@ func Claim(ctx *hctx.Context, candidate *queue.Candidate, assignment *Assignment
 	ctx.GH.CreateComment(number, message)
 	asks.React(ctx.GH, taken, asks.Working)
 	return planned
+}
+
+// escalatedNote is what a run of an escalated item says beside its start (#8718).
+func escalatedNote(candidate *queue.Candidate, assignment *Assignment) string {
+	switch {
+	case assignment.Action == "plan":
+		return fmt.Sprintf("It failed %d times, so this is a consult at `%s` effort: it reads what failed and "+
+			"plans it anew.", config.StepUpAfter, config.ConsultEffort)
+	case assignment.Plan != nil:
+		return fmt.Sprintf("It failed %d times, so the plan is a consult at `%s` effort, which reads what "+
+			"failed and plans it anew, and the build runs at `%s`.", config.StepUpAfter, config.ConsultEffort,
+			config.EscalatedEffort)
+	case candidate.Kind == "review":
+		return fmt.Sprintf("It is escalated, so its fixes run at `%s` effort.", config.EscalatedEffort)
+	}
+	return fmt.Sprintf("It is escalated, so this runs at `%s` effort; if it fails, a person takes it.",
+		config.EscalatedEffort)
 }
 
 // SplitBuilders is who builds a split's sub-issues (#60): this bot for `split`, the other bot for

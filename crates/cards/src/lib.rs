@@ -73,8 +73,9 @@ mod history;
 mod snapshot_fold;
 
 pub use history::{
-    FRAGMENT_KEY, KEPT_SCRIPTS, KeptScript, card_eras, card_lists_at, carried_versions, catalog_at,
-    catalog_defs_at, has_script_at, resolve_kept_key, shipped_catalog, shipped_versions, snapshot_defs_at,
+    FRAGMENT_KEY, KEPT_SCRIPTS, KeptScript, browser_carried_from, card_eras, card_lists_at, carried_versions,
+    catalog_at, catalog_defs_at, has_script_at, resolve_kept_key, shipped_catalog, shipped_versions,
+    snapshot_defs_at,
 };
 
 /// R1367000: the card patch history as a card's stats window reads it, and R4675000: as each card's
@@ -535,6 +536,23 @@ pub(crate) fn merged(mut base: serde_json::Value, over: serde_json::Value) -> se
 #[cfg(test)]
 pub(crate) fn filler(count: usize) -> serde_json::Value {
     serde_json::json!(vec!["core-005"; count])
+}
+
+/// R8686001: writes `value` under `key` in the memory of the card `card` names (an id, or a def id on the
+/// board), as its script's `remember` would, and returns its instance id; for a preview's tests.
+#[cfg(test)]
+pub(crate) fn remembering(
+    s: &mut jackioh_engine::testkit::Scenario,
+    card: &str,
+    key: &str,
+    value: serde_json::Value,
+) -> String {
+    let id = s.card(card).id.clone();
+    jackioh_engine::state::find_instance_mut(s.state_mut(), &id)
+        .expect("the card is in play")
+        .memory
+        .insert(key.to_string(), value);
+    id
 }
 
 /// R2476000: the preview `viewer`'s view carries on card `instance_id` wherever shown, as

@@ -619,15 +619,9 @@ func (x *Worker) FirstPrompt(conflicts []string) (string, string) {
 			"findings were:\n\n" + x.findingsText(findings, "Blocking findings")
 	}
 	if question := strings.TrimSpace(py.OrStr(plan.Get("previous_question"), "")); question != "" {
-		previous += "\n\nAn earlier run stopped to ask the question below. The answer, if " +
-			"someone gave one, is in the comments of the task above.\n\n" +
-			prompts.Data(question, "The question asked")
-	}
-	if note := py.OrStr(plan.Get("default_note"), ""); note != "" {
-		previous += "\n\n" + note // nobody answered it in time: it goes ahead on its default (#2986)
-	}
-	if note := py.OrStr(plan.Get("answer_note"), ""); note != "" {
-		previous += "\n\n" + note // a trusted person answered it: the answer is the decision (#3009)
+		previous += "\n\nAn earlier run stopped on what is below. What a person did or said about it, if " +
+			"anything, is in the comments of the task above; decide yourself what they leave open.\n\n" +
+			prompts.Data(question, "What it stopped on")
 	}
 	if len(conflicts) > 0 {
 		previous += "\n\n`main` moved since then; merging it left conflict markers in: " +
@@ -1041,10 +1035,13 @@ func (x *Worker) planning() {
 		"plan_words_hard", py.Thousands(issueplan.PlanWords["hard"]),
 		"plan_chars", py.Thousands(issueplan.PlanChars),
 		"draft_file", PlanDraftFile, "final_line", x.finalLine(),
-	)) + x.HandoffText(false)
+	)) + x.HandoffText(false) + x.consultText()
 	head := x.Wt.Head()
 	x.Planning = true
 	why := "plan the item before anyone builds it"
+	if x.escalated() {
+		why = fmt.Sprintf("consult on why it failed %d times, and plan it anew", config.StepUpAfter)
+	}
 	if x.EarlierPlan {
 		why += ", correcting the plan an earlier planner wrote"
 	} else if isFile(filepath.Join(x.Wt.Cwd, PlanDraftFile)) {
@@ -1058,8 +1055,8 @@ func (x *Worker) planning() {
 	if len(rated) == 0 {
 		rated = inDraft // a planner that put its rating line at the top of its draft
 	}
-	if len(rated) > 0 && x.ratingSource() == "person" {
-		rated = nil // a person's label stands; the planner was told not to rate it
+	if len(rated) > 0 && x.ratingStands() {
+		rated = nil // it stands; the planner was told not to rate it
 	}
 	// One write (#6046): the draft is the plan. A final message that is itself a plan (a session from before
 	// the card, or a model that wrote it there all the same) is the plan, as it was.
@@ -1102,13 +1099,21 @@ func (x *Worker) ratingSource() string {
 	return py.OrStr(rating.Get("source"), "")
 }
 
+// ratingStands is: this run's planner gives no rating, since a person set the difficulty or the item is
+// escalated, which leaves its difficulty alone (#8718).
+func (x *Worker) ratingStands() bool { return x.ratingSource() == "person" || x.escalated() }
+
 func (x *Worker) ratingAsk() string {
 	rating := pyjson.Obj(x.Plan.Get("rating"))
 	difficulty := py.OrStr(rating.Get("difficulty"), py.OrStr(x.Plan.Get("difficulty"), "medium"))
+	if x.escalated() && x.ratingSource() != "person" {
+		return "This item is `difficulty:" + difficulty + "`, and that stands: a strong model builds it now " +
+			"whatever it is rated. Give no rating line."
+	}
 	if x.ratingSource() == "person" {
 		return "A person set this item's difficulty: `difficulty:" + difficulty + "`. Plan for " +
 			"that, and give no rating line. If the rule below says it is harder, say so " +
-			"under **Open questions**."
+			"under **Decisions**."
 	}
 	line := "    <!-- bot: {\"difficulty\": \"medium\", \"why\": \"one line: the rule's line that " +
 		"decides it, and why\"} -->"
@@ -1162,7 +1167,7 @@ func (x *Worker) sentBack(cycle int, builtOn *providers.Seat) {
 // than this run's builder, or a stronger planner than this one (`PLAN_FLOOR`): the item goes back to the
 // queue, rated. A lane with two models switches instead.
 func (x *Worker) ratedOut() bool {
-	if !isObj(x.Result.Obj("plan").Get("rating")) || x.ratingSource() == "person" {
+	if !isObj(x.Result.Obj("plan").Get("rating")) || x.ratingStands() {
 		return false
 	}
 	difficulty := x.Difficulty()
@@ -1170,7 +1175,7 @@ func (x *Worker) ratedOut() bool {
 	if providers.TierAtLeast(planner.Tier, config.PlanFloor[difficulty]) && len(x.Switchable) > 0 {
 		var fits []*providers.Seat
 		for _, seat := range x.Switchable {
-			if providers.TierAtLeast(seat.Tier, config.MinTier[difficulty]) {
+			if seat.Does("build") && providers.TierAtLeast(seat.Tier, x.buildFloor()) {
 				fits = append(fits, seat)
 			}
 		}
@@ -1226,6 +1231,9 @@ func (x *Worker) buildPass(cycle int, role string, prompt string, why string /* 
 	before := x.Wt.Head()
 	built := x.Call(role, prompt, x.Wt.Cwd, false, or(why, fmt.Sprintf("round %d: %s", cycle, role)), false)
 	report := verdicts.BuildReport_(built.Text)
+	if built.OK && asks(report) {
+		built, report = x.decideNow(role, prompt, built, report)
+	}
 	builder := pyjson.New("role", role, "ok", built.OK, "turns", intOrNone(built.Turns),
 		"minutes", py.RoundN(built.DurationS/60, 1), "status", report.Status,
 		"error", noneIfEmpty(built.Error), "timed_out", built.TimedOut,
@@ -1242,31 +1250,12 @@ func (x *Worker) buildPass(cycle int, role string, prompt string, why string /* 
 		return nil, entry
 	}
 	if report.Status == "blocked" {
-		x.saveWip("the builder needs a decision")
-		reason := "the builder needs a person to decide something"
-		if report.HumanRequired {
-			reason = "only a person can do it, its builder says"
-		}
+		x.saveWip("only a person can do it")
 		x.Result.Set("status", "blocked")
 		x.Result.Set("question", report.Question)
 		x.Result.Set("report", report.Body)
-		x.Result.Set("reason", reason)
-		x.Result.Set("human_required", report.HumanRequired)
-		if !report.HumanRequired {
-			// Its problem, options and suggestion, which the lane that asked builds if no trusted answer comes in time
-			// (#2986, #3009); and the model that asked, which takes it up again either way.
-			options := []any{}
-			for _, option := range report.Options {
-				options = append(options, pyjson.New("change", option.Change, "tradeoff", option.Tradeoff))
-			}
-			model := ""
-			if x.BuildSeat != nil {
-				model = x.BuildSeat.Model
-			}
-			x.Result.Set("decision", pyjson.New("problem", report.Problem, "options", options,
-				"default", report.Default, "why", report.Why, "model", model))
-			x.decide(report) // the decision judge chooses at once when `decision_judge` is on (#8630)
-		}
+		x.Result.Set("reason", "only a person can do it, its builder says")
+		x.Result.Set("human_required", true)
 		x.finish()
 		return nil, entry
 	}
@@ -1280,6 +1269,16 @@ func (x *Worker) buildPass(cycle int, role string, prompt string, why string /* 
 			what = "committed `" + first12(x.Wt.Head()) + "`"
 		}
 		x.cameOfIt(report.Status + "; " + what)
+	}
+	if report.Status == "close" && x.planItem("action") == "build" &&
+		len(x.Wt.ChangedPaths(x.BaseRef, "HEAD")) == 0 {
+		// Nothing needs changing: its evidence closes the issue (`deliver.closeUnbuilt`). An empty branch never
+		// passes a review (`guard`), so one that went on would spend every round and fail.
+		x.Result.Set("status", "close")
+		x.Result.Set("report", report.Body)
+		x.Result.Set("reason", "its builder found that nothing needs changing")
+		x.finish()
+		return nil, entry
 	}
 	if report.NextModel != "" && len(x.Switchable) > 0 {
 		builder.Set("next_model", report.NextModel)

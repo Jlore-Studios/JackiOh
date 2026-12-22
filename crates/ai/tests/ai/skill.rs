@@ -185,7 +185,7 @@ fn masked(trap: &str, hand: &str, library: [&str; 2]) -> GameState {
         "p2": {
             "field": ["core-019"],
             "backrow": [{ "def": trap, "faceUp": false }],
-            "graveyard": ["stinkyscape-174"],
+            "graveyard": ["stinkyscape-174", "meditative-088"],
             "hand": [hand],
             "library": library,
         },
@@ -245,7 +245,7 @@ fn shroomed() -> GameState {
         "p2": {
             "health": 7,
             "backrow": [{ "def": "classicplus-001", "faceUp": false }],
-            "graveyard": ["stinkyscape-022", "stinkyscape-174"],
+            "graveyard": ["stinkyscape-022", "stinkyscape-174", "meditative-088"],
             "library": ["core-005", "core-016"],
         },
     }))

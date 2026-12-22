@@ -820,6 +820,12 @@ pub struct StaticFlags {
     /// plays or casts resolves N more times; N the declared `spellEcho` (R386).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub spell_echo_aura: Option<SpellEchoAura>,
+    /// R8566009: "Your Activates +N", N the declared `activateUses` (R386).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub activate_uses_aura: Option<i32>,
+    /// R8566013: its side may Disenchant a Unit token too (R7760021).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub disenchants_unit_tokens: Option<bool>,
     // Felinors vs Humans E1 (#5236)
     /// R5236030: Endless Evolve: it evolves each time its condition is met, multiplier as ever (R3536003).
     #[serde(default, skip_serializing_if = "Option::is_none")]

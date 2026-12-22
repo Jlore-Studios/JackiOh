@@ -16,7 +16,7 @@ const NAMES_A_HELD_CARD: &[&str] = &[
     "stinkyscape-159", // ETHICS
     "stinkyscape-160", // Golden Accord
     "stinkyscape-162", // Star-jumper Core
-    // Tylannt (Mythic), reached only by name: its Radiant Cry names S #7 (Legendary).
+    // Tylannt (Mythic), reached only by name: its Radiant Cry named S #7 (Legendary) until issue #8566.
     "stinkyscape-006",
     // YileGPT Prime, a token whose Cry names Claude's Datacenters; a Marketplace buy at (0) reaches it (R3047001).
     "meditative-049-1",
@@ -132,7 +132,9 @@ fn sweep(n: i32, hold: bool) -> Vec<(String, usize)> {
         }
         let names_one = names_one
             || result.events.iter().any(|event| {
-                matches!(event, GameEvent::CardPlayed { def_id, .. }
+                // A set Spell revealed from the backrow fires without a CardPlayed (issue #8566's sweep
+                // reached a Conjure Rosemary Triscuit that way).
+                matches!(event, GameEvent::CardPlayed { def_id, .. } | GameEvent::TrapFired { def_id, .. }
                     if stands_for_any(Some(&result.state), def_id, NAMES_A_HELD_CARD))
             });
         state = result.state;

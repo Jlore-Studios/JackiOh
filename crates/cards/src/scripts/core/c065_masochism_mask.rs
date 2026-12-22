@@ -10,6 +10,7 @@
 //! every list: correct under `apply_resumable` (parks a tail) and `resolve::apply_effects` (does not;
 //! `turn.rs` runs start-of-turn hooks with it). R18: "lose 3 health" is not damage: `lose_health` skips
 //! §4.4. R62: start-of-turn triggers run before the draw, so "the bottom card" is the bottom before it.
+//! R8686001 (R2476000): the downsides taken since the hand last became Radiant show after "from this".
 
 use jackioh_engine::effects::{choose_mode, chosen_options, exile_bottom_of_library, lose_health, remember, summon};
 use jackioh_engine::prelude::*;
@@ -81,8 +82,20 @@ fn pick_of(ctx: &EffectContext) -> Option<String> {
     chosen_options(ctx).into_iter().next()
 }
 
+/// R8686001: the downsides taken since the hand last became Radiant.
+fn preview() -> PreviewHook {
+    condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
+        if ctx.zone != ConditionZone::Field {
+            return vec![];
+        }
+        let taken = ctx.self_.memory.get(DOWNSIDES).and_then(Value::as_i64).unwrap_or(0) as i32;
+        vec![count_preview("from this", taken)]
+    })
+}
+
 fn base(counting: bool) -> Script {
     Script {
+        preview: counting.then(preview),
         static_flags: Some(StaticFlags {
             quickdraw: Some(true),
             ..StaticFlags::default()
@@ -107,6 +120,7 @@ fn base(counting: bool) -> Script {
 
 fn radiant(counting: bool) -> Script {
     Script {
+        preview: counting.then(preview),
         static_flags: Some(StaticFlags {
             quickdraw: Some(true),
             ..StaticFlags::default()
@@ -529,6 +543,26 @@ mod tests {
                 assert!(!radiance(&s).iter().any(|&radiant| radiant));
                 assert_eq!(counted(&s), 5, "the count it never wrote stays as it was");
             });
+        }
+    }
+
+    mod r8686001_shows_what_it_remembers {
+        use super::*;
+        fn board(def: Value) -> Scenario {
+            scenario(json!({
+                "seed": "remembered",
+                "p1": { "backrow": [def], "hand": [FILLER, FILLER], "library": crate::filler(4), "mana": 10 },
+                "p2": idle(),
+            }))
+        }
+
+        #[test]
+        fn r8686001_it_shows_the_downsides_taken_since_the_hand_last_became_radiant() {
+            let mut s = board(json!({ "def": super::super::ID, "faceUp": true }));
+            let id = s.card(super::super::ID).id.clone();
+            assert_eq!(crate::preview_seen(&s, P1, &id), vec![("from this".to_string(), 0, None)]);
+            crate::remembering(&mut s, &id, super::super::DOWNSIDES, json!(2));
+            assert_eq!(crate::preview_seen(&s, P2, &id), vec![("from this".to_string(), 2, None)]);
         }
     }
 }

@@ -30,7 +30,8 @@ fn r5482008_ripple_costs_4() {
 #[test]
 fn r5482008_the_cat_glyph_is_3_1_and_its_radiant_face_6_2() {
     jackioh_cards::register_all();
-    assert_eq!(stats("felinorsvshumans-084"), [Some(3), Some(1), Some(6), Some(2)]);
+    // Issue #8566 made it 3/3, its Radiant face 6/6, from this patch's 3/1 and 6/2.
+    assert_eq!(stats("felinorsvshumans-084"), [Some(3), Some(3), Some(6), Some(6)]);
 }
 
 #[test]

@@ -4,16 +4,27 @@
 use jackioh_engine::LeanPick;
 use jackioh_engine::wire::DuosSeat::{A1, A2};
 use jackioh_shared::config::REMATCH_OFFER_TTL_MS;
-use jackioh_shared::host::again::{AgainBook, AgainClaim, in_again_window};
+use jackioh_shared::host::again::{AgainBook, AgainClaim, again_window_lapsed, in_again_window};
 
 const END: i64 = 1_700_000_000_000;
 const FINISHED: &str = "finished";
 
 #[test]
 fn r1398000_the_window_runs_from_the_end_to_the_ttl_inclusive() {
+    assert!(!in_again_window(END, END - 1));
     assert!(in_again_window(END, END));
     assert!(in_again_window(END, END + REMATCH_OFFER_TTL_MS));
     assert!(!in_again_window(END, END + REMATCH_OFFER_TTL_MS + 1));
+}
+
+/// R3694000: the reapers' retention read lapses only past the window; a clock read before a match ended (a
+/// reaper's `now` precedes the step that ends it) is not past it.
+#[test]
+fn r3694000_the_retention_read_lapses_only_past_the_ttl_never_before_the_end() {
+    assert!(!again_window_lapsed(END, END - 1));
+    assert!(!again_window_lapsed(END, END));
+    assert!(!again_window_lapsed(END, END + REMATCH_OFFER_TTL_MS));
+    assert!(again_window_lapsed(END, END + REMATCH_OFFER_TTL_MS + 1));
 }
 
 #[test]
@@ -121,6 +132,28 @@ fn r1398000_an_unanswered_offer_still_pairs_at_the_ttl() {
     late.claim(FINISHED, A1, None, END);
     let past = late.claim(FINISHED, A2, None, END + REMATCH_OFFER_TTL_MS + 1);
     assert!(matches!(past, AgainClaim::Done { answered: None }), "{past:?}");
+}
+
+/// R1398000: a pre-end sweep drops an unheld co-op entry, but a read or claim whose clock was taken a
+/// moment before a teammate's offer landed (a server call reads its clock before it locks the book)
+/// still meets that offer.
+#[test]
+fn r1398000_a_pre_end_sweep_drops_the_coop_entry_and_a_racing_read_keeps_it() {
+    let mut swept = AgainBook::default();
+    swept.claim(FINISHED, A1, None, END);
+    assert_eq!(swept.sweep(END - 1, |_| false), 1);
+    assert!(swept.is_empty());
+
+    let mut read = AgainBook::default();
+    read.claim(FINISHED, A1, None, END + 5);
+    let seen = read.seen(FINISHED, A2, END + 4);
+    assert!(seen.teammate_offered && !seen.you_offered);
+    assert_eq!(read.len(), 1);
+
+    let mut met = AgainBook::default();
+    met.claim(FINISHED, A1, None, END + 5);
+    let claim = met.claim(FINISHED, A2, None, END + 4);
+    assert!(matches!(claim, AgainClaim::Make { .. }), "{claim:?}");
 }
 
 /// R2092000: publishing keeps the entry holding the claim; a create whose claim it lost remakes it then.

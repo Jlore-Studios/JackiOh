@@ -260,23 +260,11 @@ class Budget(unittest.TestCase):
 
     def test_the_shortest_measured_run_first_while_the_budget_lasts(self):
         seconds = {"a::quick": 60, "a::mid": 100, "a::long": 400}
-        run, left, rest = daily.choose(["a::long", "a::mid", "a::quick", "a::new"], set(), seconds, 180)
+        run, left, rest = daily.choose(["a::long", "a::mid", "a::quick", "a::new"], seconds, 180)
         self.assertEqual(run, ["a::new", "a::quick", "a::mid"])
         self.assertEqual([name for name, _ in left], ["a::long"])
         self.assertIn("400 s on a runner, past the 20 s left of", left[0][1])
         self.assertEqual(rest, 20)
-
-    def test_a_test_the_owner_keeps_off_per_pr_ci_stays_daily(self):
-        run, left, rest = daily.choose(["m::tests::held", "m::tests::other"], {"held"}, {}, 180)
-        self.assertEqual((run, rest), (["m::tests::other"], 180))
-        self.assertEqual(left, [("m::tests::held", "kept off per-PR CI by the owner (#4093)")])
-
-    def test_the_owners_hold_is_read_from_the_mark_up_to_its_function(self):
-        root, _ = tree({"crates/a/src/x.rs": (
-            '#[test]\n#[ignore = "daily: off per-PR CI by owner decision (#4093)"]\nfn held() {}\n'
-            '#[test]\n#[ignore = "daily: a sweep"]\nfn swept() {}\n'
-            '#[test]\n#[ignore = "daily: two lines,\n   off per-PR CI (#4093)"]\nfn wrapped() {}\n')})
-        self.assertEqual(daily.owner_held(["crates/a/src/x.rs"], root), {"held", "wrapped"})
 
     def test_every_measured_time_is_a_daily_test_of_the_tree(self):
         table = tomllib.loads(daily.TIMES.read_text(encoding="utf-8"))

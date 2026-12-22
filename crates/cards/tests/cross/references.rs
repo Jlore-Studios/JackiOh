@@ -19,6 +19,9 @@ const DEALT_BY_A_RULE: &[&str] = &[
     // R8190006, R8190005: rare rolls.
     "meditative-039-6",
     "stinkyscapeplus-t-warhero-token-tag",
+    // R8566018: hidden, a Drone Core's rare roll and a dealt map's Ancient Fleet node.
+    "stinkyscape-t-drone-core-xxx",
+    "stinkyscape-t-map-to-the-ancient-fleet",
 ];
 
 /// R244, R1857002: whether a rule deals this token (`DEALT_BY_A_RULE`, or a Resource, dealt by R1840002's roll).
@@ -64,6 +67,8 @@ const RULES_PHRASES: &[&str] = &[
     "Weakened Shrinking Felinors",
     "VG Flare",
     "Profe Yates",
+    // R8566017: Alteran Reach's "Jade Comet" node holds M #39.2 Jade's name.
+    "Jade Comet",
 ];
 
 /// R5235001: a Plagiarized reprint makes the token its Infinite Assault card makes: each reprint by that token.

@@ -17,7 +17,7 @@ import (
 	"testing"
 
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/config"
-	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/triage"
 )
 
 const (
@@ -183,9 +183,8 @@ func TestHumanAlert_NoWorkflowWritesALogin(t *testing.T) {
 			assertIn(t, "assignees: "+humanAlertVariable, text, name)
 		}
 	}
-	night := loadsObject(t, readText(t, filepath.Join(config.RepoRoot, ".harness", "config.json")))
 	action := readText(t, filepath.Join(config.RepoRoot, botTokenAction, "action.yml"))
-	for _, login := range pyjson.Strings(night.Get("decision_assignees")) {
+	for _, login := range triage.Humans {
 		assertNotIn(t, login, action)
 	}
 	// Its script assigns what it is handed, never a login of its own.

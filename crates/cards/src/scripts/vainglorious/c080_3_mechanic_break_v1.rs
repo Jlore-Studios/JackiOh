@@ -1,4 +1,5 @@
 //! SPEC §8.16 VG #80.3 Mechanic Break mk1 (R5865100, R5865304, R5865312, R81, R90, R50, R5865963, R5865964,
+//! Also R8566010.
 //! R5865970, R7759002).
 //! A Spell token of #80 Yile printing four effects: (0) one of its controller's Units Ignores Taunt (remembers
 //! `IGNORES_TAUNT_KEY` for §4.2's Taunt step; cleared leaving the field, R78); (1) `discover_from_exiles`, a

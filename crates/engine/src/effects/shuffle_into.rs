@@ -71,6 +71,9 @@ pub struct ShuffleIntoArgs {
     /// `shuffleRandomFromCatalog`'s do.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub enchantments: Option<Vec<Enchantment>>,
+    /// R8566002: Buffs once in the library.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub buffs: Option<i32>,
 }
 
 /// Shuffle fresh copies into a library; a refused one is judged by `copy_of` (R316), maybe a Trap just set
@@ -107,6 +110,19 @@ pub fn shuffle_into(args: ShuffleIntoArgs) -> Effect {
                 }
             };
             crate::generators::credit_creator(ctx, &card.id);
+            if outcome == ShuffleInOutcome::Library {
+                for _ in 0..args.buffs.unwrap_or(0) {
+                    let Some(live) = crate::state::find_instance(ctx.state, &card.id).cloned() else {
+                        break;
+                    };
+                    crate::effects::tune::tune_once(
+                        ctx,
+                        &live,
+                        crate::effects::tune::TuneDirection::Upgrade,
+                        true,
+                    );
+                }
+            }
             // R1106: clear an unseen card's record once in the library.
             if args.unseen == Some(true)
                 && outcome == ShuffleInOutcome::Library

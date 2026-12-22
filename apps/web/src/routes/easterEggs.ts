@@ -4,9 +4,12 @@
 // `@jackioh/engine/config` (rule 9), and the words are the dictionary's (`zh-CN.json`).
 
 import {
+  ANCIENT_FLEET_MAP_DEF_ID,
   COSMIC_JADE_DEF_ID,
   COSMIC_JADE_ODDS_DENOMINATOR,
   DORMANT_STARSHIP_DEF_ID,
+  DRONE_CORE_XXX_DEF_ID,
+  DRONE_CORE_XXX_ODDS_DENOMINATOR,
   EDGE_OF_THE_UNIVERSE_DEF_ID,
   FELINOR_COMPANION_ODDS_DENOMINATOR,
   FELINOR_COMPANION_RARE_DEF_IDS,
@@ -16,6 +19,7 @@ import {
   GLITCH_ODDS_PER_SYSTEM_PLAY,
   MARKET_GLITCH_ODDS_DENOMINATOR,
   RUSH_TOKEN_DEF_ID,
+  STARSCAPE_ANCIENT_FLEET_ODDS_DENOMINATOR,
   WARDRUM_ESCAPE_ODDS_DENOMINATOR,
   WARHERO_TAG_DEF_ID,
   WARHERO_TAG_ODDS_DENOMINATOR,
@@ -94,5 +98,19 @@ export const EASTER_EGGS: readonly EasterEgg[] = [
     how: () => t("A Marketplace offering shows a free Glitch over every lot until one is bought or the next roll."),
     odds: { chances: 1, outOf: MARKET_GLITCH_ODDS_DENOMINATOR },
     rulings: ["R8190004"],
+  },
+  {
+    key: "drone-core-xxx",
+    defIds: [DRONE_CORE_XXX_DEF_ID],
+    how: () => t("A card that adds a Drone Core adds Drone Core XXX in its place."),
+    odds: { chances: 1, outOf: DRONE_CORE_XXX_ODDS_DENOMINATOR },
+    rulings: ["R8566018"],
+  },
+  {
+    key: "ancient-fleet",
+    defIds: [ANCIENT_FLEET_MAP_DEF_ID],
+    how: () => t("A dealt starscape map's node before the edge is the Ancient Fleet instead, which adds a Map to the Ancient Fleet."),
+    odds: { chances: 1, outOf: STARSCAPE_ANCIENT_FLEET_ODDS_DENOMINATOR },
+    rulings: ["R8566017", "R8566018"],
   },
 ];

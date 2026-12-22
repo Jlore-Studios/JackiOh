@@ -3985,6 +3985,17 @@ mod a_finished_actor_leaves_the_registry_after_its_rematch_window {
         tokio::runtime::Handle::current().metrics().num_alive_tasks()
     }
 
+    /// R3694000: a reaper pass whose clock was read before the match ended keeps it.
+    #[tokio::test(start_paused = true)]
+    async fn keeps_a_match_that_finished_after_the_reaper_read_its_clock() {
+        let h = harness(Options::default()).await;
+        send(&h, &h.p1, "resign", json!({ "type": "concede" })).await;
+        let finished_at = h.actor.finished_at().expect("the concede finished the match");
+
+        assert!(h.app.matches.reap_finished(finished_at - 1).await.is_empty());
+        assert!(h.app.matches.has(MATCH_ID));
+    }
+
     #[tokio::test(start_paused = true)]
     async fn drops_a_finished_actor_and_its_queue_task_once_its_window_passed_and_no_socket_is_open() {
         let h = harness(Options::default()).await;

@@ -49,3 +49,15 @@
   border-color: var(--pal-amethyst-300);
   background: var(--pal-amethyst-700);
 }
+
+/* R8566017: the dealt map's Empty Space dims; the Ancient Fleet gleams. */
+.starscape-node[data-reward="empty"] {
+  opacity: 0.45;
+}
+
+.starscape-node[data-reward="ancientFleet"] {
+  width: 8px;
+  height: 8px;
+  border-color: var(--pal-brass-200);
+  background: var(--pal-amethyst-300);
+}

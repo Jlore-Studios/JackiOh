@@ -1,4 +1,5 @@
 //! SPEC §8.16 VG #80.4 Mechanic Break mk2 (R5865100, R5865304, R5237006, R1840005, R5113001, R81, R90, R5865963,
+//! Also R8566010.
 //! R5865964, R5865965, R5865216, R4079000).
 //! A Spell token of #80.1 printing four effects: (0) a Unit becomes a Field Spell, Animated on your turn; (1) a
 //! Unit gains "End of turn: double this one's Attack and Health" (R5237006, lost leaving the field, R78, capped
