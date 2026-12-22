@@ -1013,12 +1013,6 @@
   "halt": {},
   "halted": false,
   "handled": {
-    "c:7724254170": {
-      "at": "2026-12-15T05:08:29Z",
-      "lines": [
-        "/harness stop"
-      ]
-    },
     "c:7858650281": {
       "at": "2026-12-19T01:44:28Z",
       "lines": [
@@ -1029,6 +1023,12 @@
       "at": "2026-12-20T00:16:16Z",
       "lines": [
         "@jgoetzmann-bot please revise this pull request until its required checks are green. CI run 50499643536 failed `rust` on 453e21774 in four tests:"
+      ]
+    },
+    "c:7931839701": {
+      "at": "2026-12-22T00:36:00Z",
+      "lines": [
+        "/harness build The description changed, so read it again. Jokes and flavor take precedence over clarity: any line that is a joke, a reference or in character stays word for word, even when it hides the rule, and when in doubt treat a line as flavor and leave it. Clean up only mundane inconsistencies, verbosity and omissions. The new \"Leave alone: flavor\" list was on the old \"Says too little\" list, or belongs with it; put back any of those lines already reworded."
       ]
     }
   },
