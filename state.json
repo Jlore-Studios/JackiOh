@@ -45893,11 +45893,11 @@
       "action": "build",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-22T22:39:45Z",
+        "at": "2026-12-22T23:29:44Z",
         "difficulty": "hard",
         "provider": "claude-7",
         "tier": "strong",
-        "why": "the after-merge spot-check's follow-up of #8827, a hard change"
+        "why": "rule line 2: it changes what the AI's search signs as one position (`card_signature` in crates/ai/src/simulate.rs), read by the beam, the lethal solver and the concession check"
       },
       "failures": 0,
       "forced": false,
