@@ -69331,6 +69331,10 @@
       "8774": {
         "at": "2026-12-22T15:28:23Z",
         "why": "Confirmed: try_pair (queue.rs:917) pairs from people_tickets, which reads the token rows (people.rs:201) but never is_live or standing, while the arena sweep cancels such tickets (R7861005). Build as written: no new query, a fenced cancel, no churn, and only token tickets touched."
+      },
+      "8775": {
+        "at": "2026-12-22T15:28:26Z",
+        "why": "Confirmed: the stale filter sits wholly inside expiry_due (queue.rs:855), so a new server seats an absent player; implicit-states Z5 names it a mismatch with R897000's own 'no phantom loss'. Amend R897000, cancel nothing in the window, and give seeded tests a heartbeat without loosening asserts."
       }
     },
     "auto_approved": [
