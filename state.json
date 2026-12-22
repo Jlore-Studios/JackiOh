@@ -41386,7 +41386,7 @@
     "8716": {
       "action": "build",
       "asks": [],
-      "died": 0,
+      "died": 1,
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -41413,7 +41413,7 @@
       "planned_by_id": "claude-1",
       "planned_tier": "strong",
       "provider": "claude-1",
-      "queued_at": "2026-12-22T00:44:37Z",
+      "queued_at": "2026-12-22T05:52:02Z",
       "requested_by": "MaxGoetzmann",
       "round_tier": "strong",
       "run_id": "50972799425",
