@@ -256,11 +256,6 @@ func OnComment(ctx *hctx.Context, payload *pyjson.Object, reviewComment bool /* 
 	}
 	if len(found) == 0 && !nudged {
 		if !reviewComment {
-			// A trusted person's reply to a question the bot asked here (#3009) takes it up again at once,
-			// with the reply as the decision (`plan.SyncDecisionsOn` reads who wrote it).
-			if notes := plan.SyncDecisionsOn(ctx, py.MustInt(py.Or(thread.Get("number"), 0))); len(notes) > 0 {
-				return notes
-			}
 			if note := rejectReason(ctx, py.MustInt(py.Or(thread.Get("number"), 0)), comment, body); note != "" {
 				return []string{note}
 			}

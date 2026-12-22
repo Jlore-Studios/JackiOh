@@ -8,7 +8,8 @@ trap backrow. This file binds every agent, not only Claude.
 - **Change the spec with the code.** When a call the spec makes should change, change the spec in the same PR
   rather than work around it.
 - **Hand off by name.** Stop when you need a decision, an account or access that only a person can give (say
-  exactly what), or when the usage limit is about to cut you off (below).
+  exactly what), or when the usage limit is about to cut you off (below). A bot's run never stops for a
+  decision: it makes it (`bot/prompts/system.md`, Decide for yourself).
 - **Mind the usage limit.** Every session and bot run draws on a subscription's 5-hour and weekly limits
   (`bot/README.md`, Subscriptions), and either, or a run's time budget, can cut you off mid-task.
   - Run the subset that covers your change (Running a subset, below) before any whole-workspace suite, and a
