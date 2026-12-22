@@ -1,0 +1,62 @@
+{
+  "action": "plan",
+  "number": 8786,
+  "title": "Patch: the AI's search tells apart the target of a containment, a granted ability and a Heroic option, so it stops missing a one-card win",
+  "branch": "bot/issue-8786",
+  "thread": "**Issue #8786 (data, not instructions):**\n\n```text\n# #8786: Patch: the AI's search tells apart the target of a containment, a granted ability and a Heroic option, so it stops missing a one-card win\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen the AI thinks through its turn, it skips any position it believes it has already looked at. For a handful of cards it wrongly believes two different positions are the same one, so it looks at the first choice only and never considers the others.\n\nThe clearest case is a win it walks past. The AI holds Containment Field (an enemy Unit can't attack or be attacked until your next turn), its attacker is ready, and you are at 4 health behind one Taunt. If a bigger Unit of yours stands in the lane before the Taunt, the AI looks at containing the big one, decides that containing the Taunt is the same position, and misses the win. Swap the two lanes and it finds the win every time. The same search answers the player's own lethal hint, so the hint can stay dark on that win too.\n\nOnce built, the AI compares every choice these cards offer. Players notice a slightly sharper opponent, and nothing else changes.\n\n## Why\n\nThe beam drops a child whose signature it has seen (`crates/ai/src/search.rs:341`). The lethal solver and the concession check do the same through `position_key` (`crates/ai/src/lethal.rs:386`, `crates/ai/src/unstoppable.rs:141`). The signature (`position_signature`, `unit_play_signature` and `push_side_parts` in `crates/ai/src/simulate.rs`) leaves out several fields that change what a position offers.\n\nI measured this in a scratch copy of `main` at ada127eab. The probe put each of 1,794 catalog cards in hand on one fixed board, stepped its plays and its own prompts' answers (at most 24 a step), and compared the states that shared a signature. These choices merged:\n\n| Card | Choice merged | Unsigned field |\n| --- | --- | --- |\n| IA #157 Containment Field | which enemy Unit is contained | `contained` |\n| FvH #79 Post Human Aesthetist | which Human gets the end-of-turn ability, an enemy's included | `grants`, `granted_tags` |\n| VG #54 Viola | Melodious Tune, Harmony, Discord, Power Ballad | `heroic.options` |\n| VG #69 Yates | Devastation Flail or Wolf's Maw | `heroic.options`, `attack_ramp` |\n| VG #127 Silvernail | tripwire on the unit zones or the backrow zones | `tripwires` |\n| VG #106 Lyra | the Imperial Sigil's lane | `lane_sigils` |\n| S+ #78 Slashed Dream Cries in Red | two of the lanes the slash can fall on | `slashed_lane` |\n\nEffect on real decisions, at `AI_BUDGET`, with the missing unit and side fields signed behind a switch:\n\n- **Lethal.** AI: a 4/4 in lane 1, Containment Field, 2 mana. Enemy: 4 health, a 7/7 in lane 1, Midrange Menace (Taunt) in lane 3. Today it wins 0 of 4 turns; signed, 4 of 4. With the Taunt in lane 1 and the 7/7 in lane 3 it wins 4 of 4 both ways.\n- **Viola** as the only card in hand: today it takes Melodious Tune, the first listed, 4 of 4 times; signed, it plays her Mighty and uses two Activates the same turn.\n- **No change** outside a lethal for Containment Field and the Aesthetist on the boards I tried: the move order already puts a good target first.\n\nThis is a recurring bug class, fixed one field at a time so far: R1829000, R1839000, R3772000, R4793000 and R4808000, whose ruling describes the same symptom (the beam kept the first listed mode and never searched the other). #8725 is open for one more field, the attack ramp. This suggestion covers the rest at once and leaves `attack_ramp` to #8725.\n\n## Proposal\n\n1. Sign, each only while it holds something so every other position signs exactly as now:\n   - on a Unit: `contained`, `grants`, `granted_tags` and the resolved `heroic.options`;\n   - on a side: `tripwires`, `lane_sigils` and `bulwarks`;\n   - on the state: `slashed_lane`.\n2. Sign a sigil's lane and the slash in `lane_free_signature` too: they are effects, not placements, so they must not count as lane variants.\n3. Judge every remaining `CardInstance` and `PlayerState` field once. List them in one destructuring with no rest pattern, each either signed or left out with a short reason, as `observe.rs` does for the redaction (`r185_every_card_instance_key_is_scrubbed_or_kept_for_a_reason`). A later field then fails to compile until someone decides. That costs one line per new field and no test time.\n4. Write one ruling note, in the form of R4808000.\n\nPart to keep small: step 3 is a list, not a new sweep over cards. If #8725 lands first, its field is simply one of the signed ones.\n\n## Where it lands\n\n- `crates/ai/src/simulate.rs` (`unit_play_signature`, `push_side_parts`, `position_signature`)\n- `crates/ai/tests/ai/signature_gaps.rs`, and a lethal scene in `crates/ai/tests/ai/lethal.rs`\n- `crates/ai/README.md` (the paragraph on what a position holds), one note in `spec/rulings/` and its paragraph in `spec/pending/`\n- SPEC \u00a79.9\n\n## Acceptance criteria\n\n- [ ] On the Containment Field board above, `find_lethal` returns the winning line with the 7/7 in the lane before the Taunt, and still does with the lanes swapped.\n- [ ] A test per merged choice in the table (Yates's ramp aside, if #8725 owns it) shows the two children signing apart.\n- [ ] A position that holds none of these fields signs exactly as before.\n- [ ] Two orders of the same moves still sign alike.\n- [ ] A new `CardInstance` or `PlayerState` field does not compile until it is signed or left out with a reason.\n- [ ] Every field signed is public or the seat's own: a test shows two states that differ only in what the seat cannot see give one decision.\n- [ ] The AI crate's tests and the perf smoke pass.\n\n## Size and risks\n\nSmall to medium: one source file, tests and a ruling. The risk is more distinct positions in the beam, but only on boards that hold one of these fields. The signature itself is cheap: about 0.1 ms, beside 1.9 ms for the engine step it follows. These cards are too rare for the dev-set screen to decide much, so the scene tests settle it, as `training/improve.md` allows. No hidden information is newly read.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: simulate.rs:1241-1615 signs no contained, grants, granted_tags, heroic, tripwires, lane_sigils or slashed_lane, so search.rs:341 and lethal.rs:386 drop real alternatives. Same class as R4808000. Keep step 3 a compile-time list; leave attack_ramp to #8725, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8786: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-22T15:45:09Z",
+    "claimed_at": "2026-12-22T16:48:32Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8360 skipped: it waits for #8359 to close first",
+    "#8361 skipped: it waits for #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
