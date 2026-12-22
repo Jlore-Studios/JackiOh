@@ -1,6 +1,4 @@
-//! R8517000: every event's cause (its source, its parent, its depth), kept beside it in its action's
-//! `applied` entry, moving no event's text and no hash. R8517001: a view shows a cause only as far as its
-//! viewer may read the source.
+//! R8517000: every event's cause, kept beside it in its action's `applied` entry. R8517001: a view's causes.
 
 use jackioh_engine::config::VIEW_EVENT_LIMIT;
 use jackioh_engine::testkit::PlayerId::{P1, P2};

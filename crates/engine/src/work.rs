@@ -649,8 +649,7 @@ pub fn run_work_item(sink: &mut EngineSink<'_>, item: &WorkItem) {
     crate::causes::close(sink, frame);
 }
 
-/// R8517000: how a game step's owed item hangs in the action's causes, as `game_step_of` names its step;
-/// `None` for a card's or the play's list.
+/// R8517000: how a game step's owed item hangs; `None` for a card's or the play's list.
 fn step_frame_of(hook: &str) -> Option<crate::causes::Step> {
     use crate::causes::Step;
     match hook {

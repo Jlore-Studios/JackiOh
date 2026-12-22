@@ -101,8 +101,7 @@ pub struct EffectContext<'a> {
     /// R5432000: where this list's span begins in the fuzz monitor's run record, closed as the context drops.
     #[cfg(feature = "testkit")]
     pub(crate) run_from: Option<usize>,
-    /// R8517000: this list's frame in the action's causes (`causes::open_card`), closed as the context drops;
-    /// `None` for a context that opened none (a copy's, a dry run's).
+    /// R8517000: `causes::open_card`'s frame, closed as the context drops; `None` when it opened none.
     pub(crate) frame_at: Option<usize>,
 }
 

@@ -1729,7 +1729,7 @@ pub struct Frontier {
     pub interaction: Option<(PlayerId, ActionType)>,
     /// R3925000: the interaction hit the loop cap: nothing more offered, text off until the next.
     pub capped: bool,
-    /// R8517000: the action's event causes so far (`causes.rs`), boxed as `death_via` is.
+    /// R8517000: the causes so far, boxed as `death_via` is.
     pub causes: Box<crate::causes::Causes>,
 }
 

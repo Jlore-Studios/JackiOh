@@ -169,7 +169,7 @@ pub struct ResumeOptions {
     pub hook_card: Option<String>,
     /// R5189000: the kind to mark a run no hook name marks (a delayed effect's step); never stored.
     pub mark: Option<HookKind>,
-    /// R8517000: the event, in the action's list, this run answers (`HookOptions.parent`); never stored.
+    /// R8517000: `HookOptions.parent`; never stored.
     pub parent: Option<usize>,
 }
 
@@ -1208,7 +1208,7 @@ pub struct HookResumableOptions {
     /// R174: the stays of a play's declared targets (§10.5 step 1), so a card that left the field by the hook
     /// (step 2's Tribute, step 4's trap) is gone for it.
     pub exits_from: Option<u32>,
-    /// R8517000: the event, in the action's list, this run answers (`HookOptions.parent`); never stored.
+    /// R8517000: `HookOptions.parent`; never stored.
     #[serde(skip)]
     pub parent: Option<usize>,
 }

@@ -2967,7 +2967,7 @@ fn resolve_repeat(sink: &mut EngineSink<'_>, run: &mut PlayRun) -> bool {
                         modes: Some(repeat.modes),
                         data,
                         exits_from: repeat.exits_from,
-                        // R8517000: an Echo repeat answers the play's `cardPlayed` too.
+                        // R8517000: so does an Echo repeat.
                         parent: crate::causes::played_at(sink, &run.instance_id),
                     },
                 );
@@ -3027,7 +3027,7 @@ fn finish_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
         let judge = find_instance(sink.state, &verdict.source_id).cloned();
         // R5344007: the hit is the judge's, a Field Spell's, in the fuzz monitor's run record, not the
         // effect list of a Spell the play is nested in.
-        // R8517000: and in the action's causes.
+        // R8517000
         let frame = crate::causes::open_card(sink, judge.as_ref().map(|card| card.id.clone()), None);
         #[cfg(feature = "testkit")]
         let run_from = crate::testkit::seams::open_span(sink);

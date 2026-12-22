@@ -705,7 +705,7 @@ fn run_autopilot(sink: &mut EngineSink<'_>, player: PlayerId) {
 /// copy or log nonce: it is part of the action that handed the turn over. A refused one changes nothing.
 fn autopilot_step(sink: &mut EngineSink<'_>, action: &Action) -> Result<(), EngineError> {
     // R5432000: the fuzz monitor's run record (a turn played out).
-    // R8517000: and in the action's causes.
+    // R8517000
     let frame = crate::causes::open_game(sink, crate::causes::Step::Root);
     #[cfg(feature = "testkit")]
     let run_from = crate::testkit::seams::open_span(sink);

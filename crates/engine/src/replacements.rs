@@ -479,7 +479,7 @@ fn convert(sink: &mut EngineSink<'_>, converter: Option<CardInstance>, target: &
     sink.converting += 1;
     // R7346000: the hit is the converter's in the fuzz monitor's run record, a Trap's or a Field Spell's,
     // not the effect list of the Spell whose heal it replaced.
-    // R8517000: and in the action's causes.
+    // R8517000
     let frame = crate::causes::open_card(sink, converter.as_ref().map(|card| card.id.clone()), None);
     #[cfg(feature = "testkit")]
     let run_from = crate::testkit::seams::open_span(sink);

@@ -1706,7 +1706,7 @@ pub(crate) fn force_attack_instead(
         forced: true,
         instead_of: instead_of.map(str::to_string),
     });
-    // R8517000: the forced attack's events answer its declaration.
+    // R8517000
     let declared_at = sink.events.len() - 1;
     crate::causes::declared(sink, declared_at);
 

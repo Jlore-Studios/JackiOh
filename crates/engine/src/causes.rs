@@ -1,8 +1,8 @@
 //! R8517000: each event's cause, stamped in the action's `Frontier` (never `GameState`) and handed to
-//! `AppliedAction.causes` as `reduce` ends. A frame opens and closes where the fuzz run record opens and
-//! closes a span (R5432000), so the innermost frame names an event's source as the innermost span does; its
-//! parent is the anchor its runner passes, else (`open_card`) the fallbacks R8517000 lists. Lazy: each open
-//! or close stamps the events pushed since with the top frame's cause. A dry run keeps none.
+//! `AppliedAction.causes` as `reduce` ends. A frame opens and closes with the
+//! fuzz run record's spans (R5432000); its parent is the anchor its runner passes, else `open_card`'s
+//! fallback. Lazy: each open or close stamps the events pushed since with the top frame's cause. A dry run
+//! keeps none.
 
 use indexmap::IndexMap;
 
