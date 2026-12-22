@@ -1,4 +1,4 @@
-//! C #78 Mutate Spell (SPEC §8.6 row 78; §6.2, §4.2; R53, R81, R96, R384, R402, R13, §2.4, §3.2, R77, R177, R386, R1081000).
+//! C #78 Mutate Spell (SPEC §8.6 row 78; §6.2, §4.2; R53, R81, R96, R384, R402, R13, §2.4, §3.2, R77, R177, R386, R1081000, R4665000).
 //! Activate (once a turn on base, Activate ♾️ on Radiant) removes a Plague Counter; its target is declared in the action (R402, R81). Forced attack (R53, §4.2), spending the unit's exertion (R7167000); the Radiant's second attack happens only if the unit is still on the field (R96).
 //! Since #8566 (R8566004) a second Activate, once a turn on both faces, pays `placeCost` mana (3, Radiant 2)
 //! to place a Plague Counter on a declared permanent, either side's, as C #53's Cry places one;
@@ -6,6 +6,7 @@
 
 use jackioh_engine::effects::{consume_plague, draw, exile, forced_attack_random, instance_of, place_plague};
 use jackioh_engine::prelude::*;
+use jackioh_engine::zones::lies_on_unit_zone;
 
 pub const ID: &str = "classic-078";
 
@@ -28,8 +29,11 @@ fn outcome(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     if card.controller != ctx.controller {
         return vec![exile(json_as(json!({ "target": CHOSEN })))];
     }
-    // R1081000: a Unit standing in the backrow is your Unit, not your backrow card.
-    if row == Row::Backrow && !stands_in_backrow(&*ctx.state, &card) {
+    // R1081000: a Unit standing in the backrow is your Unit, not your backrow card; R4665000: a card lying on a
+    // unit zone is your backrow card, as the Field Spell it is.
+    let backrow_card = (row == Row::Backrow && !stands_in_backrow(&*ctx.state, &card))
+        || lies_on_unit_zone(&*ctx.state, &card);
+    if backrow_card {
         return vec![draw(json_as(json!({ "count": param(&*ctx, "draw") })))];
     }
     vec![forced_attack_random(json_as(
@@ -114,6 +118,7 @@ mod tests {
     const CRAWLER: &str = "classic-053";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
     const PAWN: &str = "core-096"; // My Pawn: answers only an attack that would be lethal
+    const TICKETED: &str = "stinkyscape-009"; // lies on a unit zone, no Unit
     const X: &str = "core-020"; // Pointmaster: library filler
 
     fn def() -> CardDef {
@@ -627,6 +632,35 @@ mod tests {
             let vanilla = s.card(VANILLA).clone();
             s.activate(MUTATE, json!({ "ability": "mutate", "targets": pick::instance(&vanilla) }));
             assert_eq!(attacks_by(s.last_events(), s.card(VANILLA)), ["hero-p2"]);
+        }
+    }
+
+    /// R4665000 (fuzz seed 22080): a Ticketed lying on your unit zone is your backrow card, no Unit: it draws
+    /// and attacks nothing.
+    #[test]
+    fn r4665000_your_card_lying_on_a_unit_zone_draws_and_attacks_nothing() {
+        for (radiant, draws) in [(false, 2), (true, 4)] {
+            let mut s = scenario(json!({
+                "p1": {
+                    "hand": [TICKETED, FILLER],
+                    "field": [VANILLA],
+                    "backrow": [card_spec(MUTATE, radiant)],
+                    "library": lib(6),
+                    "mana": 10
+                },
+                "p2": { "hand": [FILLER], "field": [VANILLA], "health": 30 }
+            }));
+            let vanilla = s.unit_at(P1, 1).id;
+            s.play(TICKETED, json!({ "targets": pick::id(&vanilla) }));
+            let ticketed = s.unit(P1, 1).expect("Ticketed tops the zone");
+            assert_eq!(ticketed.def_id, TICKETED);
+            s.card_mut(ticketed.id.as_str()).counters.plague = Some(1);
+
+            s.activate(MUTATE, json!({ "ability": "mutate", "targets": pick::instance(&ticketed) }));
+
+            assert_eq!(s.card(ticketed.id.as_str()).counters.plague, None);
+            assert_eq!(draws_by(s.last_events(), P1), draws, "radiant {radiant}");
+            assert!(attacks_by(s.last_events(), &ticketed).is_empty(), "radiant {radiant}");
         }
     }
 
