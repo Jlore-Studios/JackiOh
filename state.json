@@ -69205,6 +69205,10 @@
       "8766": {
         "at": "2026-12-22T15:20:59Z",
         "why": "Confirmed: WatchRoute.tsx:205 resets tries on open, and watch.rs refuses only after the upgrade, so 1011 and 4429 retry forever against R8491000's cap; the R8491000 test skips open to pass. Move the reset to the first view, as R4250000 does."
+      },
+      "8767": {
+        "at": "2026-12-22T15:21:02Z",
+        "why": "Confirmed: BotsPage.tsx:386, account.tsx:266, QuestsPanel.tsx:194 and leaderboard.tsx:72 store a good answer without clearing the error, unlike Shop.tsx:70. Minting after a failed list read shows it in normal use. Build it as written, with no new helper or scan."
       }
     },
     "auto_approved": [
