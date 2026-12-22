@@ -43129,6 +43129,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "8782": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -69557,13 +69560,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T22:57:07Z",
-        "number": 4638,
-        "title": "Patch: a pull request replays the pinned fuzz failures its cards appear in",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T22:57:04Z",
         "number": 4637,
         "title": "Patch: the fuzz gate fails a wave that leaves too many dealt cards unplayed",
@@ -70953,6 +70949,13 @@
         "at": "2026-12-22T15:35:15Z",
         "number": 8781,
         "title": "Patch: golden record and check refuse the flags they silently ignored, and three copies of the fixture check become one",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-22T15:39:37Z",
+        "number": 8782,
+        "title": "Patch: Alternating Current no longer pays out for a Unit that can't be Tributed",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
