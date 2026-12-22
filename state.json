@@ -41545,8 +41545,10 @@
     "what": "build #8716 on claude-1"
   },
   "last_sweep": {
-    "at": "2026-12-22T00:59:35Z",
-    "notes": [],
+    "at": "2026-12-22T01:06:33Z",
+    "notes": [
+      "#8716 is held for `claude-1` until 21:00 (5-hour usage is 40%, too close to its 40% cap outside its hours to start a long run (it starts under 35%))"
+    ],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -42251,7 +42253,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-22T00:59:35Z",
+  "loop_tick": "2026-12-22T01:06:33Z",
   "machine_disk": {
     "issue": null,
     "reading": {
