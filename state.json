@@ -44155,8 +44155,11 @@
       "audit_tier": "",
       "ci_early": true,
       "ci_fixed_head": "ed1bbeb290d0c4755ff1b7f814ef12d9f60a2a33",
-      "ci_fixes": 2,
+      "ci_fixes": 1,
       "ci_on_head": true,
+      "ci_reruns": {
+        "ed1bbeb290d0c4755ff1b7f814ef12d9f60a2a33": 1
+      },
       "ci_run_id": 51131772782,
       "ci_sha": "ed1bbeb290d0c4755ff1b7f814ef12d9f60a2a33",
       "cleared": {
