@@ -107,7 +107,7 @@ var sections = []section{
 	{12, "The shared account", "Readings of the shared account that rose while no bot run went", (*drawing).shared},
 	{13, "Weekly walls", "When each medium subscription reached its weekly cap, and the days it was refused", (*drawing).walls},
 	{14, "Holds and handoffs", "Items held for their owner, handoffs by reason, and resumed sessions against fresh ones", (*drawing).holds},
-	{15, "Tuning suggestions", "What the history suggests for providers.json: computed, never applied", (*drawing).suggestions},
+	{15, "Tuning suggestions", "What the history suggests for providers.json: the harness applies none", (*drawing).suggestions},
 	{16, "The raw data", "The branch's files, for a spreadsheet", (*drawing).raw},
 }
 
@@ -1279,8 +1279,9 @@ func (d *drawing) suggestions() []string {
 		}
 		lines = append(lines, "")
 	}
-	return append(lines, note(fmt.Sprintf("Computed, never applied: a person edits `.harness/providers.json` (and "+
-		"`.harness/config.json`). The rules (`bot/go/internal/usage/suggest.go`): a 5-hour cap may go up %s points "+
+	return append(lines, note(fmt.Sprintf("The harness applies none of these: it cannot edit its own limits. A Claude "+
+		"session outside it, or a person, applies one its evidence supports in `.harness/providers.json` (and "+
+		"`.harness/config.json`) and says why it declines one; a higher cap is its subscription's owner's call. The rules (`bot/go/internal/usage/suggest.go`): a 5-hour cap may go up %s points "+
 		"when it was hit with work queued in at least %s of its sessions over %d days (at least %d) and no reading "+
 		"rose outside the bot's runs; a 5-hour cap or the lanes should come down when the last %d days' trend "+
 		"takes the week past its weekly cap before its reset; two lanes may be too many when %d sessions in %d "+

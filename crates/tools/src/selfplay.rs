@@ -378,10 +378,31 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "daily: off per-PR CI by owner decision (#4093), no per-PR stand-in"]
+    #[ignore = "daily: six games at TEST_BUDGET; r1006001_two_small_games_give_byte_identical_lines_on_one_or_two_threads plays four smaller per pull request"]
     fn r1006001_the_same_base_and_count_give_byte_identical_lines_on_one_or_four_threads() {
+        lines_are_identical_on(4, 3, TEST_BUDGET);
+    }
+
+    /// The search is cut to a few nodes: the rule is the fan-out's order, not the AI's play.
+    #[test]
+    fn r1006001_two_small_games_give_byte_identical_lines_on_one_or_two_threads() {
+        lines_are_identical_on(
+            2,
+            2,
+            SearchBudget {
+                nodes: 10,
+                lethal_nodes: 5,
+                ..TEST_BUDGET
+            },
+        );
+    }
+
+    fn lines_are_identical_on(threads: usize, games: i32, budget: SearchBudget) {
         let one = rayon::ThreadPoolBuilder::new().num_threads(1).build().unwrap();
-        let four = rayon::ThreadPoolBuilder::new().num_threads(4).build().unwrap();
+        let many = rayon::ThreadPoolBuilder::new()
+            .num_threads(threads)
+            .build()
+            .unwrap();
         let text = |games: Vec<SelfplayGame>| -> String {
             games
                 .iter()
@@ -389,9 +410,9 @@ mod tests {
                 .collect::<Vec<_>>()
                 .join("\n")
         };
-        let a = one.install(|| play_at("selfplay-test", 1, 3, "test", TEST_BUDGET).unwrap());
-        let b = four.install(|| play_at("selfplay-test", 1, 3, "test", TEST_BUDGET).unwrap());
-        assert_eq!(a.len(), 3);
+        let a = one.install(|| play_at("selfplay-test", 1, games, "test", budget).unwrap());
+        let b = many.install(|| play_at("selfplay-test", 1, games, "test", budget).unwrap());
+        assert_eq!(a.len(), games as usize);
         assert_eq!(text(a), text(b));
     }
 

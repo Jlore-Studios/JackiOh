@@ -46,6 +46,7 @@
       "schedule": { "mode": "window", "start": "21:00", "end": "07:00" },
       "off_hours": { "five_hour": 0.4 },
       "limits": { "mode": "caps", "five_hour": 1.0 },
+      "start_headroom": { "five_hour": 0.1 },
       "last_hour": true,
       "quiet_check": false
     },
@@ -111,6 +112,7 @@
       "schedule": { "mode": "window", "start": "03:00", "end": "15:00" },
       "off_hours": { "five_hour": 0.5 },
       "limits": { "mode": "caps", "five_hour": 0.7 },
+      "start_headroom": { "five_hour": 0.1 },
       "last_hour": true,
       "quiet_check": false
     },
@@ -200,6 +202,7 @@
       "runs_on": "ubuntu-latest",
       "schedule": { "mode": "always" },
       "limits": { "mode": "caps", "five_hour": 0.85 },
+      "start_headroom": { "five_hour": 0.1 },
       "last_hour": true,
       "quiet_check": false
     },

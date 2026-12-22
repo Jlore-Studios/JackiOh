@@ -16,7 +16,8 @@
 //!    `db_store`, the store suite against Postgres;
 //!  - CI scope, e2e (#4219): `crates/tools/src/replay.rs`, outside its `#[cfg(test)]` items, names no
 //!    other module of the crate, since e2e runs only `replay` and `catalog-version`;
-//!  - Daily: every `#[ignore]` under `crates/` reads `#[ignore = "daily: <why>"]`;
+//!  - Daily: every `#[ignore]` under `crates/` reads `#[ignore = "daily: <why>"]`, and each test its reason
+//!    cites runs per pull request (#8719);
 //!  - Config (BUILD §2, #1640): every `pub const` of the engine's `config.rs` is named, outside
 //!    comments, by a source file under `crates/*/src`, a `build.rs`, `tests/export_config.rs` or
 //!    another constant;
@@ -1846,6 +1847,113 @@ fn daily_every_ignored_test_says_it_runs_daily() {
 fn daily_the_scan_finds_each_bare_ignore() {
     let text = "#[test]\n#[ignore]\nfn a() {}\n    #[ignore = \"slow\"]\nfn b() {}\n#[ignore = \"daily: a sweep\"]\nfn c() {}\n";
     assert_eq!(ignored_without_a_daily_reason(text), [2, 4]);
+}
+
+/// The mark of a daily test, its reason up to the closing quote.
+const DAILY_MARK: &str = "#[ignore = \"daily: ";
+
+/// The name of the first `fn` in `text`.
+fn first_fn(text: &str) -> Option<&str> {
+    let rest = &text[text.find("fn ")? + "fn ".len()..];
+    rest.split(|c: char| !c.is_alphanumeric() && c != '_').next()
+}
+
+/// Each daily test of `text`, by name, with its reason.
+fn daily_reasons(text: &str) -> Vec<(&str, &str)> {
+    text.match_indices(DAILY_MARK)
+        .filter(|(at, _)| {
+            text[..*at]
+                .rsplit('\n')
+                .next()
+                .is_none_or(|line| line.trim().is_empty())
+        })
+        .filter_map(|(at, _)| {
+            let (reason, after) = text[at + DAILY_MARK.len()..].split_once("\"]")?;
+            Some((first_fn(after)?, reason))
+        })
+        .collect()
+}
+
+/// Whether `word` of a daily reason cites a test: a ruling's or a brief's id, or three underscores or
+/// more in lower case (a constant's name is no test's).
+fn cites_a_test(word: &str) -> bool {
+    let id = word.split('_').next().unwrap_or_default();
+    let numbered = id.len() > 2 && id.starts_with(['r', 'b']) && id[1..].chars().all(|c| c.is_ascii_digit());
+    let constant = word.contains(|c: char| c.is_ascii_uppercase());
+    !constant && (numbered || word.matches('_').count() >= 3)
+}
+
+/// #8719: what is wrong with each daily reason of `sources` (path, text): it says that nothing holds the rule
+/// per pull request, or it cites a test, whole or by the start of its name, that none running there has.
+fn daily_reasons_without_a_stand_in(sources: &[(String, String)]) -> Vec<String> {
+    let daily: BTreeSet<&str> = sources
+        .iter()
+        .flat_map(|(_, text)| daily_reasons(text))
+        .map(|(name, _)| name)
+        .collect();
+    let running: BTreeSet<&str> = sources
+        .iter()
+        .flat_map(|(_, text)| text.lines())
+        .filter(|line| line.trim_start().starts_with("fn ") || line.trim_start().starts_with("async fn "))
+        .filter_map(first_fn)
+        .filter(|name| !daily.contains(name))
+        .collect();
+    let mut wrong = Vec::new();
+    for (path, text) in sources {
+        for (name, reason) in daily_reasons(text) {
+            if reason.contains("no per-PR stand-in") || reason.contains("owner decision") {
+                wrong.push(format!("{path}: {name} names no cheaper test"));
+            }
+            for word in reason.split(|c: char| !c.is_ascii_alphanumeric() && c != '_') {
+                if cites_a_test(word) && !running.iter().any(|test| test.starts_with(word)) {
+                    wrong.push(format!(
+                        "{path}: {name} cites {word}, which no per-PR test is named"
+                    ));
+                }
+            }
+        }
+    }
+    wrong
+}
+
+#[test]
+fn daily_every_reason_cites_only_tests_that_run_per_pull_request() {
+    let root = repo();
+    let mut files = Vec::new();
+    rust_sources(&root.join("crates"), &mut files);
+    let own = Path::new("crates/tools/tests/acceptance.rs");
+    let sources: Vec<(String, String)> = files
+        .iter()
+        .filter_map(|file| {
+            let path = file.strip_prefix(&root).unwrap_or(file);
+            (path != own).then(|| {
+                (
+                    path.display().to_string(),
+                    fs::read_to_string(file).unwrap_or_default(),
+                )
+            })
+        })
+        .collect();
+    let wrong = daily_reasons_without_a_stand_in(&sources);
+    assert!(
+        wrong.is_empty(),
+        "a test moves to the daily run only when a cheaper one, which its reason names, keeps its rule per pull request (CLAUDE.md, CI): {wrong:#?}"
+    );
+}
+
+#[test]
+fn daily_the_scan_finds_a_reason_with_no_running_stand_in() {
+    let wrong = |reason: &str| {
+        let text = format!(
+            "#[test]\nfn r12_a_small_one_runs() {{}}\n#[test]\n#[ignore = \"daily: {reason}\"]\nfn r12_big() {{}}\n#[test]\n#[ignore = \"daily: a sweep\"]\nfn r13_big_too() {{}}\n"
+        );
+        daily_reasons_without_a_stand_in(&[("x.rs".to_string(), text)]).len()
+    };
+    assert_eq!(wrong("big; r12_a_small_one_runs plays one"), 0);
+    assert_eq!(wrong("big; r12 holds it"), 0);
+    assert_eq!(wrong("off per-PR CI, no per-PR stand-in"), 1);
+    assert_eq!(wrong("big; r13 holds it"), 1, "r13 has only a daily test");
+    assert_eq!(wrong("big; r12_a_small_one_ran plays one"), 1);
 }
 
 /// #5461: the 1-based lines of `text` that ask `kept_row` for the build's own version. A

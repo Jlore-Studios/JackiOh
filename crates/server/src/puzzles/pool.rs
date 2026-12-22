@@ -1,4 +1,5 @@
-//! R8356003: the pool loop. Each pass, a tier with a rating bucket under `PUZZLE_POOL_LOW_WATER` generates
+//! R8356003: the pool loop. Each pass, a tier of `POOL_TIERS` with a rating bucket under
+//! `PUZZLE_POOL_LOW_WATER`, and fewer than `PUZZLE_POOL_TIER_MAX` puzzles in all, generates
 //! `PUZZLE_GENERATE_PER_PASS` seeds off the runtime, `PUZZLE_GENERATE_CONCURRENCY` at once, under the
 //! server's catalog, and stores what they make; then the loop sleeps `PUZZLE_POOL_PASS_MS`. Closed, it
 //! generates nothing.
@@ -15,7 +16,7 @@ use crate::api::http::log_info;
 use crate::app::{App, now_ms};
 use crate::config::{
     PUZZLE_GENERATE_CONCURRENCY, PUZZLE_GENERATE_PER_PASS, PUZZLE_POOL_BUCKET_WIDTH, PUZZLE_POOL_LOW_WATER,
-    PUZZLE_POOL_PASS_MS,
+    PUZZLE_POOL_PASS_MS, PUZZLE_POOL_TIER_MAX,
 };
 use crate::db::store::StoreResult;
 use crate::loops::FailingStreak;
@@ -23,8 +24,10 @@ use crate::loops::FailingStreak;
 /// `jackioh_run::puzzle::generate`'s shape, so a test can stand a cheap one in.
 pub type Generator = fn(&str, Tier, GoalFamily, &str) -> Result<Generated, Refused>;
 
-/// The tiers the pool stocks; the Hall of Fame's are chosen, not generated.
-pub const POOL_TIERS: [Tier; 3] = [Tier::Easy, Tier::Medium, Tier::Hard];
+/// The tiers the pool stocks. Medium and Hard wait for issue #8445: their seeds run for many minutes and are
+/// mostly refused, and passes run one tier after another, so they would hold Easy back. The Hall of Fame's are
+/// chosen, not generated.
+pub const POOL_TIERS: [Tier; 1] = [Tier::Easy];
 
 /// The supervised loop (`puzzles.pool`).
 pub async fn run_pool(app: Arc<App>) {
@@ -66,12 +69,13 @@ pub async fn pass(app: &Arc<App>, generator: Generator) -> StoreResult<PassRepor
             .puzzles_bucket_counts(tier, low, high, PUZZLE_POOL_BUCKET_WIDTH)
             .await?;
         tx.commit().await?;
-        if counts.iter().all(|count| *count >= PUZZLE_POOL_LOW_WATER) {
+        let room = usize::try_from(PUZZLE_POOL_TIER_MAX - counts.iter().sum::<i64>()).unwrap_or(0);
+        if room == 0 || counts.iter().all(|count| *count >= PUZZLE_POOL_LOW_WATER) {
             continue;
         }
         let kinds = families(tier);
         let first = usize::try_from(super::random_below(kinds.len() as i64)).unwrap_or(0);
-        let seeds: Vec<(String, GoalFamily)> = (0..PUZZLE_GENERATE_PER_PASS)
+        let seeds: Vec<(String, GoalFamily)> = (0..PUZZLE_GENERATE_PER_PASS.min(room))
             .map(|k| (uuid::Uuid::new_v4().to_string(), kinds[(first + k) % kinds.len()]))
             .collect();
         for batch in seeds.chunks(PUZZLE_GENERATE_CONCURRENCY.max(1)) {

@@ -1,8 +1,8 @@
 //! The AI's mulligan (SPEC §2.1, §9.9): send back everything costing more than AI_MULLIGAN.keepMaxCost plus
 //! the seat's mana bonus, within its mana cap (`mulligan_keep_bound`, R2977000), and keep the cheap ones to
 //! AI_MULLIGAN_CURVE's curve (#993, `mulligan_keep_curved`), ranked by the evaluation's price of a card in
-//! hand (R4110000). The answer is R9-shaped (the ids kept). A card's cost here is its `mulligan_cost`
-//! (R3936000); the greedy baseline's `mulligan_keep` reads mana alone.
+//! hand (R4110000), less the held cards (R8583000). The answer is R9-shaped (the ids kept). A card's cost here
+//! is its `mulligan_cost` (R3936000); the greedy baseline's `mulligan_keep` reads mana alone.
 
 use jackioh_engine::config::OPENING_COINS;
 use jackioh_engine::{
@@ -10,6 +10,7 @@ use jackioh_engine::{
     tribute_cost_of,
 };
 
+use crate::candidates::sent_back_at_mulligan;
 use crate::config::{AI_EVAL, AI_MULLIGAN_TRIBUTE_ALLOWANCE, AiMulliganCurve};
 use crate::evaluate::hand_card_value;
 
@@ -64,7 +65,8 @@ pub fn mulligan_keep_plain(state: &GameState, seat: PlayerId, keep_max_cost: i32
 /// #993: filters `mulligan_keep_plain`'s cards (priced by `mulligan_cost`, R3936000) to `curve`, ranked by
 /// `hand_card_value` under AI_EVAL (R4110000): caps first-turn plays and requires early curve targets
 /// accounting for bonus mana (R181) and The Coin (R244). `keep_max_cost` is a no-bonus seat's bound;
-/// `mulligan_keep_bound` raises it by the mana bonus first (R2977000).
+/// `mulligan_keep_bound` raises it by the mana bonus first (R2977000). R8583000: `sent_back_at_mulligan`'s
+/// cards go back first, and again until the curve's keep holds none, as the curve may drop Old Grum's supporter.
 pub fn mulligan_keep_curved(
     state: &GameState,
     seat: PlayerId,
@@ -76,21 +78,42 @@ pub fn mulligan_keep_curved(
     if !curve.on {
         return plain;
     }
-    let side = &state.players[seat];
-    let mut cheap: Vec<(&str, i32, f64)> = Vec::new();
-    for card in &side.hand {
-        if !plain.contains(&card.id) {
-            continue;
+    let hand = state.players[seat].hand.iter();
+    let mut within: Vec<&CardInstance> = hand.filter(|card| plain.contains(&card.id)).collect();
+    let mut kept = within.clone();
+    loop {
+        let back: Vec<&str> = kept
+            .iter()
+            .filter(|card| sent_back_at_mulligan(state, seat, card, &kept))
+            .map(|card| card.id.as_str())
+            .collect();
+        within.retain(|card| !back.contains(&card.id.as_str()));
+        let next = curved(state, seat, &within, curve);
+        if back.is_empty() && next.len() == kept.len() {
+            return next.into_iter().map(|card| card.id.clone()).collect();
         }
-        let Some(def) = find_def(Some(state), &card.def_id) else {
-            continue;
-        };
-        cheap.push((
-            card.id.as_str(),
-            mulligan_cost(state, card, def),
-            hand_card_value(state, card, &AI_EVAL),
-        ));
+        kept = next;
     }
+}
+
+/// #993: the cards of `within` that `curve` keeps, in hand order.
+fn curved<'a>(
+    state: &GameState,
+    seat: PlayerId,
+    within: &[&'a CardInstance],
+    curve: &AiMulliganCurve,
+) -> Vec<&'a CardInstance> {
+    let mut cheap: Vec<(&str, i32, f64)> = within
+        .iter()
+        .filter_map(|&card| {
+            let def = find_def(Some(state), &card.def_id)?;
+            Some((
+                card.id.as_str(),
+                mulligan_cost(state, card, def),
+                hand_card_value(state, card, &AI_EVAL),
+            ))
+        })
+        .collect();
     // R4110000: best first by the price of a card in hand; the sort is stable, so ties keep hand order.
     cheap.sort_by(|a, b| b.2.total_cmp(&a.2));
 
@@ -109,15 +132,16 @@ pub fn mulligan_keep_curved(
     let coins = OPENING_COINS.get(seat.seat()).copied().unwrap_or(0);
     let early_max_cost = curve
         .early_turn
-        .saturating_add(handicap_of(side).mana_bonus)
+        .saturating_add(handicap_of(&state.players[seat]).mana_bonus)
         .saturating_add(coins);
     if !held.iter().any(|&(_, cost)| cost <= early_max_cost) {
         held.sort_by_key(|&(_, cost)| cost);
         held.truncate(curve.keep_without_early);
     }
 
-    plain
-        .into_iter()
-        .filter(|id| held.iter().any(|&(kept, _)| kept == id))
+    within
+        .iter()
+        .copied()
+        .filter(|card| held.iter().any(|&(kept, _)| kept == card.id))
         .collect()
 }
