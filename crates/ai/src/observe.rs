@@ -669,7 +669,7 @@ pub fn redact(state: &GameState, seat: PlayerId) -> GameState {
     next.generators.retain(|id, _| {
         !hidden.contains(id) && find_instance(state, id).is_some_and(|card| card.owner == seat)
     });
-    // R4672001: the makers are the game record's alone.
+    // R4672001, R8748000: the makers are the game record's and the views'; one would name what made a hidden card.
     next.makers.clear();
     // R7053001: so are held wins' cards, which name the card behind an unrevealed alt-win.
     next.win_cards.clear();

@@ -52,6 +52,10 @@ pub struct LiveCard {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub created_by: Option<String>,
+    /// R8748000: `CardView.maker`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub maker: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub cost: Option<i32>,
@@ -175,6 +179,7 @@ impl From<&CardView> for LiveCard {
             created: card.created,
             evolved: card.evolved,
             created_by: card.created_by.clone(),
+            maker: card.maker.clone(),
             cost: Some(card.cost),
             embiggen_cost: card.embiggen_cost,
             fixed_x: card.fixed_x,
@@ -213,6 +218,7 @@ impl From<&UnitView> for LiveCard {
             created: unit.created,
             evolved: unit.evolved,
             created_by: unit.created_by.clone(),
+            maker: unit.maker.clone(),
             cost: Some(unit.cost),
             attack: Some(unit.attack),
             health: Some(unit.health),
@@ -261,6 +267,7 @@ impl LiveCard {
             created: card.created,
             evolved: card.evolved,
             created_by: card.created_by.clone(),
+            maker: card.maker.clone(),
             cost: Some(card.cost),
             attack: card.attack,
             health: card.health,
@@ -407,6 +414,7 @@ pub fn live_source(
         in_play.evolved = Some(true);
     }
     in_play.created_by = card.created_by.clone();
+    in_play.maker = card.maker.clone();
     if unit {
         in_play.heroic = card.heroic.clone();
         in_play.grants = card.grants.clone().filter(|list| !list.is_empty());
@@ -649,6 +657,7 @@ mod tests {
             "chinese": true,
             "created": true,
             "createdBy": "core-020",
+            "maker": "core-021",
             "cost": 4,
             "attack": 3,
             "health": 5,
@@ -668,13 +677,14 @@ mod tests {
         })
     }
 
-    const SHARED_KEYS: [&str; 22] = [
+    const SHARED_KEYS: [&str; 23] = [
         "instanceId",
         "defId",
         "radiant",
         "chinese",
         "created",
         "createdBy",
+        "maker",
         "cost",
         "attack",
         "health",

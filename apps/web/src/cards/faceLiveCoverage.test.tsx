@@ -678,6 +678,20 @@ const ROWS: Row[] = [
   },
   {
     source: "InPlay",
+    field: "maker",
+    target: "h-max",
+    surface: "sheet",
+    strip: (view) => {
+      delete findCard(view, "h-max").maker;
+    },
+    expectPresent: () => {
+      const line = sheetOf(handRoot("h-max")).querySelector('[data-state="created"]');
+      if (line === null) throw new Error("maker: no Created line in the inspect sheet");
+      expect(line.textContent, "maker").toContain("由");
+    },
+  },
+  {
+    source: "InPlay",
     field: "marks",
     target: "h-max",
     surface: "board",
@@ -953,6 +967,7 @@ function maxedView(): PlayerView {
           marks: [STEAL],
           playReason: "Not now.",
           created: true,
+          maker: GENERATOR,
           evolved: true,
         }),
         card({ instanceId: "h-emb", defId: "core-059", cost: 0, embiggenCost: 2, created: true, createdBy: GENERATOR }),

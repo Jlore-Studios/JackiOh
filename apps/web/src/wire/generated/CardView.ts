@@ -28,6 +28,11 @@ created?: true,
  */
 createdBy?: string, 
 /**
+ * R8748000: the id of the card whose effect made this one, where the viewer could read that card as it did;
+ * absent for a rule's mint and for a maker they may not know.
+ */
+maker?: string, 
+/**
  * R3536005: evolved or marked to enter evolved; only on a card the viewer may read, never `false`.
  */
 evolved?: true, 

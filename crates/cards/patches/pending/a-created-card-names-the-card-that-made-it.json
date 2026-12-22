@@ -1,0 +1,17 @@
+{
+  "title": "Patch: a Created card names the card that made it",
+  "sources": "#8748",
+  "notes": "CardView.maker, from GameState.makers with the seats that could read the maker as it made the card (R8748000). Presentation only.",
+  "player": {
+    "title": "Created cards say what made them",
+    "new": [],
+    "balance": [],
+    "changes": [
+      "A created card's preview now names the card that made it, such as \"Created by The Mother Pancake\", when you could see that card at the time."
+    ],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [],
+  "visual": true
+}

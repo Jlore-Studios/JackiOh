@@ -69,6 +69,11 @@ pub struct CardView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub created_by: Option<String>,
+    /// R8748000: the id of the card whose effect made this one, where the viewer could read that card as it did;
+    /// absent for a rule's mint and for a maker they may not know.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub maker: Option<String>,
     /// R3536005: evolved or marked to enter evolved; only on a card the viewer may read, never `false`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
@@ -697,6 +702,11 @@ pub struct UnitView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub created_by: Option<String>,
+    /// R8748000: the id of the card whose effect made this one, where the viewer could read that card as it did;
+    /// absent for a rule's mint and for a maker they may not know.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub maker: Option<String>,
     /// R3536005: evolved or marked to enter evolved; only on a card the viewer may read, never `false`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
@@ -824,6 +834,11 @@ pub struct PublicBackrowView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub created_by: Option<String>,
+    /// R8748000: the id of the card whose effect made this one, where the viewer could read that card as it did;
+    /// absent for a rule's mint and for a maker they may not know.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub maker: Option<String>,
     /// R3536005: evolved or marked to enter evolved; only on a card the viewer may read, never `false`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]

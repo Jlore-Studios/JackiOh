@@ -325,7 +325,7 @@ mod redact_b9 {
         );
     }
 
-    /// R4672001: the Created cards' makers are the game record's alone: redact drops every one
+    /// R4672001: the Created cards' makers are the game record's and the views' (R8748000): redact drops every one
     #[test]
     fn r4672001_redact_drops_every_maker() {
         let (a, _) = pair();
@@ -335,9 +335,10 @@ mod redact_b9 {
         for (id, card) in [(own, "core-019"), (hidden, "core-011")] {
             made.makers.insert(
                 id,
-                MadeBy {
+                MakerRecord {
                     card: card.to_string(),
                     radiant: false,
+                    readers: vec![AI],
                 },
             );
         }

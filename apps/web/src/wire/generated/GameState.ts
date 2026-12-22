@@ -19,7 +19,7 @@ import type { HandMeet } from "./HandMeet";
 import type { HeldCard } from "./HeldCard";
 import type { HomeZone } from "./HomeZone";
 import type { LastBoardEntry } from "./LastBoardEntry";
-import type { MadeBy } from "./MadeBy";
+import type { MakerRecord } from "./MakerRecord";
 import type { MarkRecord } from "./MarkRecord";
 import type { Marketplace } from "./Marketplace";
 import type { MulliganSeat } from "./MulliganSeat";
@@ -259,9 +259,10 @@ delayedHits?: Array<DelayedHit>,
 generators?: { [key in string]: string }, 
 /**
  * R4672001: each Created card's maker and face (`generators::record_maker`), for the game record
- * (§9.11): unread by rules, unhashed (`replay::hash_state`), in no view, dropped by AI redaction.
+ * (§9.11) and, R8748000, the views of the seats that could read it (`CardView.maker`): unread by rules,
+ * unhashed (`replay::hash_state`), dropped by AI redaction.
  */
-makers?: { [key in string]: MadeBy }, 
+makers?: { [key in string]: MakerRecord }, 
 /**
  * R7053001: each held win's card, by `win_conditions::ClaimKey`, for `gameOver`'s `wonBy`. Presentation
  * only: unread by rules, unhashed, in no view, dropped by AI redaction.
