@@ -1,5 +1,7 @@
 //! Stat and keyword layers (SPEC §10.4). Always computed on read, never stored.
 
+use std::borrow::Cow;
+
 use serde::{Deserialize, Serialize};
 
 use crate::brittle_count::active_brittle_count;
@@ -507,6 +509,7 @@ pub fn cards_have_aura(keyword: Keyword) -> AuraHook {
 pub struct AuraTable<'a> {
     state: &'a GameState,
     entries: Option<Vec<SourcedAura<'a>>>,
+    kept: Vec<(&'a CardInstance, UnitView)>,
 }
 
 impl<'a> AuraTable<'a> {
@@ -514,11 +517,27 @@ impl<'a> AuraTable<'a> {
         AuraTable {
             state,
             entries: Some(aura_entries(state)),
+            kept: Vec::new(),
         }
     }
 
+    /// #8787: `new`, with the view of each Unit on both fields worked out once and lent by `read`.
+    pub fn with_units(state: &'a GameState) -> AuraTable<'a> {
+        let mut table = AuraTable::new(state);
+        table.kept = PLAYER_IDS
+            .into_iter()
+            .flat_map(|player| crate::units_on_field_of(state, player))
+            .map(|unit| (unit, table.unit_view(unit)))
+            .collect();
+        table
+    }
+
     pub fn per_read(state: &'a GameState) -> AuraTable<'a> {
-        AuraTable { state, entries: None }
+        AuraTable {
+            state,
+            entries: None,
+            kept: Vec::new(),
+        }
     }
 
     pub fn state(&self) -> &'a GameState {
@@ -526,14 +545,23 @@ impl<'a> AuraTable<'a> {
     }
 
     pub fn unit_view(&self, instance: &CardInstance) -> UnitView {
-        layered_view(
-            instance,
-            compute_layers(self.state, instance, self.entries.as_deref()),
-        )
+        self.read(instance).into_owned()
+    }
+
+    /// `unit_view`, lending a kept view. A kept Unit is matched as the state's own object, never by id: an
+    /// altered copy keeps its original's id and is computed afresh.
+    pub fn read(&self, instance: &CardInstance) -> Cow<'_, UnitView> {
+        match self.kept.iter().find(|(unit, _)| std::ptr::eq(*unit, instance)) {
+            Some((_, view)) => Cow::Borrowed(view),
+            None => Cow::Owned(layered_view(
+                instance,
+                compute_layers(self.state, instance, self.entries.as_deref()),
+            )),
+        }
     }
 
     pub fn unit_has(&self, instance: &CardInstance, kind: KeywordKind) -> bool {
-        has_keyword(&self.unit_view(instance).keywords, kind)
+        has_keyword(&self.read(instance).keywords, kind)
     }
 }
 

@@ -15,7 +15,7 @@ use jackioh_engine::params::declared_or;
 use jackioh_engine::preview::lasting_text_off;
 use jackioh_engine::scripts::flags_of;
 use jackioh_engine::{
-    GameState, PlayerId, StandingAt, acting_on, find_def, opponent_of, unit_view, units_on_field_of,
+    AuraTable, GameState, PlayerId, StandingAt, acting_on, find_def, opponent_of, units_on_field_of,
 };
 
 use crate::config::AI_HIT_CAP_HITS_MAX;
@@ -25,12 +25,18 @@ use crate::config::AI_HIT_CAP_HITS_MAX;
 /// Unit that hits past it. Public state only (R185): both sides' fields are face up, and the cap is read off
 /// the side's readable texts (`side_hit_cap_percent`).
 pub fn capped_hits(state: &GameState, player: PlayerId) -> i32 {
+    capped_hits_in(&AuraTable::per_read(state), player)
+}
+
+/// `capped_hits` through one evaluation's `AuraTable`.
+pub(crate) fn capped_hits_in(auras: &AuraTable<'_>, player: PlayerId) -> i32 {
+    let state = auras.state();
     let Some(percent) = side_hit_cap_percent(state, player) else {
         return 0;
     };
     let hardest = units_on_field_of(state, opponent_of(player))
         .into_iter()
-        .map(|unit| unit_view(state, unit).attack)
+        .map(|unit| auras.read(unit).attack)
         .max()
         .unwrap_or(0);
     if hardest <= 0 {
@@ -39,7 +45,7 @@ pub fn capped_hits(state: &GameState, player: PlayerId) -> i32 {
     units_on_field_of(state, player)
         .into_iter()
         .map(|unit| {
-            let view = unit_view(state, unit);
+            let view = auras.read(unit);
             extra_hits(view.health, hardest, percent_of(view.max_health, percent).max(0))
         })
         .sum()
