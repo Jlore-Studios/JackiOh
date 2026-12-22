@@ -43236,6 +43236,8 @@
       "suggestion": true
     },
     "8785": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-22T15:22:56Z",
@@ -43249,8 +43251,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -80; git status --short; cat apps/web/src/together/WatchRoute.tsx\"}\n- Bash: {\"command\": \"cat apps/web/src/together/WatchRoute.test.tsx; cat spec/rulings/R8491000.md spec/rulings/R4250000.md\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8766/apps/web/src/together/WatchRoute.test.tsx\"}\n- Bash: {\"command\": \"cat spec/rulings/R8491000.md spec/rulings/R4250000.md; ls spec/pending | head; grep -n \\\"R8491000\\\" -r spec/09-architecture/ ; sed -n '/Note format/,+50p' spec/README.md\"}\n- Bash: {\"command\": \"sed -n 200,265p crates/server/src/social/watch.rs; grep -rn \\\"fn attach_watcher\\\" -A45 crates/server/src | head -90; grep -rn \\\"watch\\\" docs/implicit-states.md | head; cat spec/pending/8\u2026\n- said: Tests first, so the new ones can be seen to fail on the old code.\n- Bash: {\"command\": \"cat > /tmp/wr_test.py <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"apps/web/src/together/WatchRoute.test.tsx\\\")\\ns = p.read_text()\\n\\nstart = s.index(\\\" // No `open` event: one would rese\u2026\n- said: All six new or corrected tests fail on the old code. Now the fix, the ruling and the spec text.\n- Bash: {\"command\": \"cat > /tmp/wr_fix.py <<'EOF'\\nimport pathlib\\ndef sub(path, old, new, count=1):\\n p = pathlib.Path(path)\\n s = p.read_text()\\n assert s.count(old) == count, (path, old, s.count(old))\\n p\u2026\n- Bash: {\"command\": \"cargo jackioh spec check 2>&1 | tail -15; cargo jackioh comments check 2>&1 | tail -15; cargo jackioh patches check 2>&1 | tail -3; grep -rn \\\"watch\\\" apps/web/README.md | grep -i \\\"reco\u2026\n- said: The tools binary runs from a shared target directory outside this worktree, so I'll confirm `spec check` read these files and not another checkout.\n- Bash: {\"command\": \"echo \\\"CARGO_TARGET_DIR=$CARGO_TARGET_DIR\\\"; pwd; ls spec/rulings/R*.md | wc -l; cargo jackioh spec next 8766 2>&1 | tail -2; git -C /home/runner/work/JackiOh/JackiOh rev-parse --short H\u2026\n- Bash: {\"command\": \"pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts' 2>&1 | tail -10; git diff ap\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\".bot-notes.md\\\")\\ns = p.read_text()\\ns += \\\"\\\\n## State\\\\n\\\\nDone: fix, 6 tests (all failed on old code, 52/52 pass now), R876600\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a watched game stops reopening after its five tries when the server keeps refusing it\"} --> A watched game now stops after its five reopen tries when the server keeps refusing it, and offers Reconnect. Before, each socket's `open` reset the count, and t\u2026"
       },
       "issue": 8766,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-22T15:46:32Z",
         "from_run": "51094764168",
         "gates": [
           {
@@ -43375,7 +43380,11 @@
         "source": "build",
         "until": "2026-12-22T16:13:59Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-22T15:43:59Z",
+      "run_id": "pending:912ed5c2-1797954353",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17565026295,
@@ -43393,6 +43402,9 @@
         "provider": "claude-6",
         "run": "51094764168"
       },
+      "started_at": "2026-12-22T15:46:32Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -43428,9 +43440,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-22T15:41:14Z",
+    "at": "2026-12-22T15:46:32Z",
     "url": "",
-    "what": "build #8774 on claude-8"
+    "what": "review #8785 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-22T15:38:31Z",
