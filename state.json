@@ -44749,6 +44749,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "8804": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -71167,13 +71170,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-13T05:50:20Z",
-        "number": 3825,
-        "title": "Patch: a Mass Driver played into a unit zone arrives as a Unit for every card that answers one",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-13T05:48:06Z",
         "number": 3823,
         "title": "Patch: the AI's search ranks the answers to its own prompt before cutting them to its width",
@@ -72563,6 +72559,13 @@
         "at": "2026-12-22T18:37:15Z",
         "number": 8803,
         "title": "Patch: a seat a bot token plays counts as a bot's in the card statistics and in what the ladder bots learn from people, not as a person's",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-22T18:37:24Z",
+        "number": 8804,
+        "title": "Patch: a game against a player's bot offers no Rematch, which the bot can't answer and its owner could answer in its place",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
