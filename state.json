@@ -45930,6 +45930,7 @@
       "review_notes": "",
       "run_id": "51178426591",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1400,
       "started_at": "2026-12-22T21:47:49Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -72318,9 +72319,33 @@
         "title": "Patch: server refusals on the Looks screen, the bots page and Report bot read in the player's language",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-4"
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "d98232700747540f0a22fc37870615fa7abcfe04",
+        "issue": 8786,
+        "merged_at": "2026-12-22T22:17:48Z",
+        "n": 1400,
+        "pr": 8827,
+        "queued_at": "2026-12-22T22:17:48Z",
+        "sha": "a488e8b429b60ce3f7698553a0bdb207d4867f11",
+        "status": "queued",
+        "title": "Patch: the AI's search tells apart the target of a containment, a granted ability and a Heroic option, so it stops missing a one-card win",
+        "tries": 0
       }
     ],
-    "count": 1399
+    "count": 1400
   },
   "statistics": {
     "at": "2026-12-22T22:15:15Z"
