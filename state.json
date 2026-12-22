@@ -43096,6 +43096,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "8781": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -69527,13 +69530,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T22:57:11Z",
-        "number": 4639,
-        "title": "Patch: a fused-pair skip that stops failing fails the sweep",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T22:57:07Z",
         "number": 4638,
         "title": "Patch: a pull request replays the pinned fuzz failures its cards appear in",
@@ -70923,6 +70919,13 @@
         "at": "2026-12-22T15:35:07Z",
         "number": 8780,
         "title": "Patch: the server's and the engine's tests register one shared test catalog, instead of parsing and leaking a copy per test",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-22T15:35:15Z",
+        "number": 8781,
+        "title": "Patch: golden record and check refuse the flags they silently ignored, and three copies of the fixture check become one",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
