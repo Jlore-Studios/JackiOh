@@ -69213,6 +69213,10 @@
       "8768": {
         "at": "2026-12-22T15:21:05Z",
         "why": "Confirmed: ReportBot.tsx:33 keeps done in its own state, and the fold (Result.tsx) and the replay (match.tsx:459) unmount it; post_report's only 409 is an already reported match. Key the lifted state by matchId: main.tsx:716 does not key MatchRoute by match."
+      },
+      "8769": {
+        "at": "2026-12-22T15:21:08Z",
+        "why": "Confirmed: LooksScreen.tsx:292, BotsPage.tsx:238 and 328 and ReportBot.tsx:67 draw server refusals without t(), against R711000, and the bot refusals have no zh-CN entry. A search found no other server refusal drawn raw. Add only refusals a person can meet."
       }
     },
     "auto_approved": [
