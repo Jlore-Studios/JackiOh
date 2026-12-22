@@ -43208,13 +43208,16 @@
         ],
         "building": [],
         "ends": "2026-12-22T18:12:01Z",
+        "lifted": true,
+        "lifted_at": "2026-12-22T18:13:50Z",
         "paths": [
           "crates/server/src/api/queue.rs",
           "crates/server/tests/api/queue.rs",
           "docs/implicit-states.md",
           "spec/09-architecture/9.5-matchmaking-lifecycle.md"
         ],
-        "since": "2026-12-22T16:12:01Z"
+        "since": "2026-12-22T16:12:01Z",
+        "why": "it waited 120 minutes behind #8764 and #8799, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
