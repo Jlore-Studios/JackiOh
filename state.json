@@ -43140,6 +43140,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "8783": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -69568,13 +69571,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T22:57:04Z",
-        "number": 4637,
-        "title": "Patch: the fuzz gate fails a wave that leaves too many dealt cards unplayed",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T19:38:30Z",
         "number": 4613,
         "title": "Patch: the daily pair, era, run and gate sweeps name the unit they stall on, as the fuzz waves do",
@@ -70964,6 +70960,13 @@
         "at": "2026-12-22T15:39:37Z",
         "number": 8782,
         "title": "Patch: Alternating Current no longer pays out for a Unit that can't be Tributed",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-22T15:39:47Z",
+        "number": 8783,
+        "title": "Patch: ability buttons show the card's current number on Tornado Trigger, Contraption, Aftershock and Crystal Miner",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
