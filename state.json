@@ -41875,11 +41875,6 @@
       "owner": "claude-1",
       "owner_since": "2026-12-22T11:50:16Z",
       "owner_why": "handed off from `claude-3`: `claude-3` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-22T12:35:51Z",
-      "paused": {
-        "at": "2026-12-22T13:03:51Z",
-        "interrupt": "usage",
-        "provider": "claude-1"
-      },
       "pending_request": false,
       "planned_at": "2026-12-22T13:03:36Z",
       "planned_by": "`claude-1` (claude, `opus`, strong)",
