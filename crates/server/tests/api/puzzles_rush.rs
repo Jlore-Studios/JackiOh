@@ -150,6 +150,27 @@ fn r8358000_the_bucket_nearest_the_aim_then_an_unattempted_puzzle() {
     assert!(drawn.len() > 5, "{drawn:?}");
 }
 
+/// With every bucket stocked, a pick stays in the bucket that holds its aim, an aim on its lowest rating too.
+#[test]
+fn r8358000_a_stocked_bucket_that_holds_the_aim_is_the_nearest() {
+    let mut pool: Vec<RushCandidate> =
+        (40..220).map(|tens| candidate(&format!("p{tens}"), f64::from(tens * 10), false)).collect();
+    let drawn = |pool: &[RushCandidate], aim: i32| -> std::collections::BTreeSet<i32> {
+        (0..40)
+            .map(|n| chosen(pool, &[], aim, &format!("seed-{n}")).expect("the pool is stocked"))
+            .map(|id| id[1..].parse::<i32>().expect("a rating in tens") / 10 * 100)
+            .collect()
+    };
+    for (aim, low) in [(400, 400), (440, 400), (599, 500), (600, 600), (800, 800), (1000, 1000), (1600, 1600)]
+    {
+        assert_eq!(drawn(&pool, aim), [low].into(), "aim {aim}");
+    }
+    // Without its own bucket, an aim of 1000 is nearest the 900s, which end there.
+    pool.retain(|candidate| !(1000.0..1100.0).contains(&candidate.rating));
+    assert_eq!(drawn(&pool, 1000), [900].into());
+    assert_eq!(drawn(&pool, 1060), [1100].into());
+}
+
 #[tokio::test]
 async fn r8358000_a_medium_rush_falls_to_the_nearest_stocked_bucket() {
     let (app, who) = solver(0).await;

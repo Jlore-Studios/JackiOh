@@ -119,8 +119,8 @@ pub struct RushCandidate {
     pub attempted: bool,
 }
 
-/// R8358000: of `candidates` (by id) not `dealt` yet, one from the rating bucket nearest `aim` (the lower of
-/// two as near), an unattempted one while that bucket holds any, drawn by `seed`.
+/// R8358000: of `candidates` (by id) not `dealt` yet, one from the rating bucket nearest `aim` (the one holding
+/// it, else the lower of two as near), an unattempted one while that bucket holds any, drawn by `seed`.
 pub fn choose<'c>(
     candidates: &'c [RushCandidate],
     dealt: &[String],
@@ -130,7 +130,10 @@ pub fn choose<'c>(
     let width = f64::from(PUZZLE_POOL_BUCKET_WIDTH);
     let base = f64::from(band(Tier::Easy).0);
     let aim = f64::from(aim);
-    let bucket = |candidate: &RushCandidate| ((candidate.rating - base) / width).floor();
+    let bucket_of = |rating: f64| ((rating - base) / width).floor();
+    let bucket = |candidate: &RushCandidate| bucket_of(candidate.rating);
+    // An aim on a bucket's lowest rating is as near the bucket below, which does not hold it.
+    let home = bucket_of(aim);
     let away = |bucket: f64| {
         let low = base + bucket * width;
         (low - aim).max(aim - (low + width)).max(0.0)
@@ -139,10 +142,12 @@ pub fn choose<'c>(
         .iter()
         .filter(|candidate| !dealt.contains(&candidate.id))
         .collect();
-    let nearest = left
-        .iter()
-        .map(|candidate| bucket(candidate))
-        .min_by(|a, b| away(*a).total_cmp(&away(*b)).then(a.total_cmp(b)))?;
+    let nearest = left.iter().map(|candidate| bucket(candidate)).min_by(|a, b| {
+        away(*a)
+            .total_cmp(&away(*b))
+            .then((*a != home).cmp(&(*b != home)))
+            .then(a.total_cmp(b))
+    })?;
     let (seen, fresh): (Vec<&RushCandidate>, Vec<&RushCandidate>) = left
         .into_iter()
         .filter(|candidate| bucket(candidate) == nearest)
