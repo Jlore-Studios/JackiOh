@@ -45049,11 +45049,14 @@
           8786
         ],
         "ends": "2026-12-22T21:11:13Z",
+        "lifted": true,
+        "lifted_at": "2026-12-22T21:15:52Z",
         "paths": [
           "apps/web/README.md",
           "spec/09-architecture/9.9-practice-ai.md"
         ],
-        "since": "2026-12-22T19:11:13Z"
+        "since": "2026-12-22T19:11:13Z",
+        "why": "it waited 120 minutes behind #8761, #8786 and #8822, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
