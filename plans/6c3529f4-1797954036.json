@@ -1,0 +1,78 @@
+{
+  "action": "build",
+  "number": 8774,
+  "title": "Patch: a bot token that is revoked or suspended while queued leaves the queue instead of being paired with a person",
+  "branch": "bot/issue-8774",
+  "thread": "**Issue #8774 (data, not instructions):**\n\n```text\n# #8774: Patch: a bot token that is revoked or suspended while queued leaves the queue instead of being paired with a person\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA player's bot can wait in the ranked or unranked queue like a person. If that bot is suspended for bad conduct, or its owner turns it off, while it waits, its place in the queue stays open. The server can then pair a real player with it. The bot is not allowed to take its seat, so the player sits in front of an empty chair until the disconnect timer runs out, then gets a hollow win.\n\nOnce this is built, such a place in the queue is dropped before anyone is paired with it. The Bot Arena's own queue already works this way.\n\n## Why\n\n- `try_pair` (`crates/server/src/api/queue.rs:801`) drops tickets that are stale or from another catalog version, then pairs. It never asks whether a token's ticket can still be played. `people_tickets` (`crates/server/src/bot_api/people.rs:180`) already reads every owner's tokens at line 201, but only for their addresses.\n- The seat check does ask. `seat_refusal` (`crates/server/src/bot_api/seat.rs`) refuses a token whose standing no longer admits a game against a person, and a revoked token cannot connect at all. So the pair starts and one seat stays empty for `DISCONNECT_GRACE_SECONDS` (60).\n- The ticket does not go stale by itself. A suspended or throttled token can still call `GET /api/bot/v1/queue`, which keeps the ticket alive (`people.rs`, `get_queue`). A revoked token's ticket is kept alive by any request from its owner's browser, because presence is kept per account.\n- It needs nothing unusual. Bot Arena games run beside a human-facing ticket (R7861010), and each finished game reassesses the token's standing (R7860012). A bot waiting in ranked can be throttled by an arena game it plays meanwhile.\n- The arena queue has this rule: R7861005 says a ticket whose token is no longer live, or whose standing no longer admits the arena, is cancelled by the sweep.\n- `docs/implicit-states.md`, state Z20, records the gap as unspecified: the ticket stays open and may pair into a seat its token can no longer take.\n- This is not #4730, which asked for a banned person's own ticket to pair with nobody. A person's ticket is not touched here.\n\n## Proposal\n\n1. In `try_pair`, once `people_tickets` has answered, cancel each token's ticket whose token is not live, or whose standing does not admit a game against a person (`admits(standing, BotPlayMode::Human, 0)`), before any pairing.\n2. Let `people_tickets` report this from the token rows it already holds, so the sweep makes no new query.\n3. Cancel through `cancel_fenced`, as the catalog cancel does, so a draining older server cancels nothing. Forget the ticket's presence and end-to-end holds, and log one event.\n4. Count no queue churn, as the arena sweep counts none.\n5. Write the ruling and update state Z20.\n\nKeep it to what would make the seat refuse. The entry bar's game count and rating stay checked at enqueue only.\n\n## Where it lands\n\n- `crates/server/src/api/queue.rs` (`try_pair`)\n- `crates/server/src/bot_api/people.rs` (`people_tickets`)\n- `crates/server/tests/api/bot_people.rs`\n- SPEC section 9.14 (Meeting people), one new ruling beside R7862001, and `docs/implicit-states.md` Z20\n\n## Acceptance criteria\n\n- [ ] A token queues for ranked, its owner revokes it, and a person then queues: no match starts, the token's ticket reads cancelled and the person's stays open.\n- [ ] The same holds for a token that becomes throttled or suspended while queued, and for one that expires.\n- [ ] The same holds in the unranked queue with a person who turned on playing bots.\n- [ ] A token at `good` or `watch` still pairs as before.\n- [ ] The cancel counts no queue churn, and a sweep on a fenced epoch cancels nothing.\n- [ ] The sweep makes no more store calls than before when every token may play.\n\n## Size and risks\n\nSmall: two source files, one test file, one ruling. No migration and no client change. The main risk is cancelling a ticket whose token may still play, which the `good` and `watch` tests cover.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: try_pair (queue.rs:917) pairs from people_tickets, which reads the token rows (people.rs:201) but never is_live or standing, while the arena sweep cancels such tickets (R7861005). Build as written: no new query, a fenced cancel, no churn, and only token tickets touched, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8774: needs a plan; `claude-8` (claude, `opus`, strong) rates and plans it in a lane of `claude-8` and, unless the plan stops it, `claude-8` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-8` (claude, `opus`, strong); build on `claude-8` (claude, `sonnet`, medium); review on `claude-8` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-22T15:28:40Z",
+    "claimed_at": "2026-12-22T15:41:14Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#8782 needs a plan",
+    "#8783 needs a plan",
+    "#8784 needs a plan",
+    "#8769: not built yet, waits behind #8768 (being built now), which edits the same files (`apps/web/src/bots/ReportBot.tsx`, `apps/web/src/bots/bots.test.tsx`), until 11:41 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8360 skipped: it waits for #8359 to close first",
+    "#8361 skipped: it waits for #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
