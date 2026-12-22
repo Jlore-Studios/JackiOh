@@ -41120,15 +41120,6 @@
       "failures": 0,
       "feedback_since": "2026-12-21T21:19:18Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-22T07:17:23Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State (pass 3, sonnet) \u2014 DONE\nResolved the 2 merge conflicts (main: Flask Rare; branch: loc 73 + notes column). The merge also needed: fragment\n`cards: []` (balance-changes-ii claims the card), drop stale `felinorsvshumans-106` from its plays (classify),\ntrim c056 comments (cards crate was over the comment ceiling). All checks green. Do not commit.\n\n## Log\n- pass 2: applied fix, ran the checks above, removed temp clone.\n- pass 3: resolved the 2 conflicts; catalog loc still 73. Running checks.\n- pass 3: patches, comments, catalog, spec, fmt, clippy workspace, cards, engine rules, ai, web test, classify --claims: green.\n",
-        "provider": "claude-3",
-        "reason": "used its 3 review rounds with this owner; the work is kept for its final audit, another subscription's when one is free",
-        "trail": ""
-      },
       "interruptions": 0,
       "issue": 8684,
       "kind": "revise",
