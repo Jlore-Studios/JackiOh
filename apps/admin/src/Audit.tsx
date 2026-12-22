@@ -126,7 +126,7 @@ export function Audit({ api, revision }: SectionProps): ReactElement {
             setRouteInput(event.target.value);
           }}
         />
-        <label htmlFor={`${ids}-since`}>Since</label>
+        <label htmlFor={`${ids}-since`}>Since (UTC)</label>
         <input
           id={`${ids}-since`}
           type="datetime-local"
@@ -136,7 +136,7 @@ export function Audit({ api, revision }: SectionProps): ReactElement {
             setSinceInput(event.target.value);
           }}
         />
-        <label htmlFor={`${ids}-until`}>Until</label>
+        <label htmlFor={`${ids}-until`}>Until (UTC)</label>
         <input
           id={`${ids}-until`}
           type="datetime-local"
