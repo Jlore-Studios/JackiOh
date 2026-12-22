@@ -69371,24 +69371,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "8774": {
-        "at": "2026-12-22T15:28:23Z",
-        "why": "Confirmed: try_pair (queue.rs:917) pairs from people_tickets, which reads the token rows (people.rs:201) but never is_live or standing, while the arena sweep cancels such tickets (R7861005). Build as written: no new query, a fenced cancel, no churn, and only token tickets touched."
-      },
-      "8775": {
-        "at": "2026-12-22T15:28:26Z",
-        "why": "Confirmed: the stale filter sits wholly inside expiry_due (queue.rs:855), so a new server seats an absent player; implicit-states Z5 names it a mismatch with R897000's own 'no phantom loss'. Amend R897000, cancel nothing in the window, and give seeded tests a heartbeat without loosening asserts."
-      },
-      "8776": {
-        "at": "2026-12-22T15:28:29Z",
-        "why": "Confirmed: nothing deletes bot_arena_tickets by age; the caps read only open tickets and matches (arena_store.rs:312-342), and pairing reads ip_hash on open tickets alone. Keep each token's newest ticket and every claimed ticket's terms row (null its hash only), and amend R7865001's 'Leaves alone'."
-      },
-      "8777": {
-        "at": "2026-12-22T15:28:32Z",
-        "why": "Confirmed: Players.tsx never calls useAuthLoss though the README holds every tab to it, siteRows starts a day at 0 (Pipeline.tsx:258) where Chart takes null, and dateBound (section.ts:68) parses local time beside UTC rows. Keep it to these fixes; Dashboard.test.tsx's local Date.parse URLs change too."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-21T15:31:49Z",
       "2026-12-21T15:31:49Z",
@@ -69401,7 +69384,11 @@
       "2026-12-22T15:26:53Z",
       "2026-12-22T15:26:53Z",
       "2026-12-22T15:26:53Z",
-      "2026-12-22T15:26:53Z"
+      "2026-12-22T15:26:53Z",
+      "2026-12-22T15:28:35Z",
+      "2026-12-22T15:28:35Z",
+      "2026-12-22T15:28:35Z",
+      "2026-12-22T15:28:35Z"
     ],
     "decided": [
       {
