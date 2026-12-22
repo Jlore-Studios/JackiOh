@@ -1,6 +1,6 @@
-//! #7793: every `catch_unwind` in the AI's decision path, the lethal hint and the concession check
-//! (#7919) counts what it swallows (§9.9): its handler calls `note_sim_panic`, or the site is named in
-//! `EXEMPT` with its reason.
+//! #7793: every `catch_unwind` in the AI's decision path (eleven modules), the lethal hint and the
+//! concession check (#7919) counts what it swallows (§9.9): its handler calls `note_sim_panic`, or the
+//! site is named in `EXEMPT` with its reason.
 
 /// The decision-path modules, read at compile time (the crate is pure: no disk).
 const MODULES: &[(&str, &str)] = &[
@@ -13,6 +13,8 @@ const MODULES: &[(&str, &str)] = &[
     ("candidates.rs", include_str!("../../src/candidates.rs")),
     ("lethal.rs", include_str!("../../src/lethal.rs")),
     ("unstoppable.rs", include_str!("../../src/unstoppable.rs")),
+    ("duos.rs", include_str!("../../src/duos.rs")),
+    ("match_.rs", include_str!("../../src/match_.rs")),
 ];
 
 /// The modules that hold catches today, so the scan cannot pass by finding none.
@@ -23,18 +25,77 @@ const HOLDING: &[&str] = &[
     "reply.rs",
     "lethal.rs",
     "unstoppable.rs",
+    "duos.rs",
+    "match_.rs",
 ];
 
-/// (file, a fragment of the catch's line, why it may swallow uncounted). Each must match exactly one site.
-const EXEMPT: &[(&str, &str, &str)] = &[];
+/// (file, enclosing fn, the catch's trimmed line, why it may swallow uncounted). The line matches by
+/// equality and the fn tells apart identical lines, so each entry matches exactly one site.
+const EXEMPT: &[(&str, &str, &str, &str)] = &[
+    (
+        "duos.rs",
+        "caught_pool_loss",
+        "match catch_unwind(AssertUnwindSafe(compute)) {",
+        "the message returns in DuosDecision::pool_panic, which the Duos gate counts and fails on",
+    ),
+    (
+        "duos.rs",
+        "caught_passes",
+        "match catch_unwind(AssertUnwindSafe(compute)) {",
+        "the message returns in DuosDecision::pass_panic, which the Duos gate counts and fails on",
+    ),
+    (
+        "duos.rs",
+        "ranked",
+        "let mut scored = match catch_unwind(AssertUnwindSafe(|| score(now))) {",
+        "the message returns to rank_now, feeding DuosDecision::pass_panic, which the gate counts",
+    ),
+    (
+        "duos.rs",
+        "best_step",
+        "let applied = catch_unwind(AssertUnwindSafe(|| {",
+        "a skipped panic is kept in panicked, feeding DuosDecision::pass_panic, which the gate counts",
+    ),
+    (
+        "duos.rs",
+        "duos_gate_game_capped",
+        "let decided = catch_unwind(AssertUnwindSafe(|| ai(&state, seat, &mut options)));",
+        "an AI decider panic is recorded as a DuosThrownError and stops the game, failing the verdict",
+    ),
+    (
+        "duos.rs",
+        "duos_gate_game_capped",
+        "match catch_unwind(AssertUnwindSafe(|| {",
+        "an opponent policy panic is recorded as a DuosThrownError and stops the game, failing the verdict",
+    ),
+    (
+        "duos.rs",
+        "accept_or_replace",
+        "let stepped = catch_unwind(AssertUnwindSafe(|| {",
+        "the panic returns as an Err message, becoming the gate game's DuosThrownError, failing the verdict",
+    ),
+    (
+        "match_.rs",
+        "play_match_capped",
+        "catch_unwind(AssertUnwindSafe(|| {",
+        "a controller panic is pushed as a ThrownError into the match record, which gate verdicts read",
+    ),
+    (
+        "match_.rs",
+        "play_match_capped",
+        "let reduced = catch_unwind(AssertUnwindSafe(|| {",
+        "a reduce panic is pushed as a ThrownError into the match record, which gate verdicts read",
+    ),
+];
 
 const CATCH: &str = "catch_unwind(";
 const COUNT: &str = "note_sim_panic(";
 
-/// One `catch_unwind(` call: its line and whether its handler counts.
+/// One `catch_unwind(` call: its line, its enclosing fn and whether its handler counts.
 #[derive(Debug, PartialEq)]
 struct Site {
     line: usize,
+    func: String,
     counted: bool,
 }
 
@@ -134,6 +195,28 @@ fn find(haystack: &[char], needle: &str, from: usize) -> Option<usize> {
         .find(|&i| haystack[i..].starts_with(&needle) && (i == 0 || !is_ident(haystack[i - 1])))
 }
 
+/// The name after the nearest `fn ` before `at` in blanked `code`, "" when none: the item holding
+/// the catch, telling apart identical catch lines in different fns.
+fn enclosing(code: &[char], at: usize) -> String {
+    let mut last = None;
+    let mut from = 0;
+    while let Some(index) = find(code, "fn ", from) {
+        if index >= at {
+            break;
+        }
+        last = Some(index);
+        from = index + 1;
+    }
+    let Some(index) = last else {
+        return String::new();
+    };
+    code[index + 3..]
+        .iter()
+        .skip_while(|c| c.is_whitespace())
+        .take_while(|c| is_ident(**c))
+        .collect()
+}
+
 /// The catches of `source` before its first `#[cfg(test)]`. A catch's handler runs to the next catch or
 /// the close of the innermost block holding it, whichever comes first.
 fn sites(source: &str) -> Vec<Site> {
@@ -161,6 +244,7 @@ fn sites(source: &str) -> Vec<Site> {
         let end = next.map_or(close, |next| next.min(close));
         found.push(Site {
             line: code[..start].iter().filter(|c| **c == '\n').count() + 1,
+            func: enclosing(&code, start),
             counted: find(&code[..end], COUNT, start).is_some(),
         });
     }
@@ -169,6 +253,9 @@ fn sites(source: &str) -> Vec<Site> {
 
 #[test]
 fn every_decision_path_catch_counts_what_it_swallows() {
+    for (_, _, _, reason) in EXEMPT {
+        assert!(!reason.is_empty(), "every EXEMPT entry names its reason");
+    }
     let mut offenders = Vec::new();
     let mut exempt_hits = vec![0; EXEMPT.len()];
     for (file, source) in MODULES {
@@ -179,9 +266,9 @@ fn every_decision_path_catch_counts_what_it_swallows() {
         );
         for site in found.iter().filter(|site| !site.counted) {
             let text = source.lines().nth(site.line - 1).unwrap_or("").trim();
-            let exemption = EXEMPT
-                .iter()
-                .position(|(exempt_file, fragment, _)| exempt_file == file && text.contains(fragment));
+            let exemption = EXEMPT.iter().position(|(exempt_file, func, line, _)| {
+                exempt_file == file && site.func == *func && text == *line
+            });
             match exemption {
                 Some(index) => exempt_hits[index] += 1,
                 None => offenders.push(format!("{file}:{}: {text}", site.line)),
@@ -193,10 +280,10 @@ fn every_decision_path_catch_counts_what_it_swallows() {
         "catch_unwind sites whose handler never calls note_sim_panic (count it, or name it in EXEMPT):\n{}",
         offenders.join("\n")
     );
-    for ((file, fragment, _), hits) in EXEMPT.iter().zip(exempt_hits) {
+    for ((file, func, line, _), hits) in EXEMPT.iter().zip(exempt_hits) {
         assert_eq!(
             hits, 1,
-            "the exemption {file} `{fragment}` must match exactly one uncounted site"
+            "the exemption {file}::{func} `{line}` must match exactly one uncounted site"
         );
     }
 }
@@ -208,6 +295,7 @@ fn the_catch_scan_flags_a_silent_catch_on_samples() {
         sites(silent),
         vec![Site {
             line: 2,
+            func: "a".to_string(),
             counted: false
         }]
     );
@@ -217,6 +305,7 @@ fn the_catch_scan_flags_a_silent_catch_on_samples() {
         sites(counted),
         vec![Site {
             line: 2,
+            func: "a".to_string(),
             counted: true
         }]
     );
@@ -228,10 +317,12 @@ fn the_catch_scan_flags_a_silent_catch_on_samples() {
         vec![
             Site {
                 line: 2,
+                func: "a".to_string(),
                 counted: false
             },
             Site {
                 line: 6,
+                func: "a".to_string(),
                 counted: true
             }
         ]
@@ -243,6 +334,7 @@ fn the_catch_scan_flags_a_silent_catch_on_samples() {
         sites(outside),
         vec![Site {
             line: 3,
+            func: "a".to_string(),
             counted: false
         }]
     );
@@ -253,6 +345,7 @@ fn the_catch_scan_flags_a_silent_catch_on_samples() {
         sites(lexed),
         vec![Site {
             line: 2,
+            func: "a".to_string(),
             counted: true
         }]
     );
@@ -261,8 +354,27 @@ fn the_catch_scan_flags_a_silent_catch_on_samples() {
         sites(&lexed_silent),
         vec![Site {
             line: 2,
+            func: "a".to_string(),
             counted: false
         }]
+    );
+
+    // Two identical catch lines in different fns keep their own fn, so an exemption tells them apart.
+    let apart = "fn a() {\n    match catch_unwind(AssertUnwindSafe(compute)) {\n        _ => x,\n    }\n}\nfn b() {\n    match catch_unwind(AssertUnwindSafe(compute)) {\n        _ => y,\n    }\n}\n";
+    assert_eq!(
+        sites(apart),
+        vec![
+            Site {
+                line: 2,
+                func: "a".to_string(),
+                counted: false
+            },
+            Site {
+                line: 7,
+                func: "b".to_string(),
+                counted: false
+            }
+        ]
     );
 
     // An import and a test module are not sites.

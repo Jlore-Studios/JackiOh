@@ -134,7 +134,7 @@ func Sweep(ctx *hctx.Context) []string {
 	parts := []part{
 		{"labels", Labels}, {"comments", comments}, {"reviews", reviews},
 		{"assignments", assignments}, {"early_ci", earlyCI}, {"failed_ci", failedCI}, {"main_red", mainRed}, {"needs_plan", needsPlan}, {"holds", holds},
-		{"turns", turns}, {"decisions", decisions}, {"auto_approve", autoApprove}, {"auto_reject", autoReject}, {"green_heads", GreenHeads}, {"person_merges", PersonMerges}, {"trees", Trees},
+		{"turns", turns}, {"decisions", decisions}, {"auto_approve", autoApprove}, {"auto_reject", autoReject}, {"green_heads", GreenHeads}, {"merge_retries", MergeRetries}, {"trees", Trees},
 		{"deliveries", startingPart(part{"deliveries", Deliveries})},
 		{"night_run", startingPart(part{"night_run", startNight})},
 		{"issue_types", issueTypes}, {"difficulty_labels", difficultyLabels},
@@ -347,34 +347,20 @@ func decisions(ctx *hctx.Context, since time.Time) []string {
 	return append(notes, plan.SyncDecisions(ctx)...)
 }
 
-// PersonMerges: a pull request a person merges (`ready for merge`, `person merges`, #2948) waits
-// for that person once the reviews cleared its head and CI passed, not for a lane, so the
-// subscription whose approval shipped it gives up its claim: its `merge_owner` goes
-// (`merge_owner_gave_up` keeps whose it was), so a later conflict or red CI goes to whoever takes
-// it (`plan.Housekeeping`, `events.fixCI`), and no other pull request waits behind it
-// (`deliver.ahead`).
-func PersonMerges(ctx *hctx.Context, since time.Time) []string {
+// MergeRetries: a bot pull request whose cleared head GitHub would not auto-merge gets another try, and after
+// `queue.MergeRetries` a person (#8695, `queue.RetryMerge`). No person merges one otherwise.
+func MergeRetries(ctx *hctx.Context, since time.Time) []string {
 	notes := []string{}
 	items := ctx.Store.Load().Obj("items")
 	act := func(pull *pyjson.Object) string {
-		if !queue.PersonMerges(queue.LabelNames(pull)) {
+		if !queue.LabelNames(pull)[config.LabelPR] {
 			return ""
 		}
-		number := py.MustInt(py.Item(pull, "number"))
-		record := items.Obj(strconv.Itoa(number))
-		owner := py.OrStr(record.Get("merge_owner"), "")
-		head := py.OrStr(pull.Obj("head").Get("sha"), "")
-		if owner == "" || !pyjson.Equal(queue.Cleared(record).Get("sha"), head) || !stepup.Green(ctx, head) {
+		record := items.Obj(strconv.Itoa(py.MustInt(py.Item(pull, "number"))))
+		if !record.Has(queue.MergeRetryKey) {
 			return ""
 		}
-		ctx.Store.Update(func(s *pyjson.Object) any {
-			entry := state.Item(s, number)
-			entry.Pop("merge_owner")
-			entry.Set(queue.GaveUpKey, pyjson.New("sha", head, "provider", owner, "at", clock.ISO(ctx.Now())))
-			return nil
-		}, fmt.Sprintf("#%d waits for a person", number))
-		return fmt.Sprintf("#%d: green and waiting for a person to merge it, so `%s` gives up its claim on it",
-			number, owner)
+		return queue.RetryMerge(ctx, pull, record)
 	}
 	each(ctx.GH.ListPulls("open", "", 200), act, &notes)
 	return notes

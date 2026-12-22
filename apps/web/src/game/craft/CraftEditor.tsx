@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ActionBody } from "@jackioh/shared";
 
 import type {
+  CardDef,
   CardType,
   CraftEffect,
   CraftHatKind,
@@ -23,12 +24,14 @@ import {
 } from "../../wire/engineConfig.ts";
 import { craftPreview } from "../../wire/engine.ts";
 import { PHONE_SHEET_QUERY } from "../../breakpoints.ts";
-import { CardFace, faceModel, useInspectTrigger } from "../../cards/index.ts";
+import { CardFace, useInspectTrigger } from "../../cards/index.ts";
 import { readerTerms } from "../../cards/chinese.ts";
 import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
 import { linesWord, pointsWord } from "../countWords.ts";
 import { testid } from "../contract.ts";
+import { useFaceModel } from "../faces.ts";
 import { queryList } from "../mediaQuery.ts";
+import { useKept } from "../useKept.ts";
 
 import {
   HAT_LABELS,
@@ -133,6 +136,11 @@ function titleOf(mode: CraftMode | undefined): string {
   if (mode === "potion") return t("Craft a Potion");
   if (mode === "hugePotion") return t("Craft a HUGE Potion");
   return t("Craft a card");
+}
+
+/** `preview.def` while its contents do not change, as `sameJson` in `../faces.ts` compares them. */
+function sameCraftDef(kept: CardDef, next: CardDef): boolean {
+  return JSON.stringify(kept) === JSON.stringify(next);
 }
 
 export function CraftEditor(props: { pending: PendingPromptView; onAction: (body: ActionBody) => void }) {
@@ -354,7 +362,12 @@ export function CraftEditor(props: { pending: PendingPromptView; onAction: (body
   }
 
   const def = preview.def;
-  const face = faceModel({ defId: def.id, def, radiant });
+  // #8678: the preview face memoized on what it prints: `craftPreview` hands back a fresh `def`
+  // object every render, so the memo keeps the definition while its contents do not change, and a
+  // keystroke that reads no new recipe (an invalid code edit, a refused block) builds no face.
+  // The reader's language stays a key (R711000), as `useFaceModel` keeps it.
+  const keptDef = useKept(def, sameCraftDef);
+  const face = useFaceModel({ defId: def.id, def: keptDef, radiant });
   // #552: the card being crafted is read as any card is, so the words its blocks print are a press
   // away. Lines of code is a hidden stat in matches (the meters above say this card's). From scratch
   // the glossary is a hint, so the face is shown and nothing more (R1182002).

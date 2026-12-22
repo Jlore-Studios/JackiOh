@@ -2122,3 +2122,126 @@ fn r5865303_a_radiant_second_jolt_deals_and_heals_what_its_face_words() {
     built.expect_health(PlayerId::P2, HERO - RADIANT_DAMAGE);
     built.expect_health(PlayerId::P1, HERO - WOUND + RADIANT_DAMAGE);
 }
+
+/// R8393000, R5865303: a Jolt in hand while Alternating Current (Spell Damage +1, Radiant +2) is face up reads
+/// the damage its cast deals, and marks that number, and only that one, as moved by Spell Damage.
+#[test]
+fn r8393000_a_stamped_second_jolt_in_hand_reads_its_damage_raised_by_spell_damage() {
+    use jackioh_engine::testkit::{pick, scenario};
+
+    const CURRENT: &str = "vainglorious-062";
+    const FRIEND: &str = "core-008";
+    const HERO: i32 = 30;
+    ready();
+    for (current_radiant, jolt_radiant, raise, face_damage) in
+        [(false, false, 1, 10), (true, true, 2, 20), (false, true, 1, 19)]
+    {
+        let mut built = scenario(json!({
+            "seed": "r8393000-jolt-face",
+            "active": "p1",
+            "p1": {
+                "hand": [{ "def": JOLT, "radiant": jolt_radiant }],
+                "backrow": [{ "def": CURRENT, "radiant": current_radiant, "faceUp": true }],
+                "library": ["core-005", "core-005"],
+                "mana": 10,
+            },
+            "p2": { "library": ["core-005", "core-005"], "field": [FRIEND] },
+        }));
+        let numbers: indexmap::IndexMap<String, i32> = serde_json::from_value(stamp()).expect("a stamp");
+        built.state_mut().players[PlayerId::P1].hand[0].stamped = Some(numbers);
+        built.state_mut().players[PlayerId::P1].hand[0].fixed_x = Some(STAMPED_COST);
+        let state = built.state().clone();
+        let mine = jackioh_engine::view_for(&state, PlayerId::P1);
+        let jackioh_engine::wire::HandView::Cards(hand) = &mine.you.hand else {
+            panic!("the owner reads it")
+        };
+        let id = hand[0].instance_id.clone();
+        assert_eq!(hand[0].spell_damage, Some(raise), "the view sends the Spell Damage a cast adds");
+        let faces = view_faces(mine);
+        let spans = &faces[&id].text.spans;
+        let heal = if jolt_radiant { 2 * STAMPED_HEAL } else { STAMPED_HEAL };
+        assert_eq!(
+            words(spans),
+            format!("Costs (3). Deal {face_damage} damage and heal your hero by {heal}.")
+        );
+        let raised: Vec<(String, Option<i32>)> = flatten(spans)
+            .into_iter()
+            .filter_map(|span| match span {
+                Span::Number { key, spell_damage, .. } if spell_damage.is_some() => {
+                    Some((key.clone(), *spell_damage))
+                }
+                _ => None,
+            })
+            .collect();
+        assert_eq!(raised, [("damage".to_string(), Some(raise))], "only the damage is marked raised");
+        // The face is what the cast deals.
+        let jolt = built.hand(PlayerId::P1).remove(0);
+        built.play(&jolt, json!({ "targets": pick::hero(PlayerId::P2) }));
+        built.expect_health(PlayerId::P2, HERO - face_damage);
+    }
+}
+
+/// A stamped Jolt with no Spell Damage in play reads its stamped damage as before, with no raise marked.
+#[test]
+fn r8393000_a_stamped_second_jolt_with_no_spell_damage_reads_its_stamped_damage() {
+    use jackioh_engine::testkit::scenario;
+
+    ready();
+    let mut built = scenario(json!({
+        "seed": "r8393000-jolt-plain",
+        "active": "p1",
+        "p1": { "hand": [JOLT], "library": ["core-005", "core-005"] },
+        "p2": { "library": ["core-005", "core-005"] },
+    }));
+    let numbers: indexmap::IndexMap<String, i32> = serde_json::from_value(stamp()).expect("a stamp");
+    built.state_mut().players[PlayerId::P1].hand[0].stamped = Some(numbers);
+    let mine = jackioh_engine::view_for(built.state(), PlayerId::P1);
+    let jackioh_engine::wire::HandView::Cards(hand) = &mine.you.hand else { panic!("the owner reads it") };
+    assert_eq!(hand[0].spell_damage, None);
+    let id = hand[0].instance_id.clone();
+    let faces = view_faces(mine);
+    assert!(words(&faces[&id].text.spans).contains("Deal 9 damage"));
+}
+
+/// R63: a hit of 0 gets no Spell Damage, so a Jolt stamped with damage 0 (made from a 0-Attack Unit) while
+/// Alternating Current is face up reads 0, sends no raise, marks nothing, and deals 0.
+#[test]
+fn r8393000_a_stamped_second_jolt_with_zero_damage_reads_no_raise() {
+    use jackioh_engine::testkit::{pick, scenario};
+
+    const CURRENT: &str = "vainglorious-062";
+    const FRIEND: &str = "core-008";
+    const HERO: i32 = 30;
+    ready();
+    let mut built = scenario(json!({
+        "seed": "r8393000-jolt-zero",
+        "active": "p1",
+        "p1": {
+            "hand": [JOLT],
+            "backrow": [{ "def": CURRENT, "faceUp": true }],
+            "library": ["core-005", "core-005"],
+            "mana": 10,
+        },
+        "p2": { "library": ["core-005", "core-005"], "field": [FRIEND] },
+    }));
+    let numbers: indexmap::IndexMap<String, i32> =
+        serde_json::from_value(json!({ "cost": STAMPED_COST, "damage": 0, "heal": STAMPED_HEAL }))
+            .expect("a stamp");
+    built.state_mut().players[PlayerId::P1].hand[0].stamped = Some(numbers);
+    built.state_mut().players[PlayerId::P1].hand[0].fixed_x = Some(STAMPED_COST);
+    let state = built.state().clone();
+    let mine = jackioh_engine::view_for(&state, PlayerId::P1);
+    let jackioh_engine::wire::HandView::Cards(hand) = &mine.you.hand else { panic!("the owner reads it") };
+    assert_eq!(hand[0].spell_damage, None, "a hit of 0 takes no Spell Damage");
+    let id = hand[0].instance_id.clone();
+    let faces = view_faces(mine);
+    let spans = &faces[&id].text.spans;
+    assert!(words(spans).contains("Deal 0 damage"), "{}", words(spans));
+    assert!(
+        flatten(spans).into_iter().all(|span| !matches!(span, Span::Number { spell_damage: Some(_), .. })),
+        "nothing is marked raised"
+    );
+    let jolt = built.hand(PlayerId::P1).remove(0);
+    built.play(&jolt, json!({ "targets": pick::hero(PlayerId::P2) }));
+    built.expect_health(PlayerId::P2, HERO);
+}

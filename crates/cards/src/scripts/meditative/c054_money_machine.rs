@@ -7,6 +7,7 @@
 //!   the Radiant face, then a coin flip for yours (R1440: the card's own Lucky and its controller's Luck flip more
 //!   coins and keep heads): heads into your hand, tails shuffled into your deck. R80's cap turns a full library
 //!   away; the shuffles are open, so each list names the card it was shown going in (R311).
+//! - R8686001 (R2476000): the card its ends of turn print shows after "the printed card".
 
 use jackioh_engine::prelude::*;
 
@@ -65,8 +66,21 @@ fn end_of_turn(radiant: bool) -> Hook {
     })
 }
 
+/// R8686001: the card its ends of turn print.
+fn preview() -> PreviewHook {
+    condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
+        if ctx.zone != ConditionZone::Field {
+            return vec![];
+        }
+        let warhero = ctx.self_.memory.get(PRINTS_KEY).and_then(Value::as_str) == Some(WARHERO_MODE);
+        let def = if warhero { WARHERO } else { THE_COIN };
+        vec![card_preview(ctx.state, "the printed card", Some((def, ctx.radiant)))]
+    })
+}
+
 fn printer(radiant: bool) -> Script {
     Script {
+        preview: Some(preview()),
         modes: modes(),
         cry: Some(cry()),
         end_of_turn: Some(end_of_turn(radiant)),
@@ -583,6 +597,35 @@ mod tests {
                 assert!(!theirs[0].radiant);
                 assert_eq!(shuffled_in(&s, P1).len(), 1);
             });
+        }
+    }
+
+    mod r8686001_shows_what_it_remembers {
+        use super::*;
+        fn board(def: Value) -> Scenario {
+            scenario(json!({
+                "seed": "remembered",
+                "p1": { "backrow": [def], "hand": [FILLER, FILLER], "library": crate::filler(4), "mana": 10 },
+                "p2": idle(),
+            }))
+        }
+
+        fn named(s: &Scenario, def_id: &str, radiant: bool) -> Option<String> {
+            let name = jackioh_engine::catalog::def_of(Some(s.state()), def_id).name.clone();
+            Some(if radiant { format!("Radiant {name}") } else { name })
+        }
+
+        #[test]
+        fn r8686001_it_shows_the_card_its_ends_print_the_coin_with_no_cry() {
+            for radiant in [false, true] {
+                let mut s = board(json!({ "def": super::super::ID, "faceUp": true, "radiant": radiant }));
+                let id = s.card(super::super::ID).id.clone();
+                let coin = named(&s, super::super::THE_COIN, radiant);
+                assert_eq!(crate::preview_seen(&s, P1, &id), vec![("the printed card".to_string(), 1, coin)]);
+                crate::remembering(&mut s, &id, super::super::PRINTS_KEY, json!(super::super::WARHERO_MODE));
+                let warhero = named(&s, super::super::WARHERO, radiant);
+                assert_eq!(crate::preview_seen(&s, P2, &id), vec![("the printed card".to_string(), 1, warhero)]);
+            }
         }
     }
 }

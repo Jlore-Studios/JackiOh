@@ -36,8 +36,8 @@ const CallLimitDefault = "default"
 const CallLimitSplit = "split"
 
 // CallLimitKeys are the calls `call_timeout_minutes` may give a limit of their own (#6086): the roles
-// (`max_turns`), a survey's judge and a split.
-var CallLimitKeys = append(slices.Clone(roles), "judge", CallLimitSplit)
+// (`max_turns`), a survey's judge, a split and the decision judge (`decide`, #8630).
+var CallLimitKeys = append(slices.Clone(roles), "judge", CallLimitSplit, "decide")
 
 // callTimeouts reads `call_timeout_minutes` (#6086): one number, every call's limit; or a number per
 // call, `{"default": 150, "plan": 45}`, where `default` is the limit of every call not named. It

@@ -2,7 +2,9 @@
 // so the trigger's click capture cannot see it. Hover is settings-gated. A touch held on the trigger
 // is its hover (R2617000): the preview, open while the finger stays down; with previews off, the
 // sheet; with `onLongPress`, that callback. A hold suppresses its following click. Custom subjects
-// render their overlay; `openSheet` opens a sheet directly.
+// render their overlay; `openSheet` opens a sheet directly. R8685000: a hold preview kept PIN_HOLD_MS longer
+// pins the card as its sheet, which stays after the lift; and with a `keyHint`, the inspect keys pressed while
+// the trigger's hover preview is open inspect it, as they do from the focused trigger.
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, ReactElement } from "react";
@@ -12,7 +14,8 @@ import { useCardSettings } from "../settings.ts";
 import { useSetting as usePanelSetting } from "../../settings/store.ts";
 import { hoverAllowed, hoverPointer, isCoarsePointer } from "./hoverGate.ts";
 import type { Shortcut } from "../../shortcuts/shortcuts.ts";
-import { CLICK_SUPPRESS_MS, HOVER_DELAY_MS, LONG_PRESS_MS, LONG_PRESS_SLOP_PX } from "./constants.ts";
+import { CLICK_SUPPRESS_MS, HOVER_DELAY_MS, LONG_PRESS_MS, LONG_PRESS_SLOP_PX, PIN_HOLD_MS } from "./constants.ts";
+import { isInspectKey } from "./keys.ts";
 import { HoverPreview } from "./HoverPreview.tsx";
 import { InspectSheet } from "./InspectSheet.tsx";
 import { rectOf, type PreviewPrefer, type Rect } from "./placement.ts";
@@ -22,7 +25,8 @@ import "./inspect.css";
 /** Kept so existing importers (fullArtBoard.test.tsx) keep working; the implementation lives in hoverGate.ts. */
 export { isCoarsePointer };
 
-export type InspectOverlayState = { mode: "hover" | "sheet"; anchor: Rect; close: () => void };
+/** `pinMs`: R8685000, the hover is a touch hold's, which pins the card as its sheet after that many ms more. */
+export type InspectOverlayState = { mode: "hover" | "sheet"; anchor: Rect; close: () => void; pinMs?: number };
 
 /**
  * `note` is a line printed above the face, in the view's words (R371: "Face down — your opponent can't see this card");
@@ -59,6 +63,11 @@ export type InspectOptions = {
   showLoc?: boolean;
   /** R2126000: the key that opens the inspect view from the focused trigger, which the hover preview names. */
   keyHint?: Shortcut;
+  /**
+   * R8685000: what the inspect keys do while this trigger's hover preview is open (a `keyHint` trigger only): the
+   * focused trigger's own key handler's action. Default: open the sheet, as the board's cards do.
+   */
+  onKeyInspect?: () => void;
 };
 
 export type InspectHandlers = {
@@ -89,6 +98,17 @@ type PressState = "idle" | "pending" | "fired";
 
 function noop(): void {}
 
+/** R8685000: a key pressed in a text field, a select or an editable region is typing, never a shortcut. */
+function isTyping(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  if (target.isContentEditable) return true;
+  const tag = target.tagName;
+  if (tag === "TEXTAREA" || tag === "SELECT") return true;
+  if (tag !== "INPUT") return false;
+  const type = (target as HTMLInputElement).type;
+  return !["button", "checkbox", "radio", "range", "reset", "submit", "color", "file", "image"].includes(type);
+}
+
 const NO_OPTIONS: InspectOptions = {};
 
 const NOOP_HANDLERS: InspectHandlers = {
@@ -116,10 +136,11 @@ export function useInspectTrigger(
     live.current = { subject, options: options ?? NO_OPTIONS };
   });
 
-  const timers = useRef<{ hover: Timer | null; press: Timer | null; suppress: Timer | null }>({
+  const timers = useRef<{ hover: Timer | null; press: Timer | null; suppress: Timer | null; pin: Timer | null }>({
     hover: null,
     press: null,
     suppress: null,
+    pin: null,
   });
   const press = useRef<Press | null>(null);
   const pressState = useRef<PressState>("idle");
@@ -148,12 +169,26 @@ export function useInspectTrigger(
       suppressClick.current = false;
       if (pressState.current === "fired") pressState.current = "idle";
     };
+    // R8685000: the window holds while the finger that fired the hold is still down, so a hold kept past
+    // CLICK_SUPPRESS_MS (a long look, or one that pinned the card) still swallows its lift's click.
+    const expireSuppressor = (): void => {
+      if (press.current !== null && pressState.current === "fired") {
+        t.suppress = setTimeout(expireSuppressor, CLICK_SUPPRESS_MS);
+        return;
+      }
+      disarmSuppressor();
+    };
     const armSuppressor = (): void => {
       if (t.suppress !== null) clearTimeout(t.suppress);
       suppressClick.current = true;
-      t.suppress = setTimeout(disarmSuppressor, CLICK_SUPPRESS_MS);
+      t.suppress = setTimeout(expireSuppressor, CLICK_SUPPRESS_MS);
+    };
+    const clearPin = (): void => {
+      if (t.pin !== null) clearTimeout(t.pin);
+      t.pin = null;
     };
     const closeHoldPreview = (): void => {
+      clearPin();
       const opened = holdPreview.current;
       if (opened === null) return;
       holdPreview.current = null;
@@ -225,7 +260,15 @@ export function useInspectTrigger(
             // `press` keeps the start point, so a drift past the slop still ends the look.
             holdPreview.current = pressKey;
             anchorElement.current = element;
-            openInspect({ key: pressKey, mode: "hover", anchor: rectOf(element) });
+            openInspect({ key: pressKey, mode: "hover", anchor: rectOf(element), pinMs: PIN_HOLD_MS });
+            // R8685000: the hold kept on pins the card, its sheet taking the preview's place and staying after the lift.
+            clearPin();
+            t.pin = setTimeout(() => {
+              t.pin = null;
+              if (holdPreview.current !== pressKey || press.current === null || !element.isConnected) return;
+              holdPreview.current = null;
+              openInspect({ key: pressKey, mode: "sheet", anchor: rectOf(element) });
+            }, PIN_HOLD_MS);
           } else {
             openInspect({ key: pressKey, mode: "sheet", anchor: rectOf(element) });
           }
@@ -299,9 +342,11 @@ export function useInspectTrigger(
       if (t.hover !== null) clearTimeout(t.hover);
       if (t.press !== null) clearTimeout(t.press);
       if (t.suppress !== null) clearTimeout(t.suppress);
+      if (t.pin !== null) clearTimeout(t.pin);
       t.hover = null;
       t.press = null;
       t.suppress = null;
+      t.pin = null;
       press.current = null;
       pressState.current = "idle";
       suppressClick.current = false;
@@ -331,7 +376,25 @@ export function useInspectTrigger(
     }
     const close = (): void => closeHoverFor(key);
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === "Escape") close();
+      if (event.key === "Escape") {
+        close();
+        return;
+      }
+      // R8685000: the hint's key inspects the hovered trigger, ahead of a focused one (the capture stops it there),
+      // unless the key is typing in a field or part of a chord.
+      const opts = live.current.options;
+      if (opts.keyHint === undefined || !isInspectKey(event) || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (isTyping(event.target)) return;
+      const anchor = anchorElement.current;
+      if (anchor === null || !anchor.isConnected) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (opts.onKeyInspect !== undefined) {
+        close();
+        opts.onKeyInspect();
+        return;
+      }
+      openInspect({ key, mode: "sheet", anchor: rectOf(anchor) });
     };
     const onScroll = (event: Event): void => {
       const anchor = anchorElement.current;
@@ -364,12 +427,12 @@ export function useInspectTrigger(
     const closeKey = subject.key;
     const close = (): void => closeInspect(closeKey);
     if ("render" in subject) {
-      overlay = subject.render({ mode: active.mode, anchor: active.anchor, close });
+      overlay = subject.render({ mode: active.mode, anchor: active.anchor, close, pinMs: active.pinMs });
     } else {
       const face = options?.showLoc === false ? { ...subject.face, loc: null, complexity: null } : subject.face;
       overlay =
         active.mode === "hover" ? (
-          <HoverPreview face={face} anchor={active.anchor} prefer={options?.prefer} note={subject.note} noteDetail={subject.noteDetail} keyHint={options?.keyHint} />
+          <HoverPreview face={face} anchor={active.anchor} prefer={options?.prefer} note={subject.note} noteDetail={subject.noteDetail} keyHint={options?.keyHint} pinMs={active.pinMs} />
         ) : (
           <InspectSheet face={face} onClose={close} note={subject.note} noteDetail={subject.noteDetail} />
         );

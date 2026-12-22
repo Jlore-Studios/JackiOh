@@ -8,9 +8,9 @@
 //! PERF_HANDICAP_SEED_FIRST..=PERF_HANDICAP_SEED_LAST, one run-start game (§15), one seeded Duos co-op
 //! game (§13), and one game of each other shape the fuzz gate plays (§10.7, #8182): dealt seats (R433),
 //! last boards (R417), Glitch boards (R678) and one game in each `Format::ALL` format (R6369000), at the
-//! golden seeds PERF_SHAPE_SEED_FIRST onward. Each game is played from its record's decks under fixed streams, never dealt from the live
-//! pools, so a new card re-deals none of it; `--pin` writes a missing record, the only deal from the live
-//! pools. On each 1v1 state a pass times `legal_actions`, `view_for` and `combat_forecast` for each seat,
+//! golden seeds PERF_SHAPE_SEED_FIRST onward, plus two endings-channel games (#1572). Each game is played from its record's decks under fixed
+//! streams, never dealt from the live pools, so a new card re-deals none of it; `--pin` writes a missing
+//! record, the only deal from the live pools. On each 1v1 state a pass times `legal_actions`, `view_for` and `combat_forecast` for each seat,
 //! `hash_state`, and `reduce` of PERF_ACTIONS_PER_SEAT evenly spread listed actions of each seat; on each
 //! Duos state it times `duos_legal_actions` and `duos_view_for` for all four seats, `combat_forecast` on
 //! each seat's underlying duel, and `duos_reduce` of PERF_ACTIONS_PER_SEAT evenly spread listed actions;
@@ -48,9 +48,10 @@ use jackioh_engine::{
     duos_seats_to_act, duos_view_for, hash_state, legal_actions, reduce, view_for,
 };
 
-use crate::duos_fuzz::duos_decks_for_seed_from;
+use crate::duos_fuzz::{duos_decks_for_seed_from, duos_endings_action};
 use crate::fuzz::{
-    SHIPPED_FUZZ_POOL, SHIPPED_HANDICAP_POOL, StartKind, actor_of, decks_for_seed_from, weigh, weigh_duos,
+    SHIPPED_FUZZ_POOL, SHIPPED_HANDICAP_POOL, StartKind, actor_of, decks_for_seed_from, endings_action,
+    weigh, weigh_duos,
 };
 use crate::gate;
 use crate::golden::{STEP_CAP, Start, spec_for_seed, spec_for_start_from};
@@ -70,6 +71,8 @@ pub const PERF_HEAVIEST_PER_MEASURE: usize = 5;
 /// golden seed.
 pub const PERF_RUN_START_SEED: u32 = 0;
 pub const PERF_COOP_SEED: u32 = 1;
+/// The co-op endings game's seed (#8676): `PERF_COOP_SEED`'s channel stays silent, so it would replay its twin.
+pub const PERF_COOP_ENDINGS_SEED: u32 = 14;
 /// The golden seed of the dealt-seats game (R433); the last-boards game (R417) and the Glitch-boards game
 /// (R678) take the two after it, then one seed per `Format::ALL` entry, in its order (R6369000). Seeds
 /// 101 and on are plain fuzz games (§13.1) no other kind of the corpus pins.
@@ -461,22 +464,37 @@ struct PerfRecord {
     /// R6369000: format alone.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     format: Option<Format>,
+    /// The fuzz's endings channel (#1572): one plain and the co-op game alone. Skipped when false.
+    #[serde(default, skip_serializing_if = "is_false")]
+    endings: bool,
     /// Which ids left the catalog, and in which patch: a retired record is listed, not played or edited.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     retired: Option<String>,
 }
 
+fn is_false(flag: &bool) -> bool {
+    !flag
+}
+
 type NamedRecord = (String, PerfRecord);
 
-fn wanted() -> Vec<(PerfKind, u32)> {
+/// Every game the corpus plays, as `(kind, seed, endings)` (#8676).
+fn wanted() -> Vec<(PerfKind, u32, bool)> {
     (PERF_SEED_FIRST..=PERF_SEED_LAST)
-        .map(|seed| (PerfKind::Plain, seed))
-        .chain((PERF_HANDICAP_SEED_FIRST..=PERF_HANDICAP_SEED_LAST).map(|seed| (PerfKind::Handicapped, seed)))
+        .map(|seed| (PerfKind::Plain, seed, false))
+        .chain(
+            (PERF_HANDICAP_SEED_FIRST..=PERF_HANDICAP_SEED_LAST)
+                .map(|seed| (PerfKind::Handicapped, seed, false)),
+        )
         .chain([
-            (PerfKind::RunStart, PERF_RUN_START_SEED),
-            (PerfKind::Coop, PERF_COOP_SEED),
+            (PerfKind::RunStart, PERF_RUN_START_SEED, false),
+            (PerfKind::Coop, PERF_COOP_SEED, false),
         ])
-        .chain(shape_games())
+        .chain(shape_games().into_iter().map(|(kind, seed)| (kind, seed, false)))
+        .chain([
+            (PerfKind::Plain, PERF_SEED_FIRST, true),
+            (PerfKind::Coop, PERF_COOP_ENDINGS_SEED, true),
+        ])
         .collect()
 }
 
@@ -498,10 +516,19 @@ fn golden_streams(kind: PerfKind, seed: u32) -> (String, String, String) {
     }
 }
 
-fn live_record(records: &[NamedRecord], kind: PerfKind, seed: u32) -> Option<&NamedRecord> {
-    records
-        .iter()
-        .find(|(_, record)| record.retired.is_none() && record.kind == kind && record.seed == seed)
+/// The 1v1 steps stream; the choice stream is never drawn (#8676).
+fn endings_steps_stream(kind: PerfKind, seed: u32) -> String {
+    if kind == PerfKind::Handicapped {
+        format!("jackioh-fuzz-handicap-endings-steps-{seed}")
+    } else {
+        format!("jackioh-fuzz-endings-steps-{seed}")
+    }
+}
+
+fn live_record(records: &[NamedRecord], kind: PerfKind, seed: u32, endings: bool) -> Option<&NamedRecord> {
+    records.iter().find(|(_, record)| {
+        record.retired.is_none() && record.kind == kind && record.seed == seed && record.endings == endings
+    })
 }
 
 /// One line per problem with `record`: its shape, then its ids against the live catalog. Deck sizes and
@@ -548,6 +575,11 @@ fn lint_record(record: &PerfRecord) -> Vec<String> {
         } else if present && !required {
             problems.push(format!("{} cannot set {name}", kind.as_str()));
         }
+    }
+
+    // #8676: only the two pinned variants take the endings channel.
+    if record.endings && !matches!(kind, PerfKind::Plain | PerfKind::Coop) {
+        problems.push(format!("{} cannot take the endings channel", kind.as_str()));
     }
 
     if kind == PerfKind::Format
@@ -605,6 +637,14 @@ fn lint_record(record: &PerfRecord) -> Vec<String> {
     problems
 }
 
+fn game_label(kind: PerfKind, seed: u32, endings: bool) -> String {
+    if endings {
+        format!("{} seed {seed} with the endings channel", kind.as_str())
+    } else {
+        format!("{} seed {seed}", kind.as_str())
+    }
+}
+
 /// Every `.json` file of `dir`, sorted by name, parsed, with every problem found, one line each, led by the
 /// file's name: a file that is no record, a record's lint, a live record of no game the PERF_* constants
 /// name, and a second live record of one game.
@@ -615,16 +655,16 @@ fn read_corpus(dir: &Path) -> Result<(Vec<NamedRecord>, Vec<String>)> {
         if record.retired.is_some() {
             continue;
         }
-        let (kind, seed) = (record.kind, record.seed);
-        if !wanted.contains(&(kind, seed)) {
+        let (kind, seed, endings) = (record.kind, record.seed, record.endings);
+        if !wanted.contains(&(kind, seed, endings)) {
             problems.push(format!(
-                "{name}: {} seed {seed} is no game the PERF_* constants name: delete the file",
-                kind.as_str()
+                "{name}: {} is no game the PERF_* constants name: delete the file",
+                game_label(kind, seed, endings)
             ));
-        } else if live_record(&records[..at], kind, seed).is_some() {
+        } else if live_record(&records[..at], kind, seed, endings).is_some() {
             problems.push(format!(
-                "{name}: a second live record of {} seed {seed}: keep one",
-                kind.as_str()
+                "{name}: a second live record of {}: keep one",
+                game_label(kind, seed, endings)
             ));
         }
     }
@@ -649,12 +689,12 @@ impl Pinned {
 fn pinned_games(dir: &Path) -> Result<Pinned> {
     let (records, mut problems) = read_corpus(dir)?;
     let mut games = Vec::new();
-    for (kind, seed) in wanted() {
-        match live_record(&records, kind, seed) {
+    for (kind, seed, endings) in wanted() {
+        match live_record(&records, kind, seed, endings) {
             Some(game) => games.push(game.clone()),
             None => problems.push(format!(
-                "no live record of {} seed {seed}: `cargo jackioh perf --pin` deals one",
-                kind.as_str()
+                "no live record of {}: `cargo jackioh perf --pin` deals one",
+                game_label(kind, seed, endings)
             )),
         }
     }
@@ -699,11 +739,11 @@ fn run_start_inputs() -> PerfRecord {
         decks: Some(decks),
         handicaps: Some(handicaps),
         deck_marks: Some(marks),
-        ..unpinned(PerfKind::RunStart, PERF_RUN_START_SEED)
+        ..unpinned(PerfKind::RunStart, PERF_RUN_START_SEED, false)
     }
 }
 
-fn unpinned(kind: PerfKind, seed: u32) -> PerfRecord {
+fn unpinned(kind: PerfKind, seed: u32, endings: bool) -> PerfRecord {
     PerfRecord {
         kind,
         seed,
@@ -716,18 +756,19 @@ fn unpinned(kind: PerfKind, seed: u32) -> PerfRecord {
         last_boards: None,
         glitch_boards: None,
         format: None,
+        endings,
         retired: None,
     }
 }
 
-fn deal(kind: PerfKind, seed: u32) -> Result<PerfRecord> {
+fn deal(kind: PerfKind, seed: u32, endings: bool) -> Result<PerfRecord> {
     Ok(match kind {
         PerfKind::Plain | PerfKind::Handicapped => {
             let spec = spec_for_seed(seed)?;
             PerfRecord {
                 decks: Some(spec.decks),
                 handicaps: spec.handicaps,
-                ..unpinned(kind, seed)
+                ..unpinned(kind, seed, endings)
             }
         }
         PerfKind::RunStart => PerfRecord {
@@ -736,7 +777,7 @@ fn deal(kind: PerfKind, seed: u32) -> Result<PerfRecord> {
         },
         PerfKind::Coop => PerfRecord {
             duos_decks: Some(duos_decks_for_seed_from(seed, &SHIPPED_FUZZ_POOL)),
-            ..unpinned(kind, seed)
+            ..unpinned(kind, seed, endings)
         },
         PerfKind::Dealt | PerfKind::LastBoards | PerfKind::GlitchBoards | PerfKind::Format => {
             // The gate's own `GameSetup`, as `golden record --start/--format` builds it, from the shipped
@@ -751,6 +792,7 @@ fn deal(kind: PerfKind, seed: u32) -> Result<PerfRecord> {
                     } else {
                         None
                     },
+                    endings: false,
                 };
             let spec = spec_for_start_from(seed, start, 0, &SHIPPED_FUZZ_POOL, &SHIPPED_HANDICAP_POOL)?;
             PerfRecord {
@@ -759,7 +801,7 @@ fn deal(kind: PerfKind, seed: u32) -> Result<PerfRecord> {
                 last_boards: spec.last_boards,
                 glitch_boards: spec.glitch_boards,
                 format: spec.format,
-                ..unpinned(kind, seed)
+                ..unpinned(kind, seed, endings)
             }
         }
     })
@@ -779,16 +821,16 @@ fn pin(dir: &Path) -> Result<Vec<String>> {
         );
     }
     let mut written = Vec::new();
-    for (kind, seed) in wanted() {
-        if live_record(&records, kind, seed).is_some() {
+    for (kind, seed, endings) in wanted() {
+        if live_record(&records, kind, seed, endings).is_some() {
             continue;
         }
-        let record = deal(kind, seed)?;
+        let record = deal(kind, seed, endings)?;
         let problems = lint_record(&record);
         if !problems.is_empty() {
             bail!(
-                "perf --pin: the deal of {} seed {seed} does not lint clean:\n{}",
-                kind.as_str(),
+                "perf --pin: the deal of {} does not lint clean:\n{}",
+                game_label(kind, seed, endings),
                 problems.join("\n")
             );
         }
@@ -839,46 +881,96 @@ fn hotseat_states() -> Result<Vec<GameState>> {
     Ok(states)
 }
 
+/// One action the endings channel sent (#8676), timed on the state it met and the one it left.
+struct ChannelStep<S, A> {
+    before: S,
+    action: A,
+    after: S,
+}
+
+impl<S: Clone, A: Clone> ChannelStep<S, A> {
+    fn duplicate(&self) -> Self {
+        Self {
+            before: self.before.clone(),
+            action: self.action.clone(),
+            after: self.after.clone(),
+        }
+    }
+}
+
 struct Played {
     seed: u32,
     input: FoldArgs,
     hash: String,
+    /// The channel game flag (#8676).
+    endings: bool,
+    channel: Vec<ChannelStep<GameState, Action>>,
     /// For each growth measure (`fuzz::weigh`'s order), the first state that weighed the most by it:
     /// the weight, the step it followed (1-based) and the state.
     heaviest: [Option<(i64, usize, GameState)>; 3],
 }
 
+struct PlayStreams {
+    policy: Rng,
+    order: Rng,
+    endings: Option<Rng>,
+}
+
 /// `golden::record_game`'s loop from a begun game (stopped at the game's end or STEP_CAP), seats answering
 /// in the order `order` draws and acting as `policy` draws, with no hashing: `label` names the game in a
-/// refusal, and each action's nonce is `<nonce>-<n>`.
+/// refusal, and each action's nonce is `<nonce>-<n>`. When `endings` is set the channel may send a
+/// step's action in the policy's place (#1572).
 fn play_out(
     seed: u32,
     label: &str,
     nonce: &str,
     mut state: GameState,
     mut input: FoldArgs,
-    mut policy: Rng,
-    mut order: Rng,
+    mut streams: PlayStreams,
 ) -> Result<Played> {
     let mut heaviest: [Option<(i64, usize, GameState)>; 3] = [None, None, None];
+    let mut channel: Vec<ChannelStep<GameState, Action>> = Vec::new();
 
     while state.result.is_none() && input.log.len() < STEP_CAP {
         let n = input.log.len();
-        let player = actor_of(&state, &mut order);
-        let chosen = choose_action(&state, player, &mut policy).ok_or_else(|| {
-            anyhow!(
-                "{label} step {n}: no legal action for {player} while the game is live (turn {}): R82 auto-ends \
-                 a turn with nothing left to do, so this is a stall",
-                state.turn
-            )
-        })?;
+        let player = actor_of(&state, &mut streams.order);
+        // The channel's send in the policy's place (SPEC §2.5, R79, R36, R269, R1127, R268).
+        let sent = streams
+            .endings
+            .as_mut()
+            .and_then(|rng| endings_action(&state, player, rng));
+        let from_channel = sent.is_some();
+        let (player, chosen) = if let Some(sent) = sent {
+            sent
+        } else {
+            let chosen = choose_action(&state, player, &mut streams.policy).ok_or_else(|| {
+                anyhow!(
+                    "{label} step {n}: no legal action for {player} while the game is live (turn {}): R82 auto-ends \
+                     a turn with nothing left to do, so this is a stall",
+                    state.turn
+                )
+            })?;
+            (player, chosen)
+        };
         let action = Action::new(chosen, player, format!("{nonce}-{n}"));
         let result = reduce(&state, &action);
         if let Some(error) = result.error {
             bail!(
-                "{label} step {n}: legalActions offered \"{}\" but reduce refused it: {error}",
+                "{label} step {n}: {} \"{}\" but reduce refused it: {error}",
+                if from_channel {
+                    "the endings channel sent"
+                } else {
+                    "legalActions offered"
+                },
                 action.action_type()
             );
+        }
+        if from_channel {
+            channel.push(ChannelStep {
+                before: state.clone(),
+                action: action.clone(),
+                after: result.state.clone(),
+            });
         }
         input.log.push(action);
         for (kept, value) in heaviest.iter_mut().zip(weigh(&result.events, &result.state)) {
@@ -893,6 +985,8 @@ fn play_out(
         seed,
         input,
         hash: hash_state(&state),
+        endings: streams.endings.is_some(),
+        channel,
         heaviest,
     })
 }
@@ -920,6 +1014,9 @@ fn play_seed(record: &PerfRecord) -> Result<Played> {
     let policy = Rng::new(&policy_stream, 0);
     // R265: the stream that picks which seat answers first while both mulligans are open.
     let order = Rng::new(&order_stream, 0);
+    let endings = record
+        .endings
+        .then(|| Rng::new(&endings_steps_stream(record.kind, record.seed), 0));
     let input = FoldArgs {
         seed: game.clone(),
         decks,
@@ -930,7 +1027,18 @@ fn play_seed(record: &PerfRecord) -> Result<Played> {
         format: record.format,
         ..FoldArgs::default()
     };
-    play_out(record.seed, &game, "perf", begun.state, input, policy, order)
+    play_out(
+        record.seed,
+        &game,
+        "perf",
+        begun.state,
+        input,
+        PlayStreams {
+            policy,
+            order,
+            endings,
+        },
+    )
 }
 
 /// The run-start game (§15) on its record's pinned decks, handicaps and deck marks
@@ -966,14 +1074,20 @@ fn play_run_start(record: &PerfRecord) -> Result<Played> {
         "perf-run-start",
         begun.state,
         input,
-        policy,
-        order,
+        PlayStreams {
+            policy,
+            order,
+            endings: None,
+        },
     )
 }
 
 struct PlayedDuos {
     input: DuosReplayInput,
     hash: String,
+    /// The channel game flag (#8676).
+    endings: bool,
+    channel: Vec<ChannelStep<DuosState, DuosAction>>,
     heaviest: [Option<(i64, usize, DuosState)>; 3],
 }
 
@@ -990,22 +1104,36 @@ fn play_coop_game(record: &PerfRecord) -> Result<PlayedDuos> {
     let begun = duos_begin(&duos_create(&options));
     let mut state = begun.state;
     let mut rng = Rng::new(&format!("perf-duos-policy-{seed}"), 0);
+    // #8676: the channel's own stream (only it sends R84/B9/B10/B37/B38/R79/R1127).
+    let mut endings = record
+        .endings
+        .then(|| Rng::new(&format!("jackioh-duos-fuzz-endings-steps-{seed}"), 0));
     let mut log: Vec<DuosAction> = Vec::new();
     let mut heaviest: [Option<(i64, usize, DuosState)>; 3] = [None, None, None];
+    let mut channel: Vec<ChannelStep<DuosState, DuosAction>> = Vec::new();
 
     while log.len() < 200 && state.result.is_none() {
         let seats = duos_seats_to_act(&state);
-        let Some(&seat) = rng.pick(&seats) else { break };
-        let actions: Vec<DuosActionBody> = duos_legal_actions(&state, seat)
-            .into_iter()
-            .filter(|action| match action {
-                DuosActionBody::Concede => false,
-                DuosActionBody::Duel { body } => !AI_SKIPPED_ACTIONS.contains(&body.action_type()),
-                DuosActionBody::Pass { .. } => true,
-            })
-            .collect();
-        let Some(body) = rng.pick(&actions).cloned() else {
-            break;
+        let sent = endings
+            .as_mut()
+            .and_then(|rng| duos_endings_action(&state, &seats, rng));
+        let from_channel = sent.is_some();
+        let (seat, body) = if let Some(sent) = sent {
+            sent
+        } else {
+            let Some(&seat) = rng.pick(&seats) else { break };
+            let actions: Vec<DuosActionBody> = duos_legal_actions(&state, seat)
+                .into_iter()
+                .filter(|action| match action {
+                    DuosActionBody::Concede => false,
+                    DuosActionBody::Duel { body } => !AI_SKIPPED_ACTIONS.contains(&body.action_type()),
+                    DuosActionBody::Pass { .. } => true,
+                })
+                .collect();
+            let Some(body) = rng.pick(&actions).cloned() else {
+                break;
+            };
+            (seat, body)
         };
         let action = DuosAction {
             seat,
@@ -1014,7 +1142,22 @@ fn play_coop_game(record: &PerfRecord) -> Result<PlayedDuos> {
         };
         let result = duos_reduce(&state, &action);
         if let Some(error) = result.error {
-            bail!("perf duos step {}: duos_reduce refused: {error}", log.len());
+            bail!(
+                "perf duos step {}: {} but duos_reduce refused it: {error}",
+                log.len(),
+                if from_channel {
+                    "the endings channel sent an action"
+                } else {
+                    "duos_legal_actions offered an action"
+                }
+            );
+        }
+        if from_channel {
+            channel.push(ChannelStep {
+                before: state.clone(),
+                action: action.clone(),
+                after: result.state.clone(),
+            });
         }
         log.push(action);
         for (kept, value) in heaviest.iter_mut().zip(weigh_duos(&result.events, &result.state)) {
@@ -1028,32 +1171,35 @@ fn play_coop_game(record: &PerfRecord) -> Result<PlayedDuos> {
     Ok(PlayedDuos {
         input: DuosReplayInput { options, log },
         hash: duos_hash(&state),
+        endings: endings.is_some(),
+        channel,
         heaviest,
     })
 }
 
 fn take_heaviest(games: &[Played]) -> Vec<GameState> {
     let mut states = Vec::new();
-    let mut taken: Vec<(u32, usize)> = Vec::new();
+    // Twins share a seed (#8676), so the flag joins the dedup key.
+    let mut taken: Vec<(u32, bool, usize)> = Vec::new();
     for measure in 0..3 {
-        let mut candidates: Vec<(i64, u32, usize, &GameState)> = games
+        let mut candidates: Vec<(i64, u32, bool, usize, &GameState)> = games
             .iter()
             .filter_map(|game| {
                 game.heaviest[measure]
                     .as_ref()
-                    .map(|(value, step, state)| (*value, game.seed, *step, state))
+                    .map(|(value, step, state)| (*value, game.seed, game.endings, *step, state))
             })
             .collect();
-        candidates.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
+        candidates.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)).then(a.2.cmp(&b.2)));
         let mut added = 0;
-        for (_, seed, step, state) in candidates {
+        for (_, seed, endings, step, state) in candidates {
             if added == PERF_HEAVIEST_PER_MEASURE {
                 break;
             }
-            if taken.contains(&(seed, step)) {
+            if taken.contains(&(seed, endings, step)) {
                 continue;
             }
-            taken.push((seed, step));
+            taken.push((seed, endings, step));
             states.push(state.clone());
             added += 1;
         }
@@ -1063,26 +1209,27 @@ fn take_heaviest(games: &[Played]) -> Vec<GameState> {
 
 fn take_heaviest_duos(games: &[PlayedDuos]) -> Vec<DuosState> {
     let mut states = Vec::new();
-    let mut taken: Vec<usize> = Vec::new();
+    // Both co-op records share one seed, so the flag joins the key, as above.
+    let mut taken: Vec<(bool, usize)> = Vec::new();
     for measure in 0..3 {
-        let mut candidates: Vec<(i64, usize, &DuosState)> = games
+        let mut candidates: Vec<(i64, bool, usize, &DuosState)> = games
             .iter()
             .filter_map(|game| {
                 game.heaviest[measure]
                     .as_ref()
-                    .map(|(value, step, state)| (*value, *step, state))
+                    .map(|(value, step, state)| (*value, game.endings, *step, state))
             })
             .collect();
-        candidates.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
+        candidates.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)).then(a.2.cmp(&b.2)));
         let mut added = 0;
-        for (_, step, state) in candidates {
+        for (_, endings, step, state) in candidates {
             if added == PERF_HEAVIEST_PER_MEASURE {
                 break;
             }
-            if taken.contains(&step) {
+            if taken.contains(&(endings, step)) {
                 continue;
             }
-            taken.push(step);
+            taken.push((endings, step));
             states.push(state.clone());
             added += 1;
         }
@@ -1100,6 +1247,11 @@ struct Corpus {
     run_start: usize,
     coop: usize,
     shapes: usize,
+    /// The channel games played (#8676).
+    endings: usize,
+    /// The channel's 1v1 sends (#8676).
+    channel_steps: Vec<ChannelStep<GameState, Action>>,
+    coop_channel_steps: Vec<ChannelStep<DuosState, DuosAction>>,
     fold: FoldArgs,
     fold_seed: u32,
     fold_hash: String,
@@ -1168,11 +1320,42 @@ fn corpus() -> Result<Corpus> {
     let shapes = shape_states.len();
     states.extend(shape_states);
 
-    let coop_game = play_coop_game(only(PerfKind::Coop)?)?;
-    let coop_states = take_heaviest_duos(std::slice::from_ref(&coop_game));
+    let coop_games: Vec<PlayedDuos> = pinned
+        .of(PerfKind::Coop)
+        .into_par_iter()
+        .map(play_coop_game)
+        .collect::<Result<Vec<_>>>()?;
+    let coop_states = take_heaviest_duos(&coop_games);
     let coop = coop_states.len();
 
-    // The longest 1v1 game, the lower seed on a tie.
+    // The longest co-op game; the channel-off one wins a tie.
+    let coop_game = coop_games
+        .iter()
+        .reduce(|best, game| {
+            if game.input.log.len() > best.input.log.len()
+                || (game.input.log.len() == best.input.log.len() && best.endings && !game.endings)
+            {
+                game
+            } else {
+                best
+            }
+        })
+        .ok_or_else(|| anyhow!("perf-corpus: no co-op game was played"))?;
+
+    let endings = pinned.games.iter().filter(|(_, record)| record.endings).count();
+    // The heaviest states miss the channel, so its own sends are timed too.
+    let channel_steps: Vec<ChannelStep<GameState, Action>> = plain_games
+        .iter()
+        .chain(&handicapped_games)
+        .chain(&shape_games)
+        .flat_map(|game| game.channel.iter().map(ChannelStep::duplicate))
+        .collect();
+    let coop_channel_steps: Vec<ChannelStep<DuosState, DuosAction>> = coop_games
+        .iter()
+        .flat_map(|game| game.channel.iter().map(ChannelStep::duplicate))
+        .collect();
+
+    // The longest 1v1 game, the lower seed on a tie (the channel-off twin comes first).
     let longest = plain_games
         .iter()
         .chain(&handicapped_games)
@@ -1197,11 +1380,14 @@ fn corpus() -> Result<Corpus> {
         run_start,
         coop,
         shapes,
+        endings,
+        channel_steps,
+        coop_channel_steps,
         fold: longest.input.clone(),
         fold_seed: longest.seed,
         fold_hash: longest.hash.clone(),
-        duos_fold: coop_game.input,
-        duos_fold_hash: coop_game.hash,
+        duos_fold: coop_game.input.clone(),
+        duos_fold_hash: coop_game.hash.clone(),
         games: pinned.games.iter().map(|(name, _)| name.clone()).collect(),
         retired: pinned.retired,
     })
@@ -1276,6 +1462,23 @@ fn timed_pass(corpus: &Corpus, kept: &[Vec<Action>], duos_kept: &[Vec<DuosAction
         }
     }
 
+    // #8676: each channel send through `reduce`, then the state it left through `legal_actions`, `view_for`.
+    for step in &corpus.channel_steps {
+        samples
+            .reduce
+            .push(seconds(|| reduce(&step.before, &step.action)) * US_PER_SECOND);
+        if step.after.result.is_none() {
+            for seat in PLAYER_IDS {
+                samples
+                    .legal_actions
+                    .push(seconds(|| legal_actions(&step.after, seat)) * US_PER_SECOND);
+                samples
+                    .view_for
+                    .push(seconds(|| view_for(&step.after, seat)) * US_PER_SECOND);
+            }
+        }
+    }
+
     let started = Instant::now();
     let folded = std::hint::black_box(fold(&corpus.fold));
     let hash = std::hint::black_box(hash_state(&folded.state));
@@ -1319,6 +1522,22 @@ fn timed_pass(corpus: &Corpus, kept: &[Vec<Action>], duos_kept: &[Vec<DuosAction
             samples
                 .duos_reduce
                 .push(seconds(|| duos_reduce(state, action)) * US_PER_SECOND);
+        }
+    }
+
+    for step in &corpus.coop_channel_steps {
+        samples
+            .duos_reduce
+            .push(seconds(|| duos_reduce(&step.before, &step.action)) * US_PER_SECOND);
+        if step.after.result.is_none() {
+            for seat in DUOS_SEATS {
+                samples
+                    .duos_legal_actions
+                    .push(seconds(|| duos_legal_actions(&step.after, seat)) * US_PER_SECOND);
+                samples
+                    .duos_view_for
+                    .push(seconds(|| duos_view_for(&step.after, seat)) * US_PER_SECOND);
+            }
         }
     }
 
@@ -1389,6 +1608,11 @@ struct CorpusCounts {
     coop: usize,
     /// The states taken from the dealt, last-boards, Glitch-boards and format games (#8182).
     shapes: usize,
+    /// The channel games played (#8676).
+    endings: usize,
+    /// The channel's 1v1 sends timed, and its Duos sends (#8676).
+    endings_steps: usize,
+    endings_coop_steps: usize,
     forecast_attacks: usize,
     max_forecast_attacks: usize,
     duos_forecast_attacks: usize,
@@ -1528,6 +1752,9 @@ fn measure(smoke: bool) -> Result<Report> {
             run_start: corpus.run_start,
             coop: corpus.coop,
             shapes: corpus.shapes,
+            endings: corpus.endings,
+            endings_steps: corpus.channel_steps.len(),
+            endings_coop_steps: corpus.coop_channel_steps.len(),
             forecast_attacks: samples.forecast_attacks / passes,
             max_forecast_attacks: samples.max_forecast_attacks,
             duos_forecast_attacks: samples.duos_forecast_attacks / passes,
@@ -1584,7 +1811,7 @@ fn judge_smoke(rows: &[Row]) -> Vec<String> {
 fn perf_table(report: &Report) -> String {
     let corpus = &report.corpus;
     let mut out = format!(
-        "perf: {} profile, {} timed pass(es) over {} states ({} hotseat, {} wide, {} plain, {} handicapped, {} run-start, {} co-op, {} shaped) from {} pinned games ({} retired); forecast: {} attacks (max {}); duos forecast: {} attacks (max {}); fold: fuzz seed {}, {} actions; duos fold: {} actions",
+        "perf: {} profile, {} timed pass(es) over {} states ({} hotseat, {} wide, {} plain, {} handicapped, {} run-start, {} co-op, {} shaped) from {} pinned games ({} retired, {} endings-channel games: {} 1v1 and {} co-op sends timed); forecast: {} attacks (max {}); duos forecast: {} attacks (max {}); fold: fuzz seed {}, {} actions; duos fold: {} actions",
         report.profile,
         report.passes,
         corpus.states,
@@ -1597,6 +1824,9 @@ fn perf_table(report: &Report) -> String {
         corpus.shapes,
         corpus.games.len(),
         corpus.retired.len(),
+        corpus.endings,
+        corpus.endings_steps,
+        corpus.endings_coop_steps,
         corpus.forecast_attacks,
         corpus.max_forecast_attacks,
         corpus.duos_forecast_attacks,
@@ -1630,7 +1860,7 @@ mod tests {
 
     use indexmap::IndexSet;
 
-    use jackioh_engine::LastBoardEntry;
+    use jackioh_engine::{ActionBody, LastBoardEntry};
 
     use super::*;
 
@@ -1663,15 +1893,15 @@ mod tests {
             .collect()
     }
 
-    fn dealt(kind: PerfKind, seed: u32) -> PerfRecord {
-        deal(kind, seed).unwrap_or_else(|error| panic!("{error:#}"))
+    fn dealt(kind: PerfKind, seed: u32, endings: bool) -> PerfRecord {
+        deal(kind, seed, endings).unwrap_or_else(|error| panic!("{error:#}"))
     }
 
-    fn kinds_and_seeds(pinned: &Pinned) -> Vec<(PerfKind, u32)> {
+    fn kinds_and_seeds(pinned: &Pinned) -> Vec<(PerfKind, u32, bool)> {
         pinned
             .games
             .iter()
-            .map(|(_, record)| (record.kind, record.seed))
+            .map(|(_, record)| (record.kind, record.seed, record.endings))
             .collect()
     }
 
@@ -1683,13 +1913,21 @@ mod tests {
         let handicapped = PERF_HANDICAP_SEED_LAST - PERF_HANDICAP_SEED_FIRST + 1;
         assert_eq!(
             games.len(),
-            (plain + handicapped) as usize + 2 + PerfKind::SHAPE_STARTS as usize + Format::ALL.len(),
+            (plain + handicapped) as usize + 2 + PerfKind::SHAPE_STARTS as usize + Format::ALL.len() + 2,
             "{games:?}"
         );
-        for (kind, seed) in games {
-            let record = dealt(kind, seed);
+        assert_eq!(games[games.len() - 2], (PerfKind::Plain, PERF_SEED_FIRST, true));
+        assert_eq!(
+            games[games.len() - 1],
+            (PerfKind::Coop, PERF_COOP_ENDINGS_SEED, true)
+        );
+        for (kind, seed, endings) in games {
+            let record = dealt(kind, seed, endings);
+            assert_eq!(record.endings, endings, "{kind:?} seed {seed}");
             assert_eq!(lint_record(&record), Vec::<String>::new(), "{kind:?} seed {seed}");
             let text = serde_json::to_string_pretty(&record).expect("a record serializes");
+            let value: serde_json::Value = serde_json::from_str(&text).expect("a record parses to JSON");
+            assert_eq!(value.get("endings").is_some(), endings, "{kind:?} seed {seed}");
             let back: PerfRecord = serde_json::from_str(&text).expect("a record parses");
             assert_eq!(back, record, "{kind:?} seed {seed}");
         }
@@ -1708,8 +1946,8 @@ mod tests {
                 kind.as_str()
             );
         }
-        let mut found =
-            serde_json::to_value(dealt(PerfKind::Plain, PERF_SEED_FIRST)).expect("a record serializes");
+        let mut found = serde_json::to_value(dealt(PerfKind::Plain, PERF_SEED_FIRST, false))
+            .expect("a record serializes");
         found["found"] = "a fuzz record's key".into();
         let error = serde_json::from_value::<PerfRecord>(found).expect_err("an unknown key is refused");
         assert!(error.to_string().contains("unknown field `found`"), "{error}");
@@ -1726,10 +1964,92 @@ mod tests {
         ] {
             let spec = spec_for_seed(seed).unwrap_or_else(|error| panic!("{error:#}"));
             assert_eq!(golden_streams(kind, seed), (spec.seed, spec.policy, spec.order));
-            let record = dealt(kind, seed);
+            let record = dealt(kind, seed, false);
             assert_eq!(record.decks, Some(spec.decks), "{kind:?} seed {seed}");
             assert_eq!(record.handicaps, spec.handicaps, "{kind:?} seed {seed}");
         }
+    }
+
+    #[test]
+    fn the_endings_steps_streams_match_the_fuzz_waves() {
+        assert_eq!(
+            endings_steps_stream(PerfKind::Plain, 7),
+            "jackioh-fuzz-endings-steps-7"
+        );
+        assert_eq!(
+            endings_steps_stream(PerfKind::Handicapped, 7),
+            "jackioh-fuzz-handicap-endings-steps-7"
+        );
+    }
+
+    /// Log actions only the channel sends, either wave (the policies refuse them).
+    fn is_channel_only(body: &ActionBody) -> bool {
+        matches!(
+            body,
+            ActionBody::Concede
+                | ActionBody::OfferDraw
+                | ActionBody::AnswerDraw { .. }
+                | ActionBody::Emote { .. }
+                | ActionBody::DisconnectExpired { .. }
+                | ActionBody::CeilingReached
+        )
+    }
+
+    fn is_duos_channel_only(body: &DuosActionBody) -> bool {
+        match body {
+            DuosActionBody::Concede => true,
+            DuosActionBody::Duel { body } => is_channel_only(body),
+            _ => false,
+        }
+    }
+
+    #[test]
+    fn endings_records_play_the_channel() {
+        register_all();
+        // Twins share all but the steps stream, so a new hash proves the channel acted.
+        let off = dealt(PerfKind::Plain, PERF_SEED_FIRST, false);
+        let on = dealt(PerfKind::Plain, PERF_SEED_FIRST, true);
+        assert_eq!(on.decks, off.decks);
+        let off_played = play_seed(&off).unwrap_or_else(|error| panic!("{error:#}"));
+        let played = play_seed(&on).unwrap_or_else(|error| panic!("{error:#}"));
+        assert!(!played.input.log.is_empty());
+        assert_ne!(played.hash, off_played.hash);
+        assert!(
+            played
+                .input
+                .log
+                .iter()
+                .any(|action| is_channel_only(&action.body)),
+            "no channel-only action in {} steps",
+            played.input.log.len()
+        );
+        assert!(!played.channel.is_empty() && off_played.channel.is_empty());
+        assert!(played.channel.iter().all(|step| step.before != step.after));
+        let folded = fold(&played.input);
+        assert!(folded.errors.is_empty(), "{:?}", folded.errors.first());
+        assert_eq!(hash_state(&folded.state), played.hash);
+
+        let on = dealt(PerfKind::Coop, PERF_COOP_ENDINGS_SEED, true);
+        let off = PerfRecord {
+            duos_decks: on.duos_decks.clone(),
+            ..unpinned(PerfKind::Coop, PERF_COOP_ENDINGS_SEED, false)
+        };
+        let played = play_coop_game(&on).unwrap_or_else(|error| panic!("{error:#}"));
+        let off_played = play_coop_game(&off).unwrap_or_else(|error| panic!("{error:#}"));
+        assert!(
+            played
+                .input
+                .log
+                .iter()
+                .any(|action| is_duos_channel_only(&action.body)),
+            "no channel-only action in {} steps",
+            played.input.log.len()
+        );
+        assert_ne!(played.hash, off_played.hash);
+        assert!(!played.channel.is_empty() && off_played.channel.is_empty());
+        let folded = duos_fold(&played.input);
+        assert!(folded.refused_at.is_none(), "{:?}", folded.refused_at);
+        assert_eq!(folded.hash, played.hash);
     }
 
     #[test]
@@ -1740,7 +2060,7 @@ mod tests {
         let before = &SHIPPED_FUZZ_POOL[..SHIPPED_FUZZ_POOL.len() - EXTRA_CARDS];
         let record = PerfRecord {
             decks: Some(decks_for_seed_from(PERF_SEED_FIRST, before)),
-            ..dealt(PerfKind::Plain, PERF_SEED_FIRST)
+            ..dealt(PerfKind::Plain, PERF_SEED_FIRST, false)
         };
         assert_eq!(lint_record(&record), Vec::<String>::new());
         let live = spec_for_seed(PERF_SEED_FIRST).unwrap_or_else(|error| panic!("{error:#}"));
@@ -1759,7 +2079,7 @@ mod tests {
     fn a_record_naming_a_removed_id_is_told_to_add_the_retired_marker() {
         register_all();
         let dir = scratch("removed");
-        let mut record = dealt(PerfKind::Plain, PERF_SEED_FIRST);
+        let mut record = dealt(PerfKind::Plain, PERF_SEED_FIRST, false);
         if let Some((p1, _)) = record.decks.as_mut() {
             p1[0] = "core-gone".to_string();
         }
@@ -1799,7 +2119,7 @@ mod tests {
             ["retired is empty: say which ids left the catalog, and in which patch"]
         );
 
-        let coop = dealt(PerfKind::Coop, PERF_COOP_SEED);
+        let coop = dealt(PerfKind::Coop, PERF_COOP_SEED, false);
         let mut first_seat = coop.clone();
         let mut last_seat = coop;
         if let (Some(first), Some(last)) = (first_seat.duos_decks.as_mut(), last_seat.duos_decks.as_mut()) {
@@ -1817,8 +2137,8 @@ mod tests {
 
         // A board's ids are held to the catalog too: a gone id is told to add the marker, and a fused id
         // of live cards is no gone id (it is no catalog key).
-        let boards = dealt(PerfKind::LastBoards, PERF_SHAPE_SEED_FIRST + 1);
-        let glitch = dealt(PerfKind::GlitchBoards, PERF_SHAPE_SEED_FIRST + 2);
+        let boards = dealt(PerfKind::LastBoards, PERF_SHAPE_SEED_FIRST + 1, false);
+        let glitch = dealt(PerfKind::GlitchBoards, PERF_SHAPE_SEED_FIRST + 2, false);
         assert_eq!(lint_record(&boards), Vec::<String>::new());
         assert_eq!(lint_record(&glitch), Vec::<String>::new());
         let mut gone_last = boards.clone();
@@ -1866,7 +2186,7 @@ mod tests {
         register_all();
         let record = PerfRecord {
             retired: Some("all ids still ship".to_string()),
-            ..dealt(PerfKind::Plain, PERF_SEED_FIRST)
+            ..dealt(PerfKind::Plain, PERF_SEED_FIRST, false)
         };
         assert_eq!(
             lint_record(&record),
@@ -1874,7 +2194,7 @@ mod tests {
         );
         let coop = PerfRecord {
             retired: Some("all ids still ship".to_string()),
-            ..dealt(PerfKind::Coop, PERF_COOP_SEED)
+            ..dealt(PerfKind::Coop, PERF_COOP_SEED, false)
         };
         assert_eq!(
             lint_record(&coop),
@@ -1885,10 +2205,10 @@ mod tests {
     #[test]
     fn a_record_holds_only_its_kinds_fields() {
         register_all();
-        let plain = dealt(PerfKind::Plain, PERF_SEED_FIRST);
-        let handicapped = dealt(PerfKind::Handicapped, PERF_HANDICAP_SEED_FIRST);
-        let run_start = dealt(PerfKind::RunStart, PERF_RUN_START_SEED);
-        let coop = dealt(PerfKind::Coop, PERF_COOP_SEED);
+        let plain = dealt(PerfKind::Plain, PERF_SEED_FIRST, false);
+        let handicapped = dealt(PerfKind::Handicapped, PERF_HANDICAP_SEED_FIRST, false);
+        let run_start = dealt(PerfKind::RunStart, PERF_RUN_START_SEED, false);
+        let coop = dealt(PerfKind::Coop, PERF_COOP_SEED, false);
         let [dealt_seats, last_boards, glitch_boards, format] = [
             PerfKind::Dealt,
             PerfKind::LastBoards,
@@ -1900,7 +2220,7 @@ mod tests {
                 .into_iter()
                 .find(|(shaped, _)| *shaped == kind)
                 .expect("the shape is wanted");
-            dealt(kind, seed)
+            dealt(kind, seed, false)
         });
         let mismatch = format!(
             "format seed {} is the {} game, not {}'s: its format is the one at its slot of Format::ALL",
@@ -2035,6 +2355,38 @@ mod tests {
                 },
                 "catalogVersion \"v9.9.9\" is no version in crates/cards/patches/patches.json",
             ),
+            (
+                PerfRecord {
+                    endings: true,
+                    ..dealt(PerfKind::Handicapped, PERF_HANDICAP_SEED_FIRST, false)
+                },
+                "handicapped cannot take the endings channel",
+            ),
+            (
+                PerfRecord {
+                    endings: true,
+                    ..dealt(PerfKind::RunStart, PERF_RUN_START_SEED, false)
+                },
+                "run-start cannot take the endings channel",
+            ),
+            (
+                PerfRecord {
+                    endings: true,
+                    ..dealt(PerfKind::Dealt, PERF_SHAPE_SEED_FIRST, false)
+                },
+                "dealt cannot take the endings channel",
+            ),
+            (
+                PerfRecord {
+                    endings: true,
+                    ..dealt(
+                        PerfKind::Format,
+                        PERF_SHAPE_SEED_FIRST + PerfKind::SHAPE_STARTS,
+                        false,
+                    )
+                },
+                "format cannot take the endings channel",
+            ),
         ];
         for (record, problem) in cases {
             assert_eq!(
@@ -2044,6 +2396,13 @@ mod tests {
                 record.kind,
                 record.seed
             );
+        }
+        for (kind, seed) in [
+            (PerfKind::Plain, PERF_SEED_FIRST),
+            (PerfKind::Coop, PERF_COOP_SEED),
+        ] {
+            let record = dealt(kind, seed, true);
+            assert_eq!(lint_record(&record), Vec::<String>::new(), "{kind:?} seed {seed}");
         }
     }
 
@@ -2056,9 +2415,9 @@ mod tests {
         write(
             &dir,
             &format!("plain-{stray}-{version}.json"),
-            &dealt(PerfKind::Plain, stray),
+            &dealt(PerfKind::Plain, stray, false),
         );
-        let first = dealt(PerfKind::Plain, PERF_SEED_FIRST);
+        let first = dealt(PerfKind::Plain, PERF_SEED_FIRST, false);
         write(&dir, &format!("plain-{PERF_SEED_FIRST}-{version}.json"), &first);
         write(&dir, &format!("plain-{PERF_SEED_FIRST}-{version}-2.json"), &first);
         fs::write(dir.join("broken.json"), "{\"seed\": 1}").expect("the file is written");
@@ -2093,7 +2452,7 @@ mod tests {
         let version = CATALOG_VERSION;
         let shapes = shape_games();
         for (kind, seed) in &shapes {
-            let record = dealt(*kind, *seed);
+            let record = dealt(*kind, *seed, false);
             write(&dir, &format!("{}-{seed}-{version}.json", kind.as_str()), &record);
         }
         let (last_kind, last_seed) = *shapes.last().expect("a shape is wanted");
@@ -2103,7 +2462,7 @@ mod tests {
         write(
             &dir,
             &format!("{}-{dealt_seed}-{version}-2.json", dealt_kind.as_str()),
-            &dealt(dealt_kind, dealt_seed),
+            &dealt(dealt_kind, dealt_seed, false),
         );
         let (_, problems) = read_corpus(&dir).unwrap_or_else(|error| panic!("{error:#}"));
         assert_eq!(problems.len(), 1, "{problems:#?}");
@@ -2137,14 +2496,14 @@ mod tests {
         assert_eq!(
             wanted()
                 .iter()
-                .filter(|(kind, _)| *kind == PerfKind::Format)
+                .filter(|(kind, _, _)| *kind == PerfKind::Format)
                 .count(),
             Format::ALL.len()
         );
         for (slot, format) in Format::ALL.iter().enumerate() {
             let seed = PERF_SHAPE_SEED_FIRST + PerfKind::SHAPE_STARTS + slot as u32;
             assert_eq!(shape_format(seed), Some(*format), "seed {seed}");
-            assert!(wanted().contains(&(PerfKind::Format, seed)), "seed {seed}");
+            assert!(wanted().contains(&(PerfKind::Format, seed, false)), "seed {seed}");
         }
         let past = PERF_SHAPE_SEED_FIRST + PerfKind::SHAPE_STARTS + Format::ALL.len() as u32;
         assert_eq!(shape_format(past), None);
@@ -2161,7 +2520,7 @@ mod tests {
     fn each_shape_game_opens_in_its_shape() {
         register_all();
         for (kind, seed) in shape_games() {
-            let record = dealt(kind, seed);
+            let record = dealt(kind, seed, false);
             let played = play_seed(&record).unwrap_or_else(|error| panic!("{error:#}"));
             assert!(!played.input.log.is_empty(), "{kind:?} seed {seed}");
             assert_eq!(played.input.dealt, record.dealt, "{kind:?} seed {seed}");
@@ -2246,7 +2605,8 @@ mod tests {
             )),
             "{message}"
         );
-        let second = format!("plain-{PERF_SEED_FIRST}-{CATALOG_VERSION}-2.json");
+        // The channel variant holds `…-2.json`, so the replacement takes `…-3.json`.
+        let second = format!("plain-{PERF_SEED_FIRST}-{CATALOG_VERSION}-3.json");
         assert_eq!(
             pin(&dir).unwrap_or_else(|error| panic!("{error:#}")),
             std::slice::from_ref(&second)
@@ -2472,6 +2832,9 @@ mod tests {
                 run_start: 1,
                 coop: 1,
                 shapes: 1,
+                endings: 2,
+                endings_steps: 3,
+                endings_coop_steps: 1,
                 forecast_attacks: 13,
                 max_forecast_attacks: 14,
                 duos_forecast_attacks: 15,
@@ -2502,7 +2865,7 @@ mod tests {
         );
         assert!(lines[0].contains("fuzz seed 7, 12 actions"), "{table}");
         assert!(
-            lines[0].contains("1 co-op, 1 shaped) from 1 pinned games (0 retired); "),
+            lines[0].contains("1 co-op, 1 shaped) from 1 pinned games (0 retired, 2 endings-channel games: 3 1v1 and 1 co-op sends timed); "),
             "{table}"
         );
         assert!(lines[0].contains("duos fold: 18 actions"), "{table}");

@@ -33,7 +33,7 @@ import { countedTestids, glowAttr } from "./glow.ts";
 import { useHoveredHandCard } from "./hoveredHandCard.tsx";
 import LockIcon from "./LockIcon.tsx";
 import { TileAura } from "../fx/aura/TileAura.tsx";
-import { t } from "../i18n/i18n.ts";
+import { getLocale, t, useLocale, type Locale } from "../i18n/i18n.ts";
 import { zonePlace } from "./placeWords.ts";
 
 export type ZoneProps = {
@@ -57,9 +57,17 @@ function zoneLabel(side: Side, row: Row, lane: number): string {
  * card on its side that goes back to it (`UnitView.animated.home`), named as its face names it (it
  * stands on the field, so its name is public, CLAUDE.md rule 7); any other hold is R64's, for Reborn.
  */
-function heldFor(lookup: CardLookup | null, view: PlayerView, side: Side, row: Row, lane: number): string {
+function heldFor(
+  lookup: CardLookup | null,
+  view: PlayerView,
+  side: Side,
+  row: Row,
+  lane: number,
+  /** The reader's language (R711000); the ambient one when the caller leaves it out. */
+  locale: Locale = getLocale(),
+): string {
   const returning = row === "backrow" ? (sideView(view, side).units.find((unit) => unit?.animated?.home === lane) ?? null) : null;
-  const face = returning === null ? null : listedFace(lookup, view, returning);
+  const face = returning === null ? null : listedFace(lookup, view, returning, locale);
   return face === null ? t("Held for a Reborn unit") : t("Held for {name} to return", { name: face.name });
 }
 
@@ -80,6 +88,17 @@ export default function Zone(props: ZoneProps): ReactElement {
   // R64: a zone held for a dying Reborn unit takes no summon either, so it is drawn as held —
   // but it is not Locked, and only a lock gets `data-locked` (BUILD M5-T4 `locked`).
   const reserved = flagAt(seat.reserved, row, lane);
+  // A language change rebuilds the hold's words, which `t` reads (R711000).
+  const locale = useLocale();
+  // #8678: the hold's words computed once per render and memoized on what they read: the bubble
+  // draws them twice (its note and its title), and a hover re-render with the same view crosses no
+  // face for either. The reserve/lock check is re-derived from the view inside, so the keys stay the
+  // view's own inputs (react-hooks/preserve-manual-memoization keeps no derived value as a key).
+  const held = useMemo(() => {
+    const zone = sideView(view, side);
+    if (!flagAt(zone.reserved, row, lane) || flagAt(zone.locks, row, lane)) return null;
+    return heldFor(lookup, view, side, row, lane, locale);
+  }, [lookup, view, side, row, lane, locale]);
   // R7770008: a tripwire stretched across this zone's row, public; a play into it Locks it.
   const wired = seat.tripwires?.includes(row) ?? false;
   // R7770010: a lane sigil on this zone's lane, either seat's, public.
@@ -143,7 +162,7 @@ export default function Zone(props: ZoneProps): ReactElement {
       {/* R8389010: a link drawn back to the Unit in the zone before it, in the same chain. */}
       {chainLinkOf(view, side, row, lane) && <span className="chain-link" data-testid={testid.chainLink(side, row, lane)} aria-hidden="true" />}
       {bulwark && <span className="bulwark" title={t("Bulwark: cards here are Vanilla until it fades")} aria-hidden="true" />}
-      {reserved && !locked && <BadgeBubble note={heldFor(lookup, view, side, row, lane)} className="lock-icon reserved-icon" aria-label={t("Reserved zone")} title={heldFor(lookup, view, side, row, lane)} />}
+      {held !== null && <BadgeBubble note={held} className="lock-icon reserved-icon" aria-label={t("Reserved zone")} title={held} />}
       {/* R3340000: a replacement in this lane is a new face with a new motion age, even when no empty view renders between them. */}
       {unit !== null && (
         <Card

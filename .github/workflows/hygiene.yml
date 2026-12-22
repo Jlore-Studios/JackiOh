@@ -1,7 +1,7 @@
 # The weekly hygiene run (#839, #888, #6035, #6056): three issues, a report, and the branches it may
 # delete by itself.
-# - Two issues that hand cleanup to a bot, one pull request each, for a person to review and merge
-#   (`person merges`), each unless its last is still open: dead files and archives
+# - Two issues that hand cleanup to a bot, one pull request each, which merges itself once its reviews
+#   approve it (#8695), each unless its last is still open: dead files and archives
 #   (.github/hygiene/files.md), the night bot's, which ends with what the run did to the stale branches
 #   and the rest as checkboxes for a person to tick and delete with a `/delete-branches` comment
 #   (hygiene-delete.yml); and the agent instructions held to Anthropic's current guidance

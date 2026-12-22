@@ -96,7 +96,7 @@ import {
 import { CraftEditor } from "./craft/CraftEditor.tsx";
 import { closeSequence, useSequenceSecondsLeft } from "./sequenceClock.ts";
 import MarketPrompt from "./MarketPrompt.tsx";
-import { faceModelIn, liveFace, sameFaceInfo } from "./faces.ts";
+import { faceModelIn, liveFace, sameFaceInfo, useLiveFace } from "./faces.ts";
 import { pickRange } from "./promptRange.ts";
 import { useKept } from "./useKept.ts";
 import { lastInputWasKey } from "./focusKeeper.ts";
@@ -1255,8 +1255,12 @@ function arrowFocus(columns: number) {
 
 function PickerTitle(props: { title: string; sourceDefId: string | undefined; sourceCard: CardView | undefined }) {
   const info = useCardInfo(props.sourceDefId ?? "", props.sourceCard?.radiant === true);
-  const face = props.sourceCard === undefined ? null : liveFace(info, props.sourceCard);
-  const inspect = useInspectTrigger(face === null ? null : { key: `prompt-source:${face.defId}`, face }, { prefer: "above", showLoc: false });
+  // #8678: the asking card's face memoized on what it draws, as the options are (#4511): typing in
+  // the picker re-renders the title too, and an unchanged card builds no face. `null` stays no
+  // source card (a list's title has no face), never the placeholder a null card draws.
+  const face = useLiveFace(info, props.sourceCard ?? null);
+  const shown = props.sourceCard === undefined ? null : face;
+  const inspect = useInspectTrigger(shown === null ? null : { key: `prompt-source:${shown.defId}`, face: shown }, { prefer: "above", showLoc: false });
   if (props.sourceDefId === undefined) return <p className="prompt-title">{props.title}</p>;
   // R711000: the asking card's name as a reader of Chinese reads it.
   const name = nameOf(props.sourceDefId, info, isZhCn());
@@ -1264,7 +1268,7 @@ function PickerTitle(props: { title: string; sourceDefId: string | undefined; so
   const ask = props.title.startsWith(`${name}: `) ? props.title.slice(name.length + 2) : props.title;
   return (
     <p className="prompt-title">
-      {face === null ? (
+      {shown === null ? (
         <span className="prompt-title-source">{name}</span>
       ) : (
         <span className="prompt-title-source prompt-title-source--inspect" data-testid="prompt-title-source" {...inspect.handlers}>
@@ -2066,11 +2070,12 @@ function OpponentMulliganStatus(props: { mulligan: MulliganView }) {
 }
 
 function WaitingCard(props: { card: CardView; keep: boolean }) {
-  useLocale();
   const info = useCardInfo(props.card.defId, props.card.radiant);
   const fieldPower = useFieldPower(props.card.instanceId);
   const copied = useCopiedDef(props.card);
-  const face = liveFace(info, props.card, {
+  // #8678: the waiting card's face memoized on what it draws (#3478): a re-render with the same
+  // hand builds no face. The reader's language stays a key (R711000), as `useLiveFace` keeps it.
+  const face = useLiveFace(info, props.card, {
     ...(fieldPower === undefined ? {} : { fieldPower }),
     ...(copied === undefined ? {} : { copied }),
   });

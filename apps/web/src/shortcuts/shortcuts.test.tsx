@@ -133,17 +133,38 @@ describe("R2126000 shortcut hints", () => {
     const preview = hoverPreview();
     const inside = within(preview);
     expect(inside.getByTestId(KBD_TESTID).textContent).toBe("I");
-    expect(inside.getByTestId(SHORTCUT_HINT_TESTID).textContent).toBe("Focus the card, then press I to inspect");
+    expect(inside.getByTestId(SHORTCUT_HINT_TESTID).textContent).toBe("Press I to inspect");
   });
 
-  it("R2126000 the hint's key opens the sheet from the focused card, and does nothing from the hovered one", () => {
-    const preview = hoverPreview();
-    expect(preview).toBeTruthy();
-    // No window handler answers I, so the hint asks for focus: a hovered card alone ignores the key.
-    fireEvent.keyDown(document.body, { key: "i" });
-    expect(screen.queryByTestId(INSPECT_SHEET)).toBeNull();
+  it("R2126000 the hint's key opens the sheet from the focused card", () => {
+    hoverPreview();
+    act(() => {
+      closeInspect();
+    });
     fireEvent.keyDown(screen.getByTestId(testid.card(enemyId)), { key: "i" });
     expect(screen.getByTestId(INSPECT_SHEET)).toBeTruthy();
+  });
+
+  it("R8685000 the hint's key opens the hovered card's sheet from the page, with no focus on it", () => {
+    const name = hoverPreview().querySelector(".card-name")?.textContent ?? "";
+    expect(name).not.toBe("");
+    fireEvent.keyDown(document.body, { key: "i" });
+    expect(screen.getByTestId(INSPECT_SHEET).getAttribute("aria-label")).toBe(name);
+    expect(screen.queryByTestId(INSPECT_HOVER), "the sheet takes the preview's place").toBeNull();
+  });
+
+  it("R8685000 the hovered card's key leaves typing and chords alone", () => {
+    hoverPreview();
+    const field = document.createElement("input");
+    document.body.append(field);
+    fireEvent.keyDown(field, { key: "i" });
+    expect(screen.queryByTestId(INSPECT_SHEET), "typed in a field").toBeNull();
+    fireEvent.keyDown(document.body, { key: "i", ctrlKey: true });
+    fireEvent.keyDown(document.body, { key: "i", metaKey: true });
+    fireEvent.keyDown(document.body, { key: "i", altKey: true });
+    expect(screen.queryByTestId(INSPECT_SHEET), "a chord").toBeNull();
+    expect(screen.getByTestId(INSPECT_HOVER)).toBeTruthy();
+    field.remove();
   });
 
   it("R5373000 the site footer names no keyboard shortcut, on a Windows device and on a Mac", () => {
@@ -168,7 +189,7 @@ describe("R2126000 shortcut hints", () => {
     render(
       <>
         <Kbd keys={SHORTCUTS.commandMenu} />
-        <ShortcutHint keys={[SHORTCUTS.inspect]} words="Focus the card, then press {keys} to inspect" />
+        <ShortcutHint keys={[SHORTCUTS.inspect]} words="Press {keys} to inspect" />
       </>,
     );
     expect(screen.queryByTestId(KBD_TESTID)).toBeNull();

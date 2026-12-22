@@ -5,16 +5,16 @@
 // `data-playing="true"` follows its entry; reduced motion starts none.
 // No rule lives here (CLAUDE.md rule 7); only redacted event data is read (R97, R202), showing a back for the sentinel.
 
-import { useContext, type MouseEvent, type ReactElement } from "react";
+import { useContext, useMemo, type MouseEvent, type ReactElement } from "react";
 
 import type { GameEvent, GameEventType, LibraryOverflowOutcome, PlayerView } from "@jackioh/shared";
 
 import { CardBack, CardFace, useInspectTrigger } from "../cards/index.ts";
-import { formatNumber, t } from "../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { animTestid } from "./animations.ts";
 import { CatalogContext } from "./catalog.ts";
 import { sideOf, type AnimatingMap, type AnimationFrames, type Side } from "./contract.ts";
-import { HIDDEN_CARD, namedFace } from "./faces.ts";
+import { cardInView, HIDDEN_CARD, namedFace } from "./faces.ts";
 import "./overflow.css";
 
 const NOTICE_EVENTS: readonly GameEventType[] = ["fatigue", "libraryOverflow", "burned", "drawLimited"];
@@ -130,18 +130,35 @@ function NoticeCardFace({
   entry: number;
 }): ReactElement {
   const lookup = useContext(CatalogContext);
-  const face =
-    card.defId === HIDDEN_CARD
-      ? null
-      : namedFace(lookup, view, {
-          defId: card.defId,
-          radiant: card.radiant === true,
-          ...(card.instanceId === HIDDEN_CARD ? {} : { instanceId: card.instanceId }),
-        });
+  // A language change rebuilds the faces, as CardFace's labels redraw (R711000).
+  const locale = useLocale();
+  // #8678: the row's face memoized on what it draws: a re-render with the same view builds no face.
+  const face = useMemo(
+    () =>
+      card.defId === HIDDEN_CARD
+        ? null
+        : namedFace(
+            lookup,
+            view,
+            {
+              defId: card.defId,
+              radiant: card.radiant === true,
+              ...(card.instanceId === HIDDEN_CARD ? {} : { instanceId: card.instanceId }),
+            },
+            locale,
+          ),
+    [lookup, view, card.defId, card.radiant, card.instanceId, locale],
+  );
   // The sheet carries the definition's face, as a log line's does: the refused or burned card
   // may sit in a graveyard the view still lists, and its live face is not what the sheet opens.
-  const subject =
-    card.defId === HIDDEN_CARD ? null : namedFace(lookup, view, { defId: card.defId, radiant: card.radiant === true });
+  // Memoized on its own; where the row's face already is that printed face (no listed card, or a
+  // listed card of another definition), it is shared instead of crossed twice.
+  const subject = useMemo(() => {
+    if (card.defId === HIDDEN_CARD) return null;
+    const listed = card.instanceId === HIDDEN_CARD ? null : cardInView(view, card.instanceId);
+    if ((listed === null || listed.defId !== card.defId) && face !== null) return face;
+    return namedFace(lookup, view, { defId: card.defId, radiant: card.radiant === true }, locale);
+  }, [lookup, view, card.defId, card.radiant, card.instanceId, face, locale]);
   // Hooks run before the sentinel's return, as the log's line does.
   const inspect = useInspectTrigger(
     subject === null ? null : { key: `overflow-${kind}-${side}-${String(entry)}`, face: subject },
