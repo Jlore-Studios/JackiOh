@@ -42832,8 +42832,13 @@
     "what": "review #8765 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-22T14:52:35Z",
-    "notes": [],
+    "at": "2026-12-22T14:59:02Z",
+    "notes": [
+      "delivered build #8684 on claude-6 (run 51068252417): built",
+      "started review #8765 on claude-6 (run 51090113038)",
+      "nothing more to start: nothing is queued",
+      "pruned 7 plan file(s) older than 7 days"
+    ],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -43538,7 +43543,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-22T14:52:35Z",
+  "loop_tick": "2026-12-22T14:59:02Z",
   "machine_disk": {
     "issue": null,
     "reading": {
