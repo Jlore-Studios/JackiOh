@@ -44780,6 +44780,23 @@
         "why": "No hard line holds: the change is confined to the web client's practice code (about 18 files with tests, docs and one ruling), with no engine rules, AI, cross-crate design or migration"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8809,
+          8761,
+          8775
+        ],
+        "building": [
+          8775
+        ],
+        "ends": "2026-12-22T21:11:05Z",
+        "paths": [
+          "apps/web/src/i18n/zh-CN.json",
+          "spec/09-architecture/9.9-practice-ai.md",
+          "docs/implicit-states.md"
+        ],
+        "since": "2026-12-22T19:11:05Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-22T19:04:23Z",
