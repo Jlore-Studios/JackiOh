@@ -3132,7 +3132,9 @@ pub struct AiMulliganCurve {
 }
 
 /// #993: the curve the AI's mulligan keeps its cheap cards to (`mulligan_keep_curved`). The greedy
-/// baseline's mulligan never reads it.
+/// baseline's mulligan never reads it. It sends held cards back first (R8583000): 400 games on improve-dev,
+/// 202-198, edge +0.010 (-0.004 to +0.024), 2 decided (2–0), 4 diverged vs control 156ab1b22: inconclusive
+/// (R4319000), kept by its scenes.
 pub const AI_MULLIGAN_CURVE: AiMulliganCurve = AiMulliganCurve {
     on: true,
     first_turn_max_cost: 1,
