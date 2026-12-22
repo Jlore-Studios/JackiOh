@@ -45368,6 +45368,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "8820": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -71808,13 +71811,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T09:30:59Z",
-        "number": 4685,
-        "title": "Patch: 2v2 spectator authorization and live revocation check both teams' players against blocks",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T23:07:37Z",
         "number": 4646,
         "title": "Patch: run-sim writes its per-run rows as machine-readable JSONL",
@@ -73204,6 +73200,13 @@
         "at": "2026-12-22T19:46:32Z",
         "number": 8819,
         "title": "Patch: Storm Crown's and Tension Bow's first-attack bonus ends with that attack, and Ringo's Durability with its stay",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-22T19:46:44Z",
+        "number": 8820,
+        "title": "Patch: Joule's Blast, Celeste's Fallen Star and Thieves Gloves meet a card that fills several lanes in every lane it fills",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
