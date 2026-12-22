@@ -43237,16 +43237,18 @@
       "failures": 0,
       "file_wait": {
         "behind": [
+          8799,
           8764,
           8552
         ],
         "building": [],
         "ends": "2026-12-22T18:12:10Z",
         "paths": [
+          "crates/server/README.md",
+          "spec/09-architecture/9.14-bot-api.md",
           "crates/server/src/config.rs",
           "crates/server/src/alerts.rs",
           "crates/server/tests/store/contract.rs",
-          "crates/server/README.md",
           "docs/v0.3.0/SURFACE.md"
         ],
         "since": "2026-12-22T16:12:10Z"
