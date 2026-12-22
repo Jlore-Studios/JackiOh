@@ -32155,16 +32155,16 @@
       "interruptions": 0,
       "kind": "build",
       "live": "building",
-      "owner": "claude-1",
-      "owner_since": "2026-12-22T07:41:16Z",
-      "owner_why": "it took it up",
+      "owner": "claude-4",
+      "owner_since": "2026-12-22T09:12:49Z",
+      "owner_why": "handed off from `claude-1`: `claude-1` its last run could not work, 2 times in a row (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-22T11:11:27Z",
       "pending_request": false,
-      "provider": "claude-1",
+      "provider": "claude-4",
       "queued_at": "2026-12-22T09:11:27Z",
       "requested_by": "jgoetzmann",
-      "run_id": "51002648801",
+      "run_id": "pending:bfccd1ea-1797930732",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-22T07:41:16Z",
+      "started_at": "2026-12-22T09:12:49Z",
       "stop_requested": false,
       "strike_log": [
         "a run died: the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it was cancelled"
@@ -41864,9 +41864,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-22T09:05:48Z",
+    "at": "2026-12-22T09:12:49Z",
     "url": "",
-    "what": "build #8001 on claude-3"
+    "what": "build #8358 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-22T09:05:16Z",
