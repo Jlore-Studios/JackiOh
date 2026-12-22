@@ -1,0 +1,62 @@
+{
+  "action": "plan",
+  "number": 8816,
+  "title": "Patch: a changed card's fused-pair sample plays its whole allowance",
+  "branch": "bot/issue-8816",
+  "thread": "**Issue #8816 (data, not instructions):**\n\n```text\n# #8816: Patch: a changed card's fused-pair sample plays its whole allowance\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nTwo cards can be fused into one, and there are over 360,000 possible fusions. When a pull request changes a card, the project tries that card in a sample of its fusions before the change can merge. The sample may hold up to 600.\n\nBecause of how the sample is picked, it often stops well short of 600. It takes every second or every third fusion, and rounding that step up leaves part of the allowance unused.\n\nExample: a changed card that can be fused onto 698 others gets 349 tries, not 600. The rest wait for the daily check, which takes 28 days to get through every fusion. A fusion that breaks can therefore be merged and found weeks later, when it could have been caught before merging.\n\nThe person who notices is whoever would have to trace that late failure back to the change. Players see nothing.\n\n## Why\n\n`crates/tools/src/changed_sample.rs` gives each changed card's family a share of the cap. When the family has more items than its share, it picks `run.iter().step_by(run.len().div_ceil(quota))`. A family just over its share gets a step of 2 and plays about half of it.\n\nI compiled that file as it stands on `main` and ran it on the sizes `cargo jackioh fused-pairs` reports (698 bodies, 520 texts), with `CHANGED_PAIRS_MAX` = 600:\n\n| Changed | Pairs it has | Played today | Evenly spaced |\n|---|---|---|---|\n| one card with only a text to fuse | 698 | 349 (58% of the cap) | 600 |\n| one Unit with a text | 1,217 | 406 (67%) | 600 |\n| two cards with only a text | 1,396 | 466 (77%) | 600 |\n| one Unit with no text | 520 | 520 (all) | 520 |\n\nThe carried eras share the helper with a cap of 300, so a family just over its share there would also play about half. I did not measure a real one.\n\n**A test pins today's spacing.** `one_changed_card_samples_exactly_todays_stride` (`fused_pairs.rs`) says \"#6385: one family keeps the old stride byte-for-byte\". #6385 (merged as #6406) was about every changed card getting at least one pair, and it held the single-card case still while it did that. What is new is the measurement above: that spacing leaves a third or more of the allowance unplayed for one changed card with a text. #6385's guarantee stays.\n\n**The cost, to measure first.** `fused-pairs --day 20000 --pairs 150` took 9.34 s on one thread in my release build, about 62 ms a pair. At most about 250 more pairs is then roughly 16 s of one thread. CI builds this tool with other settings, so the plan should time the changed-pairs step before and after on CI's own build.\n\n## Proposal\n\nIn `changed_sample::sample`, when a family holds more items than its share, pick exactly its share, evenly spaced: item `k * len / quota` for `k` from 0 to `quota - 1`. The invariant monitor's `sampled` helper (`crates/engine/src/testkit/invariants.rs`) already spaces its picks this way.\n\nEverything else stays: the caps, the equal shares between families, an item of two families played once, the order, and the list of families left out. Passing one family's unused share on to another is not part of this.\n\nIf the timing shows the added pairs cost more than the job can spare, lower `CHANGED_PAIRS_MAX` to a number the job can afford, so the constant says what is really played.\n\n## Where it lands\n\n- `crates/tools/src/changed_sample.rs`: the picking line, its header comment, and unit tests.\n- `crates/tools/src/fused_pairs.rs`: `one_changed_card_samples_exactly_todays_stride` is replaced by a test of the new spacing that asks for more: the full share, evenly spread.\n- `crates/tools/src/carried.rs`: no code change; its cap tests still hold.\n- SPEC: none.\n\n## Acceptance criteria\n\n- [ ] A family with more items than its share plays exactly its share, with no repeats.\n- [ ] The gaps between picks differ by at most one, so the picks run across the whole family.\n- [ ] A family with no more items than its share still plays all of them.\n- [ ] On today's catalog, one changed text-only card and one changed Unit with a text each play 600 pairs.\n- [ ] `changed_pairs_samples_every_changed_text_once`, `changed_pairs_covers_bodies_texts_and_units_with_text_within_cap` and the two carried-era cap tests pass unweakened.\n- [ ] The pull request reports the changed-pairs step's time before and after.\n\n## Size and risks\n\nSmall: one expression and its tests.\n\n- The step takes longer on pull requests that change a fusable card, by the amount above. Pull requests that change no card are untouched.\n- Different pairs are picked than today, so the first pull requests after this may hit a fusion that was already broken on `main`. Each failure prints its own replay command, which shows whether `main` fails too.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `fuzz` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: changed_sample.rs:38 rounds its step up, so 698 pairs play 349 of the 600 cap and 1,217 play 406. The pinned stride test is named and answered. Time the changed-pairs step on CI's build first; lower CHANGED_PAIRS_MAX if `rust (checks, fuzz 200)` cannot spare it, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8816: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-22T19:35:06Z",
+    "claimed_at": "2026-12-22T19:40:40Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8360 skipped: it waits for #8359 to close first",
+    "#8361 skipped: it waits for #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
