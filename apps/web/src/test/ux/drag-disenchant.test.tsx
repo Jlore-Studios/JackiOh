@@ -9,7 +9,7 @@ import Game from "../../game/Game.tsx";
 import { DISENCHANT_DROP_TESTID, DRAG_THRESHOLD_PX } from "../../game/drag/model.ts";
 import { __resetSettingsForTests, writeSettings } from "../../settings/index.ts";
 import { testid } from "../../game/contract.ts";
-import { baseView, card, emptySide } from "../fixtures.ts";
+import { baseView, card, emptySide, unit } from "../fixtures.ts";
 
 const REASON = "Only in your main phase";
 
@@ -229,5 +229,192 @@ describe("R8538000 with drag to play off, the bar is the way to Disenchant", () 
     lift(el("hand-card-d1"));
     dropOn(...graveyard());
     expect(onAction.mock.calls).toEqual([[DISENCHANT_D1]]);
+  });
+});
+
+// R8750000: a card whose play is aimed (the arrow drag).
+
+/** t1 aims at the opponent's units e1 and e2 and prints no Disenchant of its own; p1c only plays. */
+function aimedView(options: { graveyard?: boolean; reason?: string; playReason?: string } = {}): PlayerView {
+  const { graveyard = false, reason, playReason } = options;
+  return baseView({
+    you: emptySide("p1", {
+      hand: [
+        card({
+          instanceId: "t1",
+          defId: "core-005",
+          cost: 1,
+          disenchantable: true,
+          ...(reason === undefined ? {} : { disenchantReason: reason }),
+          ...(playReason === undefined ? {} : { playReason }),
+        }),
+        card({ instanceId: "p1c", defId: "core-005", cost: 1 }),
+      ],
+      graveyard: graveyard ? [card({ instanceId: "g1", defId: "core-005" })] : [],
+    }),
+    opponent: emptySide("p2", {
+      hand: { count: 3 },
+      units: [unit("p2", { instanceId: "e1" }), unit("p2", { instanceId: "e2" }), null, null, null],
+    }),
+  });
+}
+
+const aim = (instanceId: string, extra: object = {}): ActionBody => ({
+  type: "play",
+  instanceId: "t1",
+  targets: [{ pick: "instance", instanceId }],
+  ...extra,
+});
+const DISENCHANT_T1: ActionBody = { type: "disenchant", instanceId: "t1" };
+const TARGETS = [
+  { many: "one target", ids: ["e1"] },
+  { many: "several targets", ids: ["e1", "e2"] },
+] as const;
+
+const mark = (): Element | null => el(DISENCHANT_DROP_TESTID).querySelector(".pile-drop");
+
+/** The stack over the middle of the Graveyard's drop area. */
+function onMark(): Element[] {
+  const area = mark();
+  if (area === null) throw new Error("no drop area");
+  return [area, el(DISENCHANT_DROP_TESTID)];
+}
+
+describe("R8750000 a targeted card is Disenchanted by dragging its arrow onto your Graveyard", () => {
+  it.each(TARGETS.flatMap((targets) => [false, true].map((graveyard) => ({ ...targets, graveyard }))))(
+    "R8750000 a targeted card draws the arrow, marks your Graveyard and is Disenchanted there ($many, graveyard filled: $graveyard)",
+    ({ ids, graveyard }) => {
+      const onAction = vi.fn();
+      render(<Game view={aimedView({ graveyard })} legal={[...ids.map((id) => aim(id)), DISENCHANT_T1]} onAction={onAction} />);
+
+      expect(mark()).toBeNull();
+      lift(el("hand-card-t1"));
+      expect(screen.getByTestId("drag-arrow")).toBeTruthy();
+      expect(el(DISENCHANT_DROP_TESTID)).toHaveAttribute("data-glow", "ready");
+      expect(mark()).toHaveTextContent("Disenchant");
+      expect(el("graveyard-opponent").querySelector(".pile-drop")).toBeNull();
+
+      dropOn(...onMark());
+      expect(onAction.mock.calls).toEqual([[DISENCHANT_T1]]);
+      expect(mark()).toBeNull();
+    },
+  );
+
+  it.each(TARGETS)(
+    "R8750000 a drop on a legal target plays it; empty board and the opponent's Graveyard send nothing ($many)",
+    ({ ids }) => {
+      const onAction = vi.fn();
+      render(<Game view={aimedView()} legal={[...ids.map((id) => aim(id)), DISENCHANT_T1]} onAction={onAction} />);
+
+      lift(el("hand-card-t1"));
+      dropOn(el("board"));
+      lift(el("hand-card-t1"));
+      dropOn(el("graveyard-count-opponent"), el("graveyard-opponent"), el("board"));
+      expect(onAction).not.toHaveBeenCalled();
+
+      lift(el("hand-card-t1"));
+      dropOn(el("card-e1"));
+      expect(onAction.mock.calls).toEqual([[aim("e1")]]);
+    },
+  );
+
+  it("R8750000 a targeted card with only a disenchantReason leaves the Graveyard unmarked and shows the reason", () => {
+    const onAction = vi.fn();
+    render(<Game view={aimedView({ reason: REASON })} legal={[aim("e1"), aim("e2")]} onAction={onAction} />);
+
+    lift(el("hand-card-t1"));
+    expect(mark()).toBeNull();
+    expect(el(DISENCHANT_DROP_TESTID)).not.toHaveAttribute("data-glow");
+    dropOn(...graveyard());
+    expect(onAction).not.toHaveBeenCalled();
+    expect(el("attack-reason")).toHaveTextContent(REASON);
+  });
+
+  it("R8750000 a graveyard lit for a playable card shows no Disenchant mark", () => {
+    const view = aimedView({ graveyard: true });
+    render(<Game view={view} legal={[{ type: "play", instanceId: "g1" }]} onAction={vi.fn()} />);
+    expect(el(DISENCHANT_DROP_TESTID)).toHaveAttribute("data-glow", "ready");
+    expect(mark()).toBeNull();
+  });
+
+  it("R8750000 a card clicked first and then dragged draws the arrow and is Disenchanted", () => {
+    const onAction = vi.fn();
+    render(<Game view={aimedView()} legal={[aim("e1"), aim("e2"), DISENCHANT_T1]} onAction={onAction} />);
+
+    fireEvent.click(el("hand-card-t1"));
+    expect(el("hand-card-t1")).toHaveAttribute("data-selected", "true");
+    lift(el("hand-card-t1"));
+    expect(screen.getByTestId("drag-arrow")).toBeTruthy();
+    dropOn(...onMark());
+    expect(onAction.mock.calls).toEqual([[DISENCHANT_T1]]);
+  });
+
+  it("R8750000 a targeted card with no legal target or too little mana (no play listed) is still lifted and Disenchanted", () => {
+    const onAction = vi.fn();
+    render(<Game view={aimedView({ playReason: "Not enough mana" })} legal={[DISENCHANT_T1]} onAction={onAction} />);
+
+    lift(el("hand-card-t1"));
+    // No play, so no target to aim at: the card follows the pointer as a ghost.
+    expect(screen.getByTestId("drag-ghost")).toBeTruthy();
+    dropOn(...onMark());
+    expect(onAction.mock.calls).toEqual([[DISENCHANT_T1]]);
+  });
+
+  it("R8750000 a Unit with a zone and then a target is Disenchanted before its zone is picked, and again from the hand after", () => {
+    const zone = { row: "units", lane: 3 } as const;
+    const onAction = vi.fn();
+    render(<Game view={aimedView()} legal={[aim("e1", { zone }), aim("e2", { zone }), DISENCHANT_T1]} onAction={onAction} />);
+
+    lift(el("hand-card-t1"));
+    expect(screen.getByTestId("drag-ghost")).toBeTruthy();
+    dropOn(...onMark());
+    expect(onAction.mock.calls).toEqual([[DISENCHANT_T1]]);
+
+    onAction.mockClear();
+    lift(el("hand-card-t1"));
+    dropOn(el("zone-you-units-3"));
+    // The zone is picked and its target is not: lifted from the zone, the play aims and offers no Disenchant.
+    lift(el("zone-you-units-3"));
+    expect(screen.getByTestId("drag-arrow")).toBeTruthy();
+    expect(mark()).toBeNull();
+    dropOn(el("board"));
+    expect(onAction).not.toHaveBeenCalled();
+    // The hand card, pressed again, lifts afresh with it.
+    lift(el("hand-card-t1"));
+    dropOn(...onMark());
+    expect(onAction.mock.calls).toEqual([[DISENCHANT_T1]]);
+  });
+
+  it("R8750000 a press begun inside the drop area takes no drop there until the pointer has left it", () => {
+    const onAction = vi.fn();
+    render(<Game view={aimedView()} legal={[DISENCHANT_T1]} onAction={onAction} />);
+    /** The area over the hand's strip: it holds the press (200, 400) and the short drag above it. */
+    const coverThePress = (): void => {
+      const area = mark();
+      if (area === null) throw new Error("no drop area");
+      area.getBoundingClientRect = () => ({ left: 180, right: 260, top: 370, bottom: 420, width: 80, height: 50, x: 180, y: 370, toJSON: () => ({}) });
+    };
+    const moveTo = (stack: Element[], y: number): void => {
+      under = stack;
+      fireEvent.pointerMove(window, { pointerId: POINTER, clientX: START.x, clientY: y });
+    };
+    const releaseAt = (y: number): void => {
+      fireEvent.pointerUp(window, { pointerId: POINTER, button: 0, clientX: START.x, clientY: y });
+    };
+
+    lift(el("hand-card-t1"));
+    coverThePress();
+    moveTo(onMark(), 380);
+    expect(screen.getByTestId("drag-ghost")).toHaveAttribute("data-valid", "false");
+    releaseAt(380);
+    expect(onAction).not.toHaveBeenCalled();
+
+    lift(el("hand-card-t1"));
+    coverThePress();
+    moveTo([el("board")], 200);
+    moveTo(onMark(), 380);
+    expect(screen.getByTestId("drag-ghost")).toHaveAttribute("data-valid", "true");
+    releaseAt(380);
+    expect(onAction.mock.calls).toEqual([[DISENCHANT_T1]]);
   });
 });

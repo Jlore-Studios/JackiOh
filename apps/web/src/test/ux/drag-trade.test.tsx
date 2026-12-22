@@ -189,3 +189,28 @@ describe("layer states 5962: a Trade lifted while a burst holds the board", () =
     });
   });
 });
+
+describe("R8750000 the Deck wears the drop area while its Trade is listed", () => {
+  const area = (): Element | null => el(TRADE_DROP_TESTID).querySelector(".pile-drop");
+
+  it("R8750000 the Deck is marked for a listed trade, never a refused one, and the opponent's never is", () => {
+    const onAction = vi.fn();
+    const { rerender } = render(<Game view={tradeView()} legal={[TRADE_T1, PLAY_P1]} onAction={onAction} />);
+    expect(area()).toBeNull();
+    lift(el("hand-card-t1"));
+    expect(area()).toHaveTextContent("Trade");
+    expect(area()).toHaveAttribute("aria-hidden", "true");
+    expect(el("library-opponent").querySelector(".pile-drop")).toBeNull();
+    // A drop on the area is a drop on the Deck.
+    const mark = area();
+    if (mark === null) throw new Error("no drop area");
+    dropOn(mark, el(TRADE_DROP_TESTID));
+    expect(onAction.mock.calls).toEqual([[TRADE_T1]]);
+    expect(area()).toBeNull();
+
+    rerender(<Game view={tradeView(REASON)} legal={[PLAY_P1]} onAction={onAction} />);
+    lift(el("hand-card-t1"));
+    expect(document.documentElement).toHaveAttribute("data-dragging", "play");
+    expect(area()).toBeNull();
+  });
+});

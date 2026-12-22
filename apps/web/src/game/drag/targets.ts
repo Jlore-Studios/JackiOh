@@ -114,9 +114,13 @@ export function targetFromElement(element: Element): { target: ClickTarget; test
 }
 
 export function pickDropSpot(stack: readonly Element[], allowed: ReadonlySet<string>): DropSpot {
+  // R8750000: a pile's drop area reaches past its pill, over its neighbors, so an offered target anywhere
+  // under the pointer is taken before any pile: a hand card under the area may be one (R81).
   for (const element of stack) {
     const hit = targetFromElement(element);
     if (hit !== null && allowed.has(hit.testid)) return { at: "target", target: hit.target, testid: hit.testid };
+  }
+  for (const element of stack) {
     // R5705000: the viewer's own Deck pile, offered only to a lifted card with a Trade.
     if (allowed.has(TRADE_DROP_TESTID) && element.closest(`[data-testid="${TRADE_DROP_TESTID}"]`) !== null) return { at: "deck" };
     // R7760023: the viewer's own Graveyard pile, offered only to a lifted card with a Disenchant.
