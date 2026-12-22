@@ -46104,8 +46104,14 @@
     "what": "review #8822 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-22T21:05:17Z",
-    "notes": [],
+    "at": "2026-12-22T21:13:11Z",
+    "notes": [
+      "delivered revise #8822 on claude-7 (run 51162336695): built",
+      "delivered review #8764 on claude-6 (run 51147328977): approved",
+      "started review #8822 on claude-7 (run 51173101086)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #8803 behind #8764 and #8804 (being built now) (`crates/server/src/db/pg.rs`, `crates/server/src/db/fake.rs`, `crates/server/src/db/migrate.rs` and 5 more), until 16:37 at most; #8817 behind #8552, #8764, #8765, #8780 (being built now), #8782 (being built now), #8787 (being built now) and #8804 (being built now) (`crates/cards/src/history.rs`, `docs/v0.3.0/SURFACE.md`, `crates/engine/src/wire/events.rs` and 8 more), until 16:37 at most; #8818 behind #8765 and #8782 (being built now) (`spec/08-catalog/8.16-vainglorious.md`), until 16:37 at most; #8819 behind #8552, #8765, #8782 (being built now) and #8787 (being built now) (`crates/cards/src/history.rs`, `crates/engine/src/combat.rs`, `crates/engine/src/countering.rs`), until 16:37 at most",
+      "pruned 2 plan file(s) older than 7 days"
+    ],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -46810,7 +46816,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-22T21:05:17Z",
+  "loop_tick": "2026-12-22T21:13:11Z",
   "machine_disk": {
     "issue": null,
     "reading": {
