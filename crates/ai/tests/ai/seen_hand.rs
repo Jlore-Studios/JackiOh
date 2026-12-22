@@ -1,22 +1,24 @@
-//! Issue #8659: the AI prices the enemy's seen hand cards by their shown faces.
-//!
-//! A hand card the seat has legitimately seen (a reveal, a watched arrival, a shown prompt) keeps its
-//! face on the redacted state and survives determinization, so the worlds the search scores already
-//! carry it. The static evaluation used to price every enemy hand card alike at `opponent_hand_cost`;
-//! now a seen card counts at its `hand_card_value` while only a still-hidden card keeps the flat price,
-//! and `infinite_mana_freed` sizes a seen enemy hand card by its shown cost the same way.
+//! Issue #8659: with `seen_hand_read`, an enemy hand card the seat has seen (R7599000) is priced by its
+//! face. The scenes turn the read on themselves (`READ`), whatever `AI_EVAL` ships.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
 use super::support::{AI, HUMAN, close, det, register_cards};
 
-/// An 8-cost textless Spell: above `hand_cost_cap`, so it prices at the cap.
+/// Above `hand_cost_cap`.
 const EIGHT: &str = "stand-in (8) Spell";
 const SEVEN: &str = "stand-in (7) Spell";
 const ONE: &str = "stand-in (1) 1/1";
 const INERT: &str = "stand-in (9) 1/1";
 const LIBRARY: [&str; 4] = [INERT; 4];
+/// FvH #147, whose holder sees the opponent's whole hand (R4592003).
+const GROUND_TRUTH: &str = "felinorsvshumans-147";
+/// `AI_EVAL` with the seen-hand read on.
+const READ: EvalWeights = EvalWeights {
+    seen_hand_read: true,
+    ..AI_EVAL
+};
 
 fn board(enemy_hand: Value) -> GameState {
     register_cards();
@@ -25,6 +27,20 @@ fn board(enemy_hand: Value) -> GameState {
         "active": "p1",
         "turn": 9,
         "p1": { "hand": [INERT], "mana": 4, "library": LIBRARY },
+        "p2": { "hand": enemy_hand, "mana": 4, "library": LIBRARY },
+    }))
+    .state()
+    .clone()
+}
+
+/// `board`, the AI's field holding Ground Truth, so it sees the whole enemy hand.
+fn board_under_ground_truth(enemy_hand: Value) -> GameState {
+    register_cards();
+    scenario(json!({
+        "seed": "ai-seen-hand",
+        "active": "p1",
+        "turn": 9,
+        "p1": { "hand": [INERT], "mana": 4, "library": LIBRARY, "field": [GROUND_TRUTH] },
         "p2": { "hand": enemy_hand, "mana": 4, "library": LIBRARY },
     }))
     .state()
@@ -53,7 +69,7 @@ fn world_of(state: &GameState, seed: &str) -> GameState {
 }
 
 fn score(world: &GameState) -> f64 {
-    evaluate(world, AI, NextSwing::Enemy, &AI_EVAL)
+    evaluate(world, AI, NextSwing::Enemy, &READ)
 }
 
 fn flat() -> f64 {
@@ -71,7 +87,6 @@ fn seen_high_cost_enemy_hand_card_scores_above_the_flat_price() {
     let hidden = board(json!([EIGHT]));
     let seen_world = world_of(&seen, "seen-hand-eight-seen");
     let hidden_world = world_of(&hidden, "seen-hand-eight-hidden");
-    // The enemy's bomb makes the AI's position worse than the flat price assumes.
     assert!(
         score(&seen_world) < score(&hidden_world),
         "a seen 8-cost should score above the flat price"
@@ -86,7 +101,6 @@ fn seen_low_cost_enemy_hand_card_scores_below_the_flat_price() {
     let hidden = board(json!([ONE]));
     let seen_world = world_of(&seen, "seen-hand-one-seen");
     let hidden_world = world_of(&hidden, "seen-hand-one-hidden");
-    // The enemy's cheap card makes the AI's position better than the flat price assumes.
     assert!(
         score(&seen_world) > score(&hidden_world),
         "a seen 1-cost should score below the flat price"
@@ -110,7 +124,7 @@ fn unseen_enemy_hand_cards_keep_the_flat_price_on_every_world() {
 fn freed_crystals_price_a_seen_enemy_hand_by_face() {
     let max = f64::from(board(json!([ONE])).players[HUMAN].mana.max);
     let floor = AI_INFINITE_MANA_MIN_FREED;
-    let freed = |state: &GameState| infinite_mana_freed(state, HUMAN, AI, &AI_EVAL);
+    let freed = |state: &GameState| infinite_mana_freed(state, HUMAN, AI, &READ);
 
     let hidden_seven = board(copies(SEVEN, 5));
     close(
@@ -132,5 +146,39 @@ fn freed_crystals_price_a_seen_enemy_hand_by_face() {
     assert!(
         freed(&seen_one) < freed(&hidden_seven),
         "five seen 1-drops free less than five unseen cards"
+    );
+}
+
+#[test]
+fn a_hand_revealed_whole_is_priced_by_face() {
+    let eight = world_of(&board_under_ground_truth(json!([EIGHT])), "seen-hand-truth-eight");
+    let one = world_of(&board_under_ground_truth(json!([ONE])), "seen-hand-truth-one");
+    close(score(&one) - score(&eight), face(8.0) - face(1.0));
+}
+
+#[test]
+fn a_seen_dearer_card_counts_its_nerf_once() {
+    let mut plain = board(json!([ONE]));
+    mark_seen(&mut plain);
+    let mut dearer = plain.clone();
+    dearer.players[HUMAN].hand[0].cost_mod = 1;
+    // Its face prices the crystal (`hand_cost_delta`), so `enemy_hand_nerf` does not price it again.
+    close(score(&dearer) - score(&plain), AI_EVAL.hand_cost_delta);
+}
+
+#[test]
+fn the_greedy_yardstick_prices_a_seen_hand_flat() {
+    let greedy = |state: &GameState| evaluate(state, AI, NextSwing::Enemy, &GREEDY_EVAL);
+    let hidden = board(json!([EIGHT]));
+    let mut seen = hidden.clone();
+    mark_seen(&mut seen);
+    close(greedy(&seen), greedy(&hidden));
+
+    let hidden_sevens = board(copies(SEVEN, 5));
+    let mut seen_sevens = hidden_sevens.clone();
+    mark_seen(&mut seen_sevens);
+    close(
+        infinite_mana_freed(&seen_sevens, HUMAN, AI, &GREEDY_EVAL),
+        infinite_mana_freed(&hidden_sevens, HUMAN, AI, &GREEDY_EVAL),
     );
 }
