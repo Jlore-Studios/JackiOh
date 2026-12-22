@@ -1,0 +1,77 @@
+{
+  "action": "build",
+  "number": 8766,
+  "title": "Patch: a watched game stops reopening after its five tries when the server keeps refusing it",
+  "branch": "bot/issue-8766",
+  "thread": "**Issue #8766 (data, not instructions):**\n\n```text\n# #8766: Patch: a watched game stops reopening after its five tries when the server keeps refusing it\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen you watch a friend's game and the connection drops, the screen is meant to try again five times, then stop and offer a Reconnect button. If the server has a fault, or your account has made too many requests this minute, it never stops: it knocks every two seconds for as long as the page is open and keeps saying Reconnecting. Once built, the watcher sees the retries end after about ten seconds with a button to press, and a server in trouble is no longer hit every two seconds by every watcher.\n\n## Why\n\n- `apps/web/src/together/WatchRoute.tsx:203-205` sets `tries = 0` in the socket's `open` listener. The cap is read at lines 164 and 279 (`tries >= WATCH_RECONNECT_ATTEMPTS`, 5).\n- The server accepts every watch socket first and judges it after: `serve` in `crates/server/src/social/watch.rs` sends the `forbidden` frame and closes with 1011 (line 247) or the refusal's own code, 4429 included (line 240). So `open` always fires before the refusal, each refused socket resets the count, and the cap is never reached.\n- R8491000 rules that 1011 and 4429 reopen after `WATCH_RECONNECT_MS`, **within `WATCH_RECONNECT_ATTEMPTS`**. Its proving test passes only because it leaves the `open` event out. The comment at `WatchRoute.test.tsx:324` says so: \"No `open` event: one would reset the tries, and the budget is what this holds.\" No real refusal looks like that.\n- R4250000 already fixed this same mistake in the 1v1 and co-op sockets (the backoff starts over on the first view, not on open), and the social socket resets on its first `social` frame. The watch socket is the last one left.\n\n## Proposal\n\nMove the reset from the `open` listener to the first `view` frame a socket delivers, in both branches of the message handler (the 1v1 view and the co-op view). `open` still sends the hello and still shows the connection as open. The watcher's own Reconnect (line 296) and a renewed token (line 305) keep starting the count over. Correct R8491000's test so each refused socket fires `open` first, as the server makes it.\n\n## Where it lands\n\n- `apps/web/src/together/WatchRoute.tsx`, `apps/web/src/together/WatchRoute.test.tsx`\n- A ruling note in this issue's block that extends R4250000 to the watch socket and cites R8491000 (SPEC sections 9.5 and 9.8)\n\n## Acceptance criteria\n\n- [ ] A socket that opens, gets a `forbidden` frame and closes with 1011 or 4429 is reopened at most `WATCH_RECONNECT_ATTEMPTS` times, then the screen reads `closed` and offers Reconnect.\n- [ ] A socket that delivered a view and then dropped starts with a full set of tries, for a 1v1 and for a co-op watch.\n- [ ] Reconnect after the tries ran out opens one socket and starts the count over.\n- [ ] The R8491000 test for 1011 and 4429 emits `open` on every socket.\n- [ ] The 4401, 4403 and seat-taken tests pass unchanged.\n\n## Size and risks\n\nSmall: one line moved to two places, one test corrected and one or two added. The one trade is that during a long fault the watcher now presses Reconnect where the page used to retry forever, which is what R8491000 already rules.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: WatchRoute.tsx:205 resets tries on open, and watch.rs refuses only after the upgrade, so 1011 and 4429 retry forever against R8491000's cap; the R8491000 test skips open to pass. Move the reset to the first view, as R4250000 does, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8766: needs a plan; `claude-6` (claude, `opus`, strong) rates and plans it in a lane of `claude-6` and, unless the plan stops it, `claude-6` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-6` (claude, `opus`, strong); build on `claude-6` (claude, `sonnet`, medium); review on `claude-6` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-22T15:21:17Z",
+    "claimed_at": "2026-12-22T15:22:56Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#8767 needs a plan",
+    "#8768 needs a plan",
+    "#8769 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8360 skipped: it waits for #8359 to close first",
+    "#8361 skipped: it waits for #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
