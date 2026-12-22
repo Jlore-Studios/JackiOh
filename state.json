@@ -71634,6 +71634,10 @@
       "8811": {
         "at": "2026-12-22T19:23:59Z",
         "why": "Confirmed by walking the imports from main.tsx: cutting the named edges (animations.ts re-export, game/net.ts:30, DevButton.tsx:14) drops 10 modules, 236,043 source bytes. Measure gzip before and after, and keep the test to the three modules."
+      },
+      "8812": {
+        "at": "2026-12-22T19:24:03Z",
+        "why": "Confirmed at assault/day/Tower.tsx:57-62: climber 0 scrolls nothing, so level 1's restart mark stays out of sight, and `nearest` leaves lower floors hidden. The scroll also runs after navigate.ts:126's scroll to top. Keep it to the list's own scrollTop."
       }
     },
     "auto_approved": [
