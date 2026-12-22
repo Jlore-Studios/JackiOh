@@ -37040,10 +37040,10 @@
           "provider": "claude-7",
           "tier": "strong"
         },
-        "at": "2026-12-21T20:05:00Z",
-        "built_by": "claude-3",
+        "at": "2026-12-22T00:29:26Z",
+        "built_by": "claude-7",
         "by": "`claude` (strong)",
-        "sha": "ec1d0666576ecc79a6873e5a6fdca74dbd7b2e2b"
+        "sha": "fa789a833f5a8b594edceb0237ebfe9e39be68f8"
       },
       "cross_rounds": 0,
       "died": 0,
