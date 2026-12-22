@@ -42434,10 +42434,9 @@
     "what": "build #8684 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-22T13:27:40Z",
+    "at": "2026-12-22T13:34:20Z",
     "notes": [
-      "#8748 is held for `claude-1` until 08:30 (5-hour usage is 63%, too close to its 40% cap outside its hours to start a long run (it starts under 30%))",
-      "runner gate: started 1 of 1 waiting run(s) (run 51069313997 on patches/ship-fba7b64f79, 21 job(s)); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "#8748 is held for `claude-1` until 08:30 (5-hour usage is 63%, too close to its 40% cap outside its hours to start a long run (it starts under 30%))"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -43143,7 +43142,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-22T13:27:40Z",
+  "loop_tick": "2026-12-22T13:34:20Z",
   "machine_disk": {
     "issue": null,
     "reading": {
