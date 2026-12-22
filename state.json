@@ -44650,6 +44650,8 @@
       }
     },
     "8801": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-22T17:41:13Z",
@@ -44663,8 +44665,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; echo ----; cat .bot-journal.md | head -80; git status --short\"}\n- Bash: {\"command\": \"cat scripts/staging-fix.sh; grep -n \\\"staging-fix\\\\|pushed_since\\\\|ci.yml\\\" scripts/promote-staging.sh apps/web/src/net/promote-staging.test.ts apps/web/src/net/promote-production.test.t\u2026\n- Bash: {\"command\": \"cat apps/web/src/net/promote-staging.test.ts\"}\n- Bash: {\"command\": \"sed -n 55,110p apps/web/src/net/promote-production.test.ts; sed -n 1600,1900p apps/web/src/net/promote-production.test.ts\"}\n- Bash: {\"command\": \"cat scripts/promote-staging.sh\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8779/apps/web/src/net/promote-staging.test.ts\", \"offset\": 25, \"limit\": 340}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8779/apps/web/src/net/promote-staging.test.ts\", \"offset\": 365, \"limit\": 240}\n- Grep: {\"pattern\": \"pushed before|staging-fix|pushed_since\", \"output_mode\": \"content\", \"glob\": \"!{spec,apps/web/src/net}/**\"}\n- Bash: {\"command\": \"cat crates/tools/comment-density.json | head -40; cargo jackioh comments --help 2>&1 | tail -20\", \"timeout\": 600000}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ns=\\\"## State\\\\n\\\\n- Plan below, followed. Build pass 1: editing tests, then scripts/staging-fix.sh.\\\\n\\\\n## Log\\\\n\\\\n- Editing the\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='scripts/staging-fix.sh'\\ns=open(p).read()\\na=s[s.index('# pushed_since <sha> <time>: prints'):s.index('# Env: MAIN_BRANCH')]\\nb='''# pushed_since <sha> <time>: prin\u2026\n- said: Both files pass (166 tests). Now the lint, type, shellcheck and comment-density gates.\n- Bash: {\"command\": \"cargo jackioh comments check 2>&1 | tail -5; pnpm exec eslint apps/web/src/net/promote-staging.test.ts apps/web/src/net/promote-production.test.ts && echo ESLINT-OK; pnpm --dir apps/web \u2026\n- Bash: {\"command\": \"cargo test -p jackioh-tools --test acceptance shell_scripts_pass_shellcheck 2>&1 | tail -8; cargo fmt --check && echo FMT-OK; git status --short; git diff --stat\", \"timeout\": 600000}\n- Bash: {\"command\": \"grep -rlE \\\"staging-fix|promote-staging\\\\.sh|super\\\\.yml\\\" apps/web/src e2e/cypress crates/tools/tests bot/tests bot/go 2>/dev/null; python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read(\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a red daily run on a commit staging took from the merge queue opens its issue, instead of reading as older than the last fix\"} --> `pushed_since` (`scripts/staging-fix.sh`) no longer asks for `--status success`. A push run that passed, failed, was cance\u2026"
       },
       "issue": 8779,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-22T18:21:52Z",
         "from_run": "51126047216",
         "gates": [
           {
@@ -44789,7 +44794,11 @@
         "source": "build",
         "until": "2026-12-22T18:50:30Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-22T18:20:30Z",
+      "run_id": "pending:d2ad3469-1797963670",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17578544601,
@@ -44807,6 +44816,9 @@
         "provider": "claude-8",
         "run": "51126047216"
       },
+      "started_at": "2026-12-22T18:21:52Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -44820,9 +44832,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-22T18:15:45Z",
+    "at": "2026-12-22T18:21:52Z",
     "url": "",
-    "what": "build #8775 on claude-8"
+    "what": "review #8801 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-22T18:01:18Z",
