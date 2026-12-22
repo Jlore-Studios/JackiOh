@@ -1055,8 +1055,7 @@ fn sell_owed_first(state: &GameState, seat: PlayerId, legal: Vec<ActionBody>) ->
 }
 
 /// R5691020, R4783040, R5888008, R5691021: `legal` less the held-back plays, in this order, so no hold's
-/// "other play" is one an earlier hold dropped. The mulligan sends back the cards these holds would keep
-/// unplayed on the first turn (`sent_back_at_mulligan`, R8583000), so a card listed for a hold reaches both.
+/// "other play" is one an earlier hold dropped. `sent_back_at_mulligan` reads the same lists (R8583000).
 fn hold_back(state: &GameState, seat: PlayerId, legal: Vec<ActionBody>) -> Vec<ActionBody> {
     let all = legal.clone();
     let legal = hold_doomed(state, seat, legal);
@@ -1066,53 +1065,22 @@ fn hold_back(state: &GameState, seat: PlayerId, legal: Vec<ActionBody>) -> Vec<A
     keep_castable(state, seat, &all, legal)
 }
 
-/// R8583000: whether the AI's mulligan sends back `card`, one of `cheap` (the hand cards within its bound),
-/// because a hold of `hold_back` would drop its play on the seat's first turn: an `AI_LAST_RESORT` card
-/// always (neither "no other play" nor dire life frees one at the mulligan, R4783040), an
-/// `AI_HELD_WHILE_DOOMED` one while its field glow is on, as `hold_doomed` reads it (R5691020), and an
-/// `AI_HELD_UNSUPPORTED` one unless another card the mulligan keeps supports or frees it, as
-/// `hold_unsupported` reads the hand (R5691021), never for having no other play. `AI_TRADED_UNFREED`'s hold
-/// drops a play only while its Trade is legal, so such a card is never dead in hand and stays. It reads only
-/// the seat's own cards (R185) and never the rng.
+/// R8583000: whether the mulligan sends back `card`, one of the cards it would keep (`kept`), as a hold of
+/// `hold_back` would drop its first turn's play. `AI_TRADED_UNFREED`'s hold leaves the Trade, so its cards stay.
 pub(crate) fn sent_back_at_mulligan(
     state: &GameState,
     seat: PlayerId,
     card: &CardInstance,
-    cheap: &[&CardInstance],
+    kept: &[&CardInstance],
 ) -> bool {
     let def_id = card.def_id.as_str();
-    if AI_LAST_RESORT.contains(&def_id) {
-        return true;
-    }
-    if AI_HELD_WHILE_DOOMED.contains(&def_id) && condition_active(state, card, seat, ConditionZone::Field) {
-        return true;
-    }
-    AI_HELD_UNSUPPORTED.contains(&def_id) && !supported_at_mulligan(state, seat, card, cheap)
-}
-
-/// R8583000: whether a card of `cheap` other than `card` and the held ones, which the mulligan sends back or
-/// keeps unplayed, gives a Unit Taunt or stats or frees a held Unit, or a card of the seat's field frees one.
-fn supported_at_mulligan(
-    state: &GameState,
-    seat: PlayerId,
-    card: &CardInstance,
-    cheap: &[&CardInstance],
-) -> bool {
-    let held = |other: &CardInstance| {
-        let def_id = other.def_id.as_str();
-        AI_LAST_RESORT.contains(&def_id)
-            || AI_HELD_WHILE_DOOMED.contains(&def_id)
-            || AI_HELD_UNSUPPORTED.contains(&def_id)
-    };
-    let side = &state.players[seat];
-    cheap
-        .iter()
-        .filter(|other| other.id != card.id && !held(other))
-        .any(|other| gives_taunt_or_stats(state, other) || frees(state, other))
-        || units_on_field_of(state, seat)
-            .into_iter()
-            .chain(side.backrow.iter().flatten())
-            .any(|other| frees(state, other))
+    AI_LAST_RESORT.contains(&def_id)
+        || (AI_HELD_WHILE_DOOMED.contains(&def_id)
+            && condition_active(state, card, seat, ConditionZone::Field))
+        || (AI_HELD_UNSUPPORTED.contains(&def_id)
+            && !supports_among(state, kept.iter().copied())
+            && !kept.iter().any(|other| frees(state, other))
+            && !frees_on_field(state, seat))
 }
 
 /// R7403000: `held` less the Trade of a card neither dead (`dead_in_hand`) nor with a play `all` lists and
@@ -1234,11 +1202,13 @@ const FREEING_PHRASES: &[&str] = &[
 
 /// R5888008: whether a card of `seat`'s own hand or field, the held ones aside, frees a held Unit (R185).
 pub(crate) fn frees_held(state: &GameState, seat: PlayerId) -> bool {
-    let side = &state.players[seat];
-    side.hand
-        .iter()
-        .chain(units_on_field_of(state, seat))
-        .chain(side.backrow.iter().flatten())
+    state.players[seat].hand.iter().any(|card| frees(state, card)) || frees_on_field(state, seat)
+}
+
+fn frees_on_field(state: &GameState, seat: PlayerId) -> bool {
+    units_on_field_of(state, seat)
+        .into_iter()
+        .chain(state.players[seat].backrow.iter().flatten())
         .any(|card| frees(state, card))
 }
 
@@ -1293,9 +1263,12 @@ const SUPPORT_GIVING_VERBS: &[&str] = &[" give ", " gain ", " gains ", " gets ",
 /// R5691021: whether a card of `seat`'s own hand (what may still be played around the held card) other
 /// than a held one gives a Unit Taunt or stats.
 fn supports_in_hand(state: &GameState, seat: PlayerId) -> bool {
-    state.players[seat]
-        .hand
-        .iter()
+    supports_among(state, &state.players[seat].hand)
+}
+
+fn supports_among<'a>(state: &GameState, cards: impl IntoIterator<Item = &'a CardInstance>) -> bool {
+    cards
+        .into_iter()
         .any(|card| !AI_HELD_UNSUPPORTED.contains(&card.def_id.as_str()) && gives_taunt_or_stats(state, card))
 }
 
