@@ -71630,7 +71630,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8811": {
+        "at": "2026-12-22T19:23:59Z",
+        "why": "Confirmed by walking the imports from main.tsx: cutting the named edges (animations.ts re-export, game/net.ts:30, DevButton.tsx:14) drops 10 modules, 236,043 source bytes. Measure gzip before and after, and keep the test to the three modules."
+      }
+    },
     "auto_approved": [
       "2026-12-22T15:21:37Z",
       "2026-12-22T15:21:11Z",
