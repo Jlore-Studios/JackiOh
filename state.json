@@ -41721,8 +41721,10 @@
     "what": "review #8722 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-22T01:42:37Z",
+    "at": "2026-12-22T01:47:06Z",
     "notes": [
+      "#8659 waited on a question, so `bot:build`: the run decides it",
+      "deleted the retired label `needs decision`",
       "#8716 is held for `claude-1` until 21:00 (5-hour usage is 40%, too close to its 40% cap outside its hours to start a long run (it starts under 35%))"
     ],
     "since": "2026-09-30T11:21:05Z"
