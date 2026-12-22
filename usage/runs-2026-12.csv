@@ -5458,3 +5458,5 @@ ended_at,run_id,subscription,models,kind,item,difficulty,outcome,stop_reason,mod
 2026-12-22T21:13:30Z,51147328977,claude-6,opus,review,8764,hard,approved,,69.3,56,39314,3380969,4.9803,30,9,,,1.8,claude-6,fresh,,3,,,
 2026-12-22T21:38:47Z,51160853788,claude-4,opus,build,8786,hard,built,,43.6,30,28821,2013465,2.2453,2,10,,,278,claude-3,fresh,other,1,,,
 2026-12-22T21:40:24Z,51159100039,claude-8,sonnet+opus,review,8823,medium,approved,,54.7,48,16449,1446706,1.7647,0,7,,,3,,fresh,,3,,,
+2026-12-22T21:50:22Z,51178426591,claude-8,opus,review,8827,hard,reviewed,,0.9,12,5719,514025,0.9783,8,10,,,6,,none,,1,,,
+2026-12-22T22:08:28Z,51137515647,claude-3,opus,review,8761,hard,approved,,182.1,132,52382,8520581,6.191,72,65,,,348.8,claude-3,fresh,,3,,,
