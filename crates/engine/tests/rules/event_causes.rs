@@ -152,7 +152,6 @@ fn r8517000_step_events_name_no_source_and_the_hash_is_unmoved() {
         .expect("the Cry hits");
     assert_eq!(causes[hit], cause(Some(&card.id), Some(announced as u32), 1));
 
-    // A turn's stages name no card.
     let ended = act_ok(&played.state, json!({ "type": "endTurn", "playerId": "p1" }));
     let causes = newest_causes(&ended.state);
     assert_tree(&causes);
@@ -193,7 +192,6 @@ fn r8517000_an_uncaused_applied_entry_serializes_as_before() {
     // An older state's entry reads back with none.
     let read: AppliedAction = serde_json::from_value(json!({ "nonce": "n1", "events": [] })).unwrap();
     assert!(read.causes.is_empty());
-    // A root's cause is `{}`; a child's names what it has.
     assert_eq!(serde_json::to_value(EventCause::default()).unwrap(), json!({}));
     assert_eq!(
         serde_json::to_value(cause(Some("c7"), Some(2), 1)).unwrap(),
@@ -248,13 +246,11 @@ fn r8517001_a_hidden_source_shows_no_cause_to_the_seat_that_cannot_read_it() {
             .expect("the hit is in the window");
         (view, at)
     };
-    // Its owner reads the source and the link.
     let (mine, at) = view_hit(P2);
     assert_eq!(mine.causes.len(), mine.events.len());
     assert_eq!(mine.causes[at].source_id.as_deref(), Some(hidden.id.as_str()));
     let parent = mine.causes[at].parent.expect("the owner sees the link") as usize;
     assert!(matches!(&mine.events[parent], GameEvent::Summoned { .. }));
-    // The other seat sees a root: no source, no parent.
     let (theirs, at) = view_hit(P1);
     assert!(
         theirs
@@ -266,7 +262,6 @@ fn r8517001_a_hidden_source_shows_no_cause_to_the_seat_that_cannot_read_it() {
     );
     let text = serde_json::to_string(&theirs).unwrap();
     assert!(!text.contains(&hidden.id), "p1's view names the hidden hand card");
-    // I6: no seat is sent a card it may not read.
     let monitor = create_invariant_monitor(&played.state);
     let i6: Vec<String> = monitor
         .hidden(&played.state)
@@ -308,7 +303,6 @@ fn r8517001_view_causes_line_up_with_events_and_remap_parents_into_the_window() 
             len < older + 3,
             "the window leaves the older action's first event out"
         );
-        // The newest action's links point into the view's own list.
         assert_eq!(view.causes[len - 3], EventCause::default());
         assert_eq!(
             view.causes[len - 2],

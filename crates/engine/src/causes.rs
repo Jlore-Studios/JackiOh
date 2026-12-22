@@ -9,12 +9,10 @@ use indexmap::IndexMap;
 use crate::script::EngineSink;
 use crate::wire::{EventCause, GameEvent};
 
-/// One running effect list or game step.
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Frame {
     source: Option<String>,
     parent: Option<usize>,
-    /// A Combat frame, re-anchored by `declared`.
     combat: bool,
     first_parent: Option<usize>,
 }
@@ -27,7 +25,6 @@ pub struct Causes {
     /// A queue entry's `seq` to the event that queued it.
     trigger_parents: IndexMap<u32, usize>,
     played_at: IndexMap<String, usize>,
-    /// First kept.
     doomed_by: IndexMap<String, usize>,
 }
 
@@ -96,7 +93,6 @@ fn latest_answerable(sink: &EngineSink<'_>) -> Option<usize> {
         .find(|&at| !is_marker(&sink.events[at]))
 }
 
-/// The interaction's latest event `matching` holds for.
 pub fn latest(sink: &EngineSink<'_>, matching: impl Fn(&GameEvent) -> bool) -> Option<usize> {
     let start = sink.frontier.get().interaction_start;
     (start..sink.events.len())
@@ -146,7 +142,6 @@ pub enum Step {
     Fatigue,
 }
 
-/// A game step begins: no source.
 pub fn open_game(sink: &mut EngineSink<'_>, step: Step) -> Option<usize> {
     if !keeps(sink) {
         return None;
@@ -167,7 +162,6 @@ pub fn open_game(sink: &mut EngineSink<'_>, step: Step) -> Option<usize> {
     )
 }
 
-/// Ends a frame and any left open above it.
 pub fn close(sink: &mut EngineSink<'_>, frame: Option<usize>) {
     let Some(frame) = frame else {
         return;
@@ -277,7 +271,6 @@ pub fn forget_all_doomed(sink: &mut EngineSink<'_>) {
     causes(sink).doomed_by.clear();
 }
 
-/// The list was cut back to `at`.
 pub fn truncate(sink: &mut EngineSink<'_>, at: usize) {
     let causes = causes(sink);
     causes.stamped.truncate(at);

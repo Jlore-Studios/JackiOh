@@ -491,6 +491,7 @@ fn bare_card_view(instance_id: String, def_id: String, radiant: bool, cost: i32)
         choices_truncated: None,
         preview: None,
         mode_preview: None,
+        mode_cards: None,
         spell_damage: None,
         type_: None,
         brittle: None,
@@ -851,9 +852,35 @@ fn with_activations(
     view
 }
 
-/// `card_view` plus the field's glow, preview and abilities.
+/// R8688001: the cards its declared modes stand for (`Script.mode_cards`), on the viewer's own card only.
+fn with_mode_cards(mut view: CardView, state: &GameState, card: &CardInstance, viewer: PlayerId) -> CardView {
+    if card.controller != viewer {
+        return view;
+    }
+    // R399: a copier draws the copied face's cards, Radiant as that face is.
+    let face = crate::subsystems::copied_text::text_face_of(state, card);
+    let script = crate::scripts::script_of(state, &face);
+    if !script.mode_cards.is_empty() {
+        view.mode_cards = Some(
+            script
+                .mode_cards
+                .iter()
+                .map(|declared| {
+                    let shown = crate::wire::ModeCardView {
+                        def_id: declared.card.to_string(),
+                        radiant: (face.radiant && !declared.plain).then_some(true),
+                    };
+                    (declared.mode.to_string(), shown)
+                })
+                .collect(),
+        );
+    }
+    view
+}
+
+/// `card_view` plus the field's glow, preview, abilities and the cards its modes stand for.
 fn field_card_view(state: &GameState, judging: Judging, card: &CardInstance, viewer: PlayerId) -> CardView {
-    with_activations(
+    let view = with_activations(
         with_preview(
             with_condition(
                 card_view(state, judging, card, viewer),
@@ -864,7 +891,8 @@ fn field_card_view(state: &GameState, judging: Judging, card: &CardInstance, vie
         state,
         card,
         viewer,
-    )
+    );
+    with_mode_cards(view, state, card, viewer)
 }
 
 /// R8396000: a keyword that sums across sources (`tuning::sums_across_sources`, and Spell Damage) is viewed
@@ -940,6 +968,7 @@ fn unit_view_of(
         enchantments: card.enchantments,
         marks: card.marks,
         activations: card.activations,
+        mode_cards: card.mode_cards,
         quest: card.quest,
         copies: card.copies,
         condition_targets: condition_targets_of(state, auras, top, viewer),
@@ -1155,6 +1184,7 @@ fn backrow_view(
             .map(folded_keywords),
         marks: view.marks,
         activations: view.activations,
+        mode_cards: view.mode_cards,
         quest: view.quest,
         copies: view.copies,
         face_down: false,
@@ -1657,6 +1687,7 @@ fn side_view(
                         spell_damage: spell_damage_shown(state, card, viewer),
                         ..view
                     };
+                    let view = with_mode_cards(view, state, card, viewer);
                     with_mode_preview(
                         with_disenchant(
                             with_tradable(
@@ -1826,6 +1857,7 @@ fn bare_option(key: String, label: String) -> PendingOption {
         created: None,
         code: None,
         at: None,
+        face: None,
     }
 }
 
@@ -1898,6 +1930,10 @@ fn option_view(state: &GameState, viewer: PlayerId, option: &PromptOption) -> Pe
                 .unwrap_or(option);
             if let Some(def) = find_def_in(state, id) {
                 base.def_id = Some(def.id.clone());
+            } else if let Some(face) = past_face(state, id) {
+                // R8688000: a past version no card has minted yet draws as itself under its card's id.
+                base.def_id = Some(face.id.clone());
+                base.face = Some(Box::new(face));
             }
             base
         }
@@ -1990,6 +2026,76 @@ fn shown_option_count(state: &GameState, viewer: PlayerId, pending: &PendingChoi
     i32::try_from(cards.len()).ok()
 }
 
+/// R8688000: a past id's definition (R3538002) under its card's own id; `None` for any other id.
+fn past_face(state: &GameState, def_id: &str) -> Option<CardDef> {
+    crate::catalog::split_past_id(def_id)?;
+    let mut def = crate::catalog::find_def(Some(state), def_id)?.clone();
+    def.id = crate::catalog::past_card_of(def_id).to_string();
+    Some(def)
+}
+
+/// R8688001: the card a mode stands for by the asking face's `mode_cards`, and whether it is drawn Radiant.
+pub(crate) fn mode_card_of(
+    state: &GameState,
+    pending: &PendingChoice,
+    mode: &str,
+) -> Option<(&'static str, bool)> {
+    let playing = || {
+        crate::play_steps::is_play_resume(&pending.resume)
+            .then(|| find_instance(state, pending.resume.instance_id.as_deref()?))
+            .flatten()
+    };
+    // The card a play or the Cry runner asks for reads its running face, a copier's copied one (R399).
+    let card = if pending.resume.def_id.is_empty() {
+        Some(find_instance(
+            state,
+            crate::cry_trigger::running_card(&pending.resume)?,
+        )?)
+    } else {
+        playing()
+    };
+    let face = card.map(|card| crate::subsystems::copied_text::text_face_of(state, card));
+    let (script, radiant) = match &face {
+        Some(face) => (crate::scripts::script_of(state, face), face.radiant),
+        None => (
+            crate::scripts::face_ref(state, &pending.resume.def_id, pending.resume.radiant),
+            pending.resume.radiant,
+        ),
+    };
+    script
+        .mode_cards
+        .iter()
+        .find(|declared| declared.mode == mode)
+        .map(|declared| (declared.card, radiant && !declared.plain))
+}
+
+/// R8688000: the definition behind a place-keyed option (R5239008), under its card's own id.
+fn offered_face(state: &GameState, pending: &PendingChoice, option: &PromptOption) -> Option<CardDef> {
+    let Selection::Mode { option } = &option.selection else {
+        return None;
+    };
+    let at: usize = option
+        .strip_prefix(crate::effects::choose::OFFER_OPTION_PREFIX)?
+        .parse()
+        .ok()?;
+    let behind = pending
+        .resume
+        .data
+        .get(crate::effects::choose::DISCOVER_OFFERS_KEY)?
+        .as_array()?
+        .get(at)?
+        .as_str()?;
+    past_face(state, behind).or_else(|| crate::catalog::find_def(Some(state), behind).cloned())
+}
+
+/// I33 (R8688000): the options as the chooser's own view draws them.
+pub(crate) fn chooser_options(state: &GameState, pending: &PendingChoice) -> Vec<PendingOption> {
+    match prompt_view(state, pending.player_id, pending) {
+        PendingView::ForYou(prompt) => prompt.options,
+        PendingView::Elsewhere(_) => Vec::new(),
+    }
+}
+
 /// The chooser's own prompt: `resume` never travels, so nothing kept for the answer (B5 E18's continuing
 /// owner, R465's problem key) leaves, save a readable asker (R2646000).
 fn prompt_view(state: &GameState, viewer: PlayerId, pending: &PendingChoice) -> PendingView {
@@ -2004,6 +2110,17 @@ fn prompt_view(state: &GameState, viewer: PlayerId, pending: &PendingChoice) -> 
             .iter()
             .map(|option| {
                 let mut view = option_view(state, viewer, option);
+                if let Some(face) = offered_face(state, pending, option) {
+                    view.def_id = Some(face.id.clone());
+                    view.face = Some(Box::new(face));
+                } else if let Selection::Mode { option: mode } = &option.selection
+                    && let Some((card, radiant)) = mode_card_of(state, pending, mode)
+                {
+                    view.def_id = Some(card.to_string());
+                    if radiant {
+                        view.radiant = Some(true);
+                    }
+                }
                 view.at = places
                     .as_ref()
                     .and_then(|places| places.get(&option.key))
@@ -3081,7 +3198,7 @@ pub fn viewed_of_newest(state: &GameState, viewer: PlayerId, fresh: usize) -> us
 /// `VIEW_EVENT_LIMIT` is a floor (SPEC §11 R168): the window holds the whole newest action, which can emit
 /// more (#96 plus the §10.7 AI turn), as events are the client's only §10.3 animation channel (BUILD M5-T4).
 ///
-/// R8517001: with the window's causes (`causes::view_causes`), a source judged as its event's cards are.
+/// R8517001: with `causes::view_causes`.
 fn recent_events(state: &GameState, viewer: PlayerId) -> (Vec<GameEvent>, Vec<EventCause>) {
     let all: Vec<&GameEvent> = state
         .applied

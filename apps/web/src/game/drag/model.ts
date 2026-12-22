@@ -21,6 +21,9 @@
 // R7760023: a hand card's Disenchant drops on the viewer's own Graveyard, sending the listed `disenchant` or
 // reporting the reason (R7760020); it lights only for a listed one.
 //
+// R8750000: a pile lit for a drop is named in `Highlight.dropPiles`, so the board draws its wider drop area
+// and mark. A targeted card with a listed `disenchant` or `trade` has no free drop: a near miss sends nothing.
+//
 // Pure: no DOM, no React, no state of its own.
 
 import type { ActionBody, PlayerView } from "@jackioh/shared";
@@ -163,7 +166,7 @@ function planPlay(
   // nothing casts face-up and every candidate decides, as before.
   const faceUp = candidates.filter((candidate) => candidate.faceDown === undefined);
   const deciding: Playing = faceUp.length === 0 ? lifted : { ...lifted, candidates: faceUp };
-  const freeDrop = dropSetFor(view, legal, deciding).size === 0 || outstandingNeed(deciding) === null;
+  const oneWay = dropSetFor(view, legal, deciding).size === 0 || outstandingNeed(deciding) === null;
 
   let anyZone = false;
   let anyTargets = false;
@@ -172,14 +175,19 @@ function planPlay(
     if (candidate.targets !== undefined && candidate.targets.length > 0) anyTargets = true;
   }
 
+  const arrow = !anyZone && anyTargets;
+  // R8750000: an arrow drag that could Disenchant or Trade is aimed at a pile, so a release that misses both
+  // the pile and a target must not cast the card at the one target left.
+  const aimsAtPile = arrow && [trade, disenchant].some((drop) => drop !== undefined && "action" in drop);
+
   return {
     kind: "play",
     source,
     sourceTestid,
     lifted,
     dropTestids,
-    freeDrop,
-    arrow: !anyZone && anyTargets,
+    freeDrop: oneWay && !aimsAtPile,
+    arrow,
     ...extras,
   };
 }
@@ -374,17 +382,26 @@ export function resolveDrop(
   return { interaction: plan.missed ?? IDLE };
 }
 
+/** R8750000: `highlight` with `pile` lit and named as a drop pile, which the board draws the wider area and mark on. */
+function withDropPile(highlight: Highlight, pile: string): Highlight {
+  return {
+    ...highlight,
+    glow: new Set([...(highlight.glow ?? []), pile]),
+    dropPiles: new Set([...(highlight.dropPiles ?? []), pile]),
+  };
+}
+
 /**
  * R5705000: the board's highlight with the viewer's Deck lit while `plan` (the drag last lifted) is still
  * in flight (`interaction` is its lift) and `legal` lists its card's `trade`. A refused Trade lights nothing.
  */
 export function withTradeGlow(highlight: Highlight, plan: DragPlan | null, interaction: Interaction): Highlight {
   if (plan?.trade === undefined || !("action" in plan.trade) || interaction !== plan.lifted) return highlight;
-  return { ...highlight, glow: new Set([...(highlight.glow ?? []), TRADE_DROP_TESTID]) };
+  return withDropPile(highlight, TRADE_DROP_TESTID);
 }
 
 /** R7760023: the highlight with the viewer's Graveyard lit while `plan` is lifted and its `disenchant` listed. */
 export function withDisenchantGlow(highlight: Highlight, plan: DragPlan | null, interaction: Interaction): Highlight {
   if (plan?.disenchant === undefined || !("action" in plan.disenchant) || interaction !== plan.lifted) return highlight;
-  return { ...highlight, glow: new Set([...(highlight.glow ?? []), DISENCHANT_DROP_TESTID]) };
+  return withDropPile(highlight, DISENCHANT_DROP_TESTID);
 }

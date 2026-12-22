@@ -1803,3 +1803,30 @@ describe("R6234000 the board reads Game over however the team game ended", () =>
     expect(screen.queryByTestId("duos-result-open")).toBeNull();
   });
 });
+
+describe("R8750000 a targeted card on the own board is Disenchanted by dragging it onto your Graveyard", () => {
+  it.each([false, true])("R8750000 a targeted card on the own board sends its disenchant as a duel action (both boards: %s)", (both) => {
+    const disenchant: DuosActionBody = { kind: "duel", body: { type: "disenchant", instanceId: "h1" } };
+    const play: DuosActionBody = { kind: "duel", body: { type: "play", instanceId: "h1", targets: [{ pick: "instance", instanceId: "e1" }] } };
+    const board = renderDuosBoard({ legal: [play, disenchant] });
+    if (both) toggleBoth();
+    let under: Element[] = [];
+    document.elementsFromPoint = (() => under) as Document["elementsFromPoint"];
+    onTestFinished(() => {
+      delete (document as Partial<Document>).elementsFromPoint;
+      document.documentElement.removeAttribute("data-dragging");
+    });
+
+    const source = screen.getByTestId(testid.handCard("h1"));
+    under = [source];
+    fireEvent.pointerDown(source, { pointerId: 1, button: 0, clientX: 200, clientY: 400 });
+    fireEvent.pointerMove(window, { pointerId: 1, clientX: 200, clientY: 400 - DRAG_THRESHOLD_PX });
+    expect(screen.getByTestId("drag-arrow")).toBeInTheDocument();
+    const mark = must(document.querySelector('[data-testid="graveyard-you"] > .pile-drop'), "the drop area");
+    under = [mark];
+    fireEvent.pointerMove(window, { pointerId: 1, clientX: 200, clientY: 360 });
+    fireEvent.pointerUp(window, { pointerId: 1, button: 0, clientX: 200, clientY: 360 });
+
+    expect(sent(board)).toEqual([disenchant]);
+  });
+});

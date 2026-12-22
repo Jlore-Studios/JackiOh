@@ -1631,7 +1631,7 @@ pub fn run_queued_trigger(sink: &mut EngineSink<'_>, entry: &QueuedTrigger) {
         crate::resolve::HookOptions {
             controller: Some(controller),
             data: Some(crate::work::card_data(&entry.resume.data)),
-            // R8517000: the run answers the event that queued it.
+            // R8517000
             parent: crate::causes::trigger_parent(sink, entry.seq),
             ..Default::default()
         },
