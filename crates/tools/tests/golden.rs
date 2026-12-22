@@ -4,7 +4,8 @@
 //! folds the hotseat, co-op, handicapped, run-start, dealt, last-boards, Glitch-boards, core, classic, meditative, stinkyscape, played co-op and endings fixtures alone; `--start` and `--format` record a dungeon
 //! fight, dealt seats, last boards, Glitch boards or a format game that replays clean and names a doctored hash
 //! (#7332); `--endings` and `--duos-seed` regenerate the endings-channel and played co-op fixtures byte for
-//! byte (#8559); and `golden bless`, retired, fails pointing to `golden record`.
+//! byte (#8559); `--radiant` needs `--force`, and `check --seed` fails naming each seed the file lacks
+//! (#8781); and `golden bless`, retired, fails pointing to `golden record`.
 
 use std::fs;
 use std::path::Path;
@@ -196,6 +197,81 @@ fn r4850000_golden_record_radiant_pins_the_forced_cards_and_replays_clean() {
         "{}",
         stdout(&checked)
     );
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn golden_record_radiant_without_force_is_a_usage_error_and_writes_nothing() {
+    let dir = scratch("golden", "radiant-alone");
+    let file = dir.join("radiant.jsonl");
+    let path = file.to_str().unwrap();
+    let output = jackioh(&["golden", "record", "--seeds", "1..1", "--radiant", "--out", path]);
+    assert_eq!(output.status.code(), Some(2), "{}", stdout(&output));
+    assert!(stderr(&output).contains("--force"), "{}", stderr(&output));
+    assert!(!file.exists());
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn golden_check_fails_naming_each_seed_the_file_lacks_and_still_replays_the_rest() {
+    let dir = scratch("golden", "missing-seed");
+    let file = dir.join("recorded.jsonl");
+    let path = file.to_str().unwrap();
+    record("1..2", &FORCED.join(","), &file);
+    let check = |seeds: &[&str]| {
+        let mut args = vec!["golden", "check", "--file", path];
+        for seed in seeds {
+            args.extend(["--seed", seed]);
+        }
+        jackioh(&args)
+    };
+
+    let output = check(&["1", "200", "200", "7"]);
+    let (out, err) = (stdout(&output), stderr(&output));
+    assert_eq!(output.status.code(), Some(1), "{out}{err}");
+    assert!(err.contains("matches --seed [7, 200]\n"), "{err}");
+    assert!(out.contains("1 of 1 games replayed identically"), "{out}");
+
+    let both = check(&["1", "2"]);
+    assert!(both.status.success(), "{}{}", stdout(&both), stderr(&both));
+    assert!(
+        stdout(&both).contains("2 of 2 games replayed identically"),
+        "{}",
+        stdout(&both)
+    );
+
+    // A divergence in a found game is printed, and does not hide the missing seed.
+    let text = fs::read_to_string(&file).unwrap();
+    let mut lines: Vec<String> = text.lines().map(str::to_string).collect();
+    let mut game: Value = serde_json::from_str(&lines[0]).unwrap();
+    game["steps"][0]["s"] = Value::from("00000000");
+    lines[0] = serde_json::to_string(&game).unwrap();
+    fs::write(&file, lines.join("\n") + "\n").unwrap();
+    let output = check(&["1", "200"]);
+    let (out, err) = (stdout(&output), stderr(&output));
+    assert_eq!(output.status.code(), Some(1), "{out}{err}");
+    assert!(out.contains("seed jackioh-fuzz-1 step 0: "), "{out}");
+    assert!(err.contains("matches --seed [200]\n"), "{err}");
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn golden_check_does_not_take_a_line_number_for_a_seed() {
+    let dir = scratch("golden", "line-number");
+    let file = dir.join("recorded.jsonl");
+    let path = file.to_str().unwrap();
+    record("1..2", &FORCED.join(","), &file);
+    let text = fs::read_to_string(&file).unwrap();
+    let mut lines: Vec<String> = text.lines().map(str::to_string).collect();
+    let mut game: Value = serde_json::from_str(&lines[1]).unwrap();
+    game.as_object_mut().unwrap().remove("seed");
+    lines[1] = serde_json::to_string(&game).unwrap();
+    fs::write(&file, lines.join("\n") + "\n").unwrap();
+
+    let output = jackioh(&["golden", "check", "--file", path, "--seed", "1", "--seed", "2"]);
+    let (out, err) = (stdout(&output), stderr(&output));
+    assert_eq!(output.status.code(), Some(1), "{out}{err}");
+    assert!(err.contains("matches --seed [2]\n"), "{err}");
     let _ = fs::remove_dir_all(&dir);
 }
 

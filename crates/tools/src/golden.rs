@@ -15,7 +15,8 @@
 //! step's legal actions, hash, both seats' views and events, then the ending and length. A game's first
 //! mismatch names the seed, step, hash and action, and writes this build's canonical text to
 //! `target/golden-diff/<seed>-<step>-<which>.json`. The fixtures are folded too unless `--seed` picks
-//! seeds. The report lists every divergent game, earliest seed first; exit 1 on any.
+//! seeds, and a seed the file lacks fails the check once the ones it holds have replayed. The report lists
+//! every divergent game, earliest seed first; exit 1 on any.
 //!
 //! `record` plays golden seeds A..=B (within 1–240; §13.1's decks, seeds and policy streams) into a file.
 //! Each `--force` id goes into both decks' first slots, each deck keeping its size; a token is forced
@@ -82,6 +83,9 @@ const RUN_START_FIXTURE_SEED: u32 = 58;
 
 /// The state hash `RUN_START_FIXTURE` ends on.
 pub(crate) const RUN_START_HASH: &str = "23fb22b3";
+
+/// The `args` keys a dungeon-fight record holds, each an object: the run start's marks and handicaps.
+const RUN_START_KEYS: [&str; 2] = ["deckMarks", "handicaps"];
 
 /// The golden seed `HANDICAP_FIXTURE` records: 224 since #7130, whose record replays identically with every
 /// pool rotated, where seed 208's moved with the next card to join a pool in any set. Read by the tests.
@@ -356,64 +360,10 @@ fn check_duos_played() -> Result<String, String> {
     check_duos_played_text(DUOS_PLAYED_FIXTURE, DUOS_PLAYED_HASH)
 }
 
-/// Replays a handicapped record (one line) and compares the hash its last step ends on with `pinned`: the hash,
-/// or the message naming the seed and the mismatch, or both hashes.
-pub(crate) fn check_handicap_text(text: &str, pinned: &str) -> Result<String, String> {
-    let game: Value = serde_json::from_str(text.trim())
-        .map_err(|error| format!("the handicap fixture is not one golden record line: {error}"))?;
-    let seed = game["seed"].as_str().unwrap_or("(no seed)").to_string();
-    if let Err(mismatch) = replay_game(&seed, &game) {
-        return Err(format!("the handicap fixture diverges: {}", mismatch.report()));
-    }
-    let Some(last) = game["steps"].as_array().and_then(|steps| steps.last()) else {
-        return Err(format!("the handicap fixture has no steps: seed {seed}"));
-    };
-    let folded = last["s"].as_str().unwrap_or_default();
-    if folded != pinned {
-        return Err(format!(
-            "the handicap fixture ends on {folded}, not {pinned}: seed {seed} after {} steps (SURFACE §13.2)",
-            game["steps"].as_array().map_or(0, Vec::len)
-        ));
-    }
-    Ok(folded.to_string())
-}
-
-fn check_handicap() -> Result<String, String> {
-    check_handicap_text(HANDICAP_FIXTURE, HANDICAP_HASH)
-}
-
-/// `check_handicap_text` for a dungeon-fight record, which it refuses without the run start's marks and handicaps.
-pub(crate) fn check_run_start_text(text: &str, pinned: &str) -> Result<String, String> {
-    let game: Value = serde_json::from_str(text.trim())
-        .map_err(|error| format!("the run-start fixture is not one golden record line: {error}"))?;
-    let seed = game["seed"].as_str().unwrap_or("(no seed)").to_string();
-    if !game["args"]["deckMarks"].is_object() || !game["args"]["handicaps"].is_object() {
-        return Err(format!(
-            "the run-start fixture is not a dungeon fight (no deckMarks and handicaps): seed {seed}"
-        ));
-    }
-    if let Err(mismatch) = replay_game(&seed, &game) {
-        return Err(format!("the run-start fixture diverges: {}", mismatch.report()));
-    }
-    let Some(last) = game["steps"].as_array().and_then(|steps| steps.last()) else {
-        return Err(format!("the run-start fixture has no steps: seed {seed}"));
-    };
-    let folded = last["s"].as_str().unwrap_or_default();
-    if folded != pinned {
-        return Err(format!(
-            "the run-start fixture ends on {folded}, not {pinned}: seed {seed} after {} steps (SURFACE §13.2)",
-            game["steps"].as_array().map_or(0, Vec::len)
-        ));
-    }
-    Ok(folded.to_string())
-}
-
-fn check_run_start() -> Result<String, String> {
-    check_run_start_text(RUN_START_FIXTURE, RUN_START_HASH)
-}
-
-/// `check_handicap_text` for a start or format record, which it refuses without every `args` key in `keys`
-/// (`dealt`, `lastBoards`, `glitchBoards` or `format`): `label` names the fixture in the messages.
+/// Replays a pinned 1v1 record (one line), which it refuses without every `args` key in `keys`, and compares the
+/// hash its last step ends on with `pinned`: the hash, or the message naming the seed and the mismatch, or both
+/// hashes. `label` names the fixture in the messages. A `deckMarks` or `handicaps` key must be an object; any
+/// other must not be null.
 pub(crate) fn check_start_text(
     label: &str,
     text: &str,
@@ -423,7 +373,10 @@ pub(crate) fn check_start_text(
     let game: Value = serde_json::from_str(text.trim())
         .map_err(|error| format!("the {label} fixture is not one golden record line: {error}"))?;
     let seed = game["seed"].as_str().unwrap_or("(no seed)").to_string();
-    if let Some(key) = keys.iter().find(|key| game["args"][**key].is_null()) {
+    if let Some(key) = keys.iter().copied().find(|&key| {
+        let value = &game["args"][key];
+        value.is_null() || RUN_START_KEYS.contains(&key) && !value.is_object()
+    }) {
         return Err(format!(
             "the {label} fixture is not a {label} game (no {key} in its args): seed {seed}"
         ));
@@ -442,6 +395,14 @@ pub(crate) fn check_start_text(
         ));
     }
     Ok(folded.to_string())
+}
+
+fn check_handicap() -> Result<String, String> {
+    check_start_text("handicap", HANDICAP_FIXTURE, HANDICAP_HASH, &[])
+}
+
+fn check_run_start() -> Result<String, String> {
+    check_start_text("run-start", RUN_START_FIXTURE, RUN_START_HASH, &RUN_START_KEYS)
 }
 
 fn check_dealt() -> Result<String, String> {
@@ -592,7 +553,7 @@ struct CheckArgs {
     /// The traces to replay, as `golden record` writes them; without it, the hotseat, co-op, handicapped, run-start, dealt, last-boards, Glitch-boards, core, classic, meditative, stinkyscape, played co-op and endings fixtures alone.
     #[arg(long, value_name = "PATH")]
     file: Option<PathBuf>,
-    /// Replay only this seed (a record's number, as `golden record --seeds` writes it); repeatable; needs --file.
+    /// Replay only this seed (a record's number, as `golden record --seeds` writes it); repeatable; needs --file, and fails if the file lacks it.
     #[arg(long = "seed", value_name = "K", requires = "file")]
     seeds: Vec<u32>,
 }
@@ -626,8 +587,8 @@ struct RecordArgs {
     /// Card ids to put into both decks; a token is forced through a card whose `refs` name it (R279).
     #[arg(long, value_name = "IDS", value_delimiter = ',')]
     force: Vec<String>,
-    /// Pin the forced cards Radiant in every recorded game (R4850000).
-    #[arg(long)]
+    /// Pin the forced cards Radiant in every recorded game (R4850000); needs --force.
+    #[arg(long, requires = "force")]
     radiant: bool,
     /// Deal the decks, and a manufactured board, from Core cards alone.
     #[arg(long)]
@@ -795,7 +756,8 @@ fn run_check(args: &CheckArgs) -> Result<()> {
         .map(|(index, line)| (*index, (*line).to_string()))
         .collect();
     let owned_seeds = args.seeds.clone();
-    let outcomes: Vec<Option<(String, Replayed)>> = crate::seed_watch::watched(
+    // Each outcome leads with the seed its record names itself: a `line-N` label is not seed N.
+    let outcomes: Vec<Option<(Option<u32>, Replayed)>> = crate::seed_watch::watched(
         "golden check",
         0,
         replayed,
@@ -807,7 +769,7 @@ fn run_check(args: &CheckArgs) -> Result<()> {
                 Err(error) => {
                     let seed = format!("line-{}", index + 1);
                     let outcome = Err(Box::new(Mismatch {
-                        seed: seed.clone(),
+                        seed,
                         step: "begin".into(),
                         which: "line",
                         expected: "a JSON line".into(),
@@ -816,13 +778,11 @@ fn run_check(args: &CheckArgs) -> Result<()> {
                         text: None,
                         diff: None,
                     }));
-                    return Some((seed, outcome));
+                    return Some((None, outcome));
                 }
             };
-            let seed = game["seed"]
-                .as_str()
-                .map(str::to_string)
-                .unwrap_or_else(|| format!("line-{}", index + 1));
+            let named = game["seed"].as_str();
+            let seed = named.map_or_else(|| format!("line-{}", index + 1), str::to_string);
             if !owned_seeds.is_empty() && !seed_number(&seed).is_some_and(|k| owned_seeds.contains(&k)) {
                 return None;
             }
@@ -830,7 +790,7 @@ fn run_check(args: &CheckArgs) -> Result<()> {
                 write_diff(&mut mismatch);
                 mismatch
             });
-            Some((seed, outcome))
+            Some((named.and_then(seed_number), outcome))
         },
     )
     .into_complete_or_exit();
@@ -838,8 +798,12 @@ fn run_check(args: &CheckArgs) -> Result<()> {
     let mut games = 0usize;
     let mut steps = 0usize;
     let mut failures: Vec<Box<Mismatch>> = Vec::new();
-    for (_, outcome) in outcomes.into_iter().flatten() {
+    let mut missing = args.seeds.clone();
+    missing.sort_unstable();
+    missing.dedup();
+    for (named, outcome) in outcomes.into_iter().flatten() {
         games += 1;
+        missing.retain(|k| Some(*k) != named);
         match outcome {
             Ok(n) => steps += n,
             Err(mismatch) => failures.push(mismatch),
@@ -880,6 +844,9 @@ fn run_check(args: &CheckArgs) -> Result<()> {
         failures.len()
     );
 
+    if !missing.is_empty() {
+        bail!("no golden game in {} matches --seed {missing:?}", file.display());
+    }
     if !failures.is_empty() {
         bail!(
             "{} of {games} golden games diverged from their recorded trace",
@@ -1871,7 +1838,7 @@ mod tests {
     fn the_handicap_fixture_replays_and_ends_on_its_pinned_hash() {
         register_all();
         assert_eq!(
-            check_handicap_text(HANDICAP_FIXTURE, HANDICAP_HASH),
+            check_start_text("handicap", HANDICAP_FIXTURE, HANDICAP_HASH, &[]),
             Ok(HANDICAP_HASH.to_string())
         );
         assert_eq!(check_handicap(), Ok(HANDICAP_HASH.to_string()));
@@ -1880,7 +1847,7 @@ mod tests {
     #[test]
     fn a_doctored_handicap_hash_fails_naming_seed_and_both_hashes() {
         register_all();
-        let error = check_handicap_text(HANDICAP_FIXTURE, "00000000").unwrap_err();
+        let error = check_start_text("handicap", HANDICAP_FIXTURE, "00000000", &[]).unwrap_err();
         let seed = format!("seed jackioh-fuzz-handicap-{HANDICAP_FIXTURE_SEED}");
         assert!(error.contains(&seed), "{error}");
         assert!(error.contains(HANDICAP_HASH), "{error}");
@@ -1892,7 +1859,7 @@ mod tests {
         register_all();
         let mut game: Value = serde_json::from_str(HANDICAP_FIXTURE).expect("the fixture");
         game["steps"][3]["s"] = Value::from("00000000");
-        let error = check_handicap_text(&game.to_string(), HANDICAP_HASH).unwrap_err();
+        let error = check_start_text("handicap", &game.to_string(), HANDICAP_HASH, &[]).unwrap_err();
         let seed = format!("jackioh-fuzz-handicap-{HANDICAP_FIXTURE_SEED}");
         assert!(error.contains(&seed), "{error}");
         assert!(error.contains("step 3"), "{error}");
@@ -1902,7 +1869,7 @@ mod tests {
     fn the_run_start_fixture_replays_and_ends_on_its_pinned_hash() {
         register_all();
         assert_eq!(
-            check_run_start_text(RUN_START_FIXTURE, RUN_START_HASH),
+            check_start_text("run-start", RUN_START_FIXTURE, RUN_START_HASH, &RUN_START_KEYS),
             Ok(RUN_START_HASH.to_string())
         );
         assert_eq!(check_run_start(), Ok(RUN_START_HASH.to_string()));
@@ -1911,7 +1878,8 @@ mod tests {
     #[test]
     fn a_doctored_run_start_hash_fails_naming_seed_and_both_hashes() {
         register_all();
-        let error = check_run_start_text(RUN_START_FIXTURE, "00000000").unwrap_err();
+        let error =
+            check_start_text("run-start", RUN_START_FIXTURE, "00000000", &RUN_START_KEYS).unwrap_err();
         let seed = format!("seed jackioh-fuzz-{RUN_START_FIXTURE_SEED}");
         assert!(error.contains(&seed), "{error}");
         assert!(error.contains(RUN_START_HASH), "{error}");
@@ -1923,7 +1891,8 @@ mod tests {
         register_all();
         let mut game: Value = serde_json::from_str(RUN_START_FIXTURE).expect("the fixture");
         game["steps"][3]["s"] = Value::from("00000000");
-        let error = check_run_start_text(&game.to_string(), RUN_START_HASH).unwrap_err();
+        let error =
+            check_start_text("run-start", &game.to_string(), RUN_START_HASH, &RUN_START_KEYS).unwrap_err();
         assert!(
             error.contains(&format!("jackioh-fuzz-{RUN_START_FIXTURE_SEED}")),
             "{error}"
@@ -1935,10 +1904,15 @@ mod tests {
     #[test]
     fn a_plain_record_is_refused_as_the_run_start_fixture() {
         register_all();
-        let mut game: Value = serde_json::from_str(RUN_START_FIXTURE).expect("the fixture");
-        game["args"]["deckMarks"] = Value::Null;
-        let error = check_run_start_text(&game.to_string(), RUN_START_HASH).unwrap_err();
-        assert!(error.contains("not a dungeon fight"), "{error}");
+        for key in RUN_START_KEYS {
+            for doctored in [Value::Null, serde_json::json!(["not an object"])] {
+                let mut game: Value = serde_json::from_str(RUN_START_FIXTURE).expect("the fixture");
+                game["args"][key] = doctored;
+                let error = check_start_text("run-start", &game.to_string(), RUN_START_HASH, &RUN_START_KEYS)
+                    .unwrap_err();
+                assert!(error.contains(&format!("no {key} in its args")), "{error}");
+            }
+        }
     }
 
     #[test]
@@ -2197,7 +2171,7 @@ mod tests {
         register_all();
         let mut game: Value = serde_json::from_str(HANDICAP_FIXTURE).expect("the fixture");
         game["steps"] = Value::Array(Vec::new());
-        let error = check_handicap_text(&game.to_string(), HANDICAP_HASH).unwrap_err();
+        let error = check_start_text("handicap", &game.to_string(), HANDICAP_HASH, &[]).unwrap_err();
         assert!(!error.is_empty());
     }
 
