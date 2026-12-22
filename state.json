@@ -43753,11 +43753,14 @@
         ],
         "building": [],
         "ends": "2026-12-22T20:25:39Z",
+        "lifted": true,
+        "lifted_at": "2026-12-22T20:28:41Z",
         "paths": [
           "crates/cards/src/history.rs",
           "spec/08-catalog/8.16-vainglorious.md"
         ],
-        "since": "2026-12-22T18:25:39Z"
+        "since": "2026-12-22T18:25:39Z",
+        "why": "it waited 120 minutes behind #8765, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
