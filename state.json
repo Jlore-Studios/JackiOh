@@ -42116,6 +42116,7 @@
         "by": "`claude` (strong)",
         "sha": "ec8b897530c273fe7579a2a810a0581e4be43a1a"
       },
+      "closed_at": "2026-12-22T14:08:59Z",
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -42136,6 +42137,7 @@
       "last_findings": [],
       "live": "fixing-ci",
       "merge_owner": "claude-7",
+      "merged": true,
       "pending_request": false,
       "provider": "claude-7",
       "question": "",
