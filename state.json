@@ -41630,9 +41630,11 @@
     "what": "build #8357 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-22T02:54:22Z",
+    "at": "2026-12-22T03:00:38Z",
     "notes": [
-      "#8716 is held for `claude-1` until 21:00 (5-hour usage is 40%, too close to its 40% cap outside its hours to start a long run (it starts under 35%))"
+      "#8357 needs a plan",
+      "#8716: `claude-1` can start again, so its hold is lifted",
+      "#8727: typed it Bug"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -42338,7 +42340,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-22T02:54:22Z",
+  "loop_tick": "2026-12-22T03:00:38Z",
   "machine_disk": {
     "issue": null,
     "reading": {
