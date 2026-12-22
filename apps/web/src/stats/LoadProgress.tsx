@@ -6,6 +6,7 @@
 import { type ReactElement, useEffect, useState } from "react";
 
 import { MS_PER_SECOND } from "../game/clockConstants.ts";
+import { minuteSecondText } from "../game/countWords.ts";
 import { formatNumber, t } from "../i18n/i18n.ts";
 import { ApiUnreachableError, getStatsLoading, type StatsLoading } from "../net/api.ts";
 import {
@@ -16,11 +17,6 @@ import {
   STATS_LOADING_SHARE_MAX,
   STATS_LOADING_TICK_MS,
 } from "./config.ts";
-
-const SECONDS_PER_MINUTE = 60;
-
-/** Digits a seconds field is padded to: "1:05". */
-const SECONDS_DIGITS = 2;
 
 const PERCENT = 100;
 
@@ -33,9 +29,7 @@ export function loadShare(elapsedMs: number, expectedMs: number | null): number 
 }
 
 export function clockOf(ms: number): string {
-  const seconds = Math.max(0, Math.round(ms / MS_PER_SECOND));
-  const minutes = formatNumber(Math.floor(seconds / SECONDS_PER_MINUTE), { useGrouping: false });
-  return `${minutes}:${formatNumber(seconds % SECONDS_PER_MINUTE, { minimumIntegerDigits: SECONDS_DIGITS, useGrouping: false })}`;
+  return minuteSecondText(Math.max(0, Math.round(ms / MS_PER_SECOND)));
 }
 
 function stepWords(step: number): string {

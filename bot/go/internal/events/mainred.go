@@ -320,7 +320,7 @@ func requeueHeld(ctx *hctx.Context, number int, pull *pyjson.Object, names map[s
 	record *pyjson.Object, held *pyjson.Object) bool {
 	sha, node := held.Str("sha"), py.OrStr(pull.Get("node_id"), "")
 	if node == "" || pull.Get("mergeable_state") == "dirty" || !pyjson.Equal(queue.Cleared(record).Get("sha"), sha) ||
-		intersects(names, config.LabelBlocked, config.LabelRevise, config.LabelReady, config.LabelPersonMerges) ||
+		intersects(names, config.LabelBlocked, config.LabelRevise) ||
 		config.IsLive(names) || queue.IsHuman(names) || record.Truthy("stop_requested") ||
 		queue.ArchivedOf(record) != nil {
 		return false

@@ -1,0 +1,19 @@
+{
+  "title": "Patch: follow-up to #8547 from the after-merge spot-check",
+  "sources": "#8588",
+  "notes": "A Second Jolt in hand now reads the damage its cast deals, Spell Damage included (Alternating Current face up: 10, Radiant 20); the heal is not raised, and a Jolt made from a 0-Attack Unit still reads 0.",
+  "player": {
+    "title": "Second Jolt reads its raised damage",
+    "new": [],
+    "balance": [],
+    "changes": [],
+    "text": [],
+    "fixes": [
+      "A Second Jolt in your hand now reads the damage it will deal with Spell Damage added, marked as raised, as other Spells do."
+    ]
+  },
+  "cards": [],
+  "plays": [
+    "vainglorious-062"
+  ]
+}

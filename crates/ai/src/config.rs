@@ -1877,7 +1877,9 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
         lucky: 0.2,
         immune_to_spells: 1.0,
         // #841: untuned, conservative starts. R783000: Ranged spares its attacks the strike back, as First
-        // Strike spares a kill's, but guards nothing on defense: half First Strike's worth.
+        // Strike spares a kill's, but guards nothing on defense: half First Strike's worth. #8645: 1.0 on
+        // 400 games on improve-dev, 211-189, edge +0.055 (-0.001 to +0.111), 33 decided (22–11), 103
+        // diverged vs control 6183cae9c: reverted.
         ranged: 0.5,
         // R783002: `face_threat` and the reply already count the reach Flying denies ground attackers, so
         // on its own it is worth what Trample is.
@@ -2020,8 +2022,9 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // coming life at half its cost on the curve, and a unit a tick kills at Brittle's `brittle_discount`,
     // since both ends come at the same stage. #5006's screen of `unit_affliction` at 1.0 was inconclusive
     // (R4319000), its scenes (`tests/ai/affliction_threat.rs`) hold 0.5, and at 1.0 a unit its first tick
-    // kills is worth the same at every health, which R3822000's monotone test refuses. `unit_doomed` and
-    // `hero_affliction` are unscreened.
+    // kills is worth the same at every health, which R3822000's monotone test refuses. #8644's screen of
+    // `hero_affliction` at 1.0: 400 games vs 861d5fff9, 201-199, edge +0.005 (-0.017 to +0.027), 5 decided
+    // (3-2), 25 diverged: inconclusive; its scenes hold 0.5. `unit_doomed` is unscreened.
     unit_affliction: 0.5,
     unit_doomed: 0.5,
     hero_affliction: 0.5,
@@ -2035,7 +2038,9 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     standing_unit_priced_once: true,
     enemy_face_down: 2.0,
     // R8571000: set by the standing_traps scenes (three Mr. Vanillas against 30 health and a (4), 16 seeds):
-    // fresh, the AI swings on 8; four of its turns on it swung on 8 at 0, 12 at 2.0 and 15 at 3.0. Unscreened.
+    // fresh, the AI swings on 8; four of its turns on it swung on 8 at 0, 12 at 2.0 and 15 at 3.0. #8619, at
+    // 6.0: 400 games on improve-dev, 202-198, edge +0.010 (-0.010 to +0.030), 4 decided (3–1), 30 diverged
+    // vs control 92d10ce46: inconclusive, kept at 3.0.
     standing_face_down: 3.0,
     library_card: 0.1,
     library_comfort: 10.0,
@@ -2834,7 +2839,9 @@ pub const AI_TRIGGER_PROBE_DAMAGE: i32 = 1;
 pub const AI_PLAY_TRIGGER_PROBE_NODES: usize = 8;
 
 /// R8571000: the most turns of the seat's an enemy face-down card's standing price counts
-/// (`AI_EVAL.standing_face_down` each, `evaluate::standing_face_down`). Untuned start.
+/// (`evaluate::standing_face_down`). #8619, at 4 and at 16: each 400 games on improve-dev, 200-200, edge
+/// 0.000 (0.000 to 0.000), 0 decided (0–0), 1 and 0 diverged vs control 92d10ce46: inconclusive
+/// (R4319000), kept at 8.
 pub const AI_STANDING_FACE_DOWN_TURNS: i32 = 8;
 
 /// R7322000: the most nodes a decision's Trap reveal probes (`evaluate::trap_prices`) spend: about two
@@ -3211,11 +3218,14 @@ pub struct AiCompetenceWeights {
     pub complicated: u8,
     pub busted: u8,
     pub watched: u8,
+    /// R8631000: a watch row whose every face and tier pass 2 cleared (`sweep::PASS2_CLEARED`).
+    pub watched_cleared: u8,
     pub lifted: u8,
     pub banned: u8,
 }
 
 /// R6823000: the steps follow the sweep's at-risk rate by level at issue #6823; the worst verdict alone counts.
+/// R8631000: a watch pass 2 cleared everywhere takes half the watch points, its doubt one more sweep's (R600).
 pub const AI_COMPETENCE: AiCompetenceWeights = AiCompetenceWeights {
     full: 100,
     standard: 10,
@@ -3223,6 +3233,7 @@ pub const AI_COMPETENCE: AiCompetenceWeights = AiCompetenceWeights {
     complicated: 30,
     busted: 40,
     watched: 20,
+    watched_cleared: 10,
     lifted: 30,
     banned: 40,
 };
@@ -3230,6 +3241,7 @@ const _: () = assert!(
     AI_COMPETENCE.standard <= AI_COMPETENCE.involved
         && AI_COMPETENCE.involved <= AI_COMPETENCE.complicated
         && AI_COMPETENCE.complicated <= AI_COMPETENCE.busted
+        && AI_COMPETENCE.watched_cleared < AI_COMPETENCE.watched
         && AI_COMPETENCE.watched <= AI_COMPETENCE.lifted
         && AI_COMPETENCE.lifted <= AI_COMPETENCE.banned
         && AI_COMPETENCE.banned < AI_COMPETENCE.full

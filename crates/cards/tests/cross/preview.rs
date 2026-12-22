@@ -53,7 +53,7 @@ const MEDITATIVE_PREVIEWED: [&str; 2] = ["meditative-008", "meditative-040"];
 
 /// R2476000: the cards that show what they remember. Palantir's base face Tributes on its first steal, so
 /// only its Radiant face counts; Memory Leak's Radiant face chooses no mode, so only its base face marks one.
-const REMEMBERED: [&str; 40] = [
+const REMEMBERED: [&str; 65] = [
     "core-022",
     "core-039",
     "classic-004",
@@ -91,6 +91,8 @@ const REMEMBERED: [&str; 40] = [
     "stinkyscapeplus-t-warhero-token",
     // R8190005.
     "stinkyscapeplus-t-warhero-token-tag",
+    // R8686000: TG #24 Goliath Situation's first firing.
+    "traininggrounds-024",
     "traininggrounds-025",
     "traininggrounds-057",
     // IA (R4577000): #14 Overflow Error's and C+ T-AI-8 Rate Limit's counts of the opponent's plays.
@@ -98,6 +100,31 @@ const REMEMBERED: [&str; 40] = [
     "felinorsvshumans-129",
     // R6510008: FvH #82.1 Weakened Shrinking Felinor runs M #94's script, so it shows its shrink as #94 does.
     "felinorsvshumans-082-1",
+    // R8686001: the remembering cards the sets since #2476 added, and the older ones it left without one.
+    "infiniteassault-212",
+    "felinorsvshumans-149",
+    "infiniteassault-238",
+    "infiniteassault-214",
+    "felinorsvshumans-189",
+    "infiniteassault-106",
+    "felinorsvshumans-170",
+    "vainglorious-148",
+    "vainglorious-029",
+    "vainglorious-118",
+    "vainglorious-201",
+    "vainglorious-202",
+    "vainglorious-023",
+    "vainglorious-192-1",
+    "infiniteassault-084",
+    "infiniteassault-181",
+    "stinkyscapeplus-074",
+    "vainglorious-093",
+    "meditative-054",
+    "felinorsvshumans-036",
+    "vainglorious-199",
+    "core-065",
+    "stinkyscapeplusplus-040",
+    "vainglorious-198",
 ];
 /// R2476000: of `REMEMBERED`, the card whose base face alone previews and the one whose Radiant alone does.
 const BASE_FACE_ONLY: &str = "classicplus-034";

@@ -68,7 +68,7 @@ async function pipeline(request: Request, env: Env): Promise<Response> {
 }
 
 export default {
-  async fetch(request, env): Promise<Response> {
+  async fetch(request, env, ctx): Promise<Response> {
     const { pathname } = new URL(request.url);
     // Ahead of the `/api/admin/` prefix, which would forward it.
     if (pathname === PIPELINE_PATH) return pipeline(request, env);
@@ -78,7 +78,7 @@ export default {
         return methodNotAllowed(pathname === AWAKE_PATH ? "The awake report is read with GET." : "The traffic report is read with GET.");
       }
       // #6025: traffic is answered here, from Cloudflare's analytics; never forwarded, so it wakes no container.
-      if (pathname === TRAFFIC_PATH) return (await accessRefused(request, env)) ?? trafficResponse(request, env);
+      if (pathname === TRAFFIC_PATH) return (await accessRefused(request, env)) ?? trafficResponse(request, env, ctx);
       return (await accessRefused(request, env)) ?? env.SITE.fetch(request);
     }
     if (!forwards(request.method, pathname)) return notFound();

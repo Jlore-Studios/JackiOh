@@ -6,6 +6,12 @@
 /** A second, in milliseconds: a unit, not configuration. */
 export const MS_PER_SECOND = 1000;
 
+/** Seconds in a minute: the unit the `m:ss` clocks divide by. */
+export const SECONDS_PER_MINUTE = 60;
+
+/** Digits a seconds field is padded to: "1:05". */
+export const SECONDS_DIGITS = 2;
+
 /**
  * R439: the final stretch of a turn clock. The readout rounds up (`formatClock`), so the stretch
  * starts exactly when it first reads "30s".

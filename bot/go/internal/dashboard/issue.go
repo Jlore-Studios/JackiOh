@@ -63,9 +63,6 @@ func Section(ctx *hctx.Context) string {
 	lines = append(lines, "> "+Headline(ctx, live, explained), "",
 		"<sub>@"+ctx.Cfg.BotLogin+", on its own Claude account and GitHub's runners. `"+slash+
 			" status` gives the full status.</sub>", "")
-	if rows := DecisionRows(ctx, state, issues, false); len(rows) > 0 {
-		lines = append(append(append(lines, DecisionsTitle, ""), rows...), "")
-	}
 	if rows := HandedRows(ctx, state, issues, false); len(rows) > 0 {
 		lines = append(append(append(lines, HandedTitle, ""), rows...), "")
 	}
@@ -123,7 +120,7 @@ func Render(ctx *hctx.Context, extra []string /* = () */, statistics string /* =
 	// What a person can act on first: the idle lanes and why (#3659), then what only a person can
 	// unblock (#2986, #3009).
 	lines = append(lines, ExcessSection(ctx, state, explained, extra, issues)...)
-	lines = append(lines, DecisionsSection(ctx, state, issues)...)
+	lines = append(lines, PeopleSection(ctx, state, issues)...)
 	lines = append(lines, "## ⚡ Working now", "")
 	if table := RunningTable(ctx, state, live, issues); len(table) > 0 {
 		lines = append(append(lines, table...), "")

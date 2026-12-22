@@ -256,11 +256,6 @@ func OnComment(ctx *hctx.Context, payload *pyjson.Object, reviewComment bool /* 
 	}
 	if len(found) == 0 && !nudged {
 		if !reviewComment {
-			// A trusted person's reply to a question the bot asked here (#3009) takes it up again at once,
-			// with the reply as the decision (`plan.SyncDecisionsOn` reads who wrote it).
-			if notes := plan.SyncDecisionsOn(ctx, py.MustInt(py.Or(thread.Get("number"), 0))); len(notes) > 0 {
-				return notes
-			}
 			if note := rejectReason(ctx, py.MustInt(py.Or(thread.Get("number"), 0)), comment, body); note != "" {
 				return []string{note}
 			}
@@ -1148,7 +1143,7 @@ func OnQueueCI(ctx *hctx.Context, run *pyjson.Object) []string {
 func queueFix(ctx *hctx.Context, number int, pull *pyjson.Object, run *pyjson.Object, failed string, early bool) string {
 	names := queue.LabelNames(pull)
 	record := ctx.Store.Load().Obj("items").Obj(strconv.Itoa(number))
-	if intersects(names, config.LabelBlocked, config.LabelRevise, config.LabelReady, config.LabelPersonMerges) ||
+	if intersects(names, config.LabelBlocked, config.LabelRevise) ||
 		config.IsLive(names) || queue.IsHuman(names) || record.Truthy("stop_requested") ||
 		queue.ArchivedOf(record) != nil {
 		return fmt.Sprintf("#%d: out of the merge queue, and held, so left alone", number)

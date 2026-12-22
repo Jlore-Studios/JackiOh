@@ -152,12 +152,8 @@ var modeLabelDefs = []labelDef{
 var saidModeLabels = []string{"tree"}
 
 var shared = []labelDef{
-	{"ready for merge", "0e8a16", "The night bot's reviews approved it, but auto-merge could not turn on: a person merges it"},
-	// #2986, #3009: a question a person answers and the bot carries out.
-	{"needs decision", "d4c5f9", "A bot asks a person to decide: its comment explains the problem and suggests; a reply revises it"},
 	{"human", "ededed", "People do this: the night bot never queues, plans, builds or labels it"},
 	{"human required", "e99695", "The night bot found it cannot do this (bot/, .github/, a secret, a dashboard): people do it"},
-	{"person merges", "1d76db", "The bot builds it, but a person reviews and merges its pull request"},
 	// #8575: a judge-approved suggestion of the night bot's, and its pull request (`LabelOriginSuggestion`).
 	{"origin: suggestion", "d4c5f9", "The night bot suggested it and its judge approved it; its pull request carries it too"},
 	{"difficulty:medium", "fef2c0", "A medium model or stronger builds it (the default with no difficulty label)"},
@@ -377,10 +373,6 @@ var LabelSuggestion = LabelPrefix + "suggestion"
 // the bot thought of itself can be told apart from a person's.
 var LabelOriginSuggestion = "origin: suggestion"
 
-// LabelReady is a bot pull request the review rule approved but which auto-merge could not take
-// (a review-only path, `main`'s protection, GitHub refusing it, or `auto_merge` off): it waits for
-// a person. It comes off when the pull request goes back into the queue.
-var LabelReady string = "ready for merge"
 var LabelCross = LabelPrefix + "cross-review"
 
 // LabelNeedsPlan is the Needs plan stage: a queued item (still `bot:build`) waiting for a strong
@@ -419,16 +411,22 @@ var LabelHuman string = "human"
 // From then on it is `human`; taking it off hands the item back.
 var LabelHumanRequired string = "human required"
 
-// LabelPersonMerges: the bot builds and reviews it, but never auto-merges its pull request (#839):
-// the pull request carries the label from its issue (`deliver._carried`). The weekly hygiene issue
-// carries it.
-var LabelPersonMerges string = "person merges"
-
 // RetiredLabels are labels the sweep deletes (`sweep._labels`), which takes each off every thread
 // that carries it: #664's method labels and others, `bot:working` (`LabelWorking`), and the labels
 // of the method #5852 removed (`RetiredMode`, `oneshot`, `reconciling`), with `bot:tree` on a bot
-// that no longer splits. A parent that carried one is an ordinary issue from then on.
+// that no longer splits, the two that made a person merge a pull request (#8695: `RetiredMergeLabels`),
+// and `needs decision` (`LabelNeedsDecision`).
+// A parent that carried one is an ordinary issue from then on.
 var RetiredLabels = retiredLabels()
+
+// RetiredMergeLabels are the labels that held a bot pull request for a person to merge, which #8695 removed:
+// an approved pull request auto-merges, after a strong model's final audit where a person used to read it.
+var RetiredMergeLabels = []string{"ready for merge", "person merges"}
+
+// LabelNeedsDecision is what both bots put on an item that waited for a person to answer a question. No run
+// asks one any more (`prompts/system.md`, Decide for yourself), so the sweep queues each item still waiting on
+// one again and deletes the label (`sweep.requeueQuestions`).
+var LabelNeedsDecision = "needs decision"
 
 // RetiredMode is the name of the split-into-parts-and-reconcile method #5852 removed, spelt in two
 // so that no file of the bots names it (#5852's acceptance) and a check can still refuse it
@@ -440,8 +438,9 @@ var RetiredVerbs = []string{RetiredMode, "oneshot"}
 
 func retiredLabels() []string {
 	out := []string{"method:manual", "method:use-bot", LabelPrefix + "approved",
-		LabelPrefix + "needs-review", "large patch", "Info", LabelWorking,
+		LabelPrefix + "needs-review", "large patch", "Info", LabelWorking, LabelNeedsDecision,
 		LabelPrefix + RetiredMode, LabelPrefix + "oneshot", LabelPrefix + "reconciling"}
+	out = append(out, RetiredMergeLabels...)
 	if !slices.ContainsFunc(Modes, func(mode string) bool { return strings.HasPrefix(mode, "split") }) {
 		out = append(out, LabelTree)
 	}
@@ -659,13 +658,8 @@ type Config struct {
 	ReviewPaths              []string
 	// MigrationPaths and LockFiles merge themselves on a condition (#2986, `merge.go`): a migration
 	// with no data-losing or access-changing statement, a lock that gains no package.
-	MigrationPaths []string
-	LockFiles      []string
-	// DecisionWaitHours: how long a question with a default waits for a trusted answer before the lane
-	// builds its default (#2986, `decision.go`); 0 never goes ahead.
-	DecisionWaitHours int
-	// DecisionAssignees: the people a question assigns while it waits (#3009, `decision.go`).
-	DecisionAssignees []string
+	MigrationPaths    []string
+	LockFiles         []string
 	UploadTranscripts bool
 	Install           *Gate
 	Gates             []*Gate

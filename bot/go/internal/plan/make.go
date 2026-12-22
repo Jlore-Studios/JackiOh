@@ -226,7 +226,7 @@ var PruneEvery = 24 * time.Hour
 // open one uses.
 var ShedWhenClosed = []string{"handoff", "last_findings", "strike_log", "votes",
 	"asks", "taken_asks", "question", "paused", "hold", "handoff_requested", "waiting_comment", "own_review",
-	"build_next", "waiting_turn", "turn", "decision"}
+	"build_next", "waiting_turn", "turn"}
 
 // Prune is, once a day: drop the record of every item whose thread closed more than `KEEP_CLOSED` ago, and the
 // bulky parts of the other closed ones.
@@ -292,8 +292,7 @@ func Prune(ctx *hctx.Context, state *pyjson.Object) []string {
 func Housekeeping(ctx *hctx.Context, state *pyjson.Object) []string {
 	labelRevise := config.LabelRevise
 	labelBlocked := config.LabelBlocked
-	notes := SyncDecisions(ctx)
-	notes = append(notes, Prune(ctx, ctx.Store.Load())...)
+	notes := Prune(ctx, ctx.Store.Load())
 	notes = append(notes, SyncTurns(ctx, 0)...)
 	state = ctx.Store.Load()
 	for _, thread := range WorkingThreads(ctx) {

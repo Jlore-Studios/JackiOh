@@ -54,6 +54,21 @@ describe("#6988 BadgeBubble", () => {
     expect(screen.queryByTestId(BADGE_BUBBLE_TESTID)).toBeNull();
   });
 
+  it("#8623 a click on the bubble is not stopped: it reaches what sits beneath, as the badge's own tap does", () => {
+    const { badge, onParentClick } = renderBadge();
+    fireEvent.click(badge);
+    onParentClick.mockClear();
+    fireEvent.click(screen.getByTestId(BADGE_BUBBLE_TESTID));
+    expect(onParentClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("#8623 a scroll inside the bubble keeps it open", () => {
+    const { badge } = renderBadge();
+    fireEvent.click(badge);
+    fireEvent.scroll(screen.getByTestId(BADGE_BUBBLE_TESTID));
+    expect(screen.getByTestId(BADGE_BUBBLE_TESTID)).toBeInTheDocument();
+  });
+
   it("#6988 a second tap on the badge, a resize and a scroll close it", () => {
     const { badge } = renderBadge();
     fireEvent.click(badge);

@@ -1,0 +1,5 @@
+{
+  "set": {
+    "vainglorious-032": {"id":"vainglorious-032","index":"32","name":"Halcyon Potion","set":"Vainglorious","type":"Spell","tags":["Item","Consumable-Item","Potion"],"rarity":"Common","token":false,"cost":1,"params":[{"key":"heal","base":5,"radiant":10,"better":"up","step":1,"min":1},{"key":"armor","base":1,"radiant":2,"better":"up","step":1,"min":1},{"key":"draw","base":1,"radiant":2,"better":"up","step":1,"min":1},{"key":"refresh","base":1,"radiant":1,"better":"up","step":1,"min":1,"tunedOn":"radiant"}],"loc":23,"base":{"keywords":[],"text":"Heal your hero {heal}, give it +{armor} Armor and draw {draw|card|cards}."},"radiant":{"keywords":[],"text":"Heal your hero {heal}, give it +{armor} Armor and draw {draw|card|cards}. Replenish {refresh} mana."}}
+  }
+}

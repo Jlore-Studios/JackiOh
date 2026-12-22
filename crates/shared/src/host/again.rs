@@ -18,7 +18,14 @@ use crate::config::REMATCH_OFFER_TTL_MS;
 
 /// R1285000, R1398000: whether a finished match's rematch or Play again window is open at `now`.
 pub fn in_again_window(ended_at: i64, now: i64) -> bool {
-    now - ended_at <= REMATCH_OFFER_TTL_MS
+    now >= ended_at && now - ended_at <= REMATCH_OFFER_TTL_MS
+}
+
+/// R672, R3694000: whether a finished match's window has run out by `now`, for the reapers' retention.
+/// Unlike `!in_again_window`, a `now` read before the match ended is not past it: a reaper reads its clock
+/// before it locks each actor, and a match that ends in between is still inside its window.
+pub fn again_window_lapsed(ended_at: i64, now: i64) -> bool {
+    now - ended_at > REMATCH_OFFER_TTL_MS
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -106,8 +113,9 @@ impl AgainBook {
     /// and answers how many went.
     pub fn sweep(&mut self, now: i64, live: impl Fn(&str) -> bool) -> usize {
         let before = self.entries.len();
-        self.entries
-            .retain(|match_id, entry| now - entry.at <= REMATCH_OFFER_TTL_MS || live(match_id));
+        self.entries.retain(|match_id, entry| {
+            now >= entry.at && now - entry.at <= REMATCH_OFFER_TTL_MS || live(match_id)
+        });
         before - self.entries.len()
     }
 

@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #201 Learning to Spell (R5865100, R7758000, R7783007, R42, R1180001, R1859005, R384, R74).
+//! SPEC §8.16 VG #201 Learning to Spell (R5865100, R7758000, R7783007, R42, R1180001, R1859005, R384, R74, R2476000, R8686001).
 //! Aura: a `destroyed` trigger counts each Unit, of either side, whose killer (R42) is a Spell its controller
 //! controls, on the Field Spell's own memory (R78: a returned card starts again). Each `kills` (R386) counted
 //! gain a `SpellDamage` +`spellDamage` player modifier that never expires (R1180001), so it outlasts the
@@ -50,9 +50,21 @@ fn count() -> TriggerDef {
     .with_when(|ctx, event| killed_by_own_spell(&*ctx.state, event, ctx.controller))
 }
 
+/// R8686001: the kills counted toward its next gain.
+fn preview() -> PreviewHook {
+    condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
+        if ctx.zone != ConditionZone::Field {
+            return vec![];
+        }
+        let counted = ctx.self_.memory.get(KILLS).and_then(Value::as_i64).unwrap_or(0) as i32;
+        vec![count_preview(&format!("Each time your Spells have destroyed {} more Units", param(&ctx, "kills")), counted)]
+    })
+}
+
 fn face(radiant: bool) -> Script {
     Script {
         triggers: vec![count()],
+        preview: Some(preview()),
         activations: vec![ActivationDecl {
             id: "spell".to_string(),
             label: "Add a random damaging Spell to your hand".to_string(),
@@ -182,6 +194,29 @@ mod tests {
             assert_eq!(added.len(), 1);
             assert_eq!(card_def(&added[0].def_id).deals_damage, Some(true));
             assert!(added[0].radiant);
+        }
+    }
+
+    mod r8686001_shows_what_it_remembers {
+        use super::*;
+        fn board(def: Value) -> Scenario {
+            scenario(json!({
+                "seed": "remembered",
+                "p1": { "backrow": [def], "hand": [FILLER, FILLER], "library": crate::filler(4), "mana": 10 },
+                "p2": idle(),
+            }))
+        }
+
+        #[test]
+        fn r8686001_it_shows_the_kills_counted_toward_its_next_gain() {
+            let mut s = board(json!({ "def": super::super::ID, "faceUp": true }));
+            let id = s.card(super::super::ID).id.clone();
+            let seen = crate::preview_seen(&s, P1, &id);
+            assert_eq!(seen.len(), 1);
+            assert!(seen[0].0.starts_with("Each time your Spells have destroyed ") && seen[0].0.ends_with(" more Units"), "{seen:?}");
+            assert_eq!(seen[0].1, 0);
+            crate::remembering(&mut s, &id, super::super::KILLS, json!(2));
+            assert_eq!(crate::preview_seen(&s, P2, &id), vec![(seen[0].0.clone(), 2, None)]);
         }
     }
 }

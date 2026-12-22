@@ -31,6 +31,52 @@ export function running(root: Element): boolean {
   return root.getAnimations({ subtree: true }).some((animation) => animation.playState === "running");
 }
 
+/** How many elements `pastTheEdge` names, so a failure's message stays one readable line. */
+const PAST_THE_EDGE_LIMIT = 8;
+
+function clips(style: CSSStyleDeclaration): boolean {
+  return style.overflowX !== "visible";
+}
+
+function nameOf(element: Element, right: number): string {
+  const testid = element.getAttribute("data-testid");
+  const classes = [...element.classList].slice(0, 3).join(".");
+  const name = `${element.tagName.toLowerCase()}${classes === "" ? "" : `.${classes}`}`;
+  const position = getComputedStyle(element).position;
+  return `${name}${testid === null ? "" : `[data-testid=${testid}]`} (${position}, right ${String(Math.ceil(right))})`;
+}
+
+/**
+ * What draws past `width` in `doc`, outermost first, as a failure message names it (#8662): every element whose box ends
+ * right of `width` with no clipping ancestor (an `overflow-x` other than `visible`) ending inside it, leaving out one
+ * whose ancestor is listed already.
+ */
+export function pastTheEdge(doc: Document, width: number): string {
+  const listed = new Set<Element>();
+  const found: string[] = [];
+  for (const element of doc.body.querySelectorAll("*")) {
+    const right = element.getBoundingClientRect().right;
+    if (right <= width) continue;
+    let clipped = false;
+    let underListed = false;
+    for (let up = element.parentElement; up !== null && up !== doc.body; up = up.parentElement) {
+      if (listed.has(up)) {
+        underListed = true;
+        break;
+      }
+      if (clips(getComputedStyle(up)) && up.getBoundingClientRect().right <= width) {
+        clipped = true;
+        break;
+      }
+    }
+    if (clipped || underListed) continue;
+    listed.add(element);
+    if (found.length < PAST_THE_EDGE_LIMIT) found.push(nameOf(element, right));
+  }
+  const more = listed.size - found.length;
+  return found.length === 0 ? "nothing past the edge" : `${found.join("; ")}${more > 0 ? `; and ${String(more)} more` : ""}`;
+}
+
 export function expectNoHorizontalOverflow(viewport: Viewport): void {
   cy.window({ log: false }).should((win) => {
     const where = `${String(viewport.width)}x${String(viewport.height)}`;

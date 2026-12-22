@@ -38,14 +38,12 @@ See [`bot/README.md`](../bot/README.md) for how the bot works.
   themselves](../bot/README.md#suggestions-that-approve-themselves)).
 - `quiet`: the quiet check.
 - `forbidden_paths`: what no bot may change; the harness puts such a change back.
-- `review_paths`, `migration_paths`, `lock_files`: which changes wait for a person
-  ([Safety](../bot/README.md#safety)). A path in `review_paths` always does; a migration merges
-  itself unless it loses data, changes who may read or write what, or edits or deletes one `main`
-  has; a lock merges itself unless it gains a package `main`'s lock lacks or a changed `Cargo.toml`
-  names one its lock does not hold.
-- `decision_wait_hours` (24; 0 never goes ahead), `decision_assignees`: how long a question with a
-  suggestion waits for a trusted answer, and whom `needs decision` assigns ([A question and its
-  answer](../bot/README.md#a-question-and-its-answer)).
+- `review_paths`, `migration_paths`, `lock_files`: which changes wait for a strong model's final audit,
+  another subscription's when one is set up, before they merge themselves; no person merges a bot pull
+  request (#8695, [Safety](../bot/README.md#safety)). A path in `review_paths` always does; a migration
+  does if it loses data, changes who may read or write what, or edits or deletes one `main` has; a lock
+  does if it gains a package `main`'s lock lacks or a changed `Cargo.toml` names one its lock does not
+  hold.
 - `upload_transcripts`: whether a run uploads its model transcripts.
 - `resume_sessions`: a Claude run resumes its own kept session ([Handing work
   over](../bot/README.md#handing-work-over)).

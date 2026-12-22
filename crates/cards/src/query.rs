@@ -5,7 +5,6 @@
 //! [`POOLS`] (#3804).
 
 use jackioh_engine::config::MINION_ODDS;
-use jackioh_engine::rng::Rng;
 use jackioh_engine::{
     CardDef, CardType, CatalogQueryArgs, KeywordKind, OneOrMany, PrintedRarity, Rarity, SetName, Tag,
 };
@@ -787,7 +786,7 @@ pub const POOLS: &[NamedPool] = &[
     NamedPool {
         name: "minions",
         rule: "The Minions (R7776000): Vainglorious #180.1 to #180.4, each \"random Minion\" one weighted roll of `MINION_ODDS`, 40%, 40%, 15% and 5% from Stabby to Captain, net luck keeping the rarer.",
-        call: "roll_minion",
+        call: "roll_random_minion_ids",
         parts: || {
             let catalog = jackioh_engine::catalog::registered_catalog();
             vec![(
@@ -800,12 +799,6 @@ pub const POOLS: &[NamedPool] = &[
         },
     },
 ];
-
-/// R7776000: one random Minion's id, a weighted roll of `MINION_ODDS` at net luck `lucky` (worst to best, so
-/// luck above 0 keeps the rarer; R960, R987).
-pub fn roll_minion(rng: &mut Rng, lucky: i32) -> String {
-    jackioh_engine::catalog::roll_weighted(rng, MINION_ODDS, lucky)
-}
 
 /// The backrow types, read as a set (SPEC §8 #51, #85/R61, R35): the engine's list.
 pub use jackioh_engine::catalog::BACKROW_TYPES;

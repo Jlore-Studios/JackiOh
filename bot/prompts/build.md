@@ -1,4 +1,4 @@
-<!-- version: 3 -->
+<!-- version: 5 -->
 # Build issue #$number
 
 You are the builder for issue #$number of `$repo`, on branch `$branch` (base `$base`).
@@ -26,11 +26,9 @@ your own work: the harness's adversarial review is the review.
 
 $gate_list
 
-If the task cannot be built without a person deciding something (the request contradicts SPEC in
-a way CLAUDE.md's rulings rule does not settle, it needs a credential or an external service, or
-it is not a change to this repository at all), stop and say so rather than guessing. When
-nobody but a person can do it (below), say so instead of building around it; when a person is
-needed for one part only, build the rest, finish as `done` and name that part in the description.
+Decide whatever the task leaves open yourself (**Decide for yourself**, in your instructions). When a
+person is needed for one part only (below), build the rest, finish as `done` and name that part in the
+description.
 
 ## Your final message
 
@@ -38,32 +36,24 @@ The very first line must be a single HTML comment carrying JSON, with nothing be
 
     <!-- bot: {"status": "done", "title": "Pull request title, as docs/issues-and-patches.md (Titles) sets it"} -->
 
-or, when you could not build it without a person's decision:
+or, when nothing needs changing (it is already on `main`, it no longer reproduces, or your evidence
+says to leave things as they are), with every change of yours undone:
 
-    <!-- bot: {"status": "blocked", "problem": "What you hit, and why you cannot decide it alone", "question": "The one question a person must answer", "options": [{"change": "What this option changes", "tradeoff": "What it gives up or risks"}, {"change": "Another option", "tradeoff": "Its trade-off"}], "suggestion": 1, "why": "Why you suggest it"} -->
+    <!-- bot: {"status": "close"} -->
 
-Write `problem` as you would explain it to a person in a chat: what you hit and why you cannot
-decide it alone, in a few short plain paragraphs. `options` lists every way you see, each with its
-`change` and its `tradeoff`; `suggestion` is the number (from 1) of the one you recommend, which
-must stay inside the issue's own stated limits, and `why` says why (it reads after "because"). A
-person answers with a number or in their own words, and the same subscription and model take the
-issue up again in a fresh session to carry that answer out. If no trusted person answers in time,
-they build your suggestion instead, and each other option becomes an issue of its own for a person
-to approve. Leave `suggestion` out only when no option keeps within the issue's limits; then it
-waits for a person.
+The harness then closes the issue with what you write after that line: say what you checked and what
+it showed.
 
-or, when nobody but a person can do it (a change under `.github/`, `.harness/`, `.squishy/` or
+Or, when nobody but a person can do it (a change under `.github/`, `.harness/`, `.squishy/` or
 `bot/`, which the harness puts back; a secret or a token; a setting in a dashboard, such as
-GitHub's, Supabase's or Cloudflare's; an account), the same line with
-`"human_required": true` and, in `question`, exactly what a person must do:
+GitHub's, Supabase's or Cloudflare's; an account; money), and never for a hard choice, a
+contradiction or a long measurement, which are yours:
 
     <!-- bot: {"status": "blocked", "human_required": true, "question": "What a person must do, and where"} -->
 
 The harness then hands the issue to the people: it takes the bot's labels off, assigns them,
 labels it `human required`, archives its work on it (its pull request goes back to a draft) and
-names them in a comment, and the bot no longer touches it. Such a stop is no question: it has no
-options and never goes ahead by itself, since money, an account, a secret, a dashboard or a path
-the bot may not change is always a person's.
+names them in a comment, and the bot no longer touches it.
 
 The title becomes the squash commit's subject, and a check holds it to the convention: usually
 the issue's own title (`Patch: …`, or an older `Patch v0.3.X: …`, `CI: …` or `Architecture: …`
