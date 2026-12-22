@@ -69789,6 +69789,10 @@
       "8786": {
         "at": "2026-12-22T15:44:57Z",
         "why": "Confirmed: simulate.rs:1241-1615 signs no contained, grants, granted_tags, heroic, tripwires, lane_sigils or slashed_lane, so search.rs:341 and lethal.rs:386 drop real alternatives. Same class as R4808000. Keep step 3 a compile-time list; leave attack_ramp to #8725."
+      },
+      "8787": {
+        "at": "2026-12-22T15:45:00Z",
+        "why": "Confirmed: evaluate.rs:2494 takes a unit's view, then crit_strike at 2497 recomputes it through crit_on (crit.rs:11); crates/ai never uses AuraTable. Measure in release first, do only the crit, Pierce and Taunt-walk reads if they give most of the gain, and require unchanged decisions."
       }
     },
     "auto_approved": [
