@@ -45975,10 +45975,8 @@
     "what": "revise #8823 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-22T22:03:14Z",
-    "notes": [
-      "#8823: `web (unit 2/6)`, `web` red in CI run 51178033603; its other early jobs have until 2026-12-22T22:04:44Z to report"
-    ],
+    "at": "2026-12-22T22:11:08Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -46683,7 +46681,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-22T22:03:14Z",
+  "loop_tick": "2026-12-22T22:11:08Z",
   "machine_disk": {
     "issue": null,
     "reading": {
