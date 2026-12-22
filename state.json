@@ -41504,11 +41504,6 @@
       "owner": "claude-1",
       "owner_since": "2026-12-22T00:33:26Z",
       "owner_why": "it took it up",
-      "paused": {
-        "at": "2026-12-22T01:05:51Z",
-        "interrupt": "usage",
-        "provider": "claude-1"
-      },
       "pending_at": "2026-12-22T00:36:04Z",
       "pending_by": "MaxGoetzmann",
       "pending_request": false,
