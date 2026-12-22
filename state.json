@@ -42458,7 +42458,7 @@
     "8764": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "ci_fixed_head": "ec6d913bfb020b3a75142f5f2a7d90fbe408ad9d",
       "ci_fixes": 1,
       "cleared": {
@@ -42479,19 +42479,12 @@
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
-      "feedback_since": "2026-12-22T16:40:01Z",
+      "feedback_since": "2026-12-22T18:14:06Z",
       "forced": false,
       "interruptions": 0,
       "issue": 8359,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "About 30% of simulated opponents are shown as a bare `Player`, a name no default account ever has, so the name marks them. This breaks the issue's 'unmarked, as the house ladder bots are' and R8359003's 'No answer the server gives marks one'.",
-          "evidence": "`ghost_name` (crates/shared/src/puzzle/ghost.rs:81) returns None with chance `BOT_DEFAULT_USERNAME_SHARE` = 0.3. `make_ghost` then uses base `Player` and tags it with `profiles_username_tag_for`. That query (`USERNAME_TAG_FOR_SQL`, crates/server/src/db/pg.rs:2074; the fake at crates/server/src/db/fake.rs:732 does the same) returns null whenever no profile holds the bare name, and `render_username(\"Player\", None)` is `Player`. Real defaults always carry a tag: R1434 says 'a default always carries a tag', migration 0028's `app.assign_default_username` and the fake's `default_username` assign the lowest free n from 1, and R1454's ladder bots keep `Player#n`. At most one real account can ever be bare `Player`. The doc comment on `make_ghost` ('tagged as a new account of that name would be') is therefore false for the default. The tests miss it: `r8359003_one_alone_gets_an_opponent_after_the_wait` only asserts the name is not empty, and `r8359003_the_answer_never_marks_a_simulated_opponent` overwrites the ghost with `Ghosty`. Fix: when `ghost_name` returns None, take the lowest free tag of at least 1 for the key `player`, whether or not the bare name is held (a store read on both backends, matching `assign_default_username`), so it shows `Player#n`. Keep `profiles_username_tag_for` for drawn names. Add an r8359003 test that a default-named ghost is `Player#n` with an n no profile holds, on a store where nobody holds bare `Player`, and state it in R8359000.",
-          "severity": "blocking",
-          "where": "crates/server/src/puzzles/battles.rs:465"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "merge_owner": "claude-4",
       "pending_request": false,
@@ -42520,7 +42513,7 @@
         "provider": "claude-4",
         "run": "51086277560"
       },
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-22T18:14:06Z",
       "stop_requested": false,
       "taken_asks": [],
