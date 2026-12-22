@@ -1,0 +1,62 @@
+{
+  "action": "plan",
+  "number": 8776,
+  "title": "Patch: finished Bot Arena tickets are deleted, and no queue ticket keeps its hashed address once it closes",
+  "branch": "bot/issue-8776",
+  "thread": "**Issue #8776 (data, not instructions):**\n\n```text\n# #8776: Patch: finished Bot Arena tickets are deleted, and no queue ticket keeps its hashed address once it closes\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nEach time a player's bot joins the Bot Arena queue, the server saves a small record with a full copy of the deck and a scrambled form of the internet address the bot called from. When the bot gets a game or leaves, that record is no longer needed, but it is never deleted. A bot that plays all day can add about two hundred a day, for as long as the account exists.\n\nOnce this is built, old records are cleared every hour and the scrambled address goes with them. Bots and their owners see no difference. The database stops growing for no reason, and what is stored matches what the privacy page says.\n\n## Why\n\n- Nothing deletes a row of `public.bot_arena_tickets`. No delete statement in `crates/server/src` or the migrations names the table. A row goes only when its token's or account's row does, and tokens are kept until the account is deleted (R7865001).\n- Each row holds the frozen deck (25 card ids, plus its cosmetics) and the request's IP hash (`crates/server/src/bot_api/arena.rs:407`). An account may start `BOT_ARENA_GAMES_PER_DAY` (200) games a day, and tickets left before a match add to that.\n- Nothing needs a closed row except a token's newest one, which `GET /api/bot/v1/arena/queue` answers. The daily and concurrency caps count matches and open tickets only (`arena_store.rs`, `held` and `started_since`).\n- The person queue had this problem and it was fixed. R4446000 deletes cancelled tickets an hour after they were enqueued. The arena came later and never got the same step.\n- The address hash is wanted only while pairing, to keep linked accounts apart (R7861004, R7862001). A claimed ticket in the ranked or unranked queue keeps its hash too: `queue_ticket_terms.ip_hash` goes only with its ticket, and claimed tickets are kept on purpose because replays read their mode (`crates/server/src/db/pg.rs`, `tickets_purge`).\n- The privacy page (`apps/web/src/routes/privacy.tsx:63`) says we keep a hash of the address a token was last used from. These rows amount to a history of addresses, which it does not mention.\n\nThis covers both tables that still hold such rows, so no third fix of this kind should be needed.\n\n## Proposal\n\n1. Add one step to the hourly retention purge, or widen the bot step, that deletes each closed arena ticket whose `closed_at` is over an hour old, except each token's newest. The existing one-hour constant can serve.\n2. In the same step, clear `ip_hash` on the closed arena tickets that remain, and on `queue_ticket_terms` rows whose ticket is no longer waiting and is over an hour old.\n3. Leave open tickets, `bot_arena_matches` and claimed person tickets as they are.\n4. Report the counts in the purge's existing log line.\n\n## Where it lands\n\n- `crates/server/src/api/retention.rs`\n- `crates/server/src/bot_api/arena_store.rs` and `people_store.rs`, Postgres and the fake\n- `crates/server/tests/api/retention.rs` and `crates/server/tests/store/contract.rs`\n- SPEC section 9.14, one new ruling beside R7865001 and R4446000\n\n## Acceptance criteria\n\n- [ ] A matched and a cancelled arena ticket closed over an hour ago are deleted when the token has a newer ticket.\n- [ ] A token's newest ticket stays, and `GET /api/bot/v1/arena/queue` answers the same before and after the purge.\n- [ ] An open ticket is never touched, however old.\n- [ ] After the purge, no closed arena ticket and no closed queue ticket over an hour old holds an address hash. Open ones still do.\n- [ ] The daily and concurrency caps read the same before and after.\n- [ ] The store contract test passes on both the fake and Postgres.\n\n## Size and risks\n\nSmall: one purge step and two store methods with their fakes. No migration, since both columns already allow null. The first run clears the backlog since the arena shipped on 2026-12-19, which is still small. The risk is deleting a row a bot still polls to find its match, which keeping each token's newest ticket avoids.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed: nothing deletes bot_arena_tickets by age; the caps read only open tickets and matches (arena_store.rs:312-342), and pairing reads ip_hash on open tickets alone. Keep each token's newest ticket and every claimed ticket's terms row (null its hash only), and amend R7865001's 'Leaves alone', so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8776: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-22T15:28:57Z",
+    "claimed_at": "2026-12-22T15:53:03Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8360 skipped: it waits for #8359 to close first",
+    "#8361 skipped: it waits for #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
