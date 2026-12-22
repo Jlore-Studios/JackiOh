@@ -42415,10 +42415,8 @@
     "what": "build #8748 on claude-1"
   },
   "last_sweep": {
-    "at": "2026-12-22T14:30:12Z",
-    "notes": [
-      "#8748: `claude-1` can start again, so its hold is lifted"
-    ],
+    "at": "2026-12-22T14:38:16Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -43123,7 +43121,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-22T14:30:12Z",
+  "loop_tick": "2026-12-22T14:38:16Z",
   "machine_disk": {
     "issue": null,
     "reading": {
