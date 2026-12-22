@@ -214,3 +214,16 @@ describe("R8750000 the Deck wears the drop area while its Trade is listed", () =
     expect(area()).toBeNull();
   });
 });
+
+describe("R8750002 a click does not cast a card that may also be Traded", () => {
+  it("R8750002 a click on a card with one aimed play and a trade sends nothing; a click on the target casts it", () => {
+    const play: ActionBody = { type: "play", instanceId: "t1", targets: [{ pick: "hero", player: "p2" }] };
+    const onAction = vi.fn();
+    render(<Game view={tradeView()} legal={[play, TRADE_T1]} onAction={onAction} />);
+
+    fireEvent.click(el("hand-card-t1"));
+    expect(onAction).not.toHaveBeenCalled();
+    fireEvent.click(el("hero-opponent"));
+    expect(onAction.mock.calls).toEqual([[play]]);
+  });
+});

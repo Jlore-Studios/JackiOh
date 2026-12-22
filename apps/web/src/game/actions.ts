@@ -946,7 +946,35 @@ function startPlay(
       : undefined;
     return reason === undefined ? { interaction } : { interaction, notice: reason };
   }
-  return settle({ stage: "playing", instanceId, candidates, picked: {} });
+  const playing: Playing = { stage: "playing", instanceId, candidates, picked: {} };
+  const ready = readyAction(playing);
+  return ready !== undefined && asksFirst(view, legal, ready) ? { interaction: playing } : settle(playing);
+}
+
+/** Whether a click or a drop can pick this target: a hero, a zone, or a card in your hand or on the table. */
+function hasBoardPlace(view: PlayerView, selection: Selection): boolean {
+  if (selection.pick === "hero" || selection.pick === "zone") return true;
+  if (selection.pick !== "instance") return false;
+  const { instanceId } = selection;
+  const hand = Array.isArray(view.you.hand) ? view.you.hand : [];
+  const table = [view.you, view.opponent].flatMap((side) => [...side.units, ...side.backrow]);
+  return (
+    hand.some((card) => card.instanceId === instanceId) ||
+    table.some((card) => card !== null && "instanceId" in card && card.instanceId === instanceId) ||
+    hiddenTargetZone(view, instanceId) !== null
+  );
+}
+
+/**
+ * R8750002: a card that could also be Disenchanted or Traded is not cast by the click that picks it up,
+ * even with one legal target: it waits for the target, or for the drag to a pile.
+ */
+function asksFirst(view: PlayerView, legal: readonly ActionBody[], ready: ActionBody): boolean {
+  if (ready.type !== "play" || ready.targets === undefined || ready.targets.length === 0) return false;
+  const other = legal.some(
+    (body) => (body.type === "disenchant" || body.type === "trade") && body.instanceId === ready.instanceId,
+  );
+  return other && ready.targets.every((selection) => hasBoardPlace(view, selection));
 }
 
 /**

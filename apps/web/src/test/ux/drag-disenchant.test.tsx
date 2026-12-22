@@ -418,3 +418,51 @@ describe("R8750000 a targeted card is Disenchanted by dragging its arrow onto yo
     expect(onAction.mock.calls).toEqual([[DISENCHANT_T1]]);
   });
 });
+
+describe("R8750002 a click does not cast a card that may also be Disenchanted", () => {
+  it.each([true, false])("R8750002 a click on a card with one aimed play and a disenchant sends nothing; a click on the target casts it (drag to play: %s)", (dragToPlay) => {
+    writeSettings({ dragToPlay });
+    const onAction = vi.fn();
+    render(<Game view={aimedView()} legal={[aim("e1"), DISENCHANT_T1]} onAction={onAction} />);
+
+    fireEvent.click(el("hand-card-t1"));
+    expect(onAction).not.toHaveBeenCalled();
+    expect(el("hand-card-t1")).toHaveAttribute("data-selected", "true");
+    expect(el("card-e1")).toHaveAttribute("data-glow", "ready");
+
+    fireEvent.click(el("card-e1"));
+    expect(onAction.mock.calls).toEqual([[aim("e1")]]);
+  });
+
+  it("R8750002 the card it selected is still Disenchanted or played by a drag, and a second click puts it down", () => {
+    const onAction = vi.fn();
+    render(<Game view={aimedView()} legal={[aim("e1"), DISENCHANT_T1]} onAction={onAction} />);
+
+    fireEvent.click(el("hand-card-t1"));
+    fireEvent.click(el("hand-card-t1"));
+    expect(el("hand-card-t1")).not.toHaveAttribute("data-selected", "true");
+
+    fireEvent.click(el("hand-card-t1"));
+    lift(el("hand-card-t1"));
+    dropOn(...onMark());
+    expect(onAction.mock.calls).toEqual([[DISENCHANT_T1]]);
+
+    onAction.mockClear();
+    fireEvent.click(el("hand-card-t1"));
+    lift(el("hand-card-t1"));
+    dropOn(el("card-e1"));
+    expect(onAction.mock.calls).toEqual([[aim("e1")]]);
+  });
+
+  it("R8750002 a click still casts an aimed card with no other move, and one whose target has no place to click", () => {
+    const onAction = vi.fn();
+    const { rerender } = render(<Game view={aimedView()} legal={[aim("e1")]} onAction={onAction} />);
+    fireEvent.click(el("hand-card-t1"));
+    expect(onAction.mock.calls).toEqual([[aim("e1")]]);
+
+    onAction.mockClear();
+    rerender(<Game view={aimedView({ graveyard: true })} legal={[aim("g1"), DISENCHANT_T1]} onAction={onAction} />);
+    fireEvent.click(el("hand-card-t1"));
+    expect(onAction.mock.calls).toEqual([[aim("g1")]]);
+  });
+});
