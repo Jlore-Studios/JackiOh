@@ -14,6 +14,10 @@
 //! }
 //! pub static REGISTRY: &[(&str, fn() -> jackioh_engine::CardScripts)] = &[ (ID, script), … ];  // sorted by ID
 //! ```
+//! R8784000: the files of `src/scripts/series/` are no cards but bodies several cards share: they become
+//! `scripts::series` and join no set, and a card's count, code block and flags read its series' body as
+//! its own (`code_lines::card_code`).
+//!
 //! It fails the build, naming the path, for a card file without `ID`, an `ID` the catalog lacks, a
 //! duplicate `ID`, a misplaced or misnamed file, a file outside its `ID`'s set's folder or whose name
 //! starts with another card's number (`misfiled`), or a catalog id with no file.
@@ -68,17 +72,25 @@ use std::path::{Path, PathBuf};
 #[path = "src/code_lines.rs"]
 mod code_lines;
 use code_lines::{
-    code_lines, owes_extra_turn, reads_card_lists, rewrites_text, rolls_with_luck, without_comments,
+    CardCode, SERIES_FOLDER, card_code, code_lines, owes_extra_turn, reads_card_lists, rewrites_text,
+    rolls_with_luck, without_comments,
 };
 
 /// One card file: its set's folder under `src/scripts/` (SURFACE §4.1), module name, absolute path
-/// and `ID`. Folders are read off the disk (R3114000), an unshipped set's too (R1420): a set's
+/// `ID` and code (R8784000). Folders are read off the disk (R3114000), an unshipped set's too (R1420): a set's
 /// folder is its id segment with `_` between words, which `home_of` holds every `ID` to.
 struct CardFile {
     set: String,
     module: String,
     path: PathBuf,
     id: String,
+    code: CardCode,
+}
+
+/// R8784000: one file of `src/scripts/series/`: its path and its text.
+struct SeriesFile {
+    path: PathBuf,
+    text: String,
 }
 
 /// R767000: the oldest version the browser's module carries (the header). The worker kept no setup
@@ -109,7 +121,8 @@ fn main() {
     println!("cargo:rustc-env=JACKIOH_PAST_FROM={BROWSER_CARRIED_FROM}");
 
     let mut problems: Vec<String> = Vec::new();
-    let files = find_card_files(&scripts_dir, &mut problems);
+    let series = find_series(&scripts_dir.join(SERIES_FOLDER), &mut problems);
+    let files = find_card_files(&scripts_dir, &series, &mut problems);
     let mut folders: Vec<&str> = files.iter().map(|file| file.set.as_str()).collect();
     folders.sort_unstable();
     folders.dedup();
@@ -159,7 +172,11 @@ fn main() {
     }
 
     let out_dir = PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR"));
-    std::fs::write(out_dir.join("registry.rs"), render(&files, &by_id, &folders)).expect("write registry.rs");
+    std::fs::write(
+        out_dir.join("registry.rs"),
+        render(&files, &by_id, &folders, &series),
+    )
+    .expect("write registry.rs");
     let catalog_text =
         std::fs::read_to_string(&catalog_path).unwrap_or_else(|e| panic!("{}: {e}", catalog_path.display()));
     std::fs::write(out_dir.join("catalog.json"), compact_json(&catalog_text)).expect("write catalog.json");
@@ -221,21 +238,20 @@ fn render_card_metrics(
     let counts: Vec<(&str, usize)> = by_id
         .iter()
         .map(|(id, file)| {
-            let source = std::fs::read_to_string(&file.path)
-                .unwrap_or_else(|e| panic!("{}: {e}", file.path.display()));
-            if reads_card_lists(&source) {
+            let source = &file.code.flagged;
+            if reads_card_lists(source) {
                 readers.push(id);
             }
-            if owes_extra_turn(&source) {
+            if owes_extra_turn(source) {
                 extra_turns.push(id);
             }
-            if rewrites_text(&source) {
+            if rewrites_text(source) {
                 rewriters.push(id);
             }
-            if rolls_with_luck(&source) {
+            if rolls_with_luck(source) {
                 luck_rollers.push(id);
             }
-            (*id, code_lines(&source))
+            (*id, code_lines(&file.code.body))
         })
         .collect();
     let mut out = String::new();
@@ -316,9 +332,7 @@ fn render_code_blocks(
             continue;
         }
         let name = entry.get("name").and_then(|name| name.as_str()).unwrap_or("");
-        let source =
-            std::fs::read_to_string(&file.path).unwrap_or_else(|e| panic!("{}: {e}", file.path.display()));
-        let block = code_block(&source, id, name, max_lines);
+        let block = code_block(&file.code.body, id, name, max_lines);
         let _ = writeln!(out, "    ({id:?}, {block:?}),");
     }
     out.push_str("];\n");
@@ -657,14 +671,23 @@ fn read_catalog_version(path: &Path) -> String {
 }
 
 /// Every `src/scripts/<set>/<file>.rs`, sorted by path; anything else under `src/scripts/` that is
-/// a `.rs` file is a problem.
-fn find_card_files(scripts_dir: &Path, problems: &mut Vec<String>) -> Vec<CardFile> {
+/// a `.rs` file is a problem, `series`' own files aside (R8784000).
+fn find_card_files(
+    scripts_dir: &Path,
+    series: &BTreeMap<String, SeriesFile>,
+    problems: &mut Vec<String>,
+) -> Vec<CardFile> {
+    let bodies: BTreeMap<String, String> = series
+        .iter()
+        .map(|(module, file)| (module.clone(), file.text.clone()))
+        .collect();
     let mut files = Vec::new();
     if !scripts_dir.exists() {
         return files;
     }
     let mut stray = Vec::new();
     walk(scripts_dir, &mut stray);
+    stray.retain(|path| !path.starts_with(scripts_dir.join(SERIES_FOLDER)));
     stray.sort();
     for path in stray {
         let relative = path.strip_prefix(scripts_dir).expect("under src/scripts");
@@ -696,12 +719,16 @@ fn find_card_files(scripts_dir: &Path, problems: &mut Vec<String>) -> Vec<CardFi
         }
         let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
         match read_id(&text) {
-            Some(id) => files.push(CardFile {
-                set,
-                module,
-                path,
-                id,
-            }),
+            Some(id) => match card_code(&text, &bodies) {
+                Ok(code) => files.push(CardFile {
+                    set,
+                    module,
+                    path,
+                    id,
+                    code,
+                }),
+                Err(problem) => problems.push(format!("{}: {problem}", path.display())),
+            },
             None => problems.push(format!(
                 "{}: no `pub const ID: &str = \"…\";` line (SURFACE §7.1)",
                 path.display()
@@ -709,6 +736,36 @@ fn find_card_files(scripts_dir: &Path, problems: &mut Vec<String>) -> Vec<CardFi
         }
     }
     files
+}
+
+/// R8784000: every `src/scripts/series/<name>.rs` by its module name. One that claims an `ID`, names
+/// another series or sits in a folder below is a problem.
+fn find_series(dir: &Path, problems: &mut Vec<String>) -> BTreeMap<String, SeriesFile> {
+    let mut series = BTreeMap::new();
+    let mut paths = Vec::new();
+    if dir.exists() {
+        walk(dir, &mut paths);
+    }
+    for path in paths {
+        let module = path
+            .file_stem()
+            .map(|s| s.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+        if path.parent() != Some(dir)
+            || !is_identifier(&module)
+            || read_id(&text).is_some()
+            || code_lines::series_of(&text) != Ok(None)
+        {
+            problems.push(format!(
+                "{}: a series file is src/scripts/{SERIES_FOLDER}/<name>.rs, with no `ID` and no other series in it (R8784000)",
+                path.display()
+            ));
+            continue;
+        }
+        series.insert(module, SeriesFile { path, text });
+    }
+    series
 }
 
 fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
@@ -788,7 +845,12 @@ fn misfiled(file: &CardFile, catalog_ids: &[String], folders: &[&str]) -> Option
     })
 }
 
-fn render(files: &[CardFile], by_id: &BTreeMap<&str, &CardFile>, folders: &[&str]) -> String {
+fn render(
+    files: &[CardFile],
+    by_id: &BTreeMap<&str, &CardFile>,
+    folders: &[&str],
+    series: &BTreeMap<String, SeriesFile>,
+) -> String {
     let mut out = String::new();
     out.push_str("// Generated by crates/cards/build.rs (SURFACE §7.4). Do not edit.\n\n");
     out.push_str("pub mod scripts {\n");
@@ -804,6 +866,15 @@ fn render(files: &[CardFile], by_id: &BTreeMap<&str, &CardFile>, folders: &[&str
         }
         out.push_str("    }\n");
     }
+    let _ = writeln!(out, "    pub mod {SERIES_FOLDER} {{");
+    for (module, file) in series {
+        let _ = writeln!(
+            out,
+            "        #[path = {:?}]\n        pub mod {module};",
+            file.path.to_string_lossy()
+        );
+    }
+    out.push_str("    }\n");
     out.push_str("}\n\n");
     out.push_str("/// A card file's `script` (SURFACE §7.1).\n");
     out.push_str("pub type ScriptFn = fn() -> jackioh_engine::CardScripts;\n\n");
