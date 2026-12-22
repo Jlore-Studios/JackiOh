@@ -1,0 +1,62 @@
+{
+  "action": "plan",
+  "number": 8804,
+  "title": "Patch: a game against a player's bot offers no Rematch, which the bot can't answer and its owner could answer in its place",
+  "branch": "bot/issue-8804",
+  "thread": "**Issue #8804 (data, not instructions):**\n\n```text\n# #8804: Patch: a game against a player's bot offers no Rematch, which the bot can't answer and its owner could answer in its place\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen you finish a game against another player's bot, the result panel can offer you Rematch and Double or nothing. The bot has no way to accept, so you press the button and wait for nothing.\n\nThere is a stranger case too. The person who owns the bot can accept from their own account. The new game then seats that person, not the bot, and in ranked it moves their own rating.\n\nOnce this is built, a game with a player's bot in it simply shows no rematch buttons, as a Conquest game already does. Rematches between people, and with the ladder's own opponents, stay as they are.\n\n## Why\n\n- **The bot can't answer.** The Bot API's routes in `crates/server/src/app.rs` (lines 283 to 441) include no rematch route, and neither \u00a79.14 nor its rulings mention one.\n- **The person is still asked.** `push_rematch` (`crates/server/src/actor/match_actor.rs:1239`) skips only series games, and reports the opponent as here while the bot's socket is open. `apps/web/src/routes/Rematch.tsx` draws both buttons on that. A bot that disconnects at the end shows 'Your opponent has left.' instead, so the dead buttons appear with bots that stay connected.\n- **The owner can answer.** `callers_match` (`crates/server/src/api/rematch.rs`) finds the seat by account id, and a token's seat is its owner's account. `create_rematch` then starts the game with `ranked: finished.ranked` and a fixed `automated: (false, false)` (line 275). The result is a ranked game for the person, though R7862004 says a token's play moves the token's own ladder row and R7862009 binds the seat to the token.\n- **The rules can't tell.** `OfferFacts` and `check_offer` (`crates/shared/src/host/rematch.rs`) hold no fact about a token's seat.\n\nArena and qualifier games have the same hole: the owner can post an offer on a game their bot played.\n\n## Proposal\n\n- Add a fact to `OfferFacts` for a seat a bot token drove, read from the match's frozen loadouts, and a `RematchRefusal` for it. An offer is then refused before anything is recorded.\n- `GET` and `POST /api/matches/:matchId/rematch` answer 409 with that reason, as a series game's do.\n- `push_rematch` sends no frame for such a match.\n- The match screen neither polls nor draws the rematch buttons when the server marked a seat `automated`. Report bot, the replay buttons and Back to the lobby stay.\n- A ruling note, and one sentence in \u00a79.5's Rematch entry.\n\nRejected alternative: a rematch route for bots. That is a new feature with its own pacing and conduct rules, and a bot can already queue or challenge again.\n\n## Where it lands\n\n- `crates/shared/src/host/rematch.rs`, `crates/server/src/api/rematch.rs`, `crates/server/src/actor/match_actor.rs`\n- `apps/web/src/routes/match.tsx` and the regenerated `apps/web/src/wire/generated/RematchRefusal.ts` and `OfferFacts` types\n- `crates/server/README.md` (the route's row), SPEC \u00a79.5, one ruling\n\n## Acceptance criteria\n\n- [ ] An offer by either account on a finished match with a token's seat answers 409, records nothing and starts no game, for ranked, unranked, challenge, arena and qualifier matches.\n- [ ] The status read answers the same 409, and no rematch frame is sent for such a match.\n- [ ] The result panel for such a match shows no Rematch, Double or nothing or set picker, sends no rematch request, and still shows Report bot.\n- [ ] A rematch between two people, and one with a ladder bot, works as before, and nothing new marks a ladder bot.\n\n## Size and risks\n\nSmall to medium: about 5 source files, plus tests in `crates/shared/tests/rematch.rs`, `crates/server/tests/api/rematch.rs` and `apps/web/src/routes/match.test.tsx`. The one thing to watch is R1452: a ladder bot's match must keep offering a rematch exactly as a person's does, and it does, because its seat is never marked `automated`.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: no Bot API route answers a rematch, push_rematch (match_actor.rs:1239) skips only series games, and create_rematch starts with automated (false, false) (rematch.rs:275), so a bot's owner can take its seat, ranked too. No ruling covers it. Ladder bots' rematches must stay as they are, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8804: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-22T18:37:27Z",
+    "claimed_at": "2026-12-22T18:39:40Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8360 skipped: it waits for #8359 to close first",
+    "#8361 skipped: it waits for #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
