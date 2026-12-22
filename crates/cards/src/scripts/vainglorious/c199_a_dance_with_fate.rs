@@ -1,5 +1,6 @@
 //! SPEC §8.16 VG #199 A Dance with Fate (R7781009, R7781011, R5865000, R1854000, R384).
 //! Its misses and streak are counted on it from its controller's `critRolled`; a one-stage `byEffect` quest.
+//! R8686001 (R2476000): its next miss's damage and its streak show after "take {damage} damage" and "in a row".
 
 use jackioh_engine::effects::{RememberArgs, complete_this_quest, remember};
 use jackioh_engine::prelude::*;
@@ -105,8 +106,24 @@ fn tribute_this() -> ActivationDecl {
     }
 }
 
+/// R8686001: what its next miss deals.
+fn preview() -> PreviewHook {
+    condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
+        if ctx.zone != ConditionZone::Field {
+            return vec![];
+        }
+        let counted = |key: &str| ctx.self_.memory.get(key).and_then(Value::as_i64).unwrap_or(0) as i32;
+        let damage = param(&ctx, "damage");
+        vec![
+            count_preview(&format!("take {damage} damage"), damage + counted(MISSES_KEY) * param_or(&ctx, "ramp", RAMP)),
+            count_preview("in a row", counted(STREAK_KEY)),
+        ]
+    })
+}
+
 fn face(radiant: bool) -> Script {
     Script {
+        preview: Some(preview()),
         aura: Some(aura(radiant)),
         stages: stages(),
         triggers: vec![
@@ -262,5 +279,34 @@ mod tests {
         let mut s = dancing(false);
         s.activate(ID, json!({}));
         assert!(def_ids(&s.pile(P1, "graveyard")).contains(&ID.to_string()));
+    }
+
+    mod r8686001_shows_what_it_remembers {
+        use super::*;
+        fn board(def: Value) -> Scenario {
+            scenario(json!({
+                "seed": "remembered",
+                "p1": { "backrow": [def], "hand": [FILLER, FILLER], "library": crate::filler(4), "mana": 10 },
+                "p2": idle(),
+            }))
+        }
+
+        fn values(s: &Scenario, viewer: PlayerId, id: &str) -> Vec<i32> {
+            crate::preview_seen(s, viewer, id).iter().map(|(_, value, _)| *value).collect()
+        }
+
+        #[test]
+        fn r8686001_it_shows_its_next_misss_damage_and_its_streak() {
+            let mut s = board(json!({ "def": super::super::ID, "faceUp": true }));
+            let id = s.card(super::super::ID).id.clone();
+            let seen = crate::preview_seen(&s, P1, &id);
+            let labels: Vec<&str> = seen.iter().map(|(label, _, _)| label.as_str()).collect();
+            assert!(labels[0].starts_with("take ") && labels[0].ends_with(" damage") && labels[1] == "in a row", "{seen:?}");
+            let first = seen[0].1;
+            assert_eq!(seen[1].1, 0);
+            crate::remembering(&mut s, &id, super::super::MISSES_KEY, json!(2));
+            crate::remembering(&mut s, &id, super::super::STREAK_KEY, json!(1));
+            assert_eq!(values(&s, P2, &id), vec![first + 2 * super::super::RAMP, 1]);
+        }
     }
 }

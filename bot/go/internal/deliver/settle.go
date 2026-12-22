@@ -30,7 +30,6 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/queue"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/settle"
-	"github.com/Jlore-Studios/JackiOh/bot/go/internal/stepup"
 )
 
 func (x *Deliverer) settled() *pyjson.Object { return x.Result.Obj("settle") }
@@ -88,9 +87,6 @@ func (x *Deliverer) ahead(number int, head string) []int {
 		names := queue.LabelNames(pull)
 		if names[config.LabelBlocked] || queue.IsHuman(names) {
 			continue // it waits for a person to unblock it, not for a lane
-		}
-		if queue.PersonMerges(names) && (queue.GaveUp(record, p.Head) || stepup.Green(x.Ctx, p.Head)) {
-			continue // green, and waiting for a person to merge it: it gives up its precedence
 		}
 		out = append(out, p.Number)
 	}

@@ -18,7 +18,7 @@ use tokio::sync::OnceCell;
 
 use jackioh_engine::duos::{DuosReplayInput, DuosState};
 use jackioh_engine::wire::{DuosAction, DuosSeat};
-use jackioh_shared::host::again::in_again_window;
+use jackioh_shared::host::again::{again_window_lapsed, in_again_window};
 
 use crate::actor::contracts::one_tx;
 use crate::actor::engine as actor_engine;
@@ -364,7 +364,7 @@ impl DuosRegistry {
                 .filter_map(|(match_id, actor)| {
                     let over = actor
                         .finished_at()
-                        .is_some_and(|finished_at| !in_again_window(finished_at, now));
+                        .is_some_and(|finished_at| again_window_lapsed(finished_at, now));
                     let alone = !actor.has_open_socket() && actor.watcher_count() == 0;
                     (over || alone).then(|| (match_id.clone(), over))
                 })

@@ -7,6 +7,7 @@ import { CARDS, cardId as catalogId, nameOf } from "../../support/cards.ts";
 import { handOf, peek, type PlayCardOptions } from "../../support/commands.ts";
 import { seedFor } from "../../support/config.ts";
 import { ensureSeat } from "../../support/hotseat.ts";
+import { pastTheEdge } from "../../support/layout.ts";
 import { cardId, ts, zoneId } from "../../support/testids.ts";
 import type { GameStateLike, Lane, PlayerId, Side, ZoneRef } from "../../support/types.ts";
 import { testid as gameTestid } from "../../../apps/web/src/game/contract.ts";
@@ -173,10 +174,16 @@ function expectFitsViewport(
   // `should` retries until asynchronous resize layout settles.
   cy.document({ log: false }).should((doc) => {
     const where = `${viewport.label} ${String(viewport.width)}x${String(viewport.height)}`;
-    expect(doc.documentElement.scrollWidth, `the document fits ${where}`).to.be.at.most(
+    // #8662: a miss names what draws past the edge, so a run on CI says which element leaked.
+    const past = (scrollWidth: number): string =>
+      scrollWidth > viewport.width ? ` (past it: ${pastTheEdge(doc, viewport.width)})` : "";
+    expect(
+      doc.documentElement.scrollWidth,
+      `the document fits ${where}${past(doc.documentElement.scrollWidth)}`,
+    ).to.be.at.most(viewport.width);
+    expect(doc.body.scrollWidth, `the body fits ${where}${past(doc.body.scrollWidth)}`).to.be.at.most(
       viewport.width,
     );
-    expect(doc.body.scrollWidth, `the body fits ${where}`).to.be.at.most(viewport.width);
 
     const board = doc.querySelector(ts(gameTestid.board));
     expect(board, "the board is rendered").to.not.eq(null);

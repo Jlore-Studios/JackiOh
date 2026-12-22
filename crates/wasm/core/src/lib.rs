@@ -1014,7 +1014,7 @@ mod duos_bodies {
 
 // The stand-ins are named apart from the real bodies (`duos_stubs`, `duos_bodies`), so a mutant of one is
 // told from a mutant of the other, which the default build (cargo-mutants' included) compiles out.
-#[cfg(not(feature = "duos"))]
+#[cfg(any(test, not(feature = "duos")))]
 mod duos_stubs {
     fn absent(what: &str) -> String {
         format!(
@@ -2383,7 +2383,7 @@ mod preview_stub_tests {
 
 /// #936: without the `duos` feature each Duos body answers its reason.
 #[cfg(test)]
-#[cfg(not(feature = "duos"))]
+#[cfg(any(test, not(feature = "duos")))]
 mod duos_stub_tests {
     use super::*;
 
@@ -2395,11 +2395,14 @@ mod duos_stub_tests {
 
     #[test]
     fn duos_bodies_answer_the_reason_without_the_duos_feature() {
-        assert_eq!(duos_create("{}"), absent("duosCreate"));
-        assert_eq!(duos_begin("{}"), absent("duosBegin"));
-        assert_eq!(duos_reduce("{}", "{}"), absent("duosReduce"));
-        assert_eq!(duos_legal_actions("{}", "a1"), absent("duosLegalActions"));
-        assert_eq!(duos_view_for("{}", "a1"), absent("duosViewFor"));
+        assert_eq!(duos_stubs::duos_create("{}"), absent("duosCreate"));
+        assert_eq!(duos_stubs::duos_begin("{}"), absent("duosBegin"));
+        assert_eq!(duos_stubs::duos_reduce("{}", "{}"), absent("duosReduce"));
+        assert_eq!(
+            duos_stubs::duos_legal_actions("{}", "a1"),
+            absent("duosLegalActions")
+        );
+        assert_eq!(duos_stubs::duos_view_for("{}", "a1"), absent("duosViewFor"));
     }
 }
 

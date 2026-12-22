@@ -2,7 +2,8 @@
 //! prints the card's words with no `{key}`s (an unstamped one, made some other way, keeps them), so a card
 //! that words its stamp has a row here: its templates per face and language, which `stamped_def` puts in the
 //! definition as its text and its numbers as `params`, so the face's own `{key}` filling and Radiant marks
-//! (R277) work as for any card. Nothing here is a rule (CLAUDE.md rule 7): the numbers are the engine's.
+//! (R277) work as for any card, a Spell's damage among them raised by Spell Damage as any Spell's is
+//! (R8393000). Nothing here is a rule (CLAUDE.md rule 7): the numbers are the engine's.
 
 use indexmap::IndexMap;
 use jackioh_engine::wire::{CardDef, Param, ParamBetter};
@@ -25,6 +26,8 @@ struct Row {
     /// The names its Radiant face prints multiplied, and by how much.
     radiant_scaled: &'static [&'static str],
     radiant_times: i32,
+    /// The names its script raises by Spell Damage as it deals them (R8393000): the face adds the raise.
+    spell_damage: &'static [&'static str],
     english: Template,
     chinese: Template,
 }
@@ -35,6 +38,7 @@ const SECOND_JOLT: Row = Row {
     keys: &["cost", "damage", "heal"],
     radiant_scaled: &["damage", "heal"],
     radiant_times: SECOND_JOLT_RADIANT_TIMES,
+    spell_damage: &["damage"],
     english: Template {
         costs: "Costs ({cost}).",
         costs_unstamped: "Costs its Unit's cost.",
@@ -73,6 +77,13 @@ pub(crate) fn stamped_def(def: CardDef, stamp: Option<&IndexMap<String, i32>>, c
     let template = if chinese { &row.chinese } else { &row.english };
     let costed = stamp.contains_key("cost");
     let mut out = def;
+    out.spell_damage = Some(
+        row.spell_damage
+            .iter()
+            .filter(|key| stamp.get(**key).is_some_and(|number| *number > 0))
+            .map(|key| (*key).to_string())
+            .collect(),
+    );
     out.base.text = text_of(template, costed);
     out.radiant.text = out.base.text.clone();
     out.params = Some(
