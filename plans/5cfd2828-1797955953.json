@@ -1,0 +1,62 @@
+{
+  "action": "plan",
+  "number": 8779,
+  "title": "Patch: a red daily run on a commit staging took from the merge queue opens its issue, instead of reading as older than the last fix",
+  "branch": "bot/issue-8779",
+  "thread": "**Issue #8779 (data, not instructions):**\n\n```text\n# #8779: Patch: a red daily run on a commit staging took from the merge queue opens its issue, instead of reading as older than the last fix\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nEvery day a long test run checks the staging version of the game. When it fails, it should open an issue so that the failure gets fixed, and staging should hold still until then. There is one exception: if the tested commit is older than the last fix, the failure is already answered, so no issue is opened and staging moves on.\n\nThe check for \"older than the last fix\" gets this wrong for some newer commits. When that happens a real new failure is waved through: no issue is opened, a note goes on an old closed issue, and staging moves on. Once this is built, only commits that really are older than the fix are waved through.\n\n## Why\n\n- `scripts/staging-fix.sh:17-20` (`pushed_since`) asks GitHub for a **successful** push CI run on the commit, created since the fix closed, and reads \"none\" as \"pushed before the fix\". Its header explains why: \"Staging takes only commits of main whose push CI passed\".\n- That stopped being true with #7272. `green()` in `scripts/promote-staging.sh:146-160` now also takes a commit whose merge-queue build passed, without waiting for its push run. #7272 did not touch `staging-fix.sh`, whose last change is #6158.\n- Such a commit often has no successful push run. `.github/workflows/ci.yml`'s `concurrency` comment says a push run waits for the one before it and GitHub drops all but the newest waiting. A dropped, waiting, running or failed push run all give an empty answer here.\n- What follows from the empty answer: `super.yml:1189` comments on the closed issue and exits without opening one, and `promote-staging.sh:252` and `:265` move staging on instead of freezing it.\n- I found this by reading the scripts. I could not query GitHub from this run, so how often it has happened is not measured.\n\n## Proposal\n\nThe function needs only the time the commit was pushed, and a push run is created at that moment whatever becomes of it. So drop `--status success` from `pushed_since`'s query and correct its header: any push run on the commit created at or after the time counts, whether it passed, failed, was cancelled or is still waiting. `green()` keeps its own `--status success`, since it decides what staging may take.\n\nThe test's stand-in for `gh` refuses any `ci.yml` listing without `--status success` (`apps/web/src/net/promote-staging.test.ts:53`). Teach it the statusless listing, over a list of every push, passed or not.\n\n## Where it lands\n\n- `scripts/staging-fix.sh`\n- `apps/web/src/net/promote-staging.test.ts`\n- The matching sentence in `docs/deploy-cloudflare.md`, if it repeats the rule\n\nNothing under `.github/`: `super.yml` sources the script and calls the same function with the same arguments.\n\n## Acceptance criteria\n\n- [ ] New case: staging holds a commit pushed after the last fix closed, taken on its queue build, whose push run was cancelled. A red run on it freezes staging. The case fails on today's script.\n- [ ] The same holds while that push run is still waiting.\n- [ ] The existing #4284 and #6011 cases still pass: a commit pushed before the fix closed still moves staging on and opens nothing.\n- [ ] `green()` still refuses a commit with neither run green.\n- [ ] The test at line 548, which holds that both callers use this one function, still passes.\n\n## Size and risks\n\nVery small: one flag, one comment, and the test's stand-in. The queue may land up to five commits in one push (`infra/github.json`, `max_entries_to_merge`), and only the last of them gets a push run. `green()` takes the commit furthest along, which is normally that last one. For a commit in the middle the answer stays what it is today.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: staging-fix.sh:18 needs a successful push run, but since #7272 green() (promote-staging.sh:146) takes queue-built commits that may have none, so a new red run reads as stale. Update both fake gh listings: promote-staging.test.ts:53 and promote-production.test.ts:1642, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8779: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-22T15:35:03Z",
+    "claimed_at": "2026-12-22T16:13:05Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8360 skipped: it waits for #8359 to close first",
+    "#8361 skipped: it waits for #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
