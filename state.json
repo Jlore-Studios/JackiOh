@@ -32260,10 +32260,8 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-22T12:53:48Z",
       "stop_requested": false,
-      "strike_log": [
-        "`claude-6` (claude, opus) rejected it: `crates/server/src/puzzles/battles.rs:465`: About 30% of simulated opponents are shown as a bare `Player`, a name no default account ever has, so the name marks "
-      ],
-      "strikes": 1,
+      "strike_log": [],
+      "strikes": 0,
       "taken_asks": [],
       "verdict_rounds": 2
     },
