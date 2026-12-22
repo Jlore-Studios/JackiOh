@@ -43074,6 +43074,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "8779": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -69505,13 +69508,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T23:07:53Z",
-        "number": 4641,
-        "title": "Patch: a static check that every game-playing e2e spec sets its seed",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T22:57:14Z",
         "number": 4640,
         "title": "Patch: every daily-only test's named per-PR stand-in must exist",
@@ -70901,6 +70897,13 @@
         "at": "2026-12-22T15:34:52Z",
         "number": 8778,
         "title": "Patch: bot-play keeps the move list the server sends before its ack, so the reference bot plays whole turns",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-22T15:35:00Z",
+        "number": 8779,
+        "title": "Patch: a red daily run on a commit staging took from the merge queue opens its issue, instead of reading as older than the last fix",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
