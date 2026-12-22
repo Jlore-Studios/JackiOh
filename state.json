@@ -43121,6 +43121,13 @@
     "8774": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-22T17:50:37Z",
+        "difficulty": "medium",
+        "provider": "claude-8",
+        "tier": "strong",
+        "why": "no hard line holds: the change stays inside crates/server (two source files, one test file) plus docs and one ruling, with no engine, AI, migration or cross-crate contract change"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
