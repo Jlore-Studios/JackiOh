@@ -66836,41 +66836,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-7",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-7"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-14T03:14:07Z",
-        "every": 5,
-        "findings": 0,
-        "head": "7baabf44ebe3180fdeb7617eb51c153f80a92b99",
-        "issue": 7124,
-        "merged_at": "2026-12-14T03:08:56Z",
-        "n": 885,
-        "pr": 7153,
-        "queued_at": "2026-12-14T03:08:56Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49203555800",
-        "sha": "98eed32e6d26bc7c16088dec163fe6ef56004189",
-        "started_at": "2026-12-14T03:11:11Z",
-        "status": "done",
-        "title": "Patch: the client's last Latin-digit readouts read in the reader's digits",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-4",
           "tier": "strong"
         },
@@ -70347,7 +70312,9 @@
           "provider": "claude-7"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-22T17:00:54Z",
         "every": 5,
+        "findings": 0,
         "head": "2e735a6754eda27c09f42067e1abe2e1284a5533",
         "issue": 8767,
         "merged_at": "2026-12-22T16:31:54Z",
@@ -70360,12 +70327,13 @@
           "provider": "claude-4",
           "tier": "strong"
         },
-        "run_id": "pending:58e0ce99-1797958636",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51116393351",
         "sha": "1a975c5950724461edba48c4cfa94dca82e5b1c4",
         "started_at": "2026-12-22T16:57:55Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: a screen's \"didn't load\" line goes once its read succeeds, on the bots page, Account, the leaderboard and quests",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1385
