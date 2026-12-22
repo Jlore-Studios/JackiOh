@@ -44918,10 +44918,6 @@
       "refused_until": "2026-12-21T08:30:00Z",
       "spent": [
         {
-          "at": "2026-12-15T03:51:19Z",
-          "minutes": 13.2
-        },
-        {
           "at": "2026-12-15T04:44:07Z",
           "minutes": 6.7
         },
@@ -45716,16 +45712,13 @@
         {
           "at": "2026-12-21T21:52:00Z",
           "minutes": 19.3
+        },
+        {
+          "at": "2026-12-22T00:43:03Z",
+          "minutes": 6.1
         }
       ],
       "tokens_spent": [
-        {
-          "at": "2026-12-15T03:51:19Z",
-          "cache": 1585363,
-          "cost": 1.2299,
-          "input": 56,
-          "output": 17402
-        },
         {
           "at": "2026-12-15T04:44:07Z",
           "cache": 215333,
@@ -47118,14 +47111,21 @@
           "cost": 1.1724,
           "input": 24,
           "output": 10465
+        },
+        {
+          "at": "2026-12-22T00:43:03Z",
+          "cache": 1554229,
+          "cost": 2.0654,
+          "input": 28,
+          "output": 21988
         }
       ],
       "usage": {
         "five_hour": {
-          "resets_at": "2026-12-21T23:30:00Z",
-          "utilization": 0.34
+          "resets_at": "2026-12-22T04:30:00Z",
+          "utilization": 0.12
         },
-        "observed_at": "2026-12-21T21:52:00Z",
+        "observed_at": "2026-12-22T00:43:03Z",
         "status": "allowed"
       }
     },
@@ -70521,6 +70521,15 @@
   "usage_issue": {
     "issue": 2890,
     "pinned": true
+  },
+  "usage_spool": {
+    "readings": [
+      "2026-12-22T00:34:59Z,claude-1,ping,before,50936164185,8,2026-12-22T04:30:00Z,,,allowed,40,,",
+      "2026-12-22T00:35:57Z,claude-1,stream,call,50936164185,9,2026-12-22T04:30:00Z,,,allowed,40,,",
+      "2026-12-22T00:36:27Z,claude-1,stream,call,50936164185,10,2026-12-22T04:30:00Z,,,allowed,40,,",
+      "2026-12-22T00:40:42Z,claude-1,stream,call,50936164185,11,2026-12-22T04:30:00Z,,,allowed,40,,",
+      "2026-12-22T00:41:20Z,claude-1,stream,call,50936164185,12,2026-12-22T04:30:00Z,,,allowed,40,,"
+    ]
   },
   "version": 1
 }
