@@ -1,0 +1,79 @@
+{
+  "action": "build",
+  "number": 8716,
+  "title": "Patch: rewrite card text to be clear, short and consistent, read card by card",
+  "branch": "bot/issue-8716",
+  "thread": "**Issue #8716 (data, not instructions):**\n\n```text\n# #8716: Patch: rewrite card text to be clear, short and consistent, read card by card\nOpened by @MaxGoetzmann.\n\n### What it does\n\nRewrite the rules text players read on cards so each face says what the card does, once, in the same words as every other card that does it. It covers both faces of all 1,792 catalog entries, tokens included. It changes words only: no card plays differently.\n\nThree problems to fix:\n\n1. **Too long**: padding, engine detail, or a keyword's rule spelled out.\n2. **Says too little**: a player can't tell from the face what happens.\n3. **Inconsistent**: cards that do the same thing say it differently, or cards that do different things read the same.\n\n**Why another pass.** #3941 (PR #3946) was the last one, and the owner's verdict is that it wasn't great. It reworded 72 of 978 entries. Its sweep (R3941000, `crates/cards/tests/cross/card_text.rs`) catches fixed spellings, not unclear sentences, and long faces mostly got a separate in-game short form while the full text stayed long. Four sets have joined the catalog since, 800 entries: Infinite Assault, Felinors vs Humans, Stinkyscape++ and Vainglorious. So this pass is a **reading** job. Read every face as a player who has never seen the card. A scan can find candidates, but it can't clear a card.\n\n### How to judge a face\n\n- **Clear:** someone who knows the keywords can say what happens, to what, when and how much. If the script does something the player must know in order to play the card, the face says it. Edge cases stay in the long description (R5693000, `crates/shared/data/long-texts.json`).\n- **Short:** cut any word whose loss changes nothing. Leave a keyword's rule to its tooltip (\u00a75.4).\n- **Consistent:** same effect, same words. Different effect, visibly different words.\n- When short and clear conflict, clear wins.\n- **Check the script and the \u00a78 row before rewording.** Never infer the rule from the old text, and don't merge two wordings until their scripts match.\n- **Jokes** may stay if the face also states the rule. A joke standing in for the rule goes, or moves to the flavour line.\n\n### Starting list: cards that probably need work\n\nI read every base face to build this list, and only pattern-counted the Radiant ones. It is a floor, not the scope. \"Checked\" means I compared the text with its \u00a78 row; the rest are judgement calls to confirm.\n\n**Says too little**\n\n| Card | Problem |\n|---|---|\n| S+ #149/#150 and others vs S+ #151 | Checked. \"Damage also Burns 2\" adds a fixed 2. \"Damage dealt also Burns\" adds Burn equal to the damage dealt. Two rules, nearly the same words. The same goes for Toxic: S+ #152 vs S+ #153, #91 Fed Fauci, FvH #83 |\n| S+ #27 Gargantuar | Checked. \"After this attacks, Freeze it\" freezes Gargantuar, but reads as freezing the target |\n| VG #4.3 Mid Mobile Loser | Checked. \"Heads, spend ICE on the game; tails, spend Glory. Gain it\" means: add an ICE or a Glory card to your hand |\n| S #147.2 Wardrum Blob | Checked. \"Do something helpful\" casts the AI's best card for free |\n| S+ #98 Doomed Ship | Checked. One random pair of the three, one card to each end of your hand. The sentence doesn't parse that way |\n| S+ #17, #18 Smoothies | Checked. \"There is X and Y inside the smoothie\": it gains the text of random Fruits |\n| S+ #78 Slashed Dream Cries in Red | Checked. \"Slash the board into two\" doesn't say a lane is exiled for good, or that you choose it |\n| S+ #86 Astrophage | Checked. \"Steal a stat point from each\" doesn't say which stat |\n| C+ #40 Appropriations | Checked. Names four options and what none of them does |\n| VG #170 Gachaholics Anonymous | Checked. \"Sometimes Lucky +1\" is a coin flip |\n| VG #190 Deal with the Devil | \"Something is off with it\" |\n| M #40 Feng Shui | \"Good feng shui is rewarded, bad punished\" |\n| VG #66 Baron, VG #63 Kestrel | \"The damage of this one's attacks is dealt a turn later\"; \"each enemy in its path\" |\n| VG #148 Gold Miner | \"Mine gold: this Death gives 20 more Credits\" |\n| VG #150 Munion Seed, VG #154 Petal | \"Start of turn, even in your hand\"; \"grow a turn sooner\" |\n| VG #113 Pound Packer | \"Eats its next Shawarma of Shawarma Law\" |\n| VG #209 to #213, the ranked Field Spells | \"Cards are affected by the Vainglorious rank system\" says nothing |\n| M #32, M #97, FvH #82, S #120 | Read these against their scripts too |\n\n**Too long**\n\n- **The same chain effect on two cards:** VG #61 Churnwalker and S+ #7 Blood Bonder. Shorten both, and use the same words where the rule is the same.\n- **Repeated sentences:**\n  - 20 Terminus Starships: \"Dormant until it launches. It comes holding \u2026, and can't be launched by hand.\"\n  - S+ #44 to #50: \"When Disenchanted, cast this on a random Unit in your deck.\"\n  - VG #155 to #159: \"which keeps this text until it is played.\"\n  - VG #80.3 to #80.5: \"One of these, fixed at random when it is made.\"\n- **Engine detail or case-by-case wording:** #65 Anguish Amulet, C #5 Tesla (\"Later Units are not hit\"), C #19 Lizard's Breath, C #22 Mid Runner, C+ #19 League of Losers, S #139 Wormhole, S #153 Stimmycheck, S #157 The Gauntlet, S #166 and #167 Scanning Probes, S+ #31 Soul Read, S+ #80 The Last Voyage, S+ #121 Toxopid, M+ #20 KY's Competition, FvH #2 M.O.T.H.E.R, VG #96 Hero's Journey, VG #120 Rivershop, VG #162 Joule, VG #199, VG #200.\n- **Lists on the face:** FvH #112 Jilliax Deluxe prints all 13 Modules, and #98 Heroic Power all 14 powers. The Heroic Units (VG #38, #44, #54, #69, #96.1, #106, #177), VG #191 Vain Crystal and S #112 Job Application print every branch. Some must stay long, so look for wording cuts first.\n\nAbout 155 entries still run past the 6-line face limit (R1017000) in their full text, 49 of them Vainglorious.\n\n**Inconsistent.** Counts are cards. The last column is my suggestion; if you choose another form, use it everywhere.\n\n| Clause | Wordings today | Suggested |\n|---|---|---|\n| Setting a cost | \"They cost (N)\" 37, \"Each costs (N)\" 16, \", which cost (N)\" 7, \", they cost (N)\" (S+ #142) | \"It costs (N).\" / \"They cost (N).\" as its own sentence (\u00a75.4 already says so) |\n| Your Units | \"friendly Unit\" 45, \"one of your Units\" 8, \"Unit of yours\" 4, \"Unit you control\" 3, \"ally/allies\" 8 | \"friendly Unit\" for one, \"your Units\" for all; \"ally\" only when it includes heroes |\n| Everyone on the other side | \"all enemies\" 19, \"each enemy\" 8; \"all enemy Units\" 23, \"every enemy Unit\" 24, \"each enemy Unit\" 6 | \"all enemies\", \"all enemy Units\"; \"each\" only for counting |\n| Draw | \"Draw 1.\", \"Draw 1 card\", \"Draw a card\" | one form |\n| Highest and lowest cost | \"highest Cost\", \"highest cost\", \"most expensive\", \"pricier\", \"dearest\", \"cheapest\" | \"highest Cost\", \"lowest Cost\" |\n| Changing a cost | \"Reduce the Cost of \u2026 by (N)\" (C #81, FvH #2, #87), \"Reduce the cost\" (#98), \"costs (N) less\" | \"costs (N) less\" |\n| Pierce on a hit | \"N Pierce damage\", \"N damage, with Pierce\", \"N damage with Pierce\", a \"Pierce\" line. VG #81.5: \"Deal N damage. Lifesteal.\" | one inline form; the keyword line when the whole card has it |\n| Equipping a Weapon | \"Equip them into this\" (S #81, #82, #85), \"Each is equipped into this\" (S+ #60, #159), \"; Equip it into this\" (S+ #160) | \"Equip it/them into this.\" |\n| Summoning an attacker | \"to attack an enemy Unit, obeying Taunt\" (S+ #8 to #10), \"that attacks an enemy Unit, Taunt Units first\" (S #140), \"to attack it\" (S++ #1 to #3, #6) | one form, if the scripts agree |\n| Temporary, Brittle on a made card | \"They're Temporary\", \"Each is Temporary\", \"Give each Temporary 1\", \"with Temporary\"; \"It has Brittle 1\", \"Give it Brittle 1\", \"with Brittle 2\" | \"Give it/them \u2026\" |\n| Spell Damage scaling | \"Affected by Spell Damage\" 5, \"Improved by Spell Damage\" 3 (Vainglorious) | one, or neither if it is just how Spell Damage works |\n| Self-reference | \"this's Attack\" 4 (FvH #112.6, #172, IA #176, #202), \"this one's\" 6 | \"its\" |\n| Luck, wins, damage | \"luck-based\"/\"Luck-based\"; \"winrate\"/\"win rate\"; \"damaging Spell\"/\"Spell that deals damage\"; \"crit\"/\"Crit\"; \"embiggen card\"/\"Embiggen card\" | one each |\n| Health, immunity, numbers | \"health\"/\"Health\"; \"immune to damage\"/\"Immune to damage\"/\"Immune\"; \"3rd card\"/\"third card\"; \"two\"/\"2\"; \", twice\"/\", two times\" (S #57, S #61) | one each |\n| When, whenever, after this attacks | 8, 4 and 12 cards | keep \"after\" where the timing differs; settle \"when\" vs \"whenever\" |\n\n**\"Aura:\" labels.** VG #37, #52, #81.3, #148, #162 and #215.6 label text about themselves, which R5039000 says never to do. `aura_label.rs` allowlists some with a reason (#37 is the designer's own label), but still calls #148 and #215.6 stubs, and both have scripts now. Recheck the list.\n\n**Stale spec row.** C+ #40's \u00a78.7 row still gives the numbers from before R8341008. The script and the long description agree with each other. Fix the row.\n\n### Traps: code that reads card text\n\n- **Card pools match printed words** (`crates/engine/src/catalog.rs`): \"flip a coin\" (luck-based), \"choose one\", \"-sided die\", and \"cast\" with \"Call to Chaos\" in one sentence. Rewording one of these can move a card in or out of a pool, which changes play. All four pools must hold the same cards afterwards.\n- **Letters M, O, U, S, E:** S+ #4.1 and VG #69 look for them in a card's name and text. 1,392 entries qualify today. A clearer face may change whether a card qualifies; list every one that does in the pull request.\n- **The AI matches phrases** (`SUPPORT_PHRASES`, `FREEING_PHRASES` and `REFILL_PHRASES` in `crates/ai/src/candidates.rs`). Update them with the wording so its choices don't change.\n- **Scripts that match text:** the Call to Chaos lists' clauses are `chaosRolled`'s labels (R436), and C+ #T-AI-6 cuts its formula out of its own text.\n\n### Order of work\n\n1. Settle the wording table, write it into \u00a75.4 with a ruling, and extend the R3941000 sweep to hold it (CLAUDE.md rule 15).\n2. The \"Says too little\" cards.\n3. The \"Too long\" cards.\n4. Read the rest set by set, starting with the four newest (Vainglorious, Felinors vs Humans, Stinkyscape++, Infinite Assault), then the older ones.\n\nKeep the work resumable by set. If a run stops early, it says which sets are unread. Don't report the pass done while any are.\n\nEach changed face also needs its \u00a78 row, `zh` in `crates/cards/card-text.yaml`, short form and long description to agree with it, and a pending fragment (`docs/ADDING_CARDS.md`).\n\n**Leaves out:** card names, flavour lines, numbers and balance, and what any card does. If a script looks wrong, report it in the pull request and don't fix it here.\n\n### Acceptance\n\n- [ ] A table, in the pull request or a file it links, has a row for **every** catalog entry: changed (old and new text, both faces) or kept, with the reason. Entries with the same text and script may share a row. \"No issues found\" for a whole set doesn't count.\n- [ ] Every card in the starting list has its own row and verdict.\n- [ ] \u00a75.4 names one wording for each clause in the table, a ruling records it, and its proving test fails on each retired wording.\n- [ ] No two cards with different rules share a wording, the fixed and the damage-sized Burn and Toxic riders first.\n- [ ] The pull request gives the number of entries over the face limit before and after, and the reason each one still over it needs its length. No face gets shorter by dropping a rule the player needs.\n- [ ] The luck-based, \"Choose one\", die-roll and Call to Chaos pools hold the same cards before and after. Any change to the M, O, U, S, E set is listed.\n- [ ] No card plays differently: `cargo jackioh classify --base origin/main --claims`, `golden check` and `fuzz --seeds 200` are green.\n- [ ] `spec check`, `catalog check`, `patches check` and the `r5693000` long-description test are green.\n\n### Blocked by, part of\n\nNone. Follows #3941, #820 and #814.\n\n### Difficulty (a guess)\n\nhard: a pass over every card (`docs/issues-and-patches.md`, *A task over every card*).\n\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "person",
+    "by": ""
+  },
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "review": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8716: needs a plan; `claude-1` (claude, `opus`, strong) plans it in a lane of `claude-1` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `claude-1` (claude, `opus`, strong); build on `claude-1` (claude, `opus`, strong); review on `claude-1` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-22T00:32:55Z",
+    "claimed_at": "2026-12-22T00:33:26Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#8716 needs a plan"
+  ],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8357 skipped: it waits for #8356 to close first",
+    "#8358 skipped: it waits for #8356, #8357 to close first",
+    "#8359 skipped: it waits for #8356, #8357, #8358 to close first",
+    "#8360 skipped: it waits for #8356, #8357, #8358, #8359 to close first",
+    "#8361 skipped: it waits for #8356, #8357, #8358, #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
