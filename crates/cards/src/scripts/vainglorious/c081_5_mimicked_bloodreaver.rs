@@ -1,10 +1,14 @@
 //! SPEC §8.16 VG #81.5 Mimicked Bloodreaver (R5865100, R1, R5865310, R384, R85).
+//! Also R767000.
 //! A Field Spell token of #81. Cry: `summon_from_deaths`, a Unit of its controller's that died this game per
 //! open zone, each death once, on its face (base: at random; Radiant: strongest first, +2/+2). Activate, once
 //! a turn: 3 damage (Radiant 6) to any character, its controller healed by what it dealt (R85's Lifesteal).
+//! Since #8566 its Cry also gives your hero `armor` Armor (3, Radiant 6; `with_hero_armor`, R8566003).
 
 use jackioh_engine::effects::{SummonFromDeathsArgs, summon_from_deaths};
 use jackioh_engine::prelude::*;
+
+use super::c081_the_mimicked_otherworld::with_hero_armor;
 
 pub const ID: &str = "vainglorious-081-5";
 
@@ -56,6 +60,14 @@ fn reaver(radiant: bool) -> Script {
 }
 
 pub fn script() -> CardScripts {
+    CardScripts {
+        base: with_hero_armor(reaver(false)),
+        radiant: with_hero_armor(reaver(true)),
+    }
+}
+
+/// R767000, R8566003: through #8566 its Cry gave no Armor.
+pub fn script_before_balance_vg_ii() -> CardScripts {
     CardScripts {
         base: reaver(false),
         radiant: reaver(true),
@@ -214,5 +226,13 @@ mod tests {
         fn its_activate_deals_6_with_lifesteal() {
             activate_drains(true, 6);
         }
+    }
+
+    #[test]
+    fn r8566003_its_cry_gives_your_hero_3_armor_radiant_6() {
+        use crate::scripts::vainglorious::c081_the_mimicked_otherworld::armor_from_cry;
+        assert_eq!(armor_from_cry(super::ID, false, None), 3);
+        assert_eq!(armor_from_cry(super::ID, true, None), 6);
+        assert_eq!(armor_from_cry(super::ID, false, Some(super::script_before_balance_vg_ii())), 0);
     }
 }

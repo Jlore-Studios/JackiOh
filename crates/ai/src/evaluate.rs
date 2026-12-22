@@ -1879,9 +1879,9 @@ fn upkeep_crystals(state: &GameState, player: PlayerId, side: &PlayerState, turn
         .mods
         .iter()
         .filter_map(|held| match held.kind {
-            ModifierKind::MaxManaUpkeep { amount, from_turn } if amount > 0 => {
-                Some((amount, state.active == player && from_turn != Some(state.turn)))
-            }
+            ModifierKind::MaxManaUpkeep {
+                amount, from_turn, ..
+            } if amount > 0 => Some((amount, state.active == player && from_turn != Some(state.turn))),
             _ => None,
         })
         .collect();
@@ -1891,14 +1891,18 @@ fn upkeep_crystals(state: &GameState, player: PlayerId, side: &PlayerState, turn
     let stolen = stolen_mana_crystals_of(side);
     let count = side.turns_started + side.mana_crystals.unwrap_or(0);
     let cap = MAX_MANA + side.mana_cap_bonus.unwrap_or(0);
+    // R8566015: once growth stops, each turn's start takes back the crystal it gives (through `perm_mod`).
+    let stopped = jackioh_engine::mana::mana_growth_stopped(side);
+    let now = count.min(cap) + stolen;
     (1..=turns)
         .map(|ahead| {
             let under_cap = (count + ahead * CRYSTALS_PER_TURN).min(cap) + stolen;
+            let taken_back = if stopped { under_cap - now } else { 0 };
             let paid: i32 = owing
                 .iter()
                 .map(|&(amount, pays_now)| amount * if pays_now { ahead } else { ahead - 1 })
                 .sum();
-            (under_cap + side.mana.perm_mod - paid).max(0) - under_cap.max(0)
+            (under_cap + side.mana.perm_mod - taken_back - paid).max(0) - under_cap.max(0)
         })
         .sum()
 }

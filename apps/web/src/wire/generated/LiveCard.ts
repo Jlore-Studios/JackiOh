@@ -25,7 +25,7 @@ export type LiveCard = { instanceId: string, defId: string, radiant: boolean, ch
  */
 evolved?: boolean, createdBy?: string, cost?: number, embiggenCost?: number, fixedX?: number, 
 /**
- * R5865303: `CardView.stamped`, the numbers printed on the card when it was made.
+ * R5865303, R8566010: `CardView.stamped`, the numbers printed on the card when it was made.
  */
 stamped?: { [key in string]: number }, attack?: number, health?: number, maxHealth?: number, keywords?: Array<Keyword>, power?: string, label?: string, vanilla?: boolean, preview?: Array<PreviewValue>, type?: CardType, tags?: Array<Tag>, brittle?: number, element?: CardElement, 
 /**

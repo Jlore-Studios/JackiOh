@@ -110,8 +110,8 @@ fn r2424000_a_trigor_on_the_ai_board_is_worth_more_than_a_vanilla_3_3() {
     let trigor = unit(&state, AI, TRIGOR);
     let body = unit_worth(&state, trigor, &AI_EVAL, Prices::NONE);
     assert!(
-        (body - vanilla_three_three()).abs() < 1e-9,
-        "unpriced, a Trigor is its 3/3 body: {body}"
+        body > vanilla_three_three(),
+        "unpriced, a Trigor is its 3/3 body and its Rush (issue #8566): {body}"
     );
     let (prices, _) = priced(&state);
     let price = price_of(&prices, TRIGOR);
@@ -130,8 +130,8 @@ fn r2424000_killing_an_enemy_trigor_is_worth_less_than_killing_a_vanilla_3_3() {
     let trigor = unit(&state, HUMAN, TRIGOR);
     let unpriced_kill = kill_worth(&state, trigor, &AI_EVAL, Prices::NONE);
     assert!(
-        (unpriced_kill - vanilla_three_three()).abs() < 1e-9,
-        "unpriced, killing a Trigor takes its 3/3 body: {unpriced_kill}"
+        (unpriced_kill - unit_worth(&state, trigor, &AI_EVAL, Prices::NONE)).abs() < 1e-9,
+        "unpriced, killing a Trigor takes its body: {unpriced_kill}"
     );
     let unpriced_eval = evaluate(&state, AI, NextSwing::Enemy, &AI_EVAL);
     let (prices, _) = priced(&state);
@@ -228,8 +228,8 @@ fn r2424000_the_frozen_baseline_and_a_finished_decision_read_no_price() {
 
     let before = unit_worth(&state, trigor, &AI_EVAL, Prices::NONE);
     assert!(
-        (before - vanilla_three_three()).abs() < 1e-9,
-        "unpriced, a Trigor is its 3/3 body: {before}"
+        before > vanilla_three_three(),
+        "unpriced, a Trigor is its 3/3 body and its Rush (issue #8566): {before}"
     );
     decide(&state, AI, &mut AiOptions::new(create_rng("ai-death-decide", 0))).expect("the AI acts");
     assert_eq!(

@@ -4,6 +4,8 @@
 //! modes (R81): a play names one, and a cast that names none rolls one (R7784010), its discard cast asking
 //! none (`discardCastRollsModes`, R8389003); an `optionTaken` cue names the deal as it begins (R8389003). Crowdsourced Help's Wardrum Blob
 //! holds its off step in memory (S #147.2, R7784009). `script_before_balance_vg_i` rolls on every cast.
+//! Since #8566 (R8566015, R8566016): Payday Loan stops crystal growth, and Midas's Touch lasts;
+//! `script_before_balance_vg_ii` keeps the deals before.
 
 use jackioh_engine::effects::chosen_options;
 use jackioh_engine::prelude::*;
@@ -29,6 +31,8 @@ pub const OFF_STEP: &str = "offStep";
 const OFF_ACTS: &str = "offActs";
 /// "Reduce your max mana by 1".
 const PAYDAY_UPKEEP: i32 = 1;
+/// R8566016: Midas's Touch's watch step.
+const MIDAS_STEP: &str = "midas";
 
 fn metal_flesh(ctx: &EffectContext<'_>) -> Vec<Effect> {
     vec![
@@ -39,7 +43,20 @@ fn metal_flesh(ctx: &EffectContext<'_>) -> Vec<Effect> {
     ]
 }
 
-fn midas(ctx: &EffectContext<'_>, radiant: bool) -> Vec<Effect> {
+/// R8566016: what Midas's Touch does to each card its controller summons or plays later.
+fn midas_touch(instance_id: &str, unit: bool) -> Vec<Effect> {
+    let mut effects = vec![set_radiant(json_as(json!({ "instanceId": instance_id })))];
+    if unit {
+        effects.push(grant_keyword(json_as(json!({
+            "target": { "of": "instance", "instanceId": instance_id },
+            "keyword": { "kind": "Fragile" }
+        }))));
+    }
+    effects
+}
+
+/// `lasts`: #8566's watch over every later summon and play (R8566016).
+fn midas(ctx: &EffectContext<'_>, radiant: bool, lasts: bool) -> Vec<Effect> {
     let player = ctx.controller;
     let units: Vec<String> = jackioh_engine::zones::active_units_of(&*ctx.state, player)
         .into_iter()
@@ -61,6 +78,19 @@ fn midas(ctx: &EffectContext<'_>, radiant: bool) -> Vec<Effect> {
             "keyword": { "kind": "Fragile" }
         })))
     }));
+    if lasts {
+        effects.push(watch_summons(WatchSummonsArgs {
+            step: MIDAS_STEP.to_string(),
+            label: if radiant {
+                "Whenever you summon or play a card, it becomes Radiant; a Unit gains Fragile".to_string()
+            } else {
+                "Whenever you summon or play a Unit, it becomes Radiant and gains Fragile".to_string()
+            },
+            hook: None,
+            data: None,
+            units_only: (!radiant).then_some(true),
+        }));
+    }
     effects
 }
 
@@ -118,23 +148,29 @@ fn harmful_cast(radiant: bool) -> Effect {
     })
 }
 
-fn payday_loan(ctx: &EffectContext<'_>) -> Vec<Effect> {
+/// `no_growth`: #8566's stop on its controller's crystals (R8566015).
+fn payday_loan(ctx: &EffectContext<'_>, no_growth: bool) -> Vec<Effect> {
     vec![
         set_max_mana(json_as(json!({ "amount": param(ctx, "mana") }))),
-        lose_max_mana_each_turn(json_as(json!({ "amount": PAYDAY_UPKEEP }))),
+        lose_max_mana_each_turn(LoseMaxManaArgs {
+            amount: PAYDAY_UPKEEP,
+            player: None,
+            no_growth: no_growth.then_some(true),
+        }),
     ]
 }
 
-fn deal_effects(ctx: &mut EffectContext<'_>, deal: i32, radiant: bool) -> Vec<Effect> {
+/// `balance_vg_ii`: #8566's deals (R8566015, R8566016).
+fn deal_effects(ctx: &mut EffectContext<'_>, deal: i32, radiant: bool, balance_vg_ii: bool) -> Vec<Effect> {
     match deal {
         METAL_FLESH => metal_flesh(ctx),
-        MIDAS => midas(ctx, radiant),
+        MIDAS => midas(ctx, radiant, balance_vg_ii),
         CROWDSOURCED => crowdsourced(radiant),
-        _ => payday_loan(ctx),
+        _ => payday_loan(ctx, balance_vg_ii),
     }
 }
 
-fn take_a_deal(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
+fn take_a_deal(ctx: &mut EffectContext<'_>, radiant: bool, balance_vg_ii: bool) -> Vec<Effect> {
     let chosen = chosen_options(ctx)
         .into_iter()
         .next()
@@ -144,11 +180,12 @@ fn take_a_deal(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
         None => (ctx.sink.rng.int(DEALS), true),
     };
     let mut effects = vec![option_taken_cue(DEAL_NAMES[deal as usize], random)];
-    effects.extend(deal_effects(ctx, deal, radiant));
+    effects.extend(deal_effects(ctx, deal, radiant, balance_vg_ii));
     effects
 }
 
-fn face(radiant: bool, choose: bool) -> Script {
+/// `choose`: #8389's declared modes; `balance_vg_ii`: #8566's deals.
+fn face(radiant: bool, choose: bool, balance_vg_ii: bool) -> Script {
     Script {
         static_flags: Some(StaticFlags {
             cast_on_discard: Some(true),
@@ -166,26 +203,51 @@ fn face(radiant: bool, choose: bool) -> Script {
         },
         cry: Some(hook(move |ctx| {
             if choose {
-                return take_a_deal(ctx, radiant);
+                return take_a_deal(ctx, radiant, balance_vg_ii);
             }
             let deal = ctx.sink.rng.int(DEALS);
-            deal_effects(ctx, deal, radiant)
+            deal_effects(ctx, deal, radiant, balance_vg_ii)
         })),
+        resume: IndexMap::from([(
+            MIDAS_STEP,
+            hook(|ctx| {
+                let Some(id) = ctx.data.get("instanceId").and_then(Value::as_str).map(str::to_string) else {
+                    return Vec::new();
+                };
+                let unit = find_instance(&*ctx.state, &id)
+                    .is_some_and(|card| card_type_of(&*ctx.state, card) == CardType::Unit);
+                let standing = jackioh_engine::zones::active_units_of(&*ctx.state, ctx.controller)
+                    .iter()
+                    .any(|card| card.id == id);
+                if unit && !standing {
+                    return Vec::new();
+                }
+                midas_touch(&id, unit)
+            }),
+        )]),
         ..Script::default()
     }
 }
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(false, true),
-        radiant: face(true, true),
+        base: face(false, true, true),
+        radiant: face(true, true, true),
     }
 }
 
 pub fn script_before_balance_vg_i() -> CardScripts {
     CardScripts {
-        base: face(false, false),
-        radiant: face(true, false),
+        base: face(false, false, false),
+        radiant: face(true, false, false),
+    }
+}
+
+/// Before #8566, kept for replays.
+pub fn script_before_balance_vg_ii() -> CardScripts {
+    CardScripts {
+        base: face(false, true, false),
+        radiant: face(true, true, false),
     }
 }
 
@@ -404,5 +466,94 @@ mod tests {
         assert_eq!(s.state().players[P1].mana.max, 7);
         let s = devil(true, 3);
         assert_eq!(s.state().players[P1].mana.max, 10);
+    }
+
+    fn room_to_grow(s: &mut Scenario) {
+        let side = &mut s.state_mut().players[P1];
+        let before = jackioh_engine::mana::mana_crystal_count(side).min(jackioh_engine::mana::mana_cap_of(side));
+        side.turns_started = ROOM_TO_GROW;
+        let after = jackioh_engine::mana::mana_crystal_count(side).min(jackioh_engine::mana::mana_cap_of(side));
+        side.mana.perm_mod += before - after;
+        assert!(after < jackioh_engine::mana::mana_cap_of(side), "a crystal can grow");
+    }
+
+    const ROOM_TO_GROW: i32 = 3;
+
+    fn to_my_next_turn(s: &mut Scenario) {
+        s.state_mut().players[P2].auto_end_turn = Some(false);
+        s.end_turn();
+        s.end_turn();
+        assert_eq!(s.state().active, P1);
+    }
+
+    #[test]
+    fn r8566015_payday_loan_stops_the_crystals_so_max_mana_walks_down_a_step_a_turn() {
+        let mut s = devil(false, 3);
+        room_to_grow(&mut s);
+        assert_eq!(s.state().players[P1].mana.max, 8);
+        to_my_next_turn(&mut s);
+        assert_eq!(s.state().players[P1].mana.max, 7, "the upkeep, and no crystal at the turn's start");
+        to_my_next_turn(&mut s);
+        assert_eq!(s.state().players[P1].mana.max, 6);
+    }
+
+    #[test]
+    fn r8566016_midas_touch_makes_each_unit_summoned_or_played_later_radiant_and_fragile() {
+        let mut s = scenario(json!({
+            "seed": "devil-midas-lasts",
+            "p1": { "hand": [ID, VANILLA, SPELL], "field": [WALL], "library": filler(4), "mana": 10 },
+            "p2": { "library": filler(4) },
+        }));
+        s.state_mut().players[P1].auto_end_turn = Some(false);
+        s.play(ID, json!({ "modes": [DEAL_NAMES[MIDAS as usize]] }));
+        s.play(VANILLA, json!({ "zone": 2 }));
+        let played = s.unit_at(P1, 2);
+        assert!(played.radiant, "a Unit played later is Radiant");
+        assert!(jackioh_engine::layers::unit_has(s.state(), &played, KeywordKind::Fragile));
+        assert!(
+            s.hand(P1).iter().all(|card| !card.radiant),
+            "the base face reaches no card in hand"
+        );
+    }
+
+    #[test]
+    fn r8566016_a_unit_destroyed_in_its_own_play_keeps_no_fragile_in_the_graveyard() {
+        let mut s = scenario(json!({
+            "seed": "devil-midas-dies",
+            "p1": { "hand": [ID, VANILLA], "field": [WALL], "library": filler(4), "mana": 10 },
+            "p2": {
+                "backrow": [{ "def": "traininggrounds-014", "faceUp": false }],
+                "library": filler(4),
+            },
+        }));
+        s.state_mut().players[P1].auto_end_turn = Some(false);
+        s.play(ID, json!({ "modes": [DEAL_NAMES[MIDAS as usize]] }));
+        s.play(VANILLA, json!({ "zone": 2 }));
+        let dead = s.state().players[P1]
+            .graveyard
+            .iter()
+            .find(|card| card.def_id == VANILLA)
+            .cloned()
+            .expect("PREMISE: Explosive Runes destroys the Vanilla");
+        assert!(dead.granted_keywords.is_empty(), "{:?}", dead.granted_keywords);
+    }
+
+    #[test]
+    fn r8566016_the_script_kept_from_before_balance_vg_ii_touches_only_the_units_of_the_moment() {
+        crate::under_kept(ID, script_before_balance_vg_ii(), || {
+            let mut s = scenario(json!({
+                "seed": "devil-midas-kept",
+                "p1": { "hand": [ID, VANILLA, SPELL], "field": [WALL], "library": filler(4), "mana": 10 },
+                "p2": { "library": filler(4) },
+            }));
+            s.state_mut().players[P1].auto_end_turn = Some(false);
+            s.play(ID, json!({ "modes": [DEAL_NAMES[MIDAS as usize]] }));
+            s.play(VANILLA, json!({ "zone": 2 }));
+            assert!(!s.unit_at(P1, 2).radiant);
+            let mut s = devil(false, 3);
+            room_to_grow(&mut s);
+            to_my_next_turn(&mut s);
+            assert_eq!(s.state().players[P1].mana.max, 8, "a crystal gained, one lost");
+        });
     }
 }

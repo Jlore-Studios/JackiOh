@@ -1,4 +1,4 @@
-//! SPEC §8.11 TG #22 Right-Hand Felinor (R1420, R2194000).
+//! SPEC §8.11 TG #22 Right-Hand Felinor (R1420, R2194000, R653, R3546001, R13, R386).
 //! §3's lanes run 1 to 5 left to right from the owner's seat, so the Unit to its left is the pile top one
 //! lane lower on its own side and row (R2196002), read as the Cry resolves; never a Dormant one (R1839000),
 //! and beside a Felinor in the backrow only a standing Unit (`is_adjacent_card`, R1081000). Cry on a play only (R1).
@@ -76,7 +76,7 @@ mod tests {
         fn r2196002_with_a_friendly_unit_in_the_lane_to_its_left_both_gain_3_3() {
             let mut s = felinor(false, json!([{ "def": BODY, "lane": 2 }]), json!([]));
             s.play(FELINOR, json!({ "zone": 3 }));
-            s.expect_stats(FELINOR, json!({ "attack": 6, "health": 6 }));
+            s.expect_stats(FELINOR, json!({ "attack": 4, "health": 4 }));
             let body = s.unit_at(P1, 2);
             s.expect_stats(&body, json!({ "attack": 7, "health": 7, "maxHealth": 7 }));
         }
@@ -85,7 +85,7 @@ mod tests {
         fn r2196002_in_lane_2_the_unit_in_lane_1_is_to_its_left() {
             let mut s = felinor(false, json!([{ "def": BODY, "lane": 1 }]), json!([]));
             s.play(FELINOR, json!({ "zone": 2 }));
-            s.expect_stats(FELINOR, json!({ "attack": 6, "health": 6 }));
+            s.expect_stats(FELINOR, json!({ "attack": 4, "health": 4 }));
             let body = s.unit_at(P1, 1);
             s.expect_stats(&body, json!({ "attack": 7, "health": 7, "maxHealth": 7 }));
         }
@@ -129,7 +129,7 @@ mod tests {
             let body = s.unit_at(P1, 1);
             s.play(FELINOR, json!({ "zone": 3 }));
             assert_eq!(s.card(&id).giga, Some(true));
-            s.expect_stats(FELINOR, json!({ "attack": 6, "health": 6 }));
+            s.expect_stats(FELINOR, json!({ "attack": 4, "health": 4 }));
             s.expect_stats(&body, json!({ "attack": 7, "health": 7 }));
         }
 
@@ -138,7 +138,7 @@ mod tests {
             let mut s = felinor(false, json!([{ "def": GIGA_BODY, "lane": 1 }]), json!([]));
             let body = s.unit_at(P1, 1);
             s.play(FELINOR, json!({ "zone": 3 }));
-            s.expect_stats(FELINOR, json!({ "attack": 6, "health": 6 }));
+            s.expect_stats(FELINOR, json!({ "attack": 4, "health": 4 }));
             s.expect_stats(&body, json!({ "attack": 7, "health": 7 }));
         }
 
@@ -149,7 +149,7 @@ mod tests {
             crate::give_giga(&mut s, &id);
             s.play(FELINOR, json!({ "zone": 2 }));
             assert_eq!(s.card(&id).giga, Some(true));
-            s.expect_stats(FELINOR, json!({ "attack": 6, "health": 6 }));
+            s.expect_stats(FELINOR, json!({ "attack": 4, "health": 4 }));
             let body = s.unit_at(P1, 1);
             s.expect_stats(&body, json!({ "attack": 7, "health": 7 }));
         }
@@ -168,7 +168,7 @@ mod tests {
         fn r2196002_in_lane_1_nothing() {
             let mut s = felinor(false, json!([{ "def": BODY, "lane": 2 }]), json!([]));
             s.play(FELINOR, json!({ "zone": 1 }));
-            s.expect_stats(FELINOR, json!({ "attack": 3, "health": 3 }));
+            s.expect_stats(FELINOR, json!({ "attack": 1, "health": 1 }));
             let body = s.unit_at(P1, 2);
             unbuffed(&mut s, &body);
         }
@@ -177,7 +177,7 @@ mod tests {
         fn r2196002_an_enemy_unit_in_the_lane_to_its_left_is_never_beside_it() {
             let mut s = felinor(false, json!([]), json!([{ "def": BODY, "lane": 2 }]));
             s.play(FELINOR, json!({ "zone": 3 }));
-            s.expect_stats(FELINOR, json!({ "attack": 3, "health": 3 }));
+            s.expect_stats(FELINOR, json!({ "attack": 1, "health": 1 }));
             let enemy = s.unit_at(P2, 2);
             unbuffed(&mut s, &enemy);
         }
@@ -230,7 +230,7 @@ mod tests {
             assert_eq!(copy.def_id, FELINOR);
             assert_ne!(copy.id, source.id);
             unbuffed(&mut s, &copy);
-            s.expect_stats(&copy, json!({ "attack": 3, "health": 3 }));
+            s.expect_stats(&copy, json!({ "attack": 1, "health": 1 }));
             let body = s.unit_at(P1, 2);
             unbuffed(&mut s, &body);
         }
@@ -241,7 +241,7 @@ mod tests {
                 let mut s = felinor(false, json!([{ "def": BODY, "lane": 2 }]), json!([]));
                 step_param(s.card_mut(FELINOR), "buff", step);
                 s.play(FELINOR, json!({ "zone": 3 }));
-                s.expect_stats(FELINOR, json!({ "attack": 3 + gain, "health": 3 + gain }));
+                s.expect_stats(FELINOR, json!({ "attack": 1 + gain, "health": 1 + gain }));
                 let body = s.unit_at(P1, 2);
                 s.expect_stats(&body, json!({ "attack": 4 + gain }));
             }
@@ -252,10 +252,10 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r2196002_a_6_6_that_gives_both_6_6() {
+        fn r2196002_a_2_2_that_gives_both_6_6() {
             let mut s = felinor(true, json!([{ "def": BODY, "lane": 4 }]), json!([]));
             s.play(FELINOR, json!({ "zone": 5 }));
-            s.expect_stats(FELINOR, json!({ "attack": 12, "health": 12 }));
+            s.expect_stats(FELINOR, json!({ "attack": 8, "health": 8 }));
             let body = s.unit_at(P1, 4);
             s.expect_stats(&body, json!({ "attack": 10, "health": 10 }));
         }
