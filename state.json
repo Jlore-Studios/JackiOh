@@ -44031,6 +44031,8 @@
       }
     },
     "8795": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-22T16:23:26Z",
@@ -44044,8 +44046,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; git status; wc -l crates/tools/src/golden.rs crates/tools/tests/golden.rs; grep -n \\\"golden\\\" crates/tools/README.md\", \"description\": \"Read notes and locate files\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8781/crates/tools/src/golden.rs\", \"limit\": 960}\n- Bash: {\"command\": \"sed -n '/^## Log/,$p' .bot-notes.md; grep -n \\\"mod tests\\\\|check_handicap_text\\\\|check_run_start_text\\\\|check_start_text\\\\|not a dungeon fight\\\\|run_start\\\\|RUN_START\\\\|radiant\\\\|fn seed\u2026\n- Bash: {\"command\": \"grep -n \\\"golden check\\\\|golden record\\\" crates/tools/README.md; sed -n '1,140p' crates/tools/tests/golden.rs; grep -n \\\"^fn \\\\|^pub fn \\\\|^#\\\\[test\\\\]\\\" -A1 crates/tools/tests/golden.rs\u2026\n- Bash: {\"command\": \"grep -n \\\"golden check\\\\|golden record\\\" crates/tools/README.md | cut -c1-200; wc -l crates/tools/tests/golden.rs; grep -rn \\\"fn seed_number\\\" -A10 crates/engine/src/testkit/golden.rs\", \u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8781/crates/tools/tests/golden.rs\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8781/crates/tools/src/golden.rs\", \"offset\": 1860, \"limit\": 345}\n- said: Plan confirmed against the code. Making the source edits now.\n- Bash: {\"command\": \"cat > /tmp/edit.py <<'EOF'\\nimport pathlib\\np = pathlib.Path('crates/tools/src/golden.rs')\\ns = p.read_text()\\n\\ndef sub(old, new, count=1):\\n global s\\n assert s.count(old) == count, (o\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8781/crates/tools/README.md\", \"offset\": 55, \"limit\": 2}\n- Bash: {\"command\": \"cat > /tmp/readme.py <<'EOF'\\nimport pathlib\\np = pathlib.Path('crates/tools/README.md')\\ns = p.read_text()\\nfor old, new in [\\n (\\\"`--seed` (repeatable, needs `--file`) only that seed; \u2026\n- Bash: {\"command\": \"cat > /tmp/edit2.py <<'EOF'\\nimport pathlib\\np = pathlib.Path('crates/tools/src/golden.rs')\\ns = p.read_text()\\nstart = s.index(\\\" let lacks = |key: &&&str| {\\\")\\nend = s.index(' return \u2026\n- said: Clippy is clean, and the code above `mod tests` went from 1556 to 1523 lines. Running the tool's tests.\n- Bash: {\"command\": \"echo \\\"- Edits done (golden.rs, tests/golden.rs, README); clippy and fmt clean; running tests.\\\" >> .bot-notes.md\\n(timeout 590 cargo test -p jackioh-tools --lib --bins golden:: 2>&1 | g\u2026\n- said: All 27 command-line tests pass. The crate has no library target, so the unit tests run from the binary.\n- Bash: {\"command\": \"cargo test -p jackioh-tools --bin jackioh golden 2>&1 | grep -v Compiling | tail -60; cargo test -p jackioh-tools --test acceptance fixture 2>&1 | grep -v Compiling | tail -15\", \"descrip\u2026\n- said: The 47 unit tests and both fixture scans pass. Running the harness's remaining checks: rulings, comments, and the full acceptance suite.\n- Bash: {\"command\": \"cargo jackioh spec check 2>&1 | grep -v Compiling | tail -8; cargo jackioh comments check 2>&1 | tail -8; cargo jackioh patches check 2>&1 | tail -4; cargo test -p jackioh-tools --test a\u2026\n- Bash: {\"command\": \"printf '\\\\n## State (build pass, sonnet): DONE\\\\n- All edits in; fmt, clippy -p jackioh-tools, golden tests (27 CLI, 47 unit), acceptance (171), spec/comments/patches check green. Nothin\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: golden record and check refuse the flags they silently ignored, and three copies of the fixture check become one\"} --> `golden record --radiant` without `--force`, and `golden check --seed K` for a seed the file lacks, now fail instead of passing quietl\u2026"
       },
       "issue": 8781,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-22T17:19:00Z",
         "from_run": "51108630438",
         "gates": [
           {
@@ -44166,7 +44171,11 @@
         "source": "build",
         "until": "2026-12-22T17:47:28Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-22T17:17:28Z",
+      "run_id": "pending:4f74e4e6-1797959896",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17573911671,
@@ -44184,6 +44193,9 @@
         "provider": "claude-3",
         "run": "51108630438"
       },
+      "started_at": "2026-12-22T17:19:00Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -44197,9 +44209,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-22T17:04:08Z",
+    "at": "2026-12-22T17:19:00Z",
     "url": "",
-    "what": "revise #8794 on claude-4"
+    "what": "review #8795 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-22T17:11:08Z",
