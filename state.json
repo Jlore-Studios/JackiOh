@@ -69335,6 +69335,10 @@
       "8775": {
         "at": "2026-12-22T15:28:26Z",
         "why": "Confirmed: the stale filter sits wholly inside expiry_due (queue.rs:855), so a new server seats an absent player; implicit-states Z5 names it a mismatch with R897000's own 'no phantom loss'. Amend R897000, cancel nothing in the window, and give seeded tests a heartbeat without loosening asserts."
+      },
+      "8776": {
+        "at": "2026-12-22T15:28:29Z",
+        "why": "Confirmed: nothing deletes bot_arena_tickets by age; the caps read only open tickets and matches (arena_store.rs:312-342), and pairing reads ip_hash on open tickets alone. Keep each token's newest ticket and every claimed ticket's terms row (null its hash only), and amend R7865001's 'Leaves alone'."
       }
     },
     "auto_approved": [
