@@ -159,6 +159,7 @@ pub mod fixtures;
 pub mod flashback;
 pub mod flexible_evasive_frenzy;
 pub mod forced_exertion;
+pub mod forced_riders;
 pub mod freeze;
 pub mod fuse;
 pub mod fuse_numbers;
