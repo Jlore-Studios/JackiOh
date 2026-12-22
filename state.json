@@ -43811,6 +43811,8 @@
       }
     },
     "8793": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-22T16:17:31Z",
@@ -43824,8 +43826,13 @@
         "trail": "- Bash: {\"command\": \"sed -n '/^## State/,$p' .bot-notes.md; echo ----; tail -50 .bot-journal.md; git status --short\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8777/apps/admin && cat src/Players.tsx src/section.ts src/Audit.tsx; sed -n 225,330p src/Pipeline.tsx\"}\n- Bash: {\"command\": \"cat src/Players.test.tsx src/section.test.ts; wc -l src/Dashboard.test.tsx; grep -n \\\"Date\\\\.\\\\|^describe\\\\|^function\\\\|^const\\\\|^async function\\\\|#7014\\\\|playersError\\\\|forbidden\\\\|2026\u2026\n- Bash: {\"command\": \"sed -n 1,60p src/Dashboard.test.tsx; sed -n 219,265p src/Dashboard.test.tsx; sed -n 336,348p src/Dashboard.test.tsx\"}\n- Bash: {\"command\": \"sed -n 924,1240p src/Dashboard.test.tsx; sed -n 1428,1532p src/Dashboard.test.tsx\"}\n- Bash: {\"command\": \"cat src/authLoss.ts src/Chart.tsx; grep -n \\\"usage\\\\|2026-10-31\\\\|2026-10-30\\\\|awake\\\\|usageRow\\\\|site:\\\" -n src/test/canned.ts | head -60; sed -n 150,185p README.md; grep -n \\\"AuthLossP\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8777 && grep -rn \\\"siteRows\\\\|dateBound\\\\|Since\\\\b\\\" apps/admin/src --include=*.ts --include=*.tsx | grep -v test; sed -n 362,376p apps/admin/src/tes\u2026\n- Bash: {\"command\": \"cat > /tmp/edit8777.py <<'EOF'\\nimport re,sys\\ndef sub(path, old, new, count=1):\\n s=open(path).read()\\n n=s.count(old)\\n assert n==count, (path,old,n)\\n open(path,'w').write(s.replace(o\u2026\n- Bash: {\"command\": \"sed -i 's/^ rating: CONSTRUCTED,\\\\n banned: false,$//; s/^ rating: CONSTRUCTED,$/ rating: { constructed: GLICKO, random: GLICKO },/' apps/admin/src/Dashboard.test.tsx && sed -i 's/^ cons\u2026\n- Bash: {\"command\": \"tmp=$(mktemp -d) && files=\\\"apps/admin/src/Players.tsx apps/admin/src/Pipeline.tsx apps/admin/src/section.ts apps/admin/src/Audit.tsx\\\" && for f in $files; do cp $f $tmp/; git show HEAD:\u2026\n- Bash: {\"command\": \"sed -i 's|^/\\\\*\\\\* A date field.s bound, read as UTC like `when`: .*|/** A date field'\\\"'\\\"'s UTC bound: `ms` is `undefined` for an empty field (no bound); `\\\"invalid\\\"` for text that is\u2026\n- Bash: {\"command\": \"pnpm exec vitest run --project admin 2>&1 | grep -E \\\"Test Files|Tests |FAIL|\\u00d7\\\"; cat >> .bot-notes.md <<'EOF'\\n\\n## State\\nDone (2026-12-22, pass 1): all plan items built and verif\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the admin dashboard sends a lost Players session to sign-in, draws a missing day as a gap, and reads Audit dates as UTC\"} --> This fixes three faults on the admin dashboard. Only maintainers see any difference. - **Players tab:** a 401 from a search, an\u2026"
       },
       "issue": 8777,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-22T16:38:31Z",
+      "run_id": "pending:a604e581-1797958248",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17569089090,
@@ -43843,6 +43850,9 @@
         "provider": "claude-4",
         "run": "51107272878"
       },
+      "started_at": "2026-12-22T16:51:30Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -44036,9 +44046,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-22T16:48:32Z",
+    "at": "2026-12-22T16:51:30Z",
     "url": "",
-    "what": "plan #8786 on claude-3"
+    "what": "review #8793 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-22T16:45:57Z",
