@@ -46290,6 +46290,8 @@
       }
     },
     "8831": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-22T20:29:07Z",
@@ -46303,8 +46305,11 @@
         "trail": "anged, so I'll run that now.\n- Bash: {\"command\": \"(cd crates/engine && timeout 100 $CARGO_TARGET_DIR/debug/deps/golden-524eaf198c448f26 2>&1 | tail -n 3); for i in $(seq 85); do grep -q \\\"^exit\\\" /tmp/clippy.log && break; sleep 1; done;\u2026\n- Bash: {\"command\": \"for i in $(seq 110); do grep -q \\\"^exit\\\" /tmp/clippy.log && break; sleep 1; done; grep -E \\\"^(error|warning)\\\" -A8 /tmp/clippy.log | head -30; tail -n 2 /tmp/clippy.log; wc -l < /tmp/ar\u2026\n- Bash: {\"command\": \"head -n 1 /tmp/arena.save | cut -c1-600; python3 - <<'E'\\nimport json\\nr=[json.loads(l) for l in open('/tmp/arena.save')][1:]\\nprint(sorted(d['deal'] for d in r),'diverged',sum(d['hashes\u2026\n- Bash: {\"command\": \"for i in $(seq 112); do grep -q \\\"^exit\\\" /tmp/clippy.log && break; sleep 1; done; grep -E \\\"^(error|warning)\\\" -A8 /tmp/clippy.log | head; tail -n 1 /tmp/clippy.log; wc -l < /tmp/arena.\u2026\n- Bash: {\"command\": \"for i in $(seq 112); do grep -q \\\"^exit\\\" /tmp/clippy.log && break; sleep 1; done; grep -E \\\"^(error|warning)\\\" -A8 /tmp/clippy.log | head; tail -n 1 /tmp/clippy.log; wc -l < /tmp/arena.\u2026\n- said: Clippy is clean across the workspace (`exit 0`), so the arena now has the machine to itself. I'll check its actual rate.\n- Bash: {\"command\": \"echo \\\"- clippy, fmt, spec/patches/catalog/comments check, golden, classify (Internal) all ok; arena 200 games in progress 22:02, 19 deals 0 diverged. Remaining: perf before/after, tools\u2026\n- said: No new deals in two minutes on an idle machine, so something is wrong. I'll look at the processes.\n- Bash: {\"command\": \"ps -eLo pid,ppid,stat,etime,time,pcpu,wchan:20,args | grep -E \\\"[/]tmp/(cand1|ctl)\\\" | cut -c1-140; uptime; tail -n 5 /tmp/arena.log | cut -c1-300; ls -la --time-style=+%T /tmp/arena.sav\u2026\n- said: It's healthy: four long games are just in progress. I'll let it run and review the engine part of the diff in the meantime.\n- Bash: {\"command\": \"git diff crates/engine/src crates/ai/src/crits.rs crates/ai/src/candidates.rs crates/ai/src/defense_items.rs crates/ai/README.md\"}\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/engine/src/combat.rs'\\ns=open(p).read()\\na=\\\"\\\"\\\" let keywords = |card| crate::layers::unit_view(state, card).keywords;\\n takes_strike_back_in(&keywords(attack\u2026\n- Bash: {\"command\": \"for i in $(seq 114); do [ -e /tmp/rel4.done ] && break; sleep 1; done; tail -n 1 /tmp/rel4.log\"}\n- Bash: {\"command\": \"for i in $(seq 114); do [ -e /tmp/rel4.done ] && break; sleep 1; done; tail -n 1 /tmp/rel4.log; date +%T\"}\n- said: The final binary is built. First the timing on an idle machine, plus the engine's `perf` for both builds.\n- Bash: {\"command\": \"python3 /tmp/pairs.py /tmp/ctl/jackioh /tmp/final/jackioh 8 | tee /tmp/timing-final.txt; /tmp/ctl/jackioh perf --help | head -30\", \"timeout\": 240000}\n- Bash: {\"command\": \"(taskset -c 0 timeout 100 /tmp/ctl/jackioh perf > /tmp/perf-ctl.txt 2>&1 & taskset -c 2 timeout 100 /tmp/final/jackioh perf > /tmp/perf-final.txt 2>&1 & wait); tail -n 25 /tmp/perf-ctl.t\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'E'\\n- FINAL binary timing (/tmp/timing-final.txt): 3-9% faster everywhere, pinned sum of medians 4460 -> 4244 ms; perf flat (/tmp/perf-*.txt). Arena on final: /tm\u2026\n- Bash: {\"command\": \"sleep 112; grep \\\"^error\\\" -A6 /tmp/ft.log; tail -n 1 /tmp/ft.log; wc -l < /tmp/arena-final.save\"}\n- Bash: {\"command\": \"sleep 112; grep \\\"^error\\\" -A6 /tmp/ft.log; tail -n 1 /tmp/ft.log; wc -l < /tmp/arena-final.save\"}\n- Bash: {\"command\": \"sleep 112; grep \\\"^error\\\" -A6 /tmp/ft.log; tail -n 1 /tmp/ft.log; wc -l < /tmp/arena-final.save; date +%T\"}\n- Bash: {\"command\": \"sleep 115; tail -n 1 /tmp/ft.log; wc -l < /tmp/arena-final.save; date +%T; ps -eo etime,time,ni,args | grep \\\"[r]ustc --crate\\\" | cut -c1-120\"}\n- Bash: {\"command\": \"sleep 115; tail -n 1 /tmp/ft.log; wc -l < /tmp/arena-final.save\"}\n- Bash: {\"command\": \"sleep 115; tail -n 1 /tmp/ft.log; wc -l < /tmp/arena-final.save; date +%T\"}\n- said: The arena is at 10 deals and the low-priority build is progressing. I'll keep both going.\n- Bash: {\"command\": \"sleep 590; tail -n 1 /tmp/ft.log; wc -l < /tmp/arena-final.save; date +%T\", \"timeout\": 600000}\n- Bash: {\"command\": \"echo \\\"- 22:29: final arena 22/40 deals; will stop builds if short on time (budget ends ~22:58). Cleanup still to do: git worktree remove ../ctl-8787, rm -rf /tmp/ctl-target\\\" >> .bot-no\u2026\n- said: The arena finished all 40 deals.\n- Bash: {\"command\": \"tail -n 6 /tmp/arena-final.log | cut -c1-700; for i in $(seq 100); do grep -q ^exit /tmp/ft.log && break; sleep 1; done; tail -n 2 /tmp/ft.log; ps -eo etime,time,args | grep \\\"[r]ustc --\u2026\n- said: The arena's own report on the final binary: 80 games, 40 deals, **`diverged` 0**. While the tests link, I'll remove the control worktree and target directory I made.\n- Bash: {\"command\": \"git -C ../ctl-8787 status --short | head -5; git worktree remove ../ctl-8787 && rm -rf /tmp/ctl-target; git worktree list; for i in $(seq 95); do grep -q ^exit /tmp/ft.log && break; slee\u2026\n- Bash: {\"command\": \"for i in $(seq 112); do grep -q ^exit /tmp/ft.log && break; sleep 1; done; grep -E \\\"Executable|^exit\\\" /tmp/ft.log | sed 's|/home.*deps/||'; date +%T\"}\n- said: The final test binaries are ready. I'll run all five at once.\n- Bash: {\"command\": \"D=$CARGO_TARGET_DIR/debug/deps; R=$PWD; rm -f /tmp/z-*.log /tmp/z.done\\nnohup sh -c \\\"(cd $R/crates/ai; $D/jackioh_ai-964cf68dd3c09790 > /tmp/z-ailib.log 2>&1 & $D/ai-1ce183c9e5dd0b3e > \u2026\n- said: Everything passes. Last, the lint and repository checks on the final source.\n- Bash: {\"command\": \"cargo fmt --check && echo fmt ok; (/tmp/final/jackioh spec check; /tmp/final/jackioh comments check; /tmp/final/jackioh patches check) 2>&1 | cut -c1-160; CARGO_TERM_COLOR=never timeout \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the AI's evaluation reads each card's stats once instead of many times over\"} --> One AI evaluation now works out each Unit's view once and lends it to everything that asks: its worth, its threat, its crits and Pierce, and the Taunt walk. Decisions are \u2026"
       },
       "issue": 8787,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-22T23:27:04Z",
         "from_run": "51162091293",
         "gates": [
           {
@@ -46435,7 +46440,11 @@
         "source": "build",
         "until": "2026-12-22T23:55:37Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-22T23:25:37Z",
+      "run_id": "pending:8afeb0a8-1797981984",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17603699589,
@@ -46453,6 +46462,9 @@
         "provider": "claude-3",
         "run": "51162091293"
       },
+      "started_at": "2026-12-22T23:27:04Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -46466,9 +46478,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-22T23:15:44Z",
+    "at": "2026-12-22T23:27:04Z",
     "url": "",
-    "what": "review #8830 on claude-4"
+    "what": "review #8831 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-22T23:17:20Z",
