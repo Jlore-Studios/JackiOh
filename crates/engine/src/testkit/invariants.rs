@@ -21,7 +21,8 @@
 //!   I4 `summonedTurn` and a spent exertion match the shadow's stint (R171, R424, R1839002, R1869002).
 //!   I5 nothing happens after the game is over (§2.5, R216).
 //!   I6 no seat is sent a card it may not read (§9.1, §10.8, R97, R177; a card a script declares for its
-//!      modes, R8688001, is script data and passes), judged off the zones, not `view_for`
+//!      modes, R8688001, is script data, and the card a past-version or place-keyed option of the
+//!      viewer's own prompt stands for is that option, R8688000: both pass), judged off the zones, not `view_for`
 //!      (R763, R764; Glitch resets, R676, R678); and the AI's concealed copy blanks each hand and backrow card
 //!      the hidden set hides and no other (R222, R686, R4592003, R1714000: `concealed_copy_findings`).
 //!   I7 no orphaned work (§9.3, §10.3, R113): `work` is empty in a live game with no prompt open (§10.6,
@@ -2903,6 +2904,22 @@ fn is_token_def(state: &GameState, def_id: &str, viewer: PlayerId) -> bool {
 /// The hidden set, from the zones, never `view_for`'s rules: the rival's hand and Resource tray while live
 /// (R434, R1840000), both libraries (§9.1), its face-down traps and cards being set, mulligan returns and
 /// former ids (R227); less each definition the viewer reads through a card.
+/// R8688000: the card behind a place-keyed Discover option (`offer-N`, R5239008), as its prompt's resume data
+/// holds it.
+fn offered_card<'a>(prompt: Option<&'a PendingChoice>, mode: &str) -> Option<&'a str> {
+    let at: usize = mode
+        .strip_prefix(crate::effects::choose::OFFER_OPTION_PREFIX)?
+        .parse()
+        .ok()?;
+    prompt?
+        .resume
+        .data
+        .get(crate::effects::choose::DISCOVER_OFFERS_KEY)?
+        .as_array()?
+        .get(at)?
+        .as_str()
+}
+
 fn hidden_from(state: &GameState, viewer: PlayerId) -> HiddenSet {
     let mut ids: IndexMap<String, String> = IndexMap::new();
     let mut defs: IndexMap<String, String> = IndexMap::new();
@@ -2994,6 +3011,13 @@ fn hidden_from(state: &GameState, viewer: PlayerId) -> HiddenSet {
         match &option.selection {
             Selection::Mode { option: mode } => {
                 defs.shift_remove(mode);
+                // R8688000: the card a past version or a Discover place stands for is the option drawn.
+                if crate::catalog::split_past_id(mode).is_some() {
+                    defs.shift_remove(crate::catalog::past_card_of(mode));
+                }
+                if let Some(behind) = offered_card(prompt, mode) {
+                    defs.shift_remove(crate::catalog::past_card_of(behind));
+                }
             }
             Selection::Craft { recipe } => {
                 // R880: a `craft` option's recipe definition is readable to its holder (§10.8).

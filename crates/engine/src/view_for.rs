@@ -1920,10 +1920,6 @@ fn option_view(state: &GameState, viewer: PlayerId, option: &PromptOption) -> Pe
                 // R8688000: a past version no card has minted yet draws as itself under its card's id.
                 base.def_id = Some(face.id.clone());
                 base.face = Some(Box::new(face));
-            } else if let Some(def) = crate::catalog::find_def(Some(state), id) {
-                // R8688000: any other id the engine reads as a card is drawn as that card too.
-                base.def_id = Some(def.id.clone());
-                base.face = Some(Box::new(def.clone()));
             }
             base
         }
