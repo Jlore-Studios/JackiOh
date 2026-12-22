@@ -2,9 +2,9 @@
 
 Puzzles are a single-player mode of one-turn problems: a board is laid out mid-game, and the player has one turn to reach a goal on it (win this turn, clear the enemy's units, survive the enemy's reply, and so on). Every puzzle is one ordinary game of JackiOh's rules started from a laid-out position rather than from a deal, and a judge reads whether the turn played reached the goal. Its sub-modes, which later parts build on what is here, are the tiers' puzzles (Easy, Medium and Hard, each rated) and the Hall of Fame (tracker issue #8351).
 
-No card and no game rule knows about a puzzle, as none knows about a dungeon run ([[§15]]): the engine builds a game from a position ([[R8352000]]), stops it where the puzzle ends ([[R8352001]]), plays the enemy's reply by a frozen policy ([[R8352002]]) and shows both players everything ([[R8352003]]); `crates/run`'s module `puzzle` holds the puzzle itself, its judge ([[R8352004]]), its solver ([[§17.4]]), its generator and ratings ([[§17.5]]) and its serve check ([[§17.6]]), and `crates/run/README.md` is the contract. The practice machine plays a puzzle in the browser and asks the judge for its verdict ([[§17.7]]); `cargo jackioh puzzle solve` and `puzzle gen` run the solver and the generator. The server keeps a pool of generated puzzles, serves them, judges each attempt and keeps the puzzle ratings ([[§17.8]], [[§17.9]]), deals the Daily puzzle ([[§17.10]]) and runs Puzzle Rush ([[§17.11]]).
+No card and no game rule knows about a puzzle, as none knows about a dungeon run ([[§15]]): the engine builds a game from a position ([[R8352000]]), stops it where the puzzle ends ([[R8352001]]), plays the enemy's reply by a frozen policy ([[R8352002]]) and shows both players everything ([[R8352003]]); `crates/run`'s module `puzzle` holds the puzzle itself, its judge ([[R8352004]]), its solver ([[§17.4]]), its generator and ratings ([[§17.5]]) and its serve check ([[§17.6]]), and `crates/run/README.md` is the contract. The practice machine plays a puzzle in the browser and asks the judge for its verdict ([[§17.7]]); `cargo jackioh puzzle solve` and `puzzle gen` run the solver and the generator. The server keeps a pool of generated puzzles, serves them, judges each attempt and keeps the puzzle ratings ([[§17.8]], [[§17.9]]), deals the Daily puzzle ([[§17.10]]) and runs Puzzle Rush and its battles ([[§17.11]]).
 
-Every number is a constant of `crates/run/src/config.rs`; a position's bounds and the policy's guard are the engine's, which that file names (`pub use`). The server's numbers for the pool, the attempts and the ratings are `crates/server/src/config.rs`'s, tabled in [[§17.8]], the Daily puzzle's in [[§17.10]] and Puzzle Rush's in [[§17.11]].
+Every number is a constant of `crates/run/src/config.rs`; a position's bounds and the policy's guard are the engine's, which that file names (`pub use`). The server's numbers for the pool, the attempts and the ratings are `crates/server/src/config.rs`'s, tabled in [[§17.8]], the Daily puzzle's in [[§17.10]] and Puzzle Rush's in [[§17.11]], with the simulated opponent's, which are `crates/shared/src/config.rs`'s.
 
 | Constant | What it holds | Where |
 | --- | --- | --- |
@@ -188,7 +188,7 @@ One puzzle per tier per UTC day, the same for everyone. It is always called "the
 
 ### 17.11 Puzzle Rush
 
-As many puzzles as the player can solve in five minutes, each harder than the last, three strikes ending it. There are four: Easy, Medium, Hard and Mixed. This is the solo Rush; its runs are migration 0126's `rush_runs`, server-only, which a battle will share (part 8 of #8351).
+As many puzzles as the player can solve in five minutes, each harder than the last, three strikes ending it. There are four: Easy, Medium, Hard and Mixed. Its runs are migration 0126's `rush_runs`, server-only. The solo Rush comes first here, then the battles, which play on the same runs.
 
 - **The routes** ([[R8358001]]), an active account's only: `POST /api/puzzles/rush { rush }` starts a run, `POST /api/puzzles/rush/:id/submit { k, log }` answers puzzle *k*, and `GET /api/puzzles/rush/:id` reads the run after a reload. Each answers `{ id, rush, k, score, strikes, startedAt, deadline, finishedAt, puzzle }`, the puzzle without its solution; a submit adds the judge's `verdict` and `tooFast`.
 - **The puzzles** ([[R8358000]]). Puzzle *k*, from 0, aims at the Rush's floor (its band's lowest rating, [[§17.5]]; Easy's for Mixed) plus *k* × `RUSH_RAMP_STEP`, past the band's top if the player gets there. It comes from the pool's rating bucket nearest the aim, whatever its tier, one the player has not attempted if there is one, through the serve check ([[§17.6]]), and joins the run's list.
@@ -206,3 +206,31 @@ As many puzzles as the player can solve in five minutes, each harder than the la
 | `RUSH_SUBMITS_PER_HOUR` | Answers an account may send its Rushes in an hour: 720 | [[R8358001]] |
 | `RUSH_SWEEP_MS` | The sweep's sleep between passes: 60,000 | [[R8358002]] |
 | `RUSH_SWEEP_AFTER_MS` | How long past its grace the sweep leaves an open run: 60,000 | [[R8358002]] |
+
+**Rush battles.** Two sides play the same Mixed Rush at the same time, and the most solved wins. A battle is with a friend, unrated, or from the rated queue. It is migration 0127's `rush_battles`, server-only, and each player in it has a Mixed run of their own, played through the routes above.
+
+- **One list** ([[R8359001]]). The battle's puzzles are drawn when it is made, up to `RUSH_BATTLE_PUZZLES` of them, by the solo pick at Mixed's aims ([[R8358000]]), none whose solution a player of it has seen and, where the bucket holds one, one that neither has attempted. Both sides are dealt that list in order, each at their own pace; a puzzle retired since is skipped for both.
+- **One clock** ([[R8359001]]). The battle starts `RUSH_BATTLE_COUNTDOWN_MS` after it is made, nothing is dealt before that, and the deadline, grace and strikes are the solo Rush's. An account plays one battle at a time.
+- **The end** ([[R8359001]]). A battle settles once, when both sides have ended or the deadline and its grace have passed: on the answer that ends it, on a player's read, or by the Rush sweep. The most solved wins, then the fewer strikes, then the earlier last solve, else a draw. Each run counts toward its player's Mixed best and puzzles solved as a solo one does ([[R8358002]]).
+- **A friend's challenge** ([[R8359002]]), `/api/puzzles/battles/challenges`: a live challenge ([[§9.5]]) that makes a battle rather than a room, listed under `rush` in `GET /api/social` and its frame. It lapses after `CHALLENGE_TTL_MS`.
+- **The rated queue** ([[R8359003]]), `POST` and `DELETE /api/puzzles/battles/queue`. A player waits by asking again every `RUSH_BATTLE_POLL_MS`, and is dropped `RUSH_BATTLE_STALE_MS` after the last ask. Two pair when their battle ratings are within a gap that grows from `RUSH_BATTLE_START_GAP` to `RUSH_BATTLE_MAX_GAP` over the longer wait's `RUSH_BATTLE_WAIT_MS`; a player still alone then plays a simulated opponent. Nothing the server answers marks one.
+- **The simulated opponent** ([[R8359000]]) has a rating, the player's own, and a timeline worked out when the battle is made: on each puzzle of the list it solves with chance 1 / (1 + 10^((*r* − *R*) / `GHOST_SOLVE_SCALE`)), *r* the puzzle's rating and *R* its own, after a time of the tier's median × 10^((*r* − *R*) / `GHOST_TIME_SCALE`) × a log-normal noise. Its score shows as the clock passes each answer.
+- **The battle rating** ([[R8359004]]) is apart from the puzzle rating. A rated battle is one Glicko-2 game between the sides, each from before it; a draw is a half. A friend battle moves nothing.
+- **The read**, `GET /api/puzzles/battles/:id`, for its players alone: both sides' name, score, strikes and whether they have finished, the server's clock, and once it is over the result and the caller's rating move.
+
+| Constant | What it holds | Where |
+| --- | --- | --- |
+| `RUSH_BATTLE_COUNTDOWN_MS` | From a battle's making to its start: 5,000 | [[R8359001]] |
+| `RUSH_BATTLE_PUZZLES` | The most puzzles a battle draws: 100 | [[R8359001]] |
+| `RUSH_BATTLE_POLL_MS` | How often a client asks the queue again, or reads its battle: 2,000 | [[R8359003]] |
+| `RUSH_BATTLE_STALE_MS` | How long a waiting player goes unheard before the queue drops them: five polls, 10,000 | [[R8359003]] |
+| `RUSH_BATTLE_WAIT_MS` | How long a player waits before a simulated opponent takes the seat: 15,000 | [[R8359003]] |
+| `RUSH_BATTLE_START_GAP` | The widest rating gap a player who just joined is paired across: 100 | [[R8359003]] |
+| `RUSH_BATTLE_MAX_GAP` | The widest gap at all: 400 | [[R8359003]] |
+| `GHOST_MEDIAN_MS_EASY` | A simulated opponent's median time on an Easy puzzle at its own rating, a strawman: 20,000 | [[R8359000]] |
+| `GHOST_MEDIAN_MS_MEDIUM` | The same on a Medium one, a strawman: 45,000 | [[R8359000]] |
+| `GHOST_MEDIAN_MS_HARD` | The same on a Hard one, a strawman: 90,000 | [[R8359000]] |
+| `GHOST_TIME_SIGMA` | The spread of its times, the sigma of their logarithm, a strawman: 0.35 | [[R8359000]] |
+| `GHOST_MIN_MS` | The least time it takes on a puzzle: 3,000 | [[R8359000]] |
+| `GHOST_SOLVE_SCALE` | The rating gap that makes the odds of a solve a tenth: 400 | [[R8359000]] |
+| `GHOST_TIME_SCALE` | The rating gap that makes it ten times as slow: 800 | [[R8359000]] |

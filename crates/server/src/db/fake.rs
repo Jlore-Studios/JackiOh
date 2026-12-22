@@ -3533,6 +3533,13 @@ pub fn remove_profile_rows(tables: &mut FakeTables, profile_id: &str) -> bool {
     keep_only(&mut tables.puzzles.attempts, |row| row.profile_id != profile_id);
     keep_only(&mut tables.puzzles.profiles, |row| row.profile_id != profile_id);
     keep_only(&mut tables.puzzles.rushes, |row| row.profile_id != profile_id);
+    // R8359001: its battles stand without it (`on delete set null`); R8359002: its challenges go.
+    for battle in &mut tables.puzzles.battles {
+        battle.forget(profile_id);
+    }
+    keep_only(&mut tables.puzzles.challenges, |row| {
+        row.from_profile != profile_id && row.to_profile != profile_id
+    });
     // R1442: the telemetry of every seat the profile held goes; the opponent's stays.
     let held: IndexSet<(String, PlayerId)> = tables
         .matches

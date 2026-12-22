@@ -1,6 +1,7 @@
 //! SPEC §17.11 (#8358): the solo Puzzle Rush: the aims and the pick (R8358000), a run's clock, strikes and
 //! routes (R8358001), and its settling and sweep (R8358002). Rows are locked player, run, puzzle, in that
-//! order, as `/api/puzzles/attempts` locks player then puzzle.
+//! order, as `/api/puzzles/attempts` locks player then puzzle. A battle's run (R8359001, `battles`) is one of
+//! these, dealt from its battle's list.
 //!
 //! ```text
 //!   POST /api/puzzles/rush            <- { rush: easy|medium|hard|mixed }  -> the run      (active)
@@ -18,8 +19,8 @@ use jackioh_run::puzzle::{Puzzle, Tier, Verdict, band, puzzle_rush_seed};
 use serde::{Deserialize, Serialize};
 
 use super::{
-    AttemptMode, AttemptRow, PuzzleProfile, PuzzleRow, check_stored, ensure_log_fits, ensure_open, retired,
-    verify,
+    AttemptMode, AttemptRow, PuzzleProfile, PuzzleRow, battles, check_stored, ensure_log_fits, ensure_open,
+    retired, verify,
 };
 use crate::api::http::{
     ApiError, ApiErrorCode, ApiResult, RateLimiter, Req, account_key, bad_request, caller_of, log_warn,
@@ -79,7 +80,7 @@ pub struct RushRun {
     pub id: String,
     pub profile_id: String,
     pub rush: RushKind,
-    /// Part 8's; none for a solo Rush.
+    /// R8359001: the battle it plays; none for a solo Rush.
     pub battle: Option<String>,
     pub seed: String,
     pub started_at: i64,
@@ -90,6 +91,8 @@ pub struct RushRun {
     pub served_at: i64,
     pub score: i64,
     pub strikes: i64,
+    /// R8359001: when the last answer that scored arrived.
+    pub last_solve_at: Option<i64>,
     pub finished_at: Option<i64>,
 }
 
@@ -114,6 +117,7 @@ impl RushRun {
 #[derive(Clone, Debug, PartialEq)]
 pub struct RushCandidate {
     pub id: String,
+    pub tier: Tier,
     pub rating: f64,
     /// Whether the player has an attempt on it.
     pub attempted: bool,
@@ -209,7 +213,7 @@ fn not_waiting() -> ApiError {
     )
 }
 
-fn allowed(limiter: &RateLimiter, profile: &str, refusal: &str) -> Result<(), ApiError> {
+pub(super) fn allowed(limiter: &RateLimiter, profile: &str, refusal: &str) -> Result<(), ApiError> {
     let key = account_key(profile);
     let now = now_ms();
     if limiter.allow(&key, now) {
@@ -255,7 +259,8 @@ async fn read_puzzle(app: &App, id: &str) -> StoreResult<Option<PuzzleRow>> {
 }
 
 /// R8358000: the puzzle `run` waits on, dealt and recorded first when there is none. Safe to ask twice: a
-/// puzzle joins the list only while the list is as `run` had it. Nothing is dealt past the deadline.
+/// puzzle joins the list only while the list is as `run` had it. Nothing is dealt past the deadline, or before a
+/// battle starts (R8359001).
 async fn deal(app: &Arc<App>, mut run: RushRun) -> Result<(RushRun, Option<PuzzleRow>), ApiError> {
     if run.finished_at.is_some() {
         return Ok((run, None));
@@ -267,10 +272,15 @@ async fn deal(app: &Arc<App>, mut run: RushRun) -> Result<(RushRun, Option<Puzzl
         }
         run = drop_held(app, &run, &id).await?;
     }
-    if run.finished_at.is_some() || run.waiting().is_some() || now_ms() > run.deadline {
+    let now = now_ms();
+    if run.finished_at.is_some() || run.waiting().is_some() || now < run.started_at || now > run.deadline {
         return Ok((run, None));
     }
-    let Some(row) = pick(app, &run.profile_id, run.rush, &run.seed, &run.puzzles).await? else {
+    let next = match &run.battle {
+        Some(battle) => battles::next_puzzle(app, battle, run.puzzles.last()).await?,
+        None => pick(app, &run.profile_id, run.rush, &run.seed, &run.puzzles).await?,
+    };
+    let Some(row) = next else {
         return Ok((run, None));
     };
     let mut tx = app.db.begin(None).await?;
@@ -306,7 +316,12 @@ async fn drop_held(app: &App, run: &RushRun, id: &str) -> Result<RushRun, ApiErr
 
 /// R8358002: ends `run` at `at`, never later than its deadline: its score, its Rush's best and its counted
 /// solves. Both rows are locked by the caller; a run already over is left as it is.
-async fn end(tx: &mut Tx<'_>, player: &mut PuzzleProfile, run: &mut RushRun, at: i64) -> StoreResult<()> {
+pub(super) async fn end(
+    tx: &mut Tx<'_>,
+    player: &mut PuzzleProfile,
+    run: &mut RushRun,
+    at: i64,
+) -> StoreResult<()> {
     if run.finished_at.is_some() {
         return Ok(());
     }
@@ -393,6 +408,7 @@ pub async fn post_start(app: &Arc<App>, req: Req) -> ApiResult {
         served_at: now,
         score: 0,
         strikes: 0,
+        last_solve_at: None,
         finished_at: None,
     };
     tx.rush_insert(&run).await?;
@@ -438,6 +454,8 @@ pub async fn post_submit(app: &Arc<App>, req: Req) -> ApiResult {
     let arrived = now_ms();
     ensure_open(app)?;
     let profile = caller_of(&req)?.profile.id.clone();
+    // R8359001: held until this returns, so an opponent's read does not settle the battle over this answer.
+    let judging = app.puzzles.judging(req.params.get("id"));
     allowed(
         &app.puzzles.rush_submits,
         &profile,
@@ -483,6 +501,10 @@ pub async fn post_submit(app: &Arc<App>, req: Req) -> ApiResult {
         rush_run: Some(run.id.clone()),
     };
     let run = record(app, &run, attempt, too_fast).await?;
+    drop(judging);
+    if let Some(battle) = run.battle.as_deref().filter(|_| run.finished_at.is_some()) {
+        battles::settle_after_run(app, battle).await;
+    }
     let (run, puzzle) = deal(app, run).await?;
     ok_of(&RushAnswer {
         verdict: Some(verdict),
@@ -533,6 +555,7 @@ async fn record(
     tx.puzzle_attempts_insert(&attempt).await?;
     if scored {
         run.score += 1;
+        run.last_solve_at = Some(attempt.at);
     } else {
         run.strikes += 1;
     }
@@ -562,7 +585,7 @@ pub async fn run_sweeper(app: Arc<App>) {
 }
 
 /// R8358002: ends every open run `RUSH_SWEEP_AFTER_MS` past its grace, so an answer sent in time and still
-/// with the judge is not cut off; answers how many.
+/// with the judge is not cut off; answers how many. Then R8359001's battles as long past it.
 pub async fn sweep(app: &App) -> StoreResult<usize> {
     let mut tx = app.db.begin(None).await?;
     let due = tx
@@ -572,5 +595,6 @@ pub async fn sweep(app: &App) -> StoreResult<usize> {
     for (id, profile) in &due {
         end_lapsed(app, profile, id).await?;
     }
+    battles::sweep(app).await?;
     Ok(due.len())
 }

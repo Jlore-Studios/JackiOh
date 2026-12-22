@@ -554,8 +554,8 @@ pub fn meaning(event: &str) -> &'static str {
             "Players may meet no new puzzle in a tier (`/api/puzzles/next` answers 503) once its pool runs dry."
         ),
         "puzzles.rush.failing" => failing_step!(
-            "The Puzzle Rush sweeper (R8358002), which settles the runs left open past their deadline, is failing.",
-            "An abandoned Puzzle Rush keeps its score and its solves out of its player's bests and counts until its player reads it or starts another."
+            "The Puzzle Rush sweeper (R8358002, R8359001), which settles the runs and the Rush battles left open past their deadline, is failing.",
+            "An abandoned Puzzle Rush keeps its score and its solves out of its player's bests and counts until its player reads it or starts another, and an abandoned Rush battle names no winner and moves no rating until a player reads it."
         ),
         "practice.prune.failing" => failing_step!(
             "The practice seed prune (R4317001), which deletes every account's practice seeds issued over `PRACTICE_SEED_TTL_SECONDS` ago that are unclaimed or settled, is failing.",

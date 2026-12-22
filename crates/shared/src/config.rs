@@ -2061,6 +2061,24 @@ pub fn keyword_line_rank(kind: KeywordKind) -> usize {
         .unwrap_or(KEYWORD_LINE_ORDER.len())
 }
 
+// ---------------------------------------------------------------------------------------------
+// The simulated opponent of a rated Rush battle (SPEC §17.11, R8359000). Its times are strawmen until real
+// battles can fit them.
+// ---------------------------------------------------------------------------------------------
+
+/// R8359000: how long a ghost takes, at the median, on an Easy puzzle rated as it is, in ms.
+pub const GHOST_MEDIAN_MS_EASY: f64 = 20_000.0;
+pub const GHOST_MEDIAN_MS_MEDIUM: f64 = 45_000.0;
+pub const GHOST_MEDIAN_MS_HARD: f64 = 90_000.0;
+/// R8359000: the spread of a ghost's time around its median, the sigma of its logarithm.
+pub const GHOST_TIME_SIGMA: f64 = 0.35;
+/// R8359000: the least time a ghost takes on a puzzle, in ms: no person answers sooner.
+pub const GHOST_MIN_MS: f64 = 3_000.0;
+/// R8359000: the rating gap that makes a solve ten times as unlikely in odds, Elo's.
+pub const GHOST_SOLVE_SCALE: f64 = 400.0;
+/// R8359000: the rating gap that makes a ghost ten times as slow.
+pub const GHOST_TIME_SCALE: f64 = 800.0;
+
 #[cfg(test)]
 mod tests {
     use super::*;

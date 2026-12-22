@@ -57,6 +57,8 @@ begin
   end;
   -- Once it is over, or beside a battle's, another may open.
   update public.rush_runs set score = 1, finished_at = 301000 where id = run;
+  insert into public.rush_battles (id, kind, seed, puzzles, starts_at, deadline, a_profile, b_kind)
+  values ('d8358000-0000-4000-8000-000000000001', 'friend', 's', '["puzzle-r8358-a"]', 2000, 302000, who, 'player');
   insert into public.rush_runs (id, profile_id, rush, battle, seed, started_at, deadline, served_at)
   values ('c8358000-0000-4000-8000-000000000003', who, 'easy', null, 's', 2000, 302000, 2000),
          ('c8358000-0000-4000-8000-000000000004', who, 'easy', 'd8358000-0000-4000-8000-000000000001', 's', 2000,
