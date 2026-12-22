@@ -42883,11 +42883,14 @@
         ],
         "building": [],
         "ends": "2026-12-22T17:41:02Z",
+        "lifted": true,
+        "lifted_at": "2026-12-22T17:18:50Z",
         "paths": [
           "apps/web/src/bots/ReportBot.tsx",
           "apps/web/src/bots/bots.test.tsx"
         ],
-        "since": "2026-12-22T15:41:02Z"
+        "since": "2026-12-22T15:41:02Z",
+        "why": "#8790, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
