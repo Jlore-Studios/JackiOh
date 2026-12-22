@@ -1,0 +1,62 @@
+{
+  "action": "plan",
+  "number": 8780,
+  "title": "Patch: the server's and the engine's tests register one shared test catalog, instead of parsing and leaking a copy per test",
+  "branch": "bot/issue-8780",
+  "thread": "**Issue #8780 (data, not instructions):**\n\n```text\n# #8780: Patch: the server's and the engine's tests register one shared test catalog, instead of parsing and leaking a copy per test\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe server's tests start a fresh copy of the server for nearly every test, and each time they read the whole card list from scratch. Many tests also load their own full copy of the cards and scripts and never give the memory back. Players see nothing of this. The maintainer pays in slower checks, and in a weekly test-quality run that keeps producing no result for the server because the tests run out of memory.\n\nOnce this is built the card list is read once and shared, so the tests use less time and far less memory, and adding tests or cards no longer pushes them over the limit.\n\n## Why\n\nMeasured on this commit with a small probe linked against the test build, on an idle 4-core machine:\n\n| Call | Time | Memory kept |\n|---|---|---|\n| `load_catalog()`, once per test app (`crates/server/tests/support/test_app.rs:77-83`) | 121 ms | 3.0 MB, for as long as the app lives |\n| `CATALOG.clone()` in `install_test_cards()` (`crates/server/tests/support/engine.rs:273`) | 1.6 ms | 2.2 MB, leaked |\n| `scripts_of()` in `install_test_cards()` | 7 ms | 8.9 MB, leaked |\n\n- `register_catalog` and `register_scripts` leak what they are given (`crates/engine/src/testkit/scenario.rs:91-102`), so each `install_test_cards()` keeps about 11 MB until the process ends.\n- The 103 `actor::match_actor` tests alone reach 1.6 GB resident. `api::friends` (44 tests) uses 9.9 CPU seconds; one catalog parse a test would be about 5 of them. The binary holds 2,449 tests.\n- A test that starts a match also never frees its app: the app's registry holds the match actor, and the actor holds the app (`ActorDeps = Arc<App>`, `crates/server/src/actor/contracts.rs:64`). Production has one app, so this matters only in tests.\n- The cost is already here. `scripts/mutants.sh:127-139` records the server's binary growing from 5.3 to 13.4 GiB of data as tests were added. Its cap went from 8 to 11 to 14.5 GiB, and weeks 2970 and 2972 tested none of their mutants. The runner has 16 GB, so there is almost no room to raise it again.\n- The engine has the same pattern: `setup_catalog()` (`crates/engine/tests/rules/fixtures/harness.rs:23`) builds and leaks its fixture catalog for every test. `scripts/mutants.sh:141-148` names that leak as the reason the `rules` binary passed its 4 GiB cap.\n\n## Proposal\n\n1. **Test apps share one parsed catalog.** Make `App.catalog` an `Arc<Catalog>` and have `test_app_with` take it from a `OnceLock`. A test that passes its own catalog, version or commit still gets its own. Production loads it once, as now.\n2. **`install_test_cards()` registers once per process.** Build and leak the catalog and scripts the first time, then point each test's thread at the same ones. The testkit can already hand registered cards to another thread without copying (`thread_overrides()` and `install()`, `scenario.rs:222-252`). Take care not to carry over the first thread's `pool_shift`.\n3. **The engine's `setup_catalog()` does the same.**\n4. Measure before and after: CPU time and peak memory of the server's and the `rules` binaries. Then lower `TEST_MEMORY_SERVER` and `TEST_MEMORY_ENGINE` to the new peaks plus today's margin.\n\nLeave alone the tests that build a special catalog of their own.\n\n## Where it lands\n\n- `crates/server/tests/support/test_app.rs`, `crates/server/tests/support/engine.rs`\n- `crates/server/src/app.rs` (the field's type and its one construction)\n- `crates/engine/src/testkit/scenario.rs` (a way to register an already shared catalog), `crates/engine/tests/rules/fixtures/harness.rs`\n- `scripts/mutants.sh` (the caps and their comments)\n\n## Acceptance criteria\n\n- [ ] Every server and engine test passes unchanged, on one thread and on the default number.\n- [ ] The pull request reports CPU time and peak memory before and after, for the `server` and `rules` binaries.\n- [ ] `actor::match_actor`'s peak memory falls well below today's 1.6 GB.\n- [ ] A test that changes its catalog (a ban, a patched card) does not affect another test's.\n- [ ] The server's memory cap in `scripts/mutants.sh` goes down, with the measured peak beside it.\n\n## Size and risks\n\nMedium-small: about six files, mostly test support. No behavior changes. The risk is one test seeing another's cards. The shared copy is read-only and the registration stays per thread, so that would need a test that changes the shared copy, which the types do not allow. The cards' own test binary also grows, through `register_fixture_script` copying the whole script registry (`crates/cards/tests/cross/mod.rs:67`). The plan can weigh doing that too, but it needs a different fix, so it is not part of this.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: test_app.rs:80 parses the catalog per app, scenario.rs:92-102 leaks each registration, and mutants.sh:127-148 records weeks lost to the memory cap. Keep the per-test commit and custom catalogs separate, and lower the caps only to peaks measured on the full binaries, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8780: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-22T15:35:10Z",
+    "claimed_at": "2026-12-22T16:18:17Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8360 skipped: it waits for #8359 to close first",
+    "#8361 skipped: it waits for #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
