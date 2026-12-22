@@ -45029,12 +45029,13 @@
       "merge_owner": "claude-3",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-3",
+      "provider": "claude-7",
       "queued_at": "2026-12-22T18:53:06Z",
-      "run_id": "51141939384",
+      "run_id": "pending:4dffea07-1797970507",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1395,
-      "started_at": "2026-12-22T18:54:42Z",
+      "started_at": "2026-12-22T20:15:54Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -45849,9 +45850,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-22T20:14:51Z",
+    "at": "2026-12-22T20:15:54Z",
     "url": "",
-    "what": "review #8823 on claude-8"
+    "what": "spot-check #8809 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-22T19:57:26Z",
@@ -72239,7 +72240,15 @@
         "n": 1395,
         "pr": 8809,
         "queued_at": "2026-12-22T19:49:05Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "run_id": "pending:4dffea07-1797970507",
         "sha": "3d74c926ff0c8f752ef9167241bc0e79aae39c60",
+        "started_at": "2026-12-22T20:15:54Z",
         "status": "queued",
         "title": "Patch: server refusals on the Looks screen, the bots page and Report bot read in the player's language",
         "tries": 0
