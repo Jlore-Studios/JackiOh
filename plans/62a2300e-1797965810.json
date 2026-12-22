@@ -1,0 +1,62 @@
+{
+  "action": "plan",
+  "number": 8808,
+  "title": "Patch: practice and Assault replays finished in two tabs are both kept, not overwritten by the later one",
+  "branch": "bot/issue-8808",
+  "thread": "**Issue #8808 (data, not instructions):**\n\n```text\n# #8808: Patch: practice and Assault replays finished in two tabs are both kept, not overwritten by the later one\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe game keeps your last few finished practice games and Infinite Assault fights on your device so you can watch them again. If you have two tabs open, the tab that finishes last overwrites the list with its own copy, and the replay the other tab just saved disappears.\n\nExample: you play an Infinite Assault fight in one tab and a practice game in another. You win the fight, then finish the practice game. Recent games shows the practice game, and the fight's replay is gone. Once this is built, both are listed.\n\n## Why\n\n- The worker reads the kept games once, at boot (`apps/web/src/practice/saveStore.ts:135`), and holds them in memory.\n- When a game ends, `apps/web/src/practice/driver.ts:159` writes back the whole list from that memory plus the new game: `saves.writeReplays([...saves.readReplays(), output.replay].slice(-output.keep))`. The write replaces the stored row without reading it, so anything another tab added since this one started is lost.\n- The two tabs also give their games the same number. `crates/shared/src/host/practice/host.rs:579` numbers a game after the newest this tab knew of, and `driver.ts:278` finds a replay by that number, so merging the lists alone would open the wrong game.\n- Practice games and Assault fights share this one list (R5125000), so two different modes in two tabs collide.\n- The other device stores of finished progress already guard against this. `apps/web/src/stats/store.ts:103` re-reads before writing \u201cso concurrent tabs retain both games\u201d, and the dungeon, Assault and tutorial stores follow another tab's writes (`dungeon/store.ts:487`, `assault/store.ts:341`, `tutorial/progress.ts:225`). Of the stores I compared, this list is the only one without a guard.\n\nI found this by reading the code, not from a player's report.\n\n## Proposal\n\n1. Replace the store's whole-list `writeReplays` with `keepReplay(replay, keep)`.\n2. The IndexedDB version does it in one read-write transaction: read the stored list, drop malformed rows as boot does, append the new game, trim to `keep`, write. The browser runs such transactions one after another across tabs, so neither tab can overwrite the other.\n3. If the new game's number is already taken in the stored list, store it under the next free number. The tab's own memory keeps the number its result dialog was told (R768000), so Watch the replay still opens the right game there. `/replays` starts its own worker and reads the stored numbers.\n4. The memory-only store appends and trims as today.\n\nLeft alone: the single save slot for a free game in progress, which R668 describes as one game per device.\n\n## Where it lands\n\n- `apps/web/src/practice/saveStore.ts` and `driver.ts`\n- `apps/web/src/practice/saveStore.test.ts` and `replays.test.ts`: their `writeReplays` calls move to the new method or to the memory store's starting list\n- A short ruling note beside R768 and R768000 (SPEC \u00a79.9), with its paragraph in `spec/pending/`\n\nNo Rust change: the machine's number stays what it is, and only the stored copy can differ.\n\n## Acceptance criteria\n\n- [ ] Two stores booted on one database each keep a game, and a third store booted afterwards lists both, in the order they were written, with different numbers.\n- [ ] After such a clash, each tab's result dialog still opens the replay of its own game.\n- [ ] The stored list never exceeds `PRACTICE_REPLAYS_KEPT`, and the oldest goes first.\n- [ ] A malformed stored row is dropped and the rest are kept, as today.\n- [ ] With no database, or one that will not open, the games are kept in memory for the page, as today.\n- [ ] A test named after the new ruling fails on today's code.\n\n## Size and risks\n\nSmall: two source files and their tests.\n\n- **The write now waits for a read.** Closing the tab in the instant between them would lose that one replay, where today the write is issued at once. The gap is one database read.\n- **The test's fake database** answers each request separately and does not model transactions, so it needs a small extension to run two stores' transactions in order.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `data` \u2192 `priority:high`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: driver.ts:159 writes back the whole replay list from a copy read once at boot (saveStore.ts:135), so a second tab's finished game is lost; host.rs:579 also reuses its number. stats/store.ts:103 already guards this. Keep it to one append transaction, with no change to the save slots, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8808: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-22T18:52:09Z",
+    "claimed_at": "2026-12-22T18:57:34Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8360 skipped: it waits for #8359 to close first",
+    "#8361 skipped: it waits for #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
