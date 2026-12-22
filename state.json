@@ -43547,6 +43547,7 @@
       "queued_at": "2026-12-22T15:51:01Z",
       "run_id": "51101490960",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1385,
       "started_at": "2026-12-22T15:52:19Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -70094,9 +70095,33 @@
         "title": "Patch: pinning a card to its full-screen inspect on a phone takes three times as long a hold",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-7"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "2e735a6754eda27c09f42067e1abe2e1284a5533",
+        "issue": 8767,
+        "merged_at": "2026-12-22T16:31:54Z",
+        "n": 1385,
+        "pr": 8788,
+        "queued_at": "2026-12-22T16:31:54Z",
+        "sha": "1a975c5950724461edba48c4cfa94dca82e5b1c4",
+        "status": "queued",
+        "title": "Patch: a screen's \"didn't load\" line goes once its read succeeds, on the bots page, Account, the leaderboard and quests",
+        "tries": 0
       }
     ],
-    "count": 1384
+    "count": 1385
   },
   "statistics": {
     "at": "2026-12-22T16:24:20Z"
