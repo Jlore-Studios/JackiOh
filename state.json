@@ -42442,7 +42442,7 @@
       }
     },
     "8764": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "ci_fixed_head": "ec6d913bfb020b3a75142f5f2a7d90fbe408ad9d",
       "ci_fixes": 1,
@@ -42466,12 +42466,12 @@
       "interruptions": 0,
       "issue": 8359,
       "kind": "revise",
-      "live": "reviewing",
+      "live": "resolving",
       "merge_owner": "claude-4",
       "pending_request": false,
       "provider": "claude-4",
       "queued_at": "2026-12-22T16:23:30Z",
-      "run_id": "51086277560",
+      "run_id": "pending:d1e6fba6-1797957559",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "review",
@@ -42491,16 +42491,9 @@
         "run": "51086277560"
       },
       "source": "conflict",
-      "started_at": "2026-12-22T14:45:36Z",
+      "started_at": "2026-12-22T16:40:01Z",
       "stop_requested": false,
       "taken_asks": [],
-      "turn": {
-        "model": "opus",
-        "provider": "claude-4",
-        "since": "2026-12-22T16:23:30Z",
-        "until": "2026-12-22T16:53:30Z",
-        "why": "#8785, which it waited behind, closed"
-      },
       "votes": {
         "approvals": [
           "claude"
@@ -43801,9 +43794,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-22T16:35:34Z",
+    "at": "2026-12-22T16:40:01Z",
     "url": "",
-    "what": "plan #8784 on claude-3"
+    "what": "revise #8764 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-22T16:33:30Z",
