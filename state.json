@@ -44754,6 +44754,13 @@
       "action": "plan",
       "asks": [],
       "died": 1,
+      "difficulty_by": {
+        "at": "2026-12-22T20:32:05Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "Rule line 4: it needs a database migration under crates/server/migrations/ that re-marks stored telemetry rows by joining matches.loadouts."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
