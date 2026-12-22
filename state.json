@@ -42977,6 +42977,13 @@
     "8771": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-22T17:21:38Z",
+        "difficulty": "medium",
+        "provider": "claude-8",
+        "tier": "strong",
+        "why": "No line of the rule holds: two CSS selector edits and one test file, all in apps/web, with no engine, AI, cross-crate or migration work"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
