@@ -43402,6 +43402,9 @@
         "sha": "81e38eaff3f63d157927811a912571849f6146b3",
         "tiers": {}
       }
+    },
+    "8786": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -69819,13 +69822,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T19:38:38Z",
-        "number": 4612,
-        "title": "Patch: fuzz private lobbies with random operations and invariant checks",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T19:18:14Z",
         "number": 4611,
         "title": "Patch: the generations notebook shows a dash past the gate's retired random leg",
@@ -71215,6 +71211,13 @@
         "at": "2026-12-22T15:39:56Z",
         "number": 8784,
         "title": "Patch: cards of one series share one script body (Beams, Cannons, Miners, Asteroids and the rest)",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-22T15:45:04Z",
+        "number": 8786,
+        "title": "Patch: the AI's search tells apart the target of a containment, a granted ability and a Heroic option, so it stops missing a one-card win",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
