@@ -42856,6 +42856,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "8769": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -69302,13 +69305,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T18:57:51Z",
-        "number": 4769,
-        "title": "Patch: the AI reads its Tipsy-blurred cards as blurred",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-24T18:42:59Z",
         "number": 4767,
         "title": "Patch: seedGame checks the route resolved its fixture decks",
@@ -70698,6 +70694,13 @@
         "at": "2026-12-22T15:21:32Z",
         "number": 8768,
         "title": "Patch: a reported bot stays reported when the result panel is folded or the replay is opened",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-22T15:21:41Z",
+        "number": 8769,
+        "title": "Patch: server refusals on the Looks screen, the bots page and Report bot read in the player's language",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
