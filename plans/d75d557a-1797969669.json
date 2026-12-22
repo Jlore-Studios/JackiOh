@@ -1,0 +1,62 @@
+{
+  "action": "plan",
+  "number": 8819,
+  "title": "Patch: Storm Crown's and Tension Bow's first-attack bonus ends with that attack, and Ringo's Durability with its stay",
+  "branch": "bot/issue-8819",
+  "thread": "**Issue #8819 (data, not instructions):**\n\n```text\n# #8819: Patch: Storm Crown's and Tension Bow's first-attack bonus ends with that attack, and Ringo's Durability with its stay\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nStorm Crown makes your first attack each turn hit for 5 more. If the opponent's trap cancels that attack, the bonus is not lost: it sticks to the Unit and is added to some later attack. On a later turn a second Unit can make the first attack with its own +5, and then the stuck Unit hits for +5 as well. Tension Bow's sure crit sticks the same way. Ringo has a similar leak: the Durability it gains from its bigger price should go when it is Bounced, but it stays, so playing it again at that price gives it 2 uses, not 1. After this, each bonus ends when its text says.\n\n## Why\n- `ride_first_attack_on` (`crates/engine/src/items.rs`, about line 647) puts the bonus on the attacker as `attack_rider` when the attack is declared.\n- Only two places remove it: the attacker's strike (`combat.rs:852`) and leaving the field (`zones.rs:1336`). `resolve_declared_attack` returns early for a cancelled attack, and `fight_declared` does for one whose target has gone, so neither removes it. Nothing clears it at the turn's end.\n- R5865217 limits it to \"the attacker's strike in that combat\", on \"the first attack its controller declares each turn\".\n- A throwaway test on a copy of this commit attacked with a 4-Attack Unit under Storm Crown into False Positive. The attack dealt 0 and the Unit kept the +5. I cleared the Freeze that trap also gives, so the Unit could attack next turn. On its controller's next turn a different Unit attacked first for 9, and the first Unit then also hit for 9, where 4 is right. I read Tension Bow's crit, which travels on the same field, and did not run it.\n- Traps that cancel an attack are ordinary 1v1 cards, such as Plagiarized: False Positive (`felinorsvshumans-124`).\n- Ringo (`c072_ringo.rs:43`) gains Durability through `gain_keyword_for_good`, which writes to `tuning`. `reset_instance` (`zones.rs`, R78) deliberately keeps `tuning`, and Durability adds up across sources (`tuning.rs:37`). R5865852 says the opposite of Ringo: one \"that leaves the field loses the gained keyword with R78's reset\".\n- A throwaway test applied `reset_instance`, what a Bounce runs, to an Embiggened Ringo: Durability 1 was still on it.\n\n## Proposal\n- Take the rider off the attacker whenever its declared attack is over, struck or not: in one place, as the attack's window closes without a strike. The turn's first attack stays spent, as the ruling's \"declares\" says.\n- Give Ringo its Durability with the ordinary keyword grant, which R78's reset already removes.\n\n## Where it lands\n- `crates/engine/src/combat.rs` (`resolve_declared_attack`, `fight_declared`), and `items.rs` for the helper\n- `crates/cards/src/scripts/vainglorious/c072_ringo.rs`\n- Tests in `crates/engine/tests/rules/vg_chains.rs` and Ringo's own file; a sentence in R5865217's Covers. R5865852 needs only its \"for good\" reworded\n\n## Acceptance criteria\n- [ ] With Storm Crown, a cancelled first attack leaves no bonus on the attacker, this turn or later.\n- [ ] The same when the attack's target leaves the field before the strike, and for Tension Bow's crit.\n- [ ] The next turn's first attack gets the bonus once, whichever Unit makes it.\n- [ ] The damage forecast shown before a later attack no longer adds the stale bonus.\n- [ ] An Embiggened Ringo that is Bounced has no Durability in hand. Replayed Embiggened it has exactly 1 use, and replayed plain it has neither Durability nor the Activate.\n\n## Size and risks\nSmall: one engine path and one script. Watch attacks that pause for a choice in their window: the bonus must survive the pause and still apply when the attack goes on. Games where either leak happened replay differently and take the usual replay handling (R767000).\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\n**Judge:** would approve it: attack_rider is cleared only by the strike (combat.rs:852) and R78's reset (zones.rs:1336), so a cancelled attack (combat.rs:1173) keeps it, against R5865217. Ringo's Durability goes into tuning, which R78 keeps, against R5865852's Covers. The rider must survive a paused window, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8819: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-22T19:46:36Z",
+    "claimed_at": "2026-12-22T20:02:02Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8360 skipped: it waits for #8359 to close first",
+    "#8361 skipped: it waits for #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
