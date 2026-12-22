@@ -71003,31 +71003,5 @@
     "issue": 2890,
     "pinned": true
   },
-  "usage_spool": {
-    "readings": [
-      "2026-12-22T00:28:14Z,claude-3,stream,call,50934977786,5,2026-12-22T03:20:00Z,,,allowed,,,",
-      "2026-12-22T00:30:45Z,claude-3,stream,call,50934977786,6,2026-12-22T03:20:00Z,,,allowed,,,",
-      "2026-12-22T00:32:00Z,claude-3,stream,call,50934977786,7,2026-12-22T03:20:00Z,,,allowed,,,",
-      "2026-12-22T00:37:15Z,claude-3,stream,call,50934977786,8,2026-12-22T03:20:00Z,,,allowed,,,",
-      "2026-12-22T01:04:16Z,claude-3,stream,call,50934977786,9,2026-12-22T03:20:00Z,,,allowed,,,",
-      "2026-12-22T01:09:07Z,claude-3,stream,call,50934977786,10,2026-12-22T03:20:00Z,,,allowed,,,",
-      "2026-12-22T01:47:54Z,claude-3,stream,call,50934977786,11,2026-12-22T03:20:00Z,,,allowed,,,",
-      "2026-12-22T02:30:53Z,claude-3,stream,call,50934977786,15,2026-12-22T03:20:00Z,,,allowed,,,",
-      "2026-12-22T03:22:27Z,claude-3,stream,call,50934977786,0,2026-12-22T08:20:00Z,,,allowed,,,",
-      "2026-12-22T03:22:42Z,claude-3,stream,call,50934977786,2,2026-12-22T08:20:00Z,,,allowed,,,",
-      "2026-12-22T03:23:12Z,claude-3,stream,call,50934977786,3,2026-12-22T08:20:00Z,,,allowed,,,",
-      "2026-12-22T03:36:28Z,claude-3,stream,call,50934977786,4,2026-12-22T08:20:00Z,,,allowed,,,",
-      "2026-12-22T03:44:09Z,claude-3,stream,call,50934977786,5,2026-12-22T08:20:00Z,,,allowed,,,",
-      "2026-12-22T03:51:09Z,claude-3,stream,call,50934977786,6,2026-12-22T08:20:00Z,,,allowed,,,",
-      "2026-12-22T04:14:10Z,claude-3,stream,call,50934977786,7,2026-12-22T08:20:00Z,,,allowed,,,",
-      "2026-12-22T04:40:11Z,claude-3,stream,call,50934977786,8,2026-12-22T08:20:00Z,,,allowed,,,",
-      "2026-12-22T05:22:13Z,claude-3,stream,call,50934977786,10,2026-12-22T08:20:00Z,,,allowed,,,",
-      "2026-12-22T05:32:13Z,claude-3,stream,call,50934977786,11,2026-12-22T08:20:00Z,,,allowed,,,",
-      "2026-12-22T05:38:34Z,claude-3,stream,call,50934977786,12,2026-12-22T08:20:00Z,,,allowed,,,"
-    ],
-    "runs": [
-      "2026-12-22T05:38:35Z,50934977786,claude-3,sonnet+opus,review,8710,medium,interrupted,time budget,258.9,186,71618,8806368,5.513,5,12,,,1,claude-3,fresh,,4,,,"
-    ]
-  },
   "version": 1
 }
