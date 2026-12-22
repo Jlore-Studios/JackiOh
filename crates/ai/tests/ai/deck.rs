@@ -1224,7 +1224,7 @@ mod r1390_the_ai_decks_soft_gate {
     const FORCED_MEDITATIVE: &str = "meditative-002";
 
     /// The gate the mechanics tests deal under: sets the AI's decks were once gated from (R5223002,
-    /// R5678002) and Vainglorious, gated today (R8144000).
+    /// R5678002, R8000000).
     const GATE: &[SetName] = &[
         SetName::Meditative,
         SetName::StinkyscapePlus,
@@ -2326,30 +2326,30 @@ mod r6368000_a_deck_dealt_in_a_format {
                 26,
                 &[
                     "classicplus-007",
-                    "classicplus-011",
+                    "classicplus-012",
                     "classicplus-042",
                     "classicplus-059",
-                    "classicplus-056",
+                    "classicplus-057",
                     "classicplus-028",
                     "classicplus-022",
                     "classicplus-055",
                     "classicplus-069",
                     "classicplus-038",
-                    "classicplus-016",
-                    "classicplus-041",
-                    "classicplus-012",
+                    "classicplus-017",
+                    "classicplus-043",
+                    "classicplus-011",
                     "core-039",
                     "classic-005",
                     "classicplus-039",
-                    "classicplus-026",
-                    "classicplus-037",
-                    "classic-056",
-                    "classicplus-066",
-                    "classic-021",
-                    "classic-049",
-                    "core-049",
+                    "classicplus-018",
+                    "classicplus-035",
+                    "classic-050",
+                    "classicplus-064",
+                    "classic-023",
+                    "classic-035",
+                    "core-050",
                     "core-043",
-                    "core-070",
+                    "core-053",
                 ],
             ),
             (
@@ -2391,7 +2391,7 @@ mod r6368000_a_deck_dealt_in_a_format {
                 ],
             ),
         ];
-        // Re-pinned when Pile On went to (6) (R7203031); the lean deck when `leanBoost` went to 64 (R1370); the
+        // Re-pinned when Pile On went to (6) (R7203031); the lean deck when `leanBoost` went to 72 (R1370); the
         // ai and themed decks when #8341 moved costs and a rarity.
         with_pool_shift(0, || {
             let mut dealt = Vec::new();
