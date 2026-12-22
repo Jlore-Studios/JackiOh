@@ -2,7 +2,8 @@
 //! R7864001): the Bot API's reference bot. It reads its token from `JACKIOH_BOT_TOKEN`, reaches the server
 //! only through `/api/bot/v1` and the match socket, and chooses every action from the socket's `legal` frame
 //! and its seat's `view` (`jackioh_shared::bot_play::choose`). It backs off on a 429 by its `retryAfterMs` and
-//! on any standing that admits no game. `qualify` plays the qualifier until the token is good; `arena` queues
+//! on any standing that admits no game. `qualify` plays the qualifier until the token is good, in at most
+//! `QUALIFY_MOST_GAMES` games; `arena` queues
 //! for and plays `--games` arena games; `solo` needs no server or token: it plays the same choices for both
 //! seats of one game on this machine's engine, to try them.
 
@@ -17,7 +18,7 @@ use jackioh_engine::{
     Action, CreateGameOptions, PLAYER_IDS, begin_game, create_game, legal_actions, reduce, view_for,
 };
 use jackioh_shared::bot_play::{
-    StandingMove, choose, game_over, retry_after_ms, standing_move, standing_wait_ms, turn_of,
+    ReferenceBot, StandingMove, choose, game_over, retry_after_ms, standing_move, standing_wait_ms, turn_of,
 };
 use jackioh_shared::config::{BOT_PLAY_ACTION_GAP_MS, BOT_PLAY_POLL_MS, BOT_QUALIFY_GAMES};
 use reqwest::{Method, StatusCode};
@@ -31,6 +32,8 @@ pub const TOKEN_ENV: &str = "JACKIOH_BOT_TOKEN";
 /// What the bot offers the match socket before its token (R7859004).
 const WS_SUBPROTOCOL: &str = "jackioh.v1";
 const WS_BOT_PROTOCOL_PREFIX: &str = "jackioh.bot.v1.";
+/// The most qualifier games one `qualify` run plays.
+const QUALIFY_MOST_GAMES: usize = BOT_QUALIFY_GAMES * 2;
 /// How many steps a `solo` game may take before it is called stuck (the engine's turn cap ends one first).
 const SOLO_MOST_STEPS: usize = 10_000;
 
@@ -67,6 +70,8 @@ struct Api {
     http: reqwest::Client,
     server: String,
     token: String,
+    /// What this bot's nonces start with: its token's id, so the other seat's never match.
+    nonce_prefix: String,
 }
 
 async fn wait_ms(ms: i64) {
@@ -165,88 +170,57 @@ impl Api {
         socket
             .send(Message::text(json!({ "type": "hello" }).to_string()))
             .await?;
-        let mut view = Value::Null;
-        let mut open: Vec<Value> = Vec::new();
-        let (mut turn, mut acted) = (0_i64, 0_u32);
-        let mut nonce = 0_u64;
-        let mut waiting: Option<String> = None;
+        let mut bot = ReferenceBot::new(&self.nonce_prefix);
         while let Some(message) = socket.next().await {
             let Message::Text(text) = message? else { continue };
             let frame: Value = serde_json::from_str(&text).unwrap_or(Value::Null);
-            match frame["type"].as_str().unwrap_or_default() {
-                "view" => {
-                    view = frame["view"].clone();
-                    if game_over(&view) {
-                        println!("{match_id}: {}", view["result"]);
-                        return Ok(());
-                    }
-                }
-                "legal" => open = frame["actions"].as_array().cloned().unwrap_or_default(),
-                "ack" if waiting.as_deref() == frame["nonce"].as_str() => {
-                    // A new `legal` follows the next view; this one is spent.
-                    waiting = None;
-                    open.clear();
-                }
-                "error" => {
-                    eprintln!("{match_id}: {frame}");
-                    if waiting.is_some() && waiting.as_deref() == frame["nonce"].as_str() {
-                        // The refused action is already out of `open`: never the same one twice.
-                        waiting = None;
-                        wait_ms(BOT_PLAY_ACTION_GAP_MS).await;
-                    }
-                }
-                _ => {}
+            if frame["type"] == json!("error") {
+                eprintln!("{match_id}: {frame}");
             }
-            if waiting.is_some() || open.is_empty() {
-                continue;
+            bot.hear(&frame);
+            if game_over(bot.view()) {
+                println!("{match_id}: {}", bot.view()["result"]);
+                // The server records the result after it sends this view: what is read next waits.
+                wait_ms(BOT_PLAY_POLL_MS).await;
+                return Ok(());
             }
-            if turn_of(&view) != turn {
-                (turn, acted) = (turn_of(&view), 0);
-            }
-            let Some(mut action) = choose(&open, &view, acted) else {
+            let Some(action) = bot.next_action() else {
                 continue;
             };
-            open.retain(|other| *other != action);
-            nonce += 1;
-            let id = format!("bot-play-{nonce}");
-            action["nonce"] = json!(id);
             wait_ms(BOT_PLAY_ACTION_GAP_MS).await;
             socket
                 .send(Message::text(
                     json!({ "type": "action", "action": action }).to_string(),
                 ))
                 .await?;
-            acted += 1;
-            waiting = Some(id);
         }
         bail!("{match_id}: the socket closed before the game ended")
     }
 
     async fn qualify(&self, deck: &str) -> Result<()> {
-        for _ in 0..BOT_QUALIFY_GAMES * 2 {
-            match self.playable().await? {
-                None => bail!("the token cannot play"),
-                Some(StandingMove::Play) => {
-                    println!("qualified: {}", self.get("/api/bot/v1/qualify").await?);
-                    return Ok(());
-                }
-                Some(_) => {}
-            }
-            let started = self
-                .call(
-                    Method::POST,
-                    "/api/bot/v1/qualify",
-                    Some(json!({ "deckId": deck })),
-                )
-                .await?;
-            let match_id = started["matchId"]
-                .as_str()
-                .context("the qualifier's match id")?
-                .to_string();
-            self.play(&match_id).await?;
-            println!("qualifier: {}", self.get("/api/bot/v1/qualify").await?);
-        }
-        bail!("not qualified after {} qualifier games", BOT_QUALIFY_GAMES * 2)
+        until_qualified(
+            async || self.playable().await,
+            async || {
+                let started = self
+                    .call(
+                        Method::POST,
+                        "/api/bot/v1/qualify",
+                        Some(json!({ "deckId": deck })),
+                    )
+                    .await?;
+                let match_id = started["matchId"].as_str().context("the qualifier's match id")?;
+                self.play(match_id).await?;
+                println!("qualifier: {}", self.get("/api/bot/v1/qualify").await?);
+                Ok(())
+            },
+            async || {
+                let standing = self.get("/api/bot/v1/standing").await?;
+                Ok(standing_move(standing["standing"].as_str().unwrap_or_default()))
+            },
+        )
+        .await?;
+        println!("qualified: {}", self.get("/api/bot/v1/qualify").await?);
+        Ok(())
     }
 
     async fn arena(&self, deck: &str, games: u32) -> Result<()> {
@@ -280,6 +254,27 @@ impl Api {
         }
         Ok(())
     }
+}
+
+/// Plays qualifier games until the standing lets the token play, `QUALIFY_MOST_GAMES` at most: `playable`
+/// waits for a standing that admits a game before each, `game` plays one, and `standing` reads what the last
+/// one left, without waiting.
+async fn until_qualified(
+    mut playable: impl AsyncFnMut() -> Result<Option<StandingMove>>,
+    mut game: impl AsyncFnMut() -> Result<()>,
+    standing: impl AsyncFnOnce() -> Result<StandingMove>,
+) -> Result<()> {
+    for _ in 0..QUALIFY_MOST_GAMES {
+        match playable().await? {
+            None => bail!("the token cannot play"),
+            Some(StandingMove::Play) => return Ok(()),
+            Some(_) => game().await?,
+        }
+    }
+    if standing().await? == StandingMove::Play {
+        return Ok(());
+    }
+    bail!("not qualified after {QUALIFY_MOST_GAMES} qualifier games")
 }
 
 /// `solo`: one game on the engine, both seats choosing as the reference bot does.
@@ -345,12 +340,15 @@ pub fn run(args: Args) -> Result<()> {
         .enable_all()
         .build()?;
     runtime.block_on(async {
-        let api = Api {
+        let mut api = Api {
             http: reqwest::Client::new(),
             server: args.server.trim_end_matches('/').to_string(),
             token,
+            nonce_prefix: String::new(),
         };
         let me = api.get("/api/bot/v1/me").await?;
+        let token_id = me["tokenId"].as_str().context("the token's id")?;
+        api.nonce_prefix = format!("bot-play-{token_id}");
         println!(
             "{} ({}) for {}, scopes {}",
             me["tokenName"], me["standing"], me["username"], me["scopes"]
@@ -372,5 +370,42 @@ mod tests {
     #[test]
     fn r7864001_solo_plays_a_whole_game_choosing_only_from_legal() {
         solo("bot-play-test").expect("a whole game, every choice one the engine takes");
+    }
+
+    /// `until_qualified` over a standing that turns good after `good_after` games: its answer and the games.
+    async fn qualify_in(good_after: usize) -> (Result<()>, usize) {
+        let games = std::cell::Cell::new(0);
+        let read = || {
+            standing_move(if games.get() >= good_after {
+                "good"
+            } else {
+                "probation"
+            })
+        };
+        let answer = until_qualified(
+            async || Ok(Some(read())),
+            async || {
+                games.set(games.get() + 1);
+                Ok(())
+            },
+            async || Ok(read()),
+        )
+        .await;
+        (answer, games.get())
+    }
+
+    #[tokio::test]
+    async fn r7864001_a_token_the_last_qualifier_game_makes_good_is_qualified() {
+        let (answer, games) = qualify_in(QUALIFY_MOST_GAMES).await;
+        answer.expect("qualified by the last game");
+        assert_eq!(games, QUALIFY_MOST_GAMES);
+    }
+
+    #[tokio::test]
+    async fn r7864001_a_token_still_on_probation_after_the_cap_is_not_qualified() {
+        let (answer, games) = qualify_in(QUALIFY_MOST_GAMES + 1).await;
+        let error = answer.expect_err("still on probation").to_string();
+        assert!(error.starts_with("not qualified"), "{error}");
+        assert_eq!(games, QUALIFY_MOST_GAMES);
     }
 }

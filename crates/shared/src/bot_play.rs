@@ -1,6 +1,7 @@
-//! R7864001: the reference bot's choices from the `legal` frame and its seat's `view`, and its backoff.
+//! R7864001: the reference bot's choices from the `legal` frame and its seat's `view`, which of a match's
+//! frames leave a list open to choose from ([`ReferenceBot`]), and its backoff.
 
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use crate::config::{BOT_PLAY_RETRY_MS, BOT_PLAY_TURN_ACTIONS_MAX};
 
@@ -98,6 +99,99 @@ pub fn choose(legal: &[Value], view: &Value, acted_this_turn: u32) -> Option<Val
         .filter(|action| rank(action) == best_rank)
         .collect();
     best_of(&same, opponent).cloned()
+}
+
+/// One match as the reference bot hears it: its newest `view`, the list still open, the action not yet
+/// answered and how many it sent this turn. The caller owns the socket, the waits and the log.
+#[derive(Debug)]
+pub struct ReferenceBot {
+    nonce_prefix: String,
+    sent: u64,
+    view: Value,
+    open: Vec<Value>,
+    /// Whether a `legal` frame came since the last send, so an `ack` leaves the list alone.
+    relisted: bool,
+    /// The nonce and the body of the action not yet answered.
+    in_flight: Option<(String, Value)>,
+    turn: i64,
+    acted: u32,
+}
+
+impl ReferenceBot {
+    /// `nonce_prefix` differs between the two seats of a match: the server refuses one seat's nonce from
+    /// the other (R4013000).
+    pub fn new(nonce_prefix: &str) -> Self {
+        Self {
+            nonce_prefix: nonce_prefix.to_string(),
+            sent: 0,
+            view: Value::Null,
+            open: Vec::new(),
+            relisted: false,
+            in_flight: None,
+            turn: 0,
+            acted: 0,
+        }
+    }
+
+    /// The newest `view`; `null` before the first.
+    pub fn view(&self) -> &Value {
+        &self.view
+    }
+
+    /// Takes in one server frame. The server sends an action's `view` and `legal` before its `ack`
+    /// (R7859000), and a `view` with no `legal` after it leaves nothing open.
+    pub fn hear(&mut self, frame: &Value) {
+        let answers = self
+            .in_flight
+            .as_ref()
+            .is_some_and(|(nonce, _)| frame.get("nonce").and_then(Value::as_str) == Some(nonce));
+        match kind(frame) {
+            "view" => {
+                self.view = frame.get("view").cloned().unwrap_or_default();
+                self.open.clear();
+            }
+            "legal" => {
+                self.open = frame
+                    .get("actions")
+                    .and_then(Value::as_array)
+                    .cloned()
+                    .unwrap_or_default();
+                self.relisted = true;
+            }
+            "ack" if answers => {
+                self.in_flight = None;
+                if !self.relisted {
+                    // The list the action came from is spent.
+                    self.open.clear();
+                }
+            }
+            "error" if answers => {
+                // Never the refused one again, from a list that came while it was on its way either.
+                if let Some((_, refused)) = self.in_flight.take() {
+                    self.open.retain(|action| *action != refused);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// The next action to send, its nonce on it; `None` while one is unanswered or nothing open is sent.
+    pub fn next_action(&mut self) -> Option<Value> {
+        if self.in_flight.is_some() {
+            return None;
+        }
+        if turn_of(&self.view) != self.turn {
+            (self.turn, self.acted) = (turn_of(&self.view), 0);
+        }
+        let mut action = choose(&self.open, &self.view, self.acted)?;
+        self.sent += 1;
+        self.acted += 1;
+        let nonce = format!("{}-{}", self.nonce_prefix, self.sent);
+        self.in_flight = Some((nonce.clone(), action.clone()));
+        self.relisted = false;
+        action["nonce"] = json!(nonce);
+        Some(action)
+    }
 }
 
 /// What to do about the token's standing.
