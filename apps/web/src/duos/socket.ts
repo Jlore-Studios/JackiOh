@@ -11,7 +11,7 @@ import type { CombatForecast, EmojiEmoteId } from "@jackioh/shared";
 import { MATCH_OVER_CLOSE_CODE, PING_RATE_LIMIT, PING_RATE_WINDOW_MS, PING_SHOW_MS, SEAT_TAKEN_CLOSE_CODE } from "@jackioh/server-config";
 
 import { economyField, type GameEconomy } from "../economy/xp.ts";
-import { forecastField } from "../game/attackOutcome.ts";
+import { forecastField } from "../game/forecastField.ts";
 import type { DuosActionBody } from "../wire/generated/DuosActionBody.ts";
 import type { DuosSeat } from "../wire/generated/DuosSeat.ts";
 import type { DuosView } from "../wire/generated/DuosView.ts";

@@ -1009,7 +1009,8 @@ routes/DevTools.tsx     R1300000: a dev account's own tools (XP, Jlore, fill, ev
                         with a Danger zone whose clears each ask once (R7327000); the server decides every
                         grant, and each section's line shows its answer or refusal. `DevButton.tsx`
                         (R3156000), made once by the menus' shell and placed by each top bar, opens it in a
-                        dialog on every menu screen, for a dev account on a computer (`devPanel.ts`) when
+                        dialog on every menu screen, loaded when the dialog first opens (#8811, behind a
+                        skeleton), for a dev account on a computer (`devPanel.ts`) when
                         /api/auth/me says isDev; /account's Sign-in & security section shows every account
                         its account secret ID, hidden until Reveal, with a copy button
 packs/                  #1308: the card packs on /shop (R1580000, SPEC §14.3, §14.4; `PackOpening.tsx`, imported

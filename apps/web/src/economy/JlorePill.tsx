@@ -3,7 +3,7 @@
 
 import { useEffect, useRef, useState, type ReactElement } from "react";
 
-import { reducedMotionNow } from "../game/animations.ts";
+import { reducedMotionNow } from "../settings/motion.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { paths } from "../net/navigate.ts";
 import { readSession } from "../net/session.ts";

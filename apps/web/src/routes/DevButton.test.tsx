@@ -94,7 +94,7 @@ describe("R3156000 the front screen's Dev button", () => {
     expect(button).toHaveAttribute("aria-expanded", "true");
     expect(button).toHaveAttribute("aria-controls", panel.id);
     expect(within(panel).getByRole("heading", { name: "Dev tools" })).toBeInTheDocument();
-    expect(within(panel).getByTestId(devToolsTestid.panel)).toBeInTheDocument();
+    expect(await within(panel).findByTestId(devToolsTestid.panel)).toBeInTheDocument();
     expect(within(panel).getByTestId(devToolsTestid.unlockCosmetics)).toHaveTextContent("Unlock all cosmetics");
     expect(within(panel).getByTestId(devToolsTestid.fill)).toBeInTheDocument();
   });
@@ -187,7 +187,7 @@ describe("R7327000 the Dev button on every menu screen", () => {
       expect(button.parentElement?.firstElementChild).toBe(button);
 
       await userEvent.click(button);
-      expect(within(screen.getByTestId(devButtonTestid.panel)).getByTestId(devToolsTestid.panel)).toBeInTheDocument();
+      expect(await within(screen.getByTestId(devButtonTestid.panel)).findByTestId(devToolsTestid.panel)).toBeInTheDocument();
     },
     15_000,
   );
