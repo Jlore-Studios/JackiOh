@@ -1,0 +1,78 @@
+{
+  "action": "build",
+  "number": 8811,
+  "title": "Patch: the first page load no longer downloads the board's animation planner, its move rules or the Dev tools",
+  "branch": "bot/issue-8811",
+  "thread": "**Issue #8811 (data, not instructions):**\n\n```text\n# #8811: Patch: the first page load no longer downloads the board's animation planner, its move rules or the Dev tools\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nOpening the site today downloads code that only a running match needs: the table that plans every board animation, and the code that turns clicks on the board into moves. It also downloads the panel only developer accounts can open. After this, those parts arrive when a match, or the panel, is first opened. A visitor on a slow phone gets the front page with less to download, and nothing looks or behaves differently.\n\n## Why\n\n- `apps/web/src/settings/motion.ts` was split out so its reduced-motion readers could be used, in its own words, \"without the animation table's imports\". `game/animations.ts:1035` re-exports them, and five modules in the entry's static graph still import them from there: `economy/JlorePill.tsx:6`, `haptics/haptics.ts:8`, `cards/inspect/useSheetSwipe.tsx:7`, `game/Result.tsx:19` and `game/useOsReducedMotion.ts:10`. They are the only entry modules that import `game/animations.ts`, so the re-export defeats the split.\n- `game/net.ts:30` imports one three-line function, `forecastField`, from `game/attackOutcome.ts`, which imports `game/actions.ts` (65,788 bytes of source). Nothing else in the entry graph needs either module.\n- `routes/DevButton.tsx:14` imports `DevTools.tsx` statically, though it is drawn only for an `isDev` account on a computer, after a press.\n- Walking the static imports from `main.tsx` on this commit gives 517 modules. Cutting these three edges removes 10 of them, 236,043 bytes of source: `game/animations.ts` (95,980), `game/actions.ts` (65,788), `game/runs.ts` (26,791), `routes/DevTools.tsx` (18,380), `fx/flavors.ts`, `game/config.ts`, `game/attackOutcome.ts`, `fx/flavorSource.ts`, `game/entrance.ts` and `cards/flavor.ts`.\n- The first load is close to its limit: `net/first-load.test.ts` records 385,243 bytes gzipped against a budget of 393,216.\n\n**To measure first:** the figures above are source bytes, comments included. The built, gzipped saving has not been measured and will be smaller. The plan should build before and after and report both.\n\n## Proposal\n\n1. Point the five modules at `settings/motion.ts`.\n2. Move `forecastField` to a small module of its own and import it from there in `game/net.ts`.\n3. Load `DevTools.tsx` with `lazy()` inside the Dev dialog, with a `Skeleton` as its fallback, as `together/FriendsButton.tsx` does for the friends drawer.\n4. In `net/first-load.test.ts`, assert that the entry's static graph holds none of `game/animations.ts`, `game/actions.ts` and `routes/DevTools.tsx`, using the existing `entryStaticGraph()` as the #4714 and #6061 tests do. Lower the budget to about 2% over the new measurement, as its comment asks.\n\n## Where it lands\n\n`apps/web/src/economy/JlorePill.tsx`, `haptics/haptics.ts`, `cards/inspect/useSheetSwipe.tsx`, `game/Result.tsx`, `game/useOsReducedMotion.ts`, `game/net.ts`, `game/attackOutcome.ts`, a new small module beside it, `routes/DevButton.tsx`, `net/first-load.test.ts`, and the tests that open the Dev panel. No SPEC section changes.\n\n## Acceptance criteria\n\n- [ ] The entry's static graph holds none of the three modules, and a test says so.\n- [ ] The pull request gives the entry's gzipped size before and after, from the same build command.\n- [ ] The budget in `net/first-load.test.ts` is lowered to match.\n- [ ] Reduced motion, haptics, the result panel's wait and the attack forecast behave as before, with their tests' assertions unchanged.\n- [ ] The Dev button still opens its panel, with a skeleton until it arrives.\n\n## Size and risks\n\nSmall: about ten files, nearly all import lines. The new assertion costs little to keep, since it reuses a graph walk the file already does. The main risk is another import pulling a module back in, which that assertion catches.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed by walking the imports from main.tsx: cutting the named edges (animations.ts re-export, game/net.ts:30, DevButton.tsx:14) drops 10 modules, 236,043 source bytes. Measure gzip before and after, and keep the test to the three modules, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8811: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it in a lane of `claude-3` and, unless the plan stops it, `claude-3` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong); build on `claude-3` (claude, `sonnet`, medium); review on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-22T19:24:20Z",
+    "claimed_at": "2026-12-22T19:28:02Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#8811 needs a plan",
+    "#8812 needs a plan",
+    "#8813 needs a plan",
+    "#8814 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8360 skipped: it waits for #8359 to close first",
+    "#8361 skipped: it waits for #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
