@@ -69297,6 +69297,10 @@
       "8771": {
         "at": "2026-12-22T15:26:44Z",
         "why": "Confirmed: buttons.css:53 weighs (0,3,1) and beats .dungeon-relic[aria-pressed] (dungeon.css:148) and .stats-chip (stats.css:301) at (0,3,0), so a pick looks hovered. Build the one shared fix, and check pressed toggles with no selected look of their own."
+      },
+      "8772": {
+        "at": "2026-12-22T15:26:47Z",
+        "why": "Confirmed: few :hover rules are gated, deckbuilder.css:417 lifts a tapped card, and landing.css:344 already calls this a fault. It covers every case at once. Measure the built CSS size, keep hovers that show information on a tap, and gate by hand if the plugin fights Vite 8."
       }
     },
     "auto_approved": [
