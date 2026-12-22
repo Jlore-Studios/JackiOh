@@ -71108,6 +71108,10 @@
       "8807": {
         "at": "2026-12-22T18:51:42Z",
         "why": "Confirmed: controller.ts:324 forgets the free game on any failed resume, even when the worker (host.ts:59) or engine never started or IndexedDB would not open (saveStore.ts:139). R668 and R765 cover only saves that will not fold; K21 is unspecified. Keep it to the refused mark and one notice."
+      },
+      "8808": {
+        "at": "2026-12-22T18:51:45Z",
+        "why": "Confirmed: driver.ts:159 writes back the whole replay list from a copy read once at boot (saveStore.ts:135), so a second tab's finished game is lost; host.rs:579 also reuses its number. stats/store.ts:103 already guards this. Keep it to one append transaction, with no change to the save slots."
       }
     },
     "auto_approved": [
