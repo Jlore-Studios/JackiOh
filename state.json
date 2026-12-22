@@ -41264,7 +41264,7 @@
         "provider": "claude-3",
         "round_tier": "medium",
         "rounds_on": 8710,
-        "rounds_used": 0,
+        "rounds_used": 2,
         "since": "2026-12-22T00:25:19Z",
         "source": "cross-review",
         "until": "2026-12-22T05:40:23Z"
