@@ -44914,6 +44914,8 @@
         ],
         "building": [],
         "ends": "2026-12-22T21:07:16Z",
+        "lifted": true,
+        "lifted_at": "2026-12-22T21:15:45Z",
         "paths": [
           "crates/server/src/config.rs",
           "crates/server/tests/api/bot_arena.rs",
@@ -44925,7 +44927,8 @@
           "crates/server/src/db/fake.rs",
           "crates/server/tests/sql/01_schema_invariants.sql"
         ],
-        "since": "2026-12-22T19:07:16Z"
+        "since": "2026-12-22T19:07:16Z",
+        "why": "it waited 120 minutes behind #8764, #8823 and #8825, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
