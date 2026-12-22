@@ -41373,9 +41373,7 @@
     },
     "8716": {
       "action": "build",
-      "asks": [
-        "c:7932039014"
-      ],
+      "asks": [],
       "died": 0,
       "failures": 0,
       "forced": false,
@@ -41387,14 +41385,6 @@
         "provider": "claude-1",
         "reason": "`claude-1` reached its usage limit",
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8716; date -u; git status --short | head; ls /tmp/w /tmp/w/ed /tmp/base 2>&1 | head -40; git log --oneline -8; git merge-base HEAD origin/main; git d\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8716; ls -la /home/runner/work/_temp/work/.logins/claude-1/claude/projects/*/ 2>&1 | head -20; git diff c959771f8 origin/main -- crates/cards/src/scr\u2026\n- Bash: {\"command\": \"mkdir -p /tmp/basesrc /tmp/base /tmp/w/ed; cd /home/runner/work/_temp/work/item-8716; git archive origin/main | tar -x -C /tmp/basesrc; cp /tmp/basesrc/crates/cards/catalog.json /tmp/bas\u2026\n- Bash: {\"command\": \"cd /tmp/w; cat > /tmp/replay.py <<'E'\\nimport json,subprocess\\nc=json.load(open('/tmp/w/cmds.json'))\\ncut={12:None,13:None,39:\\\"python3 ctx.py\\\",47:\\\"echo ok; cd\\\",50:\\\"sed -n '/\\\\\\\"fel\\\u2026\n- Bash: {\"command\": \"cd /tmp/w; cat > zh.py <<'E'\\nimport sys,re,subprocess; sys.path.insert(0,'/tmp/w')\\nfrom lib import *\\nP=ROOT+'crates/cards/card-text.yaml'\\nL=subprocess.run(['git','show','origin/main:\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8716; python3 - <<'E'\\nimport sys; sys.path.insert(0,'/tmp/w')\\nfrom lib import *\\nC=cur()\\nch=[i for i in C if any(B[i][f]['text']!=C[i][f]['text'] \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8716; python3 - <<'E'\\nimport sys; sys.path.insert(0,'/tmp/w')\\nfrom lib import *\\nC=cur()\\nch=[i for i in C if any(B[i][f]['text']!=C[i][f]['text'] \u2026\n- said: You've hit your 5-hour limit \u00b7 resets 4:30am (UTC)"
-      },
-      "hold": {
-        "ends": "2026-12-22T05:15:55Z",
-        "lifted": "2026-12-22T04:31:03Z",
-        "owner": "claude-1",
-        "since": "2026-12-22T03:15:55Z",
-        "until": "2026-12-22T04:30:00Z",
-        "why": "it refused a call"
       },
       "interruptions": 0,
       "kind": "build",
@@ -41419,7 +41409,7 @@
       "queued_at": "2026-12-22T00:44:37Z",
       "requested_by": "MaxGoetzmann",
       "round_tier": "strong",
-      "run_id": "50959215412",
+      "run_id": "pending:63f27204-1797913886",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -41438,11 +41428,13 @@
         "provider": "claude-1",
         "run": "50959215412"
       },
-      "started_at": "2026-12-22T03:01:02Z",
+      "started_at": "2026-12-22T04:31:49Z",
       "stop_requested": false,
       "stopped_at": "2026-12-22T00:36:39Z",
       "stopped_by": "MaxGoetzmann",
-      "taken_asks": [],
+      "taken_asks": [
+        "c:7932039014"
+      ],
       "verdict_rounds": 0,
       "waiting_comment": 7932559890
     },
@@ -42015,9 +42007,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-22T04:31:13Z",
+    "at": "2026-12-22T04:31:49Z",
     "url": "",
-    "what": "review #8733 on claude-6"
+    "what": "build #8716 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-22T04:27:28Z",
