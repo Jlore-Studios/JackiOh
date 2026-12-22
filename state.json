@@ -36187,6 +36187,17 @@
       "action": "plan",
       "asks": [],
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8764
+        ],
+        "building": [],
+        "ends": "2026-12-23T00:49:09Z",
+        "paths": [
+          "scripts/ci-scope.sh"
+        ],
+        "since": "2026-12-22T22:49:09Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-22T22:41:27Z",
