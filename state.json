@@ -44474,6 +44474,12 @@
             "provider": "claude-6",
             "run": "51127438248",
             "tier": "strong"
+          },
+          {
+            "family": "claude",
+            "provider": "claude-4",
+            "run": "51131405091",
+            "tier": "strong"
           }
         ],
         "sha": "9c5c126b8322811f41e8cd246ca7e7e5b15bd995",
