@@ -41724,8 +41724,10 @@
     "what": "revise #8710 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-22T07:32:49Z",
-    "notes": [],
+    "at": "2026-12-22T07:39:30Z",
+    "notes": [
+      "#8737: closed, so `bot:merging` is off"
+    ],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -42430,7 +42432,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-22T07:32:49Z",
+  "loop_tick": "2026-12-22T07:39:30Z",
   "machine_disk": {
     "issue": null,
     "reading": {
