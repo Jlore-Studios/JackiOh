@@ -173,21 +173,26 @@ const MEMORY_CARDS: usize = 200;
 /// R7748000: the patches of the smaller synthetic line; the larger has twice as many.
 const MEMORY_PATCHES: usize = 12;
 
+/// R8714000: the families a synthetic micro plays. Their new play versions share a map of their own under each
+/// key, and an `IndexMap` has 3, 7 or 14 slots: a full one weighs the totals, not its spare slots.
+const MEMORY_MICRO_PLAYS: usize = 7;
+
 /// R7748000: how far the bounded snapshot's held and peak bytes may move when the patches double: records
 /// and the version list grow with them, the card totals must not.
 const MEMORY_DOUBLED_SLACK: f64 = 1.05;
 
 /// R7748000: the most a cut may peak above its snapshot, as a share of the snapshot's held bytes. Measured
-/// when set (64-bit, 200 cards): 0.21 for the kept snapshot's window, 0.20 for the folded one's window and
-/// play versions' table; 1.34 for the kept one with the engine's copy of the card totals (`split_by_version`
-/// before R7748000).
+/// when set (64-bit, 200 cards): 0.21 for the kept snapshot's window, 0.25 for the folded one's play
+/// versions' table (R8714000); 1.34 for the kept one with the engine's copy of the card totals
+/// (`split_by_version` before R7748000).
 const MEMORY_CUT_SHARE: f64 = 0.5;
 
 /// R7748000: how much the as-filed run (`snapshot_filing`) must grow when the patches double, so the test
 /// can see growth at all.
 const MEMORY_FILED_GROWTH: f64 = 1.8;
 
-/// One synthetic line: a major, then `patches` patches each followed by a micro playing one family.
+/// One synthetic line: a major, then `patches` patches each followed by a micro playing
+/// `MEMORY_MICRO_PLAYS` families.
 fn line(patches: usize, cards: &[&str]) -> Vec<PatchStep> {
     let mut history =
         vec![PatchStep { version: "v9.0.0".to_string(), tier: PatchTier::Major, plays: Vec::new() }];
@@ -196,7 +201,9 @@ fn line(patches: usize, cards: &[&str]) -> Vec<PatchStep> {
         history.push(PatchStep {
             version: format!("v9.0.{n}a"),
             tier: PatchTier::Micro,
-            plays: vec![card_family(cards[n % cards.len()]).to_string()],
+            plays: (0..MEMORY_MICRO_PLAYS)
+                .map(|k| card_family(cards[(n * MEMORY_MICRO_PLAYS + k) % cards.len()]).to_string())
+                .collect(),
         });
     }
     history
@@ -253,8 +260,8 @@ struct Weighed {
 }
 
 /// Streams every version's row of every source, mode, pilot and card through `rows` as `stats_totals_load`
-/// (`db/pg.rs`) does (`CardRows::file`, then `add_card_total`), then cuts the window at the newest version
-/// and, with `plays`, the play versions' table.
+/// (`db/pg.rs`) does (`CardRows::file`, then `add_card_total`), then cuts what the server cuts from it: the
+/// window at the newest version or, with `plays`, the play versions' table alone (R8340000, R8714000).
 fn weigh(history: &[PatchStep], cards: &[&str], rows: &CardRows, plays: Option<&[PlayVersion]>) -> Weighed {
     let tally = |games: i32| Tally { games, wins: games / 2, draws: 1 };
     let before = held();
@@ -290,17 +297,6 @@ fn weigh(history: &[PatchStep], cards: &[&str], rows: &CardRows, plays: Option<&
     let held_now = held();
     let load_peak = peak() - before;
     reset_peak();
-    let at = history.last().map(|step| step.version.as_str()).unwrap_or_default();
-    let query = WindowQuery {
-        history,
-        at,
-        live_pilot: PilotFilter::Unified,
-        mode: ModeFilter::All,
-        request: WindowRequest::Gated,
-    };
-    let report = windowed_card_stats(&totals, &query);
-    assert_eq!(report.cards.len(), cards.len(), "every card has its figures at {at}");
-    drop(report);
     if let Some(plays) = plays {
         let query = PlayVersionQuery {
             versions: plays,
@@ -312,6 +308,18 @@ fn weigh(history: &[PatchStep], cards: &[&str], rows: &CardRows, plays: Option<&
         };
         let table = play_version_figures(&totals, &query);
         assert_eq!(table.versions.len(), plays.len());
+        assert!(table.versions.iter().all(|row| row.games > 0), "every play version has its figures");
+    } else {
+        let at = history.last().map(|step| step.version.as_str()).unwrap_or_default();
+        let query = WindowQuery {
+            history,
+            at,
+            live_pilot: PilotFilter::Unified,
+            mode: ModeFilter::All,
+            request: WindowRequest::Gated,
+        };
+        let report = windowed_card_stats(&totals, &query);
+        assert_eq!(report.cards.len(), cards.len(), "every card has its figures at {at}");
     }
     let cut_extra = peak() - held_now;
     let weighed = Weighed { held: held_now - before, load_peak, cut_extra };
@@ -358,7 +366,8 @@ fn r7748000_the_snapshot_and_its_cut_hold_no_more_when_the_kept_patches_double()
 
     let ratio = |large: isize, small: isize| large as f64 / small.max(1) as f64;
     // The kept snapshot holds two totals per card and key whatever the patches; the folded one a total per
-    // play version span, so it may grow as its play versions do (each micro here plays one more card).
+    // play version span, so it may grow as its play versions do (each micro here plays `MEMORY_MICRO_PLAYS`
+    // more cards).
     let more_plays = *large_plays as f64 / *small_plays as f64;
     for (name, small, large, allowed) in [
         ("kept", small_kept, large_kept, MEMORY_DOUBLED_SLACK),

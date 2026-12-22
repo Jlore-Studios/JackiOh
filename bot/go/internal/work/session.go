@@ -61,6 +61,9 @@ type sessionState struct {
 	// pass says when it goes on in that session ("" when it builds in a fresh one; `chainPrompt`, #6046).
 	planner *seenSession
 	chain   string
+
+	// goOn: the session a builder pass stopped on a question in, which its next call goes on in (`decideNow`).
+	goOn string
 }
 
 type seenSession struct{ id, model, kind, role, cwd string }
@@ -122,7 +125,13 @@ func (x *Worker) runCall(request *runner.RunRequest, step *pyjson.Object, reader
 	fresh := *request
 	why := py.Str(step.Get("why"))
 	chained := false
-	if id, prompt := x.chainFrom(kind, request); id != "" {
+	goesOn := x.session.goOn != "" && kind == "build"
+	if goesOn {
+		// The pass stopped on a question: it goes on in the session it asked in (`decideNow`).
+		request.Resume, request.Prompt = x.session.goOn, DecideNow
+		x.session.goOn = ""
+		step.Set("why", why+"; in the session that asked, `"+py.SliceTo(request.Resume, 8)+"`")
+	} else if id, prompt := x.chainFrom(kind, request); id != "" {
 		// The planner of this run goes on to build in its own session (#6046): the code is read once.
 		request.Resume, request.Prompt, chained = id, prompt, true
 		step.Set("why", why+"; in its planner's session `"+py.SliceTo(id, 8)+"`, which goes on to build")
@@ -149,7 +158,9 @@ func (x *Worker) runCall(request *runner.RunRequest, step *pyjson.Object, reader
 	if request.Resume != "" {
 		failed := x.resumeFailed(result, before)
 		again := "; in a fresh session, as its own could not be resumed"
-		if chained {
+		if goesOn {
+			again = "; in a fresh session, as the one that asked could not be gone on in"
+		} else if chained {
 			x.noteChained(failed)
 			again = "; in a fresh session, as its planner's could not be gone on in"
 		} else {
@@ -360,9 +371,9 @@ func (x *Worker) continuation(stored *pyjson.Object, kind string, request *runne
 			x.findingsText(findings, "Blocking findings"))
 	}
 	if question := strings.TrimSpace(py.OrStr(plan.Get("previous_question"), "")); question != "" {
-		parts = append(parts, "A run stopped to ask the question below. The answer, if someone "+
-			"gave one, is in the thread as it stands now, below it.\n\n"+
-			prompts.Data(question, "The question asked")+"\n\n"+py.OrStr(plan.Get("thread"), ""))
+		parts = append(parts, "A run stopped on what is below. What a person did or said about it, if "+
+			"anything, is in the thread as it stands now, below it; decide yourself what they leave open.\n\n"+
+			prompts.Data(question, "What it stopped on")+"\n\n"+py.OrStr(plan.Get("thread"), ""))
 	}
 	parts = append(parts, "The branch now:\n\n"+x.branchState())
 	return text + "\n\n## What changed since\n\n" + strings.Join(parts, "\n\n")

@@ -70,7 +70,7 @@ starts (`events.OnPullClosed`): it takes the `pr-open` label off an issue with n
 request (`plan` housekeeping), takes `bot:merging` off a closed one (`sweep.Merging`) and gives a
 waiting draft its turn (`plan.SyncTurns`), and a label or assignment waits for the next sweep.
 Nothing repairs the rest for those few: the item's record (`closed_at`, `merged`), its `wip` branch
-(`DropWip`) and step-up (`stepup.Clear`), the after-merge spot-check's count (`SpotCheckMerge`),
+(`DropWip`) and its strikes and escalation (`stepup.Clear`), the after-merge spot-check's count (`SpotCheckMerge`),
 and the comment on, or the closing of, its issue. A merged pull request has no conflict, so every
 bot merge is heard.
 

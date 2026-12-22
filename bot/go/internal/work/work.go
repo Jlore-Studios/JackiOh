@@ -41,6 +41,7 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/providers"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/py"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/queue"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/redact"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/resolve"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/runner"
@@ -546,19 +547,44 @@ func (x *Worker) seat(seats *pyjson.Object, role string) *providers.Seat {
 // SeatFor is work.Worker.seat_for.
 // RoleEffort is the effort a call in `role` runs at on `seat`: a fix at the subscription's `fix_effort`, a
 // review at its `review_effort` (`high` with none), the builder's own calls (build and revise) at
-// its `build_effort` (#5841), and the rest (plans, surveys, the judge) at the seat's own effort.
+// its `build_effort` (#5841), a seat's own `fix_effort` and `build_effort` first (#8718), and the rest (plans, surveys, the judge) at the seat's own effort.
 func RoleEffort(provider *providers.Provider, seat *providers.Seat, role string) string {
 	switch {
-	case role == "fix" && provider.FixEffort != "":
-		return provider.FixEffort
+	case role == "fix" && or(seat.FixEffort, provider.FixEffort) != "":
+		return or(seat.FixEffort, provider.FixEffort)
 	case role == "review":
 		return or(provider.ReviewEffort, "high")
 	case role == "plan" && provider.PlanEffort != "":
 		return provider.PlanEffort
-	case slices.Contains(BuilderRoles, role) && provider.BuildEffort != "":
-		return provider.BuildEffort
+	case slices.Contains(BuilderRoles, role) && or(seat.BuildEffort, provider.BuildEffort) != "":
+		return or(seat.BuildEffort, provider.BuildEffort)
 	}
 	return seat.Effort
+}
+
+// EscalatedRoleEffort is `RoleEffort` for an escalated item (#8718): its plan, the consult, at
+// `config.ConsultEffort` at least, and its build, revisions and fixes at `config.EscalatedEffort` at least. A
+// review keeps its own.
+func EscalatedRoleEffort(provider *providers.Provider, seat *providers.Seat, role string) string {
+	effort := RoleEffort(provider, seat, role)
+	switch {
+	case role == "plan":
+		return providers.HarderEffort(effort, config.ConsultEffort)
+	case role == "fix" || slices.Contains(BuilderRoles, role):
+		return providers.HarderEffort(effort, config.EscalatedEffort)
+	}
+	return effort
+}
+
+// escalated is: this item failed `config.StepUpAfter` times (#8718; the plan's `escalated`, `plan.Claim`).
+func (x *Worker) escalated() bool { return x.Plan.Truthy(queue.EscalatedKey) }
+
+// buildFloor is the weakest tier that may build this run's item (`queue.BuildFloor`).
+func (x *Worker) buildFloor() string {
+	if x.escalated() {
+		return config.EscalatedTier
+	}
+	return config.MinTier[x.Difficulty()]
 }
 
 // BuilderRoles are the calls `build_effort` sets (#5841): the builder's, which follow a plan.
@@ -585,13 +611,6 @@ func (x *Worker) SeatFor(role string) *providers.Seat {
 			return x.ReviewSeat
 		}
 		return x.MainSeat
-	case "decide":
-		// The decision judge (#8630): the review seat where the subscription has one, so another model than
-		// the one that asked chooses where it can.
-		if x.ReviewSeat != nil {
-			return x.ReviewSeat
-		}
-		return x.BuildSeat
 	}
 	return x.BuildSeat // build, fix and revise
 }
@@ -697,7 +716,7 @@ func (x *Worker) Switch(model string, why string, cycle int) bool {
 	if target == nil || target.Model == x.BuildSeat.Model {
 		return false
 	}
-	if !providers.TierAtLeast(target.Tier, config.MinTier[x.Difficulty()]) {
+	if !target.Does("build") || !providers.TierAtLeast(target.Tier, x.buildFloor()) {
 		return false
 	}
 	appendTo(x.Result, "switches", pyjson.New("n", cycle, "from", x.BuildSeat.Model,
@@ -720,13 +739,17 @@ func (x *Worker) switchAsk() string {
 	if len(x.Switchable) == 0 {
 		return ""
 	}
-	floor := config.MinTier[x.Difficulty()]
+	floor := x.buildFloor()
 	strongest := strongestSeat(x.Switchable)
 	weakest := weakestSeat(x.Switchable)
 	note := ""
 	if !providers.TierAtLeast(weakest.Tier, floor) {
-		note = fmt.Sprintf(" This item is `difficulty:%s`, which keeps its builder on `%s`, so "+
-			"asking for `%s` changes nothing.", x.Difficulty(), strongest.Model, weakest.Model)
+		is := "`difficulty:" + x.Difficulty() + "`"
+		if x.escalated() {
+			is = "escalated"
+		}
+		note = fmt.Sprintf(" This item is %s, which keeps its builder on `%s`, so "+
+			"asking for `%s` changes nothing.", is, strongest.Model, weakest.Model)
 	}
 	var models []string
 	for _, seat := range x.Switchable {
@@ -849,6 +872,9 @@ func (x *Worker) Call(role string, prompt string, cwd string, reader bool, why s
 	}
 	prompt += x.budgetAsk(timeout, py.MustInt(maxTurns))
 	effort := RoleEffort(x.Provider, seat, role)
+	if x.escalated() {
+		effort = EscalatedRoleEffort(x.Provider, seat, role)
+	}
 	var usageStop func(*pyjson.Object) string
 	if x.Provider.Limits.Stops().Len() > 0 {
 		usageStop = x.usageStop

@@ -70,10 +70,20 @@ struct Rest {
     args: Vec<String>,
 }
 
-#[tokio::main]
-async fn main() -> ExitCode {
-    let parsed = Cli::parse();
-    let result = match parsed.command.unwrap_or(Command::Serve) {
+fn main() -> ExitCode {
+    let command = Cli::parse().command.unwrap_or(Command::Serve);
+    let result = app::run_to_end(run(command)).unwrap_or_else(|error| Err(error.into()));
+    match result {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("{error}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+async fn run(command: Command) -> anyhow::Result<()> {
+    match command {
         Command::Serve => serve().await,
         Command::Release => release().await,
         Command::Migrate(rest) => db::migrate::run(rest.args).await,
@@ -94,13 +104,6 @@ async fn main() -> ExitCode {
         Command::CosmeticsFit(rest) => cli::cosmetics_fit::run(rest.args).await,
         Command::BotCalibrate(rest) => cli::bot_calibrate::run(rest.args).await,
         Command::BotCalibrateLive(rest) => cli::bot_calibrate::run_live(rest.args).await,
-    };
-    match result {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(error) => {
-            eprintln!("{error}");
-            ExitCode::FAILURE
-        }
     }
 }
 

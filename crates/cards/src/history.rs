@@ -3907,6 +3907,11 @@ fn lists_of(history: &'static History, delta: &VersionDelta) -> Option<CardLists
 /// walks the same past.
 const PAST_FROM: &str = env!("JACKIOH_PAST_FROM");
 
+/// R8356000: `PAST_FROM`, for the server.
+pub fn browser_carried_from() -> &'static str {
+    PAST_FROM
+}
+
 /// R3538002: `catalog.json` parsed once, what a carried version's definition is patched from.
 static RAW: LazyLock<Map<String, Value>> = LazyLock::new(|| {
     serde_json::from_str(catalog_json()).unwrap_or_else(|error| panic!("crates/cards/catalog.json: {error}"))

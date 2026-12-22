@@ -89,7 +89,8 @@ func Rating(text string) (map[string]string, string) {
 		"why": py.SliceTo(strings.Join(py.Split(py.OrStr(found.Get("why"), "")), " "), 300)}, rest
 }
 
-// BuildReport is verdicts.BuildReport. Status is "done", "blocked" or "unknown".
+// BuildReport is verdicts.BuildReport. Status is "done", "close" (a build: nothing needs changing, so its
+// issue closes), "blocked" or "unknown".
 type BuildReport struct {
 	Status   string
 	Title    string
@@ -104,77 +105,16 @@ type BuildReport struct {
 	// CILocal: a CI fix's builder ran the failing check locally and says how it went (`passed`,
 	// lowercased; #2948).
 	CILocal string
-	// Problem, Options, Default and Why: a question's problem as the builder would explain it in a
-	// chat (#3009), its options (each one's change and trade-off), the one it suggests (its number in
-	// `Options` from 1, read as `"default"` too, #2986), which goes ahead if nobody answers in time,
-	// and why. A report from before #3009 gives each option as its text and the default's trade-off as
-	// `"gives_up"`. Default is 0 when it names none of the options, and always for a `human_required`
-	// stop, which is no question.
-	Problem string
-	Options []Option
-	Default int
-	Why     string
-}
-
-// Option is one of a question's options: what it changes, and what it gives up or risks.
-type Option struct {
-	Change   string
-	Tradeoff string
-}
-
-// MaxOptions is how many of a question's options are kept, OptionChars how much of each option's
-// text, and ProblemChars how much of its problem.
-var (
-	MaxOptions   = 6
-	OptionChars  = 1000
-	ProblemChars = 4000
-)
-
-// options is a blocked report's `"options"`, its suggestion and why: each option's change and
-// trade-off stripped (an option given as text is its change), the empty ones left out, at most
-// `MaxOptions`; the suggestion's number when it names one of them, else 0. An older report's
-// `"gives_up"` is its default's trade-off.
-func options(found *pyjson.Object) ([]Option, int, string) {
-	out := []Option{}
-	listed, _ := found.Get("options").([]any)
-	for _, raw := range listed {
-		option := Option{}
-		switch value := raw.(type) {
-		case string:
-			option.Change = value
-		case *pyjson.Object:
-			option = Option{py.OrStr(value.Get("change"), ""), py.OrStr(value.Get("tradeoff"), "")}
-		}
-		option = Option{py.SliceTo(py.Strip(option.Change), OptionChars), py.SliceTo(py.Strip(option.Tradeoff), OptionChars)}
-		if option.Change != "" && len(out) < MaxOptions {
-			out = append(out, option)
-		}
-	}
-	said := found.Get("suggestion")
-	if said == nil {
-		said = found.Get("default")
-	}
-	chosen, err := py.Int(said)
-	if text, isText := said.(string); isText {
-		chosen, err = py.Int(py.Strip(text))
-	}
-	if err != nil || chosen < 1 || chosen > len(out) {
-		return out, 0, ""
-	}
-	if out[chosen-1].Tradeoff == "" {
-		out[chosen-1].Tradeoff = py.SliceTo(py.Strip(py.OrStr(found.Get("gives_up"), "")), OptionChars)
-	}
-	return out, chosen, py.SliceTo(py.Strip(py.OrStr(found.Get("why"), "")), OptionChars)
 }
 
 func BuildReport_(text string) *BuildReport {
 	value, rest := Header(text, "bot")
 	found, ok := value.(*pyjson.Object)
 	if !ok {
-		return &BuildReport{Status: "unknown", Body: rest, Options: []Option{}}
+		return &BuildReport{Status: "unknown", Body: rest}
 	}
 	status := py.Lower(py.Str(found.GetOr("status", "")))
-	if status != "done" && status != "blocked" {
+	if status != "done" && status != "close" && status != "blocked" {
 		status = "unknown"
 	}
 	title := py.SliceTo(strings.Join(py.Split(py.Str(found.GetOr("title", ""))), " "), 200)
@@ -182,12 +122,7 @@ func BuildReport_(text string) *BuildReport {
 	nextModel := py.SliceTo(py.Lower(strings.Trim(py.Strip(py.OrStr(found.Get("next_model"), "")), "`")), 40)
 	human := status == "blocked" && found.Get("human_required") == true
 	local := py.SliceTo(py.Lower(py.Strip(py.OrStr(found.Get("ci_local"), ""))), 20)
-	report := &BuildReport{status, title, question, rest, nextModel, human, local, "", []Option{}, 0, ""}
-	if status == "blocked" && !human {
-		report.Problem = py.SliceTo(py.Strip(py.OrStr(found.Get("problem"), "")), ProblemChars)
-		report.Options, report.Default, report.Why = options(found)
-	}
-	return report
+	return &BuildReport{status, title, question, rest, nextModel, human, local}
 }
 
 type Finding struct {

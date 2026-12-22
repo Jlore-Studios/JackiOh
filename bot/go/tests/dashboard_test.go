@@ -232,7 +232,7 @@ func TestDashboard_TheVisuals(t *testing.T) {
 	for i := 1; i < len(order); i++ {
 		assertLess(t, strIndex(t, body, order[i-1]), strIndex(t, body, order[i]))
 	}
-	assertNotIn(t, dashboard.DecisionsHeading, body) // nothing needs a person, so no section
+	assertNotIn(t, dashboard.PeopleHeading, body) // nothing needs a person, so no section
 	assertNotIn(t, "## 🛣️ Lanes", body)
 	// Every subscription as a box, with what it does or why not and its usage, always. claude-1 has
 	// two lanes in its hours (its 100% cap, `lanes_by_cap`, #2748), so beside #37 it takes #9 next.
