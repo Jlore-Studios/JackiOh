@@ -43498,6 +43498,8 @@
       "suggestion": true
     },
     "8788": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-22T15:23:41Z",
@@ -43511,8 +43513,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; git status; cat apps/web/src/routes/QuestsPanel.tsx; sed -n 340,440p apps/web/src/bots/BotsPage.tsx\"}\n- Bash: {\"command\": \"sed -n 200,340p apps/web/src/routes/account.tsx; echo ----; sed -n 1,140p apps/web/src/routes/leaderboard.tsx\"}\n- Bash: {\"command\": \"cd apps/web/src; cat routes/QuestsPanel.test.tsx; echo -----; cat routes/leaderboard.test.tsx\"}\n- Bash: {\"command\": \"cd apps/web/src; sed -n 1,200p routes/account.test.tsx; wc -l routes/account.test.tsx bots/bots.test.tsx\"}\n- Bash: {\"command\": \"cd apps/web/src; sed -n 1,260p bots/bots.test.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8767/apps/web/src; grep -n 'it(\\\\|describe(\\\\|rememberRead\\\\|rerender\\\\|^import\\\\|beforeEach\\\\|afterEach' routes/QuestsPanel.test.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8767/apps/web/src; cat routes/leaderboard.test.tsx; grep -n 'didn.t load\\\\|expectLoadFailed\\\\|rerender\\\\|accountTestid.error' -B3 -A20 routes/account\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8767/apps/web/src; cat test/stubServer.ts; grep -n 'mintSubmit\\\\|disabled' bots/BotsPage.tsx; sed -n 340,400p routes/QuestsPanel.test.tsx\"}\n- Bash: {\"command\": \"cat > /tmp/edit8767.py <<'EOF'\\ndef sub(path, old, new, count=1):\\n s = open(path, encoding=\\\"utf-8\\\").read()\\n assert s.count(old) == count, (path, old, s.count(old))\\n open(path, \\\"w\\\"\u2026\n- said: All 108 tests in the five files pass with the fix. Next I'm checking that each new test fails without it, then running typecheck and lint.\n- Bash: {\"command\": \"F=\\\"src/bots/BotsPage.tsx src/routes/account.tsx src/routes/QuestsPanel.tsx src/routes/leaderboard.tsx\\\"\\nT=\\\"src/bots/bots.test.tsx src/routes/account.test.tsx src/routes/QuestsPanel.te\u2026\n- said: Each of the six new tests fails without its clear, and the source is restored. Now typecheck and lint.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8767 && pnpm --dir apps/web typecheck 2>&1 | tail -8; echo \\\"typecheck exit ${PIPESTATUS[0]}\\\"; pnpm exec eslint $(git diff --name-only); echo \\\"esli\u2026\n- said: The typecheck and lint are clean. Last, the harness's own web check, which also runs the tests that import these screens.\n- Bash: {\"command\": \"pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts' 2>&1 | grep -E '\\u00d7|Test \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a screen's \\\"didn't load\\\" line goes once its read succeeds, on the bots page, Account, the leaderboard and quests\"} --> The bots page, Account, the leaderboard and quests now clear a failed read's line when a later read stores an answer. Before, the li\u2026"
       },
       "issue": 8767,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-22T15:52:19Z",
         "from_run": "51094939923",
         "gates": [
           {
@@ -43637,7 +43642,11 @@
         "source": "build",
         "until": "2026-12-22T16:21:01Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-22T15:51:01Z",
+      "run_id": "pending:2ad9cf6c-1797954705",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17564671281,
@@ -43655,6 +43664,9 @@
         "provider": "claude-7",
         "run": "51094939923"
       },
+      "started_at": "2026-12-22T15:52:19Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -43668,9 +43680,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-22T15:48:20Z",
+    "at": "2026-12-22T15:52:19Z",
     "url": "",
-    "what": "plan #8775 on claude-3"
+    "what": "review #8788 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-22T15:38:31Z",
