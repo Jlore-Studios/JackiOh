@@ -45231,6 +45231,13 @@
     "8814": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-22T19:38:42Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no hard line holds: a client-only change of about 18 files in apps/web (one hook, its call sites, tests), with no engine, AI, cross-crate or migration work"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
