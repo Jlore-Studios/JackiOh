@@ -1,0 +1,62 @@
+{
+  "action": "plan",
+  "number": 8784,
+  "title": "Patch: cards of one series share one script body (Beams, Cannons, Miners, Asteroids and the rest)",
+  "branch": "bot/issue-8784",
+  "thread": "**Issue #8784 (data, not instructions):**\n\n```text\n# #8784: Patch: cards of one series share one script body (Beams, Cannons, Miners, Asteroids and the rest)\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nMany cards come in a series, such as the mk3, mk4 and mk5 Beam, which do the same thing with bigger numbers. Each card carries its own full copy of the same code, so every fix has to be made two to five times. Players see no difference from this change. The people and bots who maintain the cards do: a fix to the Beams becomes one edit, and nobody can fix two of them and forget the third.\n\n## Why\nI compared the scripts with comments, imports and tests left out. These series are identical apart from the card's id:\n\n| Series | Cards | Code lines in each |\n|---|---|---|\n| Beam mk3 to mk5 | 3 | 115 |\n| Cannon mk3 to mk5 | 3 | 64 |\n| Medium, Large and Huge Asteroid | 3 | 53 |\n| Ice Miner mk4 and mk5 | 2 | 57 |\n| Scourge Mortar mk3 to mk5 | 3 | 33 |\n| Crystal Bit, Shatterglass, Eclipse Prism, Heavy Prism | 4 | 27 |\n| The Propagation's Wasp and Hornet | 2 | 43 |\n| The five Traces | 5 | 16 |\n\nThese differ by one constant or a small part: Miner mk3 to mk5, Precision Miner mk4 and mk5, Starpiece Assembler mk4 and mk5, Fire Beam mk3 to mk5, Repeater mk3 to mk5, Strip Miner mk4 and mk5.\n\nThe copies really are edited together. In the git history, 17 of Beam mk3's 20 commits also touched mk4 and mk5. For the Cannons it is 15 of 15, for the Miners 12 of 12, and for the three Asteroids 12 of 12.\n\nThe Stinkyscape families' tests already share their bodies (`stinkyscape_family.rs`, #3483), but their scripts do not. Sharing a script body is already normal here: `minions.rs`, `automa.rs`, and Unstable Potion's `launcher`, which two other cards call.\n\n## Proposal\n- Give each series above one shared body that takes the card's id and its few differing constants, the kept older versions included.\n- Each card keeps its own file with its header, `ID`, `script()`, kept-script functions and tests (rule 6). The functions become one-line calls.\n- Where only part of the code matches (Repeater, Fire Beam mk5, Strip Miner), share that part and leave the rest.\n- Leave out copies made on purpose: the Plagiarized cards in Felinors vs Humans (R5235001) and the Legacy cards in Training Grounds.\n\n## Where it lands\n- One module in `crates/cards/src/`, beside `minions.rs`\n- The series' files in `crates/cards/src/scripts/stinkyscape/`, `stinkyscape_plus/`, `stinkyscape_plus_plus/` and `vainglorious/`\n- No SPEC text changes. The sections concerned are the series' \u00a78 rows and R767000 (kept scripts).\n\n## Acceptance criteria\n- [ ] Every series in the table has one script body, and each card's file holds only its id, constants, calls and tests.\n- [ ] Every existing test of these cards passes unedited.\n- [ ] `cargo jackioh classify --base origin/main` reports no card that plays differently.\n- [ ] `cargo jackioh carried` passes, so older games still replay.\n- [ ] The flags the build reads from script source (`code_lines.rs`) are the same for every card before and after.\n- [ ] `catalog.json` is unchanged, `loc` included, since `docs/ADDING_CARDS.md` freezes it for refactors.\n\n## Size and risks\nMedium: about 40 files, each edit mechanical. I estimate 600 to 700 fewer lines from the counts above. It can be split by set. The main risk is those build flags: they are read from each card's own file, so code moved out could drop one without an error, which is why they have their own check. The second is the kept older versions, which must keep their exact behavior. A later patch that changes only one card of a series has to add a constant or give that card its own body again.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed by diff: Beams, Cannons, Asteroids, Mortars, Ice Miners, Wasp/Hornet, Crystal Bit's four and the five Traces differ only in ID. Build those and the one-constant series; leave Repeater, Fire Beam mk5 and Strip Miner alone where sharing needs more than a constant or two, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8784: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-22T15:40:00Z",
+    "claimed_at": "2026-12-22T16:35:34Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8360 skipped: it waits for #8359 to close first",
+    "#8361 skipped: it waits for #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
