@@ -41659,11 +41659,9 @@
     "what": "build #8728 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-22T03:00:38Z",
+    "at": "2026-12-22T03:08:51Z",
     "notes": [
-      "#8357 needs a plan",
-      "#8716: `claude-1` can start again, so its hold is lifted",
-      "#8727: typed it Bug"
+      "#8728: typed it Task"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -42369,7 +42367,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-22T03:00:38Z",
+  "loop_tick": "2026-12-22T03:08:51Z",
   "machine_disk": {
     "issue": null,
     "reading": {
