@@ -1630,3 +1630,14 @@ pub const PUZZLE_SERVED_MEMORY_MAX: usize = 20_000;
 pub const PUZZLE_PLAYER_START_RATING: f64 = RATING_START;
 /// R8356002: a new puzzle's deviation, around the rating its generator gave it.
 pub const PUZZLE_START_DEVIATION: f64 = RATING_DEVIATION_START;
+
+// ---- The Daily puzzle (SPEC §17.10, #8357) ----
+
+/// R8357001: how long after its UTC day ends an attempt on a Daily puzzle still counts for that day. PUBLIC.
+pub const DAILY_PUZZLE_GRACE_MS: i64 = 60_000;
+/// R8357000: the candidates of a day's stream one walk generates for a slot before it gives up; the next
+/// request goes on from there.
+pub const PUZZLE_DAILY_TRIES: u32 = 6;
+/// R8357000: how long `/api/puzzles/daily` waits for a puzzle still being generated before it answers
+/// without it.
+pub const PUZZLE_DAILY_WAIT_MS: u64 = 5_000;

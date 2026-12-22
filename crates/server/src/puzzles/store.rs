@@ -4,7 +4,7 @@
 use jackioh_run::puzzle::Tier;
 use jackioh_shared::ranked::glicko2::Glicko;
 
-use super::{AttemptRow, PickQuery, Prior, PuzzleProfile, PuzzleRow};
+use super::{AttemptRow, DailyAttempt, PickQuery, Prior, PuzzleProfile, PuzzleRow};
 use crate::db::store::{StoreResult, Tx};
 
 /// The fake's three tables.
@@ -25,7 +25,8 @@ macro_rules! puzzles_dispatch {
 }
 
 impl Tx<'_> {
-    /// R8356003: stores a new puzzle; false when its id is taken.
+    /// R8356003, R8357000: stores a new puzzle; false when its id is taken, or its day and tier already
+    /// hold an unretired one.
     pub async fn puzzles_insert(&mut self, row: &PuzzleRow) -> StoreResult<bool> {
         puzzles_dispatch!(self, insert(row))
     }
@@ -108,6 +109,16 @@ impl Tx<'_> {
         puzzles_dispatch!(self, attempt_mark_seen(profile_id, puzzle_id))
     }
 
+    /// R8357000: every puzzle of `day` (`YYYY-MM-DD`), retired ones included, by id.
+    pub async fn puzzles_of_day(&mut self, day: &str) -> StoreResult<Vec<PuzzleRow>> {
+        puzzles_dispatch!(self, of_day(day))
+    }
+
+    /// R8357000, R8357001: the account's attempts on any puzzle of `day`, oldest first, ties by puzzle.
+    pub async fn puzzle_dailies_of(&mut self, profile_id: &str, day: &str) -> StoreResult<Vec<DailyAttempt>> {
+        puzzles_dispatch!(self, dailies_of(profile_id, day))
+    }
+
     /// The account's attempts, oldest first.
     pub async fn puzzle_attempts_of(&mut self, profile_id: &str) -> StoreResult<Vec<AttemptRow>> {
         puzzles_dispatch!(self, attempts_of(profile_id))
@@ -138,8 +149,8 @@ mod pg {
     use sqlx::types::Json;
 
     use super::super::{
-        AttemptMode, AttemptRow, PickQuery, Prior, PuzzleKind, PuzzleProfile, PuzzleRow, RushBests,
-        TierCounts, tier_of, tier_text,
+        AttemptMode, AttemptRow, DailyAttempt, PickQuery, Prior, PuzzleKind, PuzzleProfile, PuzzleRow,
+        RushBests, TierCounts, tier_of, tier_text,
     };
     use super::{bucket_count, bucket_of};
     use crate::db::pg::{PgTx, json, run_as, uuid_text};
@@ -215,7 +226,7 @@ mod pg {
                                          final_hash, created_at, retired_at, retired_reason, day, daily_tier)
              values ($1, $2, $3, $4::jsonb, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14::jsonb, $15::jsonb, $16,
                      $17, $18, $19, $20::date, $21)
-             on conflict (id) do nothing",
+             on conflict do nothing",
         )
         .bind(&puzzle.id)
         .bind(row.kind.name())
@@ -586,6 +597,49 @@ mod pg {
         Ok(done.rows_affected())
     }
 
+    pub async fn of_day(t: &mut PgTx<'_>, day: &str) -> Result<Vec<PuzzleRow>, StoreError> {
+        run_as(t, None).await?;
+        let rows = sqlx::query(concat!(
+            "select ",
+            puzzle_columns!(),
+            " from public.puzzles where day = $1::date order by id collate \"C\""
+        ))
+        .bind(day)
+        .fetch_all(&mut **t)
+        .await?;
+        rows.iter().map(puzzle_of).collect()
+    }
+
+    pub async fn dailies_of(
+        t: &mut PgTx<'_>,
+        profile_id: &str,
+        day: &str,
+    ) -> Result<Vec<DailyAttempt>, StoreError> {
+        run_as(t, None).await?;
+        let rows = sqlx::query(
+            "select a.puzzle_id, p.daily_tier, a.solved, a.counted, a.at
+               from public.puzzle_attempts a join public.puzzles p on p.id = a.puzzle_id
+              where a.profile_id = $1::uuid and p.day = $2::date
+              order by a.at, a.puzzle_id collate \"C\"",
+        )
+        .bind(profile_id)
+        .bind(day)
+        .fetch_all(&mut **t)
+        .await?;
+        rows.iter()
+            .map(|row| {
+                let tier: String = row.try_get("daily_tier")?;
+                Ok(DailyAttempt {
+                    puzzle_id: row.try_get("puzzle_id")?,
+                    tier: tier_of(&tier).ok_or_else(|| bad("daily tier", &tier))?,
+                    solved: row.try_get("solved")?,
+                    counted: row.try_get("counted")?,
+                    at: row.try_get("at")?,
+                })
+            })
+            .collect()
+    }
+
     pub async fn attempts_of(t: &mut PgTx<'_>, profile_id: &str) -> Result<Vec<AttemptRow>, StoreError> {
         run_as(t, None).await?;
         let rows = sqlx::query(
@@ -622,7 +676,7 @@ mod fake {
     use jackioh_run::puzzle::Tier;
     use jackioh_shared::ranked::glicko2::Glicko;
 
-    use super::super::{AttemptRow, PickQuery, Prior, PuzzleKind, PuzzleProfile, PuzzleRow};
+    use super::super::{AttemptRow, DailyAttempt, PickQuery, Prior, PuzzleKind, PuzzleProfile, PuzzleRow};
     use super::{PuzzleTables, bucket_count, bucket_of};
     use crate::db::fake::FakeTx;
     use crate::db::store::StoreError;
@@ -637,15 +691,14 @@ mod fake {
         if tables.puzzles.iter().any(|held| held.puzzle.id == row.puzzle.id) {
             return Ok(false);
         }
+        // Migration 0125's `puzzles_day_tier_live_key`: one unretired puzzle per day and tier.
         if row.day.is_some()
-            && tables
-                .puzzles
-                .iter()
-                .any(|held| held.day == row.day && held.daily_tier == row.daily_tier)
+            && row.retired_at.is_none()
+            && tables.puzzles.iter().any(|held| {
+                held.day == row.day && held.daily_tier == row.daily_tier && held.retired_at.is_none()
+            })
         {
-            return Err(StoreError::from(
-                "puzzles_day_tier_key: a day holds one puzzle per tier",
-            ));
+            return Ok(false);
         }
         tables.puzzles.push(row.clone());
         Ok(true)
@@ -854,6 +907,47 @@ mod fake {
             marked += 1;
         }
         Ok(marked)
+    }
+
+    pub fn of_day(f: &mut FakeTx<'_>, day: &str) -> Result<Vec<PuzzleRow>, StoreError> {
+        let tables = call(f, "puzzles.ofDay")?;
+        let mut rows: Vec<PuzzleRow> = tables
+            .puzzles
+            .iter()
+            .filter(|row| row.day.as_deref() == Some(day))
+            .cloned()
+            .collect();
+        rows.sort_by(|a, b| a.puzzle.id.cmp(&b.puzzle.id));
+        Ok(rows)
+    }
+
+    pub fn dailies_of(
+        f: &mut FakeTx<'_>,
+        profile_id: &str,
+        day: &str,
+    ) -> Result<Vec<DailyAttempt>, StoreError> {
+        let tables = call(f, "puzzleAttempts.dailiesOf")?;
+        let mut found: Vec<DailyAttempt> = tables
+            .attempts
+            .iter()
+            .filter(|held| held.profile_id == profile_id)
+            .filter_map(|held| {
+                let puzzle = tables
+                    .puzzles
+                    .iter()
+                    .find(|row| row.puzzle.id == held.puzzle_id)?;
+                let tier = puzzle.daily_tier.filter(|_| puzzle.day.as_deref() == Some(day))?;
+                Some(DailyAttempt {
+                    puzzle_id: held.puzzle_id.clone(),
+                    tier,
+                    solved: held.solved,
+                    counted: held.counted,
+                    at: held.at,
+                })
+            })
+            .collect();
+        found.sort_by(|a, b| a.at.cmp(&b.at).then_with(|| a.puzzle_id.cmp(&b.puzzle_id)));
+        Ok(found)
     }
 
     pub fn attempts_of(f: &mut FakeTx<'_>, profile_id: &str) -> Result<Vec<AttemptRow>, StoreError> {
