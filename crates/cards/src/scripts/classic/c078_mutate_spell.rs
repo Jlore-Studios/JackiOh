@@ -118,7 +118,7 @@ mod tests {
     const CRAWLER: &str = "classic-053";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
     const PAWN: &str = "core-096"; // My Pawn: answers only an attack that would be lethal
-    const TICKETED: &str = "stinkyscape-009"; // lies on a unit zone, no Unit
+    const TICKETED: &str = "stinkyscape-009"; // Ticketed: lies on a unit zone, no Unit
     const X: &str = "core-020"; // Pointmaster: library filler
 
     fn def() -> CardDef {
