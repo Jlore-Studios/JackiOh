@@ -41385,9 +41385,7 @@
     },
     "8716": {
       "action": "build",
-      "asks": [
-        "c:7932039014"
-      ],
+      "asks": [],
       "died": 1,
       "failures": 0,
       "forced": false,
@@ -41404,9 +41402,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-1",
-      "owner_since": "2026-12-22T00:33:26Z",
-      "owner_why": "it took it up",
+      "owner": "claude-7",
+      "owner_since": "2026-12-22T05:52:59Z",
+      "owner_why": "handed off from `claude-1`: `claude-1` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-22T06:42:02Z",
       "pending_at": "2026-12-22T00:36:04Z",
       "pending_by": "MaxGoetzmann",
       "pending_request": false,
@@ -41414,11 +41412,11 @@
       "planned_by": "`claude-1` (claude, `opus`, strong)",
       "planned_by_id": "claude-1",
       "planned_tier": "strong",
-      "provider": "claude-1",
+      "provider": "claude-7",
       "queued_at": "2026-12-22T05:52:02Z",
       "requested_by": "MaxGoetzmann",
       "round_tier": "strong",
-      "run_id": "50972799425",
+      "run_id": "pending:a0a9bbd2-1797918759",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -41437,7 +41435,7 @@
         "provider": "claude-1",
         "run": "50959215412"
       },
-      "started_at": "2026-12-22T04:31:49Z",
+      "started_at": "2026-12-22T05:52:59Z",
       "stop_requested": false,
       "stopped_at": "2026-12-22T00:36:39Z",
       "stopped_by": "MaxGoetzmann",
@@ -41445,7 +41443,9 @@
         "a run died: the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it was cancelled"
       ],
       "strikes": 1,
-      "taken_asks": [],
+      "taken_asks": [
+        "c:7932039014"
+      ],
       "verdict_rounds": 0,
       "waiting_comment": 7932559890
     },
@@ -41948,9 +41948,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-22T05:41:20Z",
+    "at": "2026-12-22T05:52:59Z",
     "url": "",
-    "what": "review #8710 on claude-3"
+    "what": "build #8716 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-22T05:48:18Z",
