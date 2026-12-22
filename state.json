@@ -41964,6 +41964,8 @@
       "taken_asks": []
     },
     "8752": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-22T09:12:49Z",
@@ -41977,8 +41979,11 @@
         "trail": "i/puzzles_rush.rs <<'E'\\n//! \\u00a717.11: Puzzle Rush (`src/puzzles/rush.rs`, migration 0126; issue #8358): the aims, the pick and the recorded\\n//! sequence \u2026\n- said: Now the spec, rulings and docs, still in parallel with the compile.\n- Bash: {\"command\": \"cat > spec/rulings/R8358000.md <<'E'\\n---\\nid: R8358000\\ntitle: \\\"Which puzzles a Puzzle Rush deals: the aim, the bucket and the recorded sequence (issue #8358)\\\"\\ncards: \\\"\\u00a717.11, \u2026\n- Bash: {\"command\": \"mkdir -p /tmp/b8358; (sh crates/server/tests/sql/run.sh >/tmp/b8358/sql.log 2>&1; echo \\\"sql exit $?\\\" ) & (pnpm exec vitest run --project edge >/tmp/b8358/edge.log 2>&1; echo \\\"edge exi\u2026\n- said: SQL and edge suites pass. Checking whether the first compile has finished.\n- Bash: {\"command\": \"for i in $(seq 1 50); do pgrep -f 'cargo-clippy|clippy-driver' >/dev/null || break; sleep 2; done; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8358/e0f922f0-8fc5-4e1c-a299-5cc\u2026\n- tool error: Exit code 1 Diff in /home/runner/work/_temp/work/item-8358/crates/server/src/puzzles/mod.rs:35: use crate::config::{ MS_PER_HOUR, PUZZLE_ATTEMPTS_PER_HOUR, PUZZLE_GUEST_PER_HOUR, PUZZLE_LOG_MAX_BYTES\u2026\n- Bash: {\"command\": \"pgrep -af 'cargo|rustc|clippy' | cut -c1-120 | head; ls -la target 2>/dev/null; ls -la /tmp/claude-1001/-home-runner-work--temp-work-item-8358/*/tasks/; date; cargo fmt\"}\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-8358/*/tasks/blpn7n1pp.output; env | grep -i 'cargo\\\\|rustc'; cat .cargo/config.toml 2>/dev/null; pgrep -a sh | head; ps aux --sort\u2026\n- said: The first compile died without output. Restarting it in the background with a log; it covers the server and the tools, all targets.\n- Bash: {\"command\": \"cargo clippy -p jackioh-server -p jackioh-tools --all-targets -- -D warnings >/tmp/b8358/clippy.log 2>&1; echo \\\"exit $?\\\" >>/tmp/b8358/clippy.log; grep -A14 '^.*error' /tmp/b8358/clippy\u2026\n- Bash: {\"command\": \"sleep 100; tail -c 400 /tmp/b8358/clippy.log; git diff --stat\"}\n- Bash: {\"command\": \"grep -n 'pub fn checksum' -B4 -A14 crates/server/src/db/migrate.rs; python3 - <<'E'\\ndef h(b):\\n x=0x811c9dc5\\n for c in b: x=((x^c)*0x01000193)&0xffffffff\\n return '%08x'%x\\nfor f in ('\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nimport struct\\ndef h(t):\\n b=t.encode('utf-16-le'); x=0x811c9dc5\\n for (c,) in struct.iter_unpack('<H',b): x=((x^c)*0x01000193)&0xffffffff\\n return '%08x'%x\\nr={f:h(open\u2026\n- said: Clippy is clean. Now building the test binaries once, then running the suites side by side.\n- Bash: {\"command\": \"echo \\\"- clippy clean, sql + edge suites green; building tests\\\" >> .bot-notes.md\\ncargo test --no-run -p jackioh-server --lib --test server --test server_store --test export_config --te\u2026\n- Bash: {\"command\": \"for i in $(seq 1 55); do grep -q '^exit' /tmp/b8358/build.log && break; sleep 2; done; tail -12 /tmp/b8358/build.log\"}\n- Bash: {\"command\": \"for i in $(seq 1 28); do grep -q '^exit' /tmp/b8358/build.log && break; sleep 2; done; tail -9 /tmp/b8358/build.log | cut -c1-200; grep -n 'max-width\\\\|DB_SHARDS' crates/server/tests/db/\u2026\n- said: The build is still going. I'll pick up when it reports finished.\n- said: That stopped job was the first compile. The later clippy run covered it and passed, so it doesn't need restarting. Checking the test build.\n- Bash: {\"command\": \"for i in $(seq 1 55); do grep -q '^exit' /tmp/b8358/build.log && break; sleep 2; done; grep -A9 'error' /tmp/b8358/build.log | head -40; tail -9 /tmp/b8358/build.log | cut -c1-200; git s\u2026\n- Bash: {\"command\": \"ls -la .git_ignore_dummy && rm .git_ignore_dummy\\ncat >> .bot-notes.md <<'E'\\n\\n## State\\nPlan above, all code, tests, spec, rulings and docs written. Clippy (server, tools), SQL suite, \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8358\\npython3 - <<'E'\\np='crates/server/tests/api/puzzles_rush.rs'\\ns=open(p).read()\\na=''' // A wrong `k` is never judged, but spends the limit.\\n f\u2026\n- Bash: {\"command\": \"for i in $(seq 1 55); do grep -q '^exit' /tmp/b8358/full.log 2>/dev/null && break; sleep 2; done; grep 'test result\\\\|FAILED\\\\|panicked' -A3 /tmp/b8358/full.log | head -40; tail -c 300 /\u2026\n- Bash: {\"command\": \"for i in $(seq 1 56); do grep -q '^exit' /tmp/b8358/db.log 2>/dev/null && break; sleep 2; done; grep 'test result\\\\|FAILED\\\\|^exit' /tmp/b8358/full.log; tail -c 500 /tmp/b8358/db.log; gi\u2026\n- Bash: {\"command\": \"for i in $(seq 1 56); do grep -q '^exit' /tmp/b8358/acc.log 2>/dev/null && break; sleep 2; done; grep 'test result\\\\|FAILED\\\\|^exit' /tmp/b8358/db.log | head; tail -c 300 /tmp/b8358/acc.\u2026\n- tool error: Exit code 1 grep: /tmp/b8358/db.log: No such file or directory tail: cannot open '/tmp/b8358/acc.log' for reading: No such file or directory\n- said: The full server suite has run past four minutes; checking whether it's progressing or stuck.\n- Bash: {\"command\": \"grep -c '\\\\.\\\\.\\\\. ok' /tmp/b8358/full.log; grep 'running for over\\\\|running [0-9]* tests' /tmp/b8358/full.log | tail; tail -2 /tmp/b8358/full.log; ps aux --sort=-%cpu | head -4 | cut -c\u2026\n- said: It's working, just slow: 1,476 of 2,448 tests done on a fully loaded machine. Anything run beside it could cause false timeouts, so the Postgres suite, acceptance scan and spec checks stay queued behind it in the same job. I'll finish when that reports.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8358; ls -la /tmp/b8358; grep 'test result\\\\|FAILED\\\\|^exit\\\\|panicked at\\\\|failures:' -A2 /tmp/b8358/full.log | tail -30; for f in db acc; do echo \\\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/server/tests/sql/74_rush_runs.sql'\\ns=open(p).read()\\ns=s.replace(\\\"one open solo run per account, its checks, and the cascade ###\\\",\\\"one open solo run per ac\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch (part 7 of 16): the server's Puzzle Rush\"} --> The server can now run a solo Puzzle Rush: three routes, migration 0126 (`rush_runs`), a sweep for abandoned runs, and spec \u00a717.11 with rulings R8358000 to R8358002. The logic is in `crates/server/src/puzzle\u2026"
       },
       "issue": 8358,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-22T10:51:19Z",
         "from_run": "51019309326",
         "gates": [
           {
@@ -42100,7 +42105,11 @@
         "source": "build",
         "until": "2026-12-22T11:20:14Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-22T10:50:14Z",
+      "run_id": "pending:f1549a00-1797936656",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17537312967,
@@ -42118,6 +42127,9 @@
         "provider": "claude-4",
         "run": "51019309326"
       },
+      "started_at": "2026-12-22T10:51:19Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -42131,9 +42143,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-22T10:11:23Z",
+    "at": "2026-12-22T10:51:19Z",
     "url": "",
-    "what": "build #8750 on claude-7"
+    "what": "review #8752 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-22T10:45:13Z",
