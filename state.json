@@ -41633,10 +41633,9 @@
     "what": "review #8729 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-22T03:54:34Z",
+    "at": "2026-12-22T04:01:31Z",
     "notes": [
-      "#8716 is held for `claude-1` until 22:30 (it refused a call)",
-      "#8729: closed, so `bot:merging` is off"
+      "#8716 is held for `claude-1` until 22:30 (it refused a call)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -42342,7 +42341,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-22T03:54:34Z",
+  "loop_tick": "2026-12-22T04:01:31Z",
   "machine_disk": {
     "issue": null,
     "reading": {
