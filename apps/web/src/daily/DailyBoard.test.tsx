@@ -24,6 +24,7 @@ import { clearReadCache } from "../net/readCache.ts";
 import { replayTestid } from "../replay/ReplayPlayer.tsx";
 import { resetSettings, writeSettings } from "../settings/store.ts";
 import { baseView, card, emptySide, opponentModifiers, pendingFor, unit, yourModifiers } from "../test/fixtures.ts";
+import { expectLoadFailed } from "../test/failed.ts";
 import { pressBack } from "../test/history.ts";
 import { foldedReplaySteps } from "../test/replay.ts";
 import { settle } from "../test/settle.ts";
@@ -454,6 +455,17 @@ describe("#3727 a daily game's board", () => {
     expect(await screen.findByTestId(dailyTestid.olderCatalog, undefined, SLOW)).toHaveTextContent(
       "This game plays on the card version it started on, an older one than today's.",
     );
+  });
+
+  it("R7364000 a daily game that didn't load keeps Try again and Back to daily games", async () => {
+    serve(dailyGame, (call) => (call.method === "GET" ? refusal(404, "not_found", "No such game.") : undefined));
+    render(<DailyBoard matchId="g-1" />);
+    const words = await screen.findByTestId(dailyTestid.boardError, undefined, SLOW);
+    const root = expectLoadFailed(words, "This daily game didn't load.");
+    expect(root).toHaveAttribute("role", "status");
+    expect(root).not.toHaveClass("failed-state--compact");
+    expect(within(root).getByTestId(dailyTestid.boardRetry)).toHaveTextContent("Try again");
+    expect(within(root).getByTestId(dailyTestid.backToList)).toHaveTextContent("Back to daily games");
   });
 
   it("#3727 a failed read offers Try again, which reads the game", async () => {

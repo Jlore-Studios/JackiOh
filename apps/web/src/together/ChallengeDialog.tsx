@@ -25,10 +25,10 @@ import { LeanSetPickerLazy } from "../game/LeanSetPickerLazy.tsx";
 import { readPlayLean, writePlayLean } from "../game/playLean.ts";
 import { t, useLocale } from "../i18n/i18n.ts";
 import { getDecks, type QueueMode, type SavedDeck, type SavedTrio } from "../net/api.ts";
-import { readFailureOf, withSession } from "../net/gate.ts";
+import { readFailureOf, withSession, type ReadFailure } from "../net/gate.ts";
 import { paths } from "../net/navigate.ts";
 import { createChallenge, type PlayerRef } from "../net/social.ts";
-import { TryAgainButton } from "../auth/AccountError.tsx";
+import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { followInApp } from "../routes/nav.tsx";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import {
@@ -95,7 +95,7 @@ export function ChallengeDialog({
   const [initial] = useState(readChallengeChoice);
   const [mode, setMode] = useState<QueueMode>(initial.mode);
   const [saved, setSaved] = useState<Saved | null>(null);
-  const [loadError, setLoadError] = useState<{ message: string; retryAfterMs?: number } | null>(null);
+  const [loadFailure, setLoadFailure] = useState<ReadFailure | null>(null);
   const [deckReads, setDeckReads] = useState(0);
   const [deckId, setDeckId] = useState<string | null>(null);
   const [trioId, setTrioId] = useState<string | null>(null);
@@ -114,9 +114,7 @@ export function ChallengeDialog({
         setTrioId(pickTrio(answer.trios, initial.trioId)?.id ?? null);
       },
       (cause: unknown) => {
-        if (canceled) return;
-        const { message, retryAfterMs } = readFailureOf(cause);
-        setLoadError(retryAfterMs === undefined ? { message } : { message, retryAfterMs });
+        if (!canceled) setLoadFailure(readFailureOf(cause));
       },
     );
     return () => {
@@ -258,25 +256,21 @@ export function ChallengeDialog({
           />
         </>
       ) : null}
-      {kind === "live" && mode !== "random" && saved === null && loadError === null ? (
+      {kind === "live" && mode !== "random" && saved === null && loadFailure === null ? (
         <Skeleton variant="panel" label={t("Loading your decks…")} />
       ) : null}
-      {kind === "live" && mode !== "random" && loadError !== null ? (
-        <>
-          <p className="notice" role="alert">
-            {t("Your decks could not be loaded: {message}", { message: t(loadError.message) })}
-          </p>
-          <div className="row">
-            <TryAgainButton
-              retryAfterMs={loadError.retryAfterMs}
-              testId={togetherTestid.challengeDecksRetry}
-              onRetry={() => {
-                setLoadError(null);
-                setDeckReads((before) => before + 1);
-              }}
-            />
-          </div>
-        </>
+      {kind === "live" && mode !== "random" && loadFailure !== null ? (
+        <LoadFailed
+          compact
+          alert
+          what={t("Your decks didn't load.")}
+          failure={loadFailure}
+          retryTestId={togetherTestid.challengeDecksRetry}
+          onRetry={() => {
+            setLoadFailure(null);
+            setDeckReads((before) => before + 1);
+          }}
+        />
       ) : null}
       {kind === "live" && mode === "bo1" && saved !== null ? (
         saved.decks.length === 0 ? (

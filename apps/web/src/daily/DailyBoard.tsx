@@ -35,13 +35,14 @@ import { ModifierList } from "../game/ModifierList.tsx";
 import { pollWhileVisible } from "../game/net.ts";
 import { outcomeFor } from "../game/Result.tsx";
 import { useVisibleNow } from "../game/visibleNow.ts";
+import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { formatDateTime, formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { Loading, SITE_NAME, ShellPanel, documentTitleFor } from "../main.tsx";
 import { ApiRequestError } from "../net/api.ts";
 import { BackLayer } from "../net/backLayers.ts";
 import { getDailyGame, sendDailyAction, type DailyExpiredGame, type DailyGame } from "../net/daily.ts";
 import { attempt, messageOf } from "../net/errors.ts";
-import { withSession } from "../net/gate.ts";
+import { readFailureOf, withSession, type ReadFailure } from "../net/gate.ts";
 import { registerTitleOverride } from "../net/head.ts";
 import { navigate, paths } from "../net/navigate.ts";
 import OpenedReplay from "../replay/OpenedReplay.tsx";
@@ -106,7 +107,7 @@ export default function DailyBoard({ matchId }: { matchId: string }): ReactEleme
   const now = useVisibleNow(DAILY_TICK_MS);
   const [game, setGame] = useState<DailyGame | null>(null);
   const [expired, setExpired] = useState<DailyExpiredGame | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadFailure, setLoadFailure] = useState<ReadFailure | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reads, setReads] = useState(0);
   const [rematching, setRematching] = useState(false);
@@ -142,10 +143,10 @@ export default function DailyBoard({ matchId }: { matchId: string }): ReactEleme
           setGame(answer);
           setExpired(null);
         }
-        setLoadError(null);
+        setLoadFailure(null);
       },
       (cause: unknown) => {
-        if (!canceled) setLoadError(messageOf(cause));
+        if (!canceled) setLoadFailure(readFailureOf(cause));
       },
     );
     return () => {
@@ -260,20 +261,20 @@ export default function DailyBoard({ matchId }: { matchId: string }): ReactEleme
   if (expired !== null) return <ExpiredGame game={expired} />;
 
   if (game === null) {
-    if (loadError !== null) {
+    if (loadFailure !== null) {
       return (
         <ShellPanel testId={dailyTestid.board}>
-          <p className="notice" data-testid={dailyTestid.boardError} role="alert">
-            {t("This daily game didn't load: {message}", { message: t(loadError) })}
-          </p>
-          <div className="row">
-            <button type="button" className="button-primary" data-testid={dailyTestid.boardRetry} onClick={reread}>
-              {t("Try again")}
-            </button>
+          <LoadFailed
+            what={t("This daily game didn't load.")}
+            failure={loadFailure}
+            testId={dailyTestid.boardError}
+            retryTestId={dailyTestid.boardRetry}
+            onRetry={reread}
+          >
             <button type="button" data-testid={dailyTestid.backToList} data-route={paths.daily} onClick={() => navigate(paths.daily)}>
               {t("Back to daily games")}
             </button>
-          </div>
+          </LoadFailed>
         </ShellPanel>
       );
     }

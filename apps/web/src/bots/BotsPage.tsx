@@ -235,7 +235,7 @@ function TokenRow({ bot, token, onRevoked }: { bot: BotToken; token: string; onR
           expires: when(bot.expiresAt),
         })}
       </p>
-      {error === null ? null : <p role="alert">{error}</p>}
+      {error === null ? null : <p role="alert">{t(error)}</p>}
       {revoked || health === null ? null : <Health health={health} />}
     </li>
   );
@@ -325,7 +325,7 @@ function MintForm({ token, onMinted }: { token: string; onMinted: (minted: Minte
       </p>
       {error === null ? null : (
         <p role="alert" data-testid={botsTestid.mintError}>
-          {error}
+          {t(error)}
         </p>
       )}
     </form>

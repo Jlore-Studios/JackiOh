@@ -289,7 +289,7 @@ function RungRow({
       {action}
       {error === null ? null : (
         <p className="collection-looks__error" role="alert" data-testid={T.looksError(rung.id)}>
-          {error}
+          {t(error)}
         </p>
       )}
     </li>

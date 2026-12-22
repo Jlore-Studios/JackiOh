@@ -11,7 +11,9 @@ import type { FormatPick } from "@jackioh/shared";
 import { t, useLocale } from "../i18n/i18n.ts";
 import { createDailyChallenge, createDailySeek } from "../net/daily.ts";
 import { attempt, messageOf } from "../net/errors.ts";
+import { readFailureOf, type ReadFailure } from "../net/gate.ts";
 import { paths } from "../net/navigate.ts";
+import { LoadFailed } from "../failed/LoadFailed.tsx";
 import type { DailyMode } from "../net/daily.ts";
 import { getFriends, type PlayerRef } from "../net/social.ts";
 import { Dialog } from "../game/Dialog.tsx";
@@ -46,7 +48,8 @@ export function NewDailyDialog({
   const [kind, setKind] = useState<NewDailyKind>(rematch === undefined ? initialKind : "friend");
   const pick = useDailyPick(rematch?.mode, true, rematch?.perMoveDays ?? null, rematch?.format ?? null);
   const [friends, setFriends] = useState<readonly PlayerRef[] | null>(null);
-  const [friendsError, setFriendsError] = useState<string | null>(null);
+  const [friendsFailure, setFriendsFailure] = useState<ReadFailure | null>(null);
+  const [friendsRound, setFriendsRound] = useState(0);
   const [friendId, setFriendId] = useState<string | null>(rematch?.opponent.profileId ?? null);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -63,13 +66,13 @@ export function NewDailyDialog({
         setFriendId((before) => before ?? all[0]?.profileId ?? null);
       },
       (cause: unknown) => {
-        if (!canceled) setFriendsError(messageOf(cause));
+        if (!canceled) setFriendsFailure(readFailureOf(cause));
       },
     );
     return () => {
       canceled = true;
     };
-  }, [rematch]);
+  }, [rematch, friendsRound]);
 
   // A refusal answers the request as it was sent: an edit of the pick, the friend or the tab drops it.
   const editable: DailyPick = {
@@ -123,11 +126,20 @@ export function NewDailyDialog({
 
   const friendPanel = (
     <>
-      {friends === null && friendsError === null ? <Skeleton variant="rows" label={t("Loading your friends…")} /> : null}
-      {friendsError === null ? null : (
-        <p className="notice" role="alert">
-          {t(friendsError)}
-        </p>
+      {friends === null && friendsFailure === null ? <Skeleton variant="rows" label={t("Loading your friends…")} /> : null}
+      {friendsFailure === null ? null : (
+        <LoadFailed
+          compact
+          alert
+          what={t("Your friends didn't load.")}
+          failure={friendsFailure}
+          testId={dailyTestid.friendsError}
+          retryTestId={dailyTestid.friendsRetry}
+          onRetry={() => {
+            setFriendsFailure(null);
+            setFriendsRound((before) => before + 1);
+          }}
+        />
       )}
       {friends !== null && friends.length === 0 ? (
         <p className="lobby-note" data-testid={dailyTestid.noFriends}>

@@ -16,6 +16,7 @@ import { formatDateTime } from "../../i18n/i18n.ts";
 import { ApiRequestError, type SavedDeck, type SavedTrio } from "../../net/api.ts";
 import { navigate, newDeckPath } from "../../net/navigate.ts";
 import { expectEmptyState } from "../../test/empty.ts";
+import { expectLoadFailed } from "../../test/failed.ts";
 import { pressBack } from "../../test/history.ts";
 import { arabicDigits, writeArabicDigits } from "../../test/otherDigits.ts";
 import { at } from "../../test/stubServer.ts";
@@ -1501,6 +1502,19 @@ describe("the deck's history (R2100000)", () => {
     expect(syncState()).toBe("saved");
   });
 
+  it("R7364000 a deck's history that didn't load draws the failed state", async () => {
+    const server = fakeDeckServer();
+    server.state.refusals.set("a", new ApiRequestError(503, { code: "unavailable", message: "The versions could not be shown." }));
+    mount({ server, decks: [savedDeck("a", "Aggro", ONE, 1)], initialOpen: { kind: "deck", id: "a" } });
+
+    fireEvent.click(screen.getByTestId(DECK_HISTORY_BUTTON));
+    const retry = await within(screen.getByTestId(DECK_HISTORY_PANEL)).findByTestId(DECK_HISTORY_RETRY);
+    const root = expectLoadFailed(retry, "This deck's history didn't load.");
+    expect(root).toHaveAttribute("role", "alert");
+    expect(root).toHaveClass("failed-state--compact");
+    expect(root).toHaveTextContent("Something went wrong on our side. Try again in a moment.");
+  });
+
   it("R2100000 a failed versions read offers Try again, and pressing it reads again in place", async () => {
     const message = "The versions could not be shown.";
     const server = fakeDeckServer();
@@ -1513,13 +1527,13 @@ describe("the deck's history (R2100000)", () => {
 
     fireEvent.click(screen.getByTestId(DECK_HISTORY_BUTTON));
     const panel = screen.getByTestId(DECK_HISTORY_PANEL);
-    expect(await within(panel).findByText(message)).toBeInTheDocument();
+    expect(await within(panel).findByText(`Error 503 · ${message}`)).toBeInTheDocument();
     expect(within(panel).getByTestId(DECK_HISTORY_RETRY)).toHaveTextContent("Try again");
     expect(server.calls.filter((call) => call.op === "getDeckVersions")).toHaveLength(1);
 
     // A retry while the read still fails keeps the message and the button, without closing.
     fireEvent.click(within(panel).getByTestId(DECK_HISTORY_RETRY));
-    expect(await within(panel).findByText(message)).toBeInTheDocument();
+    expect(await within(panel).findByText(`Error 503 · ${message}`)).toBeInTheDocument();
     expect(within(panel).getByTestId(DECK_HISTORY_RETRY)).toBeInTheDocument();
     expect(screen.getByTestId(DECK_HISTORY_PANEL)).toBeInTheDocument();
     expect(server.calls.filter((call) => call.op === "getDeckVersions")).toHaveLength(2);

@@ -5,11 +5,13 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
+import { loadFailedTestid } from "../failed/LoadFailed.tsx";
 import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { currentTitleFor } from "../net/head.ts";
 import { paths } from "../net/navigate.ts";
 import type { DailyGameSummary, DailyInvite, DailyList, DailySettings } from "../net/daily.ts";
 import { clearReadCache } from "../net/readCache.ts";
+import { expectLoadFailed } from "../test/failed.ts";
 import { resetVisibility, setVisibility } from "../test/setup.ts";
 import { at, must, refusal, signIn, stubServer, type Call, type Reply } from "../test/stubServer.ts";
 import { onNotificationGonePush, reloadSocial } from "../together/socialPoll.ts";
@@ -729,5 +731,63 @@ describe("R192 the daily decks read waits out a rate limit", () => {
     await waitFor(() => {
       expect(reads()).toBe(before + 1);
     }, SLOW);
+  });
+});
+
+describe("R7364000 New daily game's failed reads", () => {
+  async function openNew(override: Parameters<typeof serve>[1]): Promise<{ server: ReturnType<typeof serve>; dialog: HTMLElement }> {
+    const server = serve({ list: list(), dailyWaiting: 2 }, override);
+    render(<DailyRoute />);
+    await screen.findAllByTestId(dailyTestid.gameRow, undefined, SLOW);
+    fireEvent.click(screen.getByTestId(dailyTestid.newGame));
+    return { server, dialog: await screen.findByTestId(dailyTestid.dialog, undefined, SLOW) };
+  }
+
+  it("R7364000 a failed friends read in New daily game offers Try again, which reads again and shows the list", async () => {
+    let fail = true;
+    const { server, dialog } = await openNew((call) =>
+      call.method === "GET" && call.path === "/api/friends" && fail ? refusal(500, "internal", "The friends are out of reach.") : undefined,
+    );
+    const words = await within(dialog).findByTestId(dailyTestid.friendsError, undefined, SLOW);
+    const root = expectLoadFailed(words, "Your friends didn't load.");
+    expect(root).toHaveAttribute("role", "alert");
+    expect(root).toHaveClass("failed-state--compact");
+    expect(within(root).getByTestId(loadFailedTestid.detail)).toHaveTextContent("The friends are out of reach.");
+    expect(within(dialog).queryByTestId(dailyTestid.friend)).toBeNull();
+    const reads = server.to("GET", "/api/friends").length;
+
+    fail = false;
+    fireEvent.click(within(dialog).getByTestId(dailyTestid.friendsRetry));
+    const picker = await within(dialog).findByTestId(dailyTestid.friend, undefined, SLOW);
+    expect(within(picker).getAllByRole("option").length).toBeGreaterThan(0);
+    expect(within(dialog).queryByTestId(dailyTestid.friendsError)).toBeNull();
+    expect(within(dialog).queryByTestId(dailyTestid.friendsRetry)).toBeNull();
+    expect(server.to("GET", "/api/friends")).toHaveLength(reads + 1);
+  });
+
+  it("R7364000 a rate-limited friends read counts its wait down on Try again", async () => {
+    const { server, dialog } = await openNew((call) =>
+      call.method === "GET" && call.path === "/api/friends"
+        ? { status: 429, body: { error: { code: "rate_limited", message: "Too many requests.", details: { retryAfterMs: 60_000 } } } }
+        : undefined,
+    );
+    const retry = await within(dialog).findByTestId(dailyTestid.friendsRetry, undefined, SLOW);
+    expect(retry).toBeDisabled();
+    expect(retry).toHaveTextContent(/Try again in \d+ s/);
+    const before = server.to("GET", "/api/friends").length;
+    fireEvent.click(retry);
+    expect(server.to("GET", "/api/friends")).toHaveLength(before);
+  });
+
+  it("R7364000 a daily game's decks that didn't load draw the failed state", async () => {
+    const { dialog } = await openNew((call) =>
+      call.method === "GET" && call.path === "/api/decks" ? refusal(500, "internal", "The decks are out of reach.") : undefined,
+    );
+    fireEvent.click(within(dialog).getByTestId(dailyModeTestid("bo1")));
+    const retry = await within(dialog).findByTestId(dailyTestid.decksRetry, undefined, SLOW);
+    const root = expectLoadFailed(retry, "Your decks didn't load.");
+    expect(root).toHaveAttribute("role", "alert");
+    expect(root).toHaveClass("failed-state--compact");
+    expect(within(root).getByTestId(loadFailedTestid.detail)).toHaveTextContent("The decks are out of reach.");
   });
 });

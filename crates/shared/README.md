@@ -869,8 +869,11 @@ What `cargo jackioh bot-play` (`crates/tools/src/bot_play.rs`) sends, from the `
 `view` alone (R7864001): `choose` sends one of `legal`, never `NEVER_SENT`'s concession, draw offer or stalls,
 in `PREFERENCE`'s order (a prompt's answer, the whole hand kept, plays, the hero first), and ends the turn past
 `BOT_PLAY_TURN_ACTIONS_MAX` actions; `standing_move` waits out a standing that admits no game, and
-`retry_after_ms` a 429 (`BOT_PLAY_RETRY_MS` without `retryAfterMs`). The server's end-to-end test plays arena
-games through the same choices. Tests: `tests/bot_play.rs`.
+`retry_after_ms` a 429 (`BOT_PLAY_RETRY_MS` without `retryAfterMs`). `ReferenceBot` is one match as the
+program hears it: `hear` takes each server frame (the server sends an action's `view` and `legal` before its
+`ack`, so the `ack` spends a list only when none came since the send) and `next_action` gives the one to send,
+its nonce on it. The server's end-to-end test plays arena games through the same machine. Tests:
+`tests/bot_play.rs`.
 
 ## `src/puzzle/`: the Rush battle's opponent (SPEC §17.11, #8359)
 

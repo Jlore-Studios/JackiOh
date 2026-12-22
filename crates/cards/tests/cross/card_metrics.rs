@@ -6,12 +6,15 @@
 //! `without_comments`, the extra-turn list (R846) and the readers of the lists (R2173000) and of the
 //! win rates of record (R3882000).
 
+use std::collections::BTreeMap;
+
 use jackioh_cards::code_lines::{
-    owes_extra_turn, reads_card_lists, reads_win_rate_record, rewrites_text, without_comments,
+    card_code, code_lines, owes_extra_turn, reads_card_lists, reads_win_rate_record, rewrites_text,
+    rolls_with_luck, without_comments,
 };
 use jackioh_cards::query::{CardQuery, query};
 use jackioh_cards::{
-    BUSTED, CATALOG, CODE_LINES, COMPLICATED, EXTRA_TURN_CARDS, TEXT_REWRITERS, card_lists_at,
+    BUSTED, CATALOG, CODE_LINES, COMPLICATED, EXTRA_TURN_CARDS, LUCK_ROLLERS, TEXT_REWRITERS, card_lists_at,
     carried_versions, register_all, shipped_catalog, shipped_versions,
 };
 use jackioh_engine::catalog::set_is_open;
@@ -499,5 +502,124 @@ fn text_rewriters_lists_the_scripts_that_call_a_rewriting_verb_sorted_by_id() {
     ] {
         assert!(!rewrites_text(source), "{id}: its script calls no rewriting verb");
         assert!(!TEXT_REWRITERS.contains(&id), "{id}: the build leaves it out");
+    }
+}
+
+/// R8784000: a series card's code is its file's constants, then its series' body; a flag reads its own file's
+/// calls too. A card of no series is its own code, and one that names a missing series, two, or none in
+/// particular is refused.
+#[test]
+fn r8784000_a_series_cards_code_is_its_constants_and_its_series_body() {
+    let card = r#"
+//! A fixture.
+use crate::scripts::series::rays;
+use jackioh_engine::prelude::*;
+
+pub const ID: &str = "fixture-001";
+
+/// Its uses.
+const USES: i32 = 1;
+
+pub fn script() -> CardScripts {
+    rays::script(USES)
+}
+
+#[cfg(test)]
+mod tests {
+    const SEEDS: usize = 8;
+    fn owes() { take_extra_turn(json_as(json!({}))); }
+}
+"#;
+    let body = r#"
+//! The rays.
+use jackioh_engine::prelude::*;
+
+fn ray(uses: i32) -> Script {
+    CALL
+}
+
+pub fn script(uses: i32) -> CardScripts {
+    let base = ray(uses);
+    CardScripts { radiant: base.clone(), base }
+}
+"#;
+    let series = |call: &str| BTreeMap::from([("rays".to_string(), body.replace("CALL", call))]);
+    let plain = card_code(card, &series("Script::default()")).expect("a series card");
+    let read: Vec<String> = jackioh_cards::code_lines::script_code(&plain.body).collect();
+    assert_eq!(
+        read[..4],
+        [
+            "pub const ID: &str = \"fixture-001\";",
+            "const USES: i32 = 1;",
+            "use jackioh_engine::prelude::*;",
+            "fn ray(uses: i32) -> Script {",
+        ]
+    );
+    // Two constants, the body's `use`, `ray`'s three lines and `script`'s four.
+    assert_eq!(code_lines(&plain.body), 10);
+
+    type Flag = (&'static str, fn(&str) -> bool);
+    let flags: [Flag; 5] = [
+        ("is_busted(\"x\")", reads_card_lists),
+        ("tier_of_record(\"x\")", reads_win_rate_record),
+        ("take_extra_turn(args)", owes_extra_turn),
+        ("degrade(args)", rewrites_text),
+        ("flip_coin(args)", rolls_with_luck),
+    ];
+    for (call, flag) in flags {
+        assert!(!flag(&plain.flagged), "{call}: spelled nowhere but the tests");
+        let shared = card_code(card, &series(call)).expect("a series card");
+        assert!(flag(&shared.flagged), "{call}: in the series' body");
+        let own = card.replace("rays::script(USES)", &format!("{call};\n    rays::script(USES)"));
+        let own = card_code(&own, &series("Script::default()")).expect("a series card");
+        assert!(flag(&own.flagged), "{call}: left in the card's own file");
+    }
+
+    let alone = card.replace("use crate::scripts::series::rays;", "");
+    let alone_code = card_code(&alone, &BTreeMap::new()).expect("a card of no series");
+    assert_eq!((alone_code.body.as_str(), alone_code.flagged.as_str()), (alone.as_str(), alone.as_str()));
+
+    assert!(card_code(card, &BTreeMap::new()).is_err(), "a series with no file");
+    for named in ["series::rays;\nuse crate::scripts::series::beam;", "series::{rays, beam};"] {
+        let two = card.replace("series::rays;", named);
+        assert!(card_code(&two, &series("Script::default()")).is_err(), "{named}");
+    }
+}
+
+/// R8784000: the series' cards count as they did when each held its own body (R1846000), so each keeps its
+/// level and its flags.
+#[test]
+fn r8784000_the_cards_of_a_series_keep_their_level_and_flags() {
+    register_all();
+    let levels: [(&[&str], Complexity); 6] = [
+        (&["stinkyscape-050", "stinkyscape-054", "stinkyscape-058"], Complexity::Busted),
+        (&["stinkyscape-052", "stinkyscape-056", "stinkyscape-060"], Complexity::Complicated),
+        (&["stinkyscapeplusplus-002", "stinkyscapeplusplus-003"], Complexity::Involved),
+        (&["stinkyscapeplus-143", "stinkyscapeplus-144"], Complexity::Standard),
+        (&["stinkyscapeplus-146", "stinkyscapeplus-147", "stinkyscapeplus-148"], Complexity::Standard),
+        (
+            &[
+                "vainglorious-155",
+                "vainglorious-156",
+                "vainglorious-157",
+                "vainglorious-158",
+                "vainglorious-159",
+            ],
+            Complexity::Simple,
+        ),
+    ];
+    for (ids, level) in levels {
+        for id in ids {
+            assert_eq!(complexity_of(id), Some(level), "{id}: {:?} lines", code_lines_of(id));
+        }
+    }
+    for id in [
+        "stinkyscape-064",
+        "stinkyscape-065",
+        "stinkyscape-066",
+        "stinkyscapeplusplus-017",
+        "stinkyscapeplusplus-018",
+    ] {
+        assert!(LUCK_ROLLERS.contains(&id), "{id}: its series' body rolls with luck");
     }
 }

@@ -32,7 +32,8 @@ import { Loading } from "../shell/Loading.tsx";
 import { ApiRequestError, joinRoom, type ModeChoice, type QueueMode, type SavedDeck } from "../net/api.ts";
 import { joinDuosRoom } from "../net/duos.ts";
 import { MODE_LABEL } from "../net/liveGame.ts";
-import { TryAgainButton } from "../auth/AccountError.tsx";
+import { LoadFailed } from "../failed/LoadFailed.tsx";
+import { readFailureOf, type ReadFailure } from "../net/gate.ts";
 import { navigate, paths } from "../net/navigate.ts";
 import { lobbyLinkUrl, sendRoomLink } from "../net/roomLink.ts";
 import { getFriends, type Friend } from "../net/social.ts";
@@ -107,7 +108,7 @@ type Read =
   | { kind: "loading" }
   | { kind: "ready"; value: LobbyRead }
   | { kind: "closed" }
-  | { kind: "failed"; message: string };
+  | { kind: "failed"; failure: ReadFailure };
 
 /** Read again on `reload`, a push, a poll and its expiry. */
 function useLobbyRead(code: string): [Read, () => void] {
@@ -133,7 +134,7 @@ function useLobbyRead(code: string): [Read, () => void] {
         // R4021000: a non-404 re-read keeps a lobby already shown and schedules one retry.
         if (cause instanceof ApiRequestError && cause.status === 404) setRead({ kind: "closed" });
         else if (readRef.current.kind === "ready") setRetry((n) => n + 1);
-        else setRead({ kind: "failed", message: messageOf(cause) });
+        else setRead({ kind: "failed", failure: readFailureOf(cause) });
       },
     );
     return () => {
@@ -206,14 +207,7 @@ export function LobbyScreen({ token, code }: LobbyScreenProps): ReactElement {
       </section>
     );
   } else if (read.kind === "failed") {
-    body = (
-      <section className="lobby-card" role="alert" data-testid={lobbyTestid.error}>
-        <p>{t("The lobby could not be read: {message}", { message: t(read.message) })}</p>
-        <button type="button" className="button-secondary" onClick={reload}>
-          {t("Try again")}
-        </button>
-      </section>
-    );
+    body = <LoadFailed what={t("The lobby didn't load.")} failure={read.failure} testId={lobbyTestid.error} onRetry={reload} />;
   } else if (read.value.kind === "lobby") {
     body = <Lobby token={token} view={read.value} removed={removed} reload={reload} />;
   } else {
@@ -873,7 +867,7 @@ function YourDeck({
           }}
         />
       ) : null}
-      {load.kind === "failed" && duelMode !== "random" ? <DecksFailed message={load.message} retryAfterMs={load.retryAfterMs} retry={retryLoad} /> : null}
+      {load.kind === "failed" && duelMode !== "random" ? <DecksFailed failure={load.failure} retry={retryLoad} /> : null}
       <Verdict result={verdict} />
       {readySlot === null ? null : createPortal(readyButton, readySlot)}
     </div>
@@ -881,52 +875,17 @@ function YourDeck({
 }
 
 /** #1568: decks that could not be read say why, with Try again. */
-function DecksFailed({
-  message,
-  retryAfterMs,
-  retry,
-}: {
-  message: string;
-  retryAfterMs?: number;
-  retry: () => void;
-}): ReactElement {
-  const id = useId();
+function DecksFailed({ failure, retry }: { failure: ReadFailure; retry: () => void }): ReactElement {
   return (
-    <div className="lobby__failed">
-      <p id={id} className="lobby__error" role="alert">
-        {t("Your decks could not be loaded: {message}", { message: t(message) })}
-      </p>
-      <TryAgainButton
-        retryAfterMs={retryAfterMs}
-        className="button-secondary"
-        testId={lobbyTestid.decksRetry}
-        describedBy={id}
-        onRetry={retry}
-      />
-    </div>
+    <LoadFailed compact what={t("Your decks didn't load.")} failure={failure} retryTestId={lobbyTestid.decksRetry} onRetry={retry} />
   );
 }
 
-/** R5801000: a failed friends read says so, with Try again. */
-function FriendsFailed({ message, retry }: { message: string; retry: () => void }): ReactElement {
-  const id = useId();
-  return (
-    <div className="lobby__failed">
-      <p id={id} className="lobby__error" role="alert">
-        {t("Your friends could not be loaded: {message}", { message: t(message) })}
-      </p>
-      <button type="button" className="button-secondary" data-testid={lobbyTestid.friendsRetry} aria-describedby={id} onClick={retry}>
-        {t("Try again")}
-      </button>
-    </div>
-  );
-}
-
-/** R5801000: not read yet, read (a list, possibly empty), or failed with the server's message. */
+/** R5801000: not read yet, read (a list, possibly empty), or failed (R7364000). */
 type FriendsRead =
   | { kind: "loading" }
   | { kind: "ready"; friends: readonly Friend[] }
-  | { kind: "failed"; message: string };
+  | { kind: "failed"; failure: ReadFailure };
 
 /** R3730005: the member's friends, online first, each one Invite away from the empty seat. */
 function InviteList({
@@ -949,7 +908,7 @@ function InviteList({
       },
       (cause: unknown) => {
         // R5801000: a list already shown survives a failed re-read; only a first failure is recorded.
-        if (!canceled) setRead((before) => (before.kind === "ready" ? before : { kind: "failed", message: messageOf(cause) }));
+        if (!canceled) setRead((before) => (before.kind === "ready" ? before : { kind: "failed", failure: readFailureOf(cause) }));
       },
     );
     return () => {
@@ -967,9 +926,12 @@ function InviteList({
         {t("Invite")}
       </h2>
       {read.kind === "loading" ? null : read.kind === "failed" ? (
-        <FriendsFailed
-          message={read.message}
-          retry={() => {
+        <LoadFailed
+          compact
+          what={t("Your friends didn't load.")}
+          failure={read.failure}
+          retryTestId={lobbyTestid.friendsRetry}
+          onRetry={() => {
             setRound((before) => before + 1);
           }}
         />
@@ -1124,7 +1086,7 @@ function RoomJoinCard({ token, room }: { token: string; room: RoomView | CoopRoo
           </select>
         </>
       )}
-      {load.kind === "failed" && !(room.kind === "room" && mode === "random") ? <DecksFailed message={load.message} retryAfterMs={load.retryAfterMs} retry={retryLoad} /> : null}
+      {load.kind === "failed" && !(room.kind === "room" && mode === "random") ? <DecksFailed failure={load.failure} retry={retryLoad} /> : null}
       {room.kind === "room" && mode === "random" && roomFormat !== FORMAT_ALL ? (
         <FormatPicker testid={lobbyTestid.cardFormat} label={t("Card format")} value={roomFormat} disabled onChange={() => undefined} />
       ) : null}

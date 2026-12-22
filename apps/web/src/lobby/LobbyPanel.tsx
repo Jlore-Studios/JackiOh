@@ -12,6 +12,8 @@ import { t, useLocale, type Params } from "../i18n/i18n.ts";
 import type { QueueMode } from "../net/api.ts";
 import { getDuosLive } from "../net/duos.ts";
 import { attempt, messageOf } from "../net/errors.ts";
+import { LoadFailed } from "../failed/LoadFailed.tsx";
+import { readFailureOf, type ReadFailure } from "../net/gate.ts";
 import { MODE_LABEL } from "../net/liveGame.ts";
 import { navigate, paths } from "../net/navigate.ts";
 import { readPlayFormat } from "../game/playFormat.ts";
@@ -47,9 +49,8 @@ export function LobbyPanel({ format, mode }: LobbyPanelProps): ReactElement {
   const [error, setError] = useState<{ key: string; params?: Params } | null>(null);
   const [code, setCode] = useState("");
   const [mine, setMine] = useState<readonly MyLobby[]>([]);
-  const liveErrorId = useId();
   const [live, setLive] = useState<string | null>(null);
-  const [liveError, setLiveError] = useState<string | null>(null);
+  const [liveFailure, setLiveFailure] = useState<ReadFailure | null>(null);
   const [liveRound, setLiveRound] = useState(0);
 
   useEffect(() => {
@@ -74,7 +75,7 @@ export function LobbyPanel({ format, mode }: LobbyPanelProps): ReactElement {
         if (!canceled) setLive(answer.matchId);
       },
       (cause: unknown) => {
-        if (!canceled) setLiveError(messageOf(cause));
+        if (!canceled) setLiveFailure(readFailureOf(cause));
       },
     );
     return () => {
@@ -117,24 +118,17 @@ export function LobbyPanel({ format, mode }: LobbyPanelProps): ReactElement {
           {t("Back to your co-op game")}
         </a>
       )}
-      {liveError === null ? null : (
-        <div className="lobby__failed">
-          <p id={liveErrorId} className="lobby__error" role="alert">
-            {t("Your live co-op game could not be checked: {message}", { message: t(liveError) })}
-          </p>
-          <button
-            type="button"
-            className="button-secondary"
-            data-testid={lobbyTestid.liveRetry}
-            aria-describedby={liveErrorId}
-            onClick={() => {
-              setLiveError(null);
-              setLiveRound((before) => before + 1);
-            }}
-          >
-            {t("Try again")}
-          </button>
-        </div>
+      {liveFailure === null ? null : (
+        <LoadFailed
+          compact
+          what={t("Your live co-op game didn't load.")}
+          failure={liveFailure}
+          retryTestId={lobbyTestid.liveRetry}
+          onRetry={() => {
+            setLiveFailure(null);
+            setLiveRound((before) => before + 1);
+          }}
+        />
       )}
       <p className="lobby-note">
         {format === "duel"

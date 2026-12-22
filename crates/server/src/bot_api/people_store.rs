@@ -138,6 +138,12 @@ impl Tx<'_> {
         people_dispatch!(self, terms_latest_for_token(token_id))
     }
 
+    /// R8776000: clears the address hash of the terms of every ticket enqueued before `enqueued_before` that
+    /// is no longer waiting, the rest of each row kept; the rows cleared.
+    pub async fn queue_terms_forget_addresses(&mut self, enqueued_before: i64) -> StoreResult<u64> {
+        people_dispatch!(self, terms_forget_addresses(enqueued_before))
+    }
+
     /// R7862009: binds a token to its account's seat. A repeat of one match's (or series') seat is refused.
     pub async fn bot_people_seats_insert(&mut self, row: &PeopleSeatRow) -> StoreResult<()> {
         people_dispatch!(self, seats_insert(row))
@@ -298,6 +304,20 @@ mod pg {
         .fetch_optional(&mut **t)
         .await?;
         row.as_ref().map(terms_of_row).transpose()
+    }
+
+    pub async fn terms_forget_addresses(t: &mut PgTx<'_>, enqueued_before: i64) -> Result<u64, StoreError> {
+        // `public.tickets` calls a waiting ticket `queued`.
+        let done = sqlx::query(
+            "update public.queue_ticket_terms q set ip_hash = null
+               from public.tickets k
+              where k.id = q.ticket_id and q.ip_hash is not null and k.status <> 'queued'
+                and k.enqueued_at < to_timestamp($1::double precision / 1000.0)",
+        )
+        .bind(enqueued_before)
+        .execute(&mut **t)
+        .await?;
+        Ok(done.rows_affected())
     }
 
     fn seat_of(row: &PgRow) -> Result<PeopleSeatRow, StoreError> {
@@ -593,7 +613,7 @@ mod fake {
         QueueTerms,
     };
     use crate::db::fake::FakeTx;
-    use crate::db::store::{ProfileStatus, StoreError};
+    use crate::db::store::{ProfileStatus, StoreError, TicketStatus};
 
     pub fn terms_insert(f: &mut FakeTx<'_>, row: &QueueTerms) -> Result<(), StoreError> {
         crate::db::fake::call(f, "botPeople.termsInsert")?;
@@ -641,6 +661,23 @@ mod fake {
             })
             .max_by(|a, b| a.0.cmp(&b.0))
             .map(|(_, row)| row.clone()))
+    }
+
+    pub fn terms_forget_addresses(f: &mut FakeTx<'_>, enqueued_before: i64) -> Result<u64, StoreError> {
+        crate::db::fake::call(f, "botPeople.termsForgetAddresses")?;
+        let tables = f.tables();
+        let mut cleared = 0;
+        for row in &mut tables.queue_ticket_terms {
+            let closed = tables.tickets.iter().any(|ticket| {
+                ticket.id == row.ticket_id
+                    && ticket.status != TicketStatus::Open
+                    && ticket.enqueued_at < enqueued_before
+            });
+            if closed && row.ip_hash.take().is_some() {
+                cleared += 1;
+            }
+        }
+        Ok(cleared)
     }
 
     pub fn seats_insert(f: &mut FakeTx<'_>, row: &PeopleSeatRow) -> Result<(), StoreError> {

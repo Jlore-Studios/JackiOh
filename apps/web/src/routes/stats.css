@@ -446,8 +446,25 @@
 }
 
 .stats-tr:focus {
-  outline: 2px solid var(--accent, #60a5fa);
+  outline: 2px solid var(--selected);
   outline-offset: -2px;
+}
+
+/* #8772: a tap focuses what it taps, and the grid card, sortable header and row above draw that as their hover
+   look. On a touch screen only the keyboard's focus (`:focus-visible`) keeps it. */
+@media (hover: none) {
+  .app-shell.stats-page .stats-grid-card:focus:not(:focus-visible) {
+    transform: none;
+  }
+
+  .stats-th--sortable:focus:not(:focus-visible) {
+    color: var(--text-dim, var(--pal-slate-400));
+    background: var(--bg-sunken);
+  }
+
+  .stats-tr:focus:not(:focus-visible) {
+    outline-color: transparent;
+  }
 }
 
 .stats-td {
@@ -503,7 +520,7 @@
 }
 
 .stats-card-name-link:hover {
-  color: var(--accent, #60a5fa);
+  color: var(--pal-brass-300);
   text-decoration: underline;
 }
 
@@ -533,7 +550,7 @@
 
 .stats-confidence-fill {
   height: 100%;
-  background: var(--accent, #60a5fa);
+  background: var(--pal-gold-300);
 }
 
 .stats-not-enough {

@@ -15851,7 +15851,9 @@ mod r7861000_bot_arena {
     //! ratings and the leaderboard, through both stores.
 
     use super::*;
-    use jackioh_server::bot_api::arena_store::{ArenaMatchRow, ArenaRatingRow, ArenaSeat, ArenaTicketRow};
+    use jackioh_server::bot_api::arena_store::{
+        ArenaMatchRow, ArenaRatingRow, ArenaSeat, ArenaTicketRow, ArenaTicketsPurged,
+    };
     use jackioh_server::bot_api::store::{BotConductRow, BotToken};
     use jackioh_server::bot_api::{mint_token, token_hash};
     use jackioh_shared::bot_api::BotScope;
@@ -16149,7 +16151,145 @@ mod r7861000_bot_arena {
         assert_eq!(q!(harness, bot_arena_leaderboard(now_ms(), 1)).len(), 1, "{}", harness.name);
     }
 
+    /// R8776000: a ticket closed at `closed_at`, matched or cancelled.
+    fn closed(mut row: ArenaTicketRow, status: ArenaTicketStatus, closed_at: i64) -> ArenaTicketRow {
+        row.status = status;
+        row.match_id = (status == ArenaTicketStatus::Matched).then(id);
+        row.closed_at = Some(closed_at);
+        row
+    }
+
+    async fn r8776000_the_arena_ticket_purge_keeps_each_tokens_newest_and_every_open_ticket(
+        harness: &StoreHarness,
+    ) {
+        use ArenaTicketStatus::{Cancelled, Matched};
+        let [owner, rival] = active_profiles::<2>(harness).await;
+        let tokens: [String; 5] = std::array::from_fn(|_| id());
+        for (n, token) in tokens.iter().enumerate() {
+            let profile = if n == 2 { &rival.id } else { &owner.id };
+            q!(harness, bot_tokens_insert(&token_row(token, profile, &format!("t{n}"), None)));
+        }
+        let [spent, queued, alone, tied, waiting] = &tokens;
+        let cutoff = 10_000;
+        let of = |token: &str, at: i64| ticket(harness, &id(), token, &owner.id, at);
+
+        // Two old closed tickets, one closed at the cutoff, and the newest, closed long ago.
+        let matched = closed(of(spent, 100), Matched, 200);
+        let cancelled = closed(of(spent, 300), Cancelled, 400);
+        let at_cutoff = closed(of(spent, 500), Cancelled, cutoff);
+        let newest = closed(of(spent, 600), Matched, 700);
+        // An old closed ticket under a newer open one.
+        let under_open = closed(of(queued, 100), Cancelled, 200);
+        let open = of(queued, 300);
+        // Another owner's only ticket: the others' later ones are not newer than it.
+        let only = closed(ticket(harness, &id(), alone, &rival.id, 50), Cancelled, 60);
+        // Two enqueued at once: the id decides which is newest.
+        let twins = [closed(of(tied, 100), Cancelled, 200), closed(of(tied, 100), Cancelled, 200)];
+        // An open ticket older than a closed one.
+        let old_open = of(waiting, 10);
+        let after_it = closed(of(waiting, 20), Cancelled, 30);
+
+        let all = [
+            &matched,
+            &cancelled,
+            &at_cutoff,
+            &newest,
+            &under_open,
+            &open,
+            &only,
+            &twins[0],
+            &twins[1],
+            &after_it,
+            &old_open,
+        ];
+        for row in all {
+            q!(harness, bot_arena_tickets_insert(row));
+        }
+
+        let mut latest = Vec::new();
+        for token in &tokens {
+            latest.push(must(q!(harness, bot_arena_tickets_latest(token)), "the newest ticket"));
+        }
+        let caps =
+            (q!(harness, bot_arena_held(&owner.id)), q!(harness, bot_arena_started_since(&owner.id, 0)));
+
+        assert_eq!(
+            q!(harness, bot_arena_tickets_purge(cutoff)),
+            ArenaTicketsPurged { tickets: 4, addresses: 4 },
+            "{}",
+            harness.name
+        );
+
+        for (token, before) in tokens.iter().zip(&latest) {
+            let mut expected = before.clone();
+            if before.status != ArenaTicketStatus::Open {
+                expected.ip_hash = None;
+            }
+            assert_eq!(
+                q!(harness, bot_arena_tickets_latest(token)),
+                Some(expected),
+                "{}: the newest stays, a closed one without its hash",
+                harness.name
+            );
+        }
+        assert_eq!(
+            (q!(harness, bot_arena_held(&owner.id)), q!(harness, bot_arena_started_since(&owner.id, 0)),),
+            caps,
+            "{}: the caps read the same",
+            harness.name
+        );
+        let open_now = q!(harness, bot_arena_tickets_open());
+        assert_eq!(open_now, vec![old_open.clone(), open.clone()], "{}: open ones untouched", harness.name);
+
+        // Which rows are left: a gone ticket's id inserts again, a kept one's clashes.
+        for row in [&matched, &cancelled, &under_open] {
+            assert!(
+                call!(harness, bot_arena_tickets_insert(row)).is_ok(),
+                "{}: {} was deleted",
+                harness.name,
+                row.id
+            );
+        }
+        let newer_twin = latest[3].id.clone();
+        for twin in &twins {
+            assert_eq!(
+                call!(harness, bot_arena_tickets_insert(twin)).is_ok(),
+                twin.id != newer_twin,
+                "{}: only the older of the tied pair was deleted",
+                harness.name
+            );
+        }
+        for row in [&at_cutoff, &newest, &only, &after_it] {
+            assert!(
+                call!(harness, bot_arena_tickets_insert(row)).is_err(),
+                "{}: {} stays",
+                harness.name,
+                row.id
+            );
+        }
+        // Put back as they were, so they go again; nothing else is left to take.
+        assert_eq!(
+            q!(harness, bot_arena_tickets_purge(cutoff)),
+            ArenaTicketsPurged { tickets: 4, addresses: 0 },
+            "{}: the ticket at the cutoff keeps its hash",
+            harness.name
+        );
+        assert_eq!(
+            q!(harness, bot_arena_tickets_purge(cutoff)),
+            ArenaTicketsPurged::default(),
+            "{}: a second pass takes nothing",
+            harness.name
+        );
+        assert_eq!(
+            q!(harness, bot_arena_tickets_purge(cutoff + 1)),
+            ArenaTicketsPurged { tickets: 1, addresses: 0 },
+            "{}: past the cutoff the ticket closed at it goes",
+            harness.name
+        );
+    }
+
     both_stores!(
+        r8776000_the_arena_ticket_purge_keeps_each_tokens_newest_and_every_open_ticket,
         r7861003_arena_matches_round_trip_and_count_for_their_owners,
         r7861006_an_open_ticket_counts_as_a_start_for_its_owner,
         r7861004_arena_tickets_are_claimed_once_and_one_open_per_token,
@@ -16267,6 +16407,75 @@ mod r7862000_bot_people {
         assert_eq!(latest.ticket_id, second, "{}: the newest ticket's", harness.name);
     }
 
+    async fn r8776000_closed_queue_tickets_forget_their_address_and_keep_their_terms(harness: &StoreHarness) {
+        let people = active_profiles::<7>(harness).await;
+        let token = id();
+        q!(harness, bot_tokens_insert(&token_row(&token, &people[0].id, "runner", None)));
+        let cutoff = harness.now();
+        let old = cutoff - 9_000;
+        let tickets: Vec<Ticket> = people
+            .iter()
+            .enumerate()
+            .map(|(n, person)| {
+                from(json!({
+                    "id": id(),
+                    "profileId": person.id,
+                    "rating": 1000,
+                    "mode": "random",
+                    "deck": [],
+                    "portrait": null,
+                    "trio": null,
+                    "catalogVersion": harness.catalog_version,
+                    // The last two enqueued at the cutoff.
+                    "enqueuedAt": if n >= 5 { cutoff } else { old },
+                    "status": "open",
+                    "matchId": null,
+                }))
+            })
+            .collect();
+        let terms: Vec<QueueTerms> = tickets
+            .iter()
+            .enumerate()
+            .map(|(n, ticket)| QueueTerms {
+                ticket_id: ticket.id.clone(),
+                ranked: n % 2 == 0,
+                token_id: (n % 2 == 1).then(|| token.clone()),
+                // One with no address: nothing to clear.
+                ip_hash: (n != 3).then(|| "ip-a".to_string()),
+            })
+            .collect();
+        for (ticket, row) in tickets.iter().zip(&terms) {
+            q!(harness, tickets_insert(ticket));
+            q!(harness, queue_terms_insert(row));
+        }
+        // 0 and 1 claimed, 2 and 3 cancelled, 4 still waiting, 5 and 6 claimed at the cutoff.
+        for (first, second) in [(0, 1), (5, 6)] {
+            let match_id = id();
+            let claimed =
+                q!(harness, tickets_claim_pair(&tickets[first].id, &tickets[second].id, &match_id, cutoff));
+            assert!(claimed, "{}", harness.name);
+            q!(
+                harness,
+                matches_create(&match_row(&match_id, &people[first].id, &people[second].id, harness, cutoff))
+            );
+        }
+        for n in [2, 3] {
+            q!(harness, tickets_cancel(&tickets[n].id, cutoff));
+        }
+
+        assert_eq!(q!(harness, queue_terms_forget_addresses(cutoff)), 3, "{}", harness.name);
+        let ids: Vec<String> = tickets.iter().map(|ticket| ticket.id.clone()).collect();
+        let mut held = q!(harness, queue_terms_of(&ids));
+        let mut expected = terms.clone();
+        for row in &mut expected[..4] {
+            row.ip_hash = None;
+        }
+        held.sort_by(|a, b| a.ticket_id.cmp(&b.ticket_id));
+        expected.sort_by(|a, b| a.ticket_id.cmp(&b.ticket_id));
+        assert_eq!(held, expected, "{}: only the hash of an old closed ticket goes", harness.name);
+        assert_eq!(q!(harness, queue_terms_forget_addresses(cutoff)), 0, "{}", harness.name);
+    }
+
     async fn r7862004_a_tokens_ladder_rows_and_standings(harness: &StoreHarness) {
         let [owner, other] = active_profiles::<2>(harness).await;
         let (live, revoked) = (id(), id());
@@ -16382,6 +16591,7 @@ mod r7862000_bot_people {
 
     both_stores!(
         r7862009_seat_bindings_and_ticket_terms_round_trip,
+        r8776000_closed_queue_tickets_forget_their_address_and_keep_their_terms,
         r7862004_a_tokens_ladder_rows_and_standings,
         r7862007_one_report_per_match_and_reporter_and_its_objection,
         r7862008_a_challenges_token,

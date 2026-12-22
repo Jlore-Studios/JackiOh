@@ -9,9 +9,11 @@ import { useEffect, useId, useState, type ReactElement } from "react";
 
 import type { CatalogSnapshot } from "@jackioh/validator";
 
+import { LoadFailed } from "../../failed/LoadFailed.tsx";
 import { formatDateTime, t, useLocale } from "../../i18n/i18n.ts";
 import type { DeckVersion } from "../../net/api.ts";
 import { BackLayer } from "../../net/backLayers.ts";
+import type { ReadFailure } from "../../net/gate.ts";
 import { versionChange, type VersionChange } from "./deckHistory.ts";
 import type { DeckStore } from "./sync.ts";
 import { DECK_HISTORY_BUTTON, DECK_HISTORY_PANEL, DECK_HISTORY_RETRY, DECK_HISTORY_ROW, deckHistoryRestoreId } from "./testids.ts";
@@ -21,7 +23,7 @@ import { cardNames } from "./workshop.ts";
 /** A clock face: the deck's history, drawn like the cosmetics sparkle (24 px, current color), in strokes. */
 const CLOCK_PATH = "M12 3.5 A8.5 8.5 0 1 1 11.99 3.5 Z M12 7.5 V12 L15 14";
 
-type Listing = { kind: "loading" } | { kind: "failed"; message: string } | { kind: "ready"; versions: readonly DeckVersion[] };
+type Listing = { kind: "loading" } | { kind: "failed"; failure: ReadFailure } | { kind: "ready"; versions: readonly DeckVersion[] };
 
 /** What a row says under its name: the oldest kept, or its rename and its cards in and out, or that no card changed. */
 function changeLines(change: VersionChange | null, catalog: CatalogSnapshot): string[] {
@@ -121,7 +123,7 @@ export default function DeckHistory({
     let canceled = false;
     void store.deckVersions(deckId).then((result) => {
       if (canceled) return;
-      setListing(result.ok ? { kind: "ready", versions: result.versions } : { kind: "failed", message: result.message });
+      setListing(result.ok ? { kind: "ready", versions: result.versions } : { kind: "failed", failure: result.failure });
     });
     return () => {
       canceled = true;
@@ -177,22 +179,17 @@ export default function DeckHistory({
             </p>
           ) : null}
           {listing.kind === "failed" ? (
-            <>
-              <p className="notice" role="alert">
-                {t(listing.message)}
-              </p>
-              <button
-                type="button"
-                className="link-button"
-                data-testid={DECK_HISTORY_RETRY}
-                onClick={() => {
-                  setListing({ kind: "loading" });
-                  setRetries((count) => count + 1);
-                }}
-              >
-                {t("Try again")}
-              </button>
-            </>
+            <LoadFailed
+              compact
+              alert
+              what={t("This deck's history didn't load.")}
+              failure={listing.failure}
+              retryTestId={DECK_HISTORY_RETRY}
+              onRetry={() => {
+                setListing({ kind: "loading" });
+                setRetries((count) => count + 1);
+              }}
+            />
           ) : null}
           {refusal === null ? null : (
             <p className="notice" role="alert">
