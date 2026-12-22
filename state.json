@@ -45285,12 +45285,15 @@
           8804
         ],
         "ends": "2026-12-22T22:37:12Z",
+        "lifted": true,
+        "lifted_at": "2026-12-22T22:37:30Z",
         "paths": [
           "crates/cards/src/history.rs",
           "docs/v0.3.0/SURFACE.md",
           "crates/engine/src/combat.rs"
         ],
-        "since": "2026-12-22T20:37:12Z"
+        "since": "2026-12-22T20:37:12Z",
+        "why": "it waited 120 minutes behind #8764, #8765, #8780, #8782, #8787 and #8804, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
