@@ -43298,6 +43298,13 @@
     "8780": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-22T16:25:14Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "No hard line holds: crates/engine/src changes only in the testkit (no rules or resolution loop), no AI, migration or cross-crate design, and about 13 files, mostly test support"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
