@@ -38278,13 +38278,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "claude"
+        ],
         "builder": "claude",
         "built_by": "claude-4",
         "rejections": [],
-        "reviews": [],
-        "sha": "449253d7296a40fc74e9bb43a3068aec8dfcfba3",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-4",
+            "run": "50936789058",
+            "tier": "strong"
+          }
+        ],
+        "sha": "81fc558cce74ce54c86f66f317a6120eb43f6e98",
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "8607": {
