@@ -43220,6 +43220,13 @@
     "8776": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-22T16:06:27Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "No line of the hard rule holds: one crate (crates/server) gains a wider hourly purge step and two store methods with fakes, no engine or AI change, no migration, about 14 files"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
