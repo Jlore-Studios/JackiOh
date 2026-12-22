@@ -116,6 +116,7 @@ async fn r8340000_r8340002_the_play_versions_load_stays_under_its_budget_and_ans
     let app = seeded(&kept, &cards, TOKENS_PER_VERSION, CHOICES_OFFERS).await;
     let baseline = held();
     let mut most = 0;
+    let mut peaks = Vec::new();
     eprintln!("{} versions with {TOKENS_PER_VERSION} created tokens each; {}", kept.len(), resident());
     for (path, answer) in READS.into_iter().zip(answers) {
         let before = held();
@@ -124,6 +125,7 @@ async fn r8340000_r8340002_the_play_versions_load_stays_under_its_budget_and_ans
         let read = read(&app, path).await;
         let read_peak = peak() - baseline;
         most = most.max(read_peak);
+        peaks.push(read_peak);
         eprintln!(
             "{path}: held {:+.1} MiB, now {:.1} MiB; peak {:.1} MiB above the store; {} ms; {}",
             mib(held() - before),
@@ -134,6 +136,17 @@ async fn r8340000_r8340002_the_play_versions_load_stays_under_its_budget_and_ans
         );
         assert_eq!(read, answer, "{path} answered otherwise beside the created tokens and the choices");
     }
+    // The first read loads the snapshot and builds its kept tables (R5364000): beside the snapshot it holds
+    // no more than a later read's table does, so nothing the load read first is kept through them.
+    let (loading, later) = peaks.split_first().expect("a read");
+    let later = later.iter().copied().max().unwrap_or(0);
+    assert!(
+        *loading <= later,
+        "the loading read peaked at {:.1} MiB above the store, over a later read's {:.1} MiB: does the load \
+         keep what it read first (its records or the play versions) through `keep_answers` (R8340002)?",
+        mib(*loading),
+        mib(later),
+    );
     let after = held() - baseline;
     let budget = isize::try_from(PLAY_VERSIONS_MEMORY_BUDGET_BYTES).expect("the budget fits an isize");
     eprintln!("held after {:.1} MiB, peak {:.1} MiB, budget {:.1} MiB", mib(after), mib(most), mib(budget));

@@ -1393,6 +1393,9 @@ impl SnapshotSource {
         let records = totals_in(&self.totals, None, false, CardRows::None).await?;
         let plays = self.folds.then(filed_play_versions);
         let folds = window_folds(&history, &records, plays.as_deref(), &self.version);
+        // R8340002: each play version lists every shipped version it spans, so they go with the records
+        // rather than sit beside the snapshot through `keep_answers`' tables (19 MiB of its peak).
+        drop(plays);
         drop(records);
         ticket.step(LoadStep::CardTotals);
         let totals = totals_in(&self.totals, None, false, CardRows::Folds(folds)).await?;
