@@ -41607,13 +41607,29 @@
           "claude": "strong"
         }
       }
+    },
+    "8727": {
+      "action": "build",
+      "asks": [],
+      "kind": "build",
+      "live": "building",
+      "owner": "claude-8",
+      "owner_since": "2026-12-22T02:58:11Z",
+      "owner_why": "it took it up",
+      "pending_request": false,
+      "provider": "claude-8",
+      "run_id": "pending:12c6bfba-1797908266",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-22T02:58:11Z",
+      "stop_requested": false,
+      "taken_asks": []
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-22T02:25:30Z",
+    "at": "2026-12-22T02:58:11Z",
     "url": "",
-    "what": "review #8542 on claude-3"
+    "what": "build #8727 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-22T02:54:22Z",
