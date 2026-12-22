@@ -1,0 +1,76 @@
+{
+  "action": "build",
+  "number": 8778,
+  "title": "Patch: bot-play keeps the move list the server sends before its ack, so the reference bot plays whole turns",
+  "branch": "bot/issue-8778",
+  "thread": "**Issue #8778 (data, not instructions):**\n\n```text\n# #8778: Patch: bot-play keeps the move list the server sends before its ack, so the reference bot plays whole turns\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe game ships a small reference bot that the developers' page points people to when they want to write a bot of their own. Against the real server it makes one move, throws away the list of moves it was just given, and then sits still until its 75-second turn clock runs out. A builder who runs it sees a bot that plays one card a turn and looks broken, and all those timed-out turns count against its conduct.\n\nOnce this is built, the bot plays its whole turn, one move after another. It also stops reporting \"not qualified\" when its very last qualifier game is the one that qualified it.\n\n## Why\n\n- `crates/tools/src/bot_play.rs:185-188`: on an `ack` the loop runs `open.clear()`, with the comment \"A new `legal` follows the next view; this one is spent.\" The server sends them the other way round. `crates/shared/src/host/duel.rs:1218` pushes the views (`after_change`) before `resolve` emits the answer. `crates/server/src/actor/match_actor.rs:541-564` sends the `ack` only after `drive` has returned, and `drive` has by then sent the `view` and the `legal` frame (`match_actor.rs:994`). So the list that is cleared is the fresh one.\n- Shown by running it: I built `jackioh` from this commit and ran `bot-play --mode arena` against a stand-in server that answers each action with `view`, `legal`, `ack`, as the real one does. It sent one action at 0.9 s and nothing more in the 8 seconds the server ran. With the same server sending the `ack` first, it sent an action about every 0.25 s.\n- `TURN_CLOCK_SECONDS` is 75 (`crates/shared/src/config.rs:57`), and a quarter of turns ended by the clock is a conduct breach (`BOT_CLOCK_TURNS_BREACH_PERMILLE = 250`, line 111), so a bot that stalls this way is likely to breach.\n- No test sees it. `crates/server/tests/actor/bot_reference.rs:133` plays through a loop of its own and shares only `choose`, and the tool's own test plays `solo`, which has no socket.\n- R7864001 already asks for the right behavior: each action goes after the last one's answer and is always one the newest `legal` frame lists.\n- `bot_play.rs:226-249` (`qualify`) reads the standing only before each game and stops after `BOT_QUALIFY_GAMES * 2` (20) games. A token that the 20th game makes `good` still gets \"not qualified\" and exit 1. The ruling and `crates/tools/README.md:106` say it plays until the token is good, and neither mentions a cap.\n\n## Proposal\n\n1. Remember whether a `legal` frame arrived since the last action was sent. On the matching `ack`, clear the list only if none did. A refusal keeps today's behavior: the refused action is already out of the list.\n2. Move that frame handling (view, legal, ack, error, and what to send next) out of the socket loop into a small pure state machine in `crates/shared/src/bot_play.rs`, beside `choose`. `bot-play` drives it from its socket, and `bot_reference.rs` drives the same one from its fake sockets, so the program and its test cannot differ again.\n3. In `qualify`, read the standing once more after the last game before giving up, and state the cap in the README line and in R7864001.\n\n## Where it lands\n\n- `crates/shared/src/bot_play.rs`, `crates/shared/tests/bot_play.rs`\n- `crates/tools/src/bot_play.rs`, `crates/tools/README.md` (bot-play)\n- `crates/server/tests/actor/bot_reference.rs`\n- `spec/rulings/R7864001.md` (the cap; the frame order needs no new decision), SPEC \u00a79.14\n\n## Acceptance criteria\n\n- [ ] A test feeds the frames `view`, `legal`, `ack` in the server's order and gets a second action from the fresh list; it fails on today's code.\n- [ ] The same frames with the `ack` before the `legal` also give a second action, and never one from the spent list.\n- [ ] A refused action is not sent again from the same list.\n- [ ] `bot_reference.rs`'s arena game is played through the shared state machine and still ends with both tokens `good`.\n- [ ] A token that becomes `good` in the last allowed qualifier game is reported as qualified, with exit 0.\n- [ ] `cargo jackioh spec check` passes.\n\n## Size and risks\n\nSmall: one bug of a few lines, plus moving about 40 lines into the shared crate. No server or protocol change. The main risk is the refactor of the test's loop, so keep its paused-clock pacing as it is. If the shared state machine grows awkward, the one-flag fix with a test over a local socket is enough on its own.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed: crates/tools/src/bot_play.rs:185-188 clears `open` on the ack, but match_actor.rs sends view and legal before it, so the fresh list is lost and the bot stalls. Also drop the old list on every `view` (R7859000), so an opponent's earlier frame never leaves a stale one, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8778: needs a plan; `claude-7` (claude, `opus`, strong) rates and plans it in a lane of `claude-7` and, unless the plan stops it, `claude-7` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-7` (claude, `opus`, strong); build on `claude-7` (claude, `sonnet`, medium); review on `claude-7` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-22T15:34:55Z",
+    "claimed_at": "2026-12-22T16:12:19Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#8775: not built yet, waits behind #8764 and #8785, which edit the same files (`spec/09-architecture/9.5-matchmaking-lifecycle.md`), until 12:12 at most",
+    "#8776: not built yet, waits behind #8552 and #8764, which edit the same files (`crates/server/src/config.rs`, `crates/server/src/alerts.rs`, `crates/server/tests/store/contract.rs` and 2 more), until 12:12 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8360 skipped: it waits for #8359 to close first",
+    "#8361 skipped: it waits for #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
