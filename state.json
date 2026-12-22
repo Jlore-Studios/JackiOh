@@ -41666,9 +41666,9 @@
     "what": "build #8728 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-22T03:08:51Z",
+    "at": "2026-12-22T03:15:37Z",
     "notes": [
-      "#8728: typed it Task"
+      "#8716 is held for `claude-1` until 22:30 (it refused a call)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -42374,7 +42374,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-22T03:08:51Z",
+  "loop_tick": "2026-12-22T03:15:37Z",
   "machine_disk": {
     "issue": null,
     "reading": {
