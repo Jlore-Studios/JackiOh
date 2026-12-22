@@ -69293,6 +69293,10 @@
       "8770": {
         "at": "2026-12-22T15:26:41Z",
         "why": "Confirmed: clock.css:368 and :381 need a .match-bar parent, but 509e9a302 removed it from match.tsx and the clock now sits in .turn-mechanism (Board.tsx:990), so R439's glow never draws. Build it, and prove the glow on a really mounted board, not on the sheet's text."
+      },
+      "8771": {
+        "at": "2026-12-22T15:26:44Z",
+        "why": "Confirmed: buttons.css:53 weighs (0,3,1) and beats .dungeon-relic[aria-pressed] (dungeon.css:148) and .stats-chip (stats.css:301) at (0,3,0), so a pick looks hovered. Build the one shared fix, and check pressed toggles with no selected look of their own."
       }
     },
     "auto_approved": [
