@@ -45993,6 +45993,8 @@
       }
     },
     "8827": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-22T20:23:09Z",
@@ -46006,8 +46008,13 @@
         "trail": "inedUntil { until_turn }); crates/engine/src/effects/firewall.rs:89:pub fn is_contained(state: &GameState, unit: &Card\u2026\n- Bash: {\"command\": \"for c in ingeniousassembly-157 ; do ls crates/cards/src/scripts; done; grep -rln \\\"Containment Field\\\\|Post Human Aesthetist\\\\|Viola\\\\b\\\\|Yates\\\\|Silvernail\\\\|Lyra\\\\b\\\\|Slashed Dream Cri\u2026\n- Bash: {\"command\": \"printf '\\\\n## State\\\\n\\\\nNothing coded yet; ids confirmed (R8786000 free). Next: tests first, then simulate.rs.\\\\n\\\\n## Log\\\\n- built jackioh release (6.5 min, cached now); comments chec\u2026\n- Bash: {\"command\": \"S=crates/cards/src/scripts; sed -n 1,45p $S/infinite_assault/c157_containment_field.rs; for f in felinors_vs_humans/c079_post_human_aesthetist vainglorious/c054_viola vainglorious/c069_y\u2026\n- Bash: {\"command\": \"grep -n \\\"pub struct CardInstance \\\" -A320 crates/engine/src/state.rs | grep -v \\\"serde\\\\|cfg_attr\\\" | cut -c1-230\"}\n- Bash: {\"command\": \"grep -n \\\"pub struct PlayerState \\\" -A270 crates/engine/src/state.rs | grep -v \\\"serde\\\\|cfg_attr\\\" | cut -c1-230; grep -n \\\"pub struct HeroicState\\\" -A25 -r crates/engine/src; grep -n \\\u2026\n- Bash: {\"command\": \"sed -n 1,60p crates/ai/tests/ai/signature_gaps.rs; sed -n 1000,1047p crates/ai/tests/ai/lethal.rs; sed -n 1,75p crates/ai/src/simulate.rs; grep -n \\\"KEPT_KEYS\\\" -B12 -A25 crates/ai/src/o\u2026\n- Bash: {\"command\": \"cat spec/rulings/R8784000.md spec/pending/8784.md; sed -n '/Adding a ruling/,/^## /p' spec/README.md | head -80; grep -rn \\\"8725\\\" spec crates docs --include=*.md --include=*.rs | head\"}\n- Bash: {\"command\": \"tail -3 /tmp/build.log; grep -n \\\"pub struct HeroicMemory\\\" -B3 -A28 crates/engine/src/heroic.rs; grep -n \\\"pub struct ContainedUntil\\\" -A4 crates/engine/src/state.rs; grep -n \\\"pub enum\u2026\n- Bash: {\"command\": \"sed -n '/## Lane/,$p' /dev/null; S=crates/cards/src/scripts; for f in felinors_vs_humans/c079_post_human_aesthetist vainglorious/c054_viola vainglorious/c069_yates vainglorious/c106_lyra\u2026\n- Bash: {\"command\": \"grep -n '\\\"infiniteassault-157\\\"\\\\|\\\"core-019\\\"\\\\|\\\"felinorsvshumans-079\\\"\\\\|\\\"vainglorious-054\\\"\\\\|\\\"vainglorious-069\\\"\\\\|\\\"vainglorious-127\\\"\\\\|\\\"vainglorious-106\\\"\\\\|\\\"stinkyscapeplus\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/ai/tests/ai/signature_gaps.rs'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\"//! when there is one, so every other position signs as before.\\n\\\"\\\"\\\",\\\"\\\"\\\"//! when ther\u2026\n- Bash: {\"command\": \"grep -rnE \\\"attack_ramp|berserk|\\\\.half|rank_shift\\\" crates/engine/src/{layers,combat,query,restrictions}.rs | head -20; grep -n \\\"carried\\\" crates/engine/src/zones.rs | head; grep -rn \\\u2026\n- Bash: {\"command\": \"cat crates/ai/tests/ai_slow.rs | head -40; grep -n \\\"lethal\\\" crates/ai/tests/ai/mod.rs crates/ai/tests/ai.rs\\npython3 - <<'E'\\np='crates/ai/src/simulate.rs'\\ns=open(p).read()\\ndef r(a,b\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nimport re\\np='crates/ai/src/simulate.rs'\\ns=open(p).read()\\ns=s.replace(''' if let Some(options) = unit.heroic.as_ref().and_then(|heroic| heroic.options.as_ref()) {\\n'''\u2026\n- Bash: {\"command\": \"for f in ai_turn autopilot game_log recursion draws trades votes woozy hero_burn hero_toxic once_a_game duos last_played_rank unlucky subdued carried anomaly_misses starscape hero_health\u2026\n- Bash: {\"command\": \"sed -i 's/^,(\\\"grants\\\", json!(\\\\[{ \\\"grant\\\"/(\\\"grants\\\", json!([{ \\\"grant\\\"/' crates/ai/tests/ai/scratch_probe.rs; sed -n 104,109p crates/ai/tests/ai/scratch_probe.rs\\n(time cargo test\u2026\n- Bash: {\"command\": \"rm crates/ai/tests/ai/scratch_probe.rs; sed -i '/pub mod scratch_probe;/d' crates/ai/tests/ai/mod.rs; git status --short\\necho '- probe removed. TEMP: simulate.rs swapped for HEAD copy t\u2026\n- Bash: {\"command\": \"grep -rnE \\\"reborn_spent|brittle|evolved|set_as|half|giga\\\" crates/engine/src/layers.rs | head -20; grep -rnE \\\"\\\\.(handicap|deck_sets|duos) = \\\" crates/engine/src | head; grep -rnE \\\"Se\u2026\n- said: Confirmed: the old code finds \"no lethal after 6 nodes\" with the 7/7 ahead of the Taunt, and the new code finds the win. Next come the compile-time lists and the docs.\n- Bash: {\"command\": \"python3 - <<'E'\\ncard_fields=\\\"\\\"\\\"id def_id owner controller radiant zone position summoned_turn damage buffs granted_keywords vanilla cost_mod cost_override x embiggened embiggen_cost_\u2026\n- said: Spec and comment checks pass. For the final checks I'll run the already-built AI test binaries side by side, then clippy and the perf smoke, which share cargo's lock.\n- Bash: {\"command\": \"D=/home/runner/work/JackiOh/JackiOh/target/debug/deps; R=$PWD\\n(cd crates/ai && $D/ai-1ce183c9e5dd0b3e --test-threads=2 > /tmp/ai.log 2>&1; echo \\\"exit $?\\\" >> /tmp/ai.log) &\\n(cd crates\u2026\n- Bash: {\"command\": \"cargo fmt --check && echo fmt ok; cargo clippy -p jackioh-ai --all-targets -- -D warnings 2>&1 | grep -v \\\"Checking\\\\|Compiling\\\" | tail -30\", \"timeout\": 600000}\n- Bash: {\"command\": \"cargo test -p jackioh-tools --test perf perf_smoke_times_the_corpus_once 2>&1 | grep -v \\\"Compiling\\\" | tail -12; git status --short\", \"timeout\": 600000}\n- said: Clippy, fmt and the perf smoke are green. The AI suites have been running in the background, so I'm reading their logs.\n- Bash: {\"command\": \"echo '- fmt, clippy ai, spec, comments, perf_smoke green; full ai suites running, logs /tmp/{ai,lib,slow}.log' >> .bot-notes.md\\nfor f in ai lib slow; do echo \\\"== $f\\\"; grep -E \\\"FAILED\u2026\n- Bash: {\"command\": \"pkill -f deps/ai_slow-89dcf4c2e4cbf903; sleep 1; cp /tmp/slow.log /tmp/slow1.log\\nD=/home/runner/work/JackiOh/JackiOh/target/debug/deps; cd crates/ai\\ngrep -c \\\"\\\\.\\\\.\\\\. ok\\\" /tmp/slow1\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8786 && python3 - <<'E'\\np='.bot-notes.md'\\ns=open(p).read()\\ns=s.replace(\\\"Nothing coded yet; ids confirmed (R8786000 free). Next: tests first, then\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the AI's search tells apart the target of a containment, a granted ability and a Heroic option, so it stops missing a one-card win\"} --> ## What changed The AI's search now treats these choices as different positions, so it weighs each one and no longer\u2026"
       },
       "issue": 8786,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-22T21:41:51Z",
+      "run_id": "pending:46353362-1797976018",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17597492406,
@@ -46025,6 +46032,9 @@
         "provider": "claude-4",
         "run": "51160853788"
       },
+      "started_at": "2026-12-22T21:47:49Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -46038,9 +46048,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-22T21:21:39Z",
+    "at": "2026-12-22T21:47:49Z",
     "url": "",
-    "what": "review #8822 on claude-7"
+    "what": "review #8827 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-22T21:37:13Z",
