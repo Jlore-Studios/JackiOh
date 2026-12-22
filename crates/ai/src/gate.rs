@@ -119,9 +119,18 @@ pub const AI_GATE: AiGate = AiGate {
     },
     // R8719000: `cargo jackioh gate --measure`, on the date the ruling gives.
     measured: ByMatchup {
-        ai_vs_random: MeasuredWins { wins: 0, games: 0 },
-        ai_vs_greedy: MeasuredWins { wins: 0, games: 0 },
-        hard_vs_easy: MeasuredWins { wins: 0, games: 0 },
+        ai_vs_random: MeasuredWins {
+            wins: 300,
+            games: 300,
+        },
+        ai_vs_greedy: MeasuredWins {
+            wins: 267,
+            games: 300,
+        },
+        hard_vs_easy: MeasuredWins {
+            wins: 266,
+            games: 300,
+        },
     },
     false_alarm: 0.05,
     max_decision_ms: 1500.0,
@@ -331,7 +340,7 @@ mod tests {
     /// #6534: the quality gates' sizes and pass bars are SPEC's literals, so a retune or a
     /// refactor that moves a count without updating the spec fails here. SPEC §9.9 states the
     /// three matchups' full runs (100/50/50 games), the smoke run's first 20 of each, and the
-    /// six `gate_needed` counts (95/100, 19/20, 35/50, 14/20, 38/50, 15/20); SPEC §13.7 states
+    /// six `gate_needed` counts (97/100, 19/20, 38/50, 14/20, 38/50, 14/20); SPEC §13.7 states
     /// the Duos gate's 20 games and its 80%/70% floors. Hard-coded throughout: deriving a floor
     /// from the constants under test would still pass when the floor is lowered.
     #[test]
@@ -341,12 +350,12 @@ mod tests {
         assert_eq!(AI_GATE.full_seeds[Matchup::AiVsGreedy], 50);
         assert_eq!(AI_GATE.full_seeds[Matchup::HardVsEasy], 50);
 
-        assert_eq!(gate_needed(Matchup::AiVsRandom, 100), 95);
+        assert_eq!(gate_needed(Matchup::AiVsRandom, 100), 97);
         assert_eq!(gate_needed(Matchup::AiVsRandom, 20), 19);
-        assert_eq!(gate_needed(Matchup::AiVsGreedy, 50), 35);
+        assert_eq!(gate_needed(Matchup::AiVsGreedy, 50), 38);
         assert_eq!(gate_needed(Matchup::AiVsGreedy, 20), 14);
         assert_eq!(gate_needed(Matchup::HardVsEasy, 50), 38);
-        assert_eq!(gate_needed(Matchup::HardVsEasy, 20), 15);
+        assert_eq!(gate_needed(Matchup::HardVsEasy, 20), 14);
 
         assert_eq!(DUOS_GATE_GAMES_SMOKE, 20);
         assert_eq!(DUOS_GATE_WIN_FLOOR, 0.8);

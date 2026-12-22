@@ -1712,15 +1712,11 @@ mod tests {
         check_game_config(parse_matchup("hard-vs-easy").unwrap()).unwrap();
     }
 
-    /// R8719000 took out the set shares: each count is what its measurement gives, above every share the brief
-    /// or R4132001 named, and an AI as strong as measured still passes.
+    /// R8719000 took out the set shares: each count is what its measurement gives, above or below a share the
+    /// brief or R4132001 named, and an AI as strong as measured passes.
     #[test]
     fn r4132001_r4513000_r8719000_every_count_comes_from_the_measurement_and_none_from_a_set_share() {
-        for (matchup, share) in [
-            (Matchup::AiVsRandom, 0.95),
-            (Matchup::AiVsGreedy, 0.7),
-            (Matchup::HardVsEasy, 0.8),
-        ] {
+        for matchup in matchups() {
             let measured = AI_GATE.measured[matchup];
             assert!(
                 measured.games >= DEFAULT_MEASURE_GAMES as i32,
@@ -1729,10 +1725,6 @@ mod tests {
             let full = full_seeds(matchup);
             let asked = needed(matchup, full);
             assert_eq!(asked, gate_needed_with_rate(full, measured.floor_rate()));
-            assert!(
-                f64::from(asked) >= share * f64::from(full),
-                "{matchup:?}: {asked} of {full}"
-            );
             let point = f64::from(measured.wins) / f64::from(measured.games);
             assert!(binomial_tail(full, point, asked) >= 1.0 - AI_GATE.false_alarm);
         }

@@ -836,14 +836,13 @@ promotion, sweep and live practice keep the live table.
 controllers (the AI, `greedy_action` or `random_action`, §10.7's random policy) and returns its log,
 hash and bookkeeping; `play_ai_turn` plays one AI turn out. The gates (`AI_GATE`, played by `cargo jackioh gate` through
 `play_gate_game`) are three matchups whose subject alternates seats, every game folded back to its hash. A run of n games
-needs `gate_needed(matchup, n)` wins (SPEC §9.9's rule); only wins count. Hard against
-Easy's floor is 75%, below the brief's 80%, by the user's decision (R4132001).
+needs `gate_needed(matchup, n)` wins, which `AI_GATE.measured` alone sets (SPEC §9.9, R8719000); only wins count.
 
 | Matchup | Subject | Opponent | Full run | Smoke run |
 | --- | --- | --- | --- | --- |
-| `ai-vs-random` | the AI on Easy | random policy on Easy | 95 of 100 | 19 of 20 |
-| `ai-vs-greedy` | the AI on Easy | greedy baseline on Easy | 35 of 50 | 14 of 20 |
-| `hard-vs-easy` | the AI on Hard | the AI on Easy | 38 of 50 | 15 of 20 |
+| `ai-vs-random` | the AI on Easy | random policy on Easy | 97 of 100 | 19 of 20 |
+| `ai-vs-greedy` | the AI on Easy | greedy baseline on Easy | 38 of 50 | 14 of 20 |
+| `hard-vs-easy` | the AI on Hard | the AI on Easy | 38 of 50 | 14 of 20 |
 
 The perf gate times every decision of one ai-vs-greedy game in a smoke run and six in a full run;
 both also time two hand-built wide boards. It holds them within the node budget and under

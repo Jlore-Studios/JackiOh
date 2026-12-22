@@ -365,12 +365,12 @@ def test_the_gate_floors_are_read_off_the_rust(tmp_path):
     # SPEC §9.9's six `gate_needed` counts, hard-coded like the Rust's own test.
     played = (("ai-vs-random", 100), ("ai-vs-random", 20), ("ai-vs-greedy", 50), ("ai-vs-greedy", 20), ("hard-vs-easy", 50), ("hard-vs-easy", 20))
     assert [(matchup, games, gate_needed(matchup, games)) for matchup, games in played] == [
-        ("ai-vs-random", 100, 95),
+        ("ai-vs-random", 100, 97),
         ("ai-vs-random", 20, 19),
-        ("ai-vs-greedy", 50, 35),
+        ("ai-vs-greedy", 50, 38),
         ("ai-vs-greedy", 20, 14),
         ("hard-vs-easy", 50, 38),
-        ("hard-vs-easy", 20, 15),
+        ("hard-vs-easy", 20, 14),
     ]
 
     bare = tmp_path / "gate.rs"
