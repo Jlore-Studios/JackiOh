@@ -314,7 +314,7 @@ mod sweep_flags_b25 {
     }
 
     #[test]
-    #[ignore = "daily: off per-PR CI by owner decision (#4093), no per-PR stand-in"]
+    #[ignore = "daily: two games; r977000_a_decision_slow_by_the_clock_and_by_the_retimer_is_a_timeout sweeps the same card over one per pull request, its errors 0"]
     fn b25_sweep_card_on_tempo_timmy_over_2_seeds_plays_2_games_and_flags_no_error() {
         jackioh_cards::register_all();
         let result = js(sweep_card(
@@ -578,7 +578,7 @@ mod the_sweep_judges_a_card_at_every_tier_r186 {
     }
 
     #[test]
-    #[ignore = "daily: off per-PR CI by owner decision (#4093), no per-PR stand-in"]
+    #[ignore = "daily: 16 games on Hard; r186_ceaseless_void_100_mana_is_unswept_at_easys_four_crystals judges a card by its tier's crystals per pull request"]
     fn r186_giga_glowy_jelly_bean_6_mana_is_judged_at_hards_seven_crystals() {
         jackioh_cards::register_all();
         let hard = js(sweep_card(
@@ -1451,7 +1451,7 @@ mod a_slow_decision_timed_again_r977000 {
     }
 
     #[test]
-    #[ignore = "daily: off per-PR CI by owner decision (#4093), no per-PR stand-in"]
+    #[ignore = "daily: the same rule in pass 1; r977000_pass_2_charges_both_counts_to_the_forced_card holds it in pass 2 per pull request"]
     fn r977000_a_decision_the_clock_found_slow_and_the_retimer_found_fast_is_a_raw_timeout_not_a_timeout() {
         jackioh_cards::register_all();
         let (result, handed, budget) =
@@ -1467,7 +1467,6 @@ mod a_slow_decision_timed_again_r977000 {
     }
 
     #[test]
-    #[ignore = "daily: off per-PR CI by owner decision (#4093), no per-PR stand-in"]
     fn r977000_a_decision_slow_by_the_clock_and_by_the_retimer_is_a_timeout() {
         jackioh_cards::register_all();
         let (result, handed, _) = with_one_slow_decision(true, |options| sweep_card("core-011", options));
@@ -1501,7 +1500,7 @@ mod a_slow_decision_timed_again_r977000 {
     }
 
     #[test]
-    #[ignore = "daily: off per-PR CI by owner decision (#4093), no per-PR stand-in"]
+    #[ignore = "daily: a game with every decision slow; r977000_a_decision_slow_by_the_clock_and_by_the_retimer_is_a_timeout counts one slow decision per pull request"]
     fn r977000_without_a_retimer_every_decision_the_clock_found_slow_is_a_timeout() {
         jackioh_cards::register_all();
         let clock = Cell::new(0.0_f64);
@@ -2821,6 +2820,78 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
         assert!(!AI_DECK_GATED_SETS.contains(&SetName::StinkyscapePlusPlus));
     }
 
+    /// R8000000, R8000002: the 2026-12-22 sweeps ban 8 Vainglorious cards, within its fifth, none for an
+    /// `error`; VG #216 keeps its watch row.
+    #[test]
+    fn r8000000_the_shadow_ban_holds_at_most_a_fifth_of_the_vainglorious_cards() {
+        jackioh_cards::register_all();
+        let cards = non_token_cards(SetName::Vainglorious);
+        assert_eq!(cards, 219, "the set's numbered cards");
+        let ceiling = shadow_ban_ceiling(SetName::Vainglorious, cards).expect("Vainglorious takes bans");
+        assert_eq!(ceiling, 43, "a fifth of its {cards} cards (R3114001)");
+        let banned = banned_in(SetName::Vainglorious);
+        assert!(
+            banned <= ceiling,
+            "{banned} Vainglorious cards banned, more than {ceiling} (R8000000)"
+        );
+        let vainglorious: Vec<&str> = SHADOW_BAN_IDS
+            .iter()
+            .copied()
+            .filter(|def_id| def_of(None, def_id).set == SetName::Vainglorious)
+            .collect();
+        assert_eq!(
+            vainglorious,
+            [
+                "vainglorious-051",
+                "vainglorious-056",
+                "vainglorious-081",
+                "vainglorious-108",
+                "vainglorious-114",
+                "vainglorious-115",
+                "vainglorious-118",
+                "vainglorious-149",
+            ],
+            "the 2026-12-22 sweeps' Vainglorious bans (R8000000, R8000002)"
+        );
+        assert_eq!(banned, 8);
+        assert!(
+            SHADOW_BAN
+                .iter()
+                .all(|(def_id, reason)| !(def_id.starts_with("vainglorious-")
+                    && reason.starts_with("error: "))),
+            "no Vainglorious card banned for an error"
+        );
+        assert!(
+            SHADOW_WATCH.iter().any(|(id, _)| *id == "vainglorious-216"),
+            "VG #216, cut short, keeps its 2026-12-19 watch row"
+        );
+        assert!(!AI_DECK_GATED_SETS.contains(&SetName::Vainglorious));
+    }
+
+    /// R8000002: run 50983831088's four timeout bans.
+    #[test]
+    fn r8000002_the_follow_up_sweep_bans_four_vainglorious_cards_for_a_timeout() {
+        jackioh_cards::register_all();
+        for (def_id, face) in [
+            ("vainglorious-056", "easy (Radiant)"),
+            ("vainglorious-081", "hard (Radiant)"),
+            ("vainglorious-114", "easy:"),
+            ("vainglorious-115", "easy (Radiant)"),
+        ] {
+            let reason = SHADOW_BAN
+                .iter()
+                .find(|(id, _)| *id == def_id)
+                .map(|(_, reason)| *reason)
+                .unwrap_or_else(|| panic!("{def_id} is banned (R8000002)"));
+            assert!(reason.starts_with("timeout: "), "{def_id}: {reason}");
+            assert!(reason.contains(face), "{def_id} timed out at {face}: {reason}");
+            assert!(
+                !SHADOW_WATCH.iter().any(|(id, _)| *id == def_id),
+                "{def_id} leaves the watch"
+            );
+        }
+    }
+
     /// R5679005: wave 3's unban lane lifted S++ #5, #16, #18 and #37 (`neverPlayed` at Hard on one face
     /// alone), so the shadow ban holds no Stinkyscape++ card. R7563000: a later sweep of record watches the
     /// four, so they leave the unban lane and stay out of the ban. R8388000: the 2026-12-19 sweep of record
@@ -2864,12 +2935,13 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
 
     /// R7563000: the 2026-12-15 sweep of record swept every lifted card again, so the unban lane is empty and
     /// the ban was that report's 14 rows, Doomsayer's among them. R8388000: the 2026-12-19 sweep of record
-    /// lifts nothing and keeps 10 of those rows beside its own 50 bans, Doomsayer's among them again.
+    /// lifts nothing and keeps 10 of those rows beside its own 50 bans, Doomsayer's among them again. R8000000:
+    /// the 2026-12-22 sweep of record replaces that record's 27 Vainglorious bans with its own 4; R8000002 adds 4.
     #[test]
     fn r7563000_r8388000_a_sweep_of_record_that_sweeps_every_lifted_card_empties_the_unban_lane() {
         jackioh_cards::register_all();
         assert!(SHADOW_UNBANNED.is_empty(), "{SHADOW_UNBANNED:?}");
-        assert_eq!(SHADOW_BAN.len(), 10 + 50, "{SHADOW_BAN_IDS:?}");
+        assert_eq!(SHADOW_BAN.len(), 10 + (50 - 27) + 8, "{SHADOW_BAN_IDS:?}");
         for def_id in [
             "meditative-021",
             "meditative-033",
@@ -2894,7 +2966,8 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
 
     /// R8388000: the 2026-12-19 sweep of record stands as `sweep --write` wrote it, its 30 `error` bans (every
     /// one the AI's search or greedy seat panicking on a redacted card, `ai:hidden`) among them, each set held
-    /// to its ceiling (R3114001) and none of a set the ban never takes.
+    /// to its ceiling (R3114001) and none of a set the ban never takes. R8000000: the 2026-12-22 sweep of
+    /// record swept its Vainglorious rows again, so 13 of the 30 stand, the 17 Vainglorious ones gone.
     #[test]
     fn r8388000_the_2026_12_19_sweep_stands_its_error_bans_among_them_each_set_within_its_ceiling() {
         jackioh_cards::register_all();
@@ -2903,12 +2976,8 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
             .filter(|(_, reason)| reason.starts_with("error: "))
             .map(|(def_id, _)| *def_id)
             .collect();
-        assert_eq!(errors.len(), 30, "{errors:?}");
-        for def_id in [
-            "felinorsvshumans-063",
-            "stinkyscapeplusplus-024",
-            "vainglorious-103",
-        ] {
+        assert_eq!(errors.len(), 30 - 17, "{errors:?}");
+        for def_id in ["felinorsvshumans-063", "stinkyscapeplusplus-024"] {
             assert!(
                 errors.contains(&def_id),
                 "{def_id}: banned for an error: {errors:?}"
@@ -2929,14 +2998,18 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
                 banned_in(set)
             );
         }
-        assert_eq!(banned_in(SetName::Vainglorious), 27, "{SHADOW_BAN_IDS:?}");
+        assert!(
+            !errors.contains(&"vainglorious-103"),
+            "VG #103: swept again by R8000000's record"
+        );
     }
 
     #[test]
     fn r732000_the_gate_is_lifted_and_generation_json_counts_the_table() {
         // Generation 9 lifted R1390's gate (#1884, #1885); each later set's lifted with its sweep (R3574000,
-        // R5223002, R5678002); the Vainglorious release (#8144, R8144000) gates that set alone until its wave 2.
-        assert_eq!(AI_DECK_GATED_SETS.to_vec(), vec![SetName::Vainglorious]);
+        // R5223002, R5678002); the Vainglorious release (#8144, R8144000) gated that set alone until its wave
+        // 2's sweep of record lifted it (#8000, R8000000), so no set is gated.
+        assert!(AI_DECK_GATED_SETS.is_empty(), "{AI_DECK_GATED_SETS:?}");
         let record: Value = serde_json::from_str(GENERATION_JSON).expect("generation.json is JSON");
         assert_eq!(record["shadowBan"].as_u64(), Some(SHADOW_BAN.len() as u64));
         assert!(record["generation"].as_i64().unwrap_or_default() >= 9, "{record}");

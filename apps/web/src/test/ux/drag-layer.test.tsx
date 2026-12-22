@@ -752,6 +752,8 @@ describe("#3347 a drag with weight", () => {
     expect(screen.queryByTestId("drag-ghost")).toBeNull();
 
     cleanup();
+    // The effects layer's frame for a moving pointer is no timer of the drag's (jsdom 31 paces it with setTimeout).
+    vi.spyOn(window, "requestAnimationFrame").mockReturnValue(0);
     renderGame();
     // R5390000: the board's effects director holds a timer of its own while mounted, so the drag's are
     // counted from what the board holds before it.

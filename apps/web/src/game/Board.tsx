@@ -358,6 +358,7 @@ function Pile({
   children,
   riffle = false,
   glow,
+  drop,
 }: {
   label: string;
   regionId: string;
@@ -376,6 +377,8 @@ function Pile({
   riffle?: boolean;
   /** R5705000: the Deck's glow while a Tradable hand card is dragged. */
   glow?: GlowAttr | undefined;
+  /** R8750000: while the pile takes a drop, the word of what a drop there does; it draws the drop area. */
+  drop?: string | undefined;
 }): ReactElement {
   const lookup = useContext(CatalogContext);
   const hoverPreviews = useSetting("hoverPreviews");
@@ -431,6 +434,13 @@ function Pile({
         </span>
       ) : null}
       {children}
+      {/* R8750000: the drop area, a child of the pile so a drop on it is a drop on the pile (targets.ts);
+          drag.css sizes it to a finger. Hidden from the accessible name, which stays the pile's. */}
+      {drop === undefined ? null : (
+        <span className="pile-drop" aria-hidden="true">
+          {drop}
+        </span>
+      )}
       <EventTag host={regionId} animating={animating?.get(regionId)} />
     </>
   );
@@ -560,6 +570,7 @@ function Seat({
           testId={countId("library", side)}
           // R5705000: lit while a hand card with a listed Trade is dragged (only ever the viewer's own).
           glow={glowAttr(highlight, animTestid.library(side))}
+          drop={highlight.dropPiles?.has(animTestid.library(side)) === true ? t("Trade") : undefined}
           count={seat.libraryCount}
           fatigue={seat.fatigueCount}
           animating={animating}
@@ -582,6 +593,7 @@ function Seat({
           regionId={animTestid.graveyard(side)}
           testId={countId("graveyard", side)}
           count={seat.graveyard.length}
+          drop={highlight.dropPiles?.has(animTestid.graveyard(side)) === true ? t("Disenchant") : undefined}
           animating={animating}
           browse={{ kind: "pile", title: graveyardPlace(side), cards: seat.graveyard, view }}
           {...(side === "you" ? { plays: { highlight, onClick } } : {})}

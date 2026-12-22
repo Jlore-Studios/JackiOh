@@ -6,7 +6,7 @@ import { Buffer } from "node:buffer";
 
 import type { CardDef } from "@jackioh/shared";
 import { checkDeckDraft, normalizeName, type CatalogSnapshot, type Collection } from "@jackioh/validator";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import {

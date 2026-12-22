@@ -23,7 +23,16 @@ import BlockedMark, { type Blocked } from "./BlockedMark.tsx";
 import { dragCue } from "./cues.ts";
 import { setLanding } from "./landing.ts";
 import { stackUnder } from "./hitStack.ts";
-import { DRAG_THRESHOLD_PX, ghostTranslate, planDrag, resolveDrop, type DragPlan, type DropSpot } from "./model.ts";
+import {
+  DISENCHANT_DROP_TESTID,
+  DRAG_THRESHOLD_PX,
+  TRADE_DROP_TESTID,
+  ghostTranslate,
+  planDrag,
+  resolveDrop,
+  type DragPlan,
+  type DropSpot,
+} from "./model.ts";
 import OptionDrag from "./OptionDrag.tsx";
 import { lockedZoneAt, pickDropSpot, targetFromElement } from "./targets.ts";
 import { DRAG_RETURN_MS, DRAG_TILT_SETTLE_MS, createTiltTracker, type TiltTracker } from "./tilt.ts";
@@ -64,7 +73,13 @@ type Flight = {
   tilt: number;
   /** #2924: `boardKeyOf` the board it was lifted on; `Game` drops the build once the board moves on. */
   liftedOn: string;
+  /** Where the press that lifted it began. */
+  pressedAt: Point;
+  /** R8750000: the piles whose drop area holds the press, until the pointer leaves it; null until an area is drawn. */
+  held: ReadonlySet<PileSpot> | null;
 };
+
+type PileSpot = Extract<DropSpot, { at: "deck" | "graveyard" }>["at"];
 
 /** `released` is where the dragged card was when the pointer let go: the stand-in's flight starts there (#3347). */
 type Landed = { instanceId: string; card: CardView | null; at: Point; released: Point; view: PlayerView };
@@ -180,6 +195,33 @@ function gigaPadFor(view: PlayerView, lookup: CardLookup | null, plan: DragPlan,
   if (anchor === null) return null;
   if (!isGigaHandCard(view, lookup, plan.source.instanceId)) return null;
   return gigaFootprintTestids("you", anchor);
+}
+
+const PILE_TESTIDS: Readonly<Record<PileSpot, string>> = { deck: TRADE_DROP_TESTID, graveyard: DISENCHANT_DROP_TESTID };
+
+/** The pile's drawn drop area (Board.tsx). A replay board beside this one (Duos) lights none, so there is one. */
+function dropArea(pile: PileSpot): Element | null {
+  return document.querySelector(`[data-testid="${PILE_TESTIDS[pile]}"] > .pile-drop`);
+}
+
+function within(area: Element | null, point: Point): boolean {
+  if (area === null) return false;
+  const rect = area.getBoundingClientRect();
+  return point.x >= rect.left && point.x < rect.right && point.y >= rect.top && point.y < rect.bottom;
+}
+
+/**
+ * R8750000: a drop area reaches into the hand's top strip on a phone, so a press that began inside one
+ * takes no drop there until the pointer has left it once: else a short drag of the card under it would
+ * Disenchant that card, which cannot be undone.
+ */
+function heldPiles(flight: Flight, pointer: Point): Flight["held"] {
+  // Once nothing holds the press, nothing does again: no more measuring on this drag's moves.
+  if (flight.held !== null && flight.held.size === 0) return flight.held;
+  const drawn = (["deck", "graveyard"] as const).filter((pile) => dropArea(pile) !== null);
+  if (drawn.length === 0) return flight.held;
+  const before = flight.held ?? new Set(drawn.filter((pile) => within(dropArea(pile), flight.pressedAt)));
+  return new Set([...before].filter((pile) => within(dropArea(pile), pointer)));
 }
 
 function isValidSpot(plan: DragPlan, spot: DropSpot): boolean {
@@ -385,8 +427,10 @@ function PlayDrag(props: DragLayerProps & { onBlocked: (blocked: Blocked) => voi
       return stackUnder(event).filter((element) => element.closest('[data-replay="true"]') === null);
     }
 
-    function spotAt(plan: DragPlan, event: PointerEvent): DropSpot {
-      return pickDropSpot(hits(event), plan.dropTestids);
+    function spotAt(plan: DragPlan, event: PointerEvent, held: Flight["held"]): DropSpot {
+      const spot = pickDropSpot(hits(event), plan.dropTestids);
+      // R8750000: a held pile takes nothing, and nor does the board behind it, so the release sends nothing.
+      return (spot.at === "deck" || spot.at === "graveyard") && held?.has(spot.at) === true ? { at: "outside" } : spot;
     }
 
     /**
@@ -502,13 +546,15 @@ function PlayDrag(props: DragLayerProps & { onBlocked: (blocked: Blocked) => voi
           return;
         }
         const pointer = { x: event.clientX, y: event.clientY };
-        const spot = spotAt(flight.plan, event);
+        const held = heldPiles(flight, pointer);
+        const spot = spotAt(flight.plan, event, held);
         // #3347: only a card ghost leans, and only at "full": the tilt rides the pointer's speed.
         // Stryker disable next-line OptionalChaining: the tracker is set with the flight on its lift and cleared with it, so a flight in progress always has one
         const tilt = flight.plan.kind === "play" && currentCardMotion() === "full" ? (tracker?.move(pointer.x) ?? 0) : 0;
         flight = {
           ...flight,
           pointer,
+          held,
           from: centerOf(flight.element) ?? flight.from,
           spot,
           reticle: reticleFor(spot, gigaPadFor(latest.current.view, lookupRef.current, flight.plan, spot)),
@@ -563,7 +609,8 @@ function PlayDrag(props: DragLayerProps & { onBlocked: (blocked: Blocked) => voi
       }
 
       const pointer = { x: event.clientX, y: event.clientY };
-      const spot = spotAt(plan, event);
+      // The drop areas are drawn by the render this lift asks for, so none holds the pointer yet.
+      const spot = spotAt(plan, event, null);
       flight = {
         pointerId: event.pointerId,
         plan,
@@ -575,6 +622,8 @@ function PlayDrag(props: DragLayerProps & { onBlocked: (blocked: Blocked) => voi
         reticle: reticleFor(spot, gigaPadFor(view, lookupRef.current, plan, spot)),
         tilt: 0,
         liftedOn: boardKeyOf(view),
+        pressedAt: start,
+        held: null,
       };
       tracker = createTiltTracker(() => performance.now());
       tracker.move(pointer.x);
@@ -593,7 +642,7 @@ function PlayDrag(props: DragLayerProps & { onBlocked: (blocked: Blocked) => voi
           return;
         }
         const { view, legal, onInteraction, onAction, onBlocked, onRefused } = latest.current;
-        const spot = spotAt(flight.plan, event);
+        const spot = spotAt(flight.plan, event, heldPiles(flight, { x: event.clientX, y: event.clientY }));
         const result = resolveDrop(view, legal, flight.plan, spot);
         const refused = result.action === undefined ? lockedZoneAt(hits(event), flight.plan) : null;
         const { plan } = flight;

@@ -2303,6 +2303,45 @@ mod r226_10_1_a_card_being_played_is_never_left_in_two_zones_by_a_question_its_t
             "the card being played is in exactly one pile"
         );
     }
+
+    /// R78, §2.3 (fuzz seed 4752): the card its own Tribute's Death shuffles away was not played, so it keeps
+    /// no X, no embiggen price and no face-down play in the library.
+    #[test]
+    fn r226_a_card_its_tribute_s_death_shuffles_away_keeps_no_choice_of_the_play_r78() {
+        register_all();
+        let mut s = scenario(
+            json!({ "p1": { "hand": [RENO], "library": [RENO], "mana": 4 }, "p2": { "hand": [RENO] } }),
+        );
+        fixture_faces(
+            s.state_mut(),
+            "edge-8745-tribute-x",
+            "Unit",
+            same(Script { static_flags: flags(json!({ "tributeX": true })), ..Script::default() }),
+            json!({ "stats": { "attack": 3, "health": 3 } }),
+        );
+        let played = in_hand(&mut s, "edge-8745-tribute-x", P1);
+        let shuffled = played.id.clone();
+        fixture_faces(
+            s.state_mut(),
+            "edge-8745-shuffling-death",
+            "Unit",
+            same(Script {
+                death: Some(hook(move |_ctx| {
+                    vec![effects::shuffle_card_into(json_as(json!({ "instanceId": shuffled })))]
+                })),
+                ..Script::default()
+            }),
+            json!({ "stats": { "attack": 1, "health": 1 } }),
+        );
+        let fodder = place_fixture(&mut s, "edge-8745-shuffling-death", P1, Row::Units, 1);
+
+        s.play(&played.id, json!({ "zone": 2, "x": 1, "tributes": [fodder.id] }));
+
+        assert_eq!(piles_holding(s.state(), &played.id), ["p1.library"], "shuffled away, never placed");
+        let card = s.card(&played.id);
+        assert_eq!((card.x, card.embiggened), (None, None));
+        assert!(card.set_as.is_none());
+    }
 }
 
 // 6. The step-4 loop a trigger's question interrupted still checks before the Cry (R59, R118)

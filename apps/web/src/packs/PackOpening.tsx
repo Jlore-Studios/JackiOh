@@ -600,7 +600,12 @@ export function PackScene({
     feedbackStep.current = 0;
     setTearProgress(0);
     setTearPhase("tracking");
-    if (typeof event.currentTarget.setPointerCapture === "function") event.currentTarget.setPointerCapture(event.pointerId);
+    if (typeof event.currentTarget.setPointerCapture !== "function") return;
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      // A pointer that is already gone cannot be captured, and a tap that short still opens the pack.
+    }
   };
 
   const onPackMove = (event: PointerEvent<HTMLButtonElement>): void => {

@@ -426,7 +426,8 @@ pub struct AiSearch {
     pub ai_turn_trap_nodes: i32,
     /// #1240: nodes a Play pays for each card in its player's hand while a card of the other side
     /// judges that player's plays (Pareto Optimality, `subsystems::watching`): the judge runs §10.7's
-    /// scorer once per playable card, about 2.3 ordinary steps per card, rounded up.
+    /// scorer once per playable card, about 2.3 ordinary steps per card, rounded up. R8000001: any step a
+    /// set Scout (VG #114, #115) judges after pays it too, for each card in the judged hand.
     pub judged_card_nodes: i32,
 }
 
@@ -1708,8 +1709,11 @@ pub struct EvalWeights {
     /// cost on `hero_value`'s curve that its side loses. For the enemy hero, the same share of that life
     /// also counts at `enemy_health`.
     pub hero_affliction: f64,
-    /// An unseen hand card is valued as if it cost this.
+    /// An unseen hand card is valued as if it cost this (a seen one too with `seen_hand_read` off).
     pub opponent_hand_cost: f64,
+    /// Issue #8659: whether `material` and `infinite_mana_freed` read a seen enemy hand card (R7599000) by
+    /// its face.
+    pub seen_hand_read: bool,
     /// A readable backrow card: backrowBase + backrowPerCost × queryCost(def).
     pub backrow_base: f64,
     pub backrow_per_cost: f64,
@@ -2028,6 +2032,9 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     unit_doomed: 0.5,
     hero_affliction: 0.5,
     opponent_hand_cost: 2.0,
+    // #8659: 400 games on improve-dev, 200-200, edge +0.000 (-0.020 to +0.020), 4 decided (2–2), 8 diverged
+    // vs control b18020cd8: inconclusive (R4319000), so off.
+    seen_hand_read: false,
     backrow_base: 1.5,
     backrow_per_cost: 0.8,
     standing_unit_priced_once: true,
@@ -2982,6 +2989,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     unit_doomed: 0.0,
     hero_affliction: 0.0,
     opponent_hand_cost: 2.0,
+    seen_hand_read: false,
     backrow_base: 1.5,
     backrow_per_cost: 0.8,
     standing_unit_priced_once: false,
@@ -3132,7 +3140,9 @@ pub struct AiMulliganCurve {
 }
 
 /// #993: the curve the AI's mulligan keeps its cheap cards to (`mulligan_keep_curved`). The greedy
-/// baseline's mulligan never reads it.
+/// baseline's mulligan never reads it. It sends held cards back first (R8583000): 400 games on improve-dev,
+/// 202-198, edge +0.010 (-0.004 to +0.024), 2 decided (2–0), 4 diverged vs control 156ab1b22: inconclusive
+/// (R4319000), kept by its scenes.
 pub const AI_MULLIGAN_CURVE: AiMulliganCurve = AiMulliganCurve {
     on: true,
     first_turn_max_cost: 1,
@@ -3168,8 +3178,9 @@ pub const AI_DETERMINIZE: AiDeterminize = AiDeterminize {
 /// thread previews (R1420): `build_ai_deck`'s default `gated_sets`, while a player's random deck
 /// (`gated_sets: Some(vec![])`) is dealt from every set. A lean on a gated set leans on the newest
 /// ungated set instead. A set stays gated until a sweep measures the AI on it (#732, R1885000, R3574000,
-/// R5223002, R5678002). R8144000: Vainglorious ships gated (#8144) until its wave 2's sweep of record.
-pub const AI_DECK_GATED_SETS: &[SetName] = &[SetName::Vainglorious];
+/// R5223002, R5678002). R8144000: Vainglorious shipped gated (#8144) until its wave 2's sweep of record
+/// lifted it (#8000, R8000000), so no set is gated.
+pub const AI_DECK_GATED_SETS: &[SetName] = &[];
 
 /// The most times the AI plays one card instance in a turn; past it the card is no candidate until the
 /// next turn. Only a card that comes back after each play reaches it (#1885: Classic #90 In Too Deep's
@@ -3656,6 +3667,7 @@ mod tests {
             unit_doomed,
             hero_affliction,
             opponent_hand_cost,
+            seen_hand_read,
             backrow_base,
             backrow_per_cost,
             standing_unit_priced_once,
@@ -3765,6 +3777,7 @@ mod tests {
         assert_eq!(unit_doomed, 0.0, "unit_doomed");
         assert_eq!(hero_affliction, 0.0, "hero_affliction");
         assert_eq!(opponent_hand_cost, 2.0, "opponent_hand_cost");
+        assert!(!seen_hand_read, "seen_hand_read");
         assert_eq!(backrow_base, 1.5, "backrow_base");
         assert_eq!(backrow_per_cost, 0.8, "backrow_per_cost");
         assert!(!standing_unit_priced_once, "standing_unit_priced_once");

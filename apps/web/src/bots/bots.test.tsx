@@ -4,11 +4,13 @@
 // against an automated seat; `/arena` lists the leaderboard; and nothing of it while `BOT_API_LIVE` is false.
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { BOT_TOKEN_MAX_DAYS, BOT_TOKEN_NAME_MAX_CHARS, BOT_TOKENS_MAX } from "@jackioh/server-config";
 
 import { formatNumber } from "../i18n/i18n.ts";
+import { settle } from "../test/settle.ts";
 import { stubServer, refusal, type Call } from "../test/stubServer.ts";
 import type { BotTokenHealth } from "../wire/generated/BotTokenHealth.ts";
 import type { ConductReading } from "../wire/generated/ConductReading.ts";
@@ -17,7 +19,7 @@ import ArenaPage from "./ArenaPage.tsx";
 import { AutomatedBadge, AutomatedSeatsLine } from "./AutomatedBadge.tsx";
 import { parseAutomated } from "./automated.ts";
 import BotsPage, { BOT_SCOPES } from "./BotsPage.tsx";
-import { ReportBot } from "./ReportBot.tsx";
+import { ReportBot, useReportBot } from "./ReportBot.tsx";
 import { arenaTestid, automatedTestid, botsTestid, reportBotTestid } from "./testids.ts";
 
 const SESSION = "session-token";
@@ -176,6 +178,32 @@ describe("#7863 /account/bots", () => {
     expect(server.calls.filter((call) => call.method === "DELETE").map((call) => call.path)).toEqual(["/api/account/bots/t1"]);
   });
 
+  it("#8767 a token made after the list failed to load brings the list, and the failed line goes", async () => {
+    let lists = 0;
+    stubServer((call) => {
+      if (call.method === "GET" && call.path === "/api/account/bots") {
+        lists += 1;
+        if (lists === 1) return refusal(503, "unavailable", "The server is waking.");
+        return { status: 200, body: { bots: [bot("t1", "Alpha")] } };
+      }
+      if (call.method === "POST") {
+        const minted: Minted = { token: MINTED_TOKEN, bot: bot("t1", "Alpha") };
+        return { status: 200, body: minted };
+      }
+      return { status: 200, body: health("t1") };
+    });
+    render(<BotsPage token={SESSION} live />);
+    await screen.findByTestId(botsTestid.error);
+    expect(screen.getByTestId(botsTestid.retry)).toBeTruthy();
+
+    fireEvent.change(screen.getByTestId(botsTestid.mintName), { target: { value: "Alpha" } });
+    fireEvent.click(screen.getByTestId(botsTestid.mintSubmit));
+
+    expect((await screen.findByTestId(botsTestid.row)).getAttribute("data-bot")).toBe("t1");
+    expect(screen.queryByTestId(botsTestid.error)).toBeNull();
+    expect(screen.queryByTestId(botsTestid.retry)).toBeNull();
+  });
+
   it("draws nothing and asks nothing while the Bot API is off", () => {
     const server = botsServer([bot("t1", "Alpha")]);
     const { container } = render(<BotsPage token={SESSION} live={false} />);
@@ -222,16 +250,34 @@ describe("#7863 the Automated badge", () => {
 });
 
 describe("#7863 Report bot", () => {
+  /** `ReportBot` over its hook, as the match route holds them. */
+  function Reporting({
+    matchId = "m1",
+    over = true,
+    opponentAutomated = true,
+    live = true,
+    send,
+  }: {
+    matchId?: string;
+    over?: boolean;
+    opponentAutomated?: boolean;
+    live?: boolean;
+    send?: (token: string, matchId: string) => Promise<void>;
+  }): ReactElement {
+    const report = useReportBot(SESSION, matchId, send);
+    return <ReportBot over={over} opponentAutomated={opponentAutomated} live={live} report={report} />;
+  }
+
   it("R7862007 shows only after a match against an automated seat, sends once and thanks", async () => {
     const send = vi.fn(() => Promise.resolve());
-    const { rerender } = render(<ReportBot token={SESSION} matchId="m1" over={false} opponentAutomated live send={send} />);
+    const { rerender } = render(<Reporting over={false} send={send} />);
     expect(screen.queryByTestId(reportBotTestid.button)).toBeNull();
-    rerender(<ReportBot token={SESSION} matchId="m1" over opponentAutomated={false} live send={send} />);
+    rerender(<Reporting opponentAutomated={false} send={send} />);
     expect(screen.queryByTestId(reportBotTestid.button)).toBeNull();
-    rerender(<ReportBot token={SESSION} matchId="m1" over opponentAutomated live={false} send={send} />);
+    rerender(<Reporting live={false} send={send} />);
     expect(screen.queryByTestId(reportBotTestid.button)).toBeNull();
 
-    rerender(<ReportBot token={SESSION} matchId="m1" over opponentAutomated live send={send} />);
+    rerender(<Reporting send={send} />);
     fireEvent.click(screen.getByTestId(reportBotTestid.button));
     await screen.findByTestId(reportBotTestid.done);
     expect(send).toHaveBeenCalledTimes(1);
@@ -240,12 +286,59 @@ describe("#7863 Report bot", () => {
   });
 
   it("shows the server's refusal in its words and lets the person try again", async () => {
-    const server = stubServer(() => refusal(429, "rate_limited", "You've reported enough bots for now."));
-    render(<ReportBot token={SESSION} matchId="m 1" over opponentAutomated live />);
+    let refuse = true;
+    const server = stubServer(() =>
+      refuse ? refusal(429, "rate_limited", "You've reported enough bots for now.") : { status: 200, body: {} },
+    );
+    render(<Reporting matchId="m 1" />);
     fireEvent.click(screen.getByTestId(reportBotTestid.button));
     expect((await screen.findByTestId(reportBotTestid.error)).textContent).toContain("reported enough");
     expect(server.calls.map((call) => [call.method, call.path])).toEqual([["POST", "/api/matches/m%201/report-bot"]]);
     expect((screen.getByTestId(reportBotTestid.button) as HTMLButtonElement).disabled).toBe(false);
+
+    refuse = false;
+    fireEvent.click(screen.getByTestId(reportBotTestid.button));
+    await screen.findByTestId(reportBotTestid.done);
+    expect(screen.queryByTestId(reportBotTestid.error)).toBeNull();
+  });
+
+  it("#8768 a 409 shows the thanks and no error", async () => {
+    stubServer(() => refusal(409, "conflict", "you have already reported this match's bot"));
+    render(<Reporting />);
+    fireEvent.click(screen.getByTestId(reportBotTestid.button));
+    await screen.findByTestId(reportBotTestid.done);
+    expect(screen.queryByTestId(reportBotTestid.error)).toBeNull();
+    expect(screen.queryByTestId(reportBotTestid.button)).toBeNull();
+  });
+
+  it("#8768 a new match starts with the button again", async () => {
+    const send = vi.fn(() => Promise.resolve());
+    const { rerender } = render(<Reporting send={send} />);
+    fireEvent.click(screen.getByTestId(reportBotTestid.button));
+    await screen.findByTestId(reportBotTestid.done);
+
+    rerender(<Reporting matchId="m2" send={send} />);
+    expect(screen.queryByTestId(reportBotTestid.done)).toBeNull();
+    expect((screen.getByTestId(reportBotTestid.button) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("#8768 an answer that lands after another match was reported leaves that match's report alone", async () => {
+    const releases: Array<() => void> = [];
+    const send = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          releases.push(resolve);
+        }),
+    );
+    const { rerender } = render(<Reporting send={send} />);
+    fireEvent.click(screen.getByTestId(reportBotTestid.button));
+
+    rerender(<Reporting matchId="m2" send={send} />);
+    fireEvent.click(screen.getByTestId(reportBotTestid.button));
+    releases[0]?.();
+    await settle();
+    expect(screen.queryByTestId(reportBotTestid.done)).toBeNull();
+    expect((screen.getByTestId(reportBotTestid.button) as HTMLButtonElement).disabled).toBe(true);
   });
 });
 

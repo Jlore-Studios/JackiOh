@@ -1594,8 +1594,13 @@ pub const BOT_API_DEPRECATION_DAYS: i64 = 90;
 pub const PUZZLES_OPEN: bool = false;
 /// R8356003: the width of a rating bucket the pool keeps stocked, inside each tier's band.
 pub const PUZZLE_POOL_BUCKET_WIDTH: i32 = 100;
-/// R8356003: the fewest unretired generated puzzles each bucket of each tier holds before the loop makes more.
+/// R8356003: the fewest unretired generated puzzles each bucket of a pooled tier holds before the loop makes
+/// more.
 pub const PUZZLE_POOL_LOW_WATER: i64 = 20;
+/// R8356003: the most puzzles a pooled tier's buckets hold together, past which the loop makes none for it
+/// though a bucket is short: the generator reaches some buckets rarely and some never. Four times what stocks
+/// six buckets, so a bucket one puzzle in twenty lands in still fills.
+pub const PUZZLE_POOL_TIER_MAX: i64 = 480;
 /// R8356003: puzzles generated at once, each a blocking job; one keeps a core and the solver's memory for
 /// the live matches.
 pub const PUZZLE_GENERATE_CONCURRENCY: usize = 1;
@@ -1612,6 +1617,9 @@ pub const PUZZLE_SERVE_TRIES: usize = 5;
 pub const PUZZLE_GUEST_PER_HOUR: usize = 30;
 /// R8356004: attempts one account may submit in an hour, each a fold off the runtime.
 pub const PUZZLE_ATTEMPTS_PER_HOUR: usize = 240;
+/// R8356001: the most bytes an attempt's log may take as the JSON it is stored as, about 160 for each of
+/// `PUZZLE_LOG_MAX_ACTIONS` actions; a longer one is refused before it is judged.
+pub const PUZZLE_LOG_MAX_BYTES: usize = 32_768;
 /// R8356001: attempts judged at once, as `PRACTICE_VERIFY_CONCURRENCY` bounds the practice claims.
 pub const PUZZLE_VERIFY_CONCURRENCY: usize = 2;
 /// R8356001: the least time a counted or rated attempt takes per action of its log. PUBLIC.
@@ -1622,3 +1630,35 @@ pub const PUZZLE_SERVED_MEMORY_MAX: usize = 20_000;
 pub const PUZZLE_PLAYER_START_RATING: f64 = RATING_START;
 /// R8356002: a new puzzle's deviation, around the rating its generator gave it.
 pub const PUZZLE_START_DEVIATION: f64 = RATING_DEVIATION_START;
+
+// ---- The Daily puzzle (SPEC §17.10, #8357) ----
+
+/// R8357001: how long after its UTC day ends an attempt on a Daily puzzle still counts for that day. PUBLIC.
+pub const DAILY_PUZZLE_GRACE_MS: i64 = 60_000;
+/// R8357000: the candidates of a day's stream one walk generates for a slot before it gives up; the next
+/// request goes on from there.
+pub const PUZZLE_DAILY_TRIES: u32 = 6;
+/// R8357000: how long `/api/puzzles/daily` waits for a puzzle still being generated before it answers
+/// without it.
+pub const PUZZLE_DAILY_WAIT_MS: u64 = 5_000;
+
+// ---- Puzzle Rush (SPEC §17.11, #8358) ----
+
+/// R8358001: how long a Rush lasts, from its start to its deadline.
+pub const RUSH_DURATION_MS: i64 = 300_000;
+/// R8358001: how long after its deadline an answer still arrives in time, for the network.
+pub const RUSH_GRACE_MS: i64 = 2_000;
+/// R8358001: the strikes that end a Rush.
+pub const RUSH_STRIKES: i64 = 3;
+/// R8358000: how much higher each puzzle of a Rush aims than the one before.
+pub const RUSH_RAMP_STEP: i32 = 40;
+/// R8358001: the Rushes one account may start in an hour, each a pick and a serve check.
+pub const RUSH_STARTS_PER_HOUR: usize = 30;
+/// R8358001: the answers one account may submit to its Rushes in an hour, each a fold off the runtime: one
+/// every five seconds, so no honest run meets it.
+pub const RUSH_SUBMITS_PER_HOUR: usize = 720;
+/// R8358002: the sweep's sleep between passes over abandoned runs.
+pub const RUSH_SWEEP_MS: u64 = 60_000;
+/// R8358002: how long past its deadline and grace the sweep leaves a run, so an answer that arrived in time is
+/// judged and stored first.
+pub const RUSH_SWEEP_AFTER_MS: i64 = 60_000;

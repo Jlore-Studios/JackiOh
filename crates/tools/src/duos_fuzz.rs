@@ -2364,14 +2364,12 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "daily: off per-PR CI by owner decision (#4093), no per-PR stand-in"]
+    #[ignore = "daily: walks up to 200 seeds for both endings; the_first_duos_channel_seed_plays_clean_and_is_counted plays one per pull request"]
     fn a_duos_channel_game_concedes_as_a_team_and_one_reaches_the_ceiling_and_each_folds_back() {
         // #1572: `fuzz_duos_seed` folds and checkpoints each game, so an empty failure list means both
         // endings fold back to the live hash.
         let mut seen: Vec<String> = Vec::new();
-        let mut first: Option<u32> = None;
         for seed in (1..=200).filter(|seed| duos_takes_endings(*seed)) {
-            first.get_or_insert(seed);
             let outcome = fuzz_duos_seed(seed);
             assert_eq!(
                 failure_lines(std::slice::from_ref(&outcome), &Forcing::default()),
@@ -2391,10 +2389,21 @@ mod tests {
                 "no channel game of seeds 1..=200 ended by \"{reason}\"; endings seen: {seen:?}"
             );
         }
-        let first = first.expect("some seed of 1..=200 takes the channel");
-        let text = summary(first, 1, &[fuzz_duos_seed(first)], &Forcing::default());
+    }
+
+    #[test]
+    fn the_first_duos_channel_seed_plays_clean_and_is_counted() {
+        let seed = (1..=200)
+            .find(|seed| duos_takes_endings(*seed))
+            .expect("some seed of 1..=200 takes the channel");
+        let outcomes = [fuzz_duos_seed(seed)];
+        assert_eq!(
+            failure_lines(&outcomes, &Forcing::default()),
+            Vec::<String>::new()
+        );
+        let text = summary(seed, 1, &outcomes, &Forcing::default());
         assert!(text.contains("\n  endings channel: 1 seed(s)\n"), "{text}");
-        let json = wave_json(first, 1, &[fuzz_duos_seed(first)], &Forcing::default());
+        let json = wave_json(seed, 1, &outcomes, &Forcing::default());
         assert_eq!(json["endingsChannel"], serde_json::json!(1));
     }
 

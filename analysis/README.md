@@ -178,9 +178,9 @@ and `action` as written. Each line keeps its `flagged` rows and its `slowestDeci
 number is already kept, so its fallback rows and `sim_panics` sum to the game's counts. It skips report lines
 and slowest lines and refuses a seed it has already read.
 `gate_needed(matchup, games)` returns the wins a matchup needs of that many games, read off
-`crates/ai/src/gate.rs` (`measured_rate`, `brief_rate` and `false_alarm`): the most wins an AI as strong as
-measured reaches in 1 - `false_alarm` of runs of that size, capped at the brief's share; a matchup passes
-when its wins (a draw counts for nothing) reach it.
+`crates/ai/src/gate.rs` (`measured` and `false_alarm`): the most wins an AI at the low end of its measurement's
+95% Wilson interval reaches in 1 - `false_alarm` of runs of that size (R8719000); a matchup passes when its
+wins (a draw counts for nothing) reach it.
 
 ## The notebooks
 

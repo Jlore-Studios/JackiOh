@@ -82,6 +82,65 @@
   transform: none;
 }
 
+/* ---- A pile that takes a drop ------------------------------------------------------------ */
+
+/* R8750000: while a lifted card's listed Disenchant or Trade may be dropped on your pile, the pile wears
+   an area a finger can hit (`--drop-pile-min` at least each way; the pill itself is far smaller) with the
+   word of what a drop there does. It is a child of the pile, so a drop on it is a drop on the pile. The
+   pile and its seat stand over the hand's cards meanwhile, as a pile with a notice does (overflow.css). */
+.pile:has(> .pile-drop) {
+  position: relative;
+  z-index: var(--z-overflow);
+}
+
+.seat:has(.pile-drop) {
+  z-index: var(--z-overflow);
+}
+
+/* Where the hero stands right above the pills, the area starts at the pill's top and only grows down, so
+   it never takes a drop meant for the hero. The Deck's grows left and the Graveyard's right, apart. */
+.pile > .pile-drop {
+  --drop-pile-min: 44px;
+  --drop-pile-wide: 76px;
+  --drop-pile-color: var(--glow-ready, var(--pal-jade-400));
+  position: absolute;
+  top: -1px;
+  left: -1px;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: max(100% + 2px, var(--drop-pile-wide));
+  height: max(100% + 2px, var(--drop-pile-min));
+  padding: 0 var(--space-2);
+  border: 2px dashed var(--drop-pile-color);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--drop-pile-color) 30%, var(--pal-black));
+  box-shadow: 0 0 14px color-mix(in srgb, var(--drop-pile-color) 60%, transparent);
+  color: var(--pal-white);
+  font-size: var(--type-xs);
+  font-weight: 800;
+  line-height: 1.1;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.pile[data-testid^="library-"] > .pile-drop {
+  right: -1px;
+  left: auto;
+}
+
+/* Where the pills have a column of their own beside the hero (board.css), there is room above and below,
+   so the area is centered on the pill. */
+@media (min-width: 761px) and (min-height: 501px) {
+  .pile > .pile-drop,
+  .pile[data-testid^="library-"] > .pile-drop {
+    top: 50%;
+    right: auto;
+    left: 50%;
+    translate: -50% -50%;
+  }
+}
+
 /* ---- The overlay ------------------------------------------------------------------------ */
 
 .drag-layer {

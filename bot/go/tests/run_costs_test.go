@@ -148,13 +148,13 @@ func TestRunCosts_AHardBuildWaitsForRoomAMediumOneFitsNow(t *testing.T) {
 // An item its owner's window cannot hold now waits for it, near the reset, rather than go to a
 // subscription that would start it afresh; one it could hold only past the hold goes now.
 func TestRunCosts_AnOwnedItemWaitsUntilItsOwnersWindowHoldsIt(t *testing.T) {
-	env := map[string]string{"HARNESS_SECRETS_SET": "CLAUDE_CODE_OAUTH_TOKEN_4 CLAUDE_CODE_OAUTH_TOKEN_3"}
+	env := map[string]string{"HARNESS_SECRETS_SET": "CLAUDE_CODE_OAUTH_TOKEN_6 CLAUDE_CODE_OAUTH_TOKEN_3"}
 	gh, ctx := ownershipWorld(env, nil)
 	scenarioCosts(ctx)
 	gh.AddIssue(12, fakes.Issue{Labels: flowLabels(config.LabelBuild, "difficulty:hard")})
 	flowUpdateItem(ctx, 12, pyjson.New("planned_at", clock.ISO(testsupport.Day), "planned_tier", "strong",
-		"owner", "claude-4", "owner_why", "it planned it"))
-	runCostReading(ctx, "claude-4", 0.60, 100*time.Minute, 0, 0)
+		"owner", "claude-6", "owner_why", "it planned it"))
+	runCostReading(ctx, "claude-6", 0.60, 100*time.Minute, 0, 0)
 	planned := flowMake(ctx)
 	assertEqual(t, planned.Get("action"), "none")
 	assertEqual(t, dig(t, ownershipRecord(ctx, 12), "hold", "until"), clock.ISO(ctx.Now().Add(40*time.Minute)))
@@ -165,8 +165,8 @@ func TestRunCosts_AnOwnedItemWaitsUntilItsOwnersWindowHoldsIt(t *testing.T) {
 	scenarioCosts(ctx2)
 	gh2.AddIssue(12, fakes.Issue{Labels: flowLabels(config.LabelBuild, "difficulty:hard")})
 	flowUpdateItem(ctx2, 12, pyjson.New("planned_at", clock.ISO(testsupport.Day), "planned_tier", "strong",
-		"owner", "claude-4", "owner_why", "it planned it"))
-	runCostReading(ctx2, "claude-4", 0.60, 270*time.Minute, 0, 0)
+		"owner", "claude-6", "owner_why", "it planned it"))
+	runCostReading(ctx2, "claude-6", 0.60, 270*time.Minute, 0, 0)
 	planned = flowMake(ctx2)
 	assertEqual(t, []any{planned.Get("action"), planned.Get("provider")}, []any{"build", "claude-3"})
 	assertIn(t, "would be cut off at the cap", ownershipRecord(ctx2, 12).Str("owner_why"))

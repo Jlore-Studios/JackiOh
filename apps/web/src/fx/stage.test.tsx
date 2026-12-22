@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { MIN_ENTRY_MS, createAnimationQueue, planEntries, type AnimationEntry } from "../game/animations.ts";
 import { setLanding } from "../game/drag/landing.ts";
+import { cssNumber } from "../test/cssNumber.ts";
 import { fullBoardView, withEvents } from "../test/fixtures.ts";
 import {
   FX_CONCEAL_AT,
@@ -452,7 +453,7 @@ describe("B46 the stand-in in the page", () => {
       t += 16;
       h.frameAt(t);
       const shift = Number.parseFloat(hold.style.getPropertyValue("translate") || "0");
-      if (h.pendingFrames() > 0) expect(shift).toBeCloseTo(offsets.at(-1) ?? 0, 6);
+      if (h.pendingFrames() > 0) expect(shift).toBeCloseTo(cssNumber(offsets.at(-1) ?? 0), 6);
     }
     expect(offsets.length).toBeGreaterThan(3);
     expect(h.pendingFrames()).toBe(0);

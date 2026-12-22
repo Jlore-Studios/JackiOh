@@ -753,8 +753,8 @@ func TestProviders_Claude8WorksAnyHourUpTo85PercentOfItsSessionWithNoWeeklyCap(t
 		assertIsNone(t, why(0.1, 0.99, false, at))
 		assertIn(t, "5-hour usage is 86%, at or over its 85% cap", why(0.86, 0.1, false, at))
 	}
-	assertIsNone(t, why(0.79, 0.1, true, ts.Day))
-	assertIn(t, "too close to its 85% cap", why(0.82, 0.1, true, ts.Day))
+	assertIsNone(t, why(0.74, 0.1, true, ts.Day))
+	assertIn(t, "too close to its 85% cap", why(0.79, 0.1, true, ts.Day))
 	entry := pyjson.New("usage", pyjson.New("five_hour", providersReading(0.86, later)))
 	assertNotEqual(t, providers.Refusal(claude8, entry, ts.Day, providersZone, false, time.Time{}), "")
 	assertIn(t, "CLAUDE_CODE_OAUTH_TOKEN_8", providers.Availability(claude8, pyjson.New(), ts.Night,
@@ -806,6 +806,10 @@ func TestProviders_MuseAndSquishyMayStartRightUpToTheirWeeklyCaps(t *testing.T) 
 	}
 	for _, pid := range []string{"agy", "gpt", "claude-2", "claude-5"} {
 		assertEqual(t, pool.Get(pid).Limits.Headroom, pyjson.New("five_hour", 0.05, "seven_day", 0.05), pid)
+	}
+	// #8719: 41 of the 42 runs these three started inside 5 points of their 5-hour cap were cut off at it.
+	for _, pid := range []string{"claude-1", "claude-4", "claude-8"} {
+		assertEqual(t, pool.Get(pid).Limits.Headroom, pyjson.New("five_hour", 0.1, "seven_day", 0.05), pid)
 	}
 	squishy := providers.Parse(providersLoad(filepath.Join(ts.Root, ".squishy", "providers.json"))).
 		Get("claude-squishy")
@@ -1227,7 +1231,7 @@ func TestProviders_RunsNeverWaitForQuiet(t *testing.T) {
 var providersEarly = time.Date(2026, 10, 9, 6, 0, 0, 0, time.UTC)
 
 // providersTooCloseToStart is too_close_to_start(): outside their hours, under their 50% cap but
-// not 5 points under it (`start_headroom`), the night claude-4 and claude-6 sat idle with work
+// not `start_headroom` under it (10 points for claude-4, 5 for claude-6), the night claude-4 and claude-6 sat idle with work
 // queued; every other subscription refused until later.
 func providersTooCloseToStart() *pyjson.Object {
 	later := clock.ISO(providersEarly.Add(6 * time.Hour))
@@ -1251,19 +1255,19 @@ func TestProviders_TooCloseToStartSaysReviewsOnlyAndWhenItCan(t *testing.T) {
 	pool := providers.Load(ts.Root)
 	st := providersTooCloseToStart()
 	everyone := providersEveryone()
-	for _, c := range []struct{ pid, frees, wait string }{
-		{"claude-4", "2026-10-09T08:00:00Z", "2h 00m"},
-		{"claude-6", "2026-10-09T06:50:00Z", "50m"},
+	for _, c := range []struct{ pid, frees, wait, under string }{
+		{"claude-4", "2026-10-09T08:00:00Z", "2h 00m", "40%"},
+		{"claude-6", "2026-10-09T06:50:00Z", "50m", "45%"},
 	} {
 		provider := pool.Get(c.pid)
 		assertIsNone(t, providers.Availability(provider, st, providersEarly, providersZone, everyone,
 			false, false))
 		why := providers.StartReason(provider, st, providersEarly, providersZone, everyone)
 		assertIn(t, "too close to its 50% cap outside its hours to start a long run "+
-			"(it starts under 45%)", why)
+			"(it starts under "+c.under+")", why)
 		assertIn(t, "; it takes reviews only; it can start a build or a plan again in "+c.wait, why)
 		entry := providers.PeekRecord(st, c.pid)
-		// claude-4 frees when its window opens (70% cap, starts under 65%); claude-6 when its session's
+		// claude-4 frees when its window opens (70% cap, starts under 60%); claude-6 when its session's
 		// last hour lifts its cap (`last_hour`), before its window opens.
 		assertEqual(t, clock.ISO(providers.FreesAt(provider, entry, providersEarly, providersZone)), c.frees)
 	}

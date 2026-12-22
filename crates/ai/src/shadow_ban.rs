@@ -52,6 +52,10 @@ use jackioh_engine::SetName;
 // Sweep of record: 2026-12-15 (UTC), `cargo jackioh sweep`, pass 1 over 232 card(s) at easy and hard, 8 seeds each (`sweep:<tier>:<id>:<n>`), pass 2 over 223 at-risk card(s), 24 seeds each (`sweep2:<tier>:<id>:<n>`, at-risk filler ×4), each card also on its Radiant face (`sweep:<tier>:<id>:radiant:<n>`, `sweep2:<tier>:<id>:radiant:<n>`), budget AI_GATE_BUDGET {"nodes":1200,"lethalNodes":300,"determinizations":3,"beamWidth":4,"rootBranching":20,"branching":6,"maxDepth":8,"finalists":3}.
 // Report of record: training/history/sweep-2026-12-19.md
 // Sweep of record: 2026-12-19 (UTC), `cargo jackioh sweep`, pass 1 over 361 card(s) at easy and hard, 8 seeds each (`sweep:<tier>:<id>:<n>`), pass 2 over 228 at-risk card(s), 24 seeds each (`sweep2:<tier>:<id>:<n>`, at-risk filler ×4), each card also on its Radiant face (`sweep:<tier>:<id>:radiant:<n>`, `sweep2:<tier>:<id>:radiant:<n>`), budget AI_GATE_BUDGET {"nodes":1200,"lethalNodes":300,"determinizations":3,"beamWidth":4,"rootBranching":20,"branching":6,"maxDepth":8,"finalists":3}.
+// Report of record: training/history/sweep-2026-12-22.md
+// Sweep of record: 2026-12-22 (UTC), `cargo jackioh sweep`, pass 1 over 122 card(s) at easy and hard, 8 seeds each (`sweep:<tier>:<id>:<n>`), pass 2 over 115 at-risk card(s), 24 seeds each (`sweep2:<tier>:<id>:<n>`, at-risk filler ×4), each card also on its Radiant face (`sweep:<tier>:<id>:radiant:<n>`, `sweep2:<tier>:<id>:radiant:<n>`), budget AI_GATE_BUDGET {"nodes":1200,"lethalNodes":300,"determinizations":3,"beamWidth":4,"rootBranching":20,"branching":6,"maxDepth":8,"finalists":3}.
+// Report of record: training/history/sweep-2026-12-22-2.md
+// Sweep of record: 2026-12-22 (UTC), `cargo jackioh sweep`, pass 1 over 16 card(s) at easy and hard, 8 seeds each (`sweep:<tier>:<id>:<n>`), pass 2 over 14 at-risk card(s), 24 seeds each (`sweep2:<tier>:<id>:<n>`, at-risk filler ×4), each card also on its Radiant face (`sweep:<tier>:<id>:radiant:<n>`, `sweep2:<tier>:<id>:radiant:<n>`), budget AI_GATE_BUDGET {"nodes":1200,"lethalNodes":300,"determinizations":3,"beamWidth":4,"rootBranching":20,"branching":6,"maxDepth":8,"finalists":3}.
 // END `cargo jackioh sweep --write`
 
 /// R186: defId → why the AI never deals it to itself; each reason starts "<SweepFlag>: <tier>: ". Sorted
@@ -193,112 +197,36 @@ pub const SHADOW_BAN: &[(&str, &str)] = &[
         "neverPlayed: hard: affordable in hand on 21 turns and playable on 27 over 460 pass-2 games, never played",
     ),
     (
-        "vainglorious-009",
-        "neverPlayed: hard (Radiant): affordable in hand on 24 turns and playable on 22 over 24 pass-2 games, never played",
+        "vainglorious-051",
+        "neverPlayed: hard: affordable in hand on 21 turns and playable on 7 over 24 pass-2 games, never played",
     ),
     (
-        "vainglorious-036",
-        "timeout: hard (Radiant): 2 decision(s) re-timed over 2500 ms, 0 game(s) past 600 actions",
+        "vainglorious-056",
+        "timeout: easy (Radiant): 1 decision(s) re-timed over 2500 ms, 0 game(s) past 600 actions",
     ),
     (
-        "vainglorious-039",
-        "timeout: easy (Radiant): 4 decision(s) re-timed over 2500 ms, 0 game(s) past 600 actions",
-    ),
-    (
-        "vainglorious-041",
-        "error: easy (Radiant): 2 engine or search error(s) over 32 games",
-    ),
-    (
-        "vainglorious-043",
-        "error: easy (Radiant): 4 engine or search error(s) over 32 games",
-    ),
-    (
-        "vainglorious-050",
-        "error: easy (Radiant): 4 engine or search error(s) over 8 games",
-    ),
-    (
-        "vainglorious-052",
-        "error: easy (Radiant): 14 engine or search error(s) over 8 games",
-    ),
-    (
-        "vainglorious-068",
-        "error: easy: 6 engine or search error(s) over 8 games",
-    ),
-    (
-        "vainglorious-076",
-        "error: easy: 4 engine or search error(s) over 32 games",
-    ),
-    (
-        "vainglorious-080",
-        "timeout: hard: 1 decision(s) re-timed over 2500 ms, 0 game(s) past 600 actions",
-    ),
-    (
-        "vainglorious-083",
-        "timeout: easy: 1 decision(s) re-timed over 2500 ms, 0 game(s) past 600 actions",
-    ),
-    (
-        "vainglorious-096",
-        "error: easy: 2 engine or search error(s) over 8 games",
-    ),
-    (
-        "vainglorious-102",
-        "error: easy: 20 engine or search error(s) over 32 games",
-    ),
-    (
-        "vainglorious-103",
-        "error: easy: 1 engine or search error(s) over 8 games",
-    ),
-    (
-        "vainglorious-104",
+        "vainglorious-081",
         "timeout: hard (Radiant): 1 decision(s) re-timed over 2500 ms, 0 game(s) past 600 actions",
     ),
     (
-        "vainglorious-105",
-        "error: easy: 2 engine or search error(s) over 32 games",
+        "vainglorious-108",
+        "neverPlayed: hard: affordable in hand on 13 turns and playable on 13 over 24 pass-2 games, never played",
     ),
     (
         "vainglorious-114",
-        "error: hard: 6 engine or search error(s) over 32 games",
+        "timeout: easy: 1 decision(s) re-timed over 2500 ms, 0 game(s) past 600 actions; easy (Radiant): 2 decision(s) re-timed over 2500 ms, 0 game(s) past 600 actions",
     ),
     (
-        "vainglorious-119",
-        "error: easy (Radiant): 6 engine or search error(s) over 8 games",
+        "vainglorious-115",
+        "timeout: easy (Radiant): 3 decision(s) re-timed over 2500 ms, 0 game(s) past 600 actions",
     ),
     (
-        "vainglorious-123",
-        "timeout: hard: 1 decision(s) re-timed over 2500 ms, 0 game(s) past 600 actions",
+        "vainglorious-118",
+        "timeout: easy (Radiant): 1 decision(s) re-timed over 2500 ms, 0 game(s) past 600 actions",
     ),
     (
-        "vainglorious-128",
-        "neverPlayed: hard: affordable in hand on 23 turns and playable on 23 over 24 pass-2 games, never played",
-    ),
-    (
-        "vainglorious-134",
-        "error: hard: 18 engine or search error(s) over 8 games",
-    ),
-    (
-        "vainglorious-138",
-        "timeout: hard (Radiant): 1 decision(s) re-timed over 2500 ms, 0 game(s) past 600 actions",
-    ),
-    (
-        "vainglorious-148",
-        "error: easy: 8 engine or search error(s) over 32 games",
-    ),
-    (
-        "vainglorious-167",
-        "error: easy (Radiant): 6 engine or search error(s) over 32 games",
-    ),
-    (
-        "vainglorious-189",
-        "error: easy: 10 engine or search error(s) over 32 games",
-    ),
-    (
-        "vainglorious-191",
-        "error: easy: 1 engine or search error(s) over 32 games",
-    ),
-    (
-        "vainglorious-198",
-        "timeout: easy (Radiant): 4 decision(s) re-timed over 2500 ms, 0 game(s) past 600 actions",
+        "vainglorious-149",
+        "timeout: hard (Radiant): 3 decision(s) re-timed over 2500 ms, 0 game(s) past 600 actions",
     ),
 ];
 
@@ -1509,303 +1437,299 @@ pub const SHADOW_WATCH: &[(&str, &str)] = &[
     ),
     (
         "vainglorious-001",
-        "at risk: hard: pass 1 affordable on 11 turns and playable on 11 over 8 games, never played; pass 2 affordable on 65 turns and playable on 65 over 24 games, played 1 time(s), mean evaluate change -1.1",
+        "at risk: easy: pass 1 affordable on 21 turns and playable on 21 over 8 games, played 1 time(s), mean evaluate change 25.0; pass 2 cleared: 2 plays over 24 games; hard: pass 1 affordable on 9 turns and playable on 9 over 8 games, never played; pass 2 cleared: 3 plays over 24 games; hard (Radiant): pass 1 affordable on 10 turns and playable on 10 over 8 games, never played; pass 2 cleared: 5 plays over 24 games",
     ),
     (
         "vainglorious-004",
-        "at risk: hard: pass 1 affordable on 5 turns and playable on 5 over 8 games, never played; pass 2 cleared: 2 plays over 24 games; hard (Radiant): pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 28.9; pass 2 cleared: 4 plays over 24 games",
+        "at risk: easy: pass 1 affordable on 11 turns and playable on 11 over 8 games, played 1 time(s), mean evaluate change 5.8; pass 2 cleared: 6 plays over 24 games; easy (Radiant): pass 1 affordable on 7 turns and playable on 7 over 8 games, played 1 time(s), mean evaluate change 26.0; pass 2 cleared: 9 plays over 24 games; hard: pass 1 affordable on 4 turns and playable on 4 over 8 games, never played; pass 2 cleared: 2 plays over 24 games; hard (Radiant): pass 1 affordable on 9 turns and playable on 9 over 8 games, never played; pass 2 cleared: 3 plays over 24 games",
     ),
     (
         "vainglorious-008",
-        "at risk: easy (Radiant): pass 1 affordable on 6 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 7.5; pass 2 cleared: 2 plays over 24 games; hard: pass 1 affordable on 16 turns and playable on 15 over 8 games, played 1 time(s), mean evaluate change 7.5; pass 2 cleared: 6 plays over 24 games",
+        "at risk: easy (Radiant): pass 1 affordable on 8 turns and playable on 8 over 8 games, never played; pass 2 cleared: 4 plays over 24 games; hard: pass 1 affordable on 12 turns and playable on 12 over 8 games, played 1 time(s), mean evaluate change 7.5; pass 2 cleared: 3 plays over 24 games; hard (Radiant): pass 1 affordable on 10 turns and playable on 10 over 8 games, never played; pass 2 cleared: 4 plays over 24 games",
+    ),
+    (
+        "vainglorious-009",
+        "at risk: hard: pass 1 affordable on 8 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 3.0; pass 2 affordable on 22 turns and playable on 22 over 24 games, played 1 time(s), mean evaluate change 1.8",
     ),
     (
         "vainglorious-010",
-        "at risk: easy (Radiant): pass 1 affordable on 6 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change 1.0; pass 2 cleared: 10 plays over 24 games; hard: pass 1 affordable on 8 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 1.5; pass 2 cleared: 3 plays over 24 games",
+        "at risk: hard (Radiant): pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 1.0; pass 2 cleared: 9 plays over 24 games",
     ),
     (
         "vainglorious-011",
-        "at risk: easy: pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 2.0; pass 2 cleared: 4 plays over 24 games; hard: pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 2.5; pass 2 cleared: 5 plays over 24 games",
+        "at risk: easy: pass 1 affordable on 4 turns and playable on 4 over 8 games, never played; pass 2 cleared: 3 plays over 24 games; hard: pass 1 affordable on 7 turns and playable on 7 over 8 games, never played; pass 2 cleared: 4 plays over 24 games",
     ),
     (
         "vainglorious-014",
-        "at risk: easy: pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 22.8; pass 2 cleared: 8 plays over 24 games; hard: pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change -0.8; pass 2 cleared: 7 plays over 24 games",
+        "at risk: easy: pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 9.1; pass 2 cleared: 9 plays over 24 games; hard: pass 1 affordable on 6 turns and playable on 6 over 8 games, never played; pass 2 cleared: 9 plays over 24 games",
     ),
     (
         "vainglorious-017",
-        "at risk: hard: pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 10.9; pass 2 cleared: 10 plays over 24 games",
-    ),
-    (
-        "vainglorious-022",
-        "at risk: easy (Radiant): pass 1 affordable on 5 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 39.4; pass 2 cleared: 14 plays over 24 games",
+        "at risk: hard: pass 1 affordable on 7 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change 18.7; pass 2 cleared: 7 plays over 24 games",
     ),
     (
         "vainglorious-023",
-        "at risk: easy: pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 9.4; pass 2 cleared: 11 plays over 24 games",
+        "at risk: hard: pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 9.9; pass 2 cleared: 11 plays over 24 games",
     ),
     (
         "vainglorious-026",
-        "at risk: easy: pass 1 affordable on 7 turns and playable on 7 over 8 games, played 1 time(s), mean evaluate change 5.4; pass 2 cleared: 6 plays over 24 games; easy (Radiant): pass 1 affordable on 9 turns and playable on 9 over 8 games, played 1 time(s), mean evaluate change 11.1; pass 2 cleared: 8 plays over 24 games; hard: pass 1 affordable on 8 turns and playable on 8 over 8 games, never played; pass 2 cleared: 5 plays over 24 games; hard (Radiant): pass 1 affordable on 4 turns and playable on 4 over 8 games, never played; pass 2 cleared: 6 plays over 24 games",
+        "at risk: easy: pass 1 affordable on 15 turns and playable on 15 over 8 games, never played; pass 2 cleared: 6 plays over 24 games; hard: pass 1 affordable on 11 turns and playable on 11 over 8 games, played 1 time(s), mean evaluate change 8.9; pass 2 cleared: 2 plays over 24 games",
     ),
     (
         "vainglorious-028",
-        "at risk: hard (Radiant): pass 1 affordable on 10 turns and playable on 10 over 8 games, played 1 time(s), mean evaluate change 1.5; pass 2 cleared: 4 plays over 24 games",
+        "at risk: hard (Radiant): pass 1 affordable on 18 turns and playable on 18 over 8 games, played 1 time(s), mean evaluate change 1.5; pass 2 cleared: 5 plays over 24 games",
     ),
     (
         "vainglorious-029",
-        "at risk: hard (Radiant): pass 1 affordable on 9 turns and playable on 9 over 8 games, played 1 time(s), mean evaluate change 2.0; pass 2 cleared: 3 plays over 24 games",
+        "at risk: hard: pass 1 affordable on 5 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 4.0; pass 2 cleared: 4 plays over 24 games; hard (Radiant): pass 1 affordable on 11 turns and playable on 11 over 8 games, played 1 time(s), mean evaluate change 2.0; pass 2 cleared: 4 plays over 24 games",
     ),
     (
         "vainglorious-030",
-        "at risk: easy: pass 1 affordable on 11 turns and playable on 11 over 8 games, never played; pass 2 cleared: 8 plays over 24 games; easy (Radiant): pass 1 affordable on 16 turns and playable on 16 over 8 games, played 1 time(s), mean evaluate change 1.5; pass 2 cleared: 4 plays over 24 games; hard: pass 1 affordable on 8 turns and playable on 6 over 8 games, never played; pass 2 affordable on 41 turns and playable on 41 over 24 games, played 1 time(s), mean evaluate change 2.4; hard (Radiant): pass 1 affordable on 8 turns and playable on 4 over 8 games, never played; pass 2 cleared: 3 plays over 24 games",
+        "at risk: easy: pass 1 affordable on 14 turns and playable on 14 over 8 games, played 1 time(s), mean evaluate change 2.0; pass 2 cleared: 4 plays over 24 games; easy (Radiant): pass 1 affordable on 10 turns and playable on 9 over 8 games, played 1 time(s), mean evaluate change 1.5; pass 2 cleared: 3 plays over 24 games; hard: pass 1 affordable on 8 turns and playable on 8 over 8 games, never played; pass 2 cleared: 3 plays over 24 games; hard (Radiant): pass 1 affordable on 9 turns and playable on 9 over 8 games, never played; pass 2 cleared: 3 plays over 24 games",
     ),
     (
-        "vainglorious-033",
-        "at risk: hard: pass 1 affordable on 4 turns and playable on 4 over 8 games, never played; pass 2 cleared: 5 plays over 24 games",
+        "vainglorious-036",
+        "at risk: easy: pass 1 affordable on 24 turns and playable on 22 over 8 games, played 1 time(s), mean evaluate change 10.0; pass 2 cleared: 3 plays over 24 games; hard: pass 1 affordable on 3 turns and playable on 3 over 8 games, never played; pass 2 cleared: 2 plays over 24 games",
     ),
     (
-        "vainglorious-034",
-        "at risk: easy: pass 1 affordable on 13 turns and playable on 12 over 8 games, played 1 time(s), mean evaluate change 23.5; pass 2 cleared: 7 plays over 24 games",
+        "vainglorious-039",
+        "at risk: hard: pass 1 affordable on 5 turns and playable on 3 over 8 games, never played; pass 2 cleared: 3 plays over 24 games",
+    ),
+    (
+        "vainglorious-041",
+        "at risk: hard: pass 1 affordable on 4 turns and playable on 4 over 8 games, never played; pass 2 cleared: 5 plays over 24 games; hard (Radiant): pass 1 affordable on 10 turns and playable on 10 over 8 games, played 1 time(s), mean evaluate change 1.5; pass 2 cleared: 4 plays over 24 games",
     ),
     (
         "vainglorious-042",
-        "at risk: easy: pass 1 affordable on 5 turns and playable on 5 over 8 games, never played; pass 2 cleared: 4 plays over 24 games; hard: pass 1 affordable on 8 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 2.5; pass 2 cleared: 4 plays over 24 games; hard (Radiant): pass 1 affordable on 6 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change 2.0; pass 2 cleared: 6 plays over 24 games",
+        "at risk: hard: pass 1 affordable on 10 turns and playable on 10 over 8 games, never played; pass 2 affordable on 28 turns and playable on 28 over 24 games, played 1 time(s), mean evaluate change 2.5; hard (Radiant): pass 1 affordable on 5 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 2.0; pass 2 cleared: 5 plays over 24 games",
+    ),
+    (
+        "vainglorious-043",
+        "at risk: easy: pass 1 affordable on 17 turns and playable on 17 over 8 games, played 1 time(s), mean evaluate change 2.0; pass 2 affordable on 46 turns and playable on 43 over 24 games, played 1 time(s), mean evaluate change 2.4; hard: pass 1 affordable on 6 turns and playable on 6 over 8 games, never played; pass 2 cleared: 2 plays over 24 games; hard (Radiant): pass 1 affordable on 5 turns and playable on 5 over 8 games, never played; pass 2 affordable on 30 turns and playable on 29 over 24 games, never played, no play had odds 0.19 at its base face's 2 play(s) on 36 playable turns, above 0.05",
     ),
     (
         "vainglorious-045",
-        "at risk: easy: pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 6.2; pass 2 cleared: 12 plays over 24 games",
-    ),
-    (
-        "vainglorious-047",
-        "at risk: hard: pass 1 affordable on 8 turns and playable on 7 over 8 games, played 1 time(s), mean evaluate change 11.2; pass 2 cleared: 4 plays over 24 games",
+        "at risk: easy: pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 12.2; pass 2 cleared: 13 plays over 24 games",
     ),
     (
         "vainglorious-049",
-        "at risk: hard: pass 1 affordable on 10 turns and playable on 9 over 8 games, played 1 time(s), mean evaluate change 9.2; pass 2 cleared: 8 plays over 24 games",
-    ),
-    (
-        "vainglorious-051",
-        "at risk: hard: pass 1 affordable on 21 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 35.5; pass 2 cleared: 3 plays over 24 games",
+        "at risk: easy: pass 1 affordable on 6 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 9.2; pass 2 cleared: 10 plays over 24 games",
     ),
     (
         "vainglorious-054",
-        "at risk: hard: pass 1 affordable on 11 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 11.1; pass 2 cleared: 3 plays over 24 games",
-    ),
-    (
-        "vainglorious-056",
-        "at risk: hard: pass 1 affordable on 5 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 1.5; pass 2 cleared: 6 plays over 24 games",
+        "at risk: easy: pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 11.1; pass 2 cleared: 8 plays over 24 games",
     ),
     (
         "vainglorious-058",
-        "at risk: hard (Radiant): pass 1 affordable on 6 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change 1.0; pass 2 cleared: 5 plays over 24 games",
+        "at risk: easy (Radiant): pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 3.5; pass 2 cleared: 14 plays over 24 games; hard (Radiant): pass 1 affordable on 8 turns and playable on 8 over 8 games, never played; pass 2 cleared: 7 plays over 24 games",
     ),
     (
         "vainglorious-059",
-        "at risk: easy: pass 1 affordable on 8 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 2.0; pass 2 cleared: 4 plays over 24 games; easy (Radiant): pass 1 affordable on 8 turns and playable on 8 over 8 games, never played; pass 2 cleared: 3 plays over 24 games; hard: pass 1 affordable on 8 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 2.0; pass 2 cleared: 5 plays over 24 games; hard (Radiant): pass 1 affordable on 9 turns and playable on 9 over 8 games, never played; pass 2 cleared: 3 plays over 24 games",
+        "at risk: easy (Radiant): pass 1 affordable on 15 turns and playable on 15 over 8 games, never played; pass 2 cleared: 5 plays over 24 games; hard: pass 1 affordable on 8 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 2.5; pass 2 cleared: 7 plays over 24 games; hard (Radiant): pass 1 affordable on 9 turns and playable on 9 over 8 games, never played; pass 2 cleared: 5 plays over 24 games",
     ),
     (
         "vainglorious-060",
-        "at risk: easy: pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 2.5; pass 2 cleared: 3 plays over 24 games; hard: pass 1 affordable on 9 turns and playable on 9 over 8 games, played 1 time(s), mean evaluate change 2.5; pass 2 cleared: 5 plays over 24 games",
+        "at risk: easy: pass 1 affordable on 5 turns and playable on 4 over 8 games, never played; pass 2 cleared: 5 plays over 24 games; hard: pass 1 affordable on 6 turns and playable on 6 over 8 games, never played; pass 2 cleared: 4 plays over 24 games",
     ),
     (
         "vainglorious-062",
-        "at risk: easy (Radiant): pass 1 affordable on 16 turns and playable on 15 over 8 games, played 1 time(s), mean evaluate change 1.0; pass 2 cleared: 8 plays over 24 games; hard: pass 1 affordable on 8 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 1.5; pass 2 cleared: 3 plays over 24 games; hard (Radiant): pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 1.0; pass 2 cleared: 3 plays over 24 games",
+        "at risk: easy: pass 1 affordable on 17 turns and playable on 17 over 8 games, played 1 time(s), mean evaluate change 2.0; pass 2 cleared: 6 plays over 24 games; hard (Radiant): pass 1 affordable on 10 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change 2.0; pass 2 cleared: 3 plays over 24 games",
     ),
     (
         "vainglorious-064",
-        "at risk: hard: pass 1 affordable on 9 turns and playable on 8 over 8 games, never played; pass 2 cleared: 3 plays over 24 games",
+        "at risk: hard: pass 1 affordable on 10 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 1.5; pass 2 cleared: 3 plays over 24 games",
     ),
     (
         "vainglorious-065",
-        "at risk: easy: pass 1 affordable on 8 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 2.5; pass 2 cleared: 3 plays over 24 games; easy (Radiant): pass 1 affordable on 14 turns and playable on 14 over 8 games, played 1 time(s), mean evaluate change 1.5; pass 2 cleared: 5 plays over 24 games; hard: pass 1 affordable on 15 turns and playable on 15 over 8 games, played 1 time(s), mean evaluate change 2.5; pass 2 cleared: 5 plays over 24 games; hard (Radiant): pass 1 affordable on 16 turns and playable on 16 over 8 games, played 1 time(s), mean evaluate change 2.0; pass 2 cleared: 2 plays over 24 games",
+        "at risk: hard: pass 1 affordable on 13 turns and playable on 12 over 8 games, played 1 time(s), mean evaluate change 3.0; pass 2 cleared: 2 plays over 24 games; hard (Radiant): pass 1 affordable on 15 turns and playable on 15 over 8 games, never played; pass 2 cleared: 5 plays over 24 games",
+    ),
+    (
+        "vainglorious-072",
+        "at risk: easy: pass 1 affordable on 5 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 8.1; pass 2 cleared: 13 plays over 24 games",
     ),
     (
         "vainglorious-073",
-        "at risk: hard: pass 1 affordable on 9 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change 8.3; pass 2 cleared: 9 plays over 24 games",
+        "at risk: hard: pass 1 affordable on 14 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 8.3; pass 2 cleared: 10 plays over 24 games",
     ),
     (
-        "vainglorious-074",
-        "at risk: easy (Radiant): pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 7.4; pass 2 cleared: 11 plays over 24 games",
-    ),
-    (
-        "vainglorious-077",
-        "at risk: hard (Radiant): pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 29.2; pass 2 cleared: 10 plays over 24 games",
+        "vainglorious-076",
+        "at risk: easy: pass 1 affordable on 8 turns and playable on 7 over 8 games, never played; pass 2 cleared: 4 plays over 24 games; hard: pass 1 affordable on 12 turns and playable on 8 over 8 games, never played; pass 2 cleared: 5 plays over 24 games; hard (Radiant): pass 1 affordable on 7 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 2.1; pass 2 cleared: 7 plays over 24 games",
     ),
     (
         "vainglorious-078",
-        "at risk: easy (Radiant): pass 1 affordable on 5 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 3.0; pass 2 cleared: 9 plays over 24 games; hard: pass 1 affordable on 6 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change 2.0; pass 2 cleared: 5 plays over 24 games",
+        "at risk: easy: pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 2.0; pass 2 cleared: 11 plays over 24 games; hard: pass 1 affordable on 11 turns and playable on 11 over 8 games, played 1 time(s), mean evaluate change -0.3; pass 2 cleared: 3 plays over 24 games; hard (Radiant): pass 1 affordable on 9 turns and playable on 9 over 8 games, never played; pass 2 cleared: 7 plays over 24 games",
     ),
     (
-        "vainglorious-079",
-        "at risk: easy (Radiant): pass 1 affordable on 21 turns and playable on 8 over 8 games, never played; pass 2 cleared: 8 plays over 24 games",
-    ),
-    (
-        "vainglorious-081",
-        "at risk: hard: pass 1 affordable on 10 turns and playable on 10 over 8 games, played 1 time(s), mean evaluate change 0.3; pass 2 cleared: 3 plays over 24 games; hard (Radiant): pass 1 affordable on 10 turns and playable on 10 over 8 games, never played; pass 2 cleared: 3 plays over 24 games",
-    ),
-    (
-        "vainglorious-085",
-        "at risk: hard (Radiant): pass 1 affordable on 6 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change 9.8; pass 2 cleared: 10 plays over 24 games",
+        "vainglorious-082",
+        "at risk: hard: pass 1 affordable on 18 turns and playable on 18 over 8 games, never played; pass 2 cleared: 4 plays over 24 games; hard (Radiant): pass 1 affordable on 7 turns and playable on 7 over 8 games, never played; pass 2 cleared: 3 plays over 24 games",
     ),
     (
         "vainglorious-087",
-        "at risk: hard: pass 1 affordable on 9 turns and playable on 9 over 8 games, played 1 time(s), mean evaluate change 5.4; pass 2 cleared: 6 plays over 24 games",
-    ),
-    (
-        "vainglorious-089",
-        "at risk: hard (Radiant): pass 1 affordable on 5 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 0.0; pass 2 cleared: 8 plays over 24 games",
+        "at risk: hard: pass 1 affordable on 10 turns and playable on 10 over 8 games, never played; pass 2 cleared: 3 plays over 24 games; hard (Radiant): pass 1 affordable on 12 turns and playable on 12 over 8 games, played 1 time(s), mean evaluate change 7.5; pass 2 cleared: 5 plays over 24 games",
     ),
     (
         "vainglorious-091",
-        "at risk: hard: pass 1 affordable on 7 turns and playable on 7 over 8 games, played 1 time(s), mean evaluate change 2.2; pass 2 cleared: 7 plays over 24 games",
+        "at risk: hard: pass 1 affordable on 5 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 2.2; pass 2 cleared: 6 plays over 24 games",
     ),
     (
         "vainglorious-093",
-        "at risk: hard (Radiant): pass 1 affordable on 13 turns and playable on 13 over 8 games, played 1 time(s), mean evaluate change -0.1; pass 2 cleared: 4 plays over 24 games",
+        "at risk: hard: pass 1 affordable on 11 turns and playable on 11 over 8 games, played 1 time(s), mean evaluate change 0.8; pass 2 cleared: 8 plays over 24 games; hard (Radiant): pass 1 affordable on 14 turns and playable on 14 over 8 games, played 1 time(s), mean evaluate change 0.3; pass 2 cleared: 7 plays over 24 games",
     ),
     (
-        "vainglorious-097",
-        "at risk: hard: pass 1 affordable on 12 turns and playable on 9 over 8 games, played 1 time(s), mean evaluate change 14.3; pass 2 cleared: 7 plays over 24 games",
+        "vainglorious-096",
+        "at risk: hard (Radiant): pass 1 affordable on 13 turns and playable on 13 over 8 games, played 1 time(s), mean evaluate change 5.7; pass 2 cleared: 6 plays over 24 games",
     ),
     (
         "vainglorious-098",
-        "at risk: hard: pass 1 affordable on 3 turns and playable on 3 over 8 games, never played; pass 2 cleared: 4 plays over 24 games",
+        "at risk: hard (Radiant): pass 1 affordable on 10 turns and playable on 10 over 8 games, played 1 time(s), mean evaluate change 2.1; pass 2 cleared: 3 plays over 24 games",
     ),
     (
         "vainglorious-099",
-        "at risk: hard: pass 1 affordable on 19 turns and playable on 19 over 8 games, played 1 time(s), mean evaluate change 1.0; pass 2 affordable on 33 turns and playable on 33 over 24 games, played 1 time(s), mean evaluate change 3.5",
+        "at risk: hard: pass 1 affordable on 15 turns and playable on 15 over 8 games, played 1 time(s), mean evaluate change 1.5; pass 2 cleared: 6 plays over 24 games; hard (Radiant): pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 1.5; pass 2 cleared: 3 plays over 24 games",
     ),
     (
-        "vainglorious-106",
-        "at risk: hard: pass 1 affordable on 5 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 9.7; pass 2 cleared: 7 plays over 24 games",
+        "vainglorious-101",
+        "at risk: easy: pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change -1.3; pass 2 cleared: 10 plays over 24 games; hard (Radiant): pass 1 affordable on 5 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change -1.8; pass 2 cleared: 5 plays over 24 games",
+    ),
+    (
+        "vainglorious-102",
+        "at risk: easy: pass 1 affordable on 15 turns and playable on 15 over 8 games, never played; pass 2 cleared: 2 plays over 24 games; easy (Radiant): pass 1 affordable on 11 turns and playable on 11 over 8 games, played 1 time(s), mean evaluate change 4.2; pass 2 cleared: 2 plays over 24 games; hard: pass 1 affordable on 10 turns and playable on 10 over 8 games, never played; pass 2 affordable on 34 turns and playable on 34 over 24 games, played 1 time(s), mean evaluate change 0.8; hard (Radiant): pass 1 affordable on 11 turns and playable on 11 over 8 games, played 1 time(s), mean evaluate change 3.4; pass 2 cleared: 3 plays over 24 games",
+    ),
+    (
+        "vainglorious-104",
+        "at risk: easy: pass 1 affordable on 20 turns and playable on 16 over 8 games, never played; pass 2 cleared: 6 plays over 24 games; hard (Radiant): pass 1 affordable on 6 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 16.3; pass 2 cleared: 7 plays over 24 games",
+    ),
+    (
+        "vainglorious-105",
+        "at risk: easy: pass 1 affordable on 10 turns and playable on 8 over 8 games, never played; pass 2 cleared: 7 plays over 24 games",
     ),
     (
         "vainglorious-107",
-        "at risk: hard: pass 1 affordable on 4 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 6.0; pass 2 cleared: 4 plays over 24 games",
-    ),
-    (
-        "vainglorious-108",
-        "at risk: easy: pass 1 affordable on 14 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 2.0; pass 2 cleared: 6 plays over 24 games; easy (Radiant): pass 1 affordable on 10 turns and playable on 10 over 8 games, played 1 time(s), mean evaluate change 1.5; pass 2 cleared: 8 plays over 24 games; hard (Radiant): pass 1 affordable on 8 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 1.5; pass 2 cleared: 6 plays over 24 games",
+        "at risk: easy: pass 1 affordable on 18 turns and playable on 18 over 8 games, played 1 time(s), mean evaluate change 6.0; pass 2 cleared: 6 plays over 24 games; hard: pass 1 affordable on 11 turns and playable on 10 over 8 games, never played; pass 2 cleared: 2 plays over 24 games",
     ),
     (
         "vainglorious-110",
-        "at risk: hard: pass 1 affordable on 12 turns and playable on 12 over 8 games, played 1 time(s), mean evaluate change 13.7; pass 2 cleared: 6 plays over 24 games; hard (Radiant): pass 1 affordable on 6 turns and playable on 6 over 8 games, never played; pass 2 cleared: 8 plays over 24 games",
+        "at risk: hard: pass 1 affordable on 10 turns and playable on 10 over 8 games, never played; pass 2 cleared: 5 plays over 24 games",
     ),
     (
         "vainglorious-111",
-        "at risk: easy: pass 1 affordable on 11 turns and playable on 9 over 8 games, never played; pass 2 cleared: 5 plays over 24 games; easy (Radiant): pass 1 affordable on 4 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 19.3; pass 2 affordable on 19 turns and playable on 15 over 24 games, played 1 time(s), mean evaluate change -15.5; hard: pass 1 affordable on 14 turns and playable on 10 over 8 games, played 1 time(s), mean evaluate change 26.6; pass 2 affordable on 26 turns and playable on 21 over 24 games, played 1 time(s), mean evaluate change 66.0; hard (Radiant): pass 1 affordable on 11 turns and playable on 6 over 8 games, never played; pass 2 cleared: 5 plays over 24 games",
-    ),
-    (
-        "vainglorious-115",
-        "at risk: hard (Radiant): pass 1 affordable on 11 turns and playable on 11 over 8 games, played 1 time(s), mean evaluate change 0.5; pass 2 cleared: 3 plays over 24 games",
+        "at risk: easy: pass 1 affordable on 13 turns and playable on 12 over 8 games, played 1 time(s), mean evaluate change 194.7; pass 2 cleared: 4 plays over 24 games; hard: pass 2 affordable on 19 turns and playable on 12 over 24 games, played 1 time(s), mean evaluate change 59.2; hard (Radiant): pass 1 affordable on 8 turns and playable on 5 over 8 games, never played; pass 2 cleared: 4 plays over 24 games",
     ),
     (
         "vainglorious-116",
-        "at risk: easy (Radiant): pass 1 affordable on 8 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 2.0; pass 2 cleared: 3 plays over 24 games; hard: pass 1 affordable on 8 turns and playable on 8 over 8 games, never played; pass 2 cleared: 3 plays over 24 games; hard (Radiant): pass 1 affordable on 15 turns and playable on 15 over 8 games, played 1 time(s), mean evaluate change 2.0; pass 2 cleared: 4 plays over 24 games",
+        "at risk: hard: pass 1 affordable on 10 turns and playable on 10 over 8 games, played 1 time(s), mean evaluate change 2.5; pass 2 affordable on 31 turns and playable on 30 over 24 games, played 1 time(s), mean evaluate change 2.5; hard (Radiant): pass 1 affordable on 6 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change 2.0; pass 2 cleared: 2 plays over 24 games",
     ),
     (
         "vainglorious-117",
-        "at risk: easy: pass 1 affordable on 3 turns and playable on 3 over 8 games, never played; pass 2 cleared: 7 plays over 24 games; hard: pass 1 affordable on 7 turns and playable on 7 over 8 games, played 1 time(s), mean evaluate change 2.0; pass 2 cleared: 6 plays over 24 games",
+        "at risk: hard: pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 2.5; pass 2 cleared: 4 plays over 24 games; hard (Radiant): pass 1 affordable on 9 turns and playable on 9 over 8 games, played 1 time(s), mean evaluate change 2.0; pass 2 cleared: 5 plays over 24 games",
     ),
     (
-        "vainglorious-118",
-        "at risk: easy: pass 1 affordable on 19 turns and playable on 19 over 8 games, played 1 time(s), mean evaluate change 1.5; pass 2 cleared: 6 plays over 24 games; hard: pass 1 affordable on 8 turns and playable on 8 over 8 games, never played; pass 2 cleared: 5 plays over 24 games; hard (Radiant): pass 1 affordable on 20 turns and playable on 20 over 8 games, played 1 time(s), mean evaluate change 1.0; pass 2 cleared: 6 plays over 24 games",
+        "vainglorious-120",
+        "at risk: hard (Radiant): pass 1 affordable on 8 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 1.0; pass 2 cleared: 6 plays over 24 games",
     ),
     (
         "vainglorious-125",
-        "at risk: hard: pass 1 affordable on 16 turns and playable on 10 over 8 games, played 1 time(s), mean evaluate change 7.1; pass 2 cleared: 5 plays over 24 games; hard (Radiant): pass 1 affordable on 8 turns and playable on 3 over 8 games, never played; pass 2 cleared: 5 plays over 24 games",
+        "at risk: hard: pass 1 affordable on 22 turns and playable on 15 over 8 games, never played; pass 2 affordable on 38 turns and playable on 31 over 24 games, played 1 time(s), mean evaluate change 29.7; hard (Radiant): pass 1 affordable on 6 turns and playable on 3 over 8 games, never played; pass 2 cleared: 5 plays over 24 games",
     ),
     (
-        "vainglorious-126",
-        "at risk: hard: pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 14.3; pass 2 cleared: 7 plays over 24 games",
+        "vainglorious-128",
+        "at risk: hard: pass 1 affordable on 3 turns and playable on 3 over 8 games, never played; pass 2 cleared: 4 plays over 24 games; hard (Radiant): pass 1 affordable on 9 turns and playable on 9 over 8 games, played 1 time(s), mean evaluate change 1.9; pass 2 cleared: 3 plays over 24 games",
     ),
     (
         "vainglorious-133",
-        "at risk: hard: pass 1 affordable on 12 turns and playable on 12 over 8 games, played 1 time(s), mean evaluate change -1.3; pass 2 cleared: 3 plays over 24 games; hard (Radiant): pass 1 affordable on 11 turns and playable on 11 over 8 games, played 1 time(s), mean evaluate change -1.8; pass 2 cleared: 7 plays over 24 games",
+        "at risk: easy: pass 1 affordable on 11 turns and playable on 11 over 8 games, played 1 time(s), mean evaluate change -0.8; pass 2 cleared: 7 plays over 24 games",
     ),
     (
         "vainglorious-135",
-        "at risk: hard: pass 1 affordable on 8 turns and playable on 8 over 8 games, never played; pass 2 cleared: 6 plays over 24 games; hard (Radiant): pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 1.0; pass 2 cleared: 8 plays over 24 games",
+        "at risk: hard: pass 1 affordable on 4 turns and playable on 3 over 8 games, never played; pass 2 cleared: 6 plays over 24 games",
     ),
     (
         "vainglorious-139",
-        "at risk: easy: pass 1 affordable on 10 turns and playable on 10 over 8 games, played 1 time(s), mean evaluate change 3.9; pass 2 cleared: 8 plays over 24 games; easy (Radiant): pass 1 affordable on 7 turns and playable on 7 over 8 games, played 1 time(s), mean evaluate change 2.9; pass 2 cleared: 8 plays over 24 games; hard: pass 1 affordable on 7 turns and playable on 7 over 8 games, never played; pass 2 cleared: 3 plays over 24 games",
+        "at risk: hard: pass 1 affordable on 7 turns and playable on 7 over 8 games, played 1 time(s), mean evaluate change 2.9; pass 2 cleared: 4 plays over 24 games",
+    ),
+    (
+        "vainglorious-141",
+        "at risk: hard: pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 11.0; pass 2 cleared: 6 plays over 24 games",
     ),
     (
         "vainglorious-146",
-        "at risk: easy: pass 1 affordable on 27 turns and playable on 27 over 8 games, played 2 time(s), mean evaluate change -109.4; pass 2 affordable on 96 turns and playable on 96 over 24 games, played 4 time(s), mean evaluate change -71.4; easy (Radiant): pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 6.4; pass 2 cleared: 2 plays over 24 games; hard: pass 1 affordable on 17 turns and playable on 17 over 8 games, played 1 time(s), mean evaluate change -1.8; pass 2 cleared: 4 plays over 24 games",
+        "at risk: easy: pass 1 affordable on 20 turns and playable on 20 over 8 games, never played; pass 2 affordable on 83 turns and playable on 83 over 24 games, played 1 time(s), mean evaluate change -85.0; easy (Radiant): pass 1 affordable on 14 turns and playable on 14 over 8 games, never played; pass 2 cleared: 5 plays over 24 games; hard: pass 1 affordable on 14 turns and playable on 14 over 8 games, played 1 time(s), mean evaluate change -40.5; pass 2 cleared: 2 plays over 24 games; hard (Radiant): pass 1 affordable on 22 turns and playable on 23 over 8 games, never played; pass 2 affordable on 36 turns and playable on 36 over 24 games, played 1 time(s), mean evaluate change -1.8",
     ),
     (
-        "vainglorious-149",
-        "at risk: easy (Radiant): pass 1 affordable on 5 turns and playable on 4 over 8 games, played 1 time(s); pass 2 cleared: 7 plays over 24 games",
-    ),
-    (
-        "vainglorious-152",
-        "at risk: hard: pass 1 affordable on 18 turns and playable on 11 over 8 games, played 1 time(s), mean evaluate change 19.5; pass 2 cleared: 6 plays over 24 games",
+        "vainglorious-148",
+        "at risk: hard: pass 1 affordable on 10 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 10.3; pass 2 cleared: 5 plays over 24 games",
     ),
     (
         "vainglorious-153",
-        "at risk: hard: pass 1 affordable on 10 turns and playable on 9 over 8 games, never played; pass 2 cleared: 7 plays over 24 games",
+        "at risk: hard: pass 1 affordable on 9 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 12.3; pass 2 cleared: 5 plays over 24 games",
     ),
     (
         "vainglorious-154",
-        "at risk: hard (Radiant): pass 1 affordable on 12 turns and playable on 10 over 8 games, played 1 time(s), mean evaluate change 9.4; pass 2 cleared: 6 plays over 24 games",
+        "at risk: easy: pass 1 affordable on 7 turns and playable on 6 over 8 games, never played; pass 2 cleared: 10 plays over 24 games; hard: pass 1 affordable on 16 turns and playable on 11 over 8 games, played 1 time(s), mean evaluate change 6.3; pass 2 cleared: 7 plays over 24 games",
     ),
     (
-        "vainglorious-163",
-        "at risk: hard: pass 1 affordable on 5 turns and playable on 5 over 8 games, never played; pass 2 cleared: 3 plays over 24 games",
+        "vainglorious-161",
+        "at risk: hard: pass 1 affordable on 7 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change 15.5; pass 2 cleared: 10 plays over 24 games",
     ),
     (
         "vainglorious-169",
-        "at risk: hard: pass 1 affordable on 6 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change 30.9; pass 2 cleared: 7 plays over 24 games",
+        "at risk: easy (Radiant): pass 1 affordable on 5 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 84.3; pass 2 cleared: 9 plays over 24 games",
     ),
     (
         "vainglorious-170",
-        "at risk: hard: pass 1 affordable on 11 turns and playable on 11 over 8 games, played 1 time(s), mean evaluate change 1.5; pass 2 cleared: 6 plays over 24 games",
+        "at risk: hard: pass 1 affordable on 12 turns and playable on 12 over 8 games, played 1 time(s), mean evaluate change 1.5; pass 2 cleared: 3 plays over 24 games",
     ),
     (
-        "vainglorious-187",
-        "at risk: hard (Radiant): pass 1 affordable on 3 turns and playable on 4 over 8 games, never played; pass 2 cleared: 8 plays over 24 games",
+        "vainglorious-183",
+        "at risk: hard: pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 2.0; pass 2 cleared: 7 plays over 24 games",
     ),
     (
-        "vainglorious-190",
-        "at risk: hard: pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 2.1; pass 2 cleared: 5 plays over 24 games",
+        "vainglorious-193",
+        "at risk: easy: pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 2.2; pass 2 cleared: 10 plays over 24 games",
     ),
     (
         "vainglorious-194",
-        "at risk: easy (Radiant): pass 1 affordable on 7 turns and playable on 7 over 8 games, never played; pass 2 cleared: 12 plays over 24 games",
-    ),
-    (
-        "vainglorious-195",
-        "at risk: hard (Radiant): pass 1 affordable on 11 turns and playable on 11 over 8 games, never played; pass 2 cleared: 2 plays over 24 games",
+        "at risk: easy (Radiant): pass 1 affordable on 5 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 6.2; pass 2 cleared: 12 plays over 24 games; hard: pass 1 affordable on 20 turns and playable on 18 over 8 games, never played; pass 2 cleared: 3 plays over 24 games",
     ),
     (
         "vainglorious-196",
-        "at risk: easy: pass 1 affordable on 8 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 11.1; pass 2 cleared: 7 plays over 24 games; easy (Radiant): pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 10.6; pass 2 cleared: 6 plays over 24 games; hard: pass 1 affordable on 8 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 6.4; pass 2 cleared: 6 plays over 24 games",
+        "at risk: easy: pass 1 affordable on 7 turns and playable on 7 over 8 games, played 1 time(s), mean evaluate change 11.1; pass 2 cleared: 6 plays over 24 games; easy (Radiant): pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 10.6; pass 2 cleared: 7 plays over 24 games; hard: pass 1 affordable on 9 turns and playable on 8 over 8 games, never played; pass 2 cleared: 6 plays over 24 games; hard (Radiant): pass 1 affordable on 6 turns and playable on 6 over 8 games, never played; pass 2 cleared: 3 plays over 24 games",
     ),
     (
         "vainglorious-197",
-        "at risk: easy: pass 1 affordable on 7 turns and playable on 7 over 8 games, played 1 time(s), mean evaluate change 1.0; pass 2 cleared: 7 plays over 24 games; hard (Radiant): pass 1 affordable on 7 turns and playable on 7 over 8 games, never played; pass 2 cleared: 2 plays over 24 games",
+        "at risk: easy: pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 1.0; pass 2 cleared: 6 plays over 24 games; hard (Radiant): pass 1 affordable on 5 turns and playable on 5 over 8 games, never played; pass 2 cleared: 2 plays over 24 games",
+    ),
+    (
+        "vainglorious-198",
+        "at risk: easy (Radiant): pass 1 affordable on 8 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 4.0; pass 2 cleared: 9 plays over 24 games",
     ),
     (
         "vainglorious-200",
-        "at risk: hard: pass 1 affordable on 5 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 1.0; pass 2 cleared: 7 plays over 24 games",
+        "at risk: hard (Radiant): pass 1 affordable on 6 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change 0.5; pass 2 cleared: 10 plays over 24 games",
     ),
     (
         "vainglorious-201",
-        "at risk: hard: pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 1.5; pass 2 cleared: 2 plays over 24 games",
+        "at risk: hard: pass 1 affordable on 9 turns and playable on 9 over 8 games, played 1 time(s), mean evaluate change 1.5; pass 2 cleared: 6 plays over 24 games; hard (Radiant): pass 1 affordable on 10 turns and playable on 10 over 8 games, never played; pass 2 cleared: 7 plays over 24 games",
     ),
     (
-        "vainglorious-211",
-        "at risk: easy: pass 1 affordable on 5 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 1.0; pass 2 cleared: 11 plays over 24 games",
+        "vainglorious-202",
+        "at risk: easy: pass 1 affordable on 9 turns and playable on 9 over 8 games, played 1 time(s), mean evaluate change 1.5; pass 2 cleared: 6 plays over 24 games; hard: pass 1 affordable on 14 turns and playable on 14 over 8 games, never played; pass 2 cleared: 6 plays over 24 games",
+    ),
+    (
+        "vainglorious-203",
+        "at risk: hard: pass 1 affordable on 5 turns and playable on 5 over 8 games, never played; pass 2 cleared: 8 plays over 24 games",
+    ),
+    (
+        "vainglorious-213",
+        "at risk: easy: pass 1 affordable on 7 turns and playable on 7 over 8 games, played 3 time(s), mean evaluate change -54.8; pass 2 cleared: 9 plays over 24 games; hard: pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 26.9; pass 2 cleared: 16 plays over 24 games; hard (Radiant): pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 17.8; pass 2 cleared: 3 plays over 24 games",
     ),
     (
         "vainglorious-214",
-        "at risk: easy (Radiant): pass 1 affordable on 10 turns and playable on 9 over 8 games, played 1 time(s), mean evaluate change -0.5; pass 2 cleared: 7 plays over 24 games; hard: pass 1 affordable on 11 turns and playable on 11 over 8 games, never played; pass 2 affordable on 36 turns and playable on 34 over 24 games, played 1 time(s), mean evaluate change 1.5; hard (Radiant): pass 1 affordable on 5 turns and playable on 5 over 8 games, never played; pass 2 affordable on 29 turns and playable on 28 over 24 games, played 1 time(s), mean evaluate change 0.5",
+        "at risk: hard: pass 1 affordable on 10 turns and playable on 7 over 8 games, never played; pass 2 cleared: 4 plays over 24 games",
     ),
     (
         "vainglorious-215",
-        "at risk: hard: pass 1 affordable on 6 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change 2.6; pass 2 cleared: 8 plays over 24 games",
+        "at risk: hard: pass 1 affordable on 10 turns and playable on 10 over 8 games, played 1 time(s), mean evaluate change 2.6; pass 2 cleared: 9 plays over 24 games",
     ),
     (
         "vainglorious-216",
@@ -1813,18 +1737,14 @@ pub const SHADOW_WATCH: &[(&str, &str)] = &[
     ),
     (
         "vainglorious-217",
-        "at risk: easy: pass 1 affordable on 11 turns and playable on 11 over 8 games, played 1 time(s), mean evaluate change -1.3; pass 2 cleared: 11 plays over 24 games; hard (Radiant): pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change -1.8; pass 2 cleared: 5 plays over 24 games",
+        "at risk: easy: pass 1 affordable on 6 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change -1.3; pass 2 cleared: 13 plays over 24 games; easy (Radiant): pass 1 affordable on 8 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change -1.8; pass 2 cleared: 15 plays over 24 games",
     ),
     (
         "vainglorious-218",
-        "at risk: hard: pass 1 affordable on 10 turns and playable on 10 over 8 games, never played; pass 2 cleared: 3 plays over 24 games; hard (Radiant): pass 1 affordable on 10 turns and playable on 10 over 8 games, never played; pass 2 cleared: 3 plays over 24 games",
+        "at risk: hard (Radiant): pass 1 affordable on 5 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 1.4; pass 2 cleared: 7 plays over 24 games",
     ),
     (
         "vainglorious-219",
-        "at risk: hard: pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 61.6; pass 2 cleared: 5 plays over 24 games",
-    ),
-    (
-        "vainglorious-220",
-        "at risk: hard: pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 15.0; pass 2 cleared: 3 plays over 24 games",
+        "at risk: hard (Radiant): pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 203.5; pass 2 cleared: 6 plays over 24 games",
     ),
 ];

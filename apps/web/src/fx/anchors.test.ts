@@ -305,7 +305,7 @@ describe("B35 boardShakeSink: the shake reaches the board as CSS translate and r
   it("B35 a board replaced mid-shake gets its own values back, and the new board shakes", () => {
     const root = mount('<div data-testid="board"></div>');
     const first = byTestid("board");
-    first.style.setProperty("translate", "4px 0px");
+    first.style.setProperty("translate", "4px 5px");
     const sink = boardShakeSink();
 
     sink.apply(OFFSET);
@@ -314,7 +314,7 @@ describe("B35 boardShakeSink: the shake reaches the board as CSS translate and r
     const second = byTestid("board");
     sink.apply(OFFSET);
 
-    expect(first.style.getPropertyValue("translate")).toBe("4px 0px");
+    expect(first.style.getPropertyValue("translate")).toBe("4px 5px");
     expect(second.style.getPropertyValue("translate")).not.toBe("");
 
     sink.clear();

@@ -69,14 +69,19 @@ export default function LeaderboardRoute({ token }: LeaderboardRouteProps): Reac
     const path = ladderPath(keptPaths.leaderboard, ladder);
     getLeaderboard(token, ladder)
       .then((next) => {
-        if (!canceled) setBoard(next);
+        if (canceled) return;
+        setBoard(next);
+        setError(null);
       })
       .catch((cause: unknown) => {
         if (canceled) return;
         // R2125000: a read that fails behind a kept ladder leaves it and says nothing; only a first visit says why.
         const kept = cachedRead<LeaderboardResponse>(token, path);
         if (kept === undefined) setError(readFailureOf(cause));
-        else setBoard(kept);
+        else {
+          setBoard(kept);
+          setError(null);
+        }
       });
     return () => {
       canceled = true;

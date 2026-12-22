@@ -415,7 +415,7 @@ pub const TRUNCATE: &str = "truncate
   public.stats_totals_generation,
   public.practice_claim_counts, public.daily_email_days, public.run_daily, public.admin_daily,
   public.bot_hour_counts, public.bot_arena_ratings, public.bot_arena_tickets, public.bot_arena_matches,
-  public.puzzle_attempts, public.puzzle_profiles, public.puzzles,
+  public.puzzle_attempts, public.puzzle_profiles, public.puzzles, public.rush_runs,
   public.tutorial_progress, public.player_settings,
   public.rated_games, public.bot_ratings, public.season_ranks, public.seasons,
   public.series, public.results, public.match_checkpoints, public.match_actions, public.tickets,
@@ -16385,13 +16385,15 @@ mod r7862000_bot_people {
 }
 
 mod r8356000_puzzles {
-    //! SPEC §17.8, §17.9 (migration 0124): the puzzles, their attempts and each player's row, through both
-    //! stores: the pick, the buckets, one rated and one counted attempt, and the cascade with a profile.
+    //! SPEC §17.8-§17.11 (migrations 0124 to 0126): the puzzles, their attempts and each player's row, through
+    //! both stores: the pick, the buckets, one rated and one counted attempt, the cascade with a profile, and
+    //! the Daily puzzle's slot and its account's day.
 
     use super::*;
     use jackioh_run::puzzle::{Puzzle, PuzzleSolution, Tier};
+    use jackioh_server::puzzles::rush::{RushKind, RushRun};
     use jackioh_server::puzzles::{
-        AttemptMode, AttemptRow, PickQuery, Prior, PuzzleKind, PuzzleProfile, PuzzleRow,
+        AttemptMode, AttemptRow, PickQuery, Prior, PuzzleKind, PuzzleProfile, PuzzleRow, TierCounts,
     };
 
     fn puzzle(id: &str, tier: Tier, rating: f64) -> PuzzleRow {
@@ -16491,7 +16493,78 @@ mod r8356000_puzzles {
         assert!(q!(harness, puzzles_insert(&daily)));
         assert_eq!(q!(harness, puzzles_get("p-daily")), Some(daily.clone()), "{}", harness.name);
         daily.puzzle.id = "p-daily-2".to_string();
-        assert!(call!(harness, puzzles_insert(&daily)).is_err(), "{}: one per day and tier", harness.name);
+        assert!(!q!(harness, puzzles_insert(&daily)), "{}: one per day and tier", harness.name);
+    }
+
+    fn daily(id: &str, day: &str, tier: Tier) -> PuzzleRow {
+        let mut row = puzzle(id, tier, 1200.0);
+        row.kind = PuzzleKind::Daily;
+        row.day = Some(day.to_string());
+        row.daily_tier = Some(tier);
+        row
+    }
+
+    async fn r8357000_a_slot_holds_one_unretired_daily(harness: &StoreHarness) {
+        const DAY: &str = "2026-12-20";
+        assert!(q!(harness, puzzles_insert(&daily("s-b", DAY, Tier::Easy))), "{}", harness.name);
+        assert!(!q!(harness, puzzles_insert(&daily("s-c", DAY, Tier::Easy))), "{}", harness.name);
+        assert_eq!(q!(harness, puzzles_get("s-c")), None, "{}", harness.name);
+        // Another tier and another day are slots of their own.
+        assert!(q!(harness, puzzles_insert(&daily("s-d", DAY, Tier::Hard))), "{}", harness.name);
+        assert!(q!(harness, puzzles_insert(&daily("s-e", "2026-12-21", Tier::Easy))), "{}", harness.name);
+        assert!(q!(harness, puzzles_insert(&puzzle("s-pool", Tier::Easy, 900.0))), "{}", harness.name);
+        // Retired, the slot takes its replacement, and still only one.
+        q!(harness, puzzles_retire("s-b", 30, "rules_changed"));
+        assert!(q!(harness, puzzles_insert(&daily("s-a", DAY, Tier::Easy))), "{}", harness.name);
+        assert!(!q!(harness, puzzles_insert(&daily("s-c", DAY, Tier::Easy))), "{}", harness.name);
+        let rows = q!(harness, puzzles_of_day(DAY));
+        let ids: Vec<&str> = rows.iter().map(|row| row.puzzle.id.as_str()).collect();
+        assert_eq!(ids, ["s-a", "s-b", "s-d"], "{}: a day's rows, retired ones among them", harness.name);
+        assert_eq!(rows[0], daily("s-a", DAY, Tier::Easy), "{}", harness.name);
+        assert_eq!(rows[1].retired_at, Some(30), "{}", harness.name);
+        assert!(q!(harness, puzzles_of_day("2026-12-19")).is_empty(), "{}", harness.name);
+    }
+
+    async fn r8357000_the_accounts_day_by_tier(harness: &StoreHarness) {
+        const DAY: &str = "2026-12-20";
+        let [p1, p2] = active_profiles::<2>(harness).await;
+        for row in [
+            daily("t-easy", DAY, Tier::Easy),
+            daily("t-hard", DAY, Tier::Hard),
+            daily("t-next", "2026-12-21", Tier::Easy),
+            puzzle("t-pool", Tier::Easy, 900.0),
+        ] {
+            assert!(q!(harness, puzzles_insert(&row)), "{}", harness.name);
+        }
+        for profile in [&p1, &p2] {
+            q!(harness, puzzle_profiles_lock(&PuzzleProfile::start(&profile.id, 10)));
+        }
+        let at = |puzzle_id: &str, profile: &str, counted: bool, at: i64| AttemptRow {
+            mode: AttemptMode::Daily,
+            at,
+            ..attempt(profile, puzzle_id, false, counted)
+        };
+        for row in [
+            at("t-hard", &p1.id, false, 20),
+            at("t-easy", &p1.id, true, 30),
+            at("t-next", &p1.id, true, 40),
+            at("t-pool", &p1.id, true, 50),
+            at("t-easy", &p2.id, true, 60),
+        ] {
+            q!(harness, puzzle_attempts_insert(&row));
+        }
+        let found = q!(harness, puzzle_dailies_of(&p1.id, DAY));
+        let read: Vec<(&str, Tier, bool, bool, i64)> = found
+            .iter()
+            .map(|held| (held.puzzle_id.as_str(), held.tier, held.solved, held.counted, held.at))
+            .collect();
+        assert_eq!(
+            read,
+            [("t-hard", Tier::Hard, false, false, 20), ("t-easy", Tier::Easy, true, true, 30)],
+            "{}",
+            harness.name
+        );
+        assert!(q!(harness, puzzle_dailies_of(&p2.id, "2026-12-21")).is_empty(), "{}", harness.name);
     }
 
     async fn r8356003_bucket_counts(harness: &StoreHarness) {
@@ -16586,10 +16659,140 @@ mod r8356000_puzzles {
         assert!(q!(harness, puzzles_get("d-1")).is_some(), "{}: the puzzle stays", harness.name);
     }
 
+    fn rush(profile_id: &str, puzzles: &[&str]) -> RushRun {
+        RushRun {
+            id: id(),
+            profile_id: profile_id.to_string(),
+            rush: RushKind::Mixed,
+            battle: None,
+            seed: "rush-seed".to_string(),
+            started_at: 1_000,
+            deadline: 301_000,
+            puzzles: puzzles.iter().map(|id| (*id).to_string()).collect(),
+            served_at: 1_000,
+            score: 0,
+            strikes: 0,
+            finished_at: None,
+        }
+    }
+
+    async fn r8358000_rush_candidates(harness: &StoreHarness) {
+        let [p1, p2] = active_profiles::<2>(harness).await;
+        for row in [
+            puzzle("r-easy", Tier::Easy, 410.5),
+            puzzle("r-hard", Tier::Hard, 1700.0),
+            puzzle("r-missed", Tier::Easy, 420.0),
+            puzzle("r-seen", Tier::Easy, 430.0),
+            puzzle("r-retired", Tier::Easy, 440.0),
+            daily("r-daily", "2026-12-20", Tier::Easy),
+        ] {
+            assert!(q!(harness, puzzles_insert(&row)), "{}", harness.name);
+        }
+        q!(harness, puzzles_retire("r-retired", 30, "rules_changed"));
+        for held in ["r-missed", "r-seen", "r-seen"] {
+            q!(harness, puzzle_attempts_insert(&attempt(&p1.id, held, false, false)));
+        }
+        q!(harness, puzzle_attempts_mark_seen(&p1.id, "r-seen"));
+        let of = async |profile: &str| -> Vec<(String, f64, bool)> {
+            q!(harness, rush_candidates(profile))
+                .into_iter()
+                .map(|found| (found.id, found.rating, found.attempted))
+                .collect()
+        };
+        let row = |id: &str, rating: f64, attempted: bool| (id.to_string(), rating, attempted);
+        assert_eq!(
+            of(&p1.id).await,
+            [row("r-easy", 410.5, false), row("r-hard", 1700.0, false), row("r-missed", 420.0, true)],
+            "{}",
+            harness.name
+        );
+        assert_eq!(of(&p2.id).await.len(), 4, "{}: another account's attempts are its own", harness.name);
+    }
+
+    async fn r8358001_one_open_solo_run_per_account(harness: &StoreHarness) {
+        let [p1, p2] = active_profiles::<2>(harness).await;
+        let mut first = rush(&p1.id, &["r-1"]);
+        q!(harness, rush_insert(&first));
+        assert_eq!(q!(harness, rush_get(&first.id, false)), Some(first.clone()), "{}", harness.name);
+        assert_eq!(q!(harness, rush_get(&id(), true)), None, "{}", harness.name);
+        assert!(call!(harness, rush_insert(&rush(&p1.id, &["r-1"]))).is_err(), "{}", harness.name);
+        let battle = RushRun { battle: Some(id()), started_at: 2_000, ..rush(&p1.id, &["r-1"]) };
+        q!(harness, rush_insert(&battle));
+        q!(harness, rush_insert(&rush(&p2.id, &["r-1"])));
+        assert_eq!(q!(harness, rush_open(&p1.id)), [first.clone(), battle.clone()], "{}", harness.name);
+        // More answers than puzzles dealt is refused.
+        first.score = 2;
+        assert!(call!(harness, rush_put(&first)).is_err(), "{}", harness.name);
+        first.puzzles = vec!["r-1".to_string(), "r-2".to_string(), "r-3".to_string()];
+        first.strikes = 1;
+        first.served_at = 9_000;
+        q!(harness, rush_put(&first));
+        assert_eq!(q!(harness, rush_get(&first.id, true)), Some(first.clone()), "{}", harness.name);
+        assert!(q!(harness, rush_due(301_000)).is_empty(), "{}", harness.name);
+        assert_eq!(q!(harness, rush_due(301_001)).len(), 3, "{}", harness.name);
+        first.finished_at = Some(301_000);
+        q!(harness, rush_put(&first));
+        assert_eq!(q!(harness, rush_open(&p1.id)), [battle], "{}", harness.name);
+        assert!(!q!(harness, rush_due(301_001)).contains(&(first.id.clone(), p1.id.clone())));
+        q!(harness, rush_insert(&rush(&p1.id, &["r-1"])));
+    }
+
+    async fn r8358002_a_runs_counted_solves_by_tier(harness: &StoreHarness) {
+        let [p1] = active_profiles::<1>(harness).await;
+        let run = rush(&p1.id, &["c-1", "c-2", "c-3", "c-4"]);
+        q!(harness, rush_insert(&run));
+        assert_eq!(q!(harness, rush_solves(&run.id)), TierCounts::default(), "{}", harness.name);
+        for (held, tier, counted, own) in [
+            ("c-1", Tier::Easy, true, true),
+            ("c-2", Tier::Easy, true, true),
+            ("c-3", Tier::Hard, true, true),
+            ("c-4", Tier::Medium, false, true),
+            ("c-5", Tier::Medium, true, false),
+        ] {
+            assert!(q!(harness, puzzles_insert(&puzzle(held, tier, 900.0))), "{}", harness.name);
+            let row = AttemptRow {
+                mode: AttemptMode::Rush,
+                rush_run: own.then(|| run.id.clone()),
+                ..attempt(&p1.id, held, false, counted)
+            };
+            q!(harness, puzzle_attempts_insert(&row));
+        }
+        assert_eq!(
+            q!(harness, rush_solves(&run.id)),
+            TierCounts { easy: 2, medium: 0, hard: 1 },
+            "{}",
+            harness.name
+        );
+        let stray = AttemptRow { rush_run: Some(id()), ..attempt(&p1.id, "c-4", false, false) };
+        assert!(call!(harness, puzzle_attempts_insert(&stray)).is_err(), "{}: no such run", harness.name);
+    }
+
+    async fn r8358002_account_deletion_drops_rush_runs(harness: &StoreHarness) {
+        let [gone, stays] = active_profiles::<2>(harness).await;
+        assert!(q!(harness, puzzles_insert(&puzzle("x-1", Tier::Easy, 900.0))));
+        let [mine, theirs] = [rush(&gone.id, &["x-1"]), rush(&stays.id, &["x-1"])];
+        for run in [&mine, &theirs] {
+            q!(harness, rush_insert(run));
+            let row =
+                AttemptRow { rush_run: Some(run.id.clone()), ..attempt(&run.profile_id, "x-1", false, true) };
+            q!(harness, puzzle_attempts_insert(&row));
+        }
+        assert!(q!(harness, profiles_remove(&gone.id)));
+        assert_eq!(q!(harness, rush_get(&mine.id, false)), None, "{}", harness.name);
+        assert_eq!(q!(harness, rush_get(&theirs.id, false)), Some(theirs), "{}", harness.name);
+        assert_eq!(q!(harness, puzzle_attempts_of(&stays.id)).len(), 1, "{}", harness.name);
+    }
+
     both_stores!(
+        r8358000_rush_candidates,
+        r8358001_one_open_solo_run_per_account,
+        r8358002_a_runs_counted_solves_by_tier,
+        r8358002_account_deletion_drops_rush_runs,
         r8356000_pick_skips_attempted_and_retired,
         r8356003_bucket_counts,
         r8356001_one_rated_attempt_per_account_and_puzzle,
         r8356001_account_deletion_drops_puzzle_rows,
+        r8357000_a_slot_holds_one_unretired_daily,
+        r8357000_the_accounts_day_by_tier,
     );
 }

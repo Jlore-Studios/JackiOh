@@ -114,7 +114,7 @@ describe("#7049 the Duos card bar stays inside its board container", () => {
     // h2's box is container-relative: its offset inside the container, 100px wide.
     expect(marker.style.left).toBe("0px");
     expect(marker.style.top).toBe("0px");
-    expect(marker.style.translate).toBe("145px 0px");
+    expect(marker.style.translate).toBe("145px");
     expect(marker.style.width).toBe("100px");
   });
 });

@@ -200,7 +200,7 @@ describe("#2757 a Choose one of lanes is answered on the board", () => {
     const tip = el(LANE_TIP_TESTID);
     expect(tip.style.left).toBe("0px");
     expect(tip.style.top).toBe("0px");
-    expect(tip.style.translate).toBe(`${wantX}px calc(${wantY}px - 50%)`);
+    expect(tip.style.translate).toBe(`${wantX}px calc(-50% + ${wantY}px)`);
 
     shift.x = 9;
     act(() => {

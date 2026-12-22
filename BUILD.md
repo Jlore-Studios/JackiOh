@@ -25,7 +25,7 @@ jackioh/
   .cargo/config.toml           `cargo jackioh <command>` = `cargo run --release -p jackioh-tools -- <command>`
   package.json  pnpm-workspace.yaml  eslint.config.js  vitest.config.ts   the pnpm workspace of apps/web and e2e
   SPEC.md (→ spec/)  BUILD.md  REVIEW.md  CLAUDE.md
-  JackiOh_Mechanics.md  JackiOh_Core_Cards.md  JackiOh_Classic_Cards.md  ARCHITECTURE-CCG.md   source design notes (REVIEW Part A inputs)
+  JackiOh_Mechanics.md  JackiOh_Core_Cards.md  JackiOh_Classic_Cards.md  ARCHITECTURE-CCG.md   source design notes (REVIEW Part A inputs; the architecture notes are background)
   spec/                        the specification: NN-<slug>.md per section, rulings/R<nnnn>.md per §11 row, INDEX.md (generated)
   scripts/build-wasm.sh        builds crates/wasm into apps/web/src/wasm/pkg
   crates/

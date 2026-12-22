@@ -606,13 +606,13 @@ describe("R3221000 the menus' dialogs on the one Dialog", () => {
       const layer = screen.getByTestId(INSPECT_DETAIL).closest<HTMLElement>(".inspect-layer");
       if (layer === null) throw new Error("no inspect layer");
       expect(layer, "alone, the detail is the top layer").not.toHaveAttribute("data-under");
-      expect(getComputedStyle(layer).getPropertyValue("z-index")).toBe("var(--z-dialog)");
+      const tokens = readSheet("src/surfaces.css");
+      const layerOf = (name: string): number => Number(new RegExp(`--z-${name}:\\s*(\\d+);`).exec(tokens)?.[1]);
+      expect(getComputedStyle(layer).getPropertyValue("z-index")).toBe(String(layerOf("dialog")));
       fireEvent.click(screen.getByTestId("game-over"));
       expect(screen.getByTestId("view")).toHaveFocus();
       expect(layer, "under the result").toHaveAttribute("data-under", "");
-      expect(getComputedStyle(layer).getPropertyValue("z-index")).toBe("var(--z-toast)");
-      const tokens = readSheet("src/surfaces.css");
-      const layerOf = (name: string): number => Number(new RegExp(`--z-${name}:\\s*(\\d+);`).exec(tokens)?.[1]);
+      expect(getComputedStyle(layer).getPropertyValue("z-index")).toBe(String(layerOf("toast")));
       expect(layerOf("toast"), "under every dialog").toBeLessThan(layerOf("dialog"));
       act(() => {
         press("Escape");

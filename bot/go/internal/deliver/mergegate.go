@@ -38,8 +38,8 @@ func (x *Deliverer) branchRef(branch string) string {
 	return ref
 }
 
-// mergeGates is why the branch's change goes to a person though no review path matched: a migration that loses
-// data, changes access, or edits or deletes one `main` has; a lock that gains a package `main`'s lock lacks; a
+// mergeGates is why the branch's change needs a final audit (#8695) though no review path matched: a migration
+// that loses data, changes access, or edits or deletes one `main` has; a lock that gains a package `main`'s lock lacks; a
 // Cargo manifest naming a package its lock does not hold; "" when none does.
 func (x *Deliverer) mergeGates(branch string) (person string, notes []string) {
 	if len(x.Cfg.MigrationPaths) == 0 && len(x.Cfg.LockFiles) == 0 {

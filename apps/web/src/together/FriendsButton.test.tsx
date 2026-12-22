@@ -46,6 +46,9 @@ const TEST_MS = 15_000;
 /** R3728001's three opens and closes take about ten seconds on CI's runners, which a loaded runner has
  * stretched past `TEST_MS` (twice on PR #5377, 15.4 s): twice its budget. */
 const DRAWER_ROUNDS_MS = 2 * TEST_MS;
+/** The shell over /decks draws the deck builder's whole pool, about twelve seconds of a CI runner's time (15.3 s on
+ * a loaded one, #8599), so a test that opens the panel there gets the same. */
+const DECKS_MS = 2 * TEST_MS;
 
 const ME: PlayerRef = { profileId: "profile-1", username: "Me#1" };
 const SINCE = "2026-10-01T00:00:00.000Z";
@@ -879,7 +882,7 @@ describe("R3732002 the panel's rows, search and ⋯ menus", () => {
       expect(screen.queryByTestId(friendsTestid.panel)).toBeNull();
       expect(window.location.pathname).toBe("/decks");
     },
-    TEST_MS,
+    DECKS_MS,
   );
 
   it(

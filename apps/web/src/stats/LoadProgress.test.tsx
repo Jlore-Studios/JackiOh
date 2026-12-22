@@ -4,6 +4,7 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ApiUnreachableError, type StatsLoading } from "../net/api.ts";
+import { cssNumber } from "../test/cssNumber.ts";
 import { resetVisibility, setVisibility } from "../test/setup.ts";
 import {
   STATS_LOADING_AFTER_MS,
@@ -236,7 +237,7 @@ describe("R5219000 the card statistics' load progress always moves", () => {
     const after = drawn();
     // R5219000: the bar never draws less, and the wake draws what continuous ticking would show.
     expect(after).toBeGreaterThanOrEqual(before);
-    expect(after).toBeCloseTo(loadShare(Date.now() - since, null) * 100, 9);
+    expect(after).toBeCloseTo(cssNumber(loadShare(Date.now() - since, null) * 100), 9);
     await wait(STATS_LOADING_POLL_MS);
     expect(asked, "the ask's pace starts over").toBe(3);
   });

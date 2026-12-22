@@ -163,6 +163,10 @@ pub struct CardView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub mode_preview: Option<Vec<ModePreview>>,
+    /// R8688001: on the viewer's own card, the card each declared mode stands for (`Script.mode_cards`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub mode_cards: Option<IndexMap<String, ModeCardView>>,
     /// R8393000: absent at 0.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
@@ -629,6 +633,10 @@ pub struct UnitView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub activations: Option<Vec<ActivationView>>,
+    /// R8688001: `CardView.modeCards`, on its controller's view.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub mode_cards: Option<IndexMap<String, ModeCardView>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub quest: Option<QuestView>,
@@ -876,6 +884,10 @@ pub struct PublicBackrowView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub activations: Option<Vec<ActivationView>>,
+    /// R8688001: `CardView.modeCards`, on its controller's view.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub mode_cards: Option<IndexMap<String, ModeCardView>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub quest: Option<QuestView>,
@@ -1484,6 +1496,22 @@ impl<'de> Deserialize<'de> for PendingView {
     }
 }
 
+/// R8688001: the card a declared mode stands for, as the picker draws it.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct ModeCardView {
+    pub def_id: String,
+    /// Only ever `true`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub radiant: Option<bool>,
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -1541,6 +1569,10 @@ pub struct PendingOption {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub at: Option<BoardPlace>,
+    /// R8688000: a past or place-keyed option's definition whole, under its card's own id (`defId`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub face: Option<Box<CardDef>>,
 }
 
 /// R265, R266: the concurrent mulligan as one seat may see it.

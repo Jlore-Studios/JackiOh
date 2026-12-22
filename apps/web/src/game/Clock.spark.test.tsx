@@ -16,6 +16,7 @@ import Clock, { type ClockFrame, type ClockProps } from "./Clock.tsx";
 import { TURN_CLOCK_FINAL_MS } from "./clockConstants.ts";
 import { finalFraction, fuseGeometry } from "./clockUrgency.ts";
 import { __resetSettingsForTests } from "../settings/store.ts";
+import { cssNumber } from "../test/cssNumber.ts";
 import { setReducedMotion } from "../test/setup.ts";
 
 afterEach(() => {
@@ -49,7 +50,7 @@ function urgentProps(leftMs: number, at: { ms: number }): ClockProps {
  * box is the viewport (`.clock-fuse` is `position: fixed; inset: 0`). */
 function viewportOf(leftMs: number): string {
   const { spark } = fuseGeometry(finalFraction(leftMs));
-  return `${String(spark.x)}vw ${String(spark.y)}vh`;
+  return `${String(cssNumber(spark.x))}vw ${String(cssNumber(spark.y))}vh`;
 }
 
 function sparkEl(): HTMLElement {

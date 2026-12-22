@@ -26,10 +26,10 @@ before they run, and a file whose tests the filters do not find fails the job: a
 some other way must get its case here, never a green run of nothing.
 
 Of those, a part's job runs only what fits BUDGET_SECONDS by the times in daily-times.toml (#6114),
-shortest first; the rest, and those the owner keeps off per-PR CI (#4093), it names and leaves to the
-daily run. Not the pool probe's (crates/tools/tests/pool_probe.rs): its cards leg has a job of its own
-(`rust (pool probe, cards k/K)`, scripts/pool-probe.sh). Python's standard library only, as on GitHub's
-runners; bot/tests/test_ci_daily.py tests it.
+shortest first; the rest it names and leaves to the daily run. Not the pool probe's
+(crates/tools/tests/pool_probe.rs): its cards leg has a job of its own (`rust (pool probe, cards k/K)`,
+scripts/pool-probe.sh). Python's standard library only, as on GitHub's runners;
+bot/tests/test_ci_daily.py tests it.
 """
 
 import json
@@ -54,10 +54,9 @@ LEFT_OUT = {
     "crates/tools/tests/pool_probe.rs": "it rebuilds whole suites; its cards leg runs sharded on its own line (#6114)",
 }
 #: Each daily test's measured seconds (#6114), and the seconds of them one part's job may run: a test past
-#: what is left stays daily, as does one the owner keeps off per-PR CI (#4093). One with no time yet runs.
+#: what is left stays daily. One with no time yet runs.
 TIMES = ROOT / ".github" / "ci" / "daily-times.toml"
 BUDGET_SECONDS = 180
-OWNER_HELD = "#4093"
 #: ci.yml's parts of the daily tests job (#6182), each the files under its folder, and OTHERS the rest's.
 #: Each runs on scripts/ci-scope.sh's `daily_tests_<part>` line, which reads the same folders, and
 #: .github/ci/matrix.py's DAILY_TESTS_PARTS makes a job of each part whose line is on.
@@ -149,27 +148,13 @@ def commands(files, metadata, root=ROOT):
     return out
 
 
-def owner_held(paths, root=ROOT):
-    """The names of the functions in `paths` whose daily mark, up to their `fn`, cites OWNER_HELD."""
-    held = set()
-    for path in paths:
-        text = (Path(root) / path).read_text(encoding="utf-8", errors="replace")
-        for mark in MARK_LINE.finditer(text):
-            fn = re.compile(r"\bfn\s+(\w+)").search(text, mark.start())
-            if fn and OWNER_HELD in text[mark.start():fn.start()]:
-                held.add(fn.group(1))
-    return held
-
-
-def choose(names, held, seconds, budget):
+def choose(names, seconds, budget):
     """`names` split into the tests to run, the shortest measured first while `budget` lasts, and those
     left to the daily run, each (name, why); and the budget left."""
     run, left = [], []
     for name in sorted(names, key=lambda name: (seconds.get(name, 0), name)):
         took = seconds.get(name)
-        if name.rsplit("::", 1)[-1] in held:
-            left.append((name, f"kept off per-PR CI by the owner ({OWNER_HELD})"))
-        elif took is not None and took > budget:
+        if took is not None and took > budget:
             left.append((name, f"{took} s on a runner, past the {budget} s left of {BUDGET_SECONDS}"))
         else:
             run.append(name)
@@ -227,7 +212,7 @@ def main(argv):
                   "give the file its case in .github/ci/daily_tests.py")
             ok = False
         else:
-            run, left, budget = choose(listed(names.stdout), owner_held(paths), seconds, budget)
+            run, left, budget = choose(listed(names.stdout), seconds, budget)
             for name, why in left:
                 print(f"left to the daily run: {name}: {why}")
             if run and subprocess.run(["cargo", *cargo, "--", "--ignored", "--exact", *run], cwd=ROOT).returncode != 0:

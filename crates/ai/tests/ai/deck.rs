@@ -139,8 +139,8 @@ mod build_ai_deck_b22 {
     #[test]
     fn r380_b22_the_decks_reach_every_set_core_classic_classic_plus_meditative_meditative_plus_stinkyscape_training_grounds_and_stinkyscape_plus_alike()
      {
-        // The AI's soft gate holds Vainglorious alone (R8144000), so every other set that ships is dealt
-        // (R3574000, R5223002, R5678002).
+        // The AI's soft gate is empty since R8000000 lifted Vainglorious (R8144000), so every set that ships
+        // is dealt (R3574000, R5223002, R5678002).
         let dealt: IndexSet<String> = decks(30, &options(json!({})), "sets")
             .iter()
             .flatten()
@@ -160,7 +160,8 @@ mod build_ai_deck_b22 {
                 "Stinkyscape",
                 "Stinkyscape+",
                 "Stinkyscape++",
-                "Training Grounds"
+                "Training Grounds",
+                "Vainglorious",
             ]
         );
     }
@@ -1223,7 +1224,7 @@ mod r1390_the_ai_decks_soft_gate {
     const FORCED_MEDITATIVE: &str = "meditative-002";
 
     /// The gate the mechanics tests deal under: sets the AI's decks were once gated from (R5223002,
-    /// R5678002) and Vainglorious, gated today (R8144000).
+    /// R5678002, R8000000).
     const GATE: &[SetName] = &[
         SetName::Meditative,
         SetName::StinkyscapePlus,
@@ -1653,26 +1654,31 @@ mod r1390_the_ai_decks_soft_gate {
         }
     }
 
-    /// R8144000, R1390: Vainglorious ships gated (#8144) until its wave 2's sweep of record measures the AI on
-    /// it: at every tier the AI's own decks deal none of it, a lean on it leans on Stinkyscape++, the newest
-    /// set the gate leaves, and a player's random deck deals it.
+    /// R8000000, R8144000, R1390: the gate lifted, so the AI's decks deal Vainglorious at every tier, a lean
+    /// on it leans on it, and a player's random deck still deals it.
     #[test]
-    fn r8144000_r1390_vainglorious_ships_gated_and_the_ai_decks_deal_none_of_it() {
+    fn r8000000_r8144000_r1390_the_gate_is_lifted_and_the_ai_decks_are_dealt_vainglorious_cards() {
         register_cards();
         assert!(SHIPPED_SETS.contains(&SetName::Vainglorious));
-        assert_eq!(AI_DECK_GATED_SETS.to_vec(), vec![SetName::Vainglorious]);
+        assert!(AI_DECK_GATED_SETS.is_empty(), "{AI_DECK_GATED_SETS:?}");
         assert_eq!(
             ungated_lean(Some(SetName::Vainglorious), AI_DECK_GATED_SETS),
-            Some(SetName::StinkyscapePlusPlus)
+            Some(SetName::Vainglorious)
         );
+        let mut dealt = 0;
         for (tier, size, base) in ai_rules() {
             for n in 1..=GATE_SEEDS {
-                let seed = format!("r8144000:{tier}:{n}");
+                let seed = format!("r8000000:{tier}:{n}");
                 let deck = build_ai_deck(&mut create_rng(&seed, 0), size, &options(base.clone()));
                 assert_eq!(deck.len(), size as usize, "{seed}");
-                assert_eq!(of_set(&deck, SetName::Vainglorious), 0, "{seed}: {deck:?}");
+                assert!(
+                    deck.iter().all(|id| !SHADOW_BAN_IDS.contains(&id.as_str())),
+                    "{seed}: a shadow-banned card dealt: {deck:?}"
+                );
+                dealt += of_set(&deck, SetName::Vainglorious);
             }
         }
+        assert!(dealt > 0, "no AI deck held a Vainglorious card");
         let mut player_dealt = 0;
         for n in 1..=GATE_SEEDS {
             let seed = format!("r8144000:player:{n}");
@@ -1688,15 +1694,14 @@ mod r1390_the_ai_decks_soft_gate {
             "no player's random deck held a Vainglorious card"
         );
         for n in 1..=GATE_SEEDS {
-            let seed = format!("r8144000:lean:{n}");
+            let seed = format!("r8000000:lean:{n}");
             let leaning = build_ai_deck(
                 &mut create_rng(&seed, 0),
                 DECK_SIZE,
                 &options(json!({ "leanSet": "Vainglorious" })),
             );
-            assert_eq!(of_set(&leaning, SetName::Vainglorious), 0, "{seed}: {leaning:?}");
             assert!(
-                of_set(&leaning, SetName::StinkyscapePlusPlus) >= lean_floor(DECK_SIZE),
+                of_set(&leaning, SetName::Vainglorious) >= lean_floor(DECK_SIZE),
                 "{seed}: {leaning:?}"
             );
         }
@@ -2134,8 +2139,7 @@ mod r6368000_a_deck_dealt_in_a_format {
         json!({})
     }
 
-    /// An AI deck under a gate on Stinkyscape++ (R1390); `AI_DECK_GATED_SETS` holds Vainglorious alone today
-    /// (R8144000), which no format holds.
+    /// An AI deck under a gate on Stinkyscape++ (R1390).
     fn gated_ai() -> Value {
         json!({ "gatedSets": ["Stinkyscape++"] })
     }
@@ -2320,30 +2324,30 @@ mod r6368000_a_deck_dealt_in_a_format {
                 26,
                 &[
                     "classicplus-007",
-                    "classicplus-011",
+                    "classicplus-012",
                     "classicplus-042",
                     "classicplus-059",
-                    "classicplus-056",
+                    "classicplus-057",
                     "classicplus-028",
                     "classicplus-022",
                     "classicplus-055",
                     "classicplus-069",
                     "classicplus-038",
-                    "classicplus-016",
-                    "classicplus-041",
-                    "classicplus-012",
+                    "classicplus-017",
+                    "classicplus-043",
+                    "classicplus-011",
                     "core-039",
                     "classic-005",
                     "classicplus-039",
-                    "classicplus-026",
-                    "classicplus-037",
-                    "classic-056",
-                    "classicplus-066",
-                    "classic-021",
-                    "classic-049",
-                    "core-049",
+                    "classicplus-018",
+                    "classicplus-035",
+                    "classic-050",
+                    "classicplus-064",
+                    "classic-023",
+                    "classic-035",
+                    "core-050",
                     "core-043",
-                    "core-066",
+                    "core-054",
                 ],
             ),
             (
@@ -2385,7 +2389,7 @@ mod r6368000_a_deck_dealt_in_a_format {
                 ],
             ),
         ];
-        // Re-pinned when Pile On went to (6) (R7203031); the lean deck when `leanBoost` went to 64 (R1370); the
+        // Re-pinned when Pile On went to (6) (R7203031); the lean deck when `leanBoost` went to 72 (R1370); the
         // ai and themed decks when #8341 moved costs and a rarity.
         with_pool_shift(0, || {
             let mut dealt = Vec::new();

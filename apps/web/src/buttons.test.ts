@@ -145,6 +145,18 @@ describe("#3219 the button roles", () => {
       for (const style of styles) style.remove();
     });
 
+    /** The skin of `control`, computed inside `classes`. */
+    function drawnIn(classes: string, control: HTMLElement): string {
+      const host = document.createElement("div");
+      host.className = classes;
+      host.append(control);
+      document.body.append(host);
+      const style = getComputedStyle(control);
+      const skin = `${style.getPropertyValue("background")} / ${style.getPropertyValue("color")}`;
+      host.remove();
+      return skin;
+    }
+
     const SKINS: Record<string, [string, string]> = {
       "button-primary": ["var(--primary-face)", "var(--primary-ink)"],
       "button-secondary": ["var(--bg-raised)", "var(--text)"],
@@ -157,25 +169,25 @@ describe("#3219 the button roles", () => {
       const drawn: string[] = [];
       const expected: string[] = [];
       for (const [name, [background, color]] of Object.entries(SKINS)) {
+        // What the role's tokens resolve to outside .tavern, since a computed style resolves each var().
+        const probe = document.createElement("span");
+        probe.style.setProperty("background", background);
+        probe.style.setProperty("color", color);
+        const skin = drawnIn("app-shell", probe);
         for (const tag of ["button", "a"] as const) {
           for (const classes of HOSTS) {
-            const host = document.createElement("div");
-            host.className = classes;
             const control = document.createElement(tag);
             control.className = name;
             if (tag === "a") control.setAttribute("href", "/");
             else control.setAttribute("type", "button");
             control.textContent = name;
-            host.append(control);
-            document.body.append(host);
-            const style = getComputedStyle(control);
-            drawn.push(`${name} <${tag}> in "${classes}": ${style.getPropertyValue("background")} / ${style.getPropertyValue("color")}`);
-            expected.push(`${name} <${tag}> in "${classes}": ${background} / ${color}`);
-            host.remove();
+            drawn.push(`${name} <${tag}> in "${classes}": ${drawnIn(classes, control)}`);
+            expected.push(`${name} <${tag}> in "${classes}": ${skin}`);
           }
         }
       }
       expect(drawn).toEqual(expected);
+      expect(new Set(expected.map((line) => line.split(": ")[1])).size, "each role its own skin").toBe(ROLES.length);
     });
   });
 

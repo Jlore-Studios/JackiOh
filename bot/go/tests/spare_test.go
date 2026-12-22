@@ -200,7 +200,7 @@ func TestSpare_TheStatusIssueOpensWithTheExcessCompute(t *testing.T) {
 	assertIn(t, "\n⚫ **off**: `agy`, `gpt`, `lite` (switched off).\n", section)
 	assertNotIn(t, "| `agy` |", section)
 	assertIn(t, "<sub>A lane is idle when it is free once the planner has handed out all it can start.", section)
-	assertIn(t, "🪫 near a cap (inside its start headroom of a cap, 5%, or it refused a call)", section)
+	assertIn(t, "🪫 near a cap (inside its start headroom of a cap, 5% or 10%, or it refused a call)", section)
 
 	day := testsupport.MakeCtx(gh, testsupport.Ctx{At: testsupport.Day,
 		Cfg: testsupport.MakeConfig(testsupport.Config{Env: crossAll})})

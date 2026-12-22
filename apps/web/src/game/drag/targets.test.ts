@@ -296,6 +296,20 @@ describe("pickDropSpot", () => {
     expect(pickDropSpot([theirs], new Set(["graveyard-you"]))).toEqual({ at: "board" });
   });
 
+  it("R8750000 a legal target under the pile's area wins, whichever the pointer meets first", () => {
+    const board = element("div", { "data-testid": "board" });
+    const graveyard = element("span", { "data-testid": "graveyard-you" }, board);
+    const area = element("span", { class: "pile-drop" }, graveyard);
+    const card = element("div", { "data-testid": "hand-card-h1" }, element("div", { "data-testid": "hand-you" }, board));
+    expect(pickDropSpot([area, graveyard, card], new Set(["graveyard-you", "hand-card-h1"]))).toEqual({
+      at: "target",
+      target: { on: "hand", instanceId: "h1" },
+      testid: "hand-card-h1",
+    });
+    // A card that is no target leaves the drop to the pile, over the hand's strip too.
+    expect(pickDropSpot([card, area], new Set(["graveyard-you"]))).toEqual({ at: "graveyard" });
+  });
+
   it("calls a drop on the player's own hand outside, and on the board a board drop", () => {
     const board = element("div", { "data-testid": "board" });
     const hand = element("div", { "data-testid": "hand-you" }, board);

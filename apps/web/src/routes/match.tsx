@@ -44,7 +44,7 @@ import { Loading, SITE_NAME, ShellPanel, documentTitleFor } from "../main.tsx";
 import { t, useLocale } from "../i18n/i18n.ts";
 import Username from "../auth/Username.tsx";
 import { AutomatedSeatsLine } from "../bots/AutomatedBadge.tsx";
-import { ReportBot } from "../bots/ReportBot.tsx";
+import { ReportBot, useReportBot } from "../bots/ReportBot.tsx";
 import { getMatchRanks, type MatchRanksResponse } from "../net/api.ts";
 import { BackLayer } from "../net/backLayers.ts";
 import { registerTitleOverride } from "../net/head.ts";
@@ -219,6 +219,8 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
   const ranks = useMatchRanks(token, matchId, match.view?.result != null);
   // R336: a Conquest game shows its series' score and won decks, and once it is over the way to the next game.
   const series = useMatchSeries(token, matchId, match.view?.result != null, match.series);
+  // #8768: held here, above the result panel, which unmounts its actions when folded or behind the replay.
+  const botReport = useReportBot(token, matchId);
   const lookup = currentCatalogLookup();
   /** R768000: the finished match's replay (`share` opens it at the last turn's GIF); null shows the board. */
   const [watching, setWatching] = useState<{ share: boolean } | null>(null);
@@ -562,10 +564,9 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
           <SeriesContinue series={series} matchId={matchId} />
           {/* #7863, R7862007: a finished match against a seat the server marked automated. */}
           <ReportBot
-            token={token}
-            matchId={matchId}
             over={view.result !== null && !voided}
             opponentAutomated={match.automated?.[opponent] === true}
+            report={botReport}
           />
           {voided ? null : (
             <>
