@@ -1053,6 +1053,12 @@
       "lines": [
         "/harness review strong Final audit for #8695: this was approved on a0e6302e as `ready for merge`, a label since retired, so no strong audit of the `apps/edge/src/serverRoutes.ts` change was ever queued."
       ]
+    },
+    "c:7960114802": {
+      "at": "2026-12-22T17:08:12Z",
+      "lines": [
+        "/harness review strong The head moved after the earlier approval of fa789a83: it merges `main` (with #8760's fuzz fixes and #8702), renames this branch's invariant I33 to I34 because #8702 holds I33, and trims its own comments under the density ceiling. The head before it, 90e598c8, passed all five required checks; CI on 5daffe5e is running."
+      ]
     }
   },
   "items": {
