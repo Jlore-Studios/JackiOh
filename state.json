@@ -42480,24 +42480,13 @@
       "taken_asks": [],
       "verdict_rounds": 3,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
-        "built_by": "claude-6",
+        "built_by": "claude-8",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-6",
-            "run": "51147328977",
-            "tier": "strong"
-          }
-        ],
-        "sha": "b11a214905ab293d0722e8a5a23d3ca4d71e0792",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "20291d36718f222a3b237ad26093832545e9bea8",
+        "tiers": {}
       }
     },
     "8765": {
