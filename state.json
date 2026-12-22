@@ -71764,24 +71764,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "8817": {
-        "at": "2026-12-22T19:45:48Z",
-        "why": "Bread and Ghoul Tokens print 0/0, and Destroyed (wire/events.rs:477) and DeathRecord (recursion_log.rs:30) carry no statsOverride, so copies return 0/0; R175 already keeps the X/X for Reborn. Keep the field optional, carry only the summoned face, and amend R7773000's wording."
-      },
-      "8818": {
-        "at": "2026-12-22T19:45:53Z",
-        "why": "boost_for (ranks.rs:85) sums the constant text.boost and never reads the tunable boost param that #209-213 declare and print, so a Buff changes only the text; Cull (c121_cull.rs:40) completes on == where A Dance with Fate uses >=. Both are one-line fixes."
-      },
-      "8819": {
-        "at": "2026-12-22T19:45:56Z",
-        "why": "attack_rider is cleared only by the strike (combat.rs:852) and R78's reset (zones.rs:1336), so a cancelled attack (combat.rs:1173) keeps it, against R5865217. Ringo's Durability goes into tuning, which R78 keeps, against R5865852's Covers. The rider must survive a paused window."
-      },
-      "8820": {
-        "at": "2026-12-22T19:46:01Z",
-        "why": "c162_joule.rs:85, c018_celeste.rs:34 and c030_thieves_gloves.rs:26 use card_at, which finds a big card only at its anchor lane, while R3546001 and R5865215 say every lane read meets it in all its lanes. occupant_at (giga.rs:148) is the existing fix; the other card_at scripts look sound."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-22T15:21:37Z",
       "2026-12-22T15:21:11Z",
