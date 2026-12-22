@@ -42622,7 +42622,7 @@
       "started_at": "2026-12-22T22:58:47Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 3,
+      "verdict_rounds": 4,
       "votes": {
         "approvals": [],
         "builder": "claude",
