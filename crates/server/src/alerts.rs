@@ -538,8 +538,8 @@ pub fn meaning(event: &str) -> &'static str {
             "Nothing players see yet: cancelled tickets, each a copy of a deck, pile up in the database."
         ),
         "bots.purge.failing" => failing_step!(
-            "The bot records purge (R7865001), which deletes a bot token's conduct rows past `BOT_CONDUCT_RETENTION_DAYS`, its hour counts past `BOT_HOUR_COUNTS_RETENTION_DAYS` and both for a token that is gone, is failing.",
-            "Nothing players see yet: those rows, a deleted account's among them, stay past what the Privacy Policy says."
+            "The bot records purge (R7865001, R8776000), which deletes a bot token's conduct rows past `BOT_CONDUCT_RETENTION_DAYS`, its hour counts past `BOT_HOUR_COUNTS_RETENTION_DAYS`, both for a token that is gone and closed arena tickets, and clears closed tickets' address hashes, is failing.",
+            "Nothing players see yet: those rows, a deleted account's among them, and address hashes stay past what the Privacy Policy says, and closed tickets, each a copy of a deck, pile up."
         ),
         "practice.sweep.failing" => failing_step!(
             "The practice settle sweep (R2422000), which settles practice claims unsettled after `PRACTICE_SETTLE_GRACE_SECONDS`, is failing.",

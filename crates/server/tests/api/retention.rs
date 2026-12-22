@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 
 use jackioh_engine::wire::GameRecord;
 use jackioh_server::api::retention::{
-    purge_bot_records, purge_expired, purge_shares, purge_tickets, run_purge, sweep_lobbies,
+    BotStepPurged, purge_bot_records, purge_expired, purge_shares, purge_tickets, run_purge, sweep_lobbies,
 };
 use jackioh_server::app::{App, now_ms};
 use jackioh_server::config::{
@@ -19,7 +19,10 @@ use jackioh_server::db::store::{CodeAttempt, MatchActionRow, MatchRow, MatchSign
 use jackioh_server::economy::idempotency::sweep_expired;
 use jackioh_server::economy::store::IdempotencyRow;
 use jackioh_server::lobby::store::Lobby;
+use jackioh_shared::bot_conduct::BotStanding;
 
+use crate::api::bot_arena::{Owner, bench, enqueue, set_standing};
+use crate::support::common::bot_call;
 use crate::support::deps::{call, record_logs, test_app};
 use crate::support::store::{account, advance, fake_lock, from, to_json, uuid};
 
@@ -434,7 +437,7 @@ mod the_retention_purge {
         }
 
         let purged = purge_bot_records(&app).await.expect("the bot step");
-        assert_eq!(purged, BotRecordsPurged { conduct: 1, hours: 1 });
+        assert_eq!(purged.records, BotRecordsPurged { conduct: 1, hours: 1 });
         {
             let data = fake_lock(&app).await;
             let kept: Vec<&str> = data.tables.bot_conduct.iter().map(|row| row.match_id.as_str()).collect();
@@ -442,15 +445,91 @@ mod the_retention_purge {
             let hours: Vec<i64> = data.tables.bot_hour_counts.iter().map(|row| row.hour_start).collect();
             assert_eq!(hours, [hour_cutoff]);
         }
-        assert_eq!(purge_bot_records(&app).await.expect("the bot step"), BotRecordsPurged::default());
+        assert_eq!(purge_bot_records(&app).await.expect("the bot step"), BotStepPurged::default());
 
         crate::support::common::api_expect(204, &app, "DELETE", "/api/account", &owner.token, Value::Null)
             .await;
         assert!(fake_lock(&app).await.tables.bot_tokens.is_empty(), "the token goes with its account");
         let purged = purge_bot_records(&app).await.expect("the bot step");
-        assert_eq!(purged, BotRecordsPurged { conduct: 1, hours: 1 });
+        assert_eq!(purged.records, BotRecordsPurged { conduct: 1, hours: 1 });
         let data = fake_lock(&app).await;
         assert!(data.tables.bot_conduct.is_empty() && data.tables.bot_hour_counts.is_empty());
+    }
+
+    /// A token that queued for the arena and left twice; the two tickets' ids, older first.
+    async fn queued_and_left_twice() -> (std::sync::Arc<App>, Owner, [String; 2]) {
+        let (app, o) = bench().await;
+        set_standing(&app, &o.token_id, BotStanding::Good).await;
+        let mut ids = [String::new(), String::new()];
+        for held in &mut ids {
+            let (status, body) = enqueue(&app, &o).await;
+            assert_eq!(status, 200, "{body}");
+            *held = body["ticketId"].as_str().expect("a ticket id").to_string();
+            let (status, _, body) =
+                bot_call(&app, "DELETE", "/api/bot/v1/arena/queue", &o.token, Value::Null, None).await;
+            assert_eq!(status, 200, "{body}");
+            advance(MS_PER_SECOND).await;
+        }
+        (app, o, ids)
+    }
+
+    /// The arena tickets held, each its id and whether it holds an address hash.
+    async fn arena_tickets(app: &App) -> Vec<(String, bool)> {
+        let data = fake_lock(app).await;
+        data.tables.bot_arena_tickets.iter().map(|row| (row.id.clone(), row.ip_hash.is_some())).collect()
+    }
+
+    async fn queue_answer(app: &std::sync::Arc<App>, o: &Owner) -> Value {
+        let (status, _, body) =
+            bot_call(app, "GET", "/api/bot/v1/arena/queue", &o.token, Value::Null, None).await;
+        assert_eq!(status, 200, "{body}");
+        body
+    }
+
+    /// R8776000: the bot step deletes a closed arena ticket past `QUEUE_TICKET_CANCELLED_KEEP_SECONDS` once
+    /// its token has a newer one, keeps the newest without its address hash, and `GET` answers the same.
+    #[tokio::test(start_paused = true)]
+    async fn r8776000_the_bot_step_deletes_old_arena_tickets_and_the_queue_answers_the_same() {
+        let (app, o, [older, newer]) = queued_and_left_twice().await;
+        let before = queue_answer(&app, &o).await;
+
+        assert_eq!(purge_bot_records(&app).await.expect("the bot step"), BotStepPurged::default());
+        assert_eq!(arena_tickets(&app).await, [(older, true), (newer.clone(), true)]);
+
+        advance(QUEUE_TICKET_CANCELLED_KEEP_SECONDS * MS_PER_SECOND).await;
+        let purged = purge_bot_records(&app).await.expect("the bot step");
+        assert_eq!((purged.tickets, purged.addresses), (1, 1));
+        assert_eq!(arena_tickets(&app).await, [(newer, false)]);
+        assert_eq!(queue_answer(&app, &o).await, before);
+        assert_eq!(purge_bot_records(&app).await.expect("the bot step"), BotStepPurged::default());
+    }
+
+    /// R8776000: the hourly loop logs the tickets and addresses the bot step took beside its rows.
+    #[tokio::test(start_paused = true)]
+    async fn r8776000_the_purge_loop_logs_the_tickets_and_addresses_it_took() {
+        let logs = record_logs();
+        let (app, o, _) = queued_and_left_twice().await;
+        // An hour row of a token long gone: the step's other counts are not zero either.
+        fake_lock(&app).await.tables.bot_hour_counts.push(jackioh_server::bot_api::store::BotHourCountsRow {
+            token_id: o.token_id.clone(),
+            hour_start: 0,
+            refusals: 1,
+            queue_churn: 0,
+        });
+        advance(QUEUE_TICKET_CANCELLED_KEEP_SECONDS * MS_PER_SECOND).await;
+
+        let purge = tokio::spawn(run_purge(app.clone()));
+        for _ in 0..500 {
+            if !logs.named("bots.purged").is_empty() {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(1)).await;
+        }
+        purge.abort();
+
+        let purged = logs.named("bots.purged");
+        assert_eq!(purged.len(), 1);
+        assert_eq!(purged[0].data["data"], json!({ "conduct": 0, "hours": 1, "tickets": 1, "addresses": 1 }));
     }
 
     /// R4446000: the hourly loop runs the ticket step and logs what it took.
