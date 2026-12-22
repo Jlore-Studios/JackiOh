@@ -69522,7 +69522,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8782": {
+        "at": "2026-12-22T15:39:24Z",
+        "why": "Confirmed: c062_alternating_current.rs:26 declares a plain target, and sacrifice_now (state_check.rs:989) skips an Untributable Unit while the Second Jolt is still added, against R1220's intent. Test the Tribute-kind Activate through the real action path, the first of its kind."
+      }
+    },
     "auto_approved": [
       "2026-12-22T15:21:37Z",
       "2026-12-22T15:21:11Z",
