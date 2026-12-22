@@ -44664,6 +44664,27 @@
         "why": "line 3, design across crates: jackioh-shared's OfferFacts and RematchRefusal, the server's routes, error code and actor frames, and the web's match screen must agree on a new fact and refusal"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8800,
+          8764,
+          8552,
+          8775,
+          8776
+        ],
+        "building": [
+          8775,
+          8776
+        ],
+        "ends": "2026-12-22T21:07:06Z",
+        "paths": [
+          "crates/shared/README.md",
+          "docs/v0.3.0/SURFACE.md",
+          "crates/server/README.md",
+          "spec/09-architecture/9.5-matchmaking-lifecycle.md"
+        ],
+        "since": "2026-12-22T19:07:06Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-22T18:47:27Z",
