@@ -992,6 +992,12 @@ pub fn profiles_username_tag_for(
     Ok(username_tag_for(&f.tables().profiles, profile_id, key))
 }
 
+pub fn profiles_default_username_tag(f: &mut FakeTx<'_>) -> Result<i64, StoreError> {
+    call(f, "profiles.defaultUsernameTag")?;
+    let key = username_key(USERNAME_DEFAULT_BASE);
+    Ok(lowest_free_tag(&f.tables().profiles, "", &key))
+}
+
 /// R1434, R1435: the store's one lock stands in for Postgres's lock on the key.
 pub fn profiles_claim_username(
     f: &mut FakeTx<'_>,

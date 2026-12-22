@@ -907,13 +907,16 @@ mod r1434_usernames {
     async fn r1434_a_freed_default_tag_goes_to_the_next_new_account(harness: &StoreHarness) {
         let [a, b, c] = active_profiles(harness).await;
         assert_eq!(c.username(), "Player#3");
+        assert_eq!(q!(harness, profiles_default_username_tag()), 4, "{}", harness.name);
 
         assert_eq!(claim(harness, &b.id, "Bob", harness.now()).await, None);
         assert_eq!(username_now(harness, &b.id).await, "Bob");
+        assert_eq!(q!(harness, profiles_default_username_tag()), 2, "{}", harness.name);
         let d = pending_profile(harness, None).await;
         assert_eq!(d.username(), "Player#2", "{}: the rename freed #2", harness.name);
 
         assert!(q!(harness, profiles_remove(&a.id)));
+        assert_eq!(q!(harness, profiles_default_username_tag()), 1, "{}", harness.name);
         let e = pending_profile(harness, None).await;
         assert_eq!(e.username(), "Player#1", "{}: the deletion freed #1", harness.name);
         let f = pending_profile(harness, None).await;

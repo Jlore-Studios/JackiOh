@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 use jackioh_run::puzzle::Tier;
 use jackioh_server::app::{App, now_ms};
+use jackioh_server::bots::pool::bot_name_filter;
 use jackioh_server::config::{
     CHALLENGE_TTL_MS, CHALLENGES_PER_HOUR, PRESENCE_TTL_MS, PUZZLE_VERIFY_CONCURRENCY,
     RUSH_BATTLE_COUNTDOWN_MS, RUSH_BATTLE_MAX_GAP, RUSH_BATTLE_POLL_MS, RUSH_BATTLE_STALE_MS,
@@ -13,9 +14,11 @@ use jackioh_server::config::{
     RUSH_STRIKES, RUSH_SWEEP_AFTER_MS,
 };
 use jackioh_server::puzzles::PuzzleProfile;
-use jackioh_server::puzzles::battles::{Battle, Ghost, Rival, Tally, Winner, battle_gap, winner_of};
+use jackioh_server::puzzles::battles::{
+    Battle, Ghost, Rival, Tally, Winner, battle_gap, ghost_username, winner_of,
+};
 use jackioh_server::puzzles::rush::{RushKind, RushRun, sweep};
-use jackioh_shared::puzzle::ghost::{GhostAnswer, ghost_glicko, rate_battle};
+use jackioh_shared::puzzle::ghost::{GhostAnswer, ghost_glicko, ghost_name, rate_battle};
 use serde_json::{Value, json};
 
 use crate::support::common::{api, api_expect, block, bot_call, code_is, mint_bot, start_live_match};
@@ -542,10 +545,29 @@ async fn r8359003_one_alone_gets_an_opponent_after_the_wait() {
     let battle = stored(&app, &id).await;
     let Rival::Ghost(ghost) = &battle.b else { panic!("{battle:?}") };
     assert_eq!(ghost.rating, 1180.0);
-    assert!(!ghost.name.is_empty() && !ghost.timeline.is_empty(), "{ghost:?}");
+    assert_eq!(ghost.name, ghost_username(&app, &battle.seed).await.expect("a name"));
+    assert!(!ghost.timeline.is_empty(), "{ghost:?}");
     let tables = &fake_lock(&app).await.tables;
     assert_eq!(tables.profiles.len(), 2, "a ghost is no profile");
     assert_eq!(tables.puzzles.rushes.len(), 1);
+}
+
+#[tokio::test]
+async fn r8359003_a_default_named_opponent_is_the_next_player_n() {
+    let (app, _, bea) = arena(0).await;
+    account(&app, 3, "Cy").await;
+    for (n, profile) in (1i64..).zip(&mut fake_lock(&app).await.tables.profiles) {
+        profile.username_base = "Player".to_string();
+        profile.username_key = "player".to_string();
+        profile.username_tag = Some(n);
+    }
+    let seed = (0..)
+        .map(|n| format!("seed-{n}"))
+        .find(|seed| ghost_name(seed, &mut |name| bot_name_filter(name)).is_none())
+        .expect("a seed that keeps the default");
+    assert_eq!(ghost_username(&app, &seed).await.expect("a name"), "Player#4", "nobody holds bare Player");
+    assert!(q!(app, profiles_remove(&bea.id)));
+    assert_eq!(ghost_username(&app, &seed).await.expect("a name"), "Player#2", "the lowest free");
 }
 
 #[tokio::test]

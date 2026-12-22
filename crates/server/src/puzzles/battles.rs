@@ -458,18 +458,32 @@ async fn open_battle(app: &App, pairing: Pairing) -> Result<Opened, ApiError> {
     Ok(Opened::Battle(id))
 }
 
-/// R8359003: the simulated opponent of a battle of `seed`, named as a ladder bot is and tagged as a new account
-/// of that name would be, so it never shows a real one's.
-async fn make_ghost(app: &App, seed: &str, rating: f64, puzzles: &[GhostPuzzle]) -> Result<Ghost, ApiError> {
-    let base = ghost_name(seed, &mut |name| bot_name_filter(name))
-        .unwrap_or_else(|| USERNAME_DEFAULT_BASE.to_string());
+/// R8359000: the name a simulated opponent of a battle of `seed` plays under: one drawn as a ladder bot's is, tagged
+/// as a player claiming it now would be, or the default `Player#n` a new account would get now. No account holds it.
+pub async fn ghost_username(app: &App, seed: &str) -> Result<String, ApiError> {
+    let drawn = ghost_name(seed, &mut |name| bot_name_filter(name));
     let mut tx = app.db.begin(None).await?;
-    let tag = tx
-        .profiles_username_tag_for(&uuid::Uuid::new_v4().to_string(), &username_key(&base))
-        .await?;
+    let name = match drawn {
+        Some(base) => {
+            let tag = tx
+                .profiles_username_tag_for(&uuid::Uuid::new_v4().to_string(), &username_key(&base))
+                .await?;
+            render_username(&base, tag)
+        }
+        // Never bare: a default always carries a tag (R1434), so a bare one would mark the ghost.
+        None => render_username(
+            USERNAME_DEFAULT_BASE,
+            Some(tx.profiles_default_username_tag().await?),
+        ),
+    };
     tx.commit().await?;
+    Ok(name)
+}
+
+/// R8359003: the simulated opponent of a battle of `seed`.
+async fn make_ghost(app: &App, seed: &str, rating: f64, puzzles: &[GhostPuzzle]) -> Result<Ghost, ApiError> {
     Ok(Ghost {
-        name: render_username(&base, tag),
+        name: ghost_username(app, seed).await?,
         rating,
         timeline: ghost_timeline(
             seed,
