@@ -43030,8 +43030,29 @@
     "what": "build #8771 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-22T15:12:25Z",
-    "notes": [],
+    "at": "2026-12-22T15:21:15Z",
+    "notes": [
+      "#8766 needs a plan",
+      "#8769 approved itself",
+      "delivered suggest on claude-3 (run 51092185422): suggested",
+      "delivered suggest on claude-8 (run 51091784600): suggested",
+      "started build #8770 on claude-3 (run 51096473685)",
+      "started build #8771 on claude-8 (run 51096698295)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
+      "pruned 1 plan file(s) older than 7 days",
+      "#8777: typed it Task",
+      "#8776: typed it Task",
+      "#8775: typed it Task",
+      "#8774: typed it Task",
+      "#8773: typed it Feature",
+      "#8772: typed it Feature",
+      "#8771: typed it Task",
+      "#8770: typed it Task",
+      "#8769: typed it Feature",
+      "#8768: typed it Task",
+      "#8767: typed it Feature",
+      "#8766: typed it Task"
+    ],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -43734,7 +43755,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-22T15:12:25Z",
+  "loop_tick": "2026-12-22T15:21:15Z",
   "machine_disk": {
     "issue": null,
     "reading": {
