@@ -43432,6 +43432,13 @@
     "8783": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-22T16:50:03Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no hard line applies: four card-script labels, one cards test and a small web label-fill fix for fused cards, about 11 files, with no engine, AI, migration or cross-crate contract change"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
