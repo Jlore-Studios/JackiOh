@@ -42988,6 +42988,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "8777": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -69394,13 +69397,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T22:57:18Z",
-        "number": 4645,
-        "title": "Patch: a fuzz rotation offers and answers draws",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T23:07:45Z",
         "number": 4644,
         "title": "Patch: every condition hook is held to what its controller may see",
@@ -70790,6 +70786,13 @@
         "at": "2026-12-22T15:28:54Z",
         "number": 8776,
         "title": "Patch: finished Bot Arena tickets are deleted, and no queue ticket keeps its hashed address once it closes",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-22T15:29:04Z",
+        "number": 8777,
+        "title": "Patch: the admin dashboard sends a lost Players session to sign-in, draws a missing day as a gap, and reads Audit dates as UTC",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
