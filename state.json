@@ -44739,6 +44739,7 @@
     "8803": {
       "action": "build",
       "asks": [],
+      "died": 1,
       "failures": 0,
       "forced": false,
       "interruptions": 0,
@@ -44749,7 +44750,7 @@
       "owner_why": "it took it up",
       "pending_request": false,
       "provider": "claude-4",
-      "queued_at": "2026-12-22T18:37:18Z",
+      "queued_at": "2026-12-22T19:50:23Z",
       "requested_by": "jgoetzmann-bot",
       "run_id": "51138555779",
       "runs_on": "ubuntu-latest",
