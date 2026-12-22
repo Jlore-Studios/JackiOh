@@ -45121,6 +45121,13 @@
     "8811": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-22T20:09:34Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "No hard line holds: a web-only change of 15 files, mostly import paths plus one lazy panel and its tests; no engine, AI, cross-crate contract or migration"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
