@@ -2023,16 +2023,25 @@ fn past_face(state: &GameState, def_id: &str) -> Option<CardDef> {
 
 /// R8688001: the card a Choose one option stands for, as the asking face's script declares
 /// (`Script.mode_cards`), and whether that face is Radiant; `None` for an option it names none for. The
-/// asking face is the prompt's own script's, or for the engine's Cry and set-Spell runner (R1044, R3806000)
-/// the card it runs, which its resume names by instance.
+/// asking face is the prompt's own script's; for a play's own questions, whose resume is never Radiant, the
+/// card being played's face; and for the engine's Cry and set-Spell runner (R1044, R3806000), whose resume
+/// names no card, the card it runs.
 pub(crate) fn mode_card_of(
     state: &GameState,
     pending: &PendingChoice,
     mode: &str,
 ) -> Option<(&'static str, bool)> {
+    let playing = || {
+        crate::play_steps::is_play_resume(&pending.resume)
+            .then(|| find_instance(state, pending.resume.instance_id.as_deref()?))
+            .flatten()
+    };
     let (def_id, radiant) = if pending.resume.def_id.is_empty() {
         let card = find_instance(state, crate::cry_trigger::running_card(&pending.resume)?)?;
         (card.def_id.as_str(), card.radiant)
+    } else if let Some(card) = playing() {
+        // A play's own questions (a cast's, an Echo's) record no face: the card being played is it.
+        (pending.resume.def_id.as_str(), card.radiant)
     } else {
         (pending.resume.def_id.as_str(), pending.resume.radiant)
     };
