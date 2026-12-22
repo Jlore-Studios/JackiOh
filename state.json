@@ -42121,6 +42121,15 @@
       "failures": 0,
       "feedback_since": "2026-12-22T13:09:17Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-22T13:23:16Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "## State\n- Run 3 (CI fix) DONE: web unit 5/6 timeout in versionLooks (Stinkyscape+ 141-160) does not reproduce on a36a482bf (file 79/79; shard 5/6 138 files, 2842 passed). No change; report with ci_local passed.\n- Earlier: passes 1-2 done, approved.\n\n## Log\n- ran versionLooks alone and shard 5/6: green.\n",
+        "provider": "claude-7",
+        "reason": "the failing CI check passed locally and nothing needed changing, so CI runs again on the same head, with no commit",
+        "trail": "- said: The CI failure is one unit test timing out at 5000 ms in `versionLooks.test.tsx`. Running it on this head first, the way CI does.\n- Bash: {\"command\": \"git log --oneline -5 && git status --short && cat .bot-notes.md | sed -n '/## State/,$p'; grep -nE \\\"vitest|shard|testTimeout|unit \\\" .github/workflows/ci.yml | head -40; cat apps/web/sr\u2026\n- Bash: {\"command\": \"printf '%s\\\\n' '## State' '- Run 3 (CI fix): web unit 5/6 timed out: versionLooks.test.tsx, Stinkyscape+ 141-160, 5000ms. Reproducing locally on merged head a36a482bf.' '' '## Log' '- bu\u2026\n- Bash: {\"command\": \"git diff ec8b89753..a36a482bf --stat -- apps/web/src/cards apps/web/src/wire/generated/cosmeticOffers.ts crates/cards/catalog.json apps/web/src/test/artPicture.ts apps/web/vite.config.ts\u2026\n- said: The whole file passes here (79/79), including the range that timed out. Next I'm running the exact replay command and the full unit 5/6 shard as `ci.yml` runs it.\n- Bash: {\"command\": \"grep -n \\\"name: web (unit\\\" -A95 .github/workflows/ci.yml | grep -nE \\\"run:|vitest|shard|exclude|env:|[A-Z_]+:\\\" | head -40; pnpm exec vitest run --project web src/cards/versionLooks.tes\u2026\n- said: The failing test takes 1.9 s on its own, well under the 5 s limit. Running the whole shard 5/6 now, so it has the same load as in CI.\n- Bash: {\"command\": \"printf '%s\\\\n' '- versionLooks passes alone (79/79; failing case 1.9s). Running shard 5/6 as ci.yml -> /tmp/shard5.log' >> .bot-notes.md && timeout 590 pnpm exec vitest run --project web\u2026\n- Bash: {\"command\": \"git status --short && git rev-parse --short HEAD && printf '%s\\\\n' '## State' '- Run 3 (CI fix) DONE: web unit 5/6 timeout in versionLooks (Stinkyscape+ 141-160) does not reproduce on a3\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: cards dragged onto a target can be Disenchanted by dragging them onto your graveyard\", \"ci_local\": \"passed\"} --> Closes #8750 A daily game on an older card version now shows that version's cards. A targeted card is also harder to cast or lose by acciden\u2026"
+      },
       "interruptions": 0,
       "issue": 8750,
       "kind": "revise",
