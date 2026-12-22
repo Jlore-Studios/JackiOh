@@ -43317,6 +43317,13 @@
     "8777": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-22T16:14:38Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "No hard line holds: four small source files plus tests and one README line, all in apps/admin; no engine, AI, migration or cross-crate design, about 8 files"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
