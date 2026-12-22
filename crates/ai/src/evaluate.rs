@@ -127,11 +127,8 @@ fn readable_by(state: &GameState, card: &CardInstance, seat: PlayerId) -> bool {
 /// R8571000: what a backrow card `seat` cannot read adds for the turns of the seat's it has stood:
 /// `w.standing_face_down` per crystal of the cost it shows (R351, at least 1) for each turn of the seat's
 /// begun since it was set, the first aside, at most `AI_STANDING_FACE_DOWN_TURNS`. Its stamp (`summonedTurn`,
-/// the turn it was set) is public, and R185 keeps it. The count runs to the seat's latest turn (this one on
-/// its turn, the one before on the other's), so the other player's turn adds none. A line that reveals or
-/// removes the card takes it off the ledger, so a trap the seat has played around for turns weighs on
-/// waiting, not only on the swing that springs it: sooner or later the AI swings into it or spends the
-/// answer it holds.
+/// the turn it was set) is public, and R185 keeps it. The count runs to the seat's latest turn, so
+/// the other player's turn adds none.
 pub(crate) fn standing_face_down(
     state: &GameState,
     card: &CardInstance,

@@ -43,8 +43,8 @@
 //!      R1571000, R2975000); not for a tutorial seat (R2533000).
 //!   I14 every action `legal_actions` lists, `reduce` accepts (§10.2), I8's converse: up to `I14_ACTION_CAP`
 //!      per seat, on a copy, held to the stateless invariants (I5, I7, I10, I11, I16, I17, I24) and to I19,
-//!      I21, I22, I23 and the I29 step, plus the branch result's own listing (I13, I15, I25, I27 and the
-//!      I29 listing half) on every `I14_LISTING_STRIDE`-th sampled branch, not on all of them (a cost
+//!      I21, I22, I23 and the I29 step, plus the branch result's own listing (I13, I15, I25, I27 and the I29
+//!      and I32 listing halves) on every `I14_LISTING_STRIDE`-th sampled branch, not on all of them (a cost
 //!      decision, see that constant). At setup and every `I14_GATE_STRIDE`-th state; in Duos on every seat's
 //!      `duos_legal_actions` through `duos_reduce`, each duel a branch changes held so, and the pools (§13.4,
 //!      R7358000).
@@ -105,7 +105,7 @@
 //!      its letters, since it entered that hand (a leave or a change of holder ends the stay, R1140; a
 //!      countered play and a cast feed nothing, R70, R448; an opponent's play feeds an `eitherPlayer` face
 //!      only face-up), and no listed play offers a Mighty that progress keeps shut. Played path and each Duos
-//!      duel; not I14's branches.
+//!      duel; the listing half also on I14's sampled branches.
 
 use std::cell::Cell;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -157,12 +157,13 @@ pub const I14_ACTION_CAP: usize = 32;
 
 /// `branch_listing_findings` runs on the sampled branches at index 0, this many, twice this many and so on in
 /// the order `sampled` returns them (a listing of `I14_ACTION_CAP` actions or fewer comes back as
-/// `legal_actions` lists it: plays card by card, then attacks, switches, activations), per seat and state. The
-/// others get the step checks only, so a hole, void or lying card that only the result of a skipped branch
-/// holds goes unjudged on that state, though the next sampled state's branches cover other positions. It is
-/// a cost decision: the listing needs `legal_actions` on every branch result, and on every branch it cost
-/// +21-28% on `fuzz` (seeds 1-200, 2 cores: 117 s without the listing, 142 s on every branch, 127 s at this
-/// stride), which pushed daily shards 3/6 and 6/6 of `super.yml`'s fuzz job past its 90-minute limit.
+/// `legal_actions` lists it: plays card by card, then attacks, switches, activations), per seat and state.
+/// The others get the step checks only, so a hole, void, lying card or shut Mighty that only the result of a
+/// skipped branch holds goes unjudged on that state, though the next sampled state's branches cover other
+/// positions. It is a cost decision: the listing needs `legal_actions` on every branch result, and on every
+/// branch it cost +21-28% on `fuzz` (seeds 1-200, 2 cores: 117 s without the listing, 142 s on every branch,
+/// 127 s at this stride), which pushed daily shards 3/6 and 6/6 of `super.yml`'s fuzz job past its 90-minute
+/// limit.
 pub const I14_LISTING_STRIDE: usize = 4;
 
 /// The nonce of every action I14 reduces (the copy holds no history, as I8's).
@@ -3366,6 +3367,31 @@ pub fn hold_branch_view_tamper(tamper: fn(&mut PlayerView)) -> BranchViewTamperH
     BranchViewTamperHold(BRANCH_VIEW_TAMPER.with(|cell| cell.replace(Some(tamper))))
 }
 
+/// A tamper with a seat's `legal_actions` of a branch result.
+type ListingTamper = fn(&GameState, PlayerId, &mut Vec<ActionBody>);
+
+thread_local! {
+    /// The planted-proof seam for I14's branch listing: this thread's tamper with each branch result's
+    /// `legal_actions`, so a test can plant a shut Mighty play (R5865401) a correct engine never lists.
+    static BRANCH_LISTING_TAMPER: Cell<Option<ListingTamper>> = const { Cell::new(None) };
+}
+
+/// Holds this thread's branch-listing tamper until dropped (a panic included).
+#[must_use = "the tamper is put back when the hold is dropped"]
+pub struct BranchListingTamperHold(Option<ListingTamper>);
+
+impl Drop for BranchListingTamperHold {
+    fn drop(&mut self) {
+        BRANCH_LISTING_TAMPER.with(|cell| cell.set(self.0));
+    }
+}
+
+/// Runs `tamper` over each seat's listing each `branch_listing_findings` judges on this thread until the
+/// hold drops.
+pub fn hold_branch_listing_tamper(tamper: ListingTamper) -> BranchListingTamperHold {
+    BranchListingTamperHold(BRANCH_LISTING_TAMPER.with(|cell| cell.replace(Some(tamper))))
+}
+
 /// `concealed_copy_findings` over a `copy` the caller made.
 fn concealed_copy_findings_of(state: &GameState, viewer: PlayerId, copy: &GameState) -> Vec<String> {
     use crate::subsystems::scorer::{HIDDEN_CARD_DEF_ID, HIDDEN_TRAP_DEF_ID};
@@ -4002,18 +4028,22 @@ pub fn activation_reason_violations(
     found
 }
 
-/// I14's branch listing (I13, I15, I25, I27 and the I29 listing half): for both seats, `legal_actions` and
-/// `view_for` of the branch result run the same five calls `hidden` runs (§10.2, §10.8, R979000, R1571000,
-/// R2975000, R384, R3061000, R3554000, R3554002, R4665000). A `view_for` or `legal_actions` panic is a
-/// finding, as in `hidden`. Reads the branch result only.
+/// I14's branch listing (I13, I15, I25, I27 and the I29 and I32 listing halves): for both seats,
+/// `legal_actions` and `view_for` of the branch result run the same six calls `hidden` runs (§10.2, §10.8,
+/// R979000, R1571000, R2975000, R384, R3061000, R3554000, R3554002, R4665000, R5865401). A `view_for` or
+/// `legal_actions` panic is a finding, as in `hidden`. Reads the branch result only.
 pub fn branch_listing_findings(state: &GameState) -> Vec<String> {
     let mut found: Vec<String> = Vec::new();
     for viewer in PLAYER_IDS {
         let checked = catch_unwind(AssertUnwindSafe(|| {
-            let legal = crate::reduce::legal_actions(state, viewer);
+            let mut legal = crate::reduce::legal_actions(state, viewer);
+            if let Some(tamper) = BRANCH_LISTING_TAMPER.with(Cell::get) {
+                tamper(state, viewer, &mut legal);
+            }
             let mut violations = hole_play_findings(state, viewer, &legal);
             violations.extend(void_play_findings(state, viewer, &legal));
             violations.extend(lying_listing_findings(state, viewer, &legal));
+            violations.extend(mighty_listing_findings(state, viewer, &legal));
             // I13 and I15 read the view and the listing (R2975000, R3061000), as `hidden` does, and both
             // return nothing unless `viewer` is the active seat in a settled Main phase: the view, the
             // dearest call here, is built only then (the daily fuzz's shards run 90 minutes).
@@ -4418,8 +4448,8 @@ fn sampled<T>(legal: &[T], rotate: u32) -> Vec<&T> {
 }
 
 /// I14 for one seat (§10.2): each `sampled` action reduced on a copy; a refusal, panic, stateless violation,
-/// I19, I21, I22, I23 or I29 step finding, or a branch-result listing finding (I13, I15, I25, I27, I29) is a
-/// finding. Empty when clean.
+/// I19, I21, I22, I23 or I29 step finding, or a branch-result listing finding (I13, I15, I25, I27, I29,
+/// I32) is a finding. Empty when clean.
 pub fn listed_refused(
     state: &GameState,
     player: PlayerId,
@@ -5300,7 +5330,8 @@ fn plain_combat(
 /// snapshots (I12's chosen action, I18's forecast and hook record, I2's, I19's, I21's and I22's records);
 /// `after` feeds an action's events to the shadow and runs I2, I4, I5, I7, I9, I10, I11, I12, I16, I17, I18,
 /// I19, I20, I21, I32 and I22's draws; `hidden` is I6, I13, I15, I22, I25, I27, I29 and I32's listed targets and open prompt;
-/// `unlisted` is I8; `listed` is I14 (I19, I21, I22, I23 and I29 on each branch).
+/// `unlisted` is I8; `listed` is I14 (I19, I21, I22, I23 and I29 on each branch,
+/// I32's listing on sampled ones).
 #[derive(Clone, Debug)]
 pub struct InvariantMonitor {
     turn: i32,
@@ -9596,6 +9627,85 @@ mod tests {
                 ..Default::default()
             });
             assert!(mighty_listing_findings(s.state(), P1, &legal).is_empty());
+        }
+
+        /// Lists a Mighty play of each of `viewer`'s hand cards with Mighty terms, as a broken listing would.
+        fn plant_mighty(state: &GameState, viewer: PlayerId, legal: &mut Vec<ActionBody>) {
+            for card in &state.players[viewer].hand {
+                if heroic::mighty_terms(state, card).is_some() {
+                    legal.push(mighty_play(&card.id));
+                }
+            }
+        }
+
+        fn branch_i32(state: &GameState) -> (Vec<String>, Vec<String>) {
+            let listing = i32_only(branch_listing_findings(state));
+            let reduced = i32_only(listed_refused(
+                state,
+                P1,
+                &[ActionBody::EndTurn],
+                crate::reduce::reduce,
+            ));
+            (listing, reduced)
+        }
+
+        /// R5865401 on I14's branches: a branch result listing a shut Mighty fails loudly, whoever is active.
+        #[test]
+        fn i32_branch_lists_a_shut_mighty() {
+            let (s, _guard) = board(
+                "i31-branch",
+                "p1",
+                serde_json::json!({ "hand": [GAMBLER, SPELLER] }),
+                serde_json::json!({}),
+            );
+            let _hold = hold_branch_listing_tamper(plant_mighty);
+            let (listing, reduced) = branch_i32(s.state());
+            assert_eq!(listing.len(), 2, "{listing:?}");
+            for finding in &listing {
+                assert!(finding.starts_with("I32 heroic shut mighty listed"), "{finding}");
+            }
+            assert!(
+                listing[0].contains(GAMBLER) && listing[0].contains("counted 0 of 2"),
+                "{}",
+                listing[0]
+            );
+            assert!(
+                listing[1].contains(SPELLER) && listing[1].contains("no play spelled MOUSE"),
+                "{}",
+                listing[1]
+            );
+            // After P1's end of turn P2 is active and P1's hand still lists the shut Mighty.
+            assert_eq!(reduced.len(), 2, "{reduced:?}");
+            for finding in &reduced {
+                assert!(finding.starts_with("I14 branch:"), "{finding}");
+                assert!(finding.contains("endTurn"), "{finding}");
+                assert!(finding.contains("I32 heroic shut mighty listed"), "{finding}");
+                assert!(finding.contains("R5865401"), "{finding}");
+            }
+        }
+
+        /// The control: no shut Mighty listed on a branch result, no I32 finding (R5865401).
+        #[test]
+        fn i32_branch_without_a_shut_mighty_is_clean() {
+            let (mut s, _guard) = board(
+                "i31-branch-clean",
+                "p1",
+                serde_json::json!({ "hand": [GAMBLER, SPELLER] }),
+                serde_json::json!({}),
+            );
+            assert_eq!(branch_i32(s.state()), (Vec::new(), Vec::new()));
+            let gambler = hand_id(&s, P1, GAMBLER);
+            let speller = hand_id(&s, P1, SPELLER);
+            s.card_mut(gambler.as_str()).heroic = Some(heroic::HeroicMemory {
+                unlucky: Some(NEED),
+                ..Default::default()
+            });
+            s.card_mut(speller.as_str()).heroic = Some(heroic::HeroicMemory {
+                spelled: Some(true),
+                ..Default::default()
+            });
+            let _hold = hold_branch_listing_tamper(plant_mighty);
+            assert_eq!(branch_i32(s.state()), (Vec::new(), Vec::new()));
         }
 
         /// R676: a Glitch's reset re-anchors the shadow on the progress it left, judged from there on.
