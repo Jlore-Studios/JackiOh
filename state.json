@@ -44617,6 +44617,13 @@
         "sha": "d4e65a8418c3d70b50a8c4ff00b10f15c48732ce",
         "tiers": {}
       }
+    },
+    "8800": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-22T16:12:19Z",
+      "issue": 8778,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
