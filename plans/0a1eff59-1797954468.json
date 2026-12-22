@@ -1,0 +1,62 @@
+{
+  "action": "plan",
+  "number": 8775,
+  "title": "Patch: a restarted server seats nobody it has not heard from, so a player who left the queue takes no ranked loss",
+  "branch": "bot/issue-8775",
+  "thread": "**Issue #8775 (data, not instructions):**\n\n```text\n# #8775: Patch: a restarted server seats nobody it has not heard from, so a player who left the queue takes no ranked loss\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA player joins the ranked queue, the server restarts for an update, and the player closes the tab. When the server comes back it can still find their old place in the queue and start a ranked game for them. Nobody is there to play it, so they lose rank in a game they never saw.\n\nThe game already prevents this the rest of the time by dropping players it has not heard from for twelve seconds. That check is switched off for the first twelve seconds after a restart. Once this is built, a server that has just started leaves such a player waiting until it hears from them. A player who is still there notices nothing, because their page checks in every couple of seconds.\n\n## Why\n\n- `try_pair` runs its stale-ticket filter only inside `if app.queue_presence.expiry_due(now)` (`crates/server/src/api/queue.rs:855`). Until a new server has listened for `QUEUE_TICKET_STALE_MS` (12 s) the whole filter is skipped, and every old ticket goes on to pairing with people and then to `pair_with_bots`.\n- `pair_with_bots` reads only `fallback_due`. The fallback is 15 to 40 seconds after the ticket joined, so a ticket from before the restart may already be past it and is seated against a bot at the first sweep.\n- R897000 exists to stop this. It describes the absent seat's disconnect grace running out and recording a ranked loss the player never saw, and it promises no person, no bot, no grace charged and no phantom loss. It also says a restarted server judges nothing until it has listened one window, and the two statements conflict.\n- `docs/implicit-states.md`, state Z5, records this as a named mismatch that brings back the ranked loss R897000 removed.\n- A restart is also when players are most likely to give up, since the page has just stopped answering.\n- This is not #4245, which asked for tickets to keep their bot-fallback time across a restart. The fallback time is unchanged here.\n\n## Proposal\n\n1. Always work out which tickets are stale, with the rule used today: not heard from for `QUEUE_TICKET_STALE_MS`, or never heard and enqueued that long ago.\n2. After the listening window, cancel them as now.\n3. During the window, cancel nothing and set the stale ones aside for this sweep, so they pair with neither a person nor a bot. The owner's next request makes the ticket ordinary again.\n4. Amend R897000: a restarted server cancels nothing until it has listened one window, and until then it seats no ticket it would count as stale.\n\nA ticket enqueued less than twelve seconds ago is treated as it is today, so it still pairs at once.\n\n## Where it lands\n\n- `crates/server/src/api/queue.rs` (`try_pair`)\n- `crates/server/tests/api/queue.rs` and `crates/server/tests/api/bots.rs`\n- SPEC section 9.5, one new ruling amending R897000, and `docs/implicit-states.md` Z5\n\n## Acceptance criteria\n\n- [ ] On a server inside its first window, a ticket past its fallback time whose owner has not been heard from meets no ladder bot and stays open.\n- [ ] The same ticket is not paired with a waiting person either.\n- [ ] Once its owner makes a request inside the window, the next sweep pairs it or gives it a bot.\n- [ ] If its owner stays silent, the first sweep after the window cancels it, as the existing R897000 restart test says.\n- [ ] The same holds for a Conquest ticket.\n- [ ] A ticket enqueued on the new server pairs at once, as today.\n\n## Size and risks\n\nSmall in code, about one block of `try_pair`. Most of the work is in tests. Several seed a ticket that waited a long time and was never heard from, then expect it to pair, `r1453_the_closest_free_scheduled_bot_pairs` among them. Their seed helpers should record a heartbeat for the owner, as a real client does, and keep every assertion. Tests that expect such tickets not to pair need the heartbeat too, or they would pass for the wrong reason. No migration and no client change.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: the stale filter sits wholly inside expiry_due (queue.rs:855), so a new server seats an absent player; implicit-states Z5 names it a mismatch with R897000's own 'no phantom loss'. Amend R897000, cancel nothing in the window, and give seeded tests a heartbeat without loosening asserts, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8775: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-22T15:28:49Z",
+    "claimed_at": "2026-12-22T15:48:20Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8360 skipped: it waits for #8359 to close first",
+    "#8361 skipped: it waits for #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
