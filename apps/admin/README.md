@@ -152,7 +152,7 @@ with "Paused. Click to refresh", never overlaps two reads, and stops when its vi
 - **Audit** (`src/tabs/audit.tsx`, order 80; `src/Audit.tsx`): every admin action, newest first, its
   request and the state before and after as `JSON.stringify` text. A filter row narrows the list to one
   acting account or one route, optionally within a Since/Until window (`?profile_id=`, `?route=`,
-  `?since=`, `?until=`), and Older appends the next page past the shown list's `nextBeforeId`
+  `?since=`, `?until=`; Since and Until are read as UTC, like the list's times), and Older appends the next page past the shown list's `nextBeforeId`
   (`?before_id=`), read with the filter that produced the shown rows; an Older answer overtaken by a
   newer first page is dropped. A Since or Until that is not a date makes Apply warn, naming the field,
   and keep the previous filter and rows; an empty field is no bound.

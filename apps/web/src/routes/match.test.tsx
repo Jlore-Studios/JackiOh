@@ -28,6 +28,7 @@ import { NOT_CONNECTED_ERROR, VOIDED_CLOSE_CODE, type SocketLike } from "../game
 import { baseView, card, emptySide, opponentModifiers, pendingFor, unit, yourModifiers } from "../test/fixtures.ts";
 import { formatClock } from "../game/Clock.tsx";
 import { TURN_CLOCK_FINAL_MS, TURN_CLOCK_LAST_MS } from "../game/clockConstants.ts";
+import { reportBotTestid } from "../bots/testids.ts";
 import { leaveMatchTestid } from "../game/ConfirmLeaveMatch.tsx";
 import { connectionWords, watchConnectionWords } from "../game/connectionWords.ts";
 import { modifierListTestid } from "../game/ModifierList.tsx";
@@ -44,6 +45,7 @@ import { sidelineTestid } from "../sideline/testids.ts";
 import { pressBack } from "../test/history.ts";
 import { foldedReplaySteps } from "../test/replay.ts";
 import { settle } from "../test/settle.ts";
+import { readSheet } from "../test/setup.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
 import { SKELETON_DELAY_MS } from "../skeleton/Skeleton.tsx";
 import { navTestid } from "./nav.tsx";
@@ -395,7 +397,7 @@ describe("withoutToken", () => {
   });
 });
 
-describe("R268 the mulligan clock on the match bar", () => {
+describe("R268 the mulligan clock beside End turn", () => {
   it("shows the one mulligan countdown on both sides, to the seat still choosing and to the one that is ready", () => {
     for (const mulligan of [
       { youReady: false, opponentReady: false },
@@ -459,7 +461,7 @@ describe("R268 the mulligan clock on the match bar", () => {
   });
 });
 
-describe("R439 the turn clock's last 30 seconds on the match bar", () => {
+describe("R439 the turn clock's last 30 seconds beside End turn", () => {
   function clockFrame(now: number, ms: number | null): string {
     return JSON.stringify({
       type: "clock",
@@ -543,6 +545,94 @@ describe("R439 the turn clock's last 30 seconds on the match bar", () => {
     });
     expect(clockRoot()).toHaveAttribute("data-clock-urgency", "none");
     expect(screen.queryByTestId("turn-clock-fuse")).toBeNull();
+  });
+
+  /** `.hand-you::before` as the real sheets compute it: jsdom resolves the `:has()` against the mounted board. */
+  function heartbeat(): { name: string; duration: string } {
+    const hand = document.querySelector(".hand-you");
+    if (hand === null) throw new Error("the viewer's hand is not on the board");
+    const style = window.getComputedStyle(hand, "::before");
+    return { name: style.animationName, duration: style.animationDuration };
+  }
+
+  /** Vitest stubs CSS imports, so the sheets go in by hand; without motion.css's `--ease-out` jsdom drops the animation. */
+  function withClockSheets(): void {
+    const sheet = document.createElement("style");
+    sheet.textContent = `${readSheet("src/motion.css")}\n${readSheet("src/game/clock.css")}`;
+    document.head.append(sheet);
+    onTestFinished(() => sheet.remove());
+  }
+
+  /** A mounted board with `ms` left on `active`'s turn clock, seen from p1. */
+  function boardAt(ms: number, active: "p1" | "p2" = "p1"): void {
+    render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
+    act(() => {
+      live().onopen?.({});
+      live().onmessage?.({ data: JSON.stringify({ type: "view", view: baseView({ viewer: "p1", active, turn: 3 }) }) });
+      live().onmessage?.({ data: clockFrame(1_000_000, ms) });
+    });
+  }
+
+  it("R439 the heartbeat glows under the viewer's hand in their last 30 seconds, quicker in the last 10", () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "setTimeout", "clearTimeout", "performance", "Date"] });
+    try {
+      withClockSheets();
+      boardAt(TURN_CLOCK_FINAL_MS + 1_000);
+      expect(clockRoot()).toHaveAttribute("data-clock-urgency", "none");
+      expect(heartbeat().name, "no glow above 30 seconds").not.toBe("clock-heartbeat");
+
+      act(() => {
+        vi.advanceTimersByTime(1_000);
+      });
+      expect(clockRoot()).toHaveAttribute("data-clock-urgency", "final");
+      expect(heartbeat()).toEqual({ name: "clock-heartbeat", duration: "1.2s" });
+
+      act(() => {
+        vi.advanceTimersByTime(TURN_CLOCK_FINAL_MS - TURN_CLOCK_LAST_MS);
+      });
+      expect(clockRoot()).toHaveAttribute("data-clock-urgency", "last10");
+      expect(heartbeat()).toEqual({ name: "clock-heartbeat", duration: "0.7s" });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("R439 the heartbeat is not drawn on the opponent's turn or under either reduced-motion switch", () => {
+    withClockSheets();
+    const expectNoGlow = (where: string): void => {
+      expect(clockRoot(), where).toHaveAttribute("data-clock-urgency", "last10");
+      expect(heartbeat().name, where).not.toBe("clock-heartbeat");
+    };
+
+    boardAt(TURN_CLOCK_LAST_MS / 2, "p2");
+    expectNoGlow("the opponent's turn");
+    cleanup();
+
+    const stopReducing = (): void => {
+      writeSettings({ reduceMotion: false });
+    };
+    onTestFinished(stopReducing);
+    writeSettings({ reduceMotion: true });
+    boardAt(TURN_CLOCK_LAST_MS / 2);
+    expectNoGlow("the settings switch");
+    cleanup();
+    stopReducing();
+
+    // jsdom applies no `@media`: the query reaches the sheet as `data-motion="reduced"`, which Clock writes.
+    const noop = (): void => undefined;
+    const media = vi.spyOn(window, "matchMedia").mockImplementation((query: string) => ({
+      media: query,
+      matches: query.includes("prefers-reduced-motion"),
+      onchange: null,
+      addListener: noop,
+      removeListener: noop,
+      addEventListener: noop,
+      removeEventListener: noop,
+      dispatchEvent: () => false,
+    }));
+    onTestFinished(() => media.mockRestore());
+    boardAt(TURN_CLOCK_LAST_MS / 2);
+    expectNoGlow("the reduced-motion media query");
   });
 
   it("R79 names the prompt's holder from the view", () => {
@@ -2498,6 +2588,104 @@ describe("R768000 a finished match's replay from its result panel", () => {
 
 // R2479000: the leave guard (R1754000) holds every way off a live online board. The real `navigate`
 // goes back in for these tests so that the board's Back meets the guard; the rest keep the bare mock.
+describe("#8768 a reported bot stays reported for its match", () => {
+  const REPORT = "/api/matches/m-1/report-bot";
+  const FINISHED = baseView({ viewer: "p1", active: "p1", result: { winner: "p1", reason: "hero-death" } });
+
+  /**
+   * The report answers 204 once `answer` settles, the replay pages serve the folded game, and anything else the
+   * catalog. Returns the report requests alone: the route sends others.
+   */
+  function stubReportFetch(answer: Promise<void> = Promise.resolve()): string[] {
+    const steps = foldedReplaySteps();
+    const reports: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) => {
+        const address = new URL(String(url), "http://localhost");
+        if (address.pathname === REPORT) {
+          reports.push(address.pathname);
+          return answer.then(() => ({ ok: true, status: 204, text: () => Promise.resolve("") }) as unknown as Response);
+        }
+        const body = address.pathname === "/api/replays/m-1"
+          ? (() => {
+              const from = Number(address.searchParams.get("from") ?? "0");
+              const count = Number(address.searchParams.get("count") ?? "1");
+              return { matchId: "m-1", from, steps: steps.slice(from, from + count), total: steps.length };
+            })()
+          : address.pathname.endsWith("/series")
+            ? { series: null }
+            : address.pathname.endsWith("/rematch")
+              ? { youOffered: null, opponentOffer: null, opponentHere: false, matchId: null }
+              : { version: "v1", defs: {} };
+        return Promise.resolve({ ok: true, status: 200, text: () => Promise.resolve(JSON.stringify(body)) } as unknown as Response);
+      }),
+    );
+    return reports;
+  }
+
+  /** A finished match whose other seat the server marked automated. */
+  function finishAgainstBot(): void {
+    render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
+    attach({ view: FINISHED });
+    act(() => {
+      live().onmessage?.({
+        data: JSON.stringify({ type: "portraits", p1: "gary", p2: "shredder", automated: { p1: false, p2: true } }),
+      });
+    });
+  }
+
+  function expectThanked(reports: string[]): void {
+    expect(screen.getByTestId(reportBotTestid.done)).toBeInTheDocument();
+    expect(screen.queryByTestId(reportBotTestid.button)).toBeNull();
+    expect(reports).toEqual([REPORT]);
+  }
+
+  it("#8768 the thanks stays after View the board and Result", async () => {
+    const reports = stubReportFetch();
+    finishAgainstBot();
+    fireEvent.click(await screen.findByTestId(reportBotTestid.button));
+    await screen.findByTestId(reportBotTestid.done);
+
+    fireEvent.click(screen.getByTestId("result-view-board"));
+    expect(screen.queryByTestId(reportBotTestid.done)).toBeNull();
+    fireEvent.click(screen.getByTestId("result-reopen"));
+    expectThanked(reports);
+  });
+
+  it("#8768 the thanks stays after Watch the replay and Back", async () => {
+    const reports = stubReportFetch();
+    finishAgainstBot();
+    fireEvent.click(await screen.findByTestId(reportBotTestid.button));
+    await screen.findByTestId(reportBotTestid.done);
+
+    fireEvent.click(screen.getByTestId(matchTestid.watchReplay));
+    await waitFor(() => expect(screen.getByTestId(replayTestid.player)).toHaveAttribute("data-step", "0"));
+    fireEvent.click(screen.getByTestId(replayTestid.back));
+    await screen.findByTestId(matchTestid.watchReplay);
+    expectThanked(reports);
+  });
+
+  it("#8768 a report still in flight when the panel folds comes back as sending, then as the thanks", async () => {
+    let release: () => void = () => undefined;
+    const reports = stubReportFetch(
+      new Promise<void>((resolve) => {
+        release = resolve;
+      }),
+    );
+    finishAgainstBot();
+    fireEvent.click(await screen.findByTestId(reportBotTestid.button));
+
+    fireEvent.click(screen.getByTestId("result-view-board"));
+    fireEvent.click(screen.getByTestId("result-reopen"));
+    expect(screen.getByTestId(reportBotTestid.button)).toBeDisabled();
+
+    release();
+    await settle();
+    expectThanked(reports);
+  });
+});
+
 describe("R2479000 Back in a live online match asks first, and names the disconnect grace", () => {
   const WORDS = `It goes on without you. Come back within ${String(DISCONNECT_GRACE_SECONDS)} seconds or it counts as a loss.`;
   const AT = paths.match("m-1");

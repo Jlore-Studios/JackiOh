@@ -20,7 +20,7 @@
    route the shell is exactly the visible viewport tall, the route's own bar takes what it needs,
    and the board is a size container whose height is what is left. Every layout derives the card
    height from that (`cqh`): `(100cqh - the layout's fixed parts) / the card heights it stacks`,
-   so a match bar, a turn banner or a phone's browser toolbar shrinks the cards instead of pushing
+   so a route's bar, a turn banner or a phone's browser toolbar shrinks the cards instead of pushing
    End turn or your hand off the screen. Whatever height is spare goes to the field, the one row
    that is `1fr`: on a desktop or a tablet its four rows grow into it (`.lane`), and on a phone
    its lanes stay centered in it.
@@ -4591,14 +4591,14 @@ button.modifier-badge[data-open="true"] {
 /* ------------------------------------------------------------------------ the game screen --- */
 
 /* A route that hosts a game (routes/dev/hotseat.tsx, routes/match.tsx) is `.app-shell--wide`
-   holding its own chrome (BackLink's nav, the match or hotseat bar, a notice) and `.game`. The
-   screen is budgeted as a whole: the shell is exactly the visible viewport tall (`dvh`, so a
-   phone's browser toolbars are not counted as room), BackLink's nav and the match bar share one
-   row, a notice takes a row of its own, and `.game` gets what is left. Inside it the board is a
+   holding its own chrome (BackLink's nav, the hotseat bar or practice's strip, a notice) and
+   `.game`; the online match draws its own inside the board. The screen is budgeted as a whole: the
+   shell is exactly the visible viewport tall (`dvh`, so a phone's browser toolbars are not counted
+   as room), each piece of chrome takes a row, and `.game` gets what is left. Inside it the board is a
    size container filling the rest of the column under the turn banner, and the layouts above
    size the cards off its height. The last row is the game's; the rows before it are empty (and
-   so take no height) on a route with less chrome. Without this, the match bar and the nav pushed
-   End turn, and on a phone held landscape your whole hand, below the screen.
+   so take no height) on a route with less chrome. Without this, the chrome pushed End turn, and on
+   a phone held landscape your whole hand, below the screen.
 
    Only the top edge is padded for a notch here: the board pads its own sides and bottom
    (`env(safe-area-inset-*)`, the phone layouts above), and the chrome row is inset to match.
@@ -4627,11 +4627,6 @@ button.modifier-badge[data-open="true"] {
   grid-column: 1;
   grid-row: 1;
   align-self: center;
-}
-
-.app-shell--wide[data-game-host] > .screen-nav + .match-bar {
-  grid-column: 2;
-  grid-row: 1;
 }
 
 .app-shell--wide[data-game-host] > :not(.game) {
@@ -4672,8 +4667,7 @@ button.modifier-badge[data-open="true"] {
   touch-action: none;
 }
 
-/* Phones: the shell's frame and the chrome row come down to what a thumb needs. The match bar is
-   one line, cut with an ellipsis rather than wrapped into a second. */
+/* Phones: the shell's frame and the chrome row come down to what a thumb needs. */
 @media (max-width: 600px), (orientation: landscape) and (max-height: 500px) {
   .app-shell.app-shell--wide[data-game-host] {
     padding: max(var(--space-3), env(safe-area-inset-top)) var(--space-6) var(--space-3);
@@ -4685,26 +4679,5 @@ button.modifier-badge[data-open="true"] {
 
   .app-shell--wide[data-game-host] > .game {
     margin-bottom: 0;
-  }
-
-  .app-shell--wide[data-game-host] > .match-bar {
-    flex-wrap: nowrap;
-    padding: var(--space-2) var(--space-4);
-    font-size: var(--type-sm);
-  }
-
-  .app-shell--wide[data-game-host] > .match-bar > span:first-child {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  /* B46: the clock keeps its words on one line beside the cut first span (clock.css keeps the
-     urgent pill's words too). Squeezed word-by-word it stood the bar three lines tall, and the
-     board's cards — already at their 44px floor at 390x664 — spilled 9px past the screen. */
-  .app-shell--wide[data-game-host] > .match-bar > .clock {
-    flex: none;
-    white-space: nowrap;
   }
 }
