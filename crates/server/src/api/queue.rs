@@ -846,49 +846,44 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
         tx = app.db.begin(None).await?;
     }
 
-    // R897000: a ticket unheard from for over `QUEUE_TICKET_STALE_MS` is canceled before pairing, so an
+    // R897000: a ticket unheard from for over `QUEUE_TICKET_STALE_MS` leaves the sweep before pairing, so an
     // absent player is never seated nor takes a phantom ranked loss. A profile never heard from gets
-    // `enqueued_at`'s grace; a restarted server judges nothing until it has listened one window. A claim
-    // landed since stands (`tickets_cancel` closes only an open ticket). The cancel takes the claims' fence
-    // (R1523000, R6313000), as the catalog cancel does: a draining older server hears nothing once the
-    // players' requests reach the newer one, and must not end the newer server's tickets.
-    if app.queue_presence.expiry_due(now) {
-        let mut live = Vec::with_capacity(open.len());
-        let mut stale = Vec::new();
-        for ticket in open {
-            let heard = app
-                .queue_presence
-                .last_heard(&ticket.profile_id)
-                .unwrap_or(ticket.enqueued_at);
-            if now - heard > QUEUE_TICKET_STALE_MS {
-                stale.push(ticket);
-            } else {
-                live.push(ticket);
+    // `enqueued_at`'s grace.
+    let (stale, live): (Vec<Ticket>, Vec<Ticket>) = open.into_iter().partition(|ticket| {
+        let heard = app
+            .queue_presence
+            .last_heard(&ticket.profile_id)
+            .unwrap_or(ticket.enqueued_at);
+        now - heard > QUEUE_TICKET_STALE_MS
+    });
+    open = live;
+    // R8775000: a restarted server cancels nothing until it has listened one window; until then a stale
+    // ticket stays open and only sits this sweep out. A claim landed since stands (`tickets_cancel` closes
+    // only an open ticket). The cancel takes the claims' fence (R1523000, R6313000), as the catalog cancel
+    // does: a draining older server hears nothing once the players' requests reach the newer one, and must
+    // not end the newer server's tickets.
+    if !stale.is_empty() && app.queue_presence.expiry_due(now) {
+        tx.commit().await?;
+        for ticket in &stale {
+            // Fenced (R6313000): a newer server holds the seats, and its sweep judges this ticket.
+            if cancel_fenced(app, ticket, now).await? {
+                forget_e2e_holds(&ticket.id);
+                app.queue_presence.forget(&ticket.profile_id);
+                tracing::info!(
+                    event = "queue.expired",
+                    profileId = %ticket.profile_id,
+                    ticketId = %ticket.id,
+                );
             }
         }
-        open = live;
-        if !stale.is_empty() {
-            tx.commit().await?;
-            for ticket in &stale {
-                // Fenced (R6313000): a newer server holds the seats, and its sweep judges this ticket.
-                if cancel_fenced(app, ticket, now).await? {
-                    forget_e2e_holds(&ticket.id);
-                    app.queue_presence.forget(&ticket.profile_id);
-                    tracing::info!(
-                        event = "queue.expired",
-                        profileId = %ticket.profile_id,
-                        ticketId = %ticket.id,
-                    );
-                }
-            }
-            if open.is_empty() {
-                return Ok(SweepReport {
-                    made: 0,
-                    failed: Vec::new(),
-                });
-            }
-            tx = app.db.begin(None).await?;
-        }
+        tx = app.db.begin(None).await?;
+    }
+    if open.is_empty() {
+        tx.commit().await?;
+        return Ok(SweepReport {
+            made: 0,
+            failed: Vec::new(),
+        });
     }
 
     // §9.5's "not in a match" holds at pairing too: a ticket whose owner joined a room match, a series
