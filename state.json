@@ -45262,7 +45262,6 @@
         "behind": [
           8765,
           8764,
-          8552,
           8780,
           8782,
           8787,
@@ -45278,15 +45277,7 @@
         "paths": [
           "crates/cards/src/history.rs",
           "docs/v0.3.0/SURFACE.md",
-          "crates/engine/src/wire/events.rs",
-          "crates/engine/src/state_check.rs",
-          "crates/engine/src/view_for.rs",
-          "crates/engine/src/testkit/golden.rs",
-          "crates/engine/src/testkit/invariants.rs",
-          "crates/engine/src/combat.rs",
-          "crates/engine/README.md",
-          "crates/engine/tests/rules/hook_marks.rs",
-          "crates/engine/tests/rules/invariants.rs"
+          "crates/engine/src/combat.rs"
         ],
         "since": "2026-12-22T20:37:12Z"
       },
