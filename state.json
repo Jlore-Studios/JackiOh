@@ -70776,10 +70776,5 @@
     "issue": 2890,
     "pinned": true
   },
-  "usage_spool": {
-    "runs": [
-      "2026-12-22T08:09:01Z,50984988583,claude-7,opus,build,8716,hard,infra,infra,,,,,,,,,,0.9,claude-1,none,other,,,,"
-    ]
-  },
   "version": 1
 }
