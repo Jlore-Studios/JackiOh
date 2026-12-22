@@ -1863,8 +1863,8 @@ fn daily_reasons(text: &str) -> Vec<(&str, &str)> {
     text.match_indices(DAILY_MARK)
         .filter(|(at, _)| {
             text[..*at]
-                .lines()
-                .last()
+                .rsplit('\n')
+                .next()
                 .is_none_or(|line| line.trim().is_empty())
         })
         .filter_map(|(at, _)| {
@@ -1874,11 +1874,13 @@ fn daily_reasons(text: &str) -> Vec<(&str, &str)> {
         .collect()
 }
 
-/// Whether `word` of a daily reason cites a test: a ruling's or a brief's id, or three underscores or more.
+/// Whether `word` of a daily reason cites a test: a ruling's or a brief's id, or three underscores or
+/// more in lower case (a constant's name is no test's).
 fn cites_a_test(word: &str) -> bool {
     let id = word.split('_').next().unwrap_or_default();
     let numbered = id.len() > 2 && id.starts_with(['r', 'b']) && id[1..].chars().all(|c| c.is_ascii_digit());
-    numbered || word.matches('_').count() >= 3
+    let constant = word.contains(|c: char| c.is_ascii_uppercase());
+    !constant && (numbered || word.matches('_').count() >= 3)
 }
 
 /// #8719: what is wrong with each daily reason of `sources` (path, text): it says that nothing holds the rule
