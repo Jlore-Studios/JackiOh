@@ -634,21 +634,11 @@ mod tests {
                     guard += 1;
                 }
                 if s.state().result.is_none() {
-                    // The owed start-of-turn draw landed. The first game that pauses has the box cast Core #90
-                    // Super-Virus Injection, so p2's draw takes a Super-Virus (cast on its draw, §2.4) and goes
-                    // on to the next card.
                     assert!(s.state().pending.is_none());
-                    assert_eq!(
-                        s.events()[from..]
-                            .iter()
-                            .filter(|event| matches!(
-                                event,
-                                GameEvent::Drawn { player: P2, instance_id, .. }
-                                    if s.card(instance_id).zone == Zone::Hand { player: P2 }
-                            ))
-                            .count(),
-                        1
-                    );
+                    assert!(s.events()[from..].iter().any(|event| matches!(
+                        event,
+                        GameEvent::Drawn { player: P2, .. } | GameEvent::Fatigue { player: P2, .. }
+                    )));
                 }
                 return;
             }

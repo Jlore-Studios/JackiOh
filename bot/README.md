@@ -1,7 +1,7 @@
 # The JackiOh night bot
 
 `@jgoetzmann-bot` works through the issues you hand it, on whichever subscription is free: up to
-eight Claude accounts (Opus at extra-high effort), ChatGPT (Codex CLI), Google (Antigravity CLI,
+eight Claude accounts (Opus and Sonnet), ChatGPT (Codex CLI), Google (Antigravity CLI,
 `agy`) and Meta (Muse Code), each with its own hours and limits ([Subscriptions](#subscriptions)).
 Up to eight runs go at once on GitHub's runners (a pool Squishy shares) and up to six on the bot's
 own AWS boxes; neither waits on the other. (The AI's training lanes run outside the harness:
@@ -20,8 +20,8 @@ item's tier (medium or strong for a medium item, strong for hard) ships it: the 
 with `main` and the open pull requests ahead of it, resolves `main` once if it conflicts or waits
 its turn behind one ahead (#2948), marks it ready and turns auto-merge on. With no approval, the
 kept work gets a final audit on another subscription of its tier (else its own); blocking findings
-become a revision on the auditor's subscription. Three failures raise an item's difficulty a step
-and rebuild it from `main` ([Rating, strikes and the step up](#rating-strikes-and-the-step-up)). A
+become a revision on the auditor's subscription. Three failures escalate an item: Opus is
+consulted at `xhigh` and plans it anew, Opus builds that plan at `high`, and a failure after that blocks it ([Rating, strikes and escalation](#rating-strikes-and-escalation)). A
 change merges once CI passes and an approval at its tier covers the same commit; the last approver
 owns the merge and gets a red check or merge-queue failure first. Opus on another subscription
 spot-checks every 5th merged medium or hard change, blocking nothing ([The after-merge
@@ -131,89 +131,32 @@ stops with `"human_required": true`, or when the path guard reverts a build's wh
 then treated as `human`. To return it, a person takes the label off and queues it
 ([`go/internal/human/`](go/internal/human/)).
 
-A hand-over is never a question: it carries no `needs decision`, which every sweep removes from an
-item with both. The bot **archives its work** (`go/internal/queue/archive.go`): its pull request
+The bot **archives its work** (`go/internal/queue/archive.go`): its pull request
 goes back to a draft, auto-merge off, no queue label, branch kept; the records drop queue state,
-holds, turns, lane reservations (`build_next`, `own_review`, `turn`), decision, owners, CI fixes and
+holds, turns, lane reservations (`build_next`, `own_review`, `turn`), owners, CI fixes and
 kept session, and keep an `archived` entry (when, why, branch, pull request, head). Nothing takes
 it up until a person requeues it, whose claim drops the entry. One summary comment says why it
 stopped, where its work is and what a person must do. The status issue lists open `human required`
 items under **Needs a person**.
 
-### A question and its answer
+### No questions
 
-A builder or reviser that needs a person's decision stops with a question. Its prompt (`build.md`,
-`fix.md`, `revise.md`) asks for the `problem`, the `options` (each a
-`change` and `tradeoff`) and a `suggestion` (an option's number within the issue's limits, and
-`why`), the default after `decision_wait_hours`. Only-a-person matters (a secret, a dashboard, an
-account, money, a forbidden path) are a hand-over, `"human_required": true`
-([above](#priority-and-human)).
+No run asks a person to decide: nobody read the questions, and the wait cost the session its cache.
+The model that is doing the work decides, in that session (`prompts/system.md`, **Decide for
+yourself**): the cheapest option that does what the issue asks, inside its limits. The pull request says
+what it decided and what it rejected.
 
-- **The question** puts on `bot:blocked` and **`needs decision`**. Its comment gives the problem,
-  the numbered options, "**My suggestion:** option N, because …", "**How to answer:**" (a plain
-  comment from the person's account with the number or their words, no `@jgoetzmann-bot` or
-  `/harness`; ✅ **Answered** when taken; `/harness revise <your answer>` works too) and "If nobody
-  answers by <time>, I go ahead with option N." Squishy's names `@squishy-squooby` and `/squishy`.
-  It assigns `decision_assignees` (both people, in each bot's `config.json`), keeping whom it
-  assigned so a person assigned already stays when they come off; being assigned does not make the
-  item a person's. The record keeps the `decision` (when, the problem, options and suggestion, the
-  subscription and model that asked, whom it assigned, when it goes ahead; `queue/decision.go`).
-- **A trusted person's reply revises it.** Their first non-command comment on the item or its pull
-  request (not a session handoff, `<!-- jackioh-session:handoff -->`) takes it up at once
-  (`events.OnComment`) or at the next sweep or plan (`plan.SyncDecisions`), on the model that asked,
-  fresh, by the [ownership and hold rules](#ownership-and-the-hold): a build with no pull request
-  yet, else a revision (`source: decision`), quoting the reply as the decision. `needs decision`,
-  `bot:blocked` and the assignees come off, and a comment says so. A command (`/harness build`,
-  `revise <answer>`, `@jgoetzmann-bot <answer>`) still queues it as a command.
-- **No answer by its end:** the sweep (or the next plan's housekeeping) builds its suggestion on the
-  model that asked (`source: default` for a revision), and the labels and assignees come off. Each
-  other option becomes an issue titled the item's with `(option 2 of #N)`, with its type and
-  difficulty labels and nothing that queues it, for a person to queue or close; the pull request
-  says it was built on its default.
-- **A question with no suggestion**, or an older one without a deadline (`plan.OlderQuestions`),
-  never goes ahead; a reply still revises it. One on a `human` item waits.
-- The labels and assignees also come off when the item closes. The status issue lists them under
-  **Needs a person**. A CI-capped or failed item keeps `bot:blocked` alone.
+- **A builder or reviser that stops on a question anyway** (`"status": "blocked"` without
+  `"human_required": true`) is told at once, in the same session, to decide it and go on
+  (`work.Worker.decideNow`), once. Nothing goes to GitHub. One that asks again goes on with what is on
+  the branch: the checks and the reviewer judge it.
+- **A builder that finds nothing needs changing** ends with `"status": "close"`, and the bot closes the
+  issue as completed with what it checked (`deliver.closeUnbuilt`). It counts only with no change on the
+  branch. Reopening it and `/harness build <what is still wrong>` builds it again.
+- **Only what a person alone can do** (a secret, a dashboard, an account, money, a forbidden path) stops a
+  run: the hand-over [above](#priority-and-human).
 
-**The decision judge** (#8630, `decision_judge` in each bot's `config.json`, **off** as committed in
-both). On, a question with numbered options waits for nobody:
-
-- **The judge answers in the same run.** Right after the builder or reviser stops, a fresh read-only
-  call (`prompts/decide.md`, the review seat where the subscription has one) reads the question, the
-  `read` (8) past questions nearest it by their words and how each ended (TF-IDF over
-  [`precedents/decisions.json`](precedents/decisions.json), `go/internal/precedents/`), how often people
-  took the asker's suggestion, and the rulings the question cites, and chooses an option, citing the
-  precedents it followed (`work.Worker.decide`).
-- **The run goes on.** Delivery puts no `bot:blocked` or `needs decision` on and assigns nobody: the
-  record keeps the question answered by the judge (`decision`, with `answered_at` and `judged`) and the
-  judged decision apart (`judged`), and the item is queued again for the lane that asked, on the model
-  that asked, in a fresh session, which carries the choice out as it would a person's answer
-  (`plan.CarryAnswer`, `plan.AnswerNote`). One comment gives the question, "**The judge's choice:**
-  option N, because …", the precedents it followed, and how to overrule it, and carries
-  `<!-- jackioh-judged -->`.
-- **A person's reply overrules it** for `overrule_hours` (72; 0 until the item closes): their first plain
-  comment after the judge's, on the item or its pull request, read as a reply to a question is
-  (`plan.syncJudged`), queues the reply as the decision on the lane that asked, as a revision of the
-  pull request when the judged build opened one, else as the item's own run; a run that holds the item
-  delivers first. ✅ **Overruled** says so, and the next collection keeps it as a precedent.
-- **A hand-over never reaches the judge**: a `human_required` stop is handed over as above. A judge
-  that leaves the question to a person (`choice` 0: every option breaks a rule, or only a person can
-  settle it) or whose call fails keeps today's question, labels, assignees and deadline, and its comment
-  says why the judge did not answer.
-- **Off, everything above is as before**, `needs decision` included: the label, the wait and the
-  go-ahead stay for a bot whose judge is off, for a question with no options, and for one the judge
-  leaves to a person.
-- **The precedents** are committed, read at run time and refreshed by hand: `harness precedents collect`
-  (in `bot/`, any token that reads the repository) finds every question both bots asked through
-  GitHub's issue search, parses each question comment and reads how it ended (a reply, a command, the
-  default at the deadline with the options it filed and whether a person queued or closed them, the
-  judge's choice, an overrule, or nothing yet), with the subscriptions' model names left out. 120
-  questions on 2026-12-21 came to 250 KB, so a file in the tree beats a fetch of every thread at each
-  question. `harness precedents measure --holdout 30 [--provider claude-1] --out <file>` holds out the
-  latest decisions a person made among numbered options and reports how often the judge, reading only
-  what was decided before each and with no tools (every way to read the repository would read the
-  answer), chose as they did, beside how often the asker's own suggestion did
-  ([`precedents/agreement.md`](precedents/agreement.md)).
+To change what a run decided, say so on its pull request (`/harness revise <notes>`).
 
 **Dependencies.** An unforced issue waits while one it names is open ("Blocked by #125", "Depends
 on #12 and #14"; not in the Plan section), one GitHub's dependencies
@@ -224,7 +167,7 @@ Labels match in any case and are read at every pickup; a running run is never st
 pull request starts with the issue's difficulty and priority labels, so its revisions and reviews
 follow them; a label changed on the issue later, `human` included, does not reliably reach the pull
 request (a later build copies added labels, never removed ones): change it there too. A night run's `peek` and `plan` steps log the chosen item's tier, difficulty and
-models, any step up, and items passed over.
+models, any escalation, and items passed over.
 
 The issue is the spec. The builder reads its body, trusted people's comments, `CLAUDE.md` and
 `SPEC.md`.
@@ -304,10 +247,7 @@ holds one back.
   - `bot:merging` on a pull request no longer merging, which it removes; `tracking` on the
     production countdown;
   - `bot:waiting` and its comment, on while only the owner's 5-hour session holds an item, off
-    once the owner can start or the hold ends ([Ownership and the hold](#ownership-and-the-hold));
-  - a question: a trusted reply queues it with the reply as the decision, one past its end goes
-    ahead on its default, a closed one loses `needs decision` and its assignees; `needs decision`
-    comes off every `human required` item ([A question and its answer](#a-question-and-its-answer)).
+    once the owner can start or the hold ends ([Ownership and the hold](#ownership-and-the-hold)).
 
   It leaves anything under ten minutes old to its handler. When `harness peek` finds work and no
   `bot-night` run is queued or going, it dispatches one.
@@ -394,18 +334,17 @@ colours and descriptions. Squishy uses `squishy:*` for `bot:*`.
 | `bot:waiting` | beside `bot:build`, `bot:revise` or `bot:reviewing`: held for an owner only its 5-hour session stops, who can start within `hold_minutes` (120). Its comment says for whom, until when, why, and `/harness handoff …`; off when the owner can start, the hold ends, or the item leaves the queue ([Ownership and the hold](#ownership-and-the-hold)) |
 | `bot:waiting-turn` | an approved draft whose final check conflicts with an overlapping pull request approved earlier ([The own review run](#the-own-review-run)); auto-merge off, no lane held. When that merges, or after `hold_minutes` (120), the same subscription and model revise it (`bot:resolving`). Any other state removes it |
 | `bot:merging` | auto-merge on, in CI or the merge queue; off when auto-merge goes off, on merge or close, or by the sweep |
-| `bot:blocked` | needs a person: a question (with `needs decision`, [A question and its answer](#a-question-and-its-answer)), findings the reviewer kept, or repeated failures. Never for a question the decision judge answered (`decision_judge`) |
+| `bot:blocked` | needs a person: findings the reviewer kept, or repeated failures. Never a question: a run decides for itself ([No questions](#no-questions)) |
 | `bot:stuck` | beside `bot:blocked`: a hard build or revision used every round (`max_review_cycles`, 10) unapproved; its comment explains round by round (`go/internal/failures/`). Read it before a retry; an approval removes it |
 | `bot:pr-open` | the issue has an open bot pull request |
 | `bot:pr` | a pull request the bot opened |
 | `bot:suggestion` | a proposed improvement at its class's priority ([One night](#one-night-step-by-step), step 1). The judge decides it on opening: approved goes ahead at `priority:low` (`wait_hours` 0) without this label; rejected closes as not planned. With `suggestions.auto_approve.votes` on, people vote ([Suggestions that approve themselves](#suggestions-that-approve-themselves)) |
 | `origin: suggestion` | a suggestion the judge approved (#8575): it goes on as the judge approves it (as it opens, or when a later survey judges it again) and stays once `bot:suggestion` comes off, and the pull request built from it carries it from the issue (`deliver.Carried`). A rejected one never gets it |
 | `tracking` | a tracker or status issue: the bot comments, never queues, plans, builds or splits it ([above](#priority-and-human)) |
-| `difficulty:medium`, `difficulty:hard` | the weakest tier that may plan, build and approve it. Set by a person or the planner ([how hard it is](#how-hard-it-is)); three own failures raise it ([below](#rating-strikes-and-the-step-up)). None, or a stale `easy`, is medium; the hardest of several counts |
+| `difficulty:medium`, `difficulty:hard` | the weakest tier that may plan, build and approve it. Set by a person or the planner ([how hard it is](#how-hard-it-is)); three own failures escalate the item and leave it as it is ([below](#rating-strikes-and-escalation)). None, or a stale `easy`, is medium; the hardest of several counts |
 | `priority:high`, `priority:medium`, `priority:low` | the pickup order: high, medium, none, low ([above](#priority-and-human)) |
 | `human` | people do it; the bot never queues, plans, builds or labels it. Putting it on hands the issue to both people ([Triage](#triage)) |
-| `human required` | the bot's hand-over when only a person can act (`bot/`, `.github/`, a secret, a dashboard, an account): its labels off, itself unassigned, both people assigned, work archived (pull request a draft, auto-merge off, records but `archived` forgotten), one summary saying why, where and what to do. Then like `human`; never beside `needs decision` ([above](#priority-and-human)) |
-| `needs decision` | beside `bot:blocked`, both bots: a comment numbering options with trade-offs, a suggestion and how to answer; assigns `decision_assignees`. A trusted reply (no command) requeues it on the asking lane as the decision. Off, with its assignees, on that, after `decision_wait_hours` (24) when the bot takes its suggestion, on a command, or on close. Never with `human required`; listed atop the status issue. With `decision_judge` on, only on a question the judge left to a person or could not answer ([A question and its answer](#a-question-and-its-answer)) |
+| `human required` | the bot's hand-over when only a person can act (`bot/`, `.github/`, a secret, a dashboard, an account): its labels off, itself unassigned, both people assigned, work archived (pull request a draft, auto-merge off, records but `archived` forgotten), one summary saying why, where and what to do. Then like `human` ([above](#priority-and-human)) |
 
 ## Triage
 
@@ -444,7 +383,7 @@ The bot spends whichever of your subscriptions is free. They are listed in
 
 | Provider | CLI and model | Login | Hours | Limits |
 |---|---|---|---|---|
-| `claude-1` | Claude Code, `opus` at `xhigh` for surveys and the judge and at `high` for plans (`plan_effort`, #8157), `sonnet` at `high` for medium issues (the aliases, so each follows its family's releases, #5846); builds, revisions and fixes at `high` | the secret `CLAUDE_CODE_OAUTH_TOKEN` | 21:00–07:00, and outside it while under 40% of 5 hours (`off_hours`) | all of 5 hours (100%) in its hours, no weekly cap |
+| `claude-1` | Claude Code, `opus` for plans (`high`), hard builds (`medium`), every review (`medium`) and surveys and the judge (`xhigh`), `sonnet` for medium builds (`high`) ([models and efforts](#claude-models-and-efforts), #8718) | the secret `CLAUDE_CODE_OAUTH_TOKEN` | 21:00–07:00, and outside it while under 40% of 5 hours (`off_hours`) | all of 5 hours (100%) in its hours, no weekly cap |
 | `claude-2` | the same as claude-1 | the secret `CLAUDE_CODE_OAUTH_TOKEN_2` | any time | 90% of 5 hours, 90% of the week; switched off from 2026-11-17 (`off_from`) |
 | `claude-3` | the same as claude-1 | the secret `CLAUDE_CODE_OAUTH_TOKEN_3` | any time | none: until it refuses |
 | `claude-4` | the same as claude-1 | the secret `CLAUDE_CODE_OAUTH_TOKEN_4` | any time: 03:00–15:00 up to its cap, and outside it while under 50% of 5 hours (`off_hours`) | 70% of 5 hours, no weekly cap |
@@ -477,20 +416,19 @@ holds to it.
   `effort` matches it; its usage is the `agy -p /usage` row of its model's pool
   (`runner.ParseAgyUsage`).
 - `tier`: `medium` or `strong` ([below](#difficulty-and-tiers)); `weak` fails setup as retired.
-- `extra_models`: other models the subscription runs, each with its `model`, `effort` and `tier`.
-  Every Claude account runs Sonnet (medium) beside Opus, at `high` on every account since #5846
-  ([the Sonnet effort test](#the-sonnet-effort-test)), and switches between them
+- `extra_models`: other models the subscription runs, each with its `model`, `effort` and `tier`, and
+  optionally its own `roles` (of `plan`, `build`, `review`, `fix`, `revise`; empty is all of them),
+  `build_effort` and `fix_effort`, which come before the subscription's. Every Claude account runs
+  Sonnet (medium) beside Opus, for building alone ([models and
+  efforts](#claude-models-and-efforts)), and switches between them
   ([below](#switching-between-opus-and-sonnet)).
-- `fix_effort`: the effort of a fix pass (`high` on the Claude accounts); empty uses the seat's.
-- `build_effort`: the effort of the builder's own calls (build, revise) on every seat (`high` on the
-  Claude accounts). Empty uses the seat's. Reviews keep `review_effort` (`high`).
-- `plan_effort`: the effort of a planning call on every seat (`high` on the Claude accounts since
-  #8157: a plan is a delta to its issue, #6046, and at `xhigh` a hard plan still spent half as much
-  again of a 5-hour window as its build). Empty uses the seat's; surveys and the judge keep it.
+- `plan_effort`, `build_effort` (build, revise), `fix_effort`, `review_effort`: the effort of that
+  kind of call on every seat. Empty uses the seat's `effort`, but for a review, `high`. Surveys and
+  the judge keep the seat's `effort`.
 - `self_approval` (default `true`): whether a medium model of the subscription's own family may ship
   a build the subscription made. `false` on `muse-1` to `muse-4` (#8157): their own review run is a
   finding round, and the change goes on to a final audit by another family
-  ([the review rule](#rating-strikes-and-the-step-up)).
+  ([the review rule](#rating-strikes-and-escalation)).
 - `login`: `secret`, a GitHub secret named by `secret` and handed to that run's model job alone, or
   `machine`, a login made once in that subscription's own home on the machine. agy logs in only on
   the machine.
@@ -516,7 +454,7 @@ holds to it.
   - **Headroom to start.** A build, a revision or a plan starts only `start_headroom` under each cap
     (top level: 5 points of each window); a review goes up to the cap. A subscription's own
     `start_headroom` replaces the top level's for the windows it names (Muse's and Squishy's week
-    have none). A run the cap cuts off keeps its work. A subscription within its headroom takes
+    have none; claude-1, claude-4 and claude-8 keep 10 points of their 5-hour window, #8719). A run the cap cuts off keeps its work. A subscription within its headroom takes
     reviews only, and the status issue says so with when it can start again
     (`providers.StartReason`, `providers.FreesAt`).
   - **Room for the run** (#5337). A run starts only where its 5-hour window has what its kind spends
@@ -598,18 +536,18 @@ Every model is a tier, set by `tier` in providers.json and nothing else:
 
 | Tier | Models |
 |---|---|
-| strong | Claude Opus, on every Claude account |
-| medium | Muse, Gemini 3.8 Flash through agy, Codex (`gpt`, GPT-5.6 Sol), Claude Sonnet (on every Claude account) |
+| strong | Claude Opus, on every Claude account: it plans, builds hard items and reviews |
+| medium | Muse, Gemini 3.8 Flash through agy, Codex (`gpt`, GPT-5.6 Sol), Claude Sonnet (on every Claude account, for building alone) |
 
 Every item has a difficulty from its labels: `difficulty:medium` (the default) or `difficulty:hard`;
 a stale `difficulty:easy` reads as medium. A person may set one; otherwise the planner rates the
-item ([below](#rating-strikes-and-the-step-up)). With several, the hardest counts. A bot pull
+item ([below](#rating-strikes-and-escalation)). With several, the hardest counts. A bot pull
 request keeps its issue's. The difficulty sets the weakest tier that may build it and whose plan it
 builds from (`config.PlanFloor`):
 
 | Difficulty | Plan written by | Builds it | Approvals it needs |
 |---|---|---|---|
-| medium | a medium model first, a strong one only when no medium one can take it now | medium or stronger: its planner first, on the model that planned it | one medium or strong, from any subscription: its own review run's reviewer, or else its final audit |
+| medium | a medium model first, a strong one only when no medium one can take it now | medium or stronger: its planner first, on the model that planned it (Sonnet, where a Claude account's Opus planned it) | one medium or strong, from any subscription: its own review run's reviewer, or else its final audit |
 | hard | strong only | strong only, planner and builder the same (Opus, on the same account) | one strong, from any account: its own review run's Opus reviewer on the same account, or else its final audit |
 | (unrated) | as medium, who rates it | as medium | as medium |
 
@@ -660,9 +598,10 @@ usage order back on its own.
 - **Building, fixing, revising.** The lane's owner builds it end to end: a medium item stays with
   its owner when that one can build it (and waits while [held](#ownership-and-the-hold)), else takes
   the first free medium seat; a hard item takes a strong seat only. Its planner builds it on the
-  model that planned it (`planned_model`); handed off, it builds on the new owner's seat. Revisions
-  and continuations go to its owner first. A Claude account builds a medium item with Sonnet (unless
-  Opus planned it) and a hard one with Opus ([below](#switching-between-opus-and-sonnet)). A
+  model that planned it (`planned_model`), or on its seat that builds and does not plan (a Claude
+  account's Sonnet) where that seat meets the item's tier; handed off, it builds on the new owner's seat. Revisions
+  and continuations go to its owner first. A Claude account builds a medium item with Sonnet, on the
+  plan its Opus wrote, and a hard one with Opus ([below](#switching-between-opus-and-sonnet)). A
   revision that resolves a conflict with `main` goes only to a builder with a real reviewer in the
   run. A fix pass runs at `fix_effort`.
 - **Conflicts the harness resolves itself.** Before any builder sees a merge of `main`, the work job
@@ -691,7 +630,7 @@ usage order back on its own.
   (`own_review_run`). Its approval at the item's tier ships the change (#2748): a medium or strong
   one a medium item, a strong one a hard item. A medium item gets up to 3 verdict rounds
   (`max_review_cycles`), then its kept work goes to its final audit; a hard item stays with Opus for
-  up to 10, then the [strikes](#rating-strikes-and-the-step-up). Only rounds ending in a readable
+  up to 10, then the [strikes](#rating-strikes-and-escalation). Only rounds ending in a readable
   verdict count. No run merges a `main` that merges cleanly before its review; an own review run's
   final check merges one that conflicts ([The own review run](#the-own-review-run)), and a one-run
   flow leaves it for the conflict path.
@@ -700,8 +639,8 @@ usage order back on its own.
   build and revision but a subscription's own work ([Ownership and the
   hold](#ownership-and-the-hold)). Within a tier, every other subscription goes before the one whose
   run built the head, which may still take it when none other is free. A medium item takes the
-  weakest seat that ships it (Muse, agy, Codex, then the Claude accounts' Sonnet, then a strong
-  one); a hard item waits for Opus, another account's first. `/harness review strong` (or `medium`)
+  weakest seat that ships it (Muse, agy, Codex, then Opus, since a Claude account's Sonnet reviews
+  nothing); a hard item waits for Opus, another account's first. `/harness review strong` (or `medium`)
   asks for a review run of a bot pull request's head at that tier or stronger, and no revision.
   **The auditor fixes its own findings**: a review run installs and runs nothing
   ([Safety](#safety)), so when it asks for changes, deliver makes the auditor's subscription the
@@ -715,11 +654,10 @@ usage order back on its own.
 ### The plan
 
 A plan is a delta to its issue (#6046, `bot/prompts/plan.md`): the issue is the specification, and
-the plan holds what a careful builder still needs beside it. Five sections, each left out when it
+the plan holds what a careful builder still needs beside it. Four sections, each left out when it
 has nothing: **Goal** (only where the plan corrects or narrows the issue), **Decisions** (what a
 builder could get wrong, each with its reason), **Files to touch** (the table the harness reads,
-`issueplan.FilesToTouch`), **Acceptance** (each test by name, file and command) and **Open
-questions**, with a first line `**Human required:**` when only a person can do it. No steps, no
+`issueplan.FilesToTouch`) and **Acceptance** (each test by name, file and command), with a first line `**Human required:**` when only a person can do it. No steps, no
 checklist for done and no code beyond a signature: the builder compiles and runs the tests, and the
 planner cannot. It aims at about 600 words for a medium item and 1,200 for a hard one
 (`issueplan.PlanWords`, a target the prompt states; the harness cuts only at 30,000 characters,
@@ -751,8 +689,8 @@ before.
   --resume`), told to build and not handed the task or the checks again. A CLI that cannot go on
   in that session builds in a fresh one from the whole prompt, in the same run; only Claude's
   resumes. Its effort is each call's own: the plan at the subscription's `plan_effort`, the build
-  after it at its `build_effort`, `high` both on every Claude account (#8157, #5841), so the one
-  run is at `high` throughout. The run still stops at its plan when the planner rates the item
+  after it at its seat's or its `build_effort`. On a Claude account the plan is Opus's and a medium
+  item's build Sonnet's, a new session on another model; a hard item's build goes on in Opus's. The run still stops at its plan when the planner rates the item
   above its seat, when the plan lists only forbidden paths or opens with `**Human required:**`,
   and for an item that carries `bot:plan-first`. The plan reaches the description when the run delivers; a run cut off
   before that keeps it in its result and its notes.
@@ -827,7 +765,7 @@ drops the wait, and the queue's waiting column says what each waits behind.
    the same model fixes, the checks run again (installing first), and a fresh session reviews,
    up to `max_review_cycles` (3 medium, 10 hard), counted where the build counted them (a build's
    on its issue, a revision's on its pull request). Approved and past its final check (3): deliver
-   pushes, records the votes ([the review rule](#rating-strikes-and-the-step-up)), marks it ready
+   pushes, records the votes ([the review rule](#rating-strikes-and-escalation)), marks it ready
    and turns auto-merge on (`bot:merging`); its subscription owns the merge. Rounds out: a medium
    item goes ready to a final audit (`bot:cross-review`, another subscription first); a hard
    item's is a strike. A cut-off run keeps its fixes and its review goes back to its lane (three in
@@ -1123,10 +1061,9 @@ Work stays with its owner unless a person hands it off (#2748;
 
 ### Switching between Opus and Sonnet
 
-Every Claude account runs Opus (strong) and Sonnet (medium, at `high`,
-[the Sonnet effort test](#the-sonnet-effort-test)). A run starts on the weaker one that meets the
+Every Claude account runs Opus (strong) and Sonnet (medium). A run starts on the weaker one that meets the
 item's difficulty and moves its builder as the work needs (`work.Worker.Switch`), never below it: a
-hard item stays on Opus.
+hard item, or an [escalated](#rating-strikes-and-escalation) one, stays on Opus.
 
 - **The builder chooses**: its report's header may carry `"next_model": "opus"` or
   `"next_model": "sonnet"`, taken for the next pass once the round is reviewed.
@@ -1148,13 +1085,33 @@ lane, from its prompt and the item's handoff:
 Claude Code's advisor tool (`--advisor`) is not used: every Claude call runs with
 `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` set (`runner.QuietEnv`).
 
-### The Sonnet effort test
+### Claude models and efforts
 
-Ended by the owner on 2026-12-07 (#5846): Sonnet runs at `high` on all eight accounts. From
-2026-11-09 four ran it at `high` (`claude-1`, `-5`, `-6`, `-8`) and four at `xhigh` (`claude-2`, `-3`,
-`-4`, `-7`), against the baseline in
-[`2026-11-09-model-setup.md`](2026-11-09-model-setup.md). Opus runs at `xhigh`
-for surveys and the judge; its plans, builds and fix passes run at `high` (#8157). Squishy has no Sonnet seat.
+The configuration names the aliases `opus` and `sonnet`, never a version, so every run uses the newest
+release of each (`TestEfforts_NoClaudeModelIsPinned`). On every Claude account (#8718):
+
+| Work | Model | Effort | Set by |
+|---|---|---|---|
+| planning | Opus | `high` | `plan_effort` |
+| building a hard item, its revisions and fixes | Opus | `medium` | `build_effort`, `fix_effort` |
+| building a medium item, its revisions and fixes | Sonnet | `high` | the Sonnet entry's `build_effort`, `fix_effort` |
+| reviewing, medium or hard | Opus | `medium` | `review_effort` |
+| the consult on an item that failed three times | Opus | `xhigh` | `config.ConsultEffort` |
+| building what the consult planned | Opus | `high` | `config.EscalatedEffort` |
+| surveys and the judge | Opus | `xhigh` | `effort` |
+
+Why: Anthropic's guide has both models start at `medium`, and says that where a result can be checked, the
+cheapest way to a high success rate is to run everything at a low setting and only the failures again at a
+higher one ([effort](https://platform.claude.com/docs/en/build-with-claude/effort)). CI and the review are the
+check here, and the escalation is the second run. Sonnet stays at `high`, since `medium` costs it more success
+than it costs Opus. A fix runs at its build's effort, since a change of effort in a session throws its prompt
+cache away. Nothing Anthropic publishes measures a review at `medium`: the [after-merge
+spot-check](#the-after-merge-spot-check) does, so raise `review_effort` if what it finds in Claude's approvals
+goes up. Effort levels are recalibrated with each release, so check this table when a new one arrives.
+
+Squishy has no Sonnet seat and keeps its own efforts (`.squishy/providers.json`). An earlier test of Sonnet at
+`high` against `xhigh` ended on 2026-12-07 at `high` (#5846;
+[`2026-11-09-model-setup.md`](2026-11-09-model-setup.md)).
 
 ### How hard it is
 
@@ -1170,11 +1127,11 @@ An item is **hard** if any of these holds, and **medium** otherwise:
 5. **Big:** about 40 files or more changed in all, the tests included.
 
 Torn between the two, take the harder. A medium item is planned and built by a medium model (Muse,
-Gemini, GPT or Sonnet) and approved by a medium or strong one (Opus on a Claude account, possibly
+Gemini or GPT) or planned by Opus and built by Sonnet, and approved by a medium or strong one (Opus on a Claude account, possibly
 its own lane's); a hard one by Opus alone. A plan whose **Files to touch** table
 (`issueplan.FilesToTouch`) lists only paths the bot may not change goes to the people
 ([`human required`](#priority-and-human)).
-### Rating, strikes and the step up
+### Rating, strikes and escalation
 
 - **Rating** (#317 part 8). The planner of an item no person rated starts its answer with
   `<!-- bot: {"difficulty": "medium|hard", "why": "…"} -->`, judged by [how hard it
@@ -1188,14 +1145,21 @@ its own lane's); a hard one by Opus alone. A plan whose **Files to touch** table
   failed run, a build or revision its reviewer would not approve, a review run that rejected its
   head, a CI fix whose head CI still fails, a run that died. Infra, a usage pause, a halt or a
   stop is none. Strikes count on the issue (a bot pull request's on the issue it closes); only a
-  head that meets the review rule and is green in CI (or merges), or a step up, resets them.
-- **The step up.** At three strikes (`config.StepUpAfter`) the bot raises the item from medium to
-  hard, comments why, sends it back to Needs plan when its plan's tier no longer meets the new
-  floor, and rebuilds an open pull request: it closes, its branch is kept as
-  `bot/old/issue-<n>-<date>`, and the issue builds again from `main`, the old pull request and
-  what went wrong named in the prompt. A difficulty a person set is never changed: the bot asks
-  and blocks it, as it does at hard. `/harness rebuild` on a bot pull request or its issue
-  rebuilds at once, at the same difficulty. A run whose builder never worked opens no pull request.
+  head that meets the review rule and is green in CI (or merges), an escalation or a block resets them.
+- **The escalation** (#8718). At three strikes (`config.StepUpAfter`) the item is escalated, whatever its
+  difficulty and whoever set it, and that label stays as it is. Its plan no longer counts, and an open pull
+  request is rebuilt: it closes, its branch is kept as `bot/old/issue-<n>-<date>`, and the issue builds again
+  from `main`, the old pull request and what went wrong named in the prompt.
+  1. **The consult**: a strong model, at `xhigh` at least, is told how it failed, finds out why and plans it
+     anew (`work.Worker.consultText`).
+  2. **The build**: a strong model builds that plan, and revises and fixes it, at `high` at least.
+  3. **Blocked**: the next strike (`config.EscalatedStrikes`) labels it `bot:blocked` for a person. A
+     person's requeue starts over, with no strikes and no escalation.
+
+  A consult that ends with no plan is no strike: it is tried again, up to `max_failures` in a row. A pull
+  request that closes no issue, or a split, has nothing to plan and goes straight to its try at `high`. An
+  approved, green head or a merge ends the escalation. `/harness rebuild` on a bot pull request or its issue
+  rebuilds at once and escalates nothing. A run whose builder never worked opens no pull request.
 
 **The review rule** (`go/internal/reviewrule/`). A commit ships when no model's rejection of it
 stands and an approval at its item's tier approved it (#725, #2748): a medium or strong model's
@@ -1538,7 +1502,7 @@ loop is gone everything works as below (rule 13). Plans are pruned after a week
    run](#the-own-review-run)). The own review run's deliver pushes its fixes and, when it approved,
    marks the pull request ready, unless its final check found a pull request ahead of it that it
    conflicts with: then it waits as a draft (`bot:waiting-turn`, #2948). It turns on auto-merge only
-   when the review rule holds, no review-only path, migration or lock keeps it for a person
+   when the review rule holds, no `review_paths` file, migration or lock still needs its final audit
    ([Safety](#safety)) and `main`'s protection requires every CI check, recording the approver as
    merge owner; otherwise the change waits for a review run (`bot:cross-review`) or for you. A
    review run that asks for changes makes its subscription the fix's owner and queues the revision;
@@ -1662,7 +1626,7 @@ uploaded, for 14 days.
 
 | I want to | Do this |
 |---|---|
-| see what it is doing | the pinned issue **Night bot status** (#148, labelled `night bot` and `tracking`), rewritten every two minutes by `bot-status.yml` (one job loops five and a half hours; an hourly schedule restarts it). The sweep runs five minutes after the last ended, the statistics every 10 minutes, the runner gate every 30 seconds. Under 1,500 REST calls left this hour, rewrites come every five minutes (the `rate:` line). Each tick rereads `.harness/providers.json` from `main` and `secrets` in the state file. The issue says each fact once, in this order: first, in capitals, whether the night bot needs more hard or more medium work and how many issues of each (`dashboard.NeedsWork`, #148); a headline; **Idle lanes, and why** (`dashboard.ExcessSection`, #3659, #5731): a verdict, then every subscription with a lane free and exactly why it is not working: no issue it can pick up (`dashboard.NoIssue`), with how the queue falls for it and whether a survey may fill it, or why it may not start (no runner room, near a cap, outside its hours, backing off with what its last run failed on; `dashboard.Idle`), the ones switched off in one line; **Needs a person**, only when something does (decisions, the questions the decision judge answered while a reply may still overrule them, hand-overs and `bot:blocked` items, `dashboard.DecisionsSection`); **Working now**: each lane's work, every subscription as a box saying what it does or why not, with its usage (`dashboard.LanesBoxes`), and the last runs in a line (`dashboard.RunsLine`); every runner as boxes (`dashboard.BoxSlots`, the gather box with how far it has played of `GATHER_HOURS`) and the runner gate, redrawn every minute (`dashboard.RefreshRunners`), its busy jobs' table folded and explained in one comment (`dashboard.Explain`); the queue in the planner's order, with who takes each item or what it waits for ([`go/internal/waiting/`](go/internal/waiting/)); each subscription's usage, caps, models and hours, folded, with a link to [the usage issue](#the-usage-issue) (`usage_issue`) and the disk and memory; the statistics; the other bots' sections; and the full status folded. Or `/harness status`, or `harness status` in `bot/` |
+| see what it is doing | the pinned issue **Night bot status** (#148, labelled `night bot` and `tracking`), rewritten every two minutes by `bot-status.yml` (one job loops five and a half hours; an hourly schedule restarts it). The sweep runs five minutes after the last ended, the statistics every 10 minutes, the runner gate every 30 seconds. Under 1,500 REST calls left this hour, rewrites come every five minutes (the `rate:` line). Each tick rereads `.harness/providers.json` from `main` and `secrets` in the state file. The issue says each fact once, in this order: first, in capitals, whether the night bot needs more hard or more medium work and how many issues of each (`dashboard.NeedsWork`, #148); a headline; **Idle lanes, and why** (`dashboard.ExcessSection`, #3659, #5731): a verdict, then every subscription with a lane free and exactly why it is not working: no issue it can pick up (`dashboard.NoIssue`), with how the queue falls for it and whether a survey may fill it, or why it may not start (no runner room, near a cap, outside its hours, backing off with what its last run failed on; `dashboard.Idle`), the ones switched off in one line; **Needs a person**, only when something does (hand-overs and `bot:blocked` items, `dashboard.PeopleSection`); **Working now**: each lane's work, every subscription as a box saying what it does or why not, with its usage (`dashboard.LanesBoxes`), and the last runs in a line (`dashboard.RunsLine`); every runner as boxes (`dashboard.BoxSlots`, the gather box with how far it has played of `GATHER_HOURS`) and the runner gate, redrawn every minute (`dashboard.RefreshRunners`), its busy jobs' table folded and explained in one comment (`dashboard.Explain`); the queue in the planner's order, with who takes each item or what it waits for ([`go/internal/waiting/`](go/internal/waiting/)); each subscription's usage, caps, models and hours, folded, with a link to [the usage issue](#the-usage-issue) (`usage_issue`) and the disk and memory; the statistics; the other bots' sections; and the full status folded. Or `/harness status`, or `harness status` in `bot/` |
 | see what it has done | the same issue's statistics (`bot/go/internal/stats/`), counted every 10 minutes by the loop (`dashboard --stats`) and kept between counts (`stats.Pulls`); `harness stats --force` in `bot/` counts now. Runs, outcomes, pull requests, lines, model hours, tokens and cost over 6 hours, 24 hours, 7 days and all time, then by day, per subscription and model; each set's card win rates over the last three patches with 1,000 games ([`go/internal/cardsets/`](go/internal/cardsets/), `cardsets.OutliersShown`); every merged pull request and who built and approved it. A rewrite without `--stats` keeps the issue's block. |
 | stop everything now | `/harness halt`; for a lock nobody can lift by comment, commit `.harness/HALT` |
 | start again | `/harness start` (and delete `.harness/HALT` if you committed it) |
@@ -1674,12 +1638,10 @@ uploaded, for 14 days.
 | set how hard an item is | label it `difficulty:medium` or `difficulty:hard` (Opus only), or leave it to the planner's rating ([how hard it is](#how-hard-it-is)) |
 | hand an issue to people or to the bot | label it `human` or `bot:build` ([Triage](#triage)) |
 | build one of the bot's suggestions | comment `approve` on it, or label it `bot:build`, as any issue; `reject` closes it |
-| start a failing pull request over from `main` | `/harness rebuild` on it or its issue; three strikes do it by themselves, a step up ([below](#rating-strikes-and-the-step-up)) |
+| start a failing pull request over from `main` | `/harness rebuild` on it or its issue; three strikes do it by themselves, an escalation ([below](#rating-strikes-and-escalation)) |
 | ask for a review only | `/harness review [strong\|medium] [notes]` on the bot's pull request |
 | keep the bot off an item altogether | label it `human` |
-| answer a question the bot asked (`needs decision`) | reply on the item with a number or in your own words ([A question and its answer](#a-question-and-its-answer)) |
-| overrule the decision judge's choice (`decision_judge`) | reply on the item the same way within `overrule_hours` (72) of its ⚖️ comment ([A question and its answer](#a-question-and-its-answer)) |
-| refresh the judge's precedents, or measure it | `harness precedents collect`, then `harness precedents measure --out bot/precedents/agreement.md`, in `bot/` (the second makes model calls on the subscription it names) |
+| change what a run decided | `/harness revise <notes>` on its pull request ([No questions](#no-questions)) |
 | give the bot back an item it handed you (`human required`) | do the part its summary names, take the label off, then `/harness build` |
 | change which subscription is spent first | reorder `priority` in `.harness/providers.json`; with `balance` on, it orders only subscriptions with the same room and runs held ([the load balancer](#difficulty-and-tiers)) |
 | have an item picked up sooner or later | label it `priority:high`, `priority:medium` or `priority:low` |
@@ -1865,8 +1827,10 @@ A rise outside the bot's runs (`usage.RisesOutside`) is one of at least `RisePoi
 readings in a session while none of the subscription's runs went; a run spans its first to last
 reading, or else its model minutes before its end (`RunSpans`).
 
-**The tuning suggestions** are computed, never applied: a person edits `providers.json`. "Now" is
-the loaded config. Each rule is a function in
+**The tuning suggestions** are computed and the harness applies none: it cannot edit its own
+limits. A Claude session outside it, or a person, applies one its evidence supports in
+`providers.json` (or `config.json`), by pull request, and says why it declines one; a higher cap is
+its subscription's owner's call. "Now" is the loaded config. Each rule is a function in
 [`go/internal/usage/suggest.go`](go/internal/usage/suggest.go) with its thresholds named there; a
 rule over sessions needs `SuggestMinSessions` (4). Windows are 14 days (`SuggestDays`) unless said.
 
@@ -1907,8 +1871,7 @@ issue (#3676).
 
 Everything else is the night bot's: reviews, CI fixes, handoffs, `human`, priorities, forbidden
 paths, merge gates (`review_paths`, `migration_paths`, `lock_files` in `.squishy/config.json`),
-questions and `needs decision` (`decision_wait_hours: 24`, the same `decision_assignees`; an answer
-requeues it as `squishy:build` or `squishy:revise`; its own `decision_judge`, off), and the hand-over archive. Squishy builds,
+deciding for itself ([No questions](#no-questions)), and the hand-over archive. Squishy builds,
 checks and reviews in one run (`own_review_run: false`, no [own review run](#the-own-review-run)),
 opens its pull request ready, and its reviewer's approval ships it
 ([the review rule](#difficulty-and-tiers)). It holds nothing for an owner (`hold_minutes: 0`,
@@ -2023,7 +1986,7 @@ the deciding job fails (#1455). The prompts in `bot/prompts/`: `system` (pointin
 | `archive/aws-machine/` | archived (#5848): the AWS machine's setup, runners and starter, kept to build one again (not Go) |
 | `go/internal/git/`, `go/internal/gates/` | worktrees, commits, bundles, pushes; the repository's checks |
 | `go/internal/triage/` | labels, types and assigns by fixed rules (`triage.yml`); the `pr title` rule (`PullTitleOK`) |
-| `go/internal/stepup/` | strikes, the step up and the rebuild (#317) |
+| `go/internal/stepup/` | strikes, the escalation, the block after it and the rebuild (#317, #8718) |
 | `go/internal/spotcheck/` | the after-merge spot-check: every 5th medium or hard merge reviewed by Opus, verdicts recorded |
 | `go/internal/mergegate/` | what a migration or lock must not hold to merge itself (#2986); `deliver/mergegate.go` uses it |
 | `go/internal/human/` | work only a person can do (#793) and the `human required` summary |

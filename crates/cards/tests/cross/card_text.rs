@@ -1675,6 +1675,8 @@ mod r1175000_an_embiggen_card_labels_its_embiggened_version_issue_1175 {
                 "core-083",
                 "core-084",
                 "felinorsvshumans-016",
+                // Issue #8566: Plagiarized: Callback's Embiggened (+1): Reborn.
+                "felinorsvshumans-139",
                 "meditative-021",
                 "meditative-046",
                 "meditative-081",

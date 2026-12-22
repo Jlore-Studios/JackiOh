@@ -254,9 +254,9 @@ type Provider struct {
 	FixEffort string
 	// ReviewEffort is the effort a review runs at (#695). "" runs it at `high`.
 	ReviewEffort string
-	// BuildEffort is the effort the builder's own calls run at (build and revise), on
-	// every seat of the subscription (#5841): plans think hardest and builds follow the plan. "" runs
-	// them at the seat's own effort.
+	// BuildEffort is the effort the builder's own calls run at (build and revise), on every seat of the
+	// subscription that names none of its own (#5841, `ExtraModel.BuildEffort`): plans think hardest and
+	// builds follow the plan. "" runs them at the seat's own effort.
 	BuildEffort string
 	// PlanEffort is the effort a planning call runs at, on every seat of the subscription (#8157): a plan
 	// is a delta to its issue (#6046) and no longer works the change out to code. "" runs it at the seat's own.
@@ -401,6 +401,12 @@ type ExtraModel struct {
 	Model  string
 	Effort string
 	Tier   string
+	// Roles are the subscription's roles this model takes (#8718): Sonnet's build, fix and revise, so Opus
+	// plans and reviews. Empty takes them all.
+	Roles []string
+	// BuildEffort and FixEffort stand in for the subscription's on this model (#8718). "" keeps its.
+	BuildEffort string
+	FixEffort   string
 }
 
 type TierEntry struct {
@@ -413,6 +419,24 @@ type Seat struct {
 	Effort   string
 	Tier     string
 	Rank     int
+	// Roles, BuildEffort and FixEffort are its extra model's (`ExtraModel`); a main seat has none.
+	Roles       []string
+	BuildEffort string
+	FixEffort   string
+}
+
+// Does is whether this seat's model takes `role`, of the ones its subscription takes (`ExtraModel.Roles`).
+func (x *Seat) Does(role string) bool { return len(x.Roles) == 0 || slices.Contains(x.Roles, role) }
+
+// Efforts are the effort levels, weakest first.
+var Efforts = []string{"minimal", "low", "medium", "high", "xhigh", "max"}
+
+// HarderEffort is the higher of two efforts; one that names no level ("" or a CLI's own) gives way.
+func HarderEffort(a string, b string) string {
+	if slices.Index(Efforts, b) > slices.Index(Efforts, a) {
+		return b
+	}
+	return a
 }
 
 func (x *Seat) Family() string { return x.Provider.Family }
@@ -545,15 +569,31 @@ func (x *Pool) entry(tier string, model string) (int, *TierEntry) {
 
 func (x *Pool) Seats(provider *Provider) []*Seat {
 	found := []*Seat{}
-	add := func(model, effort, tier string) {
-		rank, _ := x.entry(tier, model)
-		found = append(found, &Seat{provider, model, effort, tier, rank})
+	add := func(seat *Seat) {
+		seat.Provider = provider
+		seat.Rank, _ = x.entry(seat.Tier, seat.Model)
+		found = append(found, seat)
 	}
-	add(provider.Model, provider.Effort, provider.Tier)
+	add(&Seat{Model: provider.Model, Effort: provider.Effort, Tier: provider.Tier})
 	for _, m := range provider.ExtraModels {
-		add(m.Model, m.Effort, m.Tier)
+		add(&Seat{Model: m.Model, Effort: m.Effort, Tier: m.Tier, Roles: m.Roles,
+			BuildEffort: m.BuildEffort, FixEffort: m.FixEffort})
 	}
 	return found
+}
+
+// BuilderFor is the seat that builds what `planner` planned when its own subscription builds it: the weakest
+// of at least `floor` that builds and does not plan (#8718: Sonnet builds the medium item Opus planned), or
+// `planner` itself where the subscription has none.
+func (x *Pool) BuilderFor(planner *Seat, floor string) *Seat {
+	best := planner
+	for _, s := range x.Seats(planner.Provider) {
+		if s.Does("build") && !s.Does("plan") && TierAtLeast(s.Tier, floor) &&
+			(best == planner || tierRank(s.Tier) < tierRank(best.Tier)) {
+			best = s
+		}
+	}
+	return best
 }
 
 // Seat is `provider_id`'s seat for `model`, or its main one; None when it has no such model.

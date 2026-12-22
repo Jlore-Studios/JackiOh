@@ -1363,9 +1363,15 @@ fn modifier_label(state: &GameState, player: PlayerId, modifier: &PlayerModifier
             "Your hero is frozen: you take no action until the end of your next turn".to_string()
         }
         // R7767006: VG #190's Payday Loan.
-        ModifierKind::MaxManaUpkeep { amount, .. } => {
-            format!("At the end of your turn, lose {amount} max mana")
-        }
+        ModifierKind::MaxManaUpkeep {
+            amount, no_growth, ..
+        } => match no_growth {
+            // R8566015.
+            Some(true) => {
+                format!("You gain no mana crystals, and at the end of your turn lose {amount} max mana")
+            }
+            _ => format!("At the end of your turn, lose {amount} max mana"),
+        },
         // MD-C21: Tranquility's immunity badge.
         // R5865305: VG #82's lasts more turns.
         ModifierKind::HeroImmune => match modifier.expiry {

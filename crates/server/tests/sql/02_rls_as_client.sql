@@ -401,7 +401,8 @@ begin
                            'bot_conduct', 'bot_hour_counts', 'bot_arena_matches',
                            'bot_arena_tickets', 'bot_arena_ratings', 'queue_ticket_terms',
                            'bot_people_seats', 'bot_people_ratings', 'bot_people_ranks',
-                           'bot_reports', 'bot_challenges'] loop
+                           'bot_reports', 'bot_challenges', 'puzzles', 'puzzle_attempts',
+                           'puzzle_profiles'] loop
     if to_regclass('public.' || t) is null then
       missing := missing || t || ' ';
     end if;
@@ -444,6 +445,8 @@ declare
   -- reads. `bot_hour_counts` (0119, R7860010): a bot token's refusals and queue churn by hour, as `bot_conduct`.
   -- `bot_arena_matches`, `bot_arena_tickets` and `bot_arena_ratings` (0120, R7861003, R7861004, R7861007):
   -- the qualifier's and the Bot Arena's rows, as `bot_conduct`; the public leaderboard is the server's answer.
+  -- `puzzles`, `puzzle_attempts` and `puzzle_profiles` (0124, R8356000, R8356001): every puzzle with its
+  -- solution, each stored attempt and each player's puzzle counters, which the server alone reads and writes.
   forbidden constant text[] := array['invite_codes', 'code_attempts', 'matches', 'match_actions', 'match_checkpoints',
                                      'series', 'game_records', 'player_stats',
                                      'seasons', 'season_ranks', 'bot_ratings', 'rated_games',
@@ -457,7 +460,8 @@ declare
                                      'bot_conduct', 'bot_hour_counts', 'bot_arena_matches',
                            'bot_arena_tickets', 'bot_arena_ratings', 'queue_ticket_terms',
                            'bot_people_seats', 'bot_people_ratings', 'bot_people_ranks',
-                           'bot_reports', 'bot_challenges'];
+                           'bot_reports', 'bot_challenges', 'puzzles', 'puzzle_attempts',
+                           'puzzle_profiles'];
   missing   text := coalesce(current_setting('rls3.missing', true), 'unknown');
   t         text;
   n         bigint;

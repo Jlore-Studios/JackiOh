@@ -698,6 +698,8 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         ("core-024", FORMULA),
         ("core-031", FORMULA),
         ("core-070", FORMULA),
+        // Issue #8566: Field of Dreams' "as many as it holds, plus 1".
+        ("core-076", FORMULA),
         ("classicplus-053", FORMULA),
         // R5482001: C+ #54 Book of Books' "1-2", one roll of the count, and its Radiant face's Lucky 1.
         ("classicplus-054", FORMULA),

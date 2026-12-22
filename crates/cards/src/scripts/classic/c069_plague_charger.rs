@@ -148,12 +148,12 @@ mod tests {
             let charger = s.card(CHARGER).clone();
             s.expect_stats(&charger, json!({ "attack": 8 }));
 
-            s.activate(MUTATE, json!({ "targets": pick::instance(&charger) }));
+            s.activate(MUTATE, json!({ "ability": "mutate", "targets": pick::instance(&charger) }));
             s.expect_stats(&charger, json!({ "attack": 6 }));
             assert_eq!(kinds(&s, &charger.id), vec!["Charge", "First Strike"]);
             s.expect_health(P2, 18);
 
-            s.activate(MUTATE, json!({ "targets": pick::instance(&charger) }));
+            s.activate(MUTATE, json!({ "ability": "mutate", "targets": pick::instance(&charger) }));
             s.expect_stats(&charger, json!({ "attack": 4 }));
             assert_eq!(kinds(&s, &charger.id), vec!["Charge"]);
             s.expect_health(P2, 10);

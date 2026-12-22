@@ -573,7 +573,11 @@ mod r3569008_lose_max_mana {
     fn lose(s: &mut Scenario, amount: i32) {
         apply_now(
             s.state_mut(),
-            effects::lose_max_mana(LoseMaxManaArgs { amount, player: None }),
+            effects::lose_max_mana(LoseMaxManaArgs {
+                amount,
+                player: None,
+                no_growth: None,
+            }),
         );
     }
 

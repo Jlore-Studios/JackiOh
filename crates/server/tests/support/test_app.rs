@@ -106,6 +106,7 @@ pub async fn test_app_with(options: TestAppOptions) -> Arc<App> {
         jackioh_server::daily::webpush::PushKeys::from_base64url(&private, &public)
             .unwrap_or_else(|error| panic!("the test's VAPID pair: {error}"))
     });
+    let puzzles_open = jackioh_server::config::PUZZLES_OPEN || env.e2e;
     let app = Arc::new(App {
         env,
         db,
@@ -156,6 +157,7 @@ pub async fn test_app_with(options: TestAppOptions) -> Arc<App> {
             jackioh_server::config::BOT_REPORTS_PER_HOUR,
             jackioh_server::config::MS_PER_HOUR,
         ),
+        puzzles: jackioh_server::puzzles::PuzzleState::new(puzzles_open),
         upgrade_scope: jackioh_server::app::mint_upgrade_scope(),
     });
     if options.e2e && !options.skip_fixtures && !restarted {

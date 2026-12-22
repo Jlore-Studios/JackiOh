@@ -223,9 +223,9 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r5691005_armor_10_is_printed() {
+        fn r5691005_armor_8_is_printed_since_issue_8566() {
             let s = omura_radiant_on(json!({}));
-            assert_eq!(s.stats(ID).armor, 10);
+            assert_eq!(s.stats(ID).armor, 8);
         }
     }
 }

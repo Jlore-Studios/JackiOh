@@ -4,6 +4,7 @@
 pub mod common;
 pub mod deps;
 pub mod engine;
+pub mod puzzles;
 pub mod socket;
 pub mod store;
 pub mod test_app;

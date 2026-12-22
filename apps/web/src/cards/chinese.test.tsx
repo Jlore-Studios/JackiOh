@@ -169,7 +169,8 @@ describe("R1301 a Chinese card in a match", () => {
   it("R1301 its params are the view's numbers", () => {
     // Core #1 Big D-fender prints +{armor} Armor, 2 on its base face; the view says 5.
     const face = inPlay(card({ defId: "core-001", cost: 2, chinese: true, params: { armor: 5 } }));
-    expect(face.text.full).toBe(zh("core-001").base.replace("{armor}", "5"));
+    // Since issue #8566 it prints +{attack} Attack too, its printed 2 where the view says nothing.
+    expect(face.text.full).toBe(zh("core-001").base.replace("{attack}", "2").replace("{armor}", "5"));
     expect(face.text.full).not.toContain("{");
     // R386: the moved number is marked where the Chinese text prints it.
     const root = draw(face);

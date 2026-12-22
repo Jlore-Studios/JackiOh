@@ -1,4 +1,5 @@
 //! S #36 Drone Core X (SPEC §8.10 row 36; §3.2, R1, R13, R279, R766, R1563000, R1842000, R2657002).
+//! Also R8566018, R8566019.
 //! "Float reduces cost" as S #34 (R1563000): a hand trigger (a deck trigger too through v0.5.9f, R2657002),
 //! a `costMod` kept until a graveyard or exile (R766). The Drone Battleship is its three layer tokens
 //! summoned as one pile (`summon_pile`, R1842000) into one unit zone, Shield on top so it is fought first

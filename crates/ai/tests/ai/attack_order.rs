@@ -1,7 +1,7 @@
 //! #2825: the move order ranks hero attacks, winning trades and even trades together by the opponent
 //! model's values (`reply.rs`): a kill by `trade_value`, a hit on the hero by `reply_face_value`.
 //!
-//! The cards: Mr. Vanilla 4/4; Trenful Trickster 1/4, whose end of turn summons Traps (the engine: its
+//! The cards: Mr. Vanilla 4/4; Jay Sharpshooter 1/4 (the engine: its
 //! kill, 4 × `AI_EVAL.health` + 1 × `AI_EVAL.attack` = 5.2, beats a Vanilla's 4 on the face at
 //! `AI_REPLY.face_per_damage` 1.0); and Zoomerbin Oomen 1/2 (its kill, 3.2, does not).
 
@@ -11,7 +11,7 @@ use jackioh_engine::testkit::*;
 use super::support::{AI, HUMAN, register_cards};
 
 const VANILLA: &str = "core-008";
-const TRICKSTER: &str = "meditative-016";
+const ENGINE: &str = "felinorsvshumans-053";
 const OOMEN: &str = "core-067";
 const LIBRARY: &[&str] = &["core-008", "core-011", "core-008", "core-011"];
 
@@ -38,7 +38,7 @@ fn crowded(seed: &str, health: i32, field: Value) -> GameState {
 
 /// The engine in lane 2 beside the Oomen in lane 1.
 fn engine_and_oomen() -> Value {
-    json!([{ "def": OOMEN, "lane": 1 }, { "def": TRICKSTER, "lane": 2 }])
+    json!([{ "def": OOMEN, "lane": 1 }, { "def": ENGINE, "lane": 2 }])
 }
 
 /// The id of `player`'s unit of `def_id` on the field.
@@ -72,7 +72,7 @@ const ENEMY_HERO: &str = "hero-p2";
 fn the_engines_kill_goes_before_every_hit_on_the_hero_and_the_oomens_after() {
     let state = crowded("ai-attack-order-crowded", 30, engine_and_oomen());
     let actions = candidate_actions(&state, AI, Prices::NONE);
-    let engine = places_of(&actions, &unit_id(&state, HUMAN, TRICKSTER));
+    let engine = places_of(&actions, &unit_id(&state, HUMAN, ENGINE));
     let face = places_of(&actions, ENEMY_HERO);
     let oomen = places_of(&actions, &unit_id(&state, HUMAN, OOMEN));
     assert!(
@@ -91,7 +91,7 @@ fn the_engines_kill_goes_before_every_hit_on_the_hero_and_the_oomens_after() {
 fn the_engines_kill_is_within_branching_on_a_crowded_board() {
     let state = crowded("ai-attack-order-branching", 30, engine_and_oomen());
     let expanded = expansion(&state, AI, AI_BUDGET.branching, Prices::NONE);
-    let engine = unit_id(&state, HUMAN, TRICKSTER);
+    let engine = unit_id(&state, HUMAN, ENGINE);
     assert!(
         expanded
             .iter()
@@ -122,7 +122,7 @@ fn every_hit_on_the_hero_goes_first_while_the_ready_attacks_reach_the_face_toget
     assert!(ready_gap(&state, AI) <= 0.0);
     let actions = candidate_actions(&state, AI, Prices::NONE);
     let face = places_of(&actions, ENEMY_HERO);
-    let engine = places_of(&actions, &unit_id(&state, HUMAN, TRICKSTER));
+    let engine = places_of(&actions, &unit_id(&state, HUMAN, ENGINE));
     assert!(
         face.iter().max() < engine.iter().min(),
         "every hit on the hero before every kill of the engine: {:?}",

@@ -36,7 +36,7 @@ func TestBasics_CommittedConfigLoads(t *testing.T) {
 	assertEqual(t, []string{first.ID, first.CLI, first.Model, first.Effort, first.Secret},
 		[]string{"claude-1", "claude", "opus", "xhigh", "CLAUDE_CODE_OAUTH_TOKEN"})
 	// Plans at xhigh, builds at high (#5841).
-	assertEqual(t, first.BuildEffort, "high")
+	assertEqual(t, first.BuildEffort, "medium")
 	assertEqual(t, []string{first.Schedule.Start, first.Schedule.End}, []string{"21:00", "07:00"})
 	assertEqual(t, first.OffHours, pyjson.New("five_hour", 0.4)) // and outside, up to 40%
 	fourth := cfg.Pool.Get("claude-4")

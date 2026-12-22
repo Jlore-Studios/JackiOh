@@ -274,7 +274,7 @@ fn r3047001_a_card_bought_costs_nothing_so_a_bot_without_mana_still_walls_the_le
     assert!(unstoppable_lethal(&broke(&[]), AI, None));
 }
 
-/// Classic+ #35 Rollback, a (4) Spell: return the board to how it was 1 to 3 turns ago.
+/// Classic+ #35 Rollback, a (3) Spell since #8566: return the board to how it was 1 to 3 turns ago.
 const ROLLBACK: &str = "classicplus-035";
 
 /// A board history (R419) holding neither side's field.
@@ -292,7 +292,7 @@ fn with_history_before_the_lethal(p1: Value) -> GameState {
 /// a crystal short of it, the bot is doomed.
 #[test]
 fn r4796000_a_bot_that_can_roll_the_board_back_plays_on() {
-    let state = with_history_before_the_lethal(json!({ "health": 6, "hand": [ROLLBACK], "mana": 4 }));
+    let state = with_history_before_the_lethal(json!({ "health": 6, "hand": [ROLLBACK], "mana": 3 }));
     let rollback = state.players[AI].hand[0].id.clone();
     let takes_the_lethal_off = legal_actions(&state, AI).into_iter().any(|action| {
         let ours = matches!(&action, ActionBody::Play { instance_id, .. } if *instance_id == rollback);
@@ -304,7 +304,7 @@ fn r4796000_a_bot_that_can_roll_the_board_back_plays_on() {
         "PREMISE: in the game, the Rollback takes p2's units off the field"
     );
     assert!(!unstoppable_lethal(&state, AI, None));
-    let short = with_history_before_the_lethal(json!({ "health": 6, "hand": [ROLLBACK], "mana": 3 }));
+    let short = with_history_before_the_lethal(json!({ "health": 6, "hand": [ROLLBACK], "mana": 2 }));
     assert!(unstoppable_lethal(&short, AI, None));
 }
 

@@ -955,7 +955,7 @@ pub const CARD_STATS_LOADS_AT_ONCE: usize = 1;
 pub const CARD_STATS_MEMORY_BUDGET_BYTES: usize = 256 * 1024 * 1024;
 
 /// SPEC §11 R8340002: `tests/stats_memory_versions.rs`' peak and hold above the store. Measured when set:
-/// a 191 MiB peak before, 141 after.
+/// a 191 MiB peak before, 141 after. It had grown to 168 two days on; R8714000 took it to 113.
 pub const PLAY_VERSIONS_MEMORY_BUDGET_BYTES: usize = 168 * 1024 * 1024;
 
 /// SPEC §11 R8340003: `tests/stats_memory_files.rs`' peak above the app. Measured when set: a 266 MiB peak
@@ -1586,3 +1586,47 @@ pub const ADMIN_MODERATION_PAGE: i64 = 100;
 pub const BOT_DAY_MS: i64 = 86_400_000;
 /// R7864000: how long `/api/bot/v1` stays served, in days, once a `/v2` ships (§9.14, The v1 surface).
 pub const BOT_API_DEPRECATION_DAYS: i64 = 90;
+
+// ---- Puzzles: the pool, verified attempts and the puzzle rating (SPEC §17.8, §17.9, #8356) ----
+
+/// R8356004: whether the puzzle routes answer and the pool fills; while false every puzzle route is 404 and
+/// the pool loop runs nothing, except under `E2E=1`. Part 16 of #8351 turns it on.
+pub const PUZZLES_OPEN: bool = false;
+/// R8356003: the width of a rating bucket the pool keeps stocked, inside each tier's band.
+pub const PUZZLE_POOL_BUCKET_WIDTH: i32 = 100;
+/// R8356003: the fewest unretired generated puzzles each bucket of a pooled tier holds before the loop makes
+/// more.
+pub const PUZZLE_POOL_LOW_WATER: i64 = 20;
+/// R8356003: the most puzzles a pooled tier's buckets hold together, past which the loop makes none for it
+/// though a bucket is short: the generator reaches some buckets rarely and some never. Four times what stocks
+/// six buckets, so a bucket one puzzle in twenty lands in still fills.
+pub const PUZZLE_POOL_TIER_MAX: i64 = 480;
+/// R8356003: puzzles generated at once, each a blocking job; one keeps a core and the solver's memory for
+/// the live matches.
+pub const PUZZLE_GENERATE_CONCURRENCY: usize = 1;
+/// R8356003: the seeds one pass generates for a tier short of its low water, kept or refused, before the
+/// loop sleeps: the generator cannot aim at a bucket, so a pass never runs until one fills.
+pub const PUZZLE_GENERATE_PER_PASS: usize = 6;
+/// R8356003: the loop's sleep between passes.
+pub const PUZZLE_POOL_PASS_MS: u64 = 60_000;
+/// R8356000: how far from the caller's clamped rating `/api/puzzles/next` looks. PUBLIC.
+pub const PUZZLE_PICK_SPREAD: i32 = 150;
+/// R8356000: the candidates one `/api/puzzles/next` puts through the serve check before it answers 503.
+pub const PUZZLE_SERVE_TRIES: usize = 5;
+/// R8356004: puzzles a guest may ask for in an hour per address hash, and attempts likewise. PUBLIC.
+pub const PUZZLE_GUEST_PER_HOUR: usize = 30;
+/// R8356004: attempts one account may submit in an hour, each a fold off the runtime.
+pub const PUZZLE_ATTEMPTS_PER_HOUR: usize = 240;
+/// R8356001: the most bytes an attempt's log may take as the JSON it is stored as, about 160 for each of
+/// `PUZZLE_LOG_MAX_ACTIONS` actions; a longer one is refused before it is judged.
+pub const PUZZLE_LOG_MAX_BYTES: usize = 32_768;
+/// R8356001: attempts judged at once, as `PRACTICE_VERIFY_CONCURRENCY` bounds the practice claims.
+pub const PUZZLE_VERIFY_CONCURRENCY: usize = 2;
+/// R8356001: the least time a counted or rated attempt takes per action of its log. PUBLIC.
+pub const PUZZLE_MIN_MS_PER_ACTION: i64 = 400;
+/// R8356001: the (account, puzzle) serves this server remembers, to time an attempt by its own clock.
+pub const PUZZLE_SERVED_MEMORY_MAX: usize = 20_000;
+/// R8356002: a player's puzzle rating before their first rated attempt, the ladder's start. PUBLIC.
+pub const PUZZLE_PLAYER_START_RATING: f64 = RATING_START;
+/// R8356002: a new puzzle's deviation, around the rating its generator gave it.
+pub const PUZZLE_START_DEVIATION: f64 = RATING_DEVIATION_START;

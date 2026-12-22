@@ -9,7 +9,7 @@
 // each time (#760 spent two). So the bot hands it over: its own labels come off (`LETS_GO`), it
 // unassigns itself and assigns the people (`triage.HUMANS`, as `human` does), labels it `human
 // required` and names them in a comment that says what a person must do (`ask`). It archives its
-// work on the item (#3009, `queue.Archive`): it forgets the item's queue, holds, lanes, decision,
+// work on the item (#3009, `queue.Archive`): it forgets the item's queue, holds, lanes,
 // merge and session, its open pull request goes back to a draft with auto-merge off, and the
 // comment says where the work is (its branch, pull request and head). The item is then people's,
 // as one labelled `human` is (`queue.is_human`): `human` or `human required` (people's) or the
@@ -83,7 +83,7 @@ func saysNobody(words string) bool {
 // PlanNeeds is what a person must do before the bot can build any of `plan`, or "" when the bot
 // can. The planner's `**Human required:**` line before **Goal** says it in its own words; a plan
 // whose **Files to touch** table lists only paths in `forbidden` says it by itself. A plan that
-// needs a person for one part only plans the rest and names that part under **Open questions**,
+// needs a person for one part only plans the rest and names that part under **Decisions**,
 // and is built.
 func PlanNeeds(plan string, forbidden []string) string {
 	text := plan

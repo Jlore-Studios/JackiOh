@@ -33,7 +33,6 @@ run = 48365285551
 "perf_holds_every_budget" = 60
 "run_sim::tests::the_daily_sweep_plays_whole_runs_at_full_budget_and_prints_the_report" = 872
 "selfplay::tests::r1006001_the_same_base_and_count_give_byte_identical_lines_on_one_or_four_threads" = 89
-"shadow_ban::a_slow_decision_timed_again_r977000::r977000_a_decision_slow_by_the_clock_and_by_the_retimer_is_a_timeout" = 60
 "shadow_ban::a_slow_decision_timed_again_r977000::r977000_a_decision_the_clock_found_slow_and_the_retimer_found_fast_is_a_raw_timeout_not_a_timeout" = 60
 "shadow_ban::a_slow_decision_timed_again_r977000::r977000_without_a_retimer_every_decision_the_clock_found_slow_is_a_timeout" = 60
 "shadow_ban::sweep_flags_b25::b25_sweep_card_on_tempo_timmy_over_2_seeds_plays_2_games_and_flags_no_error" = 60

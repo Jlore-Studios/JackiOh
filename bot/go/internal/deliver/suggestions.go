@@ -111,7 +111,7 @@ func (x *Deliverer) Suggestions() {
 				footer += fmt.Sprintf("\n\n**Judge:** would approve it%s. With no vote, no comment and no 👎 on "+
 					"this issue by %s, it is approved by itself at `priority:low`%s; "+
 					"comment `reject`, or anything at all, to decide it yourself.", why,
-					planmod.DecisionClock(x.Ctx, due), capped)
+					planmod.LocalClock(x.Ctx, due), capped)
 			} else {
 				footer += fmt.Sprintf("\n\n**Judge:** %s%s.", planmod.Rejects, why)
 			}

@@ -214,6 +214,8 @@ pub struct FakeTables {
     pub notifications: crate::notifications::store::NotificationTables,
     /// R6027000: finished runs counted per day; store methods in `crate::runs`.
     pub runs: crate::runs::RunTables,
+    /// R8356000: migration 0124's puzzles, attempts and players; store methods in `crate::puzzles::store`.
+    pub puzzles: crate::puzzles::store::PuzzleTables,
     /// SPEC §9.14: `public.bot_tokens`; store methods in `crate::bot_api::store`.
     pub bot_tokens: Vec<crate::bot_api::store::BotToken>,
     /// What Postgres keeps as each ledger row's `bot_token_id`: rows a token's transactions wrote.
@@ -3527,6 +3529,9 @@ pub fn remove_profile_rows(tables: &mut FakeTables, profile_id: &str) -> bool {
     keep_only(&mut tables.bot_people_ranks, |row| row.profile_id != profile_id);
     keep_only(&mut tables.bot_people_seats, |row| row.profile_id != profile_id);
     keep_only(&mut tables.bot_reports, |row| row.reporter_id != profile_id);
+    // R8356001: its puzzle attempts and row (`on delete cascade`); the puzzles stay.
+    keep_only(&mut tables.puzzles.attempts, |row| row.profile_id != profile_id);
+    keep_only(&mut tables.puzzles.profiles, |row| row.profile_id != profile_id);
     // R1442: the telemetry of every seat the profile held goes; the opponent's stays.
     let held: IndexSet<(String, PlayerId)> = tables
         .matches

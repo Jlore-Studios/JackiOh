@@ -80,7 +80,7 @@
     },
     "HUMAN_ALERT_ASSIGNEES": {
       "value": "jgoetzmann,MaxGoetzmann",
-      "why": "Who an issue a workflow opens for a person is assigned to as it opens (#6078), so no login is written into a workflow (bot/go/tests/human_alert_test.go). The same people as .harness/config.json's decision_assignees."
+      "why": "Who an issue a workflow opens for a person is assigned to as it opens (#6078), so no login is written into a workflow (bot/go/tests/human_alert_test.go)."
     }
   }
 }

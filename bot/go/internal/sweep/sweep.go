@@ -8,7 +8,7 @@
 // has claimed (`events.claim`); a review asking a bot pull request for changes; an issue or PR
 // assigned to the bot that nothing queued; a failed CI run on a bot PR's head that nothing reran;
 // and the housekeeping each part below names: labels, split trees (#60), holds (#2748), turns
-// (#2948), decisions (#2986, #3009), person-merged pull requests, missing `difficulty:*` labels
+// (#2948), person-merged pull requests, missing `difficulty:*` labels
 // (#735), stale `bot:merging`, the production countdown's `tracking`, and, last, a night run that
 // should be going and is not (GitHub drops scheduled runs): when the gate's own question
 // (`plan.peek`) finds work for a free lane and no `bot-night` run is on its way, the sweep starts
@@ -41,6 +41,7 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/events"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/hctx"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/herr"
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/identity"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/plan"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/py"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
@@ -134,7 +135,7 @@ func Sweep(ctx *hctx.Context) []string {
 	parts := []part{
 		{"labels", Labels}, {"comments", comments}, {"reviews", reviews},
 		{"assignments", assignments}, {"early_ci", earlyCI}, {"failed_ci", failedCI}, {"main_red", mainRed}, {"needs_plan", needsPlan}, {"holds", holds},
-		{"turns", turns}, {"decisions", decisions}, {"auto_approve", autoApprove}, {"auto_reject", autoReject}, {"green_heads", GreenHeads}, {"merge_retries", MergeRetries}, {"trees", Trees},
+		{"turns", turns}, {"auto_approve", autoApprove}, {"auto_reject", autoReject}, {"green_heads", GreenHeads}, {"merge_retries", MergeRetries}, {"trees", Trees},
 		{"deliveries", startingPart(part{"deliveries", Deliveries})},
 		{"night_run", startingPart(part{"night_run", startNight})},
 		{"issue_types", issueTypes}, {"difficulty_labels", difficultyLabels},
@@ -185,7 +186,8 @@ func runnerGate(ctx *hctx.Context, since time.Time) []string {
 // Labels creates every label in `config.LABELS` the repository lacks and deletes every one in
 // `config.RETIRED_LABELS` it still has, once each time those lists change (`labels_synced`, their
 // fingerprint). `bot:working` (`config.LABEL_WORKING`) is first moved on every thread to the live label
-// of the run its record names. One the move could not finish stays, and the next tick tries again.
+// of the run its record names, and each item left waiting on a question is queued again
+// (`requeueQuestions`). One the move could not finish stays, and the next tick tries again.
 func Labels(ctx *hctx.Context, since time.Time) []string {
 	specs := config.LabelSpecs()
 	sorted := append([]config.LabelSpec(nil), specs...)
@@ -218,6 +220,14 @@ func Labels(ctx *hctx.Context, since time.Time) []string {
 			})
 			notes = append(notes, moved...)
 			if failed {
+				refused = true
+				continue
+			}
+		}
+		if name == config.LabelNeedsDecision {
+			moved, left := requeueQuestions(ctx, st)
+			notes = append(notes, moved...)
+			if left {
 				refused = true
 				continue
 			}
@@ -259,6 +269,55 @@ func relabel(ctx *hctx.Context, name string, state string, replacementOf func(*p
 		notes = append(notes, fmt.Sprintf("#%d: `%s` is retired, so `%s`", number, name, replacement))
 	}
 	return notes, failed
+}
+
+// requeueQuestions queues again each open item an earlier version of this bot left waiting on a question
+// (`needs decision` beside its `bot:blocked`), unassigns whom the question assigned and takes the label off:
+// the next run reads the question (`previous_question`) and decides it. `left` is whether an item still carries
+// the label, another bot's (its own sweep queues it) or one GitHub refused, so the label stays until none does.
+func requeueQuestions(ctx *hctx.Context, st *pyjson.Object) (notes []string, left bool) {
+	var threads []*pyjson.Object
+	if exc, ok := herr.Catch[*herr.GitHubError](func() {
+		threads = ctx.GH.ListIssues(config.LabelNeedsDecision, "open", 300, "")
+	}); ok {
+		return []string{fmt.Sprintf("could not list the threads labelled `%s`: %s", config.LabelNeedsDecision,
+			py.SliceTo(exc.Error(), 200))}, true
+	}
+	for _, thread := range threads {
+		number := py.MustInt(py.Item(thread, "number"))
+		names := queue.LabelNames(thread)
+		if slices.ContainsFunc(config.Others, func(other *identity.Other) bool { return names[other.LabelPrefix+"blocked"] }) {
+			left = true
+			continue
+		}
+		kind, label := "build", config.LabelBuild
+		if thread.Has("pull_request") {
+			kind, label = "revise", config.LabelRevise
+		}
+		if exc, ok := herr.Catch[*herr.GitHubError](func() {
+			if names[config.LabelBlocked] && !queue.IsHuman(names) {
+				asked := st.Obj("items").Obj(strconv.Itoa(number)).Obj("decision")
+				if who := pyjson.Strings(asked.Get("assigned")); len(who) > 0 {
+					ctx.GH.RemoveAssignees(number, who)
+				}
+				ctx.Store.Update(func(s *pyjson.Object) any {
+					entry := state.Item(s, number)
+					entry.Pop("decision")
+					entry.Update(pyjson.New("kind", kind, "queued_at", clock.ISO(ctx.Now()), "failures", 0,
+						"stop_requested", false, "forced", false))
+					return nil
+				}, fmt.Sprintf("question #%d queued again", number))
+				queue.SetStateLabel(ctx, number, names, label)
+				notes = append(notes, fmt.Sprintf("#%d waited on a question, so `%s`: the run decides it", number, label))
+			}
+			ctx.GH.RemoveLabel(number, config.LabelNeedsDecision)
+		}); ok {
+			left = true // one GitHub refuses never stops the rest
+			notes = append(notes, fmt.Sprintf("#%d: could not take `%s` off: %s", number, config.LabelNeedsDecision,
+				py.SliceTo(exc.Error(), 200)))
+		}
+	}
+	return notes, left
 }
 
 func liveLabelOf(st *pyjson.Object, thread *pyjson.Object) string {
@@ -339,12 +398,6 @@ func autoApprove(ctx *hctx.Context, since time.Time) []string {
 // `reject_after_hours` (`plan.AutoReject`, #5483).
 func autoReject(ctx *hctx.Context, since time.Time) []string {
 	return plan.AutoReject(ctx)
-}
-
-// decisions keeps the stops for a decision (#2986, #3009, `plan.SyncDecisions`).
-func decisions(ctx *hctx.Context, since time.Time) []string {
-	notes := append(plan.OlderQuestions(ctx), plan.HandedOver(ctx)...)
-	return append(notes, plan.SyncDecisions(ctx)...)
 }
 
 // MergeRetries: a bot pull request whose cleared head GitHub would not auto-merge gets another try, and after

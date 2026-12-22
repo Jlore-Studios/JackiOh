@@ -1,9 +1,13 @@
 //! SPEC §8.16 VG #81.3 Mimicked Shadowreaper (R5865100, R1, R59, R46, R384, R346, R3548003, R119, R5865961).
+//! Also R767000.
 //! A Field Spell token of #81. Cry: destroys every Unit with 5 or more Attack (Radiant: the enemy's), all
 //! marked together. Activate, once a turn: 2 damage (Radiant 3, with Pierce) to any character. After each card
 //! its controller plays and resolves (not the play that put it there, nor a cast on draw), it refreshes.
+//! Since #8566 its Cry also gives your hero `armor` Armor (3, Radiant 6; `with_hero_armor`, R8566003).
 
 use jackioh_engine::prelude::*;
+
+use super::c081_the_mimicked_otherworld::with_hero_armor;
 use jackioh_engine::subsystems::activate::ACTIVATIONS_MEMORY_KEY;
 
 pub const ID: &str = "vainglorious-081-3";
@@ -103,6 +107,14 @@ fn reaper(radiant: bool) -> Script {
 }
 
 pub fn script() -> CardScripts {
+    CardScripts {
+        base: with_hero_armor(reaper(false)),
+        radiant: with_hero_armor(reaper(true)),
+    }
+}
+
+/// R767000, R8566003: through #8566 its Cry gave no Armor.
+pub fn script_before_balance_vg_ii() -> CardScripts {
     CardScripts {
         base: reaper(false),
         radiant: reaper(true),
@@ -218,5 +230,13 @@ mod tests {
             s.play(MR_TOKEN, json!({}));
             assert_eq!(uses(&s), 0);
         }
+    }
+
+    #[test]
+    fn r8566003_its_cry_gives_your_hero_3_armor_radiant_6() {
+        use crate::scripts::vainglorious::c081_the_mimicked_otherworld::armor_from_cry;
+        assert_eq!(armor_from_cry(super::ID, false, None), 3);
+        assert_eq!(armor_from_cry(super::ID, true, None), 6);
+        assert_eq!(armor_from_cry(super::ID, false, Some(super::script_before_balance_vg_ii())), 0);
     }
 }

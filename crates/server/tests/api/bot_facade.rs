@@ -134,7 +134,7 @@ async fn r7858002_a_token_on_every_person_route_is_403_bot_forbidden() {
     let token = mint_bot(&app, &owner, &BotScope::ALL.map(scope_name)).await;
     let mut walked = 0;
     for (method, path, auth, _) in ROUTES {
-        if !matches!(auth, AuthLevel::User | AuthLevel::Active) {
+        if !matches!(auth, AuthLevel::User | AuthLevel::Active | AuthLevel::ActiveOrGuest) {
             continue;
         }
         let (status, _, body) = bot_call(&app, method, &filled(path), &token, json!({}), None).await;

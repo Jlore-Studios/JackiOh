@@ -392,11 +392,9 @@ mod tests {
             assert_eq!(gained(&s), vec![coin.clone(), coin.clone(), coin]);
         }
 
-        /// The 2-cost KY cards (Conjure KY, Core #82, C+ #62, M+ #20, M+ #25, Stinkyscape #25, FvH #92): the
-        /// seeds show the whole pool rather than one pick.
         #[test]
         fn r420_easy_a_random_2_cost_ky_card_conjure_ky_among_them() {
-            const TWO_COST_KY: [&str; 7] = [
+            const TWO_COST_KY: [&str; 8] = [
                 CONJURE_KY,
                 "core-082",
                 "classicplus-062",
@@ -404,9 +402,9 @@ mod tests {
                 "meditativeplus-025",
                 "stinkyscape-025",
                 "felinorsvshumans-092",
+                "felinorsvshumans-003",
             ];
             let mut seen: BTreeSet<String> = BTreeSet::new();
-            // Seven cards: 40 seeds miss one about one time in 70.
             for n in 0..40 {
                 let mut s = rolled("Easy", "ky", false, &[FILLER], &format!("two{n}-"));
                 take(&mut s, "Easy", true);

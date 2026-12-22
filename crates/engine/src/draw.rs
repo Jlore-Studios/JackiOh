@@ -104,6 +104,31 @@ fn replace_warhero_token(sink: &mut EngineSink, instance: &mut CardInstance) {
     }
 }
 
+/// R8566018: a Drone Core reaching a hand undrawn may become a Drone Core XXX (R8190000).
+fn replace_drone_core(sink: &mut EngineSink, instance: &mut CardInstance) {
+    use crate::config::{DRONE_CORE_XXX_DEF_ID, DRONE_CORE_XXX_ODDS_DENOMINATOR, DRONE_CORE_XXX_STREAM};
+    if instance.def_id == DRONE_CORE_XXX_DEF_ID
+        || matches!(instance.zone, Zone::Library { .. })
+        || crate::catalog::find_def(Some(&*sink.state), DRONE_CORE_XXX_DEF_ID).is_none()
+    {
+        return;
+    }
+    let is_drone_core = crate::catalog::find_def(Some(&*sink.state), &instance.def_id)
+        .is_some_and(|def| def.tags.contains(&crate::wire::Tag::DroneCore));
+    if !is_drone_core {
+        return;
+    }
+    let key = format!("{}:{}", instance.id, sink.rng.cursor());
+    if crate::rng::rare_side_roll(
+        &sink.state.seed,
+        DRONE_CORE_XXX_STREAM,
+        &key,
+        DRONE_CORE_XXX_ODDS_DENOMINATOR,
+    ) {
+        instance.def_id = DRONE_CORE_XXX_DEF_ID.to_string();
+    }
+}
+
 /// R3558000: `add_to_hand` at a named end; absent is the right end (§3).
 pub fn add_to_hand_at(
     sink: &mut EngineSink,
@@ -131,6 +156,7 @@ pub fn add_to_hand_at(
         return AddToHandOutcome::Burned;
     }
     replace_warhero_token(sink, instance);
+    replace_drone_core(sink, instance);
     crate::zones::move_to_zone(
         sink.state,
         instance,

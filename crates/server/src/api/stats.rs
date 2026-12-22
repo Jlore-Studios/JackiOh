@@ -1393,7 +1393,8 @@ impl SnapshotSource {
         let records = totals_in(&self.totals, None, false, CardRows::None).await?;
         let plays = self.folds.then(filed_play_versions);
         let folds = window_folds(&history, &records, plays.as_deref(), &self.version);
-        drop(records);
+        // R8714000: the tables below list every play version again, so this list goes before them.
+        drop((records, plays));
         ticket.step(LoadStep::CardTotals);
         let totals = totals_in(&self.totals, None, false, CardRows::Folds(folds)).await?;
         ticket.step(LoadStep::Snapshot);
@@ -1846,8 +1847,8 @@ pub fn reach_of(windows: &[PatchWindow], versions: &IndexSet<String>, at: &str) 
 }
 
 /// SPEC §11 R7748000: the card totals' folds for `at`: each family's window and the one before over the
-/// collapsed history (R1973001); with `plays`, every patch, each play version cut at the newest major and
-/// those windows, and their cards' totals alone (R8340000). A version `history` lacks is kept as filed.
+/// collapsed history (R1973001); with `plays`, every patch, each play version cut only at the newest major
+/// (R8714000), and their cards' totals alone (R8340000). A version `history` lacks is kept as filed.
 pub fn window_folds(
     history: &[PatchStep],
     records: &StatsTotals,
@@ -1907,26 +1908,12 @@ pub fn window_folds(
         ) else {
             continue;
         };
-        let windows = folds
-            .families
-            .get(card_family(&play.card))
-            .unwrap_or(&folds.shared);
-        let mut cuts: Vec<usize> = windows
-            .iter()
-            .flat_map(|(first, last)| [*first, last + 1])
-            .chain([newest_major])
-            .filter(|cut| first < *cut && *cut <= last)
-            .collect();
-        cuts.sort_unstable();
-        cuts.dedup();
-        let mut spans = Vec::new();
-        let mut begin = first;
-        for cut in cuts {
-            spans.push((begin, cut - 1));
-            begin = cut;
+        let spans = folds.cards.entry(play.card.clone()).or_default();
+        if first < newest_major && newest_major <= last {
+            spans.extend([(first, newest_major - 1), (newest_major, last)]);
+        } else {
+            spans.push((first, last));
         }
-        spans.push((begin, last));
-        folds.cards.entry(play.card.clone()).or_default().extend(spans);
     }
     folds
 }

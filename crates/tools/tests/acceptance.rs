@@ -16,7 +16,8 @@
 //!    `db_store`, the store suite against Postgres;
 //!  - CI scope, e2e (#4219): `crates/tools/src/replay.rs`, outside its `#[cfg(test)]` items, names no
 //!    other module of the crate, since e2e runs only `replay` and `catalog-version`;
-//!  - Daily: every `#[ignore]` under `crates/` reads `#[ignore = "daily: <why>"]`;
+//!  - Daily: every `#[ignore]` under `crates/` reads `#[ignore = "daily: <why>"]`, and each test its reason
+//!    cites runs per pull request (#8719);
 //!  - Config (BUILD §2, #1640): every `pub const` of the engine's `config.rs` is named, outside
 //!    comments, by a source file under `crates/*/src`, a `build.rs`, `tests/export_config.rs` or
 //!    another constant;
@@ -1846,6 +1847,113 @@ fn daily_every_ignored_test_says_it_runs_daily() {
 fn daily_the_scan_finds_each_bare_ignore() {
     let text = "#[test]\n#[ignore]\nfn a() {}\n    #[ignore = \"slow\"]\nfn b() {}\n#[ignore = \"daily: a sweep\"]\nfn c() {}\n";
     assert_eq!(ignored_without_a_daily_reason(text), [2, 4]);
+}
+
+/// The mark of a daily test, its reason up to the closing quote.
+const DAILY_MARK: &str = "#[ignore = \"daily: ";
+
+/// The name of the first `fn` in `text`.
+fn first_fn(text: &str) -> Option<&str> {
+    let rest = &text[text.find("fn ")? + "fn ".len()..];
+    rest.split(|c: char| !c.is_alphanumeric() && c != '_').next()
+}
+
+/// Each daily test of `text`, by name, with its reason.
+fn daily_reasons(text: &str) -> Vec<(&str, &str)> {
+    text.match_indices(DAILY_MARK)
+        .filter(|(at, _)| {
+            text[..*at]
+                .rsplit('\n')
+                .next()
+                .is_none_or(|line| line.trim().is_empty())
+        })
+        .filter_map(|(at, _)| {
+            let (reason, after) = text[at + DAILY_MARK.len()..].split_once("\"]")?;
+            Some((first_fn(after)?, reason))
+        })
+        .collect()
+}
+
+/// Whether `word` of a daily reason cites a test: a ruling's or a brief's id, or three underscores or
+/// more in lower case (a constant's name is no test's).
+fn cites_a_test(word: &str) -> bool {
+    let id = word.split('_').next().unwrap_or_default();
+    let numbered = id.len() > 2 && id.starts_with(['r', 'b']) && id[1..].chars().all(|c| c.is_ascii_digit());
+    let constant = word.contains(|c: char| c.is_ascii_uppercase());
+    !constant && (numbered || word.matches('_').count() >= 3)
+}
+
+/// #8719: what is wrong with each daily reason of `sources` (path, text): it says that nothing holds the rule
+/// per pull request, or it cites a test, whole or by the start of its name, that none running there has.
+fn daily_reasons_without_a_stand_in(sources: &[(String, String)]) -> Vec<String> {
+    let daily: BTreeSet<&str> = sources
+        .iter()
+        .flat_map(|(_, text)| daily_reasons(text))
+        .map(|(name, _)| name)
+        .collect();
+    let running: BTreeSet<&str> = sources
+        .iter()
+        .flat_map(|(_, text)| text.lines())
+        .filter(|line| line.trim_start().starts_with("fn ") || line.trim_start().starts_with("async fn "))
+        .filter_map(first_fn)
+        .filter(|name| !daily.contains(name))
+        .collect();
+    let mut wrong = Vec::new();
+    for (path, text) in sources {
+        for (name, reason) in daily_reasons(text) {
+            if reason.contains("no per-PR stand-in") || reason.contains("owner decision") {
+                wrong.push(format!("{path}: {name} names no cheaper test"));
+            }
+            for word in reason.split(|c: char| !c.is_ascii_alphanumeric() && c != '_') {
+                if cites_a_test(word) && !running.iter().any(|test| test.starts_with(word)) {
+                    wrong.push(format!(
+                        "{path}: {name} cites {word}, which no per-PR test is named"
+                    ));
+                }
+            }
+        }
+    }
+    wrong
+}
+
+#[test]
+fn daily_every_reason_cites_only_tests_that_run_per_pull_request() {
+    let root = repo();
+    let mut files = Vec::new();
+    rust_sources(&root.join("crates"), &mut files);
+    let own = Path::new("crates/tools/tests/acceptance.rs");
+    let sources: Vec<(String, String)> = files
+        .iter()
+        .filter_map(|file| {
+            let path = file.strip_prefix(&root).unwrap_or(file);
+            (path != own).then(|| {
+                (
+                    path.display().to_string(),
+                    fs::read_to_string(file).unwrap_or_default(),
+                )
+            })
+        })
+        .collect();
+    let wrong = daily_reasons_without_a_stand_in(&sources);
+    assert!(
+        wrong.is_empty(),
+        "a test moves to the daily run only when a cheaper one, which its reason names, keeps its rule per pull request (CLAUDE.md, CI): {wrong:#?}"
+    );
+}
+
+#[test]
+fn daily_the_scan_finds_a_reason_with_no_running_stand_in() {
+    let wrong = |reason: &str| {
+        let text = format!(
+            "#[test]\nfn r12_a_small_one_runs() {{}}\n#[test]\n#[ignore = \"daily: {reason}\"]\nfn r12_big() {{}}\n#[test]\n#[ignore = \"daily: a sweep\"]\nfn r13_big_too() {{}}\n"
+        );
+        daily_reasons_without_a_stand_in(&[("x.rs".to_string(), text)]).len()
+    };
+    assert_eq!(wrong("big; r12_a_small_one_runs plays one"), 0);
+    assert_eq!(wrong("big; r12 holds it"), 0);
+    assert_eq!(wrong("off per-PR CI, no per-PR stand-in"), 1);
+    assert_eq!(wrong("big; r13 holds it"), 1, "r13 has only a daily test");
+    assert_eq!(wrong("big; r12_a_small_one_ran plays one"), 1);
 }
 
 /// #5461: the 1-based lines of `text` that ask `kept_row` for the build's own version. A
@@ -7061,26 +7169,37 @@ fn every_catalog_note_is_read_by_the_radiant_stats_test() {
 
 // B33 (DR14, #2709): the dungeon run's, the Infinite Assault's and the puzzles' spec sections (§15, §16,
 // #4584; §17, #8352) hold one row per `pub const` of the run's `config.rs`, and the spec's map links each.
+// §17.8 (#8356) tables every `PUZZLE*` constant of the server's `config.rs` too.
 #[test]
 fn dungeon_the_spec_section_tables_every_run_constant_and_the_map_links_it() {
     let root = repo();
     let config = fs::read_to_string(root.join("crates/run/src/config.rs")).expect("the run's config.rs");
+    let server =
+        fs::read_to_string(root.join("crates/server/src/config.rs")).expect("the server's config.rs");
     let section = fs::read_to_string(root.join("spec/15-dungeon-run.md")).expect("spec/15-dungeon-run.md")
         + &fs::read_to_string(root.join("spec/16-infinite-assault.md")).expect("spec/16-infinite-assault.md")
         + &fs::read_to_string(root.join("spec/17-puzzles.md")).expect("spec/17-puzzles.md");
     let map = fs::read_to_string(root.join("spec/README.md")).expect("spec/README.md");
-    let constants: BTreeSet<String> = config_constants(&config).into_iter().collect();
-    let rows: BTreeSet<String> = spec_table_constants(&section).into_iter().collect();
+    let run_constants = config_constants(&config);
     assert!(
-        constants.len() > 40,
+        run_constants.len() > 40,
         "only {} constants found in crates/run/src/config.rs",
-        constants.len()
+        run_constants.len()
     );
+    let constants: BTreeSet<String> = run_constants
+        .into_iter()
+        .chain(
+            config_constants(&server)
+                .into_iter()
+                .filter(|name| name.starts_with("PUZZLE")),
+        )
+        .collect();
+    let rows: BTreeSet<String> = spec_table_constants(&section).into_iter().collect();
     let missing: Vec<&String> = constants.difference(&rows).collect();
     let stale: Vec<&String> = rows.difference(&constants).collect();
     assert!(
         missing.is_empty() && stale.is_empty(),
-        "spec/15-dungeon-run.md's, spec/16-infinite-assault.md's and spec/17-puzzles.md's constants tables and crates/run/src/config.rs disagree: rows to add {missing:?}, rows naming no constant {stale:?}"
+        "spec/15-dungeon-run.md's, spec/16-infinite-assault.md's and spec/17-puzzles.md's constants tables and crates/run/src/config.rs (with crates/server/src/config.rs's PUZZLE* constants) disagree: rows to add {missing:?}, rows naming no constant {stale:?}"
     );
     for (id, note) in [
         ("§15", "15-dungeon-run.md"),

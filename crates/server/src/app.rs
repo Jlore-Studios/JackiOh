@@ -103,6 +103,8 @@ pub struct App {
     pub bot_tally: crate::bot_api::conduct::HourTally,
     /// R7862007: `BOT_REPORTS_PER_HOUR` Report bot requests an hour per account.
     pub bot_reports: crate::api::http::RateLimiter,
+    /// §17.8, R8356004: the puzzles' flag, permits, limiters and remembered serves.
+    pub puzzles: crate::puzzles::PuzzleState,
     pub upgrade_scope: u64,
 }
 
@@ -874,6 +876,24 @@ pub static ROUTES: &[Route] = &[
     ),
     (
         "GET",
+        "/api/puzzles/next",
+        AuthLevel::ActiveOrGuest,
+        h!(crate::puzzles::get_next),
+    ),
+    (
+        "POST",
+        "/api/puzzles/attempts",
+        AuthLevel::ActiveOrGuest,
+        h!(crate::puzzles::post_attempt),
+    ),
+    (
+        "GET",
+        "/api/puzzles/:id/solution",
+        AuthLevel::Active,
+        h!(crate::puzzles::get_solution),
+    ),
+    (
+        "GET",
         "/api/tutorial",
         AuthLevel::Active,
         h!(api::tutorial::get_tutorial),
@@ -1515,6 +1535,7 @@ pub async fn build(env: Env) -> anyhow::Result<Arc<App>> {
     let bug_reports = crate::bug_reports::BugReports::from_env(&env);
     let news = crate::economy::news::shipped().map_err(|error| anyhow!("news.json: {error}"))?;
     let daily = crate::daily::DailyState::from_env(&env);
+    let puzzles_open = crate::config::PUZZLES_OPEN || env.e2e;
     let app = Arc::new(App {
         env,
         db,
@@ -1563,6 +1584,7 @@ pub async fn build(env: Env) -> anyhow::Result<Arc<App>> {
             crate::config::BOT_REPORTS_PER_HOUR,
             crate::config::MS_PER_HOUR,
         ),
+        puzzles: crate::puzzles::PuzzleState::new(puzzles_open),
         upgrade_scope: mint_upgrade_scope(),
     });
 
@@ -1775,6 +1797,11 @@ fn spawn_loops(app: &Arc<App>) -> Vec<(&'static str, JoinHandle<()>)> {
             "admin.daily",
             loops::spawn_supervised("admin.daily", app.clone(), crate::admin::daily::run_builds),
         ),
+        // R8356003: keeps Easy's rating buckets stocked, up to a ceiling; runs nothing while closed.
+        (
+            "puzzles.pool",
+            loops::spawn_supervised("puzzles.pool", app.clone(), crate::puzzles::pool::run_pool),
+        ),
     ];
     // Keeps the pool's warm connections open while the server is quiet.
     if let db::store::Db::Pg(pool, _) = &app.db {
@@ -1915,6 +1942,16 @@ where
         Err(_) => tracing::warn!(event = "server.drain_timed_out", "drainSeconds" = drain.as_secs()),
     }
     Ok(())
+}
+
+/// Runs `main` on a runtime of its own, as `#[tokio::main]` does, then ends that runtime without waiting for
+/// its blocking jobs. A dropped runtime joins them, and a pool's generation (R8356003) can run for minutes,
+/// so a drained server would outlive the kill. What must finish is awaited inside `main`.
+pub fn run_to_end<F: Future>(main: F) -> std::io::Result<F::Output> {
+    let runtime = tokio::runtime::Builder::new_multi_thread().enable_all().build()?;
+    let output = runtime.block_on(main);
+    runtime.shutdown_background();
+    Ok(output)
 }
 
 /// `[::]`, which takes IPv4 too while `net.ipv6.bindv6only` is 0, else every IPv4 interface.

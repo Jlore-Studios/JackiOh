@@ -182,7 +182,7 @@ func Need(c *queue.Candidate) (string, string, string) {
 		return "review", spotcheck.Tier, "an after-merge spot-check" // #2748, section 5
 	}
 	if c.OwnReview {
-		return "review", config.MinTier[difficulty], fmt.Sprintf("its own review run, on `%s`", c.Owner)
+		return "review", queue.BuildFloor(c), fmt.Sprintf("its own review run, on `%s`", c.Owner)
 	}
 	if c.Kind == "review" {
 		// The weakest tier whose approval ships it (#2748), on any subscription: medium for a medium item;
@@ -207,7 +207,7 @@ func Need(c *queue.Candidate) (string, string, string) {
 		}
 		return "plan", queue.PlanFloor(c), why
 	}
-	tier, why := config.MinTier[difficulty], ""
+	tier, why := queue.BuildFloor(c), ""
 	if c.Kind == "revise" {
 		// A revision that answers a final audit is the auditor's own fix (#2748, section 4): it goes at the
 		// audit's tier, but handed off at the item's.

@@ -1,4 +1,5 @@
 //! SPEC §8.16 VG #80.5 Mechanic Break mk3 (R5865100, R5865304, R5865312, R5865311, R81, R7694000, R64,
+//! Also R8566010.
 //! R5865964, R5865966, R5865967, R8688001).
 //! A Spell token of #80.2 printing four effects: (0) summon Classic #41 and Core #66 in Defense Position, no
 //! exertion (R20), their Taunt working though Indestructible (R5865966 waives R347, R2179000); (1) add M #21
