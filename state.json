@@ -44744,6 +44744,8 @@
       "suggestion": true
     },
     "8809": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-22T17:35:17Z",
@@ -44757,8 +44759,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; echo ----; cat .bot-journal.md | tail -40; git status --porcelain\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8769/apps/web/src && cat bots/ReportBot.tsx bots/BotsPage.tsx; sed -n 200,320p collection/LooksScreen.tsx\"}\n- Bash: {\"command\": \"cat bots/bots.test.tsx; cat collection/LooksScreen.test.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8769 && cat crates/server/src/bot_api/account.rs; grep -n \\\"report_refusal\\\" -B3 -A40 crates/shared/src/bot_people.rs | head -90; grep -n \\\"too many \u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/.logins/claude-3/claude/projects/-home-runner-work--temp-work-item-8769/321f74d3-0980-47b3-be47-48d31988cf1f/tool-results/b6qa6j09i.txt\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8769/apps/web/src && sed -n 5245,5290p i18n/zh-CN.json; grep -n \\\"resetLocaleForTests\\\\|export async function setLocale\\\\|export function setLocale\\\\\u2026\n- Bash: {\"command\": \"grep -n '\\\"no such match\\\"\\\\|\\\"no player has that username\\\"\\\\|verify your email\\\\|\\\"This lobby is full\\\\|too many\\\\|\\\"email\\\\b\\\\|\\u9a8c\\u8bc1.*\\u90ae\\u7bb1' i18n/zh-CN.json | head -20\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8769/apps/web/src/i18n/zh-CN.json\", \"offset\": 5268, \"limit\": 3}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8769/apps/web/src/collection/LooksScreen.tsx\", \"offset\": 1, \"limit\": 40}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8769/apps/web/src/bots/BotsPage.tsx\", \"offset\": 236, \"limit\": 95}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8769/apps/web/src/bots/ReportBot.tsx\", \"offset\": 64, \"limit\": 12}\n- Bash: {\"command\": \"grep -n \\\"setError\\\\|{error}\\\" collection/LooksScreen.tsx\"}\n- said: The previous run only planned, so nothing is built yet. The code matches the plan, so I'm making the four lookups and adding the dictionary entries now.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8769 && python3 -I - <<'EOF'\\ndef sub(path, old, new, count=1):\\n s = open(path, encoding=\\\"utf-8\\\").read()\\n assert s.count(old) == count, (path, ol\u2026\n- Bash: {\"command\": \"sed -n 86,100p apps/web/src/net/api.ts; grep -n \\\"ApiUnreachableError\\\\|async function request\\\\|email_unverified\\\" -A3 apps/web/src/net/api.ts | head -70; cat apps/web/src/bots/api.ts |\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\ndef sub(path, old, new, count=1):\\n s = open(path, encoding=\\\"utf-8\\\").read()\\n assert s.count(old) == count, (path, old, s.count(old))\\n open(path, \\\"w\\\", encoding\u2026\n- said: All 87 tests in the three files pass. Next I'm running the typecheck and eslint, then checking that the new tests fail without the source edits.\n- Bash: {\"command\": \"pnpm --dir apps/web typecheck 2>&1 | tail -8 && pnpm exec eslint apps/web 2>&1 | tail -10; echo \\\"eslint exit ${PIPESTATUS[0]}\\\"\\nd=$(mktemp -d); git diff -- apps/web/src/bots/BotsPage.t\u2026\n- said: The four new tests fail without the source edits and pass with them. A dictionary change reaches many web tests, so I'm running the harness's web check too.\n- Bash: {\"command\": \"timeout 590 pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts' 2>&1 | tail -30;\u2026\n- said: The web check takes longer than the 10-minute foreground limit, so I'm running it in the background.\n- Bash: {\"command\": \"d=$(mktemp -d) && echo \\\"$d/web.log\\\" && pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convent\u2026\n- Bash: {\"command\": \"git diff -- apps/web/src/bots/BotsPage.tsx apps/web/src/bots/ReportBot.tsx apps/web/src/collection/LooksScreen.tsx apps/web/src/i18n/zh-CN.json\\npython3 -I - <<'EOF'\\np=\\\".bot-notes.md\\\"\u2026\n- Bash: {\"command\": \"f=/tmp/claude-1001/-home-runner-work--temp-work-item-8769/321f74d3-0980-47b3-be47-48d31988cf1f/tasks/brhj6lq3z.output; for i in $(seq 1 116); do grep -q \\\"^exit \\\" \\\"$f\\\" 2>/dev/null && \u2026\n- Bash: {\"command\": \"f=/tmp/claude-1001/-home-runner-work--temp-work-item-8769/321f74d3-0980-47b3-be47-48d31988cf1f/tasks/brhj6lq3z.output; for i in $(seq 1 116); do grep -q \\\"^exit \\\" \\\"$f\\\" 2>/dev/null && \u2026\n- Bash: {\"command\": \"f=/tmp/claude-1001/-home-runner-work--temp-work-item-8769/321f74d3-0980-47b3-be47-48d31988cf1f/tasks/brhj6lq3z.output; for i in $(seq 1 118); do grep -q \\\"^exit \\\" \\\"$f\\\" 2>/dev/null && \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: server refusals on the Looks screen, the bots page and Report bot read in the player's language\"} --> Four error lines now go through `t()`: a refused look purchase, a refused token revoke, a refused new token and a refused bot report. In Chinese they r\u2026"
       },
       "issue": 8769,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-22T18:54:42Z",
         "from_run": "51124750320",
         "gates": [
           {
@@ -44883,7 +44888,11 @@
         "source": "build",
         "until": "2026-12-22T19:23:06Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-22T18:53:06Z",
+      "run_id": "pending:615bc7c1-1797965636",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17581188520,
@@ -44901,6 +44910,9 @@
         "provider": "claude-3",
         "run": "51124750320"
       },
+      "started_at": "2026-12-22T18:54:42Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -44914,9 +44926,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-22T18:44:31Z",
+    "at": "2026-12-22T18:54:42Z",
     "url": "",
-    "what": "suggestions (client) on claude-8"
+    "what": "review #8809 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-22T18:52:35Z",
