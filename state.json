@@ -44219,10 +44219,8 @@
     "what": "build #8769 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-22T17:26:35Z",
-    "notes": [
-      "#8793: closed, so `bot:merging` is off"
-    ],
+    "at": "2026-12-22T17:33:29Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -44927,7 +44925,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-22T17:26:35Z",
+  "loop_tick": "2026-12-22T17:33:29Z",
   "machine_disk": {
     "issue": null,
     "reading": {
