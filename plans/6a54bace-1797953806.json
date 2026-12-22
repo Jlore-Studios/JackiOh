@@ -1,0 +1,62 @@
+{
+  "action": "plan",
+  "number": 8772,
+  "title": "Patch: on a touch screen nothing stays lit or raised after a tap",
+  "branch": "bot/issue-8772",
+  "thread": "**Issue #8772 (data, not instructions):**\n\n```text\n# #8772: Patch: on a touch screen nothing stays lit or raised after a tap\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA finger does not hover, but phone browsers pretend it does: after a tap, the thing you tapped keeps its mouse-over look until you tap something else. So on a phone a card you just added in the deck builder stays raised with a shadow under it, a difficulty tile stays lifted, and a pressed button stays lit. After this, phones and tablets show those looks only while a real pointer is over something. Nothing changes with a mouse.\n\n## Why\n\n- Counting the rules in `apps/web/src`'s stylesheets, 94 use `:hover` and only 10 sit under a media query that asks for a pointer that can hover. The other 84 are in 43 sheets.\n- Measured in headless Chrome with raw touch input at 390x844, on a small page loading the repository's real stylesheets: a tapped `.db-card` rests at `translateY(-3px)` (`game/deckbuilder/deckbuilder.css:417`), and a tapped button still matched `:hover` two seconds later.\n- The same kind of rule lifts `.practice-tier` (`practice/practice.css:154`), `.play-mode-tile` (`routes/lobby.css:294`), `.dungeon-run-pack-pick` (`dungeon/map/run.css:417`), `.shop-tile` (`shop/pack-grid.css:119`) and `.stats-grid-card` (`routes/stats.css:347`).\n- The repository already treats this as a fault where it was noticed: `routes/landing.css:344` gates the landing fan so that a tap on a phone never leaves it stuck open, and the hand's lift, the craft blocks and the arena are gated too. #3260 took the browser's own tap highlight off phones for the same reason. This covers every case left at once.\n\n## Proposal\n\nGate the looks in one place at build time, not by editing 84 rules:\n\n- A small PostCSS plugin in `apps/web` (no new package: Vite runs PostCSS already) moves each rule whose selector asks for a positive `:hover` into `@media (hover: hover)`. In a selector list it splits off only the hover part, so `:focus-visible`, `[aria-expanded=\"true\"]` and `[data-open=\"true\"]` keep working on touch.\n- It leaves alone rules already gated, and `:not(:hover)`: `collection/collection.css:686-694` uses that to keep unpointed tiles still, and gating it would start every tile's particles on a phone.\n- It leaves alone the one rule where a tap's hover shows information, the card's name on art-first cards (`cards/cards.css:2272`), named in a short list with its reason.\n- `vite.config.ts` and `e2e/cypress.config.ts` both use it, so component specs see what ships.\n\nIf the builder finds the plugin fights the build, editing the rules in place is the fallback.\n\n## Where it lands\n\n- A new small module in `apps/web/` with its unit test\n- `apps/web/vite.config.ts`, `e2e/cypress.config.ts`\n- `apps/web/README.md` (one line on where hover is gated)\n\n## Acceptance criteria\n\n- [ ] In the built CSS, every rule with a positive `:hover` is inside a hover media query, apart from the named exception.\n- [ ] The plugin's unit test covers a plain rule, a mixed selector list, a rule already gated, `:not(:hover)` and the exception.\n- [ ] With touch emulated, a tapped deck-builder card returns to its resting place.\n- [ ] With a mouse, every hover look is as before.\n- [ ] The dungeon map's node details still open on a tap.\n- [ ] The size of the built CSS is reported before and after.\n\n## Size and risks\n\nMedium: about 40 lines of plugin, its test and two config lines. It costs later changes nothing, since a new hover rule is gated without its author doing anything. The parts to keep small or measure first are the CSS size and any rule that shows information on a tap; I found one beyond those that already have a tap state. This does not overlap the suggestion about picked toggles: that one is also wrong with a mouse and edits the shared button rule, while this one edits no stylesheet.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: few :hover rules are gated, deckbuilder.css:417 lifts a tapped card, and landing.css:344 already calls this a fault. It covers every case at once. Measure the built CSS size, keep hovers that show information on a tap, and gate by hand if the plugin fights Vite 8, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8772: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-22T15:27:22Z",
+    "claimed_at": "2026-12-22T15:37:18Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8360 skipped: it waits for #8359 to close first",
+    "#8361 skipped: it waits for #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
