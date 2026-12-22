@@ -44728,6 +44728,27 @@
         "why": "No hard line holds: one crate's store read and handler plus tests, spec text and two web comments, about 19 files; the measured query plan uses the existing indexes, so no migration, and no engine or AI change"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8764,
+          8775,
+          8776
+        ],
+        "building": [
+          8775,
+          8776
+        ],
+        "ends": "2026-12-22T21:07:16Z",
+        "paths": [
+          "crates/server/src/config.rs",
+          "crates/server/src/db/fake.rs",
+          "crates/server/tests/store/contract.rs",
+          "crates/server/tests/sql/01_schema_invariants.sql",
+          "crates/server/README.md",
+          "spec/09-architecture/9.5-matchmaking-lifecycle.md"
+        ],
+        "since": "2026-12-22T19:07:16Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-22T18:48:41Z",
