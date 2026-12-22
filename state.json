@@ -43384,6 +43384,13 @@
     "8782": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-22T16:34:04Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "No hard line holds: one card script plus its kept script, fragment, ruling and tests (7 files), with nothing changed in crates/engine/src, crates/ai/src or migrations."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
