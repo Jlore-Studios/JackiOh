@@ -69289,7 +69289,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8770": {
+        "at": "2026-12-22T15:26:41Z",
+        "why": "Confirmed: clock.css:368 and :381 need a .match-bar parent, but 509e9a302 removed it from match.tsx and the clock now sits in .turn-mechanism (Board.tsx:990), so R439's glow never draws. Build it, and prove the glow on a really mounted board, not on the sheet's text."
+      }
+    },
     "auto_approved": [
       "2026-12-21T15:22:01Z",
       "2026-12-21T15:23:36Z",
