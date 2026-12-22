@@ -69201,7 +69201,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8766": {
+        "at": "2026-12-22T15:20:59Z",
+        "why": "Confirmed: WatchRoute.tsx:205 resets tries on open, and watch.rs refuses only after the upgrade, so 1011 and 4429 retry forever against R8491000's cap; the R8491000 test skips open to pass. Move the reset to the first view, as R4250000 does."
+      }
+    },
     "auto_approved": [
       "2026-12-21T00:21:21Z",
       "2026-12-21T00:21:21Z",
