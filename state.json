@@ -41484,7 +41484,9 @@
     },
     "8716": {
       "action": "build",
-      "asks": [],
+      "asks": [
+        "c:7932039014"
+      ],
       "died": 0,
       "failures": 0,
       "forced": false,
@@ -41543,9 +41545,7 @@
       "stop_requested": false,
       "stopped_at": "2026-12-22T00:36:39Z",
       "stopped_by": "MaxGoetzmann",
-      "taken_asks": [
-        "c:7932039014"
-      ],
+      "taken_asks": [],
       "verdict_rounds": 0,
       "waiting_comment": 7932559890
     },
