@@ -44774,6 +44774,24 @@
         "why": "Rule line 4: it needs a database migration under crates/server/migrations/ that re-marks stored telemetry rows by joining matches.loadouts."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8825,
+          8764
+        ],
+        "building": [],
+        "ends": "2026-12-22T22:37:33Z",
+        "paths": [
+          "crates/server/tests/store/contract.rs",
+          "crates/server/README.md",
+          "crates/server/src/db/pg.rs",
+          "crates/server/src/db/fake.rs",
+          "crates/server/src/db/migrate.rs",
+          "crates/server/tests/store/migrations_pinned.rs",
+          "crates/server/tests/sql/run.sh"
+        ],
+        "since": "2026-12-22T20:37:33Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-22T20:31:25Z",
