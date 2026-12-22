@@ -44233,6 +44233,8 @@
       }
     },
     "8797": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-22T15:31:18Z",
@@ -44246,8 +44248,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null; git log --oneline -3; git diff ada127eab8c4b2bbc94f6ff92148b84cd4c890e7...HEAD; nproc; uptime\"}\n- said: The four failures are all 30 s timeouts in two heavy Almanac render tests. I'll check whether this change can reach them, and time them on this branch.\n- Bash: {\"command\": \"ps aux --sort=-%cpu | head -8 | cut -c1-200; git log -1 --format=%H origin/main; cat apps/web/src/routes/cardText.test.tsx | sed -n 1,70p; grep -n \\\"css\\\\|testTimeout\\\\|maxWorkers\\\\|file\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8771; ls apps/web/src/wasm/pkg | head -3; grep -n \\\"css\\\" vite.config.ts vitest.config.ts apps/web/vite*.config.ts apps/web/vitest*.config.ts 2>/dev/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8771; echo \\\"- pass 2: two heavy files pass alone (7/7, ~20s/30s cap); running the harness's exact web gate\\\" >> .bot-notes.md; sh scripts/build-wasm\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8771; cat vitest.config.* apps/web/vitest.config.* 2>/dev/null | head -60; grep -n \\\"test:\\\\|css\\\\|testTimeout\\\\|maxWorkers\\\" apps/web/vite.config.ts\u2026\n- Bash: {\"command\": \"sleep 420; grep -E \\\"Test Files|^ +Tests |Duration|FAIL|TimeoutError\\\" /tmp/webgate.log | tail -20; tail -3 /tmp/claude-1001/-home-runner-work--temp-work-item-8771/a5b9b008-99c2-4536-8e6\u2026\n- Bash: {\"command\": \"sleep 150; grep -E \\\"Test Files|^ +Tests |Duration|FAIL|TimeoutError\\\" /tmp/webgate.log | tail -20; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8771/a5b9b008-99c2-4536-8e6e-12\u2026\n- Bash: {\"command\": \"date; grep -c \\\"\\u2713\\\" /tmp/webgate.log; ps aux --sort=-%cpu | grep -i vitest | head -3 | cut -c1-160; tail -3 /tmp/webgate.log\"}\n- said: The run needs longer than the 10-minute background limit I gave it, so I'll restart it with a longer one.\n- Bash: {\"command\": \"sleep 75; pgrep -f \\\"vitest run --project web\\\" | head; echo ---; tail -3 /tmp/claude-1001/-home-runner-work--temp-work-item-8771/a5b9b008-99c2-4536-8e6e-1210f10ec83e/tasks/bm1kcvg5x.out\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8771; time pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/\u2026\n- Bash: {\"command\": \"while pgrep -f \\\"vitest run --project web\\\" >/dev/null; do sleep 15; [ $SECONDS -gt 570 ] && break; done; grep -E \\\"Test Files|^ +Tests |Duration|FAIL|TimeoutError\\\" /tmp/webgate.log | t\u2026\n- Bash: {\"command\": \"end=$((SECONDS+590)); while pgrep -f \\\"vitest run --project web\\\" >/dev/null && [ $SECONDS -lt $end ]; do sleep 15; done; grep -E \\\"Test Files|^ +Tests |Duration|FAIL|TimeoutError\\\" /tmp\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8771\\nfor f in apps/web/src/buttons.css apps/web/src/tabs/tabs.css; do\\n cp $f /tmp/keep.css\\n git show ada127eab8c4b2bbc94f6ff92148b84cd4c890e7:$f >\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8771; sed -i 's/^Nothing left but the final report\\\\./Pass 2: red web check was 4 x 30s timeouts in heavy Almanac tests (load, not the change; vitest\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a toggle, tab or choice you just picked shows as picked at once, not as hovered\"} --> A relic, preset, dungeon card, segment, tab, stats chip, craft block or sandbox pick now keeps its selected look while the pointer or the last tap is still on it. Befo\u2026"
       },
       "issue": 8771,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-22T17:23:33Z",
         "from_run": "51096698295",
         "gates": [
           {
@@ -44372,7 +44377,11 @@
         "source": "build",
         "until": "2026-12-22T17:52:08Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-22T17:22:08Z",
+      "run_id": "pending:c0ba2854-1797960174",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17573237387,
@@ -44390,6 +44399,9 @@
         "provider": "claude-8",
         "run": "51096698295"
       },
+      "started_at": "2026-12-22T17:23:33Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -44403,9 +44415,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-22T17:19:00Z",
+    "at": "2026-12-22T17:23:33Z",
     "url": "",
-    "what": "review #8795 on claude-3"
+    "what": "review #8797 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-22T17:17:38Z",
