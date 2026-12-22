@@ -41628,6 +41628,13 @@
           "claude": "strong"
         }
       }
+    },
+    "8732": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-22T03:06:50Z",
+      "issue": 8728,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
