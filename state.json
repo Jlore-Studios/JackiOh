@@ -45960,8 +45960,10 @@
     "what": "revise #8823 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-22T22:11:08Z",
-    "notes": [],
+    "at": "2026-12-22T22:20:25Z",
+    "notes": [
+      "#8552: approved and green, so its strikes are cleared"
+    ],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -46666,7 +46668,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-22T22:11:08Z",
+  "loop_tick": "2026-12-22T22:20:25Z",
   "machine_disk": {
     "issue": null,
     "reading": {
