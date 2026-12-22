@@ -42344,13 +42344,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "claude"
+        ],
         "builder": "claude",
         "built_by": "claude-3",
         "rejections": [],
-        "reviews": [],
-        "sha": "b9f361623a98f1498486f7d56b37fb95200b9d11",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-3",
+            "run": "51137515647",
+            "tier": "strong"
+          }
+        ],
+        "sha": "68713aca644960d71b42d97ee307e21ca30a5658",
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "8764": {
