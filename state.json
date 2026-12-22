@@ -44644,6 +44644,13 @@
     "8804": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-22T18:50:28Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "line 3, design across crates: jackioh-shared's OfferFacts and RematchRefusal, the server's routes, error code and actor frames, and the web's match screen must agree on a new fact and refusal"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
