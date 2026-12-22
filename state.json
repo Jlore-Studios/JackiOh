@@ -44623,6 +44623,8 @@
       }
     },
     "8800": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-22T16:12:19Z",
@@ -44636,8 +44638,11 @@
         "trail": "tches. Writing ReferenceBot in shared, then tools/server test/docs. One addition planned: put the\u2026\n- said: Code and tests are written. Now the docs and the ruling.\n- Bash: {\"command\": \"python3 - <<'EOF'\\ndef sub(p, a, b):\\n s=open(p).read()\\n assert s.count(a)==1, (p,a)\\n open(p,'w').write(s.replace(a,b))\\n\\np='spec/rulings/R7864001.md'\\nsub(p, \\\"always one the newest \u2026\n- Bash: {\"command\": \"(cargo test -p jackioh-shared --features jackioh-engine/testkit r7864001 2>&1 | grep -v '^\\\\s*Compiling' | tail -25)\", \"timeout\": 600000}\n- said: All 9 pass. Next I'll put today's unconditional clear back into the state machine for one run, to confirm the new frame-order test fails on it.\n- Bash: {\"command\": \"cp crates/shared/src/bot_play.rs /tmp/bot_play.rs.good && python3 - <<'EOF'\\np='crates/shared/src/bot_play.rs'\\ns=open(p).read()\\na=\\\" if !self.relisted {\\\"\\nassert a in s\\nopen(p,'w').w\u2026\n- Bash: {\"command\": \"(cargo test -p jackioh-server --test server bot_reference 2>&1 | grep -E '^error|^warning|test |test result|panicked|Finished' | tail -20)\", \"timeout\": 600000}\n- Bash: {\"command\": \"(cargo test -p jackioh-tools r7864001 2>&1 | grep -E '^error|^warning|test .*r7864|test result: .* [1-9][0-9]* passed|panicked|FAILED' | tail -20); cargo jackioh spec check 2>&1 | tail -\u2026\n- Bash: {\"command\": \"(cargo clippy --workspace --all-targets -- -D warnings 2>&1 | grep -v '^\\\\s*\\\\(Compiling\\\\|Checking\\\\)' | tail -30; echo CLIPPY_DONE; cargo fmt --check && echo FMT_OK; cargo test -p jack\u2026\n- Bash: {\"command\": \"mkdir -p /tmp/standin-8778 && cat > /tmp/standin-8778/server.py <<'EOF'\\n# A stand-in Bot API: answers each action with view, legal, ack, as the real server orders them.\\nimport base64, \u2026\n- Bash: {\"command\": \"cd /tmp/standin-8778 && (python3 -I server.py > server.log 2>&1 & echo $! > pid); sleep 1; JACKIOH_BOT_TOKEN=stand-in timeout 30 /home/runner/work/_temp/work/item-8778/target/release/jac\u2026\n- tool error: Exit code 2 timeout: failed to execute process: No such file or directory (os error 2) exit 127 ls: cannot access '/home/runner/work/_temp/work/item-8778/target/release/jackioh': No such file or dire\u2026\n- Bash: {\"command\": \"ls -la /home/runner/work/JackiOh/JackiOh/target/release/jackioh; cd /tmp/standin-8778 && (python3 -I server.py > server.log 2>&1 & echo $! > pid); sleep 1; JACKIOH_BOT_TOKEN=stand-in tim\u2026\n- Bash: {\"command\": \"cd /tmp/standin-8778 && (python3 -I server.py > server.log 2>&1 & echo $! > pid); sleep 1; JACKIOH_BOT_TOKEN=stand-in timeout 30 /home/runner/work/JackiOh/JackiOh/target/release/jackioh \u2026\n- said: The built binary now sends an action every 0.25 s against the real frame order, with token-based nonces, and exits 0. Waiting on clippy and the daily qualifier test.\n- Bash: {\"command\": \"f=/tmp/claude-1001/-home-runner-work--temp-work-item-8778/e94a9a43-f144-4176-bc59-5010eebe2b42/tasks/b4776646k.output; until grep -q DAILY_DONE $f; do sleep 15; done; cat $f\", \"timeout\":\u2026\n- said: Clippy, fmt and the daily qualifier test are green. Last, the comments check and the full shared and tools suites, since `acceptance.rs` scans docs and sources.\n- Bash: {\"command\": \"cargo jackioh comments check 2>&1 | tail -5; cargo jackioh patches check 2>&1 | tail -2; cargo jackioh spec check 2>&1 | tail -2; (cargo test -p jackioh-shared -p jackioh-tools --feature\u2026\n- Bash: {\"command\": \"sleep 420; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8778/e94a9a43-f144-4176-bc59-5010eebe2b42/tasks/bhc8y57xm.output; git status --short\", \"timeout\": 600000}\n- Bash: {\"command\": \"sleep 200; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8778/e94a9a43-f144-4176-bc59-5010eebe2b42/tasks/bhc8y57xm.output; pgrep -af 'cargo|target/debug/deps' | head\", \"timeout\"\u2026\n- said: My combined shared and tools run was stopped at the 10-minute background limit before reporting any result. I'm restarting it with a longer limit and logging to a file so I can see progress.\n- Bash: {\"command\": \"cargo test -p jackioh-shared -p jackioh-tools --features jackioh-engine/testkit,jackioh-engine/ts > /tmp/standin-8778/suites.log 2>&1; echo \\\"EXIT $?\\\" >> /tmp/standin-8778/suites.log\", \u2026\n- Bash: {\"command\": \"git diff crates/server crates/shared/src spec docs; cat >> /home/runner/work/_temp/work/item-8778/.bot-notes.md <<'EOF'\\n- Implemented. Green: shared r7864001 (9), tools r7864001 (3), se\u2026\n- Bash: {\"command\": \"until grep -q '^EXIT' /tmp/standin-8778/suites.log; do sleep 20; done; grep -E '^error|test result|panicked|FAILED|^EXIT|running for over' /tmp/standin-8778/suites.log | tail -40\", \"time\u2026\n- Bash: {\"command\": \"grep -E '^error|test result|panicked|FAILED|^EXIT|has been running|Running' /tmp/standin-8778/suites.log | tail -30\"}\n- Bash: {\"command\": \"pkill -f 'cargo test -p jackioh-shared -p jackioh-tools'; pkill -f 'target/debug/deps/jackioh-fb49'; sleep 2; ls crates/tools/tests; grep -n 'profile\\\\|tools' -B2 -A4 .github/ci/rust-tes\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-tools --features jackioh-engine/testkit,jackioh-engine/ts --test acceptance 2>&1 | grep -E '^error|test result|panicked|FAILED' | tail -20\", \"timeout\": 1800000, \"ru\u2026\n- Bash: {\"command\": \"pgrep -af 'bsnmq|until grep' | head -3; pkill -f \\\"until grep -q '\\\\^EXIT'\\\" ; git status --short\"}\n- Bash: {\"command\": \"sleep 540; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8778/e94a9a43-f144-4176-bc59-5010eebe2b42/tasks/biq110vdh.output\", \"timeout\": 600000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: bot-play keeps the move list the server sends before its ack, so the reference bot plays whole turns\"} --> `bot-play` cleared its move list on `ack`, but the server sends the new `view` and `legal` before that `ack`. The bot therefore threw away the fre\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: bot-play keeps the move list the server sends before its ack, so the reference bot plays whole turns\"} --> `bot-play` cleared its move list on `ack`, but the server sends the new `view` and `legal` before that `ack`. The bot therefore threw away the fre\u2026"
       },
       "issue": 8778,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-22T17:58:03Z",
         "from_run": "51106057544",
         "gates": [
           {
@@ -44759,7 +44764,11 @@
         "source": "build",
         "until": "2026-12-22T18:26:31Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-22T17:56:31Z",
+      "run_id": "pending:4ed359a3-1797962246",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17577405741,
@@ -44777,6 +44786,9 @@
         "provider": "claude-7",
         "run": "51106057544"
       },
+      "started_at": "2026-12-22T17:58:03Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -44790,9 +44802,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-22T17:52:37Z",
+    "at": "2026-12-22T17:58:03Z",
     "url": "",
-    "what": "review #8799 on claude-8"
+    "what": "review #8800 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-22T17:49:32Z",
