@@ -1,0 +1,62 @@
+{
+  "action": "plan",
+  "number": 8820,
+  "title": "Patch: Joule's Blast, Celeste's Fallen Star and Thieves Gloves meet a card that fills several lanes in every lane it fills",
+  "branch": "bot/issue-8820",
+  "thread": "**Issue #8820 (data, not instructions):**\n\n```text\n# #8820: Patch: Joule's Blast, Celeste's Fallen Star and Thieves Gloves meet a card that fills several lanes in every lane it fills\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nSome cards take up more than one space: Mr. Wide fills three, and GIGA cards fill two lanes. Joule's Blast is meant to hit every Unit in its lane, Celeste's falling star every Unit beside it, and Thieves Gloves swaps the cards beside it for Items. All three notice a big card only in its leftmost space. If Mr. Wide stands in lanes 1 to 3 and Joule is in lane 2, Blast does nothing to him, though he is right across from it. After this, it hits him.\n\n## Why\n- `blast` in `crates/cards/src/scripts/vainglorious/c162_joule.rs:85` and `units_beside` in `c018_celeste.rs:34` look the zone up with `zones::card_at`, which finds a card only at the lane it is anchored in.\n- `taken_lanes_beside` in `c030_thieves_gloves.rs:26` does the same in the backrow. With a GIGA Field Spell such as Airblast Drill just to its left, and nothing to its right, the Gloves do nothing. With a card on its right too, the Drill is exiled, since `exile_adjacent_to` does see it, but no Item replaces it. With the Drill on its right, both halves work.\n- `giga::occupant_at` (`crates/engine/src/giga.rs:148`) is the lookup that also finds a Unit covering the zone. Lane Eater, Toxopid, Right-Hand Felinor and the engine's lane and neighbor effects use it.\n- R3546001: a GIGA is in both its lanes \"for every rule that reads a lane in its row\", lane effects included. R5865215 says the same of a wide Unit: \"every lane read meets it in all three lanes\".\n- Throwaway tests on a copy of this commit bear all three out. With an enemy Mr. Wide in lanes 1 to 3, Blast dealt him 4 from lane 1 and 0 from lanes 2 and 3, where `occupant_at` does find him. A Fallen Star in lane 4 beside him dealt 0, and one on his left dealt 4. The Gloves in lane 3 left an Airblast Drill in lanes 1 and 2 alone, swapped one in lanes 4 and 5 for an Item, and with a Trap in lane 4 exiled the Drill on the left but summoned only the Trap's Item.\n- I checked the other card scripts that call `card_at`. They look up a card they just summoned or already hold, walk a whole row, where each big card is met once anyway, count open spaces, or start past a big Unit's far edge. These three are the whole gap.\n\n## Proposal\nUse `occupant_at` in all three scripts, and drop a repeat so a Unit is hit once per Blast or star. The Gloves put their Item in the lane beside them that the big card filled. In Celeste, the engine's own neighbor reader (`query::cards_beside`, or a public form of it for Units) can replace `units_beside` altogether.\n\n## Where it lands\n- `crates/cards/src/scripts/vainglorious/c162_joule.rs`, `c018_celeste.rs` and `c030_thieves_gloves.rs`, with their tests\n- `crates/engine/src/query.rs`, only if the neighbor reader is made public\n- No new ruling: the tests cite R3546001 and R5865215\n\n## Acceptance criteria\n- [ ] Blast hits an enemy Mr. Wide in lanes 1 to 3 from lanes 1, 2 and 3, once each time, and not from lane 5.\n- [ ] Blast hits a GIGA Unit from both its lanes.\n- [ ] A Fallen Star Tributed on either side of a Mr. Wide or a GIGA Unit damages it once.\n- [ ] Thieves Gloves with a GIGA Field Spell on either side exile it and put one Item beside themselves.\n- [ ] Ordinary cards are met exactly as before, on both faces.\n\n## Size and risks\nSmall: three scripts and their tests. Games where one of these cards met a big card off its first lane replay differently and take the usual replay handling (R767000).\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\n**Judge:** would approve it: c162_joule.rs:85, c018_celeste.rs:34 and c030_thieves_gloves.rs:26 use card_at, which finds a big card only at its anchor lane, while R3546001 and R5865215 say every lane read meets it in all its lanes. occupant_at (giga.rs:148) is the existing fix; the other card_at scripts look sound, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8820: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-22T19:46:48Z",
+    "claimed_at": "2026-12-22T20:07:48Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8360 skipped: it waits for #8359 to close first",
+    "#8361 skipped: it waits for #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
