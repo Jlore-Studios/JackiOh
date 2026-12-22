@@ -161,13 +161,18 @@ beforeEach(() => {
   writeCardSettings({ ...CARD_SETTINGS_DEFAULTS });
 });
 
-afterEach(() => {
+afterEach(async () => {
   cleanup();
   resetCosmeticsForTests();
   localStorage.clear();
   writeCardSettings({ ...CARD_SETTINGS_DEFAULTS });
   __resetSettingsForTests();
   setReducedMotion(false);
+  // jsdom 31 holds every document `facePicture` parses in a WeakRef, whose target V8 keeps until the event loop
+  // turns, and synchronous tests never turn it: without this the file's thousands reach the heap limit.
+  await new Promise((done) => {
+    setTimeout(done, 0);
+  });
 });
 
 describe("R2655001 the registry is the list of full-art cards", () => {
