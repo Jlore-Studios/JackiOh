@@ -69209,6 +69209,10 @@
       "8767": {
         "at": "2026-12-22T15:21:02Z",
         "why": "Confirmed: BotsPage.tsx:386, account.tsx:266, QuestsPanel.tsx:194 and leaderboard.tsx:72 store a good answer without clearing the error, unlike Shop.tsx:70. Minting after a failed list read shows it in normal use. Build it as written, with no new helper or scan."
+      },
+      "8768": {
+        "at": "2026-12-22T15:21:05Z",
+        "why": "Confirmed: ReportBot.tsx:33 keeps done in its own state, and the fold (Result.tsx) and the replay (match.tsx:459) unmount it; post_report's only 409 is an already reported match. Key the lifted state by matchId: main.tsx:716 does not key MatchRoute by match."
       }
     },
     "auto_approved": [
