@@ -71120,6 +71120,10 @@
       "8803": {
         "at": "2026-12-22T18:37:05Z",
         "why": "Confirmed: pilot_of (game_records.rs:149) and the actor's telemetry stamp (match_actor.rs:1156) file a token's seat as human, and arena games record as Bo1, so stats.rs:2007 and timing_fit.rs:71 read programs as people. No ruling chose this. Keep the migration to the telemetry rows."
+      },
+      "8804": {
+        "at": "2026-12-22T18:37:08Z",
+        "why": "Confirmed: no Bot API route answers a rematch, push_rematch (match_actor.rs:1239) skips only series games, and create_rematch starts with automated (false, false) (rematch.rs:275), so a bot's owner can take its seat, ranked too. No ruling covers it. Ladder bots' rematches must stay as they are."
       }
     },
     "auto_approved": [
