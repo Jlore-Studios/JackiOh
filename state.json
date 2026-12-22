@@ -44017,7 +44017,16 @@
       "failures": 0,
       "feedback_since": "2026-12-22T16:23:26Z",
       "issue": 8781,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-3",
+        "rejections": [],
+        "reviews": [],
+        "sha": "d6cb431bcbefa6da759594e022793a8b074b7747",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
