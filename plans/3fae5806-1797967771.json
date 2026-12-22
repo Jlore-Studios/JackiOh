@@ -1,0 +1,73 @@
+{
+  "action": "build",
+  "number": 8813,
+  "title": "Patch: a failed read in New daily game can be tried again, and the last panels with their own failure box use the shared one",
+  "branch": "bot/issue-8813",
+  "thread": "**Issue #8813 (data, not instructions):**\n\n```text\n# #8813: Patch: a failed read in New daily game can be tried again, and the last panels with their own failure box use the shared one\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen your friends list fails to load in the New daily game window, you get a red line and no way to try again except closing the window. After this it has a Try again button. The other places that still draw a failed load in their own style, such as picking a deck for a match, a challenge or a lobby, then look and read like the rest of the game: what didn't load, why, and Try again.\n\n## Why\n\n- **The bug.** `apps/web/src/daily/NewDailyDialog.tsx:53-71` reads the friends once per mount, and lines 127-131 draw a failure as a bare `<p className=\"notice\">` with no retry.\n- **The rule.** R7364000 says a menu panel's read is in one of three states \"each drawn alike on every screen\", and that a failed one draws `failed/LoadFailed.tsx`. About 40 places do. These do not, and its Leaves alone list does not name them:\n  - `routes/QueuePanel.tsx:177-187`, the deck or trio for a match\n  - `together/ChallengeDialog.tsx:264-281` and `together/ChallengeToast.tsx`, the deck for a challenge\n  - `daily/DailyFields.tsx:249-261`, the deck for a daily game\n  - `lobby/LobbyScreen.tsx`, `DecksFailed` and `FriendsFailed`\n  - `daily/NotificationSettings.tsx:99-117`\n  - `game/deckbuilder/DeckHistory.tsx:179-196`\n- **What a player sees.** Several run the raw message into a sentence (\"Your decks could not be loaded: {message}\"), which is what issue #7364 set out to remove. Try again is a primary button in one, a secondary in another and a text link in a third.\n\nThis covers every panel left in one go. **Keep small:** use `compact` inside dialogs and toasts so none of them grows much.\n\n## Proposal\n\nDraw each of these with `LoadFailed`, passing the `ReadFailure` from `readFailureOf`, with a headline in the ruling's form (\"Your decks didn't load.\"). In New daily game, add a retry that reads the friends again and clears the failure once the read succeeds. Keep every existing test id through `testId` and `retryTestId`. Add these panels to R7364000's Where list.\n\nLeft alone: the inbox's one-line challenge row, the practice and Tower deck pickers (their sentence says the other decks still play), and refusals of something the player sent.\n\n## Where it lands\n\nThe eight files above and their tests, `i18n`'s Chinese strings for any new headline, and `spec/rulings/R7364000.md`.\n\n## Acceptance criteria\n\n- [ ] In New daily game, a failed friends read shows Try again. Pressing it reads again, and a success replaces the failure with the list.\n- [ ] Each panel listed draws `LoadFailed` for a failed read and none builds its own notice for one.\n- [ ] A rate-limited read still counts its wait down on Try again.\n- [ ] Existing test ids still find the message and the retry button.\n- [ ] Every new line has its Chinese translation.\n\n## Size and risks\n\nMedium: about eight components with small edits each, plus tests that match the old sentence. The risk is layout in the narrow challenge toast, which `compact` is for.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: NewDailyDialog.tsx:127-131 has no retry. Its list is not complete: also cover DailyBoard.tsx:263, LobbyScreen.tsx:207, LobbyPanel.tsx:120, PackOpening.tsx:1242 and series.tsx:286 (no retry), and amend R5801000, which fixes the lobby's friends wording, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8813: needs a plan; `claude-1` (claude, `opus`, strong) rates and plans it in a lane of `claude-1` and, unless the plan stops it, `claude-1` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-1` (claude, `opus`, strong); build on `claude-1` (claude, `sonnet`, medium); review on `claude-1` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-22T19:24:42Z",
+    "claimed_at": "2026-12-22T19:30:25Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8360 skipped: it waits for #8359 to close first",
+    "#8361 skipped: it waits for #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
