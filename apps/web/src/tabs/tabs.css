@@ -83,7 +83,7 @@
   cursor: var(--cursor-glove-point, pointer);
 }
 
-.segmented__item:hover:not(:disabled, [aria-disabled="true"]) {
+.segmented__item:hover:not(:disabled, [aria-disabled="true"], [aria-pressed="true"]) {
   border-color: var(--text-dim);
   background: color-mix(in srgb, var(--bg-raised) 70%, var(--line-bright));
 }
