@@ -859,7 +859,7 @@ struct SolutionAnswer {
 }
 
 /// `GET /api/puzzles/:id/solution` (`active`), R8356001: the stored line, once the caller has attempted the
-/// puzzle; every attempt of theirs on it, and each after, is marked as having seen it.
+/// puzzle; every attempt of theirs on it, and each after, is marked as having seen it. None during a Rush battle.
 pub async fn get_solution(app: &Arc<App>, req: Req) -> ApiResult {
     ensure_open(app)?;
     let caller = caller_of(&req)?;
@@ -873,14 +873,21 @@ pub async fn get_solution(app: &Arc<App>, req: Req) -> ApiResult {
     else {
         return Err(not_found());
     };
-    // R8358001: an attempt in another mode must not open the answer to the puzzle a Rush waits on.
+    // The lock a battle is made under (R8359001): it draws after this is marked seen, or is seen here.
+    tx.puzzle_profiles_lock(&PuzzleProfile::start(&caller.profile.id, now_ms()))
+        .await?;
     let now = now_ms();
-    if tx
-        .rush_open(&caller.profile.id)
-        .await?
-        .iter()
-        .any(|run| run.waiting() == Some(puzzle_id.as_str()) && !run.lapsed(now))
-    {
+    let mut open = tx.rush_open(&caller.profile.id).await?;
+    open.retain(|run| !run.lapsed(now));
+    // R8359001: a battle's list is fixed. Refusing its puzzles alone would tell which are to come.
+    if open.iter().any(|run| run.battle.is_some()) {
+        return Err(ApiError::new(
+            ApiErrorCode::Conflict,
+            "no solution is shown while you play a Rush battle; finish it first",
+        ));
+    }
+    // R8358001: an attempt in another mode must not open the answer to the puzzle a Rush waits on.
+    if open.iter().any(|run| run.waiting() == Some(puzzle_id.as_str())) {
         return Err(ApiError::new(
             ApiErrorCode::Conflict,
             "your Puzzle Rush is waiting on that puzzle; answer it first",

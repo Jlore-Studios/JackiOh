@@ -211,6 +211,90 @@ async fn r8359001_both_runs_are_dealt_the_same_puzzles_whatever_each_attempted()
     }
 }
 
+async fn miss(app: &Arc<App>, who: &Account, puzzle: &str) {
+    let body = json!({ "puzzleId": puzzle, "mode": "infinite", "log": [], "clientMs": 60_000 });
+    assert_eq!(post(app, who, "/api/puzzles/attempts", body).await.0, 200);
+}
+
+async fn solution(app: &Arc<App>, who: &Account, puzzle: &str) -> (u16, Value) {
+    api(app, "GET", &format!("/api/puzzles/{puzzle}/solution"), &who.token, Value::Null).await
+}
+
+#[tokio::test]
+async fn r8359001_no_solution_is_shown_during_a_battle() {
+    let (app, ada, bea) = arena(4).await;
+    // One outside the battle's list too: its solution was seen, so the draw leaves it out.
+    let all = ["puzzle-00", "puzzle-01", "puzzle-02", "puzzle-03"];
+    for puzzle in all {
+        miss(&app, &ada, puzzle).await;
+    }
+    assert_eq!(solution(&app, &ada, "puzzle-03").await.0, 200);
+    let id = rated_battle(&app, &ada, &bea).await;
+    assert_eq!(stored(&app, &id).await.puzzles.len(), 3);
+    let refused = async || {
+        let mut answers = Vec::new();
+        for puzzle in all {
+            let (status, body) = solution(&app, &ada, puzzle).await;
+            assert_eq!(status, 409, "{puzzle}: {body}");
+            answers.push(body.to_string());
+        }
+        // The refusal tells nothing of the list.
+        answers.dedup();
+        assert_eq!(answers.len(), 1, "{answers:?}");
+        for puzzle in &all[..3] {
+            assert!(!q!(app, puzzle_attempts_prior(&ada.id, puzzle)).solution_seen);
+        }
+    };
+    refused().await;
+    begin(&app, &id).await;
+    answer(&app, &ada, &id, true).await;
+    refused().await;
+    move_to(stored(&app, &id).await.deadline + RUSH_GRACE_MS).await;
+    refused().await;
+    // Her time is up, so nothing she reads can score, settled or not.
+    advance(1).await;
+    assert_eq!(solution(&app, &ada, "puzzle-00").await.0, 200);
+}
+
+#[tokio::test]
+async fn r8359001_a_solution_read_as_the_battle_is_made_is_refused_or_left_out() {
+    // The store's lock is always wanted, so each transaction waits its turn, and the read starts a turn later
+    // each time: it falls between any two of the battle's.
+    let (mut shown, mut refused) = (0, 0);
+    for steps in 0..24 {
+        let (app, ada, bea) = arena(4).await;
+        miss(&app, &ada, "puzzle-00").await;
+        assert_eq!(queue(&app, &ada).await["state"], "waiting");
+        let late = async {
+            for _ in 0..steps {
+                tokio::task::yield_now().await;
+            }
+            solution(&app, &ada, "puzzle-00").await.0
+        };
+        let wanted = async {
+            loop {
+                let held = fake_lock(&app).await;
+                tokio::task::yield_now().await;
+                drop(held);
+            }
+        };
+        let (made, status) = tokio::select! {
+            both = async { tokio::join!(queue(&app, &bea), late) } => both,
+            () = wanted => unreachable!("it never ends"),
+        };
+        let listed = stored(&app, &battle_id(&made)).await.puzzles.contains(&"puzzle-00".to_string());
+        match status {
+            200 => shown += 1,
+            409 => refused += 1,
+            other => panic!("a solution answered {other}"),
+        }
+        assert_eq!(listed, status == 409, "after {steps} steps: {status}");
+        // `arena` pauses it again.
+        tokio::time::resume();
+    }
+    assert!(shown > 0 && refused > 0, "{shown} shown, {refused} refused");
+}
+
 #[tokio::test]
 async fn r8359001_nothing_is_dealt_before_the_start() {
     let (app, ada, bea) = arena(4).await;

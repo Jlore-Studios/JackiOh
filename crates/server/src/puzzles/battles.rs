@@ -243,13 +243,13 @@ pub fn winner_of(a: Option<Tally>, b: Option<Tally>) -> Winner {
 // ---- The battle: its list, its start and its settling (R8359001) ----
 
 /// The Mixed Rush a battle plays, from the pool as it stands: puzzle `k` by the solo Rush's pick (R8358000),
-/// never one whose solution a player of it has seen, and one neither attempted where the bucket holds any.
+/// never one whose solution a player of it has seen, and one neither attempted where the bucket holds any. The
+/// caller holds the players' locks, so none reads a solution between this and their runs' insert.
 async fn draw(
-    app: &App,
+    tx: &mut Tx<'_>,
     players: &[String],
     seed: &str,
 ) -> Result<(Vec<String>, Vec<GhostPuzzle>), ApiError> {
-    let mut tx = app.db.begin(None).await?;
     let mut pool: Option<Vec<super::rush::RushCandidate>> = None;
     for player in players {
         let theirs = tx.rush_candidates(player).await?;
@@ -269,7 +269,6 @@ async fn draw(
             }
         });
     }
-    tx.commit().await?;
     let pool = pool.unwrap_or_default();
     let mut dealt: Vec<String> = Vec::new();
     let mut rated = Vec::new();
@@ -368,13 +367,17 @@ async fn open_battle(app: &App, pairing: Pairing) -> Result<Opened, ApiError> {
     let id = uuid::Uuid::new_v4().to_string();
     let seed = uuid::Uuid::new_v4().to_string();
     let mut players = pairing.players();
-    let (puzzles, rated) = draw(app, &players, &seed).await?;
-    let (kind, b) = match &pairing {
+    let (kind, mut b) = match &pairing {
         Pairing::Friend { players, .. } => (BattleKind::Friend, Rival::Player(Some(players[1].clone()))),
         Pairing::Rated(players) => (BattleKind::Rated, Rival::Player(Some(players[1].clone()))),
         Pairing::Ghost(_, rating) => (
             BattleKind::Rated,
-            Rival::Ghost(make_ghost(app, &seed, *rating, &rated).await?),
+            Rival::Ghost(Ghost {
+                name: ghost_username(app, &seed).await?,
+                rating: *rating,
+                // Worked out below, once the puzzles are drawn.
+                timeline: Vec::new(),
+            }),
         ),
     };
     let a = players.first().cloned();
@@ -410,6 +413,16 @@ async fn open_battle(app: &App, pairing: Pairing) -> Result<Opened, ApiError> {
         }
         // One the other way is answered by the same battle.
         tx.battle_challenges_close_between(from, to).await?;
+    }
+    let (puzzles, rated) = draw(&mut tx, &players, &seed).await?;
+    if let Rival::Ghost(ghost) = &mut b {
+        ghost.timeline = ghost_timeline(
+            &seed,
+            ghost.rating,
+            &rated,
+            RUSH_DURATION_MS,
+            usize::try_from(RUSH_STRIKES).unwrap_or(usize::MAX),
+        );
     }
     let starts_at = now_ms() + RUSH_BATTLE_COUNTDOWN_MS;
     let battle = Battle {
@@ -478,21 +491,6 @@ pub async fn ghost_username(app: &App, seed: &str) -> Result<String, ApiError> {
     };
     tx.commit().await?;
     Ok(name)
-}
-
-/// R8359003: the simulated opponent of a battle of `seed`.
-async fn make_ghost(app: &App, seed: &str, rating: f64, puzzles: &[GhostPuzzle]) -> Result<Ghost, ApiError> {
-    Ok(Ghost {
-        name: ghost_username(app, seed).await?,
-        rating,
-        timeline: ghost_timeline(
-            seed,
-            rating,
-            puzzles,
-            RUSH_DURATION_MS,
-            usize::try_from(RUSH_STRIKES).unwrap_or(usize::MAX),
-        ),
-    })
 }
 
 /// R8359001: settles the battle once it is over: ends the runs whose time is up, names the winner and, in a rated
