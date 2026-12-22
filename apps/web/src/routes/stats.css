@@ -446,7 +446,7 @@
 }
 
 .stats-tr:focus {
-  outline: 2px solid var(--accent, #60a5fa);
+  outline: 2px solid var(--selected);
   outline-offset: -2px;
 }
 
@@ -503,7 +503,7 @@
 }
 
 .stats-card-name-link:hover {
-  color: var(--accent, #60a5fa);
+  color: var(--pal-brass-300);
   text-decoration: underline;
 }
 
@@ -533,7 +533,7 @@
 
 .stats-confidence-fill {
   height: 100%;
-  background: var(--accent, #60a5fa);
+  background: var(--pal-gold-300);
 }
 
 .stats-not-enough {
