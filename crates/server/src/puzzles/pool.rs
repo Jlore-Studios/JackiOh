@@ -49,7 +49,7 @@ pub struct PassReport {
 }
 
 /// The goal families a tier generates: Medium and Hard make no Win puzzle (§17.5).
-fn families(tier: Tier) -> Vec<GoalFamily> {
+pub(super) fn families(tier: Tier) -> Vec<GoalFamily> {
     GoalFamily::ALL
         .into_iter()
         .filter(|family| tier == Tier::Easy || *family != GoalFamily::Win)

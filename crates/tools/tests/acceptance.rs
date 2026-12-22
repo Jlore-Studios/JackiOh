@@ -7061,7 +7061,8 @@ fn every_catalog_note_is_read_by_the_radiant_stats_test() {
 
 // B33 (DR14, #2709): the dungeon run's, the Infinite Assault's and the puzzles' spec sections (§15, §16,
 // #4584; §17, #8352) hold one row per `pub const` of the run's `config.rs`, and the spec's map links each.
-// §17.8 (#8356) tables every `PUZZLE*` constant of the server's `config.rs` too.
+// §17.8 (#8356) and §17.10 (#8357) table every `PUZZLE*` and `DAILY_PUZZLE*` constant of the server's
+// `config.rs` too.
 #[test]
 fn dungeon_the_spec_section_tables_every_run_constant_and_the_map_links_it() {
     let root = repo();
@@ -7083,7 +7084,7 @@ fn dungeon_the_spec_section_tables_every_run_constant_and_the_map_links_it() {
         .chain(
             config_constants(&server)
                 .into_iter()
-                .filter(|name| name.starts_with("PUZZLE")),
+                .filter(|name| name.starts_with("PUZZLE") || name.starts_with("DAILY_PUZZLE")),
         )
         .collect();
     let rows: BTreeSet<String> = spec_table_constants(&section).into_iter().collect();
@@ -7091,7 +7092,7 @@ fn dungeon_the_spec_section_tables_every_run_constant_and_the_map_links_it() {
     let stale: Vec<&String> = rows.difference(&constants).collect();
     assert!(
         missing.is_empty() && stale.is_empty(),
-        "spec/15-dungeon-run.md's, spec/16-infinite-assault.md's and spec/17-puzzles.md's constants tables and crates/run/src/config.rs (with crates/server/src/config.rs's PUZZLE* constants) disagree: rows to add {missing:?}, rows naming no constant {stale:?}"
+        "spec/15-dungeon-run.md's, spec/16-infinite-assault.md's and spec/17-puzzles.md's constants tables and crates/run/src/config.rs (with crates/server/src/config.rs's PUZZLE* and DAILY_PUZZLE* constants) disagree: rows to add {missing:?}, rows naming no constant {stale:?}"
     );
     for (id, note) in [
         ("§15", "15-dungeon-run.md"),

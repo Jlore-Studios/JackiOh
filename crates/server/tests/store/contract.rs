@@ -16385,8 +16385,9 @@ mod r7862000_bot_people {
 }
 
 mod r8356000_puzzles {
-    //! SPEC §17.8, §17.9 (migration 0124): the puzzles, their attempts and each player's row, through both
-    //! stores: the pick, the buckets, one rated and one counted attempt, and the cascade with a profile.
+    //! SPEC §17.8-§17.10 (migrations 0124, 0125): the puzzles, their attempts and each player's row, through
+    //! both stores: the pick, the buckets, one rated and one counted attempt, the cascade with a profile, and
+    //! the Daily puzzle's slot and its account's day.
 
     use super::*;
     use jackioh_run::puzzle::{Puzzle, PuzzleSolution, Tier};
@@ -16491,7 +16492,78 @@ mod r8356000_puzzles {
         assert!(q!(harness, puzzles_insert(&daily)));
         assert_eq!(q!(harness, puzzles_get("p-daily")), Some(daily.clone()), "{}", harness.name);
         daily.puzzle.id = "p-daily-2".to_string();
-        assert!(call!(harness, puzzles_insert(&daily)).is_err(), "{}: one per day and tier", harness.name);
+        assert!(!q!(harness, puzzles_insert(&daily)), "{}: one per day and tier", harness.name);
+    }
+
+    fn daily(id: &str, day: &str, tier: Tier) -> PuzzleRow {
+        let mut row = puzzle(id, tier, 1200.0);
+        row.kind = PuzzleKind::Daily;
+        row.day = Some(day.to_string());
+        row.daily_tier = Some(tier);
+        row
+    }
+
+    async fn r8357000_a_slot_holds_one_unretired_daily(harness: &StoreHarness) {
+        const DAY: &str = "2026-12-20";
+        assert!(q!(harness, puzzles_insert(&daily("s-b", DAY, Tier::Easy))), "{}", harness.name);
+        assert!(!q!(harness, puzzles_insert(&daily("s-c", DAY, Tier::Easy))), "{}", harness.name);
+        assert_eq!(q!(harness, puzzles_get("s-c")), None, "{}", harness.name);
+        // Another tier and another day are slots of their own.
+        assert!(q!(harness, puzzles_insert(&daily("s-d", DAY, Tier::Hard))), "{}", harness.name);
+        assert!(q!(harness, puzzles_insert(&daily("s-e", "2026-12-21", Tier::Easy))), "{}", harness.name);
+        assert!(q!(harness, puzzles_insert(&puzzle("s-pool", Tier::Easy, 900.0))), "{}", harness.name);
+        // Retired, the slot takes its replacement, and still only one.
+        q!(harness, puzzles_retire("s-b", 30, "rules_changed"));
+        assert!(q!(harness, puzzles_insert(&daily("s-a", DAY, Tier::Easy))), "{}", harness.name);
+        assert!(!q!(harness, puzzles_insert(&daily("s-c", DAY, Tier::Easy))), "{}", harness.name);
+        let rows = q!(harness, puzzles_of_day(DAY));
+        let ids: Vec<&str> = rows.iter().map(|row| row.puzzle.id.as_str()).collect();
+        assert_eq!(ids, ["s-a", "s-b", "s-d"], "{}: a day's rows, retired ones among them", harness.name);
+        assert_eq!(rows[0], daily("s-a", DAY, Tier::Easy), "{}", harness.name);
+        assert_eq!(rows[1].retired_at, Some(30), "{}", harness.name);
+        assert!(q!(harness, puzzles_of_day("2026-12-19")).is_empty(), "{}", harness.name);
+    }
+
+    async fn r8357000_the_accounts_day_by_tier(harness: &StoreHarness) {
+        const DAY: &str = "2026-12-20";
+        let [p1, p2] = active_profiles::<2>(harness).await;
+        for row in [
+            daily("t-easy", DAY, Tier::Easy),
+            daily("t-hard", DAY, Tier::Hard),
+            daily("t-next", "2026-12-21", Tier::Easy),
+            puzzle("t-pool", Tier::Easy, 900.0),
+        ] {
+            assert!(q!(harness, puzzles_insert(&row)), "{}", harness.name);
+        }
+        for profile in [&p1, &p2] {
+            q!(harness, puzzle_profiles_lock(&PuzzleProfile::start(&profile.id, 10)));
+        }
+        let at = |puzzle_id: &str, profile: &str, counted: bool, at: i64| AttemptRow {
+            mode: AttemptMode::Daily,
+            at,
+            ..attempt(profile, puzzle_id, false, counted)
+        };
+        for row in [
+            at("t-hard", &p1.id, false, 20),
+            at("t-easy", &p1.id, true, 30),
+            at("t-next", &p1.id, true, 40),
+            at("t-pool", &p1.id, true, 50),
+            at("t-easy", &p2.id, true, 60),
+        ] {
+            q!(harness, puzzle_attempts_insert(&row));
+        }
+        let found = q!(harness, puzzle_dailies_of(&p1.id, DAY));
+        let read: Vec<(&str, Tier, bool, bool, i64)> = found
+            .iter()
+            .map(|held| (held.puzzle_id.as_str(), held.tier, held.solved, held.counted, held.at))
+            .collect();
+        assert_eq!(
+            read,
+            [("t-hard", Tier::Hard, false, false, 20), ("t-easy", Tier::Easy, true, true, 30)],
+            "{}",
+            harness.name
+        );
+        assert!(q!(harness, puzzle_dailies_of(&p2.id, "2026-12-21")).is_empty(), "{}", harness.name);
     }
 
     async fn r8356003_bucket_counts(harness: &StoreHarness) {
@@ -16591,5 +16663,7 @@ mod r8356000_puzzles {
         r8356003_bucket_counts,
         r8356001_one_rated_attempt_per_account_and_puzzle,
         r8356001_account_deletion_drops_puzzle_rows,
+        r8357000_a_slot_holds_one_unretired_daily,
+        r8357000_the_accounts_day_by_tier,
     );
 }
