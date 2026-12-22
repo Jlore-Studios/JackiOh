@@ -45274,6 +45274,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "8813": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -71701,13 +71704,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-25T02:18:47Z",
-        "number": 4819,
-        "title": "Patch: a 1v1 replay's viewer offers Download JSON for the game's own replays, as its list rows and the Duos viewer already do",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-24T18:57:51Z",
         "number": 4769,
         "title": "Patch: the AI reads its Tipsy-blurred cards as blurred",
@@ -73097,6 +73093,13 @@
         "at": "2026-12-22T19:24:28Z",
         "number": 8812,
         "title": "Patch: the Tower opens on your floor, shows where Try again starts, and no longer scrolls the page",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-22T19:24:39Z",
+        "number": 8813,
+        "title": "Patch: a failed read in New daily game can be tried again, and the last panels with their own failure box use the shared one",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
