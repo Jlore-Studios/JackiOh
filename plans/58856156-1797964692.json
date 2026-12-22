@@ -1,0 +1,77 @@
+{
+  "action": "build",
+  "number": 8803,
+  "title": "Patch: a seat a bot token plays counts as a bot's in the card statistics and in what the ladder bots learn from people, not as a person's",
+  "branch": "bot/issue-8803",
+  "thread": "**Issue #8803 (data, not instructions):**\n\n```text\n# #8803: Patch: a seat a bot token plays counts as a bot's in the card statistics and in what the ladder bots learn from people, not as a person's\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nPlayers can now run their own bots, and one account's bots may play up to 200 arena games a day. Every one of those games is filed today as if a person had played it.\n\nOnce this is built, those seats are filed as a bot's. The statistics page's 'Human seats' figures then hold only games people played. The ladder's own opponents, which copy people's decks and thinking pace, stop learning from other people's programs. For example, a script that answers in 50 milliseconds would no longer teach the ladder bots that people think that fast.\n\nThe maintainer notices it in balance reports, and players notice it in the decks and pace of ladder opponents.\n\n## Why\n\nWho plays a seat is read only from the account's kind. A token's seat belongs to its owner's account, which is a person's:\n\n- `crates/server/src/api/game_records.rs:149` (`pilot_of`) answers `Ai` only for `ProfileKind::Bot`. That file last changed on 2026-12-12 (8fbf8ac9c), a week before the Bot Arena landed (beedf2f2a, 2026-12-19).\n- `crates/server/src/actor/match_actor.rs:1156` stamps play telemetry from `shared.bots[home]` alone. The same actor already knows which seats a token drives (`automated`, line 1684, R7859002).\n\nArena and qualifier games are live Best of 1 matches (`crates/server/src/bot_api/arena.rs`, `start`) recorded through the same path as any other (`api/results.rs:574`). The cap is `BOT_ARENA_GAMES_PER_DAY` = 200 per account (`crates/shared/src/config.rs:149`).\n\nWhat reads the wrong mark:\n\n- **Ladder bots' decks.** `crates/engine/src/wire/stats.rs:2007` keeps the decklists of live Best of 1 seats whose pilot is `Human`, commented 'the lists people took'. `crates/server/src/bots/pool.rs:200` deals ladder bots from them.\n- **Ladder bots' pace.** `crates/server/src/cli/timing_fit.rs` (`buckets_of`) fits every row whose pilot is not `Ai`, and rows are kept 365 days.\n- **Balance.** `crates/server/src/cli/balance_watch.rs:141` counts live records' human seats only.\n- **The public split.** `crates/server/src/api/stats.rs:353` labels the two pilots 'Human seats' and 'Bot seats'.\n- **Cosmetics fit.** `matches_loadout_samples` (`crates/server/src/db/pg.rs:3125`) promises 'a row per person's seat' but filters on the account's kind, so one owner's outfit can count 200 times a day.\n- **The dev dashboard's live list** calls such a seat `person` (`match_actor.rs:1963`).\n\nSPEC \u00a79.11 says the telemetry holds 'each move a person made', and R376 defines the pilot as who chose a seat's moves. I found no ruling in the Bot API's blocks (R7858000 to R7867008) that says a token's seat should count as a person's.\n\nThis is a wrong value in data that already has readers, not a new report.\n\n## Proposal\n\n- A seat is filed `ai` when a ladder bot holds it or its frozen loadout is `automated`. Use one helper for `record_finished_game`, `refile_live_game` and the actor's telemetry. Read the mark by the account's starting seat, so a Glitch's seat swap (R677) still files it correctly.\n- Keep `RecordBuild.ai_generation` for games one of JackiOh's own bots played. `RecordBuild::of` adds it whenever any pilot is `Ai`, which would credit the house AI's generation with a stranger's bot.\n- `matches_loadout_samples` leaves out a seat whose frozen loadout is `automated`, in Postgres and in the fake store.\n- The live list labels the seat `bot`.\n- One small migration re-marks the telemetry rows already stored, by joining `matches.loadouts`. The condensed card totals are left as they are, since they can't be split after the fact.\n- A ruling note in the issue's block and one sentence in \u00a79.11.\n\nRejected alternatives: a third pilot value would touch the wire enum, the tables' checks and every totals key. Filing no record at all would lose the person's half of a ranked game against a bot, and the retention loop would keep trying to refile it.\n\n## Where it lands\n\n- `crates/server/src/api/game_records.rs`, `crates/server/src/actor/match_actor.rs`, `crates/server/src/db/pg.rs`, `crates/server/src/db/fake.rs`\n- `crates/engine/src/wire/stats.rs` only if `RecordBuild::of` changes shape\n- One migration under `crates/server/migrations/`\n- SPEC \u00a79.11 (Sources, Play telemetry), one ruling\n\n## Acceptance criteria\n\n- [ ] A finished arena game between two tokens files both seats `ai`, and a token against a person files one `ai` and one `human`, also after a seat swap and when refiled by the retention loop.\n- [ ] That game's token decklist is absent from `stats_decklists`, and the person's is present.\n- [ ] Its telemetry rows for the token's seat carry `ai`, and `fit_think_times` ignores them.\n- [ ] A game with a token's seat and no ladder bot carries no `ai_generation`.\n- [ ] `matches_loadout_samples` answers no row for an `automated` seat, on both stores.\n- [ ] A person's game and a ladder bot's game file exactly as before.\n- [ ] The migration re-marks a stored row of an `automated` seat and leaves every other row alone.\n\n## Size and risks\n\nMedium: about 6 to 8 files, one migration and tests in existing suites. The main risk is that `ai` seats now include players' programs, so anyone reading live `ai` seats as the house AI's strength should go by `ai_generation` instead. Figures already folded into the totals stay slightly off until their patch passes.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `telemetry` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: pilot_of (game_records.rs:149) and the actor's telemetry stamp (match_actor.rs:1156) file a token's seat as human, and arena games record as Bo1, so stats.rs:2007 and timing_fit.rs:71 read programs as people. No ruling chose this. Keep the migration to the telemetry rows, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8803: needs a plan; `claude-4` (claude, `opus`, strong) rates and plans it in a lane of `claude-4` and, unless the plan stops it, `claude-4` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-4` (claude, `opus`, strong); build on `claude-4` (claude, `sonnet`, medium); review on `claude-4` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-22T18:37:18Z",
+    "claimed_at": "2026-12-22T18:38:48Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#8803 needs a plan",
+    "#8804 needs a plan",
+    "#8805 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8360 skipped: it waits for #8359 to close first",
+    "#8361 skipped: it waits for #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
