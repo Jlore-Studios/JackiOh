@@ -783,7 +783,7 @@ reads the records first and folds each card's totals into its window at the buil
 each under its first version (`api::stats::window_folds`, `CardRows::Folds`, R7748000), and drops the rest;
 any other patch reads its own two windows folded the same way when asked, and the play rates keep one
 total per card and key. Only the play versions' table and the Hall of Fame read every version's rows, each
-deck card's held as one total per play version cut at the newest major and the build's windows, and only
+deck card's held as one total per play version cut at the newest major alone (R8714000), and only
 when asked (R5174000, R7748000). That snapshot keeps the cards with play versions alone (`CardFolds::plays`),
 dropping the created tokens' rows that are most of the table, in a cell of its own beside the build's,
 kept on its own time, and never cut for the cards (R8340000), and reads the choices and made cards' turns only the

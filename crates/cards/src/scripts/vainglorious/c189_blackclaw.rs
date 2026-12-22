@@ -1,6 +1,6 @@
-//! SPEC §8.16 VG #189 Blackclaw (R5865100, R4783001, R7770000, R7770001, R7770005).
+//! SPEC §8.16 VG #189 Blackclaw (R5865100, R4783001, R7770000, R7770001, R7770005, R53).
 //! Static flags: Tribute 3, `playsInLanes`, `damageAlsoBurns`, `endOfEachTurn`; its End of turn is
-//! `attack_down_lane` (R7770000).
+//! `attack_down_lane` (R7770000), a forced attack (R53) whose hits carry every keyword and rider it has.
 
 use jackioh_engine::effects::{AttackDownLaneArgs, attack_down_lane};
 use jackioh_engine::prelude::*;
@@ -40,7 +40,7 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::ID;
     use crate::testing::*;
-    use jackioh_engine::afflictions::burn_on;
+    use jackioh_engine::afflictions::{burn_on, hero_burn_of};
 
     const WALL: &str = "stand-in (1) 1/40";
     const FODDER: &str = "stand-in (1) 1/1";
@@ -193,5 +193,75 @@ mod tests {
         s.expect_refused(|s| s.play(ID, json!({ "zone": 5, "tributes": fodder.clone() })));
         s.play(ID, json!({ "zone": 3, "tributes": fodder }));
         assert_eq!(s.unit_at(P1, 3).def_id, ID);
+    }
+
+    /// p1's Blackclaw (`radiant` its face) given `keyword` by another card, p1's hero at `HURT`, `theirs`
+    /// across it.
+    fn granted(radiant: bool, keyword: Keyword, theirs: Value) -> Scenario {
+        let mut s = crate::scenario(json!({
+            "seed": "blackclaw-granted",
+            "p1": {
+                "field": [{ "def": ID, "radiant": radiant, "lane": 3 }],
+                "hand": [FILLER],
+                "library": crate::filler(6),
+            },
+            "p2": { "field": theirs, "hand": [FILLER], "library": crate::filler(6) },
+        }));
+        for player in [P1, P2] {
+            s.state_mut().players[player].auto_end_turn = Some(false);
+        }
+        s.state_mut().players[P1].hero.health = HURT;
+        s.card_mut(ID).granted_keywords.push(keyword);
+        s
+    }
+
+    /// p1's hero before Lifesteal heals it, well under its maximum.
+    const HURT: i32 = 6;
+
+    /// A granted Lifesteal heals p1 by each hit its turn-end attack deals, at both turns' ends (R53).
+    fn lifesteal_heals_at_each_turns_end(radiant: bool) {
+        let mut s = granted(radiant, Keyword::Lifesteal, json!([{ "def": WALL, "lane": 3 }]));
+        let attack = s.stats(s.card(ID).id.clone()).attack;
+        assert!(s.stats(s.card(ID).id.clone()).keywords.contains(&Keyword::Lifesteal), "setup");
+        s.end_turn();
+        s.expect_health(P1, HURT + attack);
+        s.end_turn();
+        s.expect_health(P1, HURT + 2 * attack);
+    }
+
+    #[test]
+    fn r53_base_a_granted_lifesteal_heals_at_each_turns_end() {
+        lifesteal_heals_at_each_turns_end(false);
+    }
+
+    #[test]
+    fn r53_radiant_a_granted_lifesteal_heals_at_each_turns_end() {
+        lifesteal_heals_at_each_turns_end(true);
+    }
+
+    /// A granted Poisonous destroys the Unit across, which its hit alone would not kill; then its Burn rides
+    /// a hit on the hero (R4783001).
+    fn poisonous_destroys_the_unit_across_then_the_hero_burns(radiant: bool) {
+        let mut s = granted(radiant, Keyword::Poisonous, json!([{ "def": WALL, "lane": 3 }]));
+        let attack = s.stats(s.card(ID).id.clone()).attack;
+        let wall = s.unit_at(P2, 3).id;
+        s.end_turn();
+        s.expect_in_zone(wall.as_str(), "graveyard");
+        let hero = s.state().players[P2].hero.health;
+        s.end_turn();
+        // The lane is empty: its hit on the hero, then at the same turn's end the Burn of what it dealt
+        // ticks (R7203000) and is gone.
+        assert_eq!(s.state().players[P2].hero.health, hero - 2 * attack, "the hit and its Burn");
+        assert_eq!(hero_burn_of(s.state(), P2), 0, "the Burn ticked");
+    }
+
+    #[test]
+    fn r53_base_a_granted_poisonous_destroys_the_unit_across_and_the_hero_burns() {
+        poisonous_destroys_the_unit_across_then_the_hero_burns(false);
+    }
+
+    #[test]
+    fn r53_radiant_a_granted_poisonous_destroys_the_unit_across_and_the_hero_burns() {
+        poisonous_destroys_the_unit_across_then_the_hero_burns(true);
     }
 }

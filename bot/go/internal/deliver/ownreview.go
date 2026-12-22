@@ -219,12 +219,8 @@ func (x *Deliverer) OwnReview(number int, status string) {
 		x.dropOwnReview(number)
 		x.holdAutoMerge(number)
 		question := py.OrStr(py.Or(x.Result.Get("question"), x.Result.Get("reason")), "")
-		if x.Result.Truthy("human_required") {
-			x.NeedsPerson(number, question, "revise this", "", fmt.Sprintf(
-				"`%s revise <notes>` (or `@%s <notes>`) queues the rest", config.Slash, x.Cfg.BotLogin))
-			return
-		}
-		x.askDecision(number, "revise", "Its own review run needs a decision before it can fix this.", "", question)
+		x.NeedsPerson(number, question, "revise this", "", fmt.Sprintf(
+			"`%s revise <notes>` (or `@%s <notes>`) queues the rest", config.Slash, x.Cfg.BotLogin))
 		return
 	}
 	approved := status == "approved"

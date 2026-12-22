@@ -55,11 +55,13 @@ func TestLeftovers_AFixPassRunsAtTheFixEffort(t *testing.T) {
 	for _, c := range r.Calls {
 		efforts[c.Role], models[c.Role] = c.Effort, c.Model
 	}
-	// Builds run at the seat's own effort (`xhigh` or `high` for a Sonnet seat, by account), fix and
-	// review at the fix and review efforts, `high` (#695).
+	// Sonnet builds and fixes at its own `build_effort` and `fix_effort`, and Opus reviews at the account's
+	// `review_effort` (#8718).
 	seat := h.cfg.Pool.Seat(planned.Str("provider"), models["build"])
 	assertEqual(t, []string{efforts["build"], efforts["fix"], efforts["review"]},
-		[]string{seat.Effort, "high", "high"})
+		[]string{seat.BuildEffort, seat.FixEffort, "medium"})
+	assertEqual(t, []string{seat.Model, seat.BuildEffort, seat.FixEffort, models["review"]},
+		[]string{"sonnet", "high", "high", "opus"})
 }
 
 // A `main` that moved during a one-run flow's build and merges cleanly is not merged before the

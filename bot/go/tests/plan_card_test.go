@@ -104,7 +104,7 @@ func TestPlanCard_TheDraftIsThePlanAndTheFinalMessageIsOneLine(t *testing.T) {
 	assertIn(t, "That file is the plan: the harness reads it when you stop.", prompt)
 	// The card: its sections, and none of the template it replaces.
 	for _, section := range []string{"**Goal.**", "**Decisions.**", "**Files to touch.**", "**Acceptance.**",
-		"**Open questions.**", "`**Human required:**"} {
+		"`**Human required:**"} {
 		assertIn(t, section, prompt)
 	}
 	for _, gone := range []string{"**Steps.**", "**Done when.**", "**Risks.**", "weaker"} {
@@ -320,6 +320,7 @@ func TestPlanCard_WithPlanAndBuildOffThePlanIsARunOfItsOwn(t *testing.T) {
 // and not handed the task or the checks again.
 func TestPlanCard_OneRunPlansAndBuildsInOneSession(t *testing.T) {
 	w := planCardWorld(t, true)
+	w.sonnetDoesAll()
 	w.issue("difficulty:medium")
 	r := workFake(map[string]runner.Handler{"plan": planCardPlanner(planCard, "Planned.", planCardSession),
 		"build": workBuilder(map[string]string{"src/game.txt": "rules v2\n"})})
@@ -346,9 +347,26 @@ func TestPlanCard_OneRunPlansAndBuildsInOneSession(t *testing.T) {
 	crossPullOf(t, w.h.gh, "bot/issue-12")
 }
 
+// On the committed pool (#8718) Opus plans the medium item and Sonnet builds it, in the one run: a session holds
+// one model, so Sonnet starts fresh, from the plan.
+func TestPlanCard_OpusPlansAndSonnetBuildsAMediumItemInOneRun(t *testing.T) {
+	w := planCardWorld(t, true)
+	w.issue("difficulty:medium")
+	r := workFake(map[string]runner.Handler{"plan": planCardPlanner(planCard, "Planned.", planCardSession),
+		"build": workBuilder(map[string]string{"src/game.txt": "rules v2\n"})})
+	planned, result := w.night(r, nil)
+	assertEqual(t, []any{planned.Get("action"), dig(t, planned, "seats", "plan", "model"),
+		dig(t, planned, "seats", "build", "model"), result.Get("status")}, []any{"build", "opus", "sonnet", "built"})
+	assertEqual(t, oneLaneCalls(r), [][3]string{{"plan", "opus", ""}, {"build", "sonnet", ""}})
+	assertEqual(t, []string{r.Calls[0].Effort, r.Calls[1].Effort}, []string{"high", "high"})
+	assertIn(t, "Keep the order of §4", r.Calls[1].Prompt)
+	assertEqual(t, issueplan.PlanOf(w.description()), planCard)
+}
+
 // A CLI that cannot go on in the planner's session builds in a fresh one, from the whole prompt.
 func TestPlanCard_ASessionThatCannotBeGoneOnInBuildsInAFreshOne(t *testing.T) {
 	w := planCardWorld(t, true)
+	w.sonnetDoesAll()
 	w.issue("difficulty:medium")
 	builder := workBuilder(map[string]string{"src/game.txt": "rules v2\n"})
 	build := func(request *runner.RunRequest) *runner.RunResult {
@@ -377,6 +395,7 @@ func TestPlanCard_ASessionThatCannotBeGoneOnInBuildsInAFreshOne(t *testing.T) {
 
 func TestPlanCard_TheChainedRunStopsWhenItsPlannerRatesTheItemAboveItsSeat(t *testing.T) {
 	w := planCardWorld(t, true)
+	w.sonnetDoesAll()
 	w.issue() // unrated: a medium model rates and plans it
 	r := workFake(map[string]runner.Handler{"plan": planCardPlanner("", planCardHard, planCardSession),
 		"build": workBuilder(map[string]string{"src/game.txt": "rules v2\n"})})
@@ -468,6 +487,7 @@ func TestPlanCard_AnItemAPersonReadsFirstIsPlannedAndThenWaitsForThem(t *testing
 // item hard in one line and writes nothing more; the strong planner after it is not told to stop.
 func TestPlanCard_AMediumPlannerThatRatesAnItemHardStopsAtTheRating(t *testing.T) {
 	w := planCardWorld(t, false)
+	w.sonnetDoesAll()
 	w.issue()
 	r := workFake(map[string]runner.Handler{"plan": planCardPlanner("", planCardHard, "")})
 	planned, result := w.night(r, nil)
@@ -500,6 +520,7 @@ func TestPlanCard_AMediumPlannerThatRatesAnItemHardStopsAtTheRating(t *testing.T
 // A medium planner that rates the item medium plans it, as before.
 func TestPlanCard_AMediumPlannerThatRatesAnItemMediumPlansIt(t *testing.T) {
 	w := planCardWorld(t, false)
+	w.sonnetDoesAll()
 	w.issue()
 	r := workFake(map[string]runner.Handler{"plan": planCardPlanner(planCard, planCardRating, "")})
 	_, result := w.night(r, nil)
@@ -513,6 +534,7 @@ func TestPlanCard_AMediumPlannerThatRatesAnItemMediumPlansIt(t *testing.T) {
 // the strong planner after it is handed that plan as its draft, to correct, not to write again (#6087, item 1).
 func TestPlanCard_TheSecondPlannerCorrectsTheFirstPlanAsItsDraft(t *testing.T) {
 	w := planCardWorld(t, false)
+	w.sonnetDoesAll()
 	w.issue()
 	r := workFake(map[string]runner.Handler{"plan": planCardPlanner(planCardOld, planCardHard, "")})
 	_, result := w.night(r, nil)

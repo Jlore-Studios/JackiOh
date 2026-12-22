@@ -95,16 +95,12 @@ func LabelNames(thread *pyjson.Object) map[string]bool {
 }
 
 // SetStateLabel leaves exactly `wanted` (or none) of the queue's state labels on the thread. A thread
-// that leaves the queue waits for no owner (`bot:waiting` comes off unless it stays queued); one
-// that leaves `bot:blocked` waits for no decision (`needs decision` comes off, #2986).
+// that leaves the queue waits for no owner (`bot:waiting` comes off unless it stays queued).
 func SetStateLabel(ctx *hctx.Context, number int, current map[string]bool, wanted string) {
 	for _, name := range StateLabels {
 		if current[name] && name != wanted {
 			ctx.GH.RemoveLabel(number, name)
 		}
-	}
-	if current[config.LabelNeedsDecision] && wanted != config.LabelBlocked {
-		ctx.GH.RemoveLabel(number, config.LabelNeedsDecision)
 	}
 	if current[config.LabelWaiting] && wanted != config.LabelBuild && wanted != config.LabelRevise {
 		ctx.GH.RemoveLabel(number, config.LabelWaiting)

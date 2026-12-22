@@ -154,13 +154,13 @@ func TestNeedsPlan_QueuedItemsWithoutAStrongPlanCarryTheLabel(t *testing.T) {
 	assertEqual(t, labelled, map[int]bool{3: true})
 }
 
-// A medium item is planned by a medium model first (#2748): with Muse, agy and GPT busy, the
-// Claude accounts' Sonnet seats plan. claude-3 plans while it builds; claude-1, capped like the
+// Planning comes first. With no Muse, agy or GPT here, the Claude accounts plan a medium item, on Opus
+// (#8718). claude-3 plans while it builds; claude-1, capped like the
 // rest, plans only when it holds nothing else. The load balancer (`plan.balance`) gives the
 // first plan to claude-1, which holds nothing, over claude-3, which builds; the other idle
 // accounts have no secret here. Neither planner builds the other's item meanwhile, and the item
 // is built from its plan, not planned again.
-func TestNeedsPlan_PlanningComesFirstOnMediumSeatsAndTakesNoBuildLane(t *testing.T) {
+func TestNeedsPlan_PlanningComesFirstAndTakesNoBuildLane(t *testing.T) {
 	gh := fakes.NewFakeGitHub()
 	names := []string{}
 	for _, s := range providers.SecretNames {
@@ -169,19 +169,18 @@ func TestNeedsPlan_PlanningComesFirstOnMediumSeatsAndTakesNoBuildLane(t *testing
 			names = append(names, s)
 		}
 	}
-	ctx := needsPlanLaneCtx(gh, needsPlanLane{Env: providersSecrets(names...)})
-	difficultyBusy(gh, ctx, "claude-3", 50, "claude-4", 52,
-		"agy", 53, "muse", 54, "muse", 56, "muse", 57, "muse", 58, "gpt", 55)
+	ctx := needsPlanLaneCtx(gh, needsPlanLane{Machine: []string{}, Env: providersSecrets(names...)})
+	difficultyBusy(gh, ctx, "claude-3", 50, "claude-4", 52)
 	difficultyQueue(gh, ctx, 3, false, "priority:high")                // medium and urgent
 	difficultyQueue(gh, ctx, 4, false, difficultyEasy, "priority:low") // still labelled easy: medium
 	planned := flowMake(ctx)
 	needsPlanIs(t, planned, []string{"action", "number", "provider"}, "plan", 3, "claude-1") // claude-1 holds nothing else
-	assertEqual(t, difficultySeatAt(t, planned, "plan"), difficultySeat{"claude-1", "sonnet", "medium"})
+	assertEqual(t, difficultySeatAt(t, planned, "plan"), difficultySeat{"claude-1", "opus", "strong"})
 	assertEqual(t, gh.LabelNames(3), setOf(config.LabelPlanning, config.LabelNeedsPlan, "priority:high"))
 	needsPlanRunning(gh, ctx, planned)
 	planned = flowMake(ctx)
 	needsPlanIs(t, planned, []string{"action", "number", "provider"}, "plan", 4, "claude-3") // building #50 does not stop it planning
-	assertEqual(t, difficultySeatAt(t, planned, "plan"), difficultySeat{"claude-3", "sonnet", "medium"})
+	assertEqual(t, difficultySeatAt(t, planned, "plan"), difficultySeat{"claude-3", "opus", "strong"})
 	needsPlanRunning(gh, ctx, planned)
 	action := py.Str(flowMake(ctx).Get("action"))
 	assertTrue(t, action != "plan" && action != "build", action)
@@ -197,13 +196,13 @@ func TestNeedsPlan_PlanningComesFirstOnMediumSeatsAndTakesNoBuildLane(t *testing
 	assertIsNone(t, difficultySeatAt(t, planned, "plan")) // built from the plan, not planned again
 }
 
-// A strong planner plans a medium item only when no medium one can take it now (#2748): claude-3
-// alone, its Sonnet switched off here, plans it on Opus; with its Sonnet, on Sonnet.
+// A strong planner plans a medium item only when no medium one can take it now (#2748): claude-3 alone plans
+// it on Opus, with its Sonnet, which plans nothing (#8718), or without.
 func TestNeedsPlan_AStrongPlannerPlansAMediumItemOnlyWhenNoMediumOneCan(t *testing.T) {
 	for _, c := range []struct {
 		sonnet bool
 		seat   difficultySeat
-	}{{false, difficultySeat{"claude-3", "opus", "strong"}}, {true, difficultySeat{"claude-3", "sonnet", "medium"}}} {
+	}{{false, difficultySeat{"claude-3", "opus", "strong"}}, {true, difficultySeat{"claude-3", "opus", "strong"}}} {
 		gh := fakes.NewFakeGitHub()
 		ctx := needsPlanLaneCtx(gh, needsPlanLane{Machine: []string{}, Env: providersSecrets("CLAUDE_CODE_OAUTH_TOKEN_3")})
 		if !c.sonnet {
@@ -236,7 +235,7 @@ func TestNeedsPlan_MusePlansWhileItBuilds(t *testing.T) {
 }
 
 // Planning comes first: claude-3 (two lanes, no caps) plans two items at once, before it builds
-// anything. Each takes a lane of its own (#2903), which its build then takes on the same model,
+// anything. Each takes a lane of its own (#2903), which its build then takes,
 // so with both lanes holding plans it plans its third item on the planning lane, which takes
 // none of them, rather than plan and build it in one run.
 func TestNeedsPlan_AnUncappedAccountPlansAsManyItemsAtOnceAsItsLanes(t *testing.T) {
@@ -257,7 +256,7 @@ func TestNeedsPlan_AnUncappedAccountPlansAsManyItemsAtOnceAsItsLanes(t *testing.
 	third := flowMake(ctx)
 	needsPlanIs(t, third, []string{"action", "number", "provider"}, "plan", 5, "claude-3")
 	assertFalse(t, third.Has("build_next"))
-	assertEqual(t, difficultySeatAt(t, third, "plan"), difficultySeat{"claude-3", "sonnet", "medium"})
+	assertEqual(t, difficultySeatAt(t, third, "plan"), difficultySeat{"claude-3", "opus", "strong"})
 }
 
 // A capped subscription counts its plans against its own lanes (#695), and has as many as its

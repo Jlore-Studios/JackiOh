@@ -21,33 +21,34 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/work"
 )
 
-// The committed Claude accounts survey and judge at their seat's effort, and plan (`plan_effort`, #8157) and
-// build at `high`, on Opus and Sonnet alike, by the aliases that follow each release (#5846), with Sonnet at `high` on every
-// account; a fix and a review keep their own; Muse, with no `build_effort`, builds at its seat's.
+// Every committed Claude account runs the table of `bot/README.md`, Claude models and efforts (#8718): Opus plans
+// at `high`, builds, revises, fixes and reviews at `medium`, and surveys and judges at `xhigh`; Sonnet builds,
+// revises and fixes at `high`, and neither plans nor reviews. Muse, with no `build_effort`, builds at its seat's.
 func TestSurveyOn_SurveysAtTheSeatsEffortAndPlansAndBuildsAtTheirOwn(t *testing.T) {
 	pool := config.Load("", map[string]string{}).Pool
-	claude := pool.Get("claude-3")
-	seats := pool.Seats(claude)
-	opus, sonnet := seats[0], seats[1]
-	assertEqual(t, []string{opus.Model, opus.Effort, sonnet.Model, sonnet.Effort},
-		[]string{"opus", "xhigh", "sonnet", "high"})
-	efforts := func(seat *providers.Seat) map[string]string {
-		got := map[string]string{}
-		for _, role := range []string{"plan", "suggest", "judge", "build", "revise", "fix", "review"} {
-			got[role] = work.RoleEffort(claude, seat, role)
-		}
-		return got
-	}
-	assertEqual(t, efforts(opus), map[string]string{"plan": "high", "suggest": "xhigh", "judge": "xhigh",
-		"build": "high", "revise": "high", "fix": "high", "review": "high"})
-	assertEqual(t, efforts(sonnet)["build"], "high")
+	accounts := 0
 	for _, p := range pool.Ordered() {
-		if p.CLI == "claude" {
-			seats := pool.Seats(p)
-			assertEqual(t, []string{p.BuildEffort, p.PlanEffort, seats[0].Model, seats[1].Model, seats[1].Effort},
-				[]string{"high", "high", "opus", "sonnet", "high"}, p.ID)
+		if p.CLI != "claude" {
+			continue
 		}
+		accounts++
+		seats := pool.Seats(p)
+		assertEqual(t, []string{seats[0].Model, seats[0].Tier, seats[1].Model, seats[1].Tier},
+			[]string{"opus", "strong", "sonnet", "medium"}, p.ID)
+		efforts := func(seat *providers.Seat) map[string]string {
+			got := map[string]string{}
+			for _, role := range []string{"plan", "suggest", "judge", "build", "revise", "fix", "review"} {
+				if seat.Does(role) {
+					got[role] = work.RoleEffort(p, seat, role)
+				}
+			}
+			return got
+		}
+		assertEqual(t, efforts(seats[0]), map[string]string{"plan": "high", "suggest": "xhigh", "judge": "xhigh",
+			"build": "medium", "revise": "medium", "fix": "medium", "review": "medium"}, p.ID)
+		assertEqual(t, efforts(seats[1]), map[string]string{"build": "high", "revise": "high", "fix": "high"}, p.ID)
 	}
+	assertEqual(t, accounts, 8)
 	muse := pool.Get("muse-1")
 	assertEqual(t, work.RoleEffort(muse, pool.Seats(muse)[0], "build"), "xhigh")
 }
