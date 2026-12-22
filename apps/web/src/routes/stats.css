@@ -450,6 +450,23 @@
   outline-offset: -2px;
 }
 
+/* #8772: a tap focuses what it taps, and the grid card, sortable header and row above draw that as their hover
+   look. On a touch screen only the keyboard's focus (`:focus-visible`) keeps it. */
+@media (hover: none) {
+  .app-shell.stats-page .stats-grid-card:focus:not(:focus-visible) {
+    transform: none;
+  }
+
+  .stats-th--sortable:focus:not(:focus-visible) {
+    color: var(--text-dim, var(--pal-slate-400));
+    background: var(--bg-sunken);
+  }
+
+  .stats-tr:focus:not(:focus-visible) {
+    outline-color: transparent;
+  }
+}
+
 .stats-td {
   padding: 10px 14px;
   vertical-align: middle;
