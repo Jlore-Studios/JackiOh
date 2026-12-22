@@ -44844,9 +44844,12 @@
           8825,
           8823,
           8764,
-          8552
+          8552,
+          8780
         ],
-        "building": [],
+        "building": [
+          8780
+        ],
         "ends": "2026-12-22T21:07:06Z",
         "paths": [
           "crates/server/README.md",
