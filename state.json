@@ -44138,24 +44138,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
         "built_by": "claude-4",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-4",
-            "run": "51113432704",
-            "tier": "strong"
-          }
-        ],
-        "sha": "6616a0a82406a10fabf6f143bcd8373d9d5c147a",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "ed1bbeb290d0c4755ff1b7f814ef12d9f60a2a33",
+        "tiers": {}
       }
     },
     "8795": {
