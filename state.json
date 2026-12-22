@@ -43812,11 +43812,14 @@
         ],
         "building": [],
         "ends": "2026-12-22T20:25:44Z",
+        "lifted": true,
+        "lifted_at": "2026-12-22T20:28:46Z",
         "paths": [
           "apps/web/README.md",
           "apps/web/src/game/ActivateControl.test.tsx"
         ],
-        "since": "2026-12-22T18:25:44Z"
+        "since": "2026-12-22T18:25:44Z",
+        "why": "it waited 120 minutes behind #8765 and #8822, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
