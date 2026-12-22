@@ -64508,41 +64508,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-1"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-14T00:52:57Z",
-        "every": 5,
-        "findings": 0,
-        "head": "842d3ba7b5c18f9e8f6784ad14fa11c946b76637",
-        "issue": 7098,
-        "merged_at": "2026-12-14T00:48:11Z",
-        "n": 875,
-        "pr": 7128,
-        "queued_at": "2026-12-14T00:48:11Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-6",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49187473241",
-        "sha": "19db859f84e4016e8632b4dfdb90fd4bf8af0e77",
-        "started_at": "2026-12-14T00:48:34Z",
-        "status": "done",
-        "title": "Patch: the cards-changed rematch refusal reads in the reader's language",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-8",
           "tier": "strong"
         },
@@ -68018,7 +67983,10 @@
           "provider": "claude-8"
         },
         "difficulty": "hard",
+        "done_at": "2026-12-22T03:06:02Z",
         "every": 5,
+        "findings": 3,
+        "follow_up": 8728,
         "head": "a0e6302e53c769f9a9deef219c86ef23c47af9e8",
         "issue": 8356,
         "merged_at": "2026-12-22T03:00:04Z",
@@ -68031,12 +67999,13 @@
           "provider": "claude-1",
           "tier": "strong"
         },
-        "run_id": "pending:4f91f111-1797908476",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50959301685",
         "sha": "34f1635a58f2a57ea6ed4fe90f5b565c407d19ed",
         "started_at": "2026-12-22T03:01:36Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch (part 5 of 16): the server's puzzle pool, verified attempts, the puzzle rating and Infinite",
-        "tries": 0
+        "tries": 0,
+        "verdict": "findings"
       }
     ],
     "count": 1375
