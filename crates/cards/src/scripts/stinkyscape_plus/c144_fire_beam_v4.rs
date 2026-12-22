@@ -1,55 +1,15 @@
-//! SPEC §8.12 S+ #144 Fire Beam mk4 (R1420, R3535000, R4285001, R1852000, R430, R767000, R4334000).
-//! Equip fuses a piece into a Unit (R1086), which then takes the Activate (R1751000), a piece only if it was
-//! one (R1852001). 1 use a turn (R384, R1857003); the target is a declared enemy Unit, never a hero (R81,
-//! R1862000); the verb adds Burn, no damage (R3540000, R3544000). R3544001: Cleave puts the same Burn on each
-//! Unit beside the chosen one, read before the first. The number is the declared `burn` (R386).
+//! SPEC §8.12 S+ #144 Fire Beam mk4 (R1420, R3535000, R4285001, R1852000, R430, R767000, R4334000, R1086,
+//! R1751000, R1852001, R384, R1857003, R81, R1862000, R3540000, R3544000, R3544001, R386).
 
-use jackioh_engine::effects::{AfflictArgs, BoardScope, TargetSpec, adjacent_to_aimed, burn};
+use crate::scripts::series::fire_beam;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-144";
 
 const USES: i32 = 1;
 
-/// R3544001: the chosen Unit's Burn, then each neighbour's, read before the first.
-fn shot(ctx: &EffectContext<'_>) -> Vec<Effect> {
-    let amount = param(ctx, "burn");
-    let one = |to: TargetSpec| burn(AfflictArgs { to, amount });
-    let chosen = TargetSpec::Chosen { index: None };
-    let beside = adjacent_to_aimed(ctx, &chosen, &BoardScope::default(), TargetAim::Harm);
-    let mut out = vec![one(chosen)];
-    out.extend(
-        beside
-            .into_iter()
-            .map(|unit| one(TargetSpec::Instance { instance_id: unit.id })),
-    );
-    out
-}
-
-fn beam() -> ActivationDecl {
-    ActivationDecl {
-        id: "burn".into(),
-        label: "Burn an enemy Unit, and each Unit beside it".into(),
-        uses: ActivationUses::Count(USES),
-        cost: None,
-        targets: vec![TargetDecl::target(1, 1, json!({ "side": "enemy", "of": ["unit"] }))],
-        modes: vec![],
-        can_activate: Some(condition_hook(|c| {
-            // R430: needs an enemy Unit to name.
-            !active_units_of(c.state, opponent_of(c.controller)).is_empty()
-        })),
-        has: None,
-        run: hook(|ctx| shot(ctx)),
-    }
-}
-
 pub fn script() -> CardScripts {
-    let base = Script {
-        activations: vec![beam()],
-        ..Script::default()
-    };
-    let radiant = base.clone();
-    CardScripts { base, radiant }
+    fire_beam::script(USES)
 }
 
 #[cfg(test)]

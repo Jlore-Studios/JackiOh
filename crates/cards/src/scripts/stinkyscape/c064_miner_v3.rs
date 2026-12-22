@@ -1,65 +1,24 @@
 //! Stinkyscape #64 Miner mk3 (SPEC §8.10 row 64, R4285001, R1086, R1751000, R1852001, R1852000, R1840001,
-//! R5680001, R77, R102, R482). R1872000: the Activate, its uses a turn (R384), gains one Resource rolled over
-//! every Resource the catalog holds (R1840002) into the hand of the Unit's controller, a full hand burning it
-//! (R2250000). Lucky 1 is catalog data: the Resource is rolled once more, the rarest kept
-//! (`gain_lucky_resources`, R5382003). `script_before_5382` keeps Activate 2 with no Lucky for replays
-//! through v0.7.0 (R767000).
+//! R5680001, R77, R102, R482, R1872000, R384, R1840002, R2250000, R5382003, R767000). Lucky 1 is catalog
+//! data. `script_before_5382` keeps Activate 2 with no Lucky.
 
-use jackioh_engine::effects::{GainResourcesArgs, gain_lucky_resources, gain_resources};
+use crate::scripts::series::miner;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-064";
 
 /// One use a turn (R384).
 const USES: i32 = 1;
+
 /// Two uses a turn, through v0.7.0.
 const USES_BEFORE_5382: i32 = 2;
 
-/// R1872000: gain a random [Radiant] Resource, `uses` a turn; `lucky` keeps the rarest of the Miner's
-/// Lucky rolls (R5382003).
-fn mine(radiant: bool, uses: i32, lucky: bool) -> Script {
-    let label = if radiant {
-        "Gain a random Radiant Stinkyscape Resource"
-    } else {
-        "Gain a random Stinkyscape Resource"
-    };
-    let dig = ActivationDecl {
-        id: "mine".to_string(),
-        label: label.to_string(),
-        uses: ActivationUses::Count(uses),
-        cost: None,
-        targets: Vec::new(),
-        modes: Vec::new(),
-        can_activate: None,
-        has: None,
-        run: hook(move |_ctx| {
-            let args = GainResourcesArgs {
-                count: 1,
-                radiant: radiant.then_some(true),
-                ..GainResourcesArgs::default()
-            };
-            vec![if lucky { gain_lucky_resources(args) } else { gain_resources(args) }]
-        }),
-    };
-    Script {
-        activations: vec![dig],
-        ..Script::default()
-    }
-}
-
 pub fn script() -> CardScripts {
-    CardScripts {
-        base: mine(false, USES, true),
-        radiant: mine(true, USES, true),
-    }
+    miner::script(USES)
 }
 
-/// R767000: the scripts through v0.7.0, two uses a turn and one roll.
 pub fn script_before_5382() -> CardScripts {
-    CardScripts {
-        base: mine(false, USES_BEFORE_5382, false),
-        radiant: mine(true, USES_BEFORE_5382, false),
-    }
+    miner::script_before_5382(USES_BEFORE_5382)
 }
 
 #[cfg(test)]

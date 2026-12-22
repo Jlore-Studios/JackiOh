@@ -4,56 +4,17 @@
 //! one that died attacking does neither (R2285001); a full row summons no copy. A later attack copies it
 //! again, and Flying it already has stays. `script_before_7619` keeps the Evolve (R767000, R3536000).
 
+use crate::scripts::series::propagation;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-091";
 
 pub fn script() -> CardScripts {
-    let base = Script {
-        after_attack: Some(hook(|_ctx| {
-            vec![
-                summon_copy(json_as(json!({ "of": { "of": "self" } }))),
-                grant_keyword(json_as(
-                    json!({ "target": { "of": "self" }, "keyword": { "kind": "Flying" } }),
-                )),
-            ]
-        })),
-        ..Script::default()
-    };
-    CardScripts {
-        radiant: base.clone(),
-        base,
-    }
+    propagation::script()
 }
 
-/// R767000: replays before issue #7619, whose script ran an Evolve text.
 pub fn script_before_7619() -> CardScripts {
-    before_7619::script()
-}
-
-mod before_7619 {
-    use jackioh_engine::prelude::*;
-
-    pub fn script() -> CardScripts {
-        let base = Script {
-            after_attack: Some(hook(|_ctx| {
-                vec![
-                    summon_copy(json_as(json!({ "of": { "of": "self" } }))),
-                    evolve(json_as(json!({ "target": { "of": "self" } }))),
-                ]
-            })),
-            evolve: Some(hook(|_ctx| {
-                vec![grant_keyword(json_as(
-                    json!({ "target": { "of": "self" }, "keyword": { "kind": "Flying" } }),
-                ))]
-            })),
-            ..Script::default()
-        };
-        CardScripts {
-            radiant: base.clone(),
-            base,
-        }
-    }
+    propagation::script_before_7619()
 }
 
 // S #91 The Propagation's Wasp — SPEC §8.10 row 91, BUILD M12 row S 91.

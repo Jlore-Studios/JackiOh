@@ -2033,8 +2033,7 @@ pub fn run(args: Args) -> anyhow::Result<()> {
     match args.command {
         CatalogCommand::Check => run_check(),
         CatalogCommand::Loc { path } => {
-            let source = fs::read_to_string(&path).map_err(|error| anyhow!("{}: {error}", path.display()))?;
-            println!("{}", count_loc(&source));
+            println!("{}", count_loc(&crate::card_lists::code_at(&path)?.body));
             Ok(())
         }
         CatalogCommand::Levels => {
@@ -3385,7 +3384,8 @@ mod tests {
                 }
                 let source = fs::read_to_string(&path).expect("a script reads");
                 if let Some(id) = crate::classify::script_id(&source) {
-                    locs.insert(id, count_loc(&source));
+                    let code = crate::card_lists::code_at(&path).expect("its code reads");
+                    locs.insert(id, count_loc(&code.body));
                 }
             }
         }
