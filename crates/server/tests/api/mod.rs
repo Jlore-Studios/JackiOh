@@ -49,6 +49,7 @@ pub mod notifications;
 pub mod packs;
 pub mod practice;
 pub mod proficiency;
+pub mod puzzles;
 pub mod quests;
 pub mod queue;
 pub mod ranked;

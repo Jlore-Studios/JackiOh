@@ -126,6 +126,8 @@ mod tests {
     }
 
     const BODY_HEALTH: i32 = 4;
+    const GAIN: i32 = 2;
+    const RADIANT_GAIN: i32 = 4;
 
     /// R4353024: every Unit of `player`'s stands at full at `BODY_HEALTH` + `gain`.
     fn assert_side_at(s: &Scenario, player: PlayerId, gain: i32) {
@@ -180,18 +182,17 @@ mod tests {
             assert_enemies_untouched(&s);
         }
 
-        /// R4353024: after the heal each of its controller's Units gets +1 Health, every end of turn.
         #[test]
-        fn r4353024_end_of_turn_gives_every_friendly_unit_plus_1_health_after_the_heal() {
+        fn r4353024_end_of_turn_gives_every_friendly_unit_plus_2_health_after_the_heal() {
             let mut s = projected(false, "s41-health");
             wound_all(&mut s);
             s.end_turn();
-            assert_side_at(&s, P1, 1);
+            assert_side_at(&s, P1, GAIN);
             assert_enemies_untouched(&s);
             next_turn_of(&mut s, P1);
             wound_all(&mut s);
             s.end_turn();
-            assert_side_at(&s, P1, 2);
+            assert_side_at(&s, P1, 2 * GAIN);
         }
 
         /// R386: the Health is the declared `health`, read through `param`.
@@ -210,7 +211,7 @@ mod tests {
                 let mut s = projected(false, "s41-kept-both");
                 wound_all(&mut s);
                 s.end_turn();
-                assert_all_at(&s, 1);
+                assert_all_at(&s, GAIN);
             });
         }
 
@@ -248,7 +249,7 @@ mod tests {
                     assert!(!shielded(&s, id.as_str()), "{player}'s lane {lane} has no Divine Shield");
                 }
             }
-            assert_side_at(&s, P1, 1);
+            assert_side_at(&s, P1, GAIN);
         }
     }
 
@@ -265,7 +266,7 @@ mod tests {
                 assert!(full(&s, P1, lane), "p1's lane {lane} healed to full");
                 assert!(shielded(&s, id.as_str()), "p1's lane {lane} has Divine Shield");
             }
-            assert_side_at(&s, P1, 2);
+            assert_side_at(&s, P1, RADIANT_GAIN);
             assert_enemies_untouched(&s);
         }
 
@@ -285,7 +286,7 @@ mod tests {
                         );
                     }
                 }
-                assert_all_at(&s, 2);
+                assert_all_at(&s, RADIANT_GAIN);
             });
         }
     }

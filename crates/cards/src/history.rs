@@ -3103,6 +3103,174 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:stinkyscape-balance-changes-vi",
         crate::scripts::training_grounds::c025_trigor::script_before_balance_vi,
     ),
+    // #8566 Vainglorious Balance Changes II (R8566000 to R8566019).
+    (
+        crate::scripts::classic::c058_common_resources::ID,
+        "fragment:vainglorious-balance-changes-ii",
+        crate::scripts::classic::c058_common_resources::script_before_balance_vg_ii,
+    ),
+    (
+        crate::scripts::classic::c065_ace_in_the_hole::ID,
+        "fragment:vainglorious-balance-changes-ii",
+        crate::scripts::classic::c065_ace_in_the_hole::script_before_balance_vg_ii,
+    ),
+    (
+        crate::scripts::classic::c078_mutate_spell::ID,
+        "fragment:vainglorious-balance-changes-ii",
+        crate::scripts::classic::c078_mutate_spell::script_before_balance_vg_ii,
+    ),
+    (
+        crate::scripts::core::c001_big_d_fender::ID,
+        "fragment:vainglorious-balance-changes-ii",
+        crate::scripts::core::c001_big_d_fender::script_before_balance_vg_ii,
+    ),
+    (
+        crate::scripts::core::c076_field_of_dreams::ID,
+        "fragment:vainglorious-balance-changes-ii",
+        crate::scripts::core::c076_field_of_dreams::script_before_balance_vg_ii,
+    ),
+    (
+        crate::scripts::core::c077_professor_curvature::ID,
+        "fragment:vainglorious-balance-changes-ii",
+        crate::scripts::core::c077_professor_curvature::script_before_balance_vg_ii,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c003_kys_pocket_galaxy::ID,
+        "fragment:vainglorious-balance-changes-ii",
+        crate::scripts::felinors_vs_humans::c003_kys_pocket_galaxy::script_before_balance_vg_ii,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c127_glitch_specter::ID,
+        "fragment:vainglorious-balance-changes-ii",
+        crate::scripts::felinors_vs_humans::c127_glitch_specter::script_before_balance_vg_ii,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c139_callback::ID,
+        "fragment:vainglorious-balance-changes-ii",
+        crate::scripts::felinors_vs_humans::c139_callback::script_before_balance_vg_ii,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c142_core_dump::ID,
+        "fragment:vainglorious-balance-changes-ii",
+        crate::scripts::felinors_vs_humans::c142_core_dump::script_before_balance_vg_ii,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c160_rate_limiter::ID,
+        "fragment:vainglorious-balance-changes-ii",
+        crate::scripts::felinors_vs_humans::c160_rate_limiter::script_before_balance_vg_ii,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c170_checkpoint_daemon::ID,
+        "fragment:vainglorious-balance-changes-ii",
+        crate::scripts::felinors_vs_humans::c170_checkpoint_daemon::script_before_balance_vg_ii,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c175_ouroboros_engine::ID,
+        "fragment:vainglorious-balance-changes-ii",
+        crate::scripts::felinors_vs_humans::c175_ouroboros_engine::script_before_balance_vg_ii,
+    ),
+    (
+        crate::scripts::meditative::c044_cn_jade_well::ID,
+        "fragment:vainglorious-balance-changes-ii",
+        crate::scripts::meditative::c044_cn_jade_well::script_before_balance_vg_ii,
+    ),
+    (
+        crate::scripts::meditative_plus::c001_5_star_chart::ID,
+        "fragment:vainglorious-balance-changes-ii",
+        crate::scripts::meditative_plus::c001_5_star_chart::script_before_balance_vg_ii,
+    ),
+    (
+        crate::scripts::stinkyscape::c006_tylannt::ID,
+        "fragment:vainglorious-balance-changes-ii",
+        crate::scripts::stinkyscape::c006_tylannt::script_before_balance_vg_ii,
+    ),
+    (
+        crate::scripts::stinkyscape::c022_gatinsir::ID,
+        "fragment:vainglorious-balance-changes-ii",
+        crate::scripts::stinkyscape::c022_gatinsir::script_before_balance_vg_ii,
+    ),
+    (
+        crate::scripts::stinkyscape::c044_great_paperclip_theory::ID,
+        "fragment:vainglorious-balance-changes-ii",
+        crate::scripts::stinkyscape::c044_great_paperclip_theory::script_before_balance_vg_ii,
+    ),
+    (
+        crate::scripts::stinkyscape::c121_system_schematic::ID,
+        "fragment:vainglorious-balance-changes-ii",
+        crate::scripts::stinkyscape::c121_system_schematic::script_before_balance_vg_ii,
+    ),
+    (
+        crate::scripts::stinkyscape::c148_alteran_reach::ID,
+        "fragment:vainglorious-balance-changes-ii",
+        crate::scripts::stinkyscape::c148_alteran_reach::script_before_balance_vg_ii,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c063_overdrive_dome::ID,
+        "fragment:vainglorious-balance-changes-ii",
+        crate::scripts::stinkyscape_plus::c063_overdrive_dome::script_before_balance_vg_ii,
+    ),
+    (
+        crate::scripts::training_grounds::c025_trigor::ID,
+        "fragment:vainglorious-balance-changes-ii",
+        crate::scripts::training_grounds::c025_trigor::script_before_balance_vg_ii,
+    ),
+    (
+        crate::scripts::training_grounds::c028_occidental::ID,
+        "fragment:vainglorious-balance-changes-ii",
+        crate::scripts::training_grounds::c028_occidental::script_before_balance_vg_ii,
+    ),
+    (
+        crate::scripts::vainglorious::c081_1_mimicked_frost_lich::ID,
+        "fragment:vainglorious-balance-changes-ii",
+        crate::scripts::vainglorious::c081_1_mimicked_frost_lich::script_before_balance_vg_ii,
+    ),
+    (
+        // R767000: v0.9.0 and v0.9.0b printed no `minAttack` (it reads 5 by default), so they get an entry of
+        // their own, the same script.
+        crate::scripts::vainglorious::c081_3_mimicked_shadowreaper::ID,
+        "v0.9.0b",
+        crate::scripts::vainglorious::c081_3_mimicked_shadowreaper::script_before_balance_vg_ii,
+    ),
+    (
+        crate::scripts::vainglorious::c081_3_mimicked_shadowreaper::ID,
+        "fragment:vainglorious-balance-changes-ii",
+        crate::scripts::vainglorious::c081_3_mimicked_shadowreaper::script_before_balance_vg_ii,
+    ),
+    (
+        crate::scripts::vainglorious::c081_4_mimicked_the_hollow::ID,
+        "fragment:vainglorious-balance-changes-ii",
+        crate::scripts::vainglorious::c081_4_mimicked_the_hollow::script_before_balance_vg_ii,
+    ),
+    (
+        crate::scripts::vainglorious::c081_5_mimicked_bloodreaver::ID,
+        "fragment:vainglorious-balance-changes-ii",
+        crate::scripts::vainglorious::c081_5_mimicked_bloodreaver::script_before_balance_vg_ii,
+    ),
+    (
+        crate::scripts::vainglorious::c100_street_magician::ID,
+        "fragment:vainglorious-balance-changes-ii",
+        crate::scripts::vainglorious::c100_street_magician::script_before_balance_vg_ii,
+    ),
+    (
+        crate::scripts::vainglorious::c120_rivershop::ID,
+        "fragment:vainglorious-balance-changes-ii",
+        crate::scripts::vainglorious::c120_rivershop::script_before_balance_vg_ii,
+    ),
+    (
+        crate::scripts::vainglorious::c148_gold_miner::ID,
+        "fragment:vainglorious-balance-changes-ii",
+        crate::scripts::vainglorious::c148_gold_miner::script_before_balance_vg_ii,
+    ),
+    (
+        crate::scripts::vainglorious::c190_deal_with_the_devil::ID,
+        "fragment:vainglorious-balance-changes-ii",
+        crate::scripts::vainglorious::c190_deal_with_the_devil::script_before_balance_vg_ii,
+    ),
+    (
+        crate::scripts::vainglorious::c200_in_pursuit_of_arcane_dust::ID,
+        "fragment:vainglorious-balance-changes-ii",
+        crate::scripts::vainglorious::c200_in_pursuit_of_arcane_dust::script_before_balance_vg_ii,
+    ),
 ];
 
 /// R767000, R7373000: S #144 before #7373, a card made to fuse revealing it too, here to keep its file under
@@ -3912,6 +4080,11 @@ fn lists_of(history: &'static History, delta: &VersionDelta) -> Option<CardLists
 /// R3538002: the oldest version the browser's module carries (`BROWSER_CARRIED_FROM`), so every host
 /// walks the same past.
 const PAST_FROM: &str = env!("JACKIOH_PAST_FROM");
+
+/// R8356000: `PAST_FROM`, for the server.
+pub fn browser_carried_from() -> &'static str {
+    PAST_FROM
+}
 
 /// R3538002: `catalog.json` parsed once, what a carried version's definition is patched from.
 static RAW: LazyLock<Map<String, Value>> = LazyLock::new(|| {

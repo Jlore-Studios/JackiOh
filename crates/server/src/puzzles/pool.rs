@@ -1,0 +1,117 @@
+//! R8356003: the pool loop. Each pass, a tier with a rating bucket under `PUZZLE_POOL_LOW_WATER` generates
+//! `PUZZLE_GENERATE_PER_PASS` seeds off the runtime, `PUZZLE_GENERATE_CONCURRENCY` at once, under the
+//! server's catalog, and stores what they make; then the loop sleeps `PUZZLE_POOL_PASS_MS`. Closed, it
+//! generates nothing.
+
+use std::sync::Arc;
+use std::time::Duration;
+
+use jackioh_run::puzzle::{Generated, GoalFamily, Refused, Tier, band, generate};
+use serde_json::json;
+
+use super::PuzzleRow;
+use crate::actor::engine;
+use crate::api::http::log_info;
+use crate::app::{App, now_ms};
+use crate::config::{
+    PUZZLE_GENERATE_CONCURRENCY, PUZZLE_GENERATE_PER_PASS, PUZZLE_POOL_BUCKET_WIDTH, PUZZLE_POOL_LOW_WATER,
+    PUZZLE_POOL_PASS_MS,
+};
+use crate::db::store::StoreResult;
+use crate::loops::FailingStreak;
+
+/// `jackioh_run::puzzle::generate`'s shape, so a test can stand a cheap one in.
+pub type Generator = fn(&str, Tier, GoalFamily, &str) -> Result<Generated, Refused>;
+
+/// The tiers the pool stocks; the Hall of Fame's are chosen, not generated.
+pub const POOL_TIERS: [Tier; 3] = [Tier::Easy, Tier::Medium, Tier::Hard];
+
+/// The supervised loop (`puzzles.pool`).
+pub async fn run_pool(app: Arc<App>) {
+    run_pool_with(app, generate).await;
+}
+
+pub async fn run_pool_with(app: Arc<App>, generator: Generator) {
+    let mut passes = FailingStreak::new("puzzles.pool");
+    loop {
+        if app.puzzles.is_open() {
+            let _ = passes.track(pass(&app, generator).await);
+        }
+        tokio::time::sleep(Duration::from_millis(PUZZLE_POOL_PASS_MS)).await;
+    }
+}
+
+/// What one pass did.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct PassReport {
+    pub made: usize,
+    pub refused: usize,
+}
+
+/// The goal families a tier generates: Medium and Hard make no Win puzzle (§17.5).
+fn families(tier: Tier) -> Vec<GoalFamily> {
+    GoalFamily::ALL
+        .into_iter()
+        .filter(|family| tier == Tier::Easy || *family != GoalFamily::Win)
+        .collect()
+}
+
+/// One pass over the tiers.
+pub async fn pass(app: &Arc<App>, generator: Generator) -> StoreResult<PassReport> {
+    let mut report = PassReport::default();
+    for tier in POOL_TIERS {
+        let (low, high) = band(tier);
+        let mut tx = app.db.begin(None).await?;
+        let counts = tx
+            .puzzles_bucket_counts(tier, low, high, PUZZLE_POOL_BUCKET_WIDTH)
+            .await?;
+        tx.commit().await?;
+        if counts.iter().all(|count| *count >= PUZZLE_POOL_LOW_WATER) {
+            continue;
+        }
+        let kinds = families(tier);
+        let first = usize::try_from(super::random_below(kinds.len() as i64)).unwrap_or(0);
+        let seeds: Vec<(String, GoalFamily)> = (0..PUZZLE_GENERATE_PER_PASS)
+            .map(|k| (uuid::Uuid::new_v4().to_string(), kinds[(first + k) % kinds.len()]))
+            .collect();
+        for batch in seeds.chunks(PUZZLE_GENERATE_CONCURRENCY.max(1)) {
+            let jobs = batch.iter().cloned().map(|(seed, family)| {
+                let version = app.catalog.version.clone();
+                async move {
+                    let made = engine::off_runtime(app.engine_thread, {
+                        let seed = seed.clone();
+                        move || generator(&seed, tier, family, &version)
+                    })
+                    .await;
+                    (seed, family, made)
+                }
+            });
+            for (seed, family, made) in futures_util::future::join_all(jobs).await {
+                match made {
+                    Ok(Ok(generated)) => {
+                        let row = PuzzleRow::generated(generated.puzzle, &seed, now_ms());
+                        let mut tx = app.db.begin(None).await?;
+                        tx.puzzles_insert(&row).await?;
+                        tx.commit().await?;
+                        report.made += 1;
+                    }
+                    Ok(Err(refused)) => {
+                        log_info(
+                            "puzzles.pool.refused",
+                            json!({ "seed": seed, "family": family.name(), "reason": refused.reason }),
+                        );
+                        report.refused += 1;
+                    }
+                    Err(panic) => {
+                        log_info(
+                            "puzzles.pool.panicked",
+                            json!({ "seed": seed, "family": family.name(), "panic": panic }),
+                        );
+                        report.refused += 1;
+                    }
+                }
+            }
+        }
+    }
+    Ok(report)
+}

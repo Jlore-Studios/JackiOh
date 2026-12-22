@@ -27,9 +27,8 @@ const LATER_PLAY = "Right-house defender";
 
 const CURVATURE = "Professor Curvature";
 
-/** R48 / R65: exact text distinguishes a dormant discount from a live one. */
-const CURVATURE_DISCOUNT = "(4)+ Cost cards cost (1) less";
-const CURVATURE_DORMANT = `${CURVATURE_DISCOUNT} (next turn)`;
+/** R8566007: its price rule's words, live from the play until a (4)+ Cost card spends it. */
+const CURVATURE_DISCOUNT = "Your next (4)+ Cost card costs (1) less";
 
 /** BUILD M5-T1 viewports. */
 const DESKTOP = { width: 1280, height: 720 } as const;
@@ -126,7 +125,7 @@ describe("BUILD M8 03 — a trap fires on the other player's turn; a face-up mod
     });
   });
 
-  it("R169 / R48 — Professor Curvature's badge is on both seats, says it is not live yet, and goes at cleanup", () => {
+  it("R169 / R8566007 — Professor Curvature's badge is on both seats, live from its play, and stays until a (4)+ Cost card spends it", () => {
     cy.seedGame({ seed: CURVATURE_SEED, a: "03-plays-a", b: "03-sheepish-b" });
 
     // Empty modifier containers persist for the departing-badge animation.
@@ -146,8 +145,8 @@ describe("BUILD M8 03 — a trap fires on the other player's turn; a face-up mod
 
     cy.get(ts(modifiersId("you"))).should("have.attr", "data-count", "1");
     cy.get(ts(modifiersId("you"))).find(MODIFIER_BADGE).should("have.length", 1);
-    // R48: the landing turn's discount remains dormant.
-    cy.get(ts(modifiersId("you"))).find(MODIFIER_BADGE).should("have.text", CURVATURE_DORMANT);
+    // R8566007: the discount is live on the turn it lands.
+    cy.get(ts(modifiersId("you"))).find(MODIFIER_BADGE).should("have.text", CURVATURE_DISCOUNT);
     cy.get(ts(modifiersId("opponent"))).should("have.attr", "data-count", "0");
 
     cy.get(ts(modifiersId("you")))
@@ -163,7 +162,7 @@ describe("BUILD M8 03 — a trap fires on the other player's turn; a face-up mod
         cy.get(ts(modifiersId("opponent"))).find(modifierBadgeOf(modifierId)).should("exist");
         cy.get(ts(modifiersId("opponent")))
           .find(MODIFIER_BADGE)
-          .should("have.text", CURVATURE_DORMANT);
+          .should("have.text", CURVATURE_DISCOUNT);
         cy.get(ts(modifiersId("you"))).should("have.attr", "data-count", "0");
         cy.get(ts(modifiersId("you"))).find(MODIFIER_BADGE).should("not.exist");
 
@@ -172,7 +171,7 @@ describe("BUILD M8 03 — a trap fires on the other player's turn; a face-up mod
         cy.get(ts(modifiersId("opponent"))).find(modifierBadgeOf(modifierId)).should("be.visible");
         cy.get(ts(modifiersId("opponent")))
           .find(MODIFIER_BADGE)
-          .should("have.text", CURVATURE_DORMANT);
+          .should("have.text", CURVATURE_DISCOUNT);
         cy.document({ log: false }).should((doc) => {
           expect(
             doc.documentElement.scrollWidth,
@@ -184,7 +183,7 @@ describe("BUILD M8 03 — a trap fires on the other player's turn; a face-up mod
         });
         cy.viewport(DESKTOP.width, DESKTOP.height);
 
-        // R48 remains dormant on the opponent's intervening turn.
+        // R8566007: it stands through the opponent's turn.
         cy.advanceToTurn(4);
         cy.gameState().should((state) => {
           expect(state.active, "player 2's turn").to.eq("p2");
@@ -192,28 +191,21 @@ describe("BUILD M8 03 — a trap fires on the other player's turn; a face-up mod
         cy.get(ts(modifiersId("opponent"))).find(modifierBadgeOf(modifierId)).should("exist");
         cy.get(ts(modifiersId("opponent")))
           .find(MODIFIER_BADGE)
-          .should("have.text", CURVATURE_DORMANT);
+          .should("have.text", CURVATURE_DISCOUNT);
 
-        // The controller's next turn activates the existing badge.
+        // And through its controller's next turn, while no (4)+ Cost card has spent it.
         cy.advanceToTurn(5);
         ensureSeat("p1");
         cy.get(ts(modifiersId("you"))).should("have.attr", "data-count", "1");
         cy.get(ts(modifiersId("you"))).find(modifierBadgeOf(modifierId)).should("exist");
         cy.get(ts(modifiersId("you"))).find(MODIFIER_BADGE).should("have.text", CURVATURE_DISCOUNT);
 
-        // R48 expires at that turn's cleanup (§2.2).
+        // R8566007: no turn's cleanup spends it; only a (4)+ Cost card played does, and none has been.
         cy.advanceToTurn(6);
-        cy.get(modifierBadgeOf(modifierId)).should("not.exist");
-        for (const side of SIDES) {
-          cy.get(ts(modifiersId(side))).should("exist").and("have.attr", "data-count", "0");
-          cy.get(ts(modifiersId(side))).find(MODIFIER_BADGE).should("not.exist");
-        }
-        cy.gameState().should((state) => {
-          const side = state.players.p1 as { mods?: unknown[] };
-          expect(side.mods ?? [], "R48: expired at the cleanup of player 1's next turn").to.have.length(
-            0,
-          );
-        });
+        cy.get(ts(modifiersId("opponent"))).find(modifierBadgeOf(modifierId)).should("exist");
+        cy.get(ts(modifiersId("opponent")))
+          .find(MODIFIER_BADGE)
+          .should("have.text", CURVATURE_DISCOUNT);
       });
   });
 });

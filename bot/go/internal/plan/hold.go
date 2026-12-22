@@ -41,6 +41,11 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/triage"
 )
 
+// LocalClock is a time as the bot's comments and its status issue say it, in the bot's time zone.
+func LocalClock(ctx *hctx.Context, at time.Time) string {
+	return at.In(clock.Zone(ctx.Cfg.Timezone)).Format("Mon 2 Jan 15:04 MST")
+}
+
 // HandoffTo is what `/harness handoff` takes after the verb: nothing (release to anyone), a difficulty to set
 // as the person's label, or `human`.
 var HandoffTo = []string{"medium", "hard", "human"}
@@ -90,7 +95,7 @@ func Owning(ctx *hctx.Context, state *pyjson.Object, c *queue.Candidate, lanes *
 	if queue.NeedsPlan(c) && slices.ContainsFunc(LanePlanners(ctx, state, lanes, forced, quietOK),
 		func(seat *providers.Seat) bool {
 			return seat.Provider.ID == provider.ID && providers.TierAtLeast(seat.Tier, queue.PlanFloor(c))
-		}) && Fits(ctx, state, provider, c.Difficulty, forced, "plan") {
+		}) && Fits(ctx, state, provider, queue.CostDifficulty(c), forced, "plan") {
 		own.Free = true // it may plan it now, on the planning lane
 		return own
 	}
@@ -161,7 +166,7 @@ func Owning(ctx *hctx.Context, state *pyjson.Object, c *queue.Candidate, lanes *
 // subscription (claude-2), no seat of the tier it needs (for the auditor that owns its fix, the audit's tier),
 // or no reviewer of its own for a revision that needs one in its run.
 func cannotTake(pool *providers.Pool, provider *providers.Provider, c *queue.Candidate) string {
-	floor := config.MinTier[config.AsDifficulty(c.Difficulty)]
+	floor := queue.BuildFloor(c)
 	if c.OwnReview {
 		for _, role := range []string{"review", "revise"} {
 			if !slices.Contains(provider.Roles, role) {

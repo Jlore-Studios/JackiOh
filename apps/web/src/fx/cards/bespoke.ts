@@ -53,6 +53,7 @@ import { grapeBounce } from "./classicplus/goldenGrape.ts";
 import { packLob } from "./classicplus/jlease.ts";
 import { relicSpill } from "./classicplus/jleasePack.ts";
 import { puzzleBox } from "./classicplus/joggsBox.ts";
+import { dustRoulette } from "./vainglorious/arcaneDust.ts";
 import { giftBoxes } from "./classicplus/kysGift.ts";
 import { slateTest } from "./classicplus/kysTest.ts";
 import { lineup } from "./classicplus/league.ts";
@@ -324,6 +325,8 @@ export const CARD_RECIPES = {
   packLob,
   relicSpill,
   printSlot,
+  // R8566014: Vainglorious #200 In Pursuit of Arcane Dust's roulette (fx/cards/vainglorious/).
+  dustRoulette,
   // R4596000: the Infinite Assault's eight doctrine Mythics' casts (fx/cards/infiniteassault/).
   ...ASSAULT_MYTHIC_RECIPES,
 } as const satisfies Readonly<Record<string, CardRecipe>>;

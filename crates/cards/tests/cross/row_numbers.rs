@@ -11,7 +11,6 @@ use super::aura_label::{SectionEightRow, section_eight_rows};
 use super::radiant_stats::{CATALOG_NOTE, TABLE_HEADER};
 
 const PARAPHRASED: &[(&str, &str)] = &[
-    ("classic-058", "\"draw the bottom card\" for \"Draw 1 card\" (`{cards|card|cards}` is 1)"),
     ("classic-079", "\"(1) or more\" for \"more than (0)\""),
     ("meditative-008", "\"6 to 9\" for the climb's steps 6, 7, 8 and 9"),
     ("stinkyscape-137-3", "\"damage equal to your Starship's Attack\" for \"1× your Starship's Attack\""),
@@ -170,7 +169,6 @@ const PARAPHRASED_RADIANT: &[(&str, &str)] = &[
     ("classic-039", "the cell counts the four counters without the drawn 1 each; it lives in the Base cell"),
     ("classic-045", "the cell names the draw and heal without the Tribute 1; it lives in the Base cell"),
     ("classic-052", "the cell names the heal and the deck without the 0 hit; it lives in the Base cell"),
-    ("classic-058", "\"draw the bottom card\" for \"Draw 1 card\" (as the Base waiver)"),
     (
         "classic-061",
         "the cell names the drawn 2 without the Tribute 1 and the three counters; they live in the Base cell",

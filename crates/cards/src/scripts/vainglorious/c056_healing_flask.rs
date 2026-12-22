@@ -1,11 +1,9 @@
 //! SPEC §8.16 VG #56 Healing Flask (R5865659, R8684000, R384, R453, R5236000, R81, R703, R767000).
 //! Activate once a turn (R384), spending a Durability (R5236000): cast a new Book of Heal, Classic #3 (R453;
-//! Radiant: its Radiant face) at the target the Activate declares. That is Book of Heal's own declaration
-//! (R19, R656) less what the Book, a Spell, could not aim at (R450, R4353002), so the pick rides the action
-//! (R81) and the cast asks no one (`aimAt`, `aimOnly`), its targeting cost paid by the Activate (`aimPaid`,
-//! R8684000). The pick is needed (R703): with nothing to aim at, the Activate is not offered and nothing is
-//! spent. Through the version before #8684 the Activate declared none and the cast asked;
-//! `script_before_8684` keeps that for those versions' replays (R767000).
+//! Radiant: its Radiant face) at the target the Activate declares: Book of Heal's (R19, R656) less what a
+//! Spell could not aim at (R450, R4353002). It rides the action (R81), the cast asks no one and no second
+//! targeting cost (R8684000), and with nothing to aim at it is not offered (R703). Replays of versions before
+//! #8684, whose cast asked, keep `script_before_8684` (R767000).
 
 use jackioh_engine::effects::cast_new;
 use jackioh_engine::legal_selections_for;
@@ -33,8 +31,7 @@ fn targets() -> Vec<TargetDecl> {
     targets
 }
 
-/// Whether a new Book of Heal could pick this now. The Flask is no Spell, so its own pick would offer a unit
-/// or hero Immune to Spells, or an Evasive unit, that the cast then could not aim at.
+/// Whether a new Book of Heal could pick this now; the Flask's own pick, no Spell's, would offer more.
 fn book_can_aim(args: TargetCheckArgs<'_>) -> bool {
     // A scratch counter: the probe is read and dropped, never in the game.
     let mut book = new_instance(&mut 0_u32, BOOK_OF_HEAL, args.player, Zone::Resolving { player: args.player });
