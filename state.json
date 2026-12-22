@@ -41172,15 +41172,11 @@
       "votes": {
         "approvals": [],
         "builder": "claude",
-        "built_by": "claude-3",
-        "rejections": [
-          "claude"
-        ],
+        "built_by": "claude-8",
+        "rejections": [],
         "reviews": [],
-        "sha": "a297e115f9a82ed34d7ae788a6c69e40943a2efc",
-        "tiers": {
-          "claude": "strong"
-        }
+        "sha": "3f840b03c0dd1b4fefdeddc01583d3b1643607df",
+        "tiers": {}
       }
     },
     "8711": {
