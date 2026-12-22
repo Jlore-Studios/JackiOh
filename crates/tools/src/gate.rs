@@ -64,6 +64,9 @@ pub struct Args {
     /// Measure the AI's win rates across all three matchups on tuning deals (AI_TUNING_SERIES).
     #[arg(long, conflicts_with_all = ["full", "shard", "out", "duos"])]
     pub measure: bool,
+    /// With `--measure`, the one matchup to play (ai-vs-random, ai-vs-greedy or hard-vs-easy; default all).
+    #[arg(long, requires = "measure", value_parser = parse_matchup)]
+    pub matchup: Option<Matchup>,
     /// The games to play per matchup (defaults: DUOS_GATE_GAMES_SMOKE for duos, 300 for measure). Alone,
     /// it plays games 1 to N of each 1v1 matchup, writing their game, slowest and report lines, the
     /// matchup headers to stderr and no perf gate (`analysis/fixtures/1v1-gate-small.jsonl`'s recipe);
@@ -1418,13 +1421,13 @@ fn measure_projected_floors(matchup: Matchup, rate: f64) -> [(i32, i32); 2] {
     [smoke_seeds(), full_seeds(matchup)].map(|games| (games, gate_needed_with_rate(games, rate)))
 }
 
-/// Measures the AI's win rate on tuning deals (`AI_TUNING_SERIES`) across all three matchups (#4513):
+/// Measures the AI's win rate on tuning deals (`AI_TUNING_SERIES`) in each of `played_matchups` (#4513):
 /// wins, turn-cap draws, win rates with 95% Wilson intervals, and projected floor counts at the matchup's
 /// smoke and full sizes. Exits 1 only on unclean games (B31); judges no win-count floor.
-fn measure_matchups(games: usize) -> Result<()> {
+fn measure_matchups(played_matchups: Vec<Matchup>, games: usize) -> Result<()> {
     let mut problems: Vec<String> = Vec::new();
     let played: Vec<i32> = (1..=games as i32).collect();
-    for matchup in matchups() {
+    for matchup in played_matchups {
         let name = matchup_name(matchup);
         let started = Instant::now();
         let run = play_measure_matchup(matchup, &played);
@@ -1462,7 +1465,7 @@ pub fn run(args: Args) -> Result<()> {
     if args.measure {
         jackioh_cards::register_all();
         let games = args.games.unwrap_or(DEFAULT_MEASURE_GAMES);
-        return measure_matchups(games);
+        return measure_matchups(args.matchup.map_or_else(matchups, |one| vec![one]), games);
     }
     if let Some(GateCommand::Merge { dir }) = args.command {
         if args.games.is_some() {
@@ -1584,6 +1587,9 @@ mod tests {
         assert!(parse(&["--full"]).is_ok());
         assert!(parse(&["--duos", "--games", "2"]).is_ok());
         assert!(parse(&["--measure", "--games", "2"]).is_ok());
+        assert!(parse(&["--measure", "--matchup", "ai-vs-greedy"]).is_ok());
+        assert!(parse(&["--measure", "--matchup", "ai-vs-nobody"]).is_err());
+        assert!(parse(&["--matchup", "ai-vs-greedy"]).is_err());
         for other in [&["--full"][..], &["--shard", "1/2"], &["--out", "dir"]] {
             let mut args = vec!["--games", "1"];
             args.extend_from_slice(other);
@@ -1601,6 +1607,7 @@ mod tests {
             out: None,
             duos: false,
             measure: false,
+            matchup: None,
             games: Some(games),
         };
         assert!(run_with(args(0, None)).contains("at least 1"));
