@@ -43037,6 +43037,13 @@
     "8773": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-22T15:42:45Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no hard line holds: four CSS colour declarations and three test numbers in apps/web only, no engine, AI, cross-crate or migration work, 3 files"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
