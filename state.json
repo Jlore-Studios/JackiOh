@@ -69460,6 +69460,10 @@
       "8778": {
         "at": "2026-12-22T15:34:37Z",
         "why": "Confirmed: crates/tools/src/bot_play.rs:185-188 clears `open` on the ack, but match_actor.rs sends view and legal before it, so the fresh list is lost and the bot stalls. Also drop the old list on every `view` (R7859000), so an opponent's earlier frame never leaves a stale one."
+      },
+      "8779": {
+        "at": "2026-12-22T15:34:40Z",
+        "why": "Confirmed: staging-fix.sh:18 needs a successful push run, but since #7272 green() (promote-staging.sh:146) takes queue-built commits that may have none, so a new red run reads as stale. Update both fake gh listings: promote-staging.test.ts:53 and promote-production.test.ts:1642."
       }
     },
     "auto_approved": [
