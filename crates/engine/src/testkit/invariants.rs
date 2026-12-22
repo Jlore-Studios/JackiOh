@@ -106,11 +106,10 @@
 //!      countered play and a cast feed nothing, R70, R448; an opponent's play feeds an `eitherPlayer` face
 //!      only face-up), and no listed play offers a Mighty that progress keeps shut. Played path and each Duos
 //!      duel; the listing half also on I14's sampled branches.
-//!   I33 every event of a recorded step has a cause (R8517000, `cause_findings`): its step's `applied` entry
-//!      holds one per event, each parent before its child, each depth its parent's plus one (0 at a root), and
-//!      each source the card the run record says pushed the event (R5432000): a card's span names its
-//!      instance, a game step's or none names no card; a span with no instance (a gone continuation's) is not
-//!      judged. Played path, with a run record; not I14's branches.
+//!   I33 every event of a recorded step has a cause (R8517000, `cause_findings`): one per event, each parent
+//!      before its child, each depth its parent's plus one (0 at a root), each source the card whose span the
+//!      run record puts it in (R5432000), none in a game step's; a span with no instance is not judged. Played
+//!      path; not I14's branches.
 
 use std::cell::Cell;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -7483,7 +7482,7 @@ impl InvariantMonitor {
         }
         // I22: every random target draw aimed where its source may (R452, R1200).
         found.extend(draws.iter().flat_map(target_draw_findings));
-        // I33: every event's cause is a tree link and names the card that pushed it (R8517000).
+        // I33 (R8517000).
         if record.is_some() {
             found.extend(cause_findings(events, state, &log));
         }
@@ -10223,7 +10222,6 @@ mod tests {
             "{}",
             found[0]
         );
-        // Sound links hold.
         let sound = vec![
             i33_cause(None, None, 0),
             i33_cause(None, Some(0), 1),
@@ -10249,7 +10247,6 @@ mod tests {
         assert_eq!(found.len(), 2, "{found:?}");
         assert!(found[0].starts_with("I33 depth drift: event 1"), "{}", found[0]);
         assert!(found[1].starts_with("I33 depth drift: event 2"), "{}", found[1]);
-        // A count off is one finding.
         let state = i33_state(&events, vec![i33_cause(None, None, 0)]);
         let found = cause_findings(&events, &state, &RunLog::default());
         assert_eq!(found.len(), 1, "{found:?}");

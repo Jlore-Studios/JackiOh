@@ -554,7 +554,7 @@ pub fn queue_hook(sink: &mut EngineSink<'_>, holder: &TriggerHolder, hook: HookN
         Value::String(holder.zone.as_str().to_string()),
     );
     data.insert("controller".to_string(), player_value(holder.controller));
-    // R8517000: the latest event at queue time.
+    // R8517000
     crate::causes::note_trigger(sink, seq, None);
     let entry = QueuedTrigger {
         id,

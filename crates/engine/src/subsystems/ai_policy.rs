@@ -183,7 +183,7 @@ pub fn play_out_turn(sink: &mut EngineSink<'_>, player: PlayerId, options: Polic
 
         // R3925000: `reduce` counted the action as an interaction; count on after its events.
         crate::loop_cap::begin_interaction(sink, Some((player, action.action_type())));
-        // R8517000: the step's own causes, kept with its events in its `applied` entry.
+        // R8517000: the step's own causes.
         let nested_causes = result
             .state
             .applied

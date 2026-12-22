@@ -16,7 +16,7 @@ fn view_without_events(state: &GameState, seat: PlayerId) -> Value {
     let mut view = serde_json::to_value(view_for(state, seat)).expect("a view serializes");
     if let Some(map) = view.as_object_mut() {
         map.remove("events");
-        // R8517001: the tail's causes go with it.
+        // R8517001
         map.remove("causes");
     }
     view

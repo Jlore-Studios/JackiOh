@@ -234,8 +234,7 @@ fn recount_face_down_play(out: &mut GameState, opp: PlayerId, card: &CardInstanc
     }
 }
 
-/// viewFor without its event tail (B10), the tail's causes (R8517001) and the match-made definitions only that
-/// tail names (R243).
+/// viewFor without its event tail (B10, R8517001) and the match-made definitions only that tail names (R243).
 fn view_without_events(state: &GameState, seat: PlayerId) -> Value {
     fn named(value: &Value, out: &mut IndexSet<String>) {
         match value {

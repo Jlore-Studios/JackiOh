@@ -58,7 +58,6 @@ fn hit_enemy_hero() -> Effect {
     effects::damage(json_as(json!({ "to": { "of": "enemyHero" }, "amount": 1 })))
 }
 
-/// p1's main phase past the mulligans, with this file's fixtures.
 fn playing(seed: &str) -> GameState {
     let state = new_game(&format!("event-causes-{seed}"), None);
     let mut catalog = registered_catalog().clone();
@@ -96,7 +95,6 @@ fn playing(seed: &str) -> GameState {
     state
 }
 
-/// The newest action's causes, one per event.
 fn newest_causes(state: &GameState) -> Vec<EventCause> {
     let entry = state.applied.last().expect("an action was remembered");
     assert_eq!(entry.causes.len(), entry.events.len(), "one cause per event");
@@ -323,7 +321,6 @@ fn r8517001_view_causes_line_up_with_events_and_remap_parents_into_the_window() 
         // A parent before the window goes: the child keeps its source and shows as a root.
         assert_eq!(view.causes[len - 4], cause(Some(&unit.id), None, 0));
     }
-    // A window of roots alone sends no causes.
     let mut bare = state.clone();
     for entry in &mut bare.applied {
         entry.causes = vec![EventCause::default(); entry.events.len()];

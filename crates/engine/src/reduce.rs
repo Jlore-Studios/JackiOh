@@ -864,7 +864,7 @@ fn reduce_held(state: &GameState, action: &Action, drive_autopilot: bool) -> Red
             reset_match(&mut sink);
         }
         loop_cap::end_interaction(&sink);
-        // R8517000: the action's causes, kept beside its events.
+        // R8517000
         causes = crate::causes::take(&mut sink);
     }
     // R7774010: a Scout's reveal, once the action has settled.
