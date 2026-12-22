@@ -36729,6 +36729,7 @@
       "run_id": "50953814056",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 1375,
       "started_at": "2026-12-22T02:25:30Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -67976,9 +67977,33 @@
         "title": "Patch: FvH Bomb and Whisperer of KY are re-proved after the search placeholder fix, for their unban",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-8"
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "a0e6302e53c769f9a9deef219c86ef23c47af9e8",
+        "issue": 8356,
+        "merged_at": "2026-12-22T03:00:04Z",
+        "n": 1375,
+        "pr": 8542,
+        "queued_at": "2026-12-22T03:00:04Z",
+        "sha": "34f1635a58f2a57ea6ed4fe90f5b565c407d19ed",
+        "status": "queued",
+        "title": "Patch (part 5 of 16): the server's puzzle pool, verified attempts, the puzzle rating and Infinite",
+        "tries": 0
       }
     ],
-    "count": 1374
+    "count": 1375
   },
   "statistics": {
     "at": "2026-12-22T02:51:24Z"
