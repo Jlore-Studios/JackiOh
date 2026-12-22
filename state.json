@@ -41906,9 +41906,10 @@
       "started_at": "2026-12-22T14:31:03Z",
       "stop_requested": false,
       "strike_log": [
+        "a run died: the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it was cancelled",
         "a run died: the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it was cancelled"
       ],
-      "strikes": 1,
+      "strikes": 2,
       "taken_asks": [],
       "verdict_rounds": 0,
       "waiting_comment": 7952084232
