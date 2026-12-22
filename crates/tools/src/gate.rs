@@ -1723,7 +1723,7 @@ mod tests {
         ] {
             let measured = AI_GATE.measured[matchup];
             assert!(
-                measured.games >= DEFAULT_MEASURE_GAMES as i32 / 2,
+                measured.games >= DEFAULT_MEASURE_GAMES as i32,
                 "{matchup:?}: {measured:?}"
             );
             let full = full_seeds(matchup);
