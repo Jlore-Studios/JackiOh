@@ -1,14 +1,14 @@
 {
   "title": "Healing Flask's Book of Heal is aimed by dragging its Activate onto the target",
   "sources": "#8684",
-  "notes": "Healing Flask's Activate now declares Book of Heal's target (one unit or hero on either side) on both faces, so it is aimed by dragging its Activate control onto the target like every other targeted Activate (R510), and the Book of Heal it casts asks no one. It offers only what the Book, a Spell, can aim at (not a unit or hero Immune to Spells, nor an Evasive unit), and a targeting cost it paid (Paul Allen's Ghost) is not asked of the cast again (R8684000); before, pressing Activate cast the Book and then opened a prompt for the target (R5865659). The Flask's script also grew across a complexity line (R5558000), so classify reads the cards that pick or count by code lines (R2173001) as playing differently; their own text is unchanged.",
+  "notes": "Healing Flask's Activate now declares Book of Heal's target (one unit or hero on either side) on both faces, so it is aimed by dragging its Activate control onto the target like every other targeted Activate (R510), and the Book of Heal it casts asks no one. It offers only what the Book, a Spell, can aim at (not a unit or hero Immune to Spells, nor an Evasive unit), cannot be activated with nothing to aim at (R703), and a targeting cost it paid (Paul Allen's Ghost) is not asked of the cast again (R8684000); before, pressing Activate cast the Book and then opened a prompt for the target (R5865659). The Flask's script also grew across a complexity line (R5558000), so classify reads the cards that pick or count by code lines (R2173001) as playing differently; their own text is unchanged.",
   "player": {
     "title": "Aim the Healing Flask by dragging",
     "new": [],
     "balance": [],
     "changes": [
       "Healing Flask's Activate is now aimed like any other targeted Activate: drag it onto the unit or hero to heal, on either face. Before, the target was asked after you pressed it.",
-      "Healing Flask only offers what Book of Heal can reach: nothing Immune to Spells, and no Evasive unit."
+      "Healing Flask only offers what Book of Heal can reach: nothing Immune to Spells, and no Evasive unit. With nothing to aim at, it cannot be activated, so no use or Durability is wasted."
     ],
     "text": [],
     "fixes": []

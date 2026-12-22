@@ -1,9 +1,10 @@
-//! SPEC §8.16 VG #56 Healing Flask (R5865659, R8684000, R384, R453, R5236000, R81, R767000).
+//! SPEC §8.16 VG #56 Healing Flask (R5865659, R8684000, R384, R453, R5236000, R81, R703, R767000).
 //! Activate once a turn (R384), spending a Durability (R5236000): cast a new Book of Heal, Classic #3 (R453;
 //! Radiant: its Radiant face) at the target the Activate declares. That is Book of Heal's own declaration
 //! (R19, R656) less what the Book, a Spell, could not aim at (R450, R4353002), so the pick rides the action
 //! (R81) and the cast asks no one (`aimAt`, `aimOnly`), its targeting cost paid by the Activate (`aimPaid`,
-//! R8684000). Through the version before #8684 the Activate declared none and the cast asked;
+//! R8684000). The pick is needed (R703): with nothing to aim at, the Activate is not offered and nothing is
+//! spent. Through the version before #8684 the Activate declared none and the cast asked;
 //! `script_before_8684` keeps that for those versions' replays (R767000).
 
 use jackioh_engine::effects::cast_new;
@@ -20,11 +21,14 @@ const USES: i32 = 1;
 /// The target Checks rule.
 const BOOK_CAN_AIM: &str = "bookOfHealCanAim";
 
-/// R5865659: Book of Heal's declaration, narrowed to what the Book it casts can aim at.
+/// R5865659: Book of Heal's declaration, narrowed to what the Book it casts can aim at, and needed (R703).
 fn targets() -> Vec<TargetDecl> {
     let mut targets = c003_book_of_heal::targets();
-    for filter in targets.iter_mut().filter_map(|decl| decl.filter.as_mut()) {
-        filter.check = Some(BOOK_CAN_AIM.to_string());
+    for decl in &mut targets {
+        decl.required = Some(true);
+        if let Some(filter) = decl.filter.as_mut() {
+            filter.check = Some(BOOK_CAN_AIM.to_string());
+        }
     }
     targets
 }
@@ -157,6 +161,8 @@ mod tests {
             let mut declared = js(&face.activations[0].targets);
             let check = declared[0]["filter"].as_object_mut().and_then(|filter| filter.remove("check"));
             assert_eq!(check, Some(json!("bookOfHealCanAim")), "radiant: {radiant}");
+            let required = declared[0].as_object_mut().and_then(|decl| decl.remove("required"));
+            assert_eq!(required, Some(json!(true)), "radiant: {radiant}");
             assert_eq!(declared, js(&book.base.targets), "radiant: {radiant}");
         }
         for radiant in [false, true] {
@@ -204,6 +210,26 @@ mod tests {
             s.expect_refused(|s| s.activate(super::ID, json!({ "ability": "pour", "targets": pick::hero("p1") })));
             let own = pick::unit_at(&s, P1, 1);
             s.expect_refused(|s| s.activate(super::ID, json!({ "ability": "pour", "targets": own })));
+        }
+    }
+
+    /// Aegis on both sides leaves the Book nothing to aim at, so the needed pick (R703) bars the pour: it is
+    /// not offered, a bare one is refused, and no use or Durability goes on a cast of nothing.
+    #[test]
+    fn r5865659_with_nothing_the_book_could_aim_at_the_pour_is_not_offered() {
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "p1": {
+                    "hand": [FILLER],
+                    "backrow": [{ "def": super::ID, "radiant": radiant, "faceUp": true }, { "def": AEGIS, "faceUp": true }],
+                    "library": filler(6),
+                },
+                "p2": { "hand": [FILLER], "backrow": [{ "def": AEGIS, "faceUp": true }], "library": filler(6) },
+            }));
+            let pours = offered_pours(&s);
+            assert!(pours.is_empty(), "radiant {radiant}: {pours:?}");
+            s.expect_refused(|s| s.activate(super::ID, json!({ "ability": "pour" })));
+            s.expect_refused(|s| s.activate(super::ID, json!({ "ability": "pour", "targets": [] })));
         }
     }
 
