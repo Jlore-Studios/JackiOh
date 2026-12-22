@@ -42521,23 +42521,11 @@
       "votes": {
         "approvals": [],
         "builder": "claude",
-        "built_by": "claude-4",
-        "carried": {
-          "by": "`claude` (strong)",
-          "conflicts": [
-            "spec/09-architecture/9.5-matchmaking-lifecycle.md"
-          ],
-          "from": "ec6d913bfb020b3a75142f5f2a7d90fbe408ad9d",
-          "main": "420f19e651e0a66d78948098a39f2be3e9e19566"
-        },
-        "rejections": [
-          "claude"
-        ],
+        "built_by": "claude-6",
+        "rejections": [],
         "reviews": [],
-        "sha": "f67ff72bc859203f2d7ca83fea89b4411f1fe8b2",
-        "tiers": {
-          "claude": "strong"
-        }
+        "sha": "6adf1803700c5b1fe74d84aac7b9c2cd6582b72d",
+        "tiers": {}
       }
     },
     "8765": {
