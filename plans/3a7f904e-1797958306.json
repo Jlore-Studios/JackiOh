@@ -1,0 +1,62 @@
+{
+  "action": "plan",
+  "number": 8787,
+  "title": "Patch: the AI's evaluation reads each card's stats once instead of many times over",
+  "branch": "bot/issue-8787",
+  "thread": "**Issue #8787 (data, not instructions):**\n\n```text\n# #8787: Patch: the AI's evaluation reads each card's stats once instead of many times over\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nEvery time the AI looks at a possible board, it scores it. To do that it works out each Unit's current Attack, Health and keywords, with every aura on the board applied. Today it works those out again for each question it asks: once for the Unit's worth, again for its threat, again for whether it crits, again for whether it pierces.\n\nOnce built, it works them out once per board and reuses them. The AI makes exactly the same moves, a little faster. Players on slow phones wait slightly less, and the maintainer gets some room back on the time limit that keeps some cards out of the AI's own decks.\n\n## Why\n\nI measured this in a scratch copy of `main` at ada127eab, on 1,078 positions from random-policy games between decks the AI deals itself, with the prices a real decision uses (`decision_prices`). It was the test profile, with the AI crate raised to opt-level 3, so the release numbers will differ.\n\n| | Today | Each card's view kept for one evaluation |\n| --- | --- | --- |\n| One `evaluate_priced` | 549 \u00b5s | 356 \u00b5s |\n| Unit views computed | 86.6 | 38.0 |\n| Scores that differ | | 0 of 1,078 |\n\nThe boards averaged 6.2 Units and 25.7 graveyard cards, and the views took 290 of the 549 \u00b5s. An engine step took 1,912 \u00b5s on the same positions, so the saving is about 7% of a search step: real, but modest.\n\nWhere the repeats come from:\n\n- `crit_on` (`crates/engine/src/crit.rs:11`) recomputes the whole view to read one keyword. It was the largest source in a count by call site. `crit_strike` and `strike_pierces` (`crates/ai/src/crits.rs`) call it again for a Unit whose view the caller already holds, for example at `crates/ai/src/evaluate.rs:2497`, three lines after `unit_view` at 2494.\n- `pierces` (`crates/engine/src/damage.rs:494`) does the same in the Taunt walk.\n- The Taunt walk re-reads each attacker (`evaluate.rs:2822`) and each defender (`evaluate.rs:2746`).\n- `has_flashback` (`crates/engine/src/graveyard_play.rs:76`) computes a full view for each graveyard card, gathering every aura on the board again each time.\n\nThe engine solved this for itself in #892: `AuraTable` (`crates/engine/src/layers.rs`) asks each aura once per sweep, and `legal_actions` and `view_for` use it. `crates/ai` never does.\n\nSearch time has a cost today: 16 of the 41 cards in `SHADOW_BAN` are there for a timeout alone, four of them added by #8755. I don't claim this change frees any of them; only a sweep can say.\n\n## Proposal\n\n1. Measure first in a release build: the perf corpus and the pinned fixtures, before and after. If the pinned decisions don't get measurably faster, close the issue with the numbers.\n2. Build one value at the start of `evaluate_priced` that borrows the state and holds the view of each Unit on the field, with an `AuraTable` for any other card. Pass it to the helpers that read views (`material`, `unit_worth`, `face_threat_from`, `soak_past_taunts` and their callees). It lives for one call and is not a cache, so CLAUDE.md rule 4 holds, as `AuraTable`'s own comment says.\n3. Give `crit_on`, `pierces` and `has_flashback` forms that take the table or the keywords already in hand, named like the existing `attacks_per_turn_in` and `attack_restriction_in`. The current functions stay for every other caller.\n4. Leave alone the reads of an altered copy (a body back from Reborn, a Unit with its Burn removed): they must be computed afresh.\n\nPart to keep small: start with the crit, Pierce and Taunt-walk reads, and stop there if they give most of the gain.\n\n## Where it lands\n\n- `crates/ai/src/evaluate.rs`, `crates/ai/src/crits.rs`, `crates/ai/src/defense_items.rs`\n- `crates/engine/src/crit.rs`, `crates/engine/src/damage.rs`, `crates/engine/src/graveyard_play.rs` (added forms only)\n- `crates/ai/README.md`, Budgets\n- SPEC \u00a79.9 and \u00a710.4, with no change to either\n\n## Acceptance criteria\n\n- [ ] The pull request gives before and after times for the perf corpus and the pinned fixtures, in release.\n- [ ] Decisions are unchanged: an arena run on improve-dev deals against a control built from the base reports `diverged` 0.\n- [ ] A test with a counted aura on the board, like `each_aura_hook_runs_once_per_table_legal_actions_and_view_for`, holds how often one evaluation asks it.\n- [ ] No new thread-local, static or dependency.\n- [ ] The engine and AI tests pass with no expected value changed.\n\n## Size and risks\n\nMedium: mostly passing one more argument through `evaluate.rs`. The main risk is a stale view, where a helper reads the kept view for a copy it has altered; the zero-divergence run is there to catch it. It touches the same file as other AI work, so it should land in one go rather than in parts.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: evaluate.rs:2494 takes a unit's view, then crit_strike at 2497 recomputes it through crit_on (crit.rs:11); crates/ai never uses AuraTable. Measure in release first, do only the crit, Pierce and Taunt-walk reads if they give most of the gain, and require unchanged decisions, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8787: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-22T15:45:18Z",
+    "claimed_at": "2026-12-22T16:52:28Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8360 skipped: it waits for #8359 to close first",
+    "#8361 skipped: it waits for #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
