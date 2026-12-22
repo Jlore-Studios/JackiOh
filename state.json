@@ -41953,9 +41953,9 @@
     "what": "build #8716 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-22T05:48:18Z",
+    "at": "2026-12-22T05:54:43Z",
     "notes": [
-      "#8710: `rust (checks, fuzz 200)` red in CI run 50983079526; its other early jobs have until 2026-12-22T05:51:08Z to report"
+      "#8739: typed it Task"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -42661,7 +42661,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-22T05:48:18Z",
+  "loop_tick": "2026-12-22T05:54:43Z",
   "machine_disk": {
     "issue": null,
     "reading": {
