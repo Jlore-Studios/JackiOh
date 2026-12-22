@@ -2,7 +2,7 @@
 // #1831: it opens on the last mode and pick, and remembers what it sent. R3221000: Cancel holds the focus.
 // R2031000: All random offers "More cards from" on the device's online pick, sent as `leanSet`.
 
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LEAN_NEWEST } from "@jackioh/shared";
@@ -13,6 +13,7 @@ import { dailyConstants } from "../wasm/index.ts";
 import { E2E_SESSION_STORAGE_KEY } from "../net/session.ts";
 import { skeletonTestid } from "../skeleton/Skeleton.tsx";
 import { expectSkeleton } from "../test/skeleton.ts";
+import { expectLoadFailed } from "../test/failed.ts";
 import { refusal, stubServer, type Reply } from "../test/stubServer.ts";
 import { CHALLENGE_CHOICE_KEY, readChallengeChoice } from "./challengeChoice.ts";
 import { ChallengeDialog } from "./ChallengeDialog.tsx";
@@ -72,15 +73,25 @@ describe("#1568 the challenge dialog's deck read", () => {
     });
     render(<ChallengeDialog friend={{ profileId: "f-ann", username: "Ann#2" }} onClose={vi.fn()} onSent={vi.fn()} />);
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Your decks could not be loaded: The decks are out of reach.",
-    );
+    expect(await screen.findByRole("alert")).toHaveTextContent("Your decks didn't load.");
+    expect(screen.getByRole("alert")).toHaveTextContent("The decks are out of reach.");
 
     fireEvent.click(screen.getByTestId(togetherTestid.challengeDecksRetry));
     const picker = await screen.findByTestId(togetherTestid.challengeDeck);
     expect([...(picker as HTMLSelectElement).options].map((option) => option.textContent)).toEqual(["Aggro"]);
     expect(reads).toBe(2);
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
+
+describe("R7364000 the challenge dialog's failed deck read", () => {
+  it("R7364000 a challenge's decks that didn't load draw the compact failed state", async () => {
+    stubServer((call) => (call.method === "GET" && call.path === "/api/decks" ? refusal(500, "internal", "The decks are out of reach.") : undefined));
+    render(<ChallengeDialog friend={ANN} onClose={vi.fn()} onSent={vi.fn()} />);
+    const root = expectLoadFailed(await screen.findByText("Your decks didn't load."), "Your decks didn't load.");
+    expect(root).toHaveAttribute("role", "alert");
+    expect(root).toHaveClass("failed-state--compact");
+    expect(within(root).getByTestId(togetherTestid.challengeDecksRetry)).toBeEnabled();
   });
 });
 
@@ -97,7 +108,8 @@ describe("R192 the challenge dialog's deck read waits out a rate limit", () => {
       return undefined;
     });
     render(<ChallengeDialog friend={ANN} onClose={vi.fn()} onSent={vi.fn()} />);
-    expect(await screen.findByRole("alert")).toHaveTextContent("Your decks could not be loaded: Too many requests.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Your decks didn't load.");
+    expect(screen.getByRole("alert")).toHaveTextContent("Too many requests at once.");
     const retry = screen.getByTestId(togetherTestid.challengeDecksRetry);
     expect(retry).toBeDisabled();
     expect(retry).toHaveTextContent(/Try again in \d+ s/);

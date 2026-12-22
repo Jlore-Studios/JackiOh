@@ -6,10 +6,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GATE_SLOW_NOTICE_SECONDS } from "@jackioh/server-config";
 import { shellTestid } from "../auth/testids.ts";
+import { loadFailedTestid } from "../failed/LoadFailed.tsx";
 import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { forgetInvites, noteInvite, useInvites } from "../inbox/invites.ts";
 import { API_UNREACHABLE_MESSAGE } from "../net/api.ts";
 import { navTestid } from "../routes/nav.tsx";
+import { expectLoadFailed } from "../test/failed.ts";
 import { fakeSockets } from "../test/fakeSocket.ts";
 import { settle } from "../test/settle.ts";
 import { SKELETON_DELAY_MS } from "../skeleton/Skeleton.tsx";
@@ -430,7 +432,7 @@ describe("the lobby screen", () => {
       expect(server.to("POST", `/api/lobbies/${CODE}/pick`)).toHaveLength(1);
       expect(screen.getByTestId(lobbyTestid.leave)).toBeInTheDocument();
       expect(screen.getByTestId<HTMLSelectElement>(lobbyTestid.deckSelect).value).toBe("d-pyre");
-      expect(screen.queryByText(/could not be read/i)).toBeNull();
+      expect(screen.queryByText("The lobby didn't load.")).toBeNull();
       const before = reads();
       await settle({ advance: LOBBY_POLL_MS });
       expect(reads(), "the failed re-read retries once within LOBBY_POLL_MS while live").toBe(before + 1);
@@ -460,7 +462,7 @@ describe("the lobby screen", () => {
       socket.deliver({ type: "lobby", code: CODE });
       await settle({ advance: 0 });
       expect(screen.getByTestId(lobbyTestid.error)).toHaveTextContent("the lobby is busy");
-      expect(screen.queryByText(/could not be read/i)).toBeNull();
+      expect(screen.queryByText("The lobby didn't load.")).toBeNull();
       expect(screen.getByTestId(lobbyTestid.leave)).toBeInTheDocument();
     } finally {
       setSocialSocketFactory(null);
@@ -805,8 +807,15 @@ describe("R2108000 the lobby's wait", () => {
 
 describe("#1568 decks that could not be read", () => {
   const LIMITED: Reply = { status: 429, body: { error: { code: "rate_limited", message: "Too many requests.", details: { retryAfterMs: 60_000 } } } };
-  // #7497 R3846000: the stubbed 500 never reached the server, so the notice is worded unreachable.
-  const FAILED = "Your decks could not be loaded: Can't reach the server. Still trying…";
+  const FAILED = /^Your decks didn't load\. Something went wrong on our side\. Try again in a moment\. Error 500 · The decks are out of reach\.$/;
+
+  /** R7364000: the deck's failed state, once it is drawn: compact, and polite since it arrived with the screen. */
+  async function decksFailed(): Promise<HTMLElement> {
+    const root = expectLoadFailed(await screen.findByTestId(lobbyTestid.decksRetry, undefined, SLOW), "Your decks didn't load.");
+    expect(root).toHaveAttribute("role", "status");
+    expect(root).toHaveClass("failed-state--compact");
+    return root;
+  }
 
   /** A server whose first read of the decks is refused, counting the reads. */
   function serveFailingDecks(reads: readonly (LobbyRead | Reply)[], count: { decks: number }, special?: (call: Call) => Reply | undefined): StubServer {
@@ -823,7 +832,7 @@ describe("#1568 decks that could not be read", () => {
     const count = { decks: 0 };
     serveFailingDecks([lobby({ settings: { format: "duel", mode: "bo1" } })], count);
     show();
-    expect(await screen.findByRole("alert", undefined, SLOW)).toHaveTextContent(FAILED);
+    await decksFailed();
     expect(screen.getByTestId(lobbyTestid.decksRetry)).toHaveAccessibleDescription(FAILED);
     fireEvent.click(screen.getByTestId(lobbyTestid.decksRetry));
     await waitFor(() => {
@@ -838,7 +847,7 @@ describe("#1568 decks that could not be read", () => {
     const count = { decks: 0 };
     serveFailingDecks([{ kind: "room", code: CODE, mode: "bo1", host: { profileId: "p-ana", username: "Ana#1" } }], count);
     show();
-    expect(await screen.findByRole("alert", undefined, SLOW)).toHaveTextContent(FAILED);
+    await decksFailed();
     fireEvent.click(screen.getByTestId(lobbyTestid.decksRetry));
     await waitFor(() => {
       const picker = screen.getByTestId<HTMLSelectElement>(lobbyTestid.deckSelect);
@@ -857,11 +866,11 @@ describe("#1568 decks that could not be read", () => {
       return undefined;
     });
     show();
-    expect(await screen.findByRole("alert", undefined, SLOW)).toHaveTextContent("Your decks could not be loaded: Too many requests.");
+    expect(await decksFailed()).toHaveTextContent("Too many requests at once.");
     const held = screen.getByTestId(lobbyTestid.decksRetry);
     expect(held).toBeDisabled();
     expect(held).toHaveTextContent(/Try again in \d+ s/);
-    expect(held).toHaveAccessibleDescription(/Too many requests/);
+    expect(held).toHaveAccessibleDescription(/Too many requests at once/);
     fireEvent.click(held);
     expect(count.decks).toBe(1);
     cleanup();
@@ -869,7 +878,7 @@ describe("#1568 decks that could not be read", () => {
     const other = { decks: 0 };
     serveFailingDecks([lobby({ settings: { format: "duel", mode: "bo1" } })], other);
     show();
-    expect(await screen.findByRole("alert", undefined, SLOW)).toHaveTextContent(FAILED);
+    await decksFailed();
     const open = screen.getByTestId(lobbyTestid.decksRetry);
     expect(open).toBeEnabled();
     expect(open).toHaveTextContent("Try again");
@@ -884,6 +893,37 @@ describe("#1568 decks that could not be read", () => {
       expect(count.decks).toBe(1);
     }, SLOW);
     expect(screen.queryByTestId(lobbyTestid.decksRetry)).toBeNull();
+  });
+});
+
+describe("R7364000 the lobby screen's failed reads", () => {
+  it("R7364000 the lobby, its decks and its friends each draw the failed state", async () => {
+    let lobbyFails = true;
+    const open = lobby({ settings: { format: "duel", mode: "bo1" }, seats: [seat(), seat({ role: "guest", player: null })] });
+    serve([open], (call) => {
+      if (call.method !== "GET") return undefined;
+      if (call.path === `/api/lobbies/${CODE}` && lobbyFails) return refusal(500, "internal", "The lobby is out of reach.");
+      if (call.path === "/api/decks") return refusal(500, "internal", "The decks are out of reach.");
+      if (call.path === "/api/friends") return refusal(500, "internal", "The friends are out of reach.");
+      return undefined;
+    });
+    show();
+    const whole = expectLoadFailed(await screen.findByTestId(lobbyTestid.error, undefined, SLOW), "The lobby didn't load.");
+    expect(whole).toHaveAttribute("role", "status");
+    expect(whole).not.toHaveClass("failed-state--compact");
+    expect(screen.queryByRole("alert")).toBeNull();
+
+    lobbyFails = false;
+    fireEvent.click(within(whole).getByTestId(loadFailedTestid.retry));
+    for (const [retry, what] of [
+      [lobbyTestid.decksRetry, "Your decks didn't load."],
+      [lobbyTestid.friendsRetry, "Your friends didn't load."],
+    ] as const) {
+      const root = expectLoadFailed(await screen.findByTestId(retry, undefined, SLOW), what);
+      expect(root).toHaveAttribute("role", "status");
+      expect(root).toHaveClass("failed-state--compact");
+    }
+    expect(screen.queryByText("The lobby didn't load.")).toBeNull();
   });
 });
 
@@ -1033,8 +1073,8 @@ describe("R5801000 the invite panel's friends read", () => {
       return friends === 1 ? refusal(500, "internal", "The friends are out of reach.") : friendsAnswer;
     });
     show();
-    const alert = await screen.findByRole("alert", undefined, SLOW);
-    expect(alert).toHaveTextContent("Your friends could not be loaded: The friends are out of reach.");
+    const failed = expectLoadFailed(await screen.findByTestId(lobbyTestid.friendsRetry, undefined, SLOW), "Your friends didn't load.");
+    expect(failed).toHaveTextContent("The friends are out of reach.");
     expect(screen.queryByText(/Add friends on Play together/)).toBeNull();
     fireEvent.click(screen.getByTestId(lobbyTestid.friendsRetry));
     await waitFor(() => {
@@ -1067,7 +1107,7 @@ describe("R5801000 the invite panel's friends read", () => {
       expect(screen.getByText("Cy#3")).toBeInTheDocument();
       expect(screen.getByTestId(lobbyTestid.inviteFriend)).toBeInTheDocument();
       expect(screen.queryByTestId(lobbyTestid.friendsRetry)).toBeNull();
-      expect(screen.queryByText(/could not be loaded/)).toBeNull();
+      expect(screen.queryByText("Your friends didn't load.")).toBeNull();
     } finally {
       setSocialSocketFactory(null);
     }
@@ -1151,7 +1191,7 @@ describe("R5801001 a refused pick puts the picker back", () => {
     const picker = await picked();
     expect(server.to("POST", `/api/lobbies/${CODE}/pick`)).toHaveLength(1);
     expect(picker.value).toBe("d-pyre");
-    expect(screen.queryByText(/could not be read/i)).toBeNull();
+    expect(screen.queryByText("The lobby didn't load.")).toBeNull();
   });
 });
 

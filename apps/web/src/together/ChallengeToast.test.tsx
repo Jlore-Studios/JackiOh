@@ -14,6 +14,7 @@ import { guardLeaving } from "../net/navigate.ts";
 import { forgetRoomLink, readRoomLink } from "../net/roomLink.ts";
 import type { Challenge, PlayerRef } from "../net/social.ts";
 import { skeletonTestid } from "../skeleton/Skeleton.tsx";
+import { expectLoadFailed } from "../test/failed.ts";
 import { settle } from "../test/settle.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
 import { at, meBody, must, refusal, signIn, stubServer, type Call, type Reply, type StubServer } from "../test/stubServer.ts";
@@ -329,11 +330,29 @@ describe("B57 the challenge toast", () => {
       );
       render(<ChallengeToast />);
       const notice = await screen.findByTestId(challengeToastTestid.decksFailed, undefined, SOON);
-      expect(notice).toHaveTextContent(/^Your decks could not be loaded: /);
+      expect(notice).toHaveTextContent(/^Your decks didn't load\./);
       expect(screen.getByTestId(challengeToastTestid.decksRetry)).toBeEnabled();
       expect(screen.queryByTestId(challengeToastTestid.deck)).toBeNull();
       expect(screen.queryByTestId(challengeToastTestid.accept)).toBeNull();
       expect(screen.getByTestId(challengeToastTestid.lobby)).toBeInTheDocument();
+    },
+    TEST_MS,
+  );
+
+  it(
+    "R7364000 a challenge's decks that didn't load draw the compact failed state",
+    async () => {
+      signIn("tok-toast");
+      serve({ incoming: [INCOMING], outgoing: [] }, (call) =>
+        call.method === "GET" && call.path === "/api/decks" ? refusal(500, "internal", "The decks are out of reach.") : undefined,
+      );
+      render(<ChallengeToast />);
+      const words = await screen.findByTestId(challengeToastTestid.decksFailed, undefined, SOON);
+      const root = expectLoadFailed(words, "Your decks didn't load.");
+      // It arrived with the toast, not after the player's own act.
+      expect(root).toHaveAttribute("role", "status");
+      expect(root).toHaveClass("failed-state--compact");
+      expect(within(root).getByTestId(challengeToastTestid.decksRetry)).toBeEnabled();
     },
     TEST_MS,
   );
