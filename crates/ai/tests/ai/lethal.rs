@@ -61,7 +61,8 @@ fn worlds(state: &GameState, seed: &str, count: usize) -> Vec<GameState> {
 const TAUNT_WALL: &str = "a Taunt unit must be attacked first";
 
 /// The reference ready_gap must agree with: the attackers are the units `legal_actions` lists an attack
-/// for; the hero is asked of the engine (`hero_ineligible_attacks`, #1823).
+/// for; the hero is asked of the engine (`hero_ineligible_attacks`, #1823). R4792000: an attack whose target
+/// a Mayor draws is listed as "random", and counts only when the hero is all it may draw.
 fn ready_gap_by_legal_actions(state: &GameState, seat: PlayerId) -> f64 {
     if let Some(result) = state.result {
         return if result.winner == Winner::from(seat) {
@@ -72,8 +73,20 @@ fn ready_gap_by_legal_actions(state: &GameState, seat: PlayerId) -> f64 {
     }
     let mut ready: IndexSet<String> = IndexSet::new();
     for action in legal_actions(state, seat) {
-        if let ActionBody::Attack { attacker_id, .. } = action {
-            ready.insert(attacker_id);
+        if let ActionBody::Attack {
+            attacker_id,
+            target_id,
+        } = action
+        {
+            let drawn_elsewhere = target_id == jackioh_engine::config::RANDOM_ATTACK_TARGET
+                && find_instance(state, &attacker_id).is_some_and(|unit| {
+                    jackioh_engine::attack_targets(state, unit)
+                        .iter()
+                        .any(|target| !matches!(target, AttackTarget::Hero { .. }))
+                });
+            if !drawn_elsewhere {
+                ready.insert(attacker_id);
+            }
         }
     }
     let opp = opponent_of(seat);
