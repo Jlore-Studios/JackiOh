@@ -45423,6 +45423,33 @@
         "why": "Rule line 1 (engine rules): it changes the death event, the death record, combat copies and the shuffle effect in crates/engine/src/, and 14 cards must agree on the new field"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8825,
+          8765,
+          8764,
+          8552,
+          8787
+        ],
+        "building": [
+          8787
+        ],
+        "ends": "2026-12-22T22:37:12Z",
+        "paths": [
+          "docs/v0.3.0/SURFACE.md",
+          "crates/cards/src/history.rs",
+          "crates/engine/src/wire/events.rs",
+          "crates/engine/src/state_check.rs",
+          "crates/engine/src/view_for.rs",
+          "crates/engine/src/testkit/golden.rs",
+          "crates/engine/src/testkit/invariants.rs",
+          "crates/engine/src/combat.rs",
+          "crates/engine/README.md",
+          "crates/engine/tests/rules/hook_marks.rs",
+          "crates/engine/tests/rules/invariants.rs"
+        ],
+        "since": "2026-12-22T20:37:12Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-22T19:59:55Z",
