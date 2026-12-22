@@ -596,24 +596,6 @@ html {
   word-break: break-all;
 }
 
-/* `/match/<id>`: the seat, turn and connection line, with the clock on the right. */
-.match-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  border: 1px solid var(--line);
-  background: var(--bg-raised);
-  border-radius: var(--radius-sm);
-  padding: var(--space-4) var(--space-6);
-  color: var(--text-dim);
-}
-
-.match-bar code {
-  color: var(--text);
-}
-
 /* `/dev/hotseat`'s strip: Back, the seed and seat line, and Hand over, on one row. The line gives
    way with an ellipsis rather than wrapping a lone "p2" beside the button on a phone. */
 .hotseat-bar {

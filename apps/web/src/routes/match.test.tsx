@@ -44,6 +44,7 @@ import { sidelineTestid } from "../sideline/testids.ts";
 import { pressBack } from "../test/history.ts";
 import { foldedReplaySteps } from "../test/replay.ts";
 import { settle } from "../test/settle.ts";
+import { readSheet } from "../test/setup.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
 import { SKELETON_DELAY_MS } from "../skeleton/Skeleton.tsx";
 import { navTestid } from "./nav.tsx";
@@ -395,7 +396,7 @@ describe("withoutToken", () => {
   });
 });
 
-describe("R268 the mulligan clock on the match bar", () => {
+describe("R268 the mulligan clock beside End turn", () => {
   it("shows the one mulligan countdown on both sides, to the seat still choosing and to the one that is ready", () => {
     for (const mulligan of [
       { youReady: false, opponentReady: false },
@@ -459,7 +460,7 @@ describe("R268 the mulligan clock on the match bar", () => {
   });
 });
 
-describe("R439 the turn clock's last 30 seconds on the match bar", () => {
+describe("R439 the turn clock's last 30 seconds beside End turn", () => {
   function clockFrame(now: number, ms: number | null): string {
     return JSON.stringify({
       type: "clock",
@@ -543,6 +544,94 @@ describe("R439 the turn clock's last 30 seconds on the match bar", () => {
     });
     expect(clockRoot()).toHaveAttribute("data-clock-urgency", "none");
     expect(screen.queryByTestId("turn-clock-fuse")).toBeNull();
+  });
+
+  /** `.hand-you::before` as the real sheets compute it: jsdom resolves the `:has()` against the mounted board. */
+  function heartbeat(): { name: string; duration: string } {
+    const hand = document.querySelector(".hand-you");
+    if (hand === null) throw new Error("the viewer's hand is not on the board");
+    const style = window.getComputedStyle(hand, "::before");
+    return { name: style.animationName, duration: style.animationDuration };
+  }
+
+  /** Vitest stubs CSS imports, so the sheets go in by hand; without motion.css's `--ease-out` jsdom drops the animation. */
+  function withClockSheets(): void {
+    const sheet = document.createElement("style");
+    sheet.textContent = `${readSheet("src/motion.css")}\n${readSheet("src/game/clock.css")}`;
+    document.head.append(sheet);
+    onTestFinished(() => sheet.remove());
+  }
+
+  /** A mounted board with `ms` left on `active`'s turn clock, seen from p1. */
+  function boardAt(ms: number, active: "p1" | "p2" = "p1"): void {
+    render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
+    act(() => {
+      live().onopen?.({});
+      live().onmessage?.({ data: JSON.stringify({ type: "view", view: baseView({ viewer: "p1", active, turn: 3 }) }) });
+      live().onmessage?.({ data: clockFrame(1_000_000, ms) });
+    });
+  }
+
+  it("R439 the heartbeat glows under the viewer's hand in their last 30 seconds, quicker in the last 10", () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "setTimeout", "clearTimeout", "performance", "Date"] });
+    try {
+      withClockSheets();
+      boardAt(TURN_CLOCK_FINAL_MS + 1_000);
+      expect(clockRoot()).toHaveAttribute("data-clock-urgency", "none");
+      expect(heartbeat().name, "no glow above 30 seconds").not.toBe("clock-heartbeat");
+
+      act(() => {
+        vi.advanceTimersByTime(1_000);
+      });
+      expect(clockRoot()).toHaveAttribute("data-clock-urgency", "final");
+      expect(heartbeat()).toEqual({ name: "clock-heartbeat", duration: "1.2s" });
+
+      act(() => {
+        vi.advanceTimersByTime(TURN_CLOCK_FINAL_MS - TURN_CLOCK_LAST_MS);
+      });
+      expect(clockRoot()).toHaveAttribute("data-clock-urgency", "last10");
+      expect(heartbeat()).toEqual({ name: "clock-heartbeat", duration: "0.7s" });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("R439 the heartbeat is not drawn on the opponent's turn or under either reduced-motion switch", () => {
+    withClockSheets();
+    const expectNoGlow = (where: string): void => {
+      expect(clockRoot(), where).toHaveAttribute("data-clock-urgency", "last10");
+      expect(heartbeat().name, where).not.toBe("clock-heartbeat");
+    };
+
+    boardAt(TURN_CLOCK_LAST_MS / 2, "p2");
+    expectNoGlow("the opponent's turn");
+    cleanup();
+
+    const stopReducing = (): void => {
+      writeSettings({ reduceMotion: false });
+    };
+    onTestFinished(stopReducing);
+    writeSettings({ reduceMotion: true });
+    boardAt(TURN_CLOCK_LAST_MS / 2);
+    expectNoGlow("the settings switch");
+    cleanup();
+    stopReducing();
+
+    // jsdom applies no `@media`: the query reaches the sheet as `data-motion="reduced"`, which Clock writes.
+    const noop = (): void => undefined;
+    const media = vi.spyOn(window, "matchMedia").mockImplementation((query: string) => ({
+      media: query,
+      matches: query.includes("prefers-reduced-motion"),
+      onchange: null,
+      addListener: noop,
+      removeListener: noop,
+      addEventListener: noop,
+      removeEventListener: noop,
+      dispatchEvent: () => false,
+    }));
+    onTestFinished(() => media.mockRestore());
+    boardAt(TURN_CLOCK_LAST_MS / 2);
+    expectNoGlow("the reduced-motion media query");
   });
 
   it("R79 names the prompt's holder from the view", () => {

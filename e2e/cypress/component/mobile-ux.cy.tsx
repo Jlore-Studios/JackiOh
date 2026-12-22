@@ -1,6 +1,9 @@
 // Polish task 7: B18, B29, B30, B31, B32, B43, B44, B45, B46 and B47, measured in a browser.
 // B28 is in board-layout.cy.tsx; its mount keeps this suite at the product's narrowest container.
 
+import type { ReactElement } from "react";
+
+import Clock from "../../../apps/web/src/game/Clock.tsx";
 import Game from "../../../apps/web/src/game/Game.tsx";
 import "../../../apps/web/src/practice/practice.css";
 import { BackLink } from "../../../apps/web/src/routes/nav.tsx";
@@ -918,20 +921,25 @@ describe("B47 a card picker folds away to show the board", () => {
 
 // B46: the whole game screen fits
 
-/** Mirror the match route's BackLink and match bar. */
-function mountMatch(view: View, legal: Legal = []): void {
+/** Mirror the match route: no bar of its own, the clock in End turn's housing and Back on the board's rail. */
+function mountMatch(view: View, legal: Legal = [], clock: ReactElement = <MatchClock />): void {
   cy.mount(
     <div className="app-shell app-shell--wide">
-      <BackLink />
-      <header className="match-bar">
-        <span>
-          match <code>m-4f2c9e1a</code> · seat <code>p1</code> · turn 5 · <code>open</code>
-        </span>
-        <span className="clock">0:42 · grace 1:30</span>
-      </header>
-      <Game view={view} legal={legal} onAction={() => undefined} />
+      <Game
+        view={view}
+        legal={legal}
+        onAction={() => undefined}
+        turnClock={clock}
+        phoneRailTop
+        boardRail={<BackLink showSettings={false} />}
+      />
     </div>,
   );
+}
+
+/** 42 s left on the viewer's turn and 90 s of grace for an opponent who is away. */
+function MatchClock(): ReactElement {
+  return <Clock youMs={42_000} opponentMs={null} graceMs={{ you: null, opponent: 90_000 }} viewer="p1" activePlayer="p1" />;
 }
 
 /** Mirror the hotseat route's hand-over bar. */
@@ -990,16 +998,39 @@ describe("B46 the game screen, route bar included, fits the viewport", () => {
     });
   }
 
-  it("B46 the match bar keeps to one line at phone, Safari's visible viewport 390x664", () => {
+  it("B46 the clock beside End turn keeps to one line at phone, Safari's visible viewport 390x664", () => {
     cy.viewport(390, 664);
     mountMatch(fullBoardView(), ONLY_END_TURN);
-    cy.get(".match-bar .clock").should(($clock) => {
-      const clock = $clock[0];
-      if (clock === undefined) throw new Error("the clock is mounted");
-      const range = clock.ownerDocument.createRange();
-      range.selectNodeContents(clock);
-      // One line box, never wrapped word by word into several.
-      expect(range.getClientRects().length, "the clock keeps its words on one line").to.eq(1);
+    cy.get(".turn-mechanism > .clock").should(($clock) => {
+      const lines = [...($clock[0] as HTMLElement).querySelectorAll<HTMLElement>(".clock-line:not(.clock-line--aux)")];
+      expect(lines.length, "both sides' lines and the grace line").to.eq(3);
+      const middles = lines.map((line) => {
+        const rect = rectOf(line);
+        const fontSize = parseFloat(line.ownerDocument.defaultView?.getComputedStyle(line).fontSize ?? "0");
+        expect(rect.height, `${line.dataset["testid"] ?? ""} is one line of text`).to.be.greaterThan(0).and.to.be.lessThan(2 * fontSize);
+        return rect.top + rect.height / 2;
+      });
+      // One row, never stacked or wrapped line under line.
+      expect(Math.max(...middles) - Math.min(...middles), "the lines share one row").to.be.at.most(1);
+    });
+  });
+
+  it("R439 the heartbeat runs under the hand in a real browser", () => {
+    const now = 1_000_000;
+    const frame = {
+      now,
+      clocks: { turnDeadline: now + 8_000, promptDeadline: null, graceDeadline: { p1: null, p2: null }, ceilingAt: now + 3_600_000 },
+    };
+    mountMatch(
+      fullBoardView(),
+      ONLY_END_TURN,
+      <Clock youMs={8_000} opponentMs={null} frame={frame} viewer="p1" activePlayer="p1" monotonic={() => 0} />,
+    );
+    cy.get(ts("hand-you")).should(($hand) => {
+      const hand = $hand[0] as HTMLElement;
+      const glow = hand.ownerDocument.defaultView?.getComputedStyle(hand, "::before");
+      expect(glow?.animationName, "the glow beats under the viewer's hand").to.eq("clock-heartbeat");
+      expect(glow?.animationDuration, "quicker in the last 10").to.eq("0.7s");
     });
   });
 
