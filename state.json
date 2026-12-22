@@ -69464,6 +69464,10 @@
       "8779": {
         "at": "2026-12-22T15:34:40Z",
         "why": "Confirmed: staging-fix.sh:18 needs a successful push run, but since #7272 green() (promote-staging.sh:146) takes queue-built commits that may have none, so a new red run reads as stale. Update both fake gh listings: promote-staging.test.ts:53 and promote-production.test.ts:1642."
+      },
+      "8780": {
+        "at": "2026-12-22T15:34:43Z",
+        "why": "Confirmed: test_app.rs:80 parses the catalog per app, scenario.rs:92-102 leaks each registration, and mutants.sh:127-148 records weeks lost to the memory cap. Keep the per-test commit and custom catalogs separate, and lower the caps only to peaks measured on the full binaries."
       }
     },
     "auto_approved": [
