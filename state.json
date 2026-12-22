@@ -41647,9 +41647,11 @@
         "by": "`claude` (strong)",
         "sha": "582b25eef501ddaee57ae73e8bc11ba51d787982"
       },
+      "died": 0,
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-22T03:06:50Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-22T04:22:17Z",
         "family": "claude",
@@ -41659,6 +41661,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- said: I'm applying the code, spec and test edits together, then running the checks in parallel.\n- Bash: {\"command\": \"cat > /tmp/edit8728.py <<'E'\\nimport re\\ndef sub(path, *pairs):\\n s=open(path).read()\\n for a,b in pairs:\\n assert s.count(a)==1,(path,s.count(a),a[:80])\\n s=s.replace(a,b)\\n open(path,'\u2026\n- Bash: {\"command\": \"(cargo test -p jackioh-server --test server -- r8356 puzzle export_ > /tmp/t1 2>&1; echo \\\"srv $?\\\" >> /tmp/t1; cargo clippy -p jackioh-server --all-targets -- -D warnings > /tmp/t3 2>&1\u2026\n- Bash: {\"command\": \"git diff crates/server/src spec crates/server/README.md | grep '^[+-]' | cut -c1-900\"}\n- Bash: {\"command\": \"sed -i \\\"s|// R8356003: keeps Easy's rating buckets stocked, up to a ceiling; runs nothing while the puzzles are closed.|// R8356003: keeps Easy's rating buckets stocked, up to a ceiling\u2026\n- said: Everything passes there. Next I'm running the acceptance suite and the export tests, and putting the old behaviour back briefly to confirm the new tests fail on it.\n- Bash: {\"command\": \"grep -E ' [0-9]+$|error|fail' /tmp/t2 | grep -E 'check|error|fail' | cut -c1-200\\necho \\\"- server tests, clippy, spec/patches/comments/catalog checks green; running acceptance, export te\u2026\n- Bash: {\"command\": \"P=crates/server/src/puzzles; cp $P/pool.rs /tmp/pool.rs.keep; cp $P/mod.rs /tmp/mod.rs.keep\\nsed -i 's/\\\\[Tier; 1\\\\] = \\\\[Tier::Easy\\\\]/[Tier; 3] = [Tier::Easy, Tier::Medium, Tier::Hard]\u2026\n- said: All four new tests fail on the old behaviour, and the fix is back in place. Last, I'm rerunning the restored code along with the export tests and the wire check.\n- Bash: {\"command\": \"touch crates/server/src/puzzles/*.rs\\ncargo test -p jackioh-server --test server --test export_config --test export_routes -- r8356 export constants routes 2>&1 | grep -E 'FAILED|^error|\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: follow-up to #8542 from the after-merge spot-check\"} --> All three findings held, and each is fixed. There is no migration, and nothing changes for players while `PUZZLES_OPEN` is off. ## What changed - **The pool now stops.** A new constant, `PUZZLE_PO\u2026"
       },
+      "interruptions": 0,
       "issue": 8728,
       "kind": "review",
       "live": "reviewing",
