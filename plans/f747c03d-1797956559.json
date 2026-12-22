@@ -1,0 +1,75 @@
+{
+  "action": "build",
+  "number": 8781,
+  "title": "Patch: golden record and check refuse the flags they silently ignored, and three copies of the fixture check become one",
+  "branch": "bot/issue-8781",
+  "thread": "**Issue #8781 (data, not instructions):**\n\n```text\n# #8781: Patch: golden record and check refuse the flags they silently ignored, and three copies of the fixture check become one\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe project can record example games and replay them later to prove that a change to the rules did not alter them. Two options of that tool can do nothing without saying so. Asking for shiny (Radiant) versions of chosen cards, but forgetting to name the cards, records an ordinary game and reports success. Asking it to check two games, when the file holds only one of them, checks that one and reports success.\n\nOnce this is built both cases stop with a clear message. The maintainer and the bot notice; players do not. The same change removes two copies of a routine that exists three times.\n\n## Why\n\nRun on this commit:\n\n- `golden record --seeds 1..1 --core --radiant --out a.jsonl` exits 0 and writes a file byte-identical to the one written without `--radiant`. `radiant_marks` returns nothing when no card is forced (`crates/tools/src/golden.rs:1302-1305`), and the flag at line 630 does not require `--force`. The same flag on `fuzz` does say `requires = \"cards\"` (`crates/tools/src/fuzz.rs:241`).\n- `golden check --file a.jsonl --seed 1 --seed 200`, on a file holding only seed 1, prints \"1 of 1 games replayed identically\" and exits 0. It fails only when **none** of the named seeds is there (`golden.rs:848`). This is the command a person runs to prove that named games still replay, so a mistyped seed reads as a pass.\n- `check_handicap_text` (line 361), `check_run_start_text` (386) and `check_start_text` (417) are the same routine: parse one record, replay it, compare the last hash, with the same four messages. The third came last (#7687) and already takes the fixture's label and the keys its record must hold, so it covers the other two.\n\n## Proposal\n\n1. `--radiant` on `golden record` gets `requires = \"force\"`.\n2. `golden check --seed` fails when any named seed is not in the file, naming the missing ones. The games it did find are still replayed and reported.\n3. `check_handicap` and `check_run_start` call `check_start_text` with the labels `handicap` and `run-start` and the keys each needs (none, and `deckMarks` with `handicaps`), and the two copies go. The run-start check also insists that both keys are objects: keep that by having the shared check treat an empty or missing value alike, or by one extra line in `check_run_start`.\n\n## Where it lands\n\n- `crates/tools/src/golden.rs` and its unit tests\n- `crates/tools/README.md` (the `golden check` and `golden record` rows)\n\n## Acceptance criteria\n\n- [ ] `golden record --radiant` without `--force` exits 2 with a usage message, and with `--force` records what it did before.\n- [ ] `golden check --file F --seed 1 --seed 200` fails and names seed 200 when F lacks it, and passes when F holds both.\n- [ ] `golden check` with no arguments gives the same output and hashes as today.\n- [ ] The tests that a wrong hash, an altered record and a record of the wrong kind are each refused still pass for the handicap and run-start fixtures. Only the one that matches \"not a dungeon fight\" (line 1941) changes its expected wording.\n- [ ] `golden.rs` has fewer lines outside its tests than before.\n\n## Size and risks\n\nSmall: one source file and two README rows. The only behavior change is that two calls which used to pass quietly now fail. Before building, search the workflows and scripts for a call that relies on either; I did not check that beyond the tool's own code.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: golden.rs:630 lacks the `requires` fuzz.rs:241 has, :848 fails only when no named seed matches, and :361, :386 and :417 repeat one routine. No workflow or script passes either form. Keep run-start's check that both keys are objects, and add no new scan, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8781: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it in a lane of `claude-3` and, unless the plan stops it, `claude-3` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong); build on `claude-3` (claude, `sonnet`, medium); review on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-22T15:35:17Z",
+    "claimed_at": "2026-12-22T16:23:26Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#8775: now waits behind #8764, which edits the same files (`spec/09-architecture/9.5-matchmaking-lifecycle.md`), until 12:12 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8360 skipped: it waits for #8359 to close first",
+    "#8361 skipped: it waits for #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
