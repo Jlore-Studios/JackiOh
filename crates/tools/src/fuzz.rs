@@ -4937,7 +4937,7 @@ pub(crate) mod tests {
         }
 
         #[test]
-        #[ignore = "daily: off per-PR CI by owner decision (#4093), no per-PR stand-in"]
+        #[ignore = "daily: 20 seeds; a_seed_played_alone_starts_from_the_start_it_draws_in_its_wave plays three through the same wave per pull request"]
         fn plays_the_seeded_games_to_a_result_and_replays_each_to_the_same_hash_short_wave() {
             let ran = wave_size(None);
             let wave = play_wave(first_seed(None), ran, &Forcing::default());
@@ -7495,7 +7495,7 @@ pub(crate) mod tests {
         }
 
         #[test]
-        #[ignore = "daily: off per-PR CI by owner decision (#4093), no per-PR stand-in"]
+        #[ignore = "daily: replays every record; the_corpus_records_a_pull_request_adds_or_edits_lint_clean_and_replay lints them all and replays the touched ones per pull request"]
         fn the_checked_in_corpus_lints_clean_and_every_record_replays() {
             let regress = regress(Path::new(CORPUS_DIR)).unwrap_or_else(|error| panic!("{error:#}"));
             assert_eq!(
@@ -7505,7 +7505,11 @@ pub(crate) mod tests {
                 regress.failed.join("\n")
             );
             assert!(!regress.lines.is_empty());
+        }
 
+        #[test]
+        fn a_corpus_record_replays_its_pinned_dealt_seats() {
+            register_all();
             let (records, problems) =
                 read_corpus(Path::new(CORPUS_DIR)).unwrap_or_else(|error| panic!("{error:#}"));
             assert_eq!(problems, Vec::<String>::new(), "{}", problems.join("\n"));
@@ -7708,7 +7712,7 @@ pub(crate) mod tests {
         }
 
         #[test]
-        #[ignore = "daily: off per-PR CI by owner decision (#4093), no per-PR stand-in"]
+        #[ignore = "daily: 20 seeds; r180_a_handicapped_seed_plays_through_its_wave_and_replays plays one per pull request"]
         fn r180_seeds_with_one_seat_on_medium_or_hard_no_throw_a_real_ending_and_a_replay_that_matches() {
             let from = first_seed(None);
             let size = wave_size(None);
@@ -7720,6 +7724,13 @@ pub(crate) mod tests {
                 report(&wave.failures, size, wave.elapsed_ms)
             };
             assert_eq!(wave.failures.len(), 0, "{detail}");
+        }
+
+        /// One seed of the wave the daily test above plays 20 of.
+        #[test]
+        fn r180_a_handicapped_seed_plays_through_its_wave_and_replays() {
+            let wave = play_handicap_wave(1, 1, &Forcing::default());
+            assert!(wave.failures.is_empty(), "{}", report(&wave.failures, 1, 0.0));
         }
 
         #[test]
@@ -7963,15 +7974,9 @@ pub(crate) mod tests {
         }
 
         #[test]
-        #[ignore = "daily: off per-PR CI by owner decision (#4093), no per-PR stand-in"]
+        #[ignore = "daily: a second game from each start; a_seed_played_alone_starts_from_the_start_it_draws_in_its_wave plays one from each per pull request"]
         fn a_game_from_each_start_plays_monitor_clean_and_folds_back_to_its_live_hash() {
             register_all();
-            let plain = {
-                let _preview = preview_every_set();
-                hash_state(&create_game(
-                    &GameSetup::plain(1).create_options(decks_for_seed(1)),
-                ))
-            };
             for start in DRAWN_STARTS {
                 let setup = GameSetup {
                     start,
@@ -7986,14 +7991,28 @@ pub(crate) mod tests {
                     )
                 });
                 assert_eq!(passed.start, start);
-                let _preview = preview_every_set();
+            }
+        }
+
+        #[test]
+        fn each_start_changes_the_game_it_creates() {
+            register_all();
+            let _preview = preview_every_set();
+            let plain = hash_state(&create_game(
+                &GameSetup::plain(1).create_options(decks_for_seed(1)),
+            ));
+            for start in DRAWN_STARTS {
+                let setup = GameSetup {
+                    start,
+                    ..GameSetup::plain(1)
+                };
                 let created = create_game(&setup.create_options(decks_for_seed(1)));
                 assert_ne!(hash_state(&created), plain, "{} changes nothing", start.as_str());
             }
         }
 
         #[test]
-        #[ignore = "daily: off per-PR CI by owner decision (#4093), no per-PR stand-in"]
+        #[ignore = "daily: searches up to 20 games for the cast; r417_offers_3_different_cards_of_the_caster_s_own_last_board_never_the_opponent_s casts it, and a_seed_played_alone_starts_from_the_start_it_draws_in_its_wave folds a last-boards game, per pull request"]
         fn a_planted_portal_to_the_past_is_cast_from_a_manufactured_last_board_and_the_game_folds_back() {
             register_all();
             let _preview = preview_every_set();
@@ -8037,6 +8056,11 @@ pub(crate) mod tests {
                 let seed = first_seed_drawing(start);
                 let wave = play_wave(seed, 1, &Forcing::default());
                 assert!(wave.failures.is_empty(), "{}", report(&wave.failures, 1, 0.0));
+                for measure in MEASURES {
+                    let heaviest = wave.heaviest.list(measure);
+                    assert_eq!(heaviest.len(), 1, "{}", measure.as_str());
+                    assert_eq!(heaviest[0].seed, seed, "{}", measure.as_str());
+                }
                 let counts: Vec<(&str, usize)> = wave.start_counts().collect();
                 let expected: Vec<(&str, usize)> = START_KINDS
                     .into_iter()
@@ -8528,7 +8552,7 @@ pub(crate) mod tests {
         }
 
         #[test]
-        #[ignore = "daily: off per-PR CI by owner decision (#4093), no per-PR stand-in"]
+        #[ignore = "daily: six games; a_run_seed_of_the_gate_plays_clean_and_is_counted_as_run plays one and a_run_start_is_the_same_on_every_call_and_the_engine_takes_it holds the start per pull request"]
         fn a_run_start_game_plays_monitor_clean_and_folds_back_to_its_live_hash() {
             register_all();
             let waves: [(SetupOf, PlaySeed); 2] = [
@@ -8555,15 +8579,23 @@ pub(crate) mod tests {
         }
 
         #[test]
-        #[ignore = "daily: off per-PR CI by owner decision (#4093), no per-PR stand-in"]
+        #[ignore = "daily: both waves; a_run_seed_of_the_gate_plays_clean_and_is_counted_as_run plays the plain one per pull request"]
         fn a_run_seed_played_alone_is_counted_as_run_in_the_summary_and_the_json() {
-            register_all();
-            let waves: [(SetupOf, PlayWave); 2] = [
+            a_run_seed_is_counted_in(&[
                 (GameSetup::gate, play_wave),
                 (GameSetup::handicapped, play_handicap_wave),
-            ];
+            ]);
+        }
+
+        #[test]
+        fn a_run_seed_of_the_gate_plays_clean_and_is_counted_as_run() {
+            a_run_seed_is_counted_in(&[(GameSetup::gate, play_wave)]);
+        }
+
+        fn a_run_seed_is_counted_in(waves: &[(SetupOf, PlayWave)]) {
+            register_all();
             for (setup_of, play) in waves {
-                let seed = first_run_seed(setup_of);
+                let seed = first_run_seed(*setup_of);
                 let wave = play(seed, 1, &Forcing::default());
                 assert!(
                     wave.failures.is_empty(),
@@ -8827,7 +8859,7 @@ pub(crate) mod tests {
         }
 
         #[test]
-        #[ignore = "daily: off per-PR CI by owner decision (#4093), no per-PR stand-in"]
+        #[ignore = "daily: walks up to 400 seeds for every channel action; a_channel_seed_s_failure_names_its_seed_and_both_decks_and_the_summary_counts_the_channel plays one channel seed clean per pull request"]
         fn the_gate_s_channel_games_log_its_actions_and_fold_back_from_a_concede_and_an_accepted_draw() {
             register_all();
             let _preview = preview_every_set();
@@ -8867,7 +8899,7 @@ pub(crate) mod tests {
         }
 
         #[test]
-        #[ignore = "daily: off per-PR CI by owner decision (#4093), no per-PR stand-in"]
+        #[ignore = "daily: walks up to 400 seeds for an emote; the engine's r1127_legal_either_seat_only_while_heard sends one, and a_channel_seed_s_failure_names_its_seed_and_both_decks_and_the_summary_counts_the_channel folds a channel game, per pull request"]
         fn a_planted_listener_s_opponent_emotes_through_the_channel_and_the_game_folds_back() {
             install_listener();
             let _preview = preview_every_set();
@@ -9006,6 +9038,7 @@ pub(crate) mod tests {
             );
 
             let wave = play_wave(seed, 1, &Forcing::default());
+            assert!(wave.failures.is_empty(), "{}", report(&wave.failures, 1, 0.0));
             assert_eq!(wave.endings, 1);
             let summary = wave.summary();
             assert!(summary.contains("\n  endings channel: 1 seed(s)\n"), "{summary}");
@@ -10160,16 +10193,28 @@ pub(crate) mod tests {
         }
 
         #[test]
-        #[ignore = "daily: off per-PR CI by owner decision (#4093), no per-PR stand-in"]
+        #[ignore = "daily: four seeds; the_coverage_of_two_seeds_is_the_same_on_one_thread_and_on_two plays two per pull request"]
         fn the_coverage_is_the_same_on_one_thread_and_on_four() {
+            coverage_is_the_same_on(4, THREAD_TEST_SEEDS);
+        }
+
+        #[test]
+        fn the_coverage_of_two_seeds_is_the_same_on_one_thread_and_on_two() {
+            coverage_is_the_same_on(2, 2);
+        }
+
+        fn coverage_is_the_same_on(threads: usize, seeds: u32) {
             let one = rayon::ThreadPoolBuilder::new().num_threads(1).build().unwrap();
-            let four = rayon::ThreadPoolBuilder::new().num_threads(4).build().unwrap();
-            let serial = one.install(|| play_wave(1, THREAD_TEST_SEEDS, &Forcing::default()));
-            let parallel = four.install(|| play_wave(1, THREAD_TEST_SEEDS, &Forcing::default()));
+            let many = rayon::ThreadPoolBuilder::new()
+                .num_threads(threads)
+                .build()
+                .unwrap();
+            let serial = one.install(|| play_wave(1, seeds, &Forcing::default()));
+            let parallel = many.install(|| play_wave(1, seeds, &Forcing::default()));
             assert!(
                 serial.failures.is_empty(),
                 "{}",
-                report(&serial.failures, THREAD_TEST_SEEDS, 0.0)
+                report(&serial.failures, seeds, 0.0)
             );
             assert_eq!(serial.json()["coverage"], parallel.json()["coverage"]);
             assert_eq!(serial.coverage.line(), parallel.coverage.line());

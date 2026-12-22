@@ -341,7 +341,7 @@ func TestUsageIssue_TwoLanesMayBeTooMany(t *testing.T) {
 		usage.SuggestFewerLanes) == nil)
 }
 
-// usageIssueStarts is four runs of claude-4 that started at 66% under its 70% cap (inside its 5
+// usageIssueStarts is four runs of claude-4 that started at 66% under its 70% cap (inside its 10
 // points of headroom), `cut` of them cut off at it within five minutes.
 func usageIssueStarts(cut int) *usage.Facts {
 	f := &usage.Facts{Now: usageAt}
@@ -365,7 +365,7 @@ func TestUsageIssue_StartHeadroomMayBeTooSmall(t *testing.T) {
 	_, ctx := usageIssueCtx(t)
 	s := usageIssueRule(t, ctx, usageIssueStarts(3), "claude-4", usage.SuggestHeadroom)
 	assertTrue(t, s != nil, "3 of 4 cut off")
-	assertEqual(t, []string{s.Key, s.Now, s.Suggested}, []string{"start_headroom.five_hour", "5%", "10%"})
+	assertEqual(t, []string{s.Key, s.Now, s.Suggested}, []string{"start_headroom.five_hour", "10%", "15%"})
 	assertTrue(t, usageIssueRule(t, ctx, usageIssueStarts(2), "claude-4", usage.SuggestHeadroom) == nil, "2 of 4")
 }
 
