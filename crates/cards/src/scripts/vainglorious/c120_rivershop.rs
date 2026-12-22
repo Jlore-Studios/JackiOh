@@ -1,11 +1,16 @@
-//! SPEC §8.16 VG #120 Rivershop (R5865100, R7769000, R7769001, R7769002, R7769003, R7775005).
+//! SPEC §8.16 VG #120 Rivershop (R5865100, R7769000, R7769001, R7769002, R7769003, R7775005, R8566012).
+//! Also R767000.
 //! Its standing shape (`market_shape`, R7769003): one Item offer first, 25% cheaper, the other offers Vainglorious
 //! cards at equal odds with the table's Stinkyscape ones, both players' (Radiant: its controller's); its Cry
-//! rerolls the open offers under it (R7775005). Either player's turn start and kill give that player Credits
-//! (R7769001, R7769002); the Radiant face's controller gains 40% more (R7769000).
+//! rerolls the open offers under it (R7775005). Either player's turn start gives that player Credits
+//! (R7769001), and since #8566 each Unit's death, for any reason, gives the player it was an enemy of Credits
+//! (R8566012; before, a kill gave its killer's controller them, R7769002); the Radiant face's controller gains
+//! 40% more (R7769000).
 
 use jackioh_engine::effects::{RerollMarketArgs, reroll_market};
-use jackioh_engine::market_auras::{CreditsTo, MarketShape, credits_at_turn_start, credits_per_kill};
+use jackioh_engine::market_auras::{
+    CreditsTo, MarketShape, credits_at_turn_start, credits_per_enemy_death, credits_per_kill,
+};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-120";
@@ -16,7 +21,8 @@ const CREDIT_BONUS_PERCENT: i32 = 40;
 const TURN_CREDITS: i32 = 10;
 const KILL_CREDITS: i32 = 7;
 
-fn rivershop(radiant: bool) -> Script {
+/// `deaths`: #8566's Credits for every enemy Unit's death (R8566012); without, a kill's (R7769002).
+fn rivershop(radiant: bool, deaths: bool) -> Script {
     let both = (!radiant).then_some(true);
     Script {
         static_flags: Some(StaticFlags {
@@ -37,7 +43,11 @@ fn rivershop(radiant: bool) -> Script {
         })),
         triggers: vec![
             credits_at_turn_start(TURN_CREDITS, "credits", CreditsTo::EachPlayer),
-            credits_per_kill(KILL_CREDITS, "killCredits", CreditsTo::EachPlayer),
+            if deaths {
+                credits_per_enemy_death(KILL_CREDITS, "killCredits", CreditsTo::EachPlayer)
+            } else {
+                credits_per_kill(KILL_CREDITS, "killCredits", CreditsTo::EachPlayer)
+            },
         ],
         ..Script::default()
     }
@@ -45,14 +55,22 @@ fn rivershop(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: rivershop(false),
-        radiant: rivershop(true),
+        base: rivershop(false, true),
+        radiant: rivershop(true, true),
+    }
+}
+
+/// Before #8566: Credits for a kill (R7769002), kept for replays.
+pub fn script_before_balance_vg_ii() -> CardScripts {
+    CardScripts {
+        base: rivershop(false, false),
+        radiant: rivershop(true, false),
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{ID, ITEM_PRICE_PERCENT};
+    use super::{ID, ITEM_PRICE_PERCENT, script_before_balance_vg_ii};
     use crate::testing::*;
     use jackioh_engine::effects::{GainMarketCreditsArgs, gain_market_credits};
     use jackioh_engine::market_auras::{is_item, market_shape_for};
@@ -140,5 +158,54 @@ mod tests {
     #[test]
     fn r7769000_radiant_you_gain_40_percent_more_credits() {
         assert_eq!(credits(true), [23, 10]);
+    }
+
+    fn own_unit_destroyed() -> [i32; 2] {
+        let mut s = scenario(json!({
+            "seed": "rivershop-own",
+            "p1": {
+                "hand": [ID, HIT_JOB, FILLER],
+                "field": [BIG],
+                "library": crate::filler(6),
+                "mana": 10,
+            },
+            "p2": { "hand": [FILLER], "field": [VANILLA], "library": crate::filler(6) },
+        }));
+        s.play(ID, json!({}));
+        let big = s.unit_at(P1, 1);
+        s.play(HIT_JOB, pick::targets(pick::instance(&big)));
+        s.expect_in_zone(&big.id, "graveyard");
+        [P1, P2].map(|seat| market_credits_of(s.state(), seat))
+    }
+
+    #[test]
+    fn r8566012_a_unit_its_own_side_destroys_gives_the_other_player_7_credits() {
+        assert_eq!(own_unit_destroyed(), [0, 7]);
+    }
+
+    #[test]
+    fn r8566012_a_trade_pays_both_players() {
+        let mut s = scenario(json!({
+            "seed": "rivershop-trade",
+            "p1": {
+                "hand": [ID, FILLER],
+                "field": [BIG],
+                "library": crate::filler(6),
+                "mana": 10,
+            },
+            "p2": { "hand": [FILLER], "field": [BIG], "library": crate::filler(6) },
+        }));
+        s.play(ID, json!({}));
+        let mine = s.unit_at(P1, 1).id;
+        s.attack(&mine, s.unit_at(P2, 1));
+        s.expect_in_zone(&mine, "graveyard");
+        assert_eq!([P1, P2].map(|seat| market_credits_of(s.state(), seat)), [7, 7]);
+    }
+
+    #[test]
+    fn r7769002_the_script_kept_from_before_balance_vg_ii_pays_only_a_kill() {
+        crate::under_kept(ID, script_before_balance_vg_ii(), || {
+            assert_eq!(own_unit_destroyed(), [0, 0]);
+        });
     }
 }

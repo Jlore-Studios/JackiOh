@@ -1,7 +1,8 @@
-//! SPEC §8.16 VG #148 Gold Miner (R5865100, R7775003, R1840005, R78).
+//! SPEC §8.16 VG #148 Gold Miner (R5865100, R7775003, R1840005, R78, R2476000, R8686001).
 //! At the end of its controller's turn it remembers `mine` more Credits (R7775003), kept on it while it
 //! stays (R78); its Death gains `credits` and what it mined. From player-turn 11 (`GameState.turn` past
 //! `PAST_TURN`) it transforms into VG #149 The Kraken, its face kept, as that turn starts or as it lands.
+//! Issue #8566 moved the threshold to 15, from 10; `script_before_balance_vg_ii` keeps 10 for replays (R767000).
 
 use jackioh_engine::effects::{GainMarketCreditsArgs, gain_market_credits, remember};
 use jackioh_engine::prelude::*;
@@ -9,8 +10,10 @@ use jackioh_engine::prelude::*;
 pub const ID: &str = "vainglorious-148";
 const KRAKEN: &str = "vainglorious-149";
 
-/// "Past turn 10": the game's turn count it transforms after.
-pub(crate) const PAST_TURN: i32 = 10;
+/// "Past turn 15": the game's turn count it transforms after.
+pub(crate) const PAST_TURN: i32 = 15;
+/// Through issue #8566 it transformed past turn 10.
+const PAST_TURN_BEFORE_BALANCE_VG_II: i32 = 10;
 const MINED: &str = "minedCredits";
 
 fn mined(ctx: &EffectContext<'_>) -> i32 {
@@ -20,7 +23,7 @@ fn mined(ctx: &EffectContext<'_>) -> i32 {
         .unwrap_or(0)
 }
 
-fn becomes_the_kraken() -> TriggerDef {
+fn becomes_the_kraken(past_turn: i32) -> TriggerDef {
     TriggerDef::new(
         "gold-miner-kraken",
         &[GameEventType::TurnStarted, GameEventType::Summoned],
@@ -31,10 +34,31 @@ fn becomes_the_kraken() -> TriggerDef {
             vec![transform(json_as(json!({ "instanceId": me.id, "defId": KRAKEN, "radiant": me.radiant })))]
         },
     )
-    .with_when(|ctx, _event| ctx.state.turn > PAST_TURN)
+    .with_when(move |ctx, _event| ctx.state.turn > past_turn)
+}
+
+/// R8686001: the Credits its Death gives now.
+fn preview() -> PreviewHook {
+    condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
+        if ctx.zone != ConditionZone::Field {
+            return vec![];
+        }
+        let mined = ctx.self_.memory.get(MINED).and_then(Value::as_i64).unwrap_or(0) as i32;
+        let credits = param(&ctx, "credits");
+        vec![count_preview(&format!("Death: Gain {credits} Credits"), credits + mined)]
+    })
 }
 
 pub fn script() -> CardScripts {
+    gold_miner(PAST_TURN)
+}
+
+/// R767000: the threshold through #8566, past turn 10; `KEPT_SCRIPTS`.
+pub fn script_before_balance_vg_ii() -> CardScripts {
+    gold_miner(PAST_TURN_BEFORE_BALANCE_VG_II)
+}
+
+fn gold_miner(past_turn: i32) -> CardScripts {
     let base = Script {
         end_of_turn: Some(hook(|ctx| {
             let total = mined(ctx) + param(ctx, "mine");
@@ -46,7 +70,8 @@ pub fn script() -> CardScripts {
                 player: None,
             })]
         })),
-        triggers: vec![becomes_the_kraken()],
+        triggers: vec![becomes_the_kraken(past_turn)],
+        preview: Some(preview()),
         ..Script::default()
     };
     // The Radiant face's Kraken is Radiant: the transform keeps its face.
@@ -110,12 +135,12 @@ mod tests {
         assert_eq!(credits_on_death_of(true, 3), 80);
     }
 
-    fn becomes_the_kraken_past_turn_10(radiant: bool) {
+    fn becomes_the_kraken_past_turn_15(radiant: bool) {
         let mut s = miner_board(radiant, PAST_TURN - 1);
         s.play(ID, json!({}));
         let miner = s.card(ID).id.clone();
         s.end_turn();
-        assert!(s.state().turn <= PAST_TURN && s.card(miner.as_str()).def_id == ID, "still a Gold Miner on turn 10");
+        assert!(s.state().turn <= PAST_TURN && s.card(miner.as_str()).def_id == ID, "still a Gold Miner on turn 15");
         s.end_turn();
         assert!(s.state().turn > PAST_TURN);
         let kraken = s.card(KRAKEN);
@@ -125,12 +150,12 @@ mod tests {
 
     #[test]
     fn r7775003_base_becomes_the_kraken_as_turn_11_starts() {
-        becomes_the_kraken_past_turn_10(false);
+        becomes_the_kraken_past_turn_15(false);
     }
 
     #[test]
     fn r7775003_radiant_becomes_a_radiant_kraken_as_turn_11_starts() {
-        becomes_the_kraken_past_turn_10(true);
+        becomes_the_kraken_past_turn_15(true);
     }
 
     #[test]
@@ -140,5 +165,19 @@ mod tests {
         assert!(matches!(s.card(KRAKEN).zone, Zone::Field { .. }));
         assert!(s.state().players[P1].graveyard.is_empty(), "no Death ran");
         assert_eq!(market_credits_of(s.state(), P1), 0);
+    }
+
+    mod r8686001_shows_what_it_remembers {
+        use super::*;
+        #[test]
+        fn r8686001_it_shows_the_credits_its_death_gives_now() {
+            let mut s = miner_board(false, 1);
+            s.play(ID, json!({}));
+            let id = s.card(ID).id.clone();
+            let shown = |credits: i32| vec![("Death: Gain 20 Credits".to_string(), credits, None)];
+            assert_eq!(crate::preview_seen(&s, P1, &id), shown(20));
+            s.end_turn();
+            assert_eq!(crate::preview_seen(&s, P2, &id), shown(40));
+        }
     }
 }

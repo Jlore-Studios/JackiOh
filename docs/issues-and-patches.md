@@ -58,8 +58,7 @@ The bots put these on for a person to act on; both bots share them (no `squishy:
 |---|---|
 | `dequeued` | A pull request the merge queue took out without merging, whoever opened it and whatever took it out (a red or stuck build, a conflict, the night bot's evacuation, a person): `dequeued.yml` puts it on as the queue drops it, and an hourly sweep for one a conflict kept the event from (#7214). It comes off when the pull request is queued again, so the open ones carrying it are those that fell out and are not back in |
 | `origin: suggestion` | A suggestion the night bot opened that its judge approved, and the pull request built from it: it stays after `bot:suggestion` comes off, so the bot's own ideas can be told from people's (#8575) |
-| `needs decision` | A bot asks a person to decide, and carries the answer out (#2986, #3009): a question, beside `bot:blocked`, whose comment explains the problem, numbers the options with their trade-offs, names the one it suggests and says how to answer. Setting it assigns `decision_assignees` (both people). A trusted person's reply (a number, or their own words; not a command) queues it again on the lane that asked, with the reply as the decision; with none, the bot goes ahead on its suggestion after `decision_wait_hours` (24 hours; a question with no suggestion never does), filing each other option as an issue for a person to approve. It comes off, with the people it assigned, then, when a person queues it with a command, and when the item closes. Never on a hand-over (`human required`). The status issue (#148) lists each at its top |
-| `human required` | The bot decided it cannot do this (a change to `bot/` or `.github/`, a secret, a dashboard, an account): people do it. The bot archives its work on it (its pull request goes back to a draft with auto-merge off, and nothing of the bot's takes the item up), and its summary says why, where the work is and what a person must do; taking the label off and queueing it hands it back. The status issue (#148) lists each below the decisions |
+| `human required` | The bot decided it cannot do this (a change to `bot/` or `.github/`, a secret, a dashboard, an account): people do it. The bot archives its work on it (its pull request goes back to a draft with auto-merge off, and nothing of the bot's takes the item up), and its summary says why, where the work is and what a person must do; taking the label off and queueing it hands it back. The status issue (#148) lists each at its top |
 
 The types can combine. A major version that changes the game is `major version` and `patch`, and a
 patch whose work is all tooling (the codebase pass) is `patch` and `architecture`. The
@@ -87,15 +86,17 @@ also gets `origin: suggestion`, which stays, and its pull request carries it.
 Otherwise the night bot's planner rates the issue when it plans it, and it counts as medium until
 then: **hard** for engine rules, the AI, design across crates, a migration, or about 40 files or
 more; **medium** for the rest. Torn between the two, take the harder. A medium issue is planned,
-built and approved by a medium model (Muse, Gemini, GPT or Sonnet; the approval that ships it may
+built and approved by a medium model (Muse, Gemini or GPT), or planned and approved
+by Opus and built by Sonnet (the approval that ships it may
 be its own builder's lane's, 2026-11-02, but not a Muse approval of a Muse build, #8157), a hard one
 by Claude Opus alone. The easy difficulty was
 retired in #2748: an issue that still says easy is medium. Triage
 gives no difficulty beyond the form's answer. Every ten minutes the sweep labels what is left bare
 (#735): a planned issue with no difficulty gets `difficulty:medium`, and a bot pull request its
 issue's label (or medium); an issue still waiting for its plan is left to the planner. An agent
-that opens an issue labels it itself (`CLAUDE.md` rule 11). Three failures of an issue's own raise it a step (`bot/README.md`, Rating,
-strikes and the step up).
+that opens an issue labels it itself (`CLAUDE.md` rule 11). Three failures of an issue's own leave its difficulty
+as it is and escalate it: Opus finds out why and plans it anew, Opus builds that, and one more failure blocks it
+(`bot/README.md`, Rating, strikes and escalation).
 
 ## Issue type
 

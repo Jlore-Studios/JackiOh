@@ -7,6 +7,7 @@
 //! card set face-down is no Unit (R783004), a cast on draw no play (R2179002). A first Unit that leaves the
 //! field before resolving spends the offer unbuffed (R4826000); one that came back (Reborn) is a new
 //! arrival, not in play on that stay (R83, R174).
+//! R8686001 (R2476000): whether this turn's buff is spent shows after "The first Unit you play each turn".
 
 use jackioh_engine::prelude::*;
 
@@ -66,9 +67,26 @@ fn first_unit() -> TriggerDef {
     })
 }
 
+/// R8686001: whether this turn's buff is spent.
+fn preview() -> PreviewHook {
+    condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
+        if ctx.zone != ConditionZone::Field {
+            return vec![];
+        }
+        let spent = i32::from(ctx.self_.memory.get(GRANTED_TURN) == Some(&json!(ctx.state.turn)));
+        vec![PreviewValue {
+            label: "The first Unit you play each turn".to_string(),
+            value: spent,
+            display: Some(format!("{spent}/1")),
+            ids: None,
+        }]
+    })
+}
+
 fn galaxia() -> Script {
     Script {
         triggers: vec![first_unit()],
+        preview: Some(preview()),
         ..Script::default()
     }
 }
@@ -192,24 +210,26 @@ mod tests {
 
     #[test]
     fn r4826000_first_unit_dying_to_its_cry_spends_the_buff_so_second_unit_gets_nothing() {
-        let mut s = scenario(json!({
-            "p1": {
-                "hand": [OCCIDENTAL, SECOND, FILLER],
-                "field": [{ "def": ID, "lane": 1 }],
-                "mana": 10,
-                "library": [FILLER, FILLER, FILLER],
-            },
-            "p2": { "hand": [FILLER], "library": [FILLER, FILLER] },
-        }));
-        s.play(OCCIDENTAL, json!({ "zone": 5 }));
-        s.expect_in_zone(OCCIDENTAL, "graveyard");
-        s.play(SECOND, json!({ "zone": 2 }));
-        let second_id = s.unit_at(P1, 2).id;
-        assert_eq!(
-            s.stats(second_id.as_str()).attack,
-            3,
-            "the second Unit played this turn is not the first"
-        );
+        crate::under_kept(OCCIDENTAL, crate::scripts::training_grounds::c028_occidental::script_before_balance_vg_ii(), || {
+            let mut s = scenario(json!({
+                "p1": {
+                    "hand": [OCCIDENTAL, SECOND, FILLER],
+                    "field": [{ "def": ID, "lane": 1 }],
+                    "mana": 10,
+                    "library": [FILLER, FILLER, FILLER],
+                },
+                "p2": { "hand": [FILLER], "library": [FILLER, FILLER] },
+            }));
+            s.play(OCCIDENTAL, json!({ "zone": 5 }));
+            s.expect_in_zone(OCCIDENTAL, "graveyard");
+            s.play(SECOND, json!({ "zone": 2 }));
+            let second_id = s.unit_at(P1, 2).id;
+            assert_eq!(
+                s.stats(second_id.as_str()).attack,
+                3,
+                "the second Unit played this turn is not the first"
+            );
+        });
     }
 
     #[test]
@@ -242,30 +262,55 @@ mod tests {
 
     #[test]
     fn r174_r4826000_first_unit_with_reborn_dying_to_its_cry_is_not_buffed() {
-        let mut s = scenario(json!({
-            "p1": {
-                "hand": [OCCIDENTAL, SECOND, FILLER],
-                "field": [{ "def": ID, "lane": 1 }],
-                "mana": 10,
-                "library": [FILLER, FILLER, FILLER],
-            },
-            "p2": { "hand": [FILLER], "library": [FILLER, FILLER] },
-        }));
-        s.card_mut(OCCIDENTAL).granted_keywords.push(Keyword::Reborn);
-        // Occidental destroys lane 5 and itself on arrival; Reborn returns it as a new arrival (R174/R83).
-        s.play(OCCIDENTAL, json!({ "zone": 5 }));
-        let occ_id = s.unit_at(P1, 5).id;
-        assert_eq!(
-            s.stats(occ_id.as_str()).attack,
-            9,
-            "Occidental returned via Reborn does not receive the first-unit buff"
-        );
-        s.play(SECOND, json!({ "zone": 2 }));
-        let second_id = s.unit_at(P1, 2).id;
-        assert_eq!(
-            s.stats(second_id.as_str()).attack,
-            3,
-            "the second Unit played this turn is not the first"
-        );
+        crate::under_kept(OCCIDENTAL, crate::scripts::training_grounds::c028_occidental::script_before_balance_vg_ii(), || {
+            let mut s = scenario(json!({
+                "p1": {
+                    "hand": [OCCIDENTAL, SECOND, FILLER],
+                    "field": [{ "def": ID, "lane": 1 }],
+                    "mana": 10,
+                    "library": [FILLER, FILLER, FILLER],
+                },
+                "p2": { "hand": [FILLER], "library": [FILLER, FILLER] },
+            }));
+            s.card_mut(OCCIDENTAL).granted_keywords.push(Keyword::Reborn);
+            s.play(OCCIDENTAL, json!({ "zone": 5 }));
+            let occ_id = s.unit_at(P1, 5).id;
+            assert_eq!(
+                s.stats(occ_id.as_str()).attack,
+                9,
+                "Occidental returned via Reborn does not receive the first-unit buff"
+            );
+            s.play(SECOND, json!({ "zone": 2 }));
+            let second_id = s.unit_at(P1, 2).id;
+            assert_eq!(
+                s.stats(second_id.as_str()).attack,
+                3,
+                "the second Unit played this turn is not the first"
+            );
+        });
+    }
+
+    mod r8686001_shows_what_it_remembers {
+        use super::*;
+        fn board(def: Value) -> Scenario {
+            scenario(json!({
+                "seed": "remembered",
+                "p1": { "field": [def], "hand": [FILLER, FILLER], "library": crate::filler(4), "mana": 10 },
+                "p2": idle(),
+            }))
+        }
+
+        #[test]
+        fn r8686001_it_shows_whether_this_turns_offer_is_spent() {
+            let mut s = board(json!({ "def": super::super::ID, "lane": 1 }));
+            let id = s.card(super::super::ID).id.clone();
+            let shown = |spent: i32| vec![("The first Unit you play each turn".to_string(), spent, Some(format!("{spent}/1")))];
+            assert_eq!(crate::preview_seen(&s, P1, &id), shown(0));
+            let turn = s.state().turn;
+            crate::remembering(&mut s, &id, super::super::GRANTED_TURN, json!(turn));
+            assert_eq!(crate::preview_seen(&s, P2, &id), shown(1));
+            crate::remembering(&mut s, &id, super::super::GRANTED_TURN, json!(turn - 1));
+            assert_eq!(crate::preview_seen(&s, P1, &id), shown(0));
+        }
     }
 }

@@ -17,13 +17,16 @@ import (
 	"strings"
 
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/config"
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/journal"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/prompts"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/providers"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/py"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/queue"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/runner"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/sessions"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/threads"
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/verdicts"
 )
 
 // ChainHead: what a builder that goes on in its planner's own session is told first (`chainPrompt`).
@@ -60,7 +63,7 @@ func limitKey(role string, drafting bool) string {
 // ratedAbove is: `rated`, a planner's rating, puts the item above `seat`, which may not plan it
 // (`config.PlanFloor`). A person's rating is never the planner's to give.
 func (x *Worker) ratedAbove(rated map[string]string, seat *providers.Seat) bool {
-	if len(rated) == 0 || x.ratingSource() == "person" {
+	if len(rated) == 0 || x.ratingStands() {
 		return false
 	}
 	floor, known := config.PlanFloor[rated["difficulty"]]
@@ -76,6 +79,9 @@ func (x *Worker) planned() bool { return isObj(x.Result.Get("plan")) && !x.rated
 func (x *Worker) finalLine() string {
 	if x.ratingSource() == "person" {
 		return "`Planned.` (a person rated this item, so you give no rating line)."
+	}
+	if x.escalated() {
+		return "`Planned.` (this item's difficulty stands, so you give no rating line)."
 	}
 	return "your rating line, as above, and nothing after it."
 }
@@ -155,6 +161,13 @@ func (x *Worker) earlierSection(handoff *pyjson.Object) string {
 	if handoff.Get("kind") == "plan" && handoff.Truthy("provider") {
 		by = ", written by a planning run on `" + py.Str(handoff.Get("provider")) + "`"
 	}
+	if x.escalated() {
+		// The consult (`consultText`) says what to do about it: the plan that failed is evidence, not a draft to
+		// polish.
+		return "\n\n## The plan that failed\n\nThis item was built from a plan" + by + ": the **Plan** section " +
+			"of the issue's description above, which `" + PlanDraftFile + "` at the top of your worktree holds too. " +
+			"It no longer counts. Keep of it only what you checked against the code, and replace the rest in that file."
+	}
 	parts := []string{"## An earlier plan\n\nThis item already has a plan" + by + ": the **Plan** section of " +
 		"the issue's description above. It no longer counts, since a model of this item's tier plans it " +
 		"now, and it is your draft: `" + PlanDraftFile + "` at the top of your worktree holds it. Correct " +
@@ -163,6 +176,46 @@ func (x *Worker) earlierSection(handoff *pyjson.Object) string {
 		"carries steps, a checklist and code: drop them)."}
 	if trail := strings.TrimSpace(py.OrStr(handoff.Get("trail"), "")); handoff.Get("kind") == "draft" && trail != "" {
 		parts = append(parts, prompts.Data(trail, "The end of the last planner's session"))
+	}
+	return "\n\n" + strings.Join(parts, "\n\n")
+}
+
+// consultText is what the planner of an escalated item is told beside the plan prompt (#8718), or "": why it
+// failed, where the failed work is, and what its plan must do about it. An item nobody could build three times
+// most likely has a wrong plan or a wrong premise, so finding the cause comes before any plan.
+func (x *Worker) consultText() string {
+	if !x.escalated() {
+		return ""
+	}
+	escalated := pyjson.Obj(x.Plan.Get(queue.EscalatedKey))
+	parts := []string{fmt.Sprintf("## This is a consult\n\nThis item failed %d times. You are asked to find out "+
+		"why before you plan it, and your plan gets one build, by a strong model: if that fails too, the item "+
+		"goes to a person.\n\n"+
+		"- Find the cause first. Read this item's journal (the end of it is in `%s`), the failed work, and "+
+		"what the reviewers and CI said, and check each against the code. Say what is the cause and what is "+
+		"only its symptom.\n"+
+		"- Question the earlier plan rather than correct its wording: an assumption every attempt shared is the "+
+		"likeliest cause.\n"+
+		"- Make the first **Decision** the cause and what this plan does differently because of it, and give "+
+		"**Acceptance** a test that fails while the cause stands.\n"+
+		"- Decide what is open yourself. When only a person can do what is left (`**Human required:**`, above), "+
+		"say so rather than plan another try.",
+		config.StepUpAfter, journal.JournalFile)}
+	parts = append(parts, prompts.Data(py.OrStr(escalated.Get("why"), "no reason recorded"), "How it failed"))
+	if x.Plan.Truthy("previous_pr") {
+		kept := ""
+		if x.Plan.Truthy("previous_branch") {
+			kept = ", and its branch is kept as `" + py.Str(x.Plan.Get("previous_branch")) + "`"
+		}
+		parts = append(parts, "Its last pull request, #"+py.Str(x.Plan.Get("previous_pr"))+", is closed"+kept+
+			". The build starts from `main`.")
+	}
+	if prior := pyjson.List(x.Plan.Get("previous_findings")); len(prior) > 0 {
+		var findings []*verdicts.Finding
+		for _, f := range prior {
+			findings = append(findings, finding(f))
+		}
+		parts = append(parts, x.findingsText(findings, "The last review's blocking findings"))
 	}
 	return "\n\n" + strings.Join(parts, "\n\n")
 }

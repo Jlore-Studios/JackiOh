@@ -15,7 +15,11 @@ export type PlayerModifier = { id: string, expiry: ModifierExpiry, } & ({ "kind"
 /**
  * R1861002: due at the end of this player's turns, not the start. Only ever `Some(true)`.
  */
-atEnd?: boolean, } | { "kind": "healToDamage", converterId: string, } | { "kind": "heroArmor", amount: number, } | { "kind": "heroFrozen", byInstanceId?: string, } | { "kind": "maxManaUpkeep", amount: number, fromTurn?: number, } | { "kind": "altWin", condition: AltWinCondition, threshold: number, } | { "kind": "laneWatch", lane: number, resume: Resume, label: string, } | { "kind": "summonWatch", resume: Resume, label: string, 
+atEnd?: boolean, } | { "kind": "healToDamage", converterId: string, } | { "kind": "heroArmor", amount: number, } | { "kind": "heroFrozen", byInstanceId?: string, } | { "kind": "maxManaUpkeep", amount: number, fromTurn?: number, 
+/**
+ * R8566015: crystals stopped growing (§2.3); never `false`.
+ */
+noGrowth?: boolean, } | { "kind": "altWin", condition: AltWinCondition, threshold: number, } | { "kind": "laneWatch", lane: number, resume: Resume, label: string, } | { "kind": "summonWatch", resume: Resume, label: string, 
 /**
  * Only ever `Some(true)`.
  */

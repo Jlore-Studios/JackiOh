@@ -76,7 +76,7 @@ mod r42_and_r89_the_unit_whose_damage_instance_was_lethal {
         let dfender = s.card(BIG_D).clone();
 
         s.attack(PANTHER, &dfender);
-        s.expect_stats(&dfender, json!({ "health": 2 }));
+        s.expect_stats(&dfender, json!({ "health": 1 }));
         let hand_before = s.hand("p1").len();
 
         s.play(HIT_JOB, json!({ "targets": pick::instance(&dfender) }));

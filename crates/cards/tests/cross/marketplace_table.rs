@@ -158,7 +158,8 @@ fn r1881006_r7580000_each_named_pool_is_the_kind_it_names() {
     named(&pool(MARKETPLACE_DRONE_CORES), "a Drone Core", &|def| def.tags.contains(&Tag::DroneCore));
     assert_eq!(
         pool(MARKETPLACE_DRONE_CORES).len(),
-        registered_catalog().values().filter(|def| def.tags.contains(&Tag::DroneCore)).count(),
+        // R8566018: every printed one; the hidden token Drone Core XXX is in no pool.
+        registered_catalog().values().filter(|def| def.tags.contains(&Tag::DroneCore) && !def.token).count(),
         "every Drone Core"
     );
     named(&owned(MARKETPLACE_DISRUPTORS_AND_PROBES), "a Warp Disruptor or Scanning Probe", &|def| {

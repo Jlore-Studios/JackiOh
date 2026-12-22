@@ -1176,6 +1176,10 @@ fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
                 graveyard_price: numbers(|f| f.graveyard_price),
                 ignores_taunt: flags(|f| f.ignores_taunt),
                 spell_echo_aura: summed_spell_echo_aura(defined.iter().map(|f| f.spell_echo_aura)),
+                // R8566009: the extra uses add.
+                activate_uses_aura: sum_defined(defined.iter().map(|f| f.activate_uses_aura)),
+                // R8566013.
+                disenchants_unit_tokens: flags(|f| f.disenchants_unit_tokens),
                 // R5236030: rides the fusion.
                 endless_evolve: flags(|f| f.endless_evolve),
                 // R5482005: "X can be 0" rides the fusion, which R5262002 makes no X card.

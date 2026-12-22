@@ -314,7 +314,14 @@ fn begin_turn_now(sink: &mut EngineSink, player: PlayerId, extra: bool) {
     }
     {
         let side = &mut sink.state.players[player];
+        let crystals_before = crate::mana::mana_crystal_count(side).min(crate::mana::mana_cap_of(side));
         side.turns_started += 1;
+        // R8566015: a stopped growth takes back the crystal the turn's start gave.
+        if crate::mana::mana_growth_stopped(side) {
+            let grown =
+                crate::mana::mana_crystal_count(side).min(crate::mana::mana_cap_of(side)) - crystals_before;
+            side.mana.perm_mod -= grown.max(0);
+        }
         side.turn_log = TurnLog {
             played_ids: Vec::new(),
             cards_played: 0,

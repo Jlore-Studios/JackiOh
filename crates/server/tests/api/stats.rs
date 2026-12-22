@@ -5963,8 +5963,8 @@ mod r7748000_snapshot_by_windows {
         assert!(rows.reads_rollups(None), "and take the rolled-up play versions whole");
         let filed = file_card_totals(whole.clone(), &rows);
 
-        // At most one total per span and key: a card's play versions cut at the newest major and the
-        // windows, and the build's two windows for the rest.
+        // At most one total per span and key: a card's play versions cut at the newest major (R8714000), and
+        // the build's two windows for the rest.
         let mut held: IndexMap<(GameSource, GameMode, Pilot, &str), usize> = IndexMap::new();
         for (key, cards) in &filed.cards {
             for card in cards.keys() {
@@ -5993,6 +5993,63 @@ mod r7748000_snapshot_by_windows {
             !held(&filed, "r4965000-no-deck-card"),
             "the play versions' snapshot kept a card with no play version"
         );
+    }
+
+    /// The spans R8714000 folds `plays` into: each play version's own, split where one crosses the newest major.
+    fn major_cut_spans(
+        history: &[PatchStep],
+        plays: &[PlayVersion],
+    ) -> IndexMap<String, Vec<(usize, usize)>> {
+        let place = |version: &str| {
+            history.iter().position(|step| step.version == version).expect("a shipped version")
+        };
+        let major = history.iter().rposition(|step| step.tier == PatchTier::Major).unwrap_or(0);
+        let mut spans: IndexMap<String, Vec<(usize, usize)>> = IndexMap::new();
+        for play in plays {
+            let (first, last) = (place(play.first()), place(play.last()));
+            let own = if first < major && major <= last {
+                vec![(first, major - 1), (major, last)]
+            } else {
+                vec![(first, last)]
+            };
+            spans.entry(play.card.clone()).or_default().extend(own);
+        }
+        spans
+    }
+
+    #[test]
+    fn r8714000_the_folded_snapshot_cuts_a_play_version_at_the_newest_major_alone() {
+        let shipped = patch_history();
+        let shipped_plays = deck_play_versions();
+        let catalog: IndexSet<&str> = shipped_plays.iter().map(|play| play.card.as_str()).collect();
+        let cards: Vec<&str> = catalog.into_iter().take(8).collect();
+        let line = synthetic(&cards);
+        let line_plays = plays_on(&line, &cards);
+        let newest = current_patch();
+        let line_at: Vec<&str> = line.iter().map(|step| step.version.as_str()).collect();
+        for (history, plays, builds) in
+            [(&shipped, &shipped_plays, vec![newest.as_str()]), (&line, &line_plays, line_at)]
+        {
+            let whole = every_version_totals(history, plays);
+            let spans = major_cut_spans(history, plays);
+            assert!(
+                spans.values().map(Vec::len).sum::<usize>() > plays.len(),
+                "PREMISE: one crosses the major"
+            );
+            for at in builds {
+                let folds = window_folds(history, &whole, Some(plays), at);
+                assert_eq!(folds.cards.len(), spans.len(), "{at}");
+                for (card, own) in &spans {
+                    assert_eq!(folds.cards.get(card), Some(own), "{at}: {card} is cut off the newest major");
+                }
+                // The build's windows are the kept snapshot's, as without the play versions.
+                let kept = window_folds(history, &whole, None, at);
+                assert_eq!((&folds.shared, &folds.families), (&kept.shared, &kept.families), "{at}");
+                let filed = file_card_totals(whole.clone(), &CardRows::Folds(folds));
+                same_play_versions(&filed, &whole, history, plays);
+                same_play_versions(&filed, &whole, history, &major_line_versions(plays, history));
+            }
+        }
     }
 
     /// The loads one request made, as (all, all-patch, whole-table); the counts reset after it.

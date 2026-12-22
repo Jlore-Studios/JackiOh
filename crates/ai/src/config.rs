@@ -2033,7 +2033,9 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     standing_unit_priced_once: true,
     enemy_face_down: 2.0,
     // R8571000: set by the standing_traps scenes (three Mr. Vanillas against 30 health and a (4), 16 seeds):
-    // fresh, the AI swings on 8; four of its turns on it swung on 8 at 0, 12 at 2.0 and 15 at 3.0. Unscreened.
+    // fresh, the AI swings on 8; four of its turns on it swung on 8 at 0, 12 at 2.0 and 15 at 3.0. #8619, at
+    // 6.0: 400 games on improve-dev, 202-198, edge +0.010 (-0.010 to +0.030), 4 decided (3–1), 30 diverged
+    // vs control 92d10ce46: inconclusive, kept at 3.0.
     standing_face_down: 3.0,
     library_card: 0.1,
     library_comfort: 10.0,
@@ -2178,6 +2180,8 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("classic-030", DISCOUNT_OFF_PLAY),
     ("classic-035", DISCOUNT_UNFOUND),
     ("classic-047", DISCOUNT_OFF_PLAY),
+    // R8566001: Common Resources prices the cards its turn's start and end draw.
+    ("classic-058", DISCOUNT_OFF_PLAY),
     // R7203031: Pile On's Trade discount lands on a Trade, not a play.
     ("classic-060", DISCOUNT_OFF_PLAY),
     ("classic-079", DISCOUNT_UNFOUND),
@@ -2229,6 +2233,8 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("felinorsvshumans-132", DISCOUNT_UNFOUND),
     ("felinorsvshumans-165", DISCOUNT_UNFOUND),
     ("felinorsvshumans-173", LISTING_CANDIDATE),
+    // Issue #8566: Plagiarized: Ouroboros Engine prices the graveyard its Death shuffles into the deck.
+    ("felinorsvshumans-175", DISCOUNT_OFF_PLAY),
     ("felinorsvshumans-188", LISTING_CANDIDATE),
     ("infiniteassault-005", DISCOUNT_UNFOUND),
     ("infiniteassault-013", DISCOUNT_UNFOUND),
@@ -2272,6 +2278,8 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("stinkyscape-130", LISTING_CANDIDATE),
     ("stinkyscape-137-4", DISCOUNT_UNFOUND),
     ("stinkyscape-144", DISCOUNT_LAUNCH),
+    // R8566017: Alteran Reach's Spice Crate node prices the Spice an Activate's travel adds.
+    ("stinkyscape-148", DISCOUNT_OFF_PLAY),
     ("stinkyscape-149", DISCOUNT_UNFOUND),
     ("stinkyscape-151", DISCOUNT_UNFOUND),
     ("stinkyscape-154", DISCOUNT_UNFOUND),
@@ -2702,6 +2710,12 @@ pub const HELD_UNSUPPORTED_WAIVED: &[(&str, &str)] = &[
     ("stinkyscapeplus-127", UNSUPPORTED_ACTIVATE),
     ("vainglorious-149", UNSUPPORTED_END_OF_TURN),
     (
+        "vainglorious-151-1",
+        "a token Vainglorious #151 Skaarf summons into an enemy zone (R8566020): a stack base that neither \
+         attacks nor defends, whose worth is the Burn it lays on a Unit stacked on it when that Unit is attacked, \
+         and it reaches no hand, so no hold can reach it",
+    ),
+    (
         "vainglorious-153-1",
         "a token Vainglorious #153 Rona summons into the zone of a Unit it destroyed, on that Unit's side: it \
          reaches no hand, so no hold can reach it, and its worth is the ground it takes up",
@@ -2832,7 +2846,9 @@ pub const AI_TRIGGER_PROBE_DAMAGE: i32 = 1;
 pub const AI_PLAY_TRIGGER_PROBE_NODES: usize = 8;
 
 /// R8571000: the most turns of the seat's an enemy face-down card's standing price counts
-/// (`AI_EVAL.standing_face_down` each, `evaluate::standing_face_down`). Untuned start.
+/// (`evaluate::standing_face_down`). #8619, at 4 and at 16: each 400 games on improve-dev, 200-200, edge
+/// 0.000 (0.000 to 0.000), 0 decided (0–0), 1 and 0 diverged vs control 92d10ce46: inconclusive
+/// (R4319000), kept at 8.
 pub const AI_STANDING_FACE_DOWN_TURNS: i32 = 8;
 
 /// R7322000: the most nodes a decision's Trap reveal probes (`evaluate::trap_prices`) spend: about two

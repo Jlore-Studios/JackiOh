@@ -352,7 +352,7 @@ pub fn error_response(error: &ApiError) -> Response {
 
 /// What every handler is handed (SURFACE §11.2).
 ///
-/// - `caller`: set when the route declares `AuthLevel::User` or `Active`.
+/// - `caller`: set when the route declares `AuthLevel::User` or `Active`, or `ActiveOrGuest` with a session.
 /// - `params`: the route path's `:name` segments.
 /// - `query`: the first value of each search parameter.
 /// - `body`: the parsed JSON body, `{}` for none; anything but an object is refused before a handler.
@@ -754,6 +754,8 @@ pub type ApiResult = Result<Response, ApiError>;
 /// - `User`: a valid access token and a profile, whatever its status: the code screen (§9.4).
 /// - `Active`: also `profiles.status == active`, which gives a pending account a 403 from
 ///   collection, decks and queue (§9.4, BUILD M6-T1).
+/// - `ActiveOrGuest`: `Active` for a request with a session, and a guest (no caller) for one with no
+///   credential at all (R8356004).
 /// - `Bot(scope)`: a live bot token holding `scope`, of an active account (§9.14, R7858002). Only these
 ///   take a token; the others answer one 403 `bot_forbidden`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -761,6 +763,7 @@ pub enum AuthLevel {
     None,
     User,
     Active,
+    ActiveOrGuest,
     Bot(BotScope),
 }
 
@@ -1393,7 +1396,9 @@ async fn run_route(
     // refusal is held, not returned, so a flood of bad tokens is still counted, against its address.
     let mut caller: Option<Caller> = None;
     let mut auth_error: Option<ApiError> = None;
-    if auth != AuthLevel::None {
+    // R8356004: a guest sends no `Authorization` at all; a bot token is refused below, any other is resolved.
+    let guest = auth == AuthLevel::ActiveOrGuest && !parts.headers.contains_key("authorization");
+    if auth != AuthLevel::None && !guest {
         let resolved = match auth {
             AuthLevel::Bot(_) => crate::bot_api::resolve_bot(app, &parts.headers, &address).await,
             // R7858002: refused before any lookup, so a person's route tells nothing about a token.
@@ -1439,8 +1444,10 @@ async fn run_route(
     if let Some(error) = auth_error {
         return Err(error);
     }
-    if matches!(auth, AuthLevel::Active | AuthLevel::Bot(_))
-        && let Some(resolved) = &caller
+    if matches!(
+        auth,
+        AuthLevel::Active | AuthLevel::ActiveOrGuest | AuthLevel::Bot(_)
+    ) && let Some(resolved) = &caller
     {
         assert_active(&resolved.profile)?;
     }

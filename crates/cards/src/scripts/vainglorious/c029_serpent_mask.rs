@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #29 Serpent Mask (R5865100, R5865803).
+//! SPEC §8.16 VG #29 Serpent Mask (R5865100, R5865803, R2476000, R8686001).
 //! A Field Spell. Its controller's Units have Lifesteal; it counts what that heals their hero. At 20 (Radiant
 //! 10), the declared `heal` (R386), it is Tributed and a random non-Radiant card in its controller's hand is
 //! made Radiant (R60).
@@ -60,10 +60,22 @@ fn watcher() -> TriggerDef {
     .with_when(|ctx, event| lifesteal_healed(ctx, event).is_some())
 }
 
+/// R8686001: the Health its Units' Lifesteal has healed so far.
+fn preview() -> PreviewHook {
+    condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
+        if ctx.zone != ConditionZone::Field {
+            return vec![];
+        }
+        let counted = ctx.self_.memory.get(HEALED_KEY).and_then(Value::as_i64).unwrap_or(0) as i32;
+        vec![count_preview(&format!("Once they have healed {} Health", param(&ctx, "heal")), counted)]
+    })
+}
+
 fn mask() -> Script {
     Script {
         aura: Some(lifesteal_aura()),
         triggers: vec![watcher()],
+        preview: Some(preview()),
         ..Script::default()
     }
 }
@@ -153,5 +165,19 @@ mod tests {
         );
         assert!(mask_stands(&s));
         assert_eq!(radiant_in_hand(&s), 0);
+    }
+
+    mod r8686001_shows_what_it_remembers {
+        use super::*;
+        #[test]
+        fn r8686001_it_shows_the_health_its_units_have_healed() {
+            let mut s = masked(false);
+            let id = s.card(ID).id.clone();
+            let healed = |s: &Scenario| crate::preview_seen(s, P2, &id).iter().map(|(_, value, _)| *value).collect::<Vec<_>>();
+            assert_eq!(crate::preview_seen(&s, P1, &id), vec![("Once they have healed 20 Health".to_string(), 0, None)]);
+            let (striker, wall) = (s.unit_at(P1, 1), s.unit_at(P2, 1));
+            s.attack(&striker, &wall);
+            assert_eq!(healed(&s), vec![6]);
+        }
     }
 }

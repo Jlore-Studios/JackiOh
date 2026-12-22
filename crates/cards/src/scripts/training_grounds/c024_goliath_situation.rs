@@ -1,13 +1,21 @@
-//! SPEC §8.11 TG #24 Goliath Situation (§5.1, §10.5, R33, R56, R61, R65, R70, R97, R99, R396, R2199005).
+//! SPEC §8.11 TG #24 Goliath Situation (§5.1, §10.5, R33, R56, R61, R65, R70, R97, R99, R386, R396, R2199005,
+//! R2476000, R8686000).
 //! A Field Trap stays after firing (§5.1, R33), so each Unit the opponent plays fires it ("On reveal",
 //! R2199005). C #10 Exile's trigger: §10.5's announce, the condition in `when` (R99, R61), "that Unit's cost"
 //! the cost paid (R56, R70). Then `set_cost_override` on each hand card whose cost now (R65, R396: an X
 //! card in hand costs 0) is under it (Radiant: at or under). A later discount adds to the override, never
-//! below (0) (R65). The opponent never reads the new costs (R97).
+//! below (0) (R65). The opponent never reads the new costs (R97). R8686000: its first firing remembers that
+//! Unit's paid cost, which it shows after "that Unit" (R2476000), the dash before it has fired.
 
+use jackioh_engine::effects::remember;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "traininggrounds-024";
+
+/// R8686000: the paid cost of the first Unit that fired it.
+const FIRST: &str = "firstTrigger";
+/// R2476000: the words its preview follows, on both faces.
+const THAT_UNIT: &str = "that Unit";
 
 /// The cost paid for a Unit the opponent plays, if it is one this face answers.
 fn unit_played(ctx: &EffectContext<'_>, event: &GameEvent, radiant: bool) -> Option<i32> {
@@ -29,6 +37,7 @@ fn goliath(radiant: bool) -> Script {
             return vec![];
         };
         let set_cost = param(&*ctx, "setCost");
+        let first = recalled(ctx, FIRST).is_none().then(|| remember(json_as(json!({ "key": FIRST, "value": cost }))));
         zone_cards(ctx.state, ctx.controller, OffFieldZone::Hand)
             .into_iter()
             .filter(|card| {
@@ -42,13 +51,28 @@ fn goliath(radiant: bool) -> Script {
                     "inHandOnly": true,
                 })))
             })
+            .chain(first)
             .collect()
     })
     .with_when(move |ctx, event| unit_played(ctx, event, radiant).is_some());
     Script {
         triggers: vec![trigger],
+        preview: Some(preview()),
         ..Script::default()
     }
+}
+
+/// R8686000: the first firing's cost after "that Unit", the dash before it has fired.
+fn preview() -> PreviewHook {
+    condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
+        let first = ctx.self_.memory.get(FIRST).and_then(Value::as_i64).and_then(|cost| i32::try_from(cost).ok());
+        vec![PreviewValue {
+            label: THAT_UNIT.to_string(),
+            value: first.unwrap_or(0),
+            display: Some(first.map_or_else(|| NOTHING_REMEMBERED.to_string(), |cost| cost.to_string())),
+            ids: None,
+        }]
+    })
 }
 
 pub fn script() -> CardScripts {
@@ -101,6 +125,37 @@ mod tests {
         let s = setup(false, json!([]));
         assert_eq!(s.backrow(P1, 1).unwrap().face_up, Some(false));
         assert_eq!(costs(&s), vec![1, 2, 3, 4, 5]);
+    }
+
+    fn trap_id(s: &Scenario) -> String {
+        s.backrow(P1, 1).expect("Goliath Situation is set").id.clone()
+    }
+
+    fn shown(cost: i32, display: &str) -> Vec<(String, i32, Option<String>)> {
+        vec![("that Unit".to_string(), cost, Some(display.to_string()))]
+    }
+
+    #[test]
+    fn r8686000_face_down_and_unfired_its_controller_reads_the_dash_and_the_opponent_nothing() {
+        let s = setup(false, json!([]));
+        let trap = trap_id(&s);
+        assert_eq!(crate::preview_seen(&s, P1, &trap), shown(0, "—"));
+        assert_eq!(crate::preview_seen(&s, P2, &trap), vec![]);
+    }
+
+    #[test]
+    fn r8686000_it_remembers_the_first_units_paid_cost_and_a_later_firing_leaves_it() {
+        let mut s = setup(false, json!([TWO_UNIT, BIG_FELINOR]));
+        let trap = trap_id(&s);
+        s.play(TWO_UNIT, json!({ "zone": 1 }));
+        assert_eq!(crate::preview_seen(&s, P1, &trap), shown(2, "2"));
+        assert_eq!(crate::preview_seen(&s, P2, &trap), shown(2, "2"));
+
+        // The (4) fires it again and sets the (2) and (3) to (0), but the first firing stays remembered.
+        s.play(BIG_FELINOR, json!({ "zone": 2 }));
+        assert_eq!(s.count(GameEventType::TrapFired), 2);
+        assert_eq!(costs(&s), vec![0, 0, 0, 4, 5]);
+        assert_eq!(crate::preview_seen(&s, P2, &trap), shown(2, "2"));
     }
 
     mod base {
@@ -224,6 +279,17 @@ mod tests {
 
             s.play(TWO_UNIT, json!({ "zone": 2 }));
             assert_eq!(s.count(GameEventType::TrapFired), 1);
+        }
+
+        #[test]
+        fn r8686000_a_unit_too_cheap_to_fire_it_is_not_remembered_the_first_that_fires_it_is() {
+            let mut s = setup(true, json!([VANILLA, TWO_UNIT]));
+            let trap = trap_id(&s);
+            s.play(VANILLA, json!({ "zone": 1 }));
+            assert_eq!(crate::preview_seen(&s, P1, &trap), shown(0, "—"));
+
+            s.play(TWO_UNIT, json!({ "zone": 2 }));
+            assert_eq!(crate::preview_seen(&s, P2, &trap), shown(2, "2"));
         }
 
         #[test]
