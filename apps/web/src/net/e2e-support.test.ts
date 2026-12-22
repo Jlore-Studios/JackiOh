@@ -1,6 +1,7 @@
 // e2e/support's selectors hold no copy and no dead export (#5269): a test id one of the web's
 // `testids.ts` files or `game/contract.ts`'s `testid` exports is imported from there, never written
-// out again in e2e/support, and every export e2e/support makes is read by some file under e2e/.
+// out again in e2e/support, and every export e2e/support makes is read by some file under e2e/. Spec 36's reading
+// of an inspect view (`noteProblems`) is held here too, since that spec runs in the daily super run only (#8727).
 
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -139,6 +140,54 @@ describe("#6539 no e2e spec restates an engine or server number", () => {
       ([file, text]) => restatedEngineNumbers(file, text, values),
     );
     expect(hits, "read the engine's constant instead of retyping its number").toEqual([]);
+  });
+});
+
+describe("#8727 noteProblems tells a computed value from an unfilled placeholder", async () => {
+  // Loaded by path: a static import brings e2e/support/types.ts's `Window` into the web's typecheck, against the web's own.
+  const load = (file: string): Promise<unknown> => import(/* @vite-ignore */ join(ROOT, "e2e/support", file));
+  const { noteProblems } = (await load("playthrough.ts")) as { noteProblems: (view: Element, where: string) => string[] };
+  const { CARD_VALUE } = (await load("testids.ts")) as { CARD_VALUE: string };
+
+  /** An inspect view printing `before`, then `value` as the face draws a computed value (RulesText.tsx). */
+  function view(before: string, value?: string): HTMLElement {
+    const root = document.createElement("div");
+    root.append(before);
+    if (value !== undefined) {
+      const span = document.createElement("span");
+      span.className = CARD_VALUE.slice(1);
+      span.textContent = value;
+      root.append(" ", span, " into both decks.");
+    }
+    return root;
+  }
+  const UNFILLED = ["here: the inspect view prints an unfilled value"];
+
+  it.each(["{The Coin}", "{Radiant Warhero Token}", "{iKwzki}", "{7}", "{—}"])("#8727 passes the value %s", (value) => {
+    expect(noteProblems(view("Shuffle the printed card", value), "here")).toEqual([]);
+  });
+
+  it.each(["{chance}", "{cards|card|cards}"])("#8727 reports the placeholder %s outside a value", (placeholder) => {
+    expect(noteProblems(view(`Draw ${placeholder}.`), "here")).toEqual(UNFILLED);
+    expect(noteProblems(view(`Draw ${placeholder}.`, "{The Coin}"), "here")).toEqual(UNFILLED);
+  });
+
+  it.each(["{undefined}", "{NaN}", "{{chance}}"])("#8727 reports the fault inside the value %s", (value) => {
+    expect(noteProblems(view("Shuffle the printed card", value), "here")).toEqual(UNFILLED);
+  });
+
+  it("#8727 reports a card id inside a value", () => {
+    expect(noteProblems(view("Shuffle the printed card", "{core-t-coin}"), "here")).toEqual([
+      "here: the inspect view prints a card id",
+    ]);
+  });
+
+  it("#8727 reports an empty view, and leaves the view it reads as it was", () => {
+    expect(noteProblems(view(" "), "here")).toEqual(["here: the inspect view is empty"]);
+    const read = view("Shuffle the printed card", "{The Coin}");
+    const before = read.innerHTML;
+    noteProblems(read, "here");
+    expect(read.innerHTML).toBe(before);
   });
 });
 

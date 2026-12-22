@@ -6,6 +6,7 @@
 import type { ActionBody, JackiOhDevHandle, PlayerId } from "./types.ts";
 import { PROMPT_CARD_OPTION_LIMIT, UNIT_ZONES } from "../../apps/web/src/wire/engineConfig.ts";
 import { isDeckableDef } from "./deckable.ts";
+import { CARD_VALUE } from "./testids.ts";
 
 /** What one step did. A hand-over only moves the device, so the next step reads a board drawn for that seat. */
 export type PlayStep =
@@ -213,7 +214,7 @@ const CATALOG_ID = /\b(?:classic|classicplus|core|felinorsvshumans|infiniteassau
 // [e2e card-id prefixes end]
 /** What a slip upstream prints: a value with no words. */
 const LEAKS = /\bundefined\b|\bNaN\b|\bnull\b|\[object /;
-/** A placeholder a text never filled ("{chance}"); a computed value a face prints in play, "{7}", is R280's. */
+/** A placeholder a text never filled ("{chance}"). */
 const UNFILLED = /\{[A-Za-z_][^}]*\}/;
 /** An engine identifier: camelCase (`jadeChanged`) or snake_case (`set_hand_cap`). */
 const IDENTIFIER = /\b[a-z]+[A-Z][A-Za-z]*\b|\b[a-z]+_[a-z_]+\b/;
@@ -233,11 +234,21 @@ export function englishProblems(line: string, where: string): string[] {
   return problems;
 }
 
-/** The same for an inspect view's text, which is a card's face and notes rather than a sentence. */
-export function noteProblems(text: string, where: string): string[] {
+/**
+ * The same for an inspect view, which is a card's face and notes rather than a sentence. A computed value (`CARD_VALUE`,
+ * R280) prints in braces and may name a card, "{The Coin}" (R2476000), so its own outer braces are no placeholder's;
+ * what they hold is read as the rest is (#8727).
+ */
+export function noteProblems(view: Element, where: string): string[] {
   const problems: string[] = [];
+  const text = view.textContent ?? "";
+  // A copy: the page's own nodes are React's.
+  const unbraced = view.cloneNode(true) as Element;
+  for (const value of unbraced.querySelectorAll(CARD_VALUE)) {
+    value.textContent = (value.textContent ?? "").replace(/^\{(.*)\}$/s, "$1");
+  }
   if (text.trim() === "") problems.push(`${where}: the inspect view is empty`);
   if (CATALOG_ID.test(text)) problems.push(`${where}: the inspect view prints a card id`);
-  if (LEAKS.test(text) || UNFILLED.test(text)) problems.push(`${where}: the inspect view prints an unfilled value`);
+  if (LEAKS.test(text) || UNFILLED.test(unbraced.textContent ?? "")) problems.push(`${where}: the inspect view prints an unfilled value`);
   return problems;
 }
