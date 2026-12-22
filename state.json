@@ -42453,7 +42453,7 @@
       }
     },
     "8764": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "strong",
       "ci_fixed_head": "ec6d913bfb020b3a75142f5f2a7d90fbe408ad9d",
@@ -42489,7 +42489,7 @@
           "where": "crates/server/src/puzzles/battles.rs:465"
         }
       ],
-      "live": "reviewing",
+      "live": "revising",
       "merge_owner": "claude-4",
       "pending_request": false,
       "provider": "claude-6",
@@ -42498,7 +42498,7 @@
       "review_floor": "",
       "review_notes": "",
       "round_tier": "strong",
-      "run_id": "51131183181",
+      "run_id": "pending:4774c807-1797963210",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "review",
@@ -42518,7 +42518,7 @@
         "run": "51086277560"
       },
       "source": "cross-review",
-      "started_at": "2026-12-22T18:04:51Z",
+      "started_at": "2026-12-22T18:14:06Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 1,
@@ -44751,9 +44751,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-22T18:09:01Z",
+    "at": "2026-12-22T18:14:06Z",
     "url": "",
-    "what": "review #8794 on claude-4"
+    "what": "revise #8764 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-22T18:01:18Z",
