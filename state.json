@@ -42823,6 +42823,9 @@
         "sha": "78ab0b52e72024e7c403bf8b43a51be20da0290e",
         "tiers": {}
       }
+    },
+    "8766": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -69269,13 +69272,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-25T02:04:31Z",
-        "number": 4830,
-        "title": "Patch: the perf budgets hold a Duos seat's view size, as they hold a 1v1 seat's",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-25T02:04:29Z",
         "number": 4829,
         "title": "Patch: the C module's tests preview a set that has not shipped, pinning the accept and refusal paths",
@@ -70667,6 +70663,13 @@
         "title": "Patch: practice offers a Beginner opponent below Easy, one that starts behind",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-22T15:21:14Z",
+        "number": 8766,
+        "title": "Patch: a watched game stops reopening after its five tries when the server keeps refusing it",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
