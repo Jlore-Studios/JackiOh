@@ -152,8 +152,6 @@ var modeLabelDefs = []labelDef{
 var saidModeLabels = []string{"tree"}
 
 var shared = []labelDef{
-	// #2986, #3009: a question a person answers and the bot carries out.
-	{"needs decision", "d4c5f9", "A bot asks a person to decide: its comment explains the problem and suggests; a reply revises it"},
 	{"human", "ededed", "People do this: the night bot never queues, plans, builds or labels it"},
 	{"human required", "e99695", "The night bot found it cannot do this (bot/, .github/, a secret, a dashboard): people do it"},
 	// #8575: a judge-approved suggestion of the night bot's, and its pull request (`LabelOriginSuggestion`).
@@ -416,13 +414,19 @@ var LabelHumanRequired string = "human required"
 // RetiredLabels are labels the sweep deletes (`sweep._labels`), which takes each off every thread
 // that carries it: #664's method labels and others, `bot:working` (`LabelWorking`), and the labels
 // of the method #5852 removed (`RetiredMode`, `oneshot`, `reconciling`), with `bot:tree` on a bot
-// that no longer splits, and the two that made a person merge a pull request (#8695: `RetiredMergeLabels`).
+// that no longer splits, the two that made a person merge a pull request (#8695: `RetiredMergeLabels`),
+// and `needs decision` (`LabelNeedsDecision`).
 // A parent that carried one is an ordinary issue from then on.
 var RetiredLabels = retiredLabels()
 
 // RetiredMergeLabels are the labels that held a bot pull request for a person to merge, which #8695 removed:
 // an approved pull request auto-merges, after a strong model's final audit where a person used to read it.
 var RetiredMergeLabels = []string{"ready for merge", "person merges"}
+
+// LabelNeedsDecision is what both bots put on an item that waited for a person to answer a question. No run
+// asks one any more (`prompts/system.md`, Decide for yourself), so the sweep queues each item still waiting on
+// one again and deletes the label (`sweep.requeueQuestions`).
+var LabelNeedsDecision = "needs decision"
 
 // RetiredMode is the name of the split-into-parts-and-reconcile method #5852 removed, spelt in two
 // so that no file of the bots names it (#5852's acceptance) and a check can still refuse it
@@ -434,7 +438,7 @@ var RetiredVerbs = []string{RetiredMode, "oneshot"}
 
 func retiredLabels() []string {
 	out := []string{"method:manual", "method:use-bot", LabelPrefix + "approved",
-		LabelPrefix + "needs-review", "large patch", "Info", LabelWorking,
+		LabelPrefix + "needs-review", "large patch", "Info", LabelWorking, LabelNeedsDecision,
 		LabelPrefix + RetiredMode, LabelPrefix + "oneshot", LabelPrefix + "reconciling"}
 	out = append(out, RetiredMergeLabels...)
 	if !slices.ContainsFunc(Modes, func(mode string) bool { return strings.HasPrefix(mode, "split") }) {
@@ -654,15 +658,8 @@ type Config struct {
 	ReviewPaths              []string
 	// MigrationPaths and LockFiles merge themselves on a condition (#2986, `merge.go`): a migration
 	// with no data-losing or access-changing statement, a lock that gains no package.
-	MigrationPaths []string
-	LockFiles      []string
-	// DecisionWaitHours: how long a question with a default waits for a trusted answer before the lane
-	// builds its default (#2986, `decision.go`); 0 never goes ahead.
-	DecisionWaitHours int
-	// DecisionAssignees: the people a question assigns while it waits (#3009, `decision.go`).
-	DecisionAssignees []string
-	// DecisionJudge: the decision judge that answers a question at once (#8630, `decision.go`); off as committed.
-	DecisionJudge     DecisionJudge
+	MigrationPaths    []string
+	LockFiles         []string
 	UploadTranscripts bool
 	Install           *Gate
 	Gates             []*Gate

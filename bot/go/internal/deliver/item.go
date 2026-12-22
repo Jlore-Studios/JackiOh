@@ -39,7 +39,7 @@ func (x *Deliverer) lateStop(number int, status string) string {
 		return "stopped"
 	}
 	switch status {
-	case "approved", "built", "not_approved", "blocked":
+	case "approved", "built", "not_approved", "blocked", "close":
 		if state.Truthy("halted") || x.Ctx.RepoHalted() {
 			x.Result.Set("status", "interrupted")
 			x.Result.Set("interrupt", "halt")
@@ -111,6 +111,13 @@ func (x *Deliverer) deliverItem(number int) {
 		return
 	}
 	status := x.lateStop(number, py.Str(x.Result.Get("status")))
+	if status == "blocked" && !x.Result.Truthy("human_required") {
+		// No run stops on a question (`work.Worker.decideNow`), and nobody would answer it: only what a person
+		// alone can do reaches people. A result that says otherwise is a failed run, which goes again.
+		status = "failed"
+		x.Result.Set("status", status)
+		x.Result.Set("reason", "it stopped on a question instead of deciding it")
+	}
 	action := x.Plan.Get("action")
 	if action == "plan" || (action == "build" && status == "planned") {
 		x.planned(number, status)
@@ -157,7 +164,6 @@ func (x *Deliverer) deliverItem(number int) {
 	} else {
 		x.build(number, status)
 	}
-	x.closeDecision(number, status)
 	x.settle(number)
 }
 
@@ -171,7 +177,7 @@ func (x *Deliverer) planned(number int, status string) {
 		x.GH.CreateComment(number, "Stopped, as asked, before any plan was written.")
 		return
 	}
-	if status == "blocked" && x.Result.Truthy("human_required") {
+	if status == "blocked" {
 		// Its plan leaves nothing the bot may build (#793): it goes into the description for the person who builds
 		// it, and the item to them.
 		who, tier := x.planner()
@@ -859,9 +865,8 @@ func (x *Deliverer) Fail(number int, kind string) {
 }
 
 // NeedsPerson is Deliverer._needs_person: only a person can do it (#793, `human.py`): the bot hands the thread
-// over, as a person's `human` would (`triage.hand_to_people`). Its own labels come off (`human.LETS_GO`, and
-// `needs decision`: a hand-over is no question, #3009), it unassigns itself and assigns the people, `human
-// required` goes on, and the bot archives its work on the item (#3009, section 2): its open bot pull request
+// over, as a person's `human` would (`triage.hand_to_people`). Its own labels come off (`human.LETS_GO`), it
+// unassigns itself and assigns the people, `human required` goes on, and the bot archives its work on the item (#3009, section 2): its open bot pull request
 // goes back to a draft with auto-merge off and its queue labels off (the branch is kept), the item's record
 // and that pull request's forget it (`queue.Archive`), and one summary names the people and says why it
 // stopped, where its work is and what a person must do (`human.Ask`).
@@ -871,7 +876,7 @@ func (x *Deliverer) NeedsPerson(number int, question string, what string /* = "b
 	triage.HandToPeople(handover, thread, x.Cfg.BotLogin)
 	remove := []string{}
 	for _, name := range sortedKeys(queue.LabelNames(thread)) {
-		if human.LetsGo[name] || name == config.LabelNeedsDecision {
+		if human.LetsGo[name] {
 			remove = append(remove, name)
 		}
 	}
@@ -908,7 +913,7 @@ func (x *Deliverer) NeedsPerson(number int, question string, what string /* = "b
 // itself, or the issue's open one) goes back to a draft, auto-merge off, out of the merge queue and with no
 // queue label.
 func (x *Deliverer) archiveWork(number int, thread *pyjson.Object, question string) (*pyjson.Object, int, string) {
-	entry := pyjson.New("at", clock.ISO(x.Ctx.Now()), "why", py.SliceTo(strings.TrimSpace(question), queue.QuestionChars))
+	entry := pyjson.New("at", clock.ISO(x.Ctx.Now()), "why", py.SliceTo(strings.TrimSpace(question), queue.WhyChars))
 	var pull *pyjson.Object
 	linked := 0
 	if thread.Has("pull_request") {
@@ -976,6 +981,18 @@ func (x *Deliverer) archiveWork(number int, thread *pyjson.Object, question stri
 		where += " Its branch is kept."
 	}
 	return entry, linked, where
+}
+
+// closeUnbuilt closes an issue whose builder found that nothing needs changing (`work.Worker.buildPass`: its
+// report's `"status": "close"`, with no change on the branch), with the builder's evidence as the comment.
+func (x *Deliverer) closeUnbuilt(number int) {
+	queue.SetStateLabel(x.Ctx, number, x.Labels(number), "")
+	why := strings.TrimSpace(py.OrStr(x.Result.Get("report"), ""))
+	x.GH.CreateComment(number, fmt.Sprintf("Nothing needs changing for this (%s), so I am closing it. Reopen it "+
+		"and comment `%s build <what is still wrong>` if that is not so.\n\n%s", x.link(), config.Slash, why))
+	x.GH.UpdateIssue(number, pyjson.New("state", "closed", "state_reason", "completed"))
+	x.cameToNothing(number, "its builder found that nothing needed changing")
+	x.log(fmt.Sprintf("#%d: nothing needed changing; closed it", number))
 }
 
 func (x *Deliverer) cameToNothing(number int, why string) {
@@ -1047,6 +1064,10 @@ func (x *Deliverer) build(number int, status string) {
 		queue.SetStateLabel(x.Ctx, number, x.Labels(number), "")
 		return
 	}
+	if status == "close" {
+		x.closeUnbuilt(number)
+		return
+	}
 	branch := py.Str(x.Plan.Get("branch"))
 	if status == "stopped" {
 		pushed, _ := x.publish(false)
@@ -1089,16 +1110,7 @@ func (x *Deliverer) build(number int, status string) {
 	started := x.Record(number).Get("started_at")
 	if status == "blocked" {
 		question := py.OrStr(py.Or(x.Result.Get("question"), x.Result.Get("reason")), "")
-		kept := ""
-		if pushed {
-			kept = fmt.Sprintf(" What I had is on `%s`.", branch)
-		}
-		if x.Result.Truthy("human_required") {
-			x.NeedsPerson(number, question, "build this", "", "") // its summary says where the work is
-			x.remember(number, pyjson.New("last_findings", []any{}))
-			return
-		}
-		x.askDecision(number, "build", "I need a decision before I can build this.", kept, question)
+		x.NeedsPerson(number, question, "build this", "", "") // its summary says where the work is
 		x.remember(number, pyjson.New("last_findings", []any{}))
 		return
 	}

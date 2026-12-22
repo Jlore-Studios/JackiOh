@@ -248,15 +248,10 @@ func (x *Deliverer) Revise(number int, status string) {
 	}
 	if status == "blocked" {
 		question := py.Or(x.Result.Get("question"), x.Result.Get("reason"))
-		if x.Result.Truthy("human_required") {
-			x.holdAutoMerge(0)
-			x.NeedsPerson(number, py.OrStr(question, ""), "revise this", "", fmt.Sprintf(
-				"`%s revise <notes>` (or `@%s <notes>`) queues the "+
-					"rest", config.Slash, x.Cfg.BotLogin))
-			return
-		}
 		x.holdAutoMerge(0)
-		x.askDecision(number, "revise", "I need a decision before I can revise this.", "", py.OrStr(question, ""))
+		x.NeedsPerson(number, py.OrStr(question, ""), "revise this", "", fmt.Sprintf(
+			"`%s revise <notes>` (or `@%s <notes>`) queues the "+
+				"rest", config.Slash, x.Cfg.BotLogin))
 		return
 	}
 	before := x.Record(number)
@@ -388,9 +383,6 @@ func (x *Deliverer) Revise(number int, status string) {
 	done := "done"
 	if pushed {
 		done = "pushed"
-	}
-	if built := x.defaultMd(number); built != "" {
-		note += "\n\n" + built // nobody answered its question in time (#2986)
 	}
 	x.GH.CreateComment(number, fmt.Sprintf("Revision %s (%s) on %s; %s%s\n\n%s%s",
 		done, x.link(), x.builtOn(), said, note, report, mergeNote))

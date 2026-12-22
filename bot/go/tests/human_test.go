@@ -126,7 +126,6 @@ func humanHandedToPeople(t *testing.T, h *flowHarness, number int) string {
 	assertTrue(t, strings.HasPrefix(said, humanPeople), said)
 	assertIn(t, "**What I did:** it is yours now. I took my labels off, unassigned myself", said)
 	assertTrue(t, dig(t, h.ctx.Store.Load(), "items", fmt.Sprint(number), "question"))
-	assertNotIn(t, config.LabelNeedsDecision, labels)
 	assertTrue(t, queue.ArchivedOf(state.Item(h.ctx.Store.Load(), number)) != nil)
 	return said
 }
@@ -185,20 +184,6 @@ func TestHuman_ABuildWhoseWholeChangeThePathGuardPutBackHandsItOn(t *testing.T) 
 		"review": workReviewer(workApprove)}))
 	assertEqual(t, []any{dig(t, result, "status"), dig(t, result, "human_required")}, []any{"blocked", true})
 	assertIn(t, "is in paths the bot may not change", humanHandedToPeople(t, h, 12))
-}
-
-func TestHuman_AQuestionAPersonCanAnswerIsStillOnlyAQuestion(t *testing.T) {
-	h := newFlowHarness(t)
-	h.gh.AddIssue(12, fakes.Issue{Labels: []string{config.LabelBuild}})
-	h.night(workFake(map[string]runner.Handler{
-		"build":  workBuilder(map[string]string{}, humanBlocked("Option A or B?", false)),
-		"review": workReviewer(workApprove)}))
-	labels := h.gh.LabelNames(12)
-	assertIn(t, config.LabelBlocked, labels)
-	assertNotIn(t, config.LabelHumanRequired, labels)
-	said := lastOf(t, h.gh.BotComments(12))
-	assertTrue(t, strings.HasPrefix(said, "I need a decision before I can build this."))
-	assertNotIn(t, humanPeople, said)
 }
 
 func TestHuman_ARevisionOnlyAPersonCanMakeHandsThePullRequestOn(t *testing.T) {

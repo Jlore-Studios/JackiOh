@@ -115,16 +115,6 @@ func Claim(ctx *hctx.Context, candidate *queue.Candidate, assignment *Assignment
 			"previous_findings", py.Or(record.Get("last_findings"), []any{}),
 			"previous_question", py.Or(record.Get("question"), ""),
 		)
-		switch decision := queue.DecisionOf(record); queue.Resumes(decision) {
-		case "answer":
-			planned.Set("on_answer", decision)
-			planned.Set("previous_question", "")
-			planned.Set("answer_note", AnswerNote(decision))
-		case "default":
-			planned.Set("on_default", decision)
-			planned.Set("previous_question", "")
-			planned.Set("default_note", DefaultNote(decision))
-		}
 		written := issueplan.PlanOf(py.OrStr(thread.Get("body"), ""))
 		if written != "" && assignment.Action == "build" {
 			planned.Set("plan_in_issue", written)
@@ -235,15 +225,6 @@ func Claim(ctx *hctx.Context, candidate *queue.Candidate, assignment *Assignment
 					feedback += "\n\n" + CILocalNote(rerunsLeft)
 				}
 			}
-			decision := queue.DecisionOf(record)
-			switch queue.Resumes(decision) {
-			case "answer":
-				feedback += "\n\n" + AnswerNote(decision)
-			case "default":
-				feedback += "\n\n" + DefaultNote(decision)
-			default:
-				decision = nil
-			}
 			if (source == "cross-review" || source == queue.SourceLoosened) && record.Truthy("last_findings") {
 				var lines []string
 				for _, f := range pyjson.List(record.Get("last_findings")) {
@@ -273,9 +254,6 @@ func Claim(ctx *hctx.Context, candidate *queue.Candidate, assignment *Assignment
 			)
 			message = fmt.Sprintf("Starting a revision now%s, because of: %s. %s",
 				RunLink(cfg), source, startMessage(assignment, cfg, chains))
-			if decision != nil {
-				planned.Set("on_"+queue.Resumes(decision), decision) // `on_answer` or `on_default`
-			}
 			if rerunsLeft >= 0 {
 				planned.Set("ci_reruns_left", rerunsLeft)
 			}
@@ -310,12 +288,10 @@ func Claim(ctx *hctx.Context, candidate *queue.Candidate, assignment *Assignment
 	if record.Truthy("handoff") {
 		planned.Set("handoff", record.Get("handoff"))
 	}
-	if record.Truthy("session") && !candidate.OwnReview && !candidate.TurnNext && !planned.Has("on_default") &&
-		!planned.Has("on_answer") {
+	if record.Truthy("session") && !candidate.OwnReview && !candidate.TurnNext {
 		// The Claude session the item's last run kept, which a run on its subscription resumes (#2748): the record
 		// only; the work job fetches the sealed file itself. Not an own review run's (fresh sessions, #2903), nor a
-		// turn's resolution (#2948), nor a go-ahead on a question's default (#2986), nor a run that carries a
-		// person's answer out (#3009).
+		// turn's resolution (#2948).
 		planned.Set("session", record.Get("session"))
 	}
 	journalOf := journal.Key(planned)

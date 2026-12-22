@@ -41,6 +41,11 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/triage"
 )
 
+// LocalClock is a time as the bot's comments and its status issue say it, in the bot's time zone.
+func LocalClock(ctx *hctx.Context, at time.Time) string {
+	return at.In(clock.Zone(ctx.Cfg.Timezone)).Format("Mon 2 Jan 15:04 MST")
+}
+
 // HandoffTo is what `/harness handoff` takes after the verb: nothing (release to anyone), a difficulty to set
 // as the person's label, or `human`.
 var HandoffTo = []string{"medium", "hard", "human"}

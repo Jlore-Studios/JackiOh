@@ -44,9 +44,6 @@ See [`bot/README.md`](../bot/README.md) for how the bot works.
   does if it loses data, changes who may read or write what, or edits or deletes one `main` has; a lock
   does if it gains a package `main`'s lock lacks or a changed `Cargo.toml` names one its lock does not
   hold.
-- `decision_wait_hours` (24; 0 never goes ahead), `decision_assignees`: how long a question with a
-  suggestion waits for a trusted answer, and whom `needs decision` assigns ([A question and its
-  answer](../bot/README.md#a-question-and-its-answer)).
 - `upload_transcripts`: whether a run uploads its model transcripts.
 - `resume_sessions`: a Claude run resumes its own kept session ([Handing work
   over](../bot/README.md#handing-work-over)).

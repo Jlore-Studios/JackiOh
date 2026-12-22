@@ -585,13 +585,6 @@ func (x *Worker) SeatFor(role string) *providers.Seat {
 			return x.ReviewSeat
 		}
 		return x.MainSeat
-	case "decide":
-		// The decision judge (#8630): the review seat where the subscription has one, so another model than
-		// the one that asked chooses where it can.
-		if x.ReviewSeat != nil {
-			return x.ReviewSeat
-		}
-		return x.BuildSeat
 	}
 	return x.BuildSeat // build, fix and revise
 }

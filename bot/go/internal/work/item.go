@@ -619,15 +619,9 @@ func (x *Worker) FirstPrompt(conflicts []string) (string, string) {
 			"findings were:\n\n" + x.findingsText(findings, "Blocking findings")
 	}
 	if question := strings.TrimSpace(py.OrStr(plan.Get("previous_question"), "")); question != "" {
-		previous += "\n\nAn earlier run stopped to ask the question below. The answer, if " +
-			"someone gave one, is in the comments of the task above.\n\n" +
-			prompts.Data(question, "The question asked")
-	}
-	if note := py.OrStr(plan.Get("default_note"), ""); note != "" {
-		previous += "\n\n" + note // nobody answered it in time: it goes ahead on its default (#2986)
-	}
-	if note := py.OrStr(plan.Get("answer_note"), ""); note != "" {
-		previous += "\n\n" + note // a trusted person answered it: the answer is the decision (#3009)
+		previous += "\n\nAn earlier run stopped on what is below. What a person did or said about it, if " +
+			"anything, is in the comments of the task above; decide yourself what they leave open.\n\n" +
+			prompts.Data(question, "What it stopped on")
 	}
 	if len(conflicts) > 0 {
 		previous += "\n\n`main` moved since then; merging it left conflict markers in: " +
@@ -1108,7 +1102,7 @@ func (x *Worker) ratingAsk() string {
 	if x.ratingSource() == "person" {
 		return "A person set this item's difficulty: `difficulty:" + difficulty + "`. Plan for " +
 			"that, and give no rating line. If the rule below says it is harder, say so " +
-			"under **Open questions**."
+			"under **Decisions**."
 	}
 	line := "    <!-- bot: {\"difficulty\": \"medium\", \"why\": \"one line: the rule's line that " +
 		"decides it, and why\"} -->"
@@ -1226,6 +1220,9 @@ func (x *Worker) buildPass(cycle int, role string, prompt string, why string /* 
 	before := x.Wt.Head()
 	built := x.Call(role, prompt, x.Wt.Cwd, false, or(why, fmt.Sprintf("round %d: %s", cycle, role)), false)
 	report := verdicts.BuildReport_(built.Text)
+	if built.OK && asks(report) {
+		built, report = x.decideNow(role, prompt, built, report)
+	}
 	builder := pyjson.New("role", role, "ok", built.OK, "turns", intOrNone(built.Turns),
 		"minutes", py.RoundN(built.DurationS/60, 1), "status", report.Status,
 		"error", noneIfEmpty(built.Error), "timed_out", built.TimedOut,
@@ -1242,31 +1239,12 @@ func (x *Worker) buildPass(cycle int, role string, prompt string, why string /* 
 		return nil, entry
 	}
 	if report.Status == "blocked" {
-		x.saveWip("the builder needs a decision")
-		reason := "the builder needs a person to decide something"
-		if report.HumanRequired {
-			reason = "only a person can do it, its builder says"
-		}
+		x.saveWip("only a person can do it")
 		x.Result.Set("status", "blocked")
 		x.Result.Set("question", report.Question)
 		x.Result.Set("report", report.Body)
-		x.Result.Set("reason", reason)
-		x.Result.Set("human_required", report.HumanRequired)
-		if !report.HumanRequired {
-			// Its problem, options and suggestion, which the lane that asked builds if no trusted answer comes in time
-			// (#2986, #3009); and the model that asked, which takes it up again either way.
-			options := []any{}
-			for _, option := range report.Options {
-				options = append(options, pyjson.New("change", option.Change, "tradeoff", option.Tradeoff))
-			}
-			model := ""
-			if x.BuildSeat != nil {
-				model = x.BuildSeat.Model
-			}
-			x.Result.Set("decision", pyjson.New("problem", report.Problem, "options", options,
-				"default", report.Default, "why", report.Why, "model", model))
-			x.decide(report) // the decision judge chooses at once when `decision_judge` is on (#8630)
-		}
+		x.Result.Set("reason", "only a person can do it, its builder says")
+		x.Result.Set("human_required", true)
 		x.finish()
 		return nil, entry
 	}
@@ -1280,6 +1258,16 @@ func (x *Worker) buildPass(cycle int, role string, prompt string, why string /* 
 			what = "committed `" + first12(x.Wt.Head()) + "`"
 		}
 		x.cameOfIt(report.Status + "; " + what)
+	}
+	if report.Status == "close" && x.planItem("action") == "build" &&
+		len(x.Wt.ChangedPaths(x.BaseRef, "HEAD")) == 0 {
+		// Nothing needs changing: its evidence closes the issue (`deliver.closeUnbuilt`). An empty branch never
+		// passes a review (`guard`), so one that went on would spend every round and fail.
+		x.Result.Set("status", "close")
+		x.Result.Set("report", report.Body)
+		x.Result.Set("reason", "its builder found that nothing needs changing")
+		x.finish()
+		return nil, entry
 	}
 	if report.NextModel != "" && len(x.Switchable) > 0 {
 		builder.Set("next_model", report.NextModel)

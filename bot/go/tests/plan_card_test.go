@@ -104,7 +104,7 @@ func TestPlanCard_TheDraftIsThePlanAndTheFinalMessageIsOneLine(t *testing.T) {
 	assertIn(t, "That file is the plan: the harness reads it when you stop.", prompt)
 	// The card: its sections, and none of the template it replaces.
 	for _, section := range []string{"**Goal.**", "**Decisions.**", "**Files to touch.**", "**Acceptance.**",
-		"**Open questions.**", "`**Human required:**"} {
+		"`**Human required:**"} {
 		assertIn(t, section, prompt)
 	}
 	for _, gone := range []string{"**Steps.**", "**Done when.**", "**Risks.**", "weaker"} {
