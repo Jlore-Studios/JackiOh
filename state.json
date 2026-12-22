@@ -44919,13 +44919,14 @@
     "what": "suggestions (client) on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-22T18:41:16Z",
+    "at": "2026-12-22T18:52:35Z",
     "notes": [
-      "#8764: approved and green, so its strikes are cleared",
-      "delivered review #8801 on claude-8 (run 51134893191): approved",
-      "#8805: typed it Task",
-      "#8804: typed it Task",
-      "#8803: typed it Task"
+      "#8807 needs a plan",
+      "#8808 needs a plan",
+      "#8808: typed it Task",
+      "#8807: typed it Bug",
+      "#8799: closed, so `bot:merging` is off",
+      "runner gate: started 0 of 1 waiting run(s); 1 wait for room (57 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
