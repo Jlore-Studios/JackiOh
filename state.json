@@ -32154,6 +32154,7 @@
       "forced": false,
       "interruptions": 0,
       "kind": "build",
+      "last_findings": [],
       "live": "building",
       "owner": "claude-4",
       "owner_since": "2026-12-22T09:12:49Z",
@@ -32163,9 +32164,12 @@
       "planned_by": "`claude-4` (claude, `opus`, strong)",
       "planned_by_id": "claude-4",
       "planned_tier": "strong",
+      "pr": 8752,
       "provider": "claude-4",
+      "question": "",
       "queued_at": "2026-12-22T09:11:27Z",
       "requested_by": "jgoetzmann",
+      "round_tier": "strong",
       "run_id": "51019309326",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-22T09:12:49Z",
@@ -32174,7 +32178,8 @@
         "a run died: the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it was cancelled"
       ],
       "strikes": 1,
-      "taken_asks": []
+      "taken_asks": [],
+      "verdict_rounds": 0
     },
     "8359": {
       "failures": 0,
