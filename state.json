@@ -43271,6 +43271,8 @@
         ],
         "building": [],
         "ends": "2026-12-22T18:12:10Z",
+        "lifted": true,
+        "lifted_at": "2026-12-22T18:13:52Z",
         "paths": [
           "docs/v0.3.0/SURFACE.md",
           "spec/09-architecture/9.14-bot-api.md",
@@ -43279,7 +43281,8 @@
           "crates/server/src/alerts.rs",
           "crates/server/tests/store/contract.rs"
         ],
-        "since": "2026-12-22T16:12:10Z"
+        "since": "2026-12-22T16:12:10Z",
+        "why": "it waited 120 minutes behind #8552, #8764, #8799 and #8800, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
