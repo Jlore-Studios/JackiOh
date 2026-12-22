@@ -41543,11 +41543,11 @@
       "action": "build",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-22T03:06:03Z",
+        "at": "2026-12-22T04:23:10Z",
         "difficulty": "hard",
-        "provider": "claude-1",
+        "provider": "claude-8",
         "tier": "strong",
-        "why": "the after-merge spot-check's follow-up of #8542, a hard change"
+        "why": "already rated difficulty:hard and may not be lowered; no rule line clearly applies on its own (server crate and spec only, about 11 files, no migration, no engine or AI change)"
       },
       "failures": 0,
       "forced": false,
