@@ -45493,6 +45493,17 @@
         "why": "Rule line 1, engine rules: the fix changes how `boost_for` in crates/engine/src/ranks.rs computes a Unit's rank, which the rank fight, the bonuses and the view all read."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8765
+        ],
+        "building": [],
+        "ends": "2026-12-22T22:37:23Z",
+        "paths": [
+          "spec/08-catalog/8.16-vainglorious.md"
+        ],
+        "since": "2026-12-22T20:37:23Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-22T19:58:05Z",
