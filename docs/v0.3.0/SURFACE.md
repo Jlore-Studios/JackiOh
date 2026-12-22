@@ -1169,7 +1169,8 @@ mpsc channel. Time: `tokio::time::pause()` and `advance()` replace the TS manual
   `PlayerView`, each built for its seat alone (`jackioh_shared::host::post_game::PostGameFrame`, generated
   to `apps/web/src/wire/generated/PostGameFrame.ts`). A match in no series sends `{ "type": "rematch",
   "v", "youOffered", "opponentOffer", "opponentHere", "matchId", "mode" }` (`mode` `"bo1"` or `"random"`,
-  `RematchMode`), the seat's `GET /api/matches/:matchId/rematch` answer; a Conquest game sends
+  `RematchMode`), the seat's `GET /api/matches/:matchId/rematch` answer, and none when a bot token drives
+  either seat (that GET is 409 `automated_seat`, R8804000); a Conquest game sends
   `{ "type": "series", "v", "series" }`, the seat's `SeriesView` as `GET /api/matches/:matchId/series`
   answers it. Each goes after the portraits of every `hello` and attach, and again when the rematch book,
   a seat's presence or the series changes; `v` is the server's `POST_GAME_FRAME_VERSION` (exported to

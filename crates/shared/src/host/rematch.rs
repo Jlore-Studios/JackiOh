@@ -10,6 +10,8 @@
 //! R5296000: a pair of equal offers claims the create and names no game: the host publishes the id
 //! ([`RematchBook::made`]) once the game exists with both seats in it, and gives the claim back
 //! ([`RematchBook::release`]) however the create ends. An offer landing meanwhile waits with no id.
+//!
+//! R8804000: a match a bot token drove a seat of takes no offer from either account.
 
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
@@ -46,6 +48,8 @@ pub fn stakes_of(requested: Option<f64>) -> Option<RematchStakes> {
 )]
 #[serde(rename_all = "snake_case")]
 pub enum RematchRefusal {
+    /// R8804000: a bot token drove a seat, and its account is not the player that sat there.
+    AutomatedSeat,
     /// R672: only a ranked match can spawn a double-or-nothing.
     DoubleRequiresRanked,
     MatchNotFinished,
@@ -64,6 +68,9 @@ pub enum RematchRefusal {
 #[serde(rename_all = "camelCase")]
 pub struct OfferFacts {
     pub stakes: RematchStakes,
+    /// R8804000: whether a bot token drove either seat, as the match's frozen loadouts say (R7859002). A
+    /// ladder bot's seat is no token's (R1452).
+    pub automated_seat: bool,
     /// Whether the match was ranked; `None` for a row that never said.
     pub ranked: Option<bool>,
     pub finished: bool,
@@ -72,6 +79,10 @@ pub struct OfferFacts {
 }
 
 pub fn check_offer(facts: &OfferFacts) -> Result<(), RematchRefusal> {
+    // R8804000: before every other reason, so each offer on such a match is refused alike.
+    if facts.automated_seat {
+        return Err(RematchRefusal::AutomatedSeat);
+    }
     if facts.stakes == STAKE_DOUBLE && facts.ranked != Some(true) {
         return Err(RematchRefusal::DoubleRequiresRanked);
     }
