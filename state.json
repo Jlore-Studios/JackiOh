@@ -71924,15 +71924,6 @@
         "run_id": "51091784600",
         "taken_asks": []
       },
-      "3": {
-        "area": "ui",
-        "count": 4,
-        "last_run": "2026-12-22T15:11:43Z",
-        "provider": "claude-3",
-        "rejudge": [],
-        "run_id": "51092185422",
-        "taken_asks": []
-      },
       "4": {
         "area": "tests",
         "count": 4,
