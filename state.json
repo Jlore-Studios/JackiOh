@@ -45888,6 +45888,13 @@
         "sha": "435f90f0958ea93973fd21af784d2783d5c427d3",
         "tiers": {}
       }
+    },
+    "8825": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-22T18:22:41Z",
+      "issue": 8776,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
