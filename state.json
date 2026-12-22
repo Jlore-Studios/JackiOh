@@ -40820,7 +40820,7 @@
       "action": "build",
       "asks": [],
       "audit_tier": "",
-      "died": 1,
+      "died": 0,
       "escalated": {
         "at": "2026-12-22T12:06:57Z",
         "consult": true,
