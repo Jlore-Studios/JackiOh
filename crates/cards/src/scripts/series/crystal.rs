@@ -1,0 +1,33 @@
+//! The damaging Crystals' one script: VG #53, #55, #57 and #58 (SPEC §8.16; R8784000).
+//! No mod tests: proven by c053_crystal_bit.rs, c055_shatterglass.rs, c057_eclipse_prism.rs and c058_heavy_prism.rs.
+
+use jackioh_engine::prelude::*;
+
+const USES: i32 = 1;
+
+fn face() -> Script {
+    let zap = ActivationDecl {
+        id: "zap".to_string(),
+        label: "Deal damage".to_string(),
+        uses: ActivationUses::Count(USES),
+        cost: None,
+        targets: vec![TargetDecl::target(1, 1, json!({ "of": ["unit", "hero"] }))],
+        modes: Vec::new(),
+        can_activate: None,
+        has: None,
+        run: hook(|ctx| {
+            vec![damage(json_as(json!({ "to": { "of": "chosen" }, "amount": param(&*ctx, "damage") })))]
+        }),
+    };
+    Script {
+        activations: vec![zap],
+        static_flags: Some(json_as(json!({ "affectedBySpellDamage": true }))),
+        ..Script::default()
+    }
+}
+
+pub fn script() -> CardScripts {
+    let base = face();
+    let radiant = base.clone();
+    CardScripts { base, radiant }
+}
