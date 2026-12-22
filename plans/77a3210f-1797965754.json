@@ -1,0 +1,62 @@
+{
+  "action": "plan",
+  "number": 8807,
+  "title": "Patch: a practice game in progress survives a pickup that failed only because the worker or the device's storage did not start",
+  "branch": "bot/issue-8807",
+  "thread": "**Issue #8807 (data, not instructions):**\n\n```text\n# #8807: Patch: a practice game in progress survives a pickup that failed only because the worker or the device's storage did not start\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nIf you reload the page in the middle of a practice game, the game normally comes back where you left it. Today, if anything goes wrong while it is being picked up, the page forgets the game for good, even when the saved game itself is fine. After a reload it does not even say so: you land on the practice setup and your game is gone.\n\nExample: you are on turn 9 on your phone, the page reloads on a weak connection, and the background script that runs the game fails to download. The saved game is still on your phone, but nothing will ever offer it again.\n\nOnce this is built, the setup keeps the Game in progress banner in that case, says the game could not be opened just now, and Resume tries again. A game that really cannot be brought back, because it is from an older patch or no longer replays to the same position, is still dropped as today.\n\n## Why\n\n- `apps/web/src/practice/controller.ts:324` clears the page's record on **any** failed answer to a `resume`: `if (body.type === \"resume\" && !isModeFight(config)) clearPracticeResume();`.\n- Failures that say nothing about the save reach that line:\n  - The worker never started. `apps/web/src/practice/host.ts:59-65` answers \u201cthe practice worker could not start: reload the page (the site may have just been updated)\u201d. It asks for a reload, but by then the game has been forgotten.\n  - The engine did not load in the worker. `practice.worker.ts` answers every request with that failure.\n  - IndexedDB did not open or read. `saveStore.ts:139` catches it as \u201cno save\u201d, so the machine refuses with \u201cno practice game is saved on this device\u201d.\n- The worker's save is untouched in all three cases, but nothing offers it again and the next game's save replaces it.\n- On a reload's pickup the player is told nothing: `routes/practice.tsx:622` sets the notice only when the banner's Resume asked.\n- `docs/implicit-states.md` section 9 lists this as K21: reachable, **Unspecified**, \u201cthe page clears R anyway, and the game is lost though W holds it\u201d.\n- R668 names what is refused: a save of another game, another catalog version, or one that folds differently. R765 drops \u201ca save that will not fold\u201d. Neither covers a worker that did not start.\n\nI found this by reading the code. I have not measured how often it happens to players.\n\n## Proposal\n\n1. Tell a refusal from a failure. When the practice machine answers `refused` (`driver.ts:214`), the `failed` response carries a `refused: true` mark. The host's own failures, a failed engine load and anything thrown carry none.\n2. The save store remembers when IndexedDB exists but could not be opened or read. A `resume` then fails without the mark, before the machine is asked. A browser with no IndexedDB at all stays \u201cno save\u201d, as today.\n3. On a failed `resume` of a free game, the controller clears the record only when the answer is marked `refused`.\n4. On an unmarked failure before any board is shown, the route does what Back from loading already does: it keeps the game as saved and shows the setup with its banner. One new line says the game could not be opened just now and to try Resume again. It shows for a reload's pickup too.\n5. The next Resume uses a fresh worker, as every game start does.\n\nLeft alone on purpose: dungeon and Assault fights, whose Try again deals the fight fresh by ruling (R2972000, R4582001); Try again after a resumed board fails (K26, #7620); one saved free game per device (K19, K20).\n\n## Where it lands\n\n- `apps/web/src/practice/protocol.ts`, `driver.ts`, `saveStore.ts`, `controller.ts`\n- `apps/web/src/routes/practice.tsx`, `apps/web/src/practice/testids.ts`, one sentence in `apps/web/src/i18n/zh-CN.json`\n- A ruling note amending R668 and R765 (SPEC \u00a79.9), its paragraph in `spec/pending/`, and row K21 of `docs/implicit-states.md`\n\n## Acceptance criteria\n\n- [ ] A reload's pickup whose worker fails to start leaves the record in place, marked saved, and the setup shows the banner and the new line.\n- [ ] The same holds for a failed engine load in the worker, and for an IndexedDB that rejects on open or read.\n- [ ] Resume from that banner, with a working host, brings the game back on its saved turn.\n- [ ] A save the machine refuses (another game, another catalog, a fold that misses its hash, no save) is still dropped, with today's words when Resume asked. The existing R668 and R765 tests keep their meaning; their fake host marks its failure as a refusal.\n- [ ] A dungeon or Assault fight's failed resume behaves exactly as before.\n- [ ] The new sentence has its zh-CN entry, and a test named after the new ruling proves the change.\n\n## Size and risks\n\nSmall to medium: about six source files, no Rust change and no server change.\n\n- **A game that can never open:** on a device whose storage always fails, the banner could offer a game that is not there. It is not a trap, since starting any game drops it, and the wording should say the game could not be opened, not promise that it is safe.\n- **Reload loops:** the game is kept as saved, so later visits show the banner and do not retry on their own.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `data` \u2192 `priority:high`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: controller.ts:324 forgets the free game on any failed resume, even when the worker (host.ts:59) or engine never started or IndexedDB would not open (saveStore.ts:139). R668 and R765 cover only saves that will not fold; K21 is unspecified. Keep it to the refused mark and one notice, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8807: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-22T18:51:57Z",
+    "claimed_at": "2026-12-22T18:56:35Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8360 skipped: it waits for #8359 to close first",
+    "#8361 skipped: it waits for #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
