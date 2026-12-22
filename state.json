@@ -1042,6 +1042,12 @@
       "lines": [
         "/harness build Build from the Plan section in the description. It was written for this issue and replaces the plan the stopped run left in its notes; where the two differ, follow the description. In particular, When, Whenever and After stay three timings (R2396000). Do not plan it again."
       ]
+    },
+    "c:7934297576": {
+      "at": "2026-12-22T02:24:31Z",
+      "lines": [
+        "/harness review strong Final audit for #8695: this was approved on a0e6302e as `ready for merge`, a label since retired, so no strong audit of the `apps/edge/src/serverRoutes.ts` change was ever queued."
+      ]
     }
   },
   "items": {
