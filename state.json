@@ -37195,10 +37195,8 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "8552": {
-      "action": "revise",
-      "asks": [
-        "c:7960114802"
-      ],
+      "action": "review",
+      "asks": [],
       "audit_tier": "",
       "cleared": {
         "approver": {
@@ -37220,19 +37218,19 @@
       "forced": false,
       "interruptions": 0,
       "issue": 8517,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "resolving",
+      "live": "reviewing",
       "merge_owner": "claude-7",
       "pending_request": false,
-      "provider": "claude-4",
+      "provider": "claude-8",
       "question": "",
       "queued_at": "2026-12-22T17:08:19Z",
       "requested_by": "jgoetzmann",
       "review_floor": "strong",
       "review_notes": "The head moved after the earlier approval of fa789a83: it merges `main` (with #8760's fuzz fixes and #8702), renames this branch's invariant I33 to I34 because #8702 holds I33, and trims its own comments under the density ceiling. The head before it, 90e598c8, passed all five required checks; CI on 5daffe5e is running.",
       "round_tier": "strong",
-      "run_id": "50973544223",
+      "run_id": "pending:4ef70aa7-1797960830",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "revise",
@@ -37252,9 +37250,11 @@
         "run": "50887765328"
       },
       "source": "conflict",
-      "started_at": "2026-12-22T04:36:46Z",
+      "started_at": "2026-12-22T17:34:23Z",
       "stop_requested": false,
-      "taken_asks": [],
+      "taken_asks": [
+        "c:7960114802"
+      ],
       "verdict_rounds": 1,
       "votes": {
         "approvals": [
@@ -44189,9 +44189,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-22T17:23:33Z",
+    "at": "2026-12-22T17:34:23Z",
     "url": "",
-    "what": "review #8797 on claude-8"
+    "what": "review #8552 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-22T17:26:35Z",
