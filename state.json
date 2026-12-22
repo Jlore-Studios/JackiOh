@@ -45859,9 +45859,9 @@
     "what": "spot-check #8827 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-22T22:20:25Z",
+    "at": "2026-12-22T22:29:36Z",
     "notes": [
-      "#8552: approved and green, so its strikes are cleared"
+      "#8552: closed, so `bot:merging` is off"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -46567,7 +46567,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-22T22:20:25Z",
+  "loop_tick": "2026-12-22T22:29:36Z",
   "machine_disk": {
     "issue": null,
     "reading": {
