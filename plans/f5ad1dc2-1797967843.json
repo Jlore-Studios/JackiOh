@@ -1,0 +1,62 @@
+{
+  "action": "plan",
+  "number": 8814,
+  "title": "Patch: Copy buttons say Copied each time, and a bot token that failed to copy says so before it is gone",
+  "branch": "bot/issue-8814",
+  "thread": "**Issue #8814 (data, not instructions):**\n\n```text\n# #8814: Patch: Copy buttons say Copied each time, and a bot token that failed to copy says so before it is gone\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nPress Copy beside your username and the button turns to Copied and stays that way until you leave, so a second press looks as if it did nothing. After this it goes back to Copy after a moment. One case matters more: a new bot token is shown only once, and if the browser refuses the copy, the page says nothing. A player can then press Done and lose it. That page will now say the copy failed and to select the token by hand.\n\n## Why\n\n- **Copied never resets.** Five buttons set `copied` to true and nothing sets it back: `routes/account.tsx:460` (username) and `:708` (account secret ID), `together/FriendsDrawer.tsx:72`, `dungeon/map/RunPanel.tsx:16` (run seed) and `bots/BotsPage.tsx:336` (bot token). Each has its own copy of the same handler.\n- **The token's failure is silent.** `bots/BotsPage.tsx:351-356` answers a refused write with `() => undefined`, under a line that reads \"Copy it now: it won't be shown again.\" It also calls `navigator.clipboard.writeText` without the `attempt` wrapper the other four use, so where the browser offers no clipboard the press throws instead.\n- **The lobby shows a stale failure.** In `lobby/LobbyScreen.tsx`, copying the code (`:288-290`) sets `copied` but does not clear `copyLinkError`, and the note draws that error first. After a failed Copy link, a successful Copy still shows the link's error and never says \"Copied.\"\n\n**The decision this keeps.** R0767 and R2094000 have a refused clipboard say nothing for a room's code and link. The seed, the username and the secret ID follow the same idea, because the value stays on screen. This leaves them silent. The bot token differs because Done removes it for good.\n\n## Proposal\n\n1. One small hook holding `copied` and the write through `attempt`. It goes back to Copy after a named delay, restarts that delay on a second press, and clears its timer on unmount. The five buttons use it, replacing their five handlers.\n2. The hook also reports a refusal. Only the bot token's panel draws it, as one line asking the player to select the token and copy it by hand.\n3. In the lobby, a successful Copy clears the link's error.\n\nThe deck and trio editors keep their own flow, which already opens a field with the code when the copy is refused.\n\n## Where it lands\n\nA new hook in `apps/web/src/net/`, the four files above that hold the five buttons, `lobby/LobbyScreen.tsx`, their tests, and one new line with its Chinese translation.\n\n## Acceptance criteria\n\n- [ ] Each of the five buttons reads Copied after a press and Copy again after the delay, and a second press shows Copied again.\n- [ ] A refused or missing clipboard on the bot token shows the line and leaves the token on screen.\n- [ ] A refused copy of the username, secret ID or seed still says nothing.\n- [ ] In the lobby, a successful Copy after a failed Copy link shows \"Copied.\" and not the old error.\n- [ ] Leaving the screen before the delay ends causes no late state change.\n\n## Size and risks\n\nSmall: one hook, five files that use it or change beside it, and their tests. Low risk, since no server call or rule is involved.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: BotsPage.tsx:351-356 swallows a refused copy of a token shown only once and skips `attempt`; no Copied button resets; LobbyScreen.tsx:288 leaves copyLinkError up. Keep one small hook, and keep the other copies silent as R0767 and R2094000 say, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8814: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-22T19:24:54Z",
+    "claimed_at": "2026-12-22T19:31:39Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8360 skipped: it waits for #8359 to close first",
+    "#8361 skipped: it waits for #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
