@@ -846,6 +846,10 @@ pub enum ModifierKind {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         from_turn: Option<i32>,
+        /// R8566015: crystals stopped growing (§2.3); never `false`.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "ts", ts(optional))]
+        no_growth: Option<bool>,
     },
     /// R848 (Meditative #20): a chosen alternative win condition (expiry `never`, R458); any one met wins.
     AltWin {

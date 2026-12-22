@@ -183,7 +183,7 @@ mod tests {
             // Forced first: it counts, so one declared attack fills the limit of two.
             let mut s = mutate_board("rate-limiter-forced-first");
             let forced = s.unit_at(P2, 1);
-            s.activate(MUTATE, json!({ "targets": pick::instance(&forced) }));
+            s.activate(MUTATE, json!({ "ability": "mutate", "targets": pick::instance(&forced) }));
             assert_eq!(forced_attackers(s.last_events()), vec![forced.id.clone()]);
             let target = s.unit_at(P1, 1);
             let second = s.unit_at(P2, 2);
@@ -201,7 +201,7 @@ mod tests {
             }
             let forced = s.unit_at(P2, 1);
             s.expect_refused_with(|s| s.attack(&forced, &target), jackioh_engine::effects::firewall::ATTACK_LIMIT_REFUSAL);
-            s.activate(MUTATE, json!({ "targets": pick::instance(&forced) }));
+            s.activate(MUTATE, json!({ "ability": "mutate", "targets": pick::instance(&forced) }));
             assert_eq!(forced_attackers(s.last_events()), vec![forced.id.clone()]);
         }
 

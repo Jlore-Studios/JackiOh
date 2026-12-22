@@ -2363,7 +2363,8 @@ mod tests {
             .into_iter()
             .find(|set| set.set == "Stinkyscape")
             .expect("the catalog holds the Stinkyscape set");
-        // R1857001's shape: 177 cards, the Dormant Starship, 30 tokens the cards define and 22 shared.
+        // R1857001's shape: 177 cards, the Dormant Starship, 30 tokens the cards define and 24 shared (Drone
+        // Core XXX and the Map to the Ancient Fleet joined them, R8566018).
         assert_eq!(
             (
                 expectation.cards,
@@ -2371,9 +2372,9 @@ mod tests {
                 expectation.card_defined_tokens.len(),
                 expectation.shared_tokens.len()
             ),
-            (177, 1, 30, 22)
+            (177, 1, 30, 24)
         );
-        assert_eq!(expected_indices(&expectation).len(), 230);
+        assert_eq!(expected_indices(&expectation).len(), 232);
         assert_eq!(
             id_for_index("stinkyscape", "T-dormant-starship"),
             jackioh_engine::DORMANT_STARSHIP_DEF_ID

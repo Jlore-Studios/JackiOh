@@ -535,7 +535,8 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
         }
         // R1857000: Classic+ #49 Jay Fungus is a Swarm card since S01.
         for (tag, other, count, stinky_plus, fvh, stinky_plus_plus) in [
-            ("Drone Core", 0, 10, 0, 0, 0),
+            // R8566018: the hidden token Drone Core XXX since issue #8566.
+            ("Drone Core", 0, 11, 0, 0, 0),
             ("Weapon", 0, 16, 9, 0, 6),
             ("War Doctrine", 0, 4, 0, 0, 0),
             // R7619000: on no card since issue #7619.

@@ -3,8 +3,9 @@
 //! Rock (M #39.1). Through v0.6.2c it was a Field Spell's `start_of_turn` (R62, R3837005), kept as
 //! `script_v0_6_2c` (R767000). MD-C15: an Activate needs a card that stays on the field as a start-of-turn text
 //! does (R402).
-//! The Rock has Lucky 1 on both faces (the add's `lucky` rider, R1438; declared `lucky`, R386, R4154212);
-//! `script_v0_6_6h` keeps it without (R767000).
+//! From R4154212 until issue #8566 the Rock had Lucky 1 on both faces (the add's `lucky` rider, R1438),
+//! kept as `script_before_balance_vg_ii` (R767000); since #8566 it has none again, as through v0.6.6h, and the
+//! card costs (2).
 
 use jackioh_engine::prelude::*;
 
@@ -12,8 +13,11 @@ pub const ID: &str = "meditative-044";
 
 pub const ROCK: &str = "meditative-039-1";
 
-/// R384, R3837005: once a turn, free, Radiant on the Radiant face; with `lucky`, the Rock has Lucky {lucky}
-/// (R4154212).
+/// R4154212: the Lucky its Rock printed until issue #8566.
+const LUCKY_BEFORE_BALANCE_VG_II: i32 = 1;
+
+/// R384, R3837005: once a turn, free, Radiant on the Radiant face; with `lucky`, the Rock has the declared
+/// `lucky`, 1 where a version declares none (R4154212, R2657006).
 fn rock(radiant: bool, lucky: bool) -> ActivationDecl {
     ActivationDecl {
         id: "rock".to_string(),
@@ -31,7 +35,7 @@ fn rock(radiant: bool, lucky: bool) -> ActivationDecl {
         run: hook(move |ctx| {
             let mut args = json!({ "defId": ROCK, "radiant": radiant });
             if lucky {
-                args["lucky"] = json!(param(&*ctx, "lucky"));
+                args["lucky"] = json!(param_or(&*ctx, "lucky", LUCKY_BEFORE_BALANCE_VG_II));
             }
             vec![add_to_hand(json_as(args))]
         }),
@@ -46,6 +50,14 @@ fn well(radiant: bool, lucky: bool) -> Script {
 }
 
 pub fn script() -> CardScripts {
+    CardScripts {
+        base: well(false, false),
+        radiant: well(true, false),
+    }
+}
+
+/// R767000: from R4154212 through #8566 the Rock had Lucky 1.
+pub fn script_before_balance_vg_ii() -> CardScripts {
     CardScripts {
         base: well(false, true),
         radiant: well(true, true),
@@ -197,22 +209,33 @@ mod tests {
         lucky_on(s.state(), &rock)
     }
 
-    #[test]
-    fn r4154212_the_rock_has_lucky_1_more_on_either_face() {
-        for radiant in [false, true] {
-            let plain = crate::under_kept(ID, script_v0_6_6h(), || rock_lucky(radiant));
-            assert_eq!(rock_lucky(radiant), plain + 1, "radiant {radiant}");
-        }
-        assert_eq!(rock_lucky(false), 1, "a base Rock prints none");
+    fn printed_rock_lucky(radiant: bool) -> i32 {
+        let def = crate::card_def(ROCK);
+        let face = if radiant { &def.radiant } else { &def.base };
+        face.keywords
+            .iter()
+            .find_map(|keyword| match keyword {
+                Keyword::Lucky { n } => Some(*n),
+                _ => None,
+            })
+            .unwrap_or(0)
     }
 
     #[test]
-    fn r386_lucky_reads_through_param() {
-        let mut s = standing(false);
-        assert_eq!(crate::upgrade_number(&mut s, ID, "lucky"), 2);
-        s.activate(ID, json!({}));
-        let rock = rocks_of(&s, P1).into_iter().next().expect("a Rock");
-        assert_eq!(lucky_on(s.state(), &rock), 2);
+    fn the_rock_has_no_lucky_beyond_its_own_on_either_face() {
+        for radiant in [false, true] {
+            assert_eq!(rock_lucky(radiant), printed_rock_lucky(radiant), "radiant {radiant}");
+        }
+        assert_eq!(rock_lucky(false), 0);
+    }
+
+    #[test]
+    fn r4154212_r767000_kept_before_balance_vg_ii_the_rock_has_lucky_1_more() {
+        crate::under_kept(ID, script_before_balance_vg_ii(), || {
+            for radiant in [false, true] {
+                assert_eq!(rock_lucky(radiant), printed_rock_lucky(radiant) + 1, "radiant {radiant}");
+            }
+        });
     }
 
     #[test]

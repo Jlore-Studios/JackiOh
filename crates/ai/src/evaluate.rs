@@ -23,6 +23,7 @@ use jackioh_engine::evolution::{can_evolve, evolve_now};
 use jackioh_engine::float::float_cuts_in_hand;
 use jackioh_engine::grants::has_end_of_turn_grant;
 use jackioh_engine::multipliers::{Multiplied, extra_runs};
+use jackioh_engine::revealed_hand::hand_card_revealed_to;
 use jackioh_engine::state::GrantOn;
 use jackioh_engine::{
     ActionBody, AltWinCondition, AttackHealth, AttackTarget, CardDef, CardInstance, CardType, CastOptions,
@@ -1879,9 +1880,9 @@ fn upkeep_crystals(state: &GameState, player: PlayerId, side: &PlayerState, turn
         .mods
         .iter()
         .filter_map(|held| match held.kind {
-            ModifierKind::MaxManaUpkeep { amount, from_turn } if amount > 0 => {
-                Some((amount, state.active == player && from_turn != Some(state.turn)))
-            }
+            ModifierKind::MaxManaUpkeep {
+                amount, from_turn, ..
+            } if amount > 0 => Some((amount, state.active == player && from_turn != Some(state.turn))),
             _ => None,
         })
         .collect();
@@ -1891,14 +1892,18 @@ fn upkeep_crystals(state: &GameState, player: PlayerId, side: &PlayerState, turn
     let stolen = stolen_mana_crystals_of(side);
     let count = side.turns_started + side.mana_crystals.unwrap_or(0);
     let cap = MAX_MANA + side.mana_cap_bonus.unwrap_or(0);
+    // R8566015: once growth stops, each turn's start takes back the crystal it gives (through `perm_mod`).
+    let stopped = jackioh_engine::mana::mana_growth_stopped(side);
+    let now = count.min(cap) + stolen;
     (1..=turns)
         .map(|ahead| {
             let under_cap = (count + ahead * CRYSTALS_PER_TURN).min(cap) + stolen;
+            let taken_back = if stopped { under_cap - now } else { 0 };
             let paid: i32 = owing
                 .iter()
                 .map(|&(amount, pays_now)| amount * if pays_now { ahead } else { ahead - 1 })
                 .sum();
-            (under_cap + side.mana.perm_mod - paid).max(0) - under_cap.max(0)
+            (under_cap + side.mana.perm_mod - taken_back - paid).max(0) - under_cap.max(0)
         })
         .sum()
 }
@@ -2190,7 +2195,8 @@ fn library_marks_worth(state: &GameState, side: &PlayerState, w: &EvalWeights) -
 
 /// Everything on one side but the hero: board and dormant piles, bank, coming refreshes, misfires on its next
 /// Spells (R5246000), backrow (an enemy face-down card by shown cost, a standing Unit never, R2490000), the
-/// infinite mana its field will give (R5413000), hand (an enemy's by size less its Nerfs, R5246000),
+/// infinite mana its field will give (R5413000), hand (an enemy's by size at `opponent_hand_cost`, less its
+/// Nerfs, R5246000; with `seen_hand_read` its seen cards by face, R7599000),
 /// graveyard plays, library (size, plus the seat's own marks, R5455000) and fatigue draws taken.
 fn material(state: &GameState, player: PlayerId, seat: PlayerId, w: &EvalWeights, prices: &Prices) -> f64 {
     let side = &state.players[player];
@@ -2325,11 +2331,28 @@ fn material(state: &GameState, player: PlayerId, seat: PlayerId, w: &EvalWeights
             value += w.feng_shui_outlook * feng_shui_outlook(state, seat, w);
         }
     } else {
-        let mut unseen = side.hand.len() as f64 * (w.hand_card + w.hand_per_cost * w.opponent_hand_cost);
+        let mut hidden = 0_usize;
+        let mut seen_value = 0.0;
         // R5246000: each open Nerf on an enemy hand card, in the hand's doomed share; `redact` drops hidden
         // cards' Nerfs, so only a line's own and a readable card's count (R185).
+        let mut nerfs = 0;
+        for card in &side.hand {
+            if w.enemy_hand_nerf != 0.0 {
+                nerfs += hand_nerfs(state, card);
+            }
+            if !seen_in_enemy_hand(state, card, seat, w) {
+                hidden += 1;
+                continue;
+            }
+            seen_value += doomed_hand_card_value(state, card, doomed, w);
+            // Its face already prices a dearer crystal (`hand_cost_delta`), so that Nerf counts once.
+            if w.enemy_hand_nerf != 0.0 {
+                nerfs -= cost_shift(state, card).max(0);
+            }
+        }
+        // Hidden cards by count, so a hand with none seen scores to the last bit as it did flat.
+        let mut unseen = hidden as f64 * (w.hand_card + w.hand_per_cost * w.opponent_hand_cost);
         if w.enemy_hand_nerf != 0.0 {
-            let nerfs: i32 = side.hand.iter().map(|card| hand_nerfs(state, card)).sum();
             unseen -= w.enemy_hand_nerf * f64::from(nerfs);
         }
         value += if doomed {
@@ -2337,6 +2360,7 @@ fn material(state: &GameState, player: PlayerId, seat: PlayerId, w: &EvalWeights
         } else {
             unseen
         };
+        value += seen_value;
     }
     // R454, R65: a card its owner may still play from this graveyard is one more play, at
     // `graveyard_playable` of its hand price; public (R185), so the enemy's counts too, alike in every world.
@@ -2369,20 +2393,26 @@ fn backrow_spell_damage(state: &GameState, card: &CardInstance) -> i32 {
         .sum()
 }
 
+/// Whether `seat` has seen enemy hand card `card` (R7599000) and `w` reads it by its face.
+fn seen_in_enemy_hand(state: &GameState, card: &CardInstance, seat: PlayerId, w: &EvalWeights) -> bool {
+    w.seen_hand_read && hand_card_revealed_to(state, card, seat)
+}
+
 /// R5413000: the crystals an infinite-mana card frees `player`: its hand's cost above its maximum mana, at
 /// least `AI_INFINITE_MANA_MIN_FREED`: the seat's own card by card (X costs 0, an infinite-mana card none),
-/// an enemy's by size at `opponent_hand_cost` (R185).
+/// an enemy's seen cards (`seen_in_enemy_hand`) alike, its others by size at `opponent_hand_cost` (R185).
 pub fn infinite_mana_freed(state: &GameState, player: PlayerId, seat: PlayerId, w: &EvalWeights) -> f64 {
     let side = &state.players[player];
-    let cost = if player == seat {
-        side.hand
-            .iter()
-            .filter(|card| flags_of(state, card).infinite_mana != Some(true))
-            .map(|card| f64::from(own_cost(state, card).unwrap_or(0).max(0)))
-            .sum::<f64>()
-    } else {
-        side.hand.len() as f64 * w.opponent_hand_cost
-    };
+    let mut hidden = 0_usize;
+    let mut shown = 0.0;
+    for card in &side.hand {
+        if player != seat && !seen_in_enemy_hand(state, card, seat, w) {
+            hidden += 1;
+        } else if flags_of(state, card).infinite_mana != Some(true) {
+            shown += f64::from(own_cost(state, card).unwrap_or(0).max(0));
+        }
+    }
+    let cost = shown + hidden as f64 * w.opponent_hand_cost;
     (cost - f64::from(side.mana.max)).max(AI_INFINITE_MANA_MIN_FREED)
 }
 

@@ -140,8 +140,8 @@ mod tests {
 
         /// 3/1, from 3/3, before its Weapons.
         #[test]
-        fn it_is_a_3_1_and_radiant_6_2() {
-            for (radiant, stats) in [(false, (3, 1)), (true, (6, 2))] {
+        fn it_is_a_2_1_and_radiant_4_2() {
+            for (radiant, stats) in [(false, (2, 1)), (true, (4, 2))] {
                 let s = crate::scenario(json!({
                     "p1": { "field": [card_spec(ID, radiant)], "library": crate::filler(4) },
                     "p2": { "library": crate::filler(4) },

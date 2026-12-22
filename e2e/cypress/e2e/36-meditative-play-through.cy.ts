@@ -115,7 +115,7 @@ function readInspect(selector: string, where: string): void {
   cy.get("body", { timeout: timeouts.view }).should(($body) => {
     const hover = $body.find(ts(INSPECT_HOVER));
     expect(hover.length, `${where}'s hover preview opens`).to.be.greaterThan(0);
-    expect(noteProblems(hover.text(), `${where}'s inspect view`)).to.deep.equal([]);
+    expect(hover.toArray().flatMap((view) => noteProblems(view, `${where}'s inspect view`))).to.deep.equal([]);
   });
   cy.get(selector).first().trigger("pointerout", { pointerType: "mouse", force: true });
   cy.get(ts(INSPECT_HOVER)).should("not.exist");

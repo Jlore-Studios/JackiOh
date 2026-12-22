@@ -14,7 +14,7 @@ use serde::Serialize;
 use serde_json::json;
 use tokio::sync::watch;
 
-use super::pool::{POOL_TIERS, families};
+use super::pool::families;
 use super::{
     DailyAttempt, PuzzleKind, PuzzleProfile, PuzzleRow, check_stored, ensure_open, guest_allowed,
     serve_check, tier_text,
@@ -27,6 +27,9 @@ use crate::api::http::{
 use crate::app::{App, now_ms};
 use crate::config::{DAILY_PUZZLE_GRACE_MS, MS_PER_DAY, PUZZLE_DAILY_TRIES, PUZZLE_DAILY_WAIT_MS};
 use crate::db::store::StoreResult;
+
+/// R8357000: the tiers each day has a puzzle of. Not the pool's `POOL_TIERS`, which leaves some out.
+const DAILY_TIERS: [Tier; 3] = [Tier::Easy, Tier::Medium, Tier::Hard];
 
 /// `jackioh_run::puzzle::generate`'s shape as a closure, so a test can stand a cheap one in.
 pub type DailyGenerator =
@@ -174,7 +177,7 @@ pub async fn get_daily(app: &Arc<App>, req: Req) -> ApiResult {
     }
     let mut ready = Vec::new();
     let mut missing = Vec::new();
-    for tier in POOL_TIERS {
+    for tier in DAILY_TIERS {
         let had = held.iter().any(|row| row.daily_tier == Some(tier));
         let live = match live_of(&held, tier) {
             Some(row) => check_stored(app, row.clone()).await?,
@@ -221,7 +224,7 @@ pub async fn get_daily(app: &Arc<App>, req: Req) -> ApiResult {
         }
         None => Vec::new(),
     };
-    let puzzles = POOL_TIERS
+    let puzzles = DAILY_TIERS
         .into_iter()
         .map(|tier| {
             let live = live_of(&ready, tier);

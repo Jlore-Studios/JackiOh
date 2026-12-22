@@ -73,7 +73,10 @@ bonus within its mana cap (R2977000; the engine's `mana_cap_of`, so a cap raised
 counts, R5223000), nothing dearer (R4110000), and keeps the cheap ones to
 `AI_MULLIGAN_CURVE` (#993): at most two one-drops, and only the cheapest card when none is an early
 play, counted in the seat's crystals (its mana bonus and, going second, The Coin), ranked by
-`hand_card_value` under `AI_EVAL`, ties in hand order (R4110000). A card's cost there is its
+`hand_card_value` under `AI_EVAL`, ties in hand order (R4110000). Before the curve ranks, the cheap
+cards the first turn's holds would keep unplayed go back (`candidates::sent_back_at_mulligan`,
+R8583000): a last resort always, a Gullible Treatler whose glow is on, and an Old Grum no other card
+the curve keeps supports or frees. A card's cost there is its
 `mulligan_cost` (R3936000): its mana cost, or, while it has Tribute X (`tribute_cost_of`, Nerfs,
 Buffs and Floats counted), the larger of that and X plus `AI_MULLIGAN_TRIBUTE_ALLOWANCE`, so a
 Tribute 3 three-drop goes back and a one-mana Tribute 2 card is neither a one-drop nor an early play.

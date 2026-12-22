@@ -139,7 +139,10 @@ fn a_reader_of_chinese_reads_every_card_from_the_chinese_table() {
     assert_eq!(face.chinese, Some(true));
     assert_eq!(face.english_name.as_deref(), Some("Big D-fender"));
     assert_eq!(face.type_line, "单位");
-    assert_eq!(face.english_text.as_deref(), Some("Aura: Your Units in Defense Position have +2 Armor."));
+    assert_eq!(
+        face.english_text.as_deref(),
+        Some("Aura: Your Units in Defense Position have +2 Attack and +2 Armor.")
+    );
     assert_eq!(
         face.glossary.iter().map(|entry| entry.id.as_str()).collect::<Vec<_>>(),
         vec!["Aura", "Armor"]

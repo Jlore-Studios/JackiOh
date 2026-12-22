@@ -4,9 +4,13 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+use jackioh_engine::wire::{Action, ActionBody, PlayerId};
+use jackioh_run::config::PUZZLE_LOG_MAX_ACTIONS;
 use jackioh_run::puzzle::Tier;
 use jackioh_server::app::App;
-use jackioh_server::config::{PUZZLE_GUEST_PER_HOUR, PUZZLE_MIN_MS_PER_ACTION, PUZZLE_PLAYER_START_RATING};
+use jackioh_server::config::{
+    PUZZLE_GUEST_PER_HOUR, PUZZLE_LOG_MAX_BYTES, PUZZLE_MIN_MS_PER_ACTION, PUZZLE_PLAYER_START_RATING,
+};
 use jackioh_server::puzzles::PuzzleRow;
 use serde_json::{Value, json};
 
@@ -340,6 +344,54 @@ async fn r8356001_a_mode_that_does_not_match_the_kind_is_refused() {
     let (status, answer) = attempt(&app, Some(&who.token), attempt_body(&row, true, THINKING_MS)).await;
     assert_eq!(status, 409, "{answer}");
     assert!(q!(app, puzzle_attempts_of(&who.id)).is_empty());
+}
+
+fn with_log(row: &PuzzleRow, log: &[Action]) -> Value {
+    let mut body = attempt_body(row, false, THINKING_MS);
+    body["log"] = serde_json::to_value(log).expect("a log");
+    body
+}
+
+/// `log` is refused to an account and to a guest, and leaves no trace: the account's next attempt is rated.
+async fn assert_log_refused(app: &Arc<App>, who: &Account, row: &PuzzleRow, log: &[Action]) {
+    for token in [Some(who.token.as_str()), None] {
+        let (status, answer) = attempt(app, token, with_log(row, log)).await;
+        assert_eq!(status, 400, "{answer}");
+        assert!(code_is(&answer, "bad_request"), "{answer}");
+    }
+    assert!(q!(app, puzzle_attempts_of(&who.id)).is_empty());
+    let held = stored(app, &row.puzzle.id).await;
+    assert_eq!((held.attempts, held.glicko), (0, row.glicko));
+}
+
+#[tokio::test]
+async fn r8356001_a_log_over_the_action_limit_is_refused_and_not_stored() {
+    let (app, who) = solver().await;
+    let row = seed(&app, "puzzle-long", Tier::Easy, 950.0).await;
+    let mut log = vec![Action::new(ActionBody::EndTurn, PlayerId::P1, "h1"); PUZZLE_LOG_MAX_ACTIONS + 1];
+    assert_log_refused(&app, &who, &row, &log).await;
+    log.pop();
+    let mut body = with_log(&row, &log);
+    // Slow enough for its length, so the first stored attempt takes the rated slot.
+    body["clientMs"] = json!(PUZZLE_LOG_MAX_ACTIONS as i64 * PUZZLE_MIN_MS_PER_ACTION);
+    let (status, answer) = attempt(&app, Some(&who.token), body).await;
+    assert_eq!(status, 200, "{answer}");
+    assert_eq!(answer["rated"], json!(true), "{answer}");
+    assert_eq!(q!(app, puzzle_attempts_of(&who.id)).len(), 1);
+}
+
+#[tokio::test]
+async fn r8356001_a_log_over_the_byte_limit_is_refused_and_not_stored() {
+    let (app, who) = solver().await;
+    let row = seed(&app, "puzzle-wide", Tier::Easy, 950.0).await;
+    let log_of = |nonce: usize| vec![Action::new(ActionBody::EndTurn, PlayerId::P1, "n".repeat(nonce))];
+    let empty = serde_json::to_vec(&log_of(0)).expect("a log").len();
+    assert_log_refused(&app, &who, &row, &log_of(PUZZLE_LOG_MAX_BYTES - empty + 1)).await;
+    let (status, answer) =
+        attempt(&app, Some(&who.token), with_log(&row, &log_of(PUZZLE_LOG_MAX_BYTES - empty))).await;
+    assert_eq!(status, 200, "{answer}");
+    assert_eq!(answer["rated"], json!(true), "{answer}");
+    assert_eq!(q!(app, puzzle_attempts_of(&who.id)).len(), 1);
 }
 
 #[tokio::test]
