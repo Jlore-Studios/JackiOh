@@ -42182,6 +42182,8 @@
       }
     },
     "8759": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-22T10:09:26Z",
@@ -42195,8 +42197,11 @@
         "trail": " actually fails if the chip comes back, by putting `main`'s two component files back for one run.\n- Bash: {\"command\": \"tmp=$(mktemp -d) && cp apps/web/src/game/FieldBadges.tsx apps/web/src/game/Card.tsx $tmp/ && git show HEAD:apps/web/src/game/FieldBadges.tsx > apps/web/src/game/FieldBadges.tsx && git sh\u2026\n- said: The test fails on `main`'s chip and passes without it. Now the Cypress proof, which checks real computed visibility.\n- Bash: {\"command\": \"grep -rn \\\"function fullBoardView\\\" -A60 e2e/cypress e2e/support 2>/dev/null | head -90\"}\n- Bash: {\"command\": \"sed -n 1,60p e2e/cypress/component/board-layout.cy.tsx; grep -rn \\\"fullBoardView\\\" apps/web/src/test/*.ts | head -3\"}\n- Bash: {\"command\": \"sed -n 235,320p apps/web/src/test/fixtures.ts; grep -n \\\"SIZES =\\\" -A8 e2e/cypress/component/board-layout.cy.tsx; grep -n \\\"death\\\\|hasDeath\\\" e2e/cypress/component/board-layout.cy.tsx |\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-8749/e2e/cypress/component/board-layout.cy.tsx\", \"old_string\": \" expect(getComputedStyle(costOf(4)).visibility, `a cost with no \u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n- vitest R8749000 written, 41 web tests pass; test fails on main's chip (checked). Cypress R8749000 written; next: run cypress component, spec note, fragmen\u2026\n- said: While Cypress runs, I'll write the ruling note, the \u00a710.10 citation and the comments that cite it.\n- Bash: {\"command\": \"python3 - <<'EOF'\\ndef sub(p, old, new):\\n s=open(p).read()\\n assert s.count(old)==1, (p, old, s.count(old))\\n open(p,'w').write(s.replace(old,new))\\n\\nsub('apps/web/src/game/board.css',\u2026\n- Bash: {\"command\": \"cargo jackioh patches \\\"A phone's marked field cards show no cost chip again\\\" --source \\\"#8749\\\" --notes \\\"Removes the cost chip #8557 added to the zone-corner badge stack on portrait p\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport json\\np='crates/cards/patches/pending/a-phone-s-marked-field-cards-show-no-cost-chip-again.json'\\nd=json.load(open(p))\\nprint(json.dumps(d,indent=2))\\ns=open(p)\u2026\n- Bash: {\"command\": \"cargo jackioh classify --base origin/main --claims; echo \\\"exit $?\\\"; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8749/8e72533e-f284-44a2-8fa3-048d13442d69/tasks/bu29hb3q2.out\u2026\n- Bash: {\"command\": \"grep -rn \\\"field-cost\\\" apps/web/src e2e --include=*.ts --include=*.tsx --include=*.css | grep -v node_modules; echo ---; grep -rn \\\"8557\\\" apps/web/src/game apps/web/src/cards e2e/cypre\u2026\n- Bash: {\"command\": \"sed -i 's/{ keywords: \\\\[\\\\], activations: \\\\[\\\\], hasDeath: true },/{ keywords: [], activations: [], hasDeath: true as const },/' e2e/cypress/component/board-layout.cy.tsx && pnpm --dir\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8749/e2e && log=$(mktemp /tmp/cy-8749.XXXXXX) && echo \\\"$log\\\" > /tmp/cy-8749.path && pnpm exec cypress run --component --spec cypress/component/boar\u2026\n- Bash: {\"command\": \"sleep 240; cat \\\"$(cat /tmp/cy-8749.path)\\\" | grep -v \\\"^\\\\s*at \\\\|^$\\\" | tail -60\", \"timeout\": 600000}\n- said: All 105 `board-layout` tests pass, including the new `R8749000` spec at all four phone sizes. `card-faces` runs slow full-catalog sweeps, so while it finishes I'll read through the source diff.\n- Bash: {\"command\": \"git diff apps/web/src/game/FieldBadges.tsx apps/web/src/game/board.css apps/web/src/cards/cards.css apps/web/src/game/Card.tsx; git diff e0b80c4c~1 HEAD --stat -- apps/web/src/game/Field\u2026\n- said: The source is exactly as it was before #8669, apart from the two comments that now cite R8749000. Waiting on `card-faces`.\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## State (updated)\\nDone: reversal, R8749000 vitest+cypress tests, ruling, \\u00a710.10, spec/pending, fragment+player note. spec/patches/classify/comments\u2026\n- Bash: {\"command\": \"grep -n \\\"field-badges\\\\|^describe\\\\|^ it(\\\\|^ describe\\\\|^ it(\\\" e2e/cypress/component/card-faces.cy.tsx | head -60; sleep 420; grep -v \\\"^\\\\s*at \\\\|^$\\\" \\\"$(cat /tmp/cy-8749.path)\\\" | \u2026\n- said: Cypress passed 137/137 across both specs. The last check is the harness's own web test step, over every test file the change reaches.\n- Bash: {\"command\": \"sh scripts/build-wasm.sh >/dev/null 2>&1; echo \\\"wasm $?\\\"; log=$(mktemp /tmp/vt-8749.XXXXXX); timeout 590 pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audi\u2026\n- Bash: {\"command\": \"sleep 480; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8749/8e72533e-f284-44a2-8fa3-048d13442d69/tasks/byj8azlxw.output | tail; ls -t /tmp/vt-8749.* | head -1 | xargs sh -c 'g\u2026\n- Bash: {\"command\": \"head -30 /tmp/claude-1001/-home-runner-work--temp-work-item-8749/8e72533e-f284-44a2-8fa3-048d13442d69/tasks/byj8azlxw.output; ls -la /tmp/vt-8749.*\"}\n- said: The vitest run was cut off by the 590-second `timeout` I wrapped it in (exit 124), so it proves nothing yet. I'll check what it got through and rerun it without that limit.\n- Bash: {\"command\": \"cat /tmp/vt-8749.x1g9ik; nproc; pgrep -af \\\"vitest|cypress\\\" | cut -c1-200 | head\"}\n- Bash: {\"command\": \"pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts' > /tmp/vt-8749.full 2>&1; ec\u2026\n- Bash: {\"command\": \"sleep 590; grep -cE \\\"\\u2713\\\" /tmp/vt-8749.full; grep -E \\\"\\u00d7|FAIL\\\" /tmp/vt-8749.full | head\", \"timeout\": 600000}\n- Bash: {\"command\": \"sleep 595; grep -cE \\\"\\u2713\\\" /tmp/vt-8749.full; grep -E \\\"\\u00d7|FAIL|Test Files\\\" /tmp/vt-8749.full | head\", \"timeout\": 600000}\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-8749/8e72533e-f284-44a2-8fa3-048d13442d69/tasks/byq2siddx.output; git status --short; git diff --stat | tail -1; ls ../jackioh-wt 2\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: remove the cost chip from a phone's field badge stack\"} --> A phone's marked field units show no cost on the board again, and the \"+n\" counts and lists only keywords. ## What changed - **Removal:** I reverse-applied the `apps/` and `e2e/` parts of `e0b8\u2026"
       },
       "issue": 8749,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-22T12:15:59Z",
         "from_run": "51030426764",
         "gates": [
           {
@@ -42332,7 +42337,11 @@
         "source": "build",
         "until": "2026-12-22T12:44:36Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-22T12:14:36Z",
+      "run_id": "pending:268b96c0-1797941725",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17543673823,
@@ -42350,6 +42359,9 @@
         "provider": "claude-7",
         "run": "51030426764"
       },
+      "started_at": "2026-12-22T12:15:59Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -42363,9 +42375,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-22T12:08:35Z",
+    "at": "2026-12-22T12:15:59Z",
     "url": "",
-    "what": "build #8684 on claude-8"
+    "what": "review #8759 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-22T12:07:41Z",
