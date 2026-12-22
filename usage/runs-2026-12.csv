@@ -5325,3 +5325,4 @@ ended_at,run_id,subscription,models,kind,item,difficulty,outcome,stop_reason,mod
 2026-12-22T01:04:09Z,50938107381,claude-1,opus,build,8716,hard,interrupted,5-hour cap,17,0,0,0,,12,40,,,0.7,claude-1,fresh,,1,,,
 2026-12-22T01:32:56Z,50929659482,claude-8,opus,build,8714,hard,built,,64.1,110,58643,10045131,7.8965,2,12,,,7.5,,fresh,,2,,,
 2026-12-22T01:57:20Z,50946022294,claude-8,opus,review,8722,hard,approved,,20.5,26,11952,1284741,1.3792,12,15,,,1,,none,,1,,,
+2026-12-22T02:29:15Z,50953814056,claude-3,opus,review,8542,hard,reviewed,,1.8,16,11743,1243145,1.9596,11,15,,,0.9,claude-8,none,,1,,,
