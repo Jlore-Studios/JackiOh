@@ -71621,7 +71621,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8815": {
+        "at": "2026-12-22T19:34:41Z",
+        "why": "Confirmed by running scripts/failures.py: a fused-pair, carried or Duos failure in fuzz-plain.log is dropped, and one after a 1v1 failure gives it the wrong --duos replay (lines 134, 177-187). Also key the 'at step N: I6 \u2026' form, which has no duel prefix (duos_fuzz.rs:1634)."
+      }
+    },
     "auto_approved": [
       "2026-12-22T15:21:37Z",
       "2026-12-22T15:21:11Z",
