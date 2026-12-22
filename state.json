@@ -43413,6 +43413,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "8787": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -69830,13 +69833,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T19:18:14Z",
-        "number": 4611,
-        "title": "Patch: the generations notebook shows a dash past the gate's retired random leg",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T08:12:32Z",
         "number": 4567,
         "title": "Patch: the run fuzz fails a run that holds a card, artifact, blessing or curse its content does not know",
@@ -71226,6 +71222,13 @@
         "at": "2026-12-22T15:45:04Z",
         "number": 8786,
         "title": "Patch: the AI's search tells apart the target of a containment, a granted ability and a Heroic option, so it stops missing a one-card win",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-22T15:45:14Z",
+        "number": 8787,
+        "title": "Patch: the AI's evaluation reads each card's stats once instead of many times over",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
