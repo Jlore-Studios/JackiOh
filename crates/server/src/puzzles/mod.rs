@@ -1,6 +1,6 @@
-//! SPEC §17.8-§17.10 (#8356, #8357): the server's half of Infinite and the Daily puzzle: the pool (`pool`),
-//! the Daily puzzle (`daily`), the store (`store`), and the routes, each 404 while `PUZZLES_OPEN` is off
-//! outside e2e and refusing a bot token (R8356004).
+//! SPEC §17.8-§17.11 (#8356, #8357, #8358): the server's half of Infinite, the Daily puzzle and Puzzle Rush:
+//! the pool (`pool`), the Daily puzzle (`daily`), Puzzle Rush and its routes (`rush`), the store (`store`), and
+//! the routes, each 404 while `PUZZLES_OPEN` is off outside e2e and refusing a bot token (R8356004).
 //!
 //! ```text
 //!   GET  /api/puzzles/next?tier=easy|medium|hard          -> { puzzle, rating }             (active or guest)
@@ -13,6 +13,7 @@
 
 pub mod daily;
 pub mod pool;
+pub mod rush;
 pub mod store;
 
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -34,7 +35,8 @@ use crate::app::{App, now_ms};
 use crate::config::{
     MS_PER_HOUR, PUZZLE_ATTEMPTS_PER_HOUR, PUZZLE_GUEST_PER_HOUR, PUZZLE_LOG_MAX_BYTES,
     PUZZLE_MIN_MS_PER_ACTION, PUZZLE_PICK_SPREAD, PUZZLE_PLAYER_START_RATING, PUZZLE_SERVE_TRIES,
-    PUZZLE_SERVED_MEMORY_MAX, PUZZLE_START_DEVIATION, PUZZLE_VERIFY_CONCURRENCY,
+    PUZZLE_SERVED_MEMORY_MAX, PUZZLE_START_DEVIATION, PUZZLE_VERIFY_CONCURRENCY, RUSH_STARTS_PER_HOUR,
+    RUSH_SUBMITS_PER_HOUR,
 };
 
 /// Migration 0124's `puzzles.kind`.
@@ -91,7 +93,7 @@ impl AttemptMode {
         .find(|mode| mode.name() == text)
     }
 
-    /// R8356001: the kind of puzzle a mode plays; Rush has none until part 7.
+    /// R8356001: the kind of puzzle `/api/puzzles/attempts` takes in a mode; Rush's go to its run (R8358001).
     fn plays(self) -> Option<PuzzleKind> {
         match self {
             AttemptMode::Infinite => Some(PuzzleKind::Generated),
@@ -192,7 +194,7 @@ impl TierCounts {
     }
 }
 
-/// The best Rush of each Rush (part 7).
+/// The best score of each Rush (R8358002).
 #[derive(Serialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct RushBests {
     pub easy: i64,
@@ -312,6 +314,8 @@ pub struct PuzzleState {
     pub guest_serves: RateLimiter,
     pub guest_attempts: RateLimiter,
     pub attempts: RateLimiter,
+    pub rush_starts: RateLimiter,
+    pub rush_submits: RateLimiter,
     served: Mutex<IndexMap<(String, String), i64>>,
     pub daily: daily::DailyMaker,
 }
@@ -324,6 +328,8 @@ impl PuzzleState {
             guest_serves: create_rate_limiter(PUZZLE_GUEST_PER_HOUR, MS_PER_HOUR),
             guest_attempts: create_rate_limiter(PUZZLE_GUEST_PER_HOUR, MS_PER_HOUR),
             attempts: create_rate_limiter(PUZZLE_ATTEMPTS_PER_HOUR, MS_PER_HOUR),
+            rush_starts: create_rate_limiter(RUSH_STARTS_PER_HOUR, MS_PER_HOUR),
+            rush_submits: create_rate_limiter(RUSH_SUBMITS_PER_HOUR, MS_PER_HOUR),
             served: Mutex::new(IndexMap::new()),
             daily: daily::DailyMaker::new(),
         }
@@ -622,7 +628,7 @@ pub async fn post_attempt(app: &Arc<App>, req: Req) -> ApiResult {
     }
     ensure_log_fits(&request.log)?;
     let Some(kind) = mode.plays() else {
-        return Err(bad_request("Puzzle Rush is not open yet"));
+        return Err(bad_request("a Puzzle Rush answer goes to its run's own submit"));
     };
     let mut tx = app.db.begin(None).await?;
     let row = tx.puzzles_get(&request.puzzle_id).await?;
@@ -831,6 +837,19 @@ pub async fn get_solution(app: &Arc<App>, req: Req) -> ApiResult {
     else {
         return Err(not_found());
     };
+    // R8358001: an attempt in another mode must not open the answer to the puzzle a Rush waits on.
+    let now = now_ms();
+    if tx
+        .rush_open(&caller.profile.id)
+        .await?
+        .iter()
+        .any(|run| run.waiting() == Some(puzzle_id.as_str()) && !run.lapsed(now))
+    {
+        return Err(ApiError::new(
+            ApiErrorCode::Conflict,
+            "your Puzzle Rush is waiting on that puzzle; answer it first",
+        ));
+    }
     if tx
         .puzzle_attempts_mark_seen(&caller.profile.id, &puzzle_id)
         .await?

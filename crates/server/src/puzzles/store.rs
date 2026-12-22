@@ -1,18 +1,20 @@
-//! Migration 0124's tables over Postgres (`pg`) or the fake (`FakeTables::puzzles`), each method a `Tx`
-//! method `puzzles_*`, `puzzle_profiles_*` or `puzzle_attempts_*`, as `runs.rs` is shaped. Times are epoch ms.
+//! Migrations 0124's and 0126's tables over Postgres (`pg`) or the fake (`FakeTables::puzzles`), each method a
+//! `Tx` method `puzzles_*`, `puzzle_profiles_*`, `puzzle_attempts_*` or `rush_*`, as `runs.rs` is shaped. Times are epoch ms.
 
 use jackioh_run::puzzle::Tier;
 use jackioh_shared::ranked::glicko2::Glicko;
 
-use super::{AttemptRow, DailyAttempt, PickQuery, Prior, PuzzleProfile, PuzzleRow};
+use super::rush::{RushCandidate, RushRun};
+use super::{AttemptRow, DailyAttempt, PickQuery, Prior, PuzzleProfile, PuzzleRow, TierCounts};
 use crate::db::store::{StoreResult, Tx};
 
-/// The fake's three tables.
+/// The fake's four tables.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct PuzzleTables {
     pub puzzles: Vec<PuzzleRow>,
     pub attempts: Vec<AttemptRow>,
     pub profiles: Vec<PuzzleProfile>,
+    pub rushes: Vec<RushRun>,
 }
 
 macro_rules! puzzles_dispatch {
@@ -123,6 +125,41 @@ impl Tx<'_> {
     pub async fn puzzle_attempts_of(&mut self, profile_id: &str) -> StoreResult<Vec<AttemptRow>> {
         puzzles_dispatch!(self, attempts_of(profile_id))
     }
+
+    /// R8358000: every unretired generated puzzle whose solution the account has not seen, by id.
+    pub async fn rush_candidates(&mut self, profile_id: &str) -> StoreResult<Vec<RushCandidate>> {
+        puzzles_dispatch!(self, rush_candidates(profile_id))
+    }
+
+    /// R8358001: a new run; an error when the account holds another open solo one.
+    pub async fn rush_insert(&mut self, run: &RushRun) -> StoreResult<()> {
+        puzzles_dispatch!(self, rush_insert(run))
+    }
+
+    /// The run, its row locked to the transaction's end when `lock`.
+    pub async fn rush_get(&mut self, id: &str, lock: bool) -> StoreResult<Option<RushRun>> {
+        puzzles_dispatch!(self, rush_get(id, lock))
+    }
+
+    /// The run's puzzles, score, strikes and end, as they stand now.
+    pub async fn rush_put(&mut self, run: &RushRun) -> StoreResult<()> {
+        puzzles_dispatch!(self, rush_put(run))
+    }
+
+    /// The account's runs not over yet, a battle's among them.
+    pub async fn rush_open(&mut self, profile_id: &str) -> StoreResult<Vec<RushRun>> {
+        puzzles_dispatch!(self, rush_open(profile_id))
+    }
+
+    /// R8358002: the open runs whose deadline is before `before`, as (run, account), the oldest first.
+    pub async fn rush_due(&mut self, before: i64) -> StoreResult<Vec<(String, String)>> {
+        puzzles_dispatch!(self, rush_due(before))
+    }
+
+    /// R8358002: the run's counted solves by the tier of their puzzles.
+    pub async fn rush_solves(&mut self, id: &str) -> StoreResult<TierCounts> {
+        puzzles_dispatch!(self, rush_solves(id))
+    }
 }
 
 /// The bucket a rating falls in, if any.
@@ -148,6 +185,7 @@ mod pg {
     use sqlx::postgres::PgRow;
     use sqlx::types::Json;
 
+    use super::super::rush::{RushCandidate, RushKind, RushRun};
     use super::super::{
         AttemptMode, AttemptRow, DailyAttempt, PickQuery, Prior, PuzzleKind, PuzzleProfile, PuzzleRow,
         RushBests, TierCounts, tier_of, tier_text,
@@ -670,13 +708,170 @@ mod pg {
             })
             .collect()
     }
+
+    pub async fn rush_candidates(
+        t: &mut PgTx<'_>,
+        profile_id: &str,
+    ) -> Result<Vec<RushCandidate>, StoreError> {
+        run_as(t, None).await?;
+        let rows = sqlx::query(
+            "select p.id, p.rating, a.puzzle_id is not null as attempted
+               from public.puzzles p
+               left join (select puzzle_id, bool_or(solution_seen) as seen
+                            from public.puzzle_attempts where profile_id = $1::uuid group by puzzle_id) a
+                 on a.puzzle_id = p.id
+              where p.kind = 'generated' and p.retired_at is null and not coalesce(a.seen, false)
+              order by p.id collate \"C\"",
+        )
+        .bind(profile_id)
+        .fetch_all(&mut **t)
+        .await?;
+        rows.iter()
+            .map(|row| {
+                Ok(RushCandidate {
+                    id: row.try_get("id")?,
+                    rating: row.try_get("rating")?,
+                    attempted: row.try_get("attempted")?,
+                })
+            })
+            .collect()
+    }
+
+    macro_rules! rush_select {
+        ($rest:literal) => {
+            concat!(
+                "select id::text, profile_id::text, rush, battle::text, seed, started_at, deadline, puzzles,
+                        served_at, score, strikes, finished_at
+                   from public.rush_runs ",
+                $rest
+            )
+        };
+    }
+
+    fn rush_of(row: &PgRow) -> Result<RushRun, StoreError> {
+        let rush: String = row.try_get("rush")?;
+        Ok(RushRun {
+            id: row.try_get("id")?,
+            profile_id: row.try_get("profile_id")?,
+            rush: RushKind::parse(&rush).ok_or_else(|| bad("rush", &rush))?,
+            battle: row.try_get("battle")?,
+            seed: row.try_get("seed")?,
+            started_at: row.try_get("started_at")?,
+            deadline: row.try_get("deadline")?,
+            puzzles: row.try_get::<Json<_>, _>("puzzles")?.0,
+            served_at: row.try_get("served_at")?,
+            score: count(row, "score")?,
+            strikes: count(row, "strikes")?,
+            finished_at: row.try_get("finished_at")?,
+        })
+    }
+
+    pub async fn rush_insert(t: &mut PgTx<'_>, run: &RushRun) -> Result<(), StoreError> {
+        run_as(t, None).await?;
+        sqlx::query(
+            "insert into public.rush_runs (id, profile_id, rush, battle, seed, started_at, deadline, puzzles,
+                                           served_at, score, strikes, finished_at)
+             values ($1::uuid, $2::uuid, $3, $4::uuid, $5, $6, $7, $8::jsonb, $9, $10, $11, $12)",
+        )
+        .bind(&run.id)
+        .bind(&run.profile_id)
+        .bind(run.rush.name())
+        .bind(&run.battle)
+        .bind(&run.seed)
+        .bind(run.started_at)
+        .bind(run.deadline)
+        .bind(json(&run.puzzles)?)
+        .bind(run.served_at)
+        .bind(int(run.score))
+        .bind(int(run.strikes))
+        .bind(run.finished_at)
+        .execute(&mut **t)
+        .await?;
+        Ok(())
+    }
+
+    pub async fn rush_get(t: &mut PgTx<'_>, id: &str, lock: bool) -> Result<Option<RushRun>, StoreError> {
+        run_as(t, None).await?;
+        let sql = if lock {
+            rush_select!("where id = $1::uuid for update")
+        } else {
+            rush_select!("where id = $1::uuid")
+        };
+        let row = sqlx::query(sql).bind(id).fetch_optional(&mut **t).await?;
+        row.as_ref().map(rush_of).transpose()
+    }
+
+    pub async fn rush_put(t: &mut PgTx<'_>, run: &RushRun) -> Result<(), StoreError> {
+        run_as(t, None).await?;
+        sqlx::query(
+            "update public.rush_runs
+                set puzzles = $2::jsonb, served_at = $3, score = $4, strikes = $5, finished_at = $6
+              where id = $1::uuid",
+        )
+        .bind(&run.id)
+        .bind(json(&run.puzzles)?)
+        .bind(run.served_at)
+        .bind(int(run.score))
+        .bind(int(run.strikes))
+        .bind(run.finished_at)
+        .execute(&mut **t)
+        .await?;
+        Ok(())
+    }
+
+    pub async fn rush_open(t: &mut PgTx<'_>, profile_id: &str) -> Result<Vec<RushRun>, StoreError> {
+        run_as(t, None).await?;
+        let rows = sqlx::query(rush_select!(
+            "where profile_id = $1::uuid and finished_at is null order by started_at, id"
+        ))
+        .bind(profile_id)
+        .fetch_all(&mut **t)
+        .await?;
+        rows.iter().map(rush_of).collect()
+    }
+
+    pub async fn rush_due(t: &mut PgTx<'_>, before: i64) -> Result<Vec<(String, String)>, StoreError> {
+        run_as(t, None).await?;
+        let rows = sqlx::query(
+            "select id::text, profile_id::text from public.rush_runs
+              where finished_at is null and deadline < $1 order by deadline, id",
+        )
+        .bind(before)
+        .fetch_all(&mut **t)
+        .await?;
+        rows.iter()
+            .map(|row| Ok((row.try_get("id")?, row.try_get("profile_id")?)))
+            .collect()
+    }
+
+    pub async fn rush_solves(t: &mut PgTx<'_>, id: &str) -> Result<TierCounts, StoreError> {
+        run_as(t, None).await?;
+        let row = sqlx::query(
+            "select count(*) filter (where p.tier = 'easy') as easy,
+                    count(*) filter (where p.tier = 'medium') as medium,
+                    count(*) filter (where p.tier = 'hard') as hard
+               from public.puzzle_attempts a join public.puzzles p on p.id = a.puzzle_id
+              where a.rush_run = $1::uuid and a.counted",
+        )
+        .bind(id)
+        .fetch_one(&mut **t)
+        .await?;
+        Ok(TierCounts {
+            easy: row.try_get("easy")?,
+            medium: row.try_get("medium")?,
+            hard: row.try_get("hard")?,
+        })
+    }
 }
 
 mod fake {
     use jackioh_run::puzzle::Tier;
     use jackioh_shared::ranked::glicko2::Glicko;
 
-    use super::super::{AttemptRow, DailyAttempt, PickQuery, Prior, PuzzleKind, PuzzleProfile, PuzzleRow};
+    use super::super::rush::{RushCandidate, RushRun};
+    use super::super::{
+        AttemptRow, DailyAttempt, PickQuery, Prior, PuzzleKind, PuzzleProfile, PuzzleRow, TierCounts,
+    };
     use super::{PuzzleTables, bucket_count, bucket_of};
     use crate::db::fake::FakeTx;
     use crate::db::store::StoreError;
@@ -859,6 +1054,11 @@ mod fake {
         if !known || !tables.puzzles.iter().any(|held| held.puzzle.id == row.puzzle_id) {
             return Err(StoreError::from("puzzle_attempts: no such profile or puzzle"));
         }
+        if let Some(run) = &row.rush_run
+            && !tables.rushes.iter().any(|held| held.id == *run)
+        {
+            return Err(StoreError::from("puzzle_attempts_rush_run_fkey: no such run"));
+        }
         if row.counted && !row.solved {
             return Err(StoreError::from(
                 "puzzle_attempts_counted_check: only a solve counts",
@@ -958,5 +1158,124 @@ mod fake {
             .filter(|held| held.profile_id == profile_id)
             .cloned()
             .collect())
+    }
+
+    pub fn rush_candidates(f: &mut FakeTx<'_>, profile_id: &str) -> Result<Vec<RushCandidate>, StoreError> {
+        let tables = call(f, "rush.candidates")?;
+        let mut found: Vec<RushCandidate> = tables
+            .puzzles
+            .iter()
+            .filter(|row| row.kind == PuzzleKind::Generated && row.retired_at.is_none())
+            .filter_map(|row| {
+                let mut attempted = false;
+                for held in tables
+                    .attempts
+                    .iter()
+                    .filter(|held| held.profile_id == profile_id && held.puzzle_id == row.puzzle.id)
+                {
+                    if held.solution_seen {
+                        return None;
+                    }
+                    attempted = true;
+                }
+                Some(RushCandidate {
+                    id: row.puzzle.id.clone(),
+                    rating: row.glicko.rating,
+                    attempted,
+                })
+            })
+            .collect();
+        found.sort_by(|a, b| a.id.cmp(&b.id));
+        Ok(found)
+    }
+
+    pub fn rush_insert(f: &mut FakeTx<'_>, run: &RushRun) -> Result<(), StoreError> {
+        let known = f.tables().profiles.iter().any(|held| held.id == run.profile_id);
+        let tables = call(f, "rush.insert")?;
+        if !known {
+            return Err(StoreError::from("rush_runs.profile_id: no such profile"));
+        }
+        // Migration 0126's `rush_runs_open_solo_key`.
+        let open_solo = |held: &RushRun| held.finished_at.is_none() && held.battle.is_none();
+        if open_solo(run)
+            && tables
+                .rushes
+                .iter()
+                .any(|held| held.profile_id == run.profile_id && open_solo(held))
+        {
+            return Err(StoreError::from(
+                "rush_runs_open_solo_key: one open solo run per account",
+            ));
+        }
+        tables.rushes.push(run.clone());
+        Ok(())
+    }
+
+    pub fn rush_get(f: &mut FakeTx<'_>, id: &str, _lock: bool) -> Result<Option<RushRun>, StoreError> {
+        let tables = call(f, "rush.get")?;
+        Ok(tables.rushes.iter().find(|held| held.id == id).cloned())
+    }
+
+    pub fn rush_put(f: &mut FakeTx<'_>, run: &RushRun) -> Result<(), StoreError> {
+        let tables = call(f, "rush.put")?;
+        if run.answered() > run.puzzles.len() {
+            return Err(StoreError::from(
+                "rush_runs_answered_check: more answers than puzzles",
+            ));
+        }
+        if let Some(held) = tables.rushes.iter_mut().find(|held| held.id == run.id) {
+            held.puzzles.clone_from(&run.puzzles);
+            held.served_at = run.served_at;
+            held.score = run.score;
+            held.strikes = run.strikes;
+            held.finished_at = run.finished_at;
+        }
+        Ok(())
+    }
+
+    pub fn rush_open(f: &mut FakeTx<'_>, profile_id: &str) -> Result<Vec<RushRun>, StoreError> {
+        let tables = call(f, "rush.open")?;
+        let mut open: Vec<RushRun> = tables
+            .rushes
+            .iter()
+            .filter(|held| held.profile_id == profile_id && held.finished_at.is_none())
+            .cloned()
+            .collect();
+        open.sort_by(|a, b| (a.started_at, &a.id).cmp(&(b.started_at, &b.id)));
+        Ok(open)
+    }
+
+    pub fn rush_due(f: &mut FakeTx<'_>, before: i64) -> Result<Vec<(String, String)>, StoreError> {
+        let tables = call(f, "rush.due")?;
+        let mut due: Vec<&RushRun> = tables
+            .rushes
+            .iter()
+            .filter(|held| held.finished_at.is_none() && held.deadline < before)
+            .collect();
+        due.sort_by(|a, b| (a.deadline, &a.id).cmp(&(b.deadline, &b.id)));
+        Ok(due
+            .into_iter()
+            .map(|held| (held.id.clone(), held.profile_id.clone()))
+            .collect())
+    }
+
+    pub fn rush_solves(f: &mut FakeTx<'_>, id: &str) -> Result<TierCounts, StoreError> {
+        let tables = call(f, "rush.solves")?;
+        let mut solves = TierCounts::default();
+        for held in tables
+            .attempts
+            .iter()
+            .filter(|held| held.counted && held.rush_run.as_deref() == Some(id))
+        {
+            let tier = tables
+                .puzzles
+                .iter()
+                .find(|row| row.puzzle.id == held.puzzle_id)
+                .map(|row| row.puzzle.tier);
+            if let Some(count) = tier.and_then(|tier| solves.of(tier)) {
+                *count += 1;
+            }
+        }
+        Ok(solves)
     }
 }
