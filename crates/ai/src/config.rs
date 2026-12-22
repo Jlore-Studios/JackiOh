@@ -1708,8 +1708,11 @@ pub struct EvalWeights {
     /// cost on `hero_value`'s curve that its side loses. For the enemy hero, the same share of that life
     /// also counts at `enemy_health`.
     pub hero_affliction: f64,
-    /// An unseen hand card is valued as if it cost this.
+    /// An unseen hand card is valued as if it cost this (a seen one too with `seen_hand_read` off).
     pub opponent_hand_cost: f64,
+    /// Issue #8659: whether `material` and `infinite_mana_freed` read a seen enemy hand card (R7599000) by
+    /// its face.
+    pub seen_hand_read: bool,
     /// A readable backrow card: backrowBase + backrowPerCost × queryCost(def).
     pub backrow_base: f64,
     pub backrow_per_cost: f64,
@@ -2028,6 +2031,9 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     unit_doomed: 0.5,
     hero_affliction: 0.5,
     opponent_hand_cost: 2.0,
+    // #8659: 400 games on improve-dev, 200-200, edge +0.000 (-0.020 to +0.020), 4 decided (2–2), 8 diverged
+    // vs control b18020cd8: inconclusive (R4319000), so off.
+    seen_hand_read: false,
     backrow_base: 1.5,
     backrow_per_cost: 0.8,
     standing_unit_priced_once: true,
@@ -2982,6 +2988,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     unit_doomed: 0.0,
     hero_affliction: 0.0,
     opponent_hand_cost: 2.0,
+    seen_hand_read: false,
     backrow_base: 1.5,
     backrow_per_cost: 0.8,
     standing_unit_priced_once: false,
@@ -3658,6 +3665,7 @@ mod tests {
             unit_doomed,
             hero_affliction,
             opponent_hand_cost,
+            seen_hand_read,
             backrow_base,
             backrow_per_cost,
             standing_unit_priced_once,
@@ -3767,6 +3775,7 @@ mod tests {
         assert_eq!(unit_doomed, 0.0, "unit_doomed");
         assert_eq!(hero_affliction, 0.0, "hero_affliction");
         assert_eq!(opponent_hand_cost, 2.0, "opponent_hand_cost");
+        assert!(!seen_hand_read, "seen_hand_read");
         assert_eq!(backrow_base, 1.5, "backrow_base");
         assert_eq!(backrow_per_cost, 0.8, "backrow_per_cost");
         assert!(!standing_unit_priced_once, "standing_unit_priced_once");
