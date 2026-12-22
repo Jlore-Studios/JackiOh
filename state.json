@@ -42827,6 +42827,13 @@
     "8766": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-22T15:43:33Z",
+        "difficulty": "medium",
+        "provider": "claude-6",
+        "tier": "strong",
+        "why": "No line of the hard rule holds: one web client file and its test, plus a ruling note and a spec sentence; no engine rules, AI, cross-crate design or migration, and about five files."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
