@@ -21594,7 +21594,7 @@
       "started_at": "2026-12-22T09:05:48Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 2
     },
     "8002": {
       "action": "build",
