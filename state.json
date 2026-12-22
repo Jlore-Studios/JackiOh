@@ -45855,8 +45855,16 @@
     "what": "spot-check #8809 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-22T19:57:26Z",
-    "notes": [],
+    "at": "2026-12-22T20:05:07Z",
+    "notes": [
+      "delivered build #8811 on claude-3 (run 51149163757): built",
+      "delivered build #8775 on claude-8 (run 51133568201): built",
+      "started review #8822 on claude-3 (run 51158865733)",
+      "started review #8823 on claude-8 (run 51159100039)",
+      "started review #8809 on claude-7 (run 51159322006)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-22T20:40:23Z; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #8780 behind #8552, #8764 and #8776 (being built now) (`crates/server/src/app.rs`, `docs/v0.3.0/SURFACE.md`), until 14:25 at most; #8782 behind #8765 (`crates/cards/src/history.rs`, `spec/08-catalog/8.16-vainglorious.md`), until 14:25 at most; #8783 behind #8765 and #8822 (`apps/web/README.md`, `apps/web/src/game/ActivateControl.test.tsx`), until 14:25 at most; #8804 behind #8552, #8764, #8776 (being built now) and #8823 (`spec/09-architecture/9.5-matchmaking-lifecycle.md`, `crates/shared/README.md`, `crates/server/README.md` and 1 more), until 15:07 at most; #8805 behind #8764, #8776 (being built now) and #8823 (`spec/09-architecture/9.5-matchmaking-lifecycle.md`, `crates/server/src/config.rs`, `crates/server/src/db/store.rs` and 5 more), until 15:07 at most; #8807 behind #8761, #8822 and #8823 (`docs/implicit-states.md`, `apps/web/src/i18n/zh-CN.json`, `apps/web/README.md` and 1 more), until 15:11 at most; #8808 behind #8761 and #8822 (`apps/web/README.md`, `spec/09-architecture/9.9-practice-ai.md`), until 15:11 at most",
+      "pruned 1 plan file(s) older than 7 days"
+    ],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -46559,7 +46567,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-22T19:57:26Z",
+  "loop_tick": "2026-12-22T20:05:07Z",
   "machine_disk": {
     "issue": null,
     "reading": {
