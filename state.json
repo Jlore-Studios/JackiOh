@@ -45243,6 +45243,9 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "8815": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -71666,13 +71669,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T18:42:59Z",
-        "number": 4767,
-        "title": "Patch: seedGame checks the route resolved its fixture decks",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-24T13:50:10Z",
         "number": 4730,
         "title": "Patch: a banned account's open queue tickets pair with no one",
@@ -73062,6 +73058,13 @@
         "at": "2026-12-22T19:24:51Z",
         "number": 8814,
         "title": "Patch: Copy buttons say Copied each time, and a bot token that failed to copy says so before it is gone",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-22T19:34:51Z",
+        "number": 8815,
+        "title": "Patch: the failure triage names every changed-card fuzz failure, each with its own replay",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
