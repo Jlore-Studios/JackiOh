@@ -1104,3 +1104,62 @@ mod containment {
         }
     }
 }
+
+/// R8786000 (#8828): S #157 The Gauntlet's attack ban shows in no Unit's view, so silencing it and silencing
+/// the Field Spell beside it differ only in which backrow card is Vanilla.
+mod silenced_backrow {
+    use super::*;
+    use jackioh_ai::lethal_hint;
+
+    const SILENCE: &str = "classicplus-009";
+    const GAUNTLET: &str = "stinkyscape-157";
+    const BAUBLE: &str = "classicplus-061";
+
+    /// A ready 4/4 inside The Gauntlet and a Radiant Silence, against 4 health and `backrow`.
+    fn trapped(backrow: [&str; 2]) -> GameState {
+        register_cards();
+        scenario(json!({
+            "seed": "r8786000-gauntlet", "active": AI, "turn": 9,
+            "p1": {
+                "hand": [{ "def": SILENCE, "radiant": true }],
+                "field": [{ "def": "core-008", "lane": 3 }],
+                "library": ["core-008", "core-008"],
+            },
+            "p2": { "backrow": backrow, "health": 4, "library": ["core-008", "core-008"] },
+        }))
+        .state()
+        .clone()
+    }
+
+    #[test]
+    fn r8786000_the_solver_silences_the_gauntlet_beside_another_field_spell() {
+        for backrow in [[BAUBLE, GAUNTLET], [GAUNTLET, BAUBLE]] {
+            let state = trapped(backrow);
+            let gauntlet = mine(&state, HUMAN, GAUNTLET).id;
+            let counter = create_node_counter(AI_BUDGET.lethal_nodes, None);
+            let line = find_lethal(
+                std::slice::from_ref(&state),
+                AI,
+                &counter,
+                AI_BUDGET.lethal_nodes,
+                Prices::NONE,
+            )
+            .unwrap_or_else(|| panic!("{backrow:?}: no lethal after {} nodes", counter.used()));
+            assert!(
+                line.iter().any(
+                    |action| matches!(action, ActionBody::Play { targets: Some(targets), .. }
+                    if targets.iter().any(|picked| matches!(picked,
+                        Selection::Instance { instance_id } if *instance_id == gauntlet)))
+                ),
+                "{backrow:?}: {line:?}"
+            );
+            assert_eq!(
+                play_out(&state, &line)
+                    .result
+                    .and_then(|result| result.winner.player()),
+                Some(AI)
+            );
+            assert!(lethal_hint(&state, AI, None), "{backrow:?}");
+        }
+    }
+}

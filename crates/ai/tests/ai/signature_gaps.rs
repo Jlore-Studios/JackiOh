@@ -2,7 +2,8 @@
 //! Spell while a copier of it is in the seat's reach (C #57 Echo), the damage chain a Blood Bonder put a
 //! Unit in (S+ #7), and the lane of a Dormant card and of an animated card's home zone. Each part only
 //! when there is one, so every other position signs as before. R8786000 (#8786): which Unit a containment, a
-//! granted ability or a Heroic option went on, and the tripwires, lane sigils and slash of the board.
+//! granted ability or a Heroic option went on, the tripwires, lane sigils and slash of the board, and (#8828)
+//! which backrow card a Radiant Silence made Vanilla.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -491,6 +492,38 @@ fn r8786000_two_slashed_lanes_sign_apart() {
     let children = answered(&step(&root, &plays(&root, SLASHED_DREAM)[0], 1));
     assert!(children.iter().all(|state| state.slashed_lane.is_some()));
     assert_all_sign_apart(&children);
+}
+
+const SILENCE: &str = "classicplus-009";
+const SHEEPISH: &str = "core-041";
+const GAUNTLET: &str = "stinkyscape-157";
+const BAUBLE: &str = "classicplus-061";
+
+/// R8786000 (#8828): a Vanilla backrow card changes no Unit's view here, so its own part must say it.
+#[test]
+fn r8786000_a_radiant_silence_on_either_backrow_card_signs_apart() {
+    register_cards();
+    for (backrow, face_up) in [([SHEEPISH, PAWN], false), ([BAUBLE, GAUNTLET], true)] {
+        let theirs: Vec<Value> = backrow
+            .iter()
+            .zip(1..)
+            .map(|(def, lane)| json!({ "def": def, "faceUp": face_up, "lane": lane }))
+            .collect();
+        let root = scenario(json!({
+            "seed": "r8786000-silence",
+            "p1": { "hand": [{ "def": SILENCE, "radiant": true }, VANILLA], "library": LIBRARY, "mana": 10 },
+            "p2": { "hand": [VANILLA], "backrow": theirs, "library": LIBRARY },
+        }))
+        .state()
+        .clone();
+        let children = [0, 1].map(|at| {
+            let target = root.players[PlayerId::P2].backrow[at].as_ref().expect("set");
+            let child = aimed_at(&root, SILENCE, &target.id);
+            assert!(find_instance(&child, &target.id).is_some_and(|card| card.vanilla));
+            child
+        });
+        assert_all_sign_apart(&children);
+    }
 }
 
 /// R8786000: with each field held on the board, the human's hidden card, and the marks it carries of the same
