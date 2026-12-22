@@ -525,7 +525,9 @@ pub const QUEUE_TICKET_STALE_MS: i64 = 12_000;
 /// waiting: two, so one slow read cannot end a live queue.
 pub const QUEUE_ENDED_AFTER_READS: usize = 2;
 /// R4446000: seconds a cancelled queue ticket is kept, from its enqueue, before the hourly purge may delete
-/// it: the enqueue's read-back and the pairing's re-read finish within one request.
+/// it: the enqueue's read-back and the pairing's re-read finish within one request. R8776000: also how long a
+/// closed arena ticket is kept, from its close, and how long a closed ticket keeps its address hash (a queue
+/// ticket's from its enqueue).
 pub const QUEUE_TICKET_CANCELLED_KEEP_SECONDS: i64 = 3600;
 
 /// R640002: the window the queue readout counts over, in seconds: the waits of the tickets claimed in it and

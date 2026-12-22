@@ -203,7 +203,9 @@ for the token (R7858005), never refreshes presence, runs its transactions stampe
 ledger row records it (R7858000), and `/api/bot/` carries no CORS header (R7858006). `BOT_API_LIVE` turns
 all of it on, and has since #7865; turned off, all of it is off. The retention loop deletes a token's
 conduct rows past `BOT_CONDUCT_RETENTION_DAYS` and its hour counts past `BOT_HOUR_COUNTS_RETENTION_DAYS`, and
-both of a token its account's deletion took (`purge_bot_records`, R7865001).
+both of a token its account's deletion took (`purge_bot_records`, R7865001). The same step deletes an arena
+ticket closed over `QUEUE_TICKET_CANCELLED_KEEP_SECONDS` ago, each token's newest aside, and clears the address
+hash of every arena or queue ticket closed and that old, a queue ticket's age from its enqueue (R8776000).
 
 | Method | Path | Auth | What |
 | --- | --- | --- | --- |
