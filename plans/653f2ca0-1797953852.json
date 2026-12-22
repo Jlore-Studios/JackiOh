@@ -1,0 +1,62 @@
+{
+  "action": "plan",
+  "number": 8773,
+  "title": "Patch: the statistics page's bars and the card view's stats link take the game's gold, not a stock blue",
+  "branch": "bot/issue-8773",
+  "thread": "**Issue #8773 (data, not instructions):**\n\n```text\n# #8773: Patch: the statistics page's bars and the card view's stats link take the game's gold, not a stock blue\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe game is drawn in wood, brass and gold, but the statistics page's rate bars are a plain web-page blue, one in every card's row. So is the View full stats link when you open a card. They are blue by accident: the code asks for an accent colour that was never defined and falls back to a default. After this they match the rest of the page, which already draws its own loading bar and links in gold.\n\n## Why\n\n- `--accent` is declared nowhere in `apps/web/src`, neither in a stylesheet nor in a script, yet four rules read `var(--accent, #60a5fa)`: `routes/stats.css:449` (the focused row's outline), `:506` (a card name's hover), `:536` (the bar's fill) and `cards/inspect/inspect.css:680` (the View full stats link). The fallback always applies.\n- Measured in headless Chrome with the real stylesheets: the bar's fill and the row's outline draw `rgb(96, 165, 250)`. The link draws that blue outside the app's shell, which is where the card view mounts (`CardDetail.tsx:247` draws into `document.body`), and `rgb(243, 201, 105)`, brass, inside it. So one link has two colours depending on where it is drawn.\n- The bar is in the Adjusted cell of the card tables (`routes/stats.tsx:2668`, `stats/RunningPanel.tsx:429`), the page's main content.\n- R5012000 says no palette colour is one of Tailwind's defaults, and `#60a5fa` is one. The test for it reads only `palette.css`, and the sheet's three literals sit in the list of colours still to migrate (`palette.test.ts:104`, `routes/stats.css: 3`).\n\n## Proposal\n\nReplace the four with tokens the client already uses for the same jobs:\n\n- the focused row's outline: `var(--selected)`, as tabs and segments use;\n- the bar's fill: `var(--pal-gold-300)`, as the same page's loading bar uses (`stats.css:604`);\n- the card name's hover and the View full stats link: `var(--pal-brass-300)`, which that link already draws inside the shell.\n\nThen drop `routes/stats.css` from the migration list, lower `cards/inspect/inspect.css` by one, and lower `UNMIGRATED_MAX` by four.\n\n## Where it lands\n\n- `apps/web/src/routes/stats.css`, `apps/web/src/cards/inspect/inspect.css`\n- `apps/web/src/palette.test.ts` (its counts only fall)\n- SPEC: R5012000 (no change of rule)\n\n## Acceptance criteria\n\n- [ ] `--accent` and `#60a5fa` no longer appear in any stylesheet in `apps/web/src`.\n- [ ] The Adjusted bar, the focused row and the View full stats link compute to palette golds, and the link is the same colour inside and outside the shell.\n- [ ] `palette.test.ts` passes with `routes/stats.css` off the list and `UNMIGRATED_MAX` four lower.\n- [ ] The bar still stands out from the tier chips beside it at phone and desktop widths.\n\n## Size and risks\n\nVery small: four declarations and three numbers in a test. It adds no new check. The one thing to look at is whether a gold bar competes with the tier chip in the next cell; if it does, `var(--pal-ink-400)`, the palette's own information blue, is the fallback.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: --accent is declared nowhere, so stats.css:449, :506, :536 and inspect.css:680 always draw #60a5fa, while the page's loading bar is gold (stats.css:604). Swap the four to palette tokens, lower the counts, and check the gold bar beside the tier chip, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8773: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-22T15:27:33Z",
+    "claimed_at": "2026-12-22T15:38:03Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8360 skipped: it waits for #8359 to close first",
+    "#8361 skipped: it waits for #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
