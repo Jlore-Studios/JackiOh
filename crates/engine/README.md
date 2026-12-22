@@ -84,7 +84,7 @@ closes. The code that runs a list passes the event it answers (`HookOptions.pare
 `HookResumableOptions.parent`, `ResumeOptions.parent`: a Cry's `cardPlayed`, a Death's `destroyed`, a
 trigger's queuing event, an Activate's `activated`, a trap's `trapFired`); `causes::anchor_last` gives a
 `trapFired` or a `destroyed` its own. `reduce` hands the list to `AppliedAction.causes`, `view_for`
-redacts it into `PlayerView.causes` (R8517001), and the fuzz monitor's I33 holds it to the run record.
+redacts it into `PlayerView.causes` (R8517001), and the fuzz monitor's I34 holds it to the run record.
 A dry run keeps none.
 
 ## Purity (CLAUDE.md rule 4)
