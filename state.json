@@ -41868,7 +41868,7 @@
     "what": "review #8729 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-22T03:15:37Z",
+    "at": "2026-12-22T03:22:23Z",
     "notes": [
       "#8716 is held for `claude-1` until 22:30 (it refused a call)"
     ],
@@ -42576,7 +42576,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-22T03:15:37Z",
+  "loop_tick": "2026-12-22T03:22:23Z",
   "machine_disk": {
     "issue": null,
     "reading": {
