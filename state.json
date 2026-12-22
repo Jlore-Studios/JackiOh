@@ -40801,7 +40801,7 @@
       "action": "build",
       "asks": [],
       "audit_tier": "",
-      "died": 0,
+      "died": 1,
       "escalated": {
         "at": "2026-12-22T12:06:57Z",
         "consult": true,
@@ -40836,7 +40836,7 @@
       "previous_why": "it failed 3 times (`claude-3` (claude, opus) rejected it: `crates/cards/src/scripts/vainglorious/c056_healing_flask.rs:24`: The pour offers units and heroes that are Immune to Spells, and choosing one spends the once-a-; `claude-8` (claude, opus) rejected it: `crates/cards/catalog.json:1339`: The change moves Healing Flask's frozen `loc` from 26 to 73 and no pending fragment claims it once main is merged, so `patches ; CI still failed after 1 fix(es)), so it is planned anew",
       "provider": "claude-8",
       "question": "",
-      "queued_at": "2026-12-22T12:07:08Z",
+      "queued_at": "2026-12-22T13:20:39Z",
       "requested_by": "MaxGoetzmann",
       "round_tier": "",
       "run_id": "51053600049",
