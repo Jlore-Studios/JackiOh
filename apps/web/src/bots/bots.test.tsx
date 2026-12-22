@@ -176,6 +176,32 @@ describe("#7863 /account/bots", () => {
     expect(server.calls.filter((call) => call.method === "DELETE").map((call) => call.path)).toEqual(["/api/account/bots/t1"]);
   });
 
+  it("#8767 a token made after the list failed to load brings the list, and the failed line goes", async () => {
+    let lists = 0;
+    stubServer((call) => {
+      if (call.method === "GET" && call.path === "/api/account/bots") {
+        lists += 1;
+        if (lists === 1) return refusal(503, "unavailable", "The server is waking.");
+        return { status: 200, body: { bots: [bot("t1", "Alpha")] } };
+      }
+      if (call.method === "POST") {
+        const minted: Minted = { token: MINTED_TOKEN, bot: bot("t1", "Alpha") };
+        return { status: 200, body: minted };
+      }
+      return { status: 200, body: health("t1") };
+    });
+    render(<BotsPage token={SESSION} live />);
+    await screen.findByTestId(botsTestid.error);
+    expect(screen.getByTestId(botsTestid.retry)).toBeTruthy();
+
+    fireEvent.change(screen.getByTestId(botsTestid.mintName), { target: { value: "Alpha" } });
+    fireEvent.click(screen.getByTestId(botsTestid.mintSubmit));
+
+    expect((await screen.findByTestId(botsTestid.row)).getAttribute("data-bot")).toBe("t1");
+    expect(screen.queryByTestId(botsTestid.error)).toBeNull();
+    expect(screen.queryByTestId(botsTestid.retry)).toBeNull();
+  });
+
   it("draws nothing and asks nothing while the Bot API is off", () => {
     const server = botsServer([bot("t1", "Alpha")]);
     const { container } = render(<BotsPage token={SESSION} live={false} />);
