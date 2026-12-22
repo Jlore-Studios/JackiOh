@@ -69327,7 +69327,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8774": {
+        "at": "2026-12-22T15:28:23Z",
+        "why": "Confirmed: try_pair (queue.rs:917) pairs from people_tickets, which reads the token rows (people.rs:201) but never is_live or standing, while the arena sweep cancels such tickets (R7861005). Build as written: no new query, a fenced cancel, no churn, and only token tickets touched."
+      }
+    },
     "auto_approved": [
       "2026-12-21T15:31:49Z",
       "2026-12-21T15:31:49Z",
