@@ -42427,6 +42427,8 @@
       }
     },
     "8764": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-22T12:53:48Z",
@@ -42440,8 +42442,11 @@
         "trail": "8356004.md; ls spec/pending; cat spec/pending/8358.md 2>/dev/nu\u2026\n- Bash: {\"command\": \"sed -n 7110,7290p crates/tools/tests/acceptance.rs; grep -n \\\"PUZZLES_OPEN\\\\|terms.tsx\\\" -r crates apps/web/src scripts | grep -v generated | head -20; grep -n \\\"winCards\\\" -B4 -A4 scrip\u2026\n- Bash: {\"command\": \"head -c 38800 /home/runner/work/_temp/work/.logins/claude-4/claude/projects/-home-runner-work--temp-work-item-8359/e7ad07b4-197d-4bf4-9574-c1c74edce27d/tool-results/b04i9craw.txt | sed -\u2026\n- Bash: {\"command\": \"grep -n \\\"^### 17\\\\|^#### \\\" spec/17-puzzles.md; grep -n \\\"RUSH_\\\\|PUZZLE_POOL_LOW\\\" spec/17-puzzles.md | cut -c1-300; grep -n \\\"hallenge\\\" spec/09-architecture/9.5-matchmaking-lifecycle\u2026\n- Bash: {\"command\": \"cat crates/server/src/puzzles/battles.rs\"}\n- Bash: {\"command\": \"cat crates/shared/README.md | cut -c1-500; git diff crates/shared/src/config.rs crates/server/src/config.rs crates/server/src/app.rs crates/server/src/social; grep -n \\\"fn config_constan\u2026\n- Bash: {\"command\": \"tail -2 /tmp/t1.log | cut -c1-120; ls spec/pending spec/history | tail; grep -rn \\\"R8358002\\\" spec/history | cut -c1-900 | head -3; git log --stat -1 b26038112 | grep spec; grep -n \\\"fn \u2026\n- Bash: {\"command\": \"sed -n 36,470p crates/server/src/puzzles/battles.rs\"}\n- Bash: {\"command\": \"sed -n 470,1000p crates/server/src/puzzles/battles.rs\"}\n- Bash: {\"command\": \"git diff crates/shared/src/config.rs crates/server/src/config.rs; grep -n \\\"bots::\\\\|the seventh is\\\\|| \\\\`\\\\|^## \\\" crates/shared/README.md | cut -c1-220 | tail -60; grep -n \\\"fn config\u2026\n- said: Now the docs, spec, rulings and acceptance guard. My `GHOST_*` constants sit after `config.rs`'s test module. The table scan stops there, and clippy flags items after tests, so I'm moving them up.\n- Bash: {\"command\": \"cat > /tmp/edit.py <<'E'\\nimport re\\ndef sub(p,a,b,n=1):\\n s=open(p).read(); assert s.count(a)>=1,(p,a[:60]); open(p,'w').write(s.replace(a,b,n))\\n# shared config move\\np='crates/shared/\u2026\n- said: I wrote \u00a717.12 in the docs, but battles belong inside the existing \u00a717.11, which is what the issue and the code cite. I'll fix that and a leftover placeholder, then write the spec.\n- Bash: {\"command\": \"sed -i 's/17\\\\.12/17.11/g' crates/server/README.md crates/shared/README.md docs/v0.3.0/SURFACE.md crates/tools/tests/acceptance.rs\\nsed -i \\\"s/QUEUEERRORS 404 while closed/429 past \\\\`RU\u2026\n- Bash: {\"command\": \"sed -i 's/Pure: its only stream is the engine.s `Rng` on `{seed}:ghost`\\\\./Pure: its streams are the engine'\\\"'\\\"'s `Rng` on `{seed}:ghost` and `{seed}:ghost-name`./' crates/shared/READM\u2026\n- Bash: {\"command\": \"export CARGO_TERM_COLOR=never; cargo fmt; git diff --stat | tail -30; (cargo clippy --workspace --all-targets -- -D warnings 2>&1 | tail -30)\", \"timeout\": 600000}\n- Bash: {\"command\": \"export CARGO_TERM_COLOR=never\\npython3 - <<'E'\\np='crates/server/tests/store/contract.rs';s=open(p).read()\\ns=s.replace(\\\"battles_due(301_000)), [haunted.id.clone()],\\\",\\\"battles_due(301\u2026\n- said: Clippy is clean across the workspace. One API test failed in the old run, so I'll look at that and the export-routes file.\n- Bash: {\"command\": \"grep FAILED /tmp/t1.log; tail -1 /tmp/t1.log|cut -c1-120; grep -rn \\\"serverRoutes\\\" crates/server/tests crates/server/src crates/tools apps/edge/src docs scripts --include=*.rs --include\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8359; sed -n 20,182p crates/server/tests/api/puzzles_battles.rs; sed -n 376,470p crates/server/tests/api/puzzles_battles.rs; grep -n \\\"fn touch\\\\|fn \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8359/crates/server; S=$(head -1 /tmp/bins); (timeout 3000 $S api::proficiency api::replays api::results api::retention api::rewards api::runs api::se\u2026\n- said: The route list was regenerated as designed. The failing test is wrong, not the code: a freshly made account counts as online until `PRESENCE_TTL_MS`. The offline step needs that time to pass.\n- Bash: {\"command\": \"export CARGO_TERM_COLOR=never\\npython3 - <<'E'\\np='crates/server/tests/api/puzzles_battles.rs';s=open(p).read()\\na=\\\"\\\"\\\" befriend(&app, &ada, &dee).await;\\n refused(\\\"\\\"\\\"\\nassert s.cou\u2026\n- said: Now the DB suite, the repo checks, the acceptance suite and the edge tests, in parallel after one build.\n- Bash: {\"command\": \"export CARGO_TERM_COLOR=never\\necho \\\"- 0127 pinned, docs, spec, rulings and acceptance guard written; clippy clean; battles tests 23 pass; running db suite, checks, acceptance, edge\\\" >\u2026\n- Bash: {\"command\": \"tail -3 /tmp/t4.log; grep -n '###' crates/server/tests/sql/7[45]*.sql; sed -i \\\"s/^\\\\\\\\\\\\\\\\echo '### R8359001, R8359002: the battles'' and the challenges'' checks ###'/\\\\\\\\\\\\\\\\echo '### \u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/server/tests/sql/75_rush_battles.sql';s=open(p).read()\\ns=s.replace(\\\"\\\\\\\\echo '### R8359001: the battles'' checks ###'\\\\n\\\",\\\"\\\\\\\\echo '### R8359001: the batt\u2026\n- Bash: {\"command\": \"A=$(grep -o '/[^ )]*deps/acceptance[^ )]*' /tmp/a0.log)\\n(cd crates/tools && $A > /tmp/acc2.log 2>&1; echo \\\"acc $?\\\"; grep \\\"FAILED\\\\|panicked\\\\|^test result\\\" -A5 /tmp/acc2.log | cut -\u2026\n- Bash: {\"command\": \"for i in $(seq 55); do pgrep -f \\\"tests/db/run.sh\\\" >/dev/null || break; sleep 10; done; grep \\\"FAILED\\\\|panicked\\\\|^test result\\\\|error\\\" -A4 /tmp/db.log | cut -c1-250 | tail -30; tail \u2026\n- Bash: {\"command\": \"export CARGO_TERM_COLOR=never\\ncargo fmt --check && echo fmt ok\\ngrep -n \\\"test result\\\" -B0 /tmp/acc.log | tail -1\\ncargo clippy --workspace --all-targets -- -D warnings 2>&1 | tail -2\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8359; docker ps -a --format '{{.Names}}'; git status --short; git diff crates/tools/tests/acceptance.rs | grep \\\"^[+-]\\\" | head -12; echo \\\"- all che\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch (part 8 of 16): the server's Rush battles: friend challenges, the rated queue and the simulated opponent\"} --> Two players can now race the same Mixed Puzzle Rush, either by challenging a friend (unrated) or through a rated queue. A player still alone in\u2026"
       },
       "issue": 8359,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-22T14:45:36Z",
         "from_run": "51062524214",
         "gates": [
           {
@@ -42574,7 +42579,11 @@
         "source": "build",
         "until": "2026-12-22T15:14:29Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-22T14:44:29Z",
+      "run_id": "pending:baf3f728-1797950714",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17558147079,
@@ -42592,6 +42601,9 @@
         "provider": "claude-4",
         "run": "51062524214"
       },
+      "started_at": "2026-12-22T14:45:36Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -42605,9 +42617,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-22T14:31:03Z",
+    "at": "2026-12-22T14:45:36Z",
     "url": "",
-    "what": "build #8748 on claude-1"
+    "what": "review #8764 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-22T14:38:16Z",
