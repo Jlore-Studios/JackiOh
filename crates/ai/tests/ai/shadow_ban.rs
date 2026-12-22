@@ -2820,8 +2820,7 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
         assert!(!AI_DECK_GATED_SETS.contains(&SetName::StinkyscapePlusPlus));
     }
 
-    /// R8000000: wave 2's sweep of record (2026-12-22) bans 4 of the Vainglorious set's 219 cards, within its
-    /// fifth (43), none for an `error`; VG #216, cut short, keeps its watch row; the gate holds none of it.
+    /// R8000000: none for an `error`, and the gate holds none of the set.
     #[test]
     fn r8000000_the_shadow_ban_holds_at_most_a_fifth_of_the_vainglorious_cards() {
         jackioh_cards::register_all();
@@ -2834,22 +2833,6 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
             banned <= ceiling,
             "{banned} Vainglorious cards banned, more than {ceiling} (R8000000)"
         );
-        let vainglorious: Vec<&str> = SHADOW_BAN_IDS
-            .iter()
-            .copied()
-            .filter(|def_id| def_of(None, def_id).set == SetName::Vainglorious)
-            .collect();
-        assert_eq!(
-            vainglorious,
-            [
-                "vainglorious-051",
-                "vainglorious-108",
-                "vainglorious-118",
-                "vainglorious-149",
-            ],
-            "the 2026-12-22 sweep's Vainglorious bans (R8000000)"
-        );
-        assert_eq!(banned, 4);
         assert!(
             SHADOW_BAN
                 .iter()
@@ -2862,6 +2845,19 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
             "VG #216, cut short, keeps its 2026-12-19 watch row"
         );
         assert!(!AI_DECK_GATED_SETS.contains(&SetName::Vainglorious));
+    }
+
+    /// R8001000: by a sweep of record, not a lift.
+    #[test]
+    fn r8001000_no_vainglorious_card_is_shadow_banned() {
+        jackioh_cards::register_all();
+        let vainglorious: Vec<&str> = SHADOW_BAN_IDS
+            .iter()
+            .chain(SHADOW_UNBANNED)
+            .copied()
+            .filter(|def_id| def_of(None, def_id).set == SetName::Vainglorious)
+            .collect();
+        assert!(vainglorious.is_empty(), "{vainglorious:?}");
     }
 
     /// R5679005: wave 3's unban lane lifted S++ #5, #16, #18 and #37 (`neverPlayed` at Hard on one face
@@ -2908,12 +2904,13 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
     /// R7563000: the 2026-12-15 sweep of record swept every lifted card again, so the unban lane is empty and
     /// the ban was that report's 14 rows, Doomsayer's among them. R8388000: the 2026-12-19 sweep of record
     /// lifts nothing and keeps 10 of those rows beside its own 50 bans, Doomsayer's among them again. R8000000:
-    /// the 2026-12-22 sweep of record replaces that record's 27 Vainglorious bans with its own 4.
+    /// the 2026-12-22 sweep of record replaces that record's 27 Vainglorious bans with its own 4, and
+    /// R8001000's clears those.
     #[test]
     fn r7563000_r8388000_a_sweep_of_record_that_sweeps_every_lifted_card_empties_the_unban_lane() {
         jackioh_cards::register_all();
         assert!(SHADOW_UNBANNED.is_empty(), "{SHADOW_UNBANNED:?}");
-        assert_eq!(SHADOW_BAN.len(), 10 + (50 - 27) + 4, "{SHADOW_BAN_IDS:?}");
+        assert_eq!(SHADOW_BAN.len(), 10 + (50 - 27), "{SHADOW_BAN_IDS:?}");
         for def_id in [
             "meditative-021",
             "meditative-033",

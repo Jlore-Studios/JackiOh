@@ -226,3 +226,26 @@ fn r7985000_easy_plays_a_radiant_conjure_drakes_facing_a_hoarder_and_a_hidden_ca
 fn r7985001_easy_plays_a_radiant_koshka_facing_a_hoarder_and_a_hidden_card_with_no_panic() {
     plays_it_cleanly("ai-vg-koshka-hidden", KOSHKA);
 }
+
+const GIGA_DRAKE: &str = "vainglorious-051";
+
+/// R8001000: the face Hard never played.
+#[test]
+fn r8001000_hard_plays_giga_drake_on_an_open_board() {
+    register_cards();
+    let seed = "ai-vg-giga-drake";
+    let state = scenario(json!({
+        "seed": seed,
+        "p1": { "hand": [GIGA_DRAKE, VANILLA, VANILLA], "mana": 4, "library": library() },
+        "p2": { "hand": [VANILLA], "field": [SMALL], "library": library() },
+    }))
+    .state()
+    .clone();
+    let id = id_in_hand(&state, GIGA_DRAKE);
+    let line = decide_at(&state, seed).line;
+    assert!(
+        line.iter()
+            .any(|action| matches!(action, ActionBody::Play { instance_id, .. } if *instance_id == id)),
+        "{line:?}"
+    );
+}
