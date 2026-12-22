@@ -46007,6 +46007,13 @@
           "claude": "strong"
         }
       }
+    },
+    "8826": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-22T19:30:25Z",
+      "issue": 8813,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
