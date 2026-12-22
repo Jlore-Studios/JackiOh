@@ -41452,7 +41452,9 @@
     },
     "8716": {
       "action": "build",
-      "asks": [],
+      "asks": [
+        "c:7931839701"
+      ],
       "failures": 0,
       "forced": false,
       "interruptions": 0,
@@ -41461,7 +41463,9 @@
       "owner": "claude-1",
       "owner_since": "2026-12-22T00:33:26Z",
       "owner_why": "it took it up",
-      "pending_request": false,
+      "pending_at": "2026-12-22T00:36:04Z",
+      "pending_by": "MaxGoetzmann",
+      "pending_request": true,
       "provider": "claude-1",
       "queued_at": "2026-12-22T00:32:55Z",
       "requested_by": "MaxGoetzmann",
