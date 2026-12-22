@@ -43644,12 +43644,13 @@
       "merge_owner": "claude-7",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-7",
+      "provider": "claude-4",
       "queued_at": "2026-12-22T15:51:01Z",
-      "run_id": "51101490960",
+      "run_id": "pending:58e0ce99-1797958636",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1385,
-      "started_at": "2026-12-22T15:52:19Z",
+      "started_at": "2026-12-22T16:57:55Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -43969,9 +43970,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-22T16:52:28Z",
+    "at": "2026-12-22T16:57:55Z",
     "url": "",
-    "what": "plan #8787 on claude-3"
+    "what": "spot-check #8788 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-22T16:45:57Z",
@@ -70358,7 +70359,15 @@
         "n": 1385,
         "pr": 8788,
         "queued_at": "2026-12-22T16:31:54Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "run_id": "pending:58e0ce99-1797958636",
         "sha": "1a975c5950724461edba48c4cfa94dca82e5b1c4",
+        "started_at": "2026-12-22T16:57:55Z",
         "status": "queued",
         "title": "Patch: a screen's \"didn't load\" line goes once its read succeeds, on the bots page, Account, the leaderboard and quests",
         "tries": 0
