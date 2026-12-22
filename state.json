@@ -42430,9 +42430,9 @@
           "provider": "claude-8",
           "tier": "strong"
         },
-        "at": "2026-12-22T23:24:00Z",
+        "at": "2026-12-22T23:34:47Z",
         "built_by": "claude-8",
-        "by": "`claude` (strong)",
+        "by": "`claude` (strong) twice",
         "sha": "20291d36718f222a3b237ad26093832545e9bea8"
       },
       "cross_rounds": 0,
