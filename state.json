@@ -69526,6 +69526,10 @@
       "8782": {
         "at": "2026-12-22T15:39:24Z",
         "why": "Confirmed: c062_alternating_current.rs:26 declares a plain target, and sacrifice_now (state_check.rs:989) skips an Untributable Unit while the Second Jolt is still added, against R1220's intent. Test the Tribute-kind Activate through the real action path, the first of its kind."
+      },
+      "8783": {
+        "at": "2026-12-22T15:39:28Z",
+        "why": "Confirmed: the labels at c025:33,35, c116:30,32, c117:30 and c172:16,18 hard-code numbers their effects read as params. #7747 and #8454 fixed the same bug, so the guard has its evidence; keep it to numbers the same face's Activate line prints through a param."
       }
     },
     "auto_approved": [
