@@ -32149,6 +32149,7 @@
     "8358": {
       "action": "build",
       "asks": [],
+      "died": 1,
       "failures": 0,
       "forced": false,
       "interruptions": 0,
@@ -32159,7 +32160,7 @@
       "owner_why": "it took it up",
       "pending_request": false,
       "provider": "claude-1",
-      "queued_at": "2026-12-19T05:40:11Z",
+      "queued_at": "2026-12-22T09:11:27Z",
       "requested_by": "jgoetzmann",
       "run_id": "51002648801",
       "runs_on": "ubuntu-latest",
