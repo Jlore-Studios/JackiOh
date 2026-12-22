@@ -44900,7 +44900,6 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          8809,
           8761,
           8775
         ],
@@ -44909,7 +44908,6 @@
         ],
         "ends": "2026-12-22T21:11:05Z",
         "paths": [
-          "apps/web/src/i18n/zh-CN.json",
           "spec/09-architecture/9.9-practice-ai.md",
           "docs/implicit-states.md"
         ],
