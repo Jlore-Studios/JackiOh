@@ -43041,6 +43041,13 @@
     "8772": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-22T15:49:43Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no hard line holds: a build-time CSS plugin in apps/web, two config lines, tests and a README line (6 files), with no engine, AI, migration or cross-crate design"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
