@@ -42101,6 +42101,7 @@
       "queued_at": "2026-12-22T11:01:56Z",
       "run_id": "51041049427",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1380,
       "started_at": "2026-12-22T11:03:30Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -68663,9 +68664,33 @@
         "title": "Patch (part 5 of 16): the server's puzzle pool, verified attempts, the puzzle rating and Infinite",
         "tries": 0,
         "verdict": "findings"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-6"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "9e699571004db5b70e997c0b5d580f7c78349b5b",
+        "issue": 8747,
+        "merged_at": "2026-12-22T11:47:55Z",
+        "n": 1380,
+        "pr": 8754,
+        "queued_at": "2026-12-22T11:47:55Z",
+        "sha": "b85a7aa123d7c9537ff9c727e58581ff5d089eba",
+        "status": "queued",
+        "title": "Patch: pinning a card to its full-screen inspect on a phone takes three times as long a hold",
+        "tries": 0
       }
     ],
-    "count": 1379
+    "count": 1380
   },
   "statistics": {
     "at": "2026-12-22T11:42:28Z"
