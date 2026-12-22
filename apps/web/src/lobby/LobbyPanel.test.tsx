@@ -1,11 +1,13 @@
 // The lobby panel on /play and /together (R3730000, R3730004): Create, Join by code and the player's own lobbies.
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ROOM_CODE_LENGTH } from "@jackioh/server-config";
 
+import { loadFailedTestid } from "../failed/LoadFailed.tsx";
 import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
+import { expectLoadFailed } from "../test/failed.ts";
 import { at, refusal, signIn, stubServer, type Call, type Reply, type StubServer } from "../test/stubServer.ts";
 import { LobbyPanel } from "./LobbyPanel.tsx";
 import { lobbyTestid } from "./testids.ts";
@@ -95,7 +97,8 @@ describe("the lobby panel", () => {
 });
 
 describe("#1900 the way back to a live co-op game", () => {
-  const LIVE_FAILED = "Your live co-op game could not be checked: The co-op games are out of reach.";
+  const LIVE_FAILED = /^Your live co-op game didn't load\. Something went wrong on our side\. Try again in a moment\. Error 500 · The co-op games are out of reach\.$/;
+  const WHAT = "Your live co-op game didn't load.";
 
   it("B42 a co-op panel offers the way back to the live co-op game, and a 1v1 panel does not ask", async () => {
     const server = serve([], (call) =>
@@ -114,13 +117,23 @@ describe("#1900 the way back to a live co-op game", () => {
     expect(server.to("GET", "/api/duos/live")).toHaveLength(1);
   });
 
-  it("#1900 a live co-op game that could not be read is named in an alert with Try again, and no way back is drawn", async () => {
+  it("R7364000 a live co-op game that didn't load draws the failed state", async () => {
     serve([], (call) =>
       call.method === "GET" && call.path === "/api/duos/live" ? refusal(500, "internal", "The co-op games are out of reach.") : undefined,
     );
     render(<LobbyPanel format="coop" />);
-    expect(await screen.findByRole("alert", undefined, SLOW)).toHaveTextContent(LIVE_FAILED);
-    expect(screen.getByTestId(lobbyTestid.liveRetry)).toHaveTextContent("Try again");
+    const root = expectLoadFailed(await screen.findByTestId(lobbyTestid.liveRetry, undefined, SLOW), WHAT);
+    expect(root).toHaveAttribute("role", "status");
+    expect(root).toHaveClass("failed-state--compact");
+    expect(within(root).getByTestId(loadFailedTestid.detail)).toHaveTextContent("The co-op games are out of reach.");
+  });
+
+  it("#1900 a live co-op game that could not be read is named with Try again, and no way back is drawn", async () => {
+    serve([], (call) =>
+      call.method === "GET" && call.path === "/api/duos/live" ? refusal(500, "internal", "The co-op games are out of reach.") : undefined,
+    );
+    render(<LobbyPanel format="coop" />);
+    expect(await screen.findByTestId(lobbyTestid.liveRetry, undefined, SLOW)).toHaveTextContent("Try again");
     expect(screen.getByTestId(lobbyTestid.liveRetry)).toHaveAccessibleDescription(LIVE_FAILED);
     expect(screen.queryByTestId(lobbyTestid.rejoin)).toBeNull();
   });
@@ -135,11 +148,11 @@ describe("#1900 the way back to a live co-op game", () => {
       return undefined;
     });
     render(<LobbyPanel format="coop" />);
-    expect(await screen.findByRole("alert", undefined, SLOW)).toHaveTextContent(LIVE_FAILED);
+    expect(await screen.findByText(WHAT, undefined, SLOW)).toBeInTheDocument();
     fireEvent.click(screen.getByTestId(lobbyTestid.liveRetry));
     expect(await screen.findByTestId(lobbyTestid.rejoin, undefined, SLOW)).toHaveAttribute("href", "/duos/dm-5");
     expect(reads).toBe(2);
-    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByText(WHAT)).toBeNull();
     expect(screen.queryByTestId(lobbyTestid.liveRetry)).toBeNull();
   });
 });

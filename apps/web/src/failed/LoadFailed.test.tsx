@@ -96,6 +96,14 @@ describe("R7364000 a failed read", () => {
     expect(screen.getByTestId(loadFailedTestid.root)).toHaveAttribute("role", "alert");
   });
 
+  it("R7364000 Try again is described by what didn't load and why", () => {
+    const failure = readFailureOf(new ApiRequestError(500, { code: "internal", message: "something went wrong" }));
+    render(<LoadFailed what="Your decks didn't load." failure={failure} onRetry={() => undefined} />);
+    expect(screen.getByTestId(loadFailedTestid.retry)).toHaveAccessibleDescription(
+      "Your decks didn't load. Something went wrong on our side. Try again in a moment. Error 500 · something went wrong",
+    );
+  });
+
   it("R7364000 holds still, in the palette's lacquer, apart from the empty state's dashed brass", () => {
     const here = dirname(fileURLToPath(import.meta.url));
     const css = readFileSync(join(here, "failed.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
