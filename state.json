@@ -46104,10 +46104,8 @@
     "what": "review #8822 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-22T21:29:18Z",
-    "notes": [
-      "#8822: `rust (classify)` red in CI run 51172407139; its other early jobs have until 2026-12-22T21:30:31Z to report"
-    ],
+    "at": "2026-12-22T21:37:13Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -46812,7 +46810,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-22T21:29:18Z",
+  "loop_tick": "2026-12-22T21:37:13Z",
   "machine_disk": {
     "issue": null,
     "reading": {
