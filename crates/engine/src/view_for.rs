@@ -857,7 +857,9 @@ fn with_mode_cards(mut view: CardView, state: &GameState, card: &CardInstance, v
     if card.controller != viewer {
         return view;
     }
-    let script = crate::scripts::face_ref(state, &card.def_id, card.radiant);
+    // R399: a copier draws the copied face's cards, Radiant as that face is.
+    let face = crate::subsystems::copied_text::text_face_of(state, card);
+    let script = crate::scripts::script_of(state, &face);
     if !script.mode_cards.is_empty() {
         view.mode_cards = Some(
             script
@@ -866,7 +868,7 @@ fn with_mode_cards(mut view: CardView, state: &GameState, card: &CardInstance, v
                 .map(|declared| {
                     let shown = crate::wire::ModeCardView {
                         def_id: declared.card.to_string(),
-                        radiant: (card.radiant && !declared.plain).then_some(true),
+                        radiant: (face.radiant && !declared.plain).then_some(true),
                     };
                     (declared.mode.to_string(), shown)
                 })
@@ -2043,15 +2045,24 @@ pub(crate) fn mode_card_of(
             .then(|| find_instance(state, pending.resume.instance_id.as_deref()?))
             .flatten()
     };
-    let (def_id, radiant) = if pending.resume.def_id.is_empty() {
-        let card = find_instance(state, crate::cry_trigger::running_card(&pending.resume)?)?;
-        (card.def_id.as_str(), card.radiant)
-    } else if let Some(card) = playing() {
-        (pending.resume.def_id.as_str(), card.radiant)
+    // The card a play or the Cry runner asks for reads its running face, a copier's copied one (R399).
+    let card = if pending.resume.def_id.is_empty() {
+        Some(find_instance(
+            state,
+            crate::cry_trigger::running_card(&pending.resume)?,
+        )?)
     } else {
-        (pending.resume.def_id.as_str(), pending.resume.radiant)
+        playing()
     };
-    crate::scripts::face_ref(state, def_id, radiant)
+    let face = card.map(|card| crate::subsystems::copied_text::text_face_of(state, card));
+    let (script, radiant) = match &face {
+        Some(face) => (crate::scripts::script_of(state, face), face.radiant),
+        None => (
+            crate::scripts::face_ref(state, &pending.resume.def_id, pending.resume.radiant),
+            pending.resume.radiant,
+        ),
+    };
+    script
         .mode_cards
         .iter()
         .find(|declared| declared.mode == mode)
