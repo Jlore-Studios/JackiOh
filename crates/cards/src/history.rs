@@ -332,6 +332,11 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:a-radiant-the-last-hero-summons-and-adds-the-plain-cards-its",
         crate::scripts::vainglorious::c096_1_the_last_hero::script_before_8486,
     ),
+    (
+        crate::scripts::vainglorious::c056_healing_flask::ID,
+        "fragment:healing-flask-s-book-of-heal-is-aimed-by-dragging-its",
+        healing_flask_before_8684,
+    ),
     // #8513 (R8513000); through v0.9.0b three declared fewer numbers, read printed there (`param_or`).
     (
         crate::scripts::vainglorious::c038_miho::ID,
@@ -3477,6 +3482,31 @@ fn twinspell_before_durability() -> CardScripts {
 /// that reads that list with it (R1846000).
 pub(crate) fn miho_before_8513() -> CardScripts {
     jackioh_engine::heroic::optional_mighty(crate::scripts::vainglorious::c038_miho::script())
+}
+
+/// R767000, R5865659: VG #56 Healing Flask before its Activate declared the Book's target (#8684), built
+/// here to keep its code level (R5558000).
+pub(crate) fn healing_flask_before_8684() -> CardScripts {
+    use jackioh_engine::effects::{CastDef, CastHow, CastNewArgs, cast_new};
+    let mut scripts = crate::scripts::vainglorious::c056_healing_flask::script();
+    for (face, radiant) in [(&mut scripts.base, false), (&mut scripts.radiant, true)] {
+        face.target_checks.clear();
+        for pour in &mut face.activations {
+            pour.targets.clear();
+            pour.run = hook(move |_ctx| {
+                vec![cast_new(CastNewArgs {
+                    def: CastDef {
+                        def_id: "classic-003".to_string(),
+                        radiant: Some(radiant),
+                    }
+                    .into(),
+                    radiant: None,
+                    how: CastHow::default(),
+                })]
+            });
+        }
+    }
+    scripts
 }
 
 /// R767000, R5560000: S+ #18 Large Smoothie before its three Fruits came from its pool's simplest
