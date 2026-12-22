@@ -1,0 +1,73 @@
+{
+  "action": "build",
+  "number": 8767,
+  "title": "Patch: a screen's \"didn't load\" line goes once its read succeeds, on the bots page, Account, the leaderboard and quests",
+  "branch": "bot/issue-8767",
+  "thread": "**Issue #8767 (data, not instructions):**\n\n```text\n# #8767: Patch: a screen's \"didn't load\" line goes once its read succeeds, on the bots page, Account, the leaderboard and quests\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nFour screens can go on saying that something didn't load after it has loaded. For example, your bot tokens fail to load while the server is waking, you make a token anyway, and the full list appears under a line that still says \"Your bot tokens didn't load.\" On the quests panel it is worse: the leftover failure hides the quests that did arrive until you press Try again. Once built, a good answer clears the failure, as it already does in the shop.\n\n## Why\n\nThese loaders keep the failure in its own state and clear it only in the Try again handler, though their reads also run again for other reasons:\n\n- `apps/web/src/bots/BotsPage.tsx:386`: success calls `setBots(next)` alone. Making a token and revoking one both call `reload()` without clearing the error, and the form for making one is on screen while the list is failed.\n- `apps/web/src/routes/account.tsx:266`: `setProfile(next)` alone. The effect also runs again when the sign-in token is renewed and when a rename is read back.\n- `apps/web/src/routes/QuestsPanel.tsx:194`: `setQuests(next)` alone. The effect runs again on a renewed token, and `QuestsView` draws the error first, so the quests that loaded are hidden.\n- `apps/web/src/routes/leaderboard.tsx:72`: `setBoard(next)` alone. The effect runs again on a renewed token.\n\nThe other loaders of this shape already clear it on success: `shop/Shop.tsx:70`, `shop/CosmeticPacks.tsx:127`, `shop/TokenPicker.tsx:55`, `shop/FeaturedHero.tsx:71`, `routes/series.tsx:210`, `routes/DevTools.tsx:214`, `daily/DailyBoard.tsx:145` and `daily/NotificationSettings.tsx:40`. These four are the ones left. `bots/ArenaPage.tsx` has the same shape, but only its Try again reruns the read, and that clears the error.\n\n## Proposal\n\nIn each of the four, call `setError(null)` where the answer is stored. In the quests and leaderboard loaders do it too where a failed read falls back to the kept answer, as `Shop.tsx:85` does. No new helper and no change to when anything is read.\n\n## Where it lands\n\n- `apps/web/src/bots/BotsPage.tsx`, `apps/web/src/routes/account.tsx`, `apps/web/src/routes/QuestsPanel.tsx`, `apps/web/src/routes/leaderboard.tsx`\n- One test in each screen's existing test file\n\n## Acceptance criteria\n\n- [ ] Bots page: the first list read fails, a token is made, the list loads, and the failed line is gone.\n- [ ] Account: the first profile read fails, the `token` prop changes, the profile loads, and the failed line is gone.\n- [ ] Quests: the first read fails, the token changes, the read succeeds, and the quests are drawn in place of the failure.\n- [ ] Leaderboard: the same with a changed token.\n- [ ] A read that fails with nothing kept still shows its line and Try again.\n\n## Size and risks\n\nSmall: a few one-line changes and four tests. Nothing else reads these states. The bots page change is in its load effect, apart from the wording lines another suggestion touches.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: BotsPage.tsx:386, account.tsx:266, QuestsPanel.tsx:194 and leaderboard.tsx:72 store a good answer without clearing the error, unlike Shop.tsx:70. Minting after a failed list read shows it in normal use. Build it as written, with no new helper or scan, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8767: needs a plan; `claude-7` (claude, `opus`, strong) rates and plans it in a lane of `claude-7` and, unless the plan stops it, `claude-7` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-7` (claude, `opus`, strong); build on `claude-7` (claude, `sonnet`, medium); review on `claude-7` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-22T15:21:26Z",
+    "claimed_at": "2026-12-22T15:23:41Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8360 skipped: it waits for #8359 to close first",
+    "#8361 skipped: it waits for #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
