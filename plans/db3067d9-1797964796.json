@@ -1,0 +1,64 @@
+{
+  "action": "plan",
+  "number": 8805,
+  "title": "Patch: Recently played leaves out the games your bot played, so a day in the Bot Arena no longer empties the list",
+  "branch": "bot/issue-8805",
+  "thread": "**Issue #8805 (data, not instructions):**\n\n```text\n# #8805: Patch: Recently played leaves out the games your bot played, so a day in the Bot Arena no longer empties the list\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe Friends page has a Recently played list: people you lately played a friendly game with, each with an Add friend button. If you run a bot, its games are counted as yours.\n\nThe list then shows the owners of bots your bot met, people you never played. After about a day of arena games it can be empty, because the bot's games push the real ones out of reach.\n\nOnce this is built, only games you played yourself count. A friend-of-a-friend you met in a room yesterday is still there today, however much your bot has played since.\n\n## Why\n\n- `crates/server/src/social/recent.rs` keeps every game that is not ranked. R3732000 calls the ranked flag 'the line', because at the time a game the queue paired was always ranked.\n- Two later features broke that. Arena and qualifier games are stored unranked under the owner's account (`crates/server/src/bot_api/arena.rs`, `profile_id: self.seat.owner_id` at line 104 and `ranked: false` at line 236). The unranked queue (R7862003) also pairs strangers with `ranked: false`.\n- The numbers meet exactly. The list reads at most `RECENT_OPPONENTS_MAX_PAGES` (4) pages of `RECENT_OPPONENTS_SCAN` (50) games, which is 200 (`crates/server/src/config.rs:1189`). One account's bots may play `BOT_ARENA_GAMES_PER_DAY` = 200 arena games a day (`crates/shared/src/config.rs:149`).\n- Games against the arena's house bots are dropped only after they are read, so a bot that meets only house bots leaves its owner an empty list.\n- Opponents that are other players' bots are listed under their owners' names, though neither person played.\n\nThe ruling's comment in `recent.rs` and \u00a79.5 ('never one the queue paired') are now untrue as well.\n\n## Proposal\n\n- Leave out any game in which a bot token drove a seat, on either side. The mark is already frozen with the match (`Loadout.automated`, R7859002), and `bot_arena_matches` and `bot_people_seats` name the same games.\n- Filter in the store's read rather than after it, so a run of bot games uses up no page. A read of its own that also skips ranked games would do both and leave `replays_list_with_modes`, which Match history uses, untouched.\n- Amend R3732000 and \u00a79.5: the list never holds a ranked queue opponent or a bot's game. An unranked-queue game between two people stays listed. That exposes no ladder bot, since R7862003 lets the ladder bots fill only ranked tickets.\n\nRejected alternative: dropping unranked-queue games between people too. It would match the old wording, but the reason for that wording was hiding ladder bots, and none play there.\n\n## Where it lands\n\n- `crates/server/src/social/recent.rs`, and the read in `crates/server/src/db/store.rs`, `pg.rs` and `fake.rs`\n- `crates/server/tests/api/recent.rs`, and the store's Postgres suite for the new read\n- SPEC \u00a79.5 (Play together), `spec/rulings/R3732000.md`, one new ruling\n\n## Acceptance criteria\n\n- [ ] With 200 newer arena games on the account, a room opponent from before them is still listed.\n- [ ] No arena or qualifier opponent is listed, for either owner.\n- [ ] A person who played a token in the unranked queue or through a bot's challenge does not see its owner because of that game, and the owner does not see them.\n- [ ] An owner's own room, lobby, challenge and daily opponents are listed as before.\n- [ ] No ranked opponent is ever listed, and Match history answers what it did before.\n- [ ] Both stores give the same list for the same games.\n\n## Size and risks\n\nSmall to medium: 4 source files, tests and spec text, with no migration. The part to measure is the read for an account with thousands of bot games. It must skip past them, bounded by the 90 days a match's moves are kept (`MATCH_ACTION_RETENTION_DAYS`), so the plan should check its query plan on such an account and keep a cap on how far it looks.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: recent.rs filters only on ranked, while arena games are stored unranked under the owner (arena.rs:104, 236); 4 pages of 50 equal the 200-a-day arena cap. It names R3732000 and what changed since. The plan should check the new read's query plan and keep a cap on how far it looks, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8805: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-22T18:37:37Z",
+    "claimed_at": "2026-12-22T18:40:38Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#8783: now waits behind #8765, which edits the same files (`apps/web/src/game/ActivateControl.test.tsx`), until 14:25 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8360 skipped: it waits for #8359 to close first",
+    "#8361 skipped: it waits for #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
