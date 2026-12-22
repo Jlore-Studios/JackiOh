@@ -69301,6 +69301,10 @@
       "8772": {
         "at": "2026-12-22T15:26:47Z",
         "why": "Confirmed: few :hover rules are gated, deckbuilder.css:417 lifts a tapped card, and landing.css:344 already calls this a fault. It covers every case at once. Measure the built CSS size, keep hovers that show information on a tap, and gate by hand if the plugin fights Vite 8."
+      },
+      "8773": {
+        "at": "2026-12-22T15:26:51Z",
+        "why": "Confirmed: --accent is declared nowhere, so stats.css:449, :506, :536 and inspect.css:680 always draw #60a5fa, while the page's loading bar is gold (stats.css:604). Swap the four to palette tokens, lower the counts, and check the gold bar beside the tier chip."
       }
     },
     "auto_approved": [
