@@ -43703,6 +43703,7 @@
     "8784": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-22T16:47:02Z",
         "difficulty": "hard",
