@@ -37252,9 +37252,7 @@
       "source": "conflict",
       "started_at": "2026-12-22T17:34:23Z",
       "stop_requested": false,
-      "taken_asks": [
-        "c:7960114802"
-      ],
+      "taken_asks": [],
       "verdict_rounds": 1,
       "votes": {
         "approvals": [
