@@ -44806,6 +44806,13 @@
     "8808": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-22T19:08:11Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "No hard line holds: it touches two client source files, their tests and a ruling note, with no engine, AI, cross-crate design or migration (the stored row keeps its shape)"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
