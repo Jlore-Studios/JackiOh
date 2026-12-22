@@ -1805,8 +1805,7 @@ pub const STARSCAPE_CHART: &[StarscapeReward] = &[
     StarscapeReward::Draw,
     StarscapeReward::Damage,
 ];
-/// R8566017: the dealt map's nodes before the edge, each this many times, shuffled from the match rng; they
-/// number `STARSCAPE_EDGE_TRAVELS` − 1.
+/// R8566017: each dealt node's count; they sum to `STARSCAPE_EDGE_TRAVELS` − 1.
 pub const STARSCAPE_DEALT_NODES: &[(StarscapeReward, i32)] = &[
     (StarscapeReward::Empty, 7),
     (StarscapeReward::Asteroid, 3),
@@ -1816,7 +1815,7 @@ pub const STARSCAPE_DEALT_NODES: &[(StarscapeReward, i32)] = &[
     (StarscapeReward::JadeComet, 1),
     (StarscapeReward::SpiceCrate, 1),
 ];
-/// R8566017: a dealt node before the edge is the Map to the Ancient Fleet in its place once in this many.
+/// R8566017.
 pub const STARSCAPE_ANCIENT_FLEET_ODDS_DENOMINATOR: i32 = 1000;
 /// R8566017: Asteroids.
 pub const STARSCAPE_ASTEROID_RESOURCES: i32 = 1;
@@ -1832,7 +1831,7 @@ pub const STARSCAPE_SPICE_DEF_ID: &str = "stinkyscape-089";
 pub const ANCIENT_FLEET_MAP_DEF_ID: &str = "stinkyscape-t-map-to-the-ancient-fleet";
 /// R8566018.
 pub const DRONE_CORE_XXX_DEF_ID: &str = "stinkyscape-t-drone-core-xxx";
-/// R8566018: a card adding a Drone Core adds a Drone Core XXX in its place once in this many.
+/// R8566018.
 pub const DRONE_CORE_XXX_ODDS_DENOMINATOR: i32 = 10000;
 /// R1847000, R767000: the chart before #5347, Mana included, for kept replay scripts.
 pub const STARSCAPE_CHART_BEFORE_5347: &[StarscapeReward] = &[

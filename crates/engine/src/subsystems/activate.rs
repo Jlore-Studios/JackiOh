@@ -340,8 +340,7 @@ pub fn uses_allowed(card: &CardInstance, decl: &ActivationDecl) -> i32 {
 /// Declared number tuning a "Your Activates +N" aura (R8566009).
 pub const ACTIVATE_USES_PARAM: &str = "activateUses";
 
-/// R8566009: the uses a turn `decl` allows now, its side's "Your Activates +N" auras added to a numbered
-/// Activate on a card, within `ACTIVATE_UNLIMITED_CAP` (R884000).
+/// R8566009, R884000: the uses a turn `decl` allows, its side's auras added.
 pub fn uses_allowed_now(state: &GameState, card: &CardInstance, decl: &ActivationDecl) -> i32 {
     let printed = uses_allowed(card, decl);
     let numbered = matches!(decl.uses, ActivationUses::Count(_)) && !crate::items::is_attack_ability(decl);
@@ -354,7 +353,7 @@ pub fn uses_allowed_now(state: &GameState, card: &CardInstance, decl: &Activatio
     (printed + activate_uses_aura(state, card.controller)).min(ACTIVATE_UNLIMITED_CAP)
 }
 
-/// R8566009: the extra uses the "Your Activates +N" auras on `player`'s side grant, awake texts only.
+/// R8566009: the extra uses `player`'s auras grant.
 fn activate_uses_aura(state: &GameState, player: PlayerId) -> i32 {
     crate::damage::acting_texts_of(state, player)
         .iter()
@@ -375,8 +374,7 @@ pub fn mark_use(state: &mut GameState, card_id: &str, ability: &str) {
     record_use(state, card_id, ability, 1);
 }
 
-/// R8566017: counts a use of `ability` this turn and no use of the card's (`uses_this_turn` unmoved), for an
-/// ability spending another's uses with its own (Alteran Reach's shared travels).
+/// R8566017: counts a use of `ability` alone (shared travels).
 pub fn mark_ability_use(state: &mut GameState, card_id: &str, ability: &str) {
     record_use(state, card_id, ability, 0);
 }

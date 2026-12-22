@@ -71,8 +71,7 @@ pub struct ShuffleIntoArgs {
     /// `shuffleRandomFromCatalog`'s do.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub enchantments: Option<Vec<Enchantment>>,
-    /// R8566002: Buffed (§6.3) this many times once it lies in the library (FvH #142 since #8566); a card
-    /// refused there is Buffed none.
+    /// R8566002: Buffs once in the library.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub buffs: Option<i32>,
 }
@@ -111,7 +110,6 @@ pub fn shuffle_into(args: ShuffleIntoArgs) -> Effect {
                 }
             };
             crate::generators::credit_creator(ctx, &card.id);
-            // R8566002: Buffed where it lies, each a fresh read of the card.
             if outcome == ShuffleInOutcome::Library {
                 for _ in 0..args.buffs.unwrap_or(0) {
                     let Some(live) = crate::state::find_instance(ctx.state, &card.id).cloned() else {

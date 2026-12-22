@@ -6,9 +6,6 @@
 //! map. A travel (R1847001) takes a node's reward; the edge gives the named card (a full hand burns it,
 //! §2.4). First travels each turn may be free (R1847002; R4154203: one base, two Radiant), via two abilities
 //! `has` switches between (R752).
-//!
-//! R8566017: a map is dealt (`StarscapeChart::Dealt`), its travels sharing "Activate 4"
-//! (`starscape_abilities_dealt`).
 
 use crate::config::{
     STARSCAPE_ANCIENT_FLEET_ODDS_DENOMINATOR, STARSCAPE_CHART, STARSCAPE_CHART_BEFORE_5347,
@@ -35,8 +32,7 @@ pub const STARSCAPE_FREE_TRAVEL_ABILITY: &str = "free-travel";
 pub enum StarscapeChart {
     /// R1847000, R5347010: each node before the edge drawn uniformly from the list (maps before #8566).
     Uniform(&'static [StarscapeReward]),
-    /// R8566017: `STARSCAPE_DEALT_NODES` shuffled, each node the Ancient Fleet once in
-    /// `STARSCAPE_ANCIENT_FLEET_ODDS_DENOMINATOR`.
+    /// R8566017: dealt.
     Dealt,
 }
 
@@ -134,7 +130,7 @@ fn travel_ability(
     }
 }
 
-/// R8566017: the running card's `sibling` travel ability spends a use too, so the two share "Activate N".
+/// R8566017: `sibling` spends a use too.
 fn spend_sibling_use(sibling: &'static str) -> Effect {
     Effect::new("spendSiblingTravel", move |ctx| {
         let Some(card) = ctx.self_.as_ref().map(|card| card.id.clone()) else {
@@ -144,7 +140,7 @@ fn spend_sibling_use(sibling: &'static str) -> Effect {
     })
 }
 
-/// R8566017: whether `card`'s travel abilities share their uses, read from the declarations (no recursion).
+/// R8566017: whether `card`'s travels share uses.
 fn shares_travel_uses(state: &GameState, card: &crate::state::CardInstance) -> bool {
     crate::script::activation_decls(&crate::scripts::script_of(state, card))
         .iter()

@@ -260,8 +260,7 @@ mod r7767006_upkeep {
         assert_eq!(mana(&s, P1).0, LOAN - 1);
     }
 
-    /// R8566015 (VG #190's Payday Loan since #8566): with `noGrowth` the turn's start gives no crystal, so the
-    /// upkeep walks max mana down a step each turn.
+    /// R8566015: `noGrowth` walks max mana down a step each turn.
     #[test]
     fn r8566015_with_no_growth_the_crystals_stop_and_the_upkeep_walks_max_mana_down() {
         let mut s = board(json!([]));

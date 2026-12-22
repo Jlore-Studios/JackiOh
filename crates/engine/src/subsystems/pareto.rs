@@ -48,7 +48,7 @@ pub fn scouted_ids(state: &GameState, viewer: PlayerId) -> Vec<String> {
     ids
 }
 
-/// R8566011: `state` as `player`'s main phase would open on it (§2.3), or `None` when nothing is judged.
+/// R8566011.
 fn as_their_main_phase(state: &GameState, player: PlayerId) -> Option<GameState> {
     if state.result.is_some() || state.pending.is_some() || state.phase != crate::wire::Phase::Main {
         return None;

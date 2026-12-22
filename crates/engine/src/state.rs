@@ -846,7 +846,7 @@ pub enum ModifierKind {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         from_turn: Option<i32>,
-        /// R8566015: the player's mana crystals no longer grow as their turns start (§2.3); never `false`.
+        /// R8566015: crystals stopped growing (§2.3); never `false`.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         no_growth: Option<bool>,

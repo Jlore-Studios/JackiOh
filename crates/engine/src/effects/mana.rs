@@ -38,7 +38,7 @@ pub struct LoseMaxManaArgs {
     pub amount: i32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub player: Option<PlayerSpec>,
-    /// R8566015 (`loseMaxManaEachTurn` only): the player's crystals stop growing as their turns start.
+    /// R8566015 (`loseMaxManaEachTurn` only).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub no_growth: Option<bool>,
 }

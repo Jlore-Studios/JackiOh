@@ -962,8 +962,7 @@ pub fn has_several_outcomes(def: &CardDef) -> bool {
 }
 
 /// R674, R1857001: cards only a rule makes, in no deck or unnamed pool: Glitch (R673) and the Dormant
-/// Starship (R1852000); R8190008: the rare rolls' Cosmic Jade and Warhero Token Tag; R8566018: Drone Core
-/// XXX and the Map to the Ancient Fleet.
+/// Starship (R1852000); the rare rolls' (R8190008, R8566018).
 pub const RULE_MADE_DEF_IDS: [&str; 6] = [
     GLITCH_DEF_ID,
     DORMANT_STARSHIP_DEF_ID,

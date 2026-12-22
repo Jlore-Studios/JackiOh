@@ -204,14 +204,13 @@ pub fn take_from_library(args: TakeFromLibraryArgs) -> Effect {
 pub struct DrawFromOpponentArgs {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub end: Option<LibraryEnd>,
-    /// R8566001: the drawn card costs this much less, once it lands in the drawer's hand (C #58 since #8566).
+    /// R8566001: the drawn card's discount.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub discount: Option<i32>,
 }
 
 /// B5 E16: the controller's draw (cap, cast on draw, counters) from the other library, bottom by default, no
-/// fatigue; one per effect, so a prompting cast on draw pauses the list (R113). R8566001: a `discount` lowers
-/// the drawn card's price once it reached the hand.
+/// fatigue; one per effect, so a prompting cast on draw pauses the list (R113). R8566001: `discount`.
 pub fn draw_from_opponent(args: DrawFromOpponentArgs) -> Effect {
     Effect::new("drawFromOpponent", move |ctx| {
         let drawer = ctx.controller;

@@ -20,13 +20,12 @@ pub fn travel_starscape(edge_def_id: &'static str) -> Effect {
     travel_starscape_with(edge_def_id, StarscapeChart::Dealt)
 }
 
-/// R1847000, R5347010: charting uniformly from `charted` (`STARSCAPE_CHART`, or
-/// `STARSCAPE_CHART_BEFORE_5347` for older replays), as maps were before #8566.
+/// R1847000, R5347010: charting uniformly from `charted` (before #8566).
 pub fn travel_starscape_charting(edge_def_id: &'static str, charted: &'static [StarscapeReward]) -> Effect {
     travel_starscape_with(edge_def_id, StarscapeChart::Uniform(charted))
 }
 
-/// R8566017: `STARSCAPE_CHART` as charted before #8566, for kept replay scripts.
+/// R8566017: kept replays.
 pub fn travel_starscape_before_8566(edge_def_id: &'static str) -> Effect {
     travel_starscape_charting(edge_def_id, STARSCAPE_CHART)
 }
@@ -77,7 +76,6 @@ pub fn travel_starscape_with(edge_def_id: &'static str, how: StarscapeChart) -> 
             }),
             // §2.4: a full hand burns it.
             StarscapeReward::Edge => add_card(edge_def_id, None),
-            // R8566017: nothing.
             StarscapeReward::Empty => return,
             StarscapeReward::Asteroid => gain_resources(GainResourcesArgs {
                 count: amount,

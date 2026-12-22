@@ -15,7 +15,7 @@ export type ModifierKind = { "kind": "costDiscount", amount: number, onlyType?: 
  */
 atEnd?: boolean, } | { "kind": "healToDamage", converterId: string, } | { "kind": "heroArmor", amount: number, } | { "kind": "heroFrozen", byInstanceId?: string, } | { "kind": "maxManaUpkeep", amount: number, fromTurn?: number, 
 /**
- * R8566015: the player's mana crystals no longer grow as their turns start (§2.3); never `false`.
+ * R8566015: crystals stopped growing (§2.3); never `false`.
  */
 noGrowth?: boolean, } | { "kind": "altWin", condition: AltWinCondition, threshold: number, } | { "kind": "laneWatch", lane: number, resume: Resume, label: string, } | { "kind": "summonWatch", resume: Resume, label: string, 
 /**

@@ -37,7 +37,7 @@ pub fn mana_crystal_count(side: &PlayerState) -> i32 {
     side.turns_started + handicap_of(side).mana_bonus + side.mana_crystals.unwrap_or(0)
 }
 
-/// R8566015 (VG #190's Payday Loan): whether `side`'s crystals no longer grow as their turns start.
+/// R8566015: whether `side`'s crystals stopped growing.
 pub fn mana_growth_stopped(side: &PlayerState) -> bool {
     side.mods.iter().any(|modifier| {
         matches!(

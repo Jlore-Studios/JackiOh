@@ -258,7 +258,7 @@ pub fn credits_per_kill(amount: i32, key: &'static str, to: CreditsTo) -> Trigge
     )
 }
 
-/// R8566012: `amount` Credits (declared `key`) each time an enemy Unit dies, whatever killed it; no Death.
+/// R8566012: `amount` Credits (declared `key`) per enemy Unit death.
 pub fn credits_per_enemy_death(amount: i32, key: &'static str, to: CreditsTo) -> TriggerDef {
     TriggerDef::new(
         "credits-per-enemy-death",
