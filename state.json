@@ -44564,6 +44564,8 @@
           8804
         ],
         "ends": "2026-12-22T22:37:33Z",
+        "lifted": true,
+        "lifted_at": "2026-12-22T22:40:56Z",
         "paths": [
           "crates/server/src/db/pg.rs",
           "crates/server/src/db/fake.rs",
@@ -44574,7 +44576,8 @@
           "crates/server/README.md",
           "crates/server/src/actor/match_actor.rs"
         ],
-        "since": "2026-12-22T20:37:33Z"
+        "since": "2026-12-22T20:37:33Z",
+        "why": "it waited 120 minutes behind #8764 and #8804, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
