@@ -42160,6 +42160,8 @@
       }
     },
     "8754": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-22T10:01:53Z",
@@ -42173,8 +42175,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; git status; cat apps/web/src/cards/inspect/constants.ts apps/web/src/cards/inspect/pin.test.tsx\"}\n- Bash: {\"command\": \"cat spec/rulings/R8685000.md; ls spec/pending | head; grep -rn \\\"R8685000\\\" spec/10-engine-guide spec/pending; ls crates/cards/patches/pending; grep -rl \\\"8685\\\" crates/cards/patches\"}\n- Bash: {\"command\": \"git log --oneline --grep 8685 | head; h=$(git log --format=%h --grep 8685 | head -1); git show --stat $h | tail -20; git show $h --diff-filter=A --name-only | grep -i patch; ls crates/ca\u2026\n- Bash: {\"command\": \"cat crates/cards/patches/pending/i-inspects-the-hovered-card-and-a-long-hold-pins-a-card-s.json spec/pending/8685.md; sed -n '/Note format/,+30p' spec/README.md\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/web/src/cards/inspect/constants.ts'\\ns=open(p).read()\\nold=\\\"\\\"\\\"/**\\n * R8685000: a touch hold whose preview (R2617000) is kept this much longer pins the card\u2026\n- Bash: {\"command\": \"f=crates/cards/patches/pending/pinning-a-card-to-its-full-screen-inspect-on-a-phone-takes.json; cat $f; git show 060b3c2ec:crates/cards/patches/pending/i-inspects-the-hovered-card-and-a-\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/cards/patches/pending/pinning-a-card-to-its-full-screen-inspect-on-a-phone-takes.json'\\ns=open(p).read()\\ns=s.replace(''' \\\"title\\\": \\\"\\\",\\n \\\"new\\\"''',''' \\\u2026\n- Bash: {\"command\": \"for c in \\\"spec check\\\" \\\"patches check\\\" \\\"comments check\\\" \\\"catalog check\\\" \\\"classify --base origin/main --claims\\\"; do echo \\\"== $c\\\"; cargo jackioh $c 2>&1 | grep -v -E \\\"Finished|\u2026\n- said: `classify` answered `Internal`, which is odd for a change under `cards/`. It may be reading only commits, so I'm checking before trusting that pass.\n- Bash: {\"command\": \"grep -n -E '\\\"diff\\\"|--name-only|merge-base|ls-files|fn changed|CARD_VISUALS|HEAD' crates/tools/src/classify.rs | head -40\"}\n- Bash: {\"command\": \"idx=$(mktemp -d)/index; snap=$(GIT_INDEX_FILE=$idx sh -c 'git read-tree HEAD && git add -A && git write-tree') && c=$(git commit-tree $snap -p HEAD -m snapshot) && cargo jackioh classify\u2026\n- Bash: {\"command\": \"export GIT_AUTHOR_NAME=snapshot GIT_AUTHOR_EMAIL=snapshot@localhost GIT_COMMITTER_NAME=snapshot GIT_COMMITTER_EMAIL=snapshot@localhost\\nidx=$(mktemp -d)/index; snap=$(GIT_INDEX_FILE=$idx\u2026\n- said: The snapshot run settles it: with the fragment, `classify --claims` reports `Cards, micro` and passes, and without it fails R2529000. Last, I'm checking whether any doc still states the old time.\n- Bash: {\"command\": \"grep -rn -E \\\"PIN_HOLD|pins? (the|a|its) (card|sheet)|800 ?ms\\\" apps/web/README.md e2e/README.md docs/*.md spec/10-engine-guide apps/web/src/cards/inspect --include=*.md --include=*.ts -\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ns='''## State\\n\\nDONE. All plan items built and verified; nothing left. Followed the plan below.\\nNote: `classify` reads commits o\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: pinning a card to its full-screen inspect on a phone takes three times as long a hold\"} --> `PIN_HOLD_MS` goes from 800 to 2400 ms, so on a phone the inspect sheet now opens 2,850 ms after the finger lands instead of 1,250 ms. `LONG_PRESS_MS` stays at 4\u2026"
       },
       "issue": 8747,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-22T11:03:30Z",
         "from_run": "51028928346",
         "gates": [
           {
@@ -42310,7 +42315,11 @@
         "source": "build",
         "until": "2026-12-22T11:31:56Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-22T11:01:56Z",
+      "run_id": "pending:6e3cd527-1797937370",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17539975344,
@@ -42328,6 +42337,9 @@
         "provider": "claude-6",
         "run": "51028928346"
       },
+      "started_at": "2026-12-22T11:03:30Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -42341,9 +42353,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-22T10:51:19Z",
+    "at": "2026-12-22T11:03:30Z",
     "url": "",
-    "what": "review #8752 on claude-4"
+    "what": "review #8754 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-22T10:58:11Z",
