@@ -45891,6 +45891,8 @@
       }
     },
     "8825": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-22T18:22:41Z",
@@ -45904,8 +45906,11 @@
         "trail": "new tests pass on the fake. The `postgres::` lines above are skips (no `DATABASE_URL`), so I'm running the real Postgres suite now.\n- Bash: {\"command\": \"cat crates/server/tests/db/run.sh; cat >> .bot-notes.md <<'EOF'\\n\\n## State (builder pass 1, sonnet)\\n- Done: code (retention.rs, arena_store.rs, people_store.rs, config.rs, alerts.rs), \u2026\n- Bash: {\"command\": \"mkdir -p /tmp/dbrun && sh crates/server/tests/db/run.sh > /tmp/dbrun/db.log 2>&1; echo \\\"exit $?\\\"; grep -E \\\"r8776000|test result|FAILED|panicked|^FAIL|error(\\\\[|:)\\\" /tmp/dbrun/db.log \u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8776/spec/rulings/R7865001.md\"}\n- Bash: {\"command\": \"sed -n 59,75p spec/README.md; ls spec/history | tail -3; cat spec/history/4446.md 2>/dev/null; cargo jackioh spec next 8776 2>&1 | tail -2; sed -n 118,124p spec/09-architecture/9.14-bot-\u2026\n- Bash: {\"command\": \"grep -n '\\\\*\\\\*Decision\\\\.\\\\*\\\\*\\\\|\\\\*\\\\*Why\\\\.\\\\*\\\\*\\\\|\\\\*\\\\*Leaves alone\\\\.\\\\*\\\\*\\\\|\\\\*\\\\*Rejected\\\\.\\\\*\\\\*\\\\|\\\\*\\\\*Reach\\\\.\\\\*\\\\*' spec/README.md | cut -c1-200; sed -n 116,123p spec/0\u2026\n- Bash: {\"command\": \"sed -n 143,158p docs/compliance.md; grep -n \\\"queue_ticket_terms\\\\|ip_hash\\\\|IP hash\\\" docs/compliance.md\"}\n- said: Writing the ruling and docs while the Postgres run goes.\n- Bash: {\"command\": \"mkdir -p spec/pending && cat > spec/rulings/R8776000.md <<'EOF'\\n---\\nid: R8776000\\ntitle: \\\"The hourly retention purge deletes closed Bot Arena tickets and clears closed tickets' addres\u2026\n- Bash: {\"command\": \"sleep 240; tail -c 600 /tmp/dbrun/db.log; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8776/973255de-0b7d-4cda-a319-a49dd44c8fa7/tasks/b17yqz9ue.output | tail -5\", \"timeout\": 3\u2026\n- Bash: {\"command\": \"sleep 280; tail -c 400 /tmp/dbrun/db.log\", \"timeout\": 300000}\n- Bash: {\"command\": \"grep -nE \\\"r8776000|test result|FAILED|panicked|^FAIL\\\" /tmp/dbrun/db.log | head -20; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8776/973255de-0b7d-4cda-a319-a49dd44c8fa7/tas\u2026\n- said: Postgres run is green: 3 shards \u00d7 327 passed, 0 failed, with both new `postgres::r8776000\u2026` cases among them. Now checking the generated client config and running the repo's gates.\n- Bash: {\"command\": \"grep -rn \\\"QUEUE_TICKET_CANCELLED_KEEP\\\\|BOT_CONDUCT_RETENTION\\\" apps/web/src/wire/ crates/server/tests/export_config.rs | head; cargo fmt --check && timeout 590 cargo clippy --workspace\u2026\n- Bash: {\"command\": \"for c in \\\"catalog check\\\" \\\"patches check\\\" \\\"spec check\\\" \\\"comments check\\\"; do echo \\\"== $c\\\"; timeout 580 cargo jackioh $c 2>&1 | grep -v Compiling | tail -4; echo \\\"exit ${PIPESTAT\u2026\n- Bash: {\"command\": \"sed -i 's/^\\\\*\\\\*Reach\\\\.\\\\*\\\\* /**Covers.** /' spec/rulings/R8776000.md && cargo jackioh spec check 2>&1 | tail -2; cargo jackioh comments check 2>&1 | tail -2; cat >> .bot-notes.md <<'\u2026\n- said: The full server suite needs a rebuild under those features and outran the foreground limit, so it's going in the background.\n- Bash: {\"command\": \"cargo test -p jackioh-server --features jackioh-engine/testkit,jackioh-engine/ts > /tmp/dbrun/server.log 2>&1; echo \\\"exit $?\\\"; grep -E \\\"test result|FAILED|panicked|^error\\\" /tmp/dbrun\u2026\n- Bash: {\"command\": \"git diff crates/server/src\"}\n- said: While the suite runs, one tidy-up is queued for afterwards: a roundabout `count(..).unsigned_abs()` in the fake should be a plain cast.\n- Bash: {\"command\": \"sleep 290; tail -3 /tmp/dbrun/server.log\", \"timeout\": 300000}\n- Bash: {\"command\": \"sleep 295; tail -3 /tmp/dbrun/server.log; grep -E \\\"test result|FAILED|panicked|^error\\\" /tmp/dbrun/server.log | head -30\", \"timeout\": 300000}\n- Bash: {\"command\": \"sleep 295; grep -E \\\"test result|FAILED|panicked|^error\\\" /tmp/dbrun/server.log | tail -8; grep -c \\\" ok$\\\" /tmp/dbrun/server.log\", \"timeout\": 300000}\n- Bash: {\"command\": \"sleep 298; grep -E \\\"test result|FAILED|panicked at|^error\\\" /tmp/dbrun/server.log | tail -8; grep -c \\\" ok$\\\" /tmp/dbrun/server.log; tail -3 /tmp/dbrun/server.log\", \"timeout\": 300000}\n- Bash: {\"command\": \"sleep 298; grep -E \\\"test result|FAILED|panicked at|^error\\\" /tmp/dbrun/server.log | tail -6; grep -c \\\" ok$\\\" /tmp/dbrun/server.log\", \"timeout\": 300000}\n- Bash: {\"command\": \"sleep 299; grep -E \\\"test result|FAILED|panicked at|^error|running for over\\\" /tmp/dbrun/server.log | tail -10; grep -c \\\" ok$\\\" /tmp/dbrun/server.log\", \"timeout\": 300000}\n- said: The server suite is through its main binary: 2449 passed, 0 failed, 2 ignored. Waiting for the last few small binaries, then the fake-store tidy-up.\n- Bash: {\"command\": \"sleep 120; grep -E \\\"test result|FAILED|panicked at|^error\\\" /tmp/dbrun/server.log | tail -4; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8776/973255de-0b7d-4cda-a319-a49dd44c\u2026\n- said: Full server suite exited 0 and left the generated wire files unchanged. Now the tidy-up, then re-checking what it touches.\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8776/crates/server/src/bot_api/arena_store.rs\", \"offset\": 850, \"limit\": 12}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-8776/crates/server/src/bot_api/arena_store.rs\", \"old_string\": \" tickets: count(gone.len()).unsigned_abs(),\", \"new_string\": \" tic\u2026\n- Bash: {\"command\": \"cargo fmt --check; echo fmt $?; timeout 590 cargo clippy -p jackioh-server --all-targets -- -D warnings 2>&1 | tail -3; timeout 590 cargo test -p jackioh-server r8776000 2>&1 | grep -E \\\u2026\n- said: Everything on the final code is green. One last cheap gate CI runs that the harness list doesn't, the change classifier:\n- Bash: {\"command\": \"timeout 590 cargo jackioh classify --base origin/main --claims 2>&1 | grep -v Compiling | tail -6; echo \\\"exit ${PIPESTATUS[0]}\\\"; cargo jackioh spec check 2>&1 | tail -1; git status --p\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: finished Bot Arena tickets are deleted, and no queue ticket keeps its hashed address once it closes\"} --> The hourly bot-records purge now also cleans up closed tickets (new ruling R8776000): - **Arena tickets:** a closed ticket is deleted once it close\u2026"
       },
       "issue": 8776,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-22T20:22:05Z",
         "from_run": "51135069663",
         "gates": [
           {
@@ -46032,7 +46037,11 @@
         "source": "build",
         "until": "2026-12-22T20:50:16Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-22T20:20:16Z",
+      "run_id": "pending:c5101696-1797970867",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17589099922,
@@ -46050,6 +46059,9 @@
         "provider": "claude-4",
         "run": "51135069663"
       },
+      "started_at": "2026-12-22T20:22:05Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -46063,9 +46075,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-22T20:15:54Z",
+    "at": "2026-12-22T20:22:05Z",
     "url": "",
-    "what": "spot-check #8809 on claude-7"
+    "what": "review #8825 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-22T20:05:07Z",
