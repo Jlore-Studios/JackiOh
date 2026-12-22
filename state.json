@@ -37093,17 +37093,17 @@
           "claude"
         ],
         "builder": "claude",
-        "built_by": "claude-3",
+        "built_by": "claude-7",
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-7",
-            "run": "50885580770",
+            "run": "50887765328",
             "tier": "strong"
           }
         ],
-        "sha": "ec1d0666576ecc79a6873e5a6fdca74dbd7b2e2b",
+        "sha": "fa789a833f5a8b594edceb0237ebfe9e39be68f8",
         "tiers": {
           "claude": "strong"
         }
