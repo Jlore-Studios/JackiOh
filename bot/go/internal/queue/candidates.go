@@ -119,6 +119,9 @@ type Candidate struct {
 	// (`AskedModel`), in a fresh session.
 	Resumes    string
 	AskedModel string
+	// Escalated: its item failed `config.StepUpAfter` times (#8718, `EscalatedOf`), so a strong model plans
+	// and builds it, at the higher efforts, whatever its difficulty.
+	Escalated bool
 	// ByJudge: the answer it resumes on is the decision judge's choice, not a person's (#8630).
 	ByJudge bool
 }
@@ -151,8 +154,9 @@ func Carries(record *pyjson.Object) bool {
 }
 
 // PlanOf is whether a build is planned, and by what tier: the bot's own record, or a Plan section
-// in the issue's description, which counts as strong (the bot must not plan over it). A mode (#60)
-// plans for itself: a split is the planning, a one-shot writes its own spec first.
+// in the issue's description, which counts as strong (the bot must not plan over it), but for an
+// escalated item (#8718), whose every earlier plan failed. A mode (#60) plans for itself: a split is
+// the planning, a one-shot writes its own spec first.
 func PlanOf(record *pyjson.Object, thread *pyjson.Object, kind string, mode string /* = "" */) *pyjson.Object {
 	if kind == "build" && mode != "" {
 		return pyjson.New("planned", true, "plan_tier", "strong", "planned_by", "")
@@ -161,19 +165,53 @@ func PlanOf(record *pyjson.Object, thread *pyjson.Object, kind string, mode stri
 		return pyjson.New("planned", true, "plan_tier", py.OrStr(record.Get("planned_tier"), ""),
 			"planned_by", py.OrStr(record.Get("planned_by_id"), ""))
 	}
-	if kind == "build" && issueplan.PlanOf(py.OrStr(thread.Get("body"), "")) != "" {
+	if kind == "build" && EscalatedOf(record) == nil && issueplan.PlanOf(py.OrStr(thread.Get("body"), "")) != "" {
 		return pyjson.New("planned", true, "plan_tier", "strong", "planned_by", "")
 	}
 	return pyjson.New("planned", false, "plan_tier", "", "planned_by", "")
 }
 
 // PlanFloor is the weakest tier whose plan this item builds from (`config.PLAN_FLOOR`); medium to
-// rate and plan an unrated or unplanned item. One planned but never rated needs its difficulty's floor.
+// rate and plan an unrated or unplanned item. One planned but never rated needs its difficulty's floor. An
+// escalated item's is `config.EscalatedTier`.
 func PlanFloor(candidate *Candidate) string {
+	if candidate.Escalated {
+		return config.EscalatedTier
+	}
 	if !candidate.Rated && !candidate.Planned {
 		return config.UnratedPlanFloor
 	}
 	return config.PlanFloor[candidate.Difficulty]
+}
+
+// BuildFloor is the weakest tier that may build this item (`config.MinTier`), or `config.EscalatedTier` once it
+// is escalated.
+func BuildFloor(candidate *Candidate) string {
+	if candidate.Escalated {
+		return config.EscalatedTier
+	}
+	return config.MinTier[config.AsDifficulty(candidate.Difficulty)]
+}
+
+// CostDifficulty is the difficulty whose run costs this item's runs are counted at (`plan.Fits`): a hard
+// item's once it is escalated, since the same model does the same work.
+func CostDifficulty(candidate *Candidate) string {
+	if candidate.Escalated {
+		return "hard"
+	}
+	return candidate.Difficulty
+}
+
+// EscalatedKey is where an item's record holds its escalation (`stepup.Escalate`, #8718): when, why, and
+// whether a new plan comes first (`consult`).
+const EscalatedKey = "escalated"
+
+// EscalatedOf is the escalation an item's record holds, or nil.
+func EscalatedOf(record *pyjson.Object) *pyjson.Object {
+	if found := record.Obj(EscalatedKey); found.Truthy("at") {
+		return found
+	}
+	return nil
 }
 
 // PlanMeets: its plan was written by a model of at least its plan floor (#317 part 6). A plan from
@@ -575,6 +613,7 @@ func Candidates(ctx *hctx.Context, s *pyjson.Object, skipped *[]string /* = None
 			c.Difficulty = DifficultyOf(names, CarriedDifficulty(record))
 			c.Builder = py.OrStr(votes.Get("builder"), "")
 			c.BuiltBy = py.OrStr(votes.Get("built_by"), "")
+			c.Escalated = EscalatedOf(recordOf(s, OwnerItem(s, number))) != nil
 			c.Priority = PriorityTier(names)
 			if kind == "build" && GateTitles[c.Title] {
 				c.Priority = GatePriority
@@ -737,6 +776,7 @@ func ownReviewCandidate(ctx *hctx.Context, s *pyjson.Object, number int, human, 
 	c := NewCandidate(number, "review", py.Str(thread.GetOr("title", "")), record.Truthy("forced"), queuedAt)
 	c.OwnReview = true
 	c.Difficulty = DifficultyOf(names, CarriedDifficulty(record))
+	c.Escalated = EscalatedOf(recordOf(s, OwnerItem(s, number))) != nil
 	votes := record.Obj("votes")
 	c.Builder = py.OrStr(votes.Get("builder"), "")
 	c.BuiltBy = reserved.Str("provider")

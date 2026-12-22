@@ -24,8 +24,8 @@ See [`bot/README.md`](../bot/README.md) for how the bot works.
   or one per role beside a `default`: a plan call stops at 45 minutes, every other at 150 ([The
   plan](../bot/README.md#the-plan)).
 - `max_review_cycles`: build and review rounds per item, by difficulty. `max_failures`: failures
-  before an item steps up ([Rating, strikes and the step
-  up](../bot/README.md#rating-strikes-and-the-step-up)).
+  in a row before an item is blocked ([Rating, strikes and
+  escalation](../bot/README.md#rating-strikes-and-escalation)).
 - `controller`: the status loop plans and starts the night runs.
 - `auto_merge`, `merge_method`: whether an approved pull request merges itself, and how.
 - `ci_workflow`, `required_checks`: the CI workflow and the checks a pull request needs.
@@ -80,8 +80,9 @@ Each subscription (Claude accounts, Codex, agy, Muse) under `providers`:
 
 - `enabled`: `false` turns it off. A Claude account without its `secret` set sits out too.
 - `cli`, `family`, `model`, `effort`, `tier` (`medium` or `strong`), `extra_models` (Sonnet,
-  medium, on every Claude account, which switches between it and Opus).
-- `fix_effort`, `build_effort`: the effort of fix passes and of the builder's own calls.
+  medium, on every Claude account, for building alone: its `roles`, `build_effort` and `fix_effort`).
+- `plan_effort`, `build_effort`, `fix_effort`, `review_effort`: the effort of each kind of call ([Claude models
+  and efforts](../bot/README.md#claude-models-and-efforts)).
 - `secret` or `login` (`machine`), `runs_on`: how it logs in and the runner its model job runs on.
 - `schedule`, `limits`, `off_hours`, `start_headroom`, `quiet_check`: its hours and usage caps.
 - `last_hour`: it spends its session's last hour past its 5-hour cap while nobody else spent it.

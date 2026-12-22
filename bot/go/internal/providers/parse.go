@@ -167,13 +167,24 @@ func extraModels(raw any, effort string, where string) []*ExtraModel {
 		if !ok || !entry.Truthy("model") {
 			configError("%s[%d]: needs a model and a tier", where, i)
 		}
-		if unknown := unknownKeys(entry, []string{"model", "effort", "tier", "note"}); len(unknown) > 0 {
+		if unknown := unknownKeys(entry, []string{"model", "effort", "tier", "note", "roles", "build_effort",
+			"fix_effort"}); len(unknown) > 0 {
 			configError("%s[%d]: unknown keys %s", where, i, strings.Join(unknown, ", "))
 		}
-		model := py.Str(entry.Get("model"))
-		modelEffort := py.Str(entry.GetOr("effort", effort))
-		modelTier := tier(entry.Get("tier"), fmt.Sprintf("%s[%d].tier", where, i))
-		found = append(found, &ExtraModel{model, modelEffort, modelTier})
+		var roles []string
+		if raw, ok := entry.Lookup("roles"); ok {
+			for _, r := range py.MustIter(raw) {
+				role := py.Str(r)
+				if !slices.Contains(Roles, role) {
+					configError("%s[%d].roles: %s is not one of %s", where, i, py.Repr(role), strings.Join(Roles, ", "))
+				}
+				roles = append(roles, role)
+			}
+		}
+		found = append(found, &ExtraModel{Model: py.Str(entry.Get("model")),
+			Effort: py.Str(entry.GetOr("effort", effort)),
+			Tier:   tier(entry.Get("tier"), fmt.Sprintf("%s[%d].tier", where, i)), Roles: roles,
+			BuildEffort: py.OrStr(entry.Get("build_effort"), ""), FixEffort: py.OrStr(entry.Get("fix_effort"), "")})
 	}
 	return found
 }

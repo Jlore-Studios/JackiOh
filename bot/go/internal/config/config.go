@@ -488,9 +488,22 @@ var PlanFloor = map[string]string{"medium": "medium", "hard": "strong"}
 
 var UnratedPlanFloor string = "medium"
 
-// StepUpAfter is an item's own failures (not infra, a usage pause, a halt or a stop) at one
-// difficulty before the bot raises it a step; three more at hard block it (#317 part 8).
+// StepUpAfter is an item's own failures (not infra, a usage pause, a halt or a stop) before the bot
+// escalates it (#317 part 8, #8718): a strong model is consulted at `ConsultEffort`, reads what failed and
+// plans it anew, and a strong model builds that plan at `EscalatedEffort`. Its difficulty stands.
 var StepUpAfter int = 3
+
+// EscalatedStrikes is the failures of its own an escalated item's build gets before it is blocked (#8718).
+var EscalatedStrikes int = 1
+
+// EscalatedTier is the weakest tier that plans and builds an escalated item, whatever its difficulty.
+const EscalatedTier = "strong"
+
+// ConsultEffort is the effort of an escalated item's plan, and EscalatedEffort of its build, revisions and
+// fixes: at least these, so a subscription that runs a role harder keeps its own.
+const ConsultEffort = "xhigh"
+
+const EscalatedEffort = "high"
 
 // LabelPriorityHigh is the first of the pickup tiers; a thread with no priority label sits
 // between medium and low (#90). Like `human`, these match whatever their case.

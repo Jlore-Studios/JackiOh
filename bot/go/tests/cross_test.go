@@ -436,13 +436,14 @@ func TestCross_FindingsSendItBackAndItStopsAfterThree(t *testing.T) {
 			[]any{"revise", "agy", "failed"})
 	}
 	assertIn(t, "It skips the replay check.", seen["prompt"])
-	// Three strikes (#317 parts 4 and 8): instead of blocking it for a person, the bot raises the
-	// issue a step and builds it again from main.
+	// Three strikes (#317 parts 4 and 8, #8718): instead of blocking it for a person, the bot escalates the
+	// issue, whose difficulty stands, and builds it again from main.
 	assertEqual(t, h.gh.Threads.Item(pr).Get("state"), "closed")
-	assertIn(t, "difficulty:hard", h.gh.LabelNames(12))
+	assertIn(t, "difficulty:medium", h.gh.LabelNames(12))
 	assertIn(t, config.LabelBuild, h.gh.LabelNames(12))
 	said := lastOf(t, h.gh.BotComments(12))
-	assertIn(t, "This failed 3 times at `difficulty:medium`", said)
+	assertIn(t, "This failed 3 times", said)
+	assertIn(t, "Its difficulty stays.", said)
 	assertIn(t, fmt.Sprintf("#%d is closed and #12 is queued to build again from `main`", pr), said)
 	assertIn(t, "Closed to build #12 again from `main`", lastOf(t, h.gh.BotComments(pr)))
 	record = crossObj(t, h.ctx.Store.Load(), "items", "12")

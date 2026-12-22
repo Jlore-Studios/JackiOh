@@ -1041,10 +1041,13 @@ func (x *Worker) planning() {
 		"plan_words_hard", py.Thousands(issueplan.PlanWords["hard"]),
 		"plan_chars", py.Thousands(issueplan.PlanChars),
 		"draft_file", PlanDraftFile, "final_line", x.finalLine(),
-	)) + x.HandoffText(false)
+	)) + x.HandoffText(false) + x.consultText()
 	head := x.Wt.Head()
 	x.Planning = true
 	why := "plan the item before anyone builds it"
+	if x.escalated() {
+		why = fmt.Sprintf("consult on why it failed %d times, and plan it anew", config.StepUpAfter)
+	}
 	if x.EarlierPlan {
 		why += ", correcting the plan an earlier planner wrote"
 	} else if isFile(filepath.Join(x.Wt.Cwd, PlanDraftFile)) {
@@ -1058,8 +1061,8 @@ func (x *Worker) planning() {
 	if len(rated) == 0 {
 		rated = inDraft // a planner that put its rating line at the top of its draft
 	}
-	if len(rated) > 0 && x.ratingSource() == "person" {
-		rated = nil // a person's label stands; the planner was told not to rate it
+	if len(rated) > 0 && x.ratingStands() {
+		rated = nil // it stands; the planner was told not to rate it
 	}
 	// One write (#6046): the draft is the plan. A final message that is itself a plan (a session from before
 	// the card, or a model that wrote it there all the same) is the plan, as it was.
@@ -1102,9 +1105,17 @@ func (x *Worker) ratingSource() string {
 	return py.OrStr(rating.Get("source"), "")
 }
 
+// ratingStands is: this run's planner gives no rating, since a person set the difficulty or the item is
+// escalated, which leaves its difficulty alone (#8718).
+func (x *Worker) ratingStands() bool { return x.ratingSource() == "person" || x.escalated() }
+
 func (x *Worker) ratingAsk() string {
 	rating := pyjson.Obj(x.Plan.Get("rating"))
 	difficulty := py.OrStr(rating.Get("difficulty"), py.OrStr(x.Plan.Get("difficulty"), "medium"))
+	if x.escalated() && x.ratingSource() != "person" {
+		return "This item is `difficulty:" + difficulty + "`, and that stands: a strong model builds it now " +
+			"whatever it is rated. Give no rating line."
+	}
 	if x.ratingSource() == "person" {
 		return "A person set this item's difficulty: `difficulty:" + difficulty + "`. Plan for " +
 			"that, and give no rating line. If the rule below says it is harder, say so " +
@@ -1162,7 +1173,7 @@ func (x *Worker) sentBack(cycle int, builtOn *providers.Seat) {
 // than this run's builder, or a stronger planner than this one (`PLAN_FLOOR`): the item goes back to the
 // queue, rated. A lane with two models switches instead.
 func (x *Worker) ratedOut() bool {
-	if !isObj(x.Result.Obj("plan").Get("rating")) || x.ratingSource() == "person" {
+	if !isObj(x.Result.Obj("plan").Get("rating")) || x.ratingStands() {
 		return false
 	}
 	difficulty := x.Difficulty()
@@ -1170,7 +1181,7 @@ func (x *Worker) ratedOut() bool {
 	if providers.TierAtLeast(planner.Tier, config.PlanFloor[difficulty]) && len(x.Switchable) > 0 {
 		var fits []*providers.Seat
 		for _, seat := range x.Switchable {
-			if providers.TierAtLeast(seat.Tier, config.MinTier[difficulty]) {
+			if seat.Does("build") && providers.TierAtLeast(seat.Tier, x.buildFloor()) {
 				fits = append(fits, seat)
 			}
 		}

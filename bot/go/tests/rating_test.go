@@ -207,43 +207,6 @@ func ratingCtx() (*fakes.FakeGitHub, *hctx.Context) {
 	return gh, testsupport.MakeCtx(gh, testsupport.Ctx{Cfg: testsupport.MakeConfig()})
 }
 
-// A bot's rating from before #2748 that says easy, under its retired label, is medium: three
-// strikes raise it to hard, and the retired label comes off with the medium one.
-func TestRating_ThreeStrikesRaiseABotRatedItemAStep(t *testing.T) {
-	gh, ctx := ratingCtx()
-	gh.AddIssue(12, fakes.Issue{Labels: []string{ratingEasy}})
-	flowUpdateItem(ctx, 12, pyjson.New("difficulty_by", pyjson.New("difficulty", "easy", "provider", "muse")))
-	assertFalse(t, stepup.Strike(ctx, 12, "the run failed: a", ""))
-	assertFalse(t, stepup.Strike(ctx, 12, "its reviewer did not approve it: b", ""))
-	assertTrue(t, stepup.Strike(ctx, 12, "the run failed: c", ""))
-	assertEqual(t, ratingDifficulties(gh.LabelNames(12)), setOf(ratingHard))
-	assertIn(t, config.LabelBuild, gh.LabelNames(12))
-	said := lastOf(t, gh.BotComments(12))
-	assertIn(t, "This failed 3 times at `difficulty:medium`", said)
-	assertIn(t, "the run failed: a; its reviewer did not approve it: b; the run failed: c",
-		said)
-	record := dig(t, ctx.Store.Load(), "items", "12")
-	assertEqual(t, []any{dig(t, record, "strikes"), dig(t, record, "difficulty_by", "difficulty")}, []any{0, "hard"})
-}
-
-func TestRating_APersonsLabelOrHardAsksAPerson(t *testing.T) {
-	gh, ctx := ratingCtx()
-	gh.AddIssue(12, fakes.Issue{Labels: []string{ratingMedium, config.LabelBuild}})
-	for n := range 3 {
-		stepup.Strike(ctx, 12, fmt.Sprintf("failure %d", n), "")
-	}
-	assertEqual(t, gh.LabelNames(12), setOf(ratingMedium, config.LabelBlocked))
-	assertIn(t, "A person set `difficulty:medium`, so I do not change it: should it be "+
-		"`difficulty:hard`?", lastOf(t, gh.BotComments(12)))
-	gh.AddIssue(13, fakes.Issue{Labels: []string{ratingHard}})
-	flowUpdateItem(ctx, 13, pyjson.New("difficulty_by", pyjson.New("difficulty", "hard")))
-	for n := range 3 {
-		stepup.Strike(ctx, 13, fmt.Sprintf("failure %d", n), "")
-	}
-	assertIn(t, config.LabelBlocked, gh.LabelNames(13))
-	assertIn(t, "no stronger model", lastOf(t, gh.BotComments(13)))
-}
-
 func TestRating_StrikesOnAPullRequestCountOnItsIssueAndRebuildIt(t *testing.T) {
 	gh, ctx := ratingCtx()
 	gh.AddIssue(12, fakes.Issue{Labels: []string{config.LabelPROpen}})
@@ -254,7 +217,7 @@ func TestRating_StrikesOnAPullRequestCountOnItsIssueAndRebuildIt(t *testing.T) {
 		stepup.Strike(ctx, 40, fmt.Sprintf("rejected %d", n), "")
 	}
 	assertEqual(t, dig(t, gh.Threads.Item(40), "state"), "closed")
-	assertIn(t, ratingHard, gh.LabelNames(12)) // unrated, so medium, and one step up is hard
+	assertEqual(t, len(ratingDifficulties(gh.LabelNames(12))), 0) // its difficulty is left as it was (#8718)
 	both := map[string]bool{}
 	for n := range gh.LabelNames(12) {
 		if n == config.LabelBuild || n == config.LabelPROpen {

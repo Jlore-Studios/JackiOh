@@ -245,6 +245,10 @@ func (x *Deliverer) planned(number int, status string) {
 		next = "Cleared and queued to build. " + kept
 	} else {
 		next = fmt.Sprintf("Cleared and queued to build, on the cheapest model `difficulty:%s` allows.", difficulty)
+		if x.Plan.Truthy(queue.EscalatedKey) {
+			next = fmt.Sprintf("Cleared and queued to build, on a %s model at `%s` effort.", config.EscalatedTier,
+				config.EscalatedEffort)
+		}
 	}
 	if x.planIntoIssue(number, who) {
 		x.GH.CreateComment(number, fmt.Sprintf("%sPlanned on %s (%s). The plan is in this issue's "+

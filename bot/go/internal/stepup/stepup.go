@@ -6,14 +6,16 @@
 // reviewer would not approve, a review run that rejected its head, CI still red after its fixes, a
 // run that died. Infra, a usage pause, a halt or a stop is no strike. Strikes count on the issue (a
 // bot pull request's count on the issue it closes), and nothing a person asks resets them: only a
-// head that meets the review rule and is green in CI (`clear_if_green`, from the sweep), a merge,
-// or a step up does.
+// head that meets the review rule and is green in CI (`ClearIfGreen`, from the sweep), a merge, an
+// escalation or a block does.
 //
-// At `STEP_UP_AFTER` (3) strikes the bot raises the item's difficulty one step, medium to hard, so
-// a stronger model plans and builds it, and rebuilds its open pull request from `main` rather than
-// revising it again (`rebuild`): #141, #203 and #214 were revised for days, a weak builder
-// committing conflict markers each time, until a person closed them. A difficulty a person set is
-// never replaced: the bot asks instead, and so it does at hard, where there is no step left.
+// At `config.StepUpAfter` (3) strikes the item is escalated (#8718): its difficulty stands, a strong
+// model is consulted at `config.ConsultEffort` on why it failed and plans it anew, and a strong model
+// builds that plan at `config.EscalatedEffort`, from `main` rather than on the pull request that
+// failed (`Rebuild`): #141, #203 and #214 were revised for days, a weak builder committing conflict
+// markers each time, until a person closed them. If that build fails too, the item is blocked for a
+// person. An item with nothing to plan (a pull request that closes no issue, a split) goes straight to
+// its try at the higher effort.
 //
 // `/harness rebuild` rebuilds at once, at the same difficulty.
 package stepup
@@ -21,7 +23,6 @@ package stepup
 import (
 	"fmt"
 	"slices"
-	"sort"
 	"strconv"
 	"strings"
 
@@ -37,6 +38,9 @@ import (
 )
 
 var StrikeLog int = 10
+
+// EscalatedWhyChars is how much of an item's failures its escalation records.
+const EscalatedWhyChars = 1000
 
 func stateItem(s *pyjson.Object, number int) *pyjson.Object { return state.Item(s, number) }
 
@@ -120,10 +124,20 @@ func lastN(xs []any, n int) []any {
 	return xs[len(xs)-n:]
 }
 
-// Strike counts one failure of the item's own. At `STEP_UP_AFTER` it steps the item up and returns
-// true: the caller's own ending (a block, a requeue) is then replaced by it.
+// consulting is: an escalated item whose new plan is not written yet.
+func consulting(record *pyjson.Object) bool {
+	return queue.EscalatedOf(record).Truthy("consult") && !record.Truthy("planned_at")
+}
+
+// Strike counts one failure of the item's own. At `config.StepUpAfter` it escalates the item, and at
+// `config.EscalatedStrikes` more it blocks it, and returns true: the caller's own ending (a block, a requeue)
+// is then replaced by it. A consult that failed before it wrote its plan is no strike: nothing was built from
+// it, and the caller's own count of failures in a row ends those.
 func Strike(ctx *hctx.Context, number int, why string, link string /* = "" */) bool {
 	target, pr := Pair(ctx, number)
+	if consulting(recordOf(ctx.Store.Load(), target)) {
+		return false
+	}
 
 	change := func(s *pyjson.Object) any {
 		entry := stateItem(s, target)
@@ -135,21 +149,36 @@ func Strike(ctx *hctx.Context, number int, why string, link string /* = "" */) b
 	s := ctx.Store.Update(change, fmt.Sprintf("strike #%d", target))
 	entry := stateItem(s, target)
 	count := py.MustInt(py.Or(entry.Get("strikes"), 0))
-	if count < config.StepUpAfter {
+	escalated := queue.EscalatedOf(entry) != nil
+	limit := config.StepUpAfter
+	if escalated {
+		limit = config.EscalatedStrikes
+	}
+	if count < limit {
 		return false
 	}
 	var reasons []string
 	for _, r := range lastN(pyjson.List(entry.Get("strike_log")), count) {
 		reasons = append(reasons, py.OrStr(r, ""))
 	}
-	StepUp(ctx, target, pr, reasons, link)
+	if escalated {
+		Block(ctx, target, pr, reasons, link)
+	} else {
+		Escalate(ctx, target, pr, reasons, link)
+	}
 	return true
+}
+
+// reset ends an item's strikes and its escalation.
+func reset(entry *pyjson.Object) {
+	entry.Set("strikes", 0).Set("strike_log", []any{})
+	entry.Pop(queue.EscalatedKey)
 }
 
 func Clear(ctx *hctx.Context, number int) {
 	target, _ := Pair(ctx, number)
 	ctx.Store.Update(func(s *pyjson.Object) any {
-		stateItem(s, target).Set("strikes", 0).Set("strike_log", []any{})
+		reset(stateItem(s, target))
 		return nil
 	}, fmt.Sprintf("strikes #%d cleared", target))
 }
@@ -174,7 +203,7 @@ func Green(ctx *hctx.Context, sha string) bool {
 }
 
 // ClearIfGreen: a bot pull request's head that met the review rule (its record's `cleared`) and is
-// green in CI ends its item's strikes (#316); a person's request never does. Returns whether it
+// green in CI ends its item's strikes (#316) and its escalation; a person's request never does. Returns whether it
 // cleared.
 func ClearIfGreen(ctx *hctx.Context, pr int, head string) bool {
 	record := recordOf(ctx.Store.Load(), pr)
@@ -183,7 +212,8 @@ func ClearIfGreen(ctx *hctx.Context, pr int, head string) bool {
 		return false
 	}
 	target, _ := Pair(ctx, pr)
-	if py.MustInt(py.Or(recordOf(ctx.Store.Load(), target).Get("strikes"), 0)) == 0 {
+	item := recordOf(ctx.Store.Load(), target)
+	if py.MustInt(py.Or(item.Get("strikes"), 0)) == 0 && queue.EscalatedOf(item) == nil {
 		return false
 	}
 	if !Green(ctx, head) {
@@ -206,109 +236,108 @@ func reasonsText(reasons []string) string {
 	return strings.Join(kept, "; ")
 }
 
-// StepUp raises `target`'s difficulty one step and builds it again (`rebuild` its open pull
-// request), or blocks it for a person when a person set its difficulty or it is hard already.
+func linked(link string) string {
+	if link == "" {
+		return ""
+	}
+	return fmt.Sprintf(" (%s)", link)
+}
+
+// Block hands `target`, whose escalated build failed too, to a person: `blocked` on it and its open pull
+// request, which does not merge. Its strikes and its escalation end here, so a person's requeue starts anew.
 // Returns what it did, in words.
-func StepUp(ctx *hctx.Context, target int, pr *int, reasons []string, link string /* = "" */) string {
-	thread := ctx.GH.GetIssue(target)
-	names := queue.LabelNames(thread)
-	record := recordOf(ctx.Store.Load(), target)
-	current := queue.DifficultyOf(names, queue.CarriedDifficulty(record))
+func Block(ctx *hctx.Context, target int, pr *int, reasons []string, link string /* = "" */) string {
+	consulted := queue.EscalatedOf(recordOf(ctx.Store.Load(), target)).Truthy("consult")
 	ctx.Store.Update(func(s *pyjson.Object) any {
-		stateItem(s, target).Set("strikes", 0).Set("strike_log", []any{})
+		reset(stateItem(s, target))
 		return nil
-	}, fmt.Sprintf("step up #%d", target))
-	why := reasonsText(reasons)
-	where := ""
-	if link != "" {
-		where = fmt.Sprintf(" (%s)", link)
-	}
-	difficulties := config.Difficulties
-	hardest := difficulties[len(difficulties)-1]
-	slash := config.Slash
-	if current == hardest || queue.RatingSource(names, record) == "person" {
-		for _, number := range threadsOf(target, pr) {
-			Try(func() {
-				queue.SetStateLabel(ctx, number, queue.LabelNames(ctx.GH.GetIssue(number)),
-					config.LabelBlocked)
-			})
-		}
-		var ask string
-		if current == hardest {
-			ask = "It is `difficulty:hard` already, so there is no stronger model to hand it to: " +
-				fmt.Sprintf("it needs a person. Split it, or answer what blocks it, then `%s build`.", slash)
-		} else {
-			nxt := difficulties[slices.Index(difficulties, current)+1]
-			ask = fmt.Sprintf("A person set `difficulty:%s`, so I do not change it: should it be "+
-				"`difficulty:%s`? Relabel it if so, then `%s build` (or "+
-				"`%s rebuild` on its pull request) tries again.", current, nxt, slash, slash)
-		}
-		Try(func() {
-			ctx.GH.CreateComment(target, fmt.Sprintf("This failed %d times%s: %s. %s",
-				config.StepUpAfter, where, why, ask))
-		})
-		return fmt.Sprintf("blocked #%d", target)
-	}
-	nxt := difficulties[slices.Index(difficulties, current)+1]
-	wanted := "difficulty:" + nxt
+	}, fmt.Sprintf("block #%d", target))
 	for _, number := range threadsOf(target, pr) {
-		labels := queue.LabelNames(ctx.GH.GetIssue(number))
-		// A set of strings, whose order Python leaves to its hash; sorted here.
-		var names []string
-		for name := range labels {
-			names = append(names, name)
-		}
-		sort.Strings(names)
-		for _, name := range names {
-			// A retired label (`difficulty:easy`) comes off too.
-			if _, isDifficulty := config.LabelDifficulty(py.Lower(name)); isDifficulty && name != wanted {
-				Try(func() { ctx.GH.RemoveLabel(number, name) })
-			}
-		}
-		if !labels[wanted] {
-			Try(func() { ctx.GH.AddLabels(number, []string{wanted}) })
-		}
+		Try(func() {
+			names := queue.LabelNames(ctx.GH.GetIssue(number))
+			queue.SetStateLabel(ctx, number, names, config.LabelBlocked)
+		})
 	}
+	if pr != nil && *pr != 0 {
+		Try(func() {
+			pull := ctx.GH.GetPull(*pr)
+			if pull.Truthy("auto_merge") && pull.Truthy("node_id") {
+				ctx.GH.DisableAutoMerge(py.Str(pull.Get("node_id")))
+			}
+			queue.NotMerging(ctx, *pr, queue.LabelNames(pull))
+		})
+	}
+	tried := fmt.Sprintf("a try at `%s` effort", config.EscalatedEffort)
+	if consulted {
+		tried = fmt.Sprintf("a consult at `%s` effort and a build of its plan at `%s`", config.ConsultEffort,
+			config.EscalatedEffort)
+	}
+	Try(func() {
+		ctx.GH.CreateComment(target, fmt.Sprintf("This failed again%s: %s. That was after %d failures and then %s, "+
+			"so it needs a person. Split it, or answer what blocks it, then `%s build` (or `%s rebuild` on its "+
+			"pull request) tries again.", linked(link), reasonsText(reasons), config.StepUpAfter, tried,
+			config.Slash, config.Slash))
+	})
+	return fmt.Sprintf("blocked #%d", target)
+}
+
+// Escalate gives `target` a consult and a harder build (#8718): it records the escalation, drops the plan that
+// failed, and builds it again (`Rebuild` its open pull request). Its difficulty label is left as it is.
+// Returns what it did, in words.
+func Escalate(ctx *hctx.Context, target int, pr *int, reasons []string, link string /* = "" */) string {
+	thread := ctx.GH.GetIssue(target)
+	labels := queue.LabelNames(thread)
+	isPull := thread.Has("pull_request")
+	consult := !isPull && queue.ModeOf(labels) == ""
+	why := reasonsText(reasons)
 	now := clock.ISO(ctx.Now())
 	ctx.Store.Update(func(s *pyjson.Object) any {
-		stateItem(s, target).Set("difficulty_by", pyjson.New(
-			"difficulty", nxt, "provider", "step-up", "tier", "", "at", now,
-			"why", fmt.Sprintf("failed %d times at difficulty:%s", config.StepUpAfter, current)))
+		entry := stateItem(s, target)
+		reset(entry)
+		entry.Set(queue.EscalatedKey, pyjson.New("at", now, "why", py.SliceTo(why, EscalatedWhyChars),
+			"consult", consult))
+		if consult {
+			// The plan that failed is no plan to build from: the consult reads it and writes its own.
+			for _, key := range []string{"planned_at", "planned_by", "planned_by_id", "planned_tier",
+				"planned_model", queue.BuildNextKey} {
+				entry.Pop(key)
+			}
+			if kind := entry.Obj("handoff").Get("kind"); kind == "plan" || kind == "draft" {
+				entry.Pop("handoff")
+			}
+		}
 		return nil
-	}, fmt.Sprintf("raised #%d", target))
-	hasPR := pr != nil && *pr != 0
-	if hasPR {
-		ctx.Store.Update(func(s *pyjson.Object) any {
-			stateItem(s, *pr).Set("difficulty", nxt)
-			return nil
-		}, fmt.Sprintf("raised #%d", *pr))
-	}
-	said := fmt.Sprintf("This failed %d times at `difficulty:%s`%s: %s. Raised to "+
-		"`%s`, so a model of that tier plans and builds it", config.StepUpAfter, current, where, why, wanted)
-	if hasPR && target != *pr {
-		Rebuild(ctx, target, *pr, fmt.Sprintf("it failed %d times at "+
-			"`difficulty:%s` (%s); it was raised to `%s`", config.StepUpAfter, current, why, wanted), said)
-		return fmt.Sprintf("raised #%d to %s and rebuilt #%d", target, nxt, *pr)
-	}
-	if thread.Has("pull_request") {
-		// A pull request that closes no issue: revise it again, at the new difficulty.
-		Try(func() {
-			queue.SetStateLabel(ctx, target, queue.LabelNames(ctx.GH.GetIssue(target)),
-				config.LabelRevise)
-		})
+	}, fmt.Sprintf("escalate #%d", target))
+	said := fmt.Sprintf("This failed %d times%s: %s. Its difficulty stays. ", config.StepUpAfter, linked(link), why)
+	if consult {
+		said += fmt.Sprintf("A %s model now looks into why at `%s` effort and plans it anew, and a %s model builds "+
+			"that plan at `%s`; if that fails too, it is blocked for a person", config.EscalatedTier,
+			config.ConsultEffort, config.EscalatedTier, config.EscalatedEffort)
 	} else {
-		Try(func() {
-			queue.SetStateLabel(ctx, target, queue.LabelNames(ctx.GH.GetIssue(target)),
-				config.LabelBuild)
-		})
+		said += fmt.Sprintf("A %s model now tries it at `%s` effort; if that fails too, it is blocked for a person",
+			config.EscalatedTier, config.EscalatedEffort)
+	}
+	if pr != nil && *pr != 0 && target != *pr {
+		Rebuild(ctx, target, *pr, fmt.Sprintf("it failed %d times (%s), so it is planned anew", config.StepUpAfter,
+			why), said)
+		return fmt.Sprintf("escalated #%d and rebuilt #%d", target, *pr)
+	}
+	queued := config.LabelBuild
+	if isPull {
+		queued = config.LabelRevise // it closes no issue: it is revised again
+	}
+	Try(func() {
+		queue.SetStateLabel(ctx, target, queue.LabelNames(ctx.GH.GetIssue(target)), queued)
+	})
+	if !isPull {
 		ctx.Store.Update(func(s *pyjson.Object) any {
 			stateItem(s, target).Set("kind", "build").Set("queued_at", now).Set("failures", 0).
 				Set("interruptions", 0).Set("died", 0)
 			return nil
 		}, fmt.Sprintf("requeue #%d", target))
 	}
-	Try(func() { ctx.GH.CreateComment(target, said+"; it is queued again.") })
-	return fmt.Sprintf("raised #%d to %s", target, nxt)
+	Try(func() { ctx.GH.CreateComment(target, said+". It is queued again.") })
+	return fmt.Sprintf("escalated #%d", target)
 }
 
 // Rebuild closes bot pull request `pr`, keeps its branch as `bot/old/issue-<n>-<date>`, and queues
