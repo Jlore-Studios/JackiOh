@@ -71674,24 +71674,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "8811": {
-        "at": "2026-12-22T19:23:59Z",
-        "why": "Confirmed by walking the imports from main.tsx: cutting the named edges (animations.ts re-export, game/net.ts:30, DevButton.tsx:14) drops 10 modules, 236,043 source bytes. Measure gzip before and after, and keep the test to the three modules."
-      },
-      "8812": {
-        "at": "2026-12-22T19:24:03Z",
-        "why": "Confirmed at assault/day/Tower.tsx:57-62: climber 0 scrolls nothing, so level 1's restart mark stays out of sight, and `nearest` leaves lower floors hidden. The scroll also runs after navigate.ts:126's scroll to top. Keep it to the list's own scrollTop."
-      },
-      "8813": {
-        "at": "2026-12-22T19:24:07Z",
-        "why": "Confirmed: NewDailyDialog.tsx:127-131 has no retry. Its list is not complete: also cover DailyBoard.tsx:263, LobbyScreen.tsx:207, LobbyPanel.tsx:120, PackOpening.tsx:1242 and series.tsx:286 (no retry), and amend R5801000, which fixes the lobby's friends wording."
-      },
-      "8814": {
-        "at": "2026-12-22T19:24:10Z",
-        "why": "Confirmed: BotsPage.tsx:351-356 swallows a refused copy of a token shown only once and skips `attempt`; no Copied button resets; LobbyScreen.tsx:288 leaves copyLinkError up. Keep one small hook, and keep the other copies silent as R0767 and R2094000 say."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-22T15:21:37Z",
       "2026-12-22T15:21:11Z",
@@ -71719,7 +71702,11 @@
       "2026-12-22T18:37:13Z",
       "2026-12-22T18:37:13Z",
       "2026-12-22T18:51:49Z",
-      "2026-12-22T18:51:49Z"
+      "2026-12-22T18:51:49Z",
+      "2026-12-22T19:24:13Z",
+      "2026-12-22T19:24:13Z",
+      "2026-12-22T19:24:13Z",
+      "2026-12-22T19:24:13Z"
     ],
     "decided": [
       {
