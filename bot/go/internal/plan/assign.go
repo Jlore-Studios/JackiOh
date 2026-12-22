@@ -160,7 +160,12 @@ func seatKey(seat *providers.Seat) []any { return []any{tierRank[seat.Tier], sea
 // it. A revision that answers a final audit (`audit_tier`) is the auditor's own fix (`deliver.SecondReview`,
 // #2748 section 4), on its seat of the audit's tier.
 func BuilderSeat(pool *providers.Pool, offered []*providers.Provider, difficulty string, avoid string /* = "" */, auditTier string /* = "" */, spread Balance /* = None */) (*providers.Seat, string) {
-	floor := config.MinTier[config.AsDifficulty(difficulty)]
+	return builderSeat(pool, offered, difficulty, config.MinTier[config.AsDifficulty(difficulty)], avoid, auditTier, spread)
+}
+
+// builderSeat is `BuilderSeat` for an item that a seat of at least `floor` builds (`queue.BuildFloor`: an
+// escalated item's is above its difficulty's).
+func builderSeat(pool *providers.Pool, offered []*providers.Provider, difficulty, floor, avoid, auditTier string, spread Balance) (*providers.Seat, string) {
 	ownFloor := floor
 	if auditTier != "" && rankOr(auditTier, -1) > rankOr(floor, -1) {
 		ownFloor = auditTier
@@ -172,7 +177,7 @@ func BuilderSeat(pool *providers.Pool, offered []*providers.Provider, difficulty
 		return floor
 	}
 	builds := func(provider *providers.Provider, seat *providers.Seat) bool {
-		return providers.TierAtLeast(seat.Tier, floorOf(provider))
+		return seat.Does("build") && providers.TierAtLeast(seat.Tier, floorOf(provider))
 	}
 	buildingSeats := func(provider *providers.Provider) []*providers.Seat {
 		return filter(pool.Seats(provider), func(seat *providers.Seat) bool { return builds(provider, seat) })
@@ -267,7 +272,7 @@ func LanePlanners(ctx *hctx.Context, state *pyjson.Object, lanes *Lanes, forced 
 	var seats []*providers.Seat
 	for _, provider := range cfg.Pool.Ordered() {
 		own := filter(cfg.Pool.Seats(provider), func(seat *providers.Seat) bool {
-			return providers.TierAtLeast(seat.Tier, "medium")
+			return seat.Does("plan") && providers.TierAtLeast(seat.Tier, "medium")
 		})
 		if len(own) == 0 || !slices.Contains(provider.Roles, "plan") {
 			continue
@@ -314,7 +319,7 @@ func InLanePlanners(ctx *hctx.Context, state *pyjson.Object, lanes *Lanes, force
 			continue
 		}
 		seats = append(seats, filter(cfg.Pool.Seats(provider), func(seat *providers.Seat) bool {
-			return providers.TierAtLeast(seat.Tier, "medium")
+			return seat.Does("plan") && providers.TierAtLeast(seat.Tier, "medium")
 		})...)
 	}
 	return Ranked(cfg.Pool, seats, Balance_(ctx, state, lanes))
@@ -331,7 +336,7 @@ func PlanChains(cfg *config.Config, c *queue.Candidate) bool {
 // `seats` (`InLanePlanners`) that meets both its plan floor and the tier that builds it, in the tier's own
 // order; its owner's first when it has one.
 func inLanePlan(c *queue.Candidate, seats []*providers.Seat, owner string) *Assignment {
-	build := config.MinTier[config.AsDifficulty(c.Difficulty)]
+	build := queue.BuildFloor(c)
 	fitting := py.SortedBy(filter(seats, func(s *providers.Seat) bool {
 		return providers.TierAtLeast(s.Tier, queue.PlanFloor(c)) && providers.TierAtLeast(s.Tier, build)
 	}), func(s *providers.Seat) []any { return []any{tierRank[s.Tier], s.Rank} })
@@ -347,8 +352,8 @@ func inLanePlan(c *queue.Candidate, seats []*providers.Seat, owner string) *Assi
 		what = "rates and plans it"
 	}
 	return &Assignment{Provider: seat.Provider, Action: "plan", Difficulty: c.Difficulty, Plan: seat, InLane: true,
-		Notes: []string{fmt.Sprintf("#%d: needs a plan; %s %s in a lane of `%s`, which its build then takes "+
-			"on the same model", c.Number, seat.Describe(), what, seat.Provider.ID)}}
+		Notes: []string{fmt.Sprintf("#%d: needs a plan; %s %s in a lane of `%s`, which its build then takes",
+			c.Number, seat.Describe(), what, seat.Provider.ID)}}
 }
 
 // plannersSeat is the seat a build of `c` runs on when its planner's subscription builds it (#2903): the model
@@ -360,8 +365,9 @@ func plannersSeat(cfg *config.Config, c *queue.Candidate, builder *providers.Sea
 		return nil
 	}
 	seat := cfg.Pool.Seat(c.PlannedBy, c.PlanModel)
-	if seat == nil || !providers.TierAtLeast(seat.Tier, config.MinTier[config.AsDifficulty(c.Difficulty)]) {
-		return nil
+	if seat == nil || !providers.TierAtLeast(seat.Tier, queue.BuildFloor(c)) ||
+		cfg.Pool.BuilderFor(seat, queue.BuildFloor(c)) != seat {
+		return nil // or a seat of the subscription that only builds takes it (#8718), as `BuilderSeat` says
 	}
 	return seat
 }
@@ -371,7 +377,7 @@ func turnSeat(cfg *config.Config, c *queue.Candidate, builder *providers.Seat) *
 		return nil
 	}
 	seat := cfg.Pool.Seat(c.Owner, c.TurnModel)
-	if seat == nil || !providers.TierAtLeast(seat.Tier, config.MinTier[config.AsDifficulty(c.Difficulty)]) {
+	if seat == nil || !providers.TierAtLeast(seat.Tier, queue.BuildFloor(c)) {
 		return nil
 	}
 	return seat
@@ -401,6 +407,9 @@ func ReviewSeat(pool *providers.Pool, offered []*providers.Provider, candidate *
 			continue // a spot-check measures its builder's lane from outside it
 		}
 		for _, seat := range pool.Seats(provider) {
+			if !seat.Does("review") {
+				continue
+			}
 			if candidate.BuiltBy != "" && !pool.SelfApproves(candidate.BuiltBy) &&
 				reviewrule.SelfApproval(candidate.Builder, seat.Family(), seat.Tier) {
 				continue // its approval would not count (#8157): a Muse build is audited by another family
@@ -443,7 +452,7 @@ func Assign(ctx *hctx.Context, state *pyjson.Object, candidate *queue.Candidate,
 	// it is left to a run that fits, a review or a medium item.
 	free := func(role string) []*providers.Provider {
 		return filter(FreeProviders(ctx, state, lanes, role, forced, quietOK), func(p *providers.Provider) bool {
-			return Fits(ctx, state, p, candidate.Difficulty, forced, CostRoles(candidate)...)
+			return Fits(ctx, state, p, queue.CostDifficulty(candidate), forced, CostRoles(candidate)...)
 		})
 	}
 
@@ -486,7 +495,7 @@ func Assign(ctx *hctx.Context, state *pyjson.Object, candidate *queue.Candidate,
 	if candidate.Kind == "revise" {
 		auditTier = candidate.AuditTier
 	}
-	builder, note := BuilderSeat(pool, builders, candidate.Difficulty, avoid, auditTier, spread)
+	builder, note := builderSeat(pool, builders, candidate.Difficulty, queue.BuildFloor(candidate), avoid, auditTier, spread)
 	if builder == nil {
 		return nil
 	}
@@ -542,13 +551,13 @@ func ownReviewer(ctx *hctx.Context, state *pyjson.Object, candidate *queue.Candi
 	provider := pool.Get(candidate.Owner)
 	if provider == nil || cannotTake(pool, provider, candidate) != "" ||
 		!Usable(ctx, state, provider, lanes, RoleFor(candidate), forced, quietOK) ||
-		!Fits(ctx, state, provider, candidate.Difficulty, forced, CostRoles(candidate)...) {
+		!Fits(ctx, state, provider, queue.CostDifficulty(candidate), forced, CostRoles(candidate)...) {
 		return nil
 	}
-	floor := config.MinTier[config.AsDifficulty(candidate.Difficulty)]
+	floor := queue.BuildFloor(candidate)
 	seat := pool.Seat(provider.ID, candidate.BuiltOn)
 	if candidate.BuiltOn == "" || seat == nil || !providers.TierAtLeast(seat.Tier, floor) {
-		seat, _ = BuilderSeat(pool, []*providers.Provider{provider}, candidate.Difficulty, "", "", nil)
+		seat, _ = builderSeat(pool, []*providers.Provider{provider}, candidate.Difficulty, floor, "", "", nil)
 	}
 	if seat == nil {
 		return nil
@@ -607,7 +616,7 @@ func Pairs(ctx *hctx.Context, state *pyjson.Object, q []*queue.Candidate, lanes 
 				continue
 			}
 			fitting := filter(seats, func(s *providers.Seat) bool {
-				return Fits(ctx, state, s.Provider, candidate.Difficulty, force || candidate.Forced,
+				return Fits(ctx, state, s.Provider, queue.CostDifficulty(candidate), force || candidate.Forced,
 					planRoles(ctx.Cfg, candidate)...)
 			})
 			// With `plan_and_build`, the run that plans it there builds it too (#6046, `planAndBuild`).
@@ -630,7 +639,7 @@ func Pairs(ctx *hctx.Context, state *pyjson.Object, q []*queue.Candidate, lanes 
 		for _, candidate := range needing {
 			fitting := py.SortedBy(filter(planners, func(s *providers.Seat) bool {
 				return providers.TierAtLeast(s.Tier, queue.PlanFloor(candidate)) &&
-					Fits(ctx, state, s.Provider, candidate.Difficulty, force || candidate.Forced, "plan")
+					Fits(ctx, state, s.Provider, queue.CostDifficulty(candidate), force || candidate.Forced, "plan")
 			}), func(s *providers.Seat) []any {
 				return []any{tierRank[s.Tier], s.Rank, lanes.PlanningBy(s.Provider.ID)}
 			})

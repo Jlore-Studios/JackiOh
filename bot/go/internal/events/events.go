@@ -1040,7 +1040,7 @@ func fixCI(ctx *hctx.Context, number int, pull *pyjson.Object, names map[string]
 			stepped = false
 		}
 		if stepped {
-			return fmt.Sprintf("#%d: stepped up after %d CI fixes", number, fixes)
+			return fmt.Sprintf("#%d: escalated or blocked after %d CI fixes", number, fixes)
 		}
 	}
 	if fixes >= ctx.Cfg.MaxFailures {

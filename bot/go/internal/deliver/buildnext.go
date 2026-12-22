@@ -58,9 +58,17 @@ func (x *Deliverer) keepLane(number int, difficulty string) string {
 		return ""
 	}
 	seat := x.plannerSeat()
-	if seat == nil || !providers.TierAtLeast(seat.Tier, config.MinTier[difficulty]) ||
+	floor := config.MinTier[difficulty]
+	if x.Plan.Truthy(queue.EscalatedKey) {
+		floor = config.EscalatedTier
+	}
+	if seat == nil || !providers.TierAtLeast(seat.Tier, floor) ||
 		!providers.TierAtLeast(seat.Tier, config.PlanFloor[difficulty]) {
 		return ""
+	}
+	who := "the model that planned it"
+	if builder := x.Cfg.Pool.BuilderFor(seat, floor); builder != seat {
+		seat, who = builder, "which builds what a stronger model planned here"
 	}
 	now := x.Ctx.Now()
 	until := now.Add(time.Duration(x.Cfg.OwnReviewReserveMinutes) * time.Minute)
@@ -68,9 +76,9 @@ func (x *Deliverer) keepLane(number int, difficulty string) string {
 		"model", seat.Model, "since", clock.ISO(now), "until", clock.ISO(until), "from_run", x.Cfg.RunID)))
 	x.log(fmt.Sprintf("#%d: its build on %s is next; its lane is kept until %s", number, seat.Describe(),
 		clock.ISO(until)))
-	return fmt.Sprintf("Its build is next, in this lane: %s builds it, the model that planned it, in a "+
-		"fresh session, and then hands the lane to its own review run on the same model. The lane is kept "+
-		"for it until %s.", seat.Describe(), planmod.Clock(x.Ctx, until))
+	return fmt.Sprintf("Its build is next, in this lane: %s builds it, %s, in a "+
+		"fresh session, and then hands the lane to its own review run. The lane is kept "+
+		"for it until %s.", seat.Describe(), who, planmod.Clock(x.Ctx, until))
 }
 
 func (x *Deliverer) headModel() string {

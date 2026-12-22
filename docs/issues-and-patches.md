@@ -86,15 +86,17 @@ also gets `origin: suggestion`, which stays, and its pull request carries it.
 Otherwise the night bot's planner rates the issue when it plans it, and it counts as medium until
 then: **hard** for engine rules, the AI, design across crates, a migration, or about 40 files or
 more; **medium** for the rest. Torn between the two, take the harder. A medium issue is planned,
-built and approved by a medium model (Muse, Gemini, GPT or Sonnet; the approval that ships it may
+built and approved by a medium model (Muse, Gemini or GPT), or planned and approved
+by Opus and built by Sonnet (the approval that ships it may
 be its own builder's lane's, 2026-11-02, but not a Muse approval of a Muse build, #8157), a hard one
 by Claude Opus alone. The easy difficulty was
 retired in #2748: an issue that still says easy is medium. Triage
 gives no difficulty beyond the form's answer. Every ten minutes the sweep labels what is left bare
 (#735): a planned issue with no difficulty gets `difficulty:medium`, and a bot pull request its
 issue's label (or medium); an issue still waiting for its plan is left to the planner. An agent
-that opens an issue labels it itself (`CLAUDE.md` rule 11). Three failures of an issue's own raise it a step (`bot/README.md`, Rating,
-strikes and the step up).
+that opens an issue labels it itself (`CLAUDE.md` rule 11). Three failures of an issue's own leave its difficulty
+as it is and escalate it: Opus finds out why and plans it anew, Opus builds that, and one more failure blocks it
+(`bot/README.md`, Rating, strikes and escalation).
 
 ## Issue type
 
