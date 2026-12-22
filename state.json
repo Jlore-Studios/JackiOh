@@ -42398,6 +42398,8 @@
       }
     },
     "8761": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-22T09:05:48Z",
@@ -42411,8 +42413,11 @@
         "trail": "boots: no card takes a reading of its own (issue #7989\u2026\n- Bash: {\"command\": \"cat > sweep-8001/tally.py <<'E'\\nimport json,glob\\nfor f in sorted(glob.glob('sweep-8001/p[12]-*.jsonl')):\\n for l in open(f):\\n d=json.loads(l)\\n ss=[d['stats']] if 'stats' in d else [c\u2026\n- said: Pass 1 is nearly done with no timeouts. #108 is still unplayed on Easy's base face there (8 turns), so pass 2 matters. Carrying on.\n- Bash: {\"command\": \"sleep 570; python3 sweep-8001/tally.py | grep -v \\\"p1-051\\\"; cat sweep-8001/p1done; date -u +%T\", \"description\": \"Wait for pass 1 to finish\", \"timeout\": 595000}\n- Bash: {\"command\": \"sleep 580; python3 sweep-8001/tally.py | grep \\\"p2\\\\|108\\\"; cat sweep-8001/p1done; date -u +%T\", \"description\": \"Wait for early pass 2 results\", \"timeout\": 598000}\n- said: Pass 1 took 15 minutes, with no flags for timeouts, and Hard plays the Treads. Pass 2 should take about 45.\n- Bash: {\"command\": \"echo \\\"- 10:17 UTC: pass 1 done (no timeouts), pass 2 running, expect end ~10:50.\\\" >> .bot-notes.md; sleep 570; python3 sweep-8001/tally.py | grep p2; date -u +%T\", \"description\": \"Wait\u2026\n- Bash: {\"command\": \"sleep 580; python3 sweep-8001/tally.py | grep p2; date -u +%T\", \"description\": \"Wait for more pass 2 results\", \"timeout\": 598000}\n- Bash: {\"command\": \"sleep 580; python3 sweep-8001/tally.py | grep p2; date -u +%T\", \"description\": \"Wait for further pass 2 results\", \"timeout\": 598000}\n- Bash: {\"command\": \"echo \\\"- 10:46: #108 Hard base plays 3/15 in pass 2. Pass 2 likely ends ~11:35. Preparing pins, ruling, spec, sweep-8001/report.sh now.\\\" >> .bot-notes.md\\npython3 - <<'E'\\np='crates/ai/\u2026\n- said: Everything but the figures is ready. Back to waiting on the sweep.\n- Bash: {\"command\": \"sleep 585; python3 sweep-8001/tally.py | grep p2 | wc -l; date -u +%T; cat sweep-8001/failed 2>/dev/null\", \"description\": \"Wait on pass 2\", \"timeout\": 599000}\n- Bash: {\"command\": \"sleep 585; python3 sweep-8001/tally.py | grep p2 | tail -12; date -u +%T\", \"description\": \"Wait on pass 2 further\", \"timeout\": 599000}\n- Bash: {\"command\": \"for i in $(seq 58); do [ -f sweep-8001/p2done ] && break; sleep 10; done; python3 sweep-8001/tally.py | grep \\\"p2-149\\\\|hard\\\"; date -u +%T; ls sweep-8001/p2done; tail -c 300 sweep-8001/\u2026\n- tool error: Exit code 1 9 10:55:48\n- said: Three cards have cleared every face with no timeout. Only The Kraken's two Hard faces are left.\n- Bash: {\"command\": \"echo \\\"- 11:15: 051,108,118 clean in pass 2; 149 has Hard faces left. Then: sh sweep-8001/report.sh, generation.json, ruling figures, tests, wasm+fixture, rm sweep-8001.\\\" >> .bot-notes.\u2026\n- said: The sweep is complete: all four cards were played on all four faces, with no error and no timeout. Writing the report and tables, then starting the builds.\n- Bash: {\"command\": \"bash sweep-8001/report.sh; git diff --stat; R=$(ls training/history/sweep-2026-12-22-2.md); sed -n 1,45p $R | cut -c1-420; tail -40 $R | cut -c1-300; grep -c '^ (\\\"\\\\|^ \\\"vain' crates/ai\u2026\n- Bash: {\"command\": \"cat > spec/rulings/R8001000.md <<'E'\\n---\\nid: R8001000\\ntitle: \\\"No Vainglorious card is shadow-banned: the beam keeps a War Treads' line for its use, and a sweep of record bans none of\u2026\n- said: Binaries are ready. Running the AI and tools suites alongside the WebAssembly build.\n- Bash: {\"command\": \"date -u +%T\\n(cargo test -p jackioh-ai -p jackioh-tools --features jackioh-engine/testkit --no-fail-fast > /tmp/t.log 2>&1; echo EXIT $? >> /tmp/t.log) &\\nsleep 5; (sh scripts/build-wasm\u2026\n- Bash: {\"command\": \"J=/tmp/jackioh-sweep; $J spec check | tail -4; $J patches check | tail -2; $J catalog check | tail -1; $J comments check | tail -3; $J sweep --check\\nfor i in $(seq 40); do grep -q ^EXIT\u2026\n- said: One real catch: comments in `crates/ai` are about 660 bytes over the density ceiling. I'll trim my own rather than raise it, and record the fixture meanwhile.\n- Bash: {\"command\": \"(JACKIOH_RECORD_PRACTICE_CLAIM=1 pnpm --dir apps/web exec vitest run src/practice/claim.test.ts > /tmp/rec.log 2>&1; pnpm --dir apps/web exec vitest run src/practice/claim.test.ts src/pr\u2026\n- said: Under the ceiling again. Checking on the suites.\n- Bash: {\"command\": \"echo \\\"- 11:40: spec/patches/comments checks ok; AI+tools suites (/tmp/t.log), fixture (/tmp/rec.log) and web tests (/tmp/web.log) running. Left: server practice test, clippy, gate, fuzz\u2026\n- said: All 1,791 AI tests and the 187 slow ones pass, and the fixture is recorded. The driver test has a time limit, so I'll let it finish before starting more builds.\n- Bash: {\"command\": \"for i in $(seq 24); do grep -q ^EXIT /tmp/web.log && break; sleep 10; done; date -u +%T; tail -9 /tmp/web.log; grep -a \\\"^test result\\\\|FAILED\\\\|^EXIT\\\\|panicked\\\" /tmp/t.log | tail -8\",\u2026\n- Bash: {\"command\": \"(cargo test -p jackioh-server --test server practice > /tmp/srv.log 2>&1; echo EXIT $? >> /tmp/srv.log) &\\n(cargo build --release -p jackioh-tools > /tmp/rel.log 2>&1; J=$(cargo metadata\u2026\n- Bash: {\"command\": \"for i in $(seq 21); do grep -q ^EXIT /tmp/gate.log && grep -q ^EXIT /tmp/srv.log && break; sleep 10; done 2>/dev/null; date -u +%T; tail -3 /tmp/srv.log | cut -c1-300; tail -3 /tmp/fuzz.\u2026\n- Bash: {\"command\": \"pkill -f \\\"cargo test -p jackioh\\\"; pkill -f \\\"deps/jackioh-517ab1ba\\\"; pkill -f \\\"cargo test\\\"; T=/home/runner/work/JackiOh/JackiOh/target/debug/deps\\necho \\\"- 11:59: stopped server bui\u2026\n- said: My `pkill` also took down the shell that was going to start fuzz. The release binary is built, so I'm running fuzz, the gate and the table test directly.\n- Bash: {\"command\": \"T=/home/runner/work/JackiOh/JackiOh/target; cp $T/release/jackioh /tmp/jk2\\n(timeout 150 /tmp/jk2 gate > /tmp/gate.log 2>&1; echo EXIT $? >> /tmp/gate.log) &\\n(timeout 150 /tmp/jk2 fuzz \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Vainglorious wave 3, the AI deals itself every card of the set\"} --> A sweep of record now bans no Vainglorious card, so the AI can deal itself the whole set. `SHADOW_BAN` falls from 37 rows to 33. The four cards wave 2's sweep banned are now on the wat\u2026"
       },
       "issue": 8001,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-22T12:46:09Z",
         "from_run": "51017928205",
         "gates": [
           {
@@ -42539,7 +42544,11 @@
         "source": "build",
         "until": "2026-12-22T13:15:07Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-22T12:45:07Z",
+      "run_id": "pending:07acd45e-1797943545",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17547551916,
@@ -42557,6 +42566,9 @@
         "provider": "claude-3",
         "run": "51017928205"
       },
+      "started_at": "2026-12-22T12:46:09Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -42570,9 +42582,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-22T12:16:51Z",
+    "at": "2026-12-22T12:46:09Z",
     "url": "",
-    "what": "review #8752 on claude-6"
+    "what": "review #8761 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-22T12:38:44Z",
