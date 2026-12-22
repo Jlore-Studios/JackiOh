@@ -383,7 +383,9 @@ export default function BotsPage({ token, live = botApiLive }: BotsPageProps): R
     let canceled = false;
     getBots(token)
       .then((next) => {
-        if (!canceled) setBots(next);
+        if (canceled) return;
+        setBots(next);
+        setError(null);
       })
       .catch((cause: unknown) => {
         if (!canceled) setError(readFailureOf(cause));

@@ -285,6 +285,21 @@ describe("the account screen", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  it("#8767 a renewed token whose read succeeds clears the failed line", async () => {
+    vi.mocked(getProfile).mockRejectedValueOnce(new Error("the server refused")).mockResolvedValueOnce(profileBody());
+    const view = render(<AccountRoute token={TOKEN} />);
+
+    expect(await screen.findByTestId(accountTestid.error)).toHaveTextContent("the server refused");
+    expect(screen.getByTestId(accountTestid.retry)).toBeInTheDocument();
+
+    view.rerender(<AccountRoute token="token-2" />);
+
+    expect(await screen.findByTestId(accountTestid.email)).toHaveTextContent("player1@example.com");
+    expect(screen.queryByTestId(accountTestid.error)).toBeNull();
+    expect(screen.queryByTestId(accountTestid.retry)).toBeNull();
+    expect(getProfile).toHaveBeenLastCalledWith("token-2");
+  });
+
   it("R3733000 mounts only the open section: Overview holds the summary, and none of the sign-in options", async () => {
     vi.mocked(getProfile).mockResolvedValue(profileBody());
     render(<AccountRoute token={TOKEN} />);

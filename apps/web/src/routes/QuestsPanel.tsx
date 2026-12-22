@@ -191,13 +191,18 @@ export function useQuests(token: string): {
     let canceled = false;
     getQuests(token)
       .then((next) => {
-        if (!canceled) setQuests(next);
+        if (canceled) return;
+        setQuests(next);
+        setError(null);
       })
       .catch((cause: unknown) => {
         if (canceled) return;
         const kept = cachedRead<QuestsResponse>(token, keptPaths.quests);
         if (kept === undefined) setError(readFailureOf(cause));
-        else setQuests(kept);
+        else {
+          setQuests(kept);
+          setError(null);
+        }
       });
     return () => {
       canceled = true;
