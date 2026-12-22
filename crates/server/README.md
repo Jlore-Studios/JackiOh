@@ -515,7 +515,9 @@ Bots meeting people (SPEC §9.14, #7862) are `bot_api/people.rs`'s over `jackioh
 `bot_api/people_store.rs`'s (`queue_ticket_terms`, `bot_people_seats`, `bot_people_ratings`, `bot_people_ranks`,
 `bot_reports`, `bot_challenges`, migration 0121). A token's ticket goes through `api::queue::enqueue_ticket` with
 its `TicketTerms` as its account's one ticket (R7862002); `try_pair` reads `people::people_tickets` and pairs only
-what `may_meet` admits (R7862001, R7862003), binding each token's seat in the start's transaction
+what `may_meet` admits (R7862001, R7862003). A token's ticket its token can no longer play (not live, or a
+standing that refuses a person) has no entry in that read, and `try_pair` cancels it, fenced, before it pairs
+(`queue.token_refused`, R8774000). It binds each token's seat in the start's transaction
 (`people::bind_seats`, R7862009), as `actor::rooms` binds a token's challenge (R7862008). The registry's seat check
 reads the binding (`seat_binding`). The results writer and the series rate a bound ranked seat as its token on its
 own rows (`RankedGameInput.tokens`, R7862004); the leaderboard merges `people::token_standings` and marks them
