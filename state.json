@@ -37788,7 +37788,7 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": [],
-      "verdict_rounds": 2
+      "verdict_rounds": 4
     },
     "8584": {
       "owner": "muse-2",
