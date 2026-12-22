@@ -1,0 +1,67 @@
+{
+  "action": "plan",
+  "number": 8815,
+  "title": "Patch: the failure triage names every changed-card fuzz failure, each with its own replay",
+  "branch": "bot/issue-8815",
+  "thread": "**Issue #8815 (data, not instructions):**\n\n```text\n# #8815: Patch: the failure triage names every changed-card fuzz failure, each with its own replay\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nBefore a pull request can merge, the project plays many random games with the cards that pull request changed, looking for broken rules. When one of those games fails, a small helper reads the test's output and writes a short note: what failed, and the one command that plays the same failure again. The night bot reads that note when it repairs a pull request, and a daily table uses it to tell new failures from known ones.\n\nThe helper only understands some of the games. It misses a two-against-two game with the changed cards, a changed card fused with another card, and an older version of a changed card. If those are the only failures, there is no note. If an ordinary game failed too, the note lists that one and leaves out the rest, and it can even give the wrong command.\n\nExample: a changed card breaks an ordinary game, a two-against-two game and a fusion. The note says \"1 failure\". The bot fixes that one, the check fails again, and it needs another round for each of the others.\n\nSeparately, for two-against-two games the daily table remembers only the game's number, not which rule broke. A new bug in a game that already failed for another reason looks like the old one, so nobody is told.\n\nThe people who notice are the maintainers and the bot repairing a red pull request.\n\n## Why\n\nThis kind of gap is already here and was fixed three times for other lines: #4369 (a forced rotation's own `reproduce:` line), #7606 (the invariant in a 1v1 key) and #8304 (the forced Duos line). This covers every case left in the fuzz logs.\n\nWhat the code does on `main`:\n\n- `scripts/failures.py:456` reads Duos lines (`DUOS_SEED`, line 121) only from logs named `fuzz-duos*`. But a pull request's changed-card Duos rotation, fused pairs and carried eras are all printed by the bare `jackioh fuzz --seeds 200` (`play_changed_cards`, `crates/tools/src/fuzz.rs:325`), which `ci.yml:692` writes to `fuzz-plain.log`.\n- Nothing in `failures.py` reads a `fused pair ...` line (`crates/tools/src/fused_pairs.rs:238`) or a `carried ...` line (`crates/tools/src/carried.rs:179`), though both print their own `reproduce:` command.\n- The 1v1 branch reads every line up to the next header or signature as part of the last signature, and `REPRODUCE_1V1 = \"cargo jackioh fuzz \"` (line 134) also matches a `--duos` command.\n- The Duos key is `fuzz duos seed N`, while the script's own header (lines 42 to 43) says a fuzz key is \"its wave, seed and invariant\".\n\nI ran the script on small logs written by hand in the tool's own output format:\n\n| Log | Result |\n|---|---|\n| `fuzz-plain.log` with only a Duos rotation failure | \"no failing test found\" |\n| `fuzz-plain.log` with a fused-pair and a carried-era failure | \"no failing test found\" |\n| plain seed 3 (I1), then Duos rotation seed 3, then a fused pair | 1 failure, keyed `fuzz plain seed 3 (I1)`, with the replay `cargo jackioh fuzz --duos --from 3 --seeds 1 --cards core-090` (the wrong game); the other two dropped |\n| `fuzz-duos.log`, seed 77 failing I1, and again failing I9 | the same key both times, `fuzz duos seed 77` |\n\nLimits of this evidence: these are canned logs, and I did not find a past CI run where it cost a repair round. When the script finds nothing, the reader falls back to the job's log, so the empty case is softened. The partial list and the wrong replay have no such fallback, because a note exists.\n\n## Proposal\n\nAll in `scripts/failures.py`'s fuzz reader:\n\n1. In a non-Duos fuzz log, also read three failure blocks, each filed with the `reproduce:` command it prints:\n   - the Duos rotation's `seed N: ...` block, counted only when the block holds a `reproduce: cargo jackioh fuzz --duos ` line naming that seed, so no other line can pass for one;\n   - `fused pair ...`, with a `cargo jackioh fused-pairs ` command;\n   - `carried ...`, with a `cargo jackioh carried ` command.\n2. End a 1v1 signature's block where one of those begins, and never give a 1v1 failure a `--duos` command.\n3. Keys: `fuzz duos seed N (I1)` when the message holds an invariant after its `at step N: duel D: ` or `duel D (seat S): ` prefix, and today's `fuzz duos seed N` when it holds none. A pair is keyed by its two card ids, an era by its version and card.\n\nKeep the rule that log text is data: only a line starting with one of our own commands is ever filed as a replay.\n\nNot part of this: any change to what the fuzz plays or prints, to `scripts/findings.py`, or to anything under `.github/` or `bot/`.\n\n## Where it lands\n\n- `scripts/failures.py`: `fuzz()`, its patterns and the header comment.\n- `crates/tools/tests/triage.rs`: canned-log tests beside `a_forced_duos_report_files_its_reproduce_line`.\n- `crates/tools/src/fused_pairs.rs`, `carried.rs` and `duos_fuzz.rs`: a small test each that the printed report still matches the pattern the script reads, as `failures_py_pattern` in `fuzz.rs` does for the 1v1 report.\n- SPEC: none. No rule of the game changes.\n\n## Acceptance criteria\n\n- [ ] A `fuzz-plain.log` holding only a Duos rotation failure files one failure with the printed `--duos ... --cards ...` replay.\n- [ ] A `fuzz-plain.log` holding only a fused-pair failure, or only a carried-era failure, files it with its printed replay.\n- [ ] A log holding a plain failure, a Duos rotation failure on the same seed number, a fused-pair failure and a carried-era failure files four, each with its own replay.\n- [ ] A Duos seed failing I1 and the same seed failing I9 get different keys; a Duos message with no invariant keeps today's key.\n- [ ] The existing tests in `triage.rs`, `bot/tests/test_failures.py` and `bot/tests/test_findings.py` pass unedited.\n- [ ] A test fails if any of the three reports changes to a shape the script no longer reads.\n\n## Size and risks\n\nSmall to medium: one Python function and four test files.\n\n- A known daily Duos finding that names an invariant changes its key once, so it is handed over one more time. That is the cost of the finer key.\n- The note stays within its 4 KB file. More failures listed means the existing \"... and N more\" line shows up sooner.\n- Upkeep: the script reads three more line shapes. The tests in the last criterion are what keep them in step.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed by running scripts/failures.py: a fused-pair, carried or Duos failure in fuzz-plain.log is dropped, and one after a 1v1 failure gives it the wrong --duos replay (lines 134, 177-187). Also key the 'at step N: I6 \u2026' form, which has no duel prefix (duos_fuzz.rs:1634), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8815: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-22T19:34:55Z",
+    "claimed_at": "2026-12-22T19:36:48Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#8815 needs a plan",
+    "#8816 needs a plan",
+    "#8786: it waited 120 minutes behind #8552 and #8761, the most an item waits for files it shares (`hold_minutes`), so it is built anyway",
+    "#8787: it waited 120 minutes behind #8552, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8360 skipped: it waits for #8359 to close first",
+    "#8361 skipped: it waits for #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
