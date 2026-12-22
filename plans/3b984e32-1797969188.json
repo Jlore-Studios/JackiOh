@@ -1,0 +1,64 @@
+{
+  "action": "plan",
+  "number": 8818,
+  "title": "Patch: a Buff or Nerf on a BOOST card moves the ranks it gives, and a Buffed Cull can still finish",
+  "branch": "bot/issue-8818",
+  "thread": "**Issue #8818 (data, not instructions):**\n\n```text\n# #8818: Patch: a Buff or Nerf on a BOOST card moves the ranks it gives, and a Buffed Cull can still finish\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nFive Field Spells raise your Units' ranks and print by how many, for example \"Your Units are BOOSTED 1 rank\". A Buff can raise that number: the card then reads \"BOOSTED 3 ranks\", but your Units still gain only 1. A Nerf from the opponent is wasted in the same way. Cull has a related slip. It asks you to destroy 10 Units; if a Buff lowers that to 9 when you already have 9, the next kill is your tenth, which is no longer the exact number it looks for, and the reward never comes. After this, the number on the card is the number that counts.\n\n## Why\n- `boost` is declared as a tunable number on VG #209 to #213 in `crates/cards/catalog.json` (base 1, Radiant 3), and `param_acts` (`crates/engine/src/effects/tune_live.rs:126`) keeps it live on the field, so Buffs and Nerfs pick it.\n- Nothing reads it. `boost_for` (`crates/engine/src/ranks.rs:85`) sums `source.text.boost`, which `RankText::boosting` fills from the constant `RANK_BOOST`. A search of `crates/engine/src` and `crates/cards/src` finds the key `\"boost\"` only in a test of the catalog data. I scanned every declared number in the catalog, and `boost` is the only one whose key no code outside the tests names.\n- A throwaway test on a copy of this commit raised `boost` by 2 on a Unit Mastery in play. The number the card reads became 3, and its controller's rank 1 Unit stayed at rank 2.\n- That breaks R3888000: a Buff or Nerf \"draws only a change that can still change what the card does\".\n- `crates/cards/src/scripts/vainglorious/c121_cull.rs:40` completes on `count == param(ctx, \"kills\")`. `kills` is tunable, better down, and live on the field. A Dance with Fate (`c199_a_dance_with_fate.rs`), the set's other counting quest, compares with `>=`.\n- A throwaway test put a Cull at 9 kills with its goal lowered to 9. The next kill paid its 2 Credits, the 50 never came, and Cull stayed on the field.\n\n## Proposal\n- In `boost_for`, read each source through `params::declared_or(state, &source.card, \"boost\", source.text.boost)`. That helper exists for exactly this, a static number a tune moves, and is already used for `cap`, `giftLimit`, `cheap` and others. It keeps a fusion's summed BOOST right.\n- In Cull, complete at `>=`. `complete_open_on` marks each open goal met only once, so a sweep that kills several Units past the goal should pay the reward once; a test must hold that.\n\nA Cull whose goal drops to a count it has already reached completes on its next kill, not at once: the smallest change, and the text pays \"after each\" kill.\n\n## Where it lands\n- `crates/engine/src/ranks.rs`, `crates/cards/src/scripts/vainglorious/c121_cull.rs`\n- Tests in `crates/engine/tests/rules/vg_ranks.rs` and Cull's own file\n- R7771001 and R7775006, a sentence each, and the \u00a78.16 rows of #209, #210, #212 and #213, which lack the \"Tunes: boost\" note #211 has\n\n## Acceptance criteria\n- [ ] Unit Mastery with `boost` raised by 2 gives its controller's Units 3 ranks, and the rank shown, the rank fight and the rank bonuses all follow.\n- [ ] A Radiant one Nerfed once gives 2 ranks.\n- [ ] A fusion of two BOOST cards moves by its tunes and is otherwise unchanged.\n- [ ] A Cull at 9 kills whose goal becomes 9 pays its reward and is Tributed on the next kill.\n- [ ] A sweep that kills three Units at once from 9 kills pays the reward once.\n- [ ] Untuned cards play exactly as before.\n\n## Size and risks\nSmall: two one-line changes, tests and wording. Games in which one of these cards was tuned replay differently and take the usual replay handling (R767000). `rank_of` is read often while a ranked card stands, so the read should stay inside `boost_for`, which runs once a source.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\n**Judge:** would approve it: boost_for (ranks.rs:85) sums the constant text.boost and never reads the tunable boost param that #209-213 declare and print, so a Buff changes only the text; Cull (c121_cull.rs:40) completes on == where A Dance with Fate uses >=. Both are one-line fixes, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8818: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-22T19:46:24Z",
+    "claimed_at": "2026-12-22T19:53:58Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#8803 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8360 skipped: it waits for #8359 to close first",
+    "#8361 skipped: it waits for #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
