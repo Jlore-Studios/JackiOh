@@ -569,3 +569,46 @@ describe("R7760023 a hand card's Disenchant, dropped on the viewer's Graveyard",
     expect(withDisenchantGlow(NO_HIGHLIGHT, traded, traded.lifted)).toBe(NO_HIGHLIGHT);
   });
 });
+
+describe("R8750000 an arrow drag that could Disenchant or Trade has no free drop", () => {
+  const AT_E1: ActionBody = { type: "play", instanceId: "t1", targets: [at("e1")] };
+  const DISENCHANT: ActionBody = { type: "disenchant", instanceId: "t1" };
+  const TRADE: ActionBody = { type: "trade", instanceId: "t1" };
+  const planOf = (legal: ActionBody[]) => {
+    const plan = planDrag(view(), legal, IDLE, hand("t1"));
+    if (plan === null) throw new Error("no plan");
+    return plan;
+  };
+
+  it("R8750000 one target is no free drop while a disenchant or trade is listed, so a near miss sends nothing", () => {
+    for (const legal of [[AT_E1, DISENCHANT], [AT_E1, TRADE], [AT_E1, TRADE, DISENCHANT]]) {
+      const plan = planOf(legal);
+      expect(plan.arrow).toBe(true);
+      expect(plan.freeDrop).toBe(false);
+      expect(resolveDrop(view(), legal, plan, { at: "board" })).toEqual({ interaction: IDLE });
+    }
+    // With neither listed, the one target keeps its free drop (R5107000).
+    expect(planOf([AT_E1]).freeDrop).toBe(true);
+  });
+
+  it("R8750000 only a listed one takes the free drop away, and a ghost drag keeps its own", () => {
+    const refused = view();
+    const held = refused.you.hand;
+    if (Array.isArray(held)) {
+      for (const each of held) if (each.instanceId === "t1") each.disenchantReason = "Only in your main phase";
+    }
+    expect(planDrag(refused, [AT_E1], IDLE, hand("t1"))?.freeDrop).toBe(true);
+    const ghost = planDrag(view(), [{ type: "play", instanceId: "s1" }, { type: "disenchant", instanceId: "s1" }], IDLE, hand("s1"));
+    expect(ghost?.arrow).toBe(false);
+    expect(ghost?.freeDrop).toBe(true);
+  });
+
+  it("R8750000 a lit pile is named as a drop pile as well as glowing", () => {
+    const legal = [AT_E1, TRADE, DISENCHANT];
+    const plan = planOf(legal);
+    const lit = withDisenchantGlow(withTradeGlow(NO_HIGHLIGHT, plan, plan.lifted), plan, plan.lifted);
+    expect([...(lit.dropPiles ?? [])].sort()).toEqual([DISENCHANT_DROP_TESTID, TRADE_DROP_TESTID].sort());
+    expect(lit.glow?.has(DISENCHANT_DROP_TESTID)).toBe(true);
+    expect(withDisenchantGlow(NO_HIGHLIGHT, plan, IDLE).dropPiles).toBeUndefined();
+  });
+});

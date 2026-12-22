@@ -10,7 +10,8 @@
 // The board reads again when the games waiting on the player change (the opponent moved, or the count dropped on
 // the player's move, which ends the game: R6544000), every `DAILY_REREAD_MS` while the tab shows and when it shows
 // again (R3840000). Rematch: same mode and time per move (§9.13); none against a deleted account
-// (R4621000). A KY's Competition question shows no 60-second countdown here (R3727003).
+// (R4621000). A KY's Competition question shows no 60-second countdown here (R3727003). The board and its
+// replay draw the cards of the catalog version the game is pinned to (R8750001).
 //
 // As every table (R3855000): the opponent's name, the modifiers (R169), the forecast (R3477000), Watch the replay.
 // A purged game reads `expired` (R3934000): only its result, no replay or Rematch, and it is read no more.
@@ -28,6 +29,7 @@ import { announceWallet } from "../economy/wallet.ts";
 import { FormatBadge } from "../game/FormatPicker.tsx";
 import Game from "../game/Game.tsx";
 import { CatalogContext } from "../game/catalog.ts";
+import { catalogLookupAt } from "../game/currentCatalog.ts";
 import { MainMenuButton } from "../game/MainMenuButton.tsx";
 import { ModifierList } from "../game/ModifierList.tsx";
 import { pollWhileVisible } from "../game/net.ts";
@@ -46,7 +48,6 @@ import OpenedReplay from "../replay/OpenedReplay.tsx";
 import { openOnlineMatchReplay } from "../replay/sources.ts";
 import { BackLink } from "../routes/nav.tsx";
 import { playerName } from "../routes/replayWords.ts";
-import { useCatalogLookup } from "../together/catalog.ts";
 import { useSocialReads } from "../together/socialPoll.ts";
 import { DailyClockPill, resultLine } from "./DailyClockPill.tsx";
 import { DAILY_REREAD_MS, DAILY_TICK_MS } from "./config.ts";
@@ -102,7 +103,6 @@ function ExpiredGame({ game }: { game: DailyExpiredGame }): ReactElement {
 
 export default function DailyBoard({ matchId }: { matchId: string }): ReactElement {
   const locale = useLocale();
-  const lookup = useCatalogLookup();
   const now = useVisibleNow(DAILY_TICK_MS);
   const [game, setGame] = useState<DailyGame | null>(null);
   const [expired, setExpired] = useState<DailyExpiredGame | null>(null);
@@ -280,6 +280,8 @@ export default function DailyBoard({ matchId }: { matchId: string }): ReactEleme
     return <Loading what="Loading your game…" slow skeleton="panel" />;
   }
 
+  // R8750001: the cards read as the version the game is pinned to had them (R3727005), never today's.
+  const lookup = catalogLookupAt(game.catalogVersion);
   const opponent = playerName(game.opponent.username);
   // R4621000: a deleted account cannot be challenged.
   const opponentGone = game.opponent.username === "";
