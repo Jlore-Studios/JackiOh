@@ -175,7 +175,7 @@ pub const JADE_BECOME_AT: i32 = 100;
 pub const GIGA_RUSH_STREAM: &str = ":giga-rush";
 pub const MARKET_GLITCH_STREAM: &str = ":market-glitch";
 pub const WARHERO_TAG_STREAM: &str = ":warhero-tag";
-/// R8566018: Drone Core XXX's side stream.
+/// R8566018.
 pub const DRONE_CORE_XXX_STREAM: &str = ":drone-core-xxx";
 /// R676: Glitch's four outcomes in the issue's order, drawn uniformly by the match rng.
 pub const GLITCH_OUTCOMES: &[GlitchOutcome] = &[
@@ -1818,19 +1818,19 @@ pub const STARSCAPE_DEALT_NODES: &[(StarscapeReward, i32)] = &[
 ];
 /// R8566017: a dealt node before the edge is the Map to the Ancient Fleet in its place once in this many.
 pub const STARSCAPE_ANCIENT_FLEET_ODDS_DENOMINATOR: i32 = 1000;
-/// R8566017: an Asteroids node's random Stinkyscape Resources.
+/// R8566017: Asteroids.
 pub const STARSCAPE_ASTEROID_RESOURCES: i32 = 1;
-/// R8566017: what a Spice Crate node's Spice costs.
+/// R8566017: Spice Crate.
 pub const STARSCAPE_SPICE_COST: i32 = 0;
-/// R8566017: a Friendly Drone node's Drone Interceptor.
+/// R8566017: Friendly Drone.
 pub const STARSCAPE_DRONE_DEF_ID: &str = "stinkyscape-t-drone-interceptor";
-/// R8566017: a Jade Comet node's Auspicious Rock.
+/// R8566017: Jade Comet.
 pub const STARSCAPE_JADE_COMET_DEF_ID: &str = "meditative-039-1";
-/// R8566017: a Spice Crate node's Spice.
+/// R8566017: Spice Crate.
 pub const STARSCAPE_SPICE_DEF_ID: &str = "stinkyscape-089";
-/// R8566017, R8566018: the Ancient Fleet node's Map to the Ancient Fleet, rule-made.
+/// R8566017, R8566018.
 pub const ANCIENT_FLEET_MAP_DEF_ID: &str = "stinkyscape-t-map-to-the-ancient-fleet";
-/// R8566018: Drone Core XXX, rule-made.
+/// R8566018.
 pub const DRONE_CORE_XXX_DEF_ID: &str = "stinkyscape-t-drone-core-xxx";
 /// R8566018: a card adding a Drone Core adds a Drone Core XXX in its place once in this many.
 pub const DRONE_CORE_XXX_ODDS_DENOMINATOR: i32 = 10000;

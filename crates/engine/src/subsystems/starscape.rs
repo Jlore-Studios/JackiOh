@@ -154,8 +154,7 @@ fn shares_travel_uses(state: &GameState, card: &crate::state::CardInstance) -> b
         })
 }
 
-/// R4154203: travel-ability uses this turn by `player`'s field cards (R1751000), free or paid; travels that
-/// share their uses (R8566017) count once.
+/// R4154203: travel-ability uses this turn by `player`'s field cards (R1751000); shared ones (R8566017) once.
 pub fn starscape_activations_this_turn(state: &GameState, player: PlayerId) -> i32 {
     crate::zones::acting_on(state, player, crate::zones::StandingAt::ItsLane)
         .into_iter()

@@ -60,9 +60,7 @@ fn as_their_main_phase(state: &GameState, player: PlayerId) -> Option<GameState>
     Some(theirs)
 }
 
-/// R7774010, R5865300: after each action, the cards a Scout calls optimal in its controller's opponent's hand
-/// are revealed to the Scout's controller one at a time, each until it leaves the hand: on either player's
-/// turn (R8566011).
+/// R7774010, R5865300, R8566011: after each action, a Scout's optimal picks are revealed, one at a time.
 pub fn reveal_scouted(state: &mut GameState) {
     for player in crate::wire::PLAYER_IDS {
         let ids = scouted_ids(state, opponent_of(player));
