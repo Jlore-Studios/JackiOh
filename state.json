@@ -43580,6 +43580,13 @@
     "8786": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-22T17:02:31Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "Rule line 2, the AI: it changes the position signature in crates/ai/src/simulate.rs that the beam, the lethal solver and the concession check all prune on"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
