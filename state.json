@@ -43025,6 +43025,13 @@
     "8770": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-22T16:08:26Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "No hard line holds: about six web files (three stylesheets, two vitest files, one Cypress component spec), with no engine, AI, cross-crate or migration work."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
