@@ -71643,16 +71643,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "8815": {
-        "at": "2026-12-22T19:34:41Z",
-        "why": "Confirmed by running scripts/failures.py: a fused-pair, carried or Duos failure in fuzz-plain.log is dropped, and one after a 1v1 failure gives it the wrong --duos replay (lines 134, 177-187). Also key the 'at step N: I6 \u2026' form, which has no duel prefix (duos_fuzz.rs:1634)."
-      },
-      "8816": {
-        "at": "2026-12-22T19:34:45Z",
-        "why": "Confirmed: changed_sample.rs:38 rounds its step up, so 698 pairs play 349 of the 600 cap and 1,217 play 406. The pinned stride test is named and answered. Time the changed-pairs step on CI's build first; lower CHANGED_PAIRS_MAX if `rust (checks, fuzz 200)` cannot spare it."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-22T15:21:37Z",
       "2026-12-22T15:21:11Z",
@@ -71684,7 +71675,9 @@
       "2026-12-22T19:24:13Z",
       "2026-12-22T19:24:13Z",
       "2026-12-22T19:24:13Z",
-      "2026-12-22T19:24:13Z"
+      "2026-12-22T19:24:13Z",
+      "2026-12-22T19:34:49Z",
+      "2026-12-22T19:34:49Z"
     ],
     "decided": [
       {
