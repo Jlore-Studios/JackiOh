@@ -131,6 +131,14 @@ so a message can be pressed, selected and copied. The two-step sign-in's key kee
 since it has no copy button. No stylesheet sets the tap highlight back to `initial` outside `.chat-panel`
 (inherited, it would bring the flash back on every child); `src/highlight.test.ts` checks it.
 
+A tap leaves no hover look either (#8772). A phone browser keeps what was tapped matching `:hover` until the
+next tap, so `hover-gate.ts`, a PostCSS plugin of the build and the component tests, moves every rule with a
+positive `:hover` into `@media (hover: hover)`, splitting it off a selector list or an `:is()`. Write a plain
+`:hover`. Its one exception is an art-first card's name (`.card-name-hover`), which a tap is how you read; a
+look that shows information on a tap otherwise takes a state of its own, as the dungeon map's `data-open` does.
+A tap also focuses, so a sheet that draws a `:focus` as its hover look resets it under `(hover: none)`, as
+`routes/stats.css` does.
+
 The top bar is one skin (#3189). BackLink's `.screen-nav` and the landing's `.landing-corner` draw their
 Back or Account link, Friends, language button and settings gear with one rule, `routes/top-bar.css`,
 worn by the class `top-bar-button` (`--round` for the icon buttons, a 44 px circle; `--text` for a word in
