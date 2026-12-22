@@ -43601,6 +43601,8 @@
       }
     },
     "8790": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-22T15:36:30Z",
@@ -43614,8 +43616,13 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8768; cat .bot-notes.md; echo ----; tail -50 .bot-journal.md\", \"description\": \"Read notes and journal\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8768/apps/web/src/bots/ReportBot.tsx\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8768/apps/web/src/routes/match.tsx\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8768/apps/web/src/bots/bots.test.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8768; wc -l apps/web/src/routes/match.test.tsx; cat apps/web/src/guards/refusal-alert.test.tsx; cat apps/web/src/bots/api.ts; grep -n \\\"ApiRequestErr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8768; grep -n \\\"EXEMPT\\\\|ReportBot\\\\|Error(null)\\\\|const SETS\\\\|CLEARS\\\\|/u\\\\b\\\" apps/web/src/guards/refusal-alert.test.tsx | head -60; cat apps/web/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8768; sed -n 1,260p apps/web/src/routes/match.test.tsx; grep -n \\\"^describe\\\\|^ describe\\\\|stubReplayFetch\\\\|foldedReplaySteps\\\\|result-view-board\\\\|\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8768; sed -n 1590,1700p apps/web/src/routes/match.test.tsx; sed -n 2339,2400p apps/web/src/routes/match.test.tsx; grep -n \\\"resultRevealMs\\\\|OVER\\\\|r\u2026\n- Grep: {\"pattern\": \"ReportBot\\\\b|reportBot\\\\b|ReportBot\\\\.tsx\", \"path\": \"/home/runner/work/_temp/work/item-8768\", \"glob\": \"!{.bot-*,target}\", \"output_mode\": \"content\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/web/src/routes/match.test.tsx'\\ns=open(p).read()\\nanchor='describe(\\\"R2479000 Back in a live online match asks first'\\nassert anchor in s\\nnew='''describe(\\\"#8\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/web/src/routes/match.test.tsx'\\ns=open(p).read()\\nold=''' await act(async () => {\\n release();\\n await settle();\\n });\\n await screen.findByTestId(reportBotTes\u2026\n- said: All three new route tests fail on the current code, as they should: the thanks is lost after a fold or a replay, and an in-flight report comes back with an enabled button. Now the fix.\n- Bash: {\"command\": \"cat > apps/web/src/bots/ReportBot.tsx <<'EOF'\\n// Report bot (SPEC \\u00a79.14, Meeting people; R7862007; #7863): on a finished match's result, beside its other\\n// actions, when the serv\u2026\n- said: Fix is in; the three affected test files pass (151 tests), and typecheck and eslint are clean. Next I'll run the source-scanning guard tests and check whether a client patch needs a fragment.\n- Bash: {\"command\": \"git show --stat 5dc115c04 | tail -20; grep -n -i \\\"fragment\\\" docs/issues-and-patches.md | head -20\", \"description\": \"Check patch fragment convention\"}\n- Bash: {\"command\": \"pnpm exec vitest run --project web apps/web/src/guards apps/web/src/i18n apps/web/src/bots apps/web/src/test 2>&1 | grep -v \\\"^::error\\\" | tail -30; cargo fmt --check && echo fmt-ok; car\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## State\\nDONE (2026-12-22, sonnet pass). Plan built as written: useReportBot in bots/ReportBot.tsx, called in routes/match.tsx;\\n409 = done; tests in bot\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a reported bot stays reported when the result panel is folded or the replay is opened\"} --> The report's state now lives on the match route, so the thanks stays after View the board \u2192 Result and after watching the replay and coming back. A 409 (already \u2026"
       },
       "issue": 8768,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-22T16:02:14Z",
+      "run_id": "pending:2f7a3aac-1797955324",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17565182518,
@@ -43633,6 +43640,9 @@
         "provider": "claude-7",
         "run": "51097900399"
       },
+      "started_at": "2026-12-22T16:02:59Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -43646,9 +43656,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-22T15:53:03Z",
+    "at": "2026-12-22T16:02:59Z",
     "url": "",
-    "what": "plan #8776 on claude-3"
+    "what": "review #8790 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-22T15:48:31Z",
