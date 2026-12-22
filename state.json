@@ -41529,10 +41529,8 @@
     "what": "build #8716 on claude-1"
   },
   "last_sweep": {
-    "at": "2026-12-22T00:52:44Z",
-    "notes": [
-      "#8606: `rust (test tools, wasm 2/3)` red in CI run 50936597889; its other early jobs have until 2026-12-22T00:53:17Z to report"
-    ],
+    "at": "2026-12-22T00:59:35Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -42237,7 +42235,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-22T00:52:44Z",
+  "loop_tick": "2026-12-22T00:59:35Z",
   "machine_disk": {
     "issue": null,
     "reading": {
