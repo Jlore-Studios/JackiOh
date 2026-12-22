@@ -43380,6 +43380,13 @@
     "8781": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-22T17:17:03Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "No hard line holds: three files in crates/tools (golden.rs, its CLI tests, the README), with no engine rules, AI, cross-crate design or migration"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
