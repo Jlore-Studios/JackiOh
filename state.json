@@ -44958,11 +44958,13 @@
       "failures": 0,
       "file_wait": {
         "behind": [
+          8822,
           8761
         ],
         "building": [],
         "ends": "2026-12-22T21:11:13Z",
         "paths": [
+          "apps/web/README.md",
           "spec/09-architecture/9.9-practice-ai.md"
         ],
         "since": "2026-12-22T19:11:13Z"
