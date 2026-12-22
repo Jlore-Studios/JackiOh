@@ -575,3 +575,65 @@ fn r8417002_an_ordinary_start_of_turn_card_is_priced_as_before() {
     );
     assert_eq!(counter.used(), 2 * spent, "each probe takes the same nodes");
 }
+
+/// VG #114 Scout Trap: face-down, it judges its opponent's plays after every action, on either player's turn
+/// (R7774010, R8566011).
+const SCOUT: &str = "vainglorious-114";
+/// An attack that kills nothing, so the step leaves its main phase open.
+const ATTACKER: &str = "core-011";
+
+/// The AI's main phase with an attacker out and `holder`'s Scout Trap set, or face-up.
+fn scouted(holder: PlayerId, face_up: bool) -> GameState {
+    register_cards();
+    let trap = json!([{ "def": SCOUT, "faceUp": face_up }]);
+    let mut spec = json!({
+        "seed": "r8000001", "active": AI, "turn": 9,
+        "p1": { "hand": [MENACE, VANILLA], "field": [ATTACKER], "mana": 5, "library": DECK },
+        "p2": { "hand": [MENACE, VANILLA, ATTACKER], "health": 30, "library": DECK },
+    });
+    spec[holder.to_string()]["backrow"] = trap;
+    let mut s = scenario(spec);
+    s.state_mut().players[AI].auto_end_turn = Some(false);
+    s.state().clone()
+}
+
+/// R8000001: a step that is no Play, an attack, pays `judged_card_nodes` for each card in the hand a set
+/// Scout judges once it has settled: the opponent's when the AI holds the Scout, the AI's when they do.
+#[test]
+fn r8000001_a_step_a_scout_judges_after_pays_for_each_card_in_the_judged_hand() {
+    let per = AI_SEARCH.judged_card_nodes as usize;
+    for holder in [AI, opponent_of(AI)] {
+        let state = scouted(holder, false);
+        let attack = legal_actions(&state, AI)
+            .into_iter()
+            .find(|action| matches!(action, ActionBody::Attack { .. }))
+            .expect("the AI can attack");
+        assert_eq!(surcharge_nodes(&state, AI, &attack), 0, "nothing up front");
+        let (stepped, announced, used) = charged(&state, &attack, "r8000001:attack");
+        assert_eq!(announced, 0);
+        assert!(
+            subsystems::scouting(&stepped.state, holder) && stepped.state.phase == Phase::Main,
+            "PREMISE: the Scout still stands in an open main phase"
+        );
+        let judged = stepped.state.players[opponent_of(holder)].hand.len();
+        assert!(judged > 0, "PREMISE: there is a hand to judge");
+        assert_eq!(
+            scouted_surcharge_nodes(&stepped),
+            per * judged,
+            "{holder}'s Scout"
+        );
+        assert_eq!(used, 1 + per * judged, "{holder}'s Scout");
+    }
+}
+
+/// R8000001: a Scout already face-up judges nothing, so the same attack pays its one node.
+#[test]
+fn r8000001_a_face_up_scout_charges_nothing() {
+    let state = scouted(AI, true);
+    let attack = legal_actions(&state, AI)
+        .into_iter()
+        .find(|action| matches!(action, ActionBody::Attack { .. }))
+        .expect("the AI can attack");
+    let (stepped, _, used) = charged(&state, &attack, "r8000001:face-up");
+    assert_eq!((scouted_surcharge_nodes(&stepped), used), (0, 1));
+}

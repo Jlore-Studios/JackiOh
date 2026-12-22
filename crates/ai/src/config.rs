@@ -426,7 +426,8 @@ pub struct AiSearch {
     pub ai_turn_trap_nodes: i32,
     /// #1240: nodes a Play pays for each card in its player's hand while a card of the other side
     /// judges that player's plays (Pareto Optimality, `subsystems::watching`): the judge runs §10.7's
-    /// scorer once per playable card, about 2.3 ordinary steps per card, rounded up.
+    /// scorer once per playable card, about 2.3 ordinary steps per card, rounded up. R8000001: any step a
+    /// set Scout (VG #114, #115) judges after pays it too, for each card in the judged hand.
     pub judged_card_nodes: i32,
 }
 

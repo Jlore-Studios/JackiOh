@@ -545,6 +545,22 @@ pub fn announced_surcharge_nodes(state: &GameState, action: &ActionBody, stepped
         + opened_scorer_charge(state, action, stepped)
 }
 
+/// R8000001: `judged_card_nodes` for each card in the hand of a player whose plays a Scout (VG #114, #115)
+/// judged once the step settled (`pareto::scouted_ids`, R7774010, R8566011): any step that leaves a main phase
+/// open, on either player's turn, not a Play alone.
+pub fn scouted_surcharge_nodes(stepped: &ReduceResult) -> usize {
+    let state = &stepped.state;
+    if state.result.is_some() || state.pending.is_some() || state.phase != Phase::Main {
+        return 0;
+    }
+    let judged: usize = PLAYER_IDS
+        .into_iter()
+        .filter(|&player| subsystems::scouting(state, opponent_of(player)))
+        .map(|player| state.players[player].hand.len())
+        .sum();
+    judged * AI_SEARCH.judged_card_nodes.max(0) as usize
+}
+
 /// R8417001: `expensive_def_nodes` for a step that left a new Discover of an `expensive_def_ids` card open
 /// (Core #97 Zephyrs', whose options the §10.7 scorer ranks as the prompt opens) when neither its action's
 /// up-front charge (a Play or reveal of such a card, `ranks_every_card`) nor a cast of one it announced
@@ -650,15 +666,18 @@ fn announced_cast_nodes(state: &GameState, action: &ActionBody, stepped: &Reduce
         + playable_first_nodes(dealt.saturating_sub(usize::from(deals_playable_first(state, action))))
 }
 
-/// Takes a step's `announced_surcharge_nodes` and `event_surcharge_nodes` (R4595003) while `counter` gives
-/// them: the step stands, and a spent counter stops the search at its next node.
+/// Takes a step's `announced_surcharge_nodes`, `event_surcharge_nodes` (R4595003) and
+/// `scouted_surcharge_nodes` (R8000001) while `counter` gives them: the step stands, and a spent counter stops the search at its next node.
 pub(crate) fn charge_announced(
     counter: &dyn NodeCounter,
     state: &GameState,
     action: &ActionBody,
     stepped: &ReduceResult,
 ) {
-    for _ in 0..announced_surcharge_nodes(state, action, stepped) + event_surcharge_nodes(stepped) {
+    let nodes = announced_surcharge_nodes(state, action, stepped)
+        + event_surcharge_nodes(stepped)
+        + scouted_surcharge_nodes(stepped);
+    for _ in 0..nodes {
         if !counter.take() {
             return;
         }
