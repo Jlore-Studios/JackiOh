@@ -71642,6 +71642,10 @@
       "8813": {
         "at": "2026-12-22T19:24:07Z",
         "why": "Confirmed: NewDailyDialog.tsx:127-131 has no retry. Its list is not complete: also cover DailyBoard.tsx:263, LobbyScreen.tsx:207, LobbyPanel.tsx:120, PackOpening.tsx:1242 and series.tsx:286 (no retry), and amend R5801000, which fixes the lobby's friends wording."
+      },
+      "8814": {
+        "at": "2026-12-22T19:24:10Z",
+        "why": "Confirmed: BotsPage.tsx:351-356 swallows a refused copy of a token shown only once and skips `attempt`; no Copied button resets; LobbyScreen.tsx:288 leaves copyLinkError up. Keep one small hook, and keep the other copies silent as R0767 and R2094000 say."
       }
     },
     "auto_approved": [
