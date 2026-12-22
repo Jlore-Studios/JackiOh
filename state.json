@@ -45668,6 +45668,8 @@
       }
     },
     "8823": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-22T18:15:45Z",
@@ -45681,8 +45683,11 @@
         "trail": "home/runner/work/_temp/work/item-8775; cat spec/rulings/R6313000.md; grep -n \\\"gone quiet\\\\|judges\\\\|R897000\\\" spec/09-architecture/9.5-matchmaking-lifecycle.md | cut -c1-200; ls spe\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8775; sed -n 1139,1216p docs/implicit-states.md; sed -n 2005,2014p docs/implicit-states.md; sed -n 2118,2170p docs/implicit-states.md\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8775; grep -o \\\"[^.]*gone quiet[^.]*\\\\.\\\\|[^.]*unheard[^.]*\\\\.\\\\|[^.]*R897000[^.]*\\\\.\\\" spec/09-architecture/9.5-matchmaking-lifecycle.md; ls spec; l\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8775; grep -rn \\\"tickets_insert\\\" crates/server/tests crates/server/src crates/tools/src | grep -v \\\"fn tickets_insert\\\"; grep -rn \\\"queue_presence\\\"\u2026\n- said: The plan matches the code: `try_pair` skips the whole staleness filter during the first window. I'm making the change in `queue.rs` now, then the test helpers and new tests.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8775; cat > /tmp/edit.py <<'EOF'\\nimport re\\np='crates/server/src/api/queue.rs'\\ns=open(p).read()\\nstart=s.index(\\\" // R897000: a ticket unheard from\u2026\n- said: The code and tests are written. Next I'm running the server's API tests; the wider test binary needs to compile first.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8775; echo \\\"$(date -u +%H:%M) running server api tests after implementing try_pair split and tests\\\" >> .bot-notes.md; time cargo test -p jackioh-se\u2026\n- said: While that builds, I'm writing the ruling and doc changes.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8775; sed -n '/## Note format/,/^## Adding/p' spec/README.md; cat spec/history/8*.md 2>/dev/null | head -5\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8775; mkdir -p spec/pending; cat > spec/rulings/R8775000.md <<'EOF'\\n---\\nid: R8775000\\ntitle: \\\"A restarted server sits a stale queue ticket out unt\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8775; python3 -I -c \\\"\\ns=open('docs/implicit-states.md').read()\\na=s.index('## 20. A queue ticket'); b=s.index('## 21. ')\\nprint(s[a:b].split('**Wha\u2026\n- said: The first test run hit the 10-minute limit during compilation, so it produced no results. I'll restart it with a longer background limit, and update `docs/implicit-states.md` while it runs.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8775; nproc; cargo test -p jackioh-server --test server api:: > /tmp/server-api-tests.log 2>&1; echo \\\"exit $?\\\" >> /tmp/server-api-tests.log\", \"time\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8775; python3 -I - <<'EOF'\\np='docs/implicit-states.md'\\ns=open(p).read()\\na=s.index('## 20. A queue ticket'); b=s.index('## 21. ')\\nsec=s[a:b]\\ndef \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8775; python3 -I - <<'EOF'\\np='docs/implicit-states.md'\\ns=open(p).read()\\nold='''Not checked: Z2's race at the route, Z6's newer server judging a ti\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8775; python3 -I - <<'EOF'\\nimport re\\np='docs/implicit-states.md'\\ns=open(p).read()\\nold=\\\"Z8's room or lobby game with a ticket open, Z13's start c\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8775; grep -rn \\\"listened\\\\|QUEUE_TICKET_STALE_MS\\\" --include=*.md --include=*.rs --include=*.ts --include=*.go . 2>/dev/null | grep -v node_modules \u2026\n- Bash: {\"command\": \"for i in $(seq 1 58); do grep -q \\\"^exit \\\" /tmp/server-api-tests.log && break; sleep 10; done; tail -30 /tmp/server-api-tests.log; grep -n \\\"FAILED\\\\|panicked\\\\|^error\\\\|test result\\\" /\u2026\n- Bash: {\"command\": \"for i in $(seq 1 58); do grep -q \\\"^exit \\\" /tmp/server-api-tests.log && break; sleep 10; done; tail -5 /tmp/server-api-tests.log; grep -n \\\"FAILED\\\\|panicked\\\\|^error\\\\|test result\\\" /t\u2026\n- said: All 1871 server API tests pass, existing assertions unchanged. Next I'm confirming the new tests fail on the old `try_pair`, so they aren't passing for the wrong reason.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8775; cp crates/server/src/api/queue.rs /tmp/queue.rs.new && git show HEAD:crates/server/src/api/queue.rs > crates/server/src/api/queue.rs && timeout\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8775; (cargo test -p jackioh-server > /tmp/server-all.log 2>&1; echo \\\"exit $?\\\" >> /tmp/server-all.log; cargo clippy -p jackioh-server --all-targets\u2026\n- Bash: {\"command\": \"for i in $(seq 1 58); do [ -f /tmp/all.done ] && break; sleep 10; done; for f in /tmp/server-all.log /tmp/clippy.log /tmp/fmt.log /tmp/spec.log /tmp/comments.log; do echo \\\"== $f\\\"; grep\u2026\n- Bash: {\"command\": \"for i in $(seq 1 58); do [ -f /tmp/all.done ] && break; sleep 10; done; for f in /tmp/server-all.log /tmp/clippy.log /tmp/fmt.log /tmp/spec.log /tmp/comments.log /tmp/status.log; do echo\u2026\n- tool error: Exit code 1 == /tmp/server-all.log 242:test result: ok. 235 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.17s 248:test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured;\u2026\n- Bash: {\"command\": \"for i in $(seq 1 59); do [ -f /tmp/all.done ] && break; sleep 10; done; ls /tmp/all.done 2>/dev/null; wc -l /tmp/server-all.log; grep -c \\\" ok$\\\" /tmp/server-all.log; grep -n \\\"FAILED\\\\|\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8775; grep -c FAILED /tmp/server-all.log; grep \\\"test result\\\" /tmp/server-all.log | grep -v \\\"ok\\\\.\\\" ; grep -n \\\"^exit\\\" /tmp/server-all.log; for f\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8775; cargo jackioh spec next 8775 2>&1 | tail -1; cargo jackioh patches check 2>&1 | tail -1; git diff crates/server/tests | head -80; rm -f /tmp/al\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a restarted server seats nobody it has not heard from, so a player who left the queue takes no ranked loss\"} --> A restarted server now leaves a stale queue ticket open and unpaired until it hears from the owner, so a player who left before the restart \u2026"
       },
       "issue": 8775,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-22T20:14:51Z",
         "from_run": "51133568201",
         "gates": [
           {
@@ -45806,7 +45811,11 @@
         "source": "build",
         "until": "2026-12-22T20:41:49Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-22T20:11:49Z",
+      "run_id": "pending:cc18c661-1797970443",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17589196986,
@@ -45824,6 +45833,9 @@
         "provider": "claude-8",
         "run": "51133568201"
       },
+      "started_at": "2026-12-22T20:14:51Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -45837,9 +45849,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-22T20:13:46Z",
+    "at": "2026-12-22T20:14:51Z",
     "url": "",
-    "what": "review #8822 on claude-3"
+    "what": "review #8823 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-22T19:57:26Z",
