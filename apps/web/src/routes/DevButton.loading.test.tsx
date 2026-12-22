@@ -60,7 +60,7 @@ describe("#8811 the Dev dialog's wait", () => {
     await userEvent.click(screen.getByTestId(devButtonTestid.button));
     const panel = screen.getByTestId(devButtonTestid.panel);
     expectSkeleton(within(panel).getByTestId(skeletonTestid.status), "panel");
-    expect(within(panel).getByText("Loading the Dev tools…")).toBeInTheDocument();
+    expect(within(panel).getByText("Loading the dev tools…")).toBeInTheDocument();
     expect(within(panel).getByTestId(devButtonTestid.close)).toBeInTheDocument();
     expect(within(panel).queryByTestId("dev-tools-stub")).toBeNull();
 

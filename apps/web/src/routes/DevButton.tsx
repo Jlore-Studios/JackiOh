@@ -56,7 +56,7 @@ function DevPanel({ id, token, onClose }: { id: string; token: string; onClose: 
         onClose={onClose}
         actions={[]}
       >
-        <Suspense fallback={<Skeleton variant="panel" label={t("Loading the Dev tools…")} />}>
+        <Suspense fallback={<Skeleton variant="panel" label={t("Loading the dev tools…")} />}>
           <DevTools token={token} />
         </Suspense>
       </Dialog>
