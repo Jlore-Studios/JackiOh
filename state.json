@@ -44225,6 +44225,7 @@
       "queued_at": "2026-12-22T17:22:08Z",
       "run_id": "51122161523",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1390,
       "started_at": "2026-12-22T17:23:33Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -71156,9 +71157,33 @@
         "title": "Patch: a screen's \"didn't load\" line goes once its read succeeds, on the bots page, Account, the leaderboard and quests",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-8"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "4c95dc259a641df659b4317b38e17fb437272d4d",
+        "issue": 8771,
+        "merged_at": "2026-12-22T17:59:51Z",
+        "n": 1390,
+        "pr": 8797,
+        "queued_at": "2026-12-22T17:59:51Z",
+        "sha": "8ebd769b9fedf4afc2ed538e79e2d2c8f9ca4c49",
+        "status": "queued",
+        "title": "Patch: a toggle, tab or choice you just picked shows as picked at once, not as hovered",
+        "tries": 0
       }
     ],
-    "count": 1389
+    "count": 1390
   },
   "statistics": {
     "at": "2026-12-22T17:55:45Z"
