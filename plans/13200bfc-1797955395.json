@@ -1,0 +1,62 @@
+{
+  "action": "plan",
+  "number": 8777,
+  "title": "Patch: the admin dashboard sends a lost Players session to sign-in, draws a missing day as a gap, and reads Audit dates as UTC",
+  "branch": "bot/issue-8777",
+  "thread": "**Issue #8777 (data, not instructions):**\n\n```text\n# #8777: Patch: the admin dashboard sends a lost Players session to sign-in, draws a missing day as a gap, and reads Audit dates as UTC\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThree small faults on the maintainer's dashboard, each of which shows something untrue:\n\n- If your sign-in ends while you use the Players tab, you see a line of error text and the page looks as if it still works. Every other tab takes you back to sign-in.\n- If one site's database size was not measured on a day, the chart shows it as 0 MB, as though the database had been emptied.\n- The Audit tab lists times in UTC but reads the Since and Until boxes in your own time zone. Copying a time from the list into the filter searches the wrong hours.\n\nPlayers see no change. Only the maintainer notices.\n\n## Why\n\n- **Players.** `apps/admin/README.md` (Sign-in and the session) says a tab's read the server refuses with a 401 returns to sign-in and with a 403 shows the forbidden screen, with one exception for a game opened from Live. Audit, Stats, Live, Game and the shared `useRead` all call `useAuthLoss`. `apps/admin/src/Players.tsx` does not: both of its reads end in `setError(messageOf(cause))`.\n- **Chart.** The README's Chart entry says a figure a row lacks is a gap that reads as a dash, never a zero. `Chart.tsx` has taken `null` since #6961. `siteRows` in `apps/admin/src/Pipeline.tsx:258` is older and still starts each day at `{ bar: 0, line: 0 }`. `.github/workflows/db-size.yml` measures production and staging in separate jobs with `fail-fast: false`, so one can be missing. The canned data already has such a day, 2026-10-31, which has no staging row.\n- **Audit.** `when` in `apps/admin/src/section.ts` prints UTC, and a test pins that in every time zone. `dateBound` in the same file passes a `datetime-local` value, which has no zone, to `Date.parse`, which reads it as local time. In New York the window is four or five hours off.\n\n## Proposal\n\n1. `Players.tsx` calls `useAuthLoss` in both failure branches, after the check that drops an overtaken answer, and shows error text only for other failures.\n2. `siteRows` starts a day with `null` for both sites, so the chart draws the gap it already supports. This also covers the awake-hours chart, which uses the same function.\n3. `dateBound` reads a value with no zone as UTC, and the two labels say UTC.\n\n## Where it lands\n\n- `apps/admin/src/Players.tsx`, `Pipeline.tsx`, `section.ts` and `Audit.tsx`\n- Their tests: `Players.test.tsx`, `Dashboard.test.tsx` and `section.test.ts`\n- `apps/admin/README.md`, one line for the Audit filter's time zone\n\nNo SPEC section or ruling changes.\n\n## Acceptance criteria\n\n- [ ] A 401 on a player search, on choosing an account and on Older each return to sign-in with the server's message.\n- [ ] A 403 on the same three shows the forbidden screen. A 404, 429 or 500 stays error text on the tab.\n- [ ] A refusal of a search a newer one has overtaken is still ignored.\n- [ ] The Pipeline chart's 2026-10-31 row reads a dash for staging, and a real zero is still plotted.\n- [ ] With the time zone set to America/New_York, `dateBound` of 2026-11-01T02:00 equals 02:00 UTC that day.\n- [ ] A blank field still sets no bound, and text that is not a date is still refused.\n\n## Size and risks\n\nSmall: four source files, a few lines each, in one app. No server or Worker change. The Audit change alters what the same typed time means for a maintainer outside UTC, which is why the labels should say so.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: Players.tsx never calls useAuthLoss though the README holds every tab to it, siteRows starts a day at 0 (Pipeline.tsx:258) where Chart takes null, and dateBound (section.ts:68) parses local time beside UTC rows. Keep it to these fixes; Dashboard.test.tsx's local Date.parse URLs change too, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8777: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-22T15:29:08Z",
+    "claimed_at": "2026-12-22T16:03:57Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8360 skipped: it waits for #8359 to close first",
+    "#8361 skipped: it waits for #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
