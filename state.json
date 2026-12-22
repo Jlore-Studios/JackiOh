@@ -36719,18 +36719,19 @@
       "merge_owner": "claude-3",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-3",
+      "provider": "claude-1",
       "question": "",
       "queued_at": "2026-12-22T02:24:36Z",
       "requested_by": "jgoetzmann",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "strong",
-      "run_id": "50953814056",
+      "run_id": "pending:4f91f111-1797908476",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 1375,
-      "started_at": "2026-12-22T02:25:30Z",
+      "started_at": "2026-12-22T03:01:36Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 2,
@@ -41608,9 +41609,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-22T03:01:02Z",
+    "at": "2026-12-22T03:01:36Z",
     "url": "",
-    "what": "build #8716 on claude-1"
+    "what": "spot-check #8542 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-22T02:54:22Z",
@@ -67993,7 +67994,15 @@
         "n": 1375,
         "pr": 8542,
         "queued_at": "2026-12-22T03:00:04Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-1",
+          "tier": "strong"
+        },
+        "run_id": "pending:4f91f111-1797908476",
         "sha": "34f1635a58f2a57ea6ed4fe90f5b565c407d19ed",
+        "started_at": "2026-12-22T03:01:36Z",
         "status": "queued",
         "title": "Patch (part 5 of 16): the server's puzzle pool, verified attempts, the puzzle rating and Infinite",
         "tries": 0
