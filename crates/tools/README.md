@@ -108,8 +108,10 @@ JACKIOH_BOT_TOKEN=jkb_… cargo jackioh bot-play --server http://localhost:8787 
 cargo jackioh bot-play --mode solo --seed try-me    # both seats on this machine's engine: no server, no token
 ```
 
-`--deck` names one of the account's decks (the first when left out). The server's
-`actor::bot_reference` tests play the same choices through the facade per pull request.
+`--deck` names one of the account's decks (the first when left out). `--mode qualify` plays at most twice
+`BOT_QUALIFY_GAMES` (20) qualifier games in one run; a token still on probation then exits 1. The frames are
+heard by `jackioh_shared::bot_play::ReferenceBot`, which the server's `actor::bot_reference` tests drive
+through the facade per pull request.
 
 With `JACKIOH_LOOP_PEAK` set, any command ends by printing to stderr the most events one interaction
 emitted in the run, with its kind and turn, and how many interactions reached the loop cap (R3925000,
