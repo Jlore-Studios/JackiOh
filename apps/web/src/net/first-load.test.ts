@@ -28,11 +28,12 @@ const SOURCE = join(SRC, "patches/source.ts");
  * raises it on purpose, with its measurement in the commit or pull request. Raised by #3394, #3596,
  * #4039, #6984 (the preference stores' refused-write notice, ~1.1 KB gzipped across the entry's
  * chunks: 377,449 bytes measured, `main` fit 376,832) and #7863 (the Automated badge, Report bot and
- * the bot opt-in on screens the entry draws: 385,243 bytes measured in CI; now 48 × 8192); lowered by #4130, #4180, #4222,
- * #4435, #4428, #4444, #4517 and #4714 (368,845 bytes), each of which would cross it again if its
+ * the bot opt-in on screens the entry draws: 385,243 bytes measured in CI); lowered by #4130, #4180, #4222,
+ * #4435, #4428, #4444, #4517, #4714 and #8811 (the animation planner, the move rules and the Dev tools:
+ * 368,048 bytes measured, down from 386,130; now 46 × 8192), each of which would cross it again if its
  * moved data came back.
  */
-const FIRST_LOAD_GZIP_BUDGET_BYTES = 393_216;
+const FIRST_LOAD_GZIP_BUDGET_BYTES = 376_832;
 
 function sources(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -235,6 +236,17 @@ it("#6061 the entry's static graph holds no 404 screen", () => {
     expect(reachable.has(lazy), lazy).toBe(false);
   }
   expect(readFileSync(join(SRC, "main.tsx"), "utf8")).toMatch(/import\(\s*["']\.\/notfound\/NotFoundPlay\.tsx["']\s*\)/u);
+});
+
+it("#8811 the entry's static graph holds neither the animation planner, the move rules nor the Dev tools", () => {
+  // A running match brings the first two, and the Dev dialog's `lazy()` the third; a static importer
+  // would pull them back.
+  const reachable = new Set([...entryStaticGraph()].map((path) => relative(SRC, path)));
+  expect(reachable.size).toBeGreaterThan(100);
+  expect(reachable).toContain("routes/DevButton.tsx");
+  for (const lazy of ["game/animations.ts", "game/actions.ts", "routes/DevTools.tsx"]) {
+    expect(reachable.has(lazy), lazy).toBe(false);
+  }
 });
 
 it("#7553 no component spec reaches the app entry, its route map or the hotseat dev route", () => {

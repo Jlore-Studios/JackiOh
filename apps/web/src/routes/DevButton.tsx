@@ -4,14 +4,14 @@
 // `isDev`, and every route checks `DEV_PROFILE_IDS`. Escape, Back (R2127000), the scrim and the ✕ close the
 // dialog (Dialog.tsx, R3221000), and the focus goes back to the button.
 
-import { useCallback, useId, useRef, useState, useSyncExternalStore, type ReactElement } from "react";
+import { Suspense, lazy, useCallback, useId, useRef, useState, useSyncExternalStore, type ReactElement } from "react";
 import { createPortal } from "react-dom";
 
 import { Dialog } from "../game/Dialog.tsx";
 import { queryList, subscribeTo } from "../game/mediaQuery.ts";
 import { t, useLocale } from "../i18n/i18n.ts";
 import type { Account } from "../net/gate.ts";
-import DevTools from "./DevTools.tsx";
+import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { DEV_PANEL_HIDDEN_QUERY } from "./devPanel.ts";
 
 import "../auth/tavern.css";
@@ -23,6 +23,9 @@ export const devButtonTestid = {
   panel: "dev-panel",
   close: "dev-panel-close",
 } as const;
+
+// #8811: only a dev account opens it, so no first load downloads it.
+const DevTools = lazy(() => import("./DevTools.tsx"));
 
 function subscribe(onChange: () => void): () => void {
   return subscribeTo(DEV_PANEL_HIDDEN_QUERY, onChange);
@@ -53,7 +56,9 @@ function DevPanel({ id, token, onClose }: { id: string; token: string; onClose: 
         onClose={onClose}
         actions={[]}
       >
-        <DevTools token={token} />
+        <Suspense fallback={<Skeleton variant="panel" label={t("Loading the dev tools…")} />}>
+          <DevTools token={token} />
+        </Suspense>
       </Dialog>
     </div>
   );

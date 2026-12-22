@@ -5,7 +5,7 @@
 import type { GameEvent, PlayerView } from "@jackioh/shared";
 
 import { HIDDEN_DEF_ID } from "../audio/constants.ts";
-import { reducedMotionNow } from "../game/animations.ts";
+import { reducedMotionNow } from "../settings/motion.ts";
 import { playTier } from "../game/damageFeel.ts";
 import { readHapticsSettings } from "./settings.ts";
 
