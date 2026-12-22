@@ -383,17 +383,6 @@ func turnSeat(cfg *config.Config, c *queue.Candidate, builder *providers.Seat) *
 	return seat
 }
 
-func askedSeat(cfg *config.Config, c *queue.Candidate, builder *providers.Seat) *providers.Seat {
-	if c.Resumes == "" || c.AskedModel == "" || builder.Provider.ID != c.Owner {
-		return nil
-	}
-	seat := cfg.Pool.Seat(c.Owner, c.AskedModel)
-	if seat == nil || !providers.TierAtLeast(seat.Tier, queue.BuildFloor(c)) {
-		return nil
-	}
-	return seat
-}
-
 // RunReviewer is a build or revise run's own adversarial reviewer: its strongest seat of at least medium, or
 // None, and the change goes to a review run. (A hard item's builder is strong, so its own reviewer is too.)
 func RunReviewer(pool *providers.Pool, provider *providers.Provider, difficulty string) *providers.Seat {
@@ -517,18 +506,6 @@ func Assign(ctx *hctx.Context, state *pyjson.Object, candidate *queue.Candidate,
 	} else if seat := turnSeat(ctx.Cfg, candidate, builder); seat != nil {
 		note = py.Strip(fmt.Sprintf("%s its turn came: %s, the model that approved it, merges `main` and "+
 			"resolves it.", note, seat.Describe()))
-		builder = seat
-	} else if seat := askedSeat(ctx.Cfg, candidate, builder); seat != nil {
-		if candidate.Resumes == "answer" && candidate.ByJudge {
-			note = py.Strip(fmt.Sprintf("%s the decision judge answered its question: %s, the model that asked, "+
-				"carries its choice out.", note, seat.Describe()))
-		} else if candidate.Resumes == "answer" {
-			note = py.Strip(fmt.Sprintf("%s a person answered its question: %s, the model that asked, "+
-				"carries the answer out.", note, seat.Describe()))
-		} else {
-			note = py.Strip(fmt.Sprintf("%s nobody answered its question in time: %s, the model that asked, "+
-				"goes ahead on its default.", note, seat.Describe()))
-		}
 		builder = seat
 	}
 	var notes []string

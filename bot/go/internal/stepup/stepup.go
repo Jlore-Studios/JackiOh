@@ -274,7 +274,7 @@ func Block(ctx *hctx.Context, target int, pr *int, reasons []string, link string
 	}
 	Try(func() {
 		ctx.GH.CreateComment(target, fmt.Sprintf("This failed again%s: %s. That was after %d failures and then %s, "+
-			"so it needs a person. Split it, or answer what blocks it, then `%s build` (or `%s rebuild` on its "+
+			"so it needs a person. Split it, or write what to do differently into it, then `%s build` (or `%s rebuild` on its "+
 			"pull request) tries again.", linked(link), reasonsText(reasons), config.StepUpAfter, tried,
 			config.Slash, config.Slash))
 	})

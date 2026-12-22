@@ -114,16 +114,9 @@ type Candidate struct {
 	// `TurnOf`): its lane is kept for it, on the model that approved it (`TurnModel`).
 	TurnNext  bool
 	TurnModel string
-	// For a build or revision taken up again from its question (`Resumes`): "answer" (#3009) or
-	// "default" (nobody answered in time, #2986); owned by the subscription and model that asked
-	// (`AskedModel`), in a fresh session.
-	Resumes    string
-	AskedModel string
 	// Escalated: its item failed `config.StepUpAfter` times (#8718, `EscalatedOf`), so a strong model plans
 	// and builds it, at the higher efforts, whatever its difficulty.
 	Escalated bool
-	// ByJudge: the answer it resumes on is the decision judge's choice, not a person's (#8630).
-	ByJudge bool
 }
 
 // ReadsFirst is: a person reads this item's plan before it is built (`config.LabelPlanFirst`, #6046), and
@@ -656,10 +649,6 @@ func Candidates(ctx *hctx.Context, s *pyjson.Object, skipped *[]string /* = None
 			}
 			if turn := TurnOf(record); kind == "revise" && turn != nil {
 				c.TurnNext, c.TurnModel = true, turn.Str("model")
-			}
-			if decision := DecisionOf(record); (kind == "build" || kind == "revise") && Resumes(decision) != "" {
-				c.Resumes, c.AskedModel = Resumes(decision), decision.Str("model")
-				c.ByJudge = JudgedChoice(decision) > 0 && decision.Str("answered_by") == ""
 			}
 			found[number] = c
 			order = append(order, number)

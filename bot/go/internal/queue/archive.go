@@ -2,7 +2,7 @@ package queue
 
 // The bot's work on an item it handed to a person, archived (#3009, section 2). `human required`
 // means the bot cannot do the item itself, so it forgets it: its queue state, holds, turns, lane
-// reservations, decision, owner, merge owner, CI fixes and kept session go (`ArchiveDrops`), and an
+// reservations, owner, merge owner, CI fixes and kept session go (`ArchiveDrops`), and an
 // `archived` entry stays (when, why, the branch, the pull request and its last head) on the item
 // and on the thread it links. While it is there no sweep, housekeeping, CI fix, conflict revision,
 // merge-queue requeue, turn or spot-check takes either up (`ArchivedOf`). A person who wants the
@@ -15,6 +15,9 @@ import (
 
 var ArchivedKey = "archived"
 
+// WhyChars is how much of why a person must do it an `archived` entry keeps.
+var WhyChars = 4000
+
 // ArchiveDrops are what an archived item's records forget. The owner is released apart
 // (`Archive`), as a handoff releases it.
 var ArchiveDrops = []string{
@@ -22,7 +25,6 @@ var ArchiveDrops = []string{
 	"stop_requested", "verdict_rounds", "round_tier",
 	"hold", "handoff_requested", "waiting_comment",
 	WaitingTurnKey, TurnKey, BuildNextKey, InLaneKey, OwnReviewKey, FileWaitKey,
-	DecisionKey, JudgedKey,
 	"merge_owner", GaveUpKey,
 	"ci_fixes", "ci_fixed_head", "ci_run_id", "ci_sha", "ci_reruns", "ci_early", "ci_on_head",
 	MainRedKey, MainRedRerunKey,

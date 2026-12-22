@@ -198,7 +198,8 @@ func (x *Worker) consultText() string {
 		"likeliest cause.\n"+
 		"- Make the first **Decision** the cause and what this plan does differently because of it, and give "+
 		"**Acceptance** a test that fails while the cause stands.\n"+
-		"- When only a person can settle it, say so as this prompt asks, rather than plan another try.",
+		"- Decide what is open yourself. When only a person can do what is left (`**Human required:**`, above), "+
+		"say so rather than plan another try.",
 		config.StepUpAfter, journal.JournalFile)}
 	parts = append(parts, prompts.Data(py.OrStr(escalated.Get("why"), "no reason recorded"), "How it failed"))
 	if x.Plan.Truthy("previous_pr") {
