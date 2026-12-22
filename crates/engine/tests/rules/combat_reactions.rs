@@ -544,6 +544,7 @@ mod r5045000_a_pools_soak_is_reported {
         s.state_mut().applied.push(AppliedAction {
             nonce: "r5045000-view".into(),
             events: vec![report(&pool, Some(&source), &plain, 3, false)],
+            causes: Vec::new(),
         });
         let seen = |viewer: PlayerId| -> Vec<GameEvent> {
             s.view(viewer)

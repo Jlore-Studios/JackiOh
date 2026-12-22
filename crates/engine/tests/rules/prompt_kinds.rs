@@ -1039,6 +1039,7 @@ mod e17_the_other_players_hand_as_a_prompt_classic_11 {
         state.applied.push(AppliedAction {
             nonce: "mind-melt-answer".to_string(),
             events: answered.events.clone(),
+            causes: Vec::new(),
         });
         assert_eq!(ids(&state.players.p2.exile), [hand[1].id.clone()]);
         // Exile is public: both seats read the card that left.

@@ -185,6 +185,7 @@ mod r185_the_ai_reads_what_its_view_shows {
         state.applied = vec![AppliedAction {
             nonce: "redact-view-mirror".to_string(),
             events: parsed,
+            causes: Vec::new(),
         }];
         for (k, event) in events.iter().enumerate() {
             state.trigger_queue.push(captured_by(&owner, 900 + k, event));

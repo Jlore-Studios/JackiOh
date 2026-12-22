@@ -675,6 +675,7 @@ mod i6_hidden_information_in_what_each_seat_is_sent {
                 "type": "controlChanged", "instanceId": trap.id, "controller": "p2", "row": "backrow", "lane": 1,
                 "formerId": "c-former",
             }))],
+            causes: Vec::new(),
         }];
         assert_eq!(violations(&g, PlayerId::P1, &[]), no_violations());
         let by_id = violations(&g, PlayerId::P1, &[drawn("p2", "c-former", HIDDEN_ID)]);
@@ -699,6 +700,7 @@ mod i6_hidden_information_in_what_each_seat_is_sent {
                     "formerId": "c-old",
                 })),
             ],
+            causes: Vec::new(),
         }];
         let sent =
             serde_json::to_string(&view_for(g.state(), PlayerId::P1).events).expect("events serialize");
@@ -901,6 +903,7 @@ mod i6_hidden_information_in_what_each_seat_is_sent {
                 "type": "stolen", "instanceId": secret.id, "defId": secret.def_id, "from": "p1", "to": "p2",
                 "zone": "hand", "readableFrom": ["p1"],
             }))],
+            causes: Vec::new(),
         }];
         let sent =
             serde_json::to_string(&view_for(g.state(), PlayerId::P1).events).expect("events serialize");
@@ -1027,6 +1030,7 @@ mod i6_hidden_information_in_what_each_seat_is_sent {
             events: vec![event(json!({
                 "type": "drawn", "player": "p2", "instanceId": gone.id, "defId": gone.def_id, "turnDraw": 1,
             }))],
+            causes: Vec::new(),
         }];
         cease_to_exist(g.state_mut(), &mut gone.clone());
         let mut view = view_for(g.state(), PlayerId::P1);

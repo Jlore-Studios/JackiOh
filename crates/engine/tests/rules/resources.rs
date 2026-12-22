@@ -134,6 +134,7 @@ fn r2250000_the_other_player_sees_a_hand_card_gained_not_which() {
     state.applied.push(AppliedAction {
         nonce: "gain".to_string(),
         events,
+        causes: Vec::new(),
     });
     let added_in = |viewer: PlayerId| -> GameEvent {
         view_for(&state, viewer)

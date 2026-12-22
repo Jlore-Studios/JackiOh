@@ -2,6 +2,7 @@
 import type { BlackHoleView } from "./BlackHoleView";
 import type { CardDef } from "./CardDef";
 import type { DrawOfferView } from "./DrawOfferView";
+import type { EventCause } from "./EventCause";
 import type { GameEvent } from "./GameEvent";
 import type { GameResult } from "./GameResult";
 import type { HiddenTargetView } from "./HiddenTargetView";
@@ -83,4 +84,10 @@ slashedLane?: number,
  * zone for a client to light; the id is `legalActions`' own (R177). Only the viewer's own (CLAUDE.md
  * rule 7).
  */
-hiddenTargets?: Array<HiddenTargetView>, };
+hiddenTargets?: Array<HiddenTargetView>, 
+/**
+ * R8517000, R8517001: each of `events`' causes, index for index, `parent` an index into `events`; a
+ * source the viewer may not read is withheld with its parent (the event shows as a root). Empty, and off
+ * the wire, when every cause in the window is a root's `{}` (D14), so read a missing entry as `{}`.
+ */
+causes?: Array<EventCause>, };

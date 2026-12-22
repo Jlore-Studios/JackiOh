@@ -2826,6 +2826,8 @@ mod the_concurrent_mulligan_through_the_actor_r265_r266_r268 {
             if let Some(fields) = rest.as_object_mut() {
                 fields.remove("mulligan");
                 fields.remove("events");
+                // R8517001: the events' causes go with them.
+                fields.remove("causes");
             }
             rest
         };

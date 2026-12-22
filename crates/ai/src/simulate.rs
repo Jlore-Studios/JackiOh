@@ -298,9 +298,18 @@ impl SimMemo {
         self.entries.set(entries);
         let mut stepped = found?;
         let mut applied = state.applied.clone();
+        // R8517000
+        let causes = stepped
+            .state
+            .applied
+            .last()
+            .filter(|entry| entry.events == stepped.events)
+            .map(|entry| entry.causes.clone())
+            .unwrap_or_default();
         applied.push(AppliedAction {
             nonce: nonce.to_string(),
             events: stepped.events.clone(),
+            causes,
         });
         let excess = applied.len().saturating_sub(NONCE_HISTORY);
         applied.drain(0..excess);
