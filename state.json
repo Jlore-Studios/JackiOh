@@ -42336,6 +42336,15 @@
       "failures": 0,
       "feedback_since": "2026-12-22T22:31:19Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-22T22:45:51Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "- CI pass 22:15+: red job web (unit 3/6), placeWords.test.ts 5 s timeout; reproducing locally.\n- 22:46: single test 3x (~2.4 s) and shard 3/6 pass locally; nothing changed. Report ci_local passed.\n",
+        "provider": "claude-3",
+        "reason": "the failing CI check passed locally and nothing needed changing, so CI runs again on the same head, with no commit",
+        "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8761; git status --short | head; git log --oneline -3; git log --oneline -5 origin/main -- apps/web/src/game/placeWords.test.ts; sed -n 1,215p apps/w\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8761; echo \\\"- CI pass 22:15+: red job web (unit 3/6), placeWords.test.ts 5 s timeout; reproducing locally.\\\" >> .bot-notes.md; git diff origin/main.\u2026\n- said: The branch changes nothing under `apps/`. I need the wasm module first; then I'll run the failing test alone and the CI shard exactly as `ci.yml` does.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8761; grep -n \\\"vitest run\\\" -B3 -A6 .github/workflows/ci.yml | head -60; (sh scripts/build-wasm.sh > /tmp/b2.log 2>&1; echo \\\"wasm $?\\\"); tail -2 /t\u2026\n- said: The module is built. The failure is a timeout, so running tests side by side would skew the result. I'll do the short single-test runs first, then the shard on its own.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8761; for i in 1 2 3; do pnpm exec vitest run --project web src/game/placeWords.test.ts --reporter=verbose 2>&1 | grep -E \\\"scan|Tests|Duration\\\"; do\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8761; grep -E \\\"Test Files| Tests\\\" /tmp/shard.log; git status --short | head -3; git diff --stat 68713aca6 HEAD -- crates/ai crates/engine/src crate\u2026\n- said: `main` has since moved some card scripts, which could make the recorded practice game stale. I'll check that now, since the new wasm module is already built.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8761; pnpm --dir apps/web exec vitest run src/practice/claim.test.ts 2>&1 | grep -E \\\"\\u2717|\\u00d7|FAIL|no longer|Tests|Duration\\\"; git status --sho\u2026\n- said: <!-- bot: {\"status\": \"done\", \"ci_local\": \"passed\", \"title\": \"Patch: Vainglorious wave 3, the AI deals itself every card of the set\"} --> Closes #8001 The shadow ban now holds no Vainglorious card, so the AI can deal itself the whole set. `SHADOW_BAN` falls from the 41 rows `main` had when the cards\u2026"
+      },
       "interruptions": 0,
       "issue": 8001,
       "kind": "revise",
