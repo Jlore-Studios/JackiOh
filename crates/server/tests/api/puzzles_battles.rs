@@ -259,17 +259,26 @@ async fn r8359001_no_solution_is_shown_during_a_battle() {
 #[tokio::test]
 async fn r8359001_a_solution_read_as_the_battle_is_made_is_refused_or_left_out() {
     // The store's lock is always wanted, so each transaction waits its turn, and the read starts a turn later
-    // each time: it falls between any two of the battle's.
+    // each time, from well before the battle's to well after: it falls between any two of the battle's.
+    const BATTLE_WAITS: usize = 8;
+    const READ_WAITS: usize = 32;
+    async fn turns(count: usize) {
+        for _ in 0..count {
+            tokio::task::yield_now().await;
+        }
+    }
     let (mut shown, mut refused) = (0, 0);
-    for steps in 0..24 {
+    for steps in 0..READ_WAITS {
         let (app, ada, bea) = arena(4).await;
         miss(&app, &ada, "puzzle-00").await;
         assert_eq!(queue(&app, &ada).await["state"], "waiting");
         let late = async {
-            for _ in 0..steps {
-                tokio::task::yield_now().await;
-            }
+            turns(steps).await;
             solution(&app, &ada, "puzzle-00").await.0
+        };
+        let making = async {
+            turns(BATTLE_WAITS).await;
+            queue(&app, &bea).await
         };
         let wanted = async {
             loop {
@@ -279,7 +288,9 @@ async fn r8359001_a_solution_read_as_the_battle_is_made_is_refused_or_left_out()
             }
         };
         let (made, status) = tokio::select! {
-            both = async { tokio::join!(queue(&app, &bea), late) } => both,
+            // In this order, not a random one: every run takes the same turns.
+            biased;
+            both = async { tokio::join!(making, late) } => both,
             () = wanted => unreachable!("it never ends"),
         };
         let listed = stored(&app, &battle_id(&made)).await.puzzles.contains(&"puzzle-00".to_string());
