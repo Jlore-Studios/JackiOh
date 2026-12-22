@@ -71124,6 +71124,10 @@
       "8804": {
         "at": "2026-12-22T18:37:08Z",
         "why": "Confirmed: no Bot API route answers a rematch, push_rematch (match_actor.rs:1239) skips only series games, and create_rematch starts with automated (false, false) (rematch.rs:275), so a bot's owner can take its seat, ranked too. No ruling covers it. Ladder bots' rematches must stay as they are."
+      },
+      "8805": {
+        "at": "2026-12-22T18:37:11Z",
+        "why": "Confirmed: recent.rs filters only on ranked, while arena games are stored unranked under the owner (arena.rs:104, 236); 4 pages of 50 equal the 200-a-day arena cap. It names R3732000 and what changed since. The plan should check the new read's query plan and keep a cap on how far it looks."
       }
     },
     "auto_approved": [
