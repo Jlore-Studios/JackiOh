@@ -1,6 +1,7 @@
-//! SPEC §8.16 VG #81 The Mimicked Otherworld (R5865100, R60, R81, R4).
+//! SPEC §8.16 VG #81 The Mimicked Otherworld (R5865100, R60, R81, R4, R8688001).
 //! Base: one of the four Mimicked Field Spells (#81.1, #81.3, #81.4, #81.5) at random (R60) to hand. Radiant:
-//! "Choose one" of the four, declared with the play (R81), added Radiant. A full hand burns it (R4).
+//! "Choose one" of the four, declared with the play (R81), added Radiant, each mode drawn as its Field Spell
+//! (`mode_cards`, R8688001). A full hand burns it (R4).
 
 use jackioh_engine::prelude::*;
 
@@ -40,6 +41,7 @@ fn radiant() -> Script {
             kind: PromptKind::Mode,
             options: MODES.iter().map(|mode| (*mode).to_string()).collect(),
         }],
+        mode_cards: MODES.iter().copied().zip(FIELDS).collect(),
         cry: Some(hook(|ctx| {
             let chosen = ctx.modes.first().cloned().unwrap_or_default();
             let Some(index) = MODES.iter().position(|mode| *mode == chosen) else {
@@ -100,6 +102,21 @@ mod tests {
 
     mod radiant {
         use super::*;
+
+        /// R8688001: its holder sees each mode as the Field Spell it adds.
+        #[test]
+        fn r8688001_each_mode_is_drawn_as_its_field_spell() {
+            let s = board(true, "vg-081-modes");
+            let view = serde_json::to_value(s.view(P1)).expect("a view serializes");
+            let held = view["you"]["hand"]
+                .as_array()
+                .and_then(|hand| hand.iter().find(|card| card["defId"] == ID))
+                .cloned()
+                .expect("the card in hand");
+            let expected: serde_json::Map<String, Value> =
+                MODES.iter().zip(FIELDS).map(|(mode, id)| ((*mode).to_string(), json!(id))).collect();
+            assert_eq!(held["modeCards"], Value::Object(expected));
+        }
 
         #[test]
         fn it_adds_the_chosen_field_spell_radiant() {

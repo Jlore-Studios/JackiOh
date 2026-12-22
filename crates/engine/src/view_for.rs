@@ -2021,18 +2021,26 @@ fn past_face(state: &GameState, def_id: &str) -> Option<CardDef> {
     Some(def)
 }
 
-/// R8688001: the card a Choose one option stands for, as the asking card's script declares
-/// (`Script.mode_cards`); `None` for an option it names none for.
-fn mode_card_of(state: &GameState, pending: &PendingChoice, option: &PromptOption) -> Option<&'static str> {
-    let Selection::Mode { option } = &option.selection else {
-        return None;
+/// R8688001: the card a Choose one option stands for, as the asking face's script declares
+/// (`Script.mode_cards`), and whether that face is Radiant; `None` for an option it names none for. The
+/// asking face is the prompt's own script's, or for the engine's Cry and set-Spell runner (R1044, R3806000)
+/// the card it runs, which its resume names by instance.
+pub(crate) fn mode_card_of(
+    state: &GameState,
+    pending: &PendingChoice,
+    mode: &str,
+) -> Option<(&'static str, bool)> {
+    let (def_id, radiant) = if pending.resume.def_id.is_empty() {
+        let card = find_instance(state, crate::cry_trigger::running_card(&pending.resume)?)?;
+        (card.def_id.as_str(), card.radiant)
+    } else {
+        (pending.resume.def_id.as_str(), pending.resume.radiant)
     };
-    let script = crate::scripts::face_ref(state, &pending.resume.def_id, pending.resume.radiant);
-    script
+    crate::scripts::face_ref(state, def_id, radiant)
         .mode_cards
         .iter()
-        .find(|(named, _)| named == option)
-        .map(|(_, card)| *card)
+        .find(|(named, _)| *named == mode)
+        .map(|(_, card)| (*card, radiant))
 }
 
 /// R8688000: a place-keyed Discover option's card (R5239008), read from the resume data that never travels
@@ -2081,9 +2089,11 @@ fn prompt_view(state: &GameState, viewer: PlayerId, pending: &PendingChoice) -> 
                 if let Some(face) = offered_face(state, pending, option) {
                     view.def_id = Some(face.id.clone());
                     view.face = Some(Box::new(face));
-                } else if let Some(card) = mode_card_of(state, pending, option) {
+                } else if let Selection::Mode { option: mode } = &option.selection
+                    && let Some((card, radiant)) = mode_card_of(state, pending, mode)
+                {
                     view.def_id = Some(card.to_string());
-                    if pending.resume.radiant {
+                    if radiant {
                         view.radiant = Some(true);
                     }
                 }

@@ -1,9 +1,10 @@
-//! S #121 System Schematic (SPEC §8.10 row S 121; §2.4, R81, R783012, R783013, R1838000, R3039001, R5355001).
+//! S #121 System Schematic (SPEC §8.10 row S 121; §2.4, R81, R783012, R783013, R1838000, R3039001, R5355001,
+//! R8688001).
 //! Tradable and Flashback are catalog keywords the engine plays, on both faces: one Trade a turn from
 //! the hand, and from the graveyard one play per mode at its price, choosing its own and spending the
 //! Flashback. Four modes, one per System (S #117 to #120), chosen with the play (R81), not at random
 //! (ST-S14-10); the Cry is one `add_to_hand` of the chosen System, a full hand burning it. Radiant:
-//! the one added is Radiant (R5355001).
+//! the one added is Radiant (R5355001). Each mode is drawn as the System it adds (`mode_cards`, R8688001).
 
 use jackioh_engine::prelude::*;
 
@@ -23,6 +24,7 @@ fn schematic(radiant: bool) -> Script {
             kind: PromptKind::Mode,
             options: SYSTEMS.iter().map(|(mode, _)| mode.to_string()).collect(),
         }],
+        mode_cards: SYSTEMS.to_vec(),
         cry: Some(hook(move |ctx| {
             let chosen = chosen_options(ctx);
             SYSTEMS
@@ -64,6 +66,30 @@ mod tests {
             "p1": { "hand": held },
             "p2": { "hand": [FILLER] },
         }))
+    }
+
+    /// R8688001: its holder sees each mode as the System it adds, Radiant on a Radiant Schematic.
+    fn each_mode_is_drawn_as_its_system(radiant: bool) {
+        let s = schematic_board(radiant, json!([]));
+        let view = serde_json::to_value(s.view(P1)).expect("a view serializes");
+        let held = view["you"]["hand"]
+            .as_array()
+            .and_then(|hand| hand.iter().find(|card| card["defId"] == SCHEMATIC))
+            .cloned()
+            .expect("the Schematic in hand");
+        let expected: serde_json::Map<String, Value> =
+            SYSTEMS.iter().map(|(mode, id)| ((*mode).to_string(), json!(id))).collect();
+        assert_eq!(held["modeCards"], Value::Object(expected));
+    }
+
+    #[test]
+    fn r8688001_each_mode_is_drawn_as_its_system() {
+        each_mode_is_drawn_as_its_system(false);
+    }
+
+    #[test]
+    fn r8688001_each_mode_is_drawn_as_its_radiant_system() {
+        each_mode_is_drawn_as_its_system(true);
     }
 
     fn systems_in_hand(s: &Scenario) -> Vec<CardInstance> {

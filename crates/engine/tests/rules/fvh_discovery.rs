@@ -1002,6 +1002,57 @@ mod r8688000_place_keyed_faces {
         }
     }
 
+    /// R8688001: a Choose one the engine's Cry and set-Spell runner asks (R1044, R3806000) names no card in
+    /// its resume, only the run's instance; the option still draws as the card its face declares, Radiant
+    /// with a Radiant face, and I33 finds nothing.
+    #[test]
+    fn r8688001_a_runner_s_prompt_draws_the_card_its_card_declares() {
+        const CHOOSER: &str = "fvhf-chooser";
+        const WORD: &str = "Alpha choice";
+        for radiant in [false, true] {
+            let mut cards = cards();
+            cards.push((
+                spell(CHOOSER, 868_804),
+                Script {
+                    modes: vec![ModeDecl {
+                        kind: PromptKind::Mode,
+                        options: vec![WORD.to_string()],
+                    }],
+                    mode_cards: vec![(WORD, ALPHA)],
+                    ..Script::default()
+                },
+            ));
+            install(cards);
+            register_past_defs(past_defs());
+            let mut s = board(
+                "r8688001-runner",
+                json!({ "hand": [DISCOVERER, { "def": CHOOSER, "radiant": radiant }] }),
+                json!({}),
+            );
+            s.play(DISCOVERER, json!({}));
+            let chooser = must(
+                s.hand(P1).into_iter().find(|card| card.def_id == CHOOSER),
+                "the chooser in hand",
+            );
+            let mut asked = s.state().clone();
+            let pending = must(asked.pending.as_mut(), "an open prompt");
+            pending.resume.def_id = String::new();
+            pending.resume.radiant = false;
+            pending.resume.hook = TRIGGER_CRY_HOOK.to_string();
+            pending.resume.data = IndexMap::from([("cry".to_string(), json!({ "instanceId": chooser.id }))]);
+            pending.options.truncate(1);
+            pending.options[0].key = format!("mode:{WORD}");
+            pending.options[0].label = must(registered_catalog().get(ALPHA).cloned(), "the card").name;
+            pending.options[0].selection = Selection::Mode {
+                option: WORD.to_string(),
+            };
+            let shown = options(&view_for(&asked, P1));
+            assert_eq!(shown[0].def_id.as_deref(), Some(ALPHA));
+            assert_eq!(shown[0].radiant, radiant.then_some(true));
+            assert_eq!(card_option_findings(&asked), Vec::<String>::new());
+        }
+    }
+
     /// I33: an option captioned with a card's name that the chooser's view names no card for is a finding;
     /// the place-keyed offer, and a word key once it names its card, are not.
     #[test]

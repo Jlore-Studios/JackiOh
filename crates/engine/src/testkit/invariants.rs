@@ -3018,6 +3018,12 @@ fn hidden_from(state: &GameState, viewer: PlayerId) -> HiddenSet {
                 if let Some(behind) = offered_card(prompt, mode) {
                     defs.shift_remove(crate::catalog::past_card_of(behind));
                 }
+                // R8688001: so is the card a face declares the option stands for (`Script.mode_cards`).
+                if let Some((card, _)) =
+                    prompt.and_then(|prompt| crate::view_for::mode_card_of(state, prompt, mode))
+                {
+                    defs.shift_remove(card);
+                }
             }
             Selection::Craft { recipe } => {
                 // R880: a `craft` option's recipe definition is readable to its holder (§10.8).
@@ -3239,29 +3245,11 @@ fn is_hidden_target_instance_id(at: &str) -> bool {
     !index.is_empty() && index.bytes().all(|byte| byte.is_ascii_digit()) && tail == ".instanceId"
 }
 
-/// R8688001: `at` holds a card a script declares for its modes (`Script.mode_cards`): a `modeCards` entry,
-/// or the open prompt's option `defId` its asking face declares. Script data alone, the same whatever the
-/// hidden cards are, so naming one tells the viewer nothing of a hidden card of that definition.
-fn is_declared_mode_card(state: &GameState, text: &str, at: &str) -> bool {
-    if at.split('.').rev().nth(1) == Some("modeCards") {
-        return true;
-    }
-    let Some(rest) = at.strip_prefix("view.pending.options[") else {
-        return false;
-    };
-    let Some((index, tail)) = rest.split_once(']') else {
-        return false;
-    };
-    if index.is_empty() || !index.bytes().all(|byte| byte.is_ascii_digit()) || tail != ".defId" {
-        return false;
-    }
-    let Some(pending) = &state.pending else {
-        return false;
-    };
-    crate::scripts::face_ref(state, &pending.resume.def_id, pending.resume.radiant)
-        .mode_cards
-        .iter()
-        .any(|(_, card)| *card == text)
+/// R8688001: `at` is a `modeCards` entry, a card a script declares for its modes (`Script.mode_cards`):
+/// script data alone, the same whatever the hidden cards are, so naming one tells the viewer nothing of a
+/// hidden card of that definition. (An open prompt's option the face declares is cleared in `hidden_from`.)
+fn is_declared_mode_card(at: &str) -> bool {
+    at.split('.').rev().nth(1) == Some("modeCards")
 }
 
 /// I6 for one seat and state: `view_for` and `legal_actions` name no card it may not read (§10.8) but a
@@ -3316,6 +3304,16 @@ pub fn hidden_information_violations(
     if let Some(object) = scanned.as_object_mut() {
         object.remove("defs");
         object.insert("events".to_string(), Value::Array(events));
+        // R8688000: an option's `face` is a definition, skipped as `defs` is; its `defId` is still judged.
+        if let Some(options) = object
+            .get_mut("pending")
+            .and_then(|pending| pending.get_mut("options"))
+            .and_then(Value::as_array_mut)
+        {
+            for option in options.iter_mut().filter_map(Value::as_object_mut) {
+                option.remove("face");
+            }
+        }
     }
 
     let mut offered: IndexMap<String, String> = IndexMap::new();
@@ -3344,7 +3342,7 @@ pub fn hidden_information_violations(
                 return;
             }
             // R8688001: a card a script declares for its modes is script data, not the hidden card.
-            if defs.contains_key(text) && is_declared_mode_card(state, text, at) {
+            if defs.contains_key(text) && is_declared_mode_card(at) {
                 return;
             }
             if !named.contains_key(text) {
