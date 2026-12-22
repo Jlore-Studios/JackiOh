@@ -1036,6 +1036,12 @@
       "lines": [
         "/harness stop"
       ]
+    },
+    "c:7932039014": {
+      "at": "2026-12-22T00:44:32Z",
+      "lines": [
+        "/harness build Build from the Plan section in the description. It was written for this issue and replaces the plan the stopped run left in its notes; where the two differ, follow the description. In particular, When, Whenever and After stay three timings (R2396000). Do not plan it again."
+      ]
     }
   },
   "items": {
