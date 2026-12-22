@@ -1002,9 +1002,7 @@ mod r8688000_place_keyed_faces {
         }
     }
 
-    /// R8688001: a Choose one the engine's Cry and set-Spell runner asks (R1044, R3806000) names no card in
-    /// its resume, only the run's instance; the option still draws as the card its face declares, Radiant
-    /// with a Radiant face, and I33 finds nothing.
+    /// R8688001: the Cry runner's prompt (R1044) names only an instance; its option still draws as the card.
     #[test]
     fn r8688001_a_runner_s_prompt_draws_the_card_its_card_declares() {
         const CHOOSER: &str = "fvhf-chooser";

@@ -42,8 +42,6 @@ code?: true,
  */
 at?: BoardPlace, 
 /**
- * R8688000: the card an option stands for as it is drawn, when no client catalog holds it as it is
- * (a past version, a place-keyed Discover's card): its definition whole, under its card's own id
- * (`defId`), so no past id or version travels. Only on the chooser's own prompt.
+ * R8688000: a past or place-keyed option's definition whole, under its card's own id (`defId`).
  */
 face?: CardDef, };

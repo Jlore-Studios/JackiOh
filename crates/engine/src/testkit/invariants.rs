@@ -20,9 +20,7 @@
 //!   I3 every card on the field arrived by an event (§10.3).
 //!   I4 `summonedTurn` and a spent exertion match the shadow's stint (R171, R424, R1839002, R1869002).
 //!   I5 nothing happens after the game is over (§2.5, R216).
-//!   I6 no seat is sent a card it may not read (§9.1, §10.8, R97, R177; a card a script declares for its
-//!      modes, R8688001, is script data, and the card a past-version or place-keyed option of the
-//!      viewer's own prompt stands for is that option, R8688000: both pass), judged off the zones, not `view_for`
+//!   I6 no seat is sent a card it may not read (§9.1, §10.8, R97, R177, R8688000, R8688001), judged off the zones, not `view_for`
 //!      (R763, R764; Glitch resets, R676, R678); and the AI's concealed copy blanks each hand and backrow card
 //!      the hidden set hides and no other (R222, R686, R4592003, R1714000: `concealed_copy_findings`).
 //!   I7 no orphaned work (§9.3, §10.3, R113): `work` is empty in a live game with no prompt open (§10.6,
@@ -1084,8 +1082,7 @@ pub fn prompt_place_findings(state: &GameState) -> Vec<String> {
         .collect()
 }
 
-/// I33 (R8688000, R8688001): an open prompt's option whose caption is a card's name, which the chooser's view
-/// names no card for. Such an option stands for that card, so the client must be able to draw it.
+/// I33 (R8688000, R8688001): an option captioned with a card's name that the chooser's view names no card for.
 pub fn card_option_findings(state: &GameState) -> Vec<String> {
     let Some(pending) = &state.pending else {
         return Vec::new();
@@ -2905,8 +2902,7 @@ fn is_token_def(state: &GameState, def_id: &str, viewer: PlayerId) -> bool {
 /// The hidden set, from the zones, never `view_for`'s rules: the rival's hand and Resource tray while live
 /// (R434, R1840000), both libraries (§9.1), its face-down traps and cards being set, mulligan returns and
 /// former ids (R227); less each definition the viewer reads through a card.
-/// R8688000: the card behind a place-keyed Discover option (`offer-N`, R5239008), as its prompt's resume data
-/// holds it.
+/// R8688000: the card behind a place-keyed option (R5239008).
 fn offered_card<'a>(prompt: Option<&'a PendingChoice>, mode: &str) -> Option<&'a str> {
     let at: usize = mode
         .strip_prefix(crate::effects::choose::OFFER_OPTION_PREFIX)?
@@ -3246,9 +3242,7 @@ fn is_hidden_target_instance_id(at: &str) -> bool {
     !index.is_empty() && index.bytes().all(|byte| byte.is_ascii_digit()) && tail == ".instanceId"
 }
 
-/// R8688001: `at` is a `modeCards` entry, a card a script declares for its modes (`Script.mode_cards`):
-/// script data alone, the same whatever the hidden cards are, so naming one tells the viewer nothing of a
-/// hidden card of that definition. (An open prompt's option the face declares is cleared in `hidden_from`.)
+/// R8688001: `at` is a `modeCards` entry, script data whatever is hidden.
 fn is_declared_mode_card(at: &str) -> bool {
     at.split('.').rev().nth(1) == Some("modeCards")
 }

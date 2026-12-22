@@ -1247,9 +1247,7 @@ pub struct Script {
     pub mode_preview: Option<ModePreviewHook>,
     /// R2321000: the counts the card keeps on the field's Units, shown on them as `tallies` (§10.8).
     pub tallies: Option<TallyHook>,
-    /// R8688001: the card each of its Choose one options stands for (option, def id), so `view_for` draws
-    /// that option as the card: a prompt's option on the chooser's own prompt (`PendingOption.defId`), and a
-    /// declared mode on the viewer's own card (`CardView.modeCards`). Presentation alone: no rule reads it.
+    /// R8688001: the card each Choose one option stands for (option, def id), for `view_for` alone.
     pub mode_cards: Vec<(&'static str, &'static str)>,
     /// B3.2, R384: the card's Activate abilities, for the `activate` action while it acts on the field.
     pub activations: Vec<ActivationDecl>,

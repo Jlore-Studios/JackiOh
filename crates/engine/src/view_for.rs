@@ -2012,8 +2012,7 @@ fn shown_option_count(state: &GameState, viewer: PlayerId, pending: &PendingChoi
     i32::try_from(cards.len()).ok()
 }
 
-/// R8688000: a past id's definition (R3538002) as it is drawn, its `id` its card's own (`past_card_of`), so
-/// the face, art and preview read as that card's and no version travels; `None` for any other id.
+/// R8688000: a past id's definition (R3538002) under its card's own id; `None` for any other id.
 fn past_face(state: &GameState, def_id: &str) -> Option<CardDef> {
     crate::catalog::split_past_id(def_id)?;
     let mut def = crate::catalog::find_def(Some(state), def_id)?.clone();
@@ -2021,11 +2020,7 @@ fn past_face(state: &GameState, def_id: &str) -> Option<CardDef> {
     Some(def)
 }
 
-/// R8688001: the card a Choose one option stands for, as the asking face's script declares
-/// (`Script.mode_cards`), and whether that face is Radiant; `None` for an option it names none for. The
-/// asking face is the prompt's own script's; for a play's own questions, whose resume is never Radiant, the
-/// card being played's face; and for the engine's Cry and set-Spell runner (R1044, R3806000), whose resume
-/// names no card, the card it runs.
+/// R8688001: the card a mode stands for by the asking face's `mode_cards`, and whether that face is Radiant.
 pub(crate) fn mode_card_of(
     state: &GameState,
     pending: &PendingChoice,
@@ -2040,7 +2035,6 @@ pub(crate) fn mode_card_of(
         let card = find_instance(state, crate::cry_trigger::running_card(&pending.resume)?)?;
         (card.def_id.as_str(), card.radiant)
     } else if let Some(card) = playing() {
-        // A play's own questions (a cast's, an Echo's) record no face: the card being played is it.
         (pending.resume.def_id.as_str(), card.radiant)
     } else {
         (pending.resume.def_id.as_str(), pending.resume.radiant)
@@ -2052,9 +2046,7 @@ pub(crate) fn mode_card_of(
         .map(|(_, card)| (*card, radiant))
 }
 
-/// R8688000: a place-keyed Discover option's card (R5239008), read from the resume data that never travels
-/// itself: the definition behind the place, its `id` the card's own (`past_card_of`), so a past version
-/// draws as that card without naming its version.
+/// R8688000: the definition behind a place-keyed option (R5239008), under its card's own id.
 fn offered_face(state: &GameState, pending: &PendingChoice, option: &PromptOption) -> Option<CardDef> {
     let Selection::Mode { option } = &option.selection else {
         return None;
