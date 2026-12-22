@@ -382,7 +382,7 @@ pub fn why_cannot_switch_in(
     }
     // R4665000: nor does a card lying on a unit zone, which is no Unit and has no position.
     if crate::zones::lies_on_unit_zone(auras.state(), unit) {
-        return Err(EngineError::new("that card is no Unit"));
+        return Err(EngineError::new(crate::restrictions::NOT_A_UNIT_REFUSAL));
     }
     // R1174000: a Frozen Unit's own switch is refused; an effect's (R20) is not.
     if spend_exertion && unit.frozen.is_some() {

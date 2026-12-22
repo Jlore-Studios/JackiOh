@@ -1,14 +1,19 @@
-//! SPEC §17.8, §17.9 (#8356): the server's half of Infinite: the pool (`pool`), the store (`store`), and
-//! three routes, each 404 while `PUZZLES_OPEN` is off outside e2e and refusing a bot token (R8356004).
+//! SPEC §17.8-§17.11 (#8356, #8357, #8358): the server's half of Infinite, the Daily puzzle and Puzzle Rush:
+//! the pool (`pool`), the Daily puzzle (`daily`), Puzzle Rush and its routes (`rush`), the store (`store`), and
+//! the routes, each 404 while `PUZZLES_OPEN` is off outside e2e and refusing a bot token (R8356004).
 //!
 //! ```text
 //!   GET  /api/puzzles/next?tier=easy|medium|hard          -> { puzzle, rating }             (active or guest)
+//!   GET  /api/puzzles/daily[?day=YYYY-MM-DD]
+//!        -> { day, puzzles: [{ tier, puzzle, state }] }                                      (active or guest)
 //!   POST /api/puzzles/attempts <- { puzzleId, mode, log, clientMs }
 //!        -> { verdict, rated, counted, tooFast, rating, puzzleRating, solved }             (active or guest)
 //!   GET  /api/puzzles/:id/solution                         -> { puzzleId, log, finalHash }  (active)
 //! ```
 
+pub mod daily;
 pub mod pool;
+pub mod rush;
 pub mod store;
 
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -30,7 +35,8 @@ use crate::app::{App, now_ms};
 use crate::config::{
     MS_PER_HOUR, PUZZLE_ATTEMPTS_PER_HOUR, PUZZLE_GUEST_PER_HOUR, PUZZLE_LOG_MAX_BYTES,
     PUZZLE_MIN_MS_PER_ACTION, PUZZLE_PICK_SPREAD, PUZZLE_PLAYER_START_RATING, PUZZLE_SERVE_TRIES,
-    PUZZLE_SERVED_MEMORY_MAX, PUZZLE_START_DEVIATION, PUZZLE_VERIFY_CONCURRENCY,
+    PUZZLE_SERVED_MEMORY_MAX, PUZZLE_START_DEVIATION, PUZZLE_VERIFY_CONCURRENCY, RUSH_STARTS_PER_HOUR,
+    RUSH_SUBMITS_PER_HOUR,
 };
 
 /// Migration 0124's `puzzles.kind`.
@@ -87,7 +93,7 @@ impl AttemptMode {
         .find(|mode| mode.name() == text)
     }
 
-    /// R8356001: the kind of puzzle a mode plays; Rush has none until part 7.
+    /// R8356001: the kind of puzzle `/api/puzzles/attempts` takes in a mode; Rush's go to its run (R8358001).
     fn plays(self) -> Option<PuzzleKind> {
         match self {
             AttemptMode::Infinite => Some(PuzzleKind::Generated),
@@ -188,7 +194,7 @@ impl TierCounts {
     }
 }
 
-/// The best Rush of each Rush (part 7).
+/// The best score of each Rush (R8358002).
 #[derive(Serialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct RushBests {
     pub easy: i64,
@@ -266,6 +272,16 @@ pub struct Prior {
     pub solution_seen: bool,
 }
 
+/// R8357000, R8357001: one of an account's attempts on a puzzle of one day.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DailyAttempt {
+    pub puzzle_id: String,
+    pub tier: Tier,
+    pub solved: bool,
+    pub counted: bool,
+    pub at: i64,
+}
+
 /// `/api/puzzles/next`'s query of the store: unretired generated puzzles of `tier` rated within `low..=high`
 /// and within `spread` of `target`, none `profile` attempted; the nearest (ties by id), or the
 /// `offset`-th by id.
@@ -290,14 +306,18 @@ impl PickQuery {
     }
 }
 
-/// The puzzles' memory: the flag, the judge's permits, the limiters and the serves this server remembers.
+/// The puzzles' memory: the flag, the judge's permits, the limiters, the serves this server remembers and
+/// the Daily puzzles it is making.
 pub struct PuzzleState {
     open: AtomicBool,
     pub verifications: tokio::sync::Semaphore,
     pub guest_serves: RateLimiter,
     pub guest_attempts: RateLimiter,
     pub attempts: RateLimiter,
+    pub rush_starts: RateLimiter,
+    pub rush_submits: RateLimiter,
     served: Mutex<IndexMap<(String, String), i64>>,
+    pub daily: daily::DailyMaker,
 }
 
 impl PuzzleState {
@@ -308,7 +328,10 @@ impl PuzzleState {
             guest_serves: create_rate_limiter(PUZZLE_GUEST_PER_HOUR, MS_PER_HOUR),
             guest_attempts: create_rate_limiter(PUZZLE_GUEST_PER_HOUR, MS_PER_HOUR),
             attempts: create_rate_limiter(PUZZLE_ATTEMPTS_PER_HOUR, MS_PER_HOUR),
+            rush_starts: create_rate_limiter(RUSH_STARTS_PER_HOUR, MS_PER_HOUR),
+            rush_submits: create_rate_limiter(RUSH_SUBMITS_PER_HOUR, MS_PER_HOUR),
             served: Mutex::new(IndexMap::new()),
+            daily: daily::DailyMaker::new(),
         }
     }
 
@@ -455,54 +478,68 @@ async fn serve(app: &Arc<App>, pick: &mut PickQuery) -> Result<PuzzleRow, ApiErr
         }
         let picked = tx.puzzles_pick(pick).await?;
         tx.commit().await?;
-        let Some(mut row) = picked else {
+        let Some(row) = picked else {
             return Err(unavailable());
         };
-        let puzzle = row.puzzle.clone();
-        let check = engine::off_runtime(app.engine_thread, move || {
-            let order = jackioh_cards::shipped_versions();
-            revalidate(&puzzle, jackioh_cards::browser_carried_from(), &order)
-        })
-        .await
-        .unwrap_or_else(|panic| {
-            log_warn(
-                "puzzles.check.panicked",
-                serde_json::json!({ "puzzle": row.puzzle.id, "panic": panic }),
-            );
-            ServeCheck::Retired {
-                reason: ReplayRefusal::RulesChanged,
-                detail: format!("the serve check panicked: {panic}"),
-            }
-        });
-        let mut tx = app.db.begin(None).await?;
-        match check {
-            ServeCheck::Ok { final_hash } => {
-                let stored = row
-                    .puzzle
-                    .solution
-                    .as_ref()
-                    .map(|solution| solution.final_hash.as_str());
-                if stored != Some(final_hash.as_str()) {
-                    tx.puzzles_set_hash(&row.puzzle.id, &final_hash).await?;
-                    if let Some(solution) = row.puzzle.solution.as_mut() {
-                        solution.final_hash = final_hash;
-                    }
-                }
-                tx.commit().await?;
-                return Ok(row);
-            }
-            ServeCheck::Retired { reason, detail } => {
-                log_info(
-                    "puzzles.retired",
-                    serde_json::json!({ "puzzle": row.puzzle.id, "reason": reason, "detail": detail }),
-                );
-                tx.puzzles_retire(&row.puzzle.id, now_ms(), reason.as_str())
-                    .await?;
-                tx.commit().await?;
-            }
+        if let Some(row) = check_stored(app, row).await? {
+            return Ok(row);
         }
     }
     Err(unavailable())
+}
+
+/// §17.6's serve check off the runtime; a panic is a retirement as `rules_changed` (R8356000).
+async fn serve_check(app: &Arc<App>, puzzle: &Puzzle) -> ServeCheck {
+    let checked = puzzle.clone();
+    engine::off_runtime(app.engine_thread, move || {
+        let order = jackioh_cards::shipped_versions();
+        revalidate(&checked, jackioh_cards::browser_carried_from(), &order)
+    })
+    .await
+    .unwrap_or_else(|panic| {
+        log_warn(
+            "puzzles.check.panicked",
+            serde_json::json!({ "puzzle": puzzle.id, "panic": panic }),
+        );
+        ServeCheck::Retired {
+            reason: ReplayRefusal::RulesChanged,
+            detail: format!("the serve check panicked: {panic}"),
+        }
+    })
+}
+
+/// R8356000: a stored puzzle put through the serve check before it is shown: the row with its hash brought
+/// up to date and stored, or None once it is marked retired.
+async fn check_stored(app: &Arc<App>, mut row: PuzzleRow) -> Result<Option<PuzzleRow>, ApiError> {
+    let check = serve_check(app, &row.puzzle).await;
+    let mut tx = app.db.begin(None).await?;
+    let kept = match check {
+        ServeCheck::Ok { final_hash } => {
+            let stored = row
+                .puzzle
+                .solution
+                .as_ref()
+                .map(|solution| solution.final_hash.as_str());
+            if stored != Some(final_hash.as_str()) {
+                tx.puzzles_set_hash(&row.puzzle.id, &final_hash).await?;
+                if let Some(solution) = row.puzzle.solution.as_mut() {
+                    solution.final_hash = final_hash;
+                }
+            }
+            Some(row)
+        }
+        ServeCheck::Retired { reason, detail } => {
+            log_info(
+                "puzzles.retired",
+                serde_json::json!({ "puzzle": row.puzzle.id, "reason": reason, "detail": detail }),
+            );
+            tx.puzzles_retire(&row.puzzle.id, now_ms(), reason.as_str())
+                .await?;
+            None
+        }
+    };
+    tx.commit().await?;
+    Ok(kept)
 }
 
 #[derive(Deserialize)]
@@ -566,6 +603,8 @@ fn ensure_log_fits(log: &[Action]) -> Result<(), ApiError> {
 /// catalog, then, for an account, stored, rated and counted in one transaction.
 pub async fn post_attempt(app: &Arc<App>, req: Req) -> ApiResult {
     ensure_open(app)?;
+    // R8357001: a Daily attempt is in time by when it arrived, not by when the judge got to it.
+    let arrived = now_ms();
     let profile_id = req.caller.as_ref().map(|caller| caller.profile.id.clone());
     match &profile_id {
         Some(profile) => {
@@ -589,7 +628,7 @@ pub async fn post_attempt(app: &Arc<App>, req: Req) -> ApiResult {
     }
     ensure_log_fits(&request.log)?;
     let Some(kind) = mode.plays() else {
-        return Err(bad_request("Puzzle Rush is not open yet"));
+        return Err(bad_request("a Puzzle Rush answer goes to its run's own submit"));
     };
     let mut tx = app.db.begin(None).await?;
     let row = tx.puzzles_get(&request.puzzle_id).await?;
@@ -642,7 +681,7 @@ pub async fn post_attempt(app: &Arc<App>, req: Req) -> ApiResult {
         solution_seen: false,
         log: request.log,
         client_ms: request.client_ms,
-        at: now,
+        at: arrived,
         rush_run: None,
     };
     let settled = settle(app, attempt, too_fast).await?;
@@ -698,7 +737,8 @@ async fn verify(app: &Arc<App>, row: &PuzzleRow, log: Vec<Action>) -> Result<Opt
 
 /// R8356001: stores one account's attempt. The player's row, then the puzzle's, are locked in that order;
 /// the first attempt is the rated one (a fast one too, unrated), a solve counts once per puzzle and never
-/// after the solution was seen. None when the puzzle was retired meanwhile.
+/// after the solution was seen. A Daily puzzle's attempt is rated, and its counted solve a daily, only in
+/// its day's time (R8357001). None when the puzzle was retired meanwhile.
 async fn settle(
     app: &Arc<App>,
     mut attempt: AttemptRow,
@@ -718,8 +758,9 @@ async fn settle(
     let prior = tx
         .puzzle_attempts_prior(&attempt.profile_id, &attempt.puzzle_id)
         .await?;
+    let in_time = puzzle.day.as_deref().is_none_or(|day| daily::in_time(day, now));
     attempt.solution_seen = prior.solution_seen;
-    attempt.rated = !prior.attempted && !too_fast && attempt.mode.rates();
+    attempt.rated = !prior.attempted && !too_fast && attempt.mode.rates() && in_time;
     attempt.counted = attempt.solved && !prior.counted && !prior.solution_seen && !too_fast;
     let mut rating = None;
     let mut puzzle_rating = None;
@@ -742,6 +783,19 @@ async fn settle(
         match player.solved.of(puzzle.puzzle.tier) {
             Some(count) => *count += 1,
             None => player.hall_solved += 1,
+        }
+        if let Some(day) = puzzle.day.as_deref().filter(|_| in_time) {
+            // R8357001: one daily a day and tier, a replaced puzzle's solve among them.
+            let held = tx.puzzle_dailies_of(&attempt.profile_id, day).await?;
+            let had = held.iter().any(|earlier| {
+                earlier.tier == puzzle.puzzle.tier && earlier.counted && daily::in_time(day, earlier.at)
+            });
+            if !had {
+                if let Some(count) = player.dailies.of(puzzle.puzzle.tier) {
+                    *count += 1;
+                }
+                daily::extend_streak(&mut player, day);
+            }
         }
     }
     player.updated_at = now;
@@ -783,6 +837,19 @@ pub async fn get_solution(app: &Arc<App>, req: Req) -> ApiResult {
     else {
         return Err(not_found());
     };
+    // R8358001: an attempt in another mode must not open the answer to the puzzle a Rush waits on.
+    let now = now_ms();
+    if tx
+        .rush_open(&caller.profile.id)
+        .await?
+        .iter()
+        .any(|run| run.waiting() == Some(puzzle_id.as_str()) && !run.lapsed(now))
+    {
+        return Err(ApiError::new(
+            ApiErrorCode::Conflict,
+            "your Puzzle Rush is waiting on that puzzle; answer it first",
+        ));
+    }
     if tx
         .puzzle_attempts_mark_seen(&caller.profile.id, &puzzle_id)
         .await?

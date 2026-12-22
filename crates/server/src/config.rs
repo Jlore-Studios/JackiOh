@@ -1630,3 +1630,35 @@ pub const PUZZLE_SERVED_MEMORY_MAX: usize = 20_000;
 pub const PUZZLE_PLAYER_START_RATING: f64 = RATING_START;
 /// R8356002: a new puzzle's deviation, around the rating its generator gave it.
 pub const PUZZLE_START_DEVIATION: f64 = RATING_DEVIATION_START;
+
+// ---- The Daily puzzle (SPEC §17.10, #8357) ----
+
+/// R8357001: how long after its UTC day ends an attempt on a Daily puzzle still counts for that day. PUBLIC.
+pub const DAILY_PUZZLE_GRACE_MS: i64 = 60_000;
+/// R8357000: the candidates of a day's stream one walk generates for a slot before it gives up; the next
+/// request goes on from there.
+pub const PUZZLE_DAILY_TRIES: u32 = 6;
+/// R8357000: how long `/api/puzzles/daily` waits for a puzzle still being generated before it answers
+/// without it.
+pub const PUZZLE_DAILY_WAIT_MS: u64 = 5_000;
+
+// ---- Puzzle Rush (SPEC §17.11, #8358) ----
+
+/// R8358001: how long a Rush lasts, from its start to its deadline.
+pub const RUSH_DURATION_MS: i64 = 300_000;
+/// R8358001: how long after its deadline an answer still arrives in time, for the network.
+pub const RUSH_GRACE_MS: i64 = 2_000;
+/// R8358001: the strikes that end a Rush.
+pub const RUSH_STRIKES: i64 = 3;
+/// R8358000: how much higher each puzzle of a Rush aims than the one before.
+pub const RUSH_RAMP_STEP: i32 = 40;
+/// R8358001: the Rushes one account may start in an hour, each a pick and a serve check.
+pub const RUSH_STARTS_PER_HOUR: usize = 30;
+/// R8358001: the answers one account may submit to its Rushes in an hour, each a fold off the runtime: one
+/// every five seconds, so no honest run meets it.
+pub const RUSH_SUBMITS_PER_HOUR: usize = 720;
+/// R8358002: the sweep's sleep between passes over abandoned runs.
+pub const RUSH_SWEEP_MS: u64 = 60_000;
+/// R8358002: how long past its deadline and grace the sweep leaves a run, so an answer that arrived in time is
+/// judged and stored first.
+pub const RUSH_SWEEP_AFTER_MS: i64 = 60_000;

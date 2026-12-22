@@ -1450,13 +1450,15 @@ fn left_the_field(state: &mut GameState, instance_id: &str) {
     release_home(state, instance_id);
 }
 
-/// §2.3: X and the embiggen price are chosen at play (else X is 0 and embiggen the base price, R65), so a
-/// Spell leaving the resolving zone drops them, as R78's reset does.
+/// §2.3: X, the embiggen price and a face-down play (R783004) are chosen at play (else X is 0 and embiggen the
+/// base price, R65), so a card leaving the resolving zone, or its hand or graveyard before step 4 places it
+/// (R226), drops them, as R78's reset does.
 fn end_play_choices(instance: &mut CardInstance) {
     instance.x = None;
     instance.embiggened = None;
     // R3554003: and its cast's half, as R78's reset does.
     instance.half = None;
+    instance.set_as = None;
 }
 
 /// What `move_to_zone` did; `Replaced` (B5 E5, R460): a graveyard-bound card went to exile or its library's
@@ -1590,7 +1592,8 @@ pub fn move_to_zone(
     if was_on_field {
         left_the_field(state, &instance.id);
     }
-    if from == ZoneName::Resolving {
+    // R226, R454: a card a Tribute's Death or a hook moves out of the zone it is played from is not played.
+    if !was_on_field && from != zone.zone_name() {
         end_play_choices(instance);
     }
 

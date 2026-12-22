@@ -888,6 +888,30 @@ pub static ROUTES: &[Route] = &[
     ),
     (
         "GET",
+        "/api/puzzles/daily",
+        AuthLevel::ActiveOrGuest,
+        h!(crate::puzzles::daily::get_daily),
+    ),
+    (
+        "POST",
+        "/api/puzzles/rush",
+        AuthLevel::Active,
+        h!(crate::puzzles::rush::post_start),
+    ),
+    (
+        "GET",
+        "/api/puzzles/rush/:id",
+        AuthLevel::Active,
+        h!(crate::puzzles::rush::get_run),
+    ),
+    (
+        "POST",
+        "/api/puzzles/rush/:id/submit",
+        AuthLevel::Active,
+        h!(crate::puzzles::rush::post_submit),
+    ),
+    (
+        "GET",
         "/api/puzzles/:id/solution",
         AuthLevel::Active,
         h!(crate::puzzles::get_solution),
@@ -1801,6 +1825,11 @@ fn spawn_loops(app: &Arc<App>) -> Vec<(&'static str, JoinHandle<()>)> {
         (
             "puzzles.pool",
             loops::spawn_supervised("puzzles.pool", app.clone(), crate::puzzles::pool::run_pool),
+        ),
+        // R8358002: ends the Puzzle Rushes nobody came back to; runs nothing while closed.
+        (
+            "puzzles.rush",
+            loops::spawn_supervised("puzzles.rush", app.clone(), crate::puzzles::rush::run_sweeper),
         ),
     ];
     // Keeps the pool's warm connections open while the server is quiet.
