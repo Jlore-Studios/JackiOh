@@ -44208,6 +44208,13 @@
           "claude": "strong"
         }
       }
+    },
+    "8798": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-22T16:11:09Z",
+      "issue": 8772,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
