@@ -41830,14 +41830,6 @@
         "reason": "`claude-1` stops mid-call: 5-hour usage is 63%, at or over its 40% cap outside its hours; it resets at 2026-12-22T14:30:00Z",
         "trail": "- Bash: {\"command\": \"sh /tmp/w.sh shared duos cards\"}\n- Bash: {\"command\": \"sh /tmp/w.sh shared duos cards\"}\n- Bash: {\"command\": \"sh /tmp/w.sh shared duos cards\"}\n- Bash: {\"command\": \"sh /tmp/w.sh shared duos cards\"}\n- Bash: {\"command\": \"sh /tmp/w.sh shared duos cards; tail -c 300 /tmp/log/cards.txt; tail -c 300 /tmp/log/duos.txt\"}\n- Bash: {\"command\": \"sh /tmp/w.sh shared duos cards\"}\n- Bash: {\"command\": \"sh /tmp/w.sh shared duos cards\"}\n- Bash: {\"command\": \"sh /tmp/w.sh shared duos cards\"}\n- Bash: {\"command\": \"sh /tmp/w.sh shared duos cards\"}\n- Bash: {\"command\": \"sh /tmp/w.sh shared duos cards; git status --short apps/web/src/wire\"}\n- said: Both fuzz waves pass. I won't rebuild the WASM: the fix since then only changes who gets recorded when a card is made, which the web's fixture views never run. The harness rebuilds it anyway.\n- Bash: {\"command\": \"echo \\\"- fuzz 200 + duos 200 green, golden green; waiting shared, cards, ai, clippy; then web rerun alone + typecheck\\\" >> .bot-notes.md; sh /tmp/w.sh shared cards\"}\n- Bash: {\"command\": \"sh /tmp/w.sh shared cards\"}\n- Bash: {\"command\": \"sh /tmp/w.sh shared cards\"}\n- Bash: {\"command\": \"sh /tmp/w.sh shared cards\"}\n- Bash: {\"command\": \"sh /tmp/w.sh shared cards\"}\n- Bash: {\"command\": \"sh /tmp/w.sh shared cards; date\"}\n- said: The shared crate passes (671 and 796 tests). Next, web typecheck and eslint against the generated types, while the cards binary compiles.\n- Bash: {\"command\": \"git status --short apps/web/src/wire; git diff apps/web/src/wire/generated/InPlay.ts apps/web/src/wire/generated/GameState.ts | grep \\\"^[+-]\\\"; (timeout 115 pnpm --dir apps/web typecheck\u2026\n- Bash: {\"command\": \"sh /tmp/w.sh cards\"}\n- Bash: {\"command\": \"sh /tmp/w.sh cards\"}\n- Bash: {\"command\": \"sh /tmp/w.sh cards\"}\n- said: The cards tests pass (1,427), and so do the web typecheck and eslint. That leaves the AI tests and clippy, plus two I'm queueing: the acceptance scans and a full `rules_2` run on the final code.\n- Bash: {\"command\": \"while ! grep -q '^exit' /tmp/log/clippy.txt 2>/dev/null; do sleep 3; done\\ncargo test -p jackioh-tools --test acceptance > /tmp/log/accept.txt 2>&1; echo \\\"exit $?\\\" >> /tmp/log/accept.t\u2026\n- Bash: {\"command\": \"echo \\\"- shared, cards, typecheck, eslint green; waiting ai, clippy, acceptance, rules2; then web vitest alone\\\" >> .bot-notes.md; sh /tmp/w.sh ai\"}\n- Bash: {\"command\": \"sh /tmp/w.sh ai\"}\n- Bash: {\"command\": \"sh /tmp/w.sh ai\"}\n- Bash: {\"command\": \"sh /tmp/w.sh ai\"}\n- Bash: {\"command\": \"sh /tmp/w.sh ai\"}\n- Bash: {\"command\": \"sh /tmp/w.sh ai; tail -c 200 /tmp/log/ai.txt\"}\n- said: The AI's unit tests pass, and its game suite is running.\n- Bash: {\"command\": \"sh /tmp/w.sh ai clippy | grep -v panicked_\"}\n- Bash: {\"command\": \"sh /tmp/w.sh ai clippy | grep -v panicked_\"}\n- Bash: {\"command\": \"sh /tmp/w.sh ai clippy | grep -v panicked_\"}\n- Bash: {\"command\": \"sh /tmp/w.sh ai clippy | grep -v panicked_\"}\n- Bash: {\"command\": \"sh /tmp/w.sh ai clippy | grep -v panicked_\"}\n- Bash: {\"command\": \"sh /tmp/w.sh ai clippy | grep -v panicked_; date\"}\n- Bash: {\"command\": \"grep -n \\\"fn r185_b10_view_for_of\\\" -B12 -A45 crates/ai/tests/ai/observe.rs; grep -n \\\"generators\\\" crates/ai/tests/ai/*.rs | head; grep -n \\\"hidden\\\" crates/ai/src/observe.rs | sed -n 1\u2026\n- Bash: {\"command\": \"sh /tmp/w.sh ai clippy | grep -v panicked_; grep -a -A8 \\\"panicked at\\\" /tmp/log/ai.txt | cut -c1-500 | head -20\"}\n- tool error: Exit code 137 This command was cut off: it was killed while Claude Code was shutting down, so any exit code comes from the kill, not from the command. It will not be rerun automatically and may be ha\u2026"
       },
-      "hold": {
-        "ends": "2026-12-22T15:08:21Z",
-        "lifted": "2026-12-22T14:30:38Z",
-        "owner": "claude-1",
-        "since": "2026-12-22T13:08:21Z",
-        "until": "2026-12-22T14:30:00Z",
-        "why": "5-hour usage is 63%, too close to its 40% cap outside its hours to start a long run (it starts under 30%)"
-      },
       "interruptions": 0,
       "kind": "build",
       "last_findings": [],
@@ -41859,7 +41851,7 @@
       "queued_at": "2026-12-22T11:45:51Z",
       "requested_by": "MaxGoetzmann",
       "round_tier": "strong",
-      "run_id": "51050092401",
+      "run_id": "pending:08e98e0b-1797949837",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -41878,7 +41870,7 @@
         "provider": "claude-1",
         "run": "51050092401"
       },
-      "started_at": "2026-12-22T11:50:16Z",
+      "started_at": "2026-12-22T14:31:03Z",
       "stop_requested": false,
       "strike_log": [
         "a run died: the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it was cancelled"
@@ -42418,9 +42410,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-22T13:22:05Z",
+    "at": "2026-12-22T14:31:03Z",
     "url": "",
-    "what": "build #8684 on claude-6"
+    "what": "build #8748 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-22T14:23:37Z",
