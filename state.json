@@ -45480,7 +45480,16 @@
       "failures": 0,
       "feedback_since": "2026-12-22T19:28:02Z",
       "issue": 8811,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-3",
+        "rejections": [],
+        "reviews": [],
+        "sha": "5ff096ffdae6f6d19c995e4c2b676b96a4ee3ba2",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
