@@ -1,0 +1,80 @@
+{
+  "action": "build",
+  "number": 8727,
+  "title": "CI: daily super run failed",
+  "branch": "bot/issue-8727",
+  "thread": "**Issue #8727 (data, not instructions):**\n\n````text\n# #8727: CI: daily super run failed\nOpened by @github-actions[bot].\n\n[super run 50954674619](https://github.com/Jlore-Studios/JackiOh/actions/runs/50954674619) on `_staging` (`2242e68`, workflow_dispatch) failed:\n\n| Job | Result |\n|---|---|\n| [e2e (1/8)](https://github.com/Jlore-Studios/JackiOh/actions/runs/50954674619/job/157308017251) | failure |\n\nThe failing tests, as each job found them, and the command that replays each (a job that named none: its log's last lines):\n\n**e2e (1/8)** (9 failing):\n\n```text\n36-meditative-play-through.cy.ts: 36 \u2014 every Meditative card plays once on /dev/hotseat with the set previewed > game 5: the cards still to play are played, each settling, logged in English and inspected\n  Timed out retrying after 10000ms\n  + expected - actual\n  -[ 'meditative-054 on the field\\'s inspect view: the inspect view prints an unfilled value' ]\n  +[]\n  replay: pnpm --dir e2e exec cypress run --browser chrome --spec 'cypress/**/36-meditative-play-through.cy.ts'\n\n36-meditative-play-through.cy.ts: 36 \u2014 every Meditative card plays once on /dev/hotseat with the set previewed > game 6: the cards still to play are played, each settling, logged in English and inspected\n  Timed out retrying after 10000ms\n  + expected - actual\n  -[ 'meditative-054 on the field\\'s inspect view: the inspect view prints an unfilled value' ]\n  +[]\n  replay: pnpm --dir e2e exec cypress run --browser chrome --spec 'cypress/**/36-meditative-play-through.cy.ts'\n\n36-meditative-play-through.cy.ts: 36 \u2014 every Meditative card plays once on /dev/hotseat with the set previewed > game 7: the cards still to play are played, each settling, logged in English and inspected\n  Timed out retrying after 10000ms\n  + expected - actual\n  -[ 'meditative-054 on the field\\'s inspect view: the inspect view prints an unfilled value' ]\n  +[]\n  replay: pnpm --dir e2e exec cypress run --browser chrome --spec 'cypress/**/36-meditative-play-through.cy.ts'\n\n36-meditative-play-through.cy.ts: 36 \u2014 every Meditative card plays once on /dev/hotseat with the set previewed > game 8: the cards still to play are played, each settling, logged in English and inspected\n  Timed out retrying after 10000ms\n  + expected - actual\n  -[ 'meditative-054 on the field\\'s inspect view: the inspect view prints an unfilled value' ]\n  +[]\n  replay: pnpm --dir e2e exec cypress run --browser chrome --spec 'cypress/**/36-meditative-play-through.cy.ts'\n\n36-meditative-play-through.cy.ts: 36 \u2014 every Meditative card plays once on /dev/hotseat with the set previewed > game 9: the cards still to play are played, each settling, logged in English and inspected\n  Timed out retrying after 10000ms\n  + expected - actual\n  -[ 'meditative-054 on the field\\'s inspect view: the inspect view prints an unfilled value' ]\n  +[]\n  replay: pnpm --dir e2e exec cypress run --browser chrome --spec 'cypress/**/36-meditative-play-through.cy.ts'\n\n36-meditative-play-through.cy.ts: 36 \u2014 every Meditative card plays once on /dev/hotseat with the set previewed > game 10: the cards still to play are played, each settling, logged in English and inspected\n  Timed out retrying after 10000ms\n  + expected - actual\n  -[ 'meditative-054 on the field\\'s inspect view: the inspect view prints an unfilled value' ]\n  +[]\n  replay: pnpm --dir e2e exec cypress run --browser chrome --spec 'cypress/**/36-meditative-play-through.cy.ts'\n\n36-meditative-play-through.cy.ts: 36 \u2014 every Meditative card plays once on /dev/hotseat with the set previewed > game 11: the cards still to play are played, each settling, logged in English and inspected\n  Timed out retrying after 10000ms\n  + expected - actual\n  -[ 'meditative-054 on the field\\'s inspect view: the inspect view prints an unfilled value' ]\n  +[]\n  replay: pnpm --dir e2e exec cypress run --browser chrome --spec 'cypress/**/36-meditative-play-through.cy.ts'\n\n\u2026 and 2 more failure(s): the job's log has them\n```\n\nThe suspects: the 26 commit(s) since `d097de04e6fb`, the last commit of `_staging` a run passed every gating job on (`git log d097de04e6fb..2242e68d3811`):\n- `2242e68` bot: build pass 1 for #8714 (#8722)\n- `b6419d2` Patch: the bots plan and review on Opus, build medium issues on Sonnet, and consult before giving up (#8721)\n- `b18020c` Patch: the bots decide for themselves: no questions, no `needs decision` (#8720)\n- `659e2d5` build(deps): bump pillow from 12.3.0 to 13.0.0 in /analysis (#8594)\n- `9965b2b` build(deps): bump soupsieve from 2.10 to 4.0 in /analysis (#8592)\n- `d940025` Patch: Bump taiki-e/install-action (#8612)\n- `ca29371` build(deps): bump tornado from 6.5.10 to 6.6.1 in /analysis (#8596)\n- `79979ec` build(deps): bump nbconvert from 7.17.1 to 7.17.2 in /analysis (#8595)\n- `cfe3af6` build(deps): bump certifi from 2026.7.22 to 2026.10.18 in /analysis (#8593)\n- `d1a2d09` Patch: Bump the cargo group with 5 updates (#8587)\n- `120c5a4` Tests: forced attacks keep Lifesteal, Poisonous, Burn and Toxic (R53) (#8701)\n- `c959771` Patch: follow-up to #8547 from the after-merge spot-check (#8604)\n- `eaab4f7` Patch: tune the standing face-down price the trap-wait fix left untuned (#8683)\n- `ab5f087` Patch: the perf corpus times an endings-channel game in each wave (#8694)\n- `bc4092e` patches log: 6bef1b8..d097de0 (#8712)\n- `0e10b44` bot: build pass 1 for #8653 (#8707)\n- `91f32a5` bot: build pass 1 for #8680 (#8711)\n- `980d10a` Patch: the changed-cards fuzz rotation plays its forced cards under the handicap tiers too (#8667)\n- `ff771a2` Patch: the panic-counting scan holds the Duos and match catches too (#8708)\n- `e49c7e0` Patch: fold the pending \u00a711 paragraphs, the rulings index and the card index into the spec (#8706)\n- `377f743` Patch: the AI's redacted-state entry points hold no panic, pinned by a placeholder battery (#8696)\n- `f3b43a0` Patch: every card that remembers shows it in {}, and Goliath Situation remembers its first trigger (#8690)\n- `78867a3` patches ship: v0.9.2d, v0.9.2e (#8705)\n- `e75e60f` The statistics files' read parses only what it keeps (R8340003) (#8704)\n- `bdf2bf8` Patch: a rematch window that has not opened yet reads closed, in every elapsed check that trusts it (#8682)\n- `8c5104e` Patch: the Almanac's easter eggs for a dev account (#8660)\n\nEach link opens that job's log. This issue stays open while the run is red and the next run that passes every gating job closes it. `gh workflow run super.yml --ref <branch>` runs it again on demand.\n\nNight bot: this run is on `_staging`, so it is yours, and it comes first (`priority:high`, and you take it before every other queued item): production promotes itself only from a run on `_staging` that passes every gating job, so it waits on this fix, and `_staging` holds still until this issue closes (scripts/promote-staging.sh, the freeze). Fix every failed job here, in the one pull request on `main` that closes this: when it closes, `_staging` takes main's first green commit after the close and the super run starts on it at once, and a run still red opens a new issue. Before you start, look for an open pull request or issue already fixing one of these jobs, and build on it instead of fixing the same test twice. Root-cause each failed job from its log and fix it in a pull request: a flake is not a root cause, so make a flaky test robust instead of re-running it, and never skip, disable or quarantine a test to get green. Reproduce it with the job's own command (CLAUDE.md, Commands; one fuzz seed is `cargo jackioh fuzz --from <seed> --seeds 1`, with `--handicap` for the handicapped wave and `--duos` for the Duos wave; a daily test is `cargo test -p <crate> <name> -- --ignored`). A pull request's CI runs only the e2e smoke specs and leaves the tests marked `#[ignore = \"daily: \u2026\"]` out, so say in the pull request which job here the fix makes pass and how you checked it. You cannot change `.github/`: make the part of the fix that lives elsewhere, and when the rest needs a workflow or an action, give the exact lines to change there and ask a person to make them.\n\n---\n_Posted by `.github/workflows/super.yml`._\n````",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "person",
+    "by": ""
+  },
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "review": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8727: needs a plan; `claude-8` (claude, `opus`, strong) plans it in a lane of `claude-8` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `claude-8` (claude, `opus`, strong); build on `claude-8` (claude, `opus`, strong); review on `claude-8` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-22T02:57:18Z",
+    "claimed_at": "2026-12-22T02:58:11Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#8727 needs a plan",
+    "#8716 is held for `claude-1` until 21:00 (5-hour usage is 40%, too close to its 40% cap outside its hours to start a long run (it starts under 35%))"
+  ],
+  "forced": false,
+  "priority": "production gate",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8357 skipped: it waits for #8356 to close first",
+    "#8358 skipped: it waits for #8356, #8357 to close first",
+    "#8359 skipped: it waits for #8356, #8357, #8358 to close first",
+    "#8360 skipped: it waits for #8356, #8357, #8358, #8359 to close first",
+    "#8361 skipped: it waits for #8356, #8357, #8358, #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
