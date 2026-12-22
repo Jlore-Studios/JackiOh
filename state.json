@@ -43696,18 +43696,15 @@
     "what": "plan #8776 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-22T15:38:31Z",
+    "at": "2026-12-22T15:48:31Z",
     "notes": [
-      "delivered suggest on claude-8 (run 51092515772): suggested",
-      "started build #8774 on claude-8 (run 51098957335)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #8769 behind #8768 (being built now) (`apps/web/src/bots/ReportBot.tsx`, `apps/web/src/bots/bots.test.tsx`), until 11:41 at most",
-      "#8784: typed it Task",
-      "#8783: typed it Task",
-      "#8782: typed it Task",
-      "#8781: typed it Task",
-      "#8780: typed it Task",
-      "#8779: typed it Task",
-      "#8778: typed it Task"
+      "delivered plan #8772 on claude-3 (run 51098073400): planned",
+      "delivered build #8767 on claude-7 (run 51094939923): built",
+      "started review #8788 on claude-7 (run 51101490960)",
+      "started plan #8776 on claude-3 (run 51101654701)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #8769 behind #8768 (being built now) and #8788 (`apps/web/src/bots/BotsPage.tsx`, `apps/web/src/bots/bots.test.tsx`, `apps/web/src/bots/ReportBot.tsx`), until 11:41 at most",
+      "#8787: typed it Task",
+      "#8786: typed it Task"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -44413,7 +44410,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-22T15:38:31Z",
+  "loop_tick": "2026-12-22T15:48:31Z",
   "machine_disk": {
     "issue": null,
     "reading": {
