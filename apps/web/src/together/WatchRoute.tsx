@@ -202,7 +202,6 @@ function useWatch(
       wakeProbe.hear();
       live.addEventListener("open", () => {
         if (socket !== live) return;
-        tries = 0;
         wakeProbe.hear();
         setConnection("open");
         live.send(JSON.stringify({ type: "hello", matchId, friendId }));
@@ -216,6 +215,7 @@ function useWatch(
           // R2881000: a co-op seat's views and a refusal, and R2990000's emote frames.
           const frame = parseDuosFrame(event.data);
           if (frame?.type === "view") {
+            tries = 0; // R8766000: a delivered view, not `open`, starts the tries over.
             over = frame.view.result !== null;
             setCoopView(frame.view);
             setClock(watchClockOf(frame.view.own.clockMs));
@@ -231,6 +231,7 @@ function useWatch(
         const frame = parseServerFrame(event.data);
         if (frame === null) return;
         if (frame.type === "view") {
+          tries = 0; // R8766000
           over = frame.view.result !== null;
           setView(frame.view);
           setClock(watchClockOf(frame.view.clockMs));
