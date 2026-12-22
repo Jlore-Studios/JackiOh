@@ -10,6 +10,7 @@ use jackioh_run::puzzle::{Generated, GoalFamily, RatingFeatures, Refused, Tier, 
 use jackioh_server::app::{App, run_to_end, serve_until};
 use jackioh_server::config::{
     PUZZLE_GENERATE_PER_PASS, PUZZLE_POOL_BUCKET_WIDTH, PUZZLE_POOL_LOW_WATER, PUZZLE_POOL_PASS_MS,
+    PUZZLE_POOL_TIER_MAX,
 };
 use jackioh_server::puzzles::pool::{POOL_TIERS, pass, run_pool_with};
 
@@ -103,6 +104,88 @@ async fn r8356003_the_pool_keeps_a_bucket_at_its_low_water() {
     assert_eq!(buckets(&app, Tier::Easy).await[0], 0);
     wait_until_stocked(&app).await;
     assert!(buckets(&app, Tier::Easy).await[0] >= PUZZLE_POOL_LOW_WATER);
+    looping.abort();
+}
+
+/// `stub`, but never in the band's lowest bucket, as the generator's checks keep some buckets out of reach.
+fn never_lowest(seed: &str, tier: Tier, family: GoalFamily, version: &str) -> Result<Generated, Refused> {
+    let mut made = stub(seed, tier, family, version)?;
+    let (low, _) = band(tier);
+    made.puzzle.rating = made.puzzle.rating.max(low + PUZZLE_POOL_BUCKET_WIDTH);
+    Ok(made)
+}
+
+async fn wait_until_stored(app: &App, count: usize) {
+    for _ in 0..MAX_PASSES {
+        if stored(app).await >= count {
+            break;
+        }
+        one_pass_later().await;
+    }
+    // Passes past the ceiling make nothing.
+    for _ in 0..3 {
+        one_pass_later().await;
+    }
+    assert_eq!(stored(app).await, count);
+}
+
+#[tokio::test]
+async fn r8356003_a_bucket_never_reached_stops_at_the_tier_ceiling() {
+    tokio::time::pause();
+    let app = empty_test_app().await;
+    let ceiling = usize::try_from(PUZZLE_POOL_TIER_MAX).expect("a count") * POOL_TIERS.len();
+    let looping = tokio::spawn(run_pool_with(Arc::clone(&app), never_lowest));
+    wait_until_stored(&app, ceiling).await;
+    for tier in POOL_TIERS {
+        let counts = buckets(&app, tier).await;
+        assert_eq!((counts[0], counts.iter().sum::<i64>()), (0, PUZZLE_POOL_TIER_MAX), "{counts:?}");
+        // The ceiling leaves every bucket the room to be stocked.
+        assert!(PUZZLE_POOL_TIER_MAX >= PUZZLE_POOL_LOW_WATER * counts.len() as i64);
+    }
+    // Retired puzzles make room for as many, not a whole pass's worth.
+    let retired = PUZZLE_GENERATE_PER_PASS + 1;
+    let ids: Vec<String> = fake_lock(&app)
+        .await
+        .tables
+        .puzzles
+        .puzzles
+        .iter()
+        .take(retired)
+        .map(|row| row.puzzle.id.clone())
+        .collect();
+    for id in &ids {
+        q!(app, puzzles_retire(id, 1, "rules_changed"));
+    }
+    wait_until_stored(&app, ceiling + retired).await;
+    looping.abort();
+}
+
+static SLOW_TIER_ASKED: AtomicBool = AtomicBool::new(false);
+
+/// `stub` for Easy; a Medium or Hard seed is noted, takes a while and is refused, as the real ones are.
+fn slow_past_easy(seed: &str, tier: Tier, family: GoalFamily, version: &str) -> Result<Generated, Refused> {
+    if tier == Tier::Easy {
+        return stub(seed, tier, family, version);
+    }
+    SLOW_TIER_ASKED.store(true, Ordering::SeqCst);
+    std::thread::sleep(Duration::from_millis(5));
+    Err(Refused { reason: "slow".to_string(), candidates: 0, nodes: 0, dropped: Vec::new() })
+}
+
+#[tokio::test]
+async fn r8356003_a_slow_tier_never_holds_back_easy() {
+    tokio::time::pause();
+    let app = empty_test_app().await;
+    let looping = tokio::spawn(run_pool_with(Arc::clone(&app), slow_past_easy));
+    for _ in 0..MAX_PASSES {
+        if buckets(&app, Tier::Easy).await.iter().all(|count| *count >= PUZZLE_POOL_LOW_WATER) {
+            break;
+        }
+        one_pass_later().await;
+    }
+    let counts = buckets(&app, Tier::Easy).await;
+    assert!(counts.iter().all(|count| *count >= PUZZLE_POOL_LOW_WATER), "{counts:?}");
+    assert!(!SLOW_TIER_ASKED.load(Ordering::SeqCst), "a Medium or Hard seed ran");
     looping.abort();
 }
 

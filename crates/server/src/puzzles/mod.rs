@@ -16,6 +16,7 @@ use std::sync::{Arc, Mutex};
 
 use indexmap::IndexMap;
 use jackioh_engine::wire::{Action, ReplayRefusal};
+use jackioh_run::config::PUZZLE_LOG_MAX_ACTIONS;
 use jackioh_run::puzzle::{Puzzle, ServeCheck, Tier, Verdict, band, judge, revalidate};
 use jackioh_shared::ranked::glicko2::{Glicko, START_GLICKO, rate_game_scored};
 use serde::{Deserialize, Serialize};
@@ -27,9 +28,9 @@ use crate::api::http::{
 };
 use crate::app::{App, now_ms};
 use crate::config::{
-    MS_PER_HOUR, PUZZLE_ATTEMPTS_PER_HOUR, PUZZLE_GUEST_PER_HOUR, PUZZLE_MIN_MS_PER_ACTION,
-    PUZZLE_PICK_SPREAD, PUZZLE_PLAYER_START_RATING, PUZZLE_SERVE_TRIES, PUZZLE_SERVED_MEMORY_MAX,
-    PUZZLE_START_DEVIATION, PUZZLE_VERIFY_CONCURRENCY,
+    MS_PER_HOUR, PUZZLE_ATTEMPTS_PER_HOUR, PUZZLE_GUEST_PER_HOUR, PUZZLE_LOG_MAX_BYTES,
+    PUZZLE_MIN_MS_PER_ACTION, PUZZLE_PICK_SPREAD, PUZZLE_PLAYER_START_RATING, PUZZLE_SERVE_TRIES,
+    PUZZLE_SERVED_MEMORY_MAX, PUZZLE_START_DEVIATION, PUZZLE_VERIFY_CONCURRENCY,
 };
 
 /// Migration 0124's `puzzles.kind`.
@@ -543,6 +544,24 @@ struct Settled {
     solved: TierCounts,
 }
 
+/// R8356001: refuses a log too long to judge or to store, measured as it would be stored.
+fn ensure_log_fits(log: &[Action]) -> Result<(), ApiError> {
+    if log.len() > PUZZLE_LOG_MAX_ACTIONS {
+        return Err(bad_request(format!(
+            "\"log\" may hold at most {PUZZLE_LOG_MAX_ACTIONS} actions"
+        )));
+    }
+    let bytes = serde_json::to_vec(log)
+        .map_err(|error| ApiError::internal(format!("a puzzle attempt's log does not serialize: {error}")))?
+        .len();
+    if bytes > PUZZLE_LOG_MAX_BYTES {
+        return Err(bad_request(format!(
+            "\"log\" may take at most {PUZZLE_LOG_MAX_BYTES} bytes"
+        )));
+    }
+    Ok(())
+}
+
 /// `POST /api/puzzles/attempts` (`active or guest`), R8356001: judged off the runtime under the puzzle's
 /// catalog, then, for an account, stored, rated and counted in one transaction.
 pub async fn post_attempt(app: &Arc<App>, req: Req) -> ApiResult {
@@ -568,6 +587,7 @@ pub async fn post_attempt(app: &Arc<App>, req: Req) -> ApiResult {
     if request.client_ms < 0 {
         return Err(bad_request("\"clientMs\" must be a whole number of 0 or more"));
     }
+    ensure_log_fits(&request.log)?;
     let Some(kind) = mode.plays() else {
         return Err(bad_request("Puzzle Rush is not open yet"));
     };
