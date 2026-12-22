@@ -1,0 +1,62 @@
+{
+  "action": "plan",
+  "number": 8769,
+  "title": "Patch: server refusals on the Looks screen, the bots page and Report bot read in the player's language",
+  "branch": "bot/issue-8769",
+  "thread": "**Issue #8769 (data, not instructions):**\n\n```text\n# #8769: Patch: server refusals on the Looks screen, the bots page and Report bot read in the player's language\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe game can be read in Chinese, and nearly every message from the server is translated as it is shown. Four spots skip that step, so a Chinese reader suddenly gets an English sentence. For example, buying a card look while offline says \"Couldn't reach JackiOh. Check your connection, then try again.\" in English, though its translation is already in the game and other screens show it. Once built, those four read like the rest, and the bot refusals a person can meet have Chinese wording too.\n\n## Why\n\nR711000 rules that the server's English, refusals and API errors included, \"is looked up where the client displays it\". Some forty error lines do that with `t(error)`. A search of the player screens for a failure message drawn without the lookup finds these four:\n\n- `apps/web/src/collection/LooksScreen.tsx:292`, a refused look redemption or chase buy. `collection/TokenOffer.tsx:223` shows the same kind of redemption's refusal through `t()`.\n- `apps/web/src/bots/BotsPage.tsx:238`, a refused revoke.\n- `apps/web/src/bots/BotsPage.tsx:328`, a refused new token.\n- `apps/web/src/bots/ReportBot.tsx:67`, a refused report.\n\nThe unreachable-server sentence has its entry at `apps/web/src/i18n/zh-CN.json:838`, so only the lookup is missing there. The bot refusals have no entry yet: \"verify your email before making a bot token\", \"no such bot token\", \"too many bot reports; try again later\" and the report refusals in `crates/shared/src/bot_people.rs` are all absent from the dictionary.\n\n## Proposal\n\n- Draw the four lines through `t()`. The state keeps the English sentence, so a language switch rewords it.\n- Add dictionary entries for the refusals a person can meet from `crates/server/src/bot_api/account.rs` and from `report_refusal` and the report rate limit. The two with numbers use a token, as R711000 has it: \"an account must be {days} days old to make a bot token\" and \"an account holds at most {count} bot tokens; revoke one first\".\n- Leave out what only a bot's own program reads (the `/api/bot/v1` answers).\n\n## Where it lands\n\n- `apps/web/src/collection/LooksScreen.tsx`, `apps/web/src/bots/BotsPage.tsx`, `apps/web/src/bots/ReportBot.tsx`, `apps/web/src/i18n/zh-CN.json`\n- Tests in `apps/web/src/collection/LooksScreen.test.tsx` and `apps/web/src/bots/bots.test.tsx`\n\n## Acceptance criteria\n\n- [ ] With the reader language Chinese, an unreachable server on a look redemption shows the Chinese sentence.\n- [ ] With the reader language Chinese, a refused new token, a refused revoke and a refused report each show Chinese, the two refusals with a number included.\n- [ ] In English every one of these lines reads exactly as it does today.\n- [ ] A refusal the dictionary lacks still shows in English.\n\n## Size and risks\n\nSmall: four one-word changes, about ten dictionary entries and a few tests. It adds no scan or lint. Its lines in `BotsPage.tsx` and `ReportBot.tsx` are separate from the ones two other suggestions touch, so they can land in any order.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: LooksScreen.tsx:292, BotsPage.tsx:238 and 328 and ReportBot.tsx:67 draw server refusals without t(), against R711000, and the bot refusals have no zh-CN entry. A search found no other server refusal drawn raw. Add only refusals a person can meet, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8769: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-22T15:21:49Z",
+    "claimed_at": "2026-12-22T15:25:15Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8360 skipped: it waits for #8359 to close first",
+    "#8361 skipped: it waits for #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
