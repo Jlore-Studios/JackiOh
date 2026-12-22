@@ -580,8 +580,10 @@
    snow falls and sways, petals and leaves tumble down, the aurora's streaks stretch and shimmer,
    the storm's rain slants down its own line while its bolts strike in steps, and the cosmos'
    stars and world circle. A negative delay starts each new field's particle part-way through its
-   loop, so the field is alive at once. The chase tables' empty unit pads glint, pulse or twinkle,
-   lane by lane; a pad mid-animation (`data-animating`: a summon's landing) keeps its own. */
+   loop, so the field is alive at once. Past the shed's loops stage (R8601000) a shed board's
+   particles hold still in place (`animation-play-state: paused`) and drift again on recovery.
+   The chase tables' empty unit pads glint, pulse or twinkle, lane by lane; a pad mid-animation
+   (`data-animating`: a summon's landing) keeps its own. */
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-reduce-motion="true"]) .board-backdrop[data-backdrop="field-embers"] .board-backdrop-particle {
     will-change: transform, opacity;
@@ -677,6 +679,15 @@
 
   :root:not([data-reduce-motion="true"]) .board-backdrop[data-backdrop="field-cosmic-drift"] .board-backdrop-particle:nth-child(3n) {
     animation-duration: 52s;
+  }
+
+  /* R8601000: past the shed's loops stage the backdrop's particles hold still in place and take their
+     drift back when the stage recovers to full. `paused` keeps each particle where it stands and resumes
+     mid-loop; `animation-name: none` would snap it to its base and restart it. The selector outweighs
+     every gated backdrop rule above (which the `animation` shorthand would otherwise reset to running),
+     order aside, and it leaves reduced motion and Low graphics (no particles) alone. */
+  :root:not([data-reduce-motion="true"]) .board-backdrop[data-shed][data-backdrop] .board-backdrop-particle:nth-child(n) {
+    animation-play-state: paused;
   }
 
   :root:not([data-reduce-motion="true"]) .field[data-table="table-obsidian-slab"] .zone[data-side="you"][data-row="units"]:not(.zone-locked, .zone-reserved, [data-glow], [data-animating])::before,

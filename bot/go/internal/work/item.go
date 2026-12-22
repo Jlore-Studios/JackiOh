@@ -1265,6 +1265,7 @@ func (x *Worker) buildPass(cycle int, role string, prompt string, why string /* 
 			}
 			x.Result.Set("decision", pyjson.New("problem", report.Problem, "options", options,
 				"default", report.Default, "why", report.Why, "model", model))
+			x.decide(report) // the decision judge chooses at once when `decision_judge` is on (#8630)
 		}
 		x.finish()
 		return nil, entry

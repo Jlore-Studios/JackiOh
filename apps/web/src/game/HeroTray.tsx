@@ -12,7 +12,6 @@
 // `ModifierBadge`, so #2321's full label opens per entry there too.
 
 import type { ReactElement } from "react";
-import { createPortal } from "react-dom";
 
 import type { ModifierView, SideView } from "@jackioh/shared";
 
@@ -23,7 +22,7 @@ import { Icon } from "../cards/index.ts";
 import { formatNumber, t } from "../i18n/i18n.ts";
 import { animTestid } from "./animations.ts";
 import { moreEffectsWord } from "./countWords.ts";
-import { BadgeBubble } from "./badgeBubble.tsx";
+import { BadgeBubble, TouchBubble } from "./badgeBubble.tsx";
 import { ModifierBadge } from "./ModifierBadge.tsx";
 import { useBubble } from "./useBubble.ts";
 import { type AnimatingMap, type Side } from "./contract.ts";
@@ -227,31 +226,22 @@ export default function HeroTray({
           {`+${formatNumber(hidden)}`}
         </button>
       )}
-      {at === null
-        ? null
-        : createPortal(
-            // tabIndex -1: a click on the list focuses it, so reading it is no blur that closes it.
-            <span
-              ref={list}
-              id={bubbleId}
-              className="hero-tray-list modifier-full"
-              data-testid={`tray-list-${side}`}
-              role="note"
-              tabIndex={-1}
-              style={at}
-            >
-              {entries.map((entry) =>
-                entry.kind === "modifier" ? (
-                  <ModifierBadge key={entry.modifier.id} modifier={entry.modifier} />
-                ) : entry.kind === "secret" ? (
-                  <SecretChip key={entry.secret.id} secret={entry.secret} />
-                ) : (
-                  <RiftChip key="rift" />
-                ),
-              )}
-            </span>,
-            document.body,
-          )}
+      <TouchBubble
+        at={at}
+        bubbleId={bubbleId}
+        bubbleRef={list}
+        testid={`tray-list-${side}`}
+        className="hero-tray-list modifier-full"
+        note={entries.map((entry) =>
+          entry.kind === "modifier" ? (
+            <ModifierBadge key={entry.modifier.id} modifier={entry.modifier} />
+          ) : entry.kind === "secret" ? (
+            <SecretChip key={entry.secret.id} secret={entry.secret} />
+          ) : (
+            <RiftChip key="rift" />
+          ),
+        )}
+      />
     </span>
   );
 }

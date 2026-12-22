@@ -1,9 +1,10 @@
 //! `golden record` then `golden check` on the built `jackioh` (#1641, #2578): five recorded games replay
 //! clean, and a state hash doctored in the first is named by seed, step, hash and action, with exit 1;
 //! `--force` puts the cards named in both decks of every game recorded (#559); `golden check` with no file
-//! folds the hotseat, co-op, handicapped, run-start, dealt, last-boards, Glitch-boards, core, classic, meditative and stinkyscape fixtures alone; `--start` and `--format` record a dungeon
+//! folds the hotseat, co-op, handicapped, run-start, dealt, last-boards, Glitch-boards, core, classic, meditative, stinkyscape, played co-op and endings fixtures alone; `--start` and `--format` record a dungeon
 //! fight, dealt seats, last boards, Glitch boards or a format game that replays clean and names a doctored hash
-//! (#7332); and `golden bless`, retired, fails pointing to `golden record`.
+//! (#7332); `--endings` and `--duos-seed` regenerate the endings-channel and played co-op fixtures byte for
+//! byte (#8559); and `golden bless`, retired, fails pointing to `golden record`.
 
 use std::fs;
 use std::path::Path;
@@ -19,9 +20,9 @@ pub mod hashes;
 pub mod support;
 
 use hashes::{
-    CLASSIC_HASH, CORE_HASH, DEALT_HASH, GLITCH_BOARDS_HASH, HANDICAP_HASH, HANDICAP_SEED, LAST_BOARDS_HASH,
-    MEDITATIVE_HASH, RUN_START_HASH, RUN_START_SEED, START_FIXTURE_SEED, STINKYSCAPE_FIXTURE_SEED,
-    STINKYSCAPE_HASH,
+    CLASSIC_HASH, CORE_HASH, DEALT_HASH, DUOS_PLAYED_HASH, DUOS_PLAYED_SEED, ENDINGS_HASH, ENDINGS_SEED,
+    GLITCH_BOARDS_HASH, HANDICAP_HASH, HANDICAP_SEED, LAST_BOARDS_HASH, MEDITATIVE_HASH, RUN_START_HASH,
+    RUN_START_SEED, START_FIXTURE_SEED, STINKYSCAPE_FIXTURE_SEED, STINKYSCAPE_HASH,
 };
 use support::{DUOS, HANDICAP, jackioh, scratch, stderr, stdout};
 
@@ -229,7 +230,7 @@ fn golden_check_names_a_record_outside_the_golden_seed_range_and_exits_1() {
 }
 
 #[test]
-fn golden_check_with_no_file_folds_the_eleven_pinned_fixtures_alone_and_exits_0() {
+fn golden_check_with_no_file_folds_the_thirteen_pinned_fixtures_alone_and_exits_0() {
     let output = jackioh(&["golden", "check"]);
     let out = stdout(&output);
     assert!(output.status.success(), "{out}{}", stderr(&output));
@@ -255,6 +256,15 @@ fn golden_check_with_no_file_folds_the_eleven_pinned_fixtures_alone_and_exits_0(
             "{out}"
         );
     }
+    assert!(
+        out.contains(&format!("duos-played fixture: folds to {DUOS_PLAYED_HASH}")),
+        "{out}"
+    );
+    assert!(
+        out.contains(&format!("endings fixture: folds to {ENDINGS_HASH}")),
+        "{out}"
+    );
+    assert_eq!(out.matches(" fixture: folds to ").count(), 13, "{out}");
     assert!(!out.contains("games replayed"), "{out}");
 }
 
@@ -708,4 +718,188 @@ fn golden_bless_is_retired_and_points_to_golden_record() {
     assert_eq!(output.status.code(), Some(1), "{}{err}", stdout(&output));
     assert!(err.contains("golden record"), "{err}");
     assert!(err.contains("#2578"), "{err}");
+}
+
+/// The pinned endings-channel record (#8559).
+const ENDINGS_FIXTURE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/endings-golden.json");
+
+/// The pinned played co-op record (#8559).
+const DUOS_PLAYED_FIXTURE: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/tests/fixtures/duos-played-golden.json"
+);
+
+/// The endings the channel alone reaches (`ENDINGS_TERMINAL_REASONS` in `fuzz.rs`).
+const CHANNEL_ENDINGS: [&str; 4] = ["concede", "draw-accepted", "disconnect", "match-ceiling"];
+
+#[test]
+fn golden_check_file_replays_the_endings_fixture_identically() {
+    let output = jackioh(&["golden", "check", "--file", ENDINGS_FIXTURE]);
+    let out = stdout(&output);
+    assert!(output.status.success(), "{out}{}", stderr(&output));
+    assert!(out.contains("1 of 1 games replayed identically"), "{out}");
+    assert!(
+        out.contains(&format!("endings fixture: folds to {ENDINGS_HASH}")),
+        "{out}"
+    );
+    let game: Value = serde_json::from_str(fs::read_to_string(ENDINGS_FIXTURE).unwrap().trim()).unwrap();
+    assert_eq!(
+        game["seed"].as_str(),
+        Some(format!("jackioh-fuzz-{ENDINGS_SEED}").as_str())
+    );
+    let reason = game["end"]["reason"].as_str().unwrap_or_default();
+    assert!(CHANNEL_ENDINGS.contains(&reason), "ends on {reason}");
+    let steps = game["steps"].as_array().unwrap();
+    assert_eq!(steps.last().unwrap()["s"].as_str(), Some(ENDINGS_HASH));
+    let sent = |kind: &str| steps.iter().any(|step| step["a"]["type"].as_str() == Some(kind));
+    assert!(sent("play"), "the endings record plays no card");
+    assert!(
+        ["offerDraw", "answerDraw", "emote", "timeout", "setAutoEndTurn"]
+            .iter()
+            .any(|kind| sent(kind)),
+        "the channel sends nothing before the ending"
+    );
+    let decks = &game["args"]["decks"];
+    for deck in [&decks[0], &decks[1]] {
+        let deck = deck.as_array().unwrap();
+        assert!(
+            deck.iter().all(|id| id.as_str().unwrap().starts_with("core-")),
+            "{deck:?}"
+        );
+    }
+}
+
+#[test]
+fn golden_record_endings_regenerates_the_endings_fixture_byte_for_byte() {
+    let dir = scratch("golden", "endings-record");
+    let file = dir.join("endings.json");
+    let range = format!("{ENDINGS_SEED}..{ENDINGS_SEED}");
+    let output = jackioh(&[
+        "golden",
+        "record",
+        "--seeds",
+        &range,
+        "--endings",
+        "--core",
+        "--out",
+        file.to_str().unwrap(),
+    ]);
+    assert!(output.status.success(), "{}{}", stdout(&output), stderr(&output));
+    assert_eq!(
+        fs::read_to_string(&file).unwrap(),
+        fs::read_to_string(ENDINGS_FIXTURE).unwrap(),
+        "regenerate with: cargo jackioh golden record --seeds {range} --endings --core --out crates/tools/tests/fixtures/endings-golden.json"
+    );
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn golden_record_without_endings_records_the_same_seed_with_no_channel_action() {
+    let dir = scratch("golden", "endings-off");
+    let file = dir.join("plain.json");
+    let range = format!("{ENDINGS_SEED}..{ENDINGS_SEED}");
+    let output = jackioh(&[
+        "golden",
+        "record",
+        "--seeds",
+        &range,
+        "--core",
+        "--out",
+        file.to_str().unwrap(),
+    ]);
+    assert!(output.status.success(), "{}{}", stdout(&output), stderr(&output));
+    let game: Value = serde_json::from_str(fs::read_to_string(&file).unwrap().trim()).unwrap();
+    let channel = [
+        "offerDraw",
+        "answerDraw",
+        "emote",
+        "timeout",
+        "setAutoEndTurn",
+        "concede",
+        "disconnectExpired",
+        "ceilingReached",
+    ];
+    for step in game["steps"].as_array().unwrap() {
+        let kind = step["a"]["type"].as_str().unwrap_or_default();
+        assert!(!channel.contains(&kind), "a plain record sent {kind}");
+    }
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn golden_check_names_the_seed_step_hash_and_action_of_a_doctored_hash_in_the_endings_record() {
+    let dir = scratch("golden", "endings-doctor");
+    let file = dir.join("endings.jsonl");
+    let mut game: Value = serde_json::from_str(fs::read_to_string(ENDINGS_FIXTURE).unwrap().trim()).unwrap();
+    let seed = game["seed"].as_str().unwrap().to_string();
+    // The last step: the channel's ending, whose hash is the pinned one.
+    let last = game["steps"].as_array().unwrap().len() - 1;
+    let hash = game["steps"][last]["s"].as_str().unwrap().to_string();
+    assert_eq!(hash, ENDINGS_HASH);
+    game["steps"][last]["s"] = Value::from("00000000");
+    let action = game["steps"][last]["a"].to_string();
+    fs::write(&file, serde_json::to_string(&game).unwrap() + "\n").unwrap();
+
+    let output = jackioh(&["golden", "check", "--file", file.to_str().unwrap()]);
+    let out = stdout(&output);
+    assert_eq!(output.status.code(), Some(1), "{out}{}", stderr(&output));
+    let named =
+        format!("seed {seed} step {last}: `s` expected 00000000, Rust has {hash}\n    action: {action}\n");
+    assert!(out.contains(&named), "{out}");
+    assert!(out.contains("1 diverged"), "{out}");
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn golden_record_duos_seed_regenerates_the_played_duos_fixture_byte_for_byte() {
+    let dir = scratch("golden", "duos-played-record");
+    let file = dir.join("duos-played.json");
+    let output = jackioh(&[
+        "golden",
+        "record",
+        "--duos-seed",
+        DUOS_PLAYED_SEED,
+        "--out",
+        file.to_str().unwrap(),
+    ]);
+    let out = stdout(&output);
+    assert!(output.status.success(), "{out}{}", stderr(&output));
+    assert!(out.contains(&format!("folds to {DUOS_PLAYED_HASH}")), "{out}");
+    assert!(!out.contains("note:"), "{out}");
+    assert_eq!(
+        fs::read_to_string(&file).unwrap(),
+        fs::read_to_string(DUOS_PLAYED_FIXTURE).unwrap(),
+        "regenerate with: cargo jackioh golden record --duos-seed {DUOS_PLAYED_SEED} --out crates/tools/tests/fixtures/duos-played-golden.json"
+    );
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn golden_record_duos_seed_and_endings_conflict_with_the_other_shapes_flags() {
+    let dir = scratch("golden", "shape-conflicts");
+    let file = dir.join("x.json");
+    let out = file.to_str().unwrap();
+    for stray in [
+        vec!["--duos-seed", "2", "--seeds", "1..1"],
+        vec!["--duos-seed", "2", "--duos"],
+        vec!["--duos-seed", "2", "--force", "core-001"],
+        vec!["--duos-seed", "2", "--core"],
+        vec!["--duos-seed", "2", "--radiant"],
+        vec!["--duos-seed", "2", "--start", "dealt"],
+        vec!["--duos-seed", "2", "--format", "core"],
+        vec!["--duos-seed", "2", "--endings"],
+        vec!["--duos", "--endings"],
+    ] {
+        let mut args = vec!["golden", "record", "--out", out];
+        args.extend(stray.iter());
+        let output = jackioh(&args);
+        assert!(!output.status.success(), "{stray:?}: {}", stdout(&output));
+        assert!(
+            stderr(&output).contains("cannot be used with"),
+            "{stray:?}: {}",
+            stderr(&output)
+        );
+    }
+    assert!(!file.exists());
+    let _ = fs::remove_dir_all(&dir);
 }

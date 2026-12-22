@@ -230,6 +230,40 @@ describe("R81 inline pickers submit a play with no PendingChoice at all", () => 
     });
   });
 
+  it("out-of-range Confirm surfaces the count words and sends nothing", () => {
+    const onAction = vi.fn();
+    const view = viewWith();
+    const interaction = playing([
+      { type: "play", instanceId: "h1", zone: { row: "units", lane: 1 }, tributes: ["u1", "u2"] },
+      { type: "play", instanceId: "h1", zone: { row: "units", lane: 1 }, tributes: ["u1", "e1"] },
+    ]);
+
+    render(<Prompt view={view} interaction={interaction} onAction={onAction} />);
+
+    const count = document.querySelector(".prompt-count");
+    expect(count).not.toBeNull();
+    const words = count?.textContent ?? "";
+    const confirm = screen.getByTestId("prompt-submit");
+    expect(confirm).toHaveAttribute("aria-disabled", "true");
+    expect(confirm.getAttribute("title")).toBe(words);
+    expect(confirm.getAttribute("aria-describedby")).toBe(count?.id);
+    fireEvent.click(confirm);
+    expect(onAction).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId("prompt-option-u1"));
+    fireEvent.click(screen.getByTestId("prompt-option-u2"));
+    expect(confirm).toHaveAttribute("aria-disabled", "false");
+    expect(confirm.getAttribute("title")).toBeNull();
+    expect(confirm.getAttribute("aria-describedby")).toBeNull();
+    fireEvent.click(confirm);
+    expect(onAction).toHaveBeenCalledWith({
+      type: "play",
+      instanceId: "h1",
+      zone: { row: "units", lane: 1 },
+      tributes: ["u1", "u2"],
+    });
+  });
+
   it("direction is two arrows and builds the play's modes", () => {
     const onAction = vi.fn();
     const view = viewWith();
@@ -515,6 +549,47 @@ describe("R81 inline pickers submit a play with no PendingChoice at all", () => 
     expect(screen.getByTestId("prompt-modal")).not.toHaveTextContent(/embiggen price/i);
     expect(screen.getByTestId("prompt-option-false")).toHaveTextContent("Normal");
     expect(screen.getByTestId("prompt-option-true")).toHaveTextContent("Embiggened");
+  });
+
+  it('R5865551 a Tribute or discarded-hand Mighty choice reads "Play the normal or the Mighty version?" with a Mighty card not styled Radiant', () => {
+    // Catherine (VG #44, Mighty: Tribute) and Viola (VG #54, Mighty: Discard your hand) print one price.
+    for (const defId of ["vainglorious-044", "vainglorious-054"]) {
+      const view = viewWith({ you: emptySide("p1", { hand: [card({ instanceId: "hh", defId })] }) });
+      const interaction = playing(
+        [
+          ...["one", "two"].map((mode): ActionBody => ({ type: "play", instanceId: "hh", embiggen: false, modes: [mode] })),
+          { type: "play", instanceId: "hh", embiggen: true, modes: ["mighty"] },
+        ],
+        "hh",
+      );
+
+      render(withCatalog(<Prompt view={view} interaction={interaction} onAction={vi.fn()} />));
+
+      expect(kindOfModal()).toBe("embiggen");
+      expect(screen.getByTestId("prompt-modal").getAttribute("aria-label")).toMatch(/Play the normal or the Mighty version\?$/);
+      const mighty = screen.getByTestId("prompt-option-true");
+      expect(mighty).toHaveTextContent("Mighty");
+      expect(mighty).not.toHaveTextContent("Radiant");
+      expect(mighty.getAttribute("aria-label")).toMatch(/^Mighty: /);
+      expect(mighty.querySelector("[data-radiant-face]")).toBeNull();
+      expect(screen.getByTestId("prompt-option-false")).toHaveTextContent("Normal");
+      cleanup();
+    }
+  });
+
+  it('R5865551 a one-price card under Mountaintop Garden still asks "Play it as it is, or Radiant?"', () => {
+    // Speciesist (Core #2) prints one price and declares no Mighty play: its dearer price is the Garden's Radiant one.
+    const interaction = playing([
+      { type: "play", instanceId: "h1", zone: { row: "units", lane: 1 }, embiggen: false },
+      { type: "play", instanceId: "h1", zone: { row: "units", lane: 1 }, embiggen: true },
+    ]);
+
+    render(withCatalog(<Prompt view={viewWith()} interaction={interaction} onAction={vi.fn()} />));
+
+    expect(screen.getByTestId("prompt-modal").getAttribute("aria-label")).toMatch(/Play it as it is, or Radiant\?$/);
+    const radiant = screen.getByTestId("prompt-option-true");
+    expect(radiant).toHaveTextContent("Radiant");
+    expect(radiant.getAttribute("aria-label")).toMatch(/^Radiant: /);
   });
 
   it("R1086 the picker sends the choice", () => {

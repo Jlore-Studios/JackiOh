@@ -537,6 +537,23 @@ pub(crate) fn filler(count: usize) -> serde_json::Value {
     serde_json::json!(vec!["core-005"; count])
 }
 
+/// R8686001: writes `value` under `key` in the memory of the card `card` names (an id, or a def id on the
+/// board), as its script's `remember` would, and returns its instance id; for a preview's tests.
+#[cfg(test)]
+pub(crate) fn remembering(
+    s: &mut jackioh_engine::testkit::Scenario,
+    card: &str,
+    key: &str,
+    value: serde_json::Value,
+) -> String {
+    let id = s.card(card).id.clone();
+    jackioh_engine::state::find_instance_mut(s.state_mut(), &id)
+        .expect("the card is in play")
+        .memory
+        .insert(key.to_string(), value);
+    id
+}
+
 /// R2476000: the preview `viewer`'s view carries on card `instance_id` wherever shown, as
 /// `[(label, value, display)]`; empty when none. Read off the view's JSON so every place is searched.
 #[cfg(test)]

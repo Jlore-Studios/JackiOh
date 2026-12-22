@@ -756,7 +756,8 @@ Each site's directory is the one commit of `_stats-<site>`, which gather's filin
 serves at `/stats/dev/` (R8150004). With `DEV_TOTALS_URL` naming it, every totals read
 (`db::stats_files::TotalsSource`) reads the development games from the files a version at a time and the
 live ones from the database, and adds the two: no key holds both, so every route answers as one database
-holding both would (R8150003). The kept answers' generation is then the database's plus the files'. Both sites read
+holding both would (R8150003). Each part is parsed as the read keeps it: the cards it files nowhere are
+skipped, and the Cards tab's parts and the drills are dropped when it reads neither (R8340003). The kept answers' generation is then the database's plus the files'. Both sites read
 theirs since 2026-12-19, and migration 0122 deleted every development row and batch the databases held
 (R8150005), so a server with no `DEV_TOTALS_URL` reads live games alone.
 
@@ -786,7 +787,7 @@ deck card's held as one total per play version cut at the newest major and the b
 when asked (R5174000, R7748000). That snapshot keeps the cards with play versions alone (`CardFolds::plays`),
 dropping the created tokens' rows that are most of the table, in a cell of its own beside the build's,
 kept on its own time, and never cut for the cards (R8340000), and reads the choices and made cards' turns only the
-Cards tab reads null (`CardRows::reads_cards_tab_parts`, R8340001); each table it builds sums one shipped version's figures at a time (R8340002). Each other patch's window is kept beside the snapshot with each card's
+Cards tab reads null (`CardRows::reads_cards_tab_parts`, R8340001); each table it builds sums one shipped version's figures at a time (R8340002), and the statistics files' parts are parsed only for what it keeps (R8340003). Each other patch's window is kept beside the snapshot with each card's
 Decisiveness worked out when it is cut and its turn rows let go, and those windows weigh at most
 `CARD_STATS_KEPT_WINDOWS_BYTES` together, by their JSON's bytes; past it the one kept longest ago goes, to be
 cut again when next read (R8053000). After each load of the totals the server hands what it let go back to
@@ -1065,7 +1066,10 @@ high), practice claims, finished runs and the economy without dev rows, counts a
 `admin::daily`'s loop, `admin.daily`, rebuilds today's and yesterday's rows (`ADMIN_DAILY_OPEN_DAYS`) at
 boot and then every `ADMIN_DAILY_BUILD_INTERVAL_SECONDS`: the server sleeps when idle, so the boot is what
 finishes yesterday's row on a quiet day, and the Worker's daily `/readyz` wake brings one every day. No pass
-names an older day, so its row is final; a dev rebuilds one by hand (`POST /api/admin/stats/daily/rebuild`).
+rebuilds an older built day, so its row is final; a dev rebuilds one by hand (`POST /api/admin/stats/daily/rebuild`).
+After its first window pass that worked, a boot also builds the older days back to `ADMIN_DAILY_DAYS_MAX` that
+hold no figures (a day the window skipped, or one with only peaks), newest first, at most
+`ADMIN_DAILY_BACKFILL_MAX`, with no peaks (`backfill_pass`); the hourly pass stays windowed.
 A build reads each source once through an index that leads with its time column (`*_SQL`, each looked up
 row by row through a scalar subquery rather than a join a planner may hash; `tests/store/admin_daily_plans.rs`
 plans each), counts in `figures_of` for both stores alike, and merges its groups into the stored object, so a
@@ -1931,7 +1935,8 @@ and a `/stats` reader read, and holds what the statistics hold and peak at above
 `CARD_STATS_MEMORY_BUDGET_BYTES`. `tests/stats_memory_versions.rs` (#8340), one test likewise, seeds the
 same store and production's created tokens beside it, about 576,000 more card totals, gives the newest
 version's deck cards choices of production's weight (R8340001), and holds what the play versions' tables and
-the Hall of Fame hold and peak at under `PLAY_VERSIONS_MEMORY_BUDGET_BYTES` (R8340002), their answers the same as with neither; both seed through `tests/support/stats_fixture.rs`, which holds the counting allocator. The
+the Hall of Fame hold and peak at under `PLAY_VERSIONS_MEMORY_BUDGET_BYTES` (R8340002), their answers the same as with neither. `tests/stats_memory_files.rs` (R8340003) reads them instead off the statistics files of four such
+versions, under `STATS_FILES_MEMORY_BUDGET_BYTES`, answering as the store does without the tokens and choices. All three seed through `tests/support/stats_fixture.rs`, which holds the counting allocator. The
 fake store shares its statistics totals with a transaction's snapshot
 (`Arc`), and its load files each row as it reads it, as Postgres does, so neither copies the table. CI's four
 server groups split the suite by test name (.github/ci/rust-test.toml says how), so only

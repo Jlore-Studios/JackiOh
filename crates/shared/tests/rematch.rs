@@ -35,6 +35,7 @@ fn made_book(now: i64) -> RematchBook {
 #[test]
 fn the_rematch_window_runs_from_the_end_to_the_ttl_inclusive_and_never_without_an_end() {
     assert!(!in_rematch_window(None, END));
+    assert!(!in_rematch_window(Some(END), END - 1));
     assert!(in_rematch_window(Some(END), END));
     assert!(in_rematch_window(Some(END), END + REMATCH_OFFER_TTL_MS));
     assert!(!in_rematch_window(Some(END), END + REMATCH_OFFER_TTL_MS + 1));
@@ -300,6 +301,41 @@ fn a_seat_that_offers_again_is_held_to_its_latest_lean() {
     let OfferOutcome::Claimed { match_id, leans, .. } = met else { panic!("{met:?}") };
     assert_eq!(match_id, "g3");
     assert_eq!(leans, (None, Some(LeanPick::Set(SetName::Core))));
+}
+
+/// R2685000: a clock before the match's end is outside the window: a pre-end read sweeps and
+/// drops the entry, and an offer there lapses recording nothing.
+#[test]
+fn r2685000_a_pre_end_clock_sweeps_and_lapses_the_rematch_entry() {
+    let mut swept = book_with(&[(P1, STAKE_NORMAL)], END);
+    assert_eq!(swept.sweep(END - 1, |_| false), 1);
+    assert!(swept.is_empty());
+
+    let mut read = book_with(&[(P1, STAKE_NORMAL)], END);
+    let seen = read.seen("m1", P1, END - 1);
+    assert_eq!((seen.you_offered, seen.opponent_offer, seen.match_id), (None, None, None));
+    assert!(read.is_empty());
+
+    let mut lapsed = book_with(&[(P1, STAKE_NORMAL)], END);
+    assert_eq!(
+        lapsed.offer("m1", Some(END), P2, STAKE_NORMAL, None, END - 1, "g2"),
+        OfferOutcome::Lapsed { answered: None }
+    );
+    assert!(lapsed.is_empty());
+}
+
+/// R2685000: a call whose clock was read a moment before another seat's offer landed (the server reads
+/// its clock before it locks the book) still meets that offer: it neither drops nor misses it.
+#[test]
+fn r2685000_a_clock_read_just_before_a_recorded_offer_keeps_it() {
+    let mut read = book_with(&[(P1, STAKE_NORMAL)], END + 5);
+    let seen = read.seen("m1", P2, END + 4);
+    assert_eq!(seen.opponent_offer, Some(STAKE_NORMAL));
+    assert_eq!(read.len(), 1);
+
+    let mut met = book_with(&[(P1, STAKE_NORMAL)], END + 5);
+    let outcome = met.offer("m1", Some(END), P2, STAKE_NORMAL, None, END + 4, "g2");
+    assert!(matches!(outcome, OfferOutcome::Claimed { .. }), "{outcome:?}");
 }
 
 /// R2685000: a read past the window drops an unmet entry (implicit-states §14 O10).

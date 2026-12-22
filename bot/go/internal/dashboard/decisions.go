@@ -3,6 +3,7 @@ package dashboard
 // The status issue's "Needs a person" section (#2986, section 3; #3009), drawn only when there is
 // something in it: every open item labelled `needs decision` (a question, never a hand-over), how
 // long it has waited and when it goes ahead on its default (or why it never does); every open item
+// whose question the decision judge answered while a reply may still overrule it (#8630); every open item
 // labelled `human required`, and since when the bot handed it over (its `archived` entry); and the
 // items labelled `bot:blocked`. The night bot draws it near the top of the issue, and Squishy its
 // own tables at the top of its section; another bot's item is named, and its own section says when.
@@ -20,12 +21,37 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/queue"
 )
 
-// DecisionsHeading is the section's heading; DecisionsTitle and HandedTitle head its two tables.
+// DecisionsHeading is the section's heading; DecisionsTitle, JudgedTitle and HandedTitle head its tables.
 var (
 	DecisionsHeading = "## 🙋 Needs a person"
 	DecisionsTitle   = "**❓ Waiting for a decision**"
+	JudgedTitle      = "**⚖️ Decided by the judge** (a reply overrules it)"
 	HandedTitle      = "**🙋 Handed to a person**"
 )
+
+// JudgedRows is each open item in `issues` whose question the decision judge answered (#8630,
+// `queue.JudgedKey`) while a person may still overrule it: the option it chose and until when a reply
+// overrules it. None with `decision_judge` off and nothing judged.
+func JudgedRows(ctx *hctx.Context, state *pyjson.Object, issues []*pyjson.Object) []string {
+	rows := []string{"| Item | Chose | Overrule by |", "|---|---|---|"}
+	for _, issue := range issues {
+		number := py.MustInt(py.Or(issue.Get("number"), 0))
+		judged := queue.JudgedOf(state.Obj("items").Obj(strconv.Itoa(number)))
+		if judged == nil {
+			continue
+		}
+		until := "until it closes"
+		if at := clock.ParseISOValue(judged.Get("until")); !at.IsZero() {
+			until = plan.DecisionClock(ctx, at)
+		}
+		rows = append(rows, fmt.Sprintf("| #%d %s | option %d of %d | %s |", number, Cell(issue.Get("title"), 60),
+			py.MustInt(py.Or(judged.Get("choice"), 0)), len(pyjson.List(judged.Get("options"))), until))
+	}
+	if len(rows) == 2 {
+		return nil
+	}
+	return rows
+}
 
 // NeverPerson is what the section says of a stop only a person can unblock.
 var NeverPerson = "never: only a person can do this"
@@ -97,6 +123,9 @@ func DecisionsSection(ctx *hctx.Context, state *pyjson.Object, issues []*pyjson.
 	var lines []string
 	if rows := DecisionRows(ctx, state, issues, true); len(rows) > 0 {
 		lines = append(append(append(lines, DecisionsTitle, ""), rows...), "")
+	}
+	if rows := JudgedRows(ctx, state, issues); len(rows) > 0 {
+		lines = append(append(append(lines, JudgedTitle, ""), rows...), "")
 	}
 	if rows := HandedRows(ctx, state, issues, true); len(rows) > 0 {
 		lines = append(append(append(lines, HandedTitle, ""), rows...), "")

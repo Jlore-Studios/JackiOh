@@ -29,7 +29,7 @@ use jackioh_shared::bot_conduct::{BotStanding, GameEnding};
 
 use crate::support::common::{bot_app, bot_call, mint_bot};
 use crate::support::deps::call;
-use crate::support::store::{Account, account, fake_lock, from, q, uuid};
+use crate::support::store::{Account, account, fake_lock, from, q, record_calls, uuid};
 
 const ARENA: &[&str] = &["play:arena", "account:read"];
 
@@ -335,6 +335,132 @@ async fn r7861004_the_arena_never_pairs_one_owners_tokens_or_a_linked_cluster() 
     let (_, _, body) = bot_call(&app, "GET", "/api/bot/v1/arena/queue", &b.token, Value::Null, None).await;
     assert_eq!(body["status"], json!("matched"));
     assert_eq!(body["matchId"], json!(report.started[0]));
+}
+
+/// A sweep reads every waiting owner's tokens in one query; what it decides is what a query per owner
+/// decided: an owner's second token joins its cluster, a token that can no longer play is let go.
+#[tokio::test]
+async fn a_sweep_reads_every_owners_tokens_once_and_decides_as_before() {
+    let (app, a) = bench().await;
+    set_standing(&app, &a.token_id, BotStanding::Good).await;
+    let second_token = mint_bot(&app, &a.account, ARENA).await;
+    let second_id = q!(app, bot_tokens_list(&a.account.id))
+        .into_iter()
+        .find(|token| token.id != a.token_id)
+        .expect("the second token")
+        .id;
+    set_standing(&app, &second_id, BotStanding::Good).await;
+    let a2 = Owner {
+        account: Account {
+            id: a.account.id.clone(),
+            name: a.account.name.clone(),
+            token: a.account.token.clone(),
+        },
+        token: second_token,
+        token_id: second_id,
+        deck_id: a.deck_id.clone(),
+    };
+    let b = owner(&app, account(&app, 2, "Bea").await, 2).await;
+    let c = owner(&app, account(&app, 3, "Cy").await, 3).await;
+    set_standing(&app, &b.token_id, BotStanding::Good).await;
+    set_standing(&app, &c.token_id, BotStanding::Good).await;
+    for token in [&a, &a2, &b, &c] {
+        let (status, body) = enqueue(&app, token).await;
+        assert_eq!((status, body["status"].as_str()), (200, Some("open")), "{body}");
+    }
+    // C's only token is revoked after its ticket opened: its ticket is let go.
+    assert!(q!(app, bot_tokens_revoke(&c.account.id, &c.token_id, now_ms())));
+    let calls = record_calls(&app).await;
+    let reads = |name: &str| calls.lock().expect("the log").iter().filter(|call| *call == name).count();
+
+    // One address for A and B: a cluster, so nothing starts; C's ticket is cancelled.
+    let report = sweep(&app, now_ms()).await.expect("a sweep");
+    assert!(report.started.is_empty(), "{report:?}");
+    assert_eq!(report.cancelled.len(), 1, "{report:?}");
+    assert_eq!((reads("botTokens.list"), reads("botTokens.listOf")), (0, 1));
+
+    // B on an address of its own meets A.
+    {
+        let mut data = fake_lock(&app).await;
+        for token in data.tables.bot_tokens.iter_mut().filter(|token| token.profile_id == b.account.id) {
+            token.last_ip_hash = Some("ip-b".to_string());
+        }
+        for ticket in
+            data.tables.bot_arena_tickets.iter_mut().filter(|ticket| ticket.profile_id == b.account.id)
+        {
+            ticket.ip_hash = Some("ip-b".to_string());
+        }
+    }
+    let report = sweep(&app, now_ms()).await.expect("a sweep");
+    assert_eq!(report.started.len(), 1, "{report:?}");
+    assert!(report.cancelled.is_empty(), "{report:?}");
+    assert_eq!((reads("botTokens.list"), reads("botTokens.listOf")), (0, 2));
+}
+
+/// R7861004: an insert that loses the race on `bot_arena_tickets_open_key` answers the documented 409
+/// with the winner's ticket, never a 500.
+#[tokio::test]
+async fn r7861004_a_queue_insert_that_loses_the_race_answers_already_queued_with_the_winners_ticket() {
+    use jackioh_server::bot_api::arena_store::ArenaTicketRow;
+    use jackioh_server::db::fake::{CallOutcome, FakeTables};
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    let (app, o) = bench().await;
+    set_standing(&app, &o.token_id, BotStanding::Good).await;
+    let rival_id = uuid(7_861_999);
+    let profile_id = o.account.id.clone();
+    let catalog_version = app.catalog.version.clone();
+    let deck_cards = a_deck(0);
+    let raced = Arc::new(AtomicBool::new(false));
+    {
+        let mut data = fake_lock(&app).await;
+        let raced = Arc::clone(&raced);
+        let hook_rival = rival_id.clone();
+        let (token_id, profile_id, catalog_version, deck_cards) =
+            (o.token_id.clone(), profile_id.clone(), catalog_version.clone(), deck_cards.clone());
+        data.before_call = Some(Arc::new(move |method: &str, tables: &mut FakeTables| {
+            // `check_caps`'s own transaction: it commits, after the open-ticket read check and before
+            // the insert, so the rival is the committed winner the insert loses to.
+            if method == "botArena.held" && !raced.swap(true, Ordering::SeqCst) {
+                tables.bot_arena_tickets.push(ArenaTicketRow {
+                    id: hook_rival.clone(),
+                    token_id: token_id.clone(),
+                    profile_id: profile_id.clone(),
+                    rating: ARENA_START.rating,
+                    deck: jackioh_shared::deck::FrozenDeck {
+                        name: "Arena".to_string(),
+                        cards: deck_cards.clone(),
+                        portrait: None,
+                        slots: None,
+                    },
+                    catalog_version: catalog_version.clone(),
+                    ip_hash: None,
+                    enqueued_at: now_ms(),
+                    status: ArenaTicketStatus::Open,
+                    match_id: None,
+                    closed_at: None,
+                });
+            }
+            CallOutcome::Proceed
+        }));
+    }
+
+    let (status, body) = enqueue(&app, &o).await;
+    fake_lock(&app).await.before_call = None;
+
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["error"]["code"], json!("already_queued"), "{body}");
+    assert_eq!(body["error"]["details"]["ticketId"], json!(rival_id), "{body}");
+    let open = q!(app, bot_arena_tickets_open());
+    assert_eq!(open.len(), 1, "no second open row: {open:?}");
+    assert_eq!(open[0].id, rival_id);
+    let latest = q!(app, bot_arena_tickets_latest(&o.token_id)).expect("the ticket");
+    assert_eq!((latest.id, latest.status), (rival_id.clone(), ArenaTicketStatus::Open));
+    let (status, _, body) =
+        bot_call(&app, "GET", "/api/bot/v1/arena/queue", &o.token, Value::Null, None).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["status"], json!("open"), "{body}");
+    assert_eq!(body["ticketId"], json!(rival_id), "{body}");
 }
 
 #[tokio::test]

@@ -1370,6 +1370,10 @@ pub fn face_flags(
         .collect()
 }
 
+/// #6771: how a watch clause names pass 2's games that cleared pass 1's alarm; R8631000's AI competence reads
+/// it back (`pass_2_cleared_everywhere`), so the two never drift apart.
+pub const PASS2_CLEARED: &str = "pass 2 cleared";
+
 pub fn sweep_verdict(pass1: &[SweepResult], pass2: &[SweepPass2]) -> SweepVerdict {
     let def_id = pass1
         .first()
@@ -1413,7 +1417,7 @@ pub fn sweep_verdict(pass1: &[SweepResult], pass2: &[SweepPass2]) -> SweepVerdic
         } else if !on_track.is_empty() && second.games > 0 {
             // #6771: pass 1's alarm stays in the row; pass 2's games that cleared it go beside it.
             on_track.push(format!(
-                "pass 2 cleared: {} plays over {} games",
+                "{PASS2_CLEARED}: {} plays over {} games",
                 second.plays, second.games
             ));
         }

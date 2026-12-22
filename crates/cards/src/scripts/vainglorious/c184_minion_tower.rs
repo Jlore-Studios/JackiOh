@@ -1,11 +1,10 @@
 //! SPEC §8.16 VG #184 Minion Tower (R7776005, R7776000, R1842000, R13, R5865100).
-//! One `summon_pile` of 1 + `stacked` random Minions, each its own roll (`roll_minion` at `minion_luck`), the
-//! first at the bottom: a Stack pile in one unit zone, Radiant on the Radiant face.
+//! One `summon_pile` of 1 + `stacked` random Minions, each its own roll (`roll_random_minion_ids` at
+//! `minion_luck`), the first at the bottom: a Stack pile in one unit zone, Radiant on the Radiant face.
 
 use jackioh_engine::prelude::*;
 
-use crate::minions::minion_luck;
-use crate::query::roll_minion;
+use crate::minions::{minion_luck, roll_random_minion_ids};
 
 pub const ID: &str = "vainglorious-184";
 
@@ -14,10 +13,7 @@ fn face(radiant: bool) -> Script {
         cry: Some(hook(move |ctx| {
             let lucky = minion_luck(ctx, 0);
             let count = 1 + param(&*ctx, "stacked").max(0);
-            let def_ids: Vec<String> = (0..count)
-                .map(|_| roll_minion(ctx.rng, lucky))
-                .filter(|def_id| !def_id.is_empty())
-                .collect();
+            let def_ids: Vec<String> = roll_random_minion_ids(ctx.rng, lucky, i64::from(count));
             vec![summon_pile(SummonPileArgs {
                 def_ids,
                 radiant: radiant.then_some(true),

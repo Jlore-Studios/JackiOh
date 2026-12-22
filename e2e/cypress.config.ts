@@ -69,8 +69,8 @@ export default defineConfig({
     },
     async setupNodeEvents(on, config) {
       registerTasks(on, config);
-      // Chrome 155's network service dies under Cypress's DevTools interception and Chrome 158 fails every spec
-      // at its start, so on CI `chrome` is Chrome for Testing 154 (support/chrome-pin.ts).
+      // Chrome 158 and Chrome 159 fail every spec at their start under Cypress's DevTools interception,
+      // so on CI `chrome` is Chrome for Testing 154 (support/chrome-pin.ts).
       config.browsers = await pinChrome(config.browsers, resolve(config.projectRoot, ".."));
       launchAtWindowSize(on);
       return config;
@@ -133,8 +133,8 @@ export default defineConfig({
     // No `testIsolation` here: Cypress rejects the option outright for component testing, where a
     // test is isolated by construction — each one mounts a fresh `fullBoardView()` of its own.
     async setupNodeEvents(on, config) {
-      // Same Chrome 155 network-service crash as the e2e block above: component specs fetch
-      // Vite modules through the same DevTools interception, and Chrome 158 fails them at their start
+      // Same Chrome 158 and Chrome 159 failure as the e2e block above: component specs fetch
+      // Vite modules through the same DevTools interception and fail at their start
       // the same way, so `chrome` is pinned the same way (support/chrome-pin.ts).
       config.browsers = await pinChrome(config.browsers, resolve(config.projectRoot, ".."));
       // #3730: the lobby's shots at #3728's device sizes are whole only in a window that holds them.

@@ -95,7 +95,7 @@ import {
 import { CraftEditor } from "./craft/CraftEditor.tsx";
 import { closeSequence, useSequenceSecondsLeft } from "./sequenceClock.ts";
 import MarketPrompt from "./MarketPrompt.tsx";
-import { faceModelIn, liveFace, sameFaceInfo } from "./faces.ts";
+import { faceModelIn, liveFace, sameFaceInfo, useLiveFace } from "./faces.ts";
 import { pickRange } from "./promptRange.ts";
 import { useKept } from "./useKept.ts";
 import { lastInputWasKey } from "./focusKeeper.ts";
@@ -185,6 +185,60 @@ const QUEST_COMPLETE = "Quest complete!";
 const QUEST_COMPLETE_PREFIX = /^quest complete[:!]?\s*/i;
 /** R515: what a card that would go over a pick's budget says in its tooltip and its label. */
 const OVER_BUDGET = "Over the budget";
+
+/**
+ * The one actions bar both prompt branches render (board-pick and cards): the Confirm/Ready
+ * submit, Cancel and the board peek. The submit keeps `aria-disabled` (never `disabled`) so an
+ * out-of-range tap still arrives; while out of range it carries the already-rendered count words
+ * as its `title` and `aria-describedby`, so the tap reports instead of dying. In range it renders
+ * exactly as before.
+ */
+function PromptActions(props: {
+  showSubmit: boolean;
+  submitLabel: string;
+  inRange: boolean;
+  /** The count line's words, or null where the branch renders no count line. */
+  hint: string | null;
+  hintId: string;
+  onSubmit: () => void;
+  extras?: ReactNode;
+  showCancel: boolean;
+  onCancel?: () => void;
+  showPeek: boolean;
+  folded?: boolean;
+  onToggleFold?: () => void;
+}) {
+  return (
+    <div className="prompt-actions">
+      {props.extras}
+      {props.showSubmit ? (
+        <button
+          type="button"
+          className="button-primary"
+          data-testid="prompt-submit"
+          aria-disabled={!props.inRange}
+          title={props.inRange || props.hint === null ? undefined : props.hint}
+          aria-describedby={props.inRange || props.hint === null ? undefined : props.hintId}
+          onClick={() => {
+            if (props.inRange) props.onSubmit();
+          }}
+        >
+          {props.submitLabel}
+        </button>
+      ) : null}
+      {props.showCancel ? (
+        <button type="button" data-testid="prompt-cancel" onClick={props.onCancel}>
+          {t("Cancel")}
+        </button>
+      ) : null}
+      {props.showPeek ? (
+        <button type="button" data-testid="prompt-peek" aria-pressed={props.folded} onClick={props.onToggleFold}>
+          {props.folded ? t("Back to the choice") : t("View the board")}
+        </button>
+      ) : null}
+    </div>
+  );
+}
 
 type PickerItem = {
   key: string;
@@ -704,9 +758,10 @@ function pickerForNeed(need: PlayNeed, interaction: Interaction, view: PlayerVie
       // the card Radiant.
       const played = playedRef(interaction, view);
       const printed = played === null ? undefined : lookup?.(played.defId, false)?.def?.cost;
-      const radiantOnly = typeof printed === "number" || printed === "X";
-      // R5865551: the dearer version is its Mighty one, named by its printed premium.
-      const mighty = need.mighty === true && !radiantOnly;
+      // R5865551: the dearer version is its Mighty one, named by its printed premium; a Heroic card of one
+      // printed price (a Tribute or discarded-hand Mighty) is Mighty, not Radiant.
+      const mighty = need.mighty === true;
+      const radiantOnly = !mighty && (typeof printed === "number" || printed === "X");
       const dearer = mighty ? mightyLabel(printed) : radiantOnly ? t("Radiant") : t("Embiggened");
       return {
         ...common,
@@ -1190,8 +1245,12 @@ function arrowFocus(columns: number) {
 
 function PickerTitle(props: { title: string; sourceDefId: string | undefined; sourceCard: CardView | undefined }) {
   const info = useCardInfo(props.sourceDefId ?? "", props.sourceCard?.radiant === true);
-  const face = props.sourceCard === undefined ? null : liveFace(info, props.sourceCard);
-  const inspect = useInspectTrigger(face === null ? null : { key: `prompt-source:${face.defId}`, face }, { prefer: "above", showLoc: false });
+  // #8678: the asking card's face memoized on what it draws, as the options are (#4511): typing in
+  // the picker re-renders the title too, and an unchanged card builds no face. `null` stays no
+  // source card (a list's title has no face), never the placeholder a null card draws.
+  const face = useLiveFace(info, props.sourceCard ?? null);
+  const shown = props.sourceCard === undefined ? null : face;
+  const inspect = useInspectTrigger(shown === null ? null : { key: `prompt-source:${shown.defId}`, face: shown }, { prefer: "above", showLoc: false });
   if (props.sourceDefId === undefined) return <p className="prompt-title">{props.title}</p>;
   // R711000: the asking card's name as a reader of Chinese reads it.
   const name = nameOf(props.sourceDefId, info, isZhCn());
@@ -1199,7 +1258,7 @@ function PickerTitle(props: { title: string; sourceDefId: string | undefined; so
   const ask = props.title.startsWith(`${name}: `) ? props.title.slice(name.length + 2) : props.title;
   return (
     <p className="prompt-title">
-      {face === null ? (
+      {shown === null ? (
         <span className="prompt-title-source">{name}</span>
       ) : (
         <span className="prompt-title-source prompt-title-source--inspect" data-testid="prompt-title-source" {...inspect.handlers}>
@@ -1426,6 +1485,13 @@ function PromptModal(props: {
   /** One tap answers: no Confirm. A pick that may answer with nothing (`min` 0) keeps Confirm for that. */
   const oneTap = isCardLayout(picker) && picker.immediate && picker.min >= 1;
   const askLabel = useAskLabel(picker);
+  /** The count line's id, so the shared submit's `aria-describedby` names the words it surfaces. */
+  const countId = useId();
+  /** The words both count lines already render; the shared submit surfaces this same string out of range. */
+  const countText = t("Choose {range}: {count} chosen", {
+    range: pickRange(picker.min, picker.max),
+    count: formatNumber(selected.length),
+  });
 
   function send(keys: readonly string[]): void {
     if (readOnly) return;
@@ -1821,7 +1887,6 @@ function PromptModal(props: {
         ? picker.items.filter((item) => !named.has(item.key) || (confirms && selected.includes(item.key)))
         : [];
     const cancels = !readOnly && props.onCancel !== undefined;
-    const range = pickRange(picker.min, picker.max);
     return (
       <div className="prompt-scrim" data-testid="prompt-scrim" data-read-only={readOnly ? "true" : undefined}>
         {picker.lanes === undefined ? null : <LanePick lanes={picker.lanes} readOnly={readOnly} />}
@@ -1846,39 +1911,28 @@ function PromptModal(props: {
             <BoardHint chrome={picker.lanes === undefined ? "zone" : picker.chrome} lane={picker.lanes !== undefined} />
           )}
           {confirms ? (
-            <p className="prompt-count" aria-live="polite">{t("Choose {range}: {count} chosen", { range, count: formatNumber(selected.length) })}</p>
+            <p id={countId} className="prompt-count" aria-live="polite">{countText}</p>
           ) : null}
           {extras.length === 0 && !cancels && !confirms ? null : (
-            <div className="prompt-actions">
-              {extras.map((item) => (
+            <PromptActions
+              showSubmit={confirms}
+              submitLabel={t("Confirm")}
+              inRange={inRange}
+              hint={confirms ? countText : null}
+              hintId={countId}
+              onSubmit={() => send(selected)}
+              extras={extras.map((item) => (
                 <PlainOption key={item.key} item={item} pressed={pressed(item.key)} readOnly={readOnly} onPick={() => pick(item.key)} />
               ))}
-              {confirms ? (
-                <button
-                  type="button"
-                  className="button-primary"
-                  data-testid="prompt-submit"
-                  aria-disabled={!inRange}
-                  onClick={() => {
-                    if (inRange) send(selected);
-                  }}
-                >
-                  {t("Confirm")}
-                </button>
-              ) : null}
-              {cancels ? (
-                <button type="button" data-testid="prompt-cancel" onClick={props.onCancel}>
-                  {t("Cancel")}
-                </button>
-              ) : null}
-            </div>
+              showCancel={cancels}
+              onCancel={props.onCancel}
+              showPeek={false}
+            />
           )}
         </div>
       </div>
     );
   }
-
-  const range = pickRange(picker.min, picker.max);
 
   return (
     <div
@@ -1919,8 +1973,8 @@ function PromptModal(props: {
         {folded ? null : (
           <>
             {picker.uncounted === true || bare ? null : (
-              <p className="prompt-count">
-                {t("Choose {range}: {count} chosen", { range, count: formatNumber(selected.length) })}
+              <p id={countId} className="prompt-count">
+                {countText}
               </p>
             )}
             {props.status}
@@ -1937,32 +1991,20 @@ function PromptModal(props: {
             {props.source === "play" ? <BoardHint chrome={picker.chrome} /> : null}
           </>
         )}
-        <div className="prompt-actions">
-          {folded || readOnly || oneTap ? null : (
-            <button
-              type="button"
-              className="button-primary"
-              data-testid="prompt-submit"
-              aria-disabled={!inRange}
-              onClick={() => {
-                if (inRange) send(selected);
-              }}
-            >
-              {/* R265: the mulligan's answer is sealed until both seats have given theirs. */}
-              {picker.chrome === "mulligan" ? t("Ready") : t("Confirm")}
-            </button>
-          )}
-          {folded || readOnly || props.onCancel === undefined ? null : (
-            <button type="button" data-testid="prompt-cancel" onClick={props.onCancel}>
-              {t("Cancel")}
-            </button>
-          )}
-          {isCardLayout(picker) || readOnly ? (
-            <button type="button" data-testid="prompt-peek" aria-pressed={folded} onClick={() => setFolded((was) => !was)}>
-              {folded ? t("Back to the choice") : t("View the board")}
-            </button>
-          ) : null}
-        </div>
+        {/* R265: the mulligan's answer is sealed until both seats have given theirs. */}
+        <PromptActions
+          showSubmit={!folded && !readOnly && !oneTap}
+          submitLabel={picker.chrome === "mulligan" ? t("Ready") : t("Confirm")}
+          inRange={inRange}
+          hint={picker.uncounted === true || bare ? null : countText}
+          hintId={countId}
+          onSubmit={() => send(selected)}
+          showCancel={!folded && !readOnly && props.onCancel !== undefined}
+          onCancel={props.onCancel}
+          showPeek={isCardLayout(picker) || readOnly}
+          folded={folded}
+          onToggleFold={() => setFolded((was) => !was)}
+        />
       </div>
     </div>
   );
@@ -2018,11 +2060,12 @@ function OpponentMulliganStatus(props: { mulligan: MulliganView }) {
 }
 
 function WaitingCard(props: { card: CardView; keep: boolean }) {
-  useLocale();
   const info = useCardInfo(props.card.defId, props.card.radiant);
   const fieldPower = useFieldPower(props.card.instanceId);
   const copied = useCopiedDef(props.card);
-  const face = liveFace(info, props.card, {
+  // #8678: the waiting card's face memoized on what it draws (#3478): a re-render with the same
+  // hand builds no face. The reader's language stays a key (R711000), as `useLiveFace` keeps it.
+  const face = useLiveFace(info, props.card, {
     ...(fieldPower === undefined ? {} : { fieldPower }),
     ...(copied === undefined ? {} : { copied }),
   });

@@ -287,19 +287,17 @@ describe("R1933001 the development lanes' games reach both projects' card statis
   it("R8150006 staging's statistics files answer with no sign-in, and each deploy fetches their stamp so before it checks the statistics", () => {
     // Access lets the server's fetch of the files through: an application of their own path whose one
     // policy bypasses it for everyone.
-    const access = readFileSync(join(ROOT, "infra/cloudflare.tf"), "utf8");
-    const block = (kind: string, name: string): string => {
-      const at = access.indexOf(`resource "${kind}" "${name}" {`);
-      expect(at, `${kind}.${name}`).toBeGreaterThanOrEqual(0);
-      return access.slice(at, access.indexOf("\n}\n", at));
+    interface AccessPolicy { id: string; decision: string; include: unknown }
+    interface AccessApplication { id: string; domain: string; policies: string[] }
+    const { access } = JSON.parse(readFileSync(join(ROOT, "infra/cloudflare.json"), "utf8")) as {
+      access: { policies: AccessPolicy[]; applications: AccessApplication[] };
     };
-    const policy = block("cloudflare_zero_trust_access_policy", "staging_stats_files");
-    expect(policy).toMatch(/decision\s+= "bypass"/u);
-    expect(policy).toContain("include    = [{ everyone = {} }]");
-    const files = block("cloudflare_zero_trust_access_application", "staging_stats_files");
-    expect(files).toMatch(/domain\s+= "staging\.jackioh\.com\/stats\/dev"/u);
-    expect(files).toContain("cloudflare_zero_trust_access_policy.staging_stats_files.id");
-    expect(files).not.toMatch(/staging_team|staging_service_tokens/u);
+    const files = access.applications.filter((app) => app.domain === "staging.jackioh.com/stats/dev");
+    expect(files, "infra/cloudflare.json's application for staging's statistics files").toHaveLength(1);
+    expect(files[0]?.policies).toHaveLength(1);
+    const policy = access.policies.find((p) => p.id === files[0]?.policies[0]);
+    expect(policy?.decision).toBe("bypass");
+    expect(policy?.include).toEqual([{ everyone: {} }]);
     // The path the application opens is the one the deploys name to the server.
     expect(workflowText("deploy-staging.yml")).toContain('echo "DEV_TOTALS_URL=$SITE/stats/dev/" >> "$GITHUB_ENV"');
     expect(workflowText("deploy-staging.yml")).toContain("SITE: https://staging.jackioh.com");

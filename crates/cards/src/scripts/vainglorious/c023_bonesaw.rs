@@ -1,4 +1,5 @@
-//! SPEC §8.16 VG #23 Bonesaw (R5865906). A Field Spell, Item and Power-Item, 3/6 (Radiant 6/12), with Animated
+//! SPEC §8.16 VG #23 Bonesaw (R5865906, R2476000, R8686001).
+//! A Field Spell, Item and Power-Item, 3/6 (Radiant 6/12), with Animated
 //! on your turn and Pierce. Its play is Sorrow Blade's Choose one (R5865905): as itself it gains First Strike
 //! and Rush (Radiant also Frenzy); or it Equips a friendly Unit, which becomes a Field Spell with Animated on
 //! your turn. After this attacks it gains +`gain` Attack (Radiant +4) for good and counts the attack; at the
@@ -15,6 +16,17 @@ pub const ID: &str = "vainglorious-023";
 const ATTACKS: &str = "attacks";
 /// "The third time".
 const IGNORES_TAUNT_AT: i64 = 3;
+
+/// R8686001: the attacks it has counted toward "The third time".
+fn preview() -> PreviewHook {
+    condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
+        if ctx.zone != ConditionZone::Field {
+            return vec![];
+        }
+        let counted = ctx.self_.memory.get(ATTACKS).and_then(Value::as_i64).unwrap_or(0) as i32;
+        vec![count_preview("The third time", counted)]
+    })
+}
 
 fn saw(radiant: bool, keywords: &'static [&'static str]) -> Script {
     Script {
@@ -33,6 +45,7 @@ fn saw(radiant: bool, keywords: &'static [&'static str]) -> Script {
             }
             effects
         })),
+        preview: Some(preview()),
         ..choose_one(radiant, keywords)
     }
 }
@@ -161,6 +174,26 @@ mod tests {
             assert_eq!(face_type_of(s.state(), s.card(host.as_str())), CardType::FieldSpell);
             assert_eq!((s.stats(host.as_str()).attack, s.stats(host.as_str()).health), (2 + 6, 2 + 12));
             assert!(unit_has(s.state(), s.card(host.as_str()), KeywordKind::Pierce));
+        }
+    }
+
+    mod r8686001_shows_what_it_remembers {
+        use super::*;
+        fn board(def: Value) -> Scenario {
+            scenario(json!({
+                "seed": "remembered",
+                "p1": { "backrow": [def], "hand": [FILLER, FILLER], "library": crate::filler(4), "mana": 10 },
+                "p2": idle(),
+            }))
+        }
+
+        #[test]
+        fn r8686001_it_shows_the_attacks_counted_toward_the_third() {
+            let mut s = board(json!({ "def": super::super::ID, "faceUp": true }));
+            let id = s.card(super::super::ID).id.clone();
+            assert_eq!(crate::preview_seen(&s, P1, &id), vec![("The third time".to_string(), 0, None)]);
+            crate::remembering(&mut s, &id, super::super::ATTACKS, json!(2));
+            assert_eq!(crate::preview_seen(&s, P2, &id), vec![("The third time".to_string(), 2, None)]);
         }
     }
 }

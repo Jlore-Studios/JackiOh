@@ -71,6 +71,24 @@ describe("R169 the modifier list", () => {
   });
 });
 
+describe("#8623 the modifier list's shared close", () => {
+  it("#8623 closes on an outside press but a resize or a scroll elsewhere (the game log) leaves it open", () => {
+    render(<ModifierList view={fullBoardView()} opponentLabel="AI" />);
+    const chip = screen.getByTestId(modifierListTestid.chip);
+
+    fireEvent.click(chip);
+    fireEvent(window, new Event("resize"));
+    fireEvent.scroll(document.body);
+    const log = document.body.appendChild(document.createElement("div"));
+    fireEvent.scroll(log);
+    expect(screen.getByTestId(modifierListTestid.panel), "the panel is fixed: nothing it could be left behind by").toBeInTheDocument();
+
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByTestId(modifierListTestid.panel)).toBeNull();
+    log.remove();
+  });
+});
+
 describe("R2127000 Back closes the modifier list", () => {
   it("R2127000 Back closes the open modifier list and nothing else; a second Back leaves", async () => {
     at("/play");

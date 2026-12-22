@@ -139,6 +139,36 @@ describe("number (C #18)", () => {
     renderPrompt(numberView());
     expect(screen.queryByTestId("prompt-cancel")).toBeNull();
   });
+
+  it("a number prompt's Confirm surfaces the count words out of range and answers in range", () => {
+    const onAction = renderPrompt(numberView());
+    const count = modal().querySelector(".prompt-count");
+    expect(count).not.toBeNull();
+    const words = count?.textContent ?? "";
+    const confirm = screen.getByTestId("prompt-submit");
+    expect(confirm).toHaveAttribute("aria-disabled", "true");
+    expect(confirm.getAttribute("title")).toBe(words);
+    expect(confirm.getAttribute("aria-describedby")).toBe(count?.id);
+    fireEvent.click(confirm);
+    expect(onAction).not.toHaveBeenCalled();
+    cleanup();
+
+    const answerNone = renderPrompt(
+      baseView({
+        pending: pendingFor(
+          "number",
+          NUMBERS.map((n) => ({ key: `mode:${n}`, label: n })),
+          { prompt: "Choose a number", min: 0, max: 1 },
+        ),
+      }),
+    );
+    const free = screen.getByTestId("prompt-submit");
+    expect(free).toHaveAttribute("aria-disabled", "false");
+    expect(free.getAttribute("title")).toBeNull();
+    expect(free.getAttribute("aria-describedby")).toBeNull();
+    fireEvent.click(free);
+    answered(answerNone, []);
+  });
 });
 
 describe("answer (C+ #42)", () => {

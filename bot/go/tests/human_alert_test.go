@@ -191,8 +191,7 @@ func TestHumanAlert_NoWorkflowWritesALogin(t *testing.T) {
 	// Its script assigns what it is handed, never a login of its own.
 	assertNotRegex(t, readText(t, filepath.Join(config.RepoRoot, botTokenAction, "check.sh")), `--(add-)?assignee "?[A-Za-z]`)
 	// The variable is declared where the repository's settings are, and described where they are listed.
-	tf := readText(t, filepath.Join(config.RepoRoot, "infra", "github.tf"))
-	assertRegex(t, tf, `(?s)resource "github_actions_variable" "human_alert_assignees" \{.*?variable_name = "HUMAN_ALERT_ASSIGNEES"`)
+	assertRegex(t, readInfraGitHub(t).Variables["HUMAN_ALERT_ASSIGNEES"].Value, `^[A-Za-z0-9-]+(,[A-Za-z0-9-]+)*$`)
 	assertIn(t, "| `HUMAN_ALERT_ASSIGNEES` |", readText(t, filepath.Join(config.RepoRoot, "docs", "repository-secrets.md")))
 }
 

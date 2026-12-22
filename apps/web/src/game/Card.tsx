@@ -12,7 +12,7 @@
 // `activations` are Activate controls beside the face. R2321000: `tallies` pills (cards/Tallies.tsx). R3338002: a
 // Ceaseless Void in the viewer's own hand drains its gem as its cost falls (cards/gemDrain.ts); no other card's does.
 
-import { isValidElement, memo, useMemo, useRef, type DragEvent, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode } from "react";
+import { memo, useMemo, useRef, type DragEvent, type KeyboardEvent, type MouseEvent, type ReactElement } from "react";
 
 import type { CardMark, CardType, CardView, PlayerId, RevealAt, UnitView } from "@jackioh/shared";
 
@@ -64,6 +64,8 @@ import { sameHighlightAt } from "./cardHighlight.ts";
 import { cardLoops } from "./cardLoops.ts";
 import { BadgeBubble } from "./badgeBubble.tsx";
 import FieldBadges from "./FieldBadges.tsx";
+import HandHints from "./HandHints.tsx";
+import type { HandHint, HintView } from "./handHints.ts";
 import { usePhonePortrait } from "./phoneBar.ts";
 import { WoozyBlurProvider } from "./woozy.tsx";
 import { useCardInfo, useCopiedDef, useFieldPower, useTallies } from "./catalog.ts";
@@ -232,8 +234,14 @@ export type CardProps = {
   onClick?: (target: ClickTarget) => void;
   pops?: Pops;
   className?: string;
-  /** #2267: a hand card's hint row (HandHints.tsx), drawn as a child of the root so that a click on it is the card's. A back draws none. */
-  hintRow?: ReactNode;
+  /**
+   * #2267: a hand card's hint row (HandHints.tsx), drawn as a child of the root so that a click
+   * on it is the card's. A back draws none. #8624: `Hand` hands the row's inputs here instead of
+   * a prebuilt row, and the card feeds the face it already computed into it, so a hinted card
+   * crosses the face model once. Both stay absent (and no row is drawn) without the view's hints.
+   */
+  hintView?: HintView;
+  hints?: readonly HandHint[] | undefined;
 };
 
 /** Which face a card draws, straight from its props (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, "Card.tsx"). */
@@ -626,8 +634,11 @@ function Card(props: CardProps): ReactElement {
           <span className="choices-truncated-sr">{t(CHOICES_TRUNCATED_NOTE)}</span>
         </BadgeBubble>
       )}
-      {/* #2267: the hint row takes no pointer event (handHints.css). */}
-      {props.hintRow}
+      {/* #2267: the hint row takes no pointer event (handHints.css). #8624: the row reads the
+          face this card already computed, so it crosses nothing on its own. */}
+      {props.hintView !== undefined ? (
+        <HandHints card={card} view={props.hintView} hints={props.hints} face={face} />
+      ) : null}
       {position !== undefined && <span className="position-tag">{t(position)}</span>}
       <EventTag host={testId} animating={animatingEvent} />
 
@@ -723,6 +734,7 @@ function Card(props: CardProps): ReactElement {
           keywords={face.keywords}
           words={face.keywordWords}
           join={face.keywordJoin}
+          cost={face.cost}
           highlight={props.highlight}
           animating={props.animating}
           onClick={props.onClick}
@@ -764,19 +776,9 @@ function sameData(a: unknown, b: unknown): boolean {
   return keys.length === Object.keys(right).length && keys.every((key) => Object.hasOwn(right, key) && sameData(left[key], right[key]));
 }
 
-/** The same element with the same props: a hand card's hint row, built inline on each render. */
-function sameElement(a: ReactNode, b: ReactNode): boolean {
-  if (Object.is(a, b)) return true;
-  if (!isValidElement(a) || !isValidElement(b) || a.type !== b.type || a.key !== b.key) return false;
-  const left = a.props as Record<string, unknown>;
-  const right = b.props as Record<string, unknown>;
-  const keys = Object.keys(left);
-  return keys.length === Object.keys(right).length && keys.every((key) => Object.hasOwn(right, key) && Object.is(left[key], right[key]));
-}
-
 /**
  * #3633: whether a card would draw what it drew. Every prop is the same object as before, but for the
- * `animating` map, of which only `cardAnimatingKeys` count, and the inline data and hint row a parent
+ * `animating` map, of which only `cardAnimatingKeys` count, and the inline data and hint inputs a parent
  * builds anew on every render, which count by what they hold. Without it every queue step drew every
  * card on the board again, the slowest work of a throttled phone's frame (R3351000). #3609: `highlight`
  * counts by the card's own slice of it (cardHighlight.ts).
@@ -791,8 +793,13 @@ export function sameCardProps(prev: Readonly<CardProps>, next: Readonly<CardProp
       case "animating":
         if (cardAnimatingKeys(next).some((id) => prev.animating?.get(id) !== next.animating?.get(id))) return false;
         continue;
-      case "hintRow":
-        if (!sameElement(prev.hintRow, next.hintRow)) return false;
+      case "hintView":
+      case "hints":
+        // #8624: the row's inputs from `Hand`. They count by what they hold — `hintView` stays the
+        // same object while the viewer's Trades do (#3609), and two hint lists with the same
+        // entries draw the same pips — so a queue step that changes neither draws no card again
+        // (and crosses the face model nothing more).
+        if (!sameData(a, b)) return false;
         continue;
       case "highlight":
         if (!sameHighlightAt(prev.highlight, next.highlight, { testId: next.testId, instanceId: (next.unit ?? next.card)?.instanceId })) return false;

@@ -401,6 +401,7 @@ fn r5865401_swap_hands_ends_the_mighty_progress_held_in_hand() {
                 spelled: Some(true),
                 options: Some(vec![heroic::MIGHTY.to_string()]),
                 mighty: Some(true),
+                forced: Some(true),
             });
         }
     }

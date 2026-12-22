@@ -958,6 +958,10 @@ pub const CARD_STATS_MEMORY_BUDGET_BYTES: usize = 256 * 1024 * 1024;
 /// a 191 MiB peak before, 141 after.
 pub const PLAY_VERSIONS_MEMORY_BUDGET_BYTES: usize = 168 * 1024 * 1024;
 
+/// SPEC §11 R8340003: `tests/stats_memory_files.rs`' peak above the app. Measured when set: a 266 MiB peak
+/// before, 134 after.
+pub const STATS_FILES_MEMORY_BUDGET_BYTES: usize = 160 * 1024 * 1024;
+
 /// SPEC §11 R8053000: the kept windows' weight, as JSON bytes; they held about 1.5 times this when set.
 pub const CARD_STATS_KEPT_WINDOWS_BYTES: usize = 24 * 1024 * 1024;
 
@@ -1412,6 +1416,9 @@ pub const NEWS_POST_SUMMARY_MAX_CHARS: usize = 400;
 pub const ADMIN_DAILY_BUILD_INTERVAL_SECONDS: i64 = 3600;
 /// R6026000: the UTC days each build rebuilds, today and the ones before it; an older row is final.
 pub const ADMIN_DAILY_OPEN_DAYS: i64 = 2;
+/// R6026000: the most older days a boot builds that no pass built (a day with no figures), newest first; the
+/// rest wait for a later boot, so a fresh database does not build `ADMIN_DAILY_DAYS_MAX` days at once.
+pub const ADMIN_DAILY_BACKFILL_MAX: usize = 7;
 /// R6026000: the most days `GET /api/admin/stats/daily` answers (its default), and how far back a rebuild
 /// reaches, today included.
 pub const ADMIN_DAILY_DAYS_MAX: i64 = 90;

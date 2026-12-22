@@ -178,7 +178,7 @@ impl RematchBook {
     pub fn sweep(&mut self, now: i64, live: impl Fn(&str) -> bool) -> usize {
         let before = self.entries.len();
         self.entries.retain(|match_id, entry| {
-            now - entry.at <= REMATCH_OFFER_TTL_MS || entry.creating || live(match_id)
+            now >= entry.at && now - entry.at <= REMATCH_OFFER_TTL_MS || entry.creating || live(match_id)
         });
         before - self.entries.len()
     }
