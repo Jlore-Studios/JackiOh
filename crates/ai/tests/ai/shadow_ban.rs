@@ -2820,8 +2820,8 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
         assert!(!AI_DECK_GATED_SETS.contains(&SetName::StinkyscapePlusPlus));
     }
 
-    /// R8000000: wave 2's sweep of record (2026-12-22) bans 4 of the Vainglorious set's 219 cards, within its
-    /// fifth (43), none for an `error`; VG #216, cut short, keeps its watch row; the gate holds none of it.
+    /// R8000000, R8000002: the 2026-12-22 sweeps ban 8 Vainglorious cards, within its fifth, none for an
+    /// `error`; VG #216 keeps its watch row.
     #[test]
     fn r8000000_the_shadow_ban_holds_at_most_a_fifth_of_the_vainglorious_cards() {
         jackioh_cards::register_all();
@@ -2843,13 +2843,17 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
             vainglorious,
             [
                 "vainglorious-051",
+                "vainglorious-056",
+                "vainglorious-081",
                 "vainglorious-108",
+                "vainglorious-114",
+                "vainglorious-115",
                 "vainglorious-118",
                 "vainglorious-149",
             ],
-            "the 2026-12-22 sweep's Vainglorious bans (R8000000)"
+            "the 2026-12-22 sweeps' Vainglorious bans (R8000000, R8000002)"
         );
-        assert_eq!(banned, 4);
+        assert_eq!(banned, 8);
         assert!(
             SHADOW_BAN
                 .iter()
@@ -2862,6 +2866,30 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
             "VG #216, cut short, keeps its 2026-12-19 watch row"
         );
         assert!(!AI_DECK_GATED_SETS.contains(&SetName::Vainglorious));
+    }
+
+    /// R8000002: run 50983831088's four timeout bans.
+    #[test]
+    fn r8000002_the_follow_up_sweep_bans_four_vainglorious_cards_for_a_timeout() {
+        jackioh_cards::register_all();
+        for (def_id, face) in [
+            ("vainglorious-056", "easy (Radiant)"),
+            ("vainglorious-081", "hard (Radiant)"),
+            ("vainglorious-114", "easy:"),
+            ("vainglorious-115", "easy (Radiant)"),
+        ] {
+            let reason = SHADOW_BAN
+                .iter()
+                .find(|(id, _)| *id == def_id)
+                .map(|(_, reason)| *reason)
+                .unwrap_or_else(|| panic!("{def_id} is banned (R8000002)"));
+            assert!(reason.starts_with("timeout: "), "{def_id}: {reason}");
+            assert!(reason.contains(face), "{def_id} timed out at {face}: {reason}");
+            assert!(
+                !SHADOW_WATCH.iter().any(|(id, _)| *id == def_id),
+                "{def_id} leaves the watch"
+            );
+        }
     }
 
     /// R5679005: wave 3's unban lane lifted S++ #5, #16, #18 and #37 (`neverPlayed` at Hard on one face
@@ -2908,12 +2936,12 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
     /// R7563000: the 2026-12-15 sweep of record swept every lifted card again, so the unban lane is empty and
     /// the ban was that report's 14 rows, Doomsayer's among them. R8388000: the 2026-12-19 sweep of record
     /// lifts nothing and keeps 10 of those rows beside its own 50 bans, Doomsayer's among them again. R8000000:
-    /// the 2026-12-22 sweep of record replaces that record's 27 Vainglorious bans with its own 4.
+    /// the 2026-12-22 sweep of record replaces that record's 27 Vainglorious bans with its own 4; R8000002 adds 4.
     #[test]
     fn r7563000_r8388000_a_sweep_of_record_that_sweeps_every_lifted_card_empties_the_unban_lane() {
         jackioh_cards::register_all();
         assert!(SHADOW_UNBANNED.is_empty(), "{SHADOW_UNBANNED:?}");
-        assert_eq!(SHADOW_BAN.len(), 10 + (50 - 27) + 4, "{SHADOW_BAN_IDS:?}");
+        assert_eq!(SHADOW_BAN.len(), 10 + (50 - 27) + 8, "{SHADOW_BAN_IDS:?}");
         for def_id in [
             "meditative-021",
             "meditative-033",
