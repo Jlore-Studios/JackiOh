@@ -42825,15 +42825,26 @@
       }
     },
     "8766": {
+      "action": "build",
+      "asks": [],
       "failures": 0,
       "forced": false,
       "interruptions": 0,
       "kind": "build",
+      "live": "building",
+      "owner": "claude-6",
+      "owner_since": "2026-12-22T15:22:56Z",
+      "owner_why": "it took it up",
       "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-22T15:21:17Z",
       "requested_by": "jgoetzmann-bot",
+      "run_id": "pending:7d562561-1797952945",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-22T15:22:56Z",
       "stop_requested": false,
-      "suggestion": true
+      "suggestion": true,
+      "taken_asks": []
     },
     "8767": {
       "failures": 0,
@@ -42871,9 +42882,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-22T15:13:53Z",
+    "at": "2026-12-22T15:22:56Z",
     "url": "",
-    "what": "suggestions (ai) on claude-4"
+    "what": "build #8766 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-22T15:12:25Z",
