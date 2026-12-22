@@ -28,6 +28,7 @@ import { NOT_CONNECTED_ERROR, VOIDED_CLOSE_CODE, type SocketLike } from "../game
 import { baseView, card, emptySide, opponentModifiers, pendingFor, unit, yourModifiers } from "../test/fixtures.ts";
 import { formatClock } from "../game/Clock.tsx";
 import { TURN_CLOCK_FINAL_MS, TURN_CLOCK_LAST_MS } from "../game/clockConstants.ts";
+import { reportBotTestid } from "../bots/testids.ts";
 import { leaveMatchTestid } from "../game/ConfirmLeaveMatch.tsx";
 import { connectionWords, watchConnectionWords } from "../game/connectionWords.ts";
 import { modifierListTestid } from "../game/ModifierList.tsx";
@@ -2498,6 +2499,104 @@ describe("R768000 a finished match's replay from its result panel", () => {
 
 // R2479000: the leave guard (R1754000) holds every way off a live online board. The real `navigate`
 // goes back in for these tests so that the board's Back meets the guard; the rest keep the bare mock.
+describe("#8768 a reported bot stays reported for its match", () => {
+  const REPORT = "/api/matches/m-1/report-bot";
+  const FINISHED = baseView({ viewer: "p1", active: "p1", result: { winner: "p1", reason: "hero-death" } });
+
+  /**
+   * The report answers 204 once `answer` settles, the replay pages serve the folded game, and anything else the
+   * catalog. Returns the report requests alone: the route sends others.
+   */
+  function stubReportFetch(answer: Promise<void> = Promise.resolve()): string[] {
+    const steps = foldedReplaySteps();
+    const reports: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) => {
+        const address = new URL(String(url), "http://localhost");
+        if (address.pathname === REPORT) {
+          reports.push(address.pathname);
+          return answer.then(() => ({ ok: true, status: 204, text: () => Promise.resolve("") }) as unknown as Response);
+        }
+        const body = address.pathname === "/api/replays/m-1"
+          ? (() => {
+              const from = Number(address.searchParams.get("from") ?? "0");
+              const count = Number(address.searchParams.get("count") ?? "1");
+              return { matchId: "m-1", from, steps: steps.slice(from, from + count), total: steps.length };
+            })()
+          : address.pathname.endsWith("/series")
+            ? { series: null }
+            : address.pathname.endsWith("/rematch")
+              ? { youOffered: null, opponentOffer: null, opponentHere: false, matchId: null }
+              : { version: "v1", defs: {} };
+        return Promise.resolve({ ok: true, status: 200, text: () => Promise.resolve(JSON.stringify(body)) } as unknown as Response);
+      }),
+    );
+    return reports;
+  }
+
+  /** A finished match whose other seat the server marked automated. */
+  function finishAgainstBot(): void {
+    render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
+    attach({ view: FINISHED });
+    act(() => {
+      live().onmessage?.({
+        data: JSON.stringify({ type: "portraits", p1: "gary", p2: "shredder", automated: { p1: false, p2: true } }),
+      });
+    });
+  }
+
+  function expectThanked(reports: string[]): void {
+    expect(screen.getByTestId(reportBotTestid.done)).toBeInTheDocument();
+    expect(screen.queryByTestId(reportBotTestid.button)).toBeNull();
+    expect(reports).toEqual([REPORT]);
+  }
+
+  it("#8768 the thanks stays after View the board and Result", async () => {
+    const reports = stubReportFetch();
+    finishAgainstBot();
+    fireEvent.click(await screen.findByTestId(reportBotTestid.button));
+    await screen.findByTestId(reportBotTestid.done);
+
+    fireEvent.click(screen.getByTestId("result-view-board"));
+    expect(screen.queryByTestId(reportBotTestid.done)).toBeNull();
+    fireEvent.click(screen.getByTestId("result-reopen"));
+    expectThanked(reports);
+  });
+
+  it("#8768 the thanks stays after Watch the replay and Back", async () => {
+    const reports = stubReportFetch();
+    finishAgainstBot();
+    fireEvent.click(await screen.findByTestId(reportBotTestid.button));
+    await screen.findByTestId(reportBotTestid.done);
+
+    fireEvent.click(screen.getByTestId(matchTestid.watchReplay));
+    await waitFor(() => expect(screen.getByTestId(replayTestid.player)).toHaveAttribute("data-step", "0"));
+    fireEvent.click(screen.getByTestId(replayTestid.back));
+    await screen.findByTestId(matchTestid.watchReplay);
+    expectThanked(reports);
+  });
+
+  it("#8768 a report still in flight when the panel folds comes back as sending, then as the thanks", async () => {
+    let release: () => void = () => undefined;
+    const reports = stubReportFetch(
+      new Promise<void>((resolve) => {
+        release = resolve;
+      }),
+    );
+    finishAgainstBot();
+    fireEvent.click(await screen.findByTestId(reportBotTestid.button));
+
+    fireEvent.click(screen.getByTestId("result-view-board"));
+    fireEvent.click(screen.getByTestId("result-reopen"));
+    expect(screen.getByTestId(reportBotTestid.button)).toBeDisabled();
+
+    release();
+    await settle();
+    expectThanked(reports);
+  });
+});
+
 describe("R2479000 Back in a live online match asks first, and names the disconnect grace", () => {
   const WORDS = `It goes on without you. Come back within ${String(DISCONNECT_GRACE_SECONDS)} seconds or it counts as a loss.`;
   const AT = paths.match("m-1");
