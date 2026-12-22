@@ -471,6 +471,38 @@ mod r53_forced_attacks_m2_t4 {
             vec![2, 2]
         );
     }
+
+    /// R4665000 (fuzz seeds 22080 and 3942): a Field Spell lying on a unit zone is no Unit, so no forced
+    /// attack is made by it or on it.
+    #[test]
+    fn r4665000_a_card_lying_on_a_unit_zone_makes_and_takes_no_forced_attack() {
+        for on_p1 in [true, false] {
+            let mut state = board("forced-lying");
+            let blank: CardDef = json_as(json!({
+                "id": "cb-lying", "index": "8744", "name": "Lying (combat fixture)", "set": "Core",
+                "type": "Field Spell", "tags": [], "rarity": "Common", "token": false, "cost": 1,
+                "base": { "keywords": [], "text": "" }, "radiant": { "keywords": [], "text": "" },
+            }));
+            state.transient_defs.insert(blank.id.clone(), blank.clone());
+            let (mine, theirs) = if on_p1 {
+                (&blank.id, &plain.id)
+            } else {
+                (&plain.id, &blank.id)
+            };
+            let attacker = put_at(&mut state, mine, slot(P1, Row::Units, 1));
+            let defender = put_at(&mut state, theirs, slot(P2, Row::Units, 1));
+            let lying = if on_p1 { &attacker.id } else { &defender.id };
+            zones::lie_down(&mut state, lying);
+            assert!(zones::lies_on_unit_zone(&state, &live(&state, lying)));
+
+            let (_, events) = run(&mut state, |sink| {
+                force(sink, &attacker.id, &defender.id);
+                let unit = live(sink.state, &attacker.id);
+                force_attacks_random(sink, &unit, AttackAmong::EnemyUnits, 1, None);
+            });
+            assert!(attack_declared(&events).is_empty(), "p1 lying {on_p1}");
+        }
+    }
 }
 
 mod r1750000_trample_is_for_the_attack_alone {

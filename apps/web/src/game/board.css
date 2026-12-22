@@ -4086,8 +4086,7 @@ button.modifier-badge[data-open="true"] {
      its cost (the cost gem steps aside, below), never the name, the attack or the health, and never
      the zone's own switch (⟳, top-right): it stops above the name plate (`max-height`), and
      FieldBadges.tsx folds the marks that do not fit into the face's "+n". The Activate control comes
-     first, the marks under it, then the cost the hidden gem would show (#8557, `.field-cost`, below)
-     and last the "+n". */
+     first, the marks under it. */
   .board .zone > .field-badges {
     /* The card's own size, repeated here so `cqw`/`cqh` read this stack's container (its zone, as
        the card's do): a custom property set on the zone would read the lane instead. */
@@ -4135,28 +4134,10 @@ button.modifier-badge[data-open="true"] {
     flex: none;
   }
 
-  /* The owner's call (#3257): the marks may cover the card's cost, which then steps aside instead
-     of showing under them. #8557: the stack then carries that cost itself, as `.field-cost` (below). */
+  /* The owner's call (#3257, R8749000): the marks may cover the card's cost, which then steps aside
+     instead of showing under them; the stack shows no cost either. */
   .board .zone:has(> .field-badges :is(.activate-control, .keyword, .cf-kw-more)) > .card .cost-gem {
     visibility: hidden;
-  }
-
-  /* #8557: the unit's cost while its gem steps aside (above), a chip of the stack after the named
-     marks (FieldBadges.tsx). cards.css sizes it as a mark (the keyword chips' rule), so the measure
-     that folds the marks folds it too, and it keeps that size as they do; it wears the gem's mana blue,
-     and the gem's tones for a lowered or raised cost. */
-  .board .field-badges .field-cost {
-    --kw: var(--mana);
-
-    flex: none;
-  }
-
-  .board .field-badges .field-cost[data-tone="down"] {
-    color: var(--tone-green);
-  }
-
-  .board .field-badges .field-cost[data-tone="up"] {
-    color: var(--tone-cost-red);
   }
 
   /* The marks' wrapper is no box: each mark is a flex item of the stack (the Activate control's

@@ -235,6 +235,9 @@ pub fn defense_barred(state: &GameState) -> bool {
 /// switch nor be picked.
 pub const SLUMBER_REFUSAL: &str = "that card is Dormant";
 
+/// R4665000: the reason a card lying on a unit zone may neither attack, be attacked nor switch.
+pub const NOT_A_UNIT_REFUSAL: &str = "that card is no Unit";
+
 /// R3554003: the one reason a Unit may not attack across the slash.
 pub const SLASH_REFUSAL: &str = "that unit is across the slash";
 
@@ -283,6 +286,12 @@ pub fn attack_restriction_in(
     // R1839000: a Dormant card neither attacks nor is attacked.
     if crate::slumber::is_slumbering(attacker) {
         return Err(EngineError::new(SLUMBER_REFUSAL));
+    }
+    // R4665000: nor does a card lying on a unit zone, which is no Unit, by a forced attack (R53) either.
+    if crate::zones::lies_on_unit_zone(state, attacker)
+        || matches!(target, DamageTarget::Unit { instance } if crate::zones::lies_on_unit_zone(state, instance))
+    {
+        return Err(EngineError::new(NOT_A_UNIT_REFUSAL));
     }
     if cannot_attack(state, attacker) {
         return Err(EngineError::new("that unit cannot attack"));

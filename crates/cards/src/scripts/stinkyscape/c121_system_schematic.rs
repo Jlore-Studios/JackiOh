@@ -1,11 +1,11 @@
 //! S #121 System Schematic (SPEC §8.10 row S 121; §2.4, R81, R783012, R783013, R1838000, R3039001, R5355001,
-//! R5382004).
+//! R5382004, R8688001).
 //! Tradable is a catalog keyword the engine plays, on both faces: one Trade a turn from the hand. Four
 //! modes, one per System (S #117 to #120), chosen with the play (R81), not at random (ST-S14-10); the Cry
 //! is one `add_to_hand` of the chosen System, a full hand burning it. Radiant: the one added is Radiant
 //! (R5355001). Since #8566 it costs (0) and its Cry pays Overload (`overload`, 1) as `next_turn_mana`
 //! (R5382004's shape), and it lost Flashback (card data); `script_before_balance_vg_ii` keeps the Cry
-//! without Overload (R767000).
+//! without Overload (R767000). Each mode is drawn as the System it adds (`mode_cards`, R8688001).
 
 use jackioh_engine::play_choices::overload_waived_on;
 use jackioh_engine::prelude::*;
@@ -26,6 +26,7 @@ fn schematic(radiant: bool, overload: bool) -> Script {
             kind: PromptKind::Mode,
             options: SYSTEMS.iter().map(|(mode, _)| mode.to_string()).collect(),
         }],
+        mode_cards: SYSTEMS.iter().map(|(mode, system)| ModeCard::new(mode, system)).collect(),
         cry: Some(hook(move |ctx| {
             let chosen = chosen_options(ctx);
             let mut effects = Vec::new();
@@ -82,6 +83,34 @@ mod tests {
             "p1": { "hand": held },
             "p2": { "hand": [FILLER] },
         }))
+    }
+
+    fn drawn(id: &str, radiant: bool) -> Value {
+        if radiant { json!({ "defId": id, "radiant": true }) } else { json!({ "defId": id }) }
+    }
+
+    /// R8688001: its holder sees each mode as the System it adds, Radiant on a Radiant Schematic.
+    fn each_mode_is_drawn_as_its_system(radiant: bool) {
+        let s = schematic_board(radiant, json!([]));
+        let view = serde_json::to_value(s.view(P1)).expect("a view serializes");
+        let held = view["you"]["hand"]
+            .as_array()
+            .and_then(|hand| hand.iter().find(|card| card["defId"] == SCHEMATIC))
+            .cloned()
+            .expect("the Schematic in hand");
+        let expected: serde_json::Map<String, Value> =
+            SYSTEMS.iter().map(|(mode, id)| ((*mode).to_string(), drawn(id, radiant))).collect();
+        assert_eq!(held["modeCards"], Value::Object(expected));
+    }
+
+    #[test]
+    fn r8688001_each_mode_is_drawn_as_its_system() {
+        each_mode_is_drawn_as_its_system(false);
+    }
+
+    #[test]
+    fn r8688001_each_mode_is_drawn_as_its_radiant_system() {
+        each_mode_is_drawn_as_its_system(true);
     }
 
     fn systems_in_hand(s: &Scenario) -> Vec<CardInstance> {

@@ -23,8 +23,9 @@ import { resetProficiencySyncForTests, useProficiencyAccountSync, type Proficien
 import { __resetWalletForTests } from "../economy/wallet.ts";
 import type { Account } from "../net/gate.ts";
 
+import { DRAG_THRESHOLD_PX } from "../game/drag/model.ts";
 import { NOT_CONNECTED_ERROR, VOIDED_CLOSE_CODE, type SocketLike } from "../game/net.ts";
-import { baseView, card, emptySide, opponentModifiers, pendingFor, yourModifiers } from "../test/fixtures.ts";
+import { baseView, card, emptySide, opponentModifiers, pendingFor, unit, yourModifiers } from "../test/fixtures.ts";
 import { formatClock } from "../game/Clock.tsx";
 import { TURN_CLOCK_FINAL_MS, TURN_CLOCK_LAST_MS } from "../game/clockConstants.ts";
 import { leaveMatchTestid } from "../game/ConfirmLeaveMatch.tsx";
@@ -221,6 +222,43 @@ describe("the networked board", () => {
     expect(handle?.seat).toBe("p1");
     // And no seed: the server never sends one, because (seed, log) is the library order (§9.3).
     expect(handle?.seed).toBe("");
+  });
+});
+
+describe("R8750000 a networked match's Disenchant drag", () => {
+  it("R8750000 a networked match sends the disenchant once", () => {
+    render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
+    attach({
+      view: baseView({
+        viewer: "p1",
+        active: "p1",
+        you: emptySide("p1", { hand: [card({ instanceId: "h1", defId: "core-005", disenchantable: true })] }),
+        opponent: emptySide("p2", { hand: { count: 3 }, units: [unit("p2", { instanceId: "e1" }), null, null, null, null] }),
+      }),
+      legal: [
+        { type: "play", instanceId: "h1", targets: [{ pick: "instance", instanceId: "e1" }] },
+        { type: "disenchant", instanceId: "h1" },
+      ],
+    });
+    let under: Element[] = [];
+    document.elementsFromPoint = (() => under) as Document["elementsFromPoint"];
+    onTestFinished(() => {
+      delete (document as Partial<Document>).elementsFromPoint;
+      document.documentElement.removeAttribute("data-dragging");
+    });
+
+    const source = screen.getByTestId("hand-card-h1");
+    under = [source];
+    fireEvent.pointerDown(source, { pointerId: 1, button: 0, clientX: 200, clientY: 400 });
+    fireEvent.pointerMove(window, { pointerId: 1, clientX: 200, clientY: 400 - DRAG_THRESHOLD_PX });
+    const mark = document.querySelector('[data-testid="graveyard-you"] > .pile-drop');
+    if (mark === null) throw new Error("no drop area");
+    under = [mark];
+    fireEvent.pointerMove(window, { pointerId: 1, clientX: 200, clientY: 360 });
+    fireEvent.pointerUp(window, { pointerId: 1, button: 0, clientX: 200, clientY: 360 });
+
+    const actions = live().frames().filter((frame) => frame.type === "action") as { action: Record<string, unknown> }[];
+    expect(actions.map(({ action }) => ({ type: action.type, instanceId: action.instanceId }))).toEqual([{ type: "disenchant", instanceId: "h1" }]);
   });
 });
 
