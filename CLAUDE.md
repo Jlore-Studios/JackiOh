@@ -34,8 +34,9 @@ trap backrow. This file binds every agent, not only Claude.
   `docs/issues-and-patches.md` (titles, labels, patch and ruling numbers), `docs/architecture.md`,
   `training/README.md` and `docs/v0.3.0/SURFACE.md` (every boundary between the crates and the client). Read `docs/repository-secrets.md` before you ask for a secret.
 - `CONTRIBUTING.md` is the short form of `docs/issues-and-patches.md`, and it sets American English (#2445).
-- The designer's source notes (`JackiOh_*.md`, `ARCHITECTURE-CCG.md`, the design briefs `docs/*-set*.md`) are
-  what REVIEW Part A checks the spec against; read them only when the task is about them.
+- The designer's source notes (`JackiOh_*.md`, the design briefs `docs/*-set*.md`) are what REVIEW Part A
+  checks the spec against; read them only when the task is about them. `ARCHITECTURE-CCG.md` is background:
+  §9 decides the architecture, and a better design than the notes' is a spec change, not a finding.
 
 ## Rules of engagement
 

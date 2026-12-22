@@ -161,10 +161,23 @@ mod play_match_b26 {
     }
 
     #[test]
-    #[ignore = "daily: off per-PR CI by owner decision (#4093), no per-PR stand-in"]
+    #[ignore = "daily: a whole gate game twice; b26_an_ai_vs_greedy_games_opening_is_deterministic_and_folds_to_its_hash plays its opening twice per pull request"]
     fn b26_an_ai_vs_greedy_gate_game_is_deterministic_and_folds_to_its_hash_with_nothing_rejected() {
+        expect_ai_vs_greedy_is_deterministic(None);
+    }
+
+    /// The gate game above, cut off after its first turns.
+    #[test]
+    fn b26_an_ai_vs_greedy_games_opening_is_deterministic_and_folds_to_its_hash() {
+        expect_ai_vs_greedy_is_deterministic(Some(OPENING_ACTIONS));
+    }
+
+    const OPENING_ACTIONS: usize = 24;
+
+    fn expect_ai_vs_greedy_is_deterministic(max_actions: Option<usize>) {
         register_cards();
-        let config = game_config(Matchup::AiVsGreedy, 1, AI_GATE_BUDGET, AI_GATE.seed_series);
+        let mut config = game_config(Matchup::AiVsGreedy, 1, AI_GATE_BUDGET, AI_GATE.seed_series);
+        config.max_actions = max_actions;
         let first = play_match(&config, &mut MatchHooks::default());
         let second = play_match(&config, &mut MatchHooks::default());
         assert_eq!(second.log, first.log);

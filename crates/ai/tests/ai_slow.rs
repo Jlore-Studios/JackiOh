@@ -4,9 +4,9 @@
 //! AI_GATE_BUDGET, the Duos gate's at DUOS_GATE_BUDGET (R6467000). Locally
 //! `cargo test -p jackioh-ai --test ai_slow`.
 //!
-//! Its slow tests carry `#[ignore = "daily: off per-PR CI by owner decision (#4093), no per-PR stand-in"]`
-//! and run in super.yml's daily tests (`cargo test -p jackioh-ai --test ai_slow -- --ignored` here). The
-//! fast tests still run per pull request as `rust (test ai slow)`.
+//! Its slow tests carry `#[ignore = "daily: …"]`, each reason naming the fast test here that keeps its rule
+//! per pull request (`rust (test ai slow)`), and run in super.yml's daily tests
+//! (`cargo test -p jackioh-ai --test ai_slow -- --ignored` here).
 //!
 //! `#[path]` because the modules live beside the rest in `tests/ai/`, whose `mod.rs` does not name them,
 //! so that each runs in one binary only.

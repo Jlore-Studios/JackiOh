@@ -314,7 +314,7 @@ mod sweep_flags_b25 {
     }
 
     #[test]
-    #[ignore = "daily: off per-PR CI by owner decision (#4093), no per-PR stand-in"]
+    #[ignore = "daily: two games; r977000_a_decision_slow_by_the_clock_and_by_the_retimer_is_a_timeout sweeps the same card over one per pull request, its errors 0"]
     fn b25_sweep_card_on_tempo_timmy_over_2_seeds_plays_2_games_and_flags_no_error() {
         jackioh_cards::register_all();
         let result = js(sweep_card(
@@ -578,7 +578,7 @@ mod the_sweep_judges_a_card_at_every_tier_r186 {
     }
 
     #[test]
-    #[ignore = "daily: off per-PR CI by owner decision (#4093), no per-PR stand-in"]
+    #[ignore = "daily: 16 games on Hard; r186_ceaseless_void_100_mana_is_unswept_at_easys_four_crystals judges a card by its tier's crystals per pull request"]
     fn r186_giga_glowy_jelly_bean_6_mana_is_judged_at_hards_seven_crystals() {
         jackioh_cards::register_all();
         let hard = js(sweep_card(
@@ -1451,7 +1451,7 @@ mod a_slow_decision_timed_again_r977000 {
     }
 
     #[test]
-    #[ignore = "daily: off per-PR CI by owner decision (#4093), no per-PR stand-in"]
+    #[ignore = "daily: the same rule in pass 1; r977000_pass_2_charges_both_counts_to_the_forced_card holds it in pass 2 per pull request"]
     fn r977000_a_decision_the_clock_found_slow_and_the_retimer_found_fast_is_a_raw_timeout_not_a_timeout() {
         jackioh_cards::register_all();
         let (result, handed, budget) =
@@ -1467,7 +1467,6 @@ mod a_slow_decision_timed_again_r977000 {
     }
 
     #[test]
-    #[ignore = "daily: off per-PR CI by owner decision (#4093), no per-PR stand-in"]
     fn r977000_a_decision_slow_by_the_clock_and_by_the_retimer_is_a_timeout() {
         jackioh_cards::register_all();
         let (result, handed, _) = with_one_slow_decision(true, |options| sweep_card("core-011", options));
@@ -1501,7 +1500,7 @@ mod a_slow_decision_timed_again_r977000 {
     }
 
     #[test]
-    #[ignore = "daily: off per-PR CI by owner decision (#4093), no per-PR stand-in"]
+    #[ignore = "daily: a game with every decision slow; r977000_a_decision_slow_by_the_clock_and_by_the_retimer_is_a_timeout counts one slow decision per pull request"]
     fn r977000_without_a_retimer_every_decision_the_clock_found_slow_is_a_timeout() {
         jackioh_cards::register_all();
         let clock = Cell::new(0.0_f64);
