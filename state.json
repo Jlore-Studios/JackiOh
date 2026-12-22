@@ -75033,6 +75033,9 @@
     "readings": [
       "2026-12-22T22:14:07Z,claude-3,stream,call,51183261405,66,2026-12-23T00:00:00Z,,,allowed,,,",
       "2026-12-22T22:25:53Z,claude-3,stream,call,51183261405,66,2026-12-23T00:00:00Z,,,allowed,,,"
+    ],
+    "runs": [
+      "2026-12-22T22:25:55Z,51183261405,claude-3,sonnet+opus,revise,8823,medium,built,,12,14,3170,304381,0.2065,66,66,,,6.8,claude-8,fresh,other,1,,,"
     ]
   },
   "version": 1
