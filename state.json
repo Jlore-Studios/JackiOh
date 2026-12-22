@@ -45384,7 +45384,6 @@
       "file_wait": {
         "behind": [
           8765,
-          8552,
           8782,
           8787
         ],
@@ -45395,8 +45394,7 @@
         "ends": "2026-12-22T22:37:28Z",
         "paths": [
           "crates/cards/src/history.rs",
-          "crates/engine/src/combat.rs",
-          "crates/engine/src/countering.rs"
+          "crates/engine/src/combat.rs"
         ],
         "since": "2026-12-22T20:37:28Z"
       },
