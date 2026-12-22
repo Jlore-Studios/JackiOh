@@ -545,9 +545,8 @@ pub fn announced_surcharge_nodes(state: &GameState, action: &ActionBody, stepped
         + opened_scorer_charge(state, action, stepped)
 }
 
-/// R8000001: `judged_card_nodes` for each card in the hand of a player whose plays a Scout (VG #114, #115)
-/// judged once the step settled (`pareto::scouted_ids`, R7774010, R8566011): any step that leaves a main phase
-/// open, on either player's turn, not a Play alone.
+/// R8000001: `judged_card_nodes` for each card in a hand a Scout (VG #114, #115) judged once the step settled
+/// (`pareto::scouted_ids`): any step that leaves a main phase open, on either player's turn.
 pub fn scouted_surcharge_nodes(stepped: &ReduceResult) -> usize {
     let state = &stepped.state;
     if state.result.is_some() || state.pending.is_some() || state.phase != Phase::Main {

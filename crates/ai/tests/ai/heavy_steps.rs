@@ -576,8 +576,7 @@ fn r8417002_an_ordinary_start_of_turn_card_is_priced_as_before() {
     assert_eq!(counter.used(), 2 * spent, "each probe takes the same nodes");
 }
 
-/// VG #114 Scout Trap: face-down, it judges its opponent's plays after every action, on either player's turn
-/// (R7774010, R8566011).
+/// VG #114 Scout Trap: face-down, it judges its opponent's plays after every action (R8566011).
 const SCOUT: &str = "vainglorious-114";
 /// An attack that kills nothing, so the step leaves its main phase open.
 const ATTACKER: &str = "core-011";
