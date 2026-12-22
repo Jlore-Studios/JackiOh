@@ -44997,11 +44997,11 @@
         "round_tier": "strong",
         "rounds_on": 8784,
         "rounds_used": 0,
-        "since": "2026-12-22T19:00:29Z",
+        "since": "2026-12-22T19:04:19Z",
         "source": "build",
-        "until": "2026-12-22T19:30:29Z"
+        "until": "2026-12-22T19:34:19Z"
       },
-      "queued_at": "2026-12-22T19:00:29Z",
+      "queued_at": "2026-12-22T19:04:19Z",
       "session": {
         "action": "build",
         "artifact": 17582358732,
