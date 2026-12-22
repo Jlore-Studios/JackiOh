@@ -42911,6 +42911,9 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "8770": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -69323,13 +69326,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T18:42:59Z",
-        "number": 4767,
-        "title": "Patch: seedGame checks the route resolved its fixture decks",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-24T13:50:10Z",
         "number": 4730,
         "title": "Patch: a banned account's open queue tickets pair with no one",
@@ -70719,6 +70715,13 @@
         "at": "2026-12-22T15:21:44Z",
         "number": 8769,
         "title": "Patch: server refusals on the Looks screen, the bots page and Report bot read in the player's language",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-22T15:26:57Z",
+        "number": 8770,
+        "title": "Patch: your last 30 seconds beat red under your hand again, as the turn clock's rule asks",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
