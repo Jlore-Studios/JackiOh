@@ -45285,6 +45285,7 @@
     "8813": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-22T21:01:48Z",
         "difficulty": "medium",
