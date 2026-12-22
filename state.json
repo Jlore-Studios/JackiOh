@@ -41458,9 +41458,7 @@
     },
     "8716": {
       "action": "build",
-      "asks": [
-        "c:7931839701"
-      ],
+      "asks": [],
       "failures": 0,
       "forced": false,
       "interruptions": 0,
@@ -41471,14 +41469,16 @@
       "owner_why": "it took it up",
       "pending_at": "2026-12-22T00:36:04Z",
       "pending_by": "MaxGoetzmann",
-      "pending_request": true,
+      "pending_request": false,
       "provider": "claude-1",
       "queued_at": "2026-12-22T00:32:55Z",
       "requested_by": "MaxGoetzmann",
       "run_id": "50936164185",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-22T00:33:26Z",
-      "stop_requested": false,
+      "stop_requested": true,
+      "stopped_at": "2026-12-22T00:36:39Z",
+      "stopped_by": "MaxGoetzmann",
       "taken_asks": []
     }
   },
