@@ -41168,10 +41168,14 @@
         "approvals": [],
         "builder": "claude",
         "built_by": "claude-3",
-        "rejections": [],
+        "rejections": [
+          "claude"
+        ],
         "reviews": [],
         "sha": "a297e115f9a82ed34d7ae788a6c69e40943a2efc",
-        "tiers": {}
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "8711": {
