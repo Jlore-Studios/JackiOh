@@ -43585,6 +43585,18 @@
         "why": "No hard line holds: one card script plus its kept script, fragment, ruling and tests (7 files), with nothing changed in crates/engine/src, crates/ai/src or migrations."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8765
+        ],
+        "building": [],
+        "ends": "2026-12-22T20:25:39Z",
+        "paths": [
+          "crates/cards/src/history.rs",
+          "spec/08-catalog/8.16-vainglorious.md"
+        ],
+        "since": "2026-12-22T18:25:39Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-22T16:32:51Z",
