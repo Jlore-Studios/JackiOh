@@ -8,6 +8,7 @@
 import { useId, useRef, useState, type FormEvent, type ReactElement } from "react";
 
 import { messageOf, type AdminApi } from "./api.ts";
+import { useAuthLoss } from "./authLoss.ts";
 import { Game, type Opened } from "./Game.tsx";
 import { shown, when } from "./section.ts";
 import { testids } from "./testids.ts";
@@ -44,6 +45,7 @@ export function Players({ api, initialName = "" }: { api: AdminApi; initialName?
   // Each search and each choice of account starts a generation; an answer from an older one is dropped.
   const searchGeneration = useRef(0);
   const matchesGeneration = useRef(0);
+  const reportAuthLoss = useAuthLoss();
 
   const ready = baseLongEnough(name);
 
@@ -64,7 +66,7 @@ export function Players({ api, initialName = "" }: { api: AdminApi; initialName?
         setError(null);
       },
       (cause: unknown) => {
-        if (searchGeneration.current !== my) return;
+        if (searchGeneration.current !== my || reportAuthLoss(cause)) return;
         setFound(null);
         setError(messageOf(cause));
       },
@@ -89,7 +91,7 @@ export function Players({ api, initialName = "" }: { api: AdminApi; initialName?
         setError(null);
       },
       (cause: unknown) => {
-        if (matchesGeneration.current !== my) return;
+        if (matchesGeneration.current !== my || reportAuthLoss(cause)) return;
         setListing(false);
         setError(messageOf(cause));
       },
