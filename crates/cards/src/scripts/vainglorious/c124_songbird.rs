@@ -104,7 +104,7 @@ fn face(radiant: bool) -> Script {
             (VIOLA_STEP, hook(remembered)),
         ]),
         // R8688001: the Choose one draws the two Notes as cards.
-        mode_cards: vec![(HARMONY, HARMONY_NOTE), (DISCORD, DISCORD_NOTE)],
+        mode_cards: vec![ModeCard::new(HARMONY, HARMONY_NOTE), ModeCard::new(DISCORD, DISCORD_NOTE)],
         ..Script::default()
     }
 }

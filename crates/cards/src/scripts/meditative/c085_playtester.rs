@@ -63,7 +63,7 @@ fn playtester_v0_5_2(radiant: bool) -> Script {
             }),
         )]),
         // R8688001: the choice draws the two Books as cards.
-        mode_cards: vec![(BUFF, BUFF_BOOK), (NERF, NERF_BOOK)],
+        mode_cards: vec![ModeCard::new(BUFF, BUFF_BOOK), ModeCard::new(NERF, NERF_BOOK)],
         ..Script::default()
     }
 }

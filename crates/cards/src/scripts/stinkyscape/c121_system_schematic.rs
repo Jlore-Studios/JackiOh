@@ -24,7 +24,7 @@ fn schematic(radiant: bool) -> Script {
             kind: PromptKind::Mode,
             options: SYSTEMS.iter().map(|(mode, _)| mode.to_string()).collect(),
         }],
-        mode_cards: SYSTEMS.to_vec(),
+        mode_cards: SYSTEMS.iter().map(|(mode, system)| ModeCard::new(mode, system)).collect(),
         cry: Some(hook(move |ctx| {
             let chosen = chosen_options(ctx);
             SYSTEMS
@@ -68,6 +68,10 @@ mod tests {
         }))
     }
 
+    fn drawn(id: &str, radiant: bool) -> Value {
+        if radiant { json!({ "defId": id, "radiant": true }) } else { json!({ "defId": id }) }
+    }
+
     /// R8688001: its holder sees each mode as the System it adds, Radiant on a Radiant Schematic.
     fn each_mode_is_drawn_as_its_system(radiant: bool) {
         let s = schematic_board(radiant, json!([]));
@@ -78,7 +82,7 @@ mod tests {
             .cloned()
             .expect("the Schematic in hand");
         let expected: serde_json::Map<String, Value> =
-            SYSTEMS.iter().map(|(mode, id)| ((*mode).to_string(), json!(id))).collect();
+            SYSTEMS.iter().map(|(mode, id)| ((*mode).to_string(), drawn(id, radiant))).collect();
         assert_eq!(held["modeCards"], Value::Object(expected));
     }
 

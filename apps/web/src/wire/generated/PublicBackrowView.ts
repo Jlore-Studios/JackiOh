@@ -7,6 +7,7 @@ import type { CardType } from "./CardType";
 import type { CopiedTextView } from "./CopiedTextView";
 import type { Enchantment } from "./Enchantment";
 import type { Keyword } from "./Keyword";
+import type { ModeCardView } from "./ModeCardView";
 import type { PlayerId } from "./PlayerId";
 import type { PreviewValue } from "./PreviewValue";
 import type { QuestView } from "./QuestView";
@@ -46,7 +47,7 @@ giga?: true, cost: number, attack?: number, health?: number, power?: string, con
 /**
  * R8688001: `CardView.modeCards`, on its controller's view.
  */
-modeCards?: { [key in string]: string }, quest?: QuestView, copies?: CopiedTextView, 
+modeCards?: { [key in string]: ModeCardView }, quest?: QuestView, copies?: CopiedTextView, 
 /**
  * Always `false` here (the discriminant).
  */

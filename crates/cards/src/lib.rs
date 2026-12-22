@@ -962,3 +962,28 @@ mod tests {
         assert_eq!(newest, Some(serde_json::Value::from(catalog_version())));
     }
 }
+
+/// R8688001: a Choose one a script declares (`Script.modes`) whose option is a card's name declares that card
+/// in `mode_cards`, so it is drawn as the card; I33 holds the prompt-time choices to the same.
+#[cfg(test)]
+mod r8688001_declared_modes {
+    #[test]
+    fn r8688001_every_declared_mode_named_after_a_card_declares_it() {
+        crate::register_all();
+        let catalog = jackioh_engine::catalog::registered_catalog();
+        let mut found: Vec<String> = Vec::new();
+        for (id, scripts) in jackioh_engine::scripts::registered_scripts() {
+            for (face, script) in [("base", &scripts.base), ("radiant", &scripts.radiant)] {
+                let options = script.modes.iter().flat_map(|decl| decl.options.iter());
+                for option in options {
+                    let named = catalog.values().any(|def| def.name == *option);
+                    let declared = script.mode_cards.iter().any(|card| card.mode == option.as_str());
+                    if named && !declared {
+                        found.push(format!("{id} ({face}): \"{option}\""));
+                    }
+                }
+            }
+        }
+        assert_eq!(found, Vec::<String>::new(), "declare each in `mode_cards`");
+    }
+}

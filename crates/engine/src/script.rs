@@ -1187,6 +1187,34 @@ pub fn play_allowed_hook(
 
 pub type HasHook = Arc<dyn for<'a> Fn(HookArgs<'a>) -> bool + Send + Sync>;
 
+/// R8688001: a Choose one option and the card it stands for, drawn Radiant with a Radiant asking face
+/// unless `plain`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ModeCard {
+    pub mode: &'static str,
+    pub card: &'static str,
+    pub plain: bool,
+}
+
+impl ModeCard {
+    pub const fn new(mode: &'static str, card: &'static str) -> Self {
+        Self {
+            mode,
+            card,
+            plain: false,
+        }
+    }
+
+    /// A card the mode makes plain on either face (VG #80.5's Fusatron-3000).
+    pub const fn plain(mode: &'static str, card: &'static str) -> Self {
+        Self {
+            mode,
+            card,
+            plain: true,
+        }
+    }
+}
+
 /// A card face's hooks and declarations. A hook given no `rng` is a PURE READ, so a declared number it reads
 /// follows Nerfs and Buffs (B3.4); a list lets a fusion carry each ingredient's (R102).
 #[derive(Clone, Default)]
@@ -1247,8 +1275,8 @@ pub struct Script {
     pub mode_preview: Option<ModePreviewHook>,
     /// R2321000: the counts the card keeps on the field's Units, shown on them as `tallies` (§10.8).
     pub tallies: Option<TallyHook>,
-    /// R8688001: the card each Choose one option stands for (option, def id), for `view_for` alone.
-    pub mode_cards: Vec<(&'static str, &'static str)>,
+    /// R8688001: the card each Choose one option stands for, for `view_for` alone.
+    pub mode_cards: Vec<ModeCard>,
     /// B3.2, R384: the card's Activate abilities, for the `activate` action while it acts on the field.
     pub activations: Vec<ActivationDecl>,
     /// R3291000: a fused script's ingredient printing each of `activations` (`ActivationView.printed_on`).

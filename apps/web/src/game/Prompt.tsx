@@ -938,7 +938,7 @@ function pickerForNeed(need: PlayNeed, interaction: Interaction, view: PlayerVie
           const text = filledModeText(lookup, source, option, radiant, played?.card);
           // R8688001: a mode that stands for a card (Superscout 2000's Scout Mine) is drawn as that card.
           const card = played?.card.modeCards?.[option];
-          if (card !== undefined) return { key: option, label: text.label, defId: card, ...(radiant ? { radiant } : {}) };
+          if (card !== undefined) return { key: option, label: text.label, defId: card.defId, ...(card.radiant ? { radiant: true } : {}) };
           const detail = boards.get(modesKey([option])) ?? text.detail;
           return detail === undefined ? { key: option, label: text.label } : { key: option, label: text.label, detail };
         }),

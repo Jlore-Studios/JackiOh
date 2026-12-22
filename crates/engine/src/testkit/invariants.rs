@@ -3242,9 +3242,9 @@ fn is_hidden_target_instance_id(at: &str) -> bool {
     !index.is_empty() && index.bytes().all(|byte| byte.is_ascii_digit()) && tail == ".instanceId"
 }
 
-/// R8688001: `at` is a `modeCards` entry, script data whatever is hidden.
+/// R8688001: `at` is a `modeCards` entry's card, script data whatever is hidden.
 fn is_declared_mode_card(at: &str) -> bool {
-    at.split('.').rev().nth(1) == Some("modeCards")
+    at.contains(".modeCards.") && at.ends_with(".defId")
 }
 
 /// I6 for one seat and state: `view_for` and `legal_actions` name no card it may not read (§10.8) but a

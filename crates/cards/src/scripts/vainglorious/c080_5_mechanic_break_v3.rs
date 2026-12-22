@@ -1,10 +1,10 @@
 //! SPEC §8.16 VG #80.5 Mechanic Break mk3 (R5865100, R5865304, R5865312, R5865311, R81, R7694000, R64,
-//! R5865964, R5865966, R5865967).
+//! R5865964, R5865966, R5865967, R8688001).
 //! A Spell token of #80.2 printing four effects: (0) summon Classic #41 and Core #66 in Defense Position, no
 //! exertion (R20), their Taunt working though Indestructible (R5865966 waives R347, R2179000); (1) add M #21
 //! and S #154 to the hand, then `gain_infinite_luck`; (2) summon a Fusatron-3000 (#80.6), its Cry run as this
 //! Spell's; (3) fill the unit zones with the strongest Units (R5865967). Base: stamped, else drawn. Radiant:
-//! Choose one.
+//! Choose one, its Fusatron-3000 mode drawn as that plain card (R8688001).
 
 use jackioh_engine::layers::TAUNT_WORKS_KEY;
 use jackioh_engine::prelude::*;
@@ -129,6 +129,7 @@ fn radiant() -> Script {
             kind: PromptKind::Mode,
             options: MODES.iter().map(|mode| (*mode).to_string()).collect(),
         }],
+        mode_cards: vec![ModeCard::plain(MODES[2], FUSATRON)],
         cry: Some(hook(|ctx| match chosen_effect(ctx, &MODES) {
             Some(index) => effect(ctx, index),
             None => vec![],
@@ -280,6 +281,19 @@ mod tests {
 
     mod radiant {
         use super::*;
+
+        /// R8688001: the Fusatron-3000 mode is drawn as that card, plain as it is summoned; the others as words.
+        #[test]
+        fn r8688001_the_fusatron_mode_is_drawn_as_the_plain_card() {
+            let s = face(true, 2, "vg-080-5-modes");
+            let view = serde_json::to_value(s.view(P1)).expect("a view serializes");
+            let held = view["you"]["hand"]
+                .as_array()
+                .and_then(|hand| hand.iter().find(|card| card["defId"] == ID))
+                .cloned()
+                .expect("the card in hand");
+            assert_eq!(held["modeCards"], json!({ MODES[2]: { "defId": FUSATRON } }));
+        }
 
         #[test]
         fn r5865966_the_chosen_walls_taunt_works() {

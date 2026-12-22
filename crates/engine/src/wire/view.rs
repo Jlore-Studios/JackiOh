@@ -163,11 +163,10 @@ pub struct CardView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub mode_preview: Option<Vec<ModePreview>>,
-    /// R8688001: on the viewer's own card, the card each of its declared modes stands for (mode, def id),
-    /// which the play or Activate picker draws as that card (`Script.mode_cards`).
+    /// R8688001: on the viewer's own card, the card each declared mode stands for (`Script.mode_cards`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
-    pub mode_cards: Option<IndexMap<String, String>>,
+    pub mode_cards: Option<IndexMap<String, ModeCardView>>,
     /// R8393000: absent at 0.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
@@ -637,7 +636,7 @@ pub struct UnitView {
     /// R8688001: `CardView.modeCards`, on its controller's view.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
-    pub mode_cards: Option<IndexMap<String, String>>,
+    pub mode_cards: Option<IndexMap<String, ModeCardView>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub quest: Option<QuestView>,
@@ -888,7 +887,7 @@ pub struct PublicBackrowView {
     /// R8688001: `CardView.modeCards`, on its controller's view.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
-    pub mode_cards: Option<IndexMap<String, String>>,
+    pub mode_cards: Option<IndexMap<String, ModeCardView>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub quest: Option<QuestView>,
@@ -1495,6 +1494,22 @@ impl<'de> Deserialize<'de> for PendingView {
             None => Err(D::Error::custom("a pending view needs a boolean `forYou`")),
         }
     }
+}
+
+/// R8688001: the card a declared mode stands for, as the picker draws it.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct ModeCardView {
+    pub def_id: String,
+    /// Only ever `true`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub radiant: Option<bool>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]

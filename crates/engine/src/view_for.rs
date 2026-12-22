@@ -863,7 +863,13 @@ fn with_mode_cards(mut view: CardView, state: &GameState, card: &CardInstance, v
             script
                 .mode_cards
                 .iter()
-                .map(|(option, def_id)| ((*option).to_string(), (*def_id).to_string()))
+                .map(|declared| {
+                    let shown = crate::wire::ModeCardView {
+                        def_id: declared.card.to_string(),
+                        radiant: (card.radiant && !declared.plain).then_some(true),
+                    };
+                    (declared.mode.to_string(), shown)
+                })
                 .collect(),
         );
     }
@@ -2020,7 +2026,7 @@ fn past_face(state: &GameState, def_id: &str) -> Option<CardDef> {
     Some(def)
 }
 
-/// R8688001: the card a mode stands for by the asking face's `mode_cards`, and whether that face is Radiant.
+/// R8688001: the card a mode stands for by the asking face's `mode_cards`, and whether it is drawn Radiant.
 pub(crate) fn mode_card_of(
     state: &GameState,
     pending: &PendingChoice,
@@ -2042,8 +2048,8 @@ pub(crate) fn mode_card_of(
     crate::scripts::face_ref(state, def_id, radiant)
         .mode_cards
         .iter()
-        .find(|(named, _)| *named == mode)
-        .map(|(_, card)| (*card, radiant))
+        .find(|declared| declared.mode == mode)
+        .map(|declared| (declared.card, radiant && !declared.plain))
 }
 
 /// R8688000: the definition behind a place-keyed option (R5239008), under its card's own id.

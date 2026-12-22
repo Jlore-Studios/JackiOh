@@ -91,7 +91,7 @@ fn face(radiant: bool) -> Script {
             ),
         ]),
         // R8688001: the Choose one draws Scout Mine and Scout Trap as cards.
-        mode_cards: vec![(MINE, SCOUT_MINE), (TRAP, SCOUT_TRAP)],
+        mode_cards: vec![ModeCard::new(MINE, SCOUT_MINE), ModeCard::new(TRAP, SCOUT_TRAP)],
         ..Script::default()
     }
 }

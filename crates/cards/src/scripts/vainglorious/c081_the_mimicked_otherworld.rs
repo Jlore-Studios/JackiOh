@@ -41,7 +41,7 @@ fn radiant() -> Script {
             kind: PromptKind::Mode,
             options: MODES.iter().map(|mode| (*mode).to_string()).collect(),
         }],
-        mode_cards: MODES.iter().copied().zip(FIELDS).collect(),
+        mode_cards: MODES.iter().zip(FIELDS).map(|(mode, field)| ModeCard::new(mode, field)).collect(),
         cry: Some(hook(|ctx| {
             let chosen = ctx.modes.first().cloned().unwrap_or_default();
             let Some(index) = MODES.iter().position(|mode| *mode == chosen) else {
@@ -114,7 +114,7 @@ mod tests {
                 .cloned()
                 .expect("the card in hand");
             let expected: serde_json::Map<String, Value> =
-                MODES.iter().zip(FIELDS).map(|(mode, id)| ((*mode).to_string(), json!(id))).collect();
+                MODES.iter().zip(FIELDS).map(|(mode, id)| ((*mode).to_string(), json!({ "defId": id, "radiant": true }))).collect();
             assert_eq!(held["modeCards"], Value::Object(expected));
         }
 

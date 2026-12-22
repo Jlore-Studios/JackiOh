@@ -1016,7 +1016,7 @@ mod r8688000_place_keyed_faces {
                         kind: PromptKind::Mode,
                         options: vec![WORD.to_string()],
                     }],
-                    mode_cards: vec![(WORD, ALPHA)],
+                    mode_cards: vec![ModeCard::new(WORD, ALPHA)],
                     ..Script::default()
                 },
             ));

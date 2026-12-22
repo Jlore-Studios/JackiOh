@@ -11,6 +11,7 @@ import type { Enchantment } from "./Enchantment";
 import type { FaceUpPlay } from "./FaceUpPlay";
 import type { HeroicView } from "./HeroicView";
 import type { Keyword } from "./Keyword";
+import type { ModeCardView } from "./ModeCardView";
 import type { PlayerId } from "./PlayerId";
 import type { Position } from "./Position";
 import type { PreviewValue } from "./PreviewValue";
@@ -34,7 +35,7 @@ tags?: Array<Tag>, brittle?: number, element?: CardElement, params?: { [key in s
 /**
  * R8688001: `CardView.modeCards`, on its controller's view.
  */
-modeCards?: { [key in string]: string }, quest?: QuestView, copies?: CopiedTextView, owner: PlayerId, controller: PlayerId, attack: number, maxHealth: number, health: number, keywords: Array<Keyword>, armor: number, position: Position, counters: Counters, 
+modeCards?: { [key in string]: ModeCardView }, quest?: QuestView, copies?: CopiedTextView, owner: PlayerId, controller: PlayerId, attack: number, maxHealth: number, health: number, keywords: Array<Keyword>, armor: number, position: Position, counters: Counters, 
 /**
  * Cards under this one in a Stack pile are face-down and dormant (§3.2).
  */

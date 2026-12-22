@@ -42,7 +42,7 @@ fn face(radiant: bool) -> Script {
     Script {
         activations: vec![scout],
         // R8688001: the Activate's mode picker draws Scout Mine and Scout Trap as cards.
-        mode_cards: vec![(MINE, SCOUT_MINE), (TRAP, SCOUT_TRAP)],
+        mode_cards: vec![ModeCard::new(MINE, SCOUT_MINE), ModeCard::new(TRAP, SCOUT_TRAP)],
         ..Script::default()
     }
 }
@@ -105,8 +105,8 @@ mod tests {
         fn r8688001_its_controller_sees_which_card_each_mode_summons() {
             let s = superscout(false);
             let expected = json!({
-                super::super::MINE: super::super::SCOUT_MINE,
-                super::super::TRAP: super::super::SCOUT_TRAP,
+                super::super::MINE: { "defId": super::super::SCOUT_MINE },
+                super::super::TRAP: { "defId": super::super::SCOUT_TRAP },
             });
             assert_eq!(mode_cards_of(&s, P1), Some(expected));
             assert_eq!(mode_cards_of(&s, P2), None);
