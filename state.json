@@ -37230,7 +37230,7 @@
       "review_floor": "strong",
       "review_notes": "The head moved after the earlier approval of fa789a83: it merges `main` (with #8760's fuzz fixes and #8702), renames this branch's invariant I33 to I34 because #8702 holds I33, and trims its own comments under the density ceiling. The head before it, 90e598c8, passed all five required checks; CI on 5daffe5e is running.",
       "round_tier": "strong",
-      "run_id": "pending:4ef70aa7-1797960830",
+      "run_id": "51124554135",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "revise",
