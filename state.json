@@ -45285,6 +45285,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "8814": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -71712,13 +71715,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T18:57:51Z",
-        "number": 4769,
-        "title": "Patch: the AI reads its Tipsy-blurred cards as blurred",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-24T18:42:59Z",
         "number": 4767,
         "title": "Patch: seedGame checks the route resolved its fixture decks",
@@ -73108,6 +73104,13 @@
         "at": "2026-12-22T19:24:39Z",
         "number": 8813,
         "title": "Patch: a failed read in New daily game can be tried again, and the last panels with their own failure box use the shared one",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-22T19:24:51Z",
+        "number": 8814,
+        "title": "Patch: Copy buttons say Copied each time, and a bot token that failed to copy says so before it is gone",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
