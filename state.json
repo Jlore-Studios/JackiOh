@@ -37196,7 +37196,9 @@
     },
     "8552": {
       "action": "revise",
-      "asks": [],
+      "asks": [
+        "c:7960114802"
+      ],
       "audit_tier": "",
       "cleared": {
         "approver": {
@@ -37225,9 +37227,10 @@
       "pending_request": false,
       "provider": "claude-4",
       "question": "",
-      "queued_at": "2026-12-22T05:56:35Z",
-      "review_floor": "",
-      "review_notes": "",
+      "queued_at": "2026-12-22T17:08:19Z",
+      "requested_by": "jgoetzmann",
+      "review_floor": "strong",
+      "review_notes": "The head moved after the earlier approval of fa789a83: it merges `main` (with #8760's fuzz fixes and #8702), renames this branch's invariant I33 to I34 because #8702 holds I33, and trims its own comments under the density ceiling. The head before it, 90e598c8, passed all five required checks; CI on 5daffe5e is running.",
       "round_tier": "strong",
       "run_id": "50973544223",
       "runs_on": "ubuntu-latest",
