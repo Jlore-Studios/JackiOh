@@ -43496,7 +43496,6 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          8800,
           8764,
           8552,
           8776
@@ -43506,8 +43505,8 @@
         ],
         "ends": "2026-12-22T20:25:31Z",
         "paths": [
-          "docs/v0.3.0/SURFACE.md",
-          "crates/server/src/app.rs"
+          "crates/server/src/app.rs",
+          "docs/v0.3.0/SURFACE.md"
         ],
         "since": "2026-12-22T18:25:31Z"
       },
