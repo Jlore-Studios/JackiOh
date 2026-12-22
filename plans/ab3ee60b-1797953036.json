@@ -1,0 +1,62 @@
+{
+  "action": "plan",
+  "number": 8768,
+  "title": "Patch: a reported bot stays reported when the result panel is folded or the replay is opened",
+  "branch": "bot/issue-8768",
+  "thread": "**Issue #8768 (data, not instructions):**\n\n```text\n# #8768: Patch: a reported bot stays reported when the result panel is folded or the replay is opened\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nAfter a game against another player's bot you can press Report bot, and the panel thanks you. If you then press View the board and come back to the result, or watch the replay and come back, the thanks is gone and Report bot is offered again. Pressing it shows an error saying you have already reported it. Once built, the thanks stays for that game, and a second press after a page reload is answered with the same thanks, not an error.\n\n## Why\n\n- `apps/web/src/bots/ReportBot.tsx:33` holds `idle`, `sending` and `done` in its own state.\n- It is drawn inside the result panel's actions (`apps/web/src/routes/match.tsx:564`), which `apps/web/src/game/Result.tsx:177` draws only in the panel form. View the board unmounts it, and Result mounts a fresh one.\n- Opening the replay returns early at `routes/match.tsx:459` and unmounts the whole board, with the same effect.\n- The server takes one report per match and answers a second with 409, \"you have already reported this match's bot\" (R7862007; `crates/server/src/bot_api/people.rs:541`). The attempt also counts toward `BOT_REPORTS_PER_HOUR`.\n- The Bot API went live to players in #8554, so this is reachable now. The co-op route met the same fold with Play again and holds that state above the panel for this reason (`apps/web/src/duos/DuosRoute.tsx:162`).\n\n## Proposal\n\n- Hold the report's state on the match route, which stays mounted across the fold and the replay, and pass it to `ReportBot`, as `usePlayAgain` does on the co-op route.\n- Read a 409 from this route as done. `post_report` answers 409 only for a match already reported; its other refusals are 403, 404 and 429.\n\n## Where it lands\n\n- `apps/web/src/bots/ReportBot.tsx`, `apps/web/src/routes/match.tsx`\n- `apps/web/src/bots/bots.test.tsx`, `apps/web/src/routes/match.test.tsx`\n\n## Acceptance criteria\n\n- [ ] Report, View the board, Result: the thanks is shown, no Report bot button, and one request was sent.\n- [ ] Report, Watch the replay, back: the same.\n- [ ] A 409 answer shows the thanks and no error.\n- [ ] A 429 answer still shows its refusal and leaves the button usable.\n- [ ] A new match starts with the button again.\n\n## Size and risks\n\nSmall: one piece of state moved up, one status read, and tests. It changes nothing on the server. It leaves the wording of the refusal line alone, which another suggestion covers.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: ReportBot.tsx:33 keeps done in its own state, and the fold (Result.tsx) and the replay (match.tsx:459) unmount it; post_report's only 409 is an already reported match. Key the lifted state by matchId: main.tsx:716 does not key MatchRoute by match, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8768: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-22T15:21:35Z",
+    "claimed_at": "2026-12-22T15:24:27Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8360 skipped: it waits for #8359 to close first",
+    "#8361 skipped: it waits for #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
