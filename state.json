@@ -45254,6 +45254,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "8816": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -71677,13 +71680,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T13:50:10Z",
-        "number": 4730,
-        "title": "Patch: a banned account's open queue tickets pair with no one",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-24T14:41:06Z",
         "number": 4693,
         "title": "Patch: a GIGA Unit with Crater locks all four of its spanned zones on arrival",
@@ -73073,6 +73069,13 @@
         "at": "2026-12-22T19:34:51Z",
         "number": 8815,
         "title": "Patch: the failure triage names every changed-card fuzz failure, each with its own replay",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-22T19:35:02Z",
+        "number": 8816,
+        "title": "Patch: a changed card's fused-pair sample plays its whole allowance",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
