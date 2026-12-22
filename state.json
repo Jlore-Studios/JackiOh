@@ -44772,21 +44772,20 @@
       "failures": 0,
       "file_wait": {
         "behind": [
+          8823,
           8764,
           8552,
-          8775,
           8776
         ],
         "building": [
-          8775,
           8776
         ],
         "ends": "2026-12-22T21:07:06Z",
         "paths": [
+          "spec/09-architecture/9.5-matchmaking-lifecycle.md",
           "crates/shared/README.md",
           "crates/server/README.md",
-          "docs/v0.3.0/SURFACE.md",
-          "spec/09-architecture/9.5-matchmaking-lifecycle.md"
+          "docs/v0.3.0/SURFACE.md"
         ],
         "since": "2026-12-22T19:07:06Z"
       },
