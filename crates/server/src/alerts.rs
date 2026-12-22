@@ -425,7 +425,7 @@ pub fn meaning(event: &str) -> &'static str {
         "loop.crashed" => {
             "A background loop (the matchmaker, the series sweeper, the match reaper, the retention purge, \
              the challenge sweeper, the co-op sweeper, the daily-games sweeper, the dashboard's daily \
-             figures, the store's heartbeat, the bot pool or the puzzle pool) panicked. The email's `loop` field names it. It restarts by itself, but the \
+             figures, the store's heartbeat, the bot pool, the puzzle pool or the Puzzle Rush sweeper) panicked. The email's `loop` field names it. It restarts by itself, but the \
              panic is a bug."
         }
         "loop.returned" => "A background loop returned, which none should. It restarts by itself.",
@@ -552,6 +552,10 @@ pub fn meaning(event: &str) -> &'static str {
         "puzzles.pool.failing" => failing_step!(
             "The puzzle pool (R8356003), which generates puzzles while a rating bucket of a tier holds fewer than `PUZZLE_POOL_LOW_WATER`, is failing.",
             "Players may meet no new puzzle in a tier (`/api/puzzles/next` answers 503) once its pool runs dry."
+        ),
+        "puzzles.rush.failing" => failing_step!(
+            "The Puzzle Rush sweeper (R8358002), which settles the runs left open past their deadline, is failing.",
+            "An abandoned Puzzle Rush keeps its score and its solves out of its player's bests and counts until its player reads it or starts another."
         ),
         "practice.prune.failing" => failing_step!(
             "The practice seed prune (R4317001), which deletes every account's practice seeds issued over `PRACTICE_SEED_TTL_SECONDS` ago that are unclaimed or settled, is failing.",
@@ -877,7 +881,7 @@ mod tests {
         names
     }
 
-    const FAILING_STEPS: [&str; 23] = [
+    const FAILING_STEPS: [&str; 24] = [
         "matchmaker",
         "matches.reaper",
         "seats.reconcile",
@@ -901,6 +905,7 @@ mod tests {
         "daily.sweeper",
         "admin.daily",
         "puzzles.pool",
+        "puzzles.rush",
     ];
 
     #[test]
@@ -1007,6 +1012,7 @@ mod tests {
             ("db.heartbeat", "heartbeat"),
             ("bots.pool", "bot pool"),
             ("puzzles.pool", "puzzle pool"),
+            ("puzzles.rush", "Puzzle Rush sweeper"),
         ];
         for name in &loops {
             let (_, word) = words

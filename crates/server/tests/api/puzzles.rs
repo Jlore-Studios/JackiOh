@@ -412,9 +412,10 @@ async fn r8356002_ratings_are_answered_as_whole_numbers() {
     }
 }
 
-fn puzzle_routes(id: &str) -> [(&'static str, String, Value); 3] {
+fn puzzle_routes(id: &str) -> [(&'static str, String, Value); 4] {
     [
         ("GET", NEXT_EASY.to_string(), Value::Null),
+        ("GET", "/api/puzzles/daily".to_string(), Value::Null),
         (
             "POST",
             ATTEMPTS.to_string(),

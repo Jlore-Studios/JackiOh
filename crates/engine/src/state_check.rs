@@ -1165,7 +1165,8 @@ fn state_check_now(sink: &mut EngineSink<'_>) {
         leave_defense(sink);
         crate::modifiers::end_orphaned_modifiers(sink);
         crate::modifiers::install_lasting_modifiers(sink);
-        // R403: a permanent (face-down too, not Vanilla) whose `tribute_when` holds is sacrificed first.
+        // R403: a permanent (face-down too, not Vanilla) whose `tribute_when` holds is sacrificed first; R1839000:
+        // never a Dormant one, whose text is off.
         let tributes: Vec<CardInstance> = {
             let state = &*sink.state;
             // #892: one aura table for all.
@@ -1173,8 +1174,9 @@ fn state_check_now(sink: &mut EngineSink<'_>) {
             permanents_in_play(state)
                 .into_iter()
                 .filter(|card| {
-                    // R1220: else it loops to the pass cap.
-                    !crate::query::is_untributable_in(&auras, card)
+                    !crate::slumber::is_slumbering(card)
+                        // R1220: else it loops to the pass cap.
+                        && !crate::query::is_untributable_in(&auras, card)
                         && crate::scripts::script_of(state, card)
                             .tribute_when
                             .as_ref()

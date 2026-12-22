@@ -1178,3 +1178,77 @@ mod r4379000_the_forecast_settles_the_state_check {
         assert_eq!(passes[0], plains);
     }
 }
+
+/// R7770007, R4379000 (fuzz seed 18949): a linked pair's second death comes a pass after the first.
+mod r7770007_the_forecast_reads_a_linked_pair {
+    use super::*;
+    use crate::rules::fixtures::harness::run_as_p1;
+    use jackioh_engine::effects::TargetSpec;
+
+    /// A 3-Attack Cleaver facing `target_def`, a 3/3 Charger beside it, the two linked; the three ids.
+    fn linked_board(seed: &str, target_def: &str) -> (GameState, String, String, String) {
+        let mut state = board(seed);
+        let attacker = put_at(&mut state, &cleaver.id, unit_slot(P1, 1)).id;
+        let target = put_at(&mut state, target_def, unit_slot(P2, 1)).id;
+        let beside = put_at(&mut state, &charger.id, unit_slot(P2, 2)).id;
+        let card = |id: &str| {
+            effects::LinkedCard::Target(TargetSpec::Instance {
+                instance_id: id.to_string(),
+            })
+        };
+        run_as_p1(
+            &mut state,
+            effects::link_deaths(effects::LinkDeathsArgs {
+                a: card(&target),
+                b: card(&beside),
+            }),
+        );
+        (state, attacker, target, beside)
+    }
+
+    #[test]
+    fn r7770007_a_cleave_that_kills_the_target_s_linked_partner_kills_the_target() {
+        let (state, attacker, target, beside) = linked_board("r7770007-forecast", &big_body.id);
+        let forecast = forecast_played(&state, &attacker, &target);
+        assert!(forecast.dealt < 10 && forecast.kills);
+        assert!(splash_on(&forecast, &beside).kills);
+        let aimed = attack_target_of(&state, &target).expect("a target on the board");
+        assert_eq!(
+            attack_deaths(&state, &live(&state, &attacker), &aimed).passes,
+            vec![vec![beside], vec![target]]
+        );
+    }
+
+    /// The other way round: the blow kills its target, and the linked neighbour the splash left standing falls.
+    #[test]
+    fn r7770007_a_blow_that_kills_a_linked_target_kills_the_partner_beside_it() {
+        let (mut state, attacker, target, beside) = linked_board("r7770007-forecast-splash", &plain.id);
+        find_instance_mut(&mut state, &beside)
+            .expect("on the field")
+            .buffs
+            .health = 9;
+        let forecast = forecast_played(&state, &attacker, &target);
+        assert!(forecast.kills && splash_on(&forecast, &beside).kills);
+    }
+
+    /// R46: Indestructible holds against the link's destroy. R1839000: nothing reaches a Dormant partner.
+    #[test]
+    fn r7770007_r46_an_indestructible_partner_stands() {
+        let (mut state, attacker, target, _) = linked_board("r7770007-forecast-held", &big_body.id);
+        grant(&mut state, &target, Keyword::Indestructible);
+        assert!(!forecast_played(&state, &attacker, &target).kills);
+    }
+
+    /// R78, R83: a Reborn partner's first death still takes the other; back, it is linked to nothing.
+    #[test]
+    fn r7770007_a_reborn_partner_s_death_takes_the_target() {
+        let (mut state, attacker, target, beside) = linked_board("r7770007-forecast-reborn", &big_body.id);
+        grant(&mut state, &beside, Keyword::Reborn);
+        assert!(forecast_played(&state, &attacker, &target).kills);
+        let aimed = attack_target_of(&state, &target).expect("a target on the board");
+        assert_eq!(
+            attack_deaths(&state, &live(&state, &attacker), &aimed).passes,
+            vec![vec![beside], vec![target]]
+        );
+    }
+}

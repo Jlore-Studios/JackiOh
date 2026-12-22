@@ -1,7 +1,7 @@
 // R5124000 (amending R1141000, R1242000): a packed replay file opens again as the very steps it was made
 // of; a broken or oversized one is refused.
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import { foldedReplaySteps } from "../test/replay.ts";

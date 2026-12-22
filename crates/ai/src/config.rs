@@ -426,7 +426,8 @@ pub struct AiSearch {
     pub ai_turn_trap_nodes: i32,
     /// #1240: nodes a Play pays for each card in its player's hand while a card of the other side
     /// judges that player's plays (Pareto Optimality, `subsystems::watching`): the judge runs §10.7's
-    /// scorer once per playable card, about 2.3 ordinary steps per card, rounded up.
+    /// scorer once per playable card, about 2.3 ordinary steps per card, rounded up. R8000001: any step a
+    /// set Scout (VG #114, #115) judges after pays it too, for each card in the judged hand.
     pub judged_card_nodes: i32,
 }
 
@@ -3177,8 +3178,9 @@ pub const AI_DETERMINIZE: AiDeterminize = AiDeterminize {
 /// thread previews (R1420): `build_ai_deck`'s default `gated_sets`, while a player's random deck
 /// (`gated_sets: Some(vec![])`) is dealt from every set. A lean on a gated set leans on the newest
 /// ungated set instead. A set stays gated until a sweep measures the AI on it (#732, R1885000, R3574000,
-/// R5223002, R5678002). R8144000: Vainglorious ships gated (#8144) until its wave 2's sweep of record.
-pub const AI_DECK_GATED_SETS: &[SetName] = &[SetName::Vainglorious];
+/// R5223002, R5678002). R8144000: Vainglorious shipped gated (#8144) until its wave 2's sweep of record
+/// lifted it (#8000, R8000000), so no set is gated.
+pub const AI_DECK_GATED_SETS: &[SetName] = &[];
 
 /// The most times the AI plays one card instance in a turn; past it the card is no candidate until the
 /// next turn. Only a card that comes back after each play reaches it (#1885: Classic #90 In Too Deep's
