@@ -69456,7 +69456,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8778": {
+        "at": "2026-12-22T15:34:37Z",
+        "why": "Confirmed: crates/tools/src/bot_play.rs:185-188 clears `open` on the ack, but match_actor.rs sends view and legal before it, so the fresh list is lost and the bot stalls. Also drop the old list on every `view` (R7859000), so an opponent's earlier frame never leaves a stale one."
+      }
+    },
     "auto_approved": [
       "2026-12-21T15:31:49Z",
       "2026-12-21T15:31:49Z",
