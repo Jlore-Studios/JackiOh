@@ -816,7 +816,6 @@
       "recent": [
         false,
         false,
-        false,
         true,
         true,
         true,
@@ -833,6 +832,7 @@
         false,
         true,
         false,
+        true,
         true
       ]
     },
@@ -1007,7 +1007,6 @@
     "web tests": {
       "asked": 8295,
       "recent": [
-        false,
         true,
         true,
         false,
@@ -1026,6 +1025,7 @@
         false,
         false,
         true,
+        false,
         false
       ]
     }
