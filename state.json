@@ -44760,6 +44760,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "8805": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -71178,13 +71181,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-13T05:48:06Z",
-        "number": 3823,
-        "title": "Patch: the AI's search ranks the answers to its own prompt before cutting them to its width",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-12T21:07:30Z",
         "number": 3795,
         "title": "Patch: SPEC \u00a78's Gachaholic and Tmack Trav rows say what the cards do, and a test holds each row's Radiant stats to its stats column",
@@ -72574,6 +72570,13 @@
         "at": "2026-12-22T18:37:24Z",
         "number": 8804,
         "title": "Patch: a game against a player's bot offers no Rematch, which the bot can't answer and its owner could answer in its place",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-22T18:37:33Z",
+        "number": 8805,
+        "title": "Patch: Recently played leaves out the games your bot played, so a day in the Bot Arena no longer empties the list",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
