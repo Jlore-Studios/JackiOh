@@ -71720,7 +71720,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8817": {
+        "at": "2026-12-22T19:45:48Z",
+        "why": "Bread and Ghoul Tokens print 0/0, and Destroyed (wire/events.rs:477) and DeathRecord (recursion_log.rs:30) carry no statsOverride, so copies return 0/0; R175 already keeps the X/X for Reborn. Keep the field optional, carry only the summoned face, and amend R7773000's wording."
+      }
+    },
     "auto_approved": [
       "2026-12-22T15:21:37Z",
       "2026-12-22T15:21:11Z",
