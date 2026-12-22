@@ -1,6 +1,6 @@
 //! The Bot API end to end (SPEC §9.14, The v1 surface; #7864, R7864001): bots that act only through the public
-//! facade and the match socket, choosing every action as `cargo jackioh bot-play` does
-//! (`jackioh_shared::bot_play::choose`), with each answer and frame held to the v1 snapshot
+//! facade and the match socket, hearing each frame and choosing every action as `cargo jackioh bot-play` does
+//! (`jackioh_shared::bot_play::ReferenceBot`), with each answer and frame held to the v1 snapshot
 //! (`api::bot_api_v1`). Per pull request two good tokens of two accounts queue, meet and play a whole arena
 //! game and stay good, their arena ratings moved; daily, a token on probation plays the qualifier against the
 //! house bots until it qualifies, its window of `BOT_QUALIFY_GAMES` sliding on.
@@ -21,7 +21,7 @@ use jackioh_server::config::{
 use jackioh_server::db::store::{BotDeck, NewBot};
 use jackioh_shared::bot_arena::ARENA_START;
 use jackioh_shared::bot_conduct::BotStanding;
-use jackioh_shared::bot_play::{choose, game_over, turn_of};
+use jackioh_shared::bot_play::{ReferenceBot, game_over};
 
 use crate::api::bot_api_v1::{fits, snapshot};
 use crate::support::common::{bot_app, bot_call, mint_bot};
@@ -120,53 +120,33 @@ async fn idle(app: &Arc<App>, match_id: &str) {
     settle().await;
 }
 
-/// The newest `view` and the `legal` frame after it, if one came.
-fn pending(socket: &FakeSocket) -> Option<(Value, Vec<Value>)> {
-    let messages = socket.messages();
-    let last_view = messages.iter().rposition(|message| message["type"] == "view")?;
-    let legal = messages[last_view + 1..].iter().find(|message| message["type"] == "legal")?;
-    Some((messages[last_view]["view"].clone(), legal["actions"].as_array().expect("actions").clone()))
-}
-
 /// Plays `match_id` to its end from the sockets alone, each seat as the reference bot; answers how many
-/// actions were sent. `seats` pairs each socket with its turn and the actions it sent on it.
+/// actions were sent.
 async fn play(app: &Arc<App>, match_id: &str, sockets: &[&FakeSocket]) -> usize {
     let snap = snapshot();
-    let mut turns: Vec<(i64, u32)> = vec![(0, 0); sockets.len()];
+    let mut bots: Vec<ReferenceBot> =
+        (0..sockets.len()).map(|seat| ReferenceBot::new(&format!("ref-{seat}"))).collect();
     let mut sent = 0;
     for step in 0..MOST_STEPS {
-        for socket in sockets {
+        for (bot, socket) in bots.iter_mut().zip(sockets) {
             hold_frames(&snap, socket);
+            for frame in socket.messages() {
+                bot.hear(&frame);
+            }
+            socket.clear();
         }
-        let over = sockets
-            .iter()
-            .any(|socket| socket.of_type("view").last().is_some_and(|frame| game_over(&frame["view"])));
-        if over {
+        if bots.iter().any(|bot| game_over(bot.view())) {
             return sent;
         }
-        let mut chosen = None;
-        for (at, socket) in sockets.iter().enumerate() {
-            if let Some((view, legal)) = pending(socket) {
-                let (turn, acted) = turns[at];
-                let acted = if turn_of(&view) == turn { acted } else { 0 };
-                if let Some(action) = choose(&legal, &view, acted) {
-                    turns[at] = (turn_of(&view), acted + 1);
-                    chosen = Some((at, action));
-                    break;
-                }
-            }
-        }
-        let Some((at, mut action)) = chosen else {
+        let chosen =
+            bots.iter_mut().enumerate().find_map(|(at, bot)| bot.next_action().map(|action| (at, action)));
+        let Some((at, action)) = chosen else {
             // Neither seat has anything to do yet: let the clocks run.
             tokio::time::advance(Duration::from_millis(ACTION_STEP_MS)).await;
             idle(app, match_id).await;
             continue;
         };
-        for socket in sockets {
-            socket.clear();
-        }
-        let nonce = format!("ref-{step}");
-        action["nonce"] = json!(nonce);
+        let nonce = action["nonce"].clone();
         let frame = json!({ "type": "action", "action": action });
         fits(&snap, &snap["frames"]["client"]["action"], &frame)
             .unwrap_or_else(|error| panic!("the action frame: {error}"));
@@ -175,7 +155,7 @@ async fn play(app: &Arc<App>, match_id: &str, sockets: &[&FakeSocket]) -> usize 
         sent += 1;
         idle(app, match_id).await;
         let answer = sockets[at].messages().into_iter().find(|message| {
-            (message["type"] == "ack" || message["type"] == "error") && message["nonce"] == json!(nonce)
+            (message["type"] == "ack" || message["type"] == "error") && message["nonce"] == nonce
         });
         assert_eq!(
             answer.as_ref().map(|answer| answer["type"].clone()),

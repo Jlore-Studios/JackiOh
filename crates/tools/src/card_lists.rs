@@ -2,7 +2,8 @@
 //! tree's card scripts by `jackioh_cards::code_lines`, the counter `build.rs` compiles the build's lists
 //! with. `patches ship` keeps each version's in `card_metrics/<version>.json`, and `classify` counts a
 //! card moved across a threshold as a change to how those cards play. R5558000: and the Involved and
-//! Standard level lists and the simple list (R5239009), by the bounds `config.rs` states.
+//! Standard level lists and the simple list (R5239009), by the bounds `config.rs` states. R8784000: a card
+//! of a series is read with its series' body, on either reader.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -11,7 +12,9 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 use anyhow::{Context as _, Result, bail};
-use jackioh_cards::code_lines::{code_lines, reads_card_lists, reads_win_rate_record};
+use jackioh_cards::code_lines::{
+    CardCode, SERIES_FOLDER, card_code, code_lines, reads_card_lists, reads_win_rate_record, series_of,
+};
 use serde::{Deserialize, Serialize};
 
 use crate::classify::script_id;
@@ -75,6 +78,118 @@ impl CardLists {
     }
 }
 
+/// R8784000: the module of the series file at `path` (from the repository's root), `None` for any other.
+pub(crate) fn series_name(path: &str) -> Option<&str> {
+    path.strip_prefix(SCRIPTS_REL)?
+        .strip_prefix('/')?
+        .strip_prefix(SERIES_FOLDER)?
+        .strip_prefix('/')?
+        .strip_suffix(".rs")
+}
+
+/// One tree's card files and, R8784000, its series files by module name (none before the first).
+#[derive(Default)]
+pub(crate) struct Sources {
+    pub cards: Vec<String>,
+    pub series: BTreeMap<String, String>,
+}
+
+impl Sources {
+    /// `path` runs from the repository's root.
+    fn add(&mut self, path: &str, text: String) {
+        match series_name(path) {
+            Some(name) => {
+                self.series.insert(name.to_string(), text);
+            }
+            None => self.cards.push(text),
+        }
+    }
+
+    /// The working tree's, each set's folder in turn; none where there is no scripts folder.
+    pub fn working(repo_root: &Path) -> Result<Sources> {
+        let mut sources = Sources::default();
+        let dir = repo_root.join(SCRIPTS_REL);
+        if !dir.is_dir() {
+            return Ok(sources);
+        }
+        for set in fs::read_dir(&dir).with_context(|| format!("{} cannot be read", dir.display()))? {
+            let set = set?.path();
+            if !set.is_dir() {
+                continue;
+            }
+            for file in fs::read_dir(&set).with_context(|| format!("{} cannot be read", set.display()))? {
+                let file = file?.path();
+                if file.extension().is_some_and(|extension| extension == "rs") {
+                    let text = fs::read_to_string(&file)
+                        .with_context(|| format!("{} cannot be read", file.display()))?;
+                    let path = file.strip_prefix(repo_root).unwrap_or(&file);
+                    sources.add(&path.to_string_lossy(), text);
+                }
+            }
+        }
+        Ok(sources)
+    }
+
+    pub fn at_rev(root: &Path, rev: &str) -> Result<Sources> {
+        let names = crate::patches::git(
+            root,
+            &["ls-tree", "-r", "--name-only", rev, "--", SCRIPTS_REL],
+            &[],
+        )?;
+        let paths: Vec<&str> = names.lines().filter(|path| path.ends_with(".rs")).collect();
+        let mut sources = Sources::default();
+        if paths.is_empty() {
+            return Ok(sources);
+        }
+        let wanted: Vec<String> = paths.iter().map(|path| format!("{rev}:{path}")).collect();
+        for (path, text) in paths.iter().zip(batch(root, &wanted)?) {
+            sources.add(path, text);
+        }
+        Ok(sources)
+    }
+
+    /// Each card's id and its code (R8784000).
+    pub fn code(&self) -> Result<Vec<(String, CardCode)>> {
+        self.cards
+            .iter()
+            .filter_map(|source| Some((script_id(source)?, source)))
+            .map(|(id, source)| match card_code(source, &self.series) {
+                Ok(code) => Ok((id, code)),
+                Err(problem) => bail!("{id}: {problem}"),
+            })
+            .collect()
+    }
+
+    /// R8784000: the cards that name each series.
+    pub fn by_series(&self) -> Result<BTreeMap<String, BTreeSet<String>>> {
+        let mut named: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+        for source in &self.cards {
+            let Some(id) = script_id(source) else {
+                continue;
+            };
+            if let Some(name) = series_of(source).map_err(|problem| anyhow::anyhow!("{id}: {problem}"))? {
+                named.entry(name).or_default().insert(id);
+            }
+        }
+        Ok(named)
+    }
+}
+
+/// R8784000: the code of the card file at `path`, its series read beside its set's folder.
+pub(crate) fn code_at(path: &Path) -> Result<CardCode> {
+    let read =
+        |path: &Path| fs::read_to_string(path).with_context(|| format!("{} cannot be read", path.display()));
+    let source = read(path)?;
+    let named = series_of(&source).map_err(|problem| anyhow::anyhow!("{}: {problem}", path.display()))?;
+    let mut series = BTreeMap::new();
+    if let Some(name) = named {
+        let folder = path.parent().and_then(Path::parent).unwrap_or(Path::new("."));
+        let text = read(&folder.join(SERIES_FOLDER).join(format!("{name}.rs")))?;
+        series.insert(name, text);
+    }
+    card_code(&source, &series).map_err(|problem| anyhow::anyhow!("{}: {problem}", path.display()))
+}
+
 /// One tree's card scripts as the lists see them: each entry's code lines, the cards whose script reads
 /// the lists (and, R3882000, the win rates of record), and the thresholds as that tree states them
 /// (R5558000: `None` where `config.rs` does not).
@@ -83,6 +198,8 @@ pub(crate) struct Scripts {
     pub counts: BTreeMap<String, usize>,
     pub readers: BTreeSet<String>,
     pub record_readers: BTreeSet<String>,
+    /// R8784000: the cards that name each series.
+    pub series: BTreeMap<String, BTreeSet<String>>,
     pub busted_over: usize,
     pub complicated_over: usize,
     /// R5239009: `SIMPLE_CODE_LINES`.
@@ -94,24 +211,25 @@ pub(crate) struct Scripts {
 }
 
 impl Scripts {
-    pub fn read(sources: &[String], catalog: &Catalog, config: &str) -> Result<Scripts> {
+    pub fn read(sources: &Sources, catalog: &Catalog, config: &str) -> Result<Scripts> {
         let mut scripts = Scripts {
             busted_over: threshold(config, "BUSTED_CODE_LINES")?,
             complicated_over: threshold(config, "COMPLICATED_CODE_LINES")?,
             simple_at_most: threshold(config, "SIMPLE_CODE_LINES").ok(),
             simple_level_at_most: threshold(config, "SIMPLE_LEVEL_CODE_LINES").ok(),
             standard_at_most: threshold(config, "STANDARD_LEVEL_CODE_LINES").ok(),
+            series: sources.by_series()?,
             ..Scripts::default()
         };
-        for source in sources {
-            let Some(id) = script_id(source).filter(|id| catalog.contains_key(id)) else {
+        for (id, code) in sources.code()? {
+            if !catalog.contains_key(&id) {
                 continue;
-            };
-            scripts.counts.insert(id.clone(), code_lines(source));
-            if reads_win_rate_record(source) {
+            }
+            scripts.counts.insert(id.clone(), code_lines(&code.body));
+            if reads_win_rate_record(&code.flagged) {
                 scripts.record_readers.insert(id.clone());
             }
-            if reads_card_lists(source) {
+            if reads_card_lists(&code.flagged) {
                 scripts.readers.insert(id);
             }
         }
@@ -199,26 +317,10 @@ pub(crate) fn read_lists(path: &Path) -> Result<Option<CardLists>> {
 
 /// The working tree's scripts under `repo_root`; a tree with no scripts folder has no reader.
 pub(crate) fn working(repo_root: &Path, catalog: &Catalog) -> Result<Scripts> {
-    let dir = repo_root.join(SCRIPTS_REL);
-    if !dir.is_dir() {
+    if !repo_root.join(SCRIPTS_REL).is_dir() {
         return Ok(Scripts::default());
     }
-    let mut sources = Vec::new();
-    for set in fs::read_dir(&dir).with_context(|| format!("{} cannot be read", dir.display()))? {
-        let set = set?.path();
-        if !set.is_dir() {
-            continue;
-        }
-        for file in fs::read_dir(&set).with_context(|| format!("{} cannot be read", set.display()))? {
-            let file = file?.path();
-            if file.extension().is_some_and(|extension| extension == "rs") {
-                sources.push(
-                    fs::read_to_string(&file)
-                        .with_context(|| format!("{} cannot be read", file.display()))?,
-                );
-            }
-        }
-    }
+    let sources = Sources::working(repo_root)?;
     let config_path = repo_root.join(CONFIG_REL);
     let config = fs::read_to_string(&config_path)
         .with_context(|| format!("{} cannot be read", config_path.display()))?;
@@ -234,25 +336,14 @@ pub(crate) fn working_simple_at_most(repo_root: &Path) -> Result<usize> {
 }
 
 pub(crate) fn at_rev(root: &Path, rev: &str, catalog: &Catalog) -> Result<Scripts> {
-    let names = crate::patches::git(
-        root,
-        &["ls-tree", "-r", "--name-only", rev, "--", SCRIPTS_REL],
-        &[],
-    )?;
-    let mut wanted: Vec<String> = names
-        .lines()
-        .filter(|path| path.ends_with(".rs"))
-        .map(|path| format!("{rev}:{path}"))
-        .collect();
-    if wanted.is_empty() {
+    let sources = Sources::at_rev(root, rev)?;
+    if sources.cards.is_empty() {
         return Ok(Scripts::default());
     }
-    wanted.push(format!("{rev}:{CONFIG_REL}"));
-    let mut texts = batch(root, &wanted)?;
-    let config = texts
+    let config = batch(root, &[format!("{rev}:{CONFIG_REL}")])?
         .pop()
         .with_context(|| format!("{rev} has no {CONFIG_REL}"))?;
-    Scripts::read(&texts, catalog, &config)
+    Scripts::read(&sources, catalog, &config)
 }
 
 fn batch(root: &Path, objects: &[String]) -> Result<Vec<String>> {
@@ -305,6 +396,15 @@ fn batch(root: &Path, objects: &[String]) -> Result<Vec<String>> {
 pub(crate) mod tests {
     use super::*;
 
+    impl Sources {
+        pub(crate) fn of_cards(cards: &[String]) -> Sources {
+            Sources {
+                cards: cards.to_vec(),
+                ..Sources::default()
+            }
+        }
+    }
+
     pub(crate) fn script(id: &str, lines: usize, reads: bool) -> String {
         let mut text = format!("//! A fixture.\n\npub const ID: &str = \"{id}\";\n");
         let body = if reads {
@@ -335,7 +435,7 @@ pub(crate) mod tests {
             script("core-003", 60, false),
             script("held-001", 500, false),
         ];
-        let scripts = Scripts::read(&sources, &catalog, CONFIG).expect("read");
+        let scripts = Scripts::read(&Sources::of_cards(&sources), &catalog, CONFIG).expect("read");
         assert_eq!(scripts.counts["core-001"], 101);
         assert!(!scripts.counts.contains_key("held-001"), "not in the catalog");
         assert_eq!(scripts.readers, BTreeSet::from(["core-002".to_string()]));
@@ -360,7 +460,7 @@ pub(crate) mod tests {
         let config = format!(
             "{CONFIG}pub const SIMPLE_CODE_LINES: usize = 10;\npub const SIMPLE_LEVEL_CODE_LINES: usize = 20;\npub const STANDARD_LEVEL_CODE_LINES: usize = 40;\n"
         );
-        let scripts = Scripts::read(&sources, &catalog, &config).expect("read");
+        let scripts = Scripts::read(&Sources::of_cards(&sources), &catalog, &config).expect("read");
         let ids = |ns: &[usize]| ns.iter().map(|n| id(*n)).collect::<Vec<_>>();
         assert_eq!(
             scripts.lists(),
@@ -381,7 +481,7 @@ pub(crate) mod tests {
             .collect();
         assert_eq!(keys, ["busted", "complicated", "involved", "standard", "simple"]);
 
-        let old = Scripts::read(&sources, &catalog, CONFIG).expect("read");
+        let old = Scripts::read(&Sources::of_cards(&sources), &catalog, CONFIG).expect("read");
         assert_eq!(
             (old.simple_at_most, old.simple_level_at_most, old.standard_at_most),
             (None, None, None)

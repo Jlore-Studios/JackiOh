@@ -795,8 +795,9 @@ async fn cancel_fenced(app: &Arc<App>, ticket: &Ticket, now: i64) -> Result<bool
 
 /// One pairing sweep. R166: the oldest ticket is paired first, against the oldest opponent its window
 /// admits, not the closest in rating; ties break on ticket id. A failed claim or start is logged
-/// (`queue.start_failed`) and the sweep moves on; only its opening reads can make it `Err`. R5159000: an
-/// open ticket of another catalog version is canceled first. R5418000: an enqueue awaits it through
+/// (`queue.start_failed`) and the sweep moves on; only its opening reads and its cancels can make it `Err`.
+/// R5159000: an open ticket of another catalog version is canceled first. R8774000: so, before any pair, is
+/// a token's ticket its token can no longer play. R5418000: an enqueue awaits it through
 /// `app::spawn_start`; the matchmaker loop calls it directly.
 pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
     let now = now_ms();
@@ -910,6 +911,20 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
     let mut win_rates: Option<WinRateTable> = None;
     // R7862001, R7862003: each ticket's queue, token, linked addresses and opt-in.
     let people = crate::bot_api::people::people_tickets(app, &open).await?;
+    // R8774000: a ticket `people_tickets` left out is a token's whose seat would refuse it. It is out of this
+    // sweep whether or not its cancel lands, so a fenced server tries no claim for it (R1523000).
+    for ticket in open.iter().filter(|ticket| !people.contains_key(&ticket.id)) {
+        taken.insert(ticket.id.clone());
+        if cancel_fenced(app, ticket, now).await? {
+            forget_e2e_holds(&ticket.id);
+            app.queue_presence.forget(&ticket.profile_id);
+            tracing::info!(
+                event = "queue.token_refused",
+                profileId = %ticket.profile_id,
+                ticketId = %ticket.id,
+            );
+        }
+    }
     let meet = |a: &Ticket, b: &Ticket| match (people.get(&a.id), people.get(&b.id)) {
         (Some(a), Some(b)) => jackioh_shared::bot_people::may_meet(a, b),
         _ => false,

@@ -23,6 +23,7 @@ use jackioh_server::api::queue::{
 };
 use jackioh_server::api::results::reap_open_matches;
 use jackioh_server::app::{App, ROUTES, now_ms};
+use jackioh_server::bot_api::store::BotToken;
 use jackioh_server::config::{
     BOT_FALLBACK_MAX_SECONDS, MAX_FAIR_GAP, MAX_SAVED_DECKS, MAX_SAVED_TRIOS, OPEN_MATCH_REAP_GRACE_SECONDS,
     QUEUE_READOUT_CACHE_TTL_SECONDS, QUEUE_READOUT_WINDOW_SECONDS, QUEUE_TICKET_STALE_MS,
@@ -34,6 +35,7 @@ use jackioh_server::db::fake::{
 };
 use jackioh_server::db::store::{BotDeck, NewBot, ProfileStatus, SavedDeck, StoreError};
 use jackioh_server::economy::store::{CosmeticGrant, EconomyReason};
+use jackioh_shared::bot_api::BotScope;
 
 use crate::support::common::{default_seat_loadout, own_portraits};
 use crate::support::deps::{TestAppOptions, add_user, call, test_app, test_app_with};
@@ -2451,6 +2453,23 @@ mod sweep_busy_set_identical_with_outside_series_seeded {
             queue_terms_insert(&from(json!({
                 "ticketId": "t-token", "ranked": false, "tokenId": "token-1", "ipHash": null,
             })))
+        );
+        // R8774000: the ticket's token is live and may play a person, so the sweep keeps its ticket.
+        q!(
+            app,
+            bot_tokens_insert(&BotToken {
+                id: "token-1".to_string(),
+                profile_id: "token-owner".to_string(),
+                name: "runner".to_string(),
+                token_hash: "token-1-hash".to_string(),
+                scopes: vec![BotScope::PlayCasual],
+                created_at: now_ms(),
+                expires_at: now_ms() + 60_000,
+                revoked_at: None,
+                last_used_at: None,
+                last_ip_hash: None,
+                standing: "good".to_string(),
+            })
         );
         fake_lock(&app)
             .await

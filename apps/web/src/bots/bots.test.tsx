@@ -7,9 +7,9 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { BOT_TOKEN_MAX_DAYS, BOT_TOKEN_NAME_MAX_CHARS, BOT_TOKENS_MAX } from "@jackioh/server-config";
+import { BOT_ACCOUNT_MIN_AGE_DAYS, BOT_TOKEN_MAX_DAYS, BOT_TOKEN_NAME_MAX_CHARS, BOT_TOKENS_MAX } from "@jackioh/server-config";
 
-import { formatNumber } from "../i18n/i18n.ts";
+import { formatNumber, resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { settle } from "../test/settle.ts";
 import { stubServer, refusal, type Call } from "../test/stubServer.ts";
 import type { BotTokenHealth } from "../wire/generated/BotTokenHealth.ts";
@@ -28,6 +28,7 @@ const MINTED_TOKEN = `jkb_${"ab".repeat(32)}`;
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  resetLocaleForTests();
 });
 
 function bot(id: string, name: string, extra: Partial<BotToken> = {}): BotToken {
@@ -339,6 +340,151 @@ describe("#7863 Report bot", () => {
     await settle();
     expect(screen.queryByTestId(reportBotTestid.done)).toBeNull();
     expect((screen.getByTestId(reportBotTestid.button) as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+describe("#8769 the bot refusals are looked up where they are shown", () => {
+  /** The server's exact words and their Chinese, each with what brings it from the mint form: `account.rs`. */
+  const MINT_REFUSALS: ReadonlyArray<{
+    status: number;
+    code: string;
+    english: string;
+    chinese: string;
+    name?: string;
+    untick?: boolean;
+  }> = [
+    {
+      status: 403,
+      code: "email_unverified",
+      english: "verify your email before making a bot token",
+      chinese: "请先验证你的邮箱，再创建机器人令牌",
+    },
+    {
+      status: 403,
+      code: "forbidden",
+      english: `an account must be ${String(BOT_ACCOUNT_MIN_AGE_DAYS)} days old to make a bot token`,
+      chinese: `账号注册满 ${String(BOT_ACCOUNT_MIN_AGE_DAYS)} 天后才能创建机器人令牌`,
+    },
+    {
+      status: 409,
+      code: "conflict",
+      english: `an account holds at most ${String(BOT_TOKENS_MAX)} bot tokens; revoke one first`,
+      chinese: `每个账号最多持有 ${String(BOT_TOKENS_MAX)} 个机器人令牌；请先撤销一个`,
+    },
+    {
+      status: 400,
+      code: "bad_request",
+      english: `"name" must be 1 to ${String(BOT_TOKEN_NAME_MAX_CHARS)} characters`,
+      chinese: `名称长度必须为 1 到 ${String(BOT_TOKEN_NAME_MAX_CHARS)} 个字符`,
+      name: "   ",
+    },
+    {
+      status: 400,
+      code: "bad_request",
+      english: `"scopes" must list at least one known scope`,
+      chinese: "请至少选择一项已知的权限",
+      untick: true,
+    },
+  ];
+
+  /** `report_refusal` in `crates/shared/src/bot_people.rs`, and the rate limit in `bot_api/people.rs`. */
+  const REPORT_REFUSALS: ReadonlyArray<{ status: number; code: string; english: string; chinese: string }> = [
+    {
+      status: 403,
+      code: "forbidden",
+      english: "only the person who played this match may report its bot",
+      chinese: "只有打过这场对局的玩家本人才能举报其中的机器人",
+    },
+    { status: 400, code: "bad_request", english: "a bot may be reported once its match has ended", chinese: "对局结束后才能举报机器人" },
+    { status: 400, code: "bad_request", english: "the other seat of this match was not a bot", chinese: "这场对局的另一方不是机器人" },
+    // The server answers this one 409, which shows the thanks (#8768); any other status shows its words.
+    { status: 400, code: "bad_request", english: "you have already reported this match's bot", chinese: "你已经举报过这场对局的机器人了" },
+    { status: 429, code: "rate_limited", english: "too many bot reports; try again later", chinese: "举报机器人过于频繁；请稍后再试" },
+  ];
+
+  function Reporting(): ReactElement {
+    const report = useReportBot(SESSION, "m1");
+    return <ReportBot over opponentAutomated live report={report} />;
+  }
+
+  /** Submits the mint form against a server refusing with `english`, and answers the line it draws. */
+  async function refusedMint({ status, code, english, name = "Early", untick = false }: (typeof MINT_REFUSALS)[number]): Promise<string | null> {
+    stubServer((call) => {
+      if (call.method === "GET" && call.path === "/api/account/bots") return { status: 200, body: { bots: [] } };
+      if (call.method === "POST") return refusal(status, code, english);
+      return undefined;
+    });
+    render(<BotsPage token={SESSION} live />);
+    fireEvent.change(screen.getByTestId(botsTestid.mintName), { target: { value: name } });
+    if (untick) {
+      for (const box of screen.getAllByTestId(botsTestid.mintScope)) {
+        if ((box as HTMLInputElement).checked) fireEvent.click(box);
+      }
+    }
+    fireEvent.click(screen.getByTestId(botsTestid.mintSubmit));
+    return (await screen.findByTestId(botsTestid.mintError)).textContent;
+  }
+
+  /** Revokes the one token against a server refusing with `english`, and answers the line its row draws. */
+  async function refusedRevoke(english: string): Promise<string | null> {
+    stubServer((call) => {
+      if (call.method === "GET" && call.path === "/api/account/bots") return { status: 200, body: { bots: [bot("t1", "Alpha")] } };
+      if (call.method === "DELETE") return refusal(404, "not_found", english);
+      return { status: 200, body: health("t1") };
+    });
+    render(<BotsPage token={SESSION} live />);
+    fireEvent.click(await screen.findByTestId(botsTestid.revoke));
+    fireEvent.click(screen.getByTestId(botsTestid.revokeConfirm));
+    return (await within(screen.getByTestId(botsTestid.row)).findByRole("alert")).textContent;
+  }
+
+  async function refusedReport({ status, code, english }: { status: number; code: string; english: string }): Promise<string | null> {
+    stubServer(() => refusal(status, code, english));
+    render(<Reporting />);
+    fireEvent.click(screen.getByTestId(reportBotTestid.button));
+    return (await screen.findByTestId(reportBotTestid.error)).textContent;
+  }
+
+  it("#8769 a refused new token reads in Chinese, its numbers included", async () => {
+    await setLocale("zh-CN");
+    for (const refused of MINT_REFUSALS) {
+      expect(await refusedMint(refused), refused.english).toBe(refused.chinese);
+      cleanup();
+    }
+  });
+
+  it("#8769 a refused revoke reads in Chinese", async () => {
+    await setLocale("zh-CN");
+    expect(await refusedRevoke("no such bot token")).toBe("没有这个机器人令牌");
+  });
+
+  it("#8769 a refused report reads in Chinese", async () => {
+    await setLocale("zh-CN");
+    for (const refused of REPORT_REFUSALS) {
+      expect(await refusedReport(refused), refused.english).toBe(refused.chinese);
+      cleanup();
+    }
+  });
+
+  it("#8769 the bot refusals read unchanged in English, and one with no entry stays English for a Chinese reader", async () => {
+    for (const refused of MINT_REFUSALS) {
+      expect(await refusedMint(refused), refused.english).toBe(refused.english);
+      cleanup();
+    }
+    expect(await refusedRevoke("no such bot token")).toBe("no such bot token");
+    cleanup();
+    for (const refused of REPORT_REFUSALS) {
+      expect(await refusedReport(refused), refused.english).toBe(refused.english);
+      cleanup();
+    }
+
+    await setLocale("zh-CN");
+    const unknown = "the server made up this refusal for a test";
+    expect(await refusedMint({ status: 400, code: "bad_request", english: unknown, chinese: unknown })).toBe(unknown);
+    cleanup();
+    expect(await refusedRevoke(unknown)).toBe(unknown);
+    cleanup();
+    expect(await refusedReport({ status: 400, code: "bad_request", english: unknown })).toBe(unknown);
   });
 });
 
