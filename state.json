@@ -41385,7 +41385,9 @@
     },
     "8716": {
       "action": "build",
-      "asks": [],
+      "asks": [
+        "c:7932039014"
+      ],
       "died": 1,
       "failures": 0,
       "forced": false,
@@ -41443,9 +41445,7 @@
         "a run died: the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it was cancelled"
       ],
       "strikes": 1,
-      "taken_asks": [
-        "c:7932039014"
-      ],
+      "taken_asks": [],
       "verdict_rounds": 0,
       "waiting_comment": 7932559890
     },
