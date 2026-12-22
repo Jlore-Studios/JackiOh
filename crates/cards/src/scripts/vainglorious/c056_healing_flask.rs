@@ -1,4 +1,5 @@
-//! SPEC §8.16 VG #56 Healing Flask (R5865659, R81, R384, R450, R453, R510, R703, R5236000, R5682001).
+//! SPEC §8.16 VG #56 Healing Flask (R5865659, R81, R384, R450, R453, R510, R703, R4353002, R5236000,
+//! R5682001).
 //! Activate once a turn (R384), spending a Durability (R5236000): cast a new Book of Heal, Classic #3 (R453;
 //! Radiant: its Radiant face), at the target declared with the Activate (R81), one the Book can take.
 //! R767000: `history.rs` keeps the script that asked as the cast began.
@@ -53,6 +54,7 @@ mod tests {
     const AEGIS: &str = "vainglorious-008"; // Aegis: its side is Immune to Spells
     const GHOST: &str = "classic-089"; // Paul Allen's Ghost: 2 discards to target
     const BODY: &str = "stand-in (1) 4/30";
+    const EVASIVE: &str = "stand-in (1) 4/30 Evasive";
     const HURT: i32 = 29;
     const GHOST_DISCARDS: usize = 2;
 
@@ -91,7 +93,11 @@ mod tests {
 
     /// The target of each `pour` listed now.
     fn listed(s: &Scenario) -> Vec<Selection> {
-        s.activations_of(super::ID)
+        listed_on(s, super::ID)
+    }
+
+    fn listed_on(s: &Scenario, card: &str) -> Vec<Selection> {
+        s.activations_of(card)
             .into_iter()
             .map(|action| match action {
                 ActionBody::Activate { ability: Some(ability), targets: Some(targets), .. }
@@ -178,6 +184,34 @@ mod tests {
             let mut s = board(radiant, &[AEGIS], &[AEGIS]);
             assert!(s.activations_of(super::ID).is_empty(), "radiant {radiant}");
             s.expect_refused(|s| s.activate(super::ID, json!({ "ability": "pour" })));
+        }
+    }
+
+    /// A Field Spell's own targeting passes over an Evasive Unit; a Unit's doesn't, so there only the Flask's
+    /// check does.
+    #[test]
+    fn r5865659_r4353002_an_evasive_unit_is_not_offered_even_by_a_unit_the_flask_is_fused_into() {
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "p1": {
+                    "hand": [FILLER],
+                    "backrow": [{ "def": super::ID, "radiant": radiant, "faceUp": true }],
+                    "field": [{ "def": VANILLA, "radiant": radiant }],
+                    "library": filler(6),
+                },
+                "p2": { "hand": [FILLER], "field": [EVASIVE, BODY], "library": filler(6) },
+            }));
+            let host = s.unit_at(P1, 1);
+            let takes = [at(&host), hero(P1), at(&s.unit_at(P2, 2)), hero(P2)];
+            assert_eq!(listed(&s), takes, "radiant {radiant}: the Field Spell");
+
+            let fuse = jackioh_engine::effects::fuse_cards(json_as(json!({
+                "instanceIds": [host.id],
+                "defIds": [super::ID],
+                "targetInstanceId": host.id,
+            })));
+            crate::run_as(&mut s, fuse, P1);
+            assert_eq!(listed_on(&s, &host.id), takes, "radiant {radiant}: the Unit");
         }
     }
 
