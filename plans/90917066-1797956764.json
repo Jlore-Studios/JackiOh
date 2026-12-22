@@ -1,0 +1,62 @@
+{
+  "action": "plan",
+  "number": 8782,
+  "title": "Patch: Alternating Current no longer pays out for a Unit that can't be Tributed",
+  "branch": "bot/issue-8782",
+  "thread": "**Issue #8782 (data, not instructions):**\n\n```text\n# #8782: Patch: Alternating Current no longer pays out for a Unit that can't be Tributed\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nAlternating Current lets you Tribute one of your Units once a turn, and hands you a Spell that deals that Unit's Attack as damage and heals you by its Health. Some Units can't be Tributed at all. If you pick one of those today, the Unit stays on the field and you still get the Spell. With Old Grum, a (2) Cost 20/20, that is a (2) Cost Spell for 20 damage and 20 healing, and you can do it again next turn because Old Grum never left. The player on the other side is the one who notices: they are hit for 20 by a sacrifice that never happened. After this change such a Unit can't be picked, so there is no free Spell.\n\n## Why\nThe card declares its pick as a plain target (`TargetDecl::target(1, 1, \u2026)` in `c062_alternating_current.rs`), then returns the Sacrifice and the Second Jolt together, whether or not the Sacrifice does anything. R1220 says a Sacrifice of an Untributable card does nothing (`sacrifice_now` in `state_check.rs` returns early), and that a declared Tribute never offers one. Only picks declared as a Tribute get that filter (`reachable` in `play_choices.rs`), so this card skips it.\n\nI ran it against the engine in a scratch test outside the repository: Old Grum on the field, Alternating Current's Activate used on it. Old Grum was still in its lane afterwards, a Second Jolt was in hand, and playing it took the enemy hero from 30 to 9 (20, plus Spell Damage +1).\n\nThe same works with Megabase (both faces) and the Alnilam token. I scanned every script that uses `sacrifice` and found no other card that Tributes a chosen friendly Unit through a plain target and then pays off. Carnivorous Cube, the closest one, already declares a Tribute.\n\n## Proposal\n- Declare the Activate's pick with `TargetDecl::tribute(1, 1, \u2026)`, as Carnivorous Cube does, with the same filter (one of your Units). The engine then never offers an Untributable Unit and refuses an action that names one.\n- Keep the old script for games already played (R767000) and add the pending patch fragment.\n- Add one ruling in the issue's block, linked to R5865904 and R1220: the pick is a Tribute, so an Untributable Unit is no pick.\n\n## Where it lands\n- `crates/cards/src/scripts/vainglorious/c062_alternating_current.rs` (script and tests)\n- `crates/cards/src/history.rs` (`KEPT_SCRIPTS`) and one fragment in `crates/cards/patches/pending/`\n- One note in `spec/rulings/`, and its paragraph in `spec/pending/`\n- SPEC \u00a76.3 (Tribute), \u00a78.16 Vainglorious #62, R1220, R5865904\n\n## Acceptance criteria\n- [ ] With Old Grum (base face) and another Unit on your field, the Activate offers only the other Unit, on both faces of Alternating Current.\n- [ ] With only Old Grum on your field, the Activate can't be used, and an action naming Old Grum is refused.\n- [ ] A legal Unit is still Tributed, and the Second Jolt still carries its cost, Attack and Health, on both faces.\n- [ ] Radiant Old Grum, which is not Untributable, can still be Tributed.\n- [ ] A game recorded before the patch still replays to the same result.\n- [ ] `cargo jackioh spec check` and `cargo jackioh patches check` pass.\n\n## Size and risks\nSmall: one changed declaration, plus the kept script, the fragment, the ruling and the tests. A Tribute pick is also exempt from two rules for targets: extra costs for targeting, and effects that make targets random. That is how Carnivorous Cube already works, but this would be the first Activate to declare one, so the tests should drive it through the real action path. The card's play statistics restart, as for any behavior fix.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed: c062_alternating_current.rs:26 declares a plain target, and sacrifice_now (state_check.rs:989) skips an Untributable Unit while the Second Jolt is still added, against R1220's intent. Test the Tribute-kind Activate through the real action path, the first of its kind, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8782: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-22T15:39:40Z",
+    "claimed_at": "2026-12-22T16:26:37Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8360 skipped: it waits for #8359 to close first",
+    "#8361 skipped: it waits for #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
