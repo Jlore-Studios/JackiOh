@@ -37229,7 +37229,7 @@
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
-      "feedback_since": "2026-12-21T20:06:19Z",
+      "feedback_since": "2026-12-22T18:55:38Z",
       "forced": false,
       "interruptions": 0,
       "issue": 8517,
@@ -37264,7 +37264,7 @@
         "provider": "claude-7",
         "run": "50887765328"
       },
-      "source": "ci",
+      "source": "",
       "started_at": "2026-12-22T18:55:38Z",
       "stop_requested": false,
       "taken_asks": [],
