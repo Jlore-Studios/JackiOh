@@ -807,6 +807,10 @@ func TestProviders_MuseAndSquishyMayStartRightUpToTheirWeeklyCaps(t *testing.T) 
 	for _, pid := range []string{"agy", "gpt", "claude-2", "claude-5"} {
 		assertEqual(t, pool.Get(pid).Limits.Headroom, pyjson.New("five_hour", 0.05, "seven_day", 0.05), pid)
 	}
+	// #8719: 41 of the 42 runs these three started inside 5 points of their 5-hour cap were cut off at it.
+	for _, pid := range []string{"claude-1", "claude-4", "claude-8"} {
+		assertEqual(t, pool.Get(pid).Limits.Headroom, pyjson.New("five_hour", 0.1, "seven_day", 0.05), pid)
+	}
 	squishy := providers.Parse(providersLoad(filepath.Join(ts.Root, ".squishy", "providers.json"))).
 		Get("claude-squishy")
 	assertEqual(t, squishy.Limits.Stops(), pyjson.New("five_hour", 0.95, "seven_day", 1.0))

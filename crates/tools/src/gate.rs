@@ -148,11 +148,6 @@ fn needed(matchup: Matchup, games: i32) -> i32 {
     gate_needed(matchup, games) as i32
 }
 
-/// The most any count may ask for: `ceil(AI_GATE.briefRate[matchup] * games)`.
-fn brief_count(matchup: Matchup, games: i32) -> i32 {
-    (AI_GATE.brief_rate[matchup] * f64::from(games)).ceil() as i32
-}
-
 fn gate_seed(matchup: Matchup, n: i32) -> String {
     format!("{}:{}:{n}", AI_GATE.seed_series, matchup_name(matchup))
 }
@@ -641,28 +636,20 @@ fn check_binomial_tail() -> Result<()> {
     Ok(())
 }
 
-/// B28-B30: each gate needs the brief's share of its games, or the count an AI as strong as measured
-/// reaches in 1 - falseAlarm of runs of that size, whichever is lower (SPEC §9.9).
+/// B28-B30: each gate needs the most wins an AI at the lowest rate its measurement supports reaches in
+/// 1 - falseAlarm of runs of that size (SPEC §9.9, R8719000).
 fn check_gate_rule() -> Result<()> {
     for matchup in matchups() {
-        let measured = AI_GATE.measured_rate[matchup];
+        let rate = AI_GATE.measured[matchup].floor_rate();
         let false_alarm = AI_GATE.false_alarm;
         for games in [smoke_seeds(), full_seeds(matchup)] {
             let needed = needed(matchup, games);
             let label = format!("{}, {games} games: {needed}", matchup_name(matchup));
-            expect_that(needed <= brief_count(matchup, games), || {
-                format!("{label}: more than the brief asks for")
+            expect_that(binomial_tail(games, rate, needed) >= 1.0 - false_alarm, || {
+                format!("{label}: an AI as strong as measured fails more often than falseAlarm")
             })?;
-            // An AI as strong as the one measured passes at least 1 - falseAlarm of the time...
-            expect_that(
-                binomial_tail(games, measured, needed) >= 1.0 - false_alarm,
-                || format!("{label}: an AI as strong as measured fails more often than falseAlarm"),
-            )?;
-            // ...and one more win would either break that or ask for more than the brief.
-            let tighter = binomial_tail(games, measured, needed + 1) < 1.0 - false_alarm;
-            expect_that(tighter || needed == brief_count(matchup, games), || {
-                format!("{label}: one more win would still pass and stay within the brief")
-            })?;
+            let tighter = binomial_tail(games, rate, needed + 1) < 1.0 - false_alarm;
+            expect_that(tighter, || format!("{label}: one more win would still pass"))?;
         }
     }
     Ok(())
@@ -1428,12 +1415,7 @@ fn perf_gate(full: bool, shard: Option<GateShard>, judge_time: bool) -> Vec<Stri
 }
 
 fn measure_projected_floors(matchup: Matchup, rate: f64) -> [(i32, i32); 2] {
-    let smoke = smoke_seeds();
-    let full = full_seeds(matchup);
-    [
-        (smoke, gate_needed_with_rate(matchup, smoke, rate)),
-        (full, gate_needed_with_rate(matchup, full, rate)),
-    ]
+    [smoke_seeds(), full_seeds(matchup)].map(|games| (games, gate_needed_with_rate(games, rate)))
 }
 
 /// Measures the AI's win rate on tuning deals (`AI_TUNING_SERIES`) across all three matchups (#4513):
@@ -1454,8 +1436,7 @@ fn measure_matchups(games: usize) -> Result<()> {
             problems.push(format!("{name}: {error:#}"));
         }
         let (low, high) = jackioh_engine::wire::stats::wilson_interval(run.wins as i64, games as i64);
-        let [(smoke_games, smoke_floor), (full_games, full_floor)] =
-            measure_projected_floors(matchup, run.rate);
+        let [(smoke_games, smoke_floor), (full_games, full_floor)] = measure_projected_floors(matchup, low);
         println!(
             "[gate measure {name}] {} wins and {} turn-cap draws of {games}; rate: {:.3} (95% Wilson: [{:.3}, {:.3}]); needed: {smoke_games} -> {smoke_floor}, {full_games} -> {full_floor} ({seconds:.1}s)",
             run.wins, run.turn_cap_draws, run.rate, low, high
@@ -1677,7 +1658,7 @@ mod tests {
     }
 
     #[test]
-    fn b28_b30_each_gate_needs_the_briefs_share_or_the_count_an_ai_as_strong_as_measured_reaches() {
+    fn r8719000_b28_b30_each_gate_needs_the_count_an_ai_at_its_measurements_floor_rate_reaches() {
         check_gate_rule().unwrap();
     }
 
@@ -1724,17 +1705,29 @@ mod tests {
         check_game_config(parse_matchup("hard-vs-easy").unwrap()).unwrap();
     }
 
+    /// R8719000 took out the set shares: each count is what its measurement gives, above every share the brief
+    /// or R4132001 named, and an AI as strong as measured still passes.
     #[test]
-    fn r4132001_hard_against_easy_needs_three_quarters_of_its_games_not_the_briefs_four_fifths() {
-        let matchup = Matchup::HardVsEasy;
-        let full = full_seeds(matchup);
-        assert_eq!(needed(matchup, smoke_seeds()), 15, "the smoke run's 20 games");
-        assert_eq!(needed(matchup, full), 38, "the full run's 50 games");
-        // The floor sets both counts: an AI as strong as measured would clear the brief's 16 and 40 in 95%
-        // of runs, so the measured rate alone would not have lowered them.
-        let measured = AI_GATE.measured_rate[matchup];
-        for (games, brief) in [(smoke_seeds(), 16), (full, 40)] {
-            assert!(binomial_tail(games, measured, brief) >= 1.0 - AI_GATE.false_alarm);
+    fn r4132001_r4513000_r8719000_every_count_comes_from_the_measurement_and_none_from_a_set_share() {
+        for (matchup, share) in [
+            (Matchup::AiVsRandom, 0.95),
+            (Matchup::AiVsGreedy, 0.7),
+            (Matchup::HardVsEasy, 0.8),
+        ] {
+            let measured = AI_GATE.measured[matchup];
+            assert!(
+                measured.games >= DEFAULT_MEASURE_GAMES as i32 / 2,
+                "{matchup:?}: {measured:?}"
+            );
+            let full = full_seeds(matchup);
+            let asked = needed(matchup, full);
+            assert_eq!(asked, gate_needed_with_rate(full, measured.floor_rate()));
+            assert!(
+                f64::from(asked) >= share * f64::from(full),
+                "{matchup:?}: {asked} of {full}"
+            );
+            let point = f64::from(measured.wins) / f64::from(measured.games);
+            assert!(binomial_tail(full, point, asked) >= 1.0 - AI_GATE.false_alarm);
         }
     }
 
@@ -2007,7 +2000,7 @@ mod tests {
     #[test]
     fn measure_projects_floors_at_each_matchups_smoke_and_full_sizes() {
         for matchup in matchups() {
-            let projected = measure_projected_floors(matchup, AI_GATE.measured_rate[matchup]);
+            let projected = measure_projected_floors(matchup, AI_GATE.measured[matchup].floor_rate());
             assert_eq!(
                 projected.map(|(games, _)| games),
                 [smoke_seeds(), full_seeds(matchup)]

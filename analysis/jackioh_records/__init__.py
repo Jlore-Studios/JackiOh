@@ -1339,29 +1339,37 @@ def load_1v1_gate(paths: str | Path | Iterable[str | Path]) -> OneVOneGate:
 
 # `AI_GATE`'s win-rate shape (`crates/ai/src/gate.rs`), read off the Rust so none is restated.
 GATE_SOURCE_PATH = Path(__file__).resolve().parents[2] / "crates" / "ai" / "src" / "gate.rs"
+# The engine's `STATS_INTERVAL_Z`, which `wilson_interval` reads.
+WILSON_Z = 1.96
 
 
 @functools.cache
-def _gate_thresholds(path: str | Path = GATE_SOURCE_PATH) -> tuple[dict[str, float], dict[str, float], float]:
-    """`AI_GATE`'s `measured_rate` and `brief_rate` by matchup and its `false_alarm`, read off `gate.rs`."""
+def _gate_thresholds(path: str | Path = GATE_SOURCE_PATH) -> tuple[dict[str, tuple[int, int]], float]:
+    """`AI_GATE`'s `measured` (wins, games) by matchup and its `false_alarm`, read off `gate.rs`."""
     text = Path(path).read_text(encoding="utf-8")
-
-    def rates(name: str) -> dict[str, float]:
-        block = re.search(rf"^\s*{name}: ByMatchup \{{(.*?)\n\s*\}},", text, re.MULTILINE | re.DOTALL)
-        if block is None:
-            raise ValueError(f"{path}: no {name}")
-        found = {}
-        for matchup in ("ai_vs_random", "ai_vs_greedy", "hard_vs_easy"):
-            match = re.search(rf"^\s*{matchup}: (\d+(?:\.\d+)?),", block[1], re.MULTILINE)
-            if match is None:
-                raise ValueError(f"{path}: {name} has no {matchup}")
-            found[matchup.replace("_vs_", "-vs-")] = float(match[1])
-        return found
-
+    block = re.search(r"^\s*measured: ByMatchup \{(.*?)\n    \},", text, re.MULTILINE | re.DOTALL)
+    if block is None:
+        raise ValueError(f"{path}: no measured")
+    measured = {}
+    for matchup in ("ai_vs_random", "ai_vs_greedy", "hard_vs_easy"):
+        match = re.search(rf"\b{matchup}: MeasuredWins \{{\s*wins: (\d+),\s*games: (\d+),?\s*\}}", block[1])
+        if match is None:
+            raise ValueError(f"{path}: measured has no {matchup}")
+        measured[matchup.replace("_vs_", "-vs-")] = (int(match[1]), int(match[2]))
     alarm = re.search(r"^\s*false_alarm: (\d+(?:\.\d+)?),", text, re.MULTILINE)
     if alarm is None:
         raise ValueError(f"{path}: no false_alarm")
-    return rates("measured_rate"), rates("brief_rate"), float(alarm[1])
+    return measured, float(alarm[1])
+
+
+def _wilson_low(wins: int, games: int) -> float:
+    """The low end of the 95% Wilson interval of `wins` in `games` (the engine's `wilson_interval`)."""
+    if games <= 0:
+        return 0.0
+    share, z2 = wins / games, WILSON_Z * WILSON_Z
+    center = share + z2 / (2.0 * games)
+    half = WILSON_Z * math.sqrt(share * (1.0 - share) / games + z2 / (4.0 * games * games))
+    return max(0.0, (center - half) / (1.0 + z2 / games))
 
 
 def _binomial_tail(games: int, rate: float, wins: int) -> float:
@@ -1379,18 +1387,18 @@ def _binomial_tail(games: int, rate: float, wins: int) -> float:
 def gate_needed(matchup: str, games: int, path: str | Path = GATE_SOURCE_PATH) -> int:
     """The wins the 1v1 gate needs of `games` games of `matchup` (`gate_needed` in `gate.rs`, SPEC §9.9).
 
-    Read off the Rust's `measured_rate`, `brief_rate` and `false_alarm`: the most wins an AI as
-    strong as measured reaches in 1 - `false_alarm` of runs of that size, capped at the brief's share.
+    Read off the Rust's `measured` and `false_alarm`: the most wins an AI at the low end of its
+    measurement's 95% Wilson interval reaches in 1 - `false_alarm` of runs of that size (R8719000).
     A draw counts for nothing, so a matchup passes when its wins reach this count.
     """
-    measured, brief, false_alarm = _gate_thresholds(path)
+    measured, false_alarm = _gate_thresholds(path)
     if matchup not in measured:
         raise ValueError(f"unknown matchup {matchup!r}: expected one of {sorted(measured)}")
-    rate = measured[matchup]
+    rate = _wilson_low(*measured[matchup])
     needed = 0
     while needed < games and _binomial_tail(games, rate, needed + 1) >= 1.0 - false_alarm:
         needed += 1
-    return min(needed, math.ceil(brief[matchup] * games))
+    return needed
 
 
 def _one_of(name: str, value: str | None, allowed: tuple[str, ...]) -> None:

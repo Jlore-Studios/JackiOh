@@ -7,6 +7,7 @@
 use std::ops::Index;
 
 use jackioh_engine::config::AI_DIFFICULTY;
+use jackioh_engine::wire::stats::wilson_interval;
 use jackioh_engine::{Handicap, PerPlayer, PerPlayerOpt, PlayerId, Rng, SetName, fold, hash_state};
 use serde::{Deserialize, Serialize};
 
@@ -63,6 +64,21 @@ impl<T> Index<Matchup> for ByMatchup<T> {
     }
 }
 
+/// One matchup's wins on fresh tuning deals (`cargo jackioh gate --measure`).
+#[derive(Serialize, Clone, Copy, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct MeasuredWins {
+    pub wins: i32,
+    pub games: i32,
+}
+
+impl MeasuredWins {
+    /// R8719000: the lowest win rate the measurement supports, the low end of its 95% Wilson interval.
+    pub fn floor_rate(self) -> f64 {
+        wilson_interval(i64::from(self.wins), i64::from(self.games)).0
+    }
+}
+
 /// `AI_GATE`'s shape.
 #[derive(Serialize, Clone, Copy, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -74,11 +90,8 @@ pub struct AiGate {
     pub smoke_seeds: i32,
     /// What `pnpm ai:gate` (JACKIOH_AI_GATE=full) runs.
     pub full_seeds: ByMatchup<i32>,
-    /// Win share floors per matchup: the brief's, but Hard against Easy's, which the user lowered from
-    /// the brief's 80% (R4132001).
-    pub brief_rate: ByMatchup<f64>,
-    /// Measured win rate on tuning deals; lowering requires user sign-off (SPEC §9.9).
-    pub measured_rate: ByMatchup<f64>,
+    /// The AI's wins on fresh tuning deals, which alone set the counts `gate_needed` asks for (R8719000).
+    pub measured: ByMatchup<MeasuredWins>,
     /// Max false-alarm probability from deal variance alone (SPEC §9.9).
     pub false_alarm: f64,
     /// SPEC §9.9: max decision time at AI_BUDGET on development machine.
@@ -104,17 +117,11 @@ pub const AI_GATE: AiGate = AiGate {
         ai_vs_greedy: 50,
         hard_vs_easy: 50,
     },
-    brief_rate: ByMatchup {
-        ai_vs_random: 0.95,
-        ai_vs_greedy: 0.7,
-        // R4132001: 15 of the smoke run's 20 and 38 of the full run's 50, not the brief's 16 and 40.
-        hard_vs_easy: 0.75,
-    },
-    measured_rate: ByMatchup {
-        // R4513000: measured on 50 fresh tuning deals per matchup.
-        ai_vs_random: 1.0,
-        ai_vs_greedy: 0.92,
-        hard_vs_easy: 0.94,
+    // R8719000: `cargo jackioh gate --measure`, on the date the ruling gives.
+    measured: ByMatchup {
+        ai_vs_random: MeasuredWins { wins: 0, games: 0 },
+        ai_vs_greedy: MeasuredWins { wins: 0, games: 0 },
+        hard_vs_easy: MeasuredWins { wins: 0, games: 0 },
     },
     false_alarm: 0.05,
     max_decision_ms: 1500.0,
@@ -175,19 +182,19 @@ pub fn binomial_tail(n: i32, p: f64, k: i32) -> f64 {
     dist.iter().skip(k.max(0) as usize).fold(0.0, |sum, q| sum + q)
 }
 
-/// Wins needed for `matchup` given an arbitrary win rate: max k where
-/// P(Binomial(games, rate) >= k) >= 1 - false_alarm, capped at ceil(brief_rate * games).
-pub fn gate_needed_with_rate(matchup: Matchup, games: i32, rate: f64) -> i32 {
+/// The most wins an AI that wins at `rate` reaches in 1 - false_alarm of runs of `games` games: the max k
+/// where P(Binomial(games, rate) >= k) >= 1 - false_alarm.
+pub fn gate_needed_with_rate(games: i32, rate: f64) -> i32 {
     let mut k = 0;
     while k < games && binomial_tail(games, rate, k + 1) >= 1.0 - AI_GATE.false_alarm {
         k += 1;
     }
-    k.min((AI_GATE.brief_rate[matchup] * f64::from(games)).ceil() as i32)
+    k
 }
 
-/// Wins needed for `matchup`: `gate_needed_with_rate` at its `measured_rate` (SPEC §9.9).
+/// Wins needed for `matchup`: `gate_needed_with_rate` at its measurement's `floor_rate` (SPEC §9.9, R8719000).
 pub fn gate_needed(matchup: Matchup, games: i32) -> i32 {
-    gate_needed_with_rate(matchup, games, AI_GATE.measured_rate[matchup])
+    gate_needed_with_rate(games, AI_GATE.measured[matchup].floor_rate())
 }
 
 /// Game n (1-based): the subject sits p1 when n is odd and p2 when n is even.

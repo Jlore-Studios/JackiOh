@@ -181,7 +181,7 @@ mod the_lethal_solvers_walks {
     }
 
     #[test]
-    #[ignore = "daily: off per-PR CI by owner decision (#4093), no per-PR stand-in"]
+    #[ignore = "daily: four walks and two AI games; ready_gap_agrees_with_legal_actions_over_one_random_walk checks one walk per pull request"]
     fn ready_gap_counts_exactly_the_units_legal_actions_lists_an_attack_for_from_either_seat() {
         let mut states: Vec<GameState> = vec![wide_board()];
         states.extend(random_policy_states("lethal-ready-gap", 3, 600));
@@ -205,9 +205,20 @@ mod the_lethal_solvers_walks {
             }
             states.extend(played);
         }
+        assert!(ready_gap_agrees_on(&states) > 20);
+    }
 
+    #[test]
+    fn ready_gap_agrees_with_legal_actions_over_one_random_walk() {
+        let mut states: Vec<GameState> = vec![wide_board()];
+        states.extend(random_policy_states("lethal-ready-gap", 12, 600));
+        assert!(ready_gap_agrees_on(&states) > 0);
+    }
+
+    /// Holds `ready_gap` to the reference on each state from both seats; how many had an attack to count.
+    fn ready_gap_agrees_on(states: &[GameState]) -> usize {
         let mut with_attackers = 0;
-        for state in &states {
+        for state in states {
             for seat in PLAYER_IDS {
                 let expected = ready_gap_by_legal_actions(state, seat);
                 assert_eq!(ready_gap(state, seat), expected, "turn {}, {seat}", state.turn);
@@ -217,7 +228,7 @@ mod the_lethal_solvers_walks {
                 }
             }
         }
-        assert!(with_attackers > 20);
+        with_attackers
     }
 
     #[test]
@@ -455,12 +466,25 @@ mod the_positions_the_search_merges {
     }
 
     #[test]
-    #[ignore = "daily: off per-PR CI by owner decision (#4093), no per-PR stand-in"]
+    #[ignore = "daily: eight walks; one_walks_children_with_one_signature_score_the_same_and_offer_the_same_moves checks one per pull request"]
     fn two_one_step_children_with_one_signature_score_the_same_and_offer_the_same_moves() {
+        let merged = merged_children_agree(1..=8, 2);
+        assert!(merged > 200, "{merged} merges");
+    }
+
+    #[test]
+    fn one_walks_children_with_one_signature_score_the_same_and_offer_the_same_moves() {
+        let merged = merged_children_agree(1..=1, 8);
+        assert!(merged > 0, "the walk merges no children");
+    }
+
+    /// Holds the children one signature merges to one score and one set of moves, over the states of each
+    /// walk `signature-{k}`, one in `every`; how many it compared.
+    fn merged_children_agree(walks: std::ops::RangeInclusive<usize>, every: usize) -> usize {
         register_cards();
         let mut merged = 0;
-        for k in 1..=8 {
-            for state in random_policy_states(&format!("signature-{k}"), 2, 600) {
+        for k in walks {
+            for state in random_policy_states(&format!("signature-{k}"), every, 600) {
                 let Some(seat) = seat_to_act(&state) else {
                     continue;
                 };
@@ -498,7 +522,7 @@ mod the_positions_the_search_merges {
                 }
             }
         }
-        assert!(merged > 200, "{merged} merges");
+        merged
     }
 
     #[test]

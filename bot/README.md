@@ -516,7 +516,7 @@ holds to it.
   - **Headroom to start.** A build, a revision or a plan starts only `start_headroom` under each cap
     (top level: 5 points of each window); a review goes up to the cap. A subscription's own
     `start_headroom` replaces the top level's for the windows it names (Muse's and Squishy's week
-    have none). A run the cap cuts off keeps its work. A subscription within its headroom takes
+    have none; claude-1, claude-4 and claude-8 keep 10 points of their 5-hour window, #8719). A run the cap cuts off keeps its work. A subscription within its headroom takes
     reviews only, and the status issue says so with when it can start again
     (`providers.StartReason`, `providers.FreesAt`).
   - **Room for the run** (#5337). A run starts only where its 5-hour window has what its kind spends
@@ -1538,7 +1538,7 @@ loop is gone everything works as below (rule 13). Plans are pruned after a week
    run](#the-own-review-run)). The own review run's deliver pushes its fixes and, when it approved,
    marks the pull request ready, unless its final check found a pull request ahead of it that it
    conflicts with: then it waits as a draft (`bot:waiting-turn`, #2948). It turns on auto-merge only
-   when the review rule holds, no review-only path, migration or lock keeps it for a person
+   when the review rule holds, no `review_paths` file, migration or lock still needs its final audit
    ([Safety](#safety)) and `main`'s protection requires every CI check, recording the approver as
    merge owner; otherwise the change waits for a review run (`bot:cross-review`) or for you. A
    review run that asks for changes makes its subscription the fix's owner and queues the revision;
@@ -1865,8 +1865,10 @@ A rise outside the bot's runs (`usage.RisesOutside`) is one of at least `RisePoi
 readings in a session while none of the subscription's runs went; a run spans its first to last
 reading, or else its model minutes before its end (`RunSpans`).
 
-**The tuning suggestions** are computed, never applied: a person edits `providers.json`. "Now" is
-the loaded config. Each rule is a function in
+**The tuning suggestions** are computed and the harness applies none: it cannot edit its own
+limits. A Claude session outside it, or a person, applies one its evidence supports in
+`providers.json` (or `config.json`), by pull request, and says why it declines one; a higher cap is
+its subscription's owner's call. "Now" is the loaded config. Each rule is a function in
 [`go/internal/usage/suggest.go`](go/internal/usage/suggest.go) with its thresholds named there; a
 rule over sessions needs `SuggestMinSessions` (4). Windows are 14 days (`SuggestDays`) unless said.
 
