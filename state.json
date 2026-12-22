@@ -45819,14 +45819,15 @@
       "merge_owner": "claude-8",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-8",
+      "provider": "claude-7",
       "queued_at": "2026-12-22T21:41:51Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "51178426591",
+      "run_id": "pending:ae1a10bc-1797978696",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1400,
-      "started_at": "2026-12-22T21:47:49Z",
+      "started_at": "2026-12-22T22:32:20Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -45853,9 +45854,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-22T22:31:19Z",
+    "at": "2026-12-22T22:32:20Z",
     "url": "",
-    "what": "revise #8761 on claude-3"
+    "what": "spot-check #8827 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-22T22:20:25Z",
@@ -72239,7 +72240,15 @@
         "n": 1400,
         "pr": 8827,
         "queued_at": "2026-12-22T22:17:48Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "run_id": "pending:ae1a10bc-1797978696",
         "sha": "a488e8b429b60ce3f7698553a0bdb207d4867f11",
+        "started_at": "2026-12-22T22:32:20Z",
         "status": "queued",
         "title": "Patch: the AI's search tells apart the target of a containment, a granted ability and a Heroic option, so it stops missing a one-card win",
         "tries": 0
