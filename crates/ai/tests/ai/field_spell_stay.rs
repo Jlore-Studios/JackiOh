@@ -9,7 +9,7 @@ const MANA_WELL: &str = "core-006";
 const CN_JADE_WELL: &str = "meditative-044";
 const FRUIT_TREE: &str = "classicplus-063";
 const TWINSPELL: &str = "core-079";
-const ACE_IN_THE_HOLE: &str = "classic-065";
+const SHEEPISH: &str = "core-041";
 const GATLING_PEA: &str = "meditative-013";
 const ONE: &str = "stand-in (1) 1/2";
 const TWO: &str = "stand-in (2) 2/3";
@@ -156,21 +156,43 @@ fn r7319000_an_enemy_mana_well_counts_its_stay_against_the_seat() {
     );
 }
 
+/// A face-down Sheepish given FvH #79's "End of turn" (R5237006).
+fn sheepish_with_an_end_of_turn() -> GameState {
+    let mut state = board(json!([SHEEPISH]), json!([]), json!([]));
+    let trap = state.players[AI]
+        .backrow
+        .iter_mut()
+        .flatten()
+        .next()
+        .expect("the Sheepish is set");
+    trap.grants.get_or_insert_with(Vec::new).push(Grant {
+        grant: "felinorsvshumans-079#endOfTurn".to_string(),
+        radiant: true,
+        params: Default::default(),
+        on: Some(GrantOn::EndOfTurn),
+    });
+    state
+}
+
 #[test]
 fn r7319000_a_unit_and_a_trap_count_one_firing_whatever_the_stay() {
     for (state, def_id) in [
         (board(json!([]), json!([GATLING_PEA]), json!([])), GATLING_PEA),
-        (
-            board(json!([ACE_IN_THE_HOLE]), json!([]), json!([])),
-            ACE_IN_THE_HOLE,
-        ),
+        (sheepish_with_an_end_of_turn(), SHEEPISH),
     ] {
+        let grants: Vec<Grant> = state.players[AI]
+            .backrow
+            .iter()
+            .flatten()
+            .filter(|card| card.def_id == def_id)
+            .flat_map(|card| card.grants.iter().flatten().cloned())
+            .collect();
         // A made-up price of 10, as R2477000's own face-down card has.
         let once = Prices {
             turn_hooks: vec![TurnHookPrice {
                 def_id: def_id.to_string(),
                 radiant: false,
-                grants: Vec::new(),
+                grants,
                 controller: AI,
                 price: 10.0,
                 opponent_turn: 0.0,

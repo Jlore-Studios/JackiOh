@@ -24,7 +24,12 @@ export type InPlay = { heroic?: HeroicView, handStats?: HandStats,
 /**
  * B5 E38, R1438: a hand card's keywords as the view gives them.
  */
-handKeywords?: Array<Keyword>, vanilla?: boolean, power?: RolledPower, label?: string, preview?: Array<PreviewValue>, params?: { [key in string]: number }, 
+handKeywords?: Array<Keyword>, vanilla?: boolean, power?: RolledPower, label?: string, 
+/**
+ * R8566010: which of its printed effects a card fixed as it was made holds (`CardView.stamped`'s
+ * `effect`, R5865304), so its face prints that one alone.
+ */
+fixedEffect?: number, preview?: Array<PreviewValue>, params?: { [key in string]: number }, 
 /**
  * R5865303: the numbers the card was made with (`CardView.stamped`); a card that prints them words them
  * (`stamped.rs`).

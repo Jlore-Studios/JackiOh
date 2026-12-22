@@ -435,6 +435,19 @@ const ROWS: Row[] = [
   },
   {
     source: "InPlay",
+    field: "fixedEffect",
+    target: "h-fixed",
+    surface: "board",
+    strip: (view) => {
+      delete findCard(view, "h-fixed").stamped;
+    },
+    expectPresent: () => {
+      // R8566010: a Mechanic Break made with its effect fixed prints that effect alone.
+      expect(textOf(handRoot("h-fixed"), ".card-text", "fixedEffect"), "fixedEffect").toContain("A Unit Ignores Taunt.");
+    },
+  },
+  {
+    source: "InPlay",
     field: "spellDamage",
     target: "h-sd",
     surface: "board",
@@ -954,6 +967,7 @@ function maxedView(): PlayerView {
           fixedX: 3,
           stamped: { cost: 3, damage: 9, heal: 9 },
         }),
+        card({ instanceId: "h-fixed", defId: "vainglorious-080-3", cost: 1, stamped: { effect: 0 } }),
         card({ instanceId: "h-fuse", defId: fusedId, cost: 2, attack: 5, health: 5 }),
       ],
       units: [

@@ -93,7 +93,7 @@ mod tests {
             s.card_mut(ID).damage = 3;
             s.end_turn();
             assert_eq!(s.card(ID).damage, 0);
-            s.expect_stats(ID, json!({ "attack": 1, "health": HEALTH, "maxHealth": HEALTH }));
+            s.expect_stats(ID, json!({ "attack": 2, "health": HEALTH, "maxHealth": HEALTH }));
         }
 
         #[test]

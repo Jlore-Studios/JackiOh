@@ -1,6 +1,6 @@
 // BUILD M8 05 (V14): reload during #65 Anguish Amulet's active-player `PendingChoice` (SPEC §8, §6.2).
 // Prompts are state (§9.3), so reconnect gets a full view rather than replay (§9.5).
-// Turn 7 makes #77 Professor Curvature's R48 modifier live; fingerprint also covers R169 badges.
+// On turn 7 #77 Professor Curvature's price rule stands unspent (R8566007); fingerprint also covers R169 badges.
 // R79 owns the clock limits (BUILD §2). CLAUDE.md rule 7: assert against the DOM `viewFor` renders.
 // Needs M6/M7-T1; see e2e/README.md.
 
@@ -47,8 +47,8 @@ const ANGUISH_AMULET = nameOf(65);
 /** SPEC §8 #77 installs the modifier the reload must rebuild. */
 const PROFESSOR_CURVATURE = nameOf(77);
 
-/** R48/R65's live discount has no `(next turn)` suffix. */
-const CURVATURE_LIVE_LABEL = "(4)+ Cost cards cost (1) less";
+/** R8566007: Professor Curvature's price rule, as its badge words it. */
+const CURVATURE_LIVE_LABEL = "Your next (4)+ Cost card costs (1) less";
 
 // Reading seat 2's socket.
 
@@ -252,7 +252,7 @@ describe("05 reconnect — a networked game reloaded mid-prompt", () => {
     // #65's first option leaves hero health unchanged.
     cy.answerPrompt("discover", { first: 1 });
     cy.noPrompt();
-    // R48 makes this discount live on player-turn 7, when the reload occurs.
+    // R8566007: this discount is live from its play, and still unspent on player-turn 7, when the reload occurs.
     cy.playByName(PROFESSOR_CURVATURE, { zone: { side: "you", row: "units", lane: 1 } });
     cy.get(ts(modifiersId("you"))).should("have.attr", "data-count", "1");
     cy.endTurn();
@@ -260,7 +260,7 @@ describe("05 reconnect — a networked game reloaded mid-prompt", () => {
 
     cy.waitForPrompt("discover");
 
-    // R169's badge must be present for this self-comparison; R48's suffix is now gone.
+    // R169's badge must be present for this self-comparison.
     cy.get(ts(modifiersId("you"))).should("have.attr", "data-count", "1");
     cy.get(ts(modifiersId("you"))).find(MODIFIER_BADGE).should("have.text", CURVATURE_LIVE_LABEL);
 
@@ -277,7 +277,7 @@ describe("05 reconnect — a networked game reloaded mid-prompt", () => {
       // The populated R169 badge list, not a fragile instance id.
       const badges = print.modifiers[modifiersId("you")] ?? [];
       expect(badges, "R169's badge list reached the fingerprint").to.have.length(1);
-      expect(badges[0] ?? "", "…carrying R48's live caption, not just an id").to.have.string(
+      expect(badges[0] ?? "", "…carrying its live caption, not just an id").to.have.string(
         `=${CURVATURE_LIVE_LABEL}`,
       );
       expect(

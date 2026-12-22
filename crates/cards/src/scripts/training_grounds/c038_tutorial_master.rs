@@ -213,11 +213,11 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r2194001_r5691005_it_is_8_20_and_its_cry_and_death_add_radiant_cards() {
+        fn r2194001_r5691005_it_is_6_16_and_its_cry_and_death_add_radiant_cards() {
             let mut s = game(true, "tutorial-master");
             let cards = play_master(&mut s);
             let me = s.unit_at(P1, 1);
-            s.expect_stats(&me, json!({ "attack": 8, "maxHealth": 20 }));
+            s.expect_stats(&me, json!({ "attack": 6, "maxHealth": 16 }));
             assert_eq!(cards.len(), 3);
             cards.iter().for_each(|card| from_the_pool(card, true));
             let cards = kill_master(&mut s);

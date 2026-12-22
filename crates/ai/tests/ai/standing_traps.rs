@@ -168,14 +168,14 @@ fn r8571000_a_trap_set_from_the_hand_is_stamped_with_its_turn_and_the_redaction_
     assert_eq!(placeholder.summoned_turn, Some(TURN - 1));
 }
 
-/// Three Mr. Vanillas against 30 health and a (4) the AI cannot remove: Doom Shroom exiles every attacker,
-/// Gatinsir and Aerelret fill p2's board on 30%. Fresh, the AI holds back on about half the seeds, whenever
-/// its first world springs the trap; four of its turns on, the trap's standing price has it swing on nearly
-/// every seed.
+/// Three Mr. Vanillas against 30 health and Doom Shroom, p2 dealt from Classic+ alone (R4595000; #8566).
+/// Fresh, the AI holds back; four of its turns on, the standing price has it swing on nearly every seed.
 #[test]
 fn r8571000_the_ai_swings_into_a_face_down_4_it_has_played_around_for_four_turns() {
     let swung = |stood: i32| {
-        decisions(&board(GATINSIR, stood, 3, &[]))
+        let mut state = board(DOOM_SHROOM, stood, 3, &[]);
+        state.players[HUMAN].deck_sets = Some(vec![json_as(json!("Classic+"))]);
+        decisions(&state)
             .iter()
             .filter(|decision| swings(decision))
             .count()

@@ -7,7 +7,7 @@
 // R202: nothing reads a defId except through `env.card` with the sentinel guard, and no cue carries
 // one or a name; hidden Market and vote cards plan the same cues whatever they hide.
 
-import type { GameEvent, PlayerView } from "@jackioh/shared";
+import type { GameEvent, PlayerView, StarscapeReward } from "@jackioh/shared";
 
 import { HIDDEN_ID, animTestid, targetFor, type AnimationEntry, type SetPieceClaim } from "../game/animations.ts";
 import { sideOf, testid } from "../game/contract.ts";
@@ -23,11 +23,11 @@ import {
   FX_SYSTEM_TRAUMA,
   FX_TEXT,
 } from "./constants.ts";
-import { FLAVOR_LOOKS, paletteLook } from "./flavors.ts";
+import { FLAVOR_LOOKS, paletteLook, type FlavorLook } from "./flavors.ts";
 import { flavorLookOf } from "./flavorSource.ts";
 import { MOTIF_TUNING, hitAnchor, motifRing, motifShot, timesOf, type MotifSpec } from "./motifs/build.ts";
 import { planMotif } from "./motifs/index.ts";
-import type { FxAnchor, FxBannerTone, FxCue, FxPlanEnv } from "./types.ts";
+import type { FxAnchor, FxBannerTone, FxCue, FxPlanEnv, FxPreset } from "./types.ts";
 
 /** R2785000: the key of the quest's set piece, the one set piece of this change. */
 export const QUEST_SET_PIECE = "quest";
@@ -36,6 +36,26 @@ export const QUEST_SET_PIECE = "quest";
 export function questClaim(entry: AnimationEntry): SetPieceClaim | null {
   return entry.events.some((event) => event.type === "questCompleted") ? { key: QUEST_SET_PIECE, holdMs: FX_QUEST_HOLD_MS } : null;
 }
+
+// R8566017: a starscape travel's landing by the node it reached: the burst, its look (the starfield's when
+// none), whether a ring follows and whether the board shakes. Empty Space barely stirs; the Ancient Fleet and
+// the edge of the universe shake the board.
+const TRAVEL_LANDINGS: Record<
+  StarscapeReward,
+  { preset: FxPreset; look?: FlavorLook; ring: boolean; shake: boolean }
+> = {
+  empty: { preset: "dust", ring: false, shake: false },
+  heal: { preset: "holy", look: FLAVOR_LOOKS.Holy, ring: true, shake: false },
+  draw: { preset: "arcane", look: FLAVOR_LOOKS.Nerd, ring: true, shake: false },
+  mana: { preset: "sparkle", ring: true, shake: false },
+  damage: { preset: "spark", look: FLAVOR_LOOKS.Fire, ring: true, shake: false },
+  asteroid: { preset: "shard", look: FLAVOR_LOOKS.Physical, ring: true, shake: false },
+  friendlyDrone: { preset: "circuit", look: FLAVOR_LOOKS.Tech, ring: true, shake: false },
+  jadeComet: { preset: "leaf", look: FLAVOR_LOOKS.Nature, ring: true, shake: false },
+  spiceCrate: { preset: "ember", look: FLAVOR_LOOKS.Hustle, ring: true, shake: false },
+  ancientFleet: { preset: "prismatic", look: FLAVOR_LOOKS.Chaos, ring: true, shake: true },
+  edge: { preset: "void", look: FLAVOR_LOOKS.Dark, ring: true, shake: true },
+};
 
 /**
  * Every event with a moment in this change: the table's rows except `chaosRolled` and `rolled`,
@@ -219,8 +239,12 @@ export function planSystemMoment(
         const star = paletteLook("Tech/starfield") ?? FLAVOR_LOOKS.Spirit;
         const spec = { look: star, scale: i, row: "keep" as const };
         cues.push(motifShot(spec, "beam", viewportAt(0, 0.5), viewportAt(1, 0.5), 0, D));
-        cues.push({ ...tunedBurst(i, "star", hero, "area", t.L, MOTIF_TUNING.land), colors: star.colors });
-        cues.push(motifRing(spec, D, hero, t.L));
+        // R8566017: the landing shows what the node held.
+        const landing = TRAVEL_LANDINGS[event.reward];
+        const look = landing.look ?? star;
+        cues.push({ ...tunedBurst(i, landing.preset, hero, "area", t.L, MOTIF_TUNING.land), colors: look.colors });
+        if (landing.ring) cues.push(motifRing({ ...spec, look }, D, hero, t.L));
+        if (landing.shake) cues.push(...shakeCues(i, FX_SYSTEM_TRAUMA, t.L));
         break;
       }
       case "awakened": {

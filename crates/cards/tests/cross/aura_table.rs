@@ -61,12 +61,14 @@ fn a_table_reads_the_shipped_auras_as_a_single_read_does() {
     };
     let expected: Vec<(&str, CardInstance, UnitView)> = vec![
         ("p1 lane 1 Mr. Vanilla", s.unit_at(P1, 1), view(4, 3, armed(&[]), 0, Position::Atk)),
-        ("p1 lane 2 Big D-fender", s.unit_at(P1, 2), view(0, 6, armed(&[]), 0, Position::Atk)),
+        // Issue #8566 made Big D-fender 0/6, from 0/7.
+        ("p1 lane 2 Big D-fender", s.unit_at(P1, 2), view(0, 5, armed(&[]), 0, Position::Atk)),
         (
             "p1 lane 3 Midrange Menace",
             s.unit_at(P1, 3),
             view(
-                9,
+                // Issue #8566: Big D-fender's +2 Attack to a Unit in Defense Position.
+                11,
                 8,
                 vec![
                     Keyword::Taunt,
