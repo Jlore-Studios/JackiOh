@@ -1,0 +1,17 @@
+{
+  "title": "A phone's marked field cards show no cost chip again",
+  "sources": "#8749",
+  "notes": "Removes the cost chip #8557 added to the zone-corner badge stack on portrait phones: a field unit whose cost gem is hidden under its Activate control or keyword marks (#3257) shows no cost on the board again, and the \"+n\" counts and lists only keywords (R8749000). The chip's selector leaves the keyword chips' rule in apps/web/src/cards/cards.css, so it is claimed as a visual change (R2529000). No card, rule or catalog entry changed (SPEC §10.10).",
+  "player": {
+    "title": "Less clutter on a phone's board",
+    "new": [],
+    "balance": [],
+    "changes": [
+      "On a phone held upright, a unit on the board no longer shows its cost as a small chip beside its keyword marks or Activate button. Long-press the card to see its cost."
+    ],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [],
+  "visual": true
+}
