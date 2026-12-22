@@ -44837,6 +44837,8 @@
         "ends": "2026-12-22T21:07:16Z",
         "paths": [
           "crates/server/src/config.rs",
+          "crates/server/src/db/store.rs",
+          "crates/server/src/db/pg.rs",
           "crates/server/src/db/fake.rs",
           "crates/server/tests/store/contract.rs",
           "crates/server/tests/sql/01_schema_invariants.sql",
