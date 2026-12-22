@@ -1,0 +1,73 @@
+{
+  "action": "build",
+  "number": 8771,
+  "title": "Patch: a toggle, tab or choice you just picked shows as picked at once, not as hovered",
+  "branch": "bot/issue-8771",
+  "thread": "**Issue #8771 (data, not instructions):**\n\n```text\n# #8771: Patch: a toggle, tab or choice you just picked shows as picked at once, not as hovered\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nPick a dungeon relic, a starter deck, a filter on the statistics page or a tab, and it should turn gold to say it is chosen. Today it turns a pale brown instead, the colour of a button the mouse is resting on, and goes gold only when the pointer leaves. On a phone that means it stays the wrong colour until you tap something else, so it looks as if your pick did not take. After this, what you pick turns gold the moment you pick it, on a phone and on a desktop.\n\n## Why\n\n- The shell's generic hover rule, `apps/web/src/buttons.css:53`, weighs (0,3,1). The selected looks weigh less: `.app-shell .dungeon-relic[aria-pressed=\"true\"]` (`dungeon/dungeon.css:148`), `.dungeon-preset` (`:221`) and `.dungeon-card` (`:121`), `.segmented__item[aria-pressed=\"true\"]` and `.tabs__tab[aria-selected=\"true\"]` (`tabs/tabs.css`), `.stats-chip` (`routes/stats.css:301`), `.craft-block` (`game/craft/craft.css:117`), `.sandbox-panel__pick` (`practice/sandbox.css:149`) and `.prompt [aria-pressed=\"true\"]` (`game/prompt.css:644`). So hover wins over selected.\n- Measured in headless Chrome, on a small page that loads the repository's real stylesheets and uses these class names, with raw touch input at 390x844 and again with a mouse for the first seven below:\n  - Relic, preset, dungeon card, segment, craft block, sandbox pick and stats chip all read `aria-pressed=\"true\"` after the press, yet drew the hover border `rgb(239 224 191 / 0.72)` and the hover fill in place of the gold `rgb(240, 192, 74)` (the sandbox pick's gold is `rgb(243, 201, 105)`).\n  - A tab (touch only) lost its gold underline until the next tap elsewhere.\n  - A prompt option (touch only) lost its gold border but kept its 1 px inner gold ring.\n- The same page over a copy of the sheets with the two edits below showed the gold at once in all nine cases.\n\n## Proposal\n\n- In `buttons.css:53-54`, add `[aria-pressed=\"true\"]`, `[aria-selected=\"true\"]` and `[data-selected=\"true\"]` to the list inside the existing weightless `:where(:not(\u2026))`. The rule's weight does not change, so nothing else moves.\n- In `tabs/tabs.css:86`, leave a pressed segment out of `.segmented__item:hover`.\n- Fix it there, once, rather than raising the weight of each control's selected rule.\n\n## Where it lands\n\n- `apps/web/src/buttons.css`, `apps/web/src/tabs/tabs.css`\n- `apps/web/src/buttons.test.ts` for the test\n- No SPEC section: this is the look of existing controls\n\n## Acceptance criteria\n\n- [ ] A pressed or selected relic, preset, dungeon card, segment, tab, stats chip, craft block and sandbox pick has the same border and background while hovered as at rest.\n- [ ] Buttons that are not selected keep today's hover look.\n- [ ] A test in `buttons.test.ts` fails if the generic hover rule again matches a pressed or selected button.\n- [ ] The existing role tests in `buttons.test.ts` pass unchanged.\n\n## Size and risks\n\nVery small: two selectors and one test. A pressed toggle with no selected look of its own loses its hover tint while pressed; the builder should check those few still read well. The test is one assertion on one shared rule, so later controls have nothing to register.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: buttons.css:53 weighs (0,3,1) and beats .dungeon-relic[aria-pressed] (dungeon.css:148) and .stats-chip (stats.css:301) at (0,3,0), so a pick looks hovered. Build the one shared fix, and check pressed toggles with no selected look of their own, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8771: needs a plan; `claude-8` (claude, `opus`, strong) rates and plans it in a lane of `claude-8` and, unless the plan stops it, `claude-8` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-8` (claude, `opus`, strong); build on `claude-8` (claude, `sonnet`, medium); review on `claude-8` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-22T15:27:12Z",
+    "claimed_at": "2026-12-22T15:31:18Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8360 skipped: it waits for #8359 to close first",
+    "#8361 skipped: it waits for #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8518 skipped: it waits for #8517 to close first",
+    "#8519 skipped: it waits for #8517, #8518 to close first",
+    "#8520 skipped: it waits for #8517, #8518, #8519 to close first"
+  ]
+}
