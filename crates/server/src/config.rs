@@ -955,7 +955,7 @@ pub const CARD_STATS_LOADS_AT_ONCE: usize = 1;
 pub const CARD_STATS_MEMORY_BUDGET_BYTES: usize = 256 * 1024 * 1024;
 
 /// SPEC §11 R8340002: `tests/stats_memory_versions.rs`' peak and hold above the store. Measured when set:
-/// a 191 MiB peak before, 141 after.
+/// a 191 MiB peak before, 141 after. It had grown to 168 two days on; R8714000 took it to 113.
 pub const PLAY_VERSIONS_MEMORY_BUDGET_BYTES: usize = 168 * 1024 * 1024;
 
 /// SPEC §11 R8340003: `tests/stats_memory_files.rs`' peak above the app. Measured when set: a 266 MiB peak
