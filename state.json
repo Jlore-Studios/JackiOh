@@ -41198,36 +41198,25 @@
     "8710": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "medium",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-21T19:18:47Z",
+      "feedback_since": "2026-12-21T21:19:18Z",
       "forced": false,
       "interruptions": 0,
       "issue": 8684,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "The pour offers units and heroes that are Immune to Spells, and choosing one spends the once-a-turn use and a Durability while the cast does nothing.",
-          "evidence": "The Activate's targets are computed with the Flask (a Field Spell) as source, and `is_spell_source` (restrictions.rs) is true only for a Spell, so `spell_cannot_reach` and `spell_cannot_reach_hero` let immune targets through. `aim_is_legal` (effects/cast.rs:138) then recomputes them for the new Book of Heal, a Spell, so `aimOnly` casts nothing. VG #8 Aegis makes your own units and hero immune, so Aegis plus Flask offers your whole side as dead targets. The old cast prompt never offered them (R450). A Mayor's random draw (R1200) can also land on one. An Animated Flask standing as a Unit would likewise offer Evasive units the Book cannot target. Fix: restrict the Flask's declaration to what the Book can aim at (for example a `filter.check` plus `target_checks` refusing spell-immune units and heroes, and Evasive), adjust the declaration-equality test and R5865659, and add an Aegis test.",
-          "severity": "blocking",
-          "where": "crates/cards/src/scripts/vainglorious/c056_healing_flask.rs:24"
-        },
-        {
-          "claim": "Aiming the pour at Classic #89 Paul Allen's Ghost while holding 2 or 3 cards discards 2 of them, spends the use and a Durability, and then heals nothing.",
-          "evidence": "`activate_actions_for` offers the Ghost when the hand holds at least 2 cards, and `pay_costs` (subsystems/activate.rs) pays 2 random discards before the effect runs. `aim_is_legal` then calls `legal_selections_for`, whose `reachable` (play_choices.rs:1352) demands `can_pay_to_target` again against the reduced hand; with fewer than 2 cards left the aim is illegal and `aimOnly` casts nothing. Fix in the engine: an aim the activation already paid for must skip that affordability filter, both in `aim_is_legal` (effects/cast.rs) and in the aimed pick (play_steps.rs:2690, through `cast_target_options`), with a test holding exactly 2 cards.",
-          "severity": "blocking",
-          "where": "crates/cards/src/scripts/vainglorious/c056_healing_flask.rs:36"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-3",
+      "question": "",
       "queued_at": "2026-12-21T21:18:08Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "medium",
       "run_id": "50901613573",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -41247,10 +41236,11 @@
         "provider": "claude-4",
         "run": "50878950359"
       },
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-21T21:19:18Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [],
         "builder": "claude",
