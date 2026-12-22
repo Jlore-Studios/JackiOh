@@ -37260,18 +37260,18 @@
         "approvals": [
           "claude"
         ],
-        "builder": "claude",
-        "built_by": "claude-7",
+        "builder": "",
+        "built_by": "",
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-7",
-            "run": "50887765328",
+            "provider": "claude-8",
+            "run": "51124554135",
             "tier": "strong"
           }
         ],
-        "sha": "fa789a833f5a8b594edceb0237ebfe9e39be68f8",
+        "sha": "5daffe5ef26b676344ba9fa18c38a19d3721a18d",
         "tiers": {
           "claude": "strong"
         }
