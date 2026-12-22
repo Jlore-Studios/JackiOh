@@ -45337,6 +45337,13 @@
     "8817": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-22T20:04:59Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "Rule line 1 (engine rules): it changes the death event, the death record, combat copies and the shuffle effect in crates/engine/src/, and 14 cards must agree on the new field"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
