@@ -1,5 +1,5 @@
-//! SPEC §8.16 VG #124 Songbird (R5865100, R5865314, R7758000, R7760010, R7760011, R7782004; §6.3, R70,
-//! R1863000).
+//! SPEC §8.16 VG #124 Songbird (R5865100, R5865314, R7758000, R7760010, R7760011, R7782004, R8688001; §6.3,
+//! R70, R1863000).
 //! Disciple of #54 Viola. Cry: while its controller has a Mighty Viola (`heroic_mighty`), the Notes added at
 //! (0). Else Viola through `addWherever` (Radiant: Radiant), then a Choose one of the two Notes, cast (Radiant:
 //! Radiant), and a play watch (`watch_first_plays`) on Viola: the next Viola its controller plays notes that
@@ -103,6 +103,8 @@ fn face(radiant: bool) -> Script {
             (NOTE_STEP, hook(move |ctx| cast_note(ctx, radiant))),
             (VIOLA_STEP, hook(remembered)),
         ]),
+        // R8688001: the Choose one draws the two Notes as cards.
+        mode_cards: vec![ModeCard::new(HARMONY, HARMONY_NOTE), ModeCard::new(DISCORD, DISCORD_NOTE)],
         ..Script::default()
     }
 }
@@ -169,8 +171,29 @@ mod tests {
         assert_eq!(added, expected);
     }
 
+    /// R8688001: the chooser's options name the two Notes, Radiant on the Radiant face.
+    fn the_choice_draws_the_notes(radiant: bool) {
+        let mut s = board(radiant, vec![]);
+        s.play(ID, json!({}));
+        let Some(PendingView::ForYou(prompt)) = s.view(P1).pending else {
+            panic!("the Choose one is open for its player");
+        };
+        let shown: Vec<(Option<String>, Option<bool>)> =
+            prompt.options.iter().map(|option| (option.def_id.clone(), option.radiant)).collect();
+        let face = radiant.then_some(true);
+        assert_eq!(
+            shown,
+            vec![(Some(HARMONY_NOTE.to_string()), face), (Some(DISCORD_NOTE.to_string()), face)]
+        );
+    }
+
     mod base {
         use super::*;
+
+        #[test]
+        fn r8688001_the_choice_draws_the_two_notes_as_cards() {
+            the_choice_draws_the_notes(false);
+        }
 
         #[test]
         fn r7782004_casts_the_chosen_note_and_the_next_viola_starts_with_it() {
@@ -185,6 +208,11 @@ mod tests {
 
     mod radiant {
         use super::*;
+
+        #[test]
+        fn r8688001_the_choice_draws_the_two_notes_as_radiant_cards() {
+            the_choice_draws_the_notes(true);
+        }
 
         #[test]
         fn r7782004_casts_the_radiant_note_and_the_next_viola_starts_with_it() {

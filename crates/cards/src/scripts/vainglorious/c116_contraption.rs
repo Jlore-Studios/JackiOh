@@ -1,4 +1,5 @@
-//! SPEC §8.16 VG #116 Contraption (R5865100, R7774007, R77, R352, R35, R380, R384, R5236000, R5236002).
+//! SPEC §8.16 VG #116 Contraption (R5865100, R7774007, R77, R352, R35, R380, R384, R5236000, R5236002,
+//! R8688001).
 //! Activate once a turn (R384), spending a Durability (R5236000), spent out to the graveyard (R5236002): a
 //! Discover of a non-token Trap (R35's two types) printed at `trapCost` (R65), then a Choose one of VG #115
 //! Scout Mine or VG #114 Scout Trap; the two are fused (R77) into one card for its controller's hand at R77's
@@ -89,6 +90,8 @@ fn face(radiant: bool) -> Script {
                 }),
             ),
         ]),
+        // R8688001: the Choose one draws Scout Mine and Scout Trap as cards.
+        mode_cards: vec![ModeCard::new(MINE, SCOUT_MINE), ModeCard::new(TRAP, SCOUT_TRAP)],
         ..Script::default()
     }
 }
@@ -128,6 +131,28 @@ mod tests {
         s
     }
 
+    /// R8688001: after the Discover, the Choose one draws Scout Mine and Scout Trap as cards.
+    fn the_scout_choice_draws_cards(radiant: bool) {
+        let mut s = scenario(json!({
+            "p1": {
+                "hand": [FILLER],
+                "backrow": [{ "def": ID, "radiant": radiant, "faceUp": true }],
+                "library": filler(6),
+            },
+            "p2": { "hand": [FILLER], "library": filler(6) },
+        }));
+        s.state_mut().players[P1].auto_end_turn = Some(false);
+        s.activate(ID, json!({ "ability": "tinker" }));
+        let offered = s.prompt_modes();
+        s.answer(pick::mode(&offered[0]));
+        let Some(PendingView::ForYou(prompt)) = s.view(P1).pending else {
+            panic!("the scout's Choose one is open for its player");
+        };
+        let shown: Vec<Option<String>> = prompt.options.iter().map(|option| option.def_id.clone()).collect();
+        assert_eq!(shown, vec![Some(SCOUT_MINE.to_string()), Some(SCOUT_TRAP.to_string())]);
+        assert!(prompt.options.iter().all(|option| option.radiant == radiant.then_some(true)));
+    }
+
     fn fused_in_hand(s: &Scenario) -> CardInstance {
         let made: Vec<CardInstance> = s.hand(P1).iter().filter(|card| card.def_id != FILLER).cloned().collect();
         assert_eq!(made.len(), 1, "one fused card");
@@ -140,6 +165,11 @@ mod tests {
 
     mod base {
         use super::*;
+
+        #[test]
+        fn r8688001_the_scout_choice_draws_scout_mine_and_scout_trap_as_cards() {
+            the_scout_choice_draws_cards(false);
+        }
 
         #[test]
         fn r7774007_r77_a_discovered_trap_fused_with_a_scout_mine_goes_to_hand() {
@@ -170,6 +200,11 @@ mod tests {
 
     mod radiant {
         use super::*;
+
+        #[test]
+        fn r8688001_the_scout_choice_draws_scout_mine_and_scout_trap_as_cards() {
+            the_scout_choice_draws_cards(true);
+        }
 
         #[test]
         fn r7774007_the_fused_card_is_radiant() {

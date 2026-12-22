@@ -915,9 +915,12 @@ impl Scenario {
         None
     }
 
-    /// I24 (R5718000), so each card's own tests catch it.
+    /// I24 (R5718000) and I33 (R8688000), so each card's own tests catch them.
     fn check_prompt_places(&self) {
         if let Some(found) = crate::testkit::invariants::prompt_place_findings(&self.current).first() {
+            panic!("{found}");
+        }
+        if let Some(found) = crate::testkit::invariants::card_option_findings(&self.current).first() {
             panic!("{found}");
         }
     }

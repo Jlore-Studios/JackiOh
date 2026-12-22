@@ -907,6 +907,190 @@ mod r5239008_past_options {
     }
 }
 
+/// R8688000 (FvH #113): a place-keyed option reaches its chooser as the card behind its place, under the
+/// card's own id, so a past version draws with its own stats and nothing names its version.
+mod r8688000_place_keyed_faces {
+    use super::*;
+
+    const ALPHA: &str = "fvhf-alpha";
+    const BETA: &str = "fvhf-beta";
+    const GAMMA: &str = "fvhf-gamma";
+    const DISCOVERER: &str = "fvhf-discoverer";
+    const PAST_VERSION: &str = "v1";
+    const PAST_STATS: i32 = 9;
+
+    fn cards() -> Vec<(CardDef, Script)> {
+        let discoverer = Script {
+            cry: Some(hook(|_ctx| {
+                let mut args: DiscoverFromCatalogArgs = json_as(json!({
+                    "step": PICKED_STEP,
+                    "query": { "defId": [ALPHA, BETA, GAMMA] },
+                }));
+                args.past_options = Some(1);
+                vec![effects::discover_from_catalog(args)]
+            })),
+            resume: IndexMap::from([(PICKED_STEP, hook(|ctx| vec![mark(json!(discovered_card(ctx)))]))]),
+            ..Script::default()
+        };
+        vec![
+            (unit(ALPHA, 868_800, 1, (1, 1)), Script::default()),
+            (unit(BETA, 868_801, 2, (2, 2)), Script::default()),
+            (unit(GAMMA, 868_802, 3, (3, 3)), Script::default()),
+            (spell(DISCOVERER, 868_803), discoverer),
+        ]
+    }
+
+    fn past_defs() -> Vec<CardDef> {
+        [ALPHA, BETA, GAMMA]
+            .iter()
+            .map(|id| {
+                let mut past = must(registered_catalog().get(*id).cloned(), "the card");
+                past.id = format!("{id}{PAST_ID_MARK}{PAST_VERSION}");
+                past.base.attack = Some(PAST_STATS);
+                past.base.health = Some(PAST_STATS);
+                past
+            })
+            .collect()
+    }
+
+    fn offered(seed: &str) -> Scenario {
+        install(cards());
+        register_past_defs(past_defs());
+        let mut s = board(seed, json!({ "hand": [DISCOVERER] }), json!({}));
+        s.play(DISCOVERER, json!({}));
+        s
+    }
+
+    fn options(view: &PlayerView) -> Vec<PendingOption> {
+        match view.pending.as_ref() {
+            Some(PendingView::ForYou(prompt)) => prompt.options.clone(),
+            _ => Vec::new(),
+        }
+    }
+
+    #[test]
+    fn r8688000_every_option_is_the_card_behind_its_place_under_its_own_id() {
+        let s = offered("r8688000-faces");
+        let shown = options(&s.view(P1));
+        assert_eq!(shown.len(), DISCOVER_OPTIONS as usize);
+        let mut past_faces = 0;
+        for option in &shown {
+            let face = must(option.face.clone(), "a face on every option");
+            assert!(split_past_id(&face.id).is_none(), "{} names no version", face.id);
+            assert_eq!(option.def_id.as_deref(), Some(face.id.as_str()));
+            assert!([ALPHA, BETA, GAMMA].contains(&face.id.as_str()), "{}", face.id);
+            if face.base.attack == Some(PAST_STATS) {
+                past_faces += 1;
+            }
+        }
+        assert_eq!(past_faces, 1, "the past option draws with its own stats");
+    }
+
+    #[test]
+    fn r8688000_the_face_is_the_pick_the_answer_reads() {
+        for at in 0..DISCOVER_OPTIONS as usize {
+            let mut s = offered("r8688000-read");
+            let shown = options(&s.view(P1));
+            let face = must(shown[at].face.clone(), "a face");
+            s.answer(pick::mode(&s.prompt_modes()[at]));
+            let read = must(marked(&s).as_str().map(str::to_string), "the card read");
+            assert_eq!(past_card_of(&read), face.id);
+            assert_eq!(
+                split_past_id(&read).is_some(),
+                face.base.attack == Some(PAST_STATS)
+            );
+        }
+    }
+
+    /// R8688001: the Cry runner's prompt (R1044) names only an instance; its option still draws as the card.
+    #[test]
+    fn r8688001_a_runner_s_prompt_draws_the_card_its_card_declares() {
+        const CHOOSER: &str = "fvhf-chooser";
+        const WORD: &str = "Alpha choice";
+        for radiant in [false, true] {
+            let mut cards = cards();
+            cards.push((
+                spell(CHOOSER, 868_804),
+                Script {
+                    modes: vec![ModeDecl {
+                        kind: PromptKind::Mode,
+                        options: vec![WORD.to_string()],
+                    }],
+                    mode_cards: vec![ModeCard::new(WORD, ALPHA)],
+                    ..Script::default()
+                },
+            ));
+            install(cards);
+            register_past_defs(past_defs());
+            let mut s = board(
+                "r8688001-runner",
+                json!({ "hand": [DISCOVERER, { "def": CHOOSER, "radiant": radiant }] }),
+                json!({}),
+            );
+            s.play(DISCOVERER, json!({}));
+            let chooser = must(
+                s.hand(P1).into_iter().find(|card| card.def_id == CHOOSER),
+                "the chooser in hand",
+            );
+            let mut asked = s.state().clone();
+            let pending = must(asked.pending.as_mut(), "an open prompt");
+            pending.resume.def_id = String::new();
+            pending.resume.radiant = false;
+            pending.resume.hook = TRIGGER_CRY_HOOK.to_string();
+            pending.resume.data = IndexMap::from([("cry".to_string(), json!({ "instanceId": chooser.id }))]);
+            pending.options.truncate(1);
+            pending.options[0].key = format!("mode:{WORD}");
+            pending.options[0].label = must(registered_catalog().get(ALPHA).cloned(), "the card").name;
+            pending.options[0].selection = Selection::Mode {
+                option: WORD.to_string(),
+            };
+            let shown = options(&view_for(&asked, P1));
+            assert_eq!(shown[0].def_id.as_deref(), Some(ALPHA));
+            assert_eq!(shown[0].radiant, radiant.then_some(true));
+            assert_eq!(card_option_findings(&asked), Vec::<String>::new());
+        }
+    }
+
+    /// I33: an option captioned with a card's name that the chooser's view names no card for is a finding;
+    /// the place-keyed offer, and a word key once it names its card, are not.
+    #[test]
+    fn r8688000_i33_a_card_choice_drawn_as_a_word_is_a_finding() {
+        let s = offered("r8688000-i33");
+        assert_eq!(card_option_findings(s.state()), Vec::<String>::new());
+        let mut worded = s.state().clone();
+        let pending = must(worded.pending.as_mut(), "an open Discover");
+        for (at, option) in pending.options.iter_mut().enumerate() {
+            let word = format!("word{at}");
+            option.key = format!("mode:{word}");
+            option.selection = Selection::Mode { option: word };
+        }
+        let found = card_option_findings(&worded);
+        assert_eq!(found.len(), DISCOVER_OPTIONS as usize, "{found:?}");
+        assert!(found.iter().all(|line| line.starts_with("I33")), "{found:?}");
+        let mut named = s.state().clone();
+        let pending = must(named.pending.as_mut(), "an open Discover");
+        for (option, card) in pending.options.iter_mut().zip([ALPHA, BETA, GAMMA]) {
+            option.key = format!("mode:{card}");
+            option.label = must(registered_catalog().get(card).cloned(), "the card").name;
+            option.selection = Selection::Mode {
+                option: card.to_string(),
+            };
+        }
+        assert_eq!(card_option_findings(&named), Vec::<String>::new());
+    }
+
+    #[test]
+    fn r8688000_no_past_id_reaches_either_seat() {
+        let s = offered("r8688000-hidden");
+        for seat in [P1, P2] {
+            let text = must(serde_json::to_string(&s.view(seat)).ok(), "a view");
+            let past = format!("{PAST_ID_MARK}{PAST_VERSION}");
+            assert!(!text.contains(&past), "{seat:?}'s view names a past id");
+        }
+        assert!(options(&s.view(P2)).is_empty(), "the other seat sees no options");
+    }
+}
+
 mod r5239009_is_simple {
     use super::*;
 
