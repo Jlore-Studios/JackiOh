@@ -65160,41 +65160,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-8"
-        },
-        "difficulty": "hard",
-        "done_at": "2026-12-14T02:42:01Z",
-        "every": 5,
-        "findings": 0,
-        "head": "f7d9a6170be1c11b6e3917f34309db1835d5ccbd",
-        "issue": 7087,
-        "merged_at": "2026-12-14T02:34:41Z",
-        "n": 880,
-        "pr": 7134,
-        "queued_at": "2026-12-14T02:34:41Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49199681597",
-        "sha": "764249d23cc6ea77d4251f7318751c35a2197236",
-        "started_at": "2026-12-14T02:37:21Z",
-        "status": "done",
-        "title": "Patch: a mid-game Plagiarized card reads the whole game's plays and deaths",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-7",
           "tier": "strong"
         },
@@ -68671,7 +68636,9 @@
           "provider": "claude-6"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-22T11:52:00Z",
         "every": 5,
+        "findings": 0,
         "head": "9e699571004db5b70e997c0b5d580f7c78349b5b",
         "issue": 8747,
         "merged_at": "2026-12-22T11:47:55Z",
@@ -68684,12 +68651,13 @@
           "provider": "claude-1",
           "tier": "strong"
         },
-        "run_id": "pending:9f95f0c8-1797940115",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51049903025",
         "sha": "b85a7aa123d7c9537ff9c727e58581ff5d089eba",
         "started_at": "2026-12-22T11:49:17Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: pinning a card to its full-screen inspect on a phone takes three times as long a hold",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1380
