@@ -41573,7 +41573,7 @@
       "started_at": "2026-12-22T03:06:50Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 1
     },
     "8729": {
       "action": "review",
