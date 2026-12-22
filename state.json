@@ -71728,6 +71728,10 @@
       "8818": {
         "at": "2026-12-22T19:45:53Z",
         "why": "boost_for (ranks.rs:85) sums the constant text.boost and never reads the tunable boost param that #209-213 declare and print, so a Buff changes only the text; Cull (c121_cull.rs:40) completes on == where A Dance with Fate uses >=. Both are one-line fixes."
+      },
+      "8819": {
+        "at": "2026-12-22T19:45:56Z",
+        "why": "attack_rider is cleared only by the strike (combat.rs:852) and R78's reset (zones.rs:1336), so a cancelled attack (combat.rs:1173) keeps it, against R5865217. Ringo's Durability goes into tuning, which R78 keeps, against R5865852's Covers. The rider must survive a paused window."
       }
     },
     "auto_approved": [
