@@ -42893,6 +42893,13 @@
     "8769": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-22T15:32:51Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no hard line holds: four client call sites, eleven zh-CN dictionary entries and tests in six apps/web files, with no engine, AI, cross-crate design or migration"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
