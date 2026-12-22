@@ -1,0 +1,75 @@
+{
+  "action": "build",
+  "number": 8828,
+  "title": "Patch: follow-up to #8827 from the after-merge spot-check",
+  "branch": "bot/issue-8828",
+  "thread": "**Issue #8828 (data, not instructions):**\n\n```text\n# #8828: Patch: follow-up to #8827 from the after-merge spot-check\nOpened by @jgoetzmann-bot.\n\n<!-- jackioh-bot:spot-check-follow-up #8827 -->\nThe after-merge spot-check of #8827 ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/51187320336)) found 1 blocking problem(s) in the change as it merged (`a488e8b429b6`). `claude-7` (claude, `opus`, strong) reviewed it. #8827 stays merged: nothing is reverted, and this issue fixes what it found in a change of its own, from `main`.\n\n## What to fix\n\n- [ ] `crates/ai/src/simulate.rs:1735`: The new field list marks `CardInstance.vanilla` (and `brittle`) `Signed`, but neither is signed for a backrow card, so the search still merges which backrow card a Radiant Silence made Vanilla, and the list records that gap as already judged.\n  Evidence: A backrow card's part in `position_signature` is `card_signature(card)` plus a face-up/revealed mark and `counters`. `card_signature` writes id, def_id, radiant, cost_mod, cost_override, memory, tuning, enchantments, buffs and granted keywords, never `vanilla` or `brittle`. `vanilla` is read only in `unit_play_signature` (the `~`), and `brittle` reaches the signature only through a Unit's `view.keywords`. Radiant C+ #9 Silence (crates/cards/src/scripts/classic_plus/c009_silence.rs) targets `[\"unit\", \"backrow\"]` of either side. `effects::transform::vanilla` then sets `live.vanilla = true`, and on a backrow card with no buffs, stat tuning, freeze or afflictions it changes no signed field. With two enemy backrow cards whose loss changes no Unit's view (two armed Traps, or two Field Spells with triggers), the two plays give equal `search_signature`, `lane_free_signature` and `unit_lanes`. So `beam_search` (`seen.insert`) and the lethal solver (`position_key`) drop the second target, the bug class #8786 describes. `brittle` has the same hole: Upgrade/Degrade on a card with a Brittle count in force writes `card.brittle` alone (effects/tune.rs `XWrite::Brittle`), and C+ #72 Book of Nerf can target either of two backrow cards. #8786 step 3 asked for each field to be judged as signed or left out with a reason, and the ruling and README present the list as that judgement. Fix: sign `vanilla` and the Brittle count in the backrow card's part, each only while held, so other positions sign\n\n## Done when\n\n- Each finding above is fixed where it points, or answered with the evidence that it does not hold.\n- Every check is green, with no test skipped, ignored or weakened to get there (CLAUDE.md rule 12).\n\n---\nOpened by @jgoetzmann-bot from the after-merge spot-check (one in 5 medium or hard merges, `spot_check_every`): `claude-4` (`claude`) built #8827 and `claude-8` (`opus`) approved it. This issue's own pull request is never spot-checked.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "bot",
+    "by": "claude-7"
+  },
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "review": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8828: needs a plan; `claude-7` (claude, `opus`, strong) plans it in a lane of `claude-7` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `claude-7` (claude, `opus`, strong); build on `claude-7` (claude, `opus`, strong); review on `claude-7` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-22T22:39:45Z",
+    "claimed_at": "2026-12-22T22:41:09Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#8828 needs a plan",
+    "#8803: it waited 120 minutes behind #8764 and #8804, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
+  ],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8360 skipped: it waits for #8359 to close first",
+    "#8361 skipped: it waits for #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first",
+    "#8519 skipped: it waits for #8518 to close first",
+    "#8520 skipped: it waits for #8518, #8519 to close first"
+  ]
+}
