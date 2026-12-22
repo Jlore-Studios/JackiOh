@@ -41540,6 +41540,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "waiting_comment": 7932559890
+    },
+    "8722": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-21T23:53:55Z",
+      "issue": 8714,
+      "kind": "revise"
     }
   },
   "labels_synced": "d797620bba6ea530",
