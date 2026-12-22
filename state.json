@@ -45447,6 +45447,13 @@
     "8819": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-22T20:18:43Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "line 1, engine rules: the fix changes the attack resolution in crates/engine/src (combat.rs, items.rs, effects/combat.rs, countering.rs)"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
