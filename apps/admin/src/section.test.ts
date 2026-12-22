@@ -19,8 +19,15 @@ describe("dateBound", () => {
   });
 
   it("is the epoch ms of a date", () => {
-    expect(dateBound("2026-11-01T02:00")).toEqual({ ms: Date.parse("2026-11-01T02:00") });
-    expect(dateBound(" 2026-11-01T02:00 ")).toEqual({ ms: Date.parse("2026-11-01T02:00") });
+    expect(dateBound("2026-11-01T02:00")).toEqual({ ms: Date.UTC(2026, 10, 1, 2) });
+    expect(dateBound(" 2026-11-01T02:00 ")).toEqual({ ms: Date.UTC(2026, 10, 1, 2) });
+  });
+
+  it("#8777 dateBound reads a time with no zone as UTC in every time zone", () => {
+    vi.stubEnv("TZ", "America/New_York");
+    // The stub took: a zoneless parse is now local, not UTC.
+    expect(Date.parse("2026-11-01T02:00")).not.toBe(Date.UTC(2026, 10, 1, 2));
+    expect(dateBound("2026-11-01T02:00")).toEqual({ ms: Date.UTC(2026, 10, 1, 2) });
   });
 
   it("is invalid for text that is not a date", () => {

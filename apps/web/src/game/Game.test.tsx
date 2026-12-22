@@ -223,6 +223,9 @@ describe("#3633 the highlight the cards keep", () => {
     expect(sameHighlight(base, { ...base, legal: new Set(["b", "a"]), outcomes: new Map(outcomes), hoveredAttack: { ...hovered } })).toBe(true);
     expect(sameHighlight(base, { ...base, legal: new Set(["a"]) })).toBe(false);
     expect(sameHighlight(base, { ...base, glow: new Set(["a"]) })).toBe(false);
+    // R8750000: a pile named as a drop pile draws its area, so the board must take the change.
+    expect(sameHighlight(base, { ...base, dropPiles: new Set(["a"]) })).toBe(false);
+    expect(sameHighlight({ ...base, dropPiles: new Set(["a"]) }, { ...base, dropPiles: new Set(["a"]) })).toBe(true);
     expect(sameHighlight(base, { ...base, outcomes: undefined })).toBe(false);
     // R3615000: the pointer moves to another target, or off it, under the same outcomes.
     expect(sameHighlight(base, { ...base, hoveredAttack: { ...hovered, target: testid.card("u3") } })).toBe(false);

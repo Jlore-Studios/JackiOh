@@ -59,22 +59,36 @@ function buildLookup(defs: CardDefs): CardLookup {
   return (defId, radiant) => {
     const def = defs[defId];
     if (def === undefined) return undefined;
-    const face = radiant ? def.radiant : def.base;
-    const info: CardInfo = {
-      name: def.name,
-      // B2.7: a face with its own type is that type (Classic+ #22's Radiant Field Trap).
-      type: face.type ?? def.type,
-      // B3.4: the face's `{key}` numbers filled in with its printed values; a raw placeholder never shows.
-      text: fillParams(def, radiant ? "radiant" : "base"),
-      tags: def.tags,
-      attack: face.attack,
-      health: face.health,
-      def,
-      rarity: def.rarity,
-    };
-    // Glitch's name and text are corrupted wherever a lookup answers for it (cards/glitch.ts).
-    return isGlitch(defId) ? glitchInfo(info) : info;
+    return infoOfDef(defId, def, radiant);
   };
+}
+
+/**
+ * R8688000: a definition the view hands over whole (`PendingOption.face`, a past version under its card's
+ * id) read as a lookup reads one, so it is drawn with its own stats and text rather than the catalog's.
+ */
+export function infoOfDef(defId: string, def: CardDef, radiant: boolean): CardInfo {
+  const face = radiant ? def.radiant : def.base;
+  const info: CardInfo = {
+    name: def.name,
+    // B2.7: a face with its own type is that type (Classic+ #22's Radiant Field Trap).
+    type: face.type ?? def.type,
+    // B3.4: the face's `{key}` numbers filled in with its printed values; a raw placeholder never shows.
+    text: fillParams(def, radiant ? "radiant" : "base"),
+    tags: def.tags,
+    attack: face.attack,
+    health: face.health,
+    def,
+    rarity: def.rarity,
+  };
+  // Glitch's name and text are corrupted wherever a lookup answers for it (cards/glitch.ts).
+  return isGlitch(defId) ? glitchInfo(info) : info;
+}
+
+/** `useCardInfo`, or the definition an option hands over whole (R8688000), which wins. */
+export function useOptionCardInfo(defId: string, radiant: boolean, face: CardDef | undefined): CardInfo {
+  const info = useCardInfo(defId, radiant);
+  return face === undefined ? info : infoOfDef(defId, face, radiant);
 }
 
 /** What to show when no catalog is loaded: the def id, never a guess at a name. */

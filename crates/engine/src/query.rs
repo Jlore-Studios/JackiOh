@@ -1559,8 +1559,14 @@ fn settle_pass(after: &mut GameState, dying: &[CardInstance]) {
             body.vanilla = false;
             body.marked_destroyed = None;
             body.damage = 0;
+            // R78, R7770007: a returned body is linked to nothing.
+            body.memory.shift_remove(crate::effects::lanes::LINKED_PAIR_KEY);
             back.push(unit.id.clone());
         }
+    }
+    // R7770007: a death destroys its linked partner, at the next pass.
+    for unit in dying {
+        crate::effects::lanes::destroy_linked_partner(after, unit);
     }
     for id in &back {
         let Some(body) = find_instance(after, id).cloned() else {
@@ -1574,13 +1580,20 @@ fn settle_pass(after: &mut GameState, dying: &[CardInstance]) {
 }
 
 /// R4379000: §4.5's check after an attack, settled on a scratch board until nothing changes: exiles (MD-D31),
-/// then units at 0 or marked destroyed, so a unit an aura held up falls a pass later. No clone when nothing
-/// dies or no layer reads the board. Not modelled: hooks, traps, replacements, R403, R446.
+/// then units at 0 or marked destroyed, so a unit an aura held up, or a dead one's linked partner (R7770007),
+/// falls a pass later. No clone when nothing dies, or no layer reads the board and no dead unit is linked. Not
+/// modelled: hooks, traps, replacements, R403, R446.
 fn settle_deaths(state: &GameState, reached: &[Reached]) -> AttackDeaths {
     if !reached.iter().any(|hit| hit.destroyed) {
         return AttackDeaths::default();
     }
-    if !layers_read_the_board(state) {
+    // R7770007: a linked partner falls at the next pass.
+    let linked = reached
+        .iter()
+        .filter(|hit| hit.destroyed && !hit.exiled)
+        .filter_map(|hit| find_instance(state, &hit.id))
+        .any(|unit| crate::effects::lanes::linked_partner(state, unit).is_some());
+    if !linked && !layers_read_the_board(state) {
         let walk = units_in_check_order(state);
         let marked = |exiled: bool| {
             walk.iter()

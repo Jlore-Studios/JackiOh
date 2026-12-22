@@ -263,7 +263,9 @@ export default function AccountRoute({ token, me, botApi = botApiLive }: Account
     let canceled = false;
     getProfile(token)
       .then((next) => {
-        if (!canceled) setProfile(next);
+        if (canceled) return;
+        setProfile(next);
+        setError(null);
       })
       .catch((cause: unknown) => {
         if (!canceled) setError(readFailureOf(cause));

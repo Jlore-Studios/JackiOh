@@ -869,14 +869,14 @@ mod a_log_2_utility_is_kept_for_what_it_cheapened_r8152000 {
     }
 }
 
-/// R8001000: the beam keeps a War Treads' (VG #108) line until the Rush its use gives is spent.
+/// R8001000: VG #108's line is kept until its Rush is spent.
 mod war_treads_is_kept_for_its_use_r8001000 {
     use super::*;
 
     const WAR_TREADS: &str = "vainglorious-108";
     const FRAIL: &str = "stand-in (3) 9/4";
 
-    /// A one-line beam's lines, and whether one plays the Treads, uses them and then attacks.
+    /// Whether a one-line beam plays, uses and then attacks; and its lines.
     fn plays_uses_and_attacks(radiant: bool) -> (bool, Vec<Vec<String>>) {
         register_cards();
         let s = scenario(json!({

@@ -2,9 +2,9 @@
 
 Puzzles are a single-player mode of one-turn problems: a board is laid out mid-game, and the player has one turn to reach a goal on it (win this turn, clear the enemy's units, survive the enemy's reply, and so on). Every puzzle is one ordinary game of JackiOh's rules started from a laid-out position rather than from a deal, and a judge reads whether the turn played reached the goal. Its sub-modes, which later parts build on what is here, are the tiers' puzzles (Easy, Medium and Hard, each rated) and the Hall of Fame (tracker issue #8351).
 
-No card and no game rule knows about a puzzle, as none knows about a dungeon run ([[§15]]): the engine builds a game from a position ([[R8352000]]), stops it where the puzzle ends ([[R8352001]]), plays the enemy's reply by a frozen policy ([[R8352002]]) and shows both players everything ([[R8352003]]); `crates/run`'s module `puzzle` holds the puzzle itself, its judge ([[R8352004]]), its solver ([[§17.4]]), its generator and ratings ([[§17.5]]) and its serve check ([[§17.6]]), and `crates/run/README.md` is the contract. The practice machine plays a puzzle in the browser and asks the judge for its verdict ([[§17.7]]); `cargo jackioh puzzle solve` and `puzzle gen` run the solver and the generator. The server keeps a pool of generated puzzles, serves them, judges each attempt and keeps the puzzle ratings ([[§17.8]], [[§17.9]]), and deals the Daily puzzle ([[§17.10]]).
+No card and no game rule knows about a puzzle, as none knows about a dungeon run ([[§15]]): the engine builds a game from a position ([[R8352000]]), stops it where the puzzle ends ([[R8352001]]), plays the enemy's reply by a frozen policy ([[R8352002]]) and shows both players everything ([[R8352003]]); `crates/run`'s module `puzzle` holds the puzzle itself, its judge ([[R8352004]]), its solver ([[§17.4]]), its generator and ratings ([[§17.5]]) and its serve check ([[§17.6]]), and `crates/run/README.md` is the contract. The practice machine plays a puzzle in the browser and asks the judge for its verdict ([[§17.7]]); `cargo jackioh puzzle solve` and `puzzle gen` run the solver and the generator. The server keeps a pool of generated puzzles, serves them, judges each attempt and keeps the puzzle ratings ([[§17.8]], [[§17.9]]), deals the Daily puzzle ([[§17.10]]) and runs Puzzle Rush ([[§17.11]]).
 
-Every number is a constant of `crates/run/src/config.rs`; a position's bounds and the policy's guard are the engine's, which that file names (`pub use`). The server's numbers for the pool, the attempts and the ratings are `crates/server/src/config.rs`'s, tabled in [[§17.8]], and the Daily puzzle's in [[§17.10]].
+Every number is a constant of `crates/run/src/config.rs`; a position's bounds and the policy's guard are the engine's, which that file names (`pub use`). The server's numbers for the pool, the attempts and the ratings are `crates/server/src/config.rs`'s, tabled in [[§17.8]], the Daily puzzle's in [[§17.10]] and Puzzle Rush's in [[§17.11]].
 
 | Constant | What it holds | Where |
 | --- | --- | --- |
@@ -140,10 +140,10 @@ The generator (`puzzle::generate`, [[R8354000]]) makes a puzzle as a pure functi
 
 Infinite is the tiers' endless mode: the server serves a puzzle, the browser plays it on the practice machine ([[§17.7]]), and the server judges the Submit again and rates it. The server's half is `crates/server/src/puzzles/` and migration 0124's three tables: `puzzles` (every puzzle with its solution, its rating and whether it was retired), `puzzle_attempts` (each stored Submit) and `puzzle_profiles` (each player's puzzle rating and counters, the ones later parts fill among them). All three are server-only.
 
-- **Who** ([[R8356004]]). While `PUZZLES_OPEN` is off, every puzzle route answers 404 and the pool runs nothing, except under `E2E=1`. `/next`, `/daily` and `/attempts` take an active account or a guest, who sends no credential, is limited per address hash and leaves nothing stored. A bot token is refused on every puzzle route ([[§9.14]]).
+- **Who** ([[R8356004]]). While `PUZZLES_OPEN` is off, every puzzle route answers 404 and the pool runs nothing, except under `E2E=1`. `/next`, `/daily` and `/attempts` take an active account or a guest, who sends no credential, is limited per address hash and leaves nothing stored. Puzzle Rush takes an active account only ([[§17.11]]). A bot token is refused on every puzzle route ([[§9.14]]).
 - **The pool** ([[R8356003]]). A supervised loop keeps each rating bucket of Easy stocked, generating off the runtime under the server's catalog version from seeds the server draws and stores. A pass runs a fixed number of seeds and keeps what they make, since the generator cannot aim at a bucket; a tier holding `PUZZLE_POOL_TIER_MAX` puzzles makes no more, since some buckets it never reaches. Medium and Hard are left out until issue #8445 makes them affordable ([[§17.5]]), so `/next` answers 503 for them. A generation still running when the server stops is abandoned.
 - **The pick** ([[R8356000]]). `GET /api/puzzles/next?tier=` serves the account the unretired generated puzzle of the tier it has never attempted, nearest its rating clamped into the band, within ± `PUZZLE_PICK_SPREAD`; asking again serves the same one. Each pick passes the serve check first ([[§17.6]]): a retired puzzle, or one whose check fails outright, is marked and the next tried, and a changed hash is stored. The solution never leaves with it.
-- **The attempt** ([[R8356001]]). `POST /api/puzzles/attempts` judges the log under the puzzle's catalog version, off the runtime, behind `PUZZLE_VERIFY_CONCURRENCY`. A log over `PUZZLE_LOG_MAX_ACTIONS` or `PUZZLE_LOG_MAX_BYTES` is refused (400), neither judged nor stored. An account's first attempt on a puzzle is the rated one ([[§17.9]]). A solve counts once per puzzle in its tier's solved count. An attempt faster than `PUZZLE_MIN_MS_PER_ACTION` per action is judged but neither counted nor rated, and so is a solve after the solution was seen. `GET /api/puzzles/:id/solution` answers the stored line once the caller has attempted the puzzle, and marks it seen.
+- **The attempt** ([[R8356001]]). `POST /api/puzzles/attempts` judges the log under the puzzle's catalog version, off the runtime, behind `PUZZLE_VERIFY_CONCURRENCY`. A log over `PUZZLE_LOG_MAX_ACTIONS` or `PUZZLE_LOG_MAX_BYTES` is refused (400), neither judged nor stored. An account's first attempt on a puzzle is the rated one ([[§17.9]]). A solve counts once per puzzle in its tier's solved count. An attempt faster than `PUZZLE_MIN_MS_PER_ACTION` per action is judged but neither counted nor rated, and so is a solve after the solution was seen. `GET /api/puzzles/:id/solution` answers the stored line once the caller has attempted the puzzle, and marks it seen; not while the caller's Puzzle Rush waits on that puzzle ([[R8358001]]).
 
 | Constant | What it holds | Where |
 | --- | --- | --- |
@@ -167,7 +167,7 @@ Infinite is the tiers' endless mode: the server serves a puzzle, the browser pla
 
 ### 17.9 Ratings
 
-- **One game per first attempt** ([[R8356001]]). An account's first attempt on a puzzle in Infinite, or in the Daily within its day's time ([[R8357001]]), is one Glicko-2 game ([[R603]], `rate_game_scored`) between the player and the puzzle: 1 for a solve, 0 otherwise, each rated against the other's rating from before. The player's rating moves in `puzzle_profiles` and the puzzle's in `puzzles`. Every later attempt is unrated, and so is a first one under the speed floor, which still uses up the slot.
+- **One game per first attempt** ([[R8356001]]). An account's first attempt on a puzzle in Infinite, or in the Daily within its day's time ([[R8357001]]), is one Glicko-2 game ([[R603]], `rate_game_scored`) between the player and the puzzle: 1 for a solve, 0 otherwise, each rated against the other's rating from before. The player's rating moves in `puzzle_profiles` and the puzzle's in `puzzles`. Every later attempt is unrated, and so is a first one under the speed floor or in a Puzzle Rush ([[R8358002]]), which still uses up the slot.
 - **Shown** ([[R8356002]]). Puzzle ratings are shown, unlike the ladder's hidden rating ([[R612]]): the player's own and each puzzle's, as whole numbers. A player starts at `PUZZLE_PLAYER_START_RATING`, and a puzzle at its generator's rating ([[§17.5]]) with `PUZZLE_START_DEVIATION`.
 
 ### 17.10 The Daily puzzle
@@ -185,3 +185,24 @@ One puzzle per tier per UTC day, the same for everyone. It is always called "the
 | `DAILY_PUZZLE_GRACE_MS` | How long after its UTC day ends an attempt on a Daily puzzle still counts for it: 60,000 | [[R8357001]] |
 | `PUZZLE_DAILY_TRIES` | The candidates one walk generates for a day's tier before it gives up, the next request going on: 6 | [[R8357000]] |
 | `PUZZLE_DAILY_WAIT_MS` | How long `/api/puzzles/daily` waits for a puzzle being made: 5,000 | [[R8357000]] |
+
+### 17.11 Puzzle Rush
+
+As many puzzles as the player can solve in five minutes, each harder than the last, three strikes ending it. There are four: Easy, Medium, Hard and Mixed. This is the solo Rush; its runs are migration 0126's `rush_runs`, server-only, which a battle will share (part 8 of #8351).
+
+- **The routes** ([[R8358001]]), an active account's only: `POST /api/puzzles/rush { rush }` starts a run, `POST /api/puzzles/rush/:id/submit { k, log }` answers puzzle *k*, and `GET /api/puzzles/rush/:id` reads the run after a reload. Each answers `{ id, rush, k, score, strikes, startedAt, deadline, finishedAt, puzzle }`, the puzzle without its solution; a submit adds the judge's `verdict` and `tooFast`.
+- **The puzzles** ([[R8358000]]). Puzzle *k*, from 0, aims at the Rush's floor (its band's lowest rating, [[§17.5]]; Easy's for Mixed) plus *k* × `RUSH_RAMP_STEP`, past the band's top if the player gets there. It comes from the pool's rating bucket nearest the aim, whatever its tier, one the player has not attempted if there is one, through the serve check ([[§17.6]]), and joins the run's list.
+- **The clock** ([[R8358001]]). The server stamps the start once the first puzzle is ready, and the deadline is `RUSH_DURATION_MS` later. An answer arriving up to `RUSH_GRACE_MS` past the deadline counts; a later one is refused and ends the run. No puzzle is dealt past the deadline.
+- **Answers** ([[R8358001]]) are judged as attempts are ([[§17.8]]), behind the same permits. A solve scores 1; a miss, or a solve under the speed floor, is a strike. Both move on to the next puzzle: there is no skip. `RUSH_STRIKES` strikes end the run.
+- **Settling** ([[R8358002]]). A run settles once: on its last strike, on the first read or answer past its time, when its player starts another, or by a sweep. Its score becomes the player's best for that Rush if it is higher, and its solves join puzzles solved by tier. Rush moves no rating.
+
+| Constant | What it holds | Where |
+| --- | --- | --- |
+| `RUSH_DURATION_MS` | How long a Rush lasts: 300,000 | [[R8358001]] |
+| `RUSH_GRACE_MS` | How long past the deadline an answer still arrives in time: 2,000 | [[R8358001]] |
+| `RUSH_STRIKES` | The strikes that end a Rush: 3 | [[R8358001]] |
+| `RUSH_RAMP_STEP` | How much higher each puzzle aims than the one before: 40 | [[R8358000]] |
+| `RUSH_STARTS_PER_HOUR` | Rushes an account may start in an hour: 30 | [[R8358001]] |
+| `RUSH_SUBMITS_PER_HOUR` | Answers an account may send its Rushes in an hour: 720 | [[R8358001]] |
+| `RUSH_SWEEP_MS` | The sweep's sleep between passes: 60,000 | [[R8358002]] |
+| `RUSH_SWEEP_AFTER_MS` | How long past its grace the sweep leaves an open run: 60,000 | [[R8358002]] |

@@ -30,7 +30,7 @@ import { settle } from "../test/settle.ts";
 import { resetVisibility, setVisibility } from "../test/setup.ts";
 import { at, meBody, refusal, signIn, stubServer, type Call, type Reply } from "../test/stubServer.ts";
 import { reloadSocial, useSocialPoll } from "../together/socialPoll.ts";
-import { dailyConstants } from "../wasm/index.ts";
+import { catalogVersion, dailyConstants } from "../wasm/index.ts";
 import { DAILY_REREAD_MS } from "./config.ts";
 import DailyBoard from "./DailyBoard.tsx";
 import { dailyTestid } from "./testids.ts";
@@ -465,6 +465,23 @@ describe("#3727 a daily game's board", () => {
     fireEvent.click(screen.getByTestId(dailyTestid.boardRetry));
     await screen.findByTestId("end-turn", undefined, SLOW);
     expect(server.to("GET", "/api/daily/games/g-1")).toHaveLength(2);
+  });
+});
+
+describe("R8750001 a daily board draws the cards of the version its game is pinned to", () => {
+  // Surge Alloy gained Disenchant in v0.8.9e, so a game pinned before it must not read today's text.
+  it.each([
+    { pinned: "v0.8.8e", older: true, disenchants: false },
+    { pinned: catalogVersion(), older: false, disenchants: true },
+  ])("R8750001 a game pinned to $pinned draws Surge Alloy as that version printed it", async ({ pinned, older, disenchants }) => {
+    const view = baseView({ you: emptySide("p1", { hand: [card({ instanceId: "sa1", defId: "stinkyscapeplus-045", cost: 1 })] }) });
+    serve(() => dailyGame({ catalogVersion: pinned, olderCatalog: older, view }));
+    render(<DailyBoard matchId="g-1" />);
+
+    const face = await screen.findByTestId("hand-card-sa1", undefined, SLOW);
+    expect(face).toHaveTextContent("Give a Unit Windfury.");
+    if (disenchants) expect(face).toHaveTextContent("Disenchant");
+    else expect(face).not.toHaveTextContent("Disenchant");
   });
 });
 

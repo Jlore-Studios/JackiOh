@@ -327,7 +327,6 @@ fn r7989000_hard_plays_travel_boots_to_rush_a_fresh_unit() {
     );
 }
 
-/// R8001000: a fresh 4/4 with the Treads' Rush kills the 9/4 and, Immune, lives.
 #[test]
 fn r8001000_hard_plays_war_treads_to_rush_a_fresh_unit() {
     let seed = "vg-l-war-treads-hand";

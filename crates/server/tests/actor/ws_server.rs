@@ -866,6 +866,7 @@ mod the_graceful_shutdown {
                 "daily.sweeper".to_string(),
                 "admin.daily".to_string(),
                 "puzzles.pool".to_string(),
+                "puzzles.rush".to_string(),
             ]
         );
         let halted = logs.named("server.stopped");

@@ -1,6 +1,9 @@
 // Polish task 7: B18, B29, B30, B31, B32, B43, B44, B45, B46 and B47, measured in a browser.
 // B28 is in board-layout.cy.tsx; its mount keeps this suite at the product's narrowest container.
 
+import type { ReactElement } from "react";
+
+import Clock from "../../../apps/web/src/game/Clock.tsx";
 import Game from "../../../apps/web/src/game/Game.tsx";
 import "../../../apps/web/src/practice/practice.css";
 import { BackLink } from "../../../apps/web/src/routes/nav.tsx";
@@ -918,20 +921,25 @@ describe("B47 a card picker folds away to show the board", () => {
 
 // B46: the whole game screen fits
 
-/** Mirror the match route's BackLink and match bar. */
-function mountMatch(view: View, legal: Legal = []): void {
+/** Mirror the match route: no bar of its own, the clock in End turn's housing and Back on the board's rail. */
+function mountMatch(view: View, legal: Legal = [], clock: ReactElement = <MatchClock />): void {
   cy.mount(
     <div className="app-shell app-shell--wide">
-      <BackLink />
-      <header className="match-bar">
-        <span>
-          match <code>m-4f2c9e1a</code> · seat <code>p1</code> · turn 5 · <code>open</code>
-        </span>
-        <span className="clock">0:42 · grace 1:30</span>
-      </header>
-      <Game view={view} legal={legal} onAction={() => undefined} />
+      <Game
+        view={view}
+        legal={legal}
+        onAction={() => undefined}
+        turnClock={clock}
+        phoneRailTop
+        boardRail={<BackLink showSettings={false} />}
+      />
     </div>,
   );
+}
+
+/** 42 s left on the viewer's turn and 90 s of grace for an opponent who is away. */
+function MatchClock(): ReactElement {
+  return <Clock youMs={42_000} opponentMs={null} graceMs={{ you: null, opponent: 90_000 }} viewer="p1" activePlayer="p1" />;
 }
 
 /** Mirror the hotseat route's hand-over bar. */
@@ -990,16 +998,39 @@ describe("B46 the game screen, route bar included, fits the viewport", () => {
     });
   }
 
-  it("B46 the match bar keeps to one line at phone, Safari's visible viewport 390x664", () => {
+  it("B46 the clock beside End turn keeps to one line at phone, Safari's visible viewport 390x664", () => {
     cy.viewport(390, 664);
     mountMatch(fullBoardView(), ONLY_END_TURN);
-    cy.get(".match-bar .clock").should(($clock) => {
-      const clock = $clock[0];
-      if (clock === undefined) throw new Error("the clock is mounted");
-      const range = clock.ownerDocument.createRange();
-      range.selectNodeContents(clock);
-      // One line box, never wrapped word by word into several.
-      expect(range.getClientRects().length, "the clock keeps its words on one line").to.eq(1);
+    cy.get(".turn-mechanism > .clock").should(($clock) => {
+      const lines = [...($clock[0] as HTMLElement).querySelectorAll<HTMLElement>(".clock-line:not(.clock-line--aux)")];
+      expect(lines.length, "both sides' lines and the grace line").to.eq(3);
+      const middles = lines.map((line) => {
+        const rect = rectOf(line);
+        const fontSize = parseFloat(line.ownerDocument.defaultView?.getComputedStyle(line).fontSize ?? "0");
+        expect(rect.height, `${line.dataset["testid"] ?? ""} is one line of text`).to.be.greaterThan(0).and.to.be.lessThan(2 * fontSize);
+        return rect.top + rect.height / 2;
+      });
+      // One row, never stacked or wrapped line under line.
+      expect(Math.max(...middles) - Math.min(...middles), "the lines share one row").to.be.at.most(1);
+    });
+  });
+
+  it("R439 the heartbeat runs under the hand in a real browser", () => {
+    const now = 1_000_000;
+    const frame = {
+      now,
+      clocks: { turnDeadline: now + 8_000, promptDeadline: null, graceDeadline: { p1: null, p2: null }, ceilingAt: now + 3_600_000 },
+    };
+    mountMatch(
+      fullBoardView(),
+      ONLY_END_TURN,
+      <Clock youMs={8_000} opponentMs={null} frame={frame} viewer="p1" activePlayer="p1" monotonic={() => 0} />,
+    );
+    cy.get(ts("hand-you")).should(($hand) => {
+      const hand = $hand[0] as HTMLElement;
+      const glow = hand.ownerDocument.defaultView?.getComputedStyle(hand, "::before");
+      expect(glow?.animationName, "the glow beats under the viewer's hand").to.eq("clock-heartbeat");
+      expect(glow?.animationDuration, "quicker in the last 10").to.eq("0.7s");
     });
   });
 
@@ -1170,4 +1201,153 @@ describe("#2645 the phone's match controls keep to their row", () => {
       expect(panel.top, "the panel's top is on the screen").to.be.at.least(-EPSILON);
     });
   });
+});
+
+// R8750000: the Graveyard's drop area while a targeted card with a Disenchant is dragged.
+
+/** A full board with a long hand, and a first card that aims at every Unit and hero and may be Disenchanted. */
+function disenchantBoard(filled: boolean): { view: View; legal: Legal } {
+  const base = fullBoardView();
+  const hand = Array.from({ length: 8 }, (_unused, at) =>
+    card({ instanceId: `dz${String(at)}`, defId: "core-005", cost: 1, ...(at === 7 ? { disenchantable: true } : {}) }),
+  );
+  const view: View = { ...base, you: { ...base.you, hand, graveyard: filled ? base.you.graveyard : [] } };
+  const units = [...view.you.units, ...view.opponent.units].flatMap((entry) => (entry === null ? [] : [entry.instanceId]));
+  const targets = [
+    ...units.map((instanceId) => ({ pick: "instance" as const, instanceId })),
+    { pick: "hero" as const, player: "p1" as const },
+    { pick: "hero" as const, player: "p2" as const },
+  ];
+  const legal: Legal = [
+    ...targets.map((target) => ({ type: "play" as const, instanceId: "dz7", targets: [target] })),
+    { type: "disenchant", instanceId: "dz7" },
+    { type: "endTurn" },
+  ];
+  return { view, legal };
+}
+
+/** Past DragLayer's 8 px threshold. */
+const LIFT_PX = 24;
+
+function pointer(at: { x: number; y: number }, down: boolean): Partial<PointerEventInit> & { eventConstructor: string } {
+  return { eventConstructor: "PointerEvent", pointerId: 9, isPrimary: true, button: 0, buttons: down ? 1 : 0, clientX: at.x, clientY: at.y };
+}
+
+describe("R8750000 the marked Graveyard a lifted Disenchant card may be dropped on", () => {
+  for (const viewport of [
+    { width: 390, height: 844 },
+    { width: 1280, height: 720 },
+    { width: 844, height: 390 },
+  ] as const) {
+    for (const filled of [false, true]) {
+      const where = `${String(viewport.width)}x${String(viewport.height)}, ${filled ? "filled" : "empty"} Graveyard`;
+
+      it(`R8750000 at ${where} the marked Graveyard is at least 44x44, covers no legal target and takes the drop`, () => {
+        cy.viewport(viewport.width, viewport.height);
+        const { view, legal } = disenchantBoard(filled);
+        const acted: unknown[] = [];
+        cy.mount(
+          <div className="app-shell app-shell--wide">
+            <Game view={view} legal={legal} onAction={(body) => acted.push(body)} />
+          </div>,
+        );
+        const AREA = `${ts("graveyard-you")} > .pile-drop`;
+        cy.get(AREA).should("not.exist");
+        cy.get(ts("hand-card-dz7")).then(($card) => {
+          const box = rectOf($card[0] as Element);
+          const from = { x: box.left + box.width / 2, y: box.top + Math.min(box.height / 4, 20) };
+          cy.wrap($card).trigger("pointerdown", { ...pointer(from, true), scrollBehavior: false });
+          cy.get("body").trigger("pointermove", { ...pointer({ x: from.x, y: from.y - LIFT_PX }, true), scrollBehavior: false });
+        });
+        cy.get(ts("drag-arrow")).should("exist");
+        cy.get(AREA).should("be.visible").and("have.text", "Disenchant");
+
+        cy.document().should((doc) => {
+          const area = rectOf(doc.querySelector(AREA) as Element);
+          expect(area.width, "wide enough for a finger").to.be.at.least(TOUCH_PX - EPSILON);
+          expect(area.height, "tall enough for a finger").to.be.at.least(TOUCH_PX - EPSILON);
+          expect(area.left, "on the screen").to.be.at.least(-EPSILON);
+          expect(area.bottom, "on the screen").to.be.at.most(viewport.height + EPSILON);
+          // Every hero, Unit and zone of the field, legal targets among them.
+          const spots = doc.querySelectorAll('[data-testid^="hero-you"], [data-testid^="hero-opponent"], [data-testid^="zone-"], .zone [data-testid^="card-"]');
+          expect(spots.length, "the board has spots to measure").to.be.at.least(20);
+          for (const spot of spots) {
+            const rect = rectOf(spot);
+            const apart = rect.right <= area.left + EPSILON || rect.left >= area.right - EPSILON || rect.bottom <= area.top + EPSILON || rect.top >= area.bottom - EPSILON;
+            expect(apart, `the area is clear of ${String(spot.getAttribute("data-testid"))}`).to.eq(true);
+          }
+          // Nothing paints over it, the hand's cards included: each corner and the middle hit the pile.
+          const inset = 8;
+          for (const x of [area.left + inset, area.left + area.width / 2, area.right - inset]) {
+            for (const y of [area.top + inset, area.top + area.height / 2, area.bottom - inset]) {
+              const hit = doc.elementFromPoint(x, y);
+              expect(hit?.closest(ts("graveyard-you")), `the pile is under (${String(Math.round(x))}, ${String(Math.round(y))})`).to.not.eq(null);
+            }
+          }
+        });
+
+        // A drop near the area's foot, well off the pill, Disenchants. The pointer crosses the middle of the
+        // screen first, so it is out of any area the press may have begun in.
+        cy.get(AREA).then(($area) => {
+          const area = rectOf($area[0] as Element);
+          const to = { x: area.left + area.width / 2, y: area.bottom - 6 };
+          cy.get("body").trigger("pointermove", { ...pointer({ x: viewport.width / 2, y: viewport.height / 2 }, true), scrollBehavior: false });
+          cy.get("body").trigger("pointermove", { ...pointer(to, true), scrollBehavior: false });
+          cy.get(ts("drag-arrow")).should("have.attr", "data-valid", "true");
+          cy.screenshot(`R8750000-disenchant-drop-${String(viewport.width)}x${String(viewport.height)}-${filled ? "filled" : "empty"}`, {
+            capture: "viewport",
+            overwrite: true,
+          });
+          cy.get("body").trigger("pointerup", { ...pointer(to, false), scrollBehavior: false });
+        });
+        cy.wrap(acted).should("deep.equal", [{ type: "disenchant", instanceId: "dz7" }]);
+        cy.get(AREA).should("not.exist");
+      });
+    }
+  }
+});
+
+describe("R8750000 a press begun inside the drop area, on the hand's top strip", () => {
+  for (const leaves of [false, true]) {
+    const then = leaves ? "takes the drop once the pointer has left it" : "sends nothing on a short drag within it";
+
+    it(`R8750000 at 390x844 a press inside the area ${then}`, () => {
+      cy.viewport(390, 844);
+      const { view } = disenchantBoard(true);
+      // Every hand card may be Disenchanted, so whichever reaches under the area is the one pressed.
+      const legal: Legal = [
+        ...Array.from({ length: 8 }, (_unused, at) => ({ type: "disenchant" as const, instanceId: `dz${String(at)}` })),
+        { type: "endTurn" },
+      ];
+      let pressed = "";
+      const acted: unknown[] = [];
+      cy.mount(
+        <div className="app-shell app-shell--wide">
+          <Game view={view} legal={legal} onAction={(body) => acted.push(body)} />
+        </div>,
+      );
+      cy.get(ts("graveyard-you")).then(($pile) => {
+        const pile = rectOf($pile[0] as Element);
+        // The area starts at the pill's top and is 44px tall, so this point is inside it once it is drawn.
+        const from = { x: pile.left + 4, y: pile.top + TOUCH_PX - 4 };
+        const short = { x: from.x, y: from.y - 12 };
+        cy.document().then((doc) => {
+          const hit = doc.elementFromPoint(from.x, from.y)?.closest('[data-testid^="hand-card-"]');
+          expect(hit, "a hand card reaches under the area").to.not.eq(null);
+          pressed = (hit?.getAttribute("data-testid") ?? "").replace("hand-card-", "");
+          // Forced: the fan overlaps its cards, so the card's center may lie under its neighbor; the point pressed does not.
+          cy.wrap(hit).trigger("pointerdown", { ...pointer(from, true), scrollBehavior: false, force: true });
+        });
+        cy.get("body").trigger("pointermove", { ...pointer(short, true), scrollBehavior: false });
+        cy.get(`${ts("graveyard-you")} > .pile-drop`).should("be.visible");
+        if (leaves) cy.get("body").trigger("pointermove", { ...pointer({ x: 195, y: 420 }, true), scrollBehavior: false });
+        cy.get("body").trigger("pointermove", { ...pointer(short, true), scrollBehavior: false });
+        cy.get(ts("drag-ghost")).should("have.attr", "data-valid", leaves ? "true" : "false");
+        cy.get("body").trigger("pointerup", { ...pointer(short, false), scrollBehavior: false });
+      });
+      cy.wrap(null).should(() => {
+        expect(acted).to.deep.equal(leaves ? [{ type: "disenchant", instanceId: pressed }] : []);
+      });
+    });
+  }
 });

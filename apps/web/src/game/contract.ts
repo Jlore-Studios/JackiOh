@@ -283,6 +283,13 @@ export type Highlight = {
    */
   condition?: ReadonlySet<string>;
   /**
+   * R8750000: the viewer's piles a lifted hand card may be dropped on (the Deck for a listed Trade, the
+   * Graveyard for a listed Disenchant), each also in `glow`: the board draws the wider drop area and its
+   * mark on them. Apart from `glow`, which also says a card in the graveyard may be played. Absent means
+   * no pile takes a drop.
+   */
+  dropPiles?: ReadonlySet<string>;
+  /**
    * #991, R583: the cards the hovered or selected hand card's preview counts, as `card-<id>` testids:
    * its values' `ids` off the view (R1447 keeps them to cards the viewer reads), which Zone.tsx adds
    * from the hover context for the field alone (`countedTestids`, glow.ts). Never from `legalActions`;

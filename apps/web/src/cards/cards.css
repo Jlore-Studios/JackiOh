@@ -2543,11 +2543,9 @@
   background: var(--pal-slate-700);
 }
 
-/* One chip per keyword, each in its own color, so "RU" and "LS" read apart at a glance. #8557: a phone's
-   stack draws the cost its hidden gem would show as one more chip of this size (game/board.css, `.field-cost`). */
+/* One chip per keyword, each in its own color, so "RU" and "LS" read apart at a glance. */
 :is(.cf, .field-badges) .keyword,
-:is(.cf, .field-badges) .cf-kw-more,
-.field-badges .field-cost {
+:is(.cf, .field-badges) .cf-kw-more {
   --kw: var(--pal-slate-700);
 
   display: block;

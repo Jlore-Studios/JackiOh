@@ -321,21 +321,19 @@ describe("B50 the watch screen", () => {
   ])("R8491000 a forbidden frame then %s reads as connecting and reopens after WATCH_RECONNECT_MS, within WATCH_RECONNECT_ATTEMPTS", async (_name, code) => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     watch();
-    // No `open` event: one would reset the tries, and the budget is what this holds.
-    const refuse = (socket: FakeWatchSocket, closeCode: number): void => {
-      socket.frame({ type: "error", code: "forbidden", message: "fault" });
-      socket.emit("close", { code: closeCode });
-    };
     for (let attempt = 0; attempt < WATCH_RECONNECT_ATTEMPTS; attempt += 1) {
       const socket = latest();
-      refuse(socket, code);
+      forbidden(socket, "fault");
+      socket.emit("close", { code });
       expect(connection("watch-screen")).toBe("connecting");
       expect(sockets).toHaveLength(attempt + 1);
       await advance(WATCH_RECONNECT_MS);
       expect(sockets).toHaveLength(attempt + 2);
     }
-    refuse(latest(), code);
+    forbidden(latest(), "fault");
+    latest().emit("close", { code });
     expect(connection("watch-screen")).toBe("closed");
+    expect(screen.getByTestId("watch-reconnect")).toBeInTheDocument();
     await advance(WATCH_RECONNECT_MS * (WATCH_RECONNECT_ATTEMPTS + 1));
     expect(sockets).toHaveLength(WATCH_RECONNECT_ATTEMPTS + 1);
   });
@@ -794,6 +792,84 @@ describe("R7241000 a watch another tab or device took", () => {
       expect(sockets).toHaveLength(2);
       vi.useRealTimers();
     }
+  });
+});
+
+describe("R8766000 only a delivered view starts the reopen tries over", () => {
+  /** Opens and drops `count` sockets in turn, each after `deliver`; each drop reopens one. */
+  async function dropAndReopen(count: number, deliver: (socket: FakeWatchSocket) => void = () => undefined): Promise<void> {
+    for (let drop = 0; drop < count; drop += 1) {
+      const before = sockets.length;
+      latest().emit("open");
+      deliver(latest());
+      latest().emit("close");
+      expect(connection("watch-screen")).toBe("connecting");
+      await advance(WATCH_RECONNECT_MS);
+      expect(sockets).toHaveLength(before + 1);
+    }
+  }
+
+  async function refuseAndReopen(count: number): Promise<void> {
+    for (let refusal = 0; refusal < count; refusal += 1) {
+      const before = sockets.length;
+      forbidden(latest(), "fault");
+      latest().emit("close", { code: FAULT_CLOSE_CODE });
+      await advance(WATCH_RECONNECT_MS);
+      expect(sockets).toHaveLength(before + 1);
+    }
+  }
+
+  it.each([
+    ["1v1", false, baseView({ viewer: "p1" })],
+    ["co-op", true, duosView(1)],
+  ])("R8766000 a %s watch that delivered a view starts its tries over", async (_name, coop, view) => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    render(<WatchRoute matchId="m-watch" friendId="f-ann" token="tok-watch" coop={coop} />);
+    // Spend some of the tries first, so there is a count to start over.
+    await dropAndReopen(WATCH_RECONNECT_ATTEMPTS - 1);
+    latest().emit("open");
+    latest().frame({ type: "view", view, legal: [] });
+    latest().emit("close");
+    await advance(WATCH_RECONNECT_MS);
+
+    // That drop spent the first try of the new count.
+    await dropAndReopen(WATCH_RECONNECT_ATTEMPTS - 1);
+    latest().emit("open");
+    latest().emit("close");
+    expect(connection("watch-screen")).toBe("closed");
+    expect(screen.getByTestId("watch-reconnect")).toBeInTheDocument();
+  });
+
+  it("R8766000 frames before the first view do not start the tries over", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    watch();
+    const greet = (socket: FakeWatchSocket): void => {
+      socket.frame({ type: "loadouts", p1: DEFAULT_CARD_COSMETICS, p2: DEFAULT_CARD_COSMETICS });
+      socket.frame({ type: "spectatorHand", emotes: ["wave"] });
+    };
+    await dropAndReopen(WATCH_RECONNECT_ATTEMPTS, greet);
+    latest().emit("open");
+    greet(latest());
+    latest().emit("close");
+    expect(connection("watch-screen")).toBe("closed");
+    expect(sockets).toHaveLength(WATCH_RECONNECT_ATTEMPTS + 1);
+  });
+
+  it("R8766000 Reconnect after refused sockets ran the tries out opens one socket and starts the count over", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    watch();
+    await refuseAndReopen(WATCH_RECONNECT_ATTEMPTS);
+    forbidden(latest(), "fault");
+    latest().emit("close", { code: FAULT_CLOSE_CODE });
+    expect(connection("watch-screen")).toBe("closed");
+
+    fireEvent.click(screen.getByTestId("watch-reconnect"));
+    expect(sockets).toHaveLength(WATCH_RECONNECT_ATTEMPTS + 2);
+    await refuseAndReopen(WATCH_RECONNECT_ATTEMPTS);
+    forbidden(latest(), "fault");
+    latest().emit("close", { code: FAULT_CLOSE_CODE });
+    expect(connection("watch-screen")).toBe("closed");
+    expect(sockets).toHaveLength(2 * (WATCH_RECONNECT_ATTEMPTS + 1));
   });
 });
 
