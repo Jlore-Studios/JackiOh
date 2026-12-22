@@ -1,0 +1,17 @@
+{
+  "title": "Patch: pinning a card to its full-screen inspect on a phone takes three times as long a hold",
+  "sources": "#8747",
+  "notes": "PIN_HOLD_MS goes from 800 to 2400 ms (R8747000); LONG_PRESS_MS stays 450. Presentation only.",
+  "player": {
+    "title": "A longer hold to pin a card",
+    "new": [],
+    "balance": [],
+    "changes": [
+      "On a phone, pinning a card's full text open takes a longer hold: about three seconds, up from just over one."
+    ],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [],
+  "visual": true
+}
