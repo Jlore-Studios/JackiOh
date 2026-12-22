@@ -42289,7 +42289,8 @@
       "kind": "review",
       "live": "reviewing",
       "own_review": {
-        "claimed_at": "2026-12-22T12:46:09Z",
+        "claimed": true,
+        "claimed_at": "2026-12-22T18:33:55Z",
         "from_run": "51017928205",
         "gates": [
           {
@@ -42419,7 +42420,7 @@
       "pending_request": false,
       "provider": "claude-3",
       "queued_at": "2026-12-22T12:45:07Z",
-      "run_id": "51061017530",
+      "run_id": "pending:567a4ebb-1797964391",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -42438,7 +42439,7 @@
         "provider": "claude-3",
         "run": "51017928205"
       },
-      "started_at": "2026-12-22T12:46:09Z",
+      "started_at": "2026-12-22T18:33:55Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -44741,9 +44742,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-22T18:32:57Z",
+    "at": "2026-12-22T18:33:55Z",
     "url": "",
-    "what": "revise #8794 on claude-1"
+    "what": "review #8761 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-22T18:17:20Z",
