@@ -42097,12 +42097,13 @@
       "merge_owner": "claude-6",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-6",
+      "provider": "claude-1",
       "queued_at": "2026-12-22T11:01:56Z",
-      "run_id": "51041049427",
+      "run_id": "pending:9f95f0c8-1797940115",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1380,
-      "started_at": "2026-12-22T11:03:30Z",
+      "started_at": "2026-12-22T11:49:17Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -42292,9 +42293,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-22T11:36:31Z",
+    "at": "2026-12-22T11:49:17Z",
     "url": "",
-    "what": "review #8756 on claude-7"
+    "what": "spot-check #8754 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-22T11:35:11Z",
@@ -68689,7 +68690,15 @@
         "n": 1380,
         "pr": 8754,
         "queued_at": "2026-12-22T11:47:55Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-1",
+          "tier": "strong"
+        },
+        "run_id": "pending:9f95f0c8-1797940115",
         "sha": "b85a7aa123d7c9537ff9c727e58581ff5d089eba",
+        "started_at": "2026-12-22T11:49:17Z",
         "status": "queued",
         "title": "Patch: pinning a card to its full-screen inspect on a phone takes three times as long a hold",
         "tries": 0
