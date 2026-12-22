@@ -2821,8 +2821,8 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
         assert!(!AI_DECK_GATED_SETS.contains(&SetName::StinkyscapePlusPlus));
     }
 
-    /// R8000000: wave 2's sweep of record bans at most a fifth of the Vainglorious set's 219 cards, and the
-    /// gate holds none of it.
+    /// R8000000: wave 2's sweep of record (2026-12-22) bans 4 of the Vainglorious set's 219 cards, within its
+    /// fifth (43), none for an `error`; VG #216, cut short, keeps its watch row; the gate holds none of it.
     #[test]
     fn r8000000_the_shadow_ban_holds_at_most_a_fifth_of_the_vainglorious_cards() {
         jackioh_cards::register_all();
@@ -2834,6 +2834,33 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
         assert!(
             banned <= ceiling,
             "{banned} Vainglorious cards banned, more than {ceiling} (R8000000)"
+        );
+        let vainglorious: Vec<&str> = SHADOW_BAN_IDS
+            .iter()
+            .copied()
+            .filter(|def_id| def_of(None, def_id).set == SetName::Vainglorious)
+            .collect();
+        assert_eq!(
+            vainglorious,
+            [
+                "vainglorious-051",
+                "vainglorious-108",
+                "vainglorious-118",
+                "vainglorious-149",
+            ],
+            "the 2026-12-22 sweep's Vainglorious bans (R8000000)"
+        );
+        assert_eq!(banned, 4);
+        assert!(
+            SHADOW_BAN
+                .iter()
+                .all(|(def_id, reason)| !(def_id.starts_with("vainglorious-")
+                    && reason.starts_with("error: "))),
+            "no Vainglorious card banned for an error"
+        );
+        assert!(
+            SHADOW_WATCH.iter().any(|(id, _)| *id == "vainglorious-216"),
+            "VG #216, cut short, keeps its 2026-12-19 watch row"
         );
         assert!(!AI_DECK_GATED_SETS.contains(&SetName::Vainglorious));
     }
@@ -2881,12 +2908,13 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
 
     /// R7563000: the 2026-12-15 sweep of record swept every lifted card again, so the unban lane is empty and
     /// the ban was that report's 14 rows, Doomsayer's among them. R8388000: the 2026-12-19 sweep of record
-    /// lifts nothing and keeps 10 of those rows beside its own 50 bans, Doomsayer's among them again.
+    /// lifts nothing and keeps 10 of those rows beside its own 50 bans, Doomsayer's among them again. R8000000:
+    /// the 2026-12-22 sweep of record replaces that record's 27 Vainglorious bans with its own 4.
     #[test]
     fn r7563000_r8388000_a_sweep_of_record_that_sweeps_every_lifted_card_empties_the_unban_lane() {
         jackioh_cards::register_all();
         assert!(SHADOW_UNBANNED.is_empty(), "{SHADOW_UNBANNED:?}");
-        assert_eq!(SHADOW_BAN.len(), 10 + 50, "{SHADOW_BAN_IDS:?}");
+        assert_eq!(SHADOW_BAN.len(), 10 + (50 - 27) + 4, "{SHADOW_BAN_IDS:?}");
         for def_id in [
             "meditative-021",
             "meditative-033",
@@ -2911,7 +2939,8 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
 
     /// R8388000: the 2026-12-19 sweep of record stands as `sweep --write` wrote it, its 30 `error` bans (every
     /// one the AI's search or greedy seat panicking on a redacted card, `ai:hidden`) among them, each set held
-    /// to its ceiling (R3114001) and none of a set the ban never takes.
+    /// to its ceiling (R3114001) and none of a set the ban never takes. R8000000: the 2026-12-22 sweep of
+    /// record swept its Vainglorious rows again, so 13 of the 30 stand, the 17 Vainglorious ones gone.
     #[test]
     fn r8388000_the_2026_12_19_sweep_stands_its_error_bans_among_them_each_set_within_its_ceiling() {
         jackioh_cards::register_all();
@@ -2920,12 +2949,8 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
             .filter(|(_, reason)| reason.starts_with("error: "))
             .map(|(def_id, _)| *def_id)
             .collect();
-        assert_eq!(errors.len(), 30, "{errors:?}");
-        for def_id in [
-            "felinorsvshumans-063",
-            "stinkyscapeplusplus-024",
-            "vainglorious-103",
-        ] {
+        assert_eq!(errors.len(), 30 - 17, "{errors:?}");
+        for def_id in ["felinorsvshumans-063", "stinkyscapeplusplus-024"] {
             assert!(
                 errors.contains(&def_id),
                 "{def_id}: banned for an error: {errors:?}"
@@ -2946,7 +2971,10 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
                 banned_in(set)
             );
         }
-        assert_eq!(banned_in(SetName::Vainglorious), 27, "{SHADOW_BAN_IDS:?}");
+        assert!(
+            !errors.contains(&"vainglorious-103"),
+            "VG #103: swept again by R8000000's record"
+        );
     }
 
     #[test]
