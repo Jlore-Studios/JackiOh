@@ -137,6 +137,13 @@ impl Tx<'_> {
         arena_dispatch!(self, held(owner_id))
     }
 
+    /// R8923000: whether one of `owner_id`'s tokens sits in a live qualifier or arena match. It reads the
+    /// match's status, not `finished_at`, which a result landing with the Bot API off never stamps; an
+    /// open ticket or an unstarted skeleton is no game.
+    pub async fn bot_arena_playing(&mut self, owner_id: &str) -> StoreResult<bool> {
+        arena_dispatch!(self, playing(owner_id))
+    }
+
     /// R7861006: the qualifier and arena matches `owner_id`'s tokens started at or after `since`, plus its open
     /// tickets (a place in the queue counts from the moment it is taken, on whatever day the check runs).
     pub async fn bot_arena_started_since(&mut self, owner_id: &str, since: i64) -> StoreResult<i64> {
@@ -340,6 +347,21 @@ mod pg {
         .fetch_one(&mut **t)
         .await?;
         Ok(n)
+    }
+
+    pub async fn playing(t: &mut PgTx<'_>, owner_id: &str) -> Result<bool, StoreError> {
+        let Some(id) = uuid(owner_id) else {
+            return Ok(false);
+        };
+        let playing: bool = sqlx::query_scalar(
+            "select exists (select 1 from public.bot_arena_matches a
+                              join public.matches m on m.id = a.match_id and m.status = 'live'
+                             where $1 in (a.p1_owner_id, a.p2_owner_id))",
+        )
+        .bind(id)
+        .fetch_one(&mut **t)
+        .await?;
+        Ok(playing)
     }
 
     pub async fn started_since(t: &mut PgTx<'_>, owner_id: &str, since: i64) -> Result<i64, StoreError> {
@@ -621,7 +643,7 @@ mod fake {
     use super::{ArenaBoardRow, ArenaMatchRow, ArenaRatingRow, ArenaTicketRow, ArenaTicketsPurged};
     use crate::bot_api::store::BotConductRow;
     use crate::db::fake::FakeTx;
-    use crate::db::store::{ProfileStatus, StoreError};
+    use crate::db::store::{MatchStatus, ProfileStatus, StoreError};
 
     pub fn matches_insert(
         f: &mut FakeTx<'_>,
@@ -701,6 +723,18 @@ mod fake {
             .filter(|row| row.status == ArenaTicketStatus::Open && row.profile_id == owner_id)
             .count();
         Ok(count(live + open))
+    }
+
+    pub fn playing(f: &mut FakeTx<'_>, owner_id: &str) -> Result<bool, StoreError> {
+        crate::db::fake::call(f, "botArena.playing")?;
+        let tables = f.tables();
+        Ok(tables.bot_arena_matches.iter().any(|row| {
+            row.holds(owner_id)
+                && tables
+                    .matches
+                    .iter()
+                    .any(|game| game.id == row.match_id && game.status == MatchStatus::Live)
+        }))
     }
 
     pub fn started_since(f: &mut FakeTx<'_>, owner_id: &str, since: i64) -> Result<i64, StoreError> {

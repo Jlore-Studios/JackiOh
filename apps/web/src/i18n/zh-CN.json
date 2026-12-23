@@ -2735,6 +2735,7 @@
   "Finish or concede your match before you delete your account.": "删除账户前，请先打完或认输当前对局。",
   "Finish your Conquest series before you delete your account.": "删除账户前，请先完成你的征服系列赛。",
   "Finish or concede your daily games before you delete your account.": "删除账户前，请先下完或认输你的每日对局。",
+  "One of your bots is playing a game. Revoke its token and wait for its games to end, then try again.": "你的一个机器人正在对局中。请撤销它的机器人令牌，等它的对局结束后再试。",
   "We can't send notifications through this browser's push service. Try another browser.": "我们无法通过此浏览器的推送服务发送通知。请换一个浏览器试试。",
   "sign in first": "请先登录",
   "\"{key}\" must be a string": "“{key}”必须是字符串",
