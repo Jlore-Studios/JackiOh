@@ -1,6 +1,6 @@
-//! SPEC §17.8-§17.11 (#8356, #8357, #8358): the server's half of Infinite, the Daily puzzle and Puzzle Rush:
-//! the pool (`pool`), the Daily puzzle (`daily`), Puzzle Rush and its routes (`rush`), the store (`store`), and
-//! the routes, each 404 while `PUZZLES_OPEN` is off outside e2e and refusing a bot token (R8356004).
+//! SPEC §17.8-§17.11 (#8356, #8357, #8358, #8359): the server's half of Infinite, the Daily puzzle, Puzzle Rush
+//! and Rush battles: the pool (`pool`), the Daily puzzle (`daily`), Puzzle Rush and its routes (`rush`), the
+//! battles and theirs (`battles`), the store (`store`), and the routes, each 404 while `PUZZLES_OPEN` is off outside e2e and refusing a bot token (R8356004).
 //!
 //! ```text
 //!   GET  /api/puzzles/next?tier=easy|medium|hard          -> { puzzle, rating }             (active or guest)
@@ -11,6 +11,7 @@
 //!   GET  /api/puzzles/:id/solution                         -> { puzzleId, log, finalHash }  (active)
 //! ```
 
+pub mod battles;
 pub mod daily;
 pub mod pool;
 pub mod rush;
@@ -209,7 +210,7 @@ pub struct PuzzleProfile {
     pub profile_id: String,
     pub puzzle: Glicko,
     pub puzzle_rated: i64,
-    /// Part 8's.
+    /// R8359004: moved by rated Rush battles, `battle_games` of them.
     pub battle: Glicko,
     pub battle_games: i64,
     pub solved: TierCounts,
@@ -318,6 +319,28 @@ pub struct PuzzleState {
     pub rush_submits: RateLimiter,
     served: Mutex<IndexMap<(String, String), i64>>,
     pub daily: daily::DailyMaker,
+    /// R8359003: the players waiting for a rated Rush battle.
+    pub battle_queue: battles::BattleQueue,
+    /// R8359001: the runs with answers at the judge, by how many.
+    judging: Mutex<IndexMap<String, usize>>,
+}
+
+/// R8359001: an answer to a run is with the judge until this is dropped.
+struct Judging<'s> {
+    state: &'s PuzzleState,
+    run: String,
+}
+
+impl Drop for Judging<'_> {
+    fn drop(&mut self) {
+        let mut judging = lock(&self.state.judging);
+        if let Some(count) = judging.get_mut(&self.run) {
+            *count -= 1;
+            if *count == 0 {
+                judging.shift_remove(&self.run);
+            }
+        }
+    }
 }
 
 impl PuzzleState {
@@ -332,7 +355,20 @@ impl PuzzleState {
             rush_submits: create_rate_limiter(RUSH_SUBMITS_PER_HOUR, MS_PER_HOUR),
             served: Mutex::new(IndexMap::new()),
             daily: daily::DailyMaker::new(),
+            battle_queue: battles::BattleQueue::default(),
+            judging: Mutex::new(IndexMap::new()),
         }
+    }
+
+    /// R8359001: marks an answer to the run a path names as being judged.
+    fn judging(&self, run: Option<&String>) -> Judging<'_> {
+        let run = run.map(|id| id.to_ascii_lowercase()).unwrap_or_default();
+        *lock(&self.judging).entry(run.clone()).or_insert(0) += 1;
+        Judging { state: self, run }
+    }
+
+    fn is_judging(&self, run: &str) -> bool {
+        lock(&self.judging).contains_key(run)
     }
 
     pub fn is_open(&self) -> bool {
@@ -823,7 +859,7 @@ struct SolutionAnswer {
 }
 
 /// `GET /api/puzzles/:id/solution` (`active`), R8356001: the stored line, once the caller has attempted the
-/// puzzle; every attempt of theirs on it, and each after, is marked as having seen it.
+/// puzzle; every attempt of theirs on it, and each after, is marked as having seen it. None during a Rush battle.
 pub async fn get_solution(app: &Arc<App>, req: Req) -> ApiResult {
     ensure_open(app)?;
     let caller = caller_of(&req)?;
@@ -837,14 +873,21 @@ pub async fn get_solution(app: &Arc<App>, req: Req) -> ApiResult {
     else {
         return Err(not_found());
     };
-    // R8358001: an attempt in another mode must not open the answer to the puzzle a Rush waits on.
+    // The lock a battle is made under (R8359001): it draws after this is marked seen, or is seen here.
+    tx.puzzle_profiles_lock(&PuzzleProfile::start(&caller.profile.id, now_ms()))
+        .await?;
     let now = now_ms();
-    if tx
-        .rush_open(&caller.profile.id)
-        .await?
-        .iter()
-        .any(|run| run.waiting() == Some(puzzle_id.as_str()) && !run.lapsed(now))
-    {
+    let mut open = tx.rush_open(&caller.profile.id).await?;
+    open.retain(|run| !run.lapsed(now));
+    // R8359001: a battle's list is fixed. Refusing its puzzles alone would tell which are to come.
+    if open.iter().any(|run| run.battle.is_some()) {
+        return Err(ApiError::new(
+            ApiErrorCode::Conflict,
+            "no solution is shown while you play a Rush battle; finish it first",
+        ));
+    }
+    // R8358001: an attempt in another mode must not open the answer to the puzzle a Rush waits on.
+    if open.iter().any(|run| run.waiting() == Some(puzzle_id.as_str())) {
         return Err(ApiError::new(
             ApiErrorCode::Conflict,
             "your Puzzle Rush is waiting on that puzzle; answer it first",

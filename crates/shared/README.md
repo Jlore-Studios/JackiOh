@@ -875,6 +875,20 @@ program hears it: `hear` takes each server frame (the server sends an action's `
 its nonce on it. The server's end-to-end test plays arena games through the same machine. Tests:
 `tests/bot_play.rs`.
 
+## `src/puzzle/`: the Rush battle's opponent (SPEC §17.11, #8359)
+
+What a rated Puzzle Rush battle decides without I/O. The server makes the opponent once, stores what it will do
+and shows it as its clock passes. Pure: its streams are the engine's `Rng` on `{seed}:ghost` and `{seed}:ghost-name`.
+
+| `ghost` | What | Rulings |
+| --- | --- | --- |
+| `ghost_timeline(seed, rating, puzzles, duration_ms, strikes)` | when it answers each `GhostPuzzle` and whether it solves it, to the deadline or its last strike | R8359000 |
+| `ghost_solve_chance(rating, puzzle)` | the logistic its solves are rolled on | R8359000 |
+| `ghost_name(seed, accepts)` | a name drawn as a ladder bot's is | R8359000 |
+| `ghost_glicko(rating)`, `rate_battle(a, b, score_a)` | what it is rated as, and one battle's Glicko-2 game for both sides | R8359004 |
+
+Its numbers are `config.rs`'s `GHOST_*`, tabled in SPEC §17.11. `tests/puzzle_ghost.rs` holds the model.
+
 ## Tests
 
 `tests/series.rs` holds the series rules' tests, moved from `crates/server`'s API tests

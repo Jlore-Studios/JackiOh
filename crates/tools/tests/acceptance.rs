@@ -7169,14 +7169,16 @@ fn every_catalog_note_is_read_by_the_radiant_stats_test() {
 
 // B33 (DR14, #2709): the dungeon run's, the Infinite Assault's and the puzzles' spec sections (§15, §16,
 // #4584; §17, #8352) hold one row per `pub const` of the run's `config.rs`, and the spec's map links each.
-// §17.8 (#8356), §17.10 (#8357) and §17.11 (#8358) table every `PUZZLE*`, `DAILY_PUZZLE*` and `RUSH_*`
-// constant of the server's `config.rs` too.
+// §17.8 (#8356), §17.10 (#8357) and §17.11 (#8358, #8359) table every `PUZZLE*`, `DAILY_PUZZLE*` and
+// `RUSH_*` constant of the server's `config.rs` too, and §17.11 every `GHOST_*` of the shared logic's.
 #[test]
 fn dungeon_the_spec_section_tables_every_run_constant_and_the_map_links_it() {
     let root = repo();
     let config = fs::read_to_string(root.join("crates/run/src/config.rs")).expect("the run's config.rs");
     let server =
         fs::read_to_string(root.join("crates/server/src/config.rs")).expect("the server's config.rs");
+    let shared =
+        fs::read_to_string(root.join("crates/shared/src/config.rs")).expect("the shared logic's config.rs");
     let section = fs::read_to_string(root.join("spec/15-dungeon-run.md")).expect("spec/15-dungeon-run.md")
         + &fs::read_to_string(root.join("spec/16-infinite-assault.md")).expect("spec/16-infinite-assault.md")
         + &fs::read_to_string(root.join("spec/17-puzzles.md")).expect("spec/17-puzzles.md");
@@ -7194,13 +7196,18 @@ fn dungeon_the_spec_section_tables_every_run_constant_and_the_map_links_it() {
                 .iter()
                 .any(|start| name.starts_with(start))
         }))
+        .chain(
+            config_constants(&shared)
+                .into_iter()
+                .filter(|name| name.starts_with("GHOST_")),
+        )
         .collect();
     let rows: BTreeSet<String> = spec_table_constants(&section).into_iter().collect();
     let missing: Vec<&String> = constants.difference(&rows).collect();
     let stale: Vec<&String> = rows.difference(&constants).collect();
     assert!(
         missing.is_empty() && stale.is_empty(),
-        "spec/15-dungeon-run.md's, spec/16-infinite-assault.md's and spec/17-puzzles.md's constants tables and crates/run/src/config.rs (with crates/server/src/config.rs's PUZZLE*, DAILY_PUZZLE* and RUSH_* constants) disagree: rows to add {missing:?}, rows naming no constant {stale:?}"
+        "spec/15-dungeon-run.md's, spec/16-infinite-assault.md's and spec/17-puzzles.md's constants tables and crates/run/src/config.rs (with crates/server/src/config.rs's PUZZLE*, DAILY_PUZZLE* and RUSH_* constants, and crates/shared/src/config.rs's GHOST_*) disagree: rows to add {missing:?}, rows naming no constant {stale:?}"
     );
     for (id, note) in [
         ("§15", "15-dungeon-run.md"),
@@ -7213,6 +7220,47 @@ fn dungeon_the_spec_section_tables_every_run_constant_and_the_map_links_it() {
             "spec/README.md does not map spec/{note}"
         );
     }
+}
+
+/// R8359003: whether the puzzles are open to players whose Terms do not say a Rush battle's opponent may be simulated.
+/// `terms` is `terms.tsx`; only its "AI opponents" section counts.
+fn rush_battles_undisclosed(server_config: &str, terms: &str) -> bool {
+    let open = server_config.contains("pub const PUZZLES_OPEN: bool = true;");
+    let disclosed = terms
+        .split_once("id=\"terms-ai\"")
+        .and_then(|(_, rest)| rest.split_once("</section>"))
+        .is_some_and(|(section, _)| section.contains("Rush battle"));
+    open && !disclosed
+}
+
+#[test]
+fn r8359003_the_terms_name_rush_battles_before_puzzles_open() {
+    let root = repo();
+    let config =
+        fs::read_to_string(root.join("crates/server/src/config.rs")).expect("the server's config.rs");
+    let terms = fs::read_to_string(root.join("apps/web/src/routes/terms.tsx")).expect("terms.tsx");
+    assert!(
+        config.contains("pub const PUZZLES_OPEN: bool = "),
+        "the scan reads PUZZLES_OPEN"
+    );
+    assert!(
+        terms.contains("id=\"terms-ai\""),
+        "the scan reads the Terms' AI section"
+    );
+    assert!(
+        !rush_battles_undisclosed(&config, &terms),
+        "PUZZLES_OPEN is on and apps/web/src/routes/terms.tsx's AI opponents section names no Rush battle: say that a rated Rush battle's opponent may be simulated, and move the Terms' version (R2614000, R8359003)"
+    );
+
+    let on = "pub const PUZZLES_OPEN: bool = true;\n";
+    let silent = "<h2 id=\"terms-ai\">AI opponents</h2><p>Ranked.</p></section><p>Rush battle</p>";
+    let told = "<h2 id=\"terms-ai\">AI opponents</h2><p>Ranked or a Rush battle.</p></section>";
+    assert!(rush_battles_undisclosed(on, silent));
+    assert!(!rush_battles_undisclosed(on, told));
+    assert!(!rush_battles_undisclosed(
+        "pub const PUZZLES_OPEN: bool = false;\n",
+        silent
+    ));
 }
 
 #[test]
