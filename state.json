@@ -43344,6 +43344,9 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "8985": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -69837,13 +69840,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T13:50:10Z",
-        "number": 4730,
-        "title": "Patch: a banned account's open queue tickets pair with no one",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-24T14:41:06Z",
         "number": 4693,
         "title": "Patch: a GIGA Unit with Crater locks all four of its spanned zones on arrival",
@@ -71233,6 +71229,13 @@
         "at": "2026-12-23T19:14:25Z",
         "number": 8984,
         "title": "Patch: your bot's games stop counting as yours, in your record and win rate, match history, matchmaking and the dev dashboard's days",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-23T19:29:57Z",
+        "number": 8985,
+        "title": "Patch: a card look you equip while the connection is down is saved once it comes back, instead of reverting later",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
