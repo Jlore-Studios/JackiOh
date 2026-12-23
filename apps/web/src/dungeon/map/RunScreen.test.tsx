@@ -25,6 +25,8 @@ import { navTestid } from "../../routes/nav.tsx";
 import { __resetSettingsForTests, writeSettings } from "../../settings/store.ts";
 import { readSheet } from "../../test/setup.ts";
 import { at } from "../../test/stubServer.ts";
+import { COPIED_MS } from "../../net/useCopied.ts";
+import { settle } from "../../test/settle.ts";
 import { runConstants, runShopPrices } from "../../wasm/index.ts";
 import { fightTestid } from "../fight/testids.ts";
 import type { Dungeon } from "../store.ts";
@@ -1354,6 +1356,21 @@ describe("#3501 the run's panel", () => {
       });
       expect(writeText).toHaveBeenCalledWith("ABCDEF");
       expect(copy).toHaveTextContent("Copy seed");
+    });
+  });
+
+  it("#8814 Copy seed reads Copied, then its own label again, and Copied on a second press", async () => {
+    vi.useFakeTimers();
+    await withClipboard(async () => {}, async () => {
+      const panel = openPanel();
+      const copy = panel.getByTestId(dungeonMapTestid.panelSeedCopy);
+      for (let press = 1; press <= 2; press += 1) {
+        fireEvent.click(copy);
+        await settle({ advance: 0 });
+        expect(copy.textContent).toBe("Copied");
+        await settle({ advance: COPIED_MS });
+        expect(copy.textContent).toBe("Copy seed");
+      }
     });
   });
 

@@ -497,8 +497,10 @@ animation table's `drawOffered` and `drawAnswered` rows play on), inside an alwa
 them to its controller's own view of a card acting on the field) wears one control on the card itself
 (`ActivateControl.tsx`), however many abilities it lists: a lightning glyph and a badge with the uses
 left this turn ("∞" for Activate ♾️; on a card listing several, the sum of its usable abilities'), the
-ability's words (its `{key}`s filled from the card's `params`) as tooltip and accessible name. It is
-`activate-<instanceId>` with its badge `activate-uses-<instanceId>`; each ability counts its own uses and
+ability's words (its `{key}`s filled from the card's `params`) as tooltip and accessible name. A fused card's
+definition declares no numbers, so its words, the picker's too, fill from the ingredient that prints the ability
+(`printedOn`, R5049000): the card's `params` for a key its `tuning` moved, else the ingredient's printed number.
+It is `activate-<instanceId>` with its badge `activate-uses-<instanceId>`; each ability counts its own uses and
 cooldown (R1751000). It is
 live exactly when `legal` lists that card's `activate`; otherwise it is greyed and its tooltip gives the
 view's `reason`, and a press shows that reason in the board's reason line and sends nothing (R3768000). A press reports `{ on: "activate" }`, and `actions.ts` builds the activation exactly as a
@@ -876,6 +878,8 @@ net/clientErrors.ts     #3619: a crash in this browser told to the owners: the r
                         uncaught error and an unhandled rejection each POST one small report (message,
                         trimmed stack, route pattern, catalog version) to /api/client-errors; never state,
                         a query or an id; lazy-chunk failures and stacks with no file of ours are left out
+net/useCopied.ts        #8814: a Copy button's state: the write, Copied for COPIED_MS, and whether the
+                        browser refused it, which only the new bot token's panel says (BotsPage.tsx)
 net/roomLink.ts         R767, R3730006: the room link (/play?room=…&mode=…) and the lobby link
                         (/lobby/:code): built for the share sheet or the clipboard, read once off the
                         address bar into this tab, through a sign-in, for the lobby screen
@@ -1180,7 +1184,7 @@ lobby/LobbyScreen.tsx    /lobby/:code (R3730000 to R3730006, R3731000): a privat
                          crown, the deck state; an empty seat invites a friend; co-op's other two the
                          AI's; a 2v2's four in two team rows, Switch team for a guest, the host's Move
                          and dragging a seat onto another), the host's settings, the member's own deck with the validator's verdict and Ready, the
-                         friends to invite, Leave, the host's Remove and Start, and the countdown to the
+                         friends to invite (read every FRIENDS_POLL_MS while shown, R8891000), Leave, the host's Remove and Start, and the countdown to the
                          board; read again on every `lobby` push and every LOBBY_POLL_MS while the social
                          socket is down; with no lobby under the code, the classic room's join card
 lobby/LobbyPanel.tsx     Create a lobby, Join by code and the player's own lobbies: "Play a friend" on /play,

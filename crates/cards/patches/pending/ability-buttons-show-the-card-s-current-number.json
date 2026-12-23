@@ -1,0 +1,23 @@
+{
+  "title": "Ability buttons show the card's current number",
+  "sources": "#8783",
+  "notes": "The Activate labels of VG #25 Tornado Trigger, VG #116 Contraption, VG #117 Aftershock and VG #172 Crystal Miner typed numbers their cards declare (R386), so a patch or a tune moved the card's text and the ability but not the button. They write the same {key} placeholders the texts do, and a guard in tests/cross/params.rs fails on a label that types one. The client fills a fused card's labels from the ingredient that prints the ability (ActivationView.printedOn, R5049000), since a fused definition declares no numbers.",
+  "player": {
+    "title": "Ability buttons show the card's current number",
+    "new": [],
+    "balance": [],
+    "changes": [],
+    "text": [],
+    "fixes": [
+      "The ability buttons of Tornado Trigger, Contraption, Aftershock and Crystal Miner now follow the card's numbers when a Buff or a Nerf moves them.",
+      "A fused card's ability button shows its numbers instead of a placeholder in braces."
+    ]
+  },
+  "cards": [],
+  "plays": [
+    "vainglorious-025",
+    "vainglorious-116",
+    "vainglorious-117",
+    "vainglorious-172"
+  ]
+}

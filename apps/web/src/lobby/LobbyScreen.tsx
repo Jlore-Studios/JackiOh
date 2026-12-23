@@ -36,7 +36,7 @@ import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { readFailureOf, type ReadFailure } from "../net/gate.ts";
 import { navigate, paths } from "../net/navigate.ts";
 import { lobbyLinkUrl, sendRoomLink } from "../net/roomLink.ts";
-import { getFriends, type Friend } from "../net/social.ts";
+import { getFriends } from "../net/social.ts";
 import { attempt, isAbort, messageOf } from "../net/errors.ts";
 import { QUEUE_MODES, Verdict, useLobbyData, verdictFor, type LobbyData } from "../routes/play.tsx";
 import { BackLink, followInApp } from "../routes/nav.tsx";
@@ -45,6 +45,8 @@ import { onFriendsPush, onLobbyPush, useSocialPoll } from "../together/socialPol
 import { STATUS_WORDS } from "../together/words.tsx";
 import { useToastClearance } from "../toast/Toast.tsx";
 import { choiceOf, firstDeck, firstTrio } from "../together/challengeChoice.ts";
+import { FRIENDS_POLL_MS } from "../together/config.ts";
+import { usePolled } from "../together/session.ts";
 import {
   enterLobby,
   getLobby,
@@ -280,6 +282,8 @@ function Lobby({ token, view, removed, reload }: { token: string; view: LobbyVie
             data-testid={lobbyTestid.copyCode}
             onClick={() => {
               void attempt(() => navigator.clipboard.writeText(view.code)).then(() => {
+                // #8814: the note draws the link's error first, so an earlier one would hide Copied.
+                setCopyLinkError(null);
                 setCopied("code");
               }, () => undefined);
             }}
@@ -881,13 +885,11 @@ function DecksFailed({ failure, retry }: { failure: ReadFailure; retry: () => vo
   );
 }
 
-/** R5801000: not read yet, read (a list, possibly empty), or failed (R7364000). */
-type FriendsRead =
-  | { kind: "loading" }
-  | { kind: "ready"; friends: readonly Friend[] }
-  | { kind: "failed"; failure: ReadFailure };
-
-/** R3730005: the member's friends, online first, each one Invite away from the empty seat. */
+/**
+ * R3730005: the member's friends, online first, each one Invite away from the empty seat. R8891000: read
+ * again every `FRIENDS_POLL_MS`, no status being pushed. R5801000: a list already shown survives a failed
+ * re-read. No kept answer starts it (`cachedFriends`): its statuses would be old.
+ */
 function InviteList({
   code,
   heading,
@@ -897,29 +899,11 @@ function InviteList({
   heading: RefObject<HTMLHeadingElement | null>;
   run: (work: () => Promise<unknown>) => void;
 }): ReactElement {
-  const [read, setRead] = useState<FriendsRead>({ kind: "loading" });
-  const [round, setRound] = useState(0);
+  const [read, reload] = usePolled(getFriends, FRIENDS_POLL_MS);
   const [sent, setSent] = useState<ReadonlySet<string>>(() => new Set());
-  useEffect(() => {
-    let canceled = false;
-    attempt(() => getFriends()).then(
-      (answer) => {
-        if (!canceled) setRead({ kind: "ready", friends: answer.friends });
-      },
-      (cause: unknown) => {
-        // R5801000: a list already shown survives a failed re-read; only a first failure is recorded.
-        if (!canceled) setRead((before) => (before.kind === "ready" ? before : { kind: "failed", failure: readFailureOf(cause) }));
-      },
-    );
-    return () => {
-      canceled = true;
-    };
-  }, [round]);
-  useEffect(() => onFriendsPush(() => {
-    setRound((before) => before + 1);
-  }), []);
+  useEffect(() => onFriendsPush(reload), [reload]);
   const order = { online: 0, inMatch: 1, offline: 2 } as const;
-  const listed = [...(read.kind === "ready" ? read.friends : [])].sort((a, b) => order[a.status] - order[b.status]);
+  const listed = [...(read.kind === "ready" ? read.value.friends : [])].sort((a, b) => order[a.status] - order[b.status]);
   return (
     <div className="lobby__invites">
       <h2 className="lobby__subhead" tabIndex={-1} ref={heading}>
@@ -929,11 +913,9 @@ function InviteList({
         <LoadFailed
           compact
           what={t("Your friends didn't load.")}
-          failure={read.failure}
+          failure={read}
           retryTestId={lobbyTestid.friendsRetry}
-          onRetry={() => {
-            setRound((before) => before + 1);
-          }}
+          onRetry={reload}
         />
       ) : listed.length === 0 ? (
         <p className="lobby-note">{t("Add friends on Play together to invite them here, or share the code.")}</p>
