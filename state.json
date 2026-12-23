@@ -38473,6 +38473,7 @@
     "8881": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-23T04:38:30Z",
         "difficulty": "medium",
