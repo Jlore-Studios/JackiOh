@@ -17405,3 +17405,262 @@ mod r8356000_puzzles {
         r8357000_the_accounts_day_by_tier,
     );
 }
+
+mod r8984000_own_games {
+    //! R8984000: a game a bot token drove the account's seat of is not the account's own, in the record,
+    //! the recent opponents, the active people and the replay rows, through both stores.
+
+    use super::*;
+    use jackioh_server::bot_api::arena_store::{ArenaMatchRow, ArenaSeat};
+    use jackioh_server::bot_api::people_store::{PeopleSeatKind, PeopleSeatRow};
+    use jackioh_server::bot_api::store::BotToken;
+    use jackioh_server::bot_api::{mint_token, token_hash};
+    use jackioh_shared::bot_api::BotScope;
+    use jackioh_shared::bot_arena::ArenaKind;
+
+    const MINUTE: i64 = 60_000;
+
+    async fn a_token(harness: &StoreHarness, owner_id: &str, name: &str) -> String {
+        let token = BotToken {
+            id: id(),
+            profile_id: owner_id.to_string(),
+            name: name.to_string(),
+            token_hash: token_hash(&mint_token()),
+            scopes: vec![BotScope::PlayRanked, BotScope::PlayArena],
+            created_at: 1_000,
+            expires_at: now_ms() + 86_400_000,
+            revoked_at: None,
+            last_used_at: None,
+            last_ip_hash: None,
+            standing: "good".to_string(),
+        };
+        q!(harness, bot_tokens_insert(&token));
+        token.id
+    }
+
+    /// A match of `seats` in the order they began, `automated` frozen with its loadouts, whose result at
+    /// `at` seats `ended` (the seats as it ended, R677).
+    async fn a_game(
+        harness: &StoreHarness,
+        seats: (&str, &str),
+        ended: (&str, &str),
+        automated: (bool, bool),
+        (winner, reason): (Option<&str>, &str),
+        at: i64,
+    ) -> String {
+        let match_id = id();
+        a_game_as(harness, &match_id, seats, ended, automated, (winner, reason), at).await;
+        match_id
+    }
+
+    async fn a_game_as(
+        harness: &StoreHarness,
+        match_id: &str,
+        seats: (&str, &str),
+        ended: (&str, &str),
+        automated: (bool, bool),
+        (winner, reason): (Option<&str>, &str),
+        at: i64,
+    ) {
+        let seat = |automated| Loadout { automated, ..Loadout::defaults() };
+        let extra = json!({ "loadouts": j(&(seat(automated.0), seat(automated.1))) });
+        let row: MatchRow = from(spread(j(&match_row(match_id, seats.0, seats.1, harness, at)), extra));
+        q!(harness, matches_create(&row));
+        let result: ResultRow = from(json!({
+            "matchId": match_id,
+            "players": [ended.0, ended.1],
+            "winnerProfileId": winner,
+            "reason": reason,
+            "turns": 5,
+            "endedAt": at,
+            "ratingBefore": [1000, 1000],
+            "ratingAfter": [1000, 1000],
+        }));
+        q!(harness, results_insert(&result));
+    }
+
+    /// An arena game between two owners' tokens, the row written before its start as the pairing does.
+    async fn an_arena_game(
+        harness: &StoreHarness,
+        (p1, t1): (&str, &str),
+        (p2, t2): (&str, &str),
+        winner: Option<&str>,
+        reason: &str,
+        at: i64,
+    ) -> String {
+        let match_id = id();
+        let row = ArenaMatchRow {
+            match_id: match_id.clone(),
+            kind: ArenaKind::Arena,
+            seats: (
+                Some(ArenaSeat { token_id: t1.to_string(), owner_id: p1.to_string() }),
+                Some(ArenaSeat { token_id: t2.to_string(), owner_id: p2.to_string() }),
+            ),
+            house_bot_id: None,
+            created_at: at,
+            finished_at: None,
+        };
+        q!(
+            harness,
+            bot_arena_matches_insert(&row, &(p1.to_string(), p2.to_string()), &harness.catalog_version)
+        );
+        a_game_as(harness, &match_id, (p1, p2), (p1, p2), (true, true), (winner, reason), at).await;
+        match_id
+    }
+
+    async fn bind(
+        harness: &StoreHarness,
+        match_id: Option<&str>,
+        series_id: Option<&str>,
+        profile_id: &str,
+        token_id: &str,
+    ) {
+        q!(
+            harness,
+            bot_people_seats_insert(&PeopleSeatRow {
+                match_id: match_id.map(str::to_string),
+                series_id: series_id.map(str::to_string),
+                profile_id: profile_id.to_string(),
+                token_id: token_id.to_string(),
+                kind: PeopleSeatKind::Ranked,
+                created_at: 1_000,
+            })
+        );
+    }
+
+    async fn r8984000_the_record_leaves_out_games_a_token_drove(harness: &StoreHarness) {
+        let [o, p, other] = active_profiles(harness).await;
+        let mine = a_token(harness, &o.id, "mine").await;
+        let theirs = a_token(harness, &other.id, "theirs").await;
+        let now = harness.now();
+        let (o_id, p_id) = (o.id.as_str(), p.id.as_str());
+        let off = (false, false);
+
+        // Played by o: a win, a loss, a draw, a win over someone else's bot, and a win after a swap.
+        a_game(harness, (o_id, p_id), (o_id, p_id), off, (Some(o_id), "concede"), now).await;
+        a_game(harness, (p_id, o_id), (p_id, o_id), off, (Some(p_id), "hero-death"), now).await;
+        a_game(harness, (o_id, p_id), (o_id, p_id), off, (None, "match-ceiling"), now).await;
+        let x = other.id.as_str();
+        let challenge =
+            a_game(harness, (x, o_id), (x, o_id), (true, false), (Some(o_id), "concede"), now).await;
+        bind(harness, Some(&challenge), None, x, &theirs).await;
+        a_game(harness, (o_id, p_id), (p_id, o_id), off, (Some(o_id), "concede"), now).await;
+
+        // Arena games, either seat.
+        an_arena_game(harness, (o_id, &mine), (x, &theirs), Some(o_id), "hero-death", now).await;
+        an_arena_game(harness, (x, &theirs), (o_id, &mine), None, "match-ceiling", now).await;
+
+        // Bound by match: a loss, and a `fled` each way (a win, and a draw, for o).
+        for (seats, winner, reason) in
+            [((o_id, p_id), p_id, "hero-death"), ((o_id, p_id), o_id, "fled"), ((p_id, o_id), p_id, "fled")]
+        {
+            let automated = (seats.0 == o_id, seats.1 == o_id);
+            let game = a_game(harness, seats, seats, automated, (Some(winner), reason), now).await;
+            bind(harness, Some(&game), None, o_id, &mine).await;
+        }
+        // A Glitch's swap: the token began in p1 and its result seats it p2.
+        let swapped =
+            a_game(harness, (o_id, p_id), (p_id, o_id), (true, false), (Some(p_id), "concede"), now).await;
+        bind(harness, Some(&swapped), None, o_id, &mine).await;
+
+        // Bound by series: no game of it has a row of its own.
+        let first =
+            a_game(harness, (o_id, p_id), (o_id, p_id), (true, false), (Some(o_id), "concede"), now).await;
+        let second =
+            a_game(harness, (p_id, o_id), (p_id, o_id), (false, true), (Some(p_id), "concede"), now).await;
+        let games: Vec<Value> = [&first, &second]
+            .iter()
+            .zip(1..)
+            .map(|(match_id, game_no)| {
+                json!({
+                    "gameNo": game_no, "matchId": match_id, "slots": [0, 0], "first": "p1",
+                    "winner": "p1", "reason": "concede",
+                })
+            })
+            .collect();
+        let series = super::series::series_row(harness, o_id, p_id, json!({ "games": games }));
+        q!(harness, series_create(&series));
+        bind(harness, None, Some(&series.id), o_id, &mine).await;
+
+        for (who, record) in [
+            (&o, json!({ "wins": 3, "losses": 1, "draws": 1 })),
+            (&p, json!({ "wins": 5, "losses": 3, "draws": 2 })),
+            (&other, json!({ "wins": 0, "losses": 0, "draws": 0 })),
+        ] {
+            assert_eq!(j(&q!(harness, results_record_for(&who.id))), record, "{}", harness.name);
+        }
+    }
+
+    async fn r8984000_recent_opponents_skip_five_arena_games(harness: &StoreHarness) {
+        let [o, first, second, other] = active_profiles(harness).await;
+        let mine = a_token(harness, &o.id, "mine").await;
+        let theirs = a_token(harness, &other.id, "theirs").await;
+        let now = harness.now();
+        let off = (false, false);
+        for (them, ago) in [(&first, 30), (&second, 20)] {
+            let seats = (o.id.as_str(), them.id.as_str());
+            a_game(harness, seats, seats, off, (Some(&o.id), "concede"), now - ago * MINUTE).await;
+        }
+        for ago in 1..=5 {
+            let at = now - ago * MINUTE;
+            an_arena_game(harness, (&o.id, &mine), (&other.id, &theirs), None, "match-ceiling", at).await;
+        }
+
+        let faced = vec![second.id.clone(), first.id.clone()];
+        assert_eq!(q!(harness, results_recent_opponents(&o.id, 5)), faced, "{}", harness.name);
+        assert_eq!(q!(harness, results_recent_opponents(&o.id, 1)), faced[..1], "{}", harness.name);
+        assert!(q!(harness, results_recent_opponents(&other.id, 5)).is_empty(), "{}", harness.name);
+    }
+
+    async fn r8984000_active_people_skip_an_owner_whose_bot_alone_played(harness: &StoreHarness) {
+        let [o, p, other] = active_profiles(harness).await;
+        let mine = a_token(harness, &o.id, "mine").await;
+        let theirs = a_token(harness, &other.id, "theirs").await;
+        let now = harness.now();
+        let since = now - 60 * MINUTE;
+        an_arena_game(harness, (&o.id, &mine), (&other.id, &theirs), None, "match-ceiling", now).await;
+        assert_eq!(q!(harness, results_count_active_humans(since)), 0, "{}", harness.name);
+
+        // The token began in p1; a swap ends it p2. The person it met is active, its owner not.
+        let seats = (o.id.as_str(), p.id.as_str());
+        a_game(harness, seats, (&p.id, &o.id), (true, false), (Some(&p.id), "concede"), now).await;
+        assert_eq!(q!(harness, results_count_active_humans(since)), 1, "{}", harness.name);
+
+        a_game(harness, seats, seats, (false, false), (Some(&o.id), "concede"), now).await;
+        assert_eq!(q!(harness, results_count_active_humans(since)), 2, "{}", harness.name);
+    }
+
+    async fn r8984000_the_replay_list_carries_the_mark(harness: &StoreHarness) {
+        let [o, p] = active_profiles(harness).await;
+        let now = harness.now();
+        let mut ids = Vec::new();
+        for (seats, automated, ago) in
+            [((&o, &p), (false, false), 3), ((&o, &p), (true, false), 2), ((&p, &o), (false, true), 1)]
+        {
+            let at = now - ago * MINUTE;
+            let seats = (seats.0.id.as_str(), seats.1.id.as_str());
+            let game = a_game(harness, seats, seats, automated, (Some(&o.id), "concede"), at).await;
+            q!(harness, matches_append_actions(&[action_row(&game, 1, "p1", "n1", at)]));
+            q!(harness, matches_finish(&game, at));
+            ids.push(game);
+        }
+        ids.reverse();
+
+        let listed = q!(harness, replays_list_with_modes(&o.id, 10, None));
+        let marks: Vec<(bool, bool)> = listed.iter().map(|row| row.automated).collect();
+        assert_eq!(marks, vec![(false, true), (true, false), (false, false)], "{}", harness.name);
+        assert_eq!(q!(harness, matches_of_profile(&o.id, 10, None)), listed, "{}", harness.name);
+        for (match_id, row) in ids.iter().zip(&listed) {
+            let read = must(q!(harness, replays_get(match_id)), "the replay");
+            let mode = q!(harness, matches_mode_of(match_id));
+            assert_eq!(&ReplayListRow::of(read, mode), row, "{}", harness.name);
+        }
+    }
+
+    both_stores!(
+        r8984000_the_record_leaves_out_games_a_token_drove,
+        r8984000_recent_opponents_skip_five_arena_games,
+        r8984000_active_people_skip_an_owner_whose_bot_alone_played,
+        r8984000_the_replay_list_carries_the_mark,
+    );
+}

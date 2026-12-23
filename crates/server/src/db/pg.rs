@@ -3706,6 +3706,8 @@ pub async fn replays_list_with_modes(
          )
          select m.id, m.p1_profile_id, m.p2_profile_id, m.catalog_version, m.ranked, m.p1_portrait,
                 m.p2_portrait, m.mode, m.room_code, m.room_mode, m.format,
+                (m.loadouts -> 0 -> 'automated') is not distinct from 'true'::jsonb as p1_automated,
+                (m.loadouts -> 1 -> 'automated') is not distinct from 'true'::jsonb as p2_automated,
                 r.match_id as r_match_id, r.p1_profile_id as r_p1_profile_id,
                 r.p2_profile_id as r_p2_profile_id, r.winner_profile_id as r_winner_profile_id,
                 r.reason as r_reason, r.turns as r_turns,
@@ -3778,6 +3780,7 @@ fn replay_list_row(row: &PgRow) -> Result<ReplayListRow, StoreError> {
         actions: get(row, "actions")?,
         mode,
         format: format_played_of(&get::<String>(row, "format")?)?,
+        automated: (get(row, "p1_automated")?, get(row, "p2_automated")?),
     })
 }
 
@@ -3808,6 +3811,8 @@ macro_rules! matches_of_profile_sql {
          )
          select m.id, m.p1_profile_id, m.p2_profile_id, m.catalog_version, m.ranked, m.p1_portrait,
                 m.p2_portrait, m.mode, m.room_code, m.room_mode, m.format,
+                (m.loadouts -> 0 -> 'automated') is not distinct from 'true'::jsonb as p1_automated,
+                (m.loadouts -> 1 -> 'automated') is not distinct from 'true'::jsonb as p2_automated,
                 r.match_id as r_match_id, r.p1_profile_id as r_p1_profile_id,
                 r.p2_profile_id as r_p2_profile_id, r.winner_profile_id as r_winner_profile_id,
                 r.reason as r_reason, r.turns as r_turns,
@@ -4431,54 +4436,99 @@ pub async fn tickets_purge(t: &mut PgTx<'_>, cutoff: i64) -> Result<i64, StoreEr
 
 // Results (SPEC §2.5, §9.5)
 
-/// A draw is a row with no winner (§9.5), so the three counts partition every finished match. A deleted
-/// winner (0012) leaves none too, but a `DECISIVE_REASONS` ending is still the other's loss. R1843004: a
-/// `fled` row is the winner's win and the other's draw.
+/// R8984000: the matches a bot token drove `$1`'s seat of: an arena or qualifier game by either seat
+/// (`bot_arena_matches`), a ranked, casual or challenge game by its match, and every game of a Conquest series
+/// bound to a token, which has no row of its own (`bot_people_seats`, R7862009). A match is in one arm only,
+/// since no arena pairing holds two tokens of one account.
+macro_rules! token_driven_matches_sql {
+    () => {
+        "select a.match_id from public.bot_arena_matches a where a.p1_owner_id = $1::uuid
+         union all
+         select a.match_id from public.bot_arena_matches a where a.p2_owner_id = $1::uuid
+         union all
+         select s.match_id from public.bot_people_seats s
+          where s.profile_id = $1::uuid and s.match_id is not null
+         union all
+         select (g.game ->> 'matchId')::uuid
+           from public.bot_people_seats s
+           join public.series x on x.id = s.series_id
+          cross join lateral jsonb_array_elements(x.state -> 'games') g(game)
+          where s.profile_id = $1::uuid and g.game ->> 'matchId' is not null"
+    };
+}
+
+/// A record's three counts over `results` rows for `$1`, `$2` the decisive reasons and `$3` the ones that
+/// leave the loser a draw; `$sign` is `-` for the games taken away again.
+macro_rules! record_counts_sql {
+    ($sign:literal) => {
+        concat!(
+            $sign,
+            "count(*) filter (where winner_profile_id = $1::uuid) as wins, ",
+            $sign,
+            "count(*) filter (where winner_profile_id is distinct from $1::uuid
+                                  and ((winner_profile_id is not null and reason <> all($3::text[]))
+                                       or (winner_profile_id is null and reason = any($2::text[])))) as losses, ",
+            $sign,
+            "count(*) filter (where (winner_profile_id is null and reason <> all($2::text[]))
+                                  or (winner_profile_id is distinct from $1::uuid
+                                      and winner_profile_id is not null
+                                      and reason = any($3::text[]))) as draws"
+        )
+    };
+}
+
+/// One count per seat from its own index (`results_p1_record_idx`, `results_p2_record_idx`), summed (the
+/// second leaves out a row whose first seat is the player too), less R8984000's games a token drove: the same
+/// seat by seat reads joined to the matches the bot tables name, and skipped for an account with no row in
+/// those tables, so it pays nothing for them.
+pub const RESULTS_RECORD_SQL: &str = concat!(
+    "select sum(wins)::bigint as wins, sum(losses)::bigint as losses, sum(draws)::bigint as draws
+       from (
+         select ",
+    record_counts_sql!(""),
+    "
+           from public.results
+          where p1_profile_id = $1::uuid
+         union all
+         select ",
+    record_counts_sql!(""),
+    "
+           from public.results
+          where p2_profile_id = $1::uuid and p1_profile_id is distinct from $1::uuid
+         union all
+         select ",
+    record_counts_sql!("-"),
+    "
+           from (
+             select match_id, winner_profile_id, reason from public.results
+              where p1_profile_id = $1::uuid
+             union all
+             select match_id, winner_profile_id, reason from public.results
+              where p2_profile_id = $1::uuid and p1_profile_id is distinct from $1::uuid
+           ) seated
+           join (",
+    token_driven_matches_sql!(),
+    ") driven using (match_id)
+          where (select exists (select 1 from public.bot_arena_matches where p1_owner_id = $1::uuid)
+                     or exists (select 1 from public.bot_arena_matches where p2_owner_id = $1::uuid)
+                     or exists (select 1 from public.bot_people_seats where profile_id = $1::uuid))
+       ) seats"
+);
+
+/// A draw is a row with no winner (§9.5), so the three counts partition every finished match the player
+/// played (R8984000: a game their token drove is not one). A deleted winner (0012) leaves none too, but a
+/// `DECISIVE_REASONS` ending is still the other's loss. R1843004: a `fled` row is the winner's win and the
+/// other's draw.
 pub async fn results_record_for(t: &mut PgTx<'_>, profile_id: &str) -> Result<ProfileRecord, StoreError> {
     run_as(t, Some(profile_id)).await?;
     let decisive: Vec<String> = DECISIVE_REASONS.iter().map(|reason| reason.to_string()).collect();
-    // One count per seat from its own index (`results_p1_record_idx`, `results_p2_record_idx`), summed; the
-    // second leaves out a row whose first seat is the player too.
-    let row = sqlx::query(
-        "select sum(wins)::bigint as wins, sum(losses)::bigint as losses, sum(draws)::bigint as draws
-           from (
-             select
-               count(*) filter (where winner_profile_id = $1::uuid)                         as wins,
-               count(*) filter (where winner_profile_id is distinct from $1::uuid
-                                  and ((winner_profile_id is not null
-                                        and reason <> all($3::text[]))
-                                       or (winner_profile_id is null
-                                           and reason = any($2::text[]))))                   as losses,
-               count(*) filter (where (winner_profile_id is null
-                                       and reason <> all($2::text[]))
-                                  or (winner_profile_id is distinct from $1::uuid
-                                      and winner_profile_id is not null
-                                      and reason = any($3::text[])))                         as draws
-               from public.results
-              where p1_profile_id = $1::uuid
-             union all
-             select
-               count(*) filter (where winner_profile_id = $1::uuid),
-               count(*) filter (where winner_profile_id is distinct from $1::uuid
-                                  and ((winner_profile_id is not null
-                                        and reason <> all($3::text[]))
-                                       or (winner_profile_id is null
-                                           and reason = any($2::text[])))),
-               count(*) filter (where (winner_profile_id is null
-                                       and reason <> all($2::text[]))
-                                  or (winner_profile_id is distinct from $1::uuid
-                                      and winner_profile_id is not null
-                                      and reason = any($3::text[])))
-               from public.results
-              where p2_profile_id = $1::uuid and p1_profile_id is distinct from $1::uuid
-           ) seats",
-    )
-    .bind(profile_id)
-    .bind(decisive)
-    .bind(loser_draws_reasons())
-    .fetch_optional(&mut **t)
-    .await
-    .map_err(db_error)?;
+    let row = sqlx::query(RESULTS_RECORD_SQL)
+        .bind(profile_id)
+        .bind(decisive)
+        .bind(loser_draws_reasons())
+        .fetch_optional(&mut **t)
+        .await
+        .map_err(db_error)?;
     let count = |column: &str| -> Result<i64, StoreError> {
         match &row {
             None => Ok(0),
@@ -7936,30 +7986,38 @@ pub async fn bots_release_stale_starts(t: &mut PgTx<'_>, before: i64) -> Result<
     rows.iter().map(|row| uuid_text(row, "bot_id")).collect()
 }
 
+/// R8984000: the games a token drove take no place among the opponents. A game between a person and someone
+/// else's token still counts for the person.
+pub const RESULTS_RECENT_OPPONENTS_SQL: &str = concat!(
+    "select case when p1_profile_id = $1::uuid then p2_profile_id else p1_profile_id end
+              as opponent
+       from public.results
+      where (p1_profile_id = $1::uuid or p2_profile_id = $1::uuid)
+        and match_id not in (",
+    token_driven_matches_sql!(),
+    ")
+      order by ended_at desc, match_id desc
+      limit $2::bigint"
+);
+
 pub async fn results_recent_opponents(
     t: &mut PgTx<'_>,
     profile_id: &str,
     limit: usize,
 ) -> Result<Vec<String>, StoreError> {
     run_as(t, Some(profile_id)).await?;
-    let rows = sqlx::query(
-        "select case when p1_profile_id = $1::uuid then p2_profile_id else p1_profile_id end
-                  as opponent
-           from public.results
-          where p1_profile_id = $1::uuid or p2_profile_id = $1::uuid
-          order by ended_at desc, match_id desc
-          limit $2::bigint",
-    )
-    .bind(profile_id)
-    .bind(i64::try_from(limit).unwrap_or(i64::MAX))
-    .fetch_all(&mut **t)
-    .await
-    .map_err(db_error)?;
+    let rows = sqlx::query(RESULTS_RECENT_OPPONENTS_SQL)
+        .bind(profile_id)
+        .bind(i64::try_from(limit).unwrap_or(i64::MAX))
+        .fetch_all(&mut **t)
+        .await
+        .map_err(db_error)?;
     rows.iter()
         .map(|row| Ok(uuid_text_or_null(row, "opponent")?.unwrap_or_default()))
         .collect()
 }
 
+/// Only ladder bots ask it, and no token drives their seats, so R8984000 leaves it as it was.
 pub async fn results_recent_opponents_many(
     t: &mut PgTx<'_>,
     profile_ids: &[&str],
@@ -8008,14 +8066,19 @@ pub async fn results_recent_opponents_many(
         .collect())
 }
 
-/// R1454: as `Tx::results_count_active_humans`; a deleted account is no person.
+/// R1454: as `Tx::results_count_active_humans`; a deleted account is no person, nor is (R8984000) a seat a
+/// token drove, by the mark frozen with the match's loadouts (R7859002), which `matches` holds by the seats
+/// the game began in (R677).
 pub async fn results_count_active_humans(t: &mut PgTx<'_>, since: i64) -> Result<i64, StoreError> {
     run_as(t, None).await?;
     let row = sqlx::query(concat!(
         "select count(distinct p.id) as active
            from public.results r
-           join public.profiles p on p.id in (r.p1_profile_id, r.p2_profile_id)
-          where p.kind = 'human' and r.ended_at >= ",
+           join public.matches m on m.id = r.match_id
+          cross join lateral (values (m.p1_profile_id, m.loadouts -> 0 -> 'automated'),
+                                     (m.p2_profile_id, m.loadouts -> 1 -> 'automated')) s(profile_id, automated)
+           join public.profiles p on p.id = s.profile_id
+          where p.kind = 'human' and s.automated is distinct from 'true'::jsonb and r.ended_at >= ",
         ts!("$1")
     ))
     .bind(since)

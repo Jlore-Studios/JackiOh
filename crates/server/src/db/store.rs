@@ -659,6 +659,9 @@ pub struct ReplayListRow {
     /// R6370000: as `MatchRow.format`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub format: Option<Format>,
+    /// R8984000: by the seat each account began in, whether a bot token drove it (R7859002).
+    #[serde(default)]
+    pub automated: (bool, bool),
 }
 
 impl ReplayListRow {
@@ -673,6 +676,11 @@ impl ReplayListRow {
             actions: replay.actions,
             mode,
             format: replay.row.format,
+            automated: replay
+                .row
+                .loadouts
+                .as_ref()
+                .map_or((false, false), |(p1, p2)| (p1.automated, p2.automated)),
         }
     }
 }
@@ -2413,6 +2421,8 @@ impl Tx<'_> {
         dispatch!(self, results_get_by_match(match_id))
     }
 
+    /// The games `profile_id` played: every result that seats it, less (R8984000) those a bot token drove its
+    /// seat of.
     pub async fn results_record_for(&mut self, profile_id: &str) -> StoreResult<ProfileRecord> {
         dispatch!(self, results_record_for(profile_id))
     }
@@ -2689,7 +2699,7 @@ impl Tx<'_> {
         dispatch!(self, bots_release_stale_starts(before))
     }
 
-    /// R1453: newest first.
+    /// R1453: newest first. R8984000: games a token drove `profile_id`'s seat of are not among them.
     pub async fn results_recent_opponents(
         &mut self,
         profile_id: &str,
@@ -2698,6 +2708,7 @@ impl Tx<'_> {
         dispatch!(self, results_recent_opponents(profile_id, limit))
     }
 
+    /// Asked for ladder bots only, whose seats no token drives.
     pub async fn results_recent_opponents_many(
         &mut self,
         profile_ids: &[&str],
@@ -2709,7 +2720,7 @@ impl Tx<'_> {
         dispatch!(self, results_recent_opponents_many(profile_ids, limit))
     }
 
-    /// People only, bots left out.
+    /// People only, bots left out, and (R8984000) a seat a token drove.
     pub async fn results_count_active_humans(&mut self, since: i64) -> StoreResult<i64> {
         dispatch!(self, results_count_active_humans(since))
     }

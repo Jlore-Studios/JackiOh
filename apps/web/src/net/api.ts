@@ -1552,6 +1552,8 @@ export type OnlineReplayListing = {
   /** Both empty for a seat a deleted account left. */
   opponent: { profileId: string; username: string };
   unavailable?: ReplayRefusal;
+  /** R8984000: by the seat each account began in, which seats a bot token drove; absent when neither did. */
+  automated?: unknown;
 };
 
 /** `GET /api/replays`: one page, newest first, and the cursor the next starts at (null on the last). */
