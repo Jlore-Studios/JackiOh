@@ -36768,32 +36768,7 @@
       "forced": false,
       "interruptions": 0,
       "kind": "build",
-      "last_findings": [
-        {
-          "claim": "Debug scaffolding ships in Cull's production code: a public mutable thread-local `M` and a function `MODE()`, which the kill trigger reads to choose between the old and new rule. Delete lines 84-86 and drop `MODE() &&` from line 48.",
-          "evidence": "Lines 84-86 sit outside `#[cfg(test)]`: `thread_local!{pub static M: std::cell::Cell<bool> ...}`, `#[allow(non_snake_case)]`, `fn MODE()->bool{M.with(|m|m.get())}`. Line 48 reads `count > goal && MODE() && ...`. CLAUDE.md rule 4 allows only the engine's `FOLDING` and `POOL_HOLD` thread-locals. `static_problems` in crates/tools/tests/acceptance.rs scans crates/cards/src against RULE_4_STATICS, which does not list `M`, so `statics_the_pure_crates_hold_only_the_statics_rule_4_allows` should fail. The new `#[allow]` also breaks rule 15. All of it arrived in 5e3bd494d, the 'work in progress ... stops mid-call' commit.",
-          "severity": "blocking",
-          "where": "crates/cards/src/scripts/vainglorious/c121_cull.rs:84"
-        },
-        {
-          "claim": "The throwaway test `zz_diff` is committed. It asserts nothing, swallows panics with `catch_unwind`, and only prints SAME or DIFF for the two modes. Delete it.",
-          "evidence": "Lines 90-119 loop over 8 cards x 2 x 2 x 2 fusions, flip `super::M`, wrap the play in `std::panic::catch_unwind`, `println!` the comparison, and contain no `assert`. It passes whatever Cull does.",
-          "severity": "blocking",
-          "where": "crates/cards/src/scripts/vainglorious/c121_cull.rs:90"
-        },
-        {
-          "claim": "The last commit replaced the plain `>=` with a guarded rule (exact hit, or past the goal only while Cull's own goal is open) to protect fusions, but no asserting test holds that guard. Once the scaffolding is gone, add a `r7775006_...` test that fuses Cull with another staged quest, kills past Cull's goal while the other card's goal is the open one, and asserts that the other goal is not completed by the kill.",
-          "evidence": "`complete_this_quest_now` calls `complete_open_on` (crates/engine/src/subsystems/quests.rs:550), which marks every id in `memory.active` met, and a fusion concatenates its parts' stages (crates/engine/src/subsystems/fuse.rs:1347). A bare `>=` would therefore complete the other card's stage on every kill past 10, breaking 'Untuned cards play exactly as before'. The two asserting Cull tests added here use an unfused Cull, and by reading both would also pass with the bare `>=` from efd256470, so nothing stops the guard being removed.",
-          "severity": "blocking",
-          "where": "crates/cards/src/scripts/vainglorious/c121_cull.rs:47"
-        },
-        {
-          "claim": "The file is not rustfmt-clean, so the `cargo fmt --check` gate should fail. Run `cargo fmt` after removing the scaffolding.",
-          "evidence": "The scaffolding is visibly unformatted: `thread_local!{pub static M`, `fn MODE()->bool{M.with(...)}`, `let mut outs=vec![];`, and several statements per line in `zz_diff`. `rustfmt --edition 2024 --check` on the file reports a diff starting at line 81. It also reports one at line 40, but I ran it on the single file and that line is not changed by this branch, so I do not count it.",
-          "severity": "blocking",
-          "where": "crates/cards/src/scripts/vainglorious/c121_cull.rs:84"
-        }
-      ],
+      "last_findings": [],
       "live": "building",
       "owner": "claude-7",
       "owner_since": "2026-12-23T10:14:51Z",
@@ -36803,6 +36778,7 @@
       "planned_by": "`claude-7` (claude, `opus`, strong)",
       "planned_by_id": "claude-7",
       "planned_tier": "strong",
+      "pr": 8938,
       "previous_branch": "bot/old/issue-8818-20261223-0958",
       "previous_pr": 8839,
       "previous_why": "it failed 3 times (a run died: the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it was cancelled; `claude-3` (claude, opus) rejected it: `crates/cards/src/scripts/vainglorious/c121_cull.rs:84`: Debug scaffolding ships in Cull's production code: a public mutable thread-local `M` and a function `MOD), so it is planned anew",
@@ -36810,7 +36786,7 @@
       "question": "",
       "queued_at": "2026-12-23T09:58:39Z",
       "requested_by": "jgoetzmann-bot",
-      "round_tier": "",
+      "round_tier": "strong",
       "run_id": "51306946360",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-23T10:14:51Z",
