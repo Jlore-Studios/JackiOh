@@ -69950,7 +69950,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8980": {
+        "at": "2026-12-23T19:05:36Z",
+        "why": "Confirmed: countdowns_due (crates/ai/src/reply.rs:1177-1202) moves every countdown to one turn start and keeps only the farthest wait, which reply_score (1152) applies to all. No ruling fixes 'the farthest'. Keep the group cap small, since replies use a small reserve, and record the one screen."
+      }
+    },
     "auto_approved": [
       "2026-12-22T18:37:13Z",
       "2026-12-22T18:37:13Z",
