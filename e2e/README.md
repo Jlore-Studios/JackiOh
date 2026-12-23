@@ -324,9 +324,9 @@ E2E_BASE_URL=http://localhost:5173 pnpm --dir e2e exec cypress run --spec cypres
 ## The legibility benchmark (spec 64, issue #8518)
 
 Spec `64-legibility.cy.ts` asks how much of an effect chain a viewer can read off the screen. Each
-scenario of `fixtures/legibility/` is one recorded action: `jackioh legibility clip` folds it into a
-two-step replay and the true tree of the action's events and causes, as the seat that did not act is
-shown them. The spec plays it on `/replays` at effects speed 1 under a virtual clock
+scenario of `fixtures/legibility/` is one recorded action: the two views around it, as the seat that did
+not act is shown them, and the true tree of its events and causes. The spec plays the two views on
+`/replays` at effects speed 1 under a virtual clock
 (`support/virtualClock.ts`, so two plays sample the same moments) and samples only what is drawn:
 card faces and name tags in the viewport, at `OPACITY_FLOOR` or more and not covered, the targets
 marked and the links drawn. A fixed reader (`apps/web/src/perf/legibility.ts`) rebuilds the causes
@@ -334,8 +334,8 @@ from that: a cause is read when its face or name stays up `READABLE_MS` before o
 play, and an effect when a link from that cause is drawn to its target while the target is on screen
 (its card or hero visible, or marked). An event whose cause or target the seat may not read is not
 scored. No model and no server:
-it needs `build:e2e` and `target/release/jackioh`, and writes `legibility.json` and `legibility.md`
-under the artifacts folder. It runs daily, not in the PR smoke list.
+it needs only `build:e2e`, and writes `legibility.json` and `legibility.md` under the artifacts
+folder. It runs daily, not in the PR smoke list.
 
 What the client can do to be read (part 3, #8519):
 
@@ -347,9 +347,11 @@ Each scenario's recall is held to a floor in `LEGIBILITY_FLOORS`, what the clien
 was recorded; a change that reads better raises it. A floor of 0 cannot catch a regression, so raise
 each as soon as its scenario reads anything.
 
-`cargo jackioh legibility record` records the fixtures again, from a fixed fuzz wave and seed
-searches. Do it when the engine moves a recorded chain (the tools' tests then fail). A recording is a
-new scenario: measure it and set its floor from that run, never lower a floor for the same one.
+A recording is frozen: no patch or rule change moves it, so what the floors measure is the client.
+`cargo jackioh legibility record` records every scenario again on today's engine, from a fixed fuzz
+wave and seed searches. Do it when the client can no longer draw an old view, or to score what the
+engine emits now. A recording is a new scenario: measure it and set its floor from that run, never
+lower a floor for the same one.
 
 ## The frame probe (spec 50, issue #3605)
 

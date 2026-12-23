@@ -1,23 +1,23 @@
 //! `cargo jackioh legibility` (#8518, part 2 of #8516): the legibility benchmark's scenarios, which
 //! `e2e/cypress/e2e/64-legibility.cy.ts` plays in a browser. `record` writes them to
 //! `e2e/fixtures/legibility/`: the named chains, each the first of a bounded seed search, and the worst
-//! chains of a fixed fuzz wave. `clip` folds one and prints its two replay steps with the true tree of
-//! the last action, as the seat that did not act is shown it (R8517001).
+//! chains of a fixed fuzz wave. A fixture freezes the two replay steps and the true tree of its last action,
+//! as the seat that did not act is shown it (R8517001): the spec plays them without folding, so a later
+//! patch or rule change cannot move a scenario.
 
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use anyhow::{Context, Result, bail};
 use indexmap::IndexMap;
 use jackioh_cards::{catalog_version, register_all};
 use jackioh_engine::causes::is_marker;
-use jackioh_engine::config::VERSIONS_SCHEME;
 use jackioh_engine::replay::{FoldArgs, fold};
 use jackioh_engine::testkit::preview_every_set;
 use jackioh_engine::{
     Action, ActionType, CreateGameOptions, EventCause, GameEvent, GameState, PlayerId, ReplayStep, Rng,
     TURN_CAP_PLAYER_TURNS, begin_game, create_game, find_instance, opponent_of, reduce, subsystems, view_for,
-    viewed_of_newest, with_shipped,
+    viewed_of_newest,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -26,12 +26,9 @@ use crate::fuzz::{
     self, GameSetup, SHIPPED_FUZZ_POOL, SHIPPED_HANDICAP_POOL, actor_of, fold_args_from_options,
 };
 use crate::golden::{force_into, radiant_marks, resolve_force};
-use crate::replay::pinned_catalog;
 
 /// Where the fixtures live, from the repo root.
 const FIXTURES: &str = "e2e/fixtures/legibility";
-/// What re-records them, named by every failure that needs it.
-const RECORD: &str = "cargo jackioh legibility record";
 /// The wave the worst chains come from: `fuzz --from 1 --seeds 200`.
 const WORST_FROM: u32 = 1;
 const WORST_SEEDS: u32 = 200;
@@ -67,19 +64,11 @@ pub struct Args {
 enum Sub {
     /// Records every scenario again into `e2e/fixtures/legibility/`.
     Record,
-    /// Folds one fixture and prints its two replay steps and the newest action's true tree as JSON.
-    Clip { fixture: PathBuf },
 }
 
 pub fn run(args: Args) -> Result<()> {
     match args.command {
         Sub::Record => record(&crate::patches::repo_root().join(FIXTURES)),
-        Sub::Clip { fixture } => {
-            let text = fs::read_to_string(&fixture).with_context(|| fixture.display().to_string())?;
-            let parsed: Value = serde_json::from_str(&text).with_context(|| fixture.display().to_string())?;
-            println!("{}", serde_json::to_string(&clip(&parsed)?)?);
-            Ok(())
-        }
     }
 }
 
@@ -91,15 +80,18 @@ struct Fixture {
     about: String,
     /// The fuzz or search seed the game came from.
     seed: u32,
+    /// The action's number in the log, one-based.
+    step: usize,
     /// The seat that did not take the last action.
     viewer: PlayerId,
-    /// R767000: the catalog the game folds under.
+    /// The catalog `game` was recorded on: only that build folds it again.
     catalog_version: String,
-    /// The true tree's scored events and deepest cause when recorded, so a drifted chain fails.
-    scored: usize,
-    depth: u32,
     /// The setup and log, the log cut at the action.
     game: FoldArgs,
+    /// A replay file's two steps, the viewer's views before and after the action.
+    steps: Vec<Value>,
+    /// The newest action's true tree in the second view.
+    tree: Vec<TrueEvent>,
 }
 
 /// A card or a hero an event names.
@@ -127,40 +119,17 @@ pub(crate) struct TrueEvent {
     target: Option<Subject>,
 }
 
-/// What `clip` prints.
-#[derive(Serialize, Debug)]
-#[serde(rename_all = "camelCase")]
-pub(crate) struct Clip {
-    name: String,
-    seed: u32,
-    /// The action's number in the log, one-based.
-    step: usize,
-    viewer: PlayerId,
-    /// A replay file's object, as `/replays` opens it.
-    replay: Value,
-    tree: Vec<TrueEvent>,
-}
-
-/// Folds `fixture` to the step before its last action, takes the action, and reads both.
-fn clip(fixture: &Value) -> Result<Clip> {
-    register_all();
-    let _preview = preview_every_set();
-    let shipped = pinned_catalog(fixture, VERSIONS_SCHEME)?;
-    let parsed: Fixture = serde_json::from_value(fixture.clone())
-        .with_context(|| format!("not a legibility fixture: re-record with `{RECORD}`"))?;
-    with_shipped(shipped, || clip_of(&parsed))
-}
-
-fn clip_of(fixture: &Fixture) -> Result<Clip> {
-    let mut game = fixture.game.clone();
+/// Folds `game` to the step before its last action, takes the action, and reads both as `viewer`: the two
+/// replay steps and the action's true tree.
+fn take(name: &str, game: &FoldArgs, viewer: PlayerId) -> Result<(Vec<Value>, Vec<TrueEvent>)> {
+    let mut game = game.clone();
     let Some(last) = game.log.pop() else {
-        bail!("{}: the log is empty", fixture.name);
+        bail!("{name}: the log is empty");
     };
     let folded = fold(&game);
     if let Some(first) = folded.errors.first() {
         bail!(
-            "{}: the fold refused {} action(s), first {}: {}; re-record with `{RECORD}`",
-            fixture.name,
+            "{name}: the fold refused {} action(s), first {}: {}",
             folded.errors.len(),
             first.nonce,
             first.error
@@ -169,34 +138,21 @@ fn clip_of(fixture: &Fixture) -> Result<Clip> {
     let before = folded.state;
     let taken = reduce(&before, &last);
     if let Some(error) = taken.error {
-        bail!(
-            "{}: the last action was refused: {error}; re-record with `{RECORD}`",
-            fixture.name
-        );
+        bail!("{name}: the last action was refused: {error}");
     }
     let after = taken.state;
-    let steps: Vec<ReplayStep> = [&before, &after]
+    let steps = [&before, &after]
         .into_iter()
         .enumerate()
-        .map(|(step, state)| ReplayStep {
-            step,
-            turn: state.turn,
-            view: view_for(state, fixture.viewer),
+        .map(|(step, state)| {
+            serde_json::to_value(ReplayStep {
+                step,
+                turn: state.turn,
+                view: view_for(state, viewer),
+            })
         })
-        .collect();
-    Ok(Clip {
-        name: fixture.name.clone(),
-        seed: fixture.seed,
-        step: fixture.game.log.len(),
-        viewer: fixture.viewer,
-        replay: json!({
-            "format": "jackioh-replay",
-            "version": VERSIONS_SCHEME,
-            "catalogVersion": catalog_version(),
-            "steps": steps,
-        }),
-        tree: true_tree(&before, &after, fixture.viewer),
-    })
+        .collect::<Result<_, _>>()?;
+    Ok((steps, true_tree(&before, &after, viewer)))
 }
 
 /// The newest action's events in `viewer`'s view of `after`, each with its cause and target.
@@ -607,34 +563,33 @@ fn write_fixture(
     game: FoldArgs,
     viewer: PlayerId,
 ) -> Result<()> {
-    let mut fixture = Fixture {
+    let (steps, tree) = take(name, &game, viewer)?;
+    let scored = tree.iter().filter(|event| event.scored).count();
+    let depth = tree.iter().map(|event| event.depth).max().unwrap_or(0);
+    if scored == 0 {
+        bail!("{name}: seed {seed}'s action has no caused event the viewer reads");
+    }
+    let fixture = Fixture {
         name: name.to_string(),
         about: about.to_string(),
         seed,
+        step: game.log.len(),
         viewer,
         catalog_version: catalog_version().to_string(),
-        scored: 0,
-        depth: 0,
         game,
+        steps,
+        tree,
     };
-    let tree = clip_of(&fixture)?.tree;
-    fixture.scored = tree.iter().filter(|event| event.scored).count();
-    fixture.depth = tree.iter().map(|event| event.depth).max().unwrap_or(0);
-    if fixture.scored == 0 {
-        bail!("{name}: seed {seed}'s action has no caused event the viewer reads");
-    }
     let path = out.join(format!("{name}.json"));
     fs::write(&path, layout(&serde_json::to_value(&fixture)?))?;
     println!(
-        "{name}: seed {seed}, step {}, {} scored events, depth {}",
-        fixture.game.log.len(),
-        fixture.scored,
-        fixture.depth
+        "{name}: seed {seed}, step {}, {scored} scored events, depth {depth}",
+        fixture.step
     );
     Ok(())
 }
 
-/// The fixture as text: a key a line, and a log's action a line.
+/// The fixture as text: a key a line, and a log's action, a replay step or a tree's event a line.
 fn layout(value: &Value) -> String {
     fn write(value: &Value, indent: usize, key: &str, out: &mut String) {
         let inner = "  ".repeat(indent + 1);
@@ -649,7 +604,7 @@ fn layout(value: &Value) -> String {
                 }
                 out.push_str(&format!("{close}}}"));
             }
-            Value::Array(items) if key == "log" => {
+            Value::Array(items) if matches!(key, "log" | "steps" | "tree") => {
                 let lines: Vec<String> = items.iter().map(|item| format!("{inner}{item}")).collect();
                 out.push_str(&format!("[\n{}\n{close}]", lines.join(",\n")));
             }
@@ -664,9 +619,14 @@ fn layout(value: &Value) -> String {
 
 #[cfg(test)]
 mod tests {
+    use std::path::PathBuf;
+
     use super::*;
 
-    fn fixtures() -> Vec<(String, Value)> {
+    /// What re-records the fixtures, named by every failure that needs it.
+    const RECORD: &str = "cargo jackioh legibility record";
+
+    fn fixtures() -> Vec<(String, Fixture)> {
         let dir = crate::patches::repo_root().join(FIXTURES);
         let mut paths: Vec<PathBuf> = fs::read_dir(&dir)
             .unwrap_or_else(|e| panic!("{}: {e}", dir.display()))
@@ -677,10 +637,32 @@ mod tests {
             .into_iter()
             .map(|path| {
                 let text = fs::read_to_string(&path).expect("a fixture is read");
-                let value = serde_json::from_str(&text).expect("a fixture is JSON");
-                (path.file_stem().unwrap().to_string_lossy().into_owned(), value)
+                let fixture = serde_json::from_str(&text)
+                    .unwrap_or_else(|e| panic!("{}: {e}: `{RECORD}`", path.display()));
+                (path.file_stem().unwrap().to_string_lossy().into_owned(), fixture)
             })
             .collect()
+    }
+
+    /// Two steps numbered in order, and a tree whose parents come first and give each depth.
+    fn assert_whole(name: &str, steps: &[Value], tree: &[TrueEvent], viewer: PlayerId) {
+        assert_eq!(steps.len(), 2, "{name}");
+        for (index, step) in steps.iter().enumerate() {
+            assert_eq!(step["step"], json!(index), "{name}");
+            assert_eq!(step["view"]["viewer"], json!(viewer), "{name}");
+        }
+        for (index, event) in tree.iter().enumerate() {
+            assert_eq!(event.at, index, "{name}");
+            assert!(
+                event.parent.is_none_or(|parent| parent < event.at),
+                "{name}: {event:?}"
+            );
+            assert_eq!(
+                event.depth,
+                event.parent.map_or(0, |parent| tree[parent].depth + 1),
+                "{name}: {event:?}"
+            );
+        }
     }
 
     #[test]
@@ -698,7 +680,7 @@ mod tests {
     }
 
     #[test]
-    fn legibility_fixtures_fold_with_no_refused_action_and_keep_their_chain() {
+    fn legibility_fixtures_are_whole_recordings() {
         let found = fixtures();
         let names: Vec<&str> = found.iter().map(|(name, _)| name.as_str()).collect();
         for search in &SEARCHES {
@@ -709,17 +691,19 @@ mod tests {
             );
         }
         assert_eq!(names.len(), SEARCHES.len() + WORST_KEPT, "{names:?}: `{RECORD}`");
-        for (name, value) in found {
-            let clip = clip(&value).unwrap_or_else(|e| panic!("{e:#}"));
-            assert_eq!(clip.name, name);
-            for event in clip.tree.iter().filter(|event| event.scored) {
+        for (name, fixture) in found {
+            assert_eq!(fixture.name, name);
+            assert_eq!(fixture.step, fixture.game.log.len(), "{name}");
+            assert_whole(&name, &fixture.steps, &fixture.tree, fixture.viewer);
+            assert!(fixture.tree.iter().any(|event| event.scored), "{name}");
+            for event in fixture.tree.iter().filter(|event| event.scored) {
                 assert!(
                     event.cause.is_some() && event.target.is_some(),
                     "{name}: a scored event no watcher could ever read: {event:?}"
                 );
             }
             if name == "plain-turn" {
-                for event in &clip.tree {
+                for event in &fixture.tree {
                     let allowed = match event.kind.as_str() {
                         "attackDeclared" | "damage" => event.parent.is_none(),
                         kind => kind == "destroyed",
@@ -727,41 +711,25 @@ mod tests {
                     assert!(allowed, "the plain turn does more than attack: {event:?}");
                 }
             }
-            let scored = clip.tree.iter().filter(|event| event.scored).count();
-            let depth = clip.tree.iter().map(|event| event.depth).max().unwrap_or(0);
-            assert_eq!(
-                (json!(scored), json!(depth)),
-                (value["scored"].clone(), value["depth"].clone()),
-                "{name}'s chain moved: record again with `{RECORD}` and measure its floor anew (e2e/README.md)"
-            );
         }
     }
 
     #[test]
-    fn legibility_clip_has_two_steps_and_a_tree_of_the_newest_action_only() {
-        let (_, value) = fixtures()
-            .into_iter()
-            .find(|(name, _)| name == "trap-chain")
-            .expect("the trap chain is recorded");
-        let clip = clip(&value).unwrap();
-        let steps = clip.replay["steps"].as_array().expect("steps");
-        assert_eq!(steps.len(), 2);
-        assert_eq!((&steps[0]["step"], &steps[1]["step"]), (&json!(0), &json!(1)));
-        assert_eq!(clip.replay["catalogVersion"], json!(catalog_version()));
-        let fixture: Fixture = serde_json::from_value(value).unwrap();
+    fn legibility_recording_has_two_steps_and_a_tree_of_the_newest_action_only() {
+        register_all();
         let _preview = preview_every_set();
-        let folded = fold(&fixture.game);
+        let search = SEARCHES
+            .iter()
+            .find(|search| search.name == "trap-chain")
+            .expect("the trap chain is searched for");
+        let (_, game, viewer) = find(search).unwrap();
+        let (steps, tree) = take(search.name, &game, viewer).unwrap();
+        assert_whole(search.name, &steps, &tree, viewer);
+        let folded = fold(&game);
         assert!(folded.errors.is_empty(), "{:?}", folded.errors);
         let newest = folded.state.applied.last().expect("an action").events.len();
-        assert_eq!(clip.tree.len(), newest, "no earlier action's events");
-        for event in &clip.tree {
-            assert!(event.parent.is_none_or(|parent| parent < event.at), "{event:?}");
-            assert_eq!(
-                event.depth,
-                event.parent.map_or(0, |parent| clip.tree[parent].depth + 1),
-                "{event:?}"
-            );
-        }
+        assert_eq!(tree.len(), newest, "no earlier action's events");
+        assert!(tree.iter().any(|event| event.scored), "{tree:?}");
     }
 
     #[test]

@@ -131,7 +131,7 @@ enum Command {
     /// `puzzle solve <file>`: one turn of a puzzle position searched in full, and the solver's report (§17.4);
     /// `puzzle gen`: generated puzzles and their reports (§17.5).
     Puzzle(puzzle::Args),
-    /// The legibility benchmark's scenarios (#8518): `legibility record`, `legibility clip <fixture>`.
+    /// The legibility benchmark's scenarios (#8518): `legibility record`.
     Legibility(legibility::Args),
 }
 

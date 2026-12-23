@@ -29,7 +29,7 @@ export type TrueEvent = {
   target: Subject | null;
 };
 
-/** What `jackioh legibility clip` prints, less the replay file. */
+/** What a recorded scenario holds (`jackioh legibility record`), less its replay steps. */
 export type TrueClip = { name: string; seed: number; step: number; tree: TrueEvent[] };
 
 /** Something on screen: the test id of the card or hero it is, or the name it prints, or both. */

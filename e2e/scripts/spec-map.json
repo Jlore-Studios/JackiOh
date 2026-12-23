@@ -781,6 +781,7 @@
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/perf/",
       "apps/web/src/wire/",
+      "e2e/fixtures/legibility/",
       "e2e/support/config.ts",
       "e2e/support/legibility.ts",
       "e2e/support/testids.ts",

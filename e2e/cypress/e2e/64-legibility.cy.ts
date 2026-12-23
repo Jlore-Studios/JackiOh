@@ -1,7 +1,7 @@
 // 64 — the legibility benchmark (#8518, part 2 of #8516): each recorded scenario is stepped on `/replays`
 // under a virtual clock, a watcher records only what a viewer could see, and a fixed reader rebuilds what
 // caused what from that alone. Its recall against the engine's true causes is held to a floor that only
-// goes up (apps/web/src/perf/legibility.ts). No model, no server: `build:e2e` and `target/release/jackioh`.
+// goes up (apps/web/src/perf/legibility.ts). No model, no server: only `build:e2e`.
 //
 // Daily only: a pull request's `e2e smoke` plays SMOKE in scripts/shard-specs.mjs, which does not hold 64.
 
