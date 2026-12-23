@@ -65191,7 +65191,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8890": {
+        "at": "2026-12-23T05:08:27Z",
+        "why": "Confirmed: useGameAudio.ts:169-172 ends the crowd on the newest view's result, and crowd.ts:251 clears a waiting reaction, so the winning hit is silent; no ruling asks for that. Keep: on mount the idle effect runs before the crowd exists, so a finished board must still end it."
+      }
+    },
     "auto_approved": [
       "2026-12-22T15:21:37Z",
       "2026-12-22T15:21:11Z",
