@@ -569,6 +569,10 @@ with the card's identity, and the golden texts leave it out (R4423000). Since #8
 optional `tokenFace: TokenFace` (`{ statsOverride?, armorOverride? }`), what a dead unit token was summoned
 as, and so does the recursion log's `DeathRecord`; the rules read it (`effects::DeadCopy`), `view_for`
 removes it with the card's identity, and `hash_state` and the golden texts leave it out (R8817000).
+Since #8974 it also carries an optional `killerController: PlayerId`, who controlled the killer as it died,
+set only when the killer died in the same check as a unit token or as a stolen card a destroy-to-exile aura
+exiled; the rules read it (`market_auras::destroyer_of`), `view_for` removes it for both seats, and
+`hash_state` and the golden texts leave it out (R8974001).
 
 ### 6.5 Mutation convention and the per-call sink
 

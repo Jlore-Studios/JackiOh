@@ -970,6 +970,7 @@ fn r4395001_golden_texts_leave_out_a_destroyed_events_animated() {
         animated,
         died_as: None,
         token_face: None,
+        killer_controller: None,
         via: None,
     };
     assert_eq!(events_text(&[died(Some(true))]), events_text(&[died(None)]));
@@ -1005,6 +1006,7 @@ fn died_as_applied(state: &mut GameState, card: &CardInstance, died_as: Option<C
             animated: None,
             died_as,
             token_face: None,
+            killer_controller: None,
             via: None,
         }],
         causes: Vec::new(),
@@ -1119,6 +1121,74 @@ fn r8817000_the_hash_leaves_out_the_token_face() {
         assert_ne!(json_of(&state), json_of(&bare));
         assert_eq!(hash_state(&state), hash_state(&bare));
         assert_eq!(hashed_state_text(&state), hashed_state_text(&bare));
+    }
+}
+
+/// R8974001: `died_as_applied`'s death, its killer controlled by `player`.
+fn killer_controller_applied(state: &mut GameState, card: &CardInstance, player: Option<PlayerId>) {
+    died_as_applied(state, card, None);
+    if let Some(GameEvent::Destroyed {
+        killer_controller, ..
+    }) = state
+        .applied
+        .last_mut()
+        .and_then(|action| action.events.last_mut())
+    {
+        *killer_controller = player;
+    }
+}
+
+#[test]
+fn r8974001_no_seat_sees_the_killers_controller() {
+    let mut state = playing("killer-controller-hidden");
+    let shown = put_at(&mut state, &quiet().id, slot(P1, Row::Units, 1));
+    let mut bare = state.clone();
+    killer_controller_applied(&mut state, &shown, Some(P1));
+    killer_controller_applied(&mut bare, &shown, None);
+    for player in [P1, P2] {
+        let seen = seen_destroyed(&state, player);
+        assert!(seen.get("killerController").is_none(), "{seen}");
+        // Premise: it reads the card itself.
+        assert_eq!(seen["instanceId"], shown.id, "{seen}");
+    }
+    assert_eq!(view_texts(&state), view_texts(&bare));
+    assert_eq!(
+        events_text(&state.applied[state.applied.len() - 1].events),
+        events_text(&bare.applied[bare.applied.len() - 1].events)
+    );
+}
+
+#[test]
+fn r8974001_the_hash_leaves_it_out_of_dispatch_queue_and_work() {
+    // The death waiting in `place`, its killer controlled by `player`.
+    let held_in = |place: &str, player: Option<PlayerId>| {
+        let mut state = playing("killer-controller-hash");
+        let card = put_at(&mut state, &quiet().id, slot(P1, Row::Units, 1));
+        killer_controller_applied(&mut state, &card, player);
+        let event = json_of(state.applied.pop().expect("the death").events.remove(0));
+        let resume = json!({
+            "defId": card.def_id, "hook": "trigger", "step": "run", "radiant": false, "instanceId": card.id,
+            "data": { "event": event },
+        });
+        match place {
+            "dispatch" => state
+                .dispatch
+                .push(json_as(json!({ "id": card.id, "seq": 1, "event": event }))),
+            "queue" => state.trigger_queue.push(json_as(
+                json!({ "id": "h1", "seq": 1, "instanceId": card.id, "hook": "trigger", "resume": resume }),
+            )),
+            _ => state.work.push(json_as(
+                json!({ "id": "w1", "seq": 1, "owner": "p1", "resume": resume }),
+            )),
+        }
+        state
+    };
+    for place in ["dispatch", "queue", "work"] {
+        let (state, bare) = (held_in(place, Some(P1)), held_in(place, None));
+        // Premise: the state itself differs.
+        assert_ne!(json_of(&state), json_of(&bare), "{place}");
+        assert_eq!(hash_state(&state), hash_state(&bare), "{place}");
+        assert_eq!(hashed_state_text(&state), hashed_state_text(&bare), "{place}");
     }
 }
 

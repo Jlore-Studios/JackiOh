@@ -114,13 +114,15 @@ pub fn fnv1a32_utf16_u32(text: &str) -> u32 {
 }
 
 /// FNV-1a over the canonical state, minus the nonce log and late fields that moved no recorded hash
-/// (R676's opening, R1956001, R4672001, R7053001's win cards and undispatched `wonBy`, R8817000's token faces).
+/// (R676's opening, R1956001, R4672001, R7053001's win cards and undispatched `wonBy`, R8817000's token faces,
+/// R8974001's killer controllers).
 /// Both writers agree.
 pub fn hash_state(state: &GameState) -> String {
     if !dispatch_names_a_win(state)
         && !holds_a_token_face(state)
         && let Some(text) =
             direct::canonical_text(state, &["applied", "opening", "generators", "makers", "winCards"])
+        && !text.contains(KILLER_CONTROLLER)
     {
         return fnv1a32_utf16(&text);
     }
@@ -137,6 +139,7 @@ pub fn hash_state(state: &GameState) -> String {
     }
     strip_dispatched_won_by(&mut value);
     strip_token_faces(&mut value);
+    strip_killer_controllers(&mut value);
     fnv1a32_utf16(&canonical(&value))
 }
 
@@ -192,6 +195,22 @@ pub fn strip_token_faces(state: &mut Value) {
                 death.remove("tokenFace");
             }
         }
+    }
+}
+
+/// R8974001: `destroyed.killerController`'s key.
+const KILLER_CONTROLLER: &str = "killerController";
+
+/// R8974001: every held event without `killerController`, wherever one waits: `dispatch`, or the captured event
+/// of a queued trigger, parked work or a paused prompt.
+pub fn strip_killer_controllers(value: &mut Value) {
+    match value {
+        Value::Object(object) => {
+            object.remove(KILLER_CONTROLLER);
+            object.values_mut().for_each(strip_killer_controllers);
+        }
+        Value::Array(items) => items.iter_mut().for_each(strip_killer_controllers),
+        _ => {}
     }
 }
 

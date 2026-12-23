@@ -823,6 +823,16 @@ fn collect(sink: &mut EngineSink<'_>, dying: &[CardInstance], cause: DeathCause)
             .collect()
     };
 
+    // R8974001: who controlled a killer dying here, when it will not tell once moved: a token is gone (R11) and
+    // a stolen card exiled here is its owner's again (R78; a graveyard keeps it its controller's, R2618000).
+    let lost_controllers: IndexMap<String, PlayerId> = read
+        .iter()
+        .filter(|killer| {
+            killer.token || (killer.exiled && killer.snapshot.controller != killer.snapshot.owner)
+        })
+        .map(|killer| (killer.unit.id.clone(), killer.snapshot.controller))
+        .collect();
+
     // R463: all collected cards leave the field before any lands, so a "would go to a graveyard" replacement
     // (B5 E5) reads them all gone, a dying Voidwalker's aura too.
     for card in &read {
@@ -950,6 +960,10 @@ fn collect(sink: &mut EngineSink<'_>, dying: &[CardInstance], cause: DeathCause)
         if let Some(killer) = killer_id.as_ref() {
             crate::effects::delay::meet_kill_deadlines(sink.state, killer);
         }
+        let killer_controller = killer_id
+            .as_ref()
+            .and_then(|id| lost_controllers.get(id))
+            .copied();
         // R89: what the card was, as R78 resets it.
         sink.events.push(GameEvent::Destroyed {
             instance_id: card.unit.id.clone(),
@@ -968,6 +982,7 @@ fn collect(sink: &mut EngineSink<'_>, dying: &[CardInstance], cause: DeathCause)
             died_as: card.died_as,
             // R8817000: off the snapshot, before R78's reset.
             token_face: crate::zones::copied_token_face(sink.state, &card.snapshot),
+            killer_controller,
             via,
         });
         // R8517000: a death answers what doomed it (a lethal hit, a Destroy mark's list).

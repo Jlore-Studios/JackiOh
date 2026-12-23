@@ -10,11 +10,12 @@ use std::sync::{LazyLock, OnceLock};
 
 use indexmap::{IndexMap, IndexSet};
 use jackioh_engine::config::WIN_RATE_RECORD_MIN_GAMES;
-use jackioh_engine::effects::{cards_in_card_scope, set_cost_mod};
+use jackioh_engine::effects::{SummonFittingArgs, cards_in_card_scope, set_cost_mod, summon_fitting};
+use jackioh_engine::market_auras::{destroyed_a_unit, destroyer_as_it_is_now};
 use jackioh_engine::prelude::{
-    CardInstance, CardScope, CardType, CardZone, ConditionHook, EffectContext, GameState, GrantKeywordArgs,
-    Keyword, Row, ScopeSide, Script, SetCostModArgs, Tag, TargetDecl, TargetSpec, Zone, ZoneSlot,
-    active_units_of, card_at, condition_hook, current_stats, first_entry_zone, grant_keyword, hook,
+    CardInstance, CardScope, CardType, CardZone, ConditionHook, EffectContext, GameEventType, GameState,
+    GrantKeywordArgs, Keyword, Row, ScopeSide, Script, SetCostModArgs, Tag, TargetDecl, TargetSpec, Zone,
+    ZoneSlot, active_units_of, card_at, condition_hook, current_stats, first_entry_zone, grant_keyword, hook,
     is_simple, is_starship_piece, opponent_of, param, row_size, tags_of,
 };
 use jackioh_engine::zones::BOTH_ROWS;
@@ -3382,7 +3383,71 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:joule-s-blast-celeste-s-fallen-star-and-thieves-gloves-meet",
         crate::scripts::vainglorious::c162_joule::script_before_8820,
     ),
+    // #8974 (R8974000, R8974001).
+    (
+        crate::scripts::vainglorious::c121_cull::ID,
+        "fragment:sovereigns-rise-and-halcyon-fold-summon-every-card-that-fits",
+        cull_before_8974,
+    ),
+    (
+        crate::scripts::vainglorious::c187_halcyon_fold::ID,
+        "fragment:sovereigns-rise-and-halcyon-fold-summon-every-card-that-fits",
+        halcyon_fold_before_8974,
+    ),
+    (
+        crate::scripts::vainglorious::c219_sovereigns_rise::ID,
+        "fragment:sovereigns-rise-and-halcyon-fold-summon-every-card-that-fits",
+        sovereigns_rise_before_8974,
+    ),
 ];
+
+/// R767000, R8974001: VG #121 before #8974, a kill paying whoever controls the killer now, so a dead token's
+/// paid no one. This and the two below sit here so their cards' files keep their code lines (R5558000).
+pub(crate) fn cull_before_8974() -> CardScripts {
+    let mut scripts = crate::scripts::vainglorious::c121_cull::script();
+    for script in [&mut scripts.base, &mut scripts.radiant] {
+        for trigger in &mut script.triggers {
+            if trigger.on.contains(&GameEventType::Destroyed) {
+                *trigger = trigger.clone().with_when(|ctx, event| {
+                    destroyed_a_unit(ctx.state, event)
+                        && destroyer_as_it_is_now(ctx.state, event) == Some(ctx.controller)
+                });
+            }
+        }
+    }
+    scripts
+}
+
+/// R767000, R8974000: `scripts` with its Cry summoning `list`, the Flexible cards in turn.
+fn summons_in_turn(mut scripts: CardScripts, list: fn(&EffectContext<'_>) -> Vec<String>) -> CardScripts {
+    for (script, radiant) in [(&mut scripts.base, false), (&mut scripts.radiant, true)] {
+        script.cry = Some(hook(move |ctx| {
+            vec![summon_fitting(SummonFittingArgs {
+                def_ids: list(&*ctx),
+                player: None,
+                radiant: Some(radiant),
+                flexible_in_turn: Some(true),
+            })]
+        }));
+    }
+    scripts
+}
+
+/// R767000, R8974000: VG #187 before #8974.
+pub(crate) fn halcyon_fold_before_8974() -> CardScripts {
+    use crate::scripts::vainglorious::c187_halcyon_fold::{SUMMONS, script};
+    summons_in_turn(script(), |_ctx| {
+        SUMMONS.iter().map(|def_id| def_id.to_string()).collect()
+    })
+}
+
+/// R767000, R8974000: VG #219 before #8974.
+pub(crate) fn sovereigns_rise_before_8974() -> CardScripts {
+    use crate::scripts::vainglorious::c219_sovereigns_rise::{script, summons};
+    summons_in_turn(script(), |ctx| {
+        summons(param(ctx, "turrets"), param(ctx, "armories"))
+    })
+}
 
 /// R767000, R7373000: S #144 before #7373, a card made to fuse revealing it too, here to keep its file under
 /// 40 code lines (R5558000).
@@ -6092,6 +6157,43 @@ mod tests {
                 Some(at),
                 "{version} runs the build's script"
             );
+        }
+    }
+
+    /// R8974000, R8974001: the three #8974 keeps, as the test above reads its row.
+    #[test]
+    fn r8974000_r767000_games_before_it_fold_the_three_under_their_kept_scripts() {
+        const KEY: &str = "fragment:sovereigns-rise-and-halcyon-fold-summon-every-card-that-fits";
+        use crate::scripts::vainglorious::{c121_cull, c187_halcyon_fold, c219_sovereigns_rise};
+        let stem = KEY.strip_prefix(FRAGMENT_KEY).expect("a fragment key");
+        let order = &HISTORY.order;
+        let shipped_as = order
+            .iter()
+            .position(|version| {
+                HISTORY
+                    .fragments
+                    .get(version)
+                    .is_some_and(|shipped| shipped == stem)
+            })
+            .unwrap_or(order.len());
+        let newest_before = &order[shipped_as - 1];
+        type Kept = fn() -> CardScripts;
+        let rows: [(&str, Kept); 3] = [
+            (c121_cull::ID, cull_before_8974),
+            (c187_halcyon_fold::ID, halcyon_fold_before_8974),
+            (c219_sovereigns_rise::ID, sovereigns_rise_before_8974),
+        ];
+        for (id, kept) in rows {
+            let at = kept_row(newest_before, id).expect("a kept row covers the version before it");
+            assert_eq!((KEPT_SCRIPTS[at].0, KEPT_SCRIPTS[at].1), (id, KEY));
+            assert!(std::ptr::fn_addr_eq(KEPT_SCRIPTS[at].2, kept), "{id}");
+            for version in &order[shipped_as..] {
+                assert_ne!(
+                    kept_row(version, id),
+                    Some(at),
+                    "{id}: {version} runs the build's script"
+                );
+            }
         }
     }
 

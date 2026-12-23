@@ -9,7 +9,7 @@ use crate::damage::DamageTarget;
 use crate::resolve::lazy_part;
 use crate::script::{Effect, EffectPart};
 use crate::state::{CardInstance, GameState};
-use crate::wire::{PlayerId, Row, ZoneName, ZoneRef, opponent_of};
+use crate::wire::{CardType, KeywordKind, PlayerId, Row, ZoneName, ZoneRef, opponent_of};
 use crate::zones::ZoneSlot;
 
 /// What "Attack down this lane" meets first (R7770000).
@@ -118,33 +118,54 @@ pub struct SummonFittingArgs {
     /// Every card Radiant.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub radiant: Option<bool>,
+    /// R767000: every card not lane-bound in the list's order, as before R8974000; kept scripts alone.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub flexible_in_turn: Option<bool>,
 }
 
-/// R7770006 (VG #187, #219): summon lane-bound cards (R7770005) first, each in its first open lane, then the
-/// rest (§6.3, R64); no Cry (R1).
+/// R8974000: whether a card may stand in either row: a Unit whose printed face is Flexible (R3543000), no GIGA
+/// (R3546000). Printed, so an aura that arrives midway never reorders a list `lazy_part` rebuilds.
+fn fits_either_row(state: &GameState, card: &CardInstance) -> bool {
+    let prints = |test: fn(KeywordKind) -> bool| {
+        crate::faces::running_face(state, card)
+            .keywords
+            .iter()
+            .any(|keyword| test(keyword.kind()))
+    };
+    crate::faces::card_type_of(state, card) == CardType::Unit
+        && prints(crate::layers::grants_flexible)
+        && !prints(|kind| kind == KeywordKind::Giga)
+}
+
+/// R7770006, R8974000 (VG #187, #219): summon lane-bound cards (R7770005) first, each in its first open lane,
+/// then the cards one row takes, then the Flexible ones (§6.3, R64); no Cry (R1).
 pub fn summon_fitting(args: SummonFittingArgs) -> Effect {
     lazy_part("summonFitting", move |ctx, _memo| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
         let radiant = args.radiant == Some(true);
         let source_id = ctx.self_.as_ref().map(|me| me.id.clone());
-        let bound: Vec<(String, Option<Vec<i32>>)> = args
+        let in_turn = args.flexible_in_turn == Some(true);
+        let mut ordered: Vec<(u8, String, Option<Vec<i32>>)> = args
             .def_ids
             .iter()
             .map(|def_id| {
                 let probe = face_probe(def_id, player, radiant);
-                (
-                    def_id.clone(),
-                    crate::play_choices::bound_lanes(ctx.state, &probe),
-                )
+                let lanes = crate::play_choices::bound_lanes(ctx.state, &probe);
+                let group = if lanes.is_some() {
+                    0
+                } else if in_turn || !fits_either_row(ctx.state, &probe) {
+                    1
+                } else {
+                    2
+                };
+                (group, def_id.clone(), lanes)
             })
             .collect();
-        let ordered = bound
-            .iter()
-            .filter(|(_, lanes)| lanes.is_some())
-            .chain(bound.iter().filter(|(_, lanes)| lanes.is_none()));
+        // A stable sort: each group keeps the list's order.
+        ordered.sort_by_key(|(group, ..)| *group);
         let effects: Vec<Effect> = ordered
-            .cloned()
-            .map(|(def_id, lanes)| {
+            .into_iter()
+            .map(|(_, def_id, lanes)| {
                 let at = SummonPlacement {
                     radiant: args.radiant,
                     source_id: source_id.clone(),
