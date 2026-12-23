@@ -39114,10 +39114,14 @@
         "approvals": [],
         "builder": "claude",
         "built_by": "claude-7",
-        "rejections": [],
+        "rejections": [
+          "claude"
+        ],
         "reviews": [],
         "sha": "b893bec70639047d1375356f33836cda0e10bb89",
-        "tiers": {}
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "8895": {
