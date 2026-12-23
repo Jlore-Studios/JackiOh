@@ -38568,6 +38568,7 @@
       "run_id": "51265862620",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 1420,
       "started_at": "2026-12-23T06:26:52Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -66459,9 +66460,33 @@
         "title": "Patch: a seat a bot token plays counts as a bot's in the card statistics and in what the ladder bots learn from people, not as a person's",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-3"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "f40d23e4c30aac6628b39a2f01df8a9bd82e5c20",
+        "issue": 8845,
+        "merged_at": "2026-12-23T07:59:51Z",
+        "n": 1420,
+        "pr": 8884,
+        "queued_at": "2026-12-23T07:59:51Z",
+        "sha": "36f8b97ece29802e7c1677371616389758cd163d",
+        "status": "queued",
+        "title": "Patch: pinning a card to its full-screen inspect on a phone takes a five-second hold",
+        "tries": 0
       }
     ],
-    "count": 1419
+    "count": 1420
   },
   "statistics": {
     "at": "2026-12-23T07:50:21Z"
