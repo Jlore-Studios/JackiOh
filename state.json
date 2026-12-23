@@ -43373,6 +43373,8 @@
         ],
         "building": [],
         "ends": "2026-12-23T21:50:04Z",
+        "lifted": true,
+        "lifted_at": "2026-12-23T21:55:30Z",
         "paths": [
           "crates/server/src/db/pg.rs",
           "crates/server/src/db/store.rs",
@@ -43382,7 +43384,8 @@
           "apps/web/src/net/api.ts",
           "spec/09-architecture/9.14-bot-api.md"
         ],
-        "since": "2026-12-23T19:50:04Z"
+        "since": "2026-12-23T19:50:04Z",
+        "why": "it waited 120 minutes behind #9001 and #9002, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
