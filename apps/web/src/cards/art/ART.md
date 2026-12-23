@@ -8,6 +8,9 @@ delivery meets (R660). `convention.ts` holds its numbers, and `convention.test.t
 directory and `manifest.ts` to them in CI's daily super run (the pull-request web tests leave the
 asset tests out).
 
+What to paint, card by card, and which pictures are done is `docs/art-direction/README.md`: it covers every
+catalog entry, grouped by theme.
+
 ## A delivery is a file plus a manifest line
 
 1. Put the file(s) in `apps/web/public/art/`, named for the card's catalog id

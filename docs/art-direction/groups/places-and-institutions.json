@@ -1,0 +1,23 @@
+{
+  "group": "places-and-institutions",
+  "title": "Places and institutions",
+  "shared": "A building or a landscape with the joke at human scale inside it. Wide shot.",
+  "avoid": "An empty establishing view.",
+  "cards": {
+    "core-059": {"name": "Unbiased Immigration", "status": "todo", "brief": "A bright harbor arrival hall with its front doors flung open, travelers from every land queueing in, each holding a wrapped gift."},
+    "core-076": {"name": "Field of Dreams", "status": "todo", "brief": "A moonlit meadow of tall pale flowers where ghostly old cards drift up from the blooms into a waiting hand."},
+    "core-098": {"name": "Heroic Power", "status": "todo", "brief": "A white marble rotunda of fourteen arched doorways, each glowing with its own power: a map, a bleeding palm, a bow, a ranch gate, a cat cafe, a dart, a stitched doll, a shield, a burning insect, a chalkboard, a fruit tree, a trapdoor, an eye; at the center an unbreakable crystal pedestal holds one orb as a hero steps through; rainbow light."},
+    "classic-075": {"name": "Argusland", "status": "todo", "brief": "A highland fortress whose walls are studded with watchful stone eyes, incoming arrows splitting into harmless splinters at its gates; misty gray-green dawn."},
+    "classic-081": {"name": "The Power to Thrive", "status": "todo", "brief": "A hilltop orchard sanctuary: a healing fountain, a tree heavy with card-shaped leaves and an altar where a heavy stone floats light; gentle green sunlight."},
+    "classic-084": {"name": "Lockdown", "status": "todo", "brief": "A prison citadel's inner yard sealing tight: iron portcullises dropping over every gate, bolts sliding home in every door; cold steel-blue lantern light."},
+    "classicplus-033": {"name": "Ivory Tower", "status": "todo", "brief": "A slender white ivory tower soaring above the clouds, one scholar's face set forever in its high window, winged figures circling; pale blue serene sky."},
+    "stinkyscapeplusplus-022": {"name": "Research Station", "status": "todo", "brief": "A small research dome on stilts over a purple crater sends up one thin probe; three cradles stand empty, and one more is covered with a tarp. Clean lab glow."},
+    "vainglorious-070": {"name": "Windmill", "status": "todo", "brief": "A creaking windmill on a river bend, sails patched with banners; flour dust and one confused sheep come out of the chute. Soft gray-green evening."},
+    "vainglorious-120": {"name": "Rivershop", "status": "todo", "brief": "A lantern-strung river shop on stilts, open to both banks: heroes of two armies queue politely on opposite sides while coins drift in on the current. Teal night water."},
+    "vainglorious-209": {"name": "Skill Based Match Making", "status": "todo", "brief": "A colosseum-sized brass sorting machine weighs two fighters on its pans under a cold blue eye and drops the lighter one. Emotionless light."},
+    "vainglorious-210": {"name": "Unit Mastery", "status": "todo", "brief": "A hall of a hundred identical training statues of one fighter; each wears slightly better laurels than the last, and the living original walks out of the end of the row."},
+    "vainglorious-211": {"name": "Unbalanced 5-Stack", "status": "todo", "brief": "One giant armored champion drags a sled on which four small teammates recline; the champion's plates are flaking off and landing on them. Ladder hill, sunset."},
+    "vainglorious-212": {"name": "Boosting Session", "status": "todo", "brief": "A sleeper in bed while a hired phantom in his armor climbs a tower of ranked platforms outside the window, three floors up already. Moonlight, guilty grin."},
+    "vainglorious-213": {"name": "Ranked Lobby", "status": "todo", "brief": "A rotunda lobby of stacked galleries, copper up to diamond, every floor packed with rivals staring down at the one door the viewer just opened. Chandeliers of trophies, storm of banners, grudges everywhere."}
+  }
+}
