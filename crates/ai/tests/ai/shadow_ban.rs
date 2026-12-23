@@ -2909,23 +2909,19 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
             .collect();
         assert_eq!(
             banned,
-            [
-                "stinkyscapeplusplus-006",
-                "stinkyscapeplusplus-009",
-                "stinkyscapeplusplus-024",
-                "stinkyscapeplusplus-041",
-            ],
-            "the 2026-12-19 sweep's Stinkyscape++ bans (R8388000)"
+            ["stinkyscapeplusplus-024", "stinkyscapeplusplus-041"],
+            "the 2026-12-19 sweep's Stinkyscape++ bans (R8388000) the 2026-12-23 sweep did not clear (R8617000)"
         );
     }
 
     /// R7563000: a sweep of every lifted card empties the unban lane. R8388000: 10 of the 2026-12-15 rows
-    /// and the 2026-12-19 sweep's 50 stand, less its 27 Vainglorious ones (R8000000, R8001000).
+    /// and the 2026-12-19 sweep's 50 stand, less its 27 Vainglorious ones (R8000000, R8001000) and the 4
+    /// timeouts R8617000's sweep cleared.
     #[test]
     fn r7563000_r8388000_a_sweep_of_record_that_sweeps_every_lifted_card_empties_the_unban_lane() {
         jackioh_cards::register_all();
         assert!(SHADOW_UNBANNED.is_empty(), "{SHADOW_UNBANNED:?}");
-        assert_eq!(SHADOW_BAN.len(), 10 + (50 - 27), "{SHADOW_BAN_IDS:?}");
+        assert_eq!(SHADOW_BAN.len(), 10 + (50 - 27 - 4), "{SHADOW_BAN_IDS:?}");
         for def_id in [
             "meditative-021",
             "meditative-033",
@@ -2986,6 +2982,25 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
             !errors.contains(&"vainglorious-103"),
             "VG #103: swept again by R8000000's record"
         );
+    }
+
+    /// R8617000: the four cards the 2026-12-19 sweep banned for a timeout that no later sweep had judged, and the
+    /// four Vainglorious ones it swept with them: none is banned and none was lifted by hand.
+    #[test]
+    fn r8617000_the_cards_banned_for_a_slow_step_are_dealt_to_the_ai_again() {
+        for def_id in [
+            "felinorsvshumans-193",
+            "stinkyscapeplus-123",
+            "stinkyscapeplusplus-006",
+            "stinkyscapeplusplus-009",
+            "vainglorious-036",
+            "vainglorious-039",
+            "vainglorious-104",
+            "vainglorious-198",
+        ] {
+            assert!(!SHADOW_UNBANNED.contains(&def_id), "{def_id}: lifted by hand");
+            assert!(!SHADOW_BAN_IDS.contains(&def_id), "{def_id}: the sweep cleared it");
+        }
     }
 
     #[test]
