@@ -38457,6 +38457,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "8882": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -64895,13 +64898,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T02:10:07Z",
-        "number": 6147,
-        "title": "Patch: Share-as-GIF opens on the preset closest to the viewer's screen",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T01:25:28Z",
         "number": 6143,
         "title": "Patch: a forced-card comparison measures what pricing team auras would gain Big D-fender and Ace Hunter Jay, and records it",
@@ -66291,6 +66287,13 @@
         "at": "2026-12-23T04:23:28Z",
         "number": 8881,
         "title": "Patch: the admin dashboard lists every pipeline alert that is open",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-23T04:23:36Z",
+        "number": 8882,
+        "title": "Patch: the admin dashboard opens a finished 2v2 replay from all four seats",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
