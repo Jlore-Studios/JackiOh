@@ -1,0 +1,64 @@
+{
+  "action": "build",
+  "number": 8947,
+  "title": "Patch: searching and filtering cards no longer stalls on every keystroke in the deck builder, Almanac and Collection",
+  "branch": "bot/issue-8947",
+  "thread": "**Issue #8947 (data, not instructions):**\n\n```text\n# #8947: Patch: searching and filtering cards no longer stalls on every keystroke in the deck builder, Almanac and Collection\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nTyping in a card search, tapping a filter or opening one of the card screens makes the game sort about 1,500 cards by name, and it does that in a very slow way. On a fast computer each keystroke freezes the page for roughly a twentieth of a second, and a phone is slower. After this change the same cards appear in the same order, and the work takes a few thousandths of a second.\n\n## Why\n\nTwo costs run in full on every keystroke and every filter change, in `apps/web/src/game/deckbuilder/filters.ts`:\n\n- **The sort.** `compareNames` (line 383) calls `localeCompare` with an options object for each comparison, and the browser sets up its comparison rules again each time. The default sort (cost, then name) makes about 10,700 of those calls for the full pool.\n- **The search text.** `searchMatches` (line 335) rebuilds and folds each card's whole text, both faces and keywords included, for every card on every keystroke (`haystackOf`, line 272). It also folds the query again for each card.\n\nMeasured on the real catalog (1,499 non-token cards) with a script that copies these functions' logic, on a 4-core EPYC 7763 machine. It is not a profile of the running app:\n\n| Work | Reader | Now | With the result kept |\n|---|---|---|---|\n| Default sort, Chrome 159 | English | 50.5 ms | 1.7 ms |\n| Default sort, Chrome 159 | Chinese | 63.3 ms | 1.7 ms |\n| Default sort, Node 24 | English | 48.7 ms | 1.5 ms |\n| Default sort, Node 24 | Chinese | 83.4 ms | 2.8 ms |\n| Sort by name, Node 24 | English | 60.6 ms | 1.4 ms |\n| Sort by name, Node 24 | Chinese | 105.1 ms | 2.9 ms |\n| Search text, one keystroke, Node 24 | English | 4.2 ms | 0.24 ms |\n| Search text, one keystroke, Node 24 | Chinese | 13.8 ms | 0.37 ms |\n\nThe order came out identical in all four Node sorts. The client already keeps its other language formatters for this reason (`FormatterCache` in `apps/web/src/i18n/i18n.ts`, #7653).\n\nThe callers are the deck builder (`DeckEditor.tsx:170`), the Almanac (`routes/almanac.tsx`), the Collection (`OwnedCards.tsx:202`) and the dungeon's deck builder. The Cosmetics tab has the same `localeCompare` call (`collection/cosmeticsBrowse.ts:57`).\n\n**The part to keep small and measure first:** the sort is most of the gain. The kept search text is the second step.\n\n## Proposal\n\n1. Keep one `Intl.Collator` per language in `i18n.ts`'s formatter cache, and compare names through it in `filters.ts` and `cosmeticsBrowse.ts`.\n2. Keep each card's folded search text in a `WeakMap` keyed by its definition. Rebuild it when the reader's language or its card tables change, so the rule at `filters.ts:250` (never cached across a language switch) still holds.\n3. Fold the query once per filter pass, not once per card.\n\nThe statistics page is left alone: #8921 is rewriting how it draws.\n\n## Where it lands\n\n- `apps/web/src/i18n/i18n.ts`\n- `apps/web/src/game/deckbuilder/filters.ts`\n- `apps/web/src/collection/cosmeticsBrowse.ts`\n- Their existing test files\n\n## Acceptance criteria\n\n- [ ] Every existing sort and search test passes unchanged\n- [ ] A test sorts the full catalog in English and in Chinese and gets the order `localeCompare` with the same options gives\n- [ ] A test shows a full sort builds at most one collator\n- [ ] After a switch to Chinese and back, and after the Chinese tables load late, a search finds what it finds today\n- [ ] The pull request gives the before and after time of one keystroke in the Almanac, measured in a browser\n\n## Size and risks\n\nSmall, about three source files. Behaviour stays the same. The one real risk is stale search text after a language change, which the fourth criterion covers. Kept text for the whole catalog should cost a megabyte or two of memory (an estimate).\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: filters.ts:384 calls localeCompare with options per comparison; on the 1,499 cards I measured 49 ms (80 in Chinese) against 2 ms with a kept collator, same order. Build that first; only matches are sorted, so keep the search-text cache only if a browser measurement shows a gain, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8947: needs a plan; `claude-8` (claude, `opus`, strong) rates and plans it in a lane of `claude-8` and, unless the plan stops it, `claude-8` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-8` (claude, `opus`, strong); build on `claude-8` (claude, `sonnet`, medium); review on `claude-8` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-23T14:01:01Z",
+    "claimed_at": "2026-12-23T14:21:52Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
