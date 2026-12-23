@@ -1,0 +1,21 @@
+{
+  "title": "A Buff or Nerf on a BOOST card moves the ranks it gives, and a Buffed Cull can still finish",
+  "sources": "#8818",
+  "notes": "ranks::boost_for reads each source's BOOST through params::declared_or, so a tune on `boost` (VG #209 to #213) moves the ranks it gives (R7771001), and VG #121 Cull completes past its goal too, while its own goal is the open one (R7775006). No catalog entry changed. Only games that tuned one of these numbers play differently; the forced games show it on #212.",
+  "player": {
+    "title": "Buffed ranks count, and Cull finishes",
+    "new": [],
+    "balance": [],
+    "changes": [],
+    "text": [],
+    "fixes": [
+      "A Buff or Nerf that changes how many ranks a card BOOSTS your Units now changes the ranks they get. Before, only the number on the card moved.",
+      "This covers Skill Based Match Making, Unit Mastery, Unbalanced 5-Stack, Boosting Session and Ranked Lobby.",
+      "Cull now finishes on your next kill when a Buff lowers its goal to a number you have already reached. Before, it could never finish."
+    ]
+  },
+  "cards": [],
+  "plays": [
+    "vainglorious-212"
+  ]
+}
