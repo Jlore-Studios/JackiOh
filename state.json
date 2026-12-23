@@ -57116,10 +57116,6 @@
       "refused_until": "2026-11-28T12:00:00Z",
       "spent": [
         {
-          "at": "2026-12-16T10:48:19Z",
-          "minutes": 0.1
-        },
-        {
           "at": "2026-12-16T10:55:54Z",
           "minutes": 9.8
         },
@@ -57914,16 +57910,13 @@
         {
           "at": "2026-12-23T19:29:36Z",
           "minutes": 10.5
+        },
+        {
+          "at": "2026-12-23T20:15:18Z",
+          "minutes": 23.9
         }
       ],
       "tokens_spent": [
-        {
-          "at": "2026-12-16T10:48:19Z",
-          "cache": 46444,
-          "cost": 0.1008,
-          "input": 4,
-          "output": 494
-        },
         {
           "at": "2026-12-16T10:55:54Z",
           "cache": 714528,
@@ -59316,14 +59309,21 @@
           "cost": 5.8918,
           "input": 70,
           "output": 54046
+        },
+        {
+          "at": "2026-12-23T20:15:18Z",
+          "cache": 1095272,
+          "cost": 1.6785,
+          "input": 30,
+          "output": 26641
         }
       ],
       "usage": {
         "five_hour": {
           "resets_at": "2026-12-23T21:10:00Z",
-          "utilization": 0.18
+          "utilization": 0.22
         },
-        "observed_at": "2026-12-23T19:29:36Z",
+        "observed_at": "2026-12-23T20:15:18Z",
         "status": "allowed"
       }
     },
@@ -72656,6 +72656,16 @@
   "usage_issue": {
     "issue": 2890,
     "pinned": true
+  },
+  "usage_spool": {
+    "readings": [
+      "2026-12-23T19:34:45Z,claude-7,ping,before,51419971721,18,2026-12-23T21:10:00Z,,,allowed,50,,",
+      "2026-12-23T19:37:31Z,claude-7,stream,call,51419971721,19,2026-12-23T21:10:00Z,,,allowed,50,,",
+      "2026-12-23T19:39:01Z,claude-7,stream,call,51419971721,20,2026-12-23T21:10:00Z,,,allowed,50,,",
+      "2026-12-23T19:41:15Z,claude-7,stream,call,51419971721,21,2026-12-23T21:10:00Z,,,allowed,50,,",
+      "2026-12-23T19:43:15Z,claude-7,stream,call,51419971721,22,2026-12-23T21:10:00Z,,,allowed,50,,",
+      "2026-12-23T19:58:57Z,claude-7,stream,call,51419971721,22,2026-12-23T21:10:00Z,,,allowed,50,,"
+    ]
   },
   "version": 1
 }
