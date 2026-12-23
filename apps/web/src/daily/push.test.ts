@@ -137,6 +137,31 @@ describe("#3727 this device's push subscription", () => {
     expect(deleted?.body).toEqual({ endpoint: ENDPOINT });
   });
 
+  // #8870, implicit-states §26 PU17: §9.13's "signing out deletes the device's own first".
+  it("#8870 signing out deletes a subscription whose answer never came back, and unsubscribes", async () => {
+    const browser = stubBrowser();
+    // The server kept it; the answer the browser got is a failure.
+    const server = serve([FAILED]);
+    await expect(enablePush(VAPID)).rejects.toThrow();
+    expect(window.localStorage.getItem(DAILY_PUSH_ENDPOINT_KEY)).toBeNull();
+    const held = browser.held;
+    forgetPushOnSignOut()("tok-leaving");
+
+    await vi.waitFor(() => {
+      expect(server.to("DELETE", "/api/daily/push").map((call) => call.body)).toEqual([{ endpoint: ENDPOINT }]);
+    });
+    expect(server.to("DELETE", "/api/daily/push")[0]?.headers["authorization"]).toBe("Bearer tok-leaving");
+    expect(held?.unsubscribe).toHaveBeenCalledTimes(1);
+  });
+
+  it("#8870 signing out of a browser with no subscription sends nothing", async () => {
+    stubBrowser();
+    const server = serve();
+    forgetPushOnSignOut()("tok-leaving");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(server.calls).toEqual([]);
+  });
+
   it("#3727 a subscription the browser dropped reads off", async () => {
     const browser = stubBrowser();
     serve();

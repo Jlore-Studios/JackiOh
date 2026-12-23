@@ -17,7 +17,11 @@ import { expectEmptyState } from "../test/empty.ts";
 import { stubPatchLegendPhone } from "../test/phoneBar.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
 import { PATCH_LEGEND_BAND_MARGIN } from "./constants.ts";
+import { CHINESE } from "../cards/chinese.ts";
+import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
+import { ChangeList, changeSummary } from "./ChangeList.tsx";
 import { PatchSourceProvider } from "./context.tsx";
+import { diffCard, type CardDelta } from "./diff.ts";
 import {
   DM1,
   DM2,
@@ -101,6 +105,44 @@ function byCard(testId: string, id: string, inside: HTMLElement = document.body)
   if (found === undefined) throw new Error(`no ${testId} for ${id}`);
   return found;
 }
+
+describe("R711000 a patch note's named cards", () => {
+  afterEach(() => {
+    resetLocaleForTests();
+  });
+
+  it("R711000 the cards a change names read in Chinese", async () => {
+    const host = Object.values(CATALOG).find((def) => def.name === "Speciesist");
+    const comma = Object.values(CATALOG).find((def) => def.name.includes(", "));
+    if (host === undefined || comma === undefined) throw new Error("the catalog has Speciesist and a name with a comma");
+    const chinese = [CHINESE[comma.id]?.name ?? "", CHINESE[host.id]?.name ?? ""];
+    expect(chinese).not.toContain("");
+    const summaries = (delta: CardDelta | null): string[] => (delta?.kind === "changed" ? delta.changes.map(changeSummary) : []);
+
+    // An empty side, and a name holding the list's own English separator.
+    const names = diffCard({ ...host, refs: [] }, { ...host, refs: [comma.id, host.id] }, { after: CATALOG });
+    // Renamed in English alone: the Chinese name is the same on both sides.
+    const renamed = diffCard(
+      { ...host, refs: [comma.id] },
+      { ...host, refs: [comma.id] },
+      { before: { ...CATALOG, [comma.id]: { ...comma, name: "Old Name" } }, after: CATALOG },
+    );
+    if (names === null) throw new Error("the cards it names changed");
+
+    expect(summaries(names)).toEqual([`Cards it names: none → ${comma.name}, Speciesist`]);
+
+    await setLocale("zh-CN");
+    const [line] = summaries(names);
+    expect(line).toContain(`无 → ${chinese.join("，")}`);
+    expect(line).not.toContain(comma.name);
+    expect(summaries(renamed)[0]).toContain(`Old Name → ${comma.name}`);
+
+    render(<ChangeList delta={names} />);
+    const change = screen.getByTestId(patchTestid.change);
+    expect(change).toHaveTextContent(chinese.join("，"));
+    expect(change).not.toHaveTextContent(comma.name);
+  });
+});
 
 describe("R388 the Patch notes page", () => {
   it("R388 R724000 lists every patch newest first, in the file's order, with its version, date, title, note and counts", async () => {

@@ -133,8 +133,8 @@ The generator (`puzzle::generate`, [[R8354000]]) makes a puzzle as a pure functi
 
 - **One machine** ([[R8355000]]). Practice, the dungeon fight and the Assault fight run on `crates/shared`'s practice machine in the practice worker, and a puzzle rides it too: a config carrying a puzzle builds the puzzle's game from its position under the puzzle's catalog version ([[R767000]]), plays every step under it, and sends the page that version's cards (`catalog_at`). The solver is the position's active player. There is no AI seat: a Survive puzzle's enemy turn plays inside Submit ([[§17.3]]). A puzzle writes no save, keeps no game, brings and leaves no last board and asks no lethal hint.
 - **Undo and reset** ([[R8355001]]) fold the position again with the log less its last accepted action, or with none; either reopens a finished puzzle.
-- **The report** ([[R8355002]]) is the judge's verdict ([[§17.2]]) on the log, once the game has ended; `puzzle_judge` gives the browser the same verdict on any log.
-- **A dev route**, `/dev/puzzle`, served only in dev and e2e builds as `/dev/hotseat` is, plays a puzzle pasted or loaded as JSON on the normal board, End turn reading Submit, and shows the verdict. Players get nothing new.
+- **The report** ([[R8355002]]) is the judge's verdict ([[§17.2]]) on the log, with that log, once the game has ended; `puzzle_judge` gives the browser the same verdict on any log.
+- **A dev route**, `/dev/puzzle`, served only in dev and e2e builds as `/dev/hotseat` is, plays a puzzle pasted or loaded as JSON on the normal board, End turn reading Submit, and shows the verdict. What players get is [[§17.12]].
 
 ### 17.8 The pool and Infinite
 
@@ -143,6 +143,7 @@ Infinite is the tiers' endless mode: the server serves a puzzle, the browser pla
 - **Who** ([[R8356004]]). While `PUZZLES_OPEN` is off, every puzzle route answers 404 and the pool runs nothing, except under `E2E=1`. `/next`, `/daily` and `/attempts` take an active account or a guest, who sends no credential, is limited per address hash and leaves nothing stored. Puzzle Rush takes an active account only ([[§17.11]]). A bot token is refused on every puzzle route ([[§9.14]]).
 - **The pool** ([[R8356003]]). A supervised loop keeps each rating bucket of Easy stocked, generating off the runtime under the server's catalog version from seeds the server draws and stores. A pass runs a fixed number of seeds and keeps what they make, since the generator cannot aim at a bucket; a tier holding `PUZZLE_POOL_TIER_MAX` puzzles makes no more, since some buckets it never reaches. Medium and Hard are left out until issue #8445 makes them affordable ([[§17.5]]), so `/next` answers 503 for them. A generation still running when the server stops is abandoned.
 - **The pick** ([[R8356000]]). `GET /api/puzzles/next?tier=` serves the account the unretired generated puzzle of the tier it has never attempted, nearest its rating clamped into the band, within ± `PUZZLE_PICK_SPREAD`; asking again serves the same one. Each pick passes the serve check first ([[§17.6]]): a retired puzzle, or one whose check fails outright, is marked and the next tried, and a changed hash is stored. The solution never leaves with it.
+- **The player's numbers** ([[R8360000]]). `GET /api/puzzles/me` answers an active account its ratings, its solved counts, its best Rushes and its streak, storing nothing.
 - **The attempt** ([[R8356001]]). `POST /api/puzzles/attempts` judges the log under the puzzle's catalog version, off the runtime, behind `PUZZLE_VERIFY_CONCURRENCY`. A log over `PUZZLE_LOG_MAX_ACTIONS` or `PUZZLE_LOG_MAX_BYTES` is refused (400), neither judged nor stored. An account's first attempt on a puzzle is the rated one ([[§17.9]]). A solve counts once per puzzle in its tier's solved count. An attempt faster than `PUZZLE_MIN_MS_PER_ACTION` per action is judged but neither counted nor rated, and so is a solve after the solution was seen. `GET /api/puzzles/:id/solution` answers the stored line once the caller has attempted the puzzle, and marks it seen; not while the caller's Puzzle Rush waits on that puzzle ([[R8358001]]), and none while they play a Rush battle ([[R8359001]]).
 
 | Constant | What it holds | Where |
@@ -177,7 +178,7 @@ One puzzle per tier per UTC day, the same for everyone. It is always called "the
 - **The day's three.** `GET /api/puzzles/daily[?day=YYYY-MM-DD]` answers `{ day, puzzles: [{ tier, puzzle, state }] }`, Easy, Medium and Hard, each puzzle without its solution, `day` today by the server's clock when not given. An account's `state` for a tier is `solved` (any attempt solved a puzzle that tier held that day), else `failed` (the puzzle it holds was attempted), else `unattempted`; a guest's is always `unattempted`.
 - **The day's stream** ([[R8357000]]). The first request on a day starts each missing tier's puzzle: candidates from `puzzle_day_seed(date, tier)` ([[§17.5]]) under the server's catalog version, the first that generates and passes the serve check ([[§17.6]]) stored if the slot holds none, so racing requests store one. Generation runs off the request, one at a time, and a request waits `PUZZLE_DAILY_WAIT_MS` for it, then answers `puzzle: null` for a tier still being made. A stored day is never re-dealt. Each read runs the serve check; a retired Daily puzzle is replaced by the stream's next candidate, and solves of it stand.
 - **Its own day** ([[R8357001]]). Attempts go through [[§17.8]]'s `POST /api/puzzles/attempts` with mode `daily`. One arriving before the puzzle's UTC day ends, or within `DAILY_PUZZLE_GRACE_MS` after, is in time: only it can be rated ([[§17.9]]), and its counted solve adds one to the account's dailies solved for the tier, once a day and tier.
-- **The streak** ([[R8357001]]) is the run of consecutive UTC days with at least one daily solved, of any tier, kept in `puzzle_profiles` with its last day.
+- **The streak** ([[R8357001]]) is the run of consecutive UTC days with at least one daily solved, of any tier, kept in `puzzle_profiles` with its last day. It reads 0 once a whole day has passed without one ([[R8360000]]).
 - **The archive** ([[R8357002]]). A past day's puzzles stay playable, unrated and not counted toward dailies; a solve still counts toward puzzles solved. A past day nobody opened has none (404), and a day to come or no real day is refused (400).
 
 | Constant | What it holds | Where |
@@ -234,3 +235,14 @@ As many puzzles as the player can solve in five minutes, each harder than the la
 | `GHOST_MIN_MS` | The least time it takes on a puzzle: 3,000 | [[R8359000]] |
 | `GHOST_SOLVE_SCALE` | The rating gap that makes the odds of a solve a tenth: 400 | [[R8359000]] |
 | `GHOST_TIME_SCALE` | The rating gap that makes it ten times as slow: 800 | [[R8359000]] |
+
+### 17.12 The Puzzles screens
+
+`/puzzles` is the hub, `/puzzles/infinite` and `/puzzles/daily` two of its modes. They are served while the client's `PUZZLES_OPEN` is on (part 16 of #8351 turns it on), and always in dev and e2e builds.
+
+- **The hub** has a card for each mode, a tier picker for Infinite, the player's puzzle rating as a number ([[R8356002]]), today's Daily marks and the streak ([[R8360000]]). A mode not built yet is shown as coming soon.
+- **The puzzle screen** ([[R8360001]]) is the normal board with the goal in words above it, Survive's enemy turn ([[§17.3]]) included, End turn reading Submit, and Undo, Reset and Leave beside it. A finished try is sent to the server with its log; the result shows the verdict, the rating's move, and the way to the next puzzle, another try or the solution. A guest plays without an account and keeps no rating.
+- **The solution** ([[R8360003]]) is played on the board a move at a time, from the opening.
+- **The Daily puzzle's screen** ([[R8360002]]) has the day's three with their marks, the streak, and the days before it.
+
+Their numbers are the client's, in `apps/web/src/puzzles/config.ts`: `PUZZLE_ARCHIVE_DAYS`, the past days the archive lists (14); `PUZZLE_DAILY_REREAD_MS`, how long before a puzzle still being made is asked for again (5,000); and `PUZZLE_DAILY_REREADS`, how many times it is (12).

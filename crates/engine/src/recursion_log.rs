@@ -15,6 +15,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::state::{CardInstance, GameState, PlayRecord};
 use crate::wire::{CardType, GameEvent, PlayerId, Tag};
+use crate::zones::TokenFace;
 
 /// R4589001: "since your last turn" spans this player-turn and the one before (`config`, CLAUDE.md rule 9).
 pub use crate::config::SINCE_LAST_TURN;
@@ -31,6 +32,10 @@ pub struct DeathRecord {
     pub def_id: String,
     pub radiant: bool,
     pub turn: i32,
+    /// R8817000: a token's summoned face, for a copy of it; out of every hash.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub token_face: Option<TokenFace>,
 }
 
 /// R4589000, R4592000: one face-up play: what, face, type, Chinese (R1300), player-turn.
@@ -153,6 +158,7 @@ pub fn note_death(state: &mut GameState, died: &GameEvent) {
         def_id,
         controller,
         radiant,
+        token_face,
         ..
     } = died
     else {
@@ -167,6 +173,7 @@ pub fn note_death(state: &mut GameState, died: &GameEvent) {
             def_id: def_id.clone(),
             radiant: *radiant == Some(true),
             turn: state.turn,
+            token_face: *token_face,
         });
     }
 }

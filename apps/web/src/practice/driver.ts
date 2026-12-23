@@ -30,7 +30,6 @@ import type { PracticeEvent } from "../wire/generated/PracticeEvent.ts";
 import type { PracticeHost as PracticeMachine } from "../wire/generated/PracticeHost.ts";
 import type { PracticeOutput } from "../wire/generated/PracticeOutput.ts";
 import type { PracticeReplay } from "../wire/generated/PracticeReplay.ts";
-import type { PuzzleVerdict } from "../wire/generated/PuzzleVerdict.ts";
 import type { ReplayVerdict } from "../wire/generated/ReplayVerdict.ts";
 import type { RunReport } from "../wire/generated/RunReport.ts";
 import type {
@@ -41,6 +40,7 @@ import type {
   PracticeSnapshot,
   PracticeStartConfig,
   PracticeTimer,
+  PuzzleReport,
 } from "./protocol.ts";
 import { messageOf } from "../net/errors.ts";
 
@@ -73,7 +73,7 @@ type Carried = {
   claim?: PracticeClaim;
   debug?: PracticeDebug;
   report?: RunReport;
-  verdict?: PuzzleVerdict;
+  puzzle?: PuzzleReport;
   timers: PracticeTimer[];
 };
 
@@ -194,7 +194,7 @@ export function createPracticeDriver(env: PracticeDriverEnv): PracticeDriver {
           carried.report = output.report;
           break;
         case "puzzleReport":
-          carried.verdict = output.verdict;
+          carried.puzzle = { verdict: output.verdict, log: output.log };
           break;
         case "failed":
           throw new Error(output.message);
@@ -436,9 +436,9 @@ export function createPracticeDriver(env: PracticeDriverEnv): PracticeDriver {
         return actAnswer(request.id, step({ event: request.type }));
       case "puzzleReport": {
         current();
-        const { verdict } = step({ event: "puzzleReport" });
-        if (verdict === undefined) throw new Error("the practice engine answered with no verdict");
-        return { id: request.id, type: "puzzleReport", verdict };
+        const { puzzle } = step({ event: "puzzleReport" });
+        if (puzzle === undefined) throw new Error("the practice engine answered with no verdict");
+        return { id: request.id, type: "puzzleReport", ...puzzle };
       }
     }
   }

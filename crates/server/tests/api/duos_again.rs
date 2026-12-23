@@ -16,6 +16,7 @@ use jackioh_server::api::decks::assert_free_to_play;
 use jackioh_server::app::{App, all_started, now_ms};
 use jackioh_server::config::REMATCH_OFFER_TTL_MS;
 use jackioh_server::db::store::StoreError;
+use jackioh_server::duos::again::sweep_duos_again_offers;
 use jackioh_server::duos::registry::registry;
 use jackioh_server::duos::store::DuosMatch;
 use jackioh_server::seats::Seat;
@@ -185,6 +186,24 @@ async fn r2092000_one_offer_answers_null_and_each_side_sees_its_own_offer() {
     assert_eq!(seen_by_a2["matchId"], Value::Null);
 
     assert!(live_duos(&app).await.is_empty());
+}
+
+/// #8870: the sweep's caller reads its clock before the sweep takes the offers' lock, so an offer landing in
+/// between is newer than that clock; the teammate's answer must still meet it.
+#[tokio::test(start_paused = true)]
+async fn r2092000_a_sweep_whose_clock_was_read_before_an_offer_keeps_it() {
+    let (app, a1, a2) = app_with_pair().await;
+    let finished_id = uuid(140);
+    finished_row(&app, &finished_id, &a1.id, &a2.id, json!({})).await;
+
+    let read = now_ms();
+    advance(1).await;
+    assert_eq!(offer(&app, &a1.token, &finished_id, json!({})).await.1["matchId"], Value::Null);
+    assert_eq!(sweep_duos_again_offers(&app, read), 0);
+    assert_eq!(status(&app, &a2.token, &finished_id).await.1["teammateOffered"], true);
+
+    // An offer past its time still goes.
+    assert_eq!(sweep_duos_again_offers(&app, now_ms() + REMATCH_OFFER_TTL_MS + 1), 1);
 }
 
 #[tokio::test(start_paused = true)]

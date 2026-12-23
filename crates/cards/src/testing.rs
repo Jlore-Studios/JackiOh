@@ -44,6 +44,26 @@ pub(crate) fn card_spec(id: &str, radiant: bool) -> Value {
     json!({ "def": id, "radiant": radiant })
 }
 
+/// The two tokens that print 0/0: the card that makes one sets its X/X.
+pub(crate) const BREAD: &str = "core-t-bread";
+pub(crate) const GHOUL: &str = "core-t-ghoul";
+
+/// R8817000: token `def` on the field as its maker summoned it, X/X.
+pub(crate) fn xx_token(def: &str, x: i32) -> Value {
+    json!({ "def": def, "statsOverride": { "attack": x, "health": x } })
+}
+
+/// `player`'s standing Units of `def`, as `(attack, health)`.
+pub(crate) fn standing(s: &Scenario, player: PlayerId, def: &str) -> Vec<(i32, i32)> {
+    let units = active_units_of(s.state(), player)
+        .into_iter()
+        .filter(|unit| unit.def_id == def);
+    units
+        .map(|unit| unit_view(s.state(), unit))
+        .map(|view| (view.attack, view.health))
+        .collect()
+}
+
 /// A seat holding Stockpile over four more: it can always play and never decks.
 pub(crate) fn idle() -> Value {
     json!({ "hand": [FILLER], "library": filler(4) })

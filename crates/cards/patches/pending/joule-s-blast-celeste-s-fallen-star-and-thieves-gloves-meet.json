@@ -1,0 +1,19 @@
+{
+  "title": "Patch: Joule's Blast, Celeste's Fallen Star and Thieves Gloves meet a card that fills several lanes in every lane it fills",
+  "sources": "#8820",
+  "notes": "R3546001, R5865215: VG #162 Joule's Blast, VG #18 Celeste's Fallen Star and VG #30 Thieves Gloves read lanes through occupant_at, so a GIGA or wide card is met in every lane it fills, once. A GIGA Joule Blasts both its lanes. Games before it fold the three under their kept scripts (R767000). No catalog entry changed.",
+  "player": {
+    "title": "Big cards are hit in every lane they fill",
+    "new": [],
+    "balance": [],
+    "changes": [],
+    "text": [],
+    "fixes": [
+      "Joule's Blast now hits a Unit that fills several lanes, such as Mr. Wide or a GIGA Unit, from any of those lanes, once. A GIGA Joule Blasts both of its own lanes.",
+      "Celeste's falling star now damages a big Unit beside it whichever side the star is on, once.",
+      "Thieves Gloves now replace a GIGA card on their left with an Item, as they do one on their right."
+    ]
+  },
+  "cards": [],
+  "plays": []
+}

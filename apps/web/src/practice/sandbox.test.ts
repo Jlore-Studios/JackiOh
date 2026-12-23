@@ -1,10 +1,12 @@
 // #923.
 
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import { registeredCatalog } from "@jackioh/engine";
 import { setShips } from "@jackioh/shared";
 
+import { CHINESE } from "../cards/chinese.ts";
+import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { baseView, card, emptySide, faceDownBackrow, faceUpBackrow, fullBoardView, unit } from "../test/fixtures.ts";
 import { SANDBOX_RESULTS_MAX } from "./config.ts";
 import { sandboxAction, searchCards, spawnableDefs, visibleCards } from "./sandbox.ts";
@@ -60,6 +62,30 @@ describe("R923001 the sandbox's card search", () => {
     expect(straight.length).toBeGreaterThan(0);
     expect(searchCards(pool, "jlockeed\u2019s", pool.length)).toEqual(straight);
     expect(searchCards(pool, "montana", pool.length).map((def) => def.id)).toContain("meditative-074");
+  });
+});
+
+describe("R711000 the sandbox's card search for a reader of Chinese", () => {
+  const pool = spawnableDefs(registeredCatalog());
+
+  afterEach(() => {
+    resetLocaleForTests();
+  });
+
+  it("R711000 under zh-CN the card search finds a card by its Chinese name, its English name and a word of its Chinese text", async () => {
+    const speciesist = pool.find((def) => def.name === "Speciesist");
+    if (speciesist === undefined) throw new Error("the catalog has Speciesist");
+    const entry = CHINESE[speciesist.id];
+    if (entry === undefined) throw new Error("Speciesist has a Chinese entry");
+    const word = /\p{Script=Han}{2,}/u.exec(entry.base)?.[0];
+    if (word === undefined) throw new Error("its Chinese text has a word");
+
+    expect(searchCards(pool, entry.name, pool.length), "English reads no Chinese").toEqual([]);
+
+    await setLocale("zh-CN");
+    expect(searchCards(pool, entry.name, pool.length)).toContain(speciesist);
+    expect(searchCards(pool, "speciesist", pool.length)).toContain(speciesist);
+    expect(searchCards(pool, word, pool.length)).toContain(speciesist);
   });
 });
 

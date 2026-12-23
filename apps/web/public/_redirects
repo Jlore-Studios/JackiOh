@@ -55,6 +55,12 @@
 /tower/ / 200
 /tower/infinite-assault / 200
 /tower/infinite-assault/ / 200
+/puzzles / 200
+/puzzles/ / 200
+/puzzles/infinite / 200
+/puzzles/infinite/ / 200
+/puzzles/daily / 200
+/puzzles/daily/ / 200
 /stats /stats/ 200
 /match/:id / 200
 /match/:id/ / 200

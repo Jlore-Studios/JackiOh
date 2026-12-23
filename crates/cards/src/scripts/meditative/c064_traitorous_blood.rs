@@ -2,7 +2,7 @@
 //! (MD-D19, R1122, R121, R44, R409, R1750000, R33).
 //! Reveals on an enemy Unit's declared, unforced attack with an adjacent Unit (Taunt no wall, random of
 //! two, M10) and re-aims it at that neighbour, so §4.3 resolves a combat between allies. Radiant: then
-//! summon a copy of each Unit that combat destroyed (MD-D20, R1123).
+//! summon a copy of each Unit that combat destroyed (MD-D20, R1123), a token at its summoned X/X (R8817000).
 
 use jackioh_engine::prelude::*;
 use serde_json::json;
@@ -349,5 +349,19 @@ mod tests {
             .unwrap_or_else(|| panic!("p1 should hold the copied Scarab"));
         assert_eq!(copy.def_id, SCARAB);
         assert!(!copy.radiant);
+    }
+
+    #[test]
+    fn r8817000_the_radiant_redirect_s_copy_of_an_x_x_token_keeps_its_x_x() {
+        let mut s = scenario(json!({
+            "p1": { "backrow": [{ "def": ID, "faceDown": true }] },
+            "p2": { "field": [VANILLA, xx_token(BREAD, 3)] },
+        }));
+        make_radiant(&mut s, ID);
+        let foe = s.unit(P2, 1).unwrap().id;
+        s.end_turn();
+        s.attack(&foe, "hero");
+        assert!(standing(&s, P2, BREAD).is_empty());
+        assert_eq!(standing(&s, P1, BREAD), vec![(3, 3)]);
     }
 }
