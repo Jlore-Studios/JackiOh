@@ -40733,14 +40733,12 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          8943,
-          8926
+          8943
         ],
         "building": [],
         "ends": "2026-12-23T14:54:25Z",
         "paths": [
-          "crates/ai/README.md",
-          "docs/ADDING_CARDS.md"
+          "crates/ai/README.md"
         ],
         "since": "2026-12-23T12:54:25Z"
       },
