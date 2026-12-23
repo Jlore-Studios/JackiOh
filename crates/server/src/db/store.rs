@@ -1933,6 +1933,12 @@ impl Tx<'_> {
         dispatch!(self, profiles_username_tag_for(profile_id, key))
     }
 
+    /// R1434: the tag a new account's default `Player#n` gets now, the lowest free from 1 whether or not anyone
+    /// holds the bare name; reserves nothing.
+    pub async fn profiles_default_username_tag(&mut self) -> StoreResult<i64> {
+        dispatch!(self, profiles_default_username_tag())
+    }
+
     /// R1434, R1435: under a transaction lock on the key, so two simultaneous claims of a name get different
     /// tags. Refused in the cooldown (never on the first change from the default) and when the tag is not
     /// `claim.expected_tag`. A landed claim starts the cooldown and answers the prompt.

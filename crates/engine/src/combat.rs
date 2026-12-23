@@ -952,8 +952,15 @@ fn strike_back(
 
 /// R783000: always, unless `attacker` is Ranged and the defender is not; read once per combat, beside R94's.
 pub fn takes_strike_back(state: &GameState, attacker: &CardInstance, defender: &CardInstance) -> bool {
-    !crate::layers::unit_has(state, attacker, KeywordKind::Ranged)
-        || crate::layers::unit_has(state, defender, KeywordKind::Ranged)
+    let keywords = |card| crate::layers::unit_view(state, card).keywords;
+    let mine = keywords(attacker);
+    // The defender is read only for a Ranged attacker: no other asks what it has.
+    !has_keyword(&mine, KeywordKind::Ranged) || takes_strike_back_in(&mine, &keywords(defender))
+}
+
+/// `takes_strike_back` over both Units' layered keywords, already read.
+pub fn takes_strike_back_in(attacker: &[Keyword], defender: &[Keyword]) -> bool {
+    !has_keyword(attacker, KeywordKind::Ranged) || has_keyword(defender, KeywordKind::Ranged)
 }
 
 /// §4.3's exchange, unvalidated: First Strike step then simultaneous step, both attacks read before either

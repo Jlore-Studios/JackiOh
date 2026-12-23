@@ -297,3 +297,132 @@ fn each_aura_hook_runs_once_per_table_legal_actions_and_view_for() {
     per_read.unit_view(&s.unit_at(P1, 2));
     assert_eq!(calls.load(SeqCst), 2, "two reads through a per-read table");
 }
+
+/// Lends the Units of its own side `keywords`.
+fn lends(keywords: Vec<Keyword>) -> CardScripts {
+    let script = Script {
+        aura: Some(aura_hook(move |args| {
+            let side = args.self_.controller;
+            vec![AuraEntry {
+                applies: Box::new(move |unit: &CardInstance| {
+                    unit.controller == side && matches!(unit.zone, Zone::Field { .. })
+                }),
+                mod_: StatMod {
+                    keywords: Some(keywords.clone()),
+                    ..StatMod::default()
+                },
+            }]
+        })),
+        ..Script::default()
+    };
+    CardScripts {
+        base: script.clone(),
+        radiant: script,
+    }
+}
+
+/// p1's and p2's plain Units, each side's counted aura now lending it these keywords.
+fn lent(seed: &str, p1: Option<Vec<Keyword>>, p2: Option<Vec<Keyword>>) -> Scenario {
+    let calls = Arc::new(AtomicUsize::new(0));
+    let side = |lends: bool, id: &str| {
+        let backrow = if lends { json!([id]) } else { json!([]) };
+        json!({ "field": [plain.id], "backrow": backrow })
+    };
+    let s = board(
+        seed,
+        &calls,
+        side(p1.is_some(), SET_TWO),
+        side(p2.is_some(), SET_FIVE),
+    );
+    let mut scripts = registered_scripts().clone();
+    scripts.insert(SET_TWO.to_string(), lends(p1.unwrap_or_default()));
+    scripts.insert(SET_FIVE.to_string(), lends(p2.unwrap_or_default()));
+    register_scripts(scripts);
+    s
+}
+
+#[test]
+fn forms_with_keywords_or_a_table_agree_with_single_reads() {
+    // Crit 25 through an aura, with none and two misses spent (R5865001), then a sure Crit.
+    for (crit, spent, chance) in [
+        (25, None, 0.25),
+        (25, Some(50), 0.5),
+        (25, Some(75), 1.0),
+        (100, None, 1.0),
+    ] {
+        let mut s = lent("forms-crit", Some(vec![Keyword::Crit { n: crit }]), None);
+        let id = s.unit_at(P1, 1).id;
+        s.card_mut(id.as_str()).crit_spent = spent;
+        let (state, unit) = (s.state(), s.unit_at(P1, 1));
+        let keywords = AuraTable::with_units(state).unit_view(&unit).keywords;
+        assert_eq!(crit::crit_on_in(&keywords), crit);
+        assert_eq!(crit::crit_on(state, &unit), crit);
+        let read = crit::crit_chance_in(state, &unit, &keywords);
+        assert!(
+            (read - chance).abs() < f64::EPSILON,
+            "Crit {crit}, {spent:?} spent"
+        );
+        assert_eq!(read.to_bits(), crit::crit_chance(state, &unit).to_bits());
+    }
+
+    let s = lent("forms-pierce", Some(vec![Keyword::Pierce]), None);
+    let (state, table) = (s.state(), AuraTable::with_units(s.state()));
+    let skips_armor = DamageFlags {
+        ignore_armor: Some(true),
+        ..DamageFlags::default()
+    };
+    for (player, has) in [(P1, true), (P2, false)] {
+        let unit = s.unit_at(player, 1);
+        assert_eq!(pierces_in(&table.read(&unit).keywords), has, "{player:?}");
+        assert_eq!(pierces(state, Some(&unit), None), has, "{player:?}");
+        assert!(pierces(state, Some(&unit), Some(&skips_armor)), "{player:?}");
+    }
+    assert!(!pierces(state, None, None));
+
+    // R783000: only a Ranged attacker on a Unit without it takes no strike back.
+    let ranged = || Some(vec![Keyword::Ranged]);
+    for (attacker, defender, struck) in [
+        (None, None, true),
+        (ranged(), None, false),
+        (None, ranged(), true),
+        (ranged(), ranged(), true),
+    ] {
+        let s = lent("forms-ranged", attacker, defender);
+        let (state, table) = (s.state(), AuraTable::with_units(s.state()));
+        let (a, d) = (s.unit_at(P1, 1), s.unit_at(P2, 1));
+        let read = takes_strike_back_in(&table.read(&a).keywords, &table.read(&d).keywords);
+        assert_eq!(read, struck);
+        assert_eq!(takes_strike_back(state, &a, &d), struck);
+    }
+}
+
+#[test]
+fn a_kept_view_is_lent_for_the_state_s_own_unit_and_never_for_an_altered_copy() {
+    let calls = Arc::new(AtomicUsize::new(0));
+    let s = board(
+        "aura-table-kept",
+        &calls,
+        json!({ "field": [plain.id, plain.id], "backrow": [COUNTED] }),
+        json!({ "field": [taunter.id] }),
+    );
+    let state = s.state();
+    calls.store(0, SeqCst);
+    let table = AuraTable::with_units(state);
+    for unit in PLAYER_IDS
+        .into_iter()
+        .flat_map(|player| units_on_field_of(state, player))
+    {
+        assert!(matches!(table.read(unit), std::borrow::Cow::Borrowed(_)));
+        assert_eq!(calls.load(SeqCst), 1, "one hook call for the whole board");
+        assert_eq!(*table.read(unit), layers::unit_view(state, unit));
+        calls.store(1, SeqCst);
+
+        // The same id with other stats: an id lookup would answer the original's view.
+        let mut altered = unit.clone();
+        altered.buffs.attack += 3;
+        altered.damage += 1;
+        assert_eq!(table.unit_view(&altered).attack, table.unit_view(unit).attack + 3);
+        assert_eq!(table.unit_view(&altered).health, table.unit_view(unit).health - 1);
+        assert_eq!(calls.load(SeqCst), 1, "an altered copy asks no hook again");
+    }
+}

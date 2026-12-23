@@ -4,12 +4,16 @@ use crate::config::{CRIT_MULTIPLIER, CRIT_SURE_AT};
 use crate::damage::DamageFlags;
 use crate::script::EngineSink;
 use crate::state::{CardInstance, GameState, find_instance, find_instance_mut};
-use crate::wire::{GameEvent, KeywordKind, ZoneName};
+use crate::wire::{GameEvent, Keyword, KeywordKind, ZoneName};
 
 /// R5865000: the card's Crit X through the layers, 0 without.
 pub fn crit_on(state: &GameState, card: &CardInstance) -> i32 {
-    let keywords = crate::layers::unit_view(state, card).keywords;
-    crate::tuning::numbered_sum(&keywords, KeywordKind::Crit)
+    crit_on_in(&crate::layers::unit_view(state, card).keywords)
+}
+
+/// `crit_on` over the card's layered keywords, already read.
+pub fn crit_on_in(keywords: &[Keyword]) -> i32 {
+    crate::tuning::numbered_sum(keywords, KeywordKind::Crit)
         .unwrap_or(0)
         .max(0)
 }
@@ -24,7 +28,12 @@ pub fn crit_spent_of(state: &GameState, card: &CardInstance) -> i32 {
 
 /// R5865001: the next roll's chance, out of 1.
 pub fn crit_chance(state: &GameState, card: &CardInstance) -> f64 {
-    let x = crit_on(state, card);
+    crit_chance_in(state, card, &crate::layers::unit_view(state, card).keywords)
+}
+
+/// `crit_chance` over the card's layered keywords, already read.
+pub fn crit_chance_in(state: &GameState, card: &CardInstance, keywords: &[Keyword]) -> f64 {
+    let x = crit_on_in(keywords);
     if x <= 0 {
         return 0.0;
     }

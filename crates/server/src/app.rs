@@ -50,8 +50,8 @@ pub struct App {
     pub sign_in_limiter: api::http::RateLimiter,
     /// R4008000: wrong room, co-op and lobby codes, per account and address.
     pub code_guesses: api::guesses::CodeGuesses,
-    /// The shipped catalog, version and deployed commit.
-    pub catalog: api::catalog::Catalog,
+    /// The shipped catalog, version and deployed commit; `Arc` so test apps share one parsed copy (#8780).
+    pub catalog: Arc<api::catalog::Catalog>,
     /// The operator's redemption pause, mirrored (§9.4, R4131000).
     pub redemption_pause: Mutex<api::codes::PauseState>,
     /// R768: the opened replays and the replay routes' own allowance.
@@ -911,6 +911,48 @@ pub static ROUTES: &[Route] = &[
         h!(crate::puzzles::rush::post_submit),
     ),
     (
+        "POST",
+        "/api/puzzles/battles/challenges",
+        AuthLevel::Active,
+        h!(crate::puzzles::battles::post_challenge),
+    ),
+    (
+        "POST",
+        "/api/puzzles/battles/challenges/:id/accept",
+        AuthLevel::Active,
+        h!(crate::puzzles::battles::post_accept),
+    ),
+    (
+        "POST",
+        "/api/puzzles/battles/challenges/:id/decline",
+        AuthLevel::Active,
+        h!(crate::puzzles::battles::post_decline),
+    ),
+    (
+        "DELETE",
+        "/api/puzzles/battles/challenges/:id",
+        AuthLevel::Active,
+        h!(crate::puzzles::battles::delete_challenge),
+    ),
+    (
+        "POST",
+        "/api/puzzles/battles/queue",
+        AuthLevel::Active,
+        h!(crate::puzzles::battles::post_queue),
+    ),
+    (
+        "DELETE",
+        "/api/puzzles/battles/queue",
+        AuthLevel::Active,
+        h!(crate::puzzles::battles::delete_queue),
+    ),
+    (
+        "GET",
+        "/api/puzzles/battles/:id",
+        AuthLevel::Active,
+        h!(crate::puzzles::battles::get_battle),
+    ),
+    (
         "GET",
         "/api/puzzles/:id/solution",
         AuthLevel::Active,
@@ -1524,10 +1566,11 @@ pub async fn build(env: Env) -> anyhow::Result<Arc<App>> {
     })
     .await?;
     catalog.commit = env.deployed_commit.clone();
+    let catalog = Arc::new(catalog);
 
     let (db, auth) = if env.e2e {
         // R111's launch grant reads the catalog.
-        let (tokens, bans) = (catalog.clone(), catalog.clone());
+        let (tokens, bans) = (Arc::clone(&catalog), Arc::clone(&catalog));
         let store = db::fake::create_e2e_store(db::fake::E2eStoreOptions {
             catalog: db::fake::FakeCatalog {
                 card_ids: catalog.card_ids.clone(),
