@@ -529,6 +529,16 @@ pub(crate) fn give_giga(s: &mut jackioh_engine::testkit::Scenario, id: &str) {
     card.granted_keywords.push(Keyword::Giga);
 }
 
+/// R5865215: stamps the Unit `id` already on the field three lanes wide, as entering the field stamps VG #71
+/// Mr. Wide (a scenario sets a card down unstamped).
+#[cfg(test)]
+pub(crate) fn stand_wide(s: &mut jackioh_engine::testkit::Scenario, id: &str) {
+    use jackioh_engine::prelude::*;
+    let card = find_instance_mut(s.state_mut(), id).expect("the card exists");
+    card.wide = Some(true);
+    assert_eq!(lanes_of(card).len(), 3, "it fills three lanes");
+}
+
 #[cfg(test)]
 pub(crate) fn js<T: serde::Serialize + ?Sized>(value: &T) -> serde_json::Value {
     serde_json::to_value(value).expect("an engine value serializes")

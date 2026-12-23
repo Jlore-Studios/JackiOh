@@ -1,11 +1,13 @@
 //! C+ #19.2 Jungle Loser (SPEC §8.7 row 19.2, R412, R53, R129, R42, R386, R767000, R1081000, R4665003,
-//! §4.2, R1).
+//! R8975000, §4.2, R1).
 //! Can't attack is a printed keyword, so its controller never declares an attack with it. The
 //! end-of-turn attack is forced, which skips §4.2 steps 1 to 3, Can't attack's included, and keeps only
 //! step 2's target restrictions (R53), and spends its exertion (R7167000). It is unconditional: only the
-//! random target is drawn.
+//! random target is drawn. A GIGA or wide Unit is across from a Bot Loser in any lane it fills, and of two
+//! Bot Losers across from one kill the leftmost is credited or goes Berserk (R8975000).
 //! `script_v0_6_1b` keeps the older one, which drew a 100% roll (R386) each end of turn (R767000).
 
+use crate::history::across_by_anchor;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-019-2";
@@ -15,20 +17,18 @@ const BOT_LOSER: &str = "classicplus-019-5";
 /// R767000: the declared `chance` of the script kept for v0.6.1b is a percentage.
 const PERCENT: i32 = 100;
 
+type Across = fn(&GameState, &CardInstance, &CardInstance) -> bool;
+
 /// §3.1: lane N faces lane N; a Unit in a backrow zone is in that zone's lane (R1081000).
-fn across_from_bot_losers(state: &GameState, controller: PlayerId) -> Vec<KillCredit> {
-    let lane_of = |unit: &CardInstance| {
-        slot_of(state, unit).filter(|_| in_units_row_or_standing(state, unit)).map(|slot| slot.lane)
-    };
+fn across_from_bot_losers(state: &GameState, controller: PlayerId, across: Across) -> Vec<KillCredit> {
     let enemies = active_units_of(state, opponent_of(controller));
     active_units_of(state, controller)
         .into_iter()
         .filter(|bot| bot.def_id == BOT_LOSER)
         .flat_map(|bot| {
-            let lane = lane_of(bot);
             enemies
                 .iter()
-                .filter(move |victim| lane.is_some() && lane_of(victim) == lane)
+                .filter(move |victim| across(state, bot, victim))
                 .map(move |victim| KillCredit { victim_id: victim.id.clone(), to_id: bot.id.clone() })
         })
         .collect()
@@ -69,7 +69,7 @@ fn attacks_v0_6_1b(ctx: &mut EffectContext<'_>) -> Vec<String> {
     }
 }
 
-fn jungle(transfer: bool, rolled: bool) -> Script {
+fn jungle(transfer: bool, rolled: bool, across: Across) -> Script {
     let cards: ForEachCardCards =
         if rolled { Arc::new(attacks_v0_6_1b) } else { Arc::new(attacks) };
     Script {
@@ -79,8 +79,8 @@ fn jungle(transfer: bool, rolled: bool) -> Script {
                 each: Arc::new(move |instance_id: &str| {
                     let mut args = WithKillCreditArgs {
                         killer: json_as(json!({ "of": "instance", "instanceId": instance_id })),
-                        pairs: Arc::new(|ctx: &mut EffectContext<'_>, _killer: &CardInstance| {
-                            across_from_bot_losers(&*ctx.state, ctx.controller)
+                        pairs: Arc::new(move |ctx: &mut EffectContext<'_>, _killer: &CardInstance| {
+                            across_from_bot_losers(&*ctx.state, ctx.controller, across)
                         }),
                         transfer,
                         during: forced_attack_random(json_as(json!({
@@ -105,18 +105,23 @@ fn jungle(transfer: bool, rolled: bool) -> Script {
     }
 }
 
-pub fn script() -> CardScripts {
+/// `history.rs` builds the script kept for replays from before #8975 over its own reader (R767000).
+pub(crate) fn unrolled(across: Across) -> CardScripts {
     CardScripts {
-        base: jungle(false, false),
-        radiant: jungle(true, false),
+        base: jungle(false, false, across),
+        radiant: jungle(true, false, across),
     }
+}
+
+pub fn script() -> CardScripts {
+    unrolled(stands_across)
 }
 
 /// R767000: kept for replays through v0.6.1b, whose end-of-turn attack drew a 100% roll first.
 pub fn script_v0_6_1b() -> CardScripts {
     CardScripts {
-        base: jungle(false, true),
-        radiant: jungle(true, true),
+        base: jungle(false, true, across_by_anchor),
+        radiant: jungle(true, true, across_by_anchor),
     }
 }
 
@@ -134,6 +139,8 @@ mod tests {
     const SPARRING: &str = "stand-in (1) 1/9";
     const FIGHTER: &str = "classicplus-051";
     const MROW: &str = "core-086";
+    const GIGA_BODY: &str = "stand-in (1) 4/4 GIGA R12/12";
+    const MR_WIDE: &str = "vainglorious-071";
     const DECK: [&str; 6] = [FILLER, FILLER, FILLER, FILLER, FILLER, FILLER];
 
     fn jungle(p1_field: Value, radiant_face: bool, p2: Value, seed: Option<&str>) -> Scenario {
@@ -242,6 +249,92 @@ mod tests {
         match event {
             Some(GameEvent::Destroyed { killer_id, .. }) => killer_id.clone(),
             _ => None,
+        }
+    }
+
+    /// The Loser facing `def` in p2's lane `anchor`, at 2/3 so it dies to the attack, with p1's Bot Losers in
+    /// `bots`.
+    fn facing(def: &str, anchor: i32, bots: &[i32], radiant_face: bool) -> Scenario {
+        let bots: Vec<Value> = bots.iter().map(|lane| json!({ "def": BOT, "lane": lane })).collect();
+        let enemy = json!({ "def": def, "lane": anchor, "statsOverride": { "attack": 2, "health": 3 } });
+        jungle(json!(bots), radiant_face, json!({ "field": [enemy] }), None)
+    }
+
+    /// Ends the turn and says who the death of p2's Unit in lane `anchor` names.
+    fn killed_by(s: &mut Scenario, anchor: i32) -> Option<String> {
+        let victim = s.unit_at(P2, anchor).id;
+        s.end_turn();
+        s.expect_in_zone(victim.as_str(), "graveyard");
+        killer_of(s.events().iter().find(|event| {
+            matches!(event, GameEvent::Destroyed { instance_id, .. } if *instance_id == victim)
+        }))
+    }
+
+    mod r8975000_lanes {
+        use super::*;
+
+        #[test]
+        fn r8975000_a_giga_destroyed_across_by_either_lane_sends_bot_loser_berserk() {
+            // Bot Loser in lane 4: the GIGA's second lane from 3, its first from 4.
+            for anchor in [3, 4] {
+                let mut s = facing(GIGA_BODY, anchor, &[4], false);
+                let bot = unit_or_blank(&s, P1, 4);
+                killed_by(&mut s, anchor);
+                assert_eq!(s.card(&bot).berserk, Some(true), "anchor {anchor}");
+            }
+        }
+
+        #[test]
+        fn r8975000_radiant_bot_loser_is_credited_from_either_lane() {
+            for anchor in [3, 4] {
+                let mut s = facing(GIGA_BODY, anchor, &[4], true);
+                let bot = unit_or_blank(&s, P1, 4);
+                assert_eq!(killed_by(&mut s, anchor), Some(bot), "anchor {anchor}");
+            }
+        }
+
+        #[test]
+        fn r8975000_a_three_lane_unit_destroyed_across_by_any_lane_counts() {
+            for lane in [3, 4, 5] {
+                for radiant_face in [false, true] {
+                    let mut s = facing(MR_WIDE, 3, &[lane], radiant_face);
+                    let wide = s.unit_at(P2, 3).id;
+                    crate::stand_wide(&mut s, &wide);
+                    let bot = unit_or_blank(&s, P1, lane);
+                    let killer = killed_by(&mut s, 3);
+                    if radiant_face {
+                        assert_eq!(killer, Some(bot), "lane {lane}");
+                    } else {
+                        assert_eq!(s.card(bot).berserk, Some(true), "lane {lane}");
+                    }
+                }
+            }
+        }
+
+        #[test]
+        fn r8975000_of_two_bot_losers_across_one_giga_the_leftmost_goes_berserk() {
+            let mut s = facing(GIGA_BODY, 3, &[4, 3], false);
+            let (left, right) = (unit_or_blank(&s, P1, 3), unit_or_blank(&s, P1, 4));
+            killed_by(&mut s, 3);
+            assert_eq!(s.card(left).berserk, Some(true));
+            assert_eq!(s.card(right).berserk, None);
+
+            let mut s = facing(GIGA_BODY, 3, &[4, 3], true);
+            let left = unit_or_blank(&s, P1, 3);
+            assert_eq!(killed_by(&mut s, 3), Some(left));
+        }
+
+        #[test]
+        fn r8975000_r767000_the_script_kept_from_before_it_reads_the_anchor_lane() {
+            crate::register_all();
+            crate::under_kept(ID, crate::history::jungle_loser_before_8975(), || {
+                for (anchor, berserk) in [(3, None), (4, Some(true))] {
+                    let mut s = facing(GIGA_BODY, anchor, &[4], false);
+                    let bot = unit_or_blank(&s, P1, 4);
+                    killed_by(&mut s, anchor);
+                    assert_eq!(s.card(bot).berserk, berserk, "anchor {anchor}");
+                }
+            });
         }
     }
 

@@ -12,9 +12,10 @@ use indexmap::{IndexMap, IndexSet};
 use jackioh_engine::config::WIN_RATE_RECORD_MIN_GAMES;
 use jackioh_engine::effects::{cards_in_card_scope, set_cost_mod};
 use jackioh_engine::prelude::{
-    CardScope, CardType, CardZone, ConditionHook, EffectContext, GrantKeywordArgs, Keyword, Row, ScopeSide,
-    Script, SetCostModArgs, Tag, TargetDecl, TargetSpec, active_units_of, condition_hook, first_entry_zone,
-    grant_keyword, hook, is_simple, is_starship_piece, opponent_of, param, tags_of,
+    CardInstance, CardScope, CardType, CardZone, ConditionHook, EffectContext, GameState, GrantKeywordArgs,
+    Keyword, Row, ScopeSide, Script, SetCostModArgs, Tag, TargetDecl, TargetSpec, Zone, ZoneSlot,
+    active_units_of, adjacent, condition_hook, first_entry_zone, grant_keyword, hook,
+    in_units_row_or_standing, is_simple, is_starship_piece, opponent_of, param, slot_of, tags_of,
 };
 use jackioh_engine::zones::BOTH_ROWS;
 use jackioh_engine::{
@@ -3318,7 +3319,75 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:vainglorious-balance-changes-iii",
         crate::scripts::vainglorious::c106_lyra::script_before_8846,
     ),
+    // R767000, R8975000: the five cards that read a GIGA in one lane.
+    (
+        crate::scripts::training_grounds::c021_flame_tongue_totem::ID,
+        "fragment:flame-tongue-totem-felinor-feelings-jungle-loser-manifestor",
+        flame_tongue_totem_before_8975,
+    ),
+    (
+        crate::scripts::classic::c032_felinor_feelings::ID,
+        "fragment:flame-tongue-totem-felinor-feelings-jungle-loser-manifestor",
+        felinor_feelings_before_8975,
+    ),
+    (
+        crate::scripts::classic_plus::c019_2_jungle_loser::ID,
+        "fragment:flame-tongue-totem-felinor-feelings-jungle-loser-manifestor",
+        jungle_loser_before_8975,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c046_manifestor::ID,
+        "fragment:flame-tongue-totem-felinor-feelings-jungle-loser-manifestor",
+        manifestor_before_8975,
+    ),
+    (
+        crate::scripts::vainglorious::c196_certified_throwcon::ID,
+        "fragment:flame-tongue-totem-felinor-feelings-jungle-loser-manifestor",
+        certified_throwcon_before_8975,
+    ),
 ];
+
+// R767000, R8975000: what five cards read before #8975: a card's anchor lane alone. Their older kept scripts
+// read it too.
+
+pub(crate) fn anchor_lane(card: &CardInstance) -> Vec<i32> {
+    match card.zone {
+        Zone::Field { lane, .. } => vec![lane],
+        _ => Vec::new(),
+    }
+}
+
+/// The zones beside `card`'s anchor lane in its row.
+pub(crate) fn beside_anchor(state: &GameState, card: &CardInstance) -> Vec<ZoneSlot> {
+    slot_of(state, card).map_or_else(Vec::new, adjacent)
+}
+
+/// Two Units on opposite sides whose anchor lanes match.
+pub(crate) fn across_by_anchor(state: &GameState, a: &CardInstance, b: &CardInstance) -> bool {
+    in_units_row_or_standing(state, a)
+        && in_units_row_or_standing(state, b)
+        && anchor_lane(a) == anchor_lane(b)
+}
+
+pub(crate) fn flame_tongue_totem_before_8975() -> CardScripts {
+    crate::scripts::training_grounds::c021_flame_tongue_totem::totem(beside_anchor, anchor_lane)
+}
+
+pub(crate) fn felinor_feelings_before_8975() -> CardScripts {
+    c032_felinor_feelings::units_only(anchor_lane)
+}
+
+pub(crate) fn jungle_loser_before_8975() -> CardScripts {
+    c019_2_jungle_loser::unrolled(across_by_anchor)
+}
+
+pub(crate) fn manifestor_before_8975() -> CardScripts {
+    crate::scripts::felinors_vs_humans::c046_manifestor::manifestors(beside_anchor)
+}
+
+pub(crate) fn certified_throwcon_before_8975() -> CardScripts {
+    crate::scripts::vainglorious::c196_certified_throwcon::throwcons(beside_anchor)
+}
 
 /// R767000, R7373000: S #144 before #7373, a card made to fuse revealing it too, here to keep its file under
 /// 40 code lines (R5558000).
@@ -4598,7 +4667,12 @@ mod tests {
                 "{version} ran the roll: its replays need the kept script"
             );
         }
-        assert!(kept_row("v0.6.2", id).is_none(), "v0.6.2 ran #3810's script");
+        // v0.6.2 ran #3810's script: #8975's row covers it, never the roll's.
+        assert_ne!(
+            kept_row("v0.6.2", id).and_then(kept_version),
+            Some("v0.6.1b"),
+            "v0.6.2 ran no roll"
+        );
     }
 
     /// #3951 merged after `patches ship` named v0.6.4c and shipped as v0.6.4d.
@@ -5972,6 +6046,52 @@ mod tests {
                 Some(at),
                 "{version} runs the build's script"
             );
+        }
+    }
+
+    #[test]
+    fn r8975000_r767000_games_before_it_fold_the_five_cards_under_their_kept_scripts() {
+        const KEY: &str = "fragment:flame-tongue-totem-felinor-feelings-jungle-loser-manifestor";
+        type Builder = fn() -> CardScripts;
+        let kept: [(&str, Builder); 5] = [
+            (
+                crate::scripts::training_grounds::c021_flame_tongue_totem::ID,
+                flame_tongue_totem_before_8975,
+            ),
+            (c032_felinor_feelings::ID, felinor_feelings_before_8975),
+            (c019_2_jungle_loser::ID, jungle_loser_before_8975),
+            (
+                crate::scripts::felinors_vs_humans::c046_manifestor::ID,
+                manifestor_before_8975,
+            ),
+            (
+                crate::scripts::vainglorious::c196_certified_throwcon::ID,
+                certified_throwcon_before_8975,
+            ),
+        ];
+        let stem = KEY.strip_prefix(FRAGMENT_KEY).expect("a fragment key");
+        let order = &HISTORY.order;
+        let shipped_as = order
+            .iter()
+            .position(|version| {
+                HISTORY
+                    .fragments
+                    .get(version)
+                    .is_some_and(|shipped| shipped == stem)
+            })
+            .unwrap_or(order.len());
+        let newest_before = &order[shipped_as - 1];
+        for (id, before) in kept {
+            let at = kept_row(newest_before, id).expect("a kept row covers the version before it");
+            assert_eq!((KEPT_SCRIPTS[at].0, KEPT_SCRIPTS[at].1), (id, KEY));
+            assert!(std::ptr::fn_addr_eq(KEPT_SCRIPTS[at].2, before), "{id}");
+            for version in &order[shipped_as..] {
+                assert_ne!(
+                    kept_row(version, id),
+                    Some(at),
+                    "{version} runs the build's script"
+                );
+            }
         }
     }
 

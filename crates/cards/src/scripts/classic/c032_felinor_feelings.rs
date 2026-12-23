@@ -1,12 +1,14 @@
-//! C #32 Felinor Feelings (SPEC §8.6 row 32; R1837000, R4353002).
+//! C #32 Felinor Feelings (SPEC §8.6 row 32; R1837000, R4353002, R8975000).
 //! A lane (§3.1) counts when the top of your unit pile there (not a card dormant under a Stack, R13)
 //! costs exactly (1) by R396's `costNow` (R65; an X Unit its X). The enemy Unit is the top of their
 //! pile there or one standing in their backrow zone (R1081000); an option carries only its id (R177).
+//! A GIGA or wide Unit, yours or theirs, is in every lane it fills (R8975000).
 //! Base: a declared target (R81) filtered by `targetChecks` (§10.6); with none the play stays legal
 //! and fizzles (§8, R90). The steal is §6.3's (R15; no free zone destroys it, R4205000), summoning
 //! sick (R171). Radiant: the Felinor Token first (R64), then the steal is a prompt, so the token's lane
 //! counts. `script_v0_4_0f` keeps the old any-permanent steal (face-down too, R33) for replays (R767000).
 
+use crate::history::anchor_lane;
 use indexmap::IndexSet;
 use jackioh_engine::prelude::*;
 
@@ -17,30 +19,28 @@ const FELINOR_TOKEN: &str = "core-t-felinor";
 const LANE_RULE: &str = "felinorLane";
 const STEAL: &str = "feelings-steal";
 
+type Lanes = fn(&CardInstance) -> Vec<i32>;
+
 /// Lanes where `player`'s Unit costs exactly (1) (R396).
-fn feeling_lanes(state: &GameState, player: PlayerId) -> IndexSet<i32> {
-    let mut lanes = IndexSet::new();
-    for unit in active_units_of(state, player).iter() {
-        if let Zone::Field { lane, .. } = unit.zone
-            && cost_now(state, unit) == 1
-        {
-            lanes.insert(lane);
-        }
-    }
-    lanes
+fn feeling_lanes(state: &GameState, player: PlayerId, lanes: Lanes) -> IndexSet<i32> {
+    active_units_of(state, player)
+        .into_iter()
+        .filter(|unit| cost_now(state, unit) == 1)
+        .flat_map(lanes)
+        .collect()
 }
 
-fn in_feeling_lane(state: &GameState, player: PlayerId, card: Option<&CardInstance>) -> bool {
+fn in_feeling_lane(state: &GameState, player: PlayerId, card: Option<&CardInstance>, lanes: Lanes) -> bool {
     let Some(card) = card else { return false };
-    let Zone::Field { lane, .. } = card.zone else { return false };
     if card.controller != opponent_of(player) {
         return false;
     }
-    feeling_lanes(state, player).contains(&lane)
+    let yours = feeling_lanes(state, player, lanes);
+    lanes(card).iter().any(|lane| yours.contains(lane))
 }
 
-fn lane_rule() -> TargetCheck {
-    target_check(|args| in_feeling_lane(args.state, args.player, args.candidate))
+fn lane_rule(lanes: Lanes) -> TargetCheck {
+    target_check(move |args| in_feeling_lane(args.state, args.player, args.candidate, lanes))
 }
 
 fn steal_chosen() -> Effect {
@@ -52,20 +52,20 @@ const UNITS: &[&str] = &["unit"];
 /// R767000: the old face's targets.
 const PERMANENTS: &[&str] = &["unit", "backrow"];
 
-fn feelings(of: &'static [&'static str]) -> Script {
+fn feelings(of: &'static [&'static str], lanes: Lanes) -> Script {
     Script {
         targets: vec![TargetDecl::target(
             1,
             1,
             json!({ "side": "enemy", "of": of, "check": LANE_RULE }),
         )],
-        target_checks: IndexMap::from([(LANE_RULE, lane_rule())]),
+        target_checks: IndexMap::from([(LANE_RULE, lane_rule(lanes))]),
         cry: Some(hook(|_ctx| vec![steal_chosen()])),
         ..Script::default()
     }
 }
 
-fn feelings_radiant(of: &'static [&'static str], prompt: &'static str) -> Script {
+fn feelings_radiant(of: &'static [&'static str], prompt: &'static str, lanes: Lanes) -> Script {
     Script {
         cry: Some(hook(move |_ctx| {
             let mut choose: ChooseTargetWhereArgs = json_as(json!({
@@ -73,7 +73,9 @@ fn feelings_radiant(of: &'static [&'static str], prompt: &'static str) -> Script
                 "scope": { "side": "enemy", "of": of },
                 "prompt": prompt,
             }));
-            choose.where_ = Some(Arc::new(|ctx, card| in_feeling_lane(&*ctx.state, ctx.controller, card)));
+            choose.where_ = Some(Arc::new(move |ctx, card| {
+                in_feeling_lane(&*ctx.state, ctx.controller, card, lanes)
+            }));
             vec![summon(json_as(json!({ "defId": FELINOR_TOKEN }))), choose_target_where(choose)]
         })),
         resume: IndexMap::from([(STEAL, hook(|_ctx| vec![steal_chosen()]))]),
@@ -81,23 +83,30 @@ fn feelings_radiant(of: &'static [&'static str], prompt: &'static str) -> Script
     }
 }
 
-pub fn script() -> CardScripts {
+/// `history.rs` builds the script kept for replays from before #8975 over its own reader (R767000).
+pub(crate) fn units_only(lanes: Lanes) -> CardScripts {
     CardScripts {
-        base: feelings(UNITS),
+        base: feelings(UNITS, lanes),
         radiant: feelings_radiant(
             UNITS,
             "Steal an enemy Unit in a lane where you control a (1) Cost Unit",
+            lanes,
         ),
     }
+}
+
+pub fn script() -> CardScripts {
+    units_only(lanes_of)
 }
 
 /// R767000: replays of v0.4.0f and before.
 pub fn script_v0_4_0f() -> CardScripts {
     CardScripts {
-        base: feelings(PERMANENTS),
+        base: feelings(PERMANENTS, anchor_lane),
         radiant: feelings_radiant(
             PERMANENTS,
             "Steal an enemy permanent in a lane where you control a (1) Cost Unit",
+            anchor_lane,
         ),
     }
 }
@@ -115,6 +124,8 @@ mod tests {
     const BILLY: &str = "classicplus-069";
     const TOKEN: &str = "core-t-felinor";
     const FILLER: &str = "core-010";
+    const GIGA_BODY: &str = "stand-in (1) 4/4 GIGA R12/12";
+    const MR_WIDE: &str = "vainglorious-071";
 
     fn setup(p1: Value, p2: Value, radiant_face: bool) -> Scenario {
         scenario(json!({
@@ -557,6 +568,124 @@ mod tests {
                 assert!(s2.state().pending.is_none());
                 assert_eq!(must_unit(&s2, P2, 1).controller, P2);
                 assert_eq!(s2.card(&vanilla).controller, P1);
+            }
+        }
+
+        mod giga_and_wide {
+            use super::*;
+
+            #[test]
+            fn r8975000_a_giga_is_stolen_from_either_of_its_lanes() {
+                crate::register_all();
+                for mine in [1, 2] {
+                    let mut s = setup(
+                        json!({ "field": [{ "def": TIMMY, "lane": mine }] }),
+                        json!({ "field": [{ "def": GIGA_BODY, "lane": 1 }] }),
+                        false,
+                    );
+                    let giga = must_unit(&s, P2, 1);
+                    assert_eq!(offered(&s), vec![giga.id.clone()], "lane {mine}");
+                    s.play(FEELINGS, json!({ "targets": pick::instance(&giga) }));
+                    assert_eq!(s.card(&giga).controller, P1, "lane {mine}");
+                }
+                let s = setup(
+                    json!({ "field": [{ "def": TIMMY, "lane": 3 }] }),
+                    json!({ "field": [{ "def": GIGA_BODY, "lane": 1 }] }),
+                    false,
+                );
+                assert!(offered(&s).is_empty(), "a lane it does not fill");
+
+                // Radiant: the token takes lane 2, the GIGA's second.
+                let mut s = setup(
+                    json!({ "field": [{ "def": POINTMASTER, "lane": 1 }] }),
+                    json!({ "field": [{ "def": GIGA_BODY, "lane": 1 }] }),
+                    true,
+                );
+                let giga = must_unit(&s, P2, 1);
+                s.play(FEELINGS, json!({}));
+                assert_eq!(s.unit(P1, 2).map(|unit| unit.def_id), Some(TOKEN.to_string()));
+                assert_eq!(pending_selections(&s), Some(at_selection(&giga)));
+                s.answer(pick::instance(&giga));
+                assert_eq!(s.card(&giga).controller, P1);
+            }
+
+            #[test]
+            fn r8975000_a_giga_1_cost_unit_opens_both_its_lanes() {
+                crate::register_all();
+                for radiant in [false, true] {
+                    let mut s = setup(
+                        json!({ "field": [{ "def": GIGA_BODY, "lane": 1 }] }),
+                        json!({ "field": [
+                            { "def": VANILLA, "lane": 1 },
+                            { "def": MENACE, "lane": 2 },
+                            { "def": VANILLA, "lane": 4 },
+                        ] }),
+                        radiant,
+                    );
+                    let (first, second) = (must_unit(&s, P2, 1), must_unit(&s, P2, 2));
+                    let both = vec![first.id.clone(), second.id.clone()];
+                    if radiant {
+                        s.play(FEELINGS, json!({}));
+                        let prompt = pending_selections(&s).expect("the steal prompt");
+                        assert_eq!(pick::instance_ids(&prompt), both);
+                        s.answer(pick::instance(&second));
+                    } else {
+                        assert_eq!(offered(&s), both);
+                        s.play(FEELINGS, json!({ "targets": pick::instance(&second) }));
+                    }
+                    assert_eq!(s.card(&second).controller, P1, "radiant {radiant}");
+                }
+            }
+
+            #[test]
+            fn r8975000_a_three_lane_unit_is_read_in_every_lane_on_either_side() {
+                crate::register_all();
+                // Theirs, in lanes 2 to 4.
+                for mine in 1..=5 {
+                    let mut s = setup(
+                        json!({ "field": [{ "def": TIMMY, "lane": mine }] }),
+                        json!({ "field": [{ "def": MR_WIDE, "lane": 2 }] }),
+                        false,
+                    );
+                    let wide = must_unit(&s, P2, 2);
+                    crate::stand_wide(&mut s, &wide.id);
+                    assert_eq!(offered(&s).contains(&wide.id), (2..=4).contains(&mine), "lane {mine}");
+                    if mine == 4 {
+                        s.play(FEELINGS, json!({ "targets": pick::instance(&wide) }));
+                        assert_eq!(s.card(&wide).controller, P1);
+                    }
+                }
+                // Yours, made (1), in lanes 2 to 4.
+                let mut s = setup(
+                    json!({ "field": [{ "def": MR_WIDE, "lane": 2, "costMod": -1 }] }),
+                    json!({ "field": [VANILLA, VANILLA, VANILLA, VANILLA, VANILLA] }),
+                    false,
+                );
+                let mine = must_unit(&s, P1, 2);
+                crate::stand_wide(&mut s, &mine.id);
+                let theirs: Vec<String> = (2..=4).map(|lane| must_unit(&s, P2, lane).id).collect();
+                assert_eq!(offered(&s), theirs);
+            }
+
+            #[test]
+            fn r8975000_r767000_the_v0_4_0f_script_reads_the_anchor_lane() {
+                crate::register_all();
+                for scripts in [
+                    super::super::super::script_v0_4_0f(),
+                    crate::history::felinor_feelings_before_8975(),
+                ] {
+                    crate::under_kept(FEELINGS, scripts, || {
+                        for (mine, stolen) in [(1, true), (2, false)] {
+                            let s = setup(
+                                json!({ "field": [{ "def": TIMMY, "lane": mine }] }),
+                                json!({ "field": [{ "def": GIGA_BODY, "lane": 1 }] }),
+                                false,
+                            );
+                            let giga = must_unit(&s, P2, 1);
+                            assert_eq!(offered(&s).contains(&giga.id), stolen, "lane {mine}");
+                        }
+                    });
+                }
             }
         }
 
