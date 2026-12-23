@@ -39511,6 +39511,8 @@
       }
     },
     "8901": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-23T05:14:37Z",
@@ -39524,8 +39526,13 @@
         "trail": "\" src/lo\u2026\n- Bash: {\"command\": \"sed -n 640,720p src/routes/account.test.tsx; echo -----; sed -n 90,130p src/routes/account-sections.test.tsx; sed -n 360,400p src/routes/account-sections.test.tsx\"}\n- Bash: {\"command\": \"sed -n 100,157p src/together/FriendsButton.test.tsx; sed -n 550,590p src/together/FriendsButton.test.tsx; echo -----; sed -n 230,260p src/dungeon/map/RunScreen.test.tsx; sed -n 1238,1362\u2026\n- Bash: {\"command\": \"sed -n 93,260p src/lobby/LobbyScreen.test.tsx; cat src/test/settle.ts; sed -n 870,890p README.md; sed -n 1135,1145p README.md\"}\n- Bash: {\"command\": \"sed -n 225,285p src/bots/BotsPage.tsx; sed -n 400,460p src/bots/BotsPage.tsx; sed -n 200,260p src/bots/bots.test.tsx; grep -n \\\"secret\\\\|user-select\\\" -B3 -A6 src/auth/two-step.css | hea\u2026\n- said: The code matches the plan. The minted panel replaces the mint form, so the hook's state can't carry over to a second token. I'm writing the hook and wiring up the five buttons and the lobby fix now.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-8814/apps/web/src/net/useCopied.ts\", \"content\": \"// #8814: the state behind a Copy button: it writes to the clipboard, reads Copied for COPIED_MS and \u2026\n- Bash: {\"command\": \"cat > /tmp/edit8814.py <<'EOF'\\nimport sys\\n\\ndef sub(path, old, new, count=1):\\n s = open(path, encoding=\\\"utf-8\\\").read()\\n n = s.count(old)\\n if n != count:\\n sys.exit(f\\\"{path}: expe\u2026\n- Bash: {\"command\": \"sed -i 's/^import { useEffect, useState, type ReactElement } from \\\"react\\\";$/import { useEffect, type ReactElement } from \\\"react\\\";/' src/together/FriendsDrawer.tsx && sed -i 's/^ \\\"Co\u2026\n- said: Now the tests and the README line.\n- Bash: {\"command\": \"cat > src/net/useCopied.test.tsx <<'EOF'\\n// #8814: a Copy button's state: Copied for COPIED_MS after a write that worked, a refusal reported, and\\n// nothing left running once the scree\u2026\n- Bash: {\"command\": \"cat > /tmp/edit8814.py <<'EOF'\\nimport sys\\n\\ndef sub(path, old, new, count=1):\\n s = open(path, encoding=\\\"utf-8\\\").read()\\n n = s.count(old)\\n if n != count:\\n sys.exit(f\\\"{path}: expe\u2026\n- Bash: {\"command\": \"pnpm exec vitest run --root ../.. --project web src/net/useCopied.test.tsx src/bots/bots.test.tsx src/highlight.test.ts src/routes/account.test.tsx src/routes/account-sections.test.tsx s\u2026\n- said: All 299 tests in the nine touched files pass. Next: typecheck, eslint, the comments gate and the harness's `--changed` web run.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8814 && cat >> .bot-notes.md <<'EOF'\\n\\n## State (build pass, sonnet)\\n- Done: hook net/useCopied.ts, five buttons, lobby fix, bots.css, zh-CN, READM\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8814 && cargo jackioh comments check 2>&1 | tail -20; echo \\\"comments ${PIPESTATUS[0]}\\\"; cargo jackioh spec check 2>&1 | tail -5; echo \\\"spec ${PIPE\u2026\n- Bash: {\"command\": \"pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts' 2>&1 | tail -30\", \"timeout\":\u2026\n- Grep: {\"pattern\": \"Copied|Copy seed|minted-copy|name-copy|secret-id-copy|friends-copy|seed-copy|useCopied\", \"path\": \"/home/runner/work/_temp/work/item-8814/e2e\", \"glob\": \"!node_modules/**\", \"output_mode\": \u2026\n- Bash: {\"command\": \"git diff -- apps/web/src/routes/account.tsx apps/web/src/together/FriendsDrawer.tsx apps/web/src/dungeon/map/RunPanel.tsx apps/web/src/bots/BotsPage.tsx apps/web/src/lobby/LobbyScreen.ts\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-8814/apps/web/src/net/useCopied.ts\", \"old_string\": \" // Set here as well as in the cleanup: StrictMode runs both, then this agai\u2026\n- Bash: {\"command\": \"f=/tmp/claude-1001/-home-runner-work--temp-work-item-8814/13d55f06-c127-4353-b055-aa30358699bf/tasks/bxcetqotg.output; timeout 560 sh -c \\\"until grep -qE 'Duration|ELIFECYCLE' '$f'; do s\u2026\n- Bash: {\"command\": \"timeout 580 sh -c 'while pgrep -f \\\"vitest run --project web --changed\\\" >/dev/null; do sleep 15; done'; echo \\\"exit $?\\\"; tail -30 /tmp/claude-1001/-home-runner-work--temp-work-item-881\u2026\n- Bash: {\"command\": \"pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts' > /tmp/vitest-changed-8814.l\u2026\n- Bash: {\"command\": \"sleep 540; grep -cE \\\"\\u2713|\\u2717|\\u276f\\\" /tmp/vitest-changed-8814.log; grep -nE \\\"\\u2717|FAIL|\\u00d7\\\" /tmp/vitest-changed-8814.log | head -20; tail -8 /tmp/vitest-changed-8814.log\",\u2026\n- Bash: {\"command\": \"timeout 590 sh -c \\\"until grep -q '^vitest exit' /tmp/vitest-changed-8814.log; do sleep 20; done\\\"; echo \\\"exit $?\\\"; grep -nE \\\"\\u2717|FAIL|\\u00d7|Test Files|Tests |Duration|vitest exit\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8814/apps/web/src && sed -n 15,45p /tmp/vitest-changed-8814.log; f=$(grep -rl \\\"every place-worded t() literal\\\" --include=*.test.ts* .); echo $f; gr\u2026\n- Bash: {\"command\": \"timeout 595 sh -c \\\"until grep -q '^vitest exit' /tmp/vitest-changed-8814.log; do sleep 20; done\\\"; echo \\\"exit $?\\\"; grep -nE \\\"\\u2717|FAIL|\\u00d7|\\u276f \\\\||Test Files|Tests |Duration|\u2026\n- said: The full run finished: 15,553 passed, 254 skipped, and that one scan was the only failure. Applying the reword and rerunning the affected files:\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8814 && sed -i 's/The copy failed\\\\. Select the token and copy it by hand\\\\./The copy failed. Select the token and copy it yourself./' apps/web/src/b\u2026\n- Bash: {\"command\": \"cargo jackioh comments check 2>&1 | tail -2; cargo jackioh patches check 2>&1 | tail -2; git status --short | wc -l; git status --short apps/web/src/wire; cat >> .bot-notes.md <<'EOF'\\n-\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Copy buttons say Copied each time, and a bot token that failed to copy says so before it is gone\"} --> The five Copy buttons now read Copied for 2 seconds and then go back to their own label. If copying a new bot token fails, the page now says so while \u2026"
       },
       "issue": 8814,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-23T06:50:43Z",
+      "run_id": "pending:78ce511e-1798008788",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17634888275,
@@ -39543,6 +39550,9 @@
         "provider": "claude-7",
         "run": "51254335756"
       },
+      "started_at": "2026-12-23T06:53:55Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -39589,9 +39599,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-23T06:42:11Z",
+    "at": "2026-12-23T06:53:55Z",
     "url": "",
-    "what": "suggestions (rules) on claude-3"
+    "what": "review #8901 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-23T06:34:52Z",
