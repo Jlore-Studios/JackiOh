@@ -44243,6 +44243,8 @@
       }
     },
     "9000": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-23T19:27:23Z",
@@ -44256,8 +44258,11 @@
         "trail": "background\": true}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8981/crates/ai && sed -n 740,775p tests/ai/shadow_ban.rs; grep -n \\\"fn sweep_card\\\\|fn sweep_at_risk\\\\|at_risk\\\\b\\\" tests/ai/shadow_ban.rs | head; se\u2026\n- said: While the baseline timings run, I'm making the edits.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8981 && cat > /tmp/t8981/scripts/edit.py <<'EOF'\\nimport sys\\ndef sub(path, old, new, count=1):\\n s = open(path).read()\\n n = s.count(old)\\n assert n\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\nif '## State' not in s:\\n s = s + '''\\n## State\\n(plan is above) Run 2 (sonnet-5-6, 2026-12-23):\\n- DONE: base binaries in /tmp\u2026\n- Bash: {\"command\": \"until [ $(grep -c . /tmp/t8981/before.txt) -ge 9 ] && grep -q r186 /tmp/t8981/before.txt; do sleep 30; done; cat /tmp/t8981/before.txt\", \"description\": \"Wait for slow-test baseline timin\u2026\n- Bash: {\"command\": \"sleep 240; cat /tmp/t8981/before.txt | tail -n +11\", \"description\": \"Wait for remaining baseline timings\", \"timeout\": 300000}\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='crates/ai/tests/ai/shadow_ban.rs'\\ns=open(p).read()\\ni=s.index('fn r186_a_real_radiant_pass_2_game')\\nj=s.index('first: None,', i)\\ns=s[:j]+'first: std::env::var\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-ai --test ai --test ai_slow --no-run 2>&1 | grep -B3 -A12 \\\"^warning\\\\|^error\\\"; touch crates/ai/tests/ai/decide.rs; cargo test -p jackioh-ai --test ai --no-run 2>&\u2026\n- Bash: {\"command\": \"touch crates/ai/tests/ai/decide.rs; CARGO_TERM_COLOR=never cargo test -p jackioh-ai --test ai --test ai_slow --no-run 2>&1 | grep -A12 \\\"^warning\\\\|^error\\\"\", \"description\": \"Show warnin\u2026\n- Bash: {\"command\": \"sed -i 's/ Matchup, SeatController, ai_to_act, decide/ Matchup, ai_to_act, decide/' crates/ai/tests/ai/decide.rs && CARGO_TERM_COLOR=never cargo test -p jackioh-ai --test ai --test ai_sl\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='crates/ai/tests/ai/shadow_ban.rs'\\ns=open(p).read()\\ni=s.index('fn r186_a_real_radiant_pass_2_game')\\nj=s.index('first: std::env', i)\\nk=s.index('\\\\n', j)\\ns=s[:\u2026\n- said: Now the build and the \"after\" timings, using the same script. Shared games only pay off when tests run in one process, so I'm also timing each affected module as a whole, before and after.\n- Bash: {\"command\": \"CARGO_TERM_COLOR=never cargo test -p jackioh-ai --test ai --test ai_slow --no-run 2>&1 | grep -A12 \\\"^warning\\\\|^error\\\\|Executable\\\"; mkdir -p /tmp/t8981/after; T=/home/runner/work/Jack\u2026\n- Bash: {\"command\": \"cd /tmp/t8981 && (scripts/time.sh /tmp/t8981/after after.txt; scripts/modules.sh /tmp/t8981/after > mod_after.txt; scripts/modules.sh /tmp/t8981/before > mod_before.txt); echo done\", \"de\u2026\n- Bash: {\"command\": \"git diff crates/ai/tests/ai/{replay_versions,dev_run,match_,decide,support,observe,duos_gate}.rs\", \"description\": \"Review the diff\"}\n- said: The diff reads as intended. Waiting on the after and per-module timings.\n- Bash: {\"command\": \"sleep 280; cat /tmp/t8981/after.txt; echo; cat /tmp/t8981/mod_after.txt /dev/null\", \"description\": \"Check after timings\", \"timeout\": 300000}\n- said: The per-test \"after\" file landed inside `crates/ai` because I passed the script a relative path. Moving it out so it doesn't get committed:\n- Bash: {\"command\": \"mv crates/ai/after.txt /tmp/t8981/after.txt && git status --short && cat /tmp/t8981/after.txt\", \"description\": \"Move stray timing file and show it\"}\n- said: Per-test results so far: re-timing 153.8 s \u2192 3.1 s, R186 Radiant 49.8 \u2192 1.5 s, R767000 32.8 \u2192 5.0 s, R185 property 24.0 \u2192 13.8 s. Waiting for the module-level \"before\" runs.\n- Bash: {\"command\": \"until [ $(grep -c . /tmp/t8981/mod_before.txt) -ge 7 ]; do sleep 20; done; cat /tmp/t8981/mod_before.txt\", \"description\": \"Wait for module baseline timings\", \"timeout\": 600000}\n- Bash: {\"command\": \"cat /tmp/t8981/mod_after.txt\", \"description\": \"Show module after timings\"}\n- Bash: {\"command\": \"F=crates/ai/tests/ai/replay_versions.rs && cp $F /tmp/t8981/replay_versions.new && add() { python3 -I -c \\\"\\np='$F';s=open(p).read()\\nold=' proved += 1;\\\\n'\\nassert old in s\\ns=s.replace\u2026\n- Bash: {\"command\": \"F=crates/ai/tests/ai/shadow_ban.rs && cp $F /tmp/t8981/shadow_ban.new && python3 -I -c \\\"\\np='$F';s=open(p).read()\\nold=' assert_eq!(pass2.cards[0].def_id, \\\\\\\"core-011\\\\\\\");\\\\n assert_e\u2026\n- said: Game 2 is a real game: several cards drawn and played, with no errors or timeouts. Temporary prints are removed. Now the full AI suites.\n- Bash: {\"command\": \"CARGO_TERM_COLOR=never cargo test -p jackioh-ai --lib --test ai > /tmp/t8981/full_ai.log 2>&1; echo \\\"exit $?\\\"; grep -E \\\"test result|warning|FAILED|panicked\\\" /tmp/t8981/full_ai.log | \u2026\n- said: All pass: 186 lib tests, 1,811 in `ai` and 192 in `ai_slow` (its 14 daily tests are still ignored). Now the lint, ruling, comment-density and acceptance checks.\n- Bash: {\"command\": \"export CARGO_TERM_COLOR=never; cargo fmt --check; echo \\\"fmt $?\\\"; cargo clippy -p jackioh-ai --all-targets -- -D warnings 2>&1 | tail -3; cargo run --release -p jackioh-tools -- spec ch\u2026\n- Bash: {\"command\": \"export CARGO_TERM_COLOR=never; cargo run --release -p jackioh-tools -- classify --base origin/main --claims 2>&1 | tail -12; git status --short | wc -l; ls /tmp/t8981\", \"description\": \"R\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8981/crates/ai && s=$(date +%s.%N); /tmp/t8981/after/ai_slow r188_b21_in_gate_game_1 --test-threads=1 | grep \\\"test result\\\"; e=$(date +%s.%N); echo \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8981 && python3 -I - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ni=s.index('## State'); j=s.index('## Log')\\ns=s[:i]+'''## State\\nRun 2 (sonnet-5-6\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the practice AI's slowest tests pick short games, play each game once and stop refolding a game at every step\"} --> This changes tests only, plus one `proven_in` line in `spec/rulings/R0188.md`. No product code, spec text or workflow changes. Every asse\u2026"
       },
       "issue": 8981,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-23T20:47:56Z",
         "from_run": "51418866448",
         "gates": [
           {
@@ -44386,7 +44391,11 @@
         "source": "build",
         "until": "2026-12-23T21:16:40Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-23T20:46:40Z",
+      "run_id": "pending:b0edc5c3-1798058842",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17705690335,
@@ -44404,6 +44413,9 @@
         "provider": "claude-8",
         "run": "51418866448"
       },
+      "started_at": "2026-12-23T20:47:56Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -44417,9 +44429,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-23T20:41:26Z",
+    "at": "2026-12-23T20:47:56Z",
     "url": "",
-    "what": "review #8999 on claude-3"
+    "what": "review #9000 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-23T20:34:19Z",
