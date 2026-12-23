@@ -40146,6 +40146,8 @@
       }
     },
     "8915": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-23T07:12:31Z",
@@ -40159,8 +40161,11 @@
         "trail": "p cards/versions.ts; grep -n -A14 \\\"function offeredOn\\\\|function artPictureOf\\\\|function isFullBleed\\\" cards/vers\u2026\n- said: Now writing the shared sweep, which carries each of the old sweeps' checks over to one pass per face.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-8902/apps/web/src/test/lookSweep.tsx\", \"content\": \"// The one sweep over every card look (issue #8902): cards/lookSweep1.test.tsx and lookSweep2.test.\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-8902/apps/web/src/cards/lookSweep1.test.tsx\", \"content\": \"// The first half of the sweep over every card look (issue #8902, test/lookSweep.tsx), and t\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-8902/apps/web/src/cards/lookSweep2.test.tsx\", \"content\": \"// The second half of the sweep over every card look (issue #8902, test/lookSweep.tsx; lookS\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8902 && echo \\\"- wrote test/lookSweep.tsx, cards/lookSweep{1,2}.test.tsx; running them once before editing old files\\\" >> .bot-notes.md; time pnpm ex\u2026\n- said: Both new files pass on the first run. A sweep that passes straight away needs checking that it actually draws, so I'm looking at the counts and timings.\n- Bash: {\"command\": \"cd /tmp/ls8902 && python3 -I -c '\\nimport json\\nd=json.load(open(\\\"new.json\\\"))\\nfor r in d[\\\"testResults\\\"]:\\n t=(r[\\\"endTime\\\"]-r[\\\"startTime\\\"])/1000\\n slow=max(a.get(\\\"duration\\\") or\u2026\n- said: The new files draw everything: 459 tests pass in 95 s and 101 s, against 469.7 s for the old five. Now I'm cutting the old sweeps out of the five original files.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8902/apps/web/src/cards && python3 -I - <<'EOF'\\nimport re\\ndef sub(path, old, new, count=1):\\n s=open(path).read()\\n assert s.count(old)==count, (pa\u2026\n- Bash: {\"command\": \"pnpm --dir apps/web typecheck 2>&1 | tail -30; pnpm exec eslint apps/web/src/cards apps/web/src/test 2>&1 | tail -30\", \"timeout\": 600000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8902/apps/web/src/cards && python3 -I - <<'EOF'\\nimport re\\ndef drop_imports(path, names):\\n s=open(path).read()\\n for n in names:\\n line=f\\\" {n},\\\\n\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8902/apps/web/src/cards && python3 -I - <<'EOF'\\np='fullArtTiers.test.tsx'\\ns=open(p).read()\\nold=\\\"// moving, with the signature (every offered card\u2026\n- said: Typecheck and eslint pass. Next I'm fixing the describe names that no longer match their contents, and reflowing the header comments.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8902/apps/web/src/cards && python3 -I - <<'EOF'\\ndef sub(p, old, new):\\n s=open(p).read(); assert s.count(old)==1,(p,old); open(p,'w').write(s.replac\u2026\n- said: Adding the two new files to `proven_in` for the six rulings, then running `spec check`.\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nafter={'R2940001':'apps/web/src/cards/versionLooks.test.tsx','R2942001':'apps/web/src/cards/versionLooks3.test.tsx','R2943001':'apps/web/src/cards/versionLooks4.tes\u2026\n- said: `spec check` passes: 4085 rulings, links ok. Next I'm breaking one thing per part on purpose to confirm the new sweep catches it.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8902/apps/web/src/cards && grep -n \\\"cf-signature\\\\|FullArtSignature\\\\b\\\\|data-art-picture\\\\|data-set-look\\\" CardFace.tsx MinionFace.tsx FullArtSigna\u2026\n- said: Running the five breaks one after another, restoring each source file from a copy.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8902 && echo \\\"- cut old sweeps, typecheck+eslint+spec check ok. now running 5 temporary breaks (restores from /tmp/ls8902/bak; check git diff of Car\u2026\n- Bash: {\"command\": \"for n in signature sketch pixel showcase prismatic; do echo \\\"== $n\\\"; grep -h \\\"^AssertionError\\\" /tmp/ls8902/break-$n.log | cut -c1-220 | head -3; grep -c \\\" FAIL \\\" /tmp/ls8902/break-\u2026\n- said: Four breaks fail with card, face and level named. The signature break's log prints in a different shape, so I'm reading it directly.\n- Bash: {\"command\": \"cd /tmp/ls8902 && grep -v \\\"^\\\\s*$\\\" break-signature.log | grep -n \\\"Error\\\\|core-001\\\\|signed\\\\|timed out\\\\|Expected\\\\|Received\\\\|heap\\\" | cut -c1-250 | head -30\"}\n- said: The signature break was my own mistake: it referenced a variable that doesn't exist in `CardFace.tsx`, so it proved nothing. Redoing it properly.\n- Bash: {\"command\": \"B=/tmp/ls8902/bak; python3 -I -c 'p=\\\"apps/web/src/cards/CardFace.tsx\\\";s=open(p).read();o=\\\"{signed && <FullArtSignature\\\";assert s.count(o)==1;open(p,\\\"w\\\").write(s.replace(o,\\\"{signed\u2026\n- said: All five breaks now fail and name the card, face and level. Next is timing the seven files with the same command as the baseline, with nothing else running.\n- Bash: {\"command\": \"echo \\\"- 5 breaks all caught, sources restored. timing 7 files now\\\" >> .bot-notes.md; time pnpm exec vitest run --project web src/cards/fullArtTiers src/cards/versionLooks.test src/card\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='apps/web/src/test/shardWeights.ts'\\ns=open(p).read()\\ndef sub(old,new):\\n global s\\n assert s.count(old)==1,old\\n s=s.replace(old,new)\\nsub(' * once, not twice: \u2026\n- said: Everything passes. Last, I'm getting the exact face count and line totals for the report.\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nimport re,json\\ns=open('apps/web/src/wire/generated/cosmeticOffers.ts').read()\\nids='full-art alt-art sketch alt-full-art sketch-full-art extended-art pixel comic s\u2026\n- Bash: {\"command\": \"python3 -I -c 'p=\\\"apps/web/src/test/shardWeights.ts\\\";s=open(p).read();o=\\\"fullArtTiers and versionLooks and 3 are\\\";assert s.count(o)==1;open(p,\\\"w\\\").write(s.replace(o,\\\"fullArtTiers,\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the web's card-look tests draw each face once instead of up to four times\"} --> The five card-look sweeps are now one shared sweep that draws each face once: 13,550 faces (1,248 cards), down from 25,038. It lives in `apps/web/src/test/lookSweep.tsx` and\u2026"
       },
       "issue": 8902,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-23T08:18:26Z",
         "from_run": "51273527581",
         "gates": [
           {
@@ -40285,7 +40290,11 @@
         "source": "build",
         "until": "2026-12-23T08:46:30Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-23T08:16:30Z",
+      "run_id": "pending:92b1c498-1798013844",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17640624131,
@@ -40303,6 +40312,9 @@
         "provider": "claude-6",
         "run": "51273527581"
       },
+      "started_at": "2026-12-23T08:18:26Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -40316,9 +40328,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-23T08:14:08Z",
+    "at": "2026-12-23T08:18:26Z",
     "url": "",
-    "what": "review #8912 on claude-3"
+    "what": "review #8915 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-23T08:00:04Z",
