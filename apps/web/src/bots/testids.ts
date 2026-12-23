@@ -20,6 +20,7 @@ export const botsTestid = {
   mintedToken: "bots-minted-token",
   mintedCopy: "bots-minted-copy",
   mintedDone: "bots-minted-done",
+  mintedCopyFailed: "bots-minted-copy-failed",
   list: "bots-list",
   empty: "bots-empty",
   row: "bots-row",

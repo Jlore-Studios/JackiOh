@@ -28,9 +28,9 @@ fn face(radiant: bool) -> Script {
     let tinker = ActivationDecl {
         id: "tinker".to_string(),
         label: if radiant {
-            "Discover a Radiant (2) Cost Trap and fuse it with a Radiant Scout Mine or Scout Trap".to_string()
+            "Discover a Radiant ({trapCost}) Cost Trap and fuse it with a Radiant Scout Mine or Scout Trap".to_string()
         } else {
-            "Discover a (2) Cost Trap and fuse it with a Scout Mine or Scout Trap".to_string()
+            "Discover a ({trapCost}) Cost Trap and fuse it with a Scout Mine or Scout Trap".to_string()
         },
         uses: ActivationUses::Count(USES),
         cost: None,

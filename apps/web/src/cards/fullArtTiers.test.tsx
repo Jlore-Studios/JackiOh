@@ -6,7 +6,8 @@
 // file holds the DOM. R3015005 (#3015): each tier's pick wears the level it maps to, owned through the retired full art
 // that maps to it (R3015006), else the highest owned level below it; R3015002: a signed level is Full art's own picture,
 // moving, with the signature. R3343001 (#3343): a card's Default levels draw its default look, a Mythic's Full art and
-// a Legendary's Extended art, so their normal face is that look (`defaultTierOf`).
+// a Legendary's Extended art, so their normal face is that look (`defaultTierOf`). Every offered card's faces at those
+// levels are drawn and checked by lookSweep1.test.tsx and lookSweep2.test.tsx (#8902).
 
 import { cleanup, render } from "@testing-library/react";
 import type { ReactElement } from "react";
@@ -169,7 +170,7 @@ afterEach(async () => {
   __resetSettingsForTests();
   setReducedMotion(false);
   // jsdom 31 holds every document `facePicture` parses in a WeakRef, whose target V8 keeps until the event loop
-  // turns, and synchronous tests never turn it: without this the file's thousands reach the heap limit.
+  // turns, and synchronous tests never turn it: without this the file's parses pile up toward the heap limit.
   await new Promise((done) => {
     setTimeout(done, 0);
   });
@@ -756,7 +757,8 @@ describe("R2725000 R3015000 a card's level on its face", () => {
     return [VERSION_FULL_ART_ID, VERSION_FULL_ART_ANIMATED_ID, VERSION_FULL_ART_SIGNED_ID];
   }
 
-  /** R2725001: the cards offered Full art and the Default's animated level (R3015000), and each offered card by its set. */
+  /** R2725001: the cards offered Full art and the Default's animated level (R3015000), and each offered card by its set. What each
+   * draws is lookSweep1.test.tsx's and lookSweep2.test.tsx's. */
   const OFFERED_FULL_ART = COSMETIC_OFFERS[VERSION_FULL_ART_ID] ?? [];
   const OFFERED_ANIMATED = new Set(COSMETIC_OFFERS[VERSION_ANIMATED_ID] ?? []);
   const OFFERED_BY_SET = new Map<string, string[]>();
@@ -769,51 +771,6 @@ describe("R2725000 R3015000 a card's level on its face", () => {
     expect(OFFERED_FULL_ART.length).toBeGreaterThan(FULL_ART_CARDS.size);
     expect([...OFFERED_BY_SET.keys()].sort()).toEqual([...SHIPPED_SETS].sort());
   });
-
-  /** How many offered cards one test draws (six faces each), so that no test nears the timeout on a loaded runner. */
-  const OFFERED_CARDS_PER_TEST = 12;
-  for (const [set, ids] of OFFERED_BY_SET) {
-    for (let from = 0; from < ids.length; from += OFFERED_CARDS_PER_TEST) {
-      const some = ids.slice(from, from + OFFERED_CARDS_PER_TEST);
-      it(`R2725001 R3015000 every ${set} card offered Full art or the Default's animated level, ${some[0] ?? ""} to ${some.at(-1) ?? ""}, draws it, base and Radiant, apart from its normal face`, () => {
-        drawsEveryOfferedLook(some);
-      });
-    }
-  }
-
-  /** R2725001: each of `ids` draws its normal face, and Full art's first level and the Default's animated one where offered. */
-  function drawsEveryOfferedLook(ids: readonly string[]): void {
-    const fullArt = OFFERED_FULL_ART;
-    const animated = OFFERED_ANIMATED;
-    for (const id of ids) {
-      for (const radiant of [false, true]) {
-        const where = `${id} ${radiant ? "Radiant" : "base"}`;
-        writeCardLevel(id, null);
-        const normal = faceIn(id, radiant);
-        const normalMarkup = normal.outerHTML;
-        const stillPicture = pictureOf(normal);
-        // R3343001: but a Mythic's Default draws its Full art.
-        expect(normal.getAttribute("data-full-art"), where).toBe(isFullBleed(defaultLookOf(id)) ? "true" : null);
-        cleanup();
-        if (fullArt.includes(id)) {
-          writeCardLevel(id, VERSION_FULL_ART_ID);
-          const full = faceIn(id, radiant);
-          expect(full.getAttribute("data-full-art"), where).toBe("true");
-          expect(full.getAttribute("data-version"), where).toBe(VERSION_FULL_ART_ID);
-          expect(full.outerHTML, where).not.toBe(normalMarkup);
-          cleanup();
-        }
-        if (animated.has(id)) {
-          writeCardLevel(id, VERSION_ANIMATED_ID);
-          const moving = faceIn(id, radiant);
-          expect(moving.getAttribute("data-art-motion"), where).toBe("animated");
-          expect(pictureOf(moving), where).toContain("art-m-");
-          expect(pictureOf(moving), where).not.toBe(stillPicture);
-          cleanup();
-        }
-      }
-    }
-  }
 
   /** R3015000: the cards offered Full art's signed level, by set: those offered Full art, but a Legacy card. */
   const OFFERED_SIGNED = COSMETIC_OFFERS[VERSION_FULL_ART_SIGNED_ID] ?? [];
@@ -830,57 +787,6 @@ describe("R2725000 R3015000 a card's level on its face", () => {
     const fullArtThere = (id: string): boolean => OFFERED_FULL_ART.includes(id) || defaultLookOf(id) === VERSION_FULL_ART_ID;
     for (const id of OFFERED_SIGNED) expect(fullArtThere(id) && fullArtAnimated.has(id) && OFFERED_ANIMATED.has(id), id).toBe(true);
   });
-
-  /** How many signed cards one test draws (ten faces each), so that no test nears the timeout on a loaded runner. */
-  const SIGNED_CARDS_PER_TEST = 7;
-  for (const [set, ids] of SIGNED_BY_SET) {
-    for (let from = 0; from < ids.length; from += SIGNED_CARDS_PER_TEST) {
-      const some = ids.slice(from, from + SIGNED_CARDS_PER_TEST);
-      it(`R3015002 every ${set} card offered Full art's signed level, ${some[0] ?? ""} to ${some.at(-1) ?? ""}, draws it, base and Radiant, as its animated full art with the signature`, () => {
-        drawsTheSignedLevel(some);
-      });
-    }
-  }
-
-  /**
-   * R3015002 (replacing R2949000's Signature look): each of `ids` draws Full art's signed level as its animated full art,
-   * the same picture moving the same way, with the signature, and no picture of its own.
-   */
-  function drawsTheSignedLevel(ids: readonly string[]): void {
-    const below: readonly (string | null)[] = [null, VERSION_ANIMATED_ID, VERSION_FULL_ART_ID, VERSION_FULL_ART_ANIMATED_ID];
-    for (const id of ids) {
-      for (const radiant of [false, true]) {
-        const where = `${id} ${radiant ? "Radiant" : "base"}`;
-        const pictures = below.map((level) => {
-          writeCardLevel(id, level);
-          const cf = faceIn(id, radiant);
-          expect(cf.querySelector(".cf-signature"), `${where} ${String(level)}`).toBeNull();
-          expect(cf.querySelector(".cf-art")?.getAttribute("data-art-picture"), `${where} ${String(level)}`).toBeNull();
-          const picture = pictureOf(cf);
-          cleanup();
-          return picture;
-        });
-        writeCardLevel(id, VERSION_FULL_ART_SIGNED_ID);
-        const signed = faceIn(id, radiant);
-        expect(signed.getAttribute("data-full-art-tier"), where).toBe("Mythic");
-        expect(signed.getAttribute("data-level"), where).toBe(VERSION_FULL_ART_SIGNED_ID);
-        expect(signed.querySelector(".cf-signature"), where).not.toBeNull();
-        const art = signed.querySelector(".cf-art");
-        expect(art?.getAttribute("data-art-picture"), where).toBeNull();
-        // R2725004: the Radiant marks under it.
-        expect(art?.getAttribute("data-art-variant"), where).toBe(radiant ? "radiant" : "base");
-        expect(signed.getAttribute("data-radiant-face"), where).toBe(radiant ? "true" : null);
-        const picture = pictureOf(signed);
-        expect(picture, where).toContain("art-m-");
-        // The animated full art's picture and motion, which the Default's animated level moves the same way.
-        expect(picture, where).toBe(pictures[3]);
-        expect(picture, where).toBe(pictures[1]);
-        expect(picture, where).not.toBe(pictures[0]);
-        expect(picture, where).not.toBe(pictures[2]);
-        cleanup();
-      }
-    }
-  }
 
   it("R2949000 R3015005 no face signs below Full art's signed level, the normal face included", () => {
     const unfit: readonly (readonly [false | string, readonly string[]])[] = [

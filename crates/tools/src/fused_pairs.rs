@@ -1089,4 +1089,26 @@ mod tests {
         );
         assert!(failures.is_empty(), "day {day}:\n{}", report(&failures));
     }
+
+    /// #8815: `scripts/failures.py` reads a pair's report by `FUSED_PAIR` and its `reproduce:` line.
+    #[test]
+    fn a_pair_report_matches_failures_py_reader() {
+        let failure = PairFailure {
+            body: "core-001".to_string(),
+            text: "classic-039".to_string(),
+            stage: "step bound",
+            message: "no end".to_string(),
+        };
+        let report = failure.report();
+        let pattern = crate::fuzz::tests::failures_py_pattern("FUSED_PAIR");
+        let caught = pattern
+            .captures(report.lines().next().expect("a first line"))
+            .unwrap_or_else(|| panic!("FUSED_PAIR rejects the report: {report}"));
+        assert_eq!(
+            (&caught[1], &caught[2], &caught[3]),
+            ("core-001", "classic-039", "step bound: no end")
+        );
+        let replay = "  reproduce: cargo jackioh fused-pairs --pair core-001+classic-039";
+        assert!(report.lines().any(|line| line == replay), "{report}");
+    }
 }
