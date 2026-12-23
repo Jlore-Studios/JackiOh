@@ -67389,29 +67389,5 @@
     "issue": 2890,
     "pinned": true
   },
-  "usage_spool": {
-    "readings": [
-      "2026-12-23T02:53:39Z,claude-8,ping,before,51231930800,9,2026-12-23T06:10:00Z,,,allowed,85,,",
-      "2026-12-23T02:54:11Z,claude-8,stream,call,51231930800,10,2026-12-23T06:10:00Z,,,allowed,85,,",
-      "2026-12-23T01:44:23Z,claude-4,ping,before,51221026876,0,2026-12-23T05:50:00Z,,,allowed,50,,",
-      "2026-12-23T01:44:58Z,claude-4,stream,call,51221026876,2,2026-12-23T05:50:00Z,,,allowed,50,,",
-      "2026-12-23T01:53:59Z,claude-4,stream,call,51221026876,3,2026-12-23T05:50:00Z,,,allowed,50,,",
-      "2026-12-23T02:02:37Z,claude-4,stream,call,51221026876,4,2026-12-23T05:50:00Z,,,allowed,50,,",
-      "2026-12-23T02:20:38Z,claude-4,stream,call,51221026876,5,2026-12-23T05:50:00Z,,,allowed,50,,",
-      "2026-12-23T02:29:24Z,claude-4,stream,call,51221026876,6,2026-12-23T05:50:00Z,,,allowed,50,,",
-      "2026-12-23T02:54:54Z,claude-4,stream,call,51221026876,7,2026-12-23T05:50:00Z,,,allowed,50,,",
-      "2026-12-23T03:05:50Z,claude-1,ping,before,51233744849,95,2026-12-23T05:30:00Z,,,allowed_warning,100,,",
-      "2026-12-23T01:36:49Z,claude-3,stream,call,51219697406,10,2026-12-23T05:00:00Z,,,allowed,,,",
-      "2026-12-23T01:40:34Z,claude-3,stream,call,51219697406,11,2026-12-23T05:00:00Z,,,allowed,,,",
-      "2026-12-23T02:25:06Z,claude-3,stream,call,51219697406,14,2026-12-23T05:00:00Z,,,allowed,,,",
-      "2026-12-23T02:25:19Z,claude-3,stream,call,51219697406,15,2026-12-23T05:00:00Z,,,allowed,,,"
-    ],
-    "runs": [
-      "2026-12-23T02:54:17Z,51231930800,claude-8,opus,review,8837,medium,reviewed,,0.6,8,3633,253391,0.6808,9,10,,,,,none,,1,,,",
-      "2026-12-23T02:56:06Z,51221026876,claude-4,opus,review,8859,hard,approved,,49.2,98,28877,3484679,3.214,0,7,,,1.1,,fresh,,3,,,",
-      "2026-12-23T03:05:50Z,51233744849,claude-1,sonnet+opus,build,8816,medium,interrupted,5-hour cap,0,0,0,0,,95,95,,,447.1,claude-3,none,other,0,,,",
-      "2026-12-23T03:07:27Z,51219697406,claude-3,opus,revise,8843,hard,built,,48.7,8,1298,219418,0.7358,10,15,,,6.9,,fresh,,1,,,"
-    ]
-  },
   "version": 1
 }
