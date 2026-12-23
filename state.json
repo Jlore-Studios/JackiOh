@@ -43384,6 +43384,13 @@
     "8985": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-23T20:15:22Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "strong",
+        "why": "No hard line holds: one client module (apps/web/src/cards/cardPicksSync.ts), its tests and a ruling; no engine, AI, migration or cross-crate design, about 6 files"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
