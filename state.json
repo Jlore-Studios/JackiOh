@@ -67920,20 +67920,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "8940": {
-        "at": "2026-12-23T12:52:49Z",
-        "why": "Confirmed: useGameStats.ts:39 records only if this mount saw a live view, yet DailyBoard.tsx:344 passes trackStats, so a daily loss seen on return never counts and the streak stands. R639 wants every game counted once. Keep to one bounded device map; no backfill, no server change."
-      },
-      "8941": {
-        "at": "2026-12-23T12:52:53Z",
-        "why": "Confirmed: friends.rs:241, lobby/mod.rs:74, daily/games.rs:914 and quests.rs:132 have no zh-CN.json entry, though their screens pass them through t(), as R711000 asks. Build entries and one table test for refusals a player can reach; skip malformed-request, admin, dev and Bot API ones; no Rust scan."
-      },
-      "8942": {
-        "at": "2026-12-23T12:52:56Z",
-        "why": "Confirmed: createWakeProbe's onWake (game/net.ts) returns when the socket is null, so `online` does nothing while a retry waits, and a watch out of tries stays closed (WatchRoute.tsx:280). It names R4250000 and why a device event is safe. Build for `online` only; leave tab-visible and social alone."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-22T15:21:37Z",
       "2026-12-22T15:21:11Z",
@@ -67993,7 +67980,10 @@
       "2026-12-23T09:57:06Z",
       "2026-12-23T10:13:15Z",
       "2026-12-23T10:13:15Z",
-      "2026-12-23T10:13:15Z"
+      "2026-12-23T10:13:15Z",
+      "2026-12-23T12:52:59Z",
+      "2026-12-23T12:52:59Z",
+      "2026-12-23T12:52:59Z"
     ],
     "decided": [
       {
