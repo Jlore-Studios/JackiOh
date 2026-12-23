@@ -3,8 +3,8 @@
 //! `read_finished` made before the result's transaction (#2213). The game half is read off `(seed, decks,
 //! log)` by the engine's `summarize_game` (SURFACE §11.3) and filed under the match's mode (R257), the
 //! patch it started on (R388, R767000), each seat's pilot (`human` even when the clock answered for one,
-//! R79; `ai` for a ladder bot, R1451, R1452; on the seat its account plays as the game ends, R677) and
-//! `source: "live"`, apart from the AI's (R378).
+//! R79; `ai` for a ladder bot, R1451, R1452, and for a bot token's seat, R8803000; on the seat its account
+//! plays as the game ends, R677) and `source: "live"`, apart from the AI's (R378).
 //!
 //! Telemetry never costs a result: it runs after the result's transaction, and every failure is logged and
 //! swallowed. It is keyed by match id, so a result written twice files the game once; the reaper's ceiling
@@ -18,6 +18,7 @@ use jackioh_engine::{
 use serde_json::{Map, Value, json};
 
 use crate::actor::engine;
+use crate::actor::protocol::pilots_of;
 use crate::actor::registry::pinned_for;
 use crate::api::http::log_alert;
 use crate::app::App;
@@ -146,11 +147,37 @@ async fn fold_log(
     .await
 }
 
-fn pilot_of(profiles: &[Profile], profile_id: &str) -> Pilot {
-    let bot = profiles
-        .iter()
-        .any(|profile| profile.id == profile_id && profile.kind == ProfileKind::Bot);
-    if bot { Pilot::Ai } else { Pilot::Human }
+/// Who played a match, by the seat each account began in.
+struct Seated {
+    /// Whether a ladder bot of JackiOh's own holds a seat (R1367000).
+    ladder_bot: bool,
+    /// R8803000: each seat's pilot.
+    began: PerPlayer<Pilot>,
+}
+
+impl Seated {
+    fn of(row: &MatchRow, profiles: &[Profile]) -> Self {
+        let is_bot = |profile_id: &str| {
+            profiles
+                .iter()
+                .any(|profile| profile.id == profile_id && profile.kind == ProfileKind::Bot)
+        };
+        let bots = PerPlayer::new(is_bot(&row.players.0), is_bot(&row.players.1));
+        Seated {
+            ladder_bot: bots.p1 || bots.p2,
+            began: pilots_of(bots, row.loadouts.as_ref()),
+        }
+    }
+
+    /// R677, R1451: each seat's pilot as the game ends, when each account plays the other's seat if a
+    /// Glitch `swapped` them.
+    fn ended(&self, swapped: bool) -> PerPlayer<Pilot> {
+        if swapped {
+            PerPlayer::new(self.began.p2, self.began.p1)
+        } else {
+            self.began.clone()
+        }
+    }
 }
 
 fn skipped(match_id: &str, found: bool) {
@@ -198,20 +225,13 @@ async fn refile_live_game_inner(app: &App, match_id: &str) -> Result<Option<Game
         .await
         .map_err(message_of)?;
     tx.commit().await.map_err(message_of)?;
-    let began = (
-        pilot_of(&profiles, &row.players.0),
-        pilot_of(&profiles, &row.players.1),
-    );
+    let seated = Seated::of(&row, &profiles);
     // R677, R1451: each seat is filed under the account that plays it as the game ends, so after a Glitch's
-    // seat swap a bot's `ai` goes on the seat it ended in. Only a game with a bot can tell, so only it
-    // folds the log again to read the swap (#1035).
-    let (folded, swapped) = fold_log(app, &row, &log, began.0 != began.1).await?;
-    let pilots = if swapped {
-        PerPlayer::new(began.1, began.0)
-    } else {
-        PerPlayer::new(began.0, began.1)
-    };
-    file_game(app, &row, &log, folded, mode, pilots, None).await
+    // seat swap a bot's `ai` goes on the seat it ended in. Only a game of a bot against a person can tell,
+    // so only it folds the log again to read the swap (#1035).
+    let (folded, swapped) = fold_log(app, &row, &log, seated.began.p1 != seated.began.p2).await?;
+    let build = build_of(None, &seated);
+    file_game(app, &row, &log, folded, mode, seated.ended(swapped), build).await
 }
 
 /// #2213: `record_result`'s filing of a finished match once its result has committed, with
@@ -259,25 +279,32 @@ async fn record_finished_game_inner(
     let Finished { row, log, folded } = finished;
     let folded = folded?;
     // R677, R1451: each seat under the account the result credits it to, as above.
-    let pilot_on = |player: PlayerId| {
-        let seat = if seats.0.player == player {
-            &seats.0
-        } else {
-            &seats.1
-        };
-        pilot_of(&profiles, &seat.profile_id)
+    let swapped = credited_across(&row.players, seats);
+    let seated = Seated::of(&row, &profiles);
+    let build = build_of(app.env.deployed_commit.as_deref(), &seated);
+    file_game(app, &row, &log, folded, mode, seated.ended(swapped), build).await
+}
+
+/// R677: whether the result credits a seat to the account that began in the other one, as it does after a
+/// Glitch's seat swap. An account deleted since is blank in the row, so either seat's match is enough.
+fn credited_across(players: &(String, String), seats: &(MatchSeat, MatchSeat)) -> bool {
+    let (p1, p2) = if seats.0.player == PlayerId::P1 {
+        (&seats.0, &seats.1)
+    } else {
+        (&seats.1, &seats.0)
     };
-    let pilots = PerPlayer::new(pilot_on(PlayerId::P1), pilot_on(PlayerId::P2));
-    file_game(
-        app,
-        &row,
-        &log,
-        folded,
-        mode,
-        pilots,
-        app.env.deployed_commit.as_deref(),
-    )
-    .await
+    players.0 != players.1 && (p1.profile_id == players.1 || p2.profile_id == players.0)
+}
+
+/// R1367000: the build of a game `played_on` a deploy's commit (none when refiled, R1596000), with its AI
+/// generation when one of JackiOh's own ladder bots played a seat, never for a stranger's bot (R8803000).
+fn build_of(played_on: Option<&str>, seated: &Seated) -> Option<RecordBuild> {
+    let generation = if seated.ladder_bot {
+        jackioh_ai::ai_generation()
+    } else {
+        None
+    };
+    RecordBuild::of(played_on, generation, &seated.began)
 }
 
 /// Files the record of a folded match, the shared end of both paths. A fold with no result is a
@@ -289,7 +316,7 @@ async fn file_game(
     folded: Folded,
     mode: QueueMode,
     pilots: PerPlayer<Pilot>,
-    played_on: Option<&str>,
+    build: Option<RecordBuild>,
 ) -> Result<Option<GameRecord>, String> {
     let Some(game) = folded.game else {
         let actions = log.len();
@@ -314,9 +341,7 @@ async fn file_game(
         source: GameSource::Live,
         mode: game_mode_of(mode),
         patch: row.catalog_version.clone(),
-        // R1367000: the commit of the deploy that played it (none when refiled, R1596000), and its AI
-        // generation when a ladder bot played a seat.
-        build: RecordBuild::of(played_on, jackioh_ai::ai_generation(), &pilots),
+        build,
         pilots,
         game,
         // R6370000: the format it was dealt in.

@@ -54,9 +54,6 @@ titles tools give their own pull requests among them.
 
 ## Ruling numbers
 
-A new ruling takes the lowest number free in its issue's block (`CLAUDE.md` rule 3): issue N
-owns R(N×1000) to R(N×1000+999), so issue #690's first is R690000, and a pull request with no
-issue uses its own number's block. Name it in your pull request. If another open pull request on
-the same issue took the same number, the one that merges second renumbers its note, its tests and
-every `R<n>` it cites first, within the block; `cargo jackioh spec check` catches what it misses
-(`docs/issues-and-patches.md`, Ruling numbers).
+A new ruling takes a number from its issue's block (`CLAUDE.md` rule 3).
+`docs/issues-and-patches.md`, Ruling numbers, has the rest: a pull request with no issue, and two
+that took the same number.

@@ -14,6 +14,7 @@ const FLARE_GUN: &str = "vainglorious-041";
 const STORM_CROWN: &str = "vainglorious-042";
 const SHIVERSTEEL: &str = "vainglorious-043";
 const FLASK: &str = "vainglorious-056";
+const OTHERWORLD: &str = "vainglorious-081";
 const FORGE: &str = "vainglorious-089";
 const STOCKPILE: &str = "core-005";
 const VANILLA: &str = "core-008";
@@ -298,4 +299,19 @@ fn r7982005_hard_lays_flare_gun_from_its_hand_and_fires_it_the_same_turn() {
             .unwrap_or_else(|| panic!("radiant {radiant}: the Gun fires the turn it lands: {line:?}"));
         assert!(laid < fired, "radiant {radiant}: {line:?}");
     }
+}
+
+/// R8001000: the face Hard was banned on for a `timeout`.
+#[test]
+fn r8001000_hard_casts_a_radiant_mimicked_otherworld() {
+    let seed = "vg-items-otherworld";
+    let state = scene(
+        seed,
+        json!({ "hand": [{ "def": OTHERWORLD, "radiant": true }], "mana": 5 }),
+        json!({ "field": ["stand-in (3) 4/4"] }),
+        (30, 30),
+    );
+    let otherworld = own_card(&state, OTHERWORLD);
+    let line = line(&state, seed);
+    assert!(played_at(&line, &otherworld).is_some(), "{line:?}");
 }

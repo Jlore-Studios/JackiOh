@@ -10,7 +10,7 @@ use std::sync::Arc;
 use indexmap::IndexMap;
 use serde_json::{Value, json};
 
-use jackioh_engine::testkit::{clear_overrides, register_catalog, register_shipped};
+use jackioh_engine::testkit::{clear_overrides, register_catalog, register_shipped, registered_catalog};
 use jackioh_engine::{
     Action, ActionBody, CardCost, CardDefs, PLAYER_IDS, PlayerId, ReplayOpen, ReplayRecord, ReplayRefusal,
     ShippedCatalog, WinRateRow, WinRateTable,
@@ -52,6 +52,29 @@ fn deploy() {
     install_test_cards();
     register_shipped(vec![ShippedCatalog::new(PLAYED_ON, test_catalog(), IndexMap::new())]);
     register_catalog(priced_out());
+}
+
+// #8780: `install_test_cards` shares one catalog and registry; a test that patches a card registers its own.
+#[test]
+fn a_patched_test_card_stays_on_its_thread() {
+    install_test_cards();
+    let shared = registered_catalog();
+    let filler = format!("{FILLER_PREFIX}0");
+    let printed = shared[&filler].cost;
+
+    std::thread::scope(|scope| {
+        scope.spawn(|| {
+            install_test_cards();
+            assert!(std::ptr::eq(registered_catalog(), shared));
+            register_catalog(priced_out());
+            assert_eq!(registered_catalog()[&filler].cost, CardCost::Fixed(PRICED_OUT));
+        });
+    });
+
+    assert!(std::ptr::eq(registered_catalog(), shared));
+    install_test_cards();
+    assert!(std::ptr::eq(registered_catalog(), shared));
+    assert_eq!(registered_catalog()[&filler].cost, printed);
 }
 
 async fn world() -> Arc<App> {

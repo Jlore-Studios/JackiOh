@@ -993,17 +993,34 @@ mod tests {
     }
 
     #[test]
-    fn one_changed_card_samples_exactly_todays_stride() {
-        // #6385: one family keeps the old stride byte-for-byte.
-        for id in ["stinkyscape-112", "traininggrounds-030"] {
+    fn one_changed_card_plays_its_full_share_evenly_spread() {
+        // #8816: a text-only card, and a Unit with a text.
+        let (text_only, both) = ("stinkyscape-112", "traininggrounds-030");
+        assert!(!FUSABLE_UNITS.iter().any(|id| id == text_only));
+        assert!(FUSABLE_UNITS.iter().any(|id| id == both));
+        assert!(FUSED_TEXTS.iter().any(|id| id == both));
+        for id in [text_only, both] {
             let changed = vec![id.to_string()];
+            let holding = pairs_holding(&changed);
             let (sample, total, omitted) = changed_pairs(&changed, CHANGED_PAIRS_MAX);
             assert!(omitted.is_empty(), "{id}: no family is left out");
-            let holding = pairs_holding(&changed);
             assert_eq!(total, holding.len(), "{id}: the cap leaves the count alone");
-            let stride = holding.len().div_ceil(CHANGED_PAIRS_MAX.max(1));
-            let expected: Vec<(String, String)> = holding.into_iter().step_by(stride).collect();
-            assert_eq!(sample, expected, "{id}: one family moved off the stride");
+            assert_eq!(sample.len(), CHANGED_PAIRS_MAX, "{id}: of {total}");
+            let picks: Vec<usize> = sample
+                .iter()
+                .filter_map(|pair| holding.iter().position(|held| held == pair))
+                .collect();
+            assert_eq!(picks.len(), sample.len(), "{id}: a pair it does not hold");
+            let ends = picks.iter().skip(1).copied().chain([total]);
+            let gaps: BTreeSet<usize> = ends
+                .zip(&picks)
+                .map(|(next, at)| {
+                    assert!(next > *at, "{id}: a repeat or out of order at {at}");
+                    next - at
+                })
+                .collect();
+            let spread = gaps.last().zip(gaps.first()).map(|(wide, narrow)| wide - narrow);
+            assert!(spread <= Some(1), "{id}: gaps {gaps:?}");
         }
     }
 
@@ -1071,5 +1088,27 @@ mod tests {
             all_pairs().len()
         );
         assert!(failures.is_empty(), "day {day}:\n{}", report(&failures));
+    }
+
+    /// #8815: `scripts/failures.py` reads a pair's report by `FUSED_PAIR` and its `reproduce:` line.
+    #[test]
+    fn a_pair_report_matches_failures_py_reader() {
+        let failure = PairFailure {
+            body: "core-001".to_string(),
+            text: "classic-039".to_string(),
+            stage: "step bound",
+            message: "no end".to_string(),
+        };
+        let report = failure.report();
+        let pattern = crate::fuzz::tests::failures_py_pattern("FUSED_PAIR");
+        let caught = pattern
+            .captures(report.lines().next().expect("a first line"))
+            .unwrap_or_else(|| panic!("FUSED_PAIR rejects the report: {report}"));
+        assert_eq!(
+            (&caught[1], &caught[2], &caught[3]),
+            ("core-001", "classic-039", "step bound: no end")
+        );
+        let replay = "  reproduce: cargo jackioh fused-pairs --pair core-001+classic-039";
+        assert!(report.lines().any(|line| line == replay), "{report}");
     }
 }

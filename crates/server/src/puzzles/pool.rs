@@ -7,7 +7,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use jackioh_run::puzzle::{Generated, GoalFamily, Refused, Tier, band, generate};
+use jackioh_run::puzzle::{Generated, GoalFamily, Refused, Tier, band};
 use serde_json::json;
 
 use super::PuzzleRow;
@@ -29,9 +29,10 @@ pub type Generator = fn(&str, Tier, GoalFamily, &str) -> Result<Generated, Refus
 /// chosen, not generated.
 pub const POOL_TIERS: [Tier; 1] = [Tier::Easy];
 
-/// The supervised loop (`puzzles.pool`).
+/// The supervised loop (`puzzles.pool`), on the app's own generator (`PuzzleState::new`).
 pub async fn run_pool(app: Arc<App>) {
-    run_pool_with(app, generate).await;
+    let generator = app.puzzles.pool_generator;
+    run_pool_with(app, generator).await;
 }
 
 pub async fn run_pool_with(app: Arc<App>, generator: Generator) {

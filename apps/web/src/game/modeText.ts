@@ -323,8 +323,8 @@ export const MODE_TEXT: Readonly<Record<string, Readonly<Record<string, ModeText
   // S+ #132 Great Paperclip Theory II: its base face's paths, which since issue #5347 (R5347004) a coin takes
   // and a replay of the versions before still chooses (`script_kept_5347`).
   "stinkyscapeplus-132": {
-    α: { label: "α", detail: "Add a Dagger to your hand. The first time you play each Automa-α cost card, add the next cost one to your hand." },
-    β: { label: "β", detail: "Add a Flare to your hand. The first time you play each Automa-β cost card, add the next cost one to your hand." },
+    α: { label: "α", detail: "Add a Dagger to your hand. The first time you play each of Dagger, Mace, Fortress and Scepter, add the next one to your hand." },
+    β: { label: "β", detail: "Add a Flare to your hand. The first time you play each of Flare, Horizon, Zenith and Antumbra, add the next one to your hand." },
   },
   // VG #190 Deal with the Devil.
   "vainglorious-190": {
@@ -385,7 +385,7 @@ export const MODE_TEXT: Readonly<Record<string, Readonly<Record<string, ModeText
     arcanePassage: { label: "Arcane Passage", detail: "Move this to any zone." },
     principalArcanum: { label: "Principal Arcanum", detail: "Gain Windfury and “After this attacks, Freeze its target.”" },
     imperialSigil: { label: "Imperial Sigil", detail: "For {sigilTurns|turn|turns}, at the end of each turn, deal {damage} damage to the enemies in a lane and heal your Units there {heal}." },
-    brightBulwark: { label: "Bright Bulwark", detail: "For {bulwarkTurns|turn|turns}, the other cards in the zones around this are Vanilla." },
+    brightBulwark: { label: "Bright Bulwark", detail: "For {bulwarkTurns|turn|turns}, the Units in the 8 zones around this are Vanilla." },
   },
   // VG #177 Malene: Heroic (R5865020), each option's words as printed; Mighty takes MIGHTY_TEXT (#8460).
   "vainglorious-177": {
@@ -538,8 +538,8 @@ export const RADIANT_MODE_TEXT: Readonly<Record<string, Readonly<Record<string, 
   },
   // S+ #132 Great Paperclip Theory II, radiant: every card it adds is Radiant.
   "stinkyscapeplus-132": {
-    α: { label: "α", detail: "Add a Radiant Dagger to your hand. The first time you play each Automa-α cost card, add the next cost Radiant one to your hand." },
-    β: { label: "β", detail: "Add a Radiant Flare to your hand. The first time you play each Automa-β cost card, add the next cost Radiant one to your hand." },
+    α: { label: "α", detail: "Add a Radiant Dagger to your hand. The first time you play each of Dagger, Mace, Fortress and Scepter, add the next one, Radiant, to your hand." },
+    β: { label: "β", detail: "Add a Radiant Flare to your hand. The first time you play each of Flare, Horizon, Zenith and Antumbra, add the next one, Radiant, to your hand." },
   },
   // S #121 System Schematic, radiant: "The one chosen Radiant".
   "stinkyscape-121": {

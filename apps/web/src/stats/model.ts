@@ -270,7 +270,7 @@ export type GameLog = {
   readonly bounced: Readonly<Record<string, number>>;
   /** the player's Starship pieces launched in a Starship (R1852003). */
   readonly launched: Readonly<Record<string, number>>;
-  /** the Created instances already counted this game; never stored. */
+  /** the Created instances already counted this game; never in the totals, kept only while the game is unfinished (R8940000). */
   readonly createdIds: readonly string[];
   /** this turn's attacks, by the attacker's instance id; never stored. */
   readonly attackers: Readonly<Record<string, number>>;

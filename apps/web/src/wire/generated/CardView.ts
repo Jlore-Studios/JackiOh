@@ -29,6 +29,10 @@ created?: true,
  */
 createdBy?: string, 
 /**
+ * R8748000: the id of the card that made this one, where the viewer could read it as it did.
+ */
+maker?: string, 
+/**
  * R3536005: evolved or marked to enter evolved; only on a card the viewer may read, never `false`.
  */
 evolved?: true, 

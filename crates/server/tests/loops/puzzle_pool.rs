@@ -13,8 +13,9 @@ use jackioh_server::config::{
     PUZZLE_POOL_TIER_MAX,
 };
 use jackioh_server::puzzles::pool::{POOL_TIERS, pass, run_pool_with};
+use serde_json::Value;
 
-use crate::support::deps::empty_test_app;
+use crate::support::deps::{TEST_PUZZLE_REFUSAL, call, empty_test_app, record_logs};
 use crate::support::puzzles::solved_puzzle;
 use crate::support::store::{fake_lock, q};
 
@@ -229,8 +230,6 @@ fn held(_seed: &str, _tier: Tier, _family: GoalFamily, _version: &str) -> Result
 fn r8356003_a_generation_still_running_never_holds_the_exit() {
     run_to_end(async {
         let app = empty_test_app().await;
-        // The server's own pool stays shut; the held one runs beside it.
-        app.puzzles.set_open(false);
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("a free port");
         let stocking = tokio::spawn(run_pool_with(empty_test_app().await, held));
         let stop = async {
@@ -245,4 +244,50 @@ fn r8356003_a_generation_still_running_never_holds_the_exit() {
     assert!(HELD.load(Ordering::SeqCst), "no generation ran");
     assert!(!ENDED.load(Ordering::SeqCst), "the exit waited for the generation");
     RELEASED.store(true, Ordering::SeqCst);
+}
+
+/// How long the test app's generator has to refuse one pass's seeds.
+const REFUSED_WITHIN: Duration = Duration::from_secs(10);
+
+/// A test's runtime joins its blocking jobs as it drops, so a test app that ran the real generator would hold
+/// any test that starts the server's loops, or asks for the Daily puzzle, for as long as its seed takes.
+#[test]
+fn r8356003_a_test_app_never_runs_the_real_generator() {
+    let logs = record_logs();
+    let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().expect("a runtime");
+    let daily_status = runtime.block_on(async {
+        let app = empty_test_app().await;
+        let (status, _, _) = call(&app, "GET", "/api/puzzles/daily", None, Value::Null).await;
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("a free port");
+        let refused = async {
+            let deadline = tokio::time::Instant::now() + REFUSED_WITHIN;
+            while logs.named("puzzles.pool.refused").len() < PUZZLE_GENERATE_PER_PASS
+                && tokio::time::Instant::now() < deadline
+            {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+        };
+        let (stop, stopping) = tokio::sync::oneshot::channel::<()>();
+        let server = tokio::spawn(serve_until(
+            app,
+            listener,
+            async move {
+                let _ = stopping.await;
+            },
+            REFUSED_WITHIN,
+        ));
+        refused.await;
+        let _ = stop.send(());
+        let _ = server.await;
+        status
+    });
+    // Before any assert, so a real generation fails this test and never holds it.
+    runtime.shutdown_background();
+    assert_eq!(daily_status, 200);
+    for event in ["puzzles.pool.refused", "puzzles.daily.refused"] {
+        let reasons: Vec<Value> =
+            logs.named(event).iter().map(|entry| entry.data["data"]["reason"].clone()).collect();
+        assert!(reasons.len() >= PUZZLE_GENERATE_PER_PASS, "{event}: {reasons:?}");
+        assert!(reasons.iter().all(|reason| reason == TEST_PUZZLE_REFUSAL), "{event}: {reasons:?}");
+    }
 }

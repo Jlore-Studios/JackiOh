@@ -956,6 +956,7 @@ where
                     action: action_type.clone(),
                     card: card.clone(),
                     value,
+                    depth: None,
                 };
                 heaviest.keep(measure, heavy, 1);
             }
@@ -1603,6 +1604,29 @@ mod tests {
         ] {
             assert!(!reader.is_match(wrong), "DUOS_SEED takes {wrong}");
         }
+    }
+
+    /// #8815: the changed cards' Duos rotation is read out of the plain log by its `reproduce:` line, and its
+    /// key by `DUOS_INVARIANT`.
+    #[test]
+    fn a_forced_duos_report_matches_failures_py_reader() {
+        let forcing = Forcing::from_cards(&["core-090".to_string()]).expect("--cards core-090 forces");
+        let invariant = crate::fuzz::tests::failures_py_pattern("DUOS_INVARIANT");
+        let first = crate::fuzz::tests::failures_py_pattern("DUOS_SEED");
+        for (error, id) in [
+            ("at step 4: duel 0: I1 sick attack by c1", "I1"),
+            ("at step 0: duel 1 (seat B1): I9 wrong mana", "I9"),
+            ("at step 0: I6 duos leak: enemy ended leaked [true] to A1", "I6"),
+        ] {
+            let report = failure_report(7, error, None, &forcing);
+            let line = report.lines().next().expect("a first line");
+            let caught = first.captures(line).expect("DUOS_SEED reads the first line");
+            assert_eq!((&caught[1], &caught[2]), ("7", error), "{report}");
+            assert_eq!(&invariant.captures(&caught[2]).expect(error)[1], id);
+            let replay = "  reproduce: cargo jackioh fuzz --duos --from 7 --seeds 1 --cards core-090";
+            assert!(report.lines().any(|line| line == replay), "{report}");
+        }
+        assert!(!invariant.is_match("panic: at step 4: I1"));
     }
 
     /// #6342: ids and numbers blank away; the stage keeps a panic apart from a growth failure.
@@ -2493,6 +2517,7 @@ mod tests {
                 action: "pass".to_string(),
                 card: None,
                 value,
+                depth: None,
             };
             let mut game = Heaviest::default();
             for (measure, value) in MEASURES.into_iter().zip([10, 20, 30]) {

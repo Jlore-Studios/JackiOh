@@ -641,8 +641,7 @@ pub struct ReplayCursor {
     pub id: String,
 }
 
-/// R768: a row of `GET /api/replays` and `GET /api/friends/recent`, in one query; a fold reads
-/// `replays_get`.
+/// R768: a row of `GET /api/replays`, in one query; a fold reads `replays_get`.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct ReplayListRow {
@@ -676,6 +675,15 @@ impl ReplayListRow {
             format: replay.row.format,
         }
     }
+}
+
+/// R8805000: a game `GET /api/friends/recent` reads: unranked, and no bot token drove either seat.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RecentGame {
+    pub id: String,
+    /// The other seat's profile; empty when that account is deleted.
+    pub opponent: String,
+    pub ended_at: i64,
 }
 
 // The match host clock's deadlines (`matches.clocks`).
@@ -987,6 +995,13 @@ pub struct CardFolds {
 }
 
 impl CardFolds {
+    /// SPEC §11 R8340004: each window alone, not the one before it.
+    pub fn own_windows(&mut self) {
+        for spans in std::iter::once(&mut self.shared).chain(self.families.values_mut()) {
+            spans.drain(..spans.len().saturating_sub(1));
+        }
+    }
+
     pub fn every_patch(&self) -> bool {
         self.plays.is_some()
     }
@@ -1975,7 +1990,8 @@ impl Tx<'_> {
     /// Deletes the profile and all only its own: collection and ledger, decks, trios, tutorial, age check and
     /// terms (R757000, R757001), tickets, unjoined rooms, its code attempts' link. Finished matches, results
     /// and series stay for the other player, the seat emptied, as co-op ones do for the teammate (R1497000).
-    /// The caller first refuses a profile in a live match, series or co-op match.
+    /// The caller first refuses a profile in a live match, series or co-op match, or in a running daily or
+    /// bot arena game; the store refuses a live match's seat behind it (R3727008, R8923000).
     pub async fn profiles_remove(&mut self, profile_id: &str) -> StoreResult<bool> {
         dispatch!(self, profiles_remove(profile_id))
     }
@@ -2263,6 +2279,20 @@ impl Tx<'_> {
         before: Option<ReplayCursor>,
     ) -> StoreResult<Vec<ReplayListRow>> {
         dispatch!(self, replays_list_with_modes(profile_id, limit, before))
+    }
+
+    /// R8805000: the games between people `profile_id` sat in: over, with a result and an unpurged log,
+    /// not ranked, and no seat a bot token drove (`Loadout::automated`). Newest ended first (the id breaks
+    /// ties), at most `limit` rows strictly below `before`. Each seat looks no further than its newest
+    /// `lookback` finished matches below `before`, whatever they are.
+    pub async fn replays_recent_people(
+        &mut self,
+        profile_id: &str,
+        limit: i64,
+        lookback: i64,
+        before: Option<ReplayCursor>,
+    ) -> StoreResult<Vec<RecentGame>> {
+        dispatch!(self, replays_recent_people(profile_id, limit, lookback, before))
     }
 
     /// R6080000: as `replays_list_with_modes`, purged logs included.
@@ -2565,7 +2595,7 @@ impl Tx<'_> {
         dispatch!(self, bots_set_cosmetics(profile_id, cosmetics))
     }
 
-    /// R1834006: people's frozen-loadout seats in matches begun since `since`, oldest first, in seat order.
+    /// R1834006, R8803000: the frozen-loadout seats people played in matches begun since `since`, oldest first, in seat order.
     pub async fn matches_loadout_samples(&mut self, since: i64) -> StoreResult<Vec<LoadoutSample>> {
         dispatch!(self, matches_loadout_samples(since))
     }

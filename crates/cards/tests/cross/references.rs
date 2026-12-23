@@ -109,14 +109,10 @@ const TOKEN_POOLS: &[TokenPool] = &[
     TokenPool { tag: Tag::Fruit, phrase: "Grape" },
     // "a random reward" names KY's Gift (C+ #42).
     TokenPool { tag: Tag::Ky, phrase: "random reward" },
-    // R1857002: Stinkyscape #4 and #154 name its six Terminus tokens as "a Terminus card", #137 its four
-    // War Doctrines as "a War Doctrine".
+    // R1857002: Stinkyscape #4 and #154 name its six Terminus tokens as "a Terminus card".
     TokenPool { tag: Tag::Terminus, phrase: "Terminus card" },
-    TokenPool { tag: Tag::WarDoctrine, phrase: "War Doctrine" },
-    // R3535001: Stinkyscape+ #80 and #155 name its ten Terminus Starships as "Terminus Starship", #133 its
-    // five Automa-ζ tokens as "Automa-ζ".
+    // R3535001: Stinkyscape+ #80 and #155 name its ten Terminus Starships as "Terminus Starship".
     TokenPool { tag: Tag::Starship, phrase: "Terminus Starship" },
-    TokenPool { tag: Tag::AutomaZeta, phrase: "Automa-ζ" },
 ];
 
 fn without_parenthetical(name: &str) -> String {
@@ -342,11 +338,10 @@ mod r279_the_reference_map_spec_5_7_10_10 {
     }
 
     #[test]
-    fn r1857002_terminus_cards_war_doctrines_and_resources_are_named_by_their_pools_and_their_roll() {
+    fn r1857002_terminus_cards_and_resources_are_named_by_their_pool_and_their_roll() {
         let phrase = |tag: Tag| TOKEN_POOLS.iter().find(|pool| pool.tag == tag).map(|pool| pool.phrase);
         assert_eq!(phrase(Tag::Terminus), Some("Terminus card"));
-        assert_eq!(phrase(Tag::WarDoctrine), Some("War Doctrine"));
-        // The makers are shipped cards: #4 and #154 name the Terminus pool, #137 and #176 the War Doctrines.
+        // The makers are shipped cards: #4 and #154 name the Terminus pool.
         assert_eq!(
             shipped(naming("Terminus card")),
             strings(&[
@@ -364,7 +359,6 @@ mod r279_the_reference_map_spec_5_7_10_10 {
                 "vainglorious-096-1",
             ])
         );
-        assert_eq!(shipped(naming("War Doctrine")), strings(&["stinkyscape-137", "stinkyscape-176"]));
         // A Resource is dealt by R1840002's roll, as The Coin by §2.1's setup: no card need name it.
         let resource: CardDef = serde_json::from_value(serde_json::json!({
             "id": "stinkyscape-t-reknite", "index": "T-reknite", "name": "Reknite", "set": "Stinkyscape",
@@ -384,11 +378,7 @@ mod r279_the_reference_map_spec_5_7_10_10 {
         for card in entries().into_iter().filter(|card| card.resource.is_some()) {
             assert!(card.token, "{} is a Resource and a token (R1840000)", card.id);
         }
-        for (maker, pool) in [
-            ("stinkyscape-004", "Terminus card"),
-            ("stinkyscape-154", "Terminus card"),
-            ("stinkyscape-137", "War Doctrine"),
-        ] {
+        for (maker, pool) in [("stinkyscape-004", "Terminus card"), ("stinkyscape-154", "Terminus card")] {
             if CATALOG.contains_key(maker) {
                 assert!(naming(pool).contains(&maker.to_string()), "{maker} names {pool}");
             }

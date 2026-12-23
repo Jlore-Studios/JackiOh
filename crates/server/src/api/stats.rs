@@ -1745,11 +1745,20 @@ impl WindowCut {
             (None, None)
         } else {
             let permit = self.permits.take().await?;
-            let rows = self.held.reach_rows(&self.history, &self.at);
-            (
-                Some(totals_in(&self.totals, None, false, rows).await?),
-                Some(permit),
-            )
+            let query = StatsTotalsQuery {
+                source: SourceFilter::All,
+                mode: None,
+                patch: None,
+                drills: false,
+                cards: self.held.reach_rows(&self.history, &self.at, self.source),
+            };
+            // R8340004: a live read counts no development card.
+            let own = if matches!(self.source, SourceParam::Live) {
+                self.totals.load_live_cards(&query).await?
+            } else {
+                self.totals.load(&query).await?
+            };
+            (Some(own), Some(permit))
         };
         let totals = own.as_ref().unwrap_or(&self.held.totals);
         let window = blocking(|| {
@@ -2154,9 +2163,13 @@ impl Snapshot {
         self.at == at
     }
 
-    /// R7748000: another patch's own folds.
-    fn reach_rows(&self, history: &[PatchStep], at: &str) -> CardRows {
-        CardRows::Folds(window_folds(history, &self.totals, None, at))
+    /// R7748000: another patch's own folds; R8340004: without the windows before for a read never falling back.
+    fn reach_rows(&self, history: &[PatchStep], at: &str, source: SourceParam) -> CardRows {
+        let mut folds = window_folds(history, &self.totals, None, at);
+        if !matches!(source, SourceParam::Default) {
+            folds.own_windows();
+        }
+        CardRows::Folds(folds)
     }
 }
 

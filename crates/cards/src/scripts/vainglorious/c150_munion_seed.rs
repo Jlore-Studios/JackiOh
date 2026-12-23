@@ -1,8 +1,8 @@
-//! SPEC §8.16 VG #150 Munion Seed (R7767009, R7778006). Its silent growth in hand is its own run's to the
-//! fuzz's I23 (R7767009).
+//! SPEC §8.16 VG #150 Munion Seed (R7767009, R7778006, R8906000, R767000). Its silent growth in hand is its
+//! own run's to the fuzz's I23 (R7767009).
 //! Engine C's hand growth (E12): `handGrowth` grows it at its holder's turn start while in hand, for good; on
-//! the field its own start-of-turn hook gives the same +{growth}/+{growth}. The flag holds the printed `growth`
-//! (R7778006); the Animated Field Spell's stats are catalog data.
+//! the field its own start-of-turn hook gives the same. The flag holds the printed `growth`, which the engine
+//! moves with its tunes (R8906000).
 
 use jackioh_engine::prelude::*;
 
@@ -35,9 +35,21 @@ pub fn script() -> CardScripts {
     }
 }
 
+/// R767000: before #8906 no tune moved its growth in hand.
+pub fn script_before_8906() -> CardScripts {
+    let mut face = seed();
+    if let Some(flags) = face.static_flags.as_mut() {
+        flags.hand_growth_printed = Some(true);
+    }
+    CardScripts {
+        base: face.clone(),
+        radiant: face,
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{GROWTH, ID};
+    use super::{GROWTH, ID, script_before_8906};
     use crate::testing::*;
 
     fn seeded(radiant: bool, in_hand: bool) -> Scenario {
@@ -82,6 +94,61 @@ mod tests {
                 let grown = start + GROWTH;
                 s.expect_stats(seed.as_str(), json!({ "attack": grown, "health": grown }));
             }
+        }
+    }
+
+    fn grows_by(in_hand: bool, tune: fn(&mut Scenario, &str, &str) -> i32, tuned: i32, gained: i32) {
+        for (radiant, start) in [(false, 1), (true, 2)] {
+            let mut s = seeded(radiant, in_hand);
+            let seed = seed_of(&s, in_hand).id;
+            assert_eq!(tune(&mut s, &seed, "growth"), tuned);
+            s.end_turn().end_turn();
+            let grown = start + gained;
+            s.expect_stats(seed.as_str(), json!({ "attack": grown, "health": grown }));
+        }
+    }
+
+    #[test]
+    fn r8906000_a_buffed_seed_grows_3_3_in_hand_and_on_the_field() {
+        for in_hand in [true, false] {
+            grows_by(in_hand, crate::upgrade_number, 3, 3);
+        }
+    }
+
+    #[test]
+    fn r8906000_a_nerfed_seed_grows_1_1_in_hand_and_on_the_field() {
+        for in_hand in [true, false] {
+            grows_by(in_hand, crate::degrade_number, 1, 1);
+        }
+    }
+
+    #[test]
+    fn r8906000_r767000_the_kept_script_grows_a_buffed_seed_2_2_in_hand() {
+        crate::under_kept(ID, script_before_8906(), || {
+            grows_by(true, crate::upgrade_number, 3, GROWTH);
+            grows_by(false, crate::upgrade_number, 3, 3);
+        });
+    }
+
+    /// On the field each text runs.
+    #[test]
+    fn r8906000_a_buff_moves_two_fused_seeds_summed_growth_once() {
+        for (in_hand, gained) in [(true, 2 * GROWTH + 1), (false, 2 * (GROWTH + 1))] {
+            let mut s = seeded(false, in_hand);
+            let seed = seed_of(&s, in_hand).id;
+            let mut args = json!({ "defIds": [ID] });
+            if in_hand {
+                args["intoInstanceId"] = json!(seed);
+            } else {
+                args["instanceIds"] = json!([seed]);
+                args["targetInstanceId"] = json!(seed);
+            }
+            crate::run_as(&mut s, jackioh_engine::effects::fuse_cards(json_as(args)), P1);
+            assert_ne!(s.card(seed.as_str()).def_id, ID, "fused");
+            assert_eq!(crate::upgrade_number(&mut s, &seed, "growth"), GROWTH + 1);
+            s.end_turn().end_turn();
+            let buffs = &s.card(seed.as_str()).buffs;
+            assert_eq!((buffs.attack, buffs.health), (gained, gained), "in hand {in_hand}");
         }
     }
 

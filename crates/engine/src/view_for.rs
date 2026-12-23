@@ -447,6 +447,16 @@ fn may_read(state: &GameState, viewer: PlayerId, instance_id: &str, replaced: &R
         };
         return duel.public.contains(&id) || duel.passed.get(&id) == Some(&viewer);
     };
+    lies_open_to(state, card, viewer)
+}
+
+/// R97, §10.8: may `viewer` read `card` where it lies? One buried in a pile (R13) counts as its top does; a
+/// caller that tells them apart asks `is_buried`.
+pub(crate) fn lies_open_to(state: &GameState, card: &CardInstance, viewer: PlayerId) -> bool {
+    // R8352003: a puzzle game's every card reads.
+    if sees_all(state) {
+        return true;
+    }
     match &card.zone {
         Zone::Library { .. } => false,
         // R5909000: a hand revealed to the viewer (R4592003) reads as the hand view lists it.
@@ -470,6 +480,7 @@ fn bare_card_view(instance_id: String, def_id: String, radiant: bool, cost: i32)
         chinese: None,
         created: None,
         created_by: None,
+        maker: None,
         evolved: None,
         cost,
         tags: None,
@@ -543,6 +554,8 @@ fn card_view(state: &GameState, judging: Judging, card: &CardInstance, viewer: P
     view.evolved = (card.evolved == Some(true) || card.enters_evolved == Some(true)).then_some(true);
     // R1956001: its generator, to its owner alone.
     view.created_by = crate::generators::generator_shown_to(state, card, viewer);
+    // R8748000: its maker, to each seat that could read it as it made the card.
+    view.maker = crate::generators::maker_shown_to(state, card, viewer);
     // R1848003: a set X is the price. R3548001: a Woozy stamp blurs for its owner alone.
     view.fixed_x = card.fixed_x.filter(|_| crate::mana::is_x_cost(state, card));
     // R5865303: its printed numbers.
@@ -1010,6 +1023,7 @@ fn unit_view_of(
         // MD-B6, R943: likewise.
         created: card.created,
         created_by: card.created_by,
+        maker: card.maker,
         // R3536005: likewise.
         evolved: card.evolved,
         // R3546004: its size, from the instance; the covered zones read empty.
@@ -1161,6 +1175,7 @@ fn backrow_view(
         chinese: view.chinese,
         created: view.created,
         created_by: view.created_by,
+        maker: view.maker,
         evolved: view.evolved,
         // R3546004: its size, from the instance.
         giga: card.giga,

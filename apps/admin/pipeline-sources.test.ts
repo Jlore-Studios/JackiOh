@@ -1,16 +1,30 @@
 // @vitest-environment node
-// #6012 #6077 #6078: the Pipeline route reads workflows' step names and data-branch paths; a rename fails here.
+// #6012 #6077 #6078 #8881: the Pipeline route reads workflows' step names, data-branch paths and alert titles; a rename
+// or a new alert title fails here.
 
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { DATA_BRANCH, SPEC_FOLD_WORKFLOW, SUPER_LINES_DIR, TOKEN_REFUSED_STEP, TOKEN_STEP, WAITING_FILE } from "./worker/pipeline.ts";
+import {
+  ALERT_TITLES,
+  DATA_BRANCH,
+  SPEC_FOLD_WORKFLOW,
+  SUPER_LINES_DIR,
+  TOKEN_REFUSED_STEP,
+  TOKEN_STEP,
+  WAITING_FILE,
+} from "./worker/pipeline.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const read = (path: string): string => readFileSync(join(ROOT, path), "utf8");
+
+/** A quoted alert title under a key ending in `TITLE`; it closes on the quote it opened with, as titles hold apostrophes. */
+const ALERT_TITLE = /TITLE *[:=] *(["'])((?:CI|Gather|Win rates): (?:(?!\1).)*)\1/gu;
+const titlesIn = (file: string): { file: string; title: string }[] =>
+  Array.from(read(file).matchAll(ALERT_TITLE), (match) => ({ file, title: match[2] ?? "" }));
 
 describe("what the Pipeline route reads, as the workflows write it", () => {
   it("#6012 names spec-fold.yml's token check and the step that fails the run on a refusal", () => {
@@ -30,5 +44,15 @@ describe("what the Pipeline route reads, as the workflows write it", () => {
   it("#6078 reads the list spec-fold.yml puts on the data branch", () => {
     expect(read(`.github/workflows/${SPEC_FOLD_WORKFLOW}`)).toContain(`python3 .github/ci/pipeline_data.py put ${WAITING_FILE}`);
     expect(read(".github/ci/pipeline_data.py")).toContain(`BRANCH = "${DATA_BRANCH}"`);
+  });
+
+  it("#8881 lists every alert title the workflows open", () => {
+    const workflows = readdirSync(join(ROOT, ".github/workflows")).flatMap((name) => titlesIn(`.github/workflows/${name}`));
+    // owner-check.yml's title is set in the script it runs.
+    const script = titlesIn(".github/ci/owner_check.py");
+    expect(workflows).not.toEqual([]);
+    expect(script).not.toEqual([]);
+    const missing = [...workflows, ...script].filter(({ title }) => !ALERT_TITLES.includes(title));
+    expect(missing.map(({ file, title }) => `${file}: ${title}`)).toEqual([]);
   });
 });

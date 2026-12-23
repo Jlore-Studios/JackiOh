@@ -1,11 +1,12 @@
 //! R6080000: the player lookups' generic plans read through their indexes, as `stats_plans.rs` holds
-//! R5369000's. Database only (`DATABASE_URL`).
+//! R5369000's, and so does Recently played's read (R8805000). Database only (`DATABASE_URL`).
 
 use serde_json::Value;
 use sqlx::{AssertSqlSafe, PgPool, Row};
 
 use jackioh_server::db::pg::{
     MATCHES_OF_PROFILE_BEFORE_SQL, MATCHES_OF_PROFILE_SQL, PROFILES_SEARCH_USERNAME_SQL,
+    REPLAYS_RECENT_PEOPLE_BEFORE_SQL, REPLAYS_RECENT_PEOPLE_SQL,
 };
 
 use super::contract::{PG_SERIAL, TRUNCATE, admin_client, database_url};
@@ -77,6 +78,22 @@ const READS: &[Read] = &[
     },
 ];
 
+/// R8805000: each seat's arm walks its index in order and stops at the lookback, so nothing sorts.
+const RECENT_PEOPLE_READS: &[Read] = &[
+    Read {
+        name: "the first page of games between people",
+        sql: REPLAYS_RECENT_PEOPLE_SQL,
+        indexes: &["matches_p1_over_ended_idx", "matches_p2_over_ended_idx"],
+        unsorted: true,
+    },
+    Read {
+        name: "a page of games between people before a cursor",
+        sql: REPLAYS_RECENT_PEOPLE_BEFORE_SQL,
+        indexes: &["matches_p1_over_ended_idx", "matches_p2_over_ended_idx"],
+        unsorted: true,
+    },
+];
+
 fn nodes<'a>(node: &'a Value, into: &mut Vec<&'a Value>) {
     into.push(node);
     if let Some(children) = node.get("Plans").and_then(Value::as_array) {
@@ -124,6 +141,16 @@ async fn plan_failures(admin: &PgPool, read: &Read) -> Vec<String> {
 /// Not `enable_seqscan = off`: with it off a scan's plan passes as an index scan.
 #[tokio::test]
 async fn r6080000_the_player_lookups_read_through_their_indexes() {
+    plans_hold(READS).await;
+}
+
+#[tokio::test]
+async fn r8805000_the_recent_read_walks_each_seats_index() {
+    plans_hold(RECENT_PEOPLE_READS).await;
+}
+
+/// Seeds the accounts and their matches, then holds each read's generic plan to its `Read`.
+async fn plans_hold(reads: &[Read]) {
     let _one_at_a_time = PG_SERIAL.lock().await;
     let Some(url) = database_url() else {
         return;
@@ -142,7 +169,7 @@ async fn r6080000_the_player_lookups_read_through_their_indexes() {
     assert_eq!(counted, (ACCOUNTS, MATCHES, PLAYERS), "the seed's shape is what makes the planner choose");
 
     let mut failures = Vec::new();
-    for read in READS {
+    for read in reads {
         failures.extend(plan_failures(&admin, read).await);
     }
     sqlx::raw_sql(TRUNCATE).execute(&admin).await.expect("truncate every table");

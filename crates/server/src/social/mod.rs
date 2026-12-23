@@ -4,7 +4,8 @@
 //! - `friends`: the friend list, requests (B43–B45) and blocks (B46).
 //! - `presence`: heartbeat and friend status (B47); every signed-in request counts (R3210000).
 //! - `challenges`: a challenge to a friend (B48, B49).
-//! - `recent`: the opponents of a player's unranked games, never a queue's (R3732000).
+//! - `recent`: the opponents of a player's unranked games between people, never a ranked queue's or a bot's
+//!   (R3732000, R8805000).
 //! - `chat`: messages between friends and retention purge (B53).
 //! - `reads`: `GET /api/social`, the social poll's one read (R3210000).
 //! - `live`: `/ws/social`, over which a tab is told what changed instead of polling (R3214000).

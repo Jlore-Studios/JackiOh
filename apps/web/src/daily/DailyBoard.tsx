@@ -342,6 +342,7 @@ export default function DailyBoard({ matchId }: { matchId: string }): ReactEleme
           error={error}
           wearCosmetics
           trackStats
+          statsGameId={game.matchId}
           endTurnLabel={t("End turn and send")}
           sequenceClock={false}
           resultReason={onTimeWords(game)}

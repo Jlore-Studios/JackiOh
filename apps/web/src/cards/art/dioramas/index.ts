@@ -11,6 +11,7 @@
 // face alone (R202).
 
 import { fmt } from "../hash.ts";
+import { ART_MANIFEST, artUrl, type ArtManifest } from "../manifest.ts";
 import { ART_MOVES, CENTER_ORIGIN, moving as roleLayer, particleMarkup, roleRule, type ArtMotion } from "../motion.ts";
 import { group } from "../stinkyDraw.ts";
 import { svgDataUri } from "../svg.ts";
@@ -52,6 +53,11 @@ export const DIORAMAS: ReadonlyMap<string, Diorama> = new Map(
 /** R3350000: `defId`'s diorama, or null for a card with none. */
 export function dioramaOf(defId: string): Diorama | null {
   return DIORAMAS.get(defId) ?? null;
+}
+
+/** R8876000: the diorama a view draws for `defId`: none once its picture is delivered, since a diorama is cut from the drawn one. */
+export function shownDioramaOf(defId: string, radiant: boolean, manifest: ArtManifest = ART_MANIFEST): Diorama | null {
+  return artUrl(defId, radiant, manifest) === null ? dioramaOf(defId) : null;
 }
 
 /** R3350000: the slice of `slices` that holds `piece`: the one that picks it, else the one that holds the rest. */

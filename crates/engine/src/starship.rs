@@ -107,9 +107,18 @@ pub fn dormant_starship_of(state: &GameState, player: PlayerId) -> Option<&CardI
 
 /// R6216004: a Starship's strength, its pieces' printed Costs summed.
 pub fn pieces_mana(state: &GameState, card: &CardInstance) -> i32 {
-    starship_pieces_of(card)
+    let pieces: Vec<String> = starship_pieces_of(card)
+        .into_iter()
+        .map(|piece| piece.def_id)
+        .collect();
+    loadout_mana(state, &pieces)
+}
+
+/// `pieces_mana` of a loadout not aboard yet.
+pub fn loadout_mana(state: &GameState, pieces: &[String]) -> i32 {
+    pieces
         .iter()
-        .filter_map(|piece| crate::catalog::find_def(Some(state), &piece.def_id))
+        .filter_map(|piece| crate::catalog::find_def(Some(state), piece))
         .map(crate::catalog::query_cost)
         .sum()
 }

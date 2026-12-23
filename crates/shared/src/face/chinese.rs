@@ -16,7 +16,10 @@ use super::data::{
     CHINESE_ALL_TRIBES, CHINESE_CARDS, CHINESE_CREATED, CHINESE_GLOSSARY, CHINESE_KEYWORDS, CHINESE_RADIANT,
     CHINESE_TAGS, CHINESE_TYPES, ChineseRow, find,
 };
-use super::fused::{DORMANT_STARSHIP_ID, FUSED_LINE, equipped_host, holds_dormant_starship};
+use super::fused::{
+    DORMANT_STARSHIP_ID, DORMANT_STARSHIP_NAME, FUSED_LINE, equipped_host, holds_dormant_starship,
+};
+use super::glitch::glitch_words;
 use super::tuning::fill_params_text;
 use super::words::Words;
 
@@ -224,6 +227,29 @@ pub fn chinese_name(def_id: &str, english: &str, def: Option<&CardDef>) -> Strin
             chinese_def(def).name
         }
         _ => english.to_string(),
+    }
+}
+
+/// A card's printed name, else its def id; Glitch's, corrupted (`glitch.rs`); a fusion holding the Dormant
+/// Starship, the hull's (R3045000); a unit holding gear, its equipped card (R5050000).
+pub fn english_name(def_id: &str, def: Option<&CardDef>) -> String {
+    if is_glitch(def_id) {
+        return glitch_words().name;
+    }
+    match def {
+        Some(def) if holds_dormant_starship(def) => DORMANT_STARSHIP_NAME.to_string(),
+        Some(def) => equipped_host(def).map_or_else(|| def.name.clone(), |host| host.name),
+        None => def_id.to_string(),
+    }
+}
+
+/// `english_name`, in Chinese where `chinese` (R1301, R711000).
+pub fn shown_name(def_id: &str, def: Option<&CardDef>, chinese: bool) -> String {
+    let english = english_name(def_id, def);
+    if chinese {
+        chinese_name(def_id, &english, def)
+    } else {
+        english
     }
 }
 

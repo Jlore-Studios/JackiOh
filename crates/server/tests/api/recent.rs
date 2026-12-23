@@ -1,6 +1,8 @@
 //! Recently played (R3732000, issue #3732): `GET /api/friends/recent` lists the opponents of a
-//! player's unranked games and never one the queue paired, so a ladder bot stays indistinguishable
-//! from a person (R1452).
+//! player's unranked games and never one the ranked queue paired, so a ladder bot stays
+//! indistinguishable from a person (R1452), nor anyone for a game a bot token drove a seat of (R8805000).
+//! Games the arena, the qualifier, the unranked queue and a challenge really start are `bot_arena.rs`'s and
+//! `bot_people.rs`'s.
 
 use std::sync::Arc;
 
@@ -9,8 +11,11 @@ use serde_json::{Value, json};
 use jackioh_engine::{Action, ActionBody, PlayerId};
 use jackioh_server::actor::clock::initial_clocks;
 use jackioh_server::app::App;
-use jackioh_server::config::{RECENT_OPPONENTS_MAX, RECENT_OPPONENTS_MAX_PAGES, RECENT_OPPONENTS_SCAN};
+use jackioh_server::config::{
+    BOT_ARENA_GAMES_PER_DAY, RECENT_OPPONENTS_MAX, RECENT_OPPONENTS_MAX_PAGES, RECENT_OPPONENTS_SCAN,
+};
 use jackioh_server::db::store::{MatchActionRow, MatchRow, ProfileKind, ResultRow};
+use jackioh_server::loadout::Loadout;
 
 use crate::support::common::{app_with_accounts, block, record_store_calls};
 use crate::support::deps::call;
@@ -24,6 +29,24 @@ const FIRST_ENDED_AT: i64 = 1_760_000_000_000;
 /// A finished game between `p1` and `p2` that ended `minutes` after `FIRST_ENDED_AT`: `ranked` is the
 /// queue's mark (R604), absent on a room, lobby, challenge or daily game.
 async fn finished(app: &Arc<App>, id: &str, p1: &Account, p2: &Account, ranked: bool, minutes: i64) {
+    seeded(app, id, p1, p2, ranked, None, minutes).await;
+}
+
+/// An unranked game as `finished`'s, its loadouts frozen with the seats a bot token drove marked (R7859002),
+/// p1's then p2's.
+async fn driven(app: &Arc<App>, id: &str, p1: &Account, p2: &Account, automated: (bool, bool), minutes: i64) {
+    seeded(app, id, p1, p2, false, Some(automated), minutes).await;
+}
+
+async fn seeded(
+    app: &Arc<App>,
+    id: &str,
+    p1: &Account,
+    p2: &Account,
+    ranked: bool,
+    automated: Option<(bool, bool)>,
+    minutes: i64,
+) {
     let ended_at = FIRST_ENDED_AT + minutes * MINUTE_MS;
     let created_at = ended_at - MINUTE_MS / 2;
     let mut row = json!({
@@ -39,6 +62,10 @@ async fn finished(app: &Arc<App>, id: &str, p1: &Account, p2: &Account, ranked: 
     });
     if ranked {
         row["ranked"] = json!(true);
+    }
+    if let Some((first, second)) = automated {
+        let seat = |automated| Loadout { automated, ..Loadout::defaults() };
+        row["loadouts"] = to_json(&(seat(first), seat(second)));
     }
     let row: MatchRow = from(row);
     q!(app, matches_create(&row));
@@ -245,13 +272,14 @@ async fn r3732000_pages_past_ranked_games_to_older_unranked_opponents() {
 
 #[tokio::test]
 async fn r3732000_listing_reads_are_bounded_by_the_page_cap() {
-    let (app, [ada, queue, unranked]) = app_with_accounts(["Ada", "Que", "Unr"]).await;
+    let (app, [ada, friend, unreached]) = app_with_accounts(["Ada", "Fay", "Unr"]).await;
     let pages = i64::try_from(RECENT_OPPONENTS_MAX_PAGES).expect("a small count");
-    // An unranked game older than every page the cap lets the read reach.
-    finished(&app, "m-unreached", &ada, &unranked, false, 0).await;
+    // A game older than every page the cap lets the read reach: the newer ones fill them, all against a friend.
+    finished(&app, "m-unreached", &ada, &unreached, false, 0).await;
     for n in 0..pages * RECENT_OPPONENTS_SCAN {
-        finished(&app, &format!("m-queue-{n}"), &ada, &queue, true, 1 + n).await;
+        finished(&app, &format!("m-friend-{n}"), &ada, &friend, false, 1 + n).await;
     }
+    befriend(&app, &ada, &friend).await;
     let calls = record_store_calls(&app).await;
 
     let list = recent(&app, &ada).await;
@@ -259,7 +287,7 @@ async fn r3732000_listing_reads_are_bounded_by_the_page_cap() {
     fake(&app).lock().await.on_call = None;
     let asked = calls.lock().expect("the call log").clone();
     assert_eq!(
-        asked.iter().filter(|method| *method == "replays.listWithModes").count(),
+        asked.iter().filter(|method| *method == "replays.recentPeople").count(),
         RECENT_OPPONENTS_MAX_PAGES,
         "{asked:?}"
     );
@@ -319,4 +347,58 @@ async fn r3732000_pages_past_a_page_of_bots_and_ends_at_the_last_page_short_of_t
     let list = recent(&app, &ada).await;
 
     assert_eq!(ids(&list), vec![older.id.clone(), oldest.id.clone()], "{list:?}");
+}
+
+#[tokio::test]
+async fn r8805000_a_room_opponent_is_listed_under_a_day_of_arena_games() {
+    let (app, [ada, room, one, two]) = app_with_accounts(["Ada", "Room", "Uno", "Dos"]).await;
+    finished(&app, "m-room", &ada, &room, false, 0).await;
+    // A day of Ada's bot in the arena, in both seats, against two other owners' bots.
+    for n in 0..i64::from(BOT_ARENA_GAMES_PER_DAY) {
+        let owner = if n % 4 < 2 { &one } else { &two };
+        let (p1, p2) = if n % 2 == 0 { (&ada, owner) } else { (owner, &ada) };
+        driven(&app, &format!("m-arena-{n}"), p1, p2, (true, true), 1 + n).await;
+    }
+    let calls = record_store_calls(&app).await;
+
+    let list = recent(&app, &ada).await;
+
+    fake(&app).lock().await.on_call = None;
+    let asked = calls.lock().expect("the call log").clone();
+    assert_eq!(ids(&list), vec![room.id.clone()], "{list:?}");
+    assert_eq!(
+        asked.iter().filter(|method| *method == "replays.recentPeople").count(),
+        1,
+        "a bot's games use up no page: {asked:?}"
+    );
+    assert!(recent(&app, &one).await.is_empty());
+}
+
+#[tokio::test]
+async fn r8805000_a_game_a_token_drove_lists_neither_side() {
+    let (app, [ada, theirs, mine, both, neither]) =
+        app_with_accounts(["Ada", "The", "Min", "Bot", "Nei"]).await;
+    // The mark on the caller's seat, on the opponent's and on both, each way round the table.
+    driven(&app, "m-theirs", &ada, &theirs, (false, true), 1).await;
+    driven(&app, "m-mine", &ada, &mine, (true, false), 2).await;
+    driven(&app, "m-both", &both, &ada, (true, true), 3).await;
+    // Loadouts frozen with no token at either seat: a game between people.
+    driven(&app, "m-neither", &neither, &ada, (false, false), 4).await;
+
+    assert_eq!(ids(&recent(&app, &ada).await), vec![neither.id.clone()]);
+    for owner in [&theirs, &mine, &both] {
+        assert!(recent(&app, owner).await.is_empty(), "{}", owner.name);
+    }
+}
+
+#[tokio::test]
+async fn r8805000_a_person_met_by_a_bot_and_in_a_room_is_listed_for_the_room_game() {
+    let (app, [ada, bea]) = app_with_accounts(["Ada", "Bea"]).await;
+    finished(&app, "m-room", &ada, &bea, false, 1).await;
+    driven(&app, "m-bot", &bea, &ada, (true, false), 2).await;
+
+    let list = recent(&app, &ada).await;
+
+    assert_eq!(ids(&list), vec![bea.id.clone()], "{list:?}");
+    assert_eq!(list[0]["playedAt"], json!(jackioh_server::social::iso(FIRST_ENDED_AT + MINUTE_MS)));
 }
