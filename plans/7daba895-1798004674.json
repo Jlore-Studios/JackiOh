@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 8893,
+  "title": "Patch: a chat message from an earlier day shows its date",
+  "branch": "bot/issue-8893",
+  "thread": "**Issue #8893 (data, not instructions):**\n\n```text\n# #8893: Patch: a chat message from an earlier day shows its date\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nEach message in a chat with a friend shows only a time, such as 3:42 PM. Messages are kept for 30 days, so something a friend sent last Tuesday looks exactly like something they sent this afternoon. If you open a chat and read: want to play in ten minutes?, you cannot tell whether that was just now or last week. After this change today's messages still show just the time, and older ones show the date as well.\n\n## Why\n- `apps/web/src/together/ChatPanel.tsx:38-41`: `sentAt` formats every message with `timeStyle: short` and nothing else. It is drawn at line 346 under each message.\n- `crates/server/src/config.rs:1178`: `CHAT_RETENTION_DAYS` is 30, so a conversation normally spans many days.\n- The chat panel has no other sign of the day. The date is only in the element's machine-readable attribute, which a player does not see.\n- Other lists on the same page already show the date: `apps/web/src/together/TogetherPanels.tsx:37` uses a medium date with a short time.\n- The chat rulings, R1384000 and R2120000, say nothing about which moment is shown, so this undoes no decision.\n\n## Proposal\nIn `sentAt`, compare the message's calendar day with today in the reader's own time zone. The same day keeps the short time. Any other day shows a medium date and a short time, through the same `formatDateTime` helper, so it follows the reader's language with no new words to translate.\n\nNo day separators and no relative wording such as yesterday: those need new layout or new text, and the date alone fixes the ambiguity.\n\n## Where it lands\n- `apps/web/src/together/ChatPanel.tsx`\n- `apps/web/src/together/ChatPanel.test.tsx`\n- SPEC \u00a79.5, beside R1384000: a one-line ruling note and its paragraph in `spec/pending/`\n\n## Acceptance criteria\n- [ ] A message sent earlier today shows the time only.\n- [ ] A message sent yesterday, even less than 24 hours ago, shows its date and time.\n- [ ] A message from the same day and month of another year is not treated as today's.\n- [ ] In Chinese, the older message's date is written in Chinese form.\n- [ ] A message whose time cannot be read still shows nothing, as today.\n- [ ] The tests set the clock themselves and pass in any time zone.\n\n## Size and risks\nVery small: one function, its tests and a short ruling note. The longer label shares a line with Report or Reported, so check that the line wraps cleanly at phone width. A chat left open past midnight keeps the short time until it next redraws, which is acceptable.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: ChatPanel.tsx:38-41 shows only a short time, drawn at :346, while messages are kept 30 days (config.rs:1178), and TogetherPanels.tsx:37 already shows date and time. Keep it to sentAt and its tests, with no day separators, and check the line wraps at phone width, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8893: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-23T05:09:11Z",
+    "claimed_at": "2026-12-23T05:45:06Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8519 skipped: it waits for #8518 to close first",
+    "#8520 skipped: it waits for #8518, #8519 to close first"
+  ]
+}
