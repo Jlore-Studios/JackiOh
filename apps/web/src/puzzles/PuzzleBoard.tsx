@@ -253,7 +253,7 @@ export function PuzzleBoard({
   const drawn = result !== undefined && mine !== null && settled === mine;
   return (
     <div className="app-shell app-shell--wide practice practice--game" data-testid={puzzlesTestid.board} data-puzzle={puzzle.id}>
-      <h1 className="tutorial-sr-only">{heading}</h1>
+      <h1 className="puzzle-heading">{heading}</h1>
       <div className="practice-board practice-table" ref={setBoardRoot}>
         <CatalogContext.Provider value={lookup}>
           <Game
