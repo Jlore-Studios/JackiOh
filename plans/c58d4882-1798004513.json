@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 8892,
+  "title": "Patch: a setting changed on the Dungeon, Tower or other open screens, or while signed out, is saved to the account",
+  "branch": "bot/issue-8892",
+  "thread": "**Issue #8892 (data, not instructions):**\n\n```text\n# #8892: Patch: a setting changed on the Dungeon, Tower or other open screens, or while signed out, is saved to the account\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nYour sound, gameplay and effects settings are meant to follow your account between devices. That works only if you change them on certain screens. Turn the music down during a Dungeon run, on the Tower, in the Almanac or on the statistics page, or before you sign in, and the change stays on that device and is never sent. Worse, the game does not remember that you changed it. If you later touch any sound setting on your phone, the next sign-in on your computer replaces the choice you made there with the phone's older idea of it. After this change a setting you change anywhere is kept and sent like any other.\n\n## Why\n- R634 says the client keeps, per group, when the device last changed it, and that signing in on a device adds its later changes to the account.\n- `apps/web/src/settings/accountSync.ts` records that time only inside a running sync (`startSettingsAccountSync`, line 157). With no sync running, a change writes the setting but not its time.\n- `reconcile` in the same file then treats the group as never changed here. It adopts the account's copy when the account has one (`held.at > at || at === 0`) and sends nothing when it has none, because sending needs `at > 0`. Where the device has an older recorded time, any later change to that group on another device wins and overwrites the unrecorded one.\n- The sync is started in only three places: `apps/web/src/main.tsx:376` (screens that need sign-in), `routes/landing.tsx:587` and `routes/practice.tsx:483`. It stops shortly after the last of those screens leaves (`SETTINGS_SYNC_GRACE_MS`).\n- Screens outside those still offer the settings gear, through `routes/nav.tsx:107` and the board's own at `game/Board.tsx:1032`: the Dungeon and its statistics, the Tower and Infinite Assault, statistics, the Almanac, patch notes, replays, purchases and the Arena.\n- The existing test hides the signed-out half. `apps/web/src/settings/accountSync.test.tsx:252` (R634, a change made here while signed out goes up) changes the volume, asserts that the recorded times are empty, then writes a time into storage by hand before starting the sync. Nothing in the app writes that time.\n- This was found by reading the code and that test; it was not reproduced in a browser.\n\n## Proposal\n1. Start the account sync from `apps/web/src/shell/MenuShell.tsx`, which wraps every menu screen and already reads the account (line 157). Screens share one sync through `attach`, so this adds no second sync where one already runs.\n2. Record a group's change time whenever the player changes it, even with no sync running, through one page-lifetime subscription to the settings groups. Applying the account's own values must never count as a change.\n3. Rewrite the signed-out test so the time comes from the change itself, not from a hand-written entry.\n4. Leave the calls on the landing and practice screens unless they prove redundant: practice takes an injected account in its tests.\n\nA new device with untouched settings still takes the account's copy, as today.\n\n## Where it lands\n- `apps/web/src/settings/accountSync.ts`, `apps/web/src/shell/MenuShell.tsx`, and `apps/web/src/main.tsx` if the page-lifetime subscription starts there\n- `apps/web/src/settings/accountSync.test.tsx` and the shell's tests\n- `docs/implicit-states.md` \u00a722, row M2, which cites the hand-written test as proof\n- SPEC \u00a79.1 and \u00a79.4 (R634, R1758000): a ruling note in the issue's block and its paragraph in `spec/pending/`\n\n## Acceptance criteria\n- [ ] A test changes a sound setting with no sync running, then signs in, and the account receives that group with the time of the change, with nothing written to storage by hand.\n- [ ] A test changes a setting on a signed-in player's public screen (the Dungeon or statistics) and sees it sent.\n- [ ] A newer change on the account still replaces an older one on the device, and the reverse.\n- [ ] A device whose settings were never touched adopts the account's copy and sends nothing.\n- [ ] Applying the account's values records no change and causes no send.\n- [ ] Moving between two menu screens makes no repeat read of the account's settings while the sync is still running.\n- [ ] Signed out, nothing is requested.\n\n## Size and risks\nMedium: about three source files, their tests, one ruling note and one documentation row.\n- A signed-in player who opens a public screen directly now makes one settings read there.\n- A whole group is sent at once, so a player on a new device who mutes the sound before signing in sends that device's other sound settings too. That is what R634 describes, but the ruling note should say so.\n- Tests that render the shell with a strict fake server may need to answer the settings read. `together/TogetherRoute.test.tsx:1185` asserts that Play together makes none by itself, so the call belongs in the shell, not in the route.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `data` \u2192 `priority:high`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: only a running sync stamps a change (accountSync.ts:288), and reconcile (:200) lets the account overwrite an unstamped one, against R634; the R634 test writes the stamp by hand. Keep small: one stamping path, and adopted values, another tab's included, never count as a change, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8892: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-23T05:09:02Z",
+    "claimed_at": "2026-12-23T05:42:32Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#8882: now waits behind #8841, #8865, #8870 (being built now) and #8895, which edit the same files (`apps/admin/README.md`, `crates/server/README.md`, `docs/implicit-states.md`), until Wed 00:52 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8519 skipped: it waits for #8518 to close first",
+    "#8520 skipped: it waits for #8518, #8519 to close first"
+  ]
+}
