@@ -38785,6 +38785,13 @@
     "8888": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-23T05:43:53Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "No hard line holds: one web screen, one exported function, a little CSS, its tests and one spec line (5 files), with no engine, AI, migration or cross-crate design."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
