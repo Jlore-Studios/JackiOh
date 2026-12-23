@@ -34315,7 +34315,9 @@
       },
       "source": "ci",
       "started_at": "2026-12-22T23:57:37Z",
-      "stop_requested": false,
+      "stop_requested": true,
+      "stopped_at": "2026-12-23T00:52:53Z",
+      "stopped_by": "jgoetzmann",
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
