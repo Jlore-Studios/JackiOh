@@ -44388,7 +44388,16 @@
       "failures": 0,
       "feedback_since": "2026-12-23T19:16:36Z",
       "issue": 8982,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-6",
+        "rejections": [],
+        "reviews": [],
+        "sha": "2845c7c1d9b122e6ef6a77f6d890c75b561960d3",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
