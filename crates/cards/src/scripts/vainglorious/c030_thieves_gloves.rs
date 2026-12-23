@@ -2,6 +2,7 @@
 //! Start of its controller's turn: the cards in the backrow lanes beside it are exiled, face-down too (R33),
 //! and each such lane gets a random backrow Item (VG #90's `summon_item`; Radiant: Radiant).
 //! R3546001: a GIGA is met in both its lanes, the Item going beside the Gloves.
+//! R767000: games before issue #8820 fold under `history::thieves_gloves_before_8820`.
 
 use jackioh_engine::effects::{ExileAdjacentToArgs, exile_adjacent_to};
 use jackioh_engine::giga::{adjacent_slots, occupant_at};

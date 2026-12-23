@@ -2,6 +2,7 @@
 //! Activate (Radiant: Activate 2) declares an enemy-side pick (R81): an open zone of either row, where an
 //! enemy Fallen Star is summoned; or a Fallen Star there, Tributed to deal `DAMAGE` to the Units beside it.
 //! R3546001, R5865215: a GIGA or wide card is met in each of its lanes, once.
+//! R767000: games before issue #8820 fold under `history::celeste_before_8820`.
 
 use jackioh_engine::effects::{SacrificeArgs, instance_of, sacrifice};
 use jackioh_engine::prelude::*;
