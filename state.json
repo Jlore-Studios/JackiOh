@@ -43621,6 +43621,8 @@
       }
     },
     "8992": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-23T19:32:58Z",
@@ -43634,8 +43636,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; echo ----; cat apps/web/src/cards/cardPicksSync.ts; echo ----; cat apps/web/src/cards/cardPicksSync.test.ts\", \"description\": \"Read notes, sync module and its tests\"}\n- Bash: {\"command\": \"cat apps/web/src/settings/accountSync.ts; echo ----; cat spec/rulings/R1834000.md spec/rulings/R1834001.md spec/rulings/R7945000.md spec/rulings/R1441.md 2>/dev/null; grep -rn \\\"R1834000\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8985/apps/web/src/settings/accountSync.ts\"}\n- Bash: {\"command\": \"cd spec/rulings; for f in R1834000 R1834001 R7945000 R1441 R8892000; do echo \\\"=== $f\\\"; cat $f.md; done; cd ../..; grep -rn \\\"R1834000\\\" spec/09-architecture spec/pending apps crates --\u2026\n- Bash: {\"command\": \"sed -n 135,160p apps/web/src/game/net.ts; sed -n 500,560p apps/web/src/cards/cosmetics.ts; cat crates/server/src/api/card_picks.rs | sed -n 100,245p; grep -rn \\\"400\\\\b\\\" apps/web/src/pro\u2026\n- Bash: {\"command\": \"sed -n 236,360p apps/web/src/cards/cosmetics.ts; sed -n 100,150p apps/web/src/stats/sync.ts; sed -n 55,80p spec/README.md; cat spec/pending/8817.md; grep -n \\\"noUncheckedIndexedAccess\\\\|\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## State\\nImplementing per plan. Departures: (1) resend excludes writes whose own PUT is still queued (`queued` set), so no old value lands after a newer \u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='apps/web/src/cards/cardPicksSync.ts'\\ns=open(p).read()\\ndef rep(old,new,count=1):\\n global s\\n assert s.count(old)==count,(old,s.count(old))\\n s=s.replace(old,ne\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='apps/web/src/cards/cardPicksSync.test.ts'\\ns=open(p).read()\\nold=''' it(\\\"R8985000 a 401, 429, 500 or malformed answer keeps the pick owed\\\", async () => {'''\\nn\u2026\n- said: Both guards are needed: each one removed fails its own test. Next, the spec changes.\n- Bash: {\"command\": \"cargo jackioh spec next 8985 2>&1 | tail -2\\ncat > spec/rulings/R8985000.md <<'EOF'\\n---\\nid: R8985000\\ntitle: \\\"A card pick the account has not taken is sent again, and no older account\u2026\n- said: The spec check passes. Now the typecheck, lint, comments check and the affected web tests.\n- Bash: {\"command\": \"pnpm --dir apps/web typecheck 2>&1 | tail -8; echo \\\"== eslint\\\"; pnpm exec eslint apps/web/src/cards/cardPicksSync.ts apps/web/src/cards/cardPicksSync.test.ts apps/web/src/settings/acco\u2026\n- Bash: {\"command\": \"pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts' 2>&1 | tail -30\", \"descripti\u2026\n- said: All 291 affected test files pass. One last read of the source diff.\n- Bash: {\"command\": \"git diff apps/web/src/cards/cardPicksSync.ts apps/web/src/settings/accountSync.ts; git status --porcelain; rm -f /tmp/sync.bak /tmp/acc.bak\", \"description\": \"Review source diff and statu\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n- DONE: implemented, ruling R8985000, spec edits. cardPicksSync tests, affected web tests (291 files, 6663 passed), typecheck, eslint, spec check, comments \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a card look you equip while the connection is down is saved once it comes back, instead of reverting later\"} --> A card pick the account hasn't taken is now remembered while the page is open and sent again when the tab shows, the network returns or a sy\u2026"
       },
       "issue": 8985,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-23T20:17:18Z",
         "from_run": "51419971721",
         "gates": [
           {
@@ -43760,7 +43765,11 @@
         "source": "build",
         "until": "2026-12-23T20:45:52Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-23T20:15:52Z",
+      "run_id": "pending:6d7d0b7a-1798056997",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17703023006,
@@ -43778,6 +43787,9 @@
         "provider": "claude-7",
         "run": "51419971721"
       },
+      "started_at": "2026-12-23T20:17:18Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -43791,9 +43803,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-23T20:11:27Z",
+    "at": "2026-12-23T20:17:18Z",
     "url": "",
-    "what": "suggestions (ui) on claude-7"
+    "what": "review #8992 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-23T20:08:24Z",
