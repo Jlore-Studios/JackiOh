@@ -36170,9 +36170,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-7",
-      "owner_since": "2026-12-23T02:21:01Z",
-      "owner_why": "its turn came (#8837, which it waited behind, closed), and the lane that approved it resolves it",
+      "owner": "claude-4",
+      "owner_since": "2026-12-23T03:01:19Z",
+      "owner_why": "handed off from `claude-7`: `claude-7` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-22T19:09:19Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
@@ -37624,7 +37624,7 @@
       "waiting_comment": 7975228612
     },
     "8841": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "cleared": {
         "approver": {
@@ -37646,12 +37646,12 @@
       "interruptions": 0,
       "issue": 8807,
       "kind": "revise",
-      "live": "reviewing",
+      "live": "resolving",
       "merge_owner": "claude-7",
       "pending_request": false,
-      "provider": "claude-7",
+      "provider": "claude-4",
       "queued_at": "2026-12-23T02:21:01Z",
-      "run_id": "51215378757",
+      "run_id": "pending:0fc069ab-1797994850",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "review",
@@ -37671,16 +37671,9 @@
         "run": "51215378757"
       },
       "source": "conflict",
-      "started_at": "2026-12-23T01:08:40Z",
+      "started_at": "2026-12-23T03:01:19Z",
       "stop_requested": false,
       "taken_asks": [],
-      "turn": {
-        "model": "sonnet",
-        "provider": "claude-7",
-        "since": "2026-12-23T02:21:01Z",
-        "until": "2026-12-23T02:51:01Z",
-        "why": "#8837, which it waited behind, closed"
-      },
       "votes": {
         "approvals": [
           "claude"
@@ -38190,9 +38183,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-23T03:00:37Z",
+    "at": "2026-12-23T03:01:19Z",
     "url": "",
-    "what": "review #8839 on claude-1"
+    "what": "revise #8841 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-23T02:52:01Z",
