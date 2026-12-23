@@ -41616,6 +41616,13 @@
     "8948": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-23T15:53:26Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "strong",
+        "why": "No hard line holds: a few CSS rules and one scroll effect in apps/web with their tests, six files, no engine, AI, cross-crate design or migration."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
