@@ -38444,15 +38444,12 @@
     "what": "suggestions (server) on claude-4"
   },
   "last_sweep": {
-    "at": "2026-12-23T03:56:09Z",
+    "at": "2026-12-23T04:06:48Z",
     "notes": [
       "#8839 is held for `claude-1` until 23:30 (it refused a call)",
-      "delivered review #8875 on claude-8 (run 51240334714): approved",
-      "delivered revise #8841 on claude-4 (run 51233613461): approved",
-      "started build #8783 on claude-8 (run 51242737438)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` it refused a call; its limit resets at 2026-12-23T05:30:00Z; `claude-4` is idle, but nothing queued is for it; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #8839 held for `claude-1` until 23:30 (it refused a call); not built yet, as work ahead of them edits the same files: #8814 behind #8783 (being built now) and #8841 (`apps/web/src/i18n/zh-CN.json`, `apps/web/README.md`), until 23:01 at most; #8815 behind #8816 (being built now) and #8877 (`crates/tools/src/fuzz.rs`, `crates/tools/src/duos_fuzz.rs`, `crates/tools/src/fused_pairs.rs`), until 23:02 at most; #8820 behind #8817 (being built now) and #8859 (`crates/cards/src/history.rs`), until 23:59 at most; #8870 behind #8841, #8843 and #8865 (`crates/server/tests/api/bot_people.rs`, `crates/server/tests/actor/bot_token_seat.rs`, `docs/implicit-states.md`), until 22:56 at most",
-      "pruned 2 plan file(s) older than 7 days",
-      "runner gate: started 0 of 12 waiting run(s); 12 wait for room (76 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` it refused a call; its limit resets at 2026-12-23T05:30:00Z; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #8839 held for `claude-1` until 23:30 (it refused a call); not built yet, as work ahead of them edits the same files: #8814 behind #8783 (being built now) and #8841 (`apps/web/src/i18n/zh-CN.json`, `apps/web/README.md`), until 23:01 at most; #8815 behind #8816 (being built now) and #8877 (`crates/tools/src/fuzz.rs`, `crates/tools/src/duos_fuzz.rs`, `crates/tools/src/fused_pairs.rs`), until 23:02 at most; #8820 behind #8817 (being built now) and #8859 (`crates/cards/src/history.rs`), until 23:59 at most; #8870 behind #8841, #8843 and #8865 (`crates/server/tests/api/bot_people.rs`, `crates/server/tests/actor/bot_token_seat.rs`, `docs/implicit-states.md`), until 22:56 at most",
+      "pruned 1 plan file(s) older than 7 days",
+      "runner gate: started 1 of 13 waiting run(s) (run 51229719279 on claude/8838-test-puzzle-generator, 26 job(s)); 11 wait for room (58 of 57 runner(s) held or promised); run 51226494833 on claude/magical-noether-f8ve9q: it waits on nothing this account may approve; run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -39158,7 +39155,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-23T03:56:09Z",
+  "loop_tick": "2026-12-23T04:06:48Z",
   "machine_disk": {
     "issue": null,
     "reading": {
