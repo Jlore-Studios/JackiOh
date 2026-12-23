@@ -42511,10 +42511,13 @@
         ],
         "building": [],
         "ends": "2026-12-23T19:43:36Z",
+        "lifted": true,
+        "lifted_at": "2026-12-23T18:37:51Z",
         "paths": [
           "apps/web/src/test/shardWeights.ts"
         ],
-        "since": "2026-12-23T17:43:36Z"
+        "since": "2026-12-23T17:43:36Z",
+        "why": "#8966, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
