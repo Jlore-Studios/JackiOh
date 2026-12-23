@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 8927,
+  "title": "Patch: the AI deals itself again the cards it was banned from over a crash that is already fixed",
+  "branch": "bot/issue-8927",
+  "thread": "**Issue #8927 (data, not instructions):**\n\n```text\n# #8927: Patch: the AI deals itself again the cards it was banned from over a crash that is already fixed\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe computer opponent never puts 33 cards in its own decks, because a test run found trouble with each. Thirteen of them are out for one reason: a crash that happened whenever the AI looked at a card it is not allowed to see. That crash was fixed on 21 December, but nobody has tested those thirteen again, so they are still missing from the decks the AI builds. Once this is built, the ones that test clean come back, and a player meets them across the table again, for example Joint Filing, Jlockeed's Siege Tank and Tubbs. Nothing changes for the cards a player may use.\n\n## Why\n\n- `SHADOW_BAN` (`crates/ai/src/shadow_ban.rs:70`) holds 33 rows, and 13 of them read `error: ... engine or search error(s)`: FvH #20, #39, #62, #63; M #9, #16; M+ #23; S #39, #127; S+ #142, #145, #147; S++ #24.\n- `training/history/sweep-2026-12-19.md` (First failing games) gives the same first error for all 13: `unknown defId \"ai:hidden\"`. R8618000 traced it to VG #103 Crystal Hoarder's aura, fixed by R7985001. It says the bans stand until a sweep of record sweeps those cards again.\n- Nothing starts that sweep by itself: `sweep.yml` runs on a new AI generation or a shipped set, and the later sweeps of 2026-12-22 covered Vainglorious cards only.\n- Checked for this suggestion on `main` at `b2a5c27`: `jackioh sweep --replay <seed> --from-report training/history/sweep-2026-12-19.md` over the 14 recorded failing games of these 13 cards. All 14 played with 0 errors and 0 confirmed timeouts. The tool warns that a later tree deals and plays differently, so this is evidence of the fix, not the verdict. The sweep is the verdict.\n- #8680 swept FvH #20 and #39 locally and found both clean (`training/history/screen-8680-fvh-bomb-whisperer.md`), but left the bans in place.\n\nThe part to keep small is machine time (Size and risks). Open PR #8879 sweeps 8 cards by dispatch and rewrites the same table, so this starts from the table as that leaves it and skips any card it settled.\n\n## Proposal\n\n1. Read `SHADOW_BAN` on `main` and take the cards still banned with an `error` reason and nothing else.\n2. Sweep them in the session as #8001 did (`sweep-2026-12-22-3.md` and `-4.md`, How it ran): three lanes, one card per process, pass 1 then pass 2, nothing else running. Take as many as fit the run in table order, at least four, and name the rest in the report. A report speaks only for the ids it sweeps (R1675000), so a part is a complete change.\n3. File the report under `training/history/` as a report of record and run `cargo jackioh sweep --write`. No row is edited by hand and `SHADOW_UNBANNED` is not used (R8001000 rejected it).\n4. Move what follows from the table: `shadowBan` in `crates/ai/generation.json`, the pins in `crates/ai/tests/ai/shadow_ban.rs`, and the practice-claim fixture, recorded again since the AI's practice deck deals from the live ban.\n\nA card the sweep flags again keeps a ban, with its new reason.\n\n## Where it lands\n\n`training/history/`, `crates/ai/src/shadow_ban.rs` (by `--write`), `crates/ai/generation.json`, `crates/ai/tests/ai/shadow_ban.rs`, `crates/server/tests/fixtures/practice-claim.json`, one ruling. SPEC \u00a79.9; R186, R390, R1675000, R8388000, R8618000.\n\n## Acceptance criteria\n\n- [ ] At least four of the cards banned for `error` alone are swept in both passes, on both faces and at both tiers, in a new report of record.\n- [ ] No swept card keeps a row whose reason is the hidden-card error.\n- [ ] `cargo jackioh sweep --check` passes, and `shadowBan` equals the table's length.\n- [ ] A ruling lists each swept card's verdict before and after, and the cards not reached.\n- [ ] No change to the AI's search, weights or holds.\n\n## Size and risks\n\nSmall in code, long in machine time. Four cards took 91 minutes and then 46 minutes in #8001's two sweeps on a 4-core runner, so all 13 are roughly three to five hours and may need more than one run. A card may come back with a timeout or never-played flag, which is a real result. The pins and the claim fixture conflict with any other change to the table, #8879 first.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: SHADOW_BAN (shadow_ban.rs:70) holds 13 error-only bans, all `ai:hidden` in sweep-2026-12-19.md:1856-1886; R7985001 fixed that panic, no later sweep judged them, and R8618000 leaves the bans to such a sweep. Start from the table #8879 leaves, and sweep only what fits the run, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8927: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-23T10:13:21Z",
+    "claimed_at": "2026-12-23T12:02:54Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8519 skipped: it waits for #8518 to close first",
+    "#8520 skipped: it waits for #8518, #8519 to close first"
+  ]
+}
