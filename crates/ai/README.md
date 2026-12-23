@@ -710,7 +710,10 @@ that hands a turn over is scored where that turn begins (#1337).
 One evaluation (`evaluate_priced`) works out each Unit's view once (§10.4's layers, every aura applied) and lends it
 to all that ask: its worth, its threat, its crits and Pierce and the Taunt walk (`AuraTable::with_units`, which lives
 for that call alone, #8787). An altered copy, such as a Reborn body or a Unit with its Burn taken off, is read
-afresh, as is a graveyard card.
+afresh. A side's graveyard is read in one pass through that table (`playable_in_graveyard`), a Taunt walk reads the
+hero's Armor, divisor, cut and cap at its first hit on the hero alone (`HeroHitSteps`), and the turns left are
+estimated only for a side holding a max mana upkeep (#8928). A beam child's two signatures come from one build of its
+parts through one such table (`SignatureParts`), and its line keeps the lane-free one.
 `AI_BUDGET` is what the browser plays with; `AI_GATE_BUDGET`, the 1v1 gates' and the sweep's, is the
 same budget, so both measure the AI that ships. The Duos gate plays its AI team at `DUOS_GATE_BUDGET`,
 which is `DUOS_AI_BUDGET`, the budget the server deals every AI-played Duos seat (R6467000). The same state, seed and budget always give the

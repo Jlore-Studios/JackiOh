@@ -1510,7 +1510,7 @@ pub struct EvalWeights {
     pub reborn_body_read: bool,
     /// R5228000, #5228: whether the Taunt walk of `damage_past_taunts_with` (and all that reads it) wears
     /// the defending hero's own Armor 1 per hit it meets (§4.4 step 2, R5183000), Trample excesses first,
-    /// then the free hits, through one count per walk (`subsystems::projected_hero_damage_worn`); a Pierce
+    /// then the free hits, through one count per walk (`HeroHitSteps::wearing`); a Pierce
     /// hit, an aura's or a modifier's Armor and a hero immune to damage wear nothing. With it, `face_value`
     /// adds the hero's own Armor the hit wears, at `hero_armor` a point (`armor_wear_value`, R5310000,
     /// #5310). Off, each hit meets the whole Armor and prices no wear.
