@@ -1053,6 +1053,7 @@ pub fn run(args: Args) -> anyhow::Result<()> {
 
 #[cfg(test)]
 mod tests {
+    use jackioh_engine::config::DECK_SIZE;
     use jackioh_engine::{DeckMark, GameResult, Winner};
     use jackioh_run::config::{
         RUN_ACT_ROWS, RUN_ACT_TIERS, RUN_BUFF_TICKETS, RUN_RADIANT_TICKETS, RUN_ROUTE_FIGHTS_MAX,
@@ -1065,7 +1066,7 @@ mod tests {
     #[test]
     fn a_fight_a_glitch_voided_is_dealt_again_at_a_lower_skill() {
         jackioh_cards::register_all();
-        let deck: Vec<String> = vec!["core-008".to_string(); 30];
+        let deck: Vec<String> = vec!["core-008".to_string(); DECK_SIZE as usize];
         let played = |reason: GameOverReason| {
             let game = FoldArgs {
                 seed: "voided-fight".to_string(),

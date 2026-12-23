@@ -558,6 +558,13 @@ jobs:
         with:
           tool: cargo-llvm-cov
       - name: line coverage, held to the floor in .github/coverage-floor.txt
+        # Run 51361291716 lost its runner 14 minutes into this build (#8286): with the counters and full debug
+        # info, four of the engine's, cards' and AI's test binaries compile at once and outgrow its memory.
+        # The report reads neither the debug info nor the order, so it goes without the one and builds two at a time.
+        env:
+          CARGO_PROFILE_DEV_DEBUG: 0
+          CARGO_PROFILE_TEST_DEBUG: 0
+          CARGO_BUILD_JOBS: 2
         run: |
           floor=$(tr -d '[:space:]' < .github/coverage-floor.txt)
           echo "floor: $floor% of lines"
