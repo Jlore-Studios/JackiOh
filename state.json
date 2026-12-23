@@ -37576,6 +37576,8 @@
       }
     },
     "8839": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-22T23:32:50Z",
@@ -37589,8 +37591,11 @@
         "trail": "- Bash: {\"command\": \"head -c 3000 .bot-notes.md; cat crates/engine/src/ranks.rs crates/cards/src/scripts/vainglorious/c121_cull.rs crates/cards/src/scripts/vainglorious/c210_unit_mastery.rs; cat spec/rulings\u2026\n- Bash: {\"command\": \"cat crates/engine/tests/rules/vg_ranks.rs; grep -n \\\"pub fn declared_or\\\" -B12 -A25 crates/engine/src/params.rs; grep -rn \\\"fn step_param\\\" -B8 -A25 crates/engine/src | head -80\"}\n- Bash: {\"command\": \"sed -n 65,330p crates/engine/tests/rules/vg_ranks.rs; grep -n \\\"^fn \\\\|^ fn \\\" crates/engine/tests/rules/vg_ranks.rs; tail -90 crates/engine/tests/rules/vg_ranks.rs\"}\n- Bash: {\"command\": \"grep -rn \\\"fn declared_or\\\\|fn step_param\\\\|fn sum_tunings\\\\|fn param_value\\\\|fn declared_param\\\" crates/engine/src crates/cards/src; grep -rn \\\"declared_or(\\\" crates/engine/src crates/c\u2026\n- Bash: {\"command\": \"grep -rn \\\"fuse\\\" crates/engine/tests/rules/*.rs -l | head; grep -rn \\\"stinkyscape-011-3\\\" crates/cards/src | head; grep -rn \\\"fuse_cards\\\\|pub fn fuse\\\" crates/engine/src crates/cards/s\u2026\n- Bash: {\"command\": \"sed -n 95,125p crates/engine/src/effects/fuse.rs; grep -n \\\"fuse_cards(\\\" -A14 crates/engine/tests/rules/*.rs | grep -v \\\"^--\\\" | head -60; grep -n \\\"tuning\\\" crates/engine/src/subsystem\u2026\n- Bash: {\"command\": \"sed -n 40,64p crates/engine/tests/rules/vg_ranks.rs; sed -n 150,200p crates/engine/src/params.rs; grep -n \\\"params:\\\" crates/engine/src/wire/*.rs | head; grep -n \\\"fn complete_open_on\\\" \u2026\n- Bash: {\"command\": \"cat > /tmp/edit.py <<'E'\\nimport re\\ndef sub(p, pairs):\\n s=open(p).read()\\n for a,b in pairs:\\n assert s.count(a)==1,(p,a,s.count(a)); s=s.replace(a,b)\\n open(p,'w').write(s)\\nsub('crat\u2026\n- Bash: {\"command\": \"grep -n \\\"enum BackrowView\\\" -B4 -A25 crates/engine/src/wire/view.rs; grep -rn \\\"params_view\\\\|BackrowView::\\\" crates/cards/src crates/cards/tests | head -5; grep -n \\\"pub fn params_view\u2026\n- said: The change, its tests and the spec edits are written. One test read a view field that doesn't exist, so I'm fixing that and running the focused tests next.\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/cards/src/scripts/vainglorious/c210_unit_mastery.rs'\\ns=open(p).read()\\na=''' let read = s.view(P1).you.backrow.iter().flatten().find_map(|card| card.params.cl\u2026\n- Bash: {\"command\": \"ps -eo pid,etimes,time,pcpu,rss,args --sort=-pcpu | cut -c1-200 | head -15; uptime; free -g|head -2; ls -t target/debug/deps | head -8; grep -n \\\"profile\\\" -A8 Cargo.toml; cat .cargo/con\u2026\n- Bash: {\"command\": \"env | grep -i -E \\\"^CARGO|RUSTC|TARGET_DIR|INCREMENTAL\\\"; ls -d target* ; cat scripts/worktree.sh | tail -40; grep -n \\\"CARGO_MANIFEST_DIR\\\\|current_dir\\\\|fn workspace_root\\\\|fn repo_roo\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-8818/bb5f5b52-50dc-4bc2-94f5-fe69ac3da0bf/tasks/bvun4auk1.output; ps -eo pid,etimes,args | grep \\\"[r]ustc --crate\\\" | cut -c1-120\"}\n- Bash: {\"command\": \"set -e\\nR=/home/runner/work/_temp/work; W=$R/jackioh-wt; mkdir -p $W\\ncd $R/item-8818\\nB=51509a82573c848117c3c0520e4be85867e02697\\ngit worktree add -q --detach $W/base8818 $B\\ngit worktr\u2026\n- Bash: {\"command\": \"for i in $(seq 55); do [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-8818/bb5f5b52-50dc-4bc2-94f5-fe69ac3da0bf/tasks/bvun4auk1.output ] && break; sleep 10; done; cat /tmp/claud\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8818; W=../jackioh-wt/head8818\\necho \\\"- focused tests green (81 cards, 31 rules); full engine rules + cards lib running; then clippy, checks, classi\u2026\n- said: The full cards suite and all three engine-rules binaries pass with no failures. Next is clippy on the two crates I touched, run while the last release links finish.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8818; W=$PWD/../jackioh-wt\\ncargo fmt --check && echo fmt ok\\ncargo clippy -j2 -p jackioh-engine -p jackioh-cards --features jackioh-engine/testkit -\u2026\n- said: The spec, patches, catalog and comments checks all pass. Next I'm running `classify --claims` against the base build to see whether the change needs a patch fragment.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/jackioh-wt/head8818\\necho \\\"- full suites green, spec/patches/catalog/comments checks ok; clippy + classify running\\\" >> ../../item-8818/.bot-notes.md\\nB=\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/jackioh-wt/head8818\\nJ=target/release/jackioh\\n$J patches \\\"A Buff or Nerf on a BOOST card moves the ranks it gives, and a Buffed Cull can still finish\\\" \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8818; H=../jackioh-wt/head8818\\nF=crates/cards/patches/pending/a-buff-or-nerf-on-a-boost-card-moves-the-ranks-it-gives-and.json\\npython3 -I - $H/$F $\u2026\n- said: `classify` now passes with the fragment. The first player line is over the 200-character limit, so I'll split it in two, re-check and clean up.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8818; H=../jackioh-wt/head8818\\nF=crates/cards/patches/pending/a-buff-or-nerf-on-a-boost-card-moves-the-ranks-it-gives-and.json\\npython3 -I - $F <<'E\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a Buff or Nerf on a BOOST card moves the ranks it gives, and a Buffed Cull can still finish\"} --> ## What changed and why - **BOOST follows its tunes.** `boost_for` in `crates/engine/src/ranks.rs` summed a constant and never read the `boost` number that\u2026"
       },
       "issue": 8818,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-23T00:59:51Z",
         "from_run": "51198661002",
         "gates": [
           {
@@ -37721,7 +37726,11 @@
         "source": "build",
         "until": "2026-12-23T01:28:48Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-23T00:58:48Z",
+      "run_id": "pending:fa80f0e9-1797987566",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17612911214,
@@ -37739,6 +37748,9 @@
         "provider": "claude-1",
         "run": "51198661002"
       },
+      "started_at": "2026-12-23T00:59:51Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -37752,9 +37764,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-23T00:52:23Z",
+    "at": "2026-12-23T00:59:51Z",
     "url": "",
-    "what": "build #8518 on claude-8"
+    "what": "review #8839 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-23T00:54:47Z",
