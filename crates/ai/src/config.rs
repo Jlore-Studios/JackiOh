@@ -1510,7 +1510,7 @@ pub struct EvalWeights {
     pub reborn_body_read: bool,
     /// R5228000, #5228: whether the Taunt walk of `damage_past_taunts_with` (and all that reads it) wears
     /// the defending hero's own Armor 1 per hit it meets (§4.4 step 2, R5183000), Trample excesses first,
-    /// then the free hits, through one count per walk (`subsystems::projected_hero_damage_worn`); a Pierce
+    /// then the free hits, through one count per walk (`HeroHitSteps::wearing`); a Pierce
     /// hit, an aura's or a modifier's Armor and a hero immune to damage wear nothing. With it, `face_value`
     /// adds the hero's own Armor the hit wears, at `hero_armor` a point (`armor_wear_value`, R5310000,
     /// #5310). Off, each hit meets the whole Armor and prices no wear.
@@ -2731,16 +2731,6 @@ const UNSUPPORTED_ACTIVATE: &str = "its value is its Activate (and a Death, wher
 const UNSUPPORTED_END_OF_TURN: &str = "its value is its End of turn (and an Aura, where it has one), which \
      works from the field alone, so a Taunt or stats to attack or guard with adds nothing it plays for";
 
-/// R5888008: the Tradable cards the AI counts dead in hand until something frees them
-/// (`candidates::frees_held`): none since Old Grum lost Tradable (R7867003).
-/// Test-pinned: Tradable on each face; every card of its shape is listed or waived (#7209).
-pub const AI_TRADED_UNFREED: &[&str] = &[];
-
-/// #7209: the Tradable cards of `HELD_UNSUPPORTED_WAIVED`'s shape not in `AI_TRADED_UNFREED`, each with why
-/// it is not dead in hand. The AI never reads it; a listing is its own change and ruling.
-/// Test-pinned: sorted, reasoned, unlisted, of that shape.
-pub const TRADED_UNFREED_WAIVED: &[(&str, &str)] = &[];
-
 /// R4783041: the card a Feng Shui's Activate adds to its controller's hand, Meditative #39.1 Auspicious Rock
 /// (水), Radiant on the Radiant face. While a Feng Shui of the seat's own acts, the one its next turn's
 /// Activate adds is a card its next play may be (`evaluate::feng_shui_outlook`), and a play that leaves an
@@ -3264,10 +3254,10 @@ const _: () = assert!(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::{json, scenario};
+    use jackioh_engine::testkit::{clear_overrides, json, register_catalog, scenario};
     use jackioh_engine::{
-        CardDef, CardFace, CardType, GameEventType, GameState, PlayerId, Script, find_def, play_cost,
-        registered_catalog, registered_entry, subsystems,
+        CardDef, CardFace, CardType, GameEventType, GameState, Keyword, PlayerId, Script, find_def,
+        play_cost, registered_catalog, registered_entry, subsystems,
     };
 
     /// `KeywordWeights::of` answers each kind the entry its wire name (`KeywordKind::as_str`) names in
@@ -4770,18 +4760,6 @@ mod tests {
         })
     }
 
-    /// #7209: `TRADED_UNFREED_WAIVED`'s shape: a Tradable Unit that attacks or draws one is not dead in hand.
-    fn unfreed_shape(id: &str) -> bool {
-        find_def(None, id).is_some_and(|def| {
-            [&def.base, &def.radiant].iter().any(|face| {
-                face.keywords
-                    .iter()
-                    .any(|keyword| keyword.kind() == KeywordKind::Tradable)
-                    && unsupported_face(def, face)
-            })
-        })
-    }
-
     /// #7209: the catalog's cards, tokens included, `shaped` reads, in neither list.
     fn unlisted_shapes(
         shaped: fn(&str) -> bool,
@@ -5022,47 +5000,24 @@ mod tests {
         );
     }
 
+    /// R5888008: a new Tradable card of the unsupported shape needs no list of its own to be judged: the
+    /// unsupported hold's check names it.
     #[test]
-    fn every_unfreed_card_is_listed_or_waived() {
-        let missing = unlisted_shapes(unfreed_shape, AI_TRADED_UNFREED, TRADED_UNFREED_WAIVED);
-        assert!(
-            missing.is_empty(),
-            "Tradable Units that alone neither attack nor draw an attack in neither AI_TRADED_UNFREED nor \
-             TRADED_UNFREED_WAIVED: {missing:?}. List one dead in hand until something frees it (its own \
-             ruling, as R5888008) or waive it with the reason it is not"
-        );
-        for id in AI_TRADED_UNFREED {
-            listed("AI_TRADED_UNFREED", id);
-            assert!(
-                unfreed_shape(id),
-                "AI_TRADED_UNFREED lists {id}, which is not of its shape"
-            );
+    fn r5888008_a_tradable_card_of_the_unsupported_shape_is_still_named() {
+        const TRADABLE_GRUM: &str = "test-tradable-grum";
+        jackioh_cards::register_all();
+        let mut catalog = registered_catalog().clone();
+        let mut def = listed("AI_HELD_UNSUPPORTED", AI_HELD_UNSUPPORTED[0]).clone();
+        def.id = TRADABLE_GRUM.to_string();
+        def.index = TRADABLE_GRUM.to_string();
+        for face in [&mut def.base, &mut def.radiant] {
+            face.keywords.push(Keyword::Tradable);
         }
-    }
-
-    #[test]
-    fn unfreed_coverage_names_a_card_in_neither_list() {
-        fn coverage(listed: &[&str], waived: &[(&str, &str)]) {
-            if listed.is_empty() && waived.is_empty() {
-                assert_eq!(unlisted_shapes(unfreed_shape, &[], &[]), Vec::<&str>::new());
-                return;
-            }
-            coverage_names_each(listed, waived, |listed, waived| {
-                unlisted_shapes(unfreed_shape, listed, waived)
-            });
-        }
-        coverage(AI_TRADED_UNFREED, TRADED_UNFREED_WAIVED);
-    }
-
-    #[test]
-    fn unfreed_waivers_are_sorted_reasoned_and_unlisted() {
-        waivers_hold(
-            "TRADED_UNFREED_WAIVED",
-            TRADED_UNFREED_WAIVED,
-            "AI_TRADED_UNFREED",
-            AI_TRADED_UNFREED,
-            unfreed_shape,
-        );
+        catalog.insert(def.id.clone(), def);
+        register_catalog(catalog);
+        let missing = unlisted_shapes(unsupported_shape, AI_HELD_UNSUPPORTED, HELD_UNSUPPORTED_WAIVED);
+        clear_overrides();
+        assert_eq!(missing, [TRADABLE_GRUM]);
     }
 
     /// #6258: each card an AI list names is a catalog card of the shape its comment pins, so renaming,
@@ -5130,19 +5085,6 @@ mod tests {
             |script| script.condition_met.is_some(),
         );
         of_type("AI_HELD_UNSUPPORTED", AI_HELD_UNSUPPORTED, CardType::Unit);
-        for id in AI_TRADED_UNFREED {
-            let def = listed("AI_TRADED_UNFREED", id);
-            for face in [&def.base, &def.radiant] {
-                let tradable = face
-                    .keywords
-                    .iter()
-                    .any(|keyword| keyword.kind() == KeywordKind::Tradable);
-                assert!(
-                    tradable,
-                    "AI_TRADED_UNFREED names {id}, not Tradable on each face"
-                );
-            }
-        }
         of_type("AI_FENG_SHUI_ROCK", &[AI_FENG_SHUI_ROCK], CardType::Spell);
         of_type("AI_TRIGGER_PROBE_UNIT", &[AI_TRIGGER_PROBE_UNIT], CardType::Unit);
         let probe = listed("AI_TRIGGER_PROBE_UNIT", AI_TRIGGER_PROBE_UNIT);
@@ -5211,7 +5153,7 @@ mod tests {
             "vainglorious-191-1",
             "vainglorious-191-2",
         ];
-        let tables: [(&str, &[(&str, &str)]); 13] = [
+        let tables: [(&str, &[(&str, &str)]); 12] = [
             ("TURN_SCORER_WAIVED", TURN_SCORER_WAIVED),
             ("ACTIVATION_LINE_WAIVED", ACTIVATION_LINE_WAIVED),
             ("LAUNCH_DEATH_WAIVED", LAUNCH_DEATH_WAIVED),
@@ -5224,7 +5166,6 @@ mod tests {
             ("LAST_RESORT_REFILLED_WAIVED", LAST_RESORT_REFILLED_WAIVED),
             ("HELD_WHILE_DOOMED_WAIVED", HELD_WHILE_DOOMED_WAIVED),
             ("HELD_UNSUPPORTED_WAIVED", HELD_UNSUPPORTED_WAIVED),
-            ("TRADED_UNFREED_WAIVED", TRADED_UNFREED_WAIVED),
         ];
         let mut judged = 0;
         for (name, table) in tables {
@@ -5260,7 +5201,7 @@ mod tests {
             "vainglorious-179",
             "vainglorious-193",
         ];
-        let tables: [(&str, &[(&str, &str)]); 13] = [
+        let tables: [(&str, &[(&str, &str)]); 12] = [
             ("TURN_SCORER_WAIVED", TURN_SCORER_WAIVED),
             ("ACTIVATION_LINE_WAIVED", ACTIVATION_LINE_WAIVED),
             ("LAUNCH_DEATH_WAIVED", LAUNCH_DEATH_WAIVED),
@@ -5273,7 +5214,6 @@ mod tests {
             ("LAST_RESORT_REFILLED_WAIVED", LAST_RESORT_REFILLED_WAIVED),
             ("HELD_WHILE_DOOMED_WAIVED", HELD_WHILE_DOOMED_WAIVED),
             ("HELD_UNSUPPORTED_WAIVED", HELD_UNSUPPORTED_WAIVED),
-            ("TRADED_UNFREED_WAIVED", TRADED_UNFREED_WAIVED),
         ];
         for (name, table) in tables {
             for (id, reason) in table.iter().filter(|(id, _)| VG_T.contains(id)) {

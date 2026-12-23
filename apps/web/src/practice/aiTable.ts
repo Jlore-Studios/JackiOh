@@ -2,7 +2,7 @@
 // Assault fight (all call `usePacedTable`): the AI's next step waits on `data-animating`, `data-showcase`
 // and `data-speaking`.
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { PRACTICE_SHOWCASE_HOLD_MAX_MS, PRACTICE_VOICE_HOLD_MAX_MS } from "./config.ts";
 import { PRACTICE_IDLE_STATE, type PracticeController, type PracticeControllerState } from "./controller.ts";
@@ -96,6 +96,27 @@ export function usePacedTable(
   useBoardBusy(boardRoot, controller);
   useVoiceHold(held, boardRoot);
   useShowcaseHold(held);
+}
+
+/**
+ * Whether the board under `root` carries `data-animating`. A voice line (`data-speaking`) is left
+ * out on purpose, so the victory line never holds the result dialog back.
+ */
+export function useBoardAnimating(root: HTMLElement | null): boolean {
+  const [animating, setAnimating] = useState(false);
+  useEffect(() => {
+    if (root === null || typeof MutationObserver !== "function") return;
+    const report = (): void => {
+      setAnimating(root.querySelector("[data-animating]") !== null);
+    };
+    const observer = new MutationObserver(report);
+    observer.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-animating"] });
+    report();
+    return () => {
+      observer.disconnect();
+    };
+  }, [root]);
+  return animating;
 }
 
 const noSubscribe = (): (() => void) => () => {};

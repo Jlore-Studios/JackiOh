@@ -96,10 +96,10 @@ fn hook_calls(graveyard: &Value) -> Vec<usize> {
 #[test]
 fn one_evaluation_asks_each_aura_hook_once() {
     assert_eq!(hook_calls(&json!([])), [1; 4], "no graveyard card");
-    // `playable_from_graveyard` reads each graveyard card alone (`has_flashback`), outside the table.
+    // #8928: `playable_in_graveyard` reads each graveyard card's Flashback through the same table.
     assert_eq!(
         hook_calls(&json!([VANILLA, CRIT])),
-        [5; 4],
+        [1; 4],
         "two cards in each graveyard"
     );
 }

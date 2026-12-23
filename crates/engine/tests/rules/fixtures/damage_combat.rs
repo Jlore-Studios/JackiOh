@@ -180,6 +180,8 @@ pub static joro: LazyLock<CardDef> = LazyLock::new(|| plain_unit("joro", 4710, 1
 pub static argus: LazyLock<CardDef> = LazyLock::new(|| def("argus", 4711, "Field Spell", json!({})));
 /// Argusland as a Trap, guarding nothing face-down (R463).
 pub static hidden_argus: LazyLock<CardDef> = LazyLock::new(|| def("hidden-argus", 4712, "Trap", json!({})));
+/// VG #7 Metal Jacket: its hero has Armor 2 (as #84) and takes 15% less from each hit (R5865201).
+pub static jacket: LazyLock<CardDef> = LazyLock::new(|| def("jacket", 4759, "Field Spell", json!({})));
 /// Classic+ #11: the hero takes at most 1 per hit.
 pub static anime_armor: LazyLock<CardDef> = LazyLock::new(|| plain_unit("anime-armor", 4713, 4, 4));
 /// Classic+ #11 (#2179): it and its hero take at most 1 per hit (R2179005).
@@ -416,6 +418,7 @@ pub static DC_DEFS: LazyLock<Vec<CardDef>> = LazyLock::new(|| {
         joro.clone(),
         argus.clone(),
         hidden_argus.clone(),
+        jacket.clone(),
         anime_armor.clone(),
         self_guard.clone(),
         solar.clone(),
@@ -798,6 +801,13 @@ pub static DC_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|
                 guards_self: None,
                 self_only: None,
             })),
+        ),
+        (
+            jacket.id.clone(),
+            both(Script {
+                static_flags: Some(json_as(json!({ "heroArmor": true, "heroDamageCutPercent": 15 }))),
+                ..Script::default()
+            }),
         ),
         (
             anime_armor.id.clone(),

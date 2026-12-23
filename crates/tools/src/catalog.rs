@@ -9,7 +9,7 @@
 //! (`crates/cards/tests/cross/catalog.rs` does); the pending-fragment proof is `patches check`.
 //!
 //! `catalog loc <path>` prints a card script's lines of code (SURFACE §7.5): `loc` is frozen gameplay
-//! data, so nothing recomputes it; a test holds each entry written since the newest snapshot to it.
+//! data, so nothing recomputes it; a test holds each entry no snapshot carries as it stands to it (R8817001).
 //!
 //! `catalog-version` prints the newest entry of `crates/cards/patches/patches.json` (R388), read by the
 //! list's order, never a comparison of strings (R105); it fails, printing nothing on stdout, with none.
@@ -3420,6 +3420,24 @@ mod tests {
             loc_failure("x-001", Some(7), None, None),
             Some("x-001: no script under crates/cards/src/scripts/ has this `ID`".to_string())
         );
+    }
+
+    /// R8817001: the single-player sets are in no snapshot, so no `loc` of theirs is a frozen one.
+    #[test]
+    fn r8817001_a_held_sets_loc_follows_its_script_and_no_snapshot_carries_it() {
+        let shipped = jackioh_cards::snapshot_defs_at(jackioh_cards::CATALOG_VERSION)
+            .expect("the newest shipped catalog is carried");
+        let locs = script_locs();
+        let held: Vec<_> = jackioh_cards::CATALOG
+            .iter()
+            .filter(|(_, def)| def.set == SetName::InfiniteAssault)
+            .collect();
+        assert!(!held.is_empty(), "the Infinite Assault holds cards");
+        for (id, def) in held {
+            assert!(!shipped.contains_key(id), "{id}: a snapshot carries it");
+            let loc = def.loc.and_then(|loc| usize::try_from(loc).ok());
+            assert_eq!(loc, locs.get(id).copied(), "{id}: its script's count");
+        }
     }
 
     #[test]

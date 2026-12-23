@@ -1,7 +1,7 @@
-// #617 (MN09): the play-time choices the Meditative set adds read on any screen. A list of five or
-// more keeps its title, so the card being played is read from its name in it (a short Choose one is
-// bare cards alone, #2738), which #163 Swear Loyalities' five factions show; and #98 Showdown's five
-// lanes say which lane each one is. #2757: Showdown's lanes are no list but the lanes on the board.
+// #617 (MN09): the play-time choices the Meditative set adds read on any screen. A list past the limit
+// keeps its title, so the card being played is read from its name in it (a short Choose one is bare
+// cards alone, #2738; R7962000: #163 Swear Loyalities' five factions are cards now); and #98 Showdown's
+// five lanes say which lane each one is. #2757: Showdown's lanes are no list but the lanes on the board.
 
 import type { ActionBody, PlayerView } from "@jackioh/shared";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -11,6 +11,7 @@ import { CATALOG } from "@jackioh/cards";
 import { INSPECT_HOVER, closeInspect } from "../cards/index.ts";
 import { LONG_PRESS_MS } from "../cards/inspect/index.ts";
 import { CatalogContext, lookupFromDefs } from "./catalog.ts";
+import { DISCOVER_OPTION_LIMIT } from "./contract.ts";
 import Game from "./Game.tsx";
 import Prompt from "./Prompt.tsx";
 import { modeText } from "./modeText.ts";
@@ -80,9 +81,11 @@ describe("#617 the Meditative play-time choices", () => {
     expect(document.querySelector(".prompt-count")).toBeNull();
   });
 
-  it("#617 R2617000 a touch held on the card's name over a list of choices (Swear Loyalities' factions) shows its preview and picks nothing", () => {
+  it("#617 R2617000 a touch held on the card's name over a list of choices (Swear Loyalities' factions, padded past the limit) shows its preview and picks nothing", () => {
     vi.useFakeTimers();
-    const onAction = renderChoice("stinkyscape-163", FACTIONS);
+    // R7962000: five factions are choice cards, which have no title; past the limit they are a list.
+    const padded = [...FACTIONS, ...Array.from({ length: DISCOVER_OPTION_LIMIT + 1 - FACTIONS.length }, (_, at) => `extra-${String(at)}`)];
+    const onAction = renderChoice("stinkyscape-163", padded);
     const source = screen.getByTestId("prompt-title-source");
     expect(source).toHaveTextContent(CATALOG["stinkyscape-163"]?.name ?? "stinkyscape-163");
     fireEvent.pointerDown(source, { pointerType: "touch", pointerId: 1, clientX: 10, clientY: 10 });

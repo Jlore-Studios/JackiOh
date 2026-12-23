@@ -2,15 +2,15 @@
 //! qualifying through its results (R7861000, R7861001), the arena queue's pairing and house fill (R7861004,
 //! R7861005), the account's caps (R7861006), the arena ladder beside the human one (R7861007), the pay
 //! (R7861008), the public leaderboard (R7861009), the token-bound seat and churn (R7861010), a ticket from
-//! before a card patch (R8555000), Recently played leaving these games out (R8805000) and an account whose bot
-//! is playing not being deleted (R8923000). The pure rules are `crates/shared/tests/bot_arena.rs`'; the seat
+//! before a card patch (R8555000), Recently played leaving these games out (R8805000), an account whose bot
+//! is playing not being deleted (R8923000) and a token's seat writing no last board (R8924000). The pure rules are `crates/shared/tests/bot_arena.rs`'; the seat
 //! check's, `bot_api::seat`'s unit tests.
 
 use std::sync::Arc;
 
 use serde_json::{Value, json};
 
-use jackioh_engine::{Action, ActionBody, GameOverReason, PlayerId, Winner};
+use jackioh_engine::{Action, ActionBody, GameOverReason, LastBoardEntry, PlayerId, Winner};
 use jackioh_server::actor::contracts::{RecordResultInput, TerminalOutcome};
 use jackioh_server::api::collection::grant_entire_catalog;
 use jackioh_server::api::results::record_result;
@@ -21,16 +21,20 @@ use jackioh_server::bot_api::conduct::reassess;
 use jackioh_server::bot_api::store::{BotConductRow, BotStandingUpdate};
 use jackioh_server::config::{
     ARENA_LEADERBOARD_SIZE, BOT_ARENA_CONCURRENT_MAX, BOT_ARENA_GAMES_PER_DAY, BOT_ARENA_WAIT_MS,
-    BOT_QUALIFY_MIN_WINS, BOT_QUALIFY_STRENGTH, BOT_STRENGTHS, JLORE_GAMES_DAILY_CAP, MAX_SAVED_DECKS,
+    BOT_QUALIFY_MIN_WINS, BOT_QUALIFY_STRENGTH, BOT_STRENGTHS, BOT_THROTTLED_GAMES_PER_HOUR,
+    JLORE_GAMES_DAILY_CAP, MAX_SAVED_DECKS,
 };
-use jackioh_server::db::store::{BotDeck, MatchActionRow, MatchRow, MatchSeat, NewBot};
+use jackioh_server::db::store::{BotDeck, LastBoardKind, MatchActionRow, MatchRow, MatchSeat, NewBot};
 use jackioh_server::economy::store::{JloreGrant, JloreReason};
 use jackioh_shared::bot_arena::{ARENA_START, ArenaKind, ArenaTicketStatus, day_start, house_glicko};
 use jackioh_shared::bot_conduct::{BotStanding, GameEnding};
 
+use super::bot_conduct::clean as conduct_clean;
 use crate::support::common::{bot_app, bot_call, mint_bot};
 use crate::support::deps::call;
-use crate::support::store::{Account, account, fake_lock, from, q, record_calls, uuid};
+use crate::support::store::{
+    Account, account, fail_on, fake_lock, from, q, record_calls, stop_failing, uuid,
+};
 
 const ARENA: &[&str] = &["play:arena", "account:read"];
 
@@ -152,6 +156,23 @@ async fn match_of(app: &App, match_id: &str) -> MatchRow {
     q!(app, matches_get(match_id)).expect("the match row")
 }
 
+/// The card on an account's saved board before a game, and the card each seat's board holds as it ends.
+pub(super) const EARLIER_CARD: &str = "core-096";
+pub(super) const ENDED_CARDS: [&str; 2] = ["core-012", "core-025"];
+
+/// A board of the one card.
+pub(super) fn board(def_id: &str) -> Vec<LastBoardEntry> {
+    from(json!([{ "defId": def_id, "radiant": false }]))
+}
+
+pub(super) async fn save_board(app: &App, profile_id: &str, def_id: &str) {
+    q!(app, last_boards_put(profile_id, LastBoardKind::Server, &board(def_id), now_ms()));
+}
+
+pub(super) async fn saved_board(app: &App, profile_id: &str) -> Option<Vec<LastBoardEntry>> {
+    q!(app, last_boards_get(profile_id, LastBoardKind::Server))
+}
+
 /// Records `match_id`'s result: `winner` (an account) wins by concession, the token seats' conduct clean.
 async fn finish(app: &Arc<App>, match_id: &str, winner: &str) {
     let row = match_of(app, match_id).await;
@@ -196,7 +217,7 @@ async fn finish(app: &Arc<App>, match_id: &str, winner: &str) {
             outcome: TerminalOutcome { winner: winner_seat, reason: GameOverReason::Concede },
             turns: 20,
             at,
-            last_boards: None,
+            last_boards: Some((board(ENDED_CARDS[0]), board(ENDED_CARDS[1]))),
             final_hash: None,
             conduct,
         },
@@ -748,6 +769,51 @@ async fn r7861005_the_sweep_cancels_a_ticket_whose_token_its_owner_revoked() {
     assert!(app.bot_tally.take(&o.token_id).is_empty(), "the sweep's cancel is no churn");
 }
 
+/// #8870, state 39 (AR9): the hour's last place goes while the ticket waits.
+#[tokio::test]
+async fn r7861005_the_sweep_cancels_a_throttled_tokens_ticket_once_its_hour_is_spent() {
+    let (app, o) = bench().await;
+    set_standing(&app, &o.token_id, BotStanding::Throttled).await;
+    house(&app, 1, 0).await;
+    let (status, body) = enqueue(&app, &o).await;
+    assert_eq!((status, body["status"].as_str()), (200, Some("open")), "{body}");
+    let enqueued = q!(app, bot_arena_tickets_open())[0].enqueued_at;
+    for n in 0..BOT_THROTTLED_GAMES_PER_HOUR {
+        let mut game = conduct_clean(&uuid(7_861_900 + n), &o.token_id, enqueued + 1);
+        game.vs_person = false;
+        fake_lock(&app).await.tables.bot_conduct.push(game);
+    }
+    let report = sweep(&app, enqueued + BOT_ARENA_WAIT_MS).await.expect("a sweep");
+    assert!(report.started.is_empty(), "no game past the hour's places: {report:?}");
+    let ticket = q!(app, bot_arena_tickets_latest(&o.token_id)).expect("the ticket");
+    assert_eq!((ticket.status, ticket.match_id), (ArenaTicketStatus::Cancelled, None));
+    assert_eq!(report.cancelled, vec![ticket.id]);
+    assert!(app.bot_tally.take(&o.token_id).is_empty(), "the sweep's cancel is no churn");
+}
+
+/// #8870, state 39 (AR10), unspecified: R7861004 says nothing of a start that failed after its claim.
+#[tokio::test]
+async fn a_claimed_ticket_whose_start_failed_stays_matched_with_no_match() {
+    let (app, o) = bench().await;
+    set_standing(&app, &o.token_id, BotStanding::Good).await;
+    house(&app, 1, 0).await;
+    let (status, body) = enqueue(&app, &o).await;
+    assert_eq!((status, body["status"].as_str()), (200, Some("open")), "{body}");
+    let enqueued = q!(app, bot_arena_tickets_open())[0].enqueued_at;
+    fail_on(&app, "matches.create", "the store cannot answer").await;
+    let report = sweep(&app, enqueued + BOT_ARENA_WAIT_MS).await.expect("a sweep");
+    stop_failing(&app).await;
+    assert_eq!(report, ArenaSweep::default());
+    let ticket = q!(app, bot_arena_tickets_latest(&o.token_id)).expect("the ticket");
+    assert_eq!(ticket.status, ArenaTicketStatus::Matched);
+    let named = ticket.match_id.expect("the id it was claimed for");
+    assert_eq!(q!(app, matches_get(&named)), None);
+    assert_eq!(q!(app, bot_arena_matches_get(&named)), None);
+    assert_eq!(q!(app, bot_arena_held(&o.account.id)), 0);
+    let (status, body) = enqueue(&app, &o).await;
+    assert_eq!(status, 200, "it may queue again at once: {body}");
+}
+
 /// R8555000: a catalog version no running server holds, as one before a card patch.
 const OLDER_CATALOG: &str = "v-before-the-patch";
 
@@ -1008,4 +1074,34 @@ async fn r8923000_a_game_that_ended_with_the_bot_api_off_does_not_hold_its_accou
     finish(&app, &match_id, &o.account.id).await;
     assert_eq!(arena_row(&app, &match_id).await.finished_at, None, "the arena row was never stamped");
     deleted(&app, &o).await;
+}
+
+/// R8924000: both seats of an arena game are tokens', so neither owner's saved board moves, and an owner with
+/// none still has none.
+#[tokio::test]
+async fn r8924000_an_arena_game_leaves_both_owners_saved_boards_alone() {
+    let (app, a, b) = waiting_rivals().await;
+    save_board(&app, &a.account.id, EARLIER_CARD).await;
+    let report = sweep(&app, now_ms()).await.expect("a sweep");
+    assert_eq!(report.started.len(), 1, "{report:?}");
+    let arena = report.started[0].clone();
+    finish(&app, &arena, &a.account.id).await;
+    assert_eq!(saved_board(&app, &a.account.id).await, Some(board(EARLIER_CARD)));
+    assert_eq!(saved_board(&app, &b.account.id).await, None);
+}
+
+/// R8924000: in a qualifier the token's owner is skipped, and the house bot, which no token drives, saves the
+/// board of the seat it held.
+#[tokio::test]
+async fn r8924000_a_qualifier_leaves_the_owners_board_and_saves_the_house_bots() {
+    let (app, o) = bench().await;
+    let bot = house(&app, 1, 0).await;
+    save_board(&app, &o.account.id, EARLIER_CARD).await;
+    let (status, body) = qualify(&app, &o).await;
+    assert_eq!(status, 200, "{body}");
+    let match_id = match_id_of(&body);
+    let bot_at = usize::from(match_of(&app, &match_id).await.players.1 == bot);
+    finish(&app, &match_id, &o.account.id).await;
+    assert_eq!(saved_board(&app, &o.account.id).await, Some(board(EARLIER_CARD)));
+    assert_eq!(saved_board(&app, &bot).await, Some(board(ENDED_CARDS[bot_at])));
 }

@@ -1,5 +1,5 @@
 //! SPEC §8.16 VG #38 Miho (R5865100, R5865020, R5865313, R5865401, R5865402, R5865403, R5865457, R5865754;
-//! R8513000, §6.3, R437, R963, R1140, R5238008).
+//! R8513000, R8907000, R767000, §6.3, R437, R963, R1140, R5238008).
 //! Heroic, in printed order when Mighty, at the normal price but open once its holder has been Unlucky 5
 //! times (Radiant twice, the tuned `unlucky`, R5865754) with Miho in hand. Options: Reizan, Charge and Divine
 //! Shield; Shingetsu marks 4 random cards of the opponent's hand, stolen at her controller's next turn start;
@@ -302,6 +302,64 @@ mod tests {
             s.play(id.as_str(), json!({ "modes": [REIZAN] }));
             assert!(s.stats(miho(&s)).keywords.contains(&Keyword::Charge));
         });
+    }
+
+    /// P1 with Miho and a DC Glitch, `counted` Unlucky outcomes in; the Glitch is played.
+    fn glitch(seed: &str, counted: Option<i32>) -> Scenario {
+        let mut s = scenario(json!({
+            "seed": seed,
+            "p1": { "hand": [ID, "vainglorious-082", FILLER], "mana": 10, "library": filler(6) },
+            "p2": { "hand": [FILLER], "library": filler(6) },
+        }));
+        if let Some(times) = counted {
+            unlucky_in_hand(&mut s, times);
+            s.state_mut().players[P1].unlucky = Some(times);
+        }
+        s.play("vainglorious-082", json!({}));
+        s
+    }
+
+    fn immune(s: &Scenario) -> bool {
+        s.state().players[P1].mods.iter().any(|held| matches!(held.kind, ModifierKind::HeroImmune))
+    }
+
+    fn count_in_hand(s: &Scenario) -> i32 {
+        miho(s).heroic.and_then(|memory| memory.unlucky).unwrap_or(0)
+    }
+
+    #[test]
+    fn r8907000_dc_glitch_counts_unless_immune() {
+        let (mut banned, mut nothing, mut won) = (0, 0, 0);
+        for n in 0..60 {
+            let s = glitch(&format!("miho-glitch-{n}"), None);
+            let failed = !immune(&s);
+            assert_eq!(count_in_hand(&s), i32::from(failed), "seed {n}");
+            match (failed, s.state().result.is_some()) {
+                (true, true) => banned += 1,
+                (true, false) => nothing += 1,
+                (false, _) => won += 1,
+            }
+        }
+        assert!(banned > 0 && nothing > 0 && won > 0, "{banned} {nothing} {won}");
+    }
+
+    /// The count standing before the roll opens nothing either.
+    #[test]
+    fn r8907000_r767000_the_kept_scripts_count_no_failed_roll() {
+        for kept in [crate::history::miho_before_8907, crate::history::miho_before_8513] {
+            crate::under_kept(ID, kept(), || {
+                for counted in [None, Some(1)] {
+                    let mut failed = 0;
+                    for n in 0..20 {
+                        let s = glitch(&format!("miho-glitch-{n}"), counted);
+                        failed += i32::from(!immune(&s));
+                        assert_eq!(count_in_hand(&s), counted.unwrap_or(0), "seed {n}");
+                        assert_eq!(s.state().players[P1].unlucky, counted, "seed {n}");
+                    }
+                    assert!(failed > 0, "some roll failed");
+                }
+            });
+        }
     }
 
     /// R5865754: a tuned `unlucky` moves the count Mighty waits for, down and up.
