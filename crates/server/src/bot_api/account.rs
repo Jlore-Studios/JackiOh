@@ -125,7 +125,18 @@ pub async fn get_bots(app: &Arc<App>, req: Req) -> ApiResult {
     let mut tx = app.db.begin(Some(&profile_id)).await?;
     let tokens = tx.bot_tokens_list(&profile_id).await?;
     tx.commit().await?;
-    let bots: Vec<BotTokenView> = tokens.iter().map(BotTokenView::from).collect();
+    let mut bots: Vec<BotTokenView> = tokens.iter().map(BotTokenView::from).collect();
+    // R7860012: only a suspension reads otherwise than it is stored, once it has ended.
+    let now = now_ms();
+    let mut tx = app.db.begin(None).await?;
+    for bot in &mut bots {
+        if BotStanding::parse(&bot.standing) == Some(BotStanding::Suspended)
+            && let Some(row) = tx.bot_standing_get(&bot.id).await?
+        {
+            bot.standing = super::conduct::as_of(row, now).standing.as_str().to_string();
+        }
+    }
+    tx.commit().await?;
     ok_of(&json!({ "bots": bots }))
 }
 
@@ -163,6 +174,7 @@ pub async fn get_bot_standing(app: &Arc<App>, req: Req) -> ApiResult {
     let (row, qualifier) = {
         let mut tx = app.db.begin(None).await?;
         let row = tx.bot_standing_get(&id).await?.ok_or_else(not_found)?;
+        let row = super::conduct::as_of(row, now);
         let qualifier = super::arena::progress_since(&mut tx, &id, row.standing_since).await?;
         tx.commit().await?;
         (row, qualifier)

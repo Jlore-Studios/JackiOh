@@ -7,8 +7,8 @@ use std::cmp::Ordering;
 
 use indexmap::{IndexMap, IndexSet};
 use jackioh_engine::{
-    ActionBody, CardInstance, GameState, KeywordKind, OffFieldZone, Phase, PlayerId, active_units_of,
-    find_instance, has_keyword, legal_actions, play_cost, unit_view, zone_cards,
+    ActionBody, AuraTable, CardInstance, GameState, KeywordKind, OffFieldZone, Phase, PlayerId,
+    active_units_of, find_instance, has_keyword, legal_actions, play_cost, unit_view, zone_cards,
 };
 
 use crate::candidates::{
@@ -19,9 +19,9 @@ use crate::config::{AI_EVAL, AI_SEARCH};
 use crate::evaluate::{NextSwing, Prices, evaluate_priced, is_shipyard};
 use crate::reply::{reply_score, trade_value};
 use crate::simulate::{
-    AnswersTried, LineStatus, UNPAID_SURCHARGE, added_below_printed, added_play_score, best_auto_answer,
-    close_line, create_sub_counter, lane_free_signature, line_status, own_prompt_answered, own_prompt_score,
-    search_signature, simulate, static_score, unit_lanes,
+    AnswersTried, LineStatus, SignatureParts, UNPAID_SURCHARGE, added_below_printed, added_play_score,
+    best_auto_answer, close_line, create_sub_counter, lane_free_signature, line_status, own_prompt_answered,
+    own_prompt_score, simulate, static_score, unit_lanes,
 };
 use crate::types::{NodeCounter, SearchBudget};
 
@@ -36,6 +36,8 @@ pub struct Line {
 
 struct OpenLine {
     state: GameState,
+    /// `state`'s `lane_free_signature`, by which a kept line keeps its lane variants (#1797, #8928).
+    lane_free: String,
     actions: Vec<ActionBody>,
     score: f64,
     /// R4595002: a step of its line made another of the seat's hand cards cheaper.
@@ -260,6 +262,7 @@ pub fn beam_search(
     let mut complete: Vec<Line> = Vec::new();
     let mut frontier: Vec<OpenLine> = vec![OpenLine {
         state: det.clone(),
+        lane_free: lane_free_signature(det, seat),
         actions: Vec::new(),
         score: evaluate_priced(det, seat, NextSwing::Enemy, &AI_EVAL, prices),
         discounted: false,
@@ -337,15 +340,16 @@ pub fn beam_search(
                     });
                     continue;
                 }
-                let signature = search_signature(&next, seat);
-                if !seen.insert((signature, unit_lanes(&next))) {
+                // #8928: one build of the position's parts says both its signatures.
+                let parts = SignatureParts::of(&AuraTable::with_units(&next), seat);
+                if !seen.insert((parts.with_order(), unit_lanes(&next))) {
                     continue;
                 }
                 // #1797: a later child differing from its position's first only in where its cards stand
                 // (R4132000) is a lane variant: the evaluation reads no lane, so it would fill the beam with
                 // equal scores. It is closed beside the first so the reply can tell the lanes apart; at most
                 // AI_SEARCH.zone_variants of a position.
-                let lane_free = lane_free_signature(&next, seat);
+                let lane_free = parts.lane_free();
                 let placed = placements.entry(lane_free.clone()).or_insert(0);
                 *placed += 1;
                 if *placed > 1 {
@@ -380,6 +384,7 @@ pub fn beam_search(
                 let granted_cleave = cleave_granted(&line.state, actions.last(), reached, seat, prices);
                 let mut child = OpenLine {
                     state: next,
+                    lane_free,
                     actions,
                     score,
                     discounted,
@@ -404,6 +409,7 @@ pub fn beam_search(
                     let score = own_prompt_score(&next, seat, counter, prices)
                         .unwrap_or_else(|| evaluate_priced(&next, seat, NextSwing::Enemy, &AI_EVAL, prices));
                     children.push(OpenLine {
+                        lane_free: lane_free_signature(&next, seat),
                         state: next,
                         actions,
                         score,
@@ -495,14 +501,11 @@ pub fn beam_search(
             .partition(|line| line.tributed && !line.discounted);
         next_frontier.extend(tributed.into_iter().take(tribute_room));
         next_frontier.extend(rest.into_iter().filter(|line| line.discounted).take(room));
-        let kept: IndexSet<String> = next_frontier
-            .iter()
-            .map(|line| lane_free_signature(&line.state, seat))
-            .collect();
+        let kept: IndexSet<&str> = next_frontier.iter().map(|line| line.lane_free.as_str()).collect();
         lane_variants.extend(
             variants
                 .into_iter()
-                .filter(|(signature, _, _)| kept.contains(signature))
+                .filter(|(signature, _, _)| kept.contains(signature.as_str()))
                 .map(|(_, state, actions)| (state, actions)),
         );
         frontier = next_frontier;

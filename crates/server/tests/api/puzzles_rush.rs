@@ -8,8 +8,8 @@ use jackioh_engine::wire::Action;
 use jackioh_run::puzzle::{Puzzle, Tier};
 use jackioh_server::app::{App, now_ms};
 use jackioh_server::config::{
-    PUZZLE_MIN_MS_PER_ACTION, RUSH_DURATION_MS, RUSH_GRACE_MS, RUSH_RAMP_STEP, RUSH_STARTS_PER_HOUR,
-    RUSH_STRIKES, RUSH_SUBMITS_PER_HOUR, RUSH_SWEEP_AFTER_MS,
+    PUZZLE_MIN_MS_PER_ACTION, PUZZLE_VERIFY_CONCURRENCY, RUSH_DURATION_MS, RUSH_GRACE_MS, RUSH_RAMP_STEP,
+    RUSH_STARTS_PER_HOUR, RUSH_STRIKES, RUSH_SUBMITS_PER_HOUR, RUSH_SWEEP_AFTER_MS,
 };
 use jackioh_server::puzzles::rush::{RushCandidate, RushKind, RushRun, choose, sweep};
 use jackioh_server::puzzles::{AttemptMode, PuzzleProfile, RushBests, TierCounts};
@@ -575,4 +575,28 @@ async fn r8358002_the_sweep_settles_an_abandoned_run_once() {
     // A read of a run already over adds nothing.
     assert_eq!(read(&app, &who, id_of(&state)).await["score"], json!(1));
     assert_eq!(profile(&app, &who).await.solved, easy(1));
+}
+
+// #8870, state 41 (PR7), unspecified: R8358002 settles a run "on the first read … past its deadline and grace",
+// and has the sweep wait so "an answer that arrived in time is judged first". A solo run's read does not wait.
+#[tokio::test]
+async fn a_read_past_the_grace_ends_a_solo_run_whose_answer_is_with_the_judge() {
+    let (app, who) = solver(4).await;
+    let state = start(&app, &who, "easy").await;
+    let log = line(&app, &state).await;
+    move_to(state["deadline"].as_i64().expect("a deadline")).await;
+    let judges = u32::try_from(PUZZLE_VERIFY_CONCURRENCY).expect("few");
+    let busy = app.puzzles.verifications.acquire_many(judges).await.expect("the judges");
+    let mut late = Box::pin(try_submit(&app, Some(&who.token), id_of(&state), 0, &log));
+    for _ in 0..50 {
+        assert!(tokio::time::timeout(std::time::Duration::ZERO, late.as_mut()).await.is_err());
+        tokio::task::yield_now().await;
+    }
+    advance(RUSH_GRACE_MS + 1).await;
+    let over = read(&app, &who, id_of(&state)).await;
+    assert_eq!((&over["finishedAt"], &over["score"]), (&state["deadline"], &json!(0)), "{over}");
+    drop(busy);
+    let (status, body) = late.await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(stored(&app, id_of(&state)).await.score, 0);
 }

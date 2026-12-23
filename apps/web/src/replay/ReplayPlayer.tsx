@@ -186,8 +186,8 @@ export default function ReplayPlayer({
 
   const keys = useRef<(event: KeyboardEvent) => void>(IGNORE);
   keys.current = (event) => {
-    // #6598: while no step is on the board the keys do nothing, leaving the event to the browser.
-    if (at === null) return;
+    // #6598: while no step is on the board, as under a failure, the keys do nothing, leaving the event to the browser.
+    if (at === null || failure !== null) return;
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
     if (event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented || isTyping(event.target)) return;
     event.preventDefault();

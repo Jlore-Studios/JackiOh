@@ -184,12 +184,13 @@ impl RematchBook {
         self.entries.is_empty()
     }
 
-    /// Sweeps the entries whose latest offer is older than `REMATCH_OFFER_TTL_MS` with no live host
-    /// (`live`); answers how many went.
+    /// Sweeps the entries past `REMATCH_OFFER_TTL_MS`, or whose match had not ended by `now`, with no live
+    /// host (`live`); answers how many went.
     pub fn sweep(&mut self, now: i64, live: impl Fn(&str) -> bool) -> usize {
         let before = self.entries.len();
         self.entries.retain(|match_id, entry| {
-            now >= entry.at && now - entry.at <= REMATCH_OFFER_TTL_MS || entry.creating || live(match_id)
+            let ended = entry.finished_at.is_some_and(|end| now >= end);
+            ended && now - entry.at <= REMATCH_OFFER_TTL_MS || entry.creating || live(match_id)
         });
         before - self.entries.len()
     }

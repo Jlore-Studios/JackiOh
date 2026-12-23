@@ -463,6 +463,20 @@ describe("abandon states 6533", () => {
     expect(abandon).toHaveBeenCalledTimes(1);
   });
 
+  // #8870, implicit-states §28 AB21: the restarted game has the voided one's id, so the account's read decides.
+  it("R765 R679 a voided game leaves the banner up, unpressed, until the account's read says the game is gone", async () => {
+    const abandon = vi.fn(() => Promise.resolve("voided" as const));
+    const { rerender } = render(<LiveGameBanner game={MATCH} abandon={abandon} />);
+    confirmAbandon();
+    await settle();
+    rerender(<LiveGameBanner game={{ ...MATCH }} abandon={abandon} />);
+    expect(screen.getByTestId(gameBannerTestid.rejoin)).toHaveAttribute("href", "/match/m-1");
+    expect(screen.getByTestId(gameBannerTestid.abandon)).toBeEnabled();
+    expect(screen.getByTestId(gameBannerTestid.abandon)).toHaveTextContent("Abandon");
+    rerender(<LiveGameBanner game={null} abandon={abandon} />);
+    expect(screen.queryByTestId(gameBannerTestid.live)).toBeNull();
+  });
+
   it("R5381000 R765 a poll naming another game while sending starts its banner unpressed, and the first game's outcome leaves it on screen", async () => {
     for (const outcome of ["resolve", "reject"] as const) {
       const { abandon, outcomes } = heldAbandon();

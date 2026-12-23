@@ -28,10 +28,10 @@ use jackioh_engine::state::GrantOn;
 use jackioh_engine::{
     ActionBody, AltWinCondition, AttackHealth, AttackTarget, AuraTable, CardDef, CardInstance, CardType,
     CastOptions, CostOptions, DamageArgs, DamageTarget, EngineSink, FengShuiOutcome, GameEvent,
-    GameEventType, GameState, Grant, HasHook, HookArgs, HookName, Keyword, KeywordKind, ModifierExpiry,
-    ModifierKind, NumberedKey, PERCENT, PLAYER_IDS, ParamBetter, ParamValueOptions, Phase, PlayerId,
-    PlayerState, Position, Rng, Row, SandboxOp, SeatOutcome, SettleOptions, Slumber, SpawnZone, Tag,
-    TriggerHolder, TriggerZone, Tuning, TurnLog, UnitView, Zone, ZoneName, acting_with_flag,
+    GameEventType, GameState, Grant, HasHook, HeroHitSteps, HookArgs, HookName, Keyword, KeywordKind,
+    ModifierExpiry, ModifierKind, NumberedKey, PERCENT, PLAYER_IDS, ParamBetter, ParamValueOptions, Phase,
+    PlayerId, PlayerState, Position, Rng, Row, SandboxOp, SeatOutcome, SettleOptions, Slumber, SpawnZone,
+    Tag, TriggerHolder, TriggerZone, Tuning, TurnLog, UnitView, Zone, ZoneName, acting_with_flag,
     active_brittle_count, active_units_of, acts_to_awaken, animated_with_stats, apply_sandbox, armor_of,
     attack_restriction_in, attack_targets, attacks_per_turn_in, awaken_card, backrow_is_public, board_totals,
     brittle_due_by, burn_on, can_attack, cannot_attack, card_at, card_keywords, card_type_of_face, cast_card,
@@ -43,7 +43,7 @@ use jackioh_engine::{
     is_standing_unit, is_starship_piece, is_temporary_card, is_tradable, is_trap_type, lasting_text_dormant,
     lasting_text_off, left_field_after, legal_actions, lost_refreshes_left, luck_of, lucky_on,
     modifier_is_live, never_played, new_instance, outcome_for, override_of, owed_mana_of, own_cost,
-    param_value, params_of, pays_credits_like_a_resource, pile_at, plague_on, playable_from_graveyard,
+    param_value, params_of, pays_credits_like_a_resource, pile_at, plague_on, playable_in_graveyard,
     printed_cost, query_cost, queue_hook, reborn_body_of, reset_instance, script_of, scripts_for, settle,
     slots_of, starship_pieces_of, start_slumber_on_field, stats_with_buffs, stays_sick,
     stolen_mana_crystals_of, subsystems, sync_fused_scripts, takes_move, takes_strike_back_in, toxic_on,
@@ -1896,7 +1896,13 @@ fn lasting_mods_worth(side: &PlayerState, own: bool, w: &EvalWeights) -> f64 {
 /// difference would overstate the count. Each modifier pays at the side's turn ends, so by the side's
 /// t-th coming refresh it has paid t times while it is the side's turn, once fewer otherwise or when made
 /// during this turn's end (`fromTurn`). 0 with no upkeep held: the evaluation reads no other max mana.
-fn upkeep_crystals(state: &GameState, player: PlayerId, side: &PlayerState, turns: i32) -> i32 {
+/// `turns` is asked only of a side that holds one (#8928).
+fn upkeep_crystals(
+    state: &GameState,
+    player: PlayerId,
+    side: &PlayerState,
+    turns: impl FnOnce() -> i32,
+) -> i32 {
     let owing: Vec<(i32, bool)> = side
         .mods
         .iter()
@@ -1916,7 +1922,7 @@ fn upkeep_crystals(state: &GameState, player: PlayerId, side: &PlayerState, turn
     // R8566015: once growth stops, each turn's start takes back the crystal it gives (through `perm_mod`).
     let stopped = jackioh_engine::mana::mana_growth_stopped(side);
     let now = count.min(cap) + stolen;
-    (1..=turns)
+    (1..=turns())
         .map(|ahead| {
             let under_cap = (count + ahead * CRYSTALS_PER_TURN).min(cap) + stolen;
             let taken_back = if stopped { under_cap - now } else { 0 };
@@ -2274,7 +2280,7 @@ fn material(
     }
     // R7999000: a held max mana upkeep (VG #190's Payday Loan) against the maxima its count alone gives.
     if w.max_mana_upkeep != 0.0 {
-        let turns = prices.stay_turns.unwrap_or_else(|| expected_turns_left_in(auras));
+        let turns = || prices.stay_turns.unwrap_or_else(|| expected_turns_left_in(auras));
         value += w.max_mana_upkeep * f64::from(upkeep_crystals(state, player, side, turns));
     }
     // R1225: on its controller's turn an unused base-face Jlarna is tributed at end of turn: worth nothing.
@@ -2397,10 +2403,8 @@ fn material(
     // R454, R65: a card its owner may still play from this graveyard is one more play, at
     // `graveyard_playable` of its hand price; public (R185), so the enemy's counts too, alike in every world.
     if w.graveyard_playable != 0.0 {
-        for card in &side.graveyard {
-            if playable_from_graveyard(state, card) {
-                value += w.graveyard_playable * hand_card_value(state, card, w);
-            }
+        for card in playable_in_graveyard(auras, player) {
+            value += w.graveyard_playable * hand_card_value(state, card, w);
         }
     }
     // R5455000: a line's marks on the seat's own library, never the hidden enemy one's.
@@ -2722,16 +2726,21 @@ impl WalkPools {
 }
 
 /// R5228000: the hero a walk's hits land on, and the points of its own Armor they have worn off (R5183000).
-struct HeroHits {
+struct HeroHits<'a> {
+    state: &'a GameState,
     hero: PlayerId,
+    /// The hero's §4.4 steps 2 and 3, read at the walk's first hit: a walk may land none (#8928).
+    steps: Option<HeroHitSteps>,
     wear: bool,
     worn: i32,
 }
 
-impl HeroHits {
-    fn new(hero: PlayerId, w: &EvalWeights) -> Self {
+impl<'a> HeroHits<'a> {
+    fn new(state: &'a GameState, hero: PlayerId, w: &EvalWeights) -> Self {
         Self {
+            state,
             hero,
+            steps: None,
             wear: w.armor_wear_read,
             worn: 0,
         }
@@ -2739,12 +2748,19 @@ impl HeroHits {
 
     /// What a hit of `amount` deals the hero (§4.4 steps 2 and 3) through its Armor (less earlier wear, with
     /// `armor_wear_read`).
-    fn hit(&mut self, state: &GameState, amount: i32, pierce: bool) -> i32 {
-        if self.wear {
-            subsystems::projected_hero_damage_worn(state, self.hero, amount, pierce, &mut self.worn)
-        } else {
-            subsystems::projected_hero_damage(state, self.hero, amount, pierce)
+    fn hit(&mut self, amount: i32, pierce: bool) -> i32 {
+        if amount <= 0 {
+            return 0;
         }
+        let steps = self
+            .steps
+            .get_or_insert_with(|| HeroHitSteps::of(self.state, self.hero));
+        let mut worn = self.worn;
+        let dealt = steps.wearing(amount, pierce, &mut worn);
+        if self.wear {
+            self.worn = worn;
+        }
+        dealt
     }
 }
 
@@ -2788,7 +2804,7 @@ fn soak_past_taunts(
     // R4064000, R5228000: what the defender's pools have left and the Armor worn off its hero, as the walk's
     // hits land in the order it counts them.
     let mut pool = pools.defender;
-    let mut hero = HeroHits::new(defender, w);
+    let mut hero = HeroHits::new(state, defender, w);
     // R4402000: each attacker's standing after a Taunt's strike back (with `w`'s flag only).
     let mut standing: IndexMap<&str, AttackerStand> = IndexMap::new();
     // R4805000: the units a splash meets that bind nothing more (no Taunt, a passed Taunt, a later one a
@@ -2921,7 +2937,7 @@ fn soak_past_taunts(
             }
             // Step 9: what Trample lands beyond the Taunt's health is a hit on the hero (R63).
             if has_keyword(keywords, KeywordKind::Trample) && dealt > stands[i].health {
-                let excess = hero.hit(state, dealt - stands[i].health, pierce);
+                let excess = hero.hit(dealt - stands[i].health, pierce);
                 total += soaked(&mut pool, excess);
             }
             // The splash is the attack's (R63), so it lands even when the hit is stopped. Only a later Taunt
@@ -3046,7 +3062,7 @@ fn soak_past_taunts(
             continue;
         }
         let pierce = strike_pierces_in(state, attacker, &auras.read(attacker).keywords);
-        total += soaked(&mut pool, hero.hit(state, *hit, pierce));
+        total += soaked(&mut pool, hero.hit(*hit, pierce));
     }
     (total, breaker_behind, cleave_behind)
 }
@@ -3067,7 +3083,7 @@ fn dealt_to(state: &GameState, attack: i32, stand: &TauntStand, pierce: bool) ->
 /// left: step 9, R63, R5228000) and whether it destroys the stand.
 fn splash_onto(
     state: &GameState,
-    hero: &mut HeroHits,
+    hero: &mut HeroHits<'_>,
     from: &Side,
     attack: i32,
     tramples: bool,
@@ -3081,7 +3097,7 @@ fn splash_onto(
         return (0, false);
     }
     let to_hero = if tramples && splash.dealt > stand.health {
-        let excess = hero.hit(state, splash.dealt - stand.health, from.pierce);
+        let excess = hero.hit(splash.dealt - stand.health, from.pierce);
         soaked(pool, excess)
     } else {
         0
@@ -6505,7 +6521,9 @@ fn score_board(
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
+    use jackioh_engine::playable_from_graveyard;
+    use jackioh_engine::state::PlayerModifier;
     use jackioh_engine::testkit::{Value, json, scenario};
 
     use super::*;
@@ -6530,6 +6548,72 @@ mod tests {
     /// #8 Mr. Vanilla, a vanilla 4/4.
     const VANILLA: &str = "core-008";
 
+    /// C #61 Plague Bringer Goliath, a 7/7 Rush, Trample.
+    const TRAMPLER: &str = "classic-061";
+    /// S #21 Moonberry, a Unit with Flashback.
+    const MOONBERRY: &str = "stinkyscape-021";
+    /// #5 Stockpile, a Spell.
+    const STOCKPILE: &str = "core-005";
+    /// C #75 Argusland: hits on its hero are halved.
+    const ARGUSLAND: &str = "classic-075";
+    /// C #74 Corpse Plantation: once armed, a Unit may be played from the graveyard.
+    const PLANTATION: &str = "classic-074";
+    /// C #90 In Too Deep: with reward L, any card may.
+    const IN_TOO_DEEP: &str = "classic-090";
+    /// S #152 Sanctum lends its side's graveyard Flashback.
+    const SANCTUM: &str = "stinkyscape-152";
+
+    /// Every pinned 1v1 position.
+    pub(crate) fn pinned_states() -> Vec<GameState> {
+        jackioh_cards::register_all();
+        PINNED
+            .into_iter()
+            .map(|text| {
+                let fixture: Value = serde_json::from_str(text).expect("a pinned fixture is JSON");
+                serde_json::from_value(fixture["state"].clone()).expect("the fixture's state")
+            })
+            .collect()
+    }
+
+    /// #8928: both sides with a graveyard permission (p1's for Units alone, p2's for any card), a Flashback
+    /// card, a halved hero of its own Armor, a Taunt and a Trample Unit, and a max mana upkeep.
+    pub(crate) fn permissions_scene() -> GameState {
+        let side = |permission: &str| {
+            json!({
+                "field": [REBORN_TAUNT, TRAMPLER, VANILLA],
+                "backrow": [permission, ARGUSLAND],
+                "graveyard": [STOCKPILE, MOONBERRY, VANILLA],
+            })
+        };
+        let mut state = scenario(json!({ "p1": side(PLANTATION), "p2": side(IN_TOO_DEEP) }))
+            .state()
+            .clone();
+        let turn = state.turn;
+        for (player, key, value) in [
+            (PlayerId::P1, "armed", json!(turn)),
+            (
+                PlayerId::P2,
+                subsystems::QUEST_MEMORY_KEY,
+                json!({ "auras": ["L"] }),
+            ),
+        ] {
+            let side = &mut state.players[player];
+            side.hero.armor = 2;
+            side.mods.push(PlayerModifier {
+                id: format!("upkeep-{player}"),
+                expiry: ModifierExpiry::Never,
+                kind: ModifierKind::MaxManaUpkeep {
+                    amount: 1,
+                    from_turn: None,
+                    no_growth: None,
+                },
+            });
+            let permission = side.backrow[0].as_mut().expect("the permission");
+            permission.memory.insert(key.to_string(), value);
+        }
+        state
+    }
+
     /// Each score of `state` through kept views is, to the last bit, the one that reads every view afresh.
     fn scores_alike(state: &GameState, what: &str) {
         for seat in PLAYER_IDS {
@@ -6546,11 +6630,8 @@ mod tests {
 
     #[test]
     fn kept_views_score_as_fresh_reads_do() {
-        jackioh_cards::register_all();
-        for (n, text) in PINNED.into_iter().enumerate() {
-            let fixture: Value = serde_json::from_str(text).expect("a pinned fixture is JSON");
-            let state = serde_json::from_value(fixture["state"].clone()).expect("the fixture's state");
-            scores_alike(&state, &format!("pinned position {n}"));
+        for (n, state) in pinned_states().iter().enumerate() {
+            scores_alike(state, &format!("pinned position {n}"));
         }
 
         // Every Unit the evaluation reads as an altered copy: a Reborn Taunt's body, a Burned attacker
@@ -6583,5 +6664,65 @@ mod tests {
             assert!(cleave_lapses(&AuraTable::with_units(&state), lapsing));
         }
         scores_alike(&state, "the altered copies");
+
+        // #8928: the graveyard permissions, the hero's guards and the upkeep, each live.
+        let state = permissions_scene();
+        let score = |state: &GameState| evaluate(state, PlayerId::P1, NextSwing::Enemy, &AI_EVAL);
+        for player in PLAYER_IDS {
+            assert_eq!(jackioh_engine::damage::hero_damage_divisor(&state, player), 2);
+            assert!(
+                face_threat(&state, player) > 0,
+                "a Trample excess reaches the hero"
+            );
+            let mut without = state.clone();
+            without.players[player].mods.clear();
+            assert_ne!(score(&state).to_bits(), score(&without).to_bits());
+        }
+        scores_alike(&state, "the permissions");
+    }
+
+    /// #8928: the ids `playable_in_graveyard` lists for `player`, held to `playable_from_graveyard` card by card.
+    fn playable_ids(state: &GameState, player: PlayerId) -> Vec<&str> {
+        let listed: Vec<&str> = playable_in_graveyard(&AuraTable::with_units(state), player)
+            .into_iter()
+            .map(|card| card.id.as_str())
+            .collect();
+        let asked: Vec<&str> = state.players[player]
+            .graveyard
+            .iter()
+            .filter(|card| playable_from_graveyard(state, card))
+            .map(|card| card.id.as_str())
+            .collect();
+        assert_eq!(listed, asked, "{player:?}");
+        listed
+    }
+
+    #[test]
+    fn the_side_helper_admits_what_playable_from_graveyard_does() {
+        for state in pinned_states() {
+            for player in PLAYER_IDS {
+                playable_ids(&state, player);
+            }
+        }
+
+        let scene = permissions_scene();
+        let units: Vec<&str> = scene.players[PlayerId::P1].graveyard[1..]
+            .iter()
+            .map(|card| card.id.as_str())
+            .collect();
+        assert_eq!(playable_ids(&scene, PlayerId::P1), units, "Units alone");
+        assert_eq!(playable_ids(&scene, PlayerId::P2).len(), 3, "any card");
+
+        // Flashback spent, with no permission; lent by Sanctum, and spent there too.
+        let graveyard = json!([MOONBERRY, STOCKPILE]);
+        for (backrow, admitted) in [(json!([]), [1, 0]), (json!([SANCTUM]), [2, 1])] {
+            let mut state = scenario(json!({ "p1": { "backrow": backrow, "graveyard": graveyard } }))
+                .state()
+                .clone();
+            assert_eq!(playable_ids(&state, PlayerId::P1).len(), admitted[0]);
+            assert_eq!(playable_ids(&state, PlayerId::P2).len(), 0);
+            state.players[PlayerId::P1].graveyard[0].flashback_spent = Some(true);
+            assert_eq!(playable_ids(&state, PlayerId::P1).len(), admitted[1]);
+        }
     }
 }
