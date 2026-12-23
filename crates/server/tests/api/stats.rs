@@ -5146,14 +5146,17 @@ mod r4676000_extended_stats {
     async fn r8850004_a_share_counts_the_plays_of_created_copies_and_never_passes_a_whole() {
         let app = test_app().await;
         let chosen = |options: &str| json!({ "modes": [options] });
-        // 20 games play the dealt Flood, 10 of them a Created copy of it too, every play choosing the same.
+        // 20 games play the dealt Flood and 10 others a Created copy, every play choosing the same: over the
+        // dealt plays alone the choice read 150%.
         let mut records =
             games("copy", Some([chosen("bounce all units"), Value::Null, Value::Null]), false, 10, 20);
-        for record in records.iter_mut().take(10) {
+        let mut copies = games("made", None, false, 5, 10);
+        for record in &mut copies {
             record["game"]["seats"]["p1"]["createdUsed"] = json!([{
                 "card": FLOOD, "turn": 5, "radiant": false, "variant": chosen("bounce all units"),
             }]);
         }
+        records.extend(copies);
         insert_records(&app, records).await;
         for face in ["", "&face=normal"] {
             let (_, _, drill) = get_public(&app, &format!("/api/stats/cards/{FLOOD}?mode=bo1{face}")).await;
