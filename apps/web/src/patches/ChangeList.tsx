@@ -5,10 +5,10 @@
 
 import type { ReactElement, ReactNode } from "react";
 
-import { CHINESE_COMMA, readerKeyword, readerTerms } from "../cards/chinese.ts";
+import { CHINESE_COMMA, chineseName, readerKeyword, readerName, readerTerms } from "../cards/chinese.ts";
 import type { Utf16Range as TextRange } from "../wire/generated/Utf16Range.ts";
 import { isZhCn, t } from "../i18n/i18n.ts";
-import { NONE, NOT_RECORDED, type CardDelta, type FieldChange, type TextChange } from "./diff.ts";
+import { NONE, NOT_RECORDED, type CardDelta, type FieldChange, type NamedCard, type TextChange, type ValueChange } from "./diff.ts";
 import { patchTestid } from "./testids.ts";
 
 export function MarkedText({
@@ -117,20 +117,34 @@ function valueOf(field: string, text: string): string {
   }
 }
 
+/** R711000: the named cards as a reader of Chinese reads them; an empty side keeps its word for none. */
+function cardNames(cards: readonly NamedCard[], english: string): string {
+  if (cards.length === 0) return t(english);
+  return cards.map((card) => (card.def === undefined ? chineseName(card.id, card.id) : readerName(card.def))).join(CHINESE_COMMA);
+}
+
+/** A value change's two sides as the reader reads them. */
+function sidesOf(change: ValueChange): { before: string; after: string } {
+  if (change.cards === undefined || !isZhCn()) {
+    return { before: valueOf(change.field, change.before), after: valueOf(change.field, change.after) };
+  }
+  const before = cardNames(change.cards.before, change.before);
+  const after = cardNames(change.cards.after, change.after);
+  // A card renamed in English alone reads the same in Chinese: the English names show what changed.
+  return before === after ? { before: change.before, after: change.after } : { before, after };
+}
+
 export function changeSummary(change: FieldChange): string {
   if (change.kind === "text") return t("{label} changed", { label: t(change.label) });
-  return `${t(change.label)}${isZhCn() ? "：" : ": "}${valueOf(change.field, change.before)} → ${valueOf(change.field, change.after)}`;
+  const { before, after } = sidesOf(change);
+  return `${t(change.label)}${isZhCn() ? "：" : ": "}${before} → ${after}`;
 }
 
 function ChangeLine({ change }: { change: FieldChange }): ReactElement {
   return (
     <li className="patch-change" data-testid={patchTestid.change} data-field={change.field} data-kind={change.kind}>
       <span className="patch-change__label">{t(change.label)}</span>
-      {change.kind === "text" ? (
-        <TextChangeView change={change} />
-      ) : (
-        <ValueFlow before={valueOf(change.field, change.before)} after={valueOf(change.field, change.after)} />
-      )}
+      {change.kind === "text" ? <TextChangeView change={change} /> : <ValueFlow {...sidesOf(change)} />}
     </li>
   );
 }

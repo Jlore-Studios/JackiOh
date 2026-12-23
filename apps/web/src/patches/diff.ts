@@ -10,12 +10,17 @@ import type { Utf16Range as TextRange } from "../wire/generated/Utf16Range.ts";
 
 export type FaceKey = "base" | "radiant";
 
+/** A card a value names: its id, and its definition where the snapshot (`DiffNames`) has it. */
+export type NamedCard = { readonly id: string; readonly def?: CardDef };
+
 export type ValueChange = {
   readonly kind: "value";
   readonly field: string;
   readonly label: string;
   readonly before: string;
   readonly after: string;
+  /** On `refs` and `snapshotOf`: the cards each side's English names, so a reader's language can name them (R711000). */
+  readonly cards?: { readonly before: readonly NamedCard[]; readonly after: readonly NamedCard[] };
 };
 
 export type TextChange = {
@@ -189,13 +194,20 @@ function paramsText(params: readonly Param[] | undefined): string {
   return params === undefined || params.length === 0 ? NONE : params.map(paramText).join("; ");
 }
 
-function refsText(refs: readonly string[] | undefined, defs: CardDefs | undefined): string {
-  return listText((refs ?? []).map((id) => defs?.[id]?.name ?? id));
+function namedCards(ids: readonly string[] | undefined, defs: CardDefs | undefined): NamedCard[] {
+  return (ids ?? []).map((id) => {
+    const def = defs?.[id];
+    return def === undefined ? { id } : { id, def };
+  });
 }
 
-/** By its name in the snapshot, as `refs` are. */
-function copiedText(def: CardDef, defs: CardDefs | undefined): string {
-  return refsText(def.snapshotOf === undefined ? [] : [def.snapshotOf], defs);
+/** By each card's name in the snapshot, in English: the reader's language is read where the line is drawn. */
+function cardsText(cards: readonly NamedCard[]): string {
+  return listText(cards.map((card) => card.def?.name ?? card.id));
+}
+
+function copiedCards(def: CardDef, defs: CardDefs | undefined): NamedCard[] {
+  return namedCards(def.snapshotOf === undefined ? [] : [def.snapshotOf], defs);
 }
 
 /** R1840000, R1840001: what a sale fetches, the Credits its face prints (R2521009), and the Marketplace's ask. */
@@ -225,6 +237,13 @@ function fieldChanges(before: CardDef, after: CardDef, names: DiffNames): FieldC
   const out: FieldChange[] = [];
   const value = (field: keyof typeof FIELD_LABEL, was: string, now: string): void => {
     if (was !== now) out.push({ kind: "value", field, label: FIELD_LABEL[field], before: was, after: now });
+  };
+  const cardsValue = (field: "refs" | "snapshotOf", was: readonly NamedCard[], now: readonly NamedCard[]): void => {
+    const wasText = cardsText(was);
+    const nowText = cardsText(now);
+    if (wasText !== nowText) {
+      out.push({ kind: "value", field, label: FIELD_LABEL[field], before: wasText, after: nowText, cards: { before: was, after: now } });
+    }
   };
 
   value("name", before.name, after.name);
@@ -267,7 +286,7 @@ function fieldChanges(before: CardDef, after: CardDef, names: DiffNames): FieldC
   const paramsBefore = paramsText(before.params);
   const paramsAfter = paramsText(after.params);
   value("params", paramsBefore, paramsAfter);
-  value("refs", refsText(before.refs, names.before), refsText(after.refs, names.after));
+  cardsValue("refs", namedCards(before.refs, names.before), namedCards(after.refs, names.after));
   value("loc", before.loc === undefined ? NOT_RECORDED : String(before.loc), after.loc === undefined ? NOT_RECORDED : String(after.loc));
   value("index", `#${before.index}`, `#${after.index}`);
   value("set", before.set, after.set);
@@ -280,7 +299,7 @@ function fieldChanges(before: CardDef, after: CardDef, names: DiffNames): FieldC
   value("dealsDamage", before.dealsDamage === true ? "yes" : "no", after.dealsDamage === true ? "yes" : "no");
   value("usesPlague", before.usesPlague === true ? "yes" : "no", after.usesPlague === true ? "yes" : "no");
   value("spellDamage", listText(before.spellDamage ?? []), listText(after.spellDamage ?? []));
-  value("snapshotOf", copiedText(before, names.before), copiedText(after, names.after));
+  cardsValue("snapshotOf", copiedCards(before, names.before), copiedCards(after, names.after));
   value("resource", resourceText(before.resource), resourceText(after.resource));
   value("ingredients", dataText(before.ingredients), dataText(after.ingredients));
   value("craft", dataText(before.craft), dataText(after.craft));

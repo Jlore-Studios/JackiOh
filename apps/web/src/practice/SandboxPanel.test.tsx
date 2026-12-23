@@ -1,11 +1,13 @@
 // The practice sandbox panel (#923): every tool sends the engine's `sandbox` op built from the player's picks (rule 7).
 
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { registeredCatalog } from "@jackioh/engine";
 import type { SandboxOp } from "@jackioh/shared";
 
+import { CHINESE } from "../cards/chinese.ts";
+import { resetLocaleForTests, setLocale, t } from "../i18n/i18n.ts";
 import { skeletonTestid } from "../skeleton/Skeleton.tsx";
 import { baseView, card, emptySide, unit } from "../test/fixtures.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
@@ -14,6 +16,7 @@ import { practiceTestid } from "./testids.ts";
 
 afterEach(() => {
   cleanup();
+  resetLocaleForTests();
 });
 
 function setup(held = false): { onTool: ReturnType<typeof vi.fn<(op: SandboxOp) => void>>; onHold: ReturnType<typeof vi.fn<(held: boolean) => void>> } {
@@ -133,6 +136,36 @@ describe("R923000 the sandbox's dev tools panel", () => {
     expect(screen.getByTestId(practiceTestid.sandboxDestroy)).toBeDisabled();
     fireEvent.click(screen.getByTestId(practiceTestid.sandboxRemove));
     expect(onTool).toHaveBeenLastCalledWith({ kind: "remove", instanceId: "held-1" });
+  });
+
+  it("R711000 a language switch renames the results, Spawn and the remove menu in place, and searches again", async () => {
+    setup();
+    const defs = registeredCatalog();
+    const speciesist = Object.values(defs).find((def) => def.name === "Speciesist");
+    if (speciesist === undefined) throw new Error("the catalog has Speciesist");
+    const chinese = CHINESE[speciesist.id]?.name ?? "";
+    expect(chinese).not.toBe("");
+    const mineId = unit("p1").defId;
+    const mine = { english: defs[mineId]?.name ?? "", chinese: CHINESE[mineId]?.name ?? "" };
+    const offered = (): string => screen.getByTestId(practiceTestid.sandboxTarget).textContent ?? "";
+
+    expect(offered()).toContain(mine.english);
+    type(practiceTestid.sandboxSearch, "speciesist");
+    const result = screen.getByTestId(practiceTestid.sandboxResult(speciesist.id));
+    expect(result).toHaveAttribute("aria-label", "Speciesist");
+    fireEvent.click(result);
+    expect(screen.getByRole("heading", { name: "Spawn Speciesist" })).toBeInTheDocument();
+    type(practiceTestid.sandboxSearch, chinese);
+    expect(screen.getByText("No card matches.")).toBeInTheDocument();
+
+    await act(async () => {
+      await setLocale("zh-CN");
+    });
+    expect(screen.getByTestId(practiceTestid.sandboxResult(speciesist.id))).toHaveAttribute("aria-label", chinese);
+    expect(screen.getByRole("heading", { name: t("Spawn {name}", { name: chinese }) })).toBeInTheDocument();
+    expect(mine.chinese).not.toBe("");
+    expect(offered()).toContain(mine.chinese);
+    expect(offered()).not.toContain(mine.english);
   });
 
   it("#2115 the card search waits behind a grid until the catalog is in", () => {

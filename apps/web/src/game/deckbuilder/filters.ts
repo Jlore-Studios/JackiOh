@@ -248,7 +248,7 @@ export function tileCost(cost: CardCost | undefined): string {
 
 /** R711000: a card's words as a reader with a card table reads them (none for English). Read at each
  *  call, never cached across a language switch. */
-function readerWords(def: CardDef): string[] {
+export function readerWords(def: CardDef): string[] {
   const terms = readerTerms();
   if (terms === undefined) return [];
   const read = chineseDef(def);

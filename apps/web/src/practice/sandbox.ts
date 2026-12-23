@@ -3,6 +3,9 @@
 
 import { setShips, type ActionBody, type CardDef, type CardDefs, type PlayerView, type SandboxOp } from "@jackioh/shared";
 
+import { CARD_TABLES } from "../cards/chinese.ts";
+import { readerWords } from "../game/deckbuilder/filters.ts";
+import { getLocale, type Locale } from "../i18n/i18n.ts";
 import { foldForSearch } from "../i18n/searchFold.ts";
 import { SANDBOX_RESULTS_MAX } from "./config.ts";
 
@@ -18,7 +21,8 @@ function costOf(def: CardDef): number | null {
   return null;
 }
 
-function haystack(def: CardDef): string {
+/** `translated`: whether the reader's language has a card table, whose words join the English ones (R711000). */
+function haystack(def: CardDef, translated: boolean): string {
   return foldForSearch(
     [
       def.name,
@@ -31,17 +35,25 @@ function haystack(def: CardDef): string {
       def.printedRarity ?? "",
       def.token ? "token" : "",
       def.cost === "X" ? "x" : "",
+      ...(translated ? readerWords(def) : []),
     ].join(" "),
   );
 }
 
-/** R923001: at most `limit`, in catalog order; every word must match, a number the cost, else part of the `haystack`. */
-export function searchCards(defs: readonly CardDef[], query: string, limit: number = SANDBOX_RESULTS_MAX): CardDef[] {
+/** R923001: at most `limit`, in catalog order; every word must match, a number the cost, else part of the `haystack`,
+ *  read in `locale` as well as in English. */
+export function searchCards(
+  defs: readonly CardDef[],
+  query: string,
+  limit: number = SANDBOX_RESULTS_MAX,
+  locale: Locale = getLocale(),
+): CardDef[] {
+  const translated = CARD_TABLES[locale] !== undefined;
   const words = foldForSearch(query).split(/\s+/u).filter((word) => word.length > 0);
   const found: CardDef[] = [];
   for (const def of defs) {
     if (found.length >= limit) break;
-    const text = haystack(def);
+    const text = haystack(def, translated);
     const matches = words.every((word) => (/^\d+$/u.test(word) ? costOf(def) === Number(word) : text.includes(word)));
     if (matches) found.push(def);
   }
