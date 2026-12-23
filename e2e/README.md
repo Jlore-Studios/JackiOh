@@ -331,7 +331,9 @@ shown them. The spec plays it on `/replays` at effects speed 1 under a virtual c
 card faces and name tags in the viewport, at `OPACITY_FLOOR` or more and not covered, the targets
 marked and the links drawn. A fixed reader (`apps/web/src/perf/legibility.ts`) rebuilds the causes
 from that: a cause is read when its face or name stays up `READABLE_MS` before or while its effects
-play, and an effect when its target is marked with a link from that cause. No model and no server:
+play, and an effect when a link from that cause is drawn to its target while the target is on screen
+(its card or hero visible, or marked). An event whose cause or target the seat may not read is not
+scored. No model and no server:
 it needs `build:e2e` and `target/release/jackioh`, and writes `legibility.json` and `legibility.md`
 under the artifacts folder. It runs daily, not in the PR smoke list.
 

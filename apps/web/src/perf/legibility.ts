@@ -39,7 +39,7 @@ export type Link = { from: Ref; to: Ref };
 export type Sample = { t: number; faces: Ref[]; marks: Mark[]; links: Link[] };
 export type Timeline = Sample[];
 
-/** One edge the reader rebuilt: a link drawn at `at` from a cause it had read by then. */
+/** One edge the reader rebuilt: a link drawn at `at` to a thing on screen, from a cause read by then. */
 export type Edge = { from: Ref; to: Ref; at: number };
 
 const CARD_PREFIXES = [testid.handCard(""), testid.card("")];
@@ -67,6 +67,16 @@ function sameThing(a: Ref, b: Ref): boolean {
 }
 
 /**
+ * Whether `sample` shows the end a link points at: its face or name, or a mark on it. An end with a test
+ * id is that very card or hero, so a namesake elsewhere does not stand in for a covered one.
+ */
+function showsEnd(sample: Sample, end: Ref): boolean {
+  if (end.testid === null) return sample.faces.some((face) => sameThing(face, end));
+  const here = (ref: Ref): boolean => ref.testid !== null && sameThing(ref, end);
+  return sample.faces.some(here) || sample.marks.some((mark) => here({ testid: mark.testid, name: null }));
+}
+
+/**
  * The first time a run of samples showing `shows` began that lasted `READABLE_MS`, or null. A run is
  * consecutive samples; its length is the time from its first to its last.
  */
@@ -83,10 +93,11 @@ export function readableFrom(timeline: Timeline, shows: (ref: Ref) => boolean): 
   return null;
 }
 
-/** The reader: the links whose source was readable by the time they were drawn. */
+/** The reader: the links drawn to a target then seen, whose source was readable by then. */
 export function readTimeline(timeline: Timeline): Edge[] {
   return timeline.flatMap((sample) =>
     sample.links.flatMap((link) => {
+      if (!showsEnd(sample, link.to)) return [];
       const read = readableFrom(timeline, (ref) => sameThing(ref, link.from));
       return read !== null && read <= sample.t ? [{ from: link.from, to: link.to, at: sample.t }] : [];
     }),
@@ -172,7 +183,7 @@ export const LEGIBILITY_FLOORS: Readonly<Record<string, number>> = {
   "trap-chain": 0,
   "board-wipe": 0,
   "death-chain": 0,
-  "joggs-box": 0.6,
+  "joggs-box": 0.63,
   "worst-1": 0,
   "worst-2": 0.34,
   "worst-3": 0.03,

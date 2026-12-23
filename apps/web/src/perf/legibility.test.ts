@@ -54,7 +54,7 @@ const LINKS: Link[] = [
 function held(ms: number, over: Partial<Sample> = {}): Timeline {
   return Array.from({ length: Math.floor(ms / SAMPLE_MS) + 1 }, (_, index) => ({
     t: index * SAMPLE_MS,
-    faces: [boxFace, spellName],
+    faces: [boxFace, spellName, heroRef],
     marks: [],
     links: LINKS,
     ...over,
@@ -95,9 +95,27 @@ describe("the legibility reader and scorer", () => {
 
   it("does not recover a covered face", () => {
     // A covered card is not sampled at all, though its link is.
-    const score = scoreClip(CLIP, held(READABLE_MS, { faces: [spellName] }));
+    const score = scoreClip(CLIP, held(READABLE_MS, { faces: [spellName, heroRef] }));
     expect(score.total).toEqual({ recovered: 1, total: 2 });
     expect(score.byKind["cardPlayed"]).toEqual({ recovered: 0, total: 1 });
+  });
+
+  it("does not recover an effect whose linked target is neither visible nor marked", () => {
+    const score = scoreClip(CLIP, held(READABLE_MS, { faces: [boxFace, spellName] }));
+    expect(score.total).toEqual({ recovered: 1, total: 2 });
+    expect(score.missed).toEqual(["seed 7 step 3, event 2: cardPlayed > cardPlayed > damage"]);
+  });
+
+  it("recovers a marked target whose card is not otherwise sampled", () => {
+    const marks = [{ testid: "hero-you", cue: "damage" }];
+    const score = scoreClip(CLIP, held(READABLE_MS, { faces: [boxFace, spellName], marks }));
+    expect(recallOf(score.total)).toBe(1);
+  });
+
+  it("does not take a namesake for the covered card a link ends at", () => {
+    const covered: Link = { from: spellName, to: { testid: "card-i1", name: "Box" } };
+    const namesake: Ref = { testid: null, name: "Box" };
+    expect(readTimeline(held(READABLE_MS, { faces: [spellName, namesake], links: [covered] }))).toEqual([]);
   });
 
   it("does not recover an effect whose link starts at an unrecovered cause", () => {

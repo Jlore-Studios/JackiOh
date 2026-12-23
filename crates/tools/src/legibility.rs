@@ -121,7 +121,7 @@ pub(crate) struct TrueEvent {
     kind: String,
     depth: u32,
     parent: Option<usize>,
-    /// It has a parent and is no marker.
+    /// It has a parent, is no marker, and the viewer can read both its cause and its target.
     scored: bool,
     cause: Option<Subject>,
     target: Option<Subject>,
@@ -228,14 +228,16 @@ fn true_tree(before: &GameState, after: &GameState, viewer: PlayerId) -> Vec<Tru
     (0..newest)
         .map(|at| {
             let parent = causes[at].parent.map(|parent| parent as usize);
+            let (cause, target) = (reader.cause(at), reader.target(at));
             TrueEvent {
                 at,
                 kind: events[at].event_type().as_str().to_string(),
                 depth: causes[at].depth,
                 parent,
-                scored: parent.is_some() && !is_marker(&events[at]),
-                cause: reader.cause(at),
-                target: reader.target(at),
+                // What the seat may not read cannot count as unseen.
+                scored: parent.is_some() && !is_marker(&events[at]) && cause.is_some() && target.is_some(),
+                cause,
+                target,
             }
         })
         .collect()
@@ -305,8 +307,8 @@ impl Reader<'_> {
         })
     }
 
-    /// What the event acts on; a card the viewer may not read, and an event naming only a player, is that
-    /// player's hero.
+    /// What the event acts on. An event naming only a player, or a card the viewer may not read beside one,
+    /// acts on that player's hero; a card the viewer may not read and no player is `None`, never scored.
     fn target(&self, at: usize) -> Option<Subject> {
         let value = serde_json::to_value(&self.events[at]).ok()?;
         let named = TARGET_KEYS
@@ -461,23 +463,30 @@ const SEARCHES: [Search; 5] = [
     },
     Search {
         name: "plain-turn",
-        about: "The baseline: one attack that deals its damage and does nothing else.",
+        about: "The baseline: one attack that deals its damage, destroys what it kills and does nothing else.",
         cards: &[],
         radiant: false,
         matches: |moment| {
             moment.action.action_type() == ActionType::Attack
                 && moment.after.turn >= PLAIN_TURN
                 && moment.events.len() <= PLAIN_EVENTS
-                && !moment
-                    .events
-                    .iter()
-                    .any(|event| matches!(event, GameEvent::TrapFired { .. }))
-                && moment.events.iter().enumerate().any(|(at, event)| {
-                    matches!(event, GameEvent::Damage { .. }) && moment.causes[at].parent.is_some()
-                })
+                && plain_attack(moment.events, moment.causes)
         },
     },
 ];
+
+/// An attack and nothing more: its declaration, combat's own damage (a root, R8517000) and at least one
+/// kill, which is its only caused event. No Death, trap, trigger or fusion.
+fn plain_attack(events: &[GameEvent], causes: &[EventCause]) -> bool {
+    events.iter().zip(causes).all(|(event, cause)| match event {
+        GameEvent::AttackDeclared { .. } | GameEvent::Damage { .. } => cause.parent.is_none(),
+        GameEvent::Destroyed { .. } => true,
+        _ => false,
+    }) && events
+        .iter()
+        .zip(causes)
+        .any(|(event, cause)| matches!(event, GameEvent::Destroyed { .. }) && cause.parent.is_some())
+}
 
 /// The first seed of `search` whose fuzz-policy game takes an action it matches, with the log to it.
 fn find(search: &Search) -> Result<(u32, FoldArgs, PlayerId)> {
@@ -703,6 +712,21 @@ mod tests {
         for (name, value) in found {
             let clip = clip(&value).unwrap_or_else(|e| panic!("{e:#}"));
             assert_eq!(clip.name, name);
+            for event in clip.tree.iter().filter(|event| event.scored) {
+                assert!(
+                    event.cause.is_some() && event.target.is_some(),
+                    "{name}: a scored event no watcher could ever read: {event:?}"
+                );
+            }
+            if name == "plain-turn" {
+                for event in &clip.tree {
+                    let allowed = match event.kind.as_str() {
+                        "attackDeclared" | "damage" => event.parent.is_none(),
+                        kind => kind == "destroyed",
+                    };
+                    assert!(allowed, "the plain turn does more than attack: {event:?}");
+                }
+            }
             let scored = clip.tree.iter().filter(|event| event.scored).count();
             let depth = clip.tree.iter().map(|event| event.depth).max().unwrap_or(0);
             assert_eq!(
@@ -788,5 +812,15 @@ mod tests {
         assert_eq!((seen[1].parent, seen[1].scored), (None, false), "{seen:?}");
         let own = true_tree(scenario.state(), &after, PlayerId::P1);
         assert_eq!((own[1].parent, own[1].scored), (Some(0), true), "{own:?}");
+
+        // A card the viewer may not read, naming no player: a parent and a cause, but no target to see.
+        let last = after.applied.last_mut().expect("the action just pushed");
+        last.events[1] = GameEvent::EnteredGraveyard {
+            instance_id: "hidden".to_string(),
+            def_id: "hidden".to_string(),
+            owner: PlayerId::P1,
+        };
+        let own = true_tree(scenario.state(), &after, PlayerId::P1);
+        assert_eq!((own[1].parent, own[1].scored), (Some(0), false), "{own:?}");
     }
 }

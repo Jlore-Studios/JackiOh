@@ -122,7 +122,7 @@
     "seed": "jackioh-fuzz-2"
   },
   "name": "death-chain",
-  "scored": 13,
+  "scored": 12,
   "seed": 2,
   "viewer": "p2"
 }
