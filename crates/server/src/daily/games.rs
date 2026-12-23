@@ -1,7 +1,8 @@
 //! A daily game's play (SPEC §9.13, #3727): nothing of it stays in memory between moves. Every request
 //! loads the `matches` row, the `daily_games` row, the log and the checkpoint, and folds the game; an
-//! action is reduced, appended and the clock stored in one transaction. No match actor (§9.2):
-//! `Registry::rebuild` refuses a daily id.
+//! action is reduced, then appended with its clock and checkpoint in one transaction, and what it tells
+//! follows the answer (`daily::told`, R8852000). No match actor (§9.2): `Registry::rebuild` refuses a
+//! daily id.
 //!
 //! - `GET /api/daily`: the caller's games, challenges and seeks, and how many games wait on them.
 //! - `GET /api/daily/games/:matchId`: one game as the caller's seat sees it: view, legal actions and
@@ -776,7 +777,13 @@ fn forecast_of(pinned: Pinned, state: &EngineState, seat: PlayerId, legal: &[Act
     forecast
 }
 
-fn game_json(app: &App, loaded: &Loaded, me: &str, seat: PlayerId, around: &Around) -> Result<Value, ApiError> {
+fn game_json(
+    app: &App,
+    loaded: &Loaded,
+    me: &str,
+    seat: PlayerId,
+    around: &Around,
+) -> Result<Value, ApiError> {
     let opponent_id = loaded.account_at(opponent_of(seat));
     // CLAUDE.md rule 7: the caller's view, legal actions and forecast only, under the game's catalog.
     let pinned = loaded.pinned;
