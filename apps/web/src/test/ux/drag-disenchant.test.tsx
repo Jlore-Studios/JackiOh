@@ -454,6 +454,18 @@ describe("R8750002 a click does not cast a card that may also be Disenchanted", 
     expect(onAction.mock.calls).toEqual([[aim("e1")]]);
   });
 
+  // #8870, implicit-states §6 G36: what the client does; no source says whether the zone may stand for the target.
+  it("a click on the one zone of the card it selected casts it past its target", () => {
+    const onAction = vi.fn();
+    const play = aim("e1", { zone: { row: "units", lane: 1 } });
+    render(<Game view={aimedView()} legal={[play, DISENCHANT_T1]} onAction={onAction} />);
+    fireEvent.click(el("hand-card-t1"));
+    expect(onAction).not.toHaveBeenCalled();
+
+    fireEvent.click(el(testid.zone("you", "units", 1)));
+    expect(onAction.mock.calls).toEqual([[play]]);
+  });
+
   it("R8750002 a click still casts an aimed card with no other move, and one whose target has no place to click", () => {
     const onAction = vi.fn();
     const { rerender } = render(<Game view={aimedView()} legal={[aim("e1")]} onAction={onAction} />);

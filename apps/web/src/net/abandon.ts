@@ -22,8 +22,11 @@ export function canAbandon(game: LiveGame): game is AbandonableGame {
 /** Test seams for the match's socket. */
 export type AbandonSeams = { socketFactory?: SocketFactory; timers?: Timers };
 
+/** `"voided"`: the game never counted (R679), and a Conquest series starts it again under the same id. */
+export type AbandonOutcome = "voided" | void;
+
 /** R5381000: over a socket of its own; rejects on refusal, an error, or no end within `ABANDON_TIMEOUT_MS`. */
-export function concedeMatch(matchId: string, token: string, seams: AbandonSeams = {}): Promise<void> {
+export function concedeMatch(matchId: string, token: string, seams: AbandonSeams = {}): Promise<AbandonOutcome> {
   const timers = seams.timers ?? defaultTimers;
   const client = createMatchClient({
     matchId,
@@ -31,7 +34,7 @@ export function concedeMatch(matchId: string, token: string, seams: AbandonSeams
     timers,
     ...(seams.socketFactory === undefined ? {} : { socketFactory: seams.socketFactory }),
   });
-  return new Promise<void>((resolve, reject) => {
+  return new Promise<AbandonOutcome>((resolve, reject) => {
     let sent = false;
     let settled = false;
     let unsubscribe = (): void => undefined;
@@ -40,8 +43,9 @@ export function concedeMatch(matchId: string, token: string, seams: AbandonSeams
       settled = true;
       timers.clearTimeout(timer);
       unsubscribe();
+      const voided = client.snapshot().view?.result?.reason === "voided";
       client.close();
-      if (failure === null) resolve();
+      if (failure === null) resolve(voided ? "voided" : undefined);
       else reject(new Error(failure));
     };
     const check = (): void => {
@@ -69,10 +73,10 @@ export function concedeMatch(matchId: string, token: string, seams: AbandonSeams
 }
 
 /** R5381000 */
-export async function abandonLiveGame(game: AbandonableGame, seams: AbandonSeams = {}): Promise<void> {
+export async function abandonLiveGame(game: AbandonableGame, seams: AbandonSeams = {}): Promise<AbandonOutcome> {
   if (game.kind === "series") {
     await withSession((token) => forfeitSeries(token, game.id));
-    return;
+    return undefined;
   }
-  await withSession((token) => concedeMatch(game.id, token, seams));
+  return withSession((token) => concedeMatch(game.id, token, seams));
 }

@@ -1,6 +1,6 @@
 //! SPEC §8.13 IA #110 Infinite Loop (R4577000, R7239000).
 //! One match-rng pick (R60) over `deaths_this_turn` (R4589000, R4589001), a fresh copy on the face
-//! it died with (R4577002), two from the one pick on Radiant; no deaths, nothing (R129); no Cry (R1).
+//! it died with (R4577002, R8817000), two from the one pick on Radiant; no deaths, nothing (R129); no Cry (R1).
 
 use jackioh_engine::prelude::*;
 
@@ -13,16 +13,11 @@ fn infinite_loop(copies: i32) -> Script {
     Script {
         end_of_turn: Some(hook(move |ctx| {
             let deaths = deaths_this_turn(&*ctx.state, ctx.controller);
-            let Some(picked) = ctx.rng.pick(&deaths).cloned() else {
+            let Some(picked) = ctx.rng.pick(&deaths).map(DeadCopy::from) else {
                 return vec![];
             };
             (0..param_or(&*ctx, "copies", copies))
-                .map(|_| {
-                    summon(json_as(json!({
-                        "defId": picked.def_id.clone(),
-                        "radiant": picked.radiant,
-                    })))
-                })
+                .map(|_| summon(picked.summon_args()))
                 .collect()
         })),
         ..Script::default()
@@ -122,5 +117,26 @@ mod tests {
         s.play(HIT_JOB, pick::targets(pick::instance(&fodder)));
         s.end_turn();
         assert_eq!(copies(&s), 3);
+    }
+
+    #[test]
+    fn r8817000_a_dead_x_x_token_s_copy_keeps_its_x_x() {
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "p1": {
+                    "hand": [HIT_JOB],
+                    "field": [xx_token(BREAD, 6)],
+                    "backrow": [card_spec(ID, radiant)],
+                    "library": ["infiniteassault-097", FILLER, FILLER],
+                    "mana": 10,
+                },
+                "p2": { "hand": [FILLER], "library": crate::filler(3) },
+            }));
+            let dying = s.unit_at(P1, 1);
+            s.play(HIT_JOB, pick::targets(pick::instance(&dying)));
+            s.end_turn();
+            let copies = if radiant { 2 } else { 1 };
+            assert_eq!(standing(&s, P1, BREAD), vec![(6, 6); copies], "radiant {radiant}");
+        }
     }
 }

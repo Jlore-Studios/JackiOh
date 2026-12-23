@@ -8,6 +8,7 @@ import { readerName } from "../cards/chinese.ts";
 import { HOVER_DELAY_MS } from "../cards/inspect/constants.ts";
 import { placePreview, rectOf, type Rect } from "../cards/inspect/placement.ts";
 import { hoverAllowed, hoverPointer } from "../cards/inspect/hoverGate.ts";
+import { focusedByKeyboard } from "../focusedByKeyboard.ts";
 import { collectionTestid as T } from "./collection.ts";
 import LookViews, { LooksButton, PreviewButton, RadiantToggle } from "./LookViews.tsx";
 
@@ -37,15 +38,6 @@ export type LookHover = {
 };
 
 type Timer = ReturnType<typeof setTimeout>;
-
-/** Focus the keyboard brought (a click's is not), read in a try/catch for an engine without `:focus-visible`. */
-function focusedByKeyboard(element: Element): boolean {
-  try {
-    return element.matches(":focus-visible");
-  } catch {
-    return false;
-  }
-}
 
 export function useLookHover(): LookHover {
   const [hovered, setHovered] = useState<LookHovered | null>(null);

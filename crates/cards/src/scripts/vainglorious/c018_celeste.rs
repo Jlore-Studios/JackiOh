@@ -1,6 +1,8 @@
 //! SPEC §8.16 VG #18 Celeste (R5865707, R384, R12, R1081000, R5048000).
 //! Activate (Radiant: Activate 2) declares an enemy-side pick (R81): an open zone of either row, where an
 //! enemy Fallen Star is summoned; or a Fallen Star there, Tributed to deal `DAMAGE` to the Units beside it.
+//! R3546001, R5865215: a GIGA or wide card is met in each of its lanes, once.
+//! R767000: games before issue #8820 fold under `history::celeste_before_8820`.
 
 use jackioh_engine::effects::{SacrificeArgs, instance_of, sacrifice};
 use jackioh_engine::prelude::*;
@@ -24,28 +26,16 @@ fn zone_or_star() -> TargetCheck {
 
 /// The Units in the zones beside `star` in its row, by lane.
 fn units_beside(state: &GameState, star: &CardInstance) -> Vec<String> {
-    let Zone::Field { player, row, lane } = star.zone else {
-        return Vec::new();
-    };
-    [lane - 1, lane + 1]
+    permanents_beside(state, star)
         .into_iter()
-        .filter(|beside| (1..=row_size(row)).contains(beside))
-        .filter_map(|beside| {
-            card_at(
-                state,
-                ZoneSlot {
-                    player,
-                    row,
-                    lane: beside,
-                },
-            )
-        })
         .filter(|card| current_stats(state, card).is_some())
-        .map(|card| card.id.clone())
+        .map(|card| card.id)
         .collect()
 }
 
-fn fall(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
+pub(crate) type Beside = fn(&GameState, &CardInstance) -> Vec<String>;
+
+fn fall(ctx: &mut EffectContext<'_>, beside: Beside) -> Vec<Effect> {
     match ctx.targets.first().cloned() {
         Some(Selection::Zone { row, lane, .. }) => vec![summon(json_as(json!({
             "defId": STAR,
@@ -64,7 +54,7 @@ fn fall(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
                 },
                 allow_enemy: Some(true),
             })];
-            for id in units_beside(&*ctx.state, &star) {
+            for id in beside(&*ctx.state, &star) {
                 effects.push(damage(json_as(json!({
                     "to": { "of": "instance", "instanceId": id },
                     "amount": amount,
@@ -76,7 +66,7 @@ fn fall(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     }
 }
 
-fn celeste(uses: i32) -> Script {
+fn celeste(uses: i32, beside: Beside) -> Script {
     Script {
         activations: vec![ActivationDecl {
             id: "fallenStar".to_string(),
@@ -91,18 +81,22 @@ fn celeste(uses: i32) -> Script {
             modes: Vec::new(),
             can_activate: None,
             has: None,
-            run: hook(fall),
+            run: hook(move |ctx| fall(ctx, beside)),
         }],
         target_checks: IndexMap::from([(ZONE_OR_STAR, zone_or_star())]),
         ..Script::default()
     }
 }
 
-pub fn script() -> CardScripts {
+pub(crate) fn both_faces(beside: Beside) -> CardScripts {
     CardScripts {
-        base: celeste(BASE_USES),
-        radiant: celeste(RADIANT_USES),
+        base: celeste(BASE_USES, beside),
+        radiant: celeste(RADIANT_USES, beside),
     }
+}
+
+pub fn script() -> CardScripts {
+    both_faces(units_beside)
 }
 
 #[cfg(test)]
@@ -226,5 +220,98 @@ mod tests {
         let mut s = board(false, json!({ "field": [WALL] }));
         s.expect_refused(|s| s.activate(ID, zone("units", 1)));
         assert!(stars(&s).is_empty());
+    }
+
+    const WIDE: &str = "vainglorious-071";
+    const GIGA_BODY: &str = "stand-in (1) 0/30 GIGA";
+
+    /// Tributes p2's Star in `lane`; how often and how hard that hits `target`.
+    fn pop(s: &mut Scenario, lane: i32, target: &str) -> (usize, i32) {
+        let star = s.unit_at(P2, lane);
+        let health = s.stats(target).health;
+        s.activate(ID, pick::targets(pick::instance(&star)));
+        (crate::hits_on(s, target), health - s.stats(target).health)
+    }
+
+    /// p2's Mr. Wide from `anchor` and a Star in `star`: what Tributing the Star does to him.
+    fn pop_beside_wide(radiant: bool, anchor: i32, star: i32) -> (usize, i32) {
+        let mut s = board(
+            radiant,
+            json!({ "field": [{ "def": WIDE, "lane": anchor }, { "def": STAR, "lane": star }] }),
+        );
+        let wide = s.unit_at(P2, anchor).id;
+        crate::stamp_wide(&mut s, &wide);
+        pop(&mut s, star, &wide)
+    }
+
+    #[test]
+    fn r5865215_a_star_on_either_side_of_a_wide_unit_hits_it_once() {
+        for radiant in [false, true] {
+            for star in [1, 5] {
+                assert_eq!(pop_beside_wide(radiant, 2, star), (1, DAMAGE), "radiant {radiant}, star {star}");
+            }
+        }
+    }
+
+    #[test]
+    fn r3546001_a_star_on_either_side_of_a_giga_unit_hits_it_once() {
+        for radiant in [false, true] {
+            for star in [1, 4] {
+                let mut s = board(
+                    radiant,
+                    json!({ "field": [{ "def": GIGA_BODY, "lane": 2 }, { "def": STAR, "lane": star }] }),
+                );
+                let giga = s.unit_at(P2, 2).id;
+                assert_eq!(pop(&mut s, star, &giga), (1, DAMAGE), "radiant {radiant}, star {star}");
+            }
+        }
+    }
+
+    #[test]
+    fn r3546001_a_giga_star_hits_the_units_beside_its_two_lanes() {
+        for radiant in [false, true] {
+            let mut s = board(
+                radiant,
+                json!({ "field": [
+                    { "def": WALL, "lane": 1 },
+                    { "def": STAR, "lane": 2 },
+                    { "def": WALL, "lane": 4 },
+                    { "def": WALL, "lane": 5 },
+                ] }),
+            );
+            let star = s.unit_at(P2, 2);
+            crate::stamp_giga(&mut s, &star.id);
+            let walls = [1, 4, 5].map(|lane| s.unit_at(P2, lane).id);
+            s.activate(ID, pick::targets(pick::instance(&star)));
+            assert_eq!(walls.map(|id| crate::hits_on(&s, &id)), [1, 1, 0], "radiant {radiant}");
+        }
+    }
+
+    #[test]
+    fn r1081000_a_backrow_star_spares_a_giga_unit_anchored_in_the_unit_row() {
+        for radiant in [false, true] {
+            let mut s = board(
+                radiant,
+                json!({
+                    "field": [{ "def": GIGA_BODY, "lane": 2 }],
+                    "backrow": [{ "def": STAR, "row": "backrow", "lane": 4 }],
+                }),
+            );
+            let giga = s.unit_at(P2, 2).id;
+            let star = s.backrow(P2, 4).expect("a Star in backrow lane 4");
+            s.activate(ID, pick::targets(pick::instance(&star)));
+            s.expect_in_zone(&star, "gone");
+            assert_eq!(crate::hits_on(&s, &giga), 0, "radiant {radiant}");
+        }
+    }
+
+    #[test]
+    fn r767000_the_kept_star_misses_a_big_unit_on_its_left() {
+        crate::under_kept(ID, crate::history::celeste_before_8820(), || {
+            for radiant in [false, true] {
+                assert_eq!(pop_beside_wide(radiant, 1, 4), (0, 0), "radiant {radiant}: on its left");
+                assert_eq!(pop_beside_wide(radiant, 2, 1), (1, DAMAGE), "radiant {radiant}: on its right");
+            }
+        });
     }
 }

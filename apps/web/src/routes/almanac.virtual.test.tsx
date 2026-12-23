@@ -1,16 +1,17 @@
 // #2334: the Almanac's grid is virtual, so its first paint is the rows near the view and not the
 // 700 cards of the pool: the pool is still the filters', counted whole, and a scroll mounts the cards
-// it brings near. almanac.test.tsx has no layout, so it draws every card; here the layout is mocked,
-// so the tests that open the route through `App` and wait for it are here too (R630).
+// it brings near. The layout is pretend (test/poolLayout.ts), as in almanac.test.tsx; the tests that open
+// the route through `App` and wait for it are here (R630).
 
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DEFAULT_FILTER, DEFAULT_SORT, almanacPool } from "../game/deckbuilder/filters.ts";
-import { poolWindow, type PoolBand, type PoolShape } from "../game/deckbuilder/poolWindow.ts";
+import { poolWindow } from "../game/deckbuilder/poolWindow.ts";
 import { CARD_POOL, DB_RESULT_COUNT, DB_SEARCH, poolCardId } from "../game/deckbuilder/testids.ts";
 import { paths } from "../net/navigate.ts";
+import { layout, screenful } from "../test/poolLayout.ts";
 import { at } from "../test/stubServer.ts";
 import AlmanacRoute, { almanacTestid } from "./almanac.tsx";
 import { currentCatalog } from "../game/currentCatalog.ts";
@@ -18,18 +19,10 @@ import LandingRoute from "./landing.tsx";
 import LoginRoute from "./login.tsx";
 import { siteFooterTestid } from "./SiteFooter.tsx";
 
-/** What the page says of the grid's layout. */
-const layout = vi.hoisted(() => ({
-  shape: { columns: 6, rowHeight: 250, rowGap: 10, paddingTop: 10 } as PoolShape,
-  band: { top: 0, bottom: 520 } as PoolBand,
-}));
-
-vi.mock("../game/deckbuilder/poolWindow.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../game/deckbuilder/poolWindow.ts")>()),
-  clippingBoxes: () => [],
-  readShape: () => layout.shape,
-  readBand: () => layout.band,
-}));
+vi.mock("../game/deckbuilder/poolWindow.ts", async (importOriginal) => {
+  const { mockedPoolWindow } = await import("../test/poolLayout.ts");
+  return mockedPoolWindow(await importOriginal<typeof import("../game/deckbuilder/poolWindow.ts")>());
+});
 
 const { App } = await import("../main.tsx");
 
@@ -45,7 +38,7 @@ beforeEach(() => {
   window.localStorage.clear();
   at("/");
   vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(() => {})));
-  layout.band = { top: 0, bottom: 520 };
+  screenful();
 });
 
 afterEach(() => {
@@ -61,6 +54,7 @@ function mounted(): string[] {
 describe("#2334 the Almanac's grid mounts only the rows near the view", SLOW_GRID, () => {
   it("#2334 draws the rows in view and a result count of the whole pool", () => {
     render(<AlmanacRoute />);
+    if (layout.shape === null) throw new Error("a screenful has a layout");
     const rows = poolWindow(POOL.length, layout.shape, layout.band);
 
     expect(POOL.length).toBeGreaterThan(300);

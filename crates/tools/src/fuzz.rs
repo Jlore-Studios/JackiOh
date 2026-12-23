@@ -1655,6 +1655,7 @@ pub(crate) fn clip(text: String) -> String {
     cut
 }
 
+#[derive(Clone)]
 struct GameRun {
     state: GameState,
     log: Vec<Action>,
@@ -5202,6 +5203,7 @@ pub(crate) mod tests {
 
     mod fuzz_serial_restart {
         use std::cell::Cell;
+        use std::sync::OnceLock;
 
         use super::*;
 
@@ -5224,9 +5226,16 @@ pub(crate) mod tests {
             Ok(restored)
         }
 
+        /// Gate seed 1's game, played once in whichever test asks first; each caller gets its own copy
+        /// (#8958). The preview is the filling thread's, so the game is the same whoever fills it.
         fn seed_one() -> GameRun {
-            play_game(&GameSetup::gate(1), decks_for_seed(1), reduce)
-                .unwrap_or_else(|failure| panic!("{}", failure.message))
+            static RUN: OnceLock<GameRun> = OnceLock::new();
+            RUN.get_or_init(|| {
+                let _preview = preview_every_set();
+                play_game(&GameSetup::gate(1), decks_for_seed(1), reduce)
+                    .unwrap_or_else(|failure| panic!("{}", failure.message))
+            })
+            .clone()
         }
 
         fn seed_one_checkpoint(

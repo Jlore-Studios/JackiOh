@@ -312,6 +312,7 @@ fn destroyed_by(instance_id: &str, killer_id: &str) -> GameEvent {
         radiant: None,
         animated: None,
         died_as: None,
+        token_face: None,
         via: None,
     }
 }

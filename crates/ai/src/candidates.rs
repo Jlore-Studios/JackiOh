@@ -23,7 +23,7 @@ use serde_json::Value;
 use crate::config::{
     AI_EVAL, AI_FREE_ACTIVATES_PER_TURN, AI_HELD_UNSUPPORTED, AI_HELD_WHILE_DOOMED, AI_LAST_RESORT,
     AI_LAST_RESORT_DIRE_LIFE, AI_LAST_RESORT_REFILLED, AI_PLAYS_PER_TURN, AI_SAME_CARD_PLAYS_PER_TURN,
-    AI_SEARCH, AI_TRADED_UNFREED,
+    AI_SEARCH,
 };
 use crate::crits::{crit_strike, pending_rider, strike_pierces_in};
 use crate::evaluate::{
@@ -1069,19 +1069,18 @@ fn sell_owed_first(state: &GameState, seat: PlayerId, legal: Vec<ActionBody>) ->
         .collect()
 }
 
-/// R5691020, R4783040, R5888008, R5691021: `legal` less the held-back plays, in this order, so no hold's
+/// R5691020, R4783040, R5691021: `legal` less the held-back plays, in this order, so no hold's
 /// "other play" is one an earlier hold dropped. `sent_back_at_mulligan` reads the same lists (R8583000).
 fn hold_back(state: &GameState, seat: PlayerId, legal: Vec<ActionBody>) -> Vec<ActionBody> {
     let all = legal.clone();
     let legal = hold_doomed(state, seat, legal);
     let legal = hold_last_resorts(state, seat, legal);
-    let legal = hold_traded_unfreed(state, seat, legal);
     let legal = hold_unsupported(state, seat, legal);
     keep_castable(state, seat, &all, legal)
 }
 
 /// R8583000: whether the mulligan sends back `card`, one of the cards it would keep (`kept`), as a hold of
-/// `hold_back` would drop its first turn's play. `AI_TRADED_UNFREED`'s hold leaves the Trade, so its cards stay.
+/// `hold_back` would drop its first turn's play.
 pub(crate) fn sent_back_at_mulligan(
     state: &GameState,
     seat: PlayerId,
@@ -1123,27 +1122,6 @@ fn keep_castable(
             _ => true,
         })
         .cloned()
-        .collect()
-}
-
-/// R5888008: `legal` less the plays of an `AI_TRADED_UNFREED` card while `legal` holds its Trade and nothing
-/// frees it (`frees_held`).
-fn hold_traded_unfreed(state: &GameState, seat: PlayerId, legal: Vec<ActionBody>) -> Vec<ActionBody> {
-    if !holds_any(state, seat, AI_TRADED_UNFREED) || frees_held(state, seat) {
-        return legal;
-    }
-    let tradable: Vec<String> = legal
-        .iter()
-        .filter_map(|action| match action {
-            ActionBody::Trade { instance_id } => Some(instance_id.clone()),
-            _ => None,
-        })
-        .collect();
-    legal
-        .into_iter()
-        .filter(|action| {
-            !held_play(state, action, AI_TRADED_UNFREED).is_some_and(|card| tradable.contains(&card.id))
-        })
         .collect()
 }
 
@@ -1215,8 +1193,8 @@ const FREEING_PHRASES: &[&str] = &[
     "all units attack ",
 ];
 
-/// R5888008: whether a card of `seat`'s own hand or field, the held ones aside, frees a held Unit (R185).
-pub(crate) fn frees_held(state: &GameState, seat: PlayerId) -> bool {
+/// R5888008: whether a card of `seat`'s own hand or field frees a held Unit (R185).
+fn frees_held(state: &GameState, seat: PlayerId) -> bool {
     state.players[seat].hand.iter().any(|card| frees(state, card)) || frees_on_field(state, seat)
 }
 
@@ -1227,12 +1205,10 @@ fn frees_on_field(state: &GameState, seat: PlayerId) -> bool {
         .any(|card| frees(state, card))
 }
 
-/// R5888008: whether `card`, not an `AI_TRADED_UNFREED` one, frees a held Unit (`FREEING_PHRASES`).
+/// R5888008: whether `card` frees a held Unit (`FREEING_PHRASES`).
 fn frees(state: &GameState, card: &CardInstance) -> bool {
-    !AI_TRADED_UNFREED.contains(&card.def_id.as_str()) && {
-        let text = running_text(state, card);
-        FREEING_PHRASES.iter().any(|phrase| text.contains(phrase))
-    }
+    let text = running_text(state, card);
+    FREEING_PHRASES.iter().any(|phrase| text.contains(phrase))
 }
 
 /// R5691021: lowercase phrases naming a Unit a card gives something to that may be any of its controller's,

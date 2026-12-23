@@ -138,7 +138,17 @@ describe("R388 a card's changes, from two snapshots", () => {
     const golem = fixtureDef(V3, "core-004");
     const copy = { ...golem, snapshotOf: "core-002" };
     const delta = diffCard(copy, golem, { before: FIXTURE_SNAPSHOTS[V3] });
-    expect(changed(delta)).toEqual([{ kind: "value", field: "snapshotOf", label: "Copy of", before: "Test Bolt", after: "none" }]);
+    const bolt = FIXTURE_SNAPSHOTS[V3]?.["core-002"];
+    expect(changed(delta)).toEqual([
+      {
+        kind: "value",
+        field: "snapshotOf",
+        label: "Copy of",
+        before: "Test Bolt",
+        after: "none",
+        cards: { before: [{ id: "core-002", def: bolt }], after: [] },
+      },
+    ]);
     expect(delta !== null && dataOnly(delta)).toBe(true);
   });
 

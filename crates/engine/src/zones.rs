@@ -618,11 +618,18 @@ pub fn is_unit_token(state: &GameState, instance: &CardInstance) -> bool {
 /// A token's summoned X/X and Armor X, kept past `setStatsAll` (R1185002) for Flicker and Reborn to read
 /// before R78's reset (R175, R444).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct TokenFace {
+pub struct TokenFace {
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub stats_override: Option<AttackHealth>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub armor_override: Option<i32>,
 }
 
@@ -647,6 +654,12 @@ pub(crate) fn summoned_token_face(state: &GameState, instance: &CardInstance) ->
         stats_override: instance.stats_override,
         armor_override: instance.armor_override,
     })
+}
+
+/// R8817000: the summoned face a copy of this dead token wears; `None` for an empty one, saved when Set Stats
+/// hit a token of printed stats, so its death reads as any other's.
+pub fn copied_token_face(state: &GameState, instance: &CardInstance) -> Option<TokenFace> {
+    summoned_token_face(state, instance).filter(|face| *face != TokenFace::default())
 }
 
 /// Save the summoned face, even an empty one, before Set Stats replaces layer 1.
