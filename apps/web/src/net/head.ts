@@ -3,6 +3,7 @@
 // re-exports them and writes them into the document (`useDocumentHead`).
 
 import { t } from "../i18n/i18n.ts";
+import { puzzlesServed } from "../puzzles/config.ts";
 import { dailyIdOf, duosIdOf, lobbyCodeOf, matchIdOf, paths, seriesIdOf, siteOrigin, watchIdOf } from "./navigate.ts";
 
 export const SITE_NAME = "JackiOh";
@@ -68,6 +69,13 @@ export function screenNameFor(path: string): string | null {
       return "The Tower";
     case paths.towerInfiniteAssault:
       return "Infinite Assault";
+    // #8360: closed in production until part 16 of #8351, when `/puzzles` draws the page not found.
+    case paths.puzzles:
+      return puzzlesServed() ? "Puzzles" : null;
+    case paths.puzzlesInfinite:
+      return puzzlesServed() ? "Infinite puzzles" : null;
+    case paths.puzzlesDaily:
+      return puzzlesServed() ? "Daily puzzle" : null;
     case paths.hotseat:
       // Read here, not at load: Vite's config loader runs this file with no `import.meta.env`.
       return import.meta.env.MODE !== "production" ? "Hotseat" : null;

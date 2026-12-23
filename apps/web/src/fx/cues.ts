@@ -15,7 +15,7 @@ import { GLITCH_WORDS } from "../cards/glitch.ts";
 import { animationRow, animTestid, hitTestid, locateInstance, pileTestid, targetFor, type AnimationEntry, type EntrySlam } from "../game/animations.ts";
 import { defIdOfInstance, sideOf, testid, type Side } from "../game/contract.ts";
 import { armorTookHalf, damageFeel, damageTier, playTier, UNIT_SLAM, type PlayTier } from "../game/damageFeel.ts";
-import { seatOutcome } from "../game/outcome.ts";
+import { playsResult, seatOutcome } from "../game/outcome.ts";
 import { brandCues } from "./brand.ts";
 import { castOnDrawCues, planCardFx, planCardMotif, planSignatureSweep, planSignatureZone } from "./cardFx.ts";
 import { chaosCues } from "./chaos.ts";
@@ -1311,7 +1311,7 @@ function playWeightCues(entry: AnimationEntry, env: FxPlanEnv): FxCue[] {
 /** The game-over sequence for a view with a result. */
 export function planResult(view: PlayerView, env: Pick<FxPlanEnv, "intensity">): FxCue[] {
   const i = env.intensity;
-  if (!(i > 0) || view.result === null) return [];
+  if (!(i > 0) || view.result === null || !playsResult(view.result.reason)) return [];
   const you = anchor(testid.hero("you"));
   const opponent = anchor(testid.hero("opponent"));
   // R1843004: as the game ended for this seat, so the other player's `fled` plays as a draw.

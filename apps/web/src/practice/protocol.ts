@@ -5,7 +5,7 @@
 // Run fights (R2706000) and Assault fights (R4582000) answer their result once over, never their log.
 
 import { LEAN_NEWEST } from "@jackioh/shared";
-import type { ActionBody, CardDefs, DistributiveOmit, FormatPick, LeanPick, PlayerId, PortraitId } from "@jackioh/shared";
+import type { Action, ActionBody, CardDefs, DistributiveOmit, FormatPick, LeanPick, PlayerId, PortraitId } from "@jackioh/shared";
 import type { ReplayStep } from "@jackioh/engine";
 import type { Difficulty } from "@jackioh/engine/config";
 import type { AssaultAction, AssaultFightSetup, RunAction, RunFightSetup } from "@jackioh/run";
@@ -138,7 +138,7 @@ export type PracticeRequest =
   /** R8355001: a puzzle's last accepted action taken back, or the puzzle back at its position; a finished one reopens. */
   | { id: number; type: "undo" }
   | { id: number; type: "reset" }
-  /** R8355002: a finished puzzle's verdict, the judge's on its log. */
+  /** R8355002, R8360000: a finished puzzle's verdict, the judge's on its log, and the log. */
   | { id: number; type: "puzzleReport" }
   /** R1563006: a timer the machine set came due (`timers` of an earlier answer); `timer` is its id. */
   | { id: number; type: "timerFired"; key: TimerKey; timer: number };
@@ -157,7 +157,7 @@ export type PracticeResponse =
   /** R4582000: the attempt's `fightOver`, or the Assault's refusal to read the fight. */
   | { id: number; type: "assaultReport"; action: AssaultAction }
   | { id: number; type: "assaultReport"; error: string }
-  | { id: number; type: "puzzleReport"; verdict: PuzzleVerdict }
+  | { id: number; type: "puzzleReport"; verdict: PuzzleVerdict; log: Action[] }
   | { id: number; type: "failed"; message: string };
 
 export type PracticeRequestBody = DistributiveOmit<PracticeRequest, "id">;

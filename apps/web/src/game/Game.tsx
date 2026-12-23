@@ -73,7 +73,7 @@ import { slamSand } from "./SandSurface.tsx";
 import { useSharedView } from "./shareView.ts";
 import { createEntranceResolver, createLandedResolver, createSlamResolver } from "./slamResolver.ts";
 import TakeoverStill from "./TakeoverStill.tsx";
-import { GameResult, theirHandOf, type ResultForm } from "./Result.tsx";
+import { GameResult, theirHandOf, type ResultForm, type ResultVerdict } from "./Result.tsx";
 import { useOsReducedMotion } from "./useOsReducedMotion.ts";
 import { usePhonePortrait } from "./phoneBar.ts";
 import FxLayer, { defaultVisibility } from "../fx/FxLayer.tsx";
@@ -218,6 +218,8 @@ export type GameProps = {
   sequenceClock?: boolean;
   /** #3727: why the game ended in the route's words, already translated, over the engine reason's (a daily game's "Lost on time"). */
   resultReason?: string;
+  /** R8360002: the outcome and its word, already translated, over the engine result's: a puzzle's verdict, where Submit ends the game with no winner. */
+  resultVerdict?: ResultVerdict;
   /** Route connection status, rendered on the board rail rather than above it. */
   matchStatus?: ReactNode;
   matchStatusStays?: boolean;
@@ -273,6 +275,8 @@ export type GameProps = {
   tradeBar?: boolean;
   /** §9.9, R188: the board's Offer draw (Board's `showOfferDraw`); the practice route turns it off, its AI declining every offer. */
   showOfferDraw?: boolean;
+  /** R8360002: the board's Concede; a puzzle turns it off, having no opponent to concede to. */
+  showConcede?: boolean;
   /**
    * R2095000: no audio, effects layer or showcase, for the Duos teammate's read-only board: they anchor
    * on the whole page, so a second board would play the other duel's cues on the own board.
@@ -347,6 +351,7 @@ export default function Game({
   endTurnLabel,
   sequenceClock = true,
   resultReason,
+  resultVerdict,
   matchStatus,
   matchStatusStays,
   turnNote,
@@ -369,6 +374,7 @@ export default function Game({
   lethalHint = false,
   tradeBar = true,
   showOfferDraw = true,
+  showConcede = true,
   silent = false,
   musicKey,
   drainWhenHidden = false,
@@ -1182,6 +1188,7 @@ export default function Game({
         heroAside={heroAside}
         market={replay ? undefined : { legal, onAction: dispatch }}
         showOfferDraw={showOfferDraw}
+        showConcede={showConcede}
         boardNotices={
           <>
             {error != null && error !== "" ? (
@@ -1292,6 +1299,7 @@ export default function Game({
             form={resultForm}
             actions={resultActions}
             reasonText={resultReason}
+            verdict={resultVerdict}
             animating={animating.get(testid.result)}
             theirHand={theirHandOf(shown)}
             onOpenResult={onOpenResult}

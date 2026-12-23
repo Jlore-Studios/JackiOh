@@ -92,6 +92,7 @@ import { QueueFound } from "./routes/GameBanner.tsx";
 import { routeChunks, startScreen, watchRouteIntent } from "./routes/chunks.tsx";
 import { routeChunk } from "./routes/routeChunk.tsx";
 import { ASSAULT_OPEN } from "./assault/config.ts";
+import { puzzlesServed } from "./puzzles/config.ts";
 import LandingRoute from "./routes/landing.tsx";
 import { readSettings } from "./settings/store.ts";
 import { windowToastStack } from "./toast/stack.ts";
@@ -127,6 +128,8 @@ const DungeonRoute = routeChunks.dungeon.Screen;
 const DungeonStatsRoute = routeChunks.dungeonStats.Screen;
 // IA7: a dev or e2e build serves the Infinite Assault whatever ASSAULT_OPEN says.
 const AssaultRoute = ASSAULT_OPEN || import.meta.env.MODE !== "production" ? routeChunks.assault.Screen : null;
+// #8360: on the same pattern, off in production until part 16 of #8351.
+const PuzzlesRoute = puzzlesServed() ? routeChunks.puzzles.Screen : null;
 const PrivacyRoute = routeChunks.privacy.Screen;
 const TermsRoute = routeChunks.terms.Screen;
 const PurchasesRoute = routeChunks.purchases.Screen;
@@ -603,6 +606,15 @@ export function App(): ReactElement {
       return (
         <EngineGate>
           <AssaultRoute />
+        </EngineGate>
+      );
+    }
+    // #8360: a guest plays too (R8356004), so no account gate: the screens read the account themselves.
+    if (path === paths.puzzles || path === paths.puzzlesInfinite || path === paths.puzzlesDaily) {
+      if (PuzzlesRoute === null) return <NotFound path={path} />;
+      return (
+        <EngineGate>
+          <PuzzlesRoute />
         </EngineGate>
       );
     }

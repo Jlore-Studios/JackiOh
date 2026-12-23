@@ -9,7 +9,7 @@
 // board still drew the mulligan; the AI also waits while any `setHold` reason is held ("voice" from
 // `data-speaking`).
 
-import { opponentOf, type ActionBody, type CardDefs, type PlayerId, type PlayerView } from "@jackioh/shared";
+import { opponentOf, type Action, type ActionBody, type CardDefs, type PlayerId, type PlayerView } from "@jackioh/shared";
 import type { AssaultAction, RunAction } from "@jackioh/run";
 import type { PuzzleVerdict } from "../wire/generated/PuzzleVerdict.ts";
 
@@ -48,6 +48,9 @@ export type PracticeTimers = {
   clearTimeout: (handle: unknown) => void;
 };
 
+/** R8355002, R8360000: what a finished puzzle came to: the judge's verdict and the log it judged, which an attempt submits. */
+export type PuzzleReport = { verdict: PuzzleVerdict; log: Action[] };
+
 export type PracticeController = {
   getState(): PracticeControllerState;
   subscribe(fn: () => void): () => void;
@@ -71,8 +74,8 @@ export type PracticeController = {
   /** R8355001: a puzzle's last action taken back, or the puzzle back at its position, even once over; a refusal rejects and changes nothing. */
   undo(): Promise<void>;
   reset(): Promise<void>;
-  /** R8355002: a finished puzzle's verdict; rejected as the worker refuses it. */
-  puzzleReport(): Promise<PuzzleVerdict>;
+  /** R8355002, R8360000: a finished puzzle's verdict and its log; rejected as the worker refuses it. */
+  puzzleReport(): Promise<PuzzleReport>;
   /** R768000: a kept game's replay, its pages queued like every request; R3976000: with its board's portraits. */
   replaySource(kept: PracticeReplayKept): ReplaySource;
   dispose(): void;
@@ -433,14 +436,14 @@ export function createPracticeController(options: PracticeControllerOptions): Pr
       return rewind("reset");
     },
 
-    puzzleReport(): Promise<PuzzleVerdict> {
-      return new Promise<PuzzleVerdict>((resolve, reject) => {
+    puzzleReport(): Promise<PuzzleReport> {
+      return new Promise<PuzzleReport>((resolve, reject) => {
         if (disposed) {
           reject(new Error(CLOSED_MESSAGE));
           return;
         }
         send({ type: "puzzleReport" }, (response) => {
-          if (response.type === "puzzleReport") resolve(response.verdict);
+          if (response.type === "puzzleReport") resolve({ verdict: response.verdict, log: response.log });
           else reject(new Error(unexpected(response)));
         });
       });

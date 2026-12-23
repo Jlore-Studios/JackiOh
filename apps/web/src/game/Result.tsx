@@ -19,7 +19,7 @@ import type { GameOverReason, PlayerId, PlayerView } from "@jackioh/shared";
 import { prefersReducedMotion } from "../settings/motion.ts";
 import { testid } from "./contract.ts";
 import { MATCH_FOE, resultReason as gameOverReason } from "./gameOverWords.ts";
-import { seatOutcome, type SeatOutcome } from "./outcome.ts";
+import { playsResult, seatOutcome, type SeatOutcome } from "./outcome.ts";
 import { revealedOpponentHand } from "./reveal.ts";
 import { TheirHand, TheirHandButton, type TheirHandProps } from "./TheirHand.tsx";
 import { FX_LETHAL_LEAD_MAX_MS, FX_RESULT_MS } from "../fx/constants.ts";
@@ -85,6 +85,9 @@ export function OnceRevealed({ children }: { children: ReactNode }): ReactElemen
   return useContext(ResultRevealedContext) ? <>{children}</> : null;
 }
 
+/** R8360002: a route's outcome and its word, already translated, in place of the engine result's. */
+export type ResultVerdict = { outcome: ResultOutcome; word: string };
+
 type GameResultProps = {
   result: Result;
   viewer: PlayerId;
@@ -93,6 +96,7 @@ type GameResultProps = {
   actions?: ReactNode;
   /** #3727: why the game ended in the route's words, already translated, over `resultReason`'s. */
   reasonText?: string;
+  verdict?: ResultVerdict;
   /** The animation-runner marker (BUILD M5-T4). */
   animating?: string;
   /** R434: the opponent's hand, once the view reveals it (`revealedOpponentHand`), and its view. */
@@ -117,6 +121,7 @@ export function GameResult({
   form,
   actions,
   reasonText,
+  verdict,
   animating,
   theirHand = null,
   onOpenResult,
@@ -125,11 +130,11 @@ export function GameResult({
   chipHost = null,
 }: GameResultProps): ReactElement | null {
   useLocale();
-  const outcome = outcomeFor(result, viewer);
+  const outcome = verdict?.outcome ?? outcomeFor(result, viewer);
   // Only the first appearance waits for the effects layer; a fold or an unfold is immediate.
   const [open, setOpen] = useState(form === "panel");
   const [toggled, setToggled] = useState(false);
-  const [revealMs] = useState(() => (arrived ? resultRevealMs() : 0));
+  const [revealMs] = useState(() => (arrived && playsResult(result.reason) ? resultRevealMs() : 0));
   // Until it has come in, it is transparent and takes no pointer, so nothing under it is blocked.
   const [revealed, setRevealed] = useState(revealMs === 0);
   useEffect(() => {
@@ -169,8 +174,8 @@ export function GameResult({
       role="status"
       style={delay}
     >
-      <strong className="result-overlay__word">{t(RESULT_WORD[outcome])}</strong>
-      <span className="result-overlay__reason">{reasonText ?? t(resultReason(outcome, result.reason, result.winner))}</span>
+      <strong className="result-overlay__word">{verdict?.word ?? t(RESULT_WORD[outcome])}</strong>
+      <span className="result-overlay__reason">{reasonText ?? t(resultReason(outcomeFor(result, viewer), result.reason, result.winner))}</span>
       {shownForm === "panel" && theirHand !== null ? <TheirHand view={theirHand.view} cards={theirHand.cards} /> : null}
       {shownForm === "panel" ? (
         <div className="result-overlay__actions" ref={firstAction}>

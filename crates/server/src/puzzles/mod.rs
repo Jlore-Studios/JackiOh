@@ -9,6 +9,7 @@
 //!   POST /api/puzzles/attempts <- { puzzleId, mode, log, clientMs }
 //!        -> { verdict, rated, counted, tooFast, rating, puzzleRating, solved }             (active or guest)
 //!   GET  /api/puzzles/:id/solution                         -> { puzzleId, log, finalHash }  (active)
+//!   GET  /api/puzzles/me                                   -> the caller's standing         (active)
 //! ```
 
 pub mod battles;
@@ -905,5 +906,45 @@ pub async fn get_solution(app: &Arc<App>, req: Req) -> ApiResult {
         puzzle_id,
         log: solution.log,
         final_hash: solution.final_hash,
+    })
+}
+
+/// `/api/puzzles/me`'s answer.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct StandingAnswer {
+    rating: i32,
+    /// The rated attempts the rating stands on.
+    rated: i64,
+    solved: TierCounts,
+    dailies: TierCounts,
+    /// Dailies on consecutive days, still running: 0 once a whole day has passed with none.
+    streak: i64,
+    rush_best: RushBests,
+    battle_rating: i32,
+    battle_games: i64,
+}
+
+/// `GET /api/puzzles/me` (`active`), R8360001: the caller's puzzle ratings, counts, bests and streak as they
+/// stand, a new player's before any attempt. It deals nothing and stores nothing.
+pub async fn get_standing(app: &Arc<App>, req: Req) -> ApiResult {
+    ensure_open(app)?;
+    let caller = caller_of(&req)?;
+    let now = now_ms();
+    let mut tx = app.db.begin(Some(&caller.profile.id)).await?;
+    let player = tx
+        .puzzle_profiles_get(&caller.profile.id)
+        .await?
+        .unwrap_or_else(|| PuzzleProfile::start(&caller.profile.id, now));
+    tx.commit().await?;
+    ok_of(&StandingAnswer {
+        rating: whole(player.puzzle.rating),
+        rated: player.puzzle_rated,
+        solved: player.solved,
+        dailies: player.dailies,
+        streak: daily::running_streak(&player, now),
+        rush_best: player.rush_best,
+        battle_rating: whole(player.battle.rating),
+        battle_games: player.battle_games,
     })
 }

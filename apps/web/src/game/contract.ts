@@ -407,6 +407,8 @@ export type BoardProps = {
   market?: { legal: readonly ActionBody[]; onAction: (body: ActionBody) => void };
   /** §9.9, R188: Offer draw, in the bar or ⋯'s menu (#2645); absent or true, it is drawn. Practice turns it off (#2883). */
   showOfferDraw?: boolean;
+  /** R8360002: draws Concede in ⋯'s menu; off on a puzzle's board. */
+  showConcede?: boolean;
   /** Cosmetic-only input guard for the sand playmat while the action builder owns a card gesture. */
   sandDisabled?: boolean;
   /** R3348001: the animation queue is draining, so the playmat's corner props answer quietly. Absent, false. */

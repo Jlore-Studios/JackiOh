@@ -43,6 +43,8 @@ export const routeChunks = {
   dungeonStats: routeChunk(() => import("../dungeon/DungeonStatsPage.tsx")),
   // #4581: the daily Infinite Assault, played offline on the engine in the browser.
   assault: routeChunk(() => import("../assault/AssaultPage.tsx")),
+  // #8360: the Puzzles hub, Infinite and the Daily puzzle, played on the engine in the browser and rated by the server.
+  puzzles: routeChunk(() => import("../puzzles/PuzzlesPage.tsx")),
   privacy: routeChunk(() => import("./privacy.tsx")),
   terms: routeChunk(() => import("./terms.tsx")),
   purchases: routeChunk(() => import("./purchases.tsx")),
@@ -83,6 +85,7 @@ const ENGINE_CHUNKS: ReadonlySet<RouteChunkName> = new Set<RouteChunkName>([
   "dungeon",
   "dungeonStats",
   "assault",
+  "puzzles",
   // The board's card faces and log lines, and the list's numbers (`dailyConstants`), are the module's.
   "daily",
   "dailyGame",
@@ -109,6 +112,7 @@ export function chunkAt(path: string): RouteChunkName | null {
   if (dailyIdOf(pathname) !== null) return "dailyGame";
   // #8350: The Tower, its Infinite Assault version and the kept `/assault` are one chunk.
   if (pathname === paths.tower || pathname === paths.towerInfiniteAssault) return "assault";
+  if (pathname === paths.puzzlesInfinite || pathname === paths.puzzlesDaily) return "puzzles";
   if (pathname === paths.tutorial) return "practice";
   for (const name of Object.keys(routeChunks) as RouteChunkName[]) {
     if (paths[name] === pathname) return name;

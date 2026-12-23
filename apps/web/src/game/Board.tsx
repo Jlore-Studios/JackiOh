@@ -702,6 +702,7 @@ export default function Board({
   boardNotices,
   market,
   showOfferDraw = true,
+  showConcede = true,
   sandDisabled = false,
   draining = false,
   onClick,
@@ -828,7 +829,7 @@ export default function Board({
       {offerDrawButton}
     </BadgeBubble>
   );
-  const concede = (
+  const concede = !showConcede ? null : (
     <ControlButton
       control="concede"
       testId={testid.concede}

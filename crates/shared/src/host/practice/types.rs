@@ -269,6 +269,10 @@ pub struct PracticeSnapshot {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub forecast: Option<CombatForecast>,
+    /// R8360000: a puzzle's: the actions its log holds, so the page knows whether there is one to undo.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub moves: Option<u32>,
 }
 
 /// R668: the worker-only state a game in progress resumes from.

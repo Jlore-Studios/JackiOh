@@ -30,6 +30,8 @@ describe("R3230000 one name per page across menu, footer and document title", ()
       { path: paths.terms, expected: "Terms of service", footerTestId: siteFooterTestid.terms },
       { path: paths.dungeon, expected: "Dungeon run" },
       { path: paths.tower, expected: "The Tower" },
+      { path: paths.puzzles, expected: "Puzzles" },
+      { path: paths.puzzlesDaily, expected: "Daily puzzle" },
       { path: paths.play, expected: "Play" },
       { path: paths.account, expected: "Account" },
       // #3727: the Daily screen.

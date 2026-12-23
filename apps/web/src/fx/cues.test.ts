@@ -2003,6 +2003,10 @@ describe("B22 planResult and planHandover", () => {
     ]);
   });
 
+  it("R8360002 a submitted puzzle plays no result of its own: its goal says how it went", () => {
+    expect(planResult(over("draw", { result: { winner: "draw", reason: "puzzle-submitted" } }), { intensity: 1 })).toEqual([]);
+  });
+
   it("B22 defeat: the Defeat overlay and the viewer's own hero cracking, bursting and smouldering", () => {
     expectCues(planResult(over("p2"), { intensity: 1 }), [
       { kind: "result", outcome: "defeat", text: "Defeat", delayMs: 0, durationMs: FX_RESULT_MS },

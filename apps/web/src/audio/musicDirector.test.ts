@@ -260,6 +260,16 @@ describe("R631 the viewer's own turn, health and result", () => {
       expect(r.last().track, winner).toBe(track);
     }
   });
+
+  it("R8360002 a submitted puzzle keeps the game's own track", () => {
+    const r = rig();
+    r.director.onView(midGame());
+    r.director.settle();
+    const playing = r.last().track;
+    r.director.onView(midGame({ phase: "over", result: { winner: "draw", reason: "puzzle-submitted" } }));
+    r.director.settle();
+    expect(r.last().track).toBe(playing);
+  });
 });
 
 describe("R631 station switches", () => {

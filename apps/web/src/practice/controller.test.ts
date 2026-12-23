@@ -2,7 +2,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { ActionBody, DistributiveOmit, PlayerView } from "@jackioh/shared";
+import type { Action, ActionBody, DistributiveOmit, PlayerView } from "@jackioh/shared";
 import type { AssaultAction, AssaultFightSetup, AssaultLevel, RunAction, RunFightSetup } from "@jackioh/run";
 
 import { baseView, pendingFor, waitingPending } from "../test/fixtures.ts";
@@ -983,7 +983,7 @@ describe("R8355001 a puzzle through the controller", () => {
     expect(fake.maxInFlight()).toBe(1);
   });
 
-  it("R8355002 puzzleReport resolves the verdict and rejects a refusal", async () => {
+  it("R8355002, R8360000 puzzleReport resolves the verdict with its log and rejects a refusal", async () => {
     const fake = fakeHost();
     const controller = controllerFor(fake);
     const started = controller.start(PUZZLE);
@@ -991,11 +991,12 @@ describe("R8355001 a puzzle through the controller", () => {
     fake.respond({ type: "started", snapshot: OVER, defs: {}, aiSeat: "p2" });
     await started;
     const verdict = { solved: true, reason: "the enemy hero fell on the solver's turn", finalHash: "h" };
+    const log: Action[] = [{ type: "endTurn", playerId: "p1", nonce: "h0" }];
     const reported = controller.puzzleReport();
     await flush();
     expect(fake.open().map((held) => held.body)).toEqual([{ type: "puzzleReport" }]);
-    fake.respond({ type: "puzzleReport", verdict });
-    await expect(reported).resolves.toEqual(verdict);
+    fake.respond({ type: "puzzleReport", verdict, log });
+    await expect(reported).resolves.toEqual({ verdict, log });
     const refused = controller.puzzleReport();
     await flush();
     fake.respond({ type: "failed", message: "a puzzle is judged only once its game is over" });

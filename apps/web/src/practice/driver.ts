@@ -17,7 +17,7 @@
 import { CATALOG_VERSION } from "@jackioh/cards";
 import { createRng, registeredCatalog, type GameState, type ReplayOpen, type ReplayRefusal } from "@jackioh/engine";
 import { AI_BUDGET, decide, lethalHint, type SearchBudget } from "@jackioh/ai";
-import type { ActionBody, CardDefs, PlayerId } from "@jackioh/shared";
+import type { Action, ActionBody, CardDefs, PlayerId } from "@jackioh/shared";
 
 import { PRACTICE_REPLAYS_CACHED } from "./config.ts";
 import { lessonById } from "../tutorial/lessons.ts";
@@ -74,6 +74,7 @@ type Carried = {
   debug?: PracticeDebug;
   report?: RunReport;
   verdict?: PuzzleVerdict;
+  puzzleLog?: Action[];
   timers: PracticeTimer[];
 };
 
@@ -189,6 +190,7 @@ export function createPracticeDriver(env: PracticeDriverEnv): PracticeDriver {
           break;
         case "puzzleReport":
           carried.verdict = output.verdict;
+          carried.puzzleLog = output.log;
           break;
         case "failed":
           throw new Error(output.message);
@@ -420,9 +422,9 @@ export function createPracticeDriver(env: PracticeDriverEnv): PracticeDriver {
         return actAnswer(request.id, step({ event: request.type }));
       case "puzzleReport": {
         current();
-        const { verdict } = step({ event: "puzzleReport" });
-        if (verdict === undefined) throw new Error("the practice engine answered with no verdict");
-        return { id: request.id, type: "puzzleReport", verdict };
+        const { verdict, puzzleLog } = step({ event: "puzzleReport" });
+        if (verdict === undefined || puzzleLog === undefined) throw new Error("the practice engine answered with no verdict");
+        return { id: request.id, type: "puzzleReport", verdict, log: puzzleLog };
       }
     }
   }

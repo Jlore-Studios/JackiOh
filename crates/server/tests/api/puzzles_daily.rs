@@ -438,3 +438,24 @@ async fn r8357002_a_guest_is_answered_and_nothing_is_stored() {
     }
     assert_eq!(daily(&app, None, None).await.0, 429);
 }
+
+#[tokio::test]
+async fn r8360001_the_standings_streak_runs_until_a_whole_day_passes_with_no_daily() {
+    let (app, who, _) = solver().await;
+    let streak = async || {
+        let (status, _, body) = call(&app, "GET", "/api/puzzles/me", Some(&who.token), Value::Null).await;
+        assert_eq!(status, 200, "{body}");
+        body["streak"].clone()
+    };
+    let [easy, _, _] = open(&app, &who).await;
+    solve(&app, &who, &easy).await;
+    assert_eq!(streak().await, json!(1));
+    next_day().await;
+    assert_eq!(streak().await, json!(1), "today can still extend it");
+    let missed = tomorrow_start();
+    move_to(missed + DAILY_PUZZLE_GRACE_MS - 1).await;
+    assert_eq!(streak().await, json!(1), "in the grace of the day missed");
+    move_to(missed + DAILY_PUZZLE_GRACE_MS).await;
+    assert_eq!(streak().await, json!(0));
+    assert_eq!(profile(&app, &who).await.streak, 1, "the stored one waits for the next daily");
+}

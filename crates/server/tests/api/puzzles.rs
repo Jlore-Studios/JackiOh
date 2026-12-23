@@ -22,6 +22,7 @@ use crate::support::store::{Account, account, advance, fake_lock, q};
 
 const NEXT_EASY: &str = "/api/puzzles/next?tier=easy";
 const ATTEMPTS: &str = "/api/puzzles/attempts";
+const STANDING: &str = "/api/puzzles/me";
 /// Long enough that no attempt in these tests is too fast, by the client's clock or the server's.
 const THINKING_MS: i64 = 60_000;
 
@@ -412,7 +413,7 @@ async fn r8356002_ratings_are_answered_as_whole_numbers() {
     }
 }
 
-fn puzzle_routes(id: &str) -> [(&'static str, String, Value); 4] {
+fn puzzle_routes(id: &str) -> [(&'static str, String, Value); 5] {
     [
         ("GET", NEXT_EASY.to_string(), Value::Null),
         ("GET", "/api/puzzles/daily".to_string(), Value::Null),
@@ -422,6 +423,7 @@ fn puzzle_routes(id: &str) -> [(&'static str, String, Value); 4] {
             json!({ "puzzleId": id, "mode": "infinite", "log": [], "clientMs": THINKING_MS }),
         ),
         ("GET", format!("/api/puzzles/{id}/solution"), Value::Null),
+        ("GET", STANDING.to_string(), Value::Null),
     ]
 }
 
@@ -446,9 +448,40 @@ async fn r8356004_the_routes_404_while_closed() {
     for token in [Some(who.token.as_str()), None] {
         for (method, path, body) in puzzle_routes(&row.puzzle.id) {
             let (status, _, answer) = call(&app, method, &path, token, body).await;
-            let expected = if token.is_none() && path.ends_with("/solution") { 401 } else { 404 };
+            let active_only = path.ends_with("/solution") || path == STANDING;
+            let expected = if token.is_none() && active_only { 401 } else { 404 };
             assert_eq!(status, expected, "{method} {path}: {answer}");
         }
     }
     assert!(fake_lock(&app).await.tables.puzzles.attempts.is_empty());
+}
+
+#[tokio::test]
+async fn r8360001_a_players_standing_reads_their_rating_and_counts_and_deals_nothing() {
+    tokio::time::pause();
+    let (app, who) = solver().await;
+    let row = seed(&app, "puzzle-standing", Tier::Easy, 950.0).await;
+    let (status, _, fresh) = call(&app, "GET", STANDING, Some(&who.token), Value::Null).await;
+    let start = PUZZLE_PLAYER_START_RATING.round() as i64;
+    let none = json!({ "easy": 0, "medium": 0, "hard": 0 });
+    assert_eq!(
+        (status, fresh),
+        (
+            200,
+            json!({
+                "rating": start, "rated": 0, "solved": none, "dailies": none, "streak": 0,
+                "rushBest": { "easy": 0, "medium": 0, "hard": 0, "mixed": 0 },
+                "battleRating": start, "battleGames": 0,
+            })
+        )
+    );
+    // Reading it stores no row.
+    assert_eq!(q!(app, puzzle_profiles_get(&who.id)), None);
+
+    advance(THINKING_MS).await;
+    let (status, answer) = attempt(&app, Some(&who.token), attempt_body(&row, true, THINKING_MS)).await;
+    assert_eq!(status, 200, "{answer}");
+    let (_, _, after) = call(&app, "GET", STANDING, Some(&who.token), Value::Null).await;
+    assert_eq!(after["rating"], answer["rating"]["after"], "{after}");
+    assert_eq!((after["rated"].clone(), after["solved"]["easy"].clone()), (json!(1), json!(1)));
 }

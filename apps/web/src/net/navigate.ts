@@ -304,6 +304,12 @@ export const paths = {
   tower: "/tower",
   /** #8350: the Infinite Assault version of The Tower, the day screen and its levels. */
   towerInfiniteAssault: "/tower/infinite-assault",
+  /** #8360, R8360002: the Puzzles hub. */
+  puzzles: "/puzzles",
+  /** #8360: one puzzle after another in a tier (`?tier=`). */
+  puzzlesInfinite: "/puzzles/infinite",
+  /** #8360: the Daily puzzle, today's or a past day's (`?day=`), one tier's on the board (`?tier=`). */
+  puzzlesDaily: "/puzzles/daily",
   hotseat: "/dev/hotseat",
   match: (matchId: string): string => `/match/${matchId}`,
   /** R338 */
@@ -388,6 +394,33 @@ export function loginPath(options: { reason?: LoginReason; mode?: LoginEntryMode
 /** #4742, R4742000: where practice's Menu leaves for. Not a `paths` value: a fragment is no route. */
 export function playSoloPath(): string {
   return `${paths.play}#${SOLO_ANCHOR}`;
+}
+
+/** #8360: a Puzzles screen's address, its query left out where it says nothing. */
+function puzzleAddress(path: string, query: Readonly<Record<string, string | null>>): string {
+  const params = new URLSearchParams();
+  for (const [name, value] of Object.entries(query)) if (value !== null) params.set(name, value);
+  const search = params.toString();
+  return search.length === 0 ? path : `${path}?${search}`;
+}
+
+/** #8360: the hub with `tier` picked. */
+export function puzzlesPath(tier: string | null): string {
+  return puzzleAddress(paths.puzzles, { tier });
+}
+
+export function puzzlesInfinitePath(tier: string): string {
+  return puzzleAddress(paths.puzzlesInfinite, { tier });
+}
+
+/** #8360: today's Daily puzzle with no `day`; with a `tier`, that one's board. */
+export function puzzlesDailyPath(day: string | null, tier: string | null = null): string {
+  return puzzleAddress(paths.puzzlesDaily, { day, tier });
+}
+
+/** #8360: `?tier=` and `?day=` as typed; the screens keep only what they know. */
+export function wantedPuzzle(search: string): { tier: string | null; day: string | null } {
+  return { tier: queryValue(search, "tier"), day: queryValue(search, "day") };
 }
 
 /** #1991: practice's setup with the saved deck at that 1-based place picked; it never starts a game itself. */

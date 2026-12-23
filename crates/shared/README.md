@@ -475,7 +475,7 @@ step(host, event, now) -> (host, outputs)
 | Output | What the host does |
 | --- | --- |
 | `began` | the game is on: the seat the AI plays |
-| `snapshot` | what the page is told (CLAUDE.md rule 7): `view_for` and the legal actions of the human's seat, whether the AI owes a move, the engine's last refusal, the last board of a finished game (R508), the kept game's number (R768000), the combat forecast of the human's attacks (R3100000, R3477000) |
+| `snapshot` | what the page is told (CLAUDE.md rule 7): `view_for` and the legal actions of the human's seat, whether the AI owes a move, the engine's last refusal, the last board of a finished game (R508), the kept game's number (R768000), the combat forecast of the human's attacks (R3100000, R3477000), and how many actions a puzzle's log holds (R8360000) |
 | `timer` | R1563006: set or take back a timer, as the 1v1 machine's (`TimerCommand`); the one practice sets is the window of the human's question sequence (Meditative+ #20 KY's Competition), read from the match clock's own rule (`MatchClock::sync_sequence`): `KY_COMPETITION_SECONDS` from the sequence's first question, kept over the questions after it, cleared when none is open or the game ends. Practice keeps no turn clock |
 | `lethal` | R2102000: ask the lethal check for that seat under `PRACTICE_LETHAL_HINT_CLOCK_MS`; when it says yes, the snapshot says `lethal`. A host without the check leaves it out |
 | `decide` | the AI owes a move: search for it under `PRACTICE_AI_CLOCK_MS` (the node budget stays the real bound, R2560000) on `ai.seat`, from `rng_seed` at `rng_cursor`, and feed `decided`: one separate, deadline-bounded step |
@@ -483,7 +483,7 @@ step(host, event, now) -> (host, outputs)
 | `keep` | R768: append a finished free game (or R5125000's Assault fight) to the kept ones, keep the newest `keep` of them (`PRACTICE_REPLAYS_KEPT`) |
 | `finished`, `voided` | the game's end with what a store must record: the human's result, turns, the human's actions (for the economy's XP, R1302004), the AI's moves, the board the human takes (R508), the final hash; or R679's void, which records nothing |
 | `claim`, `runReport`, `debug`, `failed` | the answers to the events of those names, and the reason an event was refused (nothing changed) |
-| `puzzleReport` | R8355002: the judge's `Verdict` on a finished puzzle's log (`jackioh_run::puzzle::judge`) |
+| `puzzleReport` | R8355002: the judge's `Verdict` on a finished puzzle's log (`jackioh_run::puzzle::judge`), and the log, which the page submits (R8360000) |
 
 R8355000: a config with `puzzle` builds the puzzle's game from its position under the puzzle's catalog version
 (R767000; `catalog` names it, and each step and `snapshot_now` runs under it), never dealt; the solver is the

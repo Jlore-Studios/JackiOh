@@ -142,7 +142,7 @@ impl Session {
 
     fn report(&mut self) -> Option<jackioh_run::puzzle::Verdict> {
         self.feed(PracticeEvent::PuzzleReport).into_iter().find_map(|output| match output {
-            PracticeOutput::PuzzleReport { verdict } => Some(*verdict),
+            PracticeOutput::PuzzleReport { verdict, .. } => Some(*verdict),
             _ => None,
         })
     }
@@ -348,4 +348,29 @@ fn r8355002_the_report_equals_judge_and_the_hosts_final_hash() {
     assert_eq!(solved, judge(&clear, session.host.log()));
     assert_eq!(solved.final_hash, Some(session.hash()));
     assert!(solved.solved, "{}", solved.reason);
+}
+
+#[test]
+fn r8360000_the_report_carries_the_log_and_each_snapshot_counts_it() {
+    let mut session = Session::start(&clear_board());
+    let moves = |session: &Session| session.host.snapshot_now().moves;
+    assert_eq!(moves(&session), Some(0));
+    let enemy = session.unit(P2, 2);
+    session.attack(1, enemy);
+    assert_eq!(moves(&session), Some(1));
+    session.feed(PracticeEvent::Undo);
+    assert_eq!(moves(&session), Some(0));
+    session.act(ActionBody::EndTurn);
+    let outputs = session.feed(PracticeEvent::PuzzleReport);
+    let [PracticeOutput::PuzzleReport { log, .. }] = outputs.as_slice() else {
+        panic!("a report alone: {outputs:?}");
+    };
+    assert_eq!(log.as_slice(), session.host.log());
+    assert_eq!(log.len(), 1);
+
+    // A game that is no puzzle counts nothing.
+    let deck = PracticeDeckChoice::Random { lean_set: None, lean_newest: None };
+    let free = PracticeConfig::free("r8360000", Difficulty::Easy, P1, deck);
+    let session = Session::try_start(&free).expect("a free game starts");
+    assert_eq!(moves(&session), None);
 }

@@ -7,7 +7,7 @@ import type { GameEvent, PlayerId, PlayerView } from "@jackioh/shared";
 import { HERO_HEALTH } from "@jackioh/engine/config";
 
 import { firstReveal, isFaceDownSet } from "../game/entrance.ts";
-import { seatOutcome } from "../game/outcome.ts";
+import { playsResult, seatOutcome } from "../game/outcome.ts";
 import { HIDDEN_DEF_ID, MUSIC_LOW_HEALTH_FRACTION } from "./constants.ts";
 import type { MusicRequest } from "./music.ts";
 import { RESULT_TRACKS, dangerTrack, nextRotation, startTrack } from "./musicData.ts";
@@ -155,7 +155,7 @@ export function createMusicDirector(options: MusicDirectorOptions): MusicDirecto
     const inPlay = view.phase === "start" || view.phase === "main" || view.phase === "end";
     opponentTurn = inPlay && view.active !== view.viewer;
     // R1843004: as the game ended for this seat, so the other player's `fled` plays the draw.
-    const outcome = view.result === null ? null : seatOutcome(view.result.winner, view.result.reason, view.viewer);
+    const outcome = view.result === null || !playsResult(view.result.reason) ? null : seatOutcome(view.result.winner, view.result.reason, view.viewer);
     result = outcome === null ? null : outcome === "draw" ? "draw" : outcome === "win" ? "victory" : "defeat";
     if (result !== null) sink.stopIntro();
   }

@@ -124,5 +124,6 @@ describe("R8355002 the report", () => {
     const log: Action[] = [{ ...body, playerId: "p1", nonce: "h0" }];
     expect(answered.verdict).toEqual(puzzleJudge(puzzle, log));
     expect(answered.verdict.solved).toBe(true);
+    expect(answered.log, "R8360000: the log it judged").toEqual(log);
   });
 });

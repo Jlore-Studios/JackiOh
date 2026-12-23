@@ -15,3 +15,8 @@ export function seatOutcome(winner: PlayerId | "draw", reason: GameOverReason, v
   if (winner === viewer) return "win";
   return LOSER_DRAWS_REASONS.includes(reason) ? "draw" : "loss";
 }
+
+/** R8360002: whether the end plays its Victory, Defeat or Draw; a submitted puzzle's plays none, its goal saying how it went. */
+export function playsResult(reason: GameOverReason): boolean {
+  return reason !== "puzzle-submitted";
+}

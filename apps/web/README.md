@@ -713,6 +713,15 @@ browser and exposes `window.__jackioh = { state, dispatch, seed, … }` whenever
 on the practice worker's machine (R8355000–R8355002, SPEC §17.7): the normal board with End turn reading Submit and
 the automatic turn end pinned off (R8352001), Undo and Reset, and the judge's verdict once it is over. It holds no game of its own, only a practice controller.
 
+The Puzzles screens (#8360, SPEC §17.12, `puzzles/`) are layered so that a new way to play a puzzle draws no board of
+its own. `usePuzzleGame.ts` holds one puzzle's controller, its take-backs, its report (the verdict and the log,
+R8360000) and a solution played out (R8360004); `PuzzleBoard.tsx` draws it on `Game` (End turn as Submit, no Concede,
+the goal, `clock` and `status` slots) under a verdict its caller words; `PuzzleScreen.tsx` is Infinite's and the Daily
+puzzle's caller, which posts the attempt. `HubScreen.tsx`, `InfiniteScreen.tsx` and `DailyScreen.tsx` are the three
+paths, `usePuzzleSeat.ts` says whose attempt it is (a player's or a guest's, R8356004), and `net/puzzles.ts` holds the
+calls. `Game`'s `resultVerdict` puts a route's outcome and word over the engine result's, and `showConcede={false}`
+leaves Concede out (R8360002).
+
 `/dev/fx` (`routes/dev/fx.tsx`, development only, as `/dev/hotseat`) is the card-animation gallery
 (R2784000, `https://github.com/Jlore-Studios/JackiOh/blob/cefa23e20e843ca685cb4bf4b9cce979b3aa0046/docs/polish/9-card-animations.md`): over the fixture board it plays any drawn motif
 (`fx/motifs/`) in any flavor's palette or sub-look (#2792) at any gallery scale, and every entry of its set's
@@ -1126,6 +1135,10 @@ sideline/                R2990000, R2990004: the sideline strip (SidelineStrip.t
                          Audio tab's Mute spectator emotes mutes every match's from its start
   /dev/duos              duos/DevDuosRoute.tsx: a four-seat hotseat Duos game over the WASM Duos
                          bindings, with a seat switcher (development only, as /dev/hotseat)
+  /puzzles, /puzzles/infinite, /puzzles/daily
+                         puzzles/PuzzlesPage.tsx (#8360, SPEC §17.12): off in production while
+                         `puzzles/config.ts`'s PUZZLES_OPEN is, served by dev and e2e builds; the engine
+                         behind EngineGate, no account gate, since a guest plays too (R8356004)
   /dev/puzzle            routes/dev/puzzle.tsx: a puzzle pasted as JSON, on the practice worker's machine
                          (R8355000, development only, as /dev/hotseat)
 net/social.ts            fetch wrappers for every Friends route, typed (Friend, FriendRequest,
@@ -1329,7 +1342,8 @@ src/practice/
                       no-setup, stopped and shuffling stages and the board's Menu, each screen passing its test ids
   savedDecks.ts       `savedDecksFor`: the saved decks the route's and the Assault's deck pickers offer
                       (a puzzle config, R8355000, rides the same driver: built from its position, no save,
-                      no AI, `undo`, `reset` and `puzzleReport`)
+                      no AI, `undo`, `reset` and `puzzleReport`, whose log and the snapshot's
+                      `moves` are the page's only count of the turn, R8360000)
   config.ts testids.ts PracticeSetup.tsx ThinkIndicator.tsx PracticeLeave.tsx PracticeResult.tsx practice.css
   decks.ts            random, the three named practice decks (hand-built lists), the account's saved decks by name
   lastBoard.ts        the human's last practice board (C+ #29, R417, R508) in localStorage

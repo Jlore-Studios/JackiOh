@@ -107,6 +107,8 @@ describe("public/_redirects", () => {
       "/assault/extra",
       "/tower/extra",
       "/tower/infinite-assault/extra",
+      "/puzzles/extra",
+      "/puzzles/daily/extra",
       "/Login",
       "/loginx",
       "/almanac/extra",

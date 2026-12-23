@@ -101,6 +101,15 @@ pub(super) fn extend_streak(player: &mut PuzzleProfile, day: &str) {
     player.streak_day = Some(day.to_string());
 }
 
+/// R8360001: the streak as it runs at `now`: the stored one while the day after its last is still in time
+/// (`in_time`), so a daily can extend it, else 0. The stored one stands until the next daily (R8357001).
+pub(super) fn running_streak(player: &PuzzleProfile, now: i64) -> i64 {
+    match player.streak_day.as_deref().and_then(parse_day) {
+        Some(last) if in_time(&day_of(last + MS_PER_DAY), now) => player.streak,
+        _ => 0,
+    }
+}
+
 /// What the caller has done with a day's puzzle of one tier.
 #[derive(Serialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]

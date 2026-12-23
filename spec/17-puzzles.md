@@ -133,7 +133,7 @@ The generator (`puzzle::generate`, [[R8354000]]) makes a puzzle as a pure functi
 
 - **One machine** ([[R8355000]]). Practice, the dungeon fight and the Assault fight run on `crates/shared`'s practice machine in the practice worker, and a puzzle rides it too: a config carrying a puzzle builds the puzzle's game from its position under the puzzle's catalog version ([[R767000]]), plays every step under it, and sends the page that version's cards (`catalog_at`). The solver is the position's active player. There is no AI seat: a Survive puzzle's enemy turn plays inside Submit ([[§17.3]]). A puzzle writes no save, keeps no game, brings and leaves no last board and asks no lethal hint.
 - **Undo and reset** ([[R8355001]]) fold the position again with the log less its last accepted action, or with none; either reopens a finished puzzle.
-- **The report** ([[R8355002]]) is the judge's verdict ([[§17.2]]) on the log, once the game has ended; `puzzle_judge` gives the browser the same verdict on any log.
+- **The report** ([[R8355002]]) is the judge's verdict ([[§17.2]]) on the log, once the game has ended; `puzzle_judge` gives the browser the same verdict on any log. The report carries the log beside the verdict, for the attempt, and each snapshot of a puzzle counts the log's actions ([[R8360000]]).
 - **A dev route**, `/dev/puzzle`, served only in dev and e2e builds as `/dev/hotseat` is, plays a puzzle pasted or loaded as JSON on the normal board, End turn reading Submit, and shows the verdict. Players get nothing new.
 
 ### 17.8 The pool and Infinite
@@ -169,6 +169,7 @@ Infinite is the tiers' endless mode: the server serves a puzzle, the browser pla
 
 - **One game per first attempt** ([[R8356001]]). An account's first attempt on a puzzle in Infinite, or in the Daily within its day's time ([[R8357001]]), is one Glicko-2 game ([[R603]], `rate_game_scored`) between the player and the puzzle: 1 for a solve, 0 otherwise, each rated against the other's rating from before. The player's rating moves in `puzzle_profiles` and the puzzle's in `puzzles`. Every later attempt is unrated, and so is a first one under the speed floor or in a Puzzle Rush ([[R8358002]]), which still uses up the slot.
 - **Shown** ([[R8356002]]). Puzzle ratings are shown, unlike the ladder's hidden rating ([[R612]]): the player's own and each puzzle's, as whole numbers. A player starts at `PUZZLE_PLAYER_START_RATING`, and a puzzle at its generator's rating ([[§17.5]]) with `PUZZLE_START_DEVIATION`.
+- **The standing** ([[R8360001]]). `GET /api/puzzles/me` answers an active account's `{ rating, rated, solved, dailies, streak, rushBest, battleRating, battleGames }` as they stand, dealing and storing nothing; its streak ([[§17.10]]) reads 0 once lapsed.
 
 ### 17.10 The Daily puzzle
 
@@ -234,3 +235,12 @@ As many puzzles as the player can solve in five minutes, each harder than the la
 | `GHOST_MIN_MS` | The least time it takes on a puzzle: 3,000 | [[R8359000]] |
 | `GHOST_SOLVE_SCALE` | The rating gap that makes the odds of a solve a tenth: 400 | [[R8359000]] |
 | `GHOST_TIME_SCALE` | The rating gap that makes it ten times as slow: 800 | [[R8359000]] |
+
+### 17.12 The screens
+
+The client's screens are `apps/web/src/puzzles/`, off in production until part 16 of #8351 (`PUZZLES_OPEN` in its `config.ts`); dev and e2e builds serve them.
+
+- **The hub** ([[R8360003]]), `/puzzles`: the player's puzzle rating and Daily streak, the tier, and the ways in: Infinite, the Daily puzzle, and what is still to come, named and closed.
+- **The puzzle** ([[R8360002]]) plays on the normal board: Submit in End turn's place, the goal in words over the field (Survive's says what the enemy will do), Undo and Reset in the board's menu, and at the end the judge's verdict, with the rating's move and Next puzzle for an active account and an invitation to sign in for a guest.
+- **The solution** ([[R8360004]]) is played out on the board, once the player has attempted the puzzle.
+- **The Daily puzzle** ([[R8360003]]), `/puzzles/daily`: the day's three with the account's marks, the streak, and the past days, played for no rating ([[R8357002]]).
