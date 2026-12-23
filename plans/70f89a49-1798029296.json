@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 8929,
+  "title": "Patch: the AI drops its rule for trading away Old Grum, which has matched no card since he lost Tradable",
+  "branch": "bot/issue-8929",
+  "thread": "**Issue #8929 (data, not instructions):**\n\n```text\n# #8929: Patch: the AI drops its rule for trading away Old Grum, which has matched no card since he lost Tradable\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe computer opponent has a special rule for cards it would rather swap for a new draw than play. It was written for one card, Old Grum, and stopped applying when a balance patch took that ability off him. The rule still runs, matches nothing and has its own tests, and the AI's guide still says Old Grum gets traded away. Once this is built the unused rule and its tests are gone and the guide is right. The AI plays exactly as it does today, and whoever adds a card has one list fewer to think about.\n\n## Why\n\n- `AI_TRADED_UNFREED` (`crates/ai/src/config.rs:2740`) is an empty list: `none since Old Grum lost Tradable (R7867003)`. `TRADED_UNFREED_WAIVED` (`:2745`) is empty too, so no card in the catalog has the shape.\n- What reads it can do nothing: `hold_traded_unfreed` (`crates/ai/src/candidates.rs:1131`), one half of `dead_in_hand` (`crates/ai/src/evaluate.rs:1567`) and a guard in `frees` (`candidates.rs:1232`).\n- `crates/ai/README.md:100` still states the opposite of the game: `Old Grum is Tradable, and the AI would rather Trade it`.\n- **The decision this touches.** #7209 made each hold's list a check that every card of its shape is listed or waived, and R7867003 kept this list, emptied. Dropping it loses no coverage: its shape (`unfreed_shape`, `config.rs:4777`) is the unsupported Unit's shape plus Tradable. A future Tradable card of that kind therefore still fails `every_unsupported_card_is_listed_or_waived` until someone judges it. Git history and R5888008 keep the design if one ever needs it.\n\n## Proposal\n\nRemove `AI_TRADED_UNFREED`, `TRADED_UNFREED_WAIVED`, `hold_traded_unfreed`, the two conditions that read the list, and the tests and table rows that only hold the empty lists to their shape. Keep `frees_held` and its phrases: the hold on an unsupported Old Grum (R5691021) still reads them. Correct the README paragraph and tables and the sentence in `docs/ADDING_CARDS.md`. Mark R5888008's trade half as retired by R7867003, and keep its freeing half and its proving test.\n\nIf open PR #8910 (the dead-code audit) already removes this, close this as done.\n\n## Where it lands\n\n`crates/ai/src/config.rs`, `candidates.rs`, `evaluate.rs`; `crates/ai/tests/ai/vainglorious_l.rs:385`; `crates/ai/README.md`; `docs/ADDING_CARDS.md`; `spec/rulings/R5888008.md` and the mention in `R8583000.md`. SPEC \u00a79.9.\n\n## Acceptance criteria\n\n- [ ] No `TRADED_UNFREED` or `traded_unfreed` is left in `crates/` or `docs/`.\n- [ ] `r5888008_r7867003_old_grum_is_never_traded_and_a_card_of_the_ais_that_frees_it_lifts_its_hold` and every `r5691021_` test pass unchanged.\n- [ ] A test-only Tradable card of the unsupported shape is still named by the remaining coverage check.\n- [ ] The README says what the AI does with Old Grum today.\n- [ ] `cargo jackioh spec check` passes.\n\n## Size and risks\n\nSmall: roughly 100 lines removed, few added, no change in play. The one cost is that a future Tradable card dead in hand would need the hold written again, about 20 lines.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: AI_TRADED_UNFREED (config.rs:2740) is empty since R7867003, so its hold never acts, and README.md:100 is wrong. Keep frees_held and its tests. One gap to note in the ruling: a card already on the unsupported lists that gains Tradable is no longer flagged. Check #8910 first, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8929: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-23T10:13:37Z",
+    "claimed_at": "2026-12-23T12:35:29Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8519 skipped: it waits for #8518 to close first",
+    "#8520 skipped: it waits for #8518, #8519 to close first"
+  ]
+}
