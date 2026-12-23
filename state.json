@@ -69850,6 +69850,10 @@
       "8983": {
         "at": "2026-12-23T19:13:57Z",
         "why": "Confirmed: match_ranks (api/ranked.rs:982) looks up a token's seat by its owner's id, and own_rank and match_ranks leave out token_standings, which leaderboard adds, against R7862004. Read token tables only while the Bot API is on, and only the match's own and Jlorious-range tokens."
+      },
+      "8984": {
+        "at": "2026-12-23T19:14:00Z",
+        "why": "Confirmed: results_record_for (db/pg.rs:4437), recent opponents and active people count every row seating the account, and GAMES_SQL (admin/daily.rs:476) reads profile kind alone. Build the record, history mark and opponents first; measure the record read; keep built days final."
       }
     },
     "auto_approved": [
