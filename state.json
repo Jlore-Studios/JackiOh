@@ -42721,15 +42721,21 @@
     "what": "plan #8960 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-23T16:51:06Z",
+    "at": "2026-12-23T16:58:15Z",
     "notes": [
-      "#8957: `rust (classify)` red in CI run 51376223294; its other early jobs have until 2026-12-23T16:54:03Z to report",
       "#8924 is held for `claude-3` until 11:00 (it refused a call)",
       "#8928 is held for `claude-3` until 11:00 (it refused a call)",
       "#8929 is held for `claude-3` until 11:00 (it refused a call)",
       "#8941 is held for `claude-3` until 11:00 (it refused a call)",
       "#8942 is held for `claude-3` until 11:00 (it refused a call)",
-      "#8938: closed, so `bot:merging` is off"
+      "#8957 no longer waits its turn",
+      "delivered build #8817 on claude-8 (run 51344849846): built",
+      "started review #8964 on claude-8 (run 51388849462)",
+      "started build #8928 on claude-3 (run 51389015141)",
+      "started build #8929 on claude-3 (run 51389159179)",
+      "started plan #8960 on claude-3 (run 51389302760)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
+      "pruned 4 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -43435,7 +43441,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-23T16:51:06Z",
+  "loop_tick": "2026-12-23T16:58:15Z",
   "machine_disk": {
     "issue": null,
     "reading": {
