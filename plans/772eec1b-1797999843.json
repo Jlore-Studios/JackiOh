@@ -1,0 +1,58 @@
+{
+  "action": "plan",
+  "number": 8880,
+  "title": "Patch: a look owned on the Dormant Starship can be worn and stays worn",
+  "branch": "bot/issue-8880",
+  "thread": "**Issue #8880 (data, not instructions):**\n\n```text\n# #8880: Patch: a look owned on the Dormant Starship can be worn and stays worn\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe Dormant Starship is a card you can own: packs hold it, and once you have it, packs and cosmetic tokens can give you looks for it, such as a foil or a border. Today you can never keep one on.\n\nExample: you spend a cosmetic token on a foil for your Dormant Starship and press Equip. The card shows the foil, so it looks as if it worked. The server has quietly refused to save it, and the next time you load the game the foil is off again, with no message. The token is spent.\n\nAfter this change the look is saved like any other card's. You see it in your Collection, and on your own Starship when one is built during a match. Nothing changes about how you get the card, and it still cannot go in a deck.\n\n## Why\n\n- **The refusal:** `is_playable` in `crates/server/src/api/card_picks.rs:33` turns away every card in `RULE_MADE_DEF_IDS`. `PUT /api/card-picks` then answers 400 `\"cardId\" is not a card of the catalog`, and `POST /api/card-picks/upload` drops the row.\n- **The server still gives out those looks:** `redeem_cosmetic_token_once` and `choice_of` (`crates/server/src/economy/tokens.rs`) check only that the look is offered and the card is owned. `pack_pool` (`crates/shared/src/economy/roll.rs:88`) leaves out only tokens and unshipped sets, so a duplicate Dormant Starship rolls a look for it too.\n- **The player is not told:** `requestQueue` (`apps/web/src/settings/accountSync.ts`) swallows the failed save, and `apps/web/src/cards/cardPicksSync.ts` replaces the device's picks with the account's copy on the next load.\n- **This narrows a decision made on purpose, for a stated reason:** #7122 (commit `c3bb5737c`) added the refusal. Its test says these cards are 'in no deck, so no saved pick of them could ever reach a game'. That does not hold for the Dormant Starship on its owner's own board. R1956001 lists a Starship among the cards with no recorded generator, and such a card wears 'its own card's picks'. R5497000, which #7122 cites, itself says 'packs, the collection and cosmetics are unchanged'.\n- **Only this card is affected:** it is the only one of the six rule-made cards that is not a token, so the only one an account can own.\n\n## Proposal\n\n1. In `card_picks.rs`, judge a pick by a test of its own: the card is in the catalog and is not a token. Use it in the `PUT` and in the upload. Glitch and the other four rule-made cards are tokens, so they stay refused.\n2. Leave `is_playable` as it is for proficiency stamps (`crates/server/src/api/proficiency.rs:52`). No game levels the Starship, so no stamp of it can unlock.\n3. Write a ruling that amends R5497000 for picks and names #7122's reason and why it does not hold here.\n\nLeft alone: packs, the collection count and decks (#5416 was closed on purpose), and what an opponent sees. The frozen loadout names only the deck's cards (R1834002), so the opponent keeps seeing the plain Starship.\n\n## Where it lands\n\n- `crates/server/src/api/card_picks.rs`\n- `crates/server/tests/api/card_picks.rs`: the two `r5497000_*` tests\n- One web test beside `apps/web/src/cards/cosmetics.test.tsx`\n- A ruling note under `spec/rulings/` and its paragraph in `spec/pending/`; SPEC \u00a714.2\n\n## Acceptance criteria\n\n- [ ] `PUT /api/card-picks` for the Dormant Starship with an owned foil answers 200, and a later `GET` returns it.\n- [ ] A foil bought for it with a cosmetic token can then be worn: the redemption and the `PUT` both succeed in one test.\n- [ ] A look the account does not own on it is still refused, in the same words as for any card.\n- [ ] The upload keeps the Dormant Starship's row and drops Glitch's.\n- [ ] Each of the five rule-made tokens is still a 400.\n- [ ] The proficiency test `r5497000_proficiency_stamp_refuses_rule_made_ids` passes unchanged.\n- [ ] A web test shows the viewer's own Dormant Starship, with no generator in the view, wearing its own pick.\n- [ ] `cargo jackioh spec check` passes.\n\n## Size and risks\n\nSmall: one condition in one server file, two tests changed, a few added and one ruling. No migration, since the owned looks are already stored and only the pick was refused. The two existing tests must be changed to split the Starship from Glitch, not deleted.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: card_picks.rs:33 refuses the Dormant Starship, yet it can be owned (roll.rs:88) and tokens buy looks for it (tokens.rs:175). #7122's premise fails: cosmetics.ts:825 dresses the owner's own by card id. Keep it to the pick check plus a ruling; leave proficiency stamps alone, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8880: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-23T04:23:24Z",
+    "claimed_at": "2026-12-23T04:24:33Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#8880 needs a plan",
+    "#8881 needs a plan",
+    "#8882 needs a plan",
+    "#8839 is held for `claude-1` until 23:30 (it refused a call)"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8519 skipped: it waits for #8518 to close first",
+    "#8520 skipped: it waits for #8518, #8519 to close first"
+  ]
+}
