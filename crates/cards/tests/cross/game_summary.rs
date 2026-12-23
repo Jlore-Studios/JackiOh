@@ -2214,6 +2214,15 @@ mod r8850000_whose_rolls {
         (s, reader)
     }
 
+    /// Both seats end a turn: a Unit with Rush reaches the hero from the next one.
+    fn round(reader: &mut SummaryReader, s: &mut Scenario) {
+        for _ in 0..2 {
+            step(reader, s, |s| {
+                s.end_turn();
+            });
+        }
+    }
+
     fn rolled(variants: impl IntoIterator<Item = Option<PlayVariant>>) -> Vec<RolledOutcome> {
         variants.into_iter().flatten().flat_map(|variant| variant.rolled).collect()
     }
@@ -2229,6 +2238,7 @@ mod r8850000_whose_rolls {
             s.play(ALEX, json!({ "zone": 1 }));
         });
         assert_eq!(played_rolls(&reader, P1), []);
+        round(&mut reader, &mut s);
         step(&mut reader, &mut s, |s| {
             s.attack(ALEX, "hero");
         });
@@ -2249,12 +2259,7 @@ mod r8850000_whose_rolls {
             assert!(events.contains("critRolled") && !events.contains("\"odds\""), "{events}");
         }
         // Its next hit joins the same entry; a miss made it sure (R5865001).
-        step(&mut reader, &mut s, |s| {
-            s.end_turn();
-        });
-        step(&mut reader, &mut s, |s| {
-            s.end_turn();
-        });
+        round(&mut reader, &mut s);
         step(&mut reader, &mut s, |s| {
             s.attack(ALEX, "hero");
         });
@@ -2272,6 +2277,7 @@ mod r8850000_whose_rolls {
         step(&mut reader, &mut s, |s| {
             s.play(ALEX, json!({ "zone": 1 }));
         });
+        round(&mut reader, &mut s);
         step(&mut reader, &mut s, |s| {
             s.attack(ALEX, "hero");
         });

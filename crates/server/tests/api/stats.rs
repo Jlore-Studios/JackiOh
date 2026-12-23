@@ -7398,7 +7398,6 @@ mod outcomes_end_to_end {
         Action, FoldArgs, GameEvent, Rng, begin_game, recorded_start, reduce, seat_to_act, summarize_game,
     };
 
-    const VANILLA: &str = "core-008";
     const GARY: &str = "core-004"; // Cry: flips six coins.
     const DOOM: &str = "stinkyscape-154"; // Rolls a d100 for 67; Embiggen.
     const ALEX: &str = "vainglorious-068"; // Rush, Crit 50.
@@ -7407,9 +7406,34 @@ mod outcomes_end_to_end {
     const PLAGUE: &str = "classic-070"; // Choose one of two.
     const CHAOS: &str = "core-095";
 
-    const DECK: usize = 20;
-    const COPIES: usize = 8;
-    const GAMES: usize = 8;
+    /// The rest of a 25-card deck: Units that roll and choose nothing.
+    const PLAIN: [&str; 24] = [
+        "core-008",
+        "core-011",
+        "core-012",
+        "core-015",
+        "core-020",
+        "core-025",
+        "core-045",
+        "core-066",
+        "classic-041",
+        "classic-073",
+        "classic-086",
+        "classicplus-006",
+        "classicplus-051",
+        "meditative-100",
+        "stinkyscape-068",
+        "stinkyscape-069",
+        "stinkyscape-072",
+        "stinkyscape-094",
+        "traininggrounds-001",
+        "traininggrounds-004",
+        "traininggrounds-006",
+        "traininggrounds-007",
+        "traininggrounds-008",
+        "traininggrounds-043",
+    ];
+    const GAMES: usize = 16;
     const STEPS_MAX: usize = 4000;
 
     /// What `card`'s events said over every game: each row's key and how often it came up.
@@ -7443,12 +7467,11 @@ mod outcomes_end_to_end {
         }
     }
 
-    /// `GAMES` random games of `deck_card` among Vanillas on both seats: the records, and what `rolls_card`
+    /// `GAMES` random games of `deck_card` among `PLAIN` on both seats: the records, and what `rolls_card`
     /// rolled.
     fn games(deck_card: &str, rolls_card: &str) -> (Vec<Value>, Counted) {
         jackioh_cards::register_all();
-        let deck: Vec<String> =
-            (0..DECK).map(|at| if at < COPIES { deck_card } else { VANILLA }.to_string()).collect();
+        let deck: Vec<String> = PLAIN.iter().chain(&[deck_card]).map(|id| id.to_string()).collect();
         let mut counted = Counted::new();
         let records = (0..GAMES)
             .map(|game| {
