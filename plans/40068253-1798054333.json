@@ -1,0 +1,70 @@
+{
+  "action": "build",
+  "number": 8985,
+  "title": "Patch: a card look you equip while the connection is down is saved once it comes back, instead of reverting later",
+  "branch": "bot/issue-8985",
+  "thread": "**Issue #8985 (data, not instructions):**\n\n```text\n# #8985: Patch: a card look you equip while the connection is down is saved once it comes back, instead of reverting later\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen you equip a look on a card in your Collection, the card wears it at once and the game sends the choice to your account. If that send fails, because the network dropped or the server took too long to wake, nothing says so and nothing tries again. The card keeps its new look until the game next reads your account, on your next visit or after a trip to a screen like the Dungeon. Then it quietly goes back to the old look.\n\nAfter this change, the game remembers the choice while the page is open and sends it again when the connection returns. Until then, an older copy from the account can't undo it.\n\n## Why\n\n- `apps/web/src/cards/cardPicksSync.ts:99` sends each pick with one `PUT /api/card-picks`. The shared request queue (`requestQueue` in `apps/web/src/settings/accountSync.ts`) swallows a failure, and nothing keeps the change.\n- The next time the sync starts, it loads the account's copy, and `replaceAllCardPicks(copy)` (`cardPicksSync.ts:128`) replaces the device's picks with it, the failed one included. A sync starts on every page load, and again on returning to a signed-in screen after more than `SETTINGS_SYNC_GRACE_MS` on a screen that holds none.\n- The Equip button's only notice covers the device refusing to store the pick (R6984000), not the account missing it.\n- This names a decision: R1834000 says a failed send 'stays worn locally until a later read replaces it'. What has changed is the code around it. The settings sync now sends what it owes when the tab shows or the network returns, R7945000 gave the statistics upload the same retry, and R8892000 stopped settings reverting to an older account copy.\n- It is the last case of this kind I found. Tutorial progress merges by union, and a refused or unsent proficiency stamp reloads the account's copy at once, so the player sees it.\n\nThis comes from reading the code. No failing run was made.\n\n## Proposal\n\n- Keep the changes whose send failed in page memory, per profile, merged by card and field so the newest pick wins. Keep them outside the sync object, so they survive a sync stopping and starting.\n- Send them again on `pageWake` (the tab shows, or the network returns) and ahead of the next pick's send.\n- When an account copy loads while changes are owed, lay them over it with `withChange`, as picks made during a load already are.\n- If the server refuses the pick itself (a 400, for example), drop it and load the account's copy again, as `proficiencySync.ts` does. Unreachable, 5xx, 401 and 429 answers stay owed.\n- Do not store owed picks on the device. A pick sent days later could overwrite a newer one made on another device, which R1834000 rejects.\n\n## Where it lands\n\n- `apps/web/src/cards/cardPicksSync.ts` and `cardPicksSync.test.ts`\n- `spec/rulings/R1834000.md`: amend the failed-send sentence\n- A new ruling in the issue's block, with its paragraph in `spec/pending/`\n\n## Acceptance criteria\n\n- [ ] A pick whose `PUT` fails as unreachable is sent again on `online` and when the tab shows, and once it is taken nothing more is sent.\n- [ ] A pick whose `PUT` failed is still worn after the sync stops, starts and loads an account copy without it.\n- [ ] Two failed picks on the same card and field send only the newer one.\n- [ ] A pick the server refuses with 400 is not sent again, and the account's copy replaces it.\n- [ ] One profile's owed picks are never sent for another profile.\n- [ ] The existing R1834000 tests pass unchanged.\n\n## Size and risks\n\nSmall: one module, its tests and a ruling. There is no server change, since the `PUT` already sets fields to stated values and a repeat is harmless. The part to keep small is the memory: page only, never stored. The remaining risk is a pick made on another device between the failure and the resend, where the last write wins, as it does today.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `data` \u2192 `priority:high`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: a failed PUT is swallowed (cardPicksSync.ts:99) and the next sync's replaceAllCardPicks (:128) undoes the pick. It names and amends R1834000's failed-send line. Keep the owed picks in page memory only, per profile, as proposed, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8985: needs a plan; `claude-7` (claude, `opus`, strong) rates and plans it in a lane of `claude-7` and, unless the plan stops it, `claude-7` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-7` (claude, `opus`, strong); build on `claude-7` (claude, `sonnet`, medium); review on `claude-7` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-23T19:30:00Z",
+    "claimed_at": "2026-12-23T19:32:58Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#8985 needs a plan",
+    "#8986 needs a plan",
+    "#8987 needs a plan",
+    "#8988 needs a plan",
+    "#8953 is held for `claude-1` until 14:30 (5-hour usage is 42%, too close to its 40% cap outside its hours to start a long run (it starts under 30%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
