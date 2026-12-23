@@ -39842,6 +39842,7 @@
       "pending_request": false,
       "provider": "claude-1",
       "queued_at": "2026-12-23T10:02:54Z",
+      "rebuilt": true,
       "review_floor": "",
       "review_notes": "",
       "run_id": "51304969091",
