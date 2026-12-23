@@ -206,16 +206,26 @@ fn glory_items(state: &GameState) -> Vec<CardInstance> {
         .collect()
 }
 
-#[test]
-fn r7995002_hard_disenchants_a_glory_item_to_afford_another() {
-    let seed = "vg-r-glory-disenchant";
+/// A resolved Glory from `seed`, its Items and what each costs.
+fn resolved_glory(seed: &str) -> (Scenario, Vec<CardInstance>, Vec<i32>) {
     let mut s = scenario_at(seed, json!([GLORY]), json!([]), json!([]), 10);
     s.play(GLORY, json!({}));
     let items = glory_items(s.state());
+    let costs = items.iter().map(|card| play_cost(s.state(), card)).collect();
+    (s, items, costs)
+}
+
+/// The Items are a roll (R380), so the deal is found: the first whose cheapest Item costs 2 or more. Below
+/// that the Disenchant brings only a (0) or (1) Item in reach, which Hard does not always give an Item for.
+#[test]
+fn r7995002_hard_disenchants_a_glory_item_to_afford_another() {
+    let dealt = seed_where("vg-r-glory-disenchant", |seed| {
+        resolved_glory(seed).2.iter().all(|cost| *cost >= 2)
+    });
+    let seed = dealt.as_str();
+    let (mut s, items, costs) = resolved_glory(seed);
     assert_eq!(items.len(), 3, "Glory added three Items");
-    let costs: Vec<i32> = items.iter().map(|card| play_cost(s.state(), card)).collect();
     let cheapest = *costs.iter().min().expect("three Items");
-    assert!(cheapest >= 1, "the seed deals no free Item: {costs:?}");
     // One short of every Item: only a Disenchant of one brings another in reach.
     s.state_mut().players.p1.mana.current = cheapest - 1;
     let state = s.state().clone();

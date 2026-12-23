@@ -3310,7 +3310,13 @@ mod r8301000_a_play_from_the_graveyard_counts {
 
     fn turn(p1: Value) -> GameState {
         jackioh_cards::register_all();
-        scenario(json!({ "seed": "r8301000", "p1": p1 })).state().clone()
+        let mut s = scenario(json!({ "seed": "r8301000", "p1": p1 }));
+        // R82: the token Moonberry adds is a roll (R380), and one with no play ended this turn and every
+        // turn after it, until fatigue ended the game.
+        for player in PLAYER_IDS {
+            s.state_mut().players[player].auto_end_turn = Some(false);
+        }
+        s.state().clone()
     }
 
     fn tracked(def_id: &str) -> Vec<SweepStats> {

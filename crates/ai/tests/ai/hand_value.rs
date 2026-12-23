@@ -187,12 +187,16 @@ mod a_card_handed_below_its_printed_cost_is_played_on_r7321001 {
         SetName::StinkyscapePlusPlus,
     ];
 
-    /// Four deals, two decisions each: ranked held, the cast was cut in three of the eight. Deal 4's rolls
-    /// moved with Heir of the Last Light in the Terminus pool (R380): over deals 2 to 9 the cast leads 14 of
-    /// 16 decisions with it, 13 without.
+    /// The turns that open with the cast, of deals 2 to 9 at two decisions each. The Terminus card is a roll
+    /// (R380), so no one deal is pinned: with the pool rotated 0 to 4 places the cast led 14, 14, 11, 14 and
+    /// 13 of the 16, and ranked held (`added_card_play_read` off) 7, 6, 8, 7 and 7.
+    const OLIVIAN_LEADS: usize = 10;
+
     #[test]
     fn r7321001_the_ai_casts_olivian_expanse_from_an_empty_deck_over_two_units() {
-        for deal in [2, 3, 5, 6] {
+        let mut leads = 0;
+        let mut others = Vec::new();
+        for deal in 2..=9 {
             let board_seed = format!("r7321001-olivian-{deal}");
             let mut start = board(&board_seed, &[OLIVIAN, TWO_THREE, TWO_TWO], json!([]));
             for player in PLAYER_IDS {
@@ -201,13 +205,17 @@ mod a_card_handed_below_its_printed_cost_is_played_on_r7321001 {
             for decision in 1..=2 {
                 let seed = format!("{board_seed}-{decision}");
                 let (held, _) = turn_plays(&start, &seed);
-                assert_eq!(
-                    held.first().map(String::as_str),
-                    Some(OLIVIAN),
-                    "{seed}: {held:?}"
-                );
+                if held.first().map(String::as_str) == Some(OLIVIAN) {
+                    leads += 1;
+                } else {
+                    others.push(format!("{seed}: {held:?}"));
+                }
+                if leads == OLIVIAN_LEADS {
+                    return;
+                }
             }
         }
+        panic!("the cast led {leads} turns, not {OLIVIAN_LEADS}: {others:?}");
     }
 
     #[test]

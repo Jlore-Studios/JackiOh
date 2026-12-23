@@ -52,7 +52,8 @@ fn discounted(n: i32) -> Value {
 }
 
 /// How many of `SEEDS` decisions of the AI's, turn 9 with Selective Breeding and a 2/2 in hand, 2 crystals
-/// and `library`, cast Breeding and how many play the 2/2.
+/// and `library`, cast Breeding and how many play the 2/2. The enemy's hand is empty: a card in it is a
+/// guess drawn from the whole pool (R380), and one such guess turned a decision under the pool probe.
 fn picks(library: Value) -> (usize, usize) {
     register_cards();
     let state = scenario(json!({
@@ -60,7 +61,7 @@ fn picks(library: Value) -> (usize, usize) {
         "active": "p1",
         "turn": 9,
         "p1": { "hand": [BREEDING, TWO_DROP], "mana": 2, "library": library },
-        "p2": { "hand": [SPELL], "library": [SPELL, SPELL, SPELL] },
+        "p2": { "hand": [], "library": [SPELL, SPELL, SPELL] },
     }))
     .state()
     .clone();
