@@ -38241,13 +38241,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "claude"
+        ],
         "builder": "claude",
         "built_by": "claude-8",
         "rejections": [],
-        "reviews": [],
-        "sha": "124db154813e1fddd58173350d36b8615a32ca90",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-8",
+            "run": "51241075397",
+            "tier": "strong"
+          }
+        ],
+        "sha": "c88ac17b300ff30fe0af0b624a8a18f4b161ba41",
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "8880": {
