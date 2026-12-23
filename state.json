@@ -38279,12 +38279,12 @@
     "what": "build #8817 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-23T02:07:07Z",
+    "at": "2026-12-23T02:16:45Z",
     "notes": [
       "#8839 is held for `claude-1` until 21:00 (5-hour usage is 43%, too close to its 40% cap outside its hours to start a long run (it starts under 30%))",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-23T02:49:08Z; `claude-1` 5-hour usage is 43%, too close to its 40% cap outside its hours to start a long run (it starts under 30%); it resets at 2026-12-23T05:30:00Z; it can start a build or a plan again in 49m; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #8839 held for `claude-1` until 21:00 (5-hour usage is 43%, too close to its 40% cap outside its hours to start a long run (it starts under 30%)); not built yet, as work ahead of them edits the same files: #8845 behind #8748 (being built now) (`spec/10-engine-guide/10.10-client-rendering.md`), until 21:34 at most",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-23T02:49:08Z; `claude-1` 5-hour usage is 43%, too close to its 40% cap outside its hours to start a long run (it starts under 30%); it resets at 2026-12-23T05:30:00Z; it can start a build or a plan again in 39m; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #8839 held for `claude-1` until 21:00 (5-hour usage is 43%, too close to its 40% cap outside its hours to start a long run (it starts under 30%)); not built yet, as work ahead of them edits the same files: #8845 behind #8748 (being built now) (`spec/10-engine-guide/10.10-client-rendering.md`), until 21:34 at most",
       "pruned 1 plan file(s) older than 7 days",
-      "runner gate: started 0 of 10 waiting run(s); 10 wait for room (69 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "runner gate: started 0 of 11 waiting run(s); 11 wait for room (73 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -38990,7 +38990,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-23T02:07:07Z",
+  "loop_tick": "2026-12-23T02:16:45Z",
   "machine_disk": {
     "issue": null,
     "reading": {
