@@ -1483,7 +1483,7 @@ mod r2739000_the_other_seats_option_count {
             modes(&["a", "b", "c", "d"]),
             asked_by(&card),
         );
-        assert_eq!(seen_by_p2(&state)["optionCount"], json!(PROMPT_CARD_OPTION_LIMIT));
+        assert_eq!(seen_by_p2(&state)["optionCount"], json!(4));
 
         // Past the limit, the other seat today's notice.
         let mut state = game("count-mode-long");
@@ -1647,5 +1647,37 @@ mod r2739000_the_other_seats_option_count {
             seen_by_p2(&state),
             json!({ "forYou": false, "pendingFor": "p1", "optionCount": 3 })
         );
+    }
+
+    /// R7962000: six options are still cards, so the other seat sees six backs; a seventh makes a list.
+    #[test]
+    fn r7962000_six_options_show_the_other_seat_six_and_seven_none() {
+        let d = defs();
+        let six = ["a", "b", "c", "d", "e", "f"];
+        let seven = ["a", "b", "c", "d", "e", "f", "g"];
+        let stop = PromptOption {
+            key: ANSWER_STOP_KEY.to_string(),
+            label: "Stop".to_string(),
+            selection: Selection::None,
+            cost: None,
+            radiant: None,
+        };
+        for kind in [PromptKind::Mode, PromptKind::Reward, PromptKind::Answer] {
+            for (names, count) in [(&six[..], Some(6)), (&seven[..], None)] {
+                let mut state = game("count-six");
+                let card = public_asker(&mut state, &d);
+                let mut options = modes(names);
+                if kind == PromptKind::Answer {
+                    options.push(stop.clone());
+                }
+                ask(&mut state, P1, kind, options, asked_by(&card));
+                let expected = match count {
+                    Some(count) => json!({ "forYou": false, "pendingFor": "p1", "optionCount": count }),
+                    None => json!({ "forYou": false, "pendingFor": "p1" }),
+                };
+                assert_eq!(seen_by_p2(&state), expected, "{kind:?} of {}", names.len());
+            }
+        }
+        assert_eq!(PROMPT_CARD_OPTION_LIMIT, six.len());
     }
 }

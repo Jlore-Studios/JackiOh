@@ -921,6 +921,12 @@
       "e2e/support/layout.ts",
       "e2e/support/pixels.ts"
     ],
+    "choice-card-rows.cy.tsx": [
+      "apps/web/src/game/",
+      "apps/web/src/test/",
+      "e2e/support/layout.ts",
+      "e2e/support/testids.ts"
+    ],
     "classic-alt-scenes.cy.tsx": [
       "apps/web/src/cards/",
       "apps/web/src/cards/art/",

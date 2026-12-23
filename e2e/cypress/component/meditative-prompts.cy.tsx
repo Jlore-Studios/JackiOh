@@ -7,7 +7,7 @@
 // The play-time choices (R81) the set adds are a card's modes, picked in a "Choose one" before the play is sent (#617),
 // each the same sheet under the same checks: #22 Mind Games' secret (ME-SECRET), #22.1 Fortify Mind's guess at it, and
 // #163 Swear Loyalities' faction. A short Choose one is bare choice cards alone (#2738), with no title and so no card to
-// hold; Swear Loyalities' list of five keeps its title, which the hold reads. #98 Showdown's lane is no sheet at all
+// hold; R7962000: so are Swear Loyalities' five, three to a row. #98 Showdown's lane is no sheet at all
 // (#2757): each lane on offer is one oblong over its four zones, answered on the board. The Created status (ME-CREATED,
 // R943) of a card in hand draws no mark on its face (R2647000).
 // The mount is mobile-ux.cy.tsx's, with the real catalog (the market draws its lots from it); the block editor's meters
@@ -92,7 +92,7 @@ function marketView(): PlayerView {
 
 type Kind = {
   kind: string;
-  /** The `data-prompt-kind` the sheet carries: a play-time "Choose one" of four or fewer is a Discover pop-up (#2646). */
+  /** The `data-prompt-kind` the sheet carries: a play-time "Choose one" of DISCOVER_OPTION_LIMIT or fewer is a Discover pop-up (#2646). */
   shows: string;
   view: () => PlayerView;
   /** The legal actions the board is given: a play-time choice's candidate plays. */
@@ -133,7 +133,7 @@ const KINDS: readonly Kind[] = [
   { kind: "market", shows: "market", view: marketView, legal: [], card: { selector: ts("prompt-option-mode:meditative-041"), name: cardName("meditative-041") } },
   choice("secret", "meditative-022", ["greed", "attack", "defend"]),
   choice("prediction", "meditative-022-1", ["greed", "attack", "defend"]),
-  choice("faction", "stinkyscape-163", ["Vanguard Coalition", "ETHICS", "Golden Accord", "Pegasus", "Star-jumper Core"], "mode"),
+  choice("faction", "stinkyscape-163", ["Vanguard Coalition", "ETHICS", "Golden Accord", "Pegasus", "Star-jumper Core"]),
 ];
 
 function openSheet(entry: Kind): void {

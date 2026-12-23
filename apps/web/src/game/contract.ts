@@ -37,6 +37,16 @@ export type Side = "you" | "opponent";
  */
 export const DISCOVER_OPTION_LIMIT = PROMPT_CARD_OPTION_LIMIT;
 
+/** R7962000: a card picker of this many cards or fewer keeps one row (a phone's choice cards, 2 by 2). */
+export const ONE_ROW_CARDS = 4;
+/** R7962000: the most cards a picker stands three to a row. */
+export const THREE_ROW_CARDS = 6;
+
+/** R7962000: `.prompt-cards`' `data-per-row` (prompt.css) for `count` cards, the chooser's and the other seat's alike. */
+export function cardsPerRow(count: number): "3" | undefined {
+  return count > ONE_ROW_CARDS && count <= THREE_ROW_CARDS ? "3" : undefined;
+}
+
 /** R5865020, R5865551: the engine's `heroic::MIGHTY`, the option a Heroic card's Mighty play declares alone. */
 export const MIGHTY_OPTION = "mighty";
 
