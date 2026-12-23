@@ -306,8 +306,8 @@ impl PickQuery {
     }
 }
 
-/// The puzzles' memory: the flag, the judge's permits, the limiters, the serves this server remembers and
-/// the Daily puzzles it is making.
+/// The puzzles' memory: the flag, the judge's permits, the limiters, the serves this server remembers, the
+/// generator the pool loop runs and the Daily puzzles it is making.
 pub struct PuzzleState {
     open: AtomicBool,
     pub verifications: tokio::sync::Semaphore,
@@ -317,6 +317,8 @@ pub struct PuzzleState {
     pub rush_starts: RateLimiter,
     pub rush_submits: RateLimiter,
     served: Mutex<IndexMap<(String, String), i64>>,
+    /// The generator `puzzles.pool` runs: `jackioh_run::puzzle::generate`, or a test app's stand-in (#8838).
+    pool_generator: Mutex<pool::Generator>,
     pub daily: daily::DailyMaker,
 }
 
@@ -331,6 +333,7 @@ impl PuzzleState {
             rush_starts: create_rate_limiter(RUSH_STARTS_PER_HOUR, MS_PER_HOUR),
             rush_submits: create_rate_limiter(RUSH_SUBMITS_PER_HOUR, MS_PER_HOUR),
             served: Mutex::new(IndexMap::new()),
+            pool_generator: Mutex::new(jackioh_run::puzzle::generate),
             daily: daily::DailyMaker::new(),
         }
     }
@@ -341,6 +344,16 @@ impl PuzzleState {
 
     pub fn set_open(&self, open: bool) {
         self.open.store(open, Ordering::Relaxed);
+    }
+
+    /// #8838: what `puzzles.pool` generates with from its next start on, so a test app's booted server
+    /// never leaves a seed of the real generator running past its test.
+    pub fn set_pool_generator(&self, generator: pool::Generator) {
+        *lock(&self.pool_generator) = generator;
+    }
+
+    pub fn pool_generator(&self) -> pool::Generator {
+        *lock(&self.pool_generator)
     }
 
     /// R8356001: the first serve is the one remembered, so asking again never restarts the clock.

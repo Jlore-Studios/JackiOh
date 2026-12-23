@@ -3,6 +3,7 @@
 use std::sync::{Arc, Mutex};
 
 use indexmap::IndexMap;
+use jackioh_run::puzzle::{Generated, GoalFamily, Refused, Tier};
 
 use jackioh_server::api::catalog::{Catalog, LoadCatalogOptions, load_catalog};
 use jackioh_server::app::{self, App};
@@ -18,6 +19,23 @@ pub const API_RATE_WINDOW_MS: i64 = 60_000;
 
 /// R190: the tests' proxy depth (`json_request` writes one entry).
 const TEST_TRUSTED_PROXY_HOPS: &str = "1";
+
+/// #8838: why a test app's `puzzles.pool` refuses every seed (`refuse_every_seed`).
+pub const TEST_POOL_REFUSAL: &str = "a test app generates no puzzle";
+
+/// #8838: the generator a test app's `puzzles.pool` runs. It refuses every seed at once, because a test
+/// that boots the server opens the pool (`E2E=1`, R8356004), and a dropped `#[tokio::test]` runtime waits
+/// for every blocking job it started, so a real seed of `jackioh_run::puzzle::generate` (seconds, now and
+/// then ten minutes in the test profile) held the test long after it passed. A pool test passes its own
+/// generator to `run_pool_with` or `pass`.
+pub fn refuse_every_seed(
+    _seed: &str,
+    _tier: Tier,
+    _family: GoalFamily,
+    _version: &str,
+) -> Result<Generated, Refused> {
+    Err(Refused { reason: TEST_POOL_REFUSAL.to_string(), candidates: 0, nodes: 0, dropped: Vec::new() })
+}
 
 /// End-to-end mode's placeholders (`app::load_server_env`), `NODE_ENV=test`, one trusted proxy hop,
 /// then `overrides`.
@@ -160,6 +178,7 @@ pub async fn test_app_with(options: TestAppOptions) -> Arc<App> {
         puzzles: jackioh_server::puzzles::PuzzleState::new(puzzles_open),
         upgrade_scope: jackioh_server::app::mint_upgrade_scope(),
     });
+    app.puzzles.set_pool_generator(refuse_every_seed);
     if options.e2e && !options.skip_fixtures && !restarted {
         jackioh_server::api::e2e::seed_e2e_fixtures(&app)
             .await

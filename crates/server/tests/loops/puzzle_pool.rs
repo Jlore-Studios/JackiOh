@@ -14,9 +14,10 @@ use jackioh_server::config::{
 };
 use jackioh_server::puzzles::pool::{POOL_TIERS, pass, run_pool_with};
 
-use crate::support::deps::empty_test_app;
+use crate::support::deps::{empty_test_app, record_logs};
 use crate::support::puzzles::solved_puzzle;
 use crate::support::store::{fake_lock, q};
+use crate::support::test_app::TEST_POOL_REFUSAL;
 
 /// More passes than filling every bucket takes, so a pool that never fills fails rather than hangs.
 const MAX_PASSES: usize = 400;
@@ -245,4 +246,47 @@ fn r8356003_a_generation_still_running_never_holds_the_exit() {
     assert!(HELD.load(Ordering::SeqCst), "no generation ran");
     assert!(!ENDED.load(Ordering::SeqCst), "the exit waited for the generation");
     RELEASED.store(true, Ordering::SeqCst);
+}
+
+/// How long the booted server below is given to run its pool's first pass, so a pool that never runs fails
+/// rather than hangs.
+const BOOTED_PASS_WITHIN: Duration = Duration::from_secs(60);
+
+/// #8838: a test app's server, booted by `serve_until` as R6004000's and R2422000's tests boot it, opens its
+/// pool and runs it on `refuse_every_seed`, so every seed it tries is refused at once and none of the real
+/// generator's is left running for the test's runtime to wait on when it drops.
+#[tokio::test]
+async fn a_test_apps_booted_pool_refuses_every_seed_at_once() {
+    let app = empty_test_app().await;
+    assert!(app.puzzles.is_open(), "PREMISE: a test app's pool is open (E2E=1, R8356004)");
+    let logs = record_logs();
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("a free port");
+    let (stop, stopping) = tokio::sync::oneshot::channel::<()>();
+    let server = tokio::spawn(serve_until(
+        Arc::clone(&app),
+        listener,
+        async move {
+            let _ = stopping.await;
+        },
+        Duration::from_secs(5),
+    ));
+    let deadline = tokio::time::Instant::now() + BOOTED_PASS_WITHIN;
+    while logs.named("puzzles.pool.refused").len() < PUZZLE_GENERATE_PER_PASS {
+        assert!(tokio::time::Instant::now() < deadline, "the booted pool ran no whole pass");
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    let _ = stop.send(());
+    tokio::time::timeout(Duration::from_secs(10), server)
+        .await
+        .expect("serve_until ends inside the drain")
+        .expect("serve_until's task ends")
+        .expect("serve_until answers Ok");
+    let refused = logs.named("puzzles.pool.refused");
+    assert!(
+        refused.iter().all(|entry| entry.data["data"]["reason"] == serde_json::json!(TEST_POOL_REFUSAL)),
+        "a seed went to another generator: {:?}",
+        refused.iter().map(|entry| &entry.data).collect::<Vec<_>>()
+    );
+    assert!(logs.named("puzzles.pool.panicked").is_empty());
+    assert_eq!(stored(&app).await, 0, "the test app's pool stored a puzzle");
 }
