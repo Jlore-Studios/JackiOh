@@ -69768,6 +69768,10 @@
       "8985": {
         "at": "2026-12-23T19:29:42Z",
         "why": "Confirmed: a failed PUT is swallowed (cardPicksSync.ts:99) and the next sync's replaceAllCardPicks (:128) undoes the pick. It names and amends R1834000's failed-send line. Keep the owed picks in page memory only, per profile, as proposed."
+      },
+      "8986": {
+        "at": "2026-12-23T19:29:45Z",
+        "why": "Confirmed: the waits run on plain setInterval (liveGame.ts:270, LobbyScreen.tsx:157, series.tsx:228) against a 12 s ticket limit (config.rs:523). Measure the throttling first, and stop if there is none. End the lobby's ticks once it reads closed: today that poll goes on."
       }
     },
     "auto_approved": [
