@@ -67690,41 +67690,6 @@
     "checks": [
       {
         "approver": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-1"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-15T06:15:50Z",
-        "every": 5,
-        "findings": 0,
-        "head": "3bbbd5fa687139e1ec6f04b8621d9372b563886d",
-        "issue": 7409,
-        "merged_at": "2026-12-15T06:11:21Z",
-        "n": 955,
-        "pr": 7438,
-        "queued_at": "2026-12-15T06:11:21Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49477352425",
-        "sha": "e74f835cda5f79b91f0002f44fb0fe2981ba9c23",
-        "started_at": "2026-12-15T06:12:52Z",
-        "status": "done",
-        "title": "Patch: the replays and friends lists index their joined rows once",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
           "family": "muse",
           "model": "muse-spark-1.3-contributor",
           "provider": "muse-2",
@@ -71207,7 +71172,9 @@
           "provider": "claude-4"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-23T21:54:39Z",
         "every": 5,
+        "findings": 0,
         "head": "83cb7b1cafe03d199d6ec83cd01592b1f9e5358e",
         "issue": 8942,
         "merged_at": "2026-12-23T21:06:26Z",
@@ -71220,12 +71187,13 @@
           "provider": "claude-6",
           "tier": "strong"
         },
-        "run_id": "pending:1a6bd17c-1798062457",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51445987401",
         "sha": "ca79fea36c1de5780386cd529db210f47315ee49",
         "started_at": "2026-12-23T21:48:10Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: a game you are playing or watching reconnects as soon as your network comes back",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1457
