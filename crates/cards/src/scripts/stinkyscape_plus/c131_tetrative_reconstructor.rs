@@ -3,8 +3,7 @@
 //! It asks no Tribute of its own, and its Cry costs its controller the declared `mana` at their next refresh
 //! (`next_turn_mana`, R4353021's shape). `script_before_5382` replays Tribute 3 off `staticFlags.tribute` (§6.3,
 //! R101) with no Overload, `script_v0_6_11c` Tribute 4 (R767000). At its controller's turn start (R62), before
-//! their draw, one `addRandomFromCatalog` from the Stinkyscape+ cards tagged Automa-Ω (R3565001), tokens out
-//! (§5.1, R382), the pool naming its set so it reaches them while the set is held (R1420): Reign, Eclipse, Oct,
+//! their draw, one `addRandomFromCatalog` from `query::AUTOMA_OMEGA` (R3565001, R8851000): Reign, Eclipse, Oct,
 //! Omura and Corvus. "No Tribute" is the add's `tribute` rider set to 0 (R3565000): the card asks none in a hand
 //! or deck, and the field's reset (R78) or a graveyard (R215) gives its printed one back. Radiant adds it
 //! Radiant. A full hand burns it (§2.4).
@@ -20,9 +19,8 @@ const TRIBUTE_V0_6_11C: i32 = 4;
 /// R3565000: "no Tribute condition".
 const NO_TRIBUTE: i32 = 0;
 
-/// R3565001: "a random Automa-Ω card", the held set's.
 fn automa_cards() -> CatalogQueryArgs {
-    json_as(json!({ "set": SetName::StinkyscapePlus, "tags": [Tag::AutomaOmega] }))
+    json_as(json!({ "set": SetName::StinkyscapePlus, "defId": crate::query::AUTOMA_OMEGA }))
 }
 
 /// R5382005: "Cry: Overload ({mana})", its controller's own next refresh.
@@ -131,7 +129,7 @@ mod tests {
     fn check_added(card: &CardInstance, radiant: bool) {
         assert!(POOL.contains(&card.def_id.as_str()), "{}", card.def_id);
         let def = crate::card_def(&card.def_id);
-        assert!(def.tags.contains(&Tag::AutomaOmega) && !def.is_token(), "{}", card.def_id);
+        assert!(!def.is_token(), "{}", card.def_id);
         assert_eq!(card.zone.z(), ZoneName::Hand);
         assert_eq!(card.radiant, radiant, "{}", card.def_id);
     }
@@ -195,14 +193,12 @@ mod tests {
     }
 
     #[test]
-    fn r3565001_the_pool_is_the_five_automa_omega_cards() {
+    fn r3565001_r8851000_the_pool_is_the_five_automa_omega_cards() {
         let _registered = reconstructing(false, "s131-pool");
-        let mut found: Vec<String> =
-            crate::query::pool(ID, &automa_cards()).iter().map(|def| def.id.clone()).collect();
-        found.sort();
-        let mut expected: Vec<String> = POOL.iter().map(|id| id.to_string()).collect();
-        expected.sort();
-        assert_eq!(found, expected);
+        let found: Vec<String> = jackioh_engine::testkit::with_pool_shift(0, || {
+            crate::query::pool(ID, &automa_cards()).iter().map(|def| def.id.clone()).collect()
+        });
+        assert_eq!(found, POOL);
     }
 
     #[test]

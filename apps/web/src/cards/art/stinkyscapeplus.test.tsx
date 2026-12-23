@@ -61,7 +61,7 @@ function colorsOf(svg: string): string[] {
 }
 
 const SHIPS = SET.filter((card) => card.tags.includes("Starship"));
-const ZETAS = SET.filter((card) => card.tags.includes("Automa-ζ"));
+const ZETAS = SET.filter((card) => /^stinkyscapeplus-133-[1-5]$/.test(card.id));
 
 describe("R3572001: the Stinkyscape+ set draws its own art", () => {
   it("R5382015 Swarmer draws Tsunami's subject, a crew under the overlay, and no insect swarm", () => {

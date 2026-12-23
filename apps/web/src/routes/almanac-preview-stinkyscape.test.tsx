@@ -37,7 +37,7 @@ import { CATALOG } from "@jackioh/cards";
 
 import { closeInspect } from "../cards/index.ts";
 import FilterBar from "../game/deckbuilder/FilterBar.tsx";
-import { ALMANAC_CHIP_TAGS, DECK_CHIP_TAGS, DEFAULT_FILTER, DEFAULT_SORT, FILTER_SETS, visiblePool } from "../game/deckbuilder/filters.ts";
+import { ALMANAC_CHIP_TAGS, ALMANAC_SHIPPED_CHIP_TAGS, DECK_CHIP_TAGS, DEFAULT_FILTER, DEFAULT_SORT, FILTER_SETS, visiblePool } from "../game/deckbuilder/filters.ts";
 import { filterSetId, filterTagId, poolCardId } from "../game/deckbuilder/testids.ts";
 import AlmanacRoute from "./almanac.tsx";
 import { currentCatalog } from "../game/currentCatalog.ts";
@@ -93,20 +93,19 @@ describe("the Almanac with the Stinkyscape set previewed (R1883000)", () => {
     expect(chips("Set").indexOf("Stinkyscape")).toBe(chips("Set").indexOf("Meditative+") + 1);
   });
 
-  it("R1883000 the set's four tags get their chips once it ships: three in the deck builder, War Doctrine only in the almanac", () => {
-    // R7619000: no card carries Swarm since issue #7619.
+  it("R1883000 R8851000 the set's tags get their chips once it ships, in the deck builder and the almanac", () => {
+    // R7619000, R8851000: no card carries Swarm since issue #7619, nor War Doctrine since #8851.
     const deckable: Tag[] = ["Drone Core", "Weapon"];
     for (const tag of deckable) {
       expect(DECK_CHIP_TAGS, tag).toContain(tag);
       expect(ALMANAC_CHIP_TAGS, tag).toContain(tag);
     }
-    expect(DECK_CHIP_TAGS).not.toContain("War Doctrine");
-    expect(ALMANAC_CHIP_TAGS).toContain("War Doctrine");
+    expect(ALMANAC_CHIP_TAGS).not.toContain("War Doctrine");
     render(<AlmanacRoute />);
     // Each read walks the whole rendered pool, which the shipped sets keep growing (#5223: one read per
     // tag and per card ran this past its timeout in the merge queue), so each is read once.
     const tagChips = chips("Tag");
-    expect(tagChips).toEqual([...ALMANAC_CHIP_TAGS]);
+    expect(tagChips).toEqual([...ALMANAC_SHIPPED_CHIP_TAGS]);
     for (const tag of STINKYSCAPE.flatMap((def) => def.tags)) expect(tagChips, tag).toContain(tag);
     fireEvent.click(screen.getByTestId(filterTagId("Drone Core")));
     const drones = STINKYSCAPE.filter((def) => def.tags.includes("Drone Core")).map((def) => def.id);

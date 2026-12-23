@@ -56,7 +56,8 @@ import LinkedAccounts from "../auth/LinkedAccounts.tsx";
 import { useSecondsUntil } from "../auth/cooldown.ts";
 import Username from "../auth/Username.tsx";
 import UsernameField, { nextChangeSentence } from "../auth/UsernameField.tsx";
-import { attempt, messageOf } from "../net/errors.ts";
+import { messageOf } from "../net/errors.ts";
+import { useCopied } from "../net/useCopied.ts";
 import { Dialog } from "../game/Dialog.tsx";
 import {
   ACCOUNT_HISTORY_ROWS,
@@ -457,17 +458,9 @@ function AccountProfileHeader({
   randomRank: OwnRankResponse | null;
   lastGame: OnlineReplayListing | undefined;
 }): ReactElement {
-  const [copied, setCopied] = useState(false);
+  // A refused copy stays silent: the name is on screen.
+  const { copied, copy } = useCopied();
   const portrait = lastGame === undefined ? "vanilla" : lastGame.portraits[lastGame.seat];
-  const copy = (): void => {
-    if (name === undefined) return;
-    attempt(() => navigator.clipboard.writeText(name)).then(
-      () => {
-        setCopied(true);
-      },
-      () => undefined,
-    );
-  };
   return (
     <header className="account-profile" data-testid={accountTestid.profile}>
       <span className="account-profile__portrait" data-testid={accountTestid.portrait}>
@@ -477,7 +470,13 @@ function AccountProfileHeader({
         {name === undefined ? null : (
           <p className="account-profile__name">
             <Username name={name} />
-            <button type="button" data-testid={accountTestid.nameCopy} onClick={copy}>
+            <button
+              type="button"
+              data-testid={accountTestid.nameCopy}
+              onClick={() => {
+                copy(name);
+              }}
+            >
               {copied ? t("Copied") : t("Copy")}
             </button>
           </p>
@@ -705,7 +704,7 @@ function PrivacyAndData(): ReactElement {
  */
 function AccountSecretId({ id }: { id: string }): ReactElement {
   const [shown, setShown] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const { copied, copy } = useCopied();
   if (!shown) {
     return (
       <div className="account-username">
@@ -724,20 +723,18 @@ function AccountSecretId({ id }: { id: string }): ReactElement {
       </div>
     );
   }
-  const copy = (): void => {
-    attempt(() => navigator.clipboard.writeText(id)).then(
-      () => {
-        setCopied(true);
-      },
-      () => undefined,
-    );
-  };
   return (
     <div className="account-username">
       <p className="account-label">{t("Account secret ID")}</p>
       <code data-testid={accountTestid.secretId}>{id}</code>
       <div className="account-actions">
-        <button type="button" data-testid={accountTestid.secretIdCopy} onClick={copy}>
+        <button
+          type="button"
+          data-testid={accountTestid.secretIdCopy}
+          onClick={() => {
+            copy(id);
+          }}
+        >
           {copied ? t("Copied") : t("Copy")}
         </button>
       </div>

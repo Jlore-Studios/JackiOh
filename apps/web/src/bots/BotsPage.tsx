@@ -14,6 +14,7 @@ import { formatDateTime, formatNumber, t } from "../i18n/i18n.ts";
 import { messageOf } from "../net/errors.ts";
 import { readFailureOf, type ReadFailure } from "../net/gate.ts";
 import { paths } from "../net/navigate.ts";
+import { useCopied } from "../net/useCopied.ts";
 import { BackLink, followInApp } from "../routes/nav.tsx";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import type { BotScope } from "../wire/generated/BotScope.ts";
@@ -333,9 +334,11 @@ function MintForm({ token, onMinted }: { token: string; onMinted: (minted: Minte
 }
 
 function MintedToken({ minted, onDone }: { minted: Minted; onDone: () => void }): ReactElement {
-  const [copied, setCopied] = useState(false);
+  // #8814: Done drops the token for good, so a refused copy is said here.
+  const { copied, refused, copy } = useCopied();
   return (
-    <section data-testid={botsTestid.minted} role="status">
+    // Not atomic: the button's change back to Copy must not read the whole panel again, token included.
+    <section data-testid={botsTestid.minted} role="status" aria-atomic={false}>
       <h2 className="section-heading">{t("Your new token")}</h2>
       <p>
         <strong>{t("Copy it now: it won't be shown again.")}</strong> {t("Anyone who holds it can act for your account within its scopes.")}
@@ -348,12 +351,7 @@ function MintedToken({ minted, onDone }: { minted: Minted; onDone: () => void })
           type="button"
           data-testid={botsTestid.mintedCopy}
           onClick={() => {
-            void navigator.clipboard.writeText(minted.token).then(
-              () => {
-                setCopied(true);
-              },
-              () => undefined,
-            );
+            copy(minted.token);
           }}
         >
           {copied ? t("Copied") : t("Copy")}
@@ -362,6 +360,7 @@ function MintedToken({ minted, onDone }: { minted: Minted; onDone: () => void })
           {t("Done")}
         </button>
       </p>
+      {refused ? <p data-testid={botsTestid.mintedCopyFailed}>{t("The copy failed. Select the token and copy it yourself.")}</p> : null}
     </section>
   );
 }

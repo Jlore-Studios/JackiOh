@@ -23,7 +23,7 @@ import { PRACTICE_REPLAYS_CACHED } from "./config.ts";
 import { lessonById } from "../tutorial/lessons.ts";
 import { assaultFightReport, catalogAt, practiceCall, seatPlayedBy } from "../wasm/index.ts";
 import { presetById } from "./decks.ts";
-import type { PracticeSaveStore } from "./saveStore.ts";
+import type { PracticeSave, PracticeSaveStore } from "./saveStore.ts";
 import type { AiAsk } from "../wire/generated/AiAsk.ts";
 import type { PracticeConfig } from "../wire/generated/PracticeConfig.ts";
 import type { PracticeEvent } from "../wire/generated/PracticeEvent.ts";
@@ -76,6 +76,14 @@ type Carried = {
   verdict?: PuzzleVerdict;
   timers: PracticeTimer[];
 };
+
+/** R8807000: the game asked for is refused, so the page may forget it; any other failure says nothing of the save. */
+class Refusal extends Error {}
+
+/** The boundary's wrapping of a WebAssembly trap (`wasm/index.ts`). */
+function isEnginePanic(cause: unknown): boolean {
+  return cause instanceof Error && cause.cause instanceof WebAssembly.RuntimeError;
+}
 
 /** Puts in a preset's cards and a lesson's decks; the machine refuses one this build does not know. */
 function machineConfig(config: PracticeStartConfig): PracticeConfig {
@@ -209,10 +217,27 @@ export function createPracticeDriver(env: PracticeDriverEnv): PracticeDriver {
 
   /** The machine's refusal is the failure, and no game exists. */
   function begin(answer: ReturnType<typeof practiceCall>, now: number): Carried {
-    if (answer.reply === "refused") throw new Error(answer.message);
+    if (answer.reply === "refused") throw new Refusal(answer.message);
     if (answer.reply !== "stepped") throw new Error(`the practice engine answered "${answer.reply}" unexpectedly`);
     machine = answer.host;
     return carryOut(answer.outputs, answer.host.game, now, saveSlot());
+  }
+
+  /** R8807000: a save this build cannot parse throws instead of being refused, and is a refusal too. */
+  function resumeCall(config: PracticeStartConfig, saved: PracticeSave | null, now: number): ReturnType<typeof practiceCall> {
+    try {
+      return practiceCall({
+        op: "resume",
+        config: machineConfig(config),
+        save: saved === null ? null : withCards(saved),
+        catalog: CATALOG_VERSION,
+        ...(keptNumbers() === undefined ? {} : { kept: keptNumbers() }),
+        now,
+      });
+    } catch (cause) {
+      if (isEnginePanic(cause)) throw cause;
+      throw new Refusal(messageOf(cause));
+    }
   }
 
   function timersOf(carried: Carried): { timers?: PracticeTimer[] } {
@@ -356,19 +381,12 @@ export function createPracticeDriver(env: PracticeDriverEnv): PracticeDriver {
           : request.config.run !== undefined
             ? (env.saves?.readRunFight() ?? null)
             : (env.saves?.read() ?? null);
+        // R8807000: a free game's slot a store could not read may hold it, so the machine is not asked.
+        if (!assault && request.config.run === undefined && saved === null && env.saves?.unread() === true) {
+          throw new Error("the saved practice game could not be read on this device");
+        }
         const now = env.now();
-        const carried = begin(
-          practiceCall({
-            op: "resume",
-            config: machineConfig(request.config),
-            save: saved === null ? null : withCards(saved),
-            catalog: CATALOG_VERSION,
-            ...(keptNumbers() === undefined ? {} : { kept: keptNumbers() }),
-            now,
-          }),
-          now,
-        );
-        return started(request.id, carried);
+        return started(request.id, begin(resumeCall(request.config, saved, now), now));
       }
       case "act":
         current();
@@ -430,7 +448,8 @@ export function createPracticeDriver(env: PracticeDriverEnv): PracticeDriver {
       try {
         return handleUnsafe(request);
       } catch (cause) {
-        return { id: request.id, type: "failed", message: messageOf(cause) };
+        const refused = cause instanceof Refusal ? { refused: true as const } : {};
+        return { id: request.id, type: "failed", message: messageOf(cause), ...refused };
       }
     },
   };

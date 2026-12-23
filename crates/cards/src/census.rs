@@ -543,7 +543,7 @@ pub fn tag_count(tag: Tag) -> usize {
                 + shipped_count(SetName::StinkyscapePlusPlus, 1)
                 + shipped_count(SetName::Vainglorious, 2)
         }
-        // R1857000, Stinkyscape's four: #27 to #36; #50 to #61, #140 to #143; the four #137 tokens; #91, #92.
+        // R1857000, Stinkyscape's two: #27 to #36; #50 to #61, #140 to #143.
         // R8566018: and T-drone-core-xxx.
         Tag::DroneCore => shipped_count(SetName::Stinkyscape, 11),
         Tag::Weapon => {
@@ -551,19 +551,27 @@ pub fn tag_count(tag: Tag) -> usize {
                 + shipped_count(SetName::StinkyscapePlus, 9)
                 + shipped_count(SetName::StinkyscapePlusPlus, 6)
         }
-        Tag::WarDoctrine => shipped_count(SetName::Stinkyscape, 4),
-        // R7619000: issue #7619 took the tag off every card; the variant stays for older snapshots.
-        Tag::Swarm => 0,
+        // R7619000, R8851000: no card carries one since issues #7619 and #8851; the variants stay for older snapshots.
+        Tag::Swarm
+        | Tag::AutomaAlpha
+        | Tag::AutomaBeta
+        | Tag::AutomaGamma
+        | Tag::AutomaDelta
+        | Tag::AutomaOmega
+        | Tag::AutomaZeta
+        | Tag::Faction
+        | Tag::Paperclip
+        | Tag::RollLock
+        | Tag::WarDoctrine
+        | Tag::Minion => 0,
         // R2511000: Training Grounds #41 to #60, its twenty Legacy cards.
         Tag::Legacy => shipped_count(SetName::TrainingGrounds, 20),
-        // Stinkyscape's six Resources (T-reknite to T-red-narcor) and five Faction cards, #95 and #159
-        // to #162; S #89 Spice too (R5524000). S++ T-water, T-heavy-water.
+        // Stinkyscape's six Resources (T-reknite to T-red-narcor); S #89 Spice too (R5524000). S++ T-water, T-heavy-water.
         Tag::Resource => {
             shipped_count(SetName::Stinkyscape, 7)
                 + shipped_count(SetName::StinkyscapePlus, 1)
                 + shipped_count(SetName::StinkyscapePlusPlus, 2)
         }
-        Tag::Faction => shipped_count(SetName::Stinkyscape, 5),
         // R3038000: the Dormant Starship, the tag's only card; the Drone Battleships are no Starships. The twenty
         // Terminus Starships (R6216004).
         Tag::Starship => shipped_count(SetName::Stinkyscape, 1) + shipped_count(SetName::StinkyscapePlus, 20),
@@ -572,14 +580,6 @@ pub fn tag_count(tag: Tag) -> usize {
             shipped_count(SetName::StinkyscapePlus, 77) + shipped_count(SetName::StinkyscapePlusPlus, 1)
         }
         Tag::Mineral => shipped_count(SetName::StinkyscapePlus, 7),
-        Tag::AutomaAlpha => shipped_count(SetName::StinkyscapePlus, 5),
-        Tag::AutomaBeta => shipped_count(SetName::StinkyscapePlus, 5),
-        Tag::AutomaGamma => shipped_count(SetName::StinkyscapePlus, 3),
-        Tag::AutomaDelta => shipped_count(SetName::StinkyscapePlus, 6),
-        Tag::AutomaOmega => shipped_count(SetName::StinkyscapePlus, 6),
-        Tag::AutomaZeta => shipped_count(SetName::StinkyscapePlus, 5),
-        // S01: S #44 Great Paperclip Theory I gains the tag.
-        Tag::Paperclip => shipped_count(SetName::Stinkyscape, 1) + shipped_count(SetName::StinkyscapePlus, 2),
         // R4577001: the Infinite Assault's tags: its single-player cards count in no total, nor do
         // its `AI` tags (R4577000).
         Tag::Hallucination
@@ -625,9 +625,7 @@ pub fn tag_count(tag: Tag) -> usize {
         Tag::Heroic => shipped_count(SetName::Vainglorious, 8),
         // R7758000: the complete list's tags (VG1); R7760010 is the Disciple tag.
         Tag::Disciple => shipped_count(SetName::Vainglorious, 7),
-        Tag::Minion => shipped_count(SetName::Vainglorious, 4),
         Tag::Trace => shipped_count(SetName::Vainglorious, 5),
-        Tag::RollLock => shipped_count(SetName::Vainglorious, 5),
         // Every token of the sets that ship carries it, so its count is their tokens' sum (R1420).
         Tag::Token => CENSUS
             .iter()

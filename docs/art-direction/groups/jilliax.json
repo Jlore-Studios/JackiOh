@@ -1,0 +1,23 @@
+{
+  "group": "jilliax",
+  "title": "Jilliax and the modules",
+  "shared": "A chrome robot knight with a toothy grille. The modules are palm-sized chrome parts shown in the same foam-lined case at the same angle; only the part and its misbehavior change.",
+  "avoid": "Any known robot's face or color scheme.",
+  "cards": {
+    "core-056": {"name": "Jilliax", "status": "todo", "brief": "A gleaming chrome robot knight with a toothy grille mouth, a shimmering bubble shield and rocket heels, charging across a clean steel hangar."},
+    "felinorsvshumans-112": {"name": "Jilliax Deluxe", "status": "todo", "brief": "Jilliax Deluxe, the chrome robot knight with the toothy grille, floats in pieces above a workbench: thirteen different glowing modules orbit an open chest and two are flying home. Workshop spotlight, showroom drama."},
+    "felinorsvshumans-112-1": {"name": "Recursion Module", "status": "todo", "brief": "A coiled chrome module shaped like a small ouroboros of cable plugs into itself; its reflection in the bench is plugging in too."},
+    "felinorsvshumans-112-2": {"name": "Durability Module", "status": "todo", "brief": "A thick chrome module wrapped in padded bolts and one extra bolt, a hammer lying beside it with its head bent."},
+    "felinorsvshumans-112-3": {"name": "Haywire Module", "status": "todo", "brief": "A chrome module spitting sparks from every port, most of them straight back at the viewer."},
+    "felinorsvshumans-112-4": {"name": "Starpiece Module", "status": "todo", "brief": "A chrome module with a snapped-off wing root and starship rivets, star charts still stuck to one side."},
+    "felinorsvshumans-112-5": {"name": "Pylon Module", "status": "todo", "brief": "A chrome module like a small crystal obelisk, humming rings of blue light; the tools on the bench around it stand on end."},
+    "felinorsvshumans-112-6": {"name": "Power Module", "status": "todo", "brief": "A chrome module with a pull-cord and a red dial, twice as large as its own outline in the foam case."},
+    "felinorsvshumans-112-7": {"name": "Heavy Module", "status": "todo", "brief": "A plain, solid chrome block. The bench has cracked under it."},
+    "felinorsvshumans-112-8": {"name": "Utility Module", "status": "todo", "brief": "A chrome module bristling with a blade, a drill and a can opener, all deployed at the same confident moment."},
+    "felinorsvshumans-112-9": {"name": "Twin Module", "status": "todo", "brief": "A chrome module split down the middle, and there are two of it, and the foam case has only one slot."},
+    "felinorsvshumans-112-10": {"name": "Viral Module", "status": "todo", "brief": "A chrome module webbed with green light, small barbed spores ringing it behind a thin hex shield; cables on the bench curl away."},
+    "felinorsvshumans-112-11": {"name": "Perfect Module", "status": "todo", "brief": "A flawless chrome module on its own cushion under its own spotlight, not a fingerprint on it; the other modules have been pushed aside."},
+    "felinorsvshumans-112-12": {"name": "Debuff Module", "status": "todo", "brief": "A chrome module that has left a small, patient ring of flame everywhere it has been set down."},
+    "felinorsvshumans-112-13": {"name": "Indestructible Module", "status": "todo", "brief": "A scuffless chrome module sits in the wreckage of a hammer, an anvil and a crucible; a small child's sticky handprint is the only mark."}
+  }
+}

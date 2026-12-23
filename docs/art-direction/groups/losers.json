@@ -1,0 +1,30 @@
+{
+  "group": "losers",
+  "title": "The Leagues of Losers and their lanes",
+  "shared": "Five roles repeat across both leagues and the Roll Locks: top alone on a high road, jungle in the brush, mid on the bridge, support overloaded, bot with a crowd. Keep each role's color constant: top brick red, jungle moss green, mid violet, support pale blue, bot orange-brown.",
+  "avoid": "Any existing game's champions, maps or interface.",
+  "cards": {
+    "classicplus-019": {"name": "League of Losers", "status": "todo", "brief": "Five mismatched adventurers tumble out of a summoning circle onto a jungle-choked temple causeway, each stumbling into a different lane: a lone shield-bearer, a sulking thief in the vines, a coin-flipping mage, a sighing healer and a swaggering archer, all facing different ways; slanting late sun, dust and comic disarray."},
+    "classicplus-019-1": {"name": "Top Loser", "status": "todo", "brief": "A heavily armored loner with a tower shield standing alone on a high ruined rampart, his back to everyone; windy gray overcast."},
+    "classicplus-019-2": {"name": "Jungle Loser", "status": "todo", "brief": "A lazy hunter in leaf camouflage napping in a vine-wrapped temple hollow, one eye half open, spear propped beside him; humid green shade."},
+    "classicplus-019-3": {"name": "Mid Loser", "status": "todo", "brief": "A cocky young mage on a cracked central bridge flipping a coin, his aura split half blazing and half drained; twilight."},
+    "classicplus-019-4": {"name": "Support Loser", "status": "todo", "brief": "A weary healer in white robes sighing behind a shimmering shield bubble on mossy river steps, raising a staff of soft mending light."},
+    "classicplus-019-5": {"name": "Bot Loser", "status": "todo", "brief": "A boastful archer flexing atop a pile of beaten foes on a riverside causeway, quiver bulging, eyes flashing red; hot sunset."},
+    "vainglorious-004": {"name": "Mobile Losers", "status": "todo", "brief": "Five slumped players in one booth, faces lit blue by five phones, each phone projecting a tiny hero falling over in a different way; a white flag stands in the drinks. Night cafe."},
+    "vainglorious-004-1": {"name": "Top Mobile Loser", "status": "todo", "brief": "A lone player on a tiny floating island with one tower and one deck chair, crowned with a paper crown, back turned to a distant team fight. Phone glow, calm sea."},
+    "vainglorious-004-2": {"name": "Jungle Mobile Loser", "status": "todo", "brief": "A sneaking player in a leaf-print hoodie creeps out of the river brush with a dripping dagger just as the last soldier on the lane falls over on his own. Mossy green, terrible timing."},
+    "vainglorious-004-3": {"name": "Mid Mobile Loser", "status": "todo", "brief": "A mid-lane player in head-to-toe glittering purchased armor feeds banknotes into the back of his own phone; a coin spins in the air above him. Neon violet."},
+    "vainglorious-004-4": {"name": "Support Mobile Loser", "status": "todo", "brief": "A support player staggers under an armful of lamps, bandages and shields through a shimmering bubble, everyone else's thanks conspicuously absent. Soft pale light."},
+    "vainglorious-004-5": {"name": "Bot Mobile Loser", "status": "todo", "brief": "A bottom-lane archer with thumbless gloves lands the final arrow on a tower that a tired teammate has been hammering alone; a jade coin pops out toward the archer. Hot orange evening."},
+    "vainglorious-163": {"name": "Roll Lock: Top", "status": "todo", "brief": "The top lane as a lonely high wall road: six fighters, a swordswoman, a gift monster, a duelist, an axe woman, a polearm cat and a mech, each defending a separate stretch and ignoring the rest. Wind, wide sky."},
+    "vainglorious-164": {"name": "Roll Lock: Jungle", "status": "todo", "brief": "Six hunters crowd one small jungle clearing around one very worried monster camp, all sharpening something. Deep green shade, eyes everywhere."},
+    "vainglorious-165": {"name": "Roll Lock: Mid", "status": "todo", "brief": "A bridge at the exact center of the arena jammed solid with six spellcasters, all casting at once and all insisting they were there first. Crossed colored light."},
+    "vainglorious-166": {"name": "Roll Lock: Support", "status": "todo", "brief": "Six protectors stand in a ring facing outward, shields up, chains out, lanterns lit; the middle, where someone to protect should be, is empty. Dawn fog."},
+    "vainglorious-167": {"name": "Roll Lock: Bot", "status": "todo", "brief": "A riverside bottom lane where six ranged fighters fire one glorious combined volley while two medics behind them apologize to a tower. Sunset, brass and smoke."},
+    "vainglorious-168": {"name": "Roll Queue Enabled", "status": "todo", "brief": "Five strangers walk out of a gate in perfect step, each into their own lane, one of each kind, tidy as a diagram; the crowd in the stands is suspicious. Clean bright noon."},
+    "vainglorious-169": {"name": "Meta Plays", "status": "todo", "brief": "A caster and a guardian stand back to back, bound at the wrist by one glowing cord, copying the exact pose of a giant statue pair behind them; both statues share the same crack."},
+    "vainglorious-171": {"name": "Swear Roll", "status": "todo", "brief": "A player with a hand on a role emblem swears an oath before a brazier while the four other emblems burn. Chapel-like locker room, firelight."},
+    "vainglorious-173": {"name": "One Trick", "status": "todo", "brief": "A veteran polishes the one worn weapon she has ever used; ten thousand tally marks cover the wall and a single unopened patch scroll lies on her knee. One window of light."},
+    "vainglorious-174": {"name": "Two Trick", "status": "todo", "brief": "The same veteran's room, now with two worn weapons crossed on the wall and two worn chairs; she sits in one and her shadow sits in the other."}
+  }
+}

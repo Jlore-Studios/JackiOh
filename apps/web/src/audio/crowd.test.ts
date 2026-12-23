@@ -301,6 +301,74 @@ describe("R5633000 a board that leaves cuts the crowd it started", () => {
   });
 });
 
+describe("R8890000 the crowd ends once the board has shown the result", () => {
+  function rig(): { crowd: CrowdDirector; run: (ms: number) => void; heard: () => number[] } {
+    const factory = fakeContextFactory({ state: "running" });
+    const engine = createAudioEngine({ createContext: factory.create, lifecycle: null, speech: null });
+    engines.push(engine);
+    engine.unlock();
+    const tasks: Scheduled[] = [];
+    const crowd = createCrowdDirector({
+      engine,
+      later: (ms, run) => {
+        const task = { ms, run, canceled: false };
+        tasks.push(task);
+        return () => {
+          task.canceled = true;
+        };
+      },
+    });
+    crowd.start();
+    const audio = factory.last();
+    return {
+      crowd,
+      /** Fires the newest waiting timer of `ms`, if one still waits. */
+      run: (ms) => {
+        const task = tasks.filter((t) => t.ms === ms && !t.canceled).at(-1);
+        if (task === undefined) return;
+        task.canceled = true;
+        task.run();
+      },
+      heard: () => audio.nodesOf("biquad").map((n) => n.param("frequency").settled()),
+    };
+  }
+
+  it("R8890000 a reaction waiting at end() still plays, with its applause", () => {
+    const waiting = rig();
+    waiting.crowd.observeDamage(25);
+    waiting.crowd.end();
+    waiting.run(CROWD_FEEL.reactionDebounceMs);
+    waiting.run(CROWD_FEEL.applauseDelayMs);
+    expect(waiting.heard()).toEqual([270, 360]);
+
+    const roaring = rig();
+    roaring.crowd.observeDamage(25);
+    roaring.run(CROWD_FEEL.reactionDebounceMs);
+    roaring.crowd.end();
+    roaring.run(CROWD_FEEL.applauseDelayMs);
+    expect(roaring.heard()).toEqual([270, 360]);
+  });
+
+  it("R8890000 a reaction or tail waiting when the board leaves never plays, before or after end()", () => {
+    for (const ended of [false, true]) {
+      const waiting = rig();
+      waiting.crowd.observeDamage(25);
+      if (ended) waiting.crowd.end();
+      waiting.crowd.dispose();
+      waiting.run(CROWD_FEEL.reactionDebounceMs);
+      expect(waiting.heard()).toEqual([]);
+
+      const roaring = rig();
+      roaring.crowd.observeDamage(25);
+      roaring.run(CROWD_FEEL.reactionDebounceMs);
+      if (ended) roaring.crowd.end();
+      roaring.crowd.dispose();
+      roaring.run(CROWD_FEEL.applauseDelayMs);
+      expect(roaring.heard()).toEqual([270]);
+    }
+  });
+});
+
 describe("B54 the crowd slider's tick", () => {
   function running(options: { visibility?: () => DocumentVisibilityState } = {}): { engine: MatchFeelAudioEngine; factory: FakeContextFactory } {
     const factory = fakeContextFactory({ state: "running" });

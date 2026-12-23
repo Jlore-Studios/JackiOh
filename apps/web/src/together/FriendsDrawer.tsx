@@ -7,7 +7,7 @@
 // Rule 7: nothing here is a rule. Challenge is off while the player is in a game only to say what the server
 // would, and the server still refuses it. Every refusal is shown in the server's words.
 
-import { useEffect, useState, type ReactElement } from "react";
+import { useEffect, type ReactElement } from "react";
 
 import Username from "../auth/Username.tsx";
 import { Dialog } from "../game/Dialog.tsx";
@@ -18,6 +18,7 @@ import { keptAccount, withSession } from "../net/gate.ts";
 import { bannerGameOf, type LiveGame } from "../net/liveGame.ts";
 import { paths } from "../net/navigate.ts";
 import { cachedFriends, getFriends, type PlayerRef } from "../net/social.ts";
+import { useCopied } from "../net/useCopied.ts";
 import { followInApp } from "../routes/nav.tsx";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { ChallengeDialog } from "./ChallengeDialog.tsx";
@@ -29,7 +30,6 @@ import { usePolled } from "./session.ts";
 import { noteFriends, onFriendsPush } from "./socialPoll.ts";
 import { friendsTestid } from "./testids.ts";
 import { useFriendActions } from "./useFriendActions.ts";
-import { attempt } from "../net/errors.ts";
 import { ToastScope } from "../toast/Toast.tsx";
 import { UndoToast } from "../undo/UndoToast.tsx";
 
@@ -69,7 +69,8 @@ function FriendsPanel({
   useLocale();
   const [friends, reloadFriends] = usePolled(getFriends, FRIENDS_POLL_MS, cachedFriends);
   const [me] = usePolled(readAccount, null);
-  const [copied, setCopied] = useState(false);
+  // A refused copy stays silent: the name stays on screen.
+  const { copied, copy } = useCopied();
 
   // The badge counts the requests this read held.
   useEffect(() => {
@@ -89,17 +90,6 @@ function FriendsPanel({
   const game = me.kind === "ready" ? bannerGameOf(me.value) : null;
   const challengeRefusal = game === null ? null : IN_GAME_WORDS[game.kind];
 
-  const copy = (): void => {
-    if (name === undefined) return;
-    // Silent: the name stays on screen.
-    attempt(() => navigator.clipboard.writeText(name)).then(
-      () => {
-        setCopied(true);
-      },
-      () => undefined,
-    );
-  };
-
   // Keyboard and screen-reader users start inside the panel, on its ✕ (Dialog's).
   return (
     <Dialog
@@ -118,7 +108,13 @@ function FriendsPanel({
         <div className="friends-panel__me">
           <span className="friends-panel__label">{t("Username")}</span>
           <Username name={name} />
-          <button type="button" data-testid={friendsTestid.copy} onClick={copy}>
+          <button
+            type="button"
+            data-testid={friendsTestid.copy}
+            onClick={() => {
+              copy(name);
+            }}
+          >
             {copied ? t("Copied") : t("Copy")}
           </button>
         </div>

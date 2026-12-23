@@ -755,16 +755,7 @@ fn check_open_pack(
         }
         let admitted = match kind {
             RunPackKind::Boss => enemy_deck.contains(id),
-            _ => open_pool(content).any(|c| {
-                c.id == *id
-                    && match kind {
-                        RunPackKind::Set { set } => c.set == *set,
-                        RunPackKind::CardType { card_type } => c.card_type == *card_type,
-                        RunPackKind::Tag { tag } => c.tags.contains(tag),
-                        RunPackKind::Rarity { rarity } => c.rarity == *rarity,
-                        RunPackKind::Boss | RunPackKind::Random => true,
-                    }
-            }),
+            _ => open_pool(content).any(|c| c.id == *id && pack_admits(content, kind, c)),
         };
         if !admitted {
             return Err(format!(

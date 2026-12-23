@@ -171,7 +171,7 @@ function RecentRow({ opponent, onAdded }: { opponent: RecentOpponent; onAdded: (
   );
 }
 
-/** R3732000: who the player lately played an unranked game with, never one the queue paired. */
+/** R3732000, R8805000: who the player lately played an unranked game with, never for a bot's game. */
 export function RecentTab({ onAdded }: { onAdded: () => void }): ReactElement {
   useLocale();
   const [recent, reload] = usePolled(getRecentOpponents, null);

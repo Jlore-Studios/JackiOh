@@ -1,0 +1,35 @@
+{
+  "medium": "webp",
+  "style": "Hand-painted fantasy card game illustration: chunky, slightly exaggerated proportions, big readable hands, faces and props, rich color within the set's and the group's palette, soft painterly brushwork, a warm key light against a cool rim light, good-humored even when grim. One strong silhouette that still reads at 90 pixels wide.",
+  "composition": "Square. The subject sits in the middle half, since every frame crops the square; nothing the picture needs goes in the corners. The subject, its props and the backdrop overlap in clear depth, so each can be painted as a layer of its own.",
+  "layers": "Paint the flat picture, then the same picture as layers in register: far (the backdrop, complete behind the subject), near (the subject, cut out), and, when the picture has them, middle (props behind the subject) and nearest (smoke, sparks, light or foreground over it).",
+  "radiant": "There are no separate Radiant pictures: the frame adds the foil and tints the base picture gold. Base pictures therefore avoid a dominant gold or yellow.",
+  "forbidden": [
+    "Text, numerals, logos, watermarks, signatures, card frames or interface in the picture (cards shown in a scene have blank faces).",
+    "Copying a character, card, creature, ship or composition from Hearthstone, Yu-Gi-Oh, Vainglory, Mindustry or any other work, or naming one of them or a living artist in a prompt.",
+    "The likeness of a real person, even where the card's name puns on one.",
+    "Sexualized figures, gore, ethnic caricature."
+  ],
+  "rarity": {
+    "Common": "One clear subject and a simple setting.",
+    "Rare": "A setting with props.",
+    "Epic": "A scene with a foreground, a middle and a background.",
+    "Legendary": "A composed scene with lighting and a moment of action.",
+    "Mythic": "A set piece of its own: many parts, depth, effects, and a silhouette no other card has.",
+    "Token": "One subject, the simplest setting; it must match the card that makes it."
+  },
+  "looks": {
+    "Core": "A clear, bright world as if seen through a glass orb: fields, heights and white shrines in clean shapes. Blues, sky, cyan for power, field greens. Light from the upper left. Eye level.",
+    "Classic": "Temple stone: carved ruins, graveyards and farms under a low sun or a moon. Stone gray, slate, earth browns, banner red. Low light from the left, long shadows. Low camera.",
+    "Classic+": "Temple stone, as Classic: an old world of ruins, shrines and mountain halls. Stone gray, slate, earth browns, banner red. Low light, long shadows. Low camera.",
+    "Meditative": "Ink wash: mountains in mist, gardens, scrolls, still water. Black ink on pale paper, jade washes, exactly one red accent. Diffuse light, no cast shadow. High, distant camera, a small subject in a large space.",
+    "Meditative+": "Ink wash, as Meditative, a little closer to the subject: mountain camps, workshops and gardens in mist. Ink, pale paper, jade, one red accent. Diffuse light.",
+    "Stinkyscape": "Deep space: fleets, stations, asteroids, nebulae. Black and slate, violet nebulae, cyan lights and shields. A star's rim light from the right and the glow of engines. Tilted three-quarter camera, as if floating.",
+    "Stinkyscape+": "Deep space, as Stinkyscape: black, violet and cyan, rim light, tilted camera. Mindustrial cards move to an automated factory world: steel-blue plating, teal lights, grid floors, clean morning haze.",
+    "Stinkyscape++": "Deep space, as Stinkyscape, with corporate stations: black, violet and cyan, plus cold office white. Rim light, tilted camera.",
+    "Training Grounds": "A carved-wood training yard inside a palisade: planks, straw, rope, whitewash. Wood browns, straw, sky blue, one team red. Plain morning light. Eye level. Everything looks made by hand.",
+    "Infinite Assault": "The machine war: matte graphite machines from cold foundries, one signal-red eye each. Humans appear only as the enemy: soldiers, knights and wizards, seen small or from behind. Near-monochrome, plus its archetype's one accent color. Hard factory light, haze, repetition.",
+    "Felinors vs Humans": "A storybook town split in two: the humans' half-timbered square in warm brick and lamplight, the Felinors' tiled rooftops in moonlit blue. Lived-in props, comic timing. Eye level or from a roof.",
+    "Vainglorious": "A torchlit arena in a river valley: bannered lanes, stone towers, an item shop. Teal river and crystals against crimson banners and copper. Dusk or night, warm torches against cool water."
+  }
+}

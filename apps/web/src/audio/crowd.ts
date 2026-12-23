@@ -17,6 +17,7 @@ export type CrowdDirector = {
   observeDamage(amount: number): void;
   /** #185: a landing Unit's tier; a Large one murmurs, a Huge one stirs, a MASSIVE one excites. */
   observeSlam(tier: SlamTier): void;
+  /** R8890000: the patrons stop and no new hit is heard; a reaction already waiting plays out with its tail. */
   end(): void;
   dispose(): void;
 };
@@ -223,7 +224,7 @@ export function createCrowdDirector(options: CrowdDirectorOptions): CrowdDirecto
         cancel = later(delayMs, () => {
           reactionTimers.delete(cancel);
           const tailOutput = live();
-          if (running && !ending && tailOutput !== null) reaction(tailOutput, tail, next() * 2 - 1, sounding);
+          if (running && tailOutput !== null) reaction(tailOutput, tail, next() * 2 - 1, sounding);
         });
         reactionTimers.add(cancel);
       };
@@ -251,8 +252,8 @@ export function createCrowdDirector(options: CrowdDirectorOptions): CrowdDirecto
     end() {
       if (ending) return;
       ending = true;
-      clearTimers();
-      clearReactionTimers();
+      timer?.();
+      timer = null;
     },
     dispose() {
       silence(sounding);
