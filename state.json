@@ -43353,14 +43353,18 @@
       "failures": 0,
       "file_wait": {
         "behind": [
+          9002,
           9001
         ],
         "building": [],
         "ends": "2026-12-23T21:50:04Z",
         "paths": [
+          "crates/server/src/db/pg.rs",
+          "crates/server/src/db/store.rs",
           "crates/server/README.md",
           "crates/server/tests/store/contract.rs",
           "crates/server/tests/api/bot_people.rs",
+          "apps/web/src/net/api.ts",
           "spec/09-architecture/9.14-bot-api.md"
         ],
         "since": "2026-12-23T19:50:04Z"
