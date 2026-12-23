@@ -138,6 +138,13 @@ impl ReferenceBot {
         &self.view
     }
 
+    /// A new socket (R7864001): the old one's list and unanswered action are dropped.
+    pub fn reconnected(&mut self) {
+        self.open.clear();
+        self.relisted = false;
+        self.in_flight = None;
+    }
+
     /// Takes in one server frame. The server sends an action's `view` and `legal` before its `ack`
     /// (R7859000), and a `view` with no `legal` after it leaves nothing open.
     pub fn hear(&mut self, frame: &Value) {

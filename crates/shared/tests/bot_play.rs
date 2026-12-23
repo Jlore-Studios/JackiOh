@@ -186,3 +186,20 @@ fn r7864001_two_bots_in_one_match_never_share_a_nonce() {
     }
     assert_eq!(nonces, ["a-1", "a-2", "b-1", "b-2"]);
 }
+
+#[test]
+fn r7864001_a_reconnected_bot_waits_for_a_new_list_and_never_reuses_a_nonce() {
+    let (mut bot, first) = sent_from(&[play_of("c1"), play_of("c2")]);
+    bot.hear(&legal_frame(&[play_of("c2")]));
+    bot.reconnected();
+    assert_eq!(bot.next_action(), None, "nothing from the old socket's list");
+    bot.hear(&view_frame(1));
+    assert_eq!(bot.next_action(), None, "nothing until the new socket lists it");
+    bot.hear(&legal_frame(&[play_of("c3")]));
+    let second = bot.next_action().expect("the lost action blocks nothing");
+    assert_eq!(second["instanceId"], json!("c3"));
+    assert_ne!(second["nonce"], first["nonce"]);
+    bot.hear(&answer("ack", &first));
+    bot.hear(&legal_frame(&[play_of("c4")]));
+    assert_eq!(bot.next_action(), None, "the new one is still unanswered");
+}
