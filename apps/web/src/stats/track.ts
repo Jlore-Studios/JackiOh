@@ -520,7 +520,7 @@ export function countFengShuiAndCounters(log: GameLog, view: PlayerView, fresh: 
 
 /**
  * R2649000 (Mass Produced): each Created card (R943) on the viewer's side, once per instance per game
- * (`createdIds`, never stored), credited to the seat holding it, not R2089000's `creator`, which no view forwards.
+ * (`createdIds`, never in the totals), credited to the seat holding it, not R2089000's `creator`, which no view forwards.
  */
 export function countCreated(log: GameLog, view: PlayerView, fresh: readonly GameEvent[] = []): GameLog {
   const counted = new Set(log.createdIds);

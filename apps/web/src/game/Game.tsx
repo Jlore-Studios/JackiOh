@@ -242,6 +242,8 @@ export type GameProps = {
   sideline?: GameSideline;
   /** R639: log this game in the device's statistics when it ends; not a lesson's or hotseat's. */
   trackStats?: boolean;
+  /** R8940000: the match's id, so a game that ends while this board is closed counts when it is reopened. */
+  statsGameId?: string;
   /** R1295000: the viewer's own cards wear the device's card cosmetics; a replay's never do. */
   wearCosmetics?: boolean;
   /** R1297000: the picks of the deck the viewer plays, which beat the account's on the viewer's own side. */
@@ -357,6 +359,7 @@ export default function Game({
   emotes,
   sideline,
   trackStats = false,
+  statsGameId,
   wearCosmetics = false,
   deckCosmetics = null,
   loadouts = null,
@@ -636,7 +639,7 @@ export default function Game({
   // R3497000: the page-visibility source; the page's own unless a test injects one.
   const fallbackVisibility = useMemo(() => defaultVisibility(), []);
   const source = visibility ?? fallbackVisibility;
-  useGameStats(view, trackStats);
+  useGameStats(view, trackStats, statsGameId);
   const boardScope = useGameAudio(runner, view, silent, musicKey); // before the layout effects below: it must see each view before the runner is fed (audio/useGameAudio.ts)
   // R5633000: the board's emote lines speak through its audio scope, so they cut when it leaves.
   // The session's sound already left with `engine: null` on the route's `useEmotes`; this plays

@@ -41,6 +41,7 @@ import { navigate, paths, usePathname } from "../net/navigate.ts";
 import { replayTestid } from "../replay/ReplayPlayer.tsx";
 import { gifTestid } from "../replay/ShareGif.tsx";
 import { writeSettings } from "../settings/index.ts";
+import { dropPlayerStatsCache, readPlayerStats } from "../stats/store.ts";
 import { sidelineTestid } from "../sideline/testids.ts";
 import { pressBack } from "../test/history.ts";
 import { foldedReplaySteps } from "../test/replay.ts";
@@ -2953,5 +2954,24 @@ describe("R2479000 Back in a live online match asks first, and names the disconn
       navigate(paths.landing);
     });
     expect(window.location.pathname).toBe(paths.landing);
+  });
+});
+
+describe("R8940000 an online match's record", () => {
+  it("R8940000 an online match lost while disconnected counts when it is reopened on its result", () => {
+    window.localStorage.clear();
+    dropPlayerStatsCache();
+    onTestFinished(() => {
+      window.localStorage.clear();
+      dropPlayerStatsCache();
+    });
+    const first = render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
+    attach();
+    first.unmount();
+    expect(readPlayerStats().games).toBe(0);
+
+    render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
+    attach({ view: baseView({ viewer: "p1", result: { winner: "p2", reason: "disconnect" } }) });
+    expect(readPlayerStats()).toMatchObject({ games: 1, losses: 1 });
   });
 });

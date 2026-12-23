@@ -78,13 +78,13 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r3555000_the_chosen_unit_gains_8_8_and_giga_onto_the_field() {
+        fn r3555000_the_chosen_unit_gains_10_10_and_giga_onto_the_field() {
             let mut s = holding(false, "s100-base", json!([UNIT]));
             let unit = held_id(&s, UNIT);
             s.play(ID, json!({ "targets": [{ "pick": "instance", "instanceId": unit }] }));
             assert_no_prompt(&s);
-            assert_eq!(s.card(unit.as_str()).buffs.attack, 8);
-            assert_eq!(s.card(unit.as_str()).buffs.health, 8);
+            assert_eq!(s.card(unit.as_str()).buffs.attack, 10);
+            assert_eq!(s.card(unit.as_str()).buffs.health, 10);
             assert!(
                 s.card(unit.as_str())
                     .granted_keywords
@@ -93,7 +93,7 @@ mod tests {
             );
             s.play(unit.as_str(), json!({ "zone": 1 }));
             assert_eq!(s.card(unit.as_str()).giga, Some(true));
-            s.expect_stats(unit.as_str(), json!({ "attack": 12, "maxHealth": 12 }));
+            s.expect_stats(unit.as_str(), json!({ "attack": 14, "maxHealth": 14 }));
         }
 
         /// R5382016 (fuzz seed 9864, handicapped): p2's IA #14 Overflow Error answers p1's third play by
@@ -137,13 +137,13 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r3555000_the_chosen_unit_gains_16_16_and_giga_onto_the_field() {
+        fn r3555000_the_chosen_unit_gains_25_25_and_giga_onto_the_field() {
             let mut s = holding(true, "s100-radiant", json!([UNIT]));
             let unit = held_id(&s, UNIT);
             s.play(ID, json!({ "targets": [{ "pick": "instance", "instanceId": unit }] }));
             assert_no_prompt(&s);
-            assert_eq!(s.card(unit.as_str()).buffs.attack, 16);
-            assert_eq!(s.card(unit.as_str()).buffs.health, 16);
+            assert_eq!(s.card(unit.as_str()).buffs.attack, 25);
+            assert_eq!(s.card(unit.as_str()).buffs.health, 25);
             assert!(
                 s.card(unit.as_str())
                     .granted_keywords
@@ -152,7 +152,7 @@ mod tests {
             );
             s.play(unit.as_str(), json!({ "zone": 1 }));
             assert_eq!(s.card(unit.as_str()).giga, Some(true));
-            s.expect_stats(unit.as_str(), json!({ "attack": 20, "maxHealth": 20 }));
+            s.expect_stats(unit.as_str(), json!({ "attack": 29, "maxHealth": 29 }));
         }
     }
 }

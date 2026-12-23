@@ -231,7 +231,10 @@ e2e spec `62` holds all of this with no server.
 The dungeon map's node icons are drawn SVGs (`dungeon/map/NodeIcon.tsx`): single color in `currentColor` on a
 24-unit grid, colored by `data-kind` in `dungeon/map/run.css` from the palette. No system emoji appears
 anywhere under `dungeon/`, held by `dungeon/noEmoji.test.ts`; add a node kind's glyph there, never a
-character.
+character. A node's button is its badge and nothing more, so a tap never reaches the node beside it
+(#8946): its captions and tip hang outside it and take no pointer events. `MapGraph.tsx` has two column
+pitches, a narrow one for a phone, whose captions are a badge wide with the full name in the tip, and a
+wide one from `over("narrow")`; `e2e/cypress/component/dungeon-map.cy.tsx` measures both in a browser.
 
 A menu panel waiting on a read draws a skeleton, `skeleton/Skeleton.tsx` (R2115000), in one of five
 shapes: a card `grid`, list `rows`, `table` rows, a generic `panel` or a top-bar `control`'s pill, each a fixed number of blocks
@@ -977,6 +980,12 @@ routes/collection.tsx   /collection (#1307, #1579, R1579000, #3734, R3734000): f
                         holds the panels (OwnedCards, WalletPanel, TracksPanel), their
                         model and CosmeticLook.tsx, a cosmetic's look in the reveals and the shop's rows;
                         every one renders the server's answers and decides nothing (rule 7)
+routes/stats.tsx        /stats (§9.11, R654). Its Grid views (the Cards tab's and Experimental's) are drawn by
+                        stats/VirtualGrid.tsx, virtual as the Collection's grid is (#8886): only the rows near the
+                        view are mounted, every cell of a view one height (routes/stats.css reserves each figure's
+                        tallest case, so a new figure reserves its own there), and Plain text, whose cells are
+                        uneven, draws every card. Its tables mount every row, each memoized, so a keystroke or an
+                        opened card redraws only the rows that changed
 routes/QuestsPanel.tsx  /collection's Progress tab's quests (§14.9) from GET /api/quests: each held quest's progress and
                         reward, and the countdown to the next; moved from /account (#1307), and Replace on each, behind
                         a confirm, while a replace is left today (R2210000). The landing's bookmark
