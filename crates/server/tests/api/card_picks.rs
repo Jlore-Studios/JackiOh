@@ -200,16 +200,21 @@ async fn r1834000_upload_keeps_an_unknown_id_and_never_overwrites() {
     assert_eq!(get(&app, Some(OTHER_TOKEN)).await, (200, json!({ "cards": [] })));
 }
 
-/// R1857001, R5497000: Glitch and the Dormant Starship are made only by a rule, in no deck, so
-/// no saved pick of them could ever reach a game: the PUT refuses them as not-a-catalog-card.
+/// R5497000, amended by R8880000: a rule-made Token takes no picks: the PUT refuses it as
+/// not-a-catalog-card.
 #[tokio::test]
 async fn r5497000_put_card_picks_refuses_rule_made_ids() {
-    use jackioh_engine::config::{DORMANT_STARSHIP_DEF_ID, GLITCH_DEF_ID};
+    use jackioh_engine::RULE_MADE_DEF_IDS;
+    use jackioh_engine::config::DORMANT_STARSHIP_DEF_ID;
 
     let app = test_app().await;
-    // PREMISE: both ids are in the catalog: only R5497000 makes them unplayable for picks.
-    for id in [GLITCH_DEF_ID, DORMANT_STARSHIP_DEF_ID] {
+    let tokens: Vec<&str> =
+        RULE_MADE_DEF_IDS.into_iter().filter(|id| *id != DORMANT_STARSHIP_DEF_ID).collect();
+    // PREMISE: every rule-made card but the Dormant Starship is a Token in the catalog.
+    assert_eq!(tokens.len(), 5);
+    for id in tokens {
         assert!(app.catalog.card_ids.iter().any(|known| known == id), "{id}");
+        assert!(app.catalog.is_token(id), "{id}");
         assert_eq!(
             refusal(put(&app, TOKEN, json!({ "cardId": id, "foil": "foil-rainbow" })).await),
             "\"cardId\" is not a card of the catalog",
@@ -223,8 +228,8 @@ async fn r5497000_put_card_picks_refuses_rule_made_ids() {
     assert_eq!(body, json!({ "cards": [{ "cardId": CARD, "foil": "foil-rainbow" }] }));
 }
 
-/// R1857001, R5497000: an upload carrying picks for Glitch or the Dormant Starship drops those
-/// rows and keeps the other cards' rows (R1655000: an unknown id stays).
+/// R5497000, amended by R8880000: an upload carrying picks for Glitch drops that row and keeps the other
+/// cards' rows, the Dormant Starship's among them (R1655000: an unknown id stays).
 #[tokio::test]
 async fn r5497000_card_picks_upload_drops_rule_made_rows() {
     use jackioh_engine::config::{DORMANT_STARSHIP_DEF_ID, GLITCH_DEF_ID};
@@ -241,8 +246,33 @@ async fn r5497000_card_picks_upload_drops_rule_made_rows() {
     )
     .await;
     assert_eq!(status, 200, "{body}");
-    let expected = json!({ "cards": [{ "cardId": PLAIN_CARD, "foil": "foil-from-a-newer-client" }] });
+    let expected = json!({ "cards": [
+        { "cardId": PLAIN_CARD, "foil": "foil-from-a-newer-client" },
+        { "cardId": DORMANT_STARSHIP_DEF_ID, "foil": "foil-from-a-newer-client" },
+    ] });
     assert_eq!(body, expected);
+    assert_eq!(get(&app, Some(TOKEN)).await, (200, expected));
+}
+
+/// R8880000: the Dormant Starship takes picks as any card the account owns: an unowned look is refused in
+/// the same words, and an owned one is saved.
+#[tokio::test]
+async fn r8880000_an_owned_look_on_the_dormant_starship_is_saved() {
+    use jackioh_engine::config::DORMANT_STARSHIP_DEF_ID;
+
+    let app = test_app().await;
+    // Rare and no starter, so only a grant owns it.
+    let pick = json!({ "cardId": DORMANT_STARSHIP_DEF_ID, "foil": "foil-sunburst" });
+    assert_eq!(
+        refusal(put(&app, TOKEN, pick.clone()).await),
+        "\"foil\" is a cosmetic this account does not own"
+    );
+    assert_eq!(get(&app, Some(TOKEN)).await, (200, json!({ "cards": [] })));
+
+    let profile = profile_id_of(&app, USER).await;
+    own(&app, &profile, DORMANT_STARSHIP_DEF_ID, "foil-sunburst").await;
+    let expected = json!({ "cards": [pick.clone()] });
+    assert_eq!(put(&app, TOKEN, pick).await, (200, expected.clone()));
     assert_eq!(get(&app, Some(TOKEN)).await, (200, expected));
 }
 

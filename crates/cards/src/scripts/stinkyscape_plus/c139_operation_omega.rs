@@ -1,7 +1,6 @@
 //! SPEC §8.12 S+ #139 Operation Omega (§2.4, §5.1, §6.3; R60, R65, R78, R215, R382, R1181003, R1420, R3535000,
 //! R3563000, R3565000, R3565001, R5382005, R5700010, R1175000).
-//! Its Cry is one `addRandomFromCatalog` of `automa` cards (R386) from the Stinkyscape+ cards tagged Automa-Ω
-//! (R3565001), tokens out (§5.1, R382), the pool naming its set so it reaches them while the set is held (R1420),
+//! Its Cry is one `addRandomFromCatalog` of `automa` cards (R386) from `query::AUTOMA_OMEGA` (R3565001, R8851000),
 //! each a draw from the match rng (R60), unique while `UNIQUE_RANDOM_DRAWS` holds (R3563000). They keep their
 //! printed Tribute unless the play was embiggened, when the add's `tribute` rider sets it to 1 (R3565000,
 //! R5700010, R767000), kept in the hand and deck until the field's reset (R78) or a
@@ -18,7 +17,7 @@ const EMBIGGENED_TRIBUTE_BEFORE_5700: i32 = 0;
 const EMBIGGENED_TRIBUTE_BEFORE_5382: i32 = 2;
 
 fn automa_cards() -> CatalogQueryArgs {
-    json_as(json!({ "set": SetName::StinkyscapePlus, "tags": [Tag::AutomaOmega] }))
+    json_as(json!({ "set": SetName::StinkyscapePlus, "defId": crate::query::AUTOMA_OMEGA }))
 }
 
 /// One face; `embiggened_tribute` is the Tribute the cards have when the play was embiggened.
@@ -89,7 +88,7 @@ mod tests {
         for card in cards {
             assert!(POOL.contains(&card.def_id.as_str()), "{}", card.def_id);
             let def = crate::card_def(&card.def_id);
-            assert!(def.tags.contains(&Tag::AutomaOmega) && !def.is_token(), "{}", card.def_id);
+            assert!(!def.is_token(), "{}", card.def_id);
             assert_eq!(card.zone.z(), ZoneName::Hand);
             assert_eq!(card.radiant, radiant, "{}", card.def_id);
         }
@@ -106,14 +105,12 @@ mod tests {
     }
 
     #[test]
-    fn r3565001_the_pool_is_the_five_automa_omega_cards() {
+    fn r3565001_r8851000_the_pool_is_the_five_automa_omega_cards() {
         let _registered = defining(false, "s139-pool", 0);
-        let mut found: Vec<String> =
-            crate::query::pool(ID, &automa_cards()).iter().map(|def| def.id.clone()).collect();
-        found.sort();
-        let mut expected: Vec<String> = POOL.iter().map(|id| id.to_string()).collect();
-        expected.sort();
-        assert_eq!(found, expected);
+        let found: Vec<String> = jackioh_engine::testkit::with_pool_shift(0, || {
+            crate::query::pool(ID, &automa_cards()).iter().map(|def| def.id.clone()).collect()
+        });
+        assert_eq!(found, POOL);
     }
 
     mod base {

@@ -8,7 +8,8 @@
 // R3838000: its "Show card text" button prints every face's words, no full art (cardText.tsx); R3838001: every card
 // with words opens a hover preview with its whole text beside it, and R3838002 a reference's tooltip does too
 // (`AlwaysFullText`).
-// R5131000: its shelf, set chips and tag chips take in the Infinite Assault's single-player set (`ALMANAC_SETS`).
+// R5131000: its shelf, set chips and tag chips can take in the Infinite Assault's single-player set (`ALMANAC_SETS`),
+// which R8851002's switch shows, hidden until the player asks (almanacAssault.tsx).
 // R8656000: a dev account also gets an Easter eggs button, the list of cards only a rule or a rare roll makes
 // (EasterEggs.tsx).
 
@@ -22,10 +23,12 @@ import { currentCatalog } from "../game/currentCatalog.ts";
 import CardBrowser from "../game/deckbuilder/CardBrowser.tsx";
 import {
   ALMANAC_CHIP_TAGS,
-  ALMANAC_SETS,
+  ALMANAC_SHIPPED_CHIP_TAGS,
   DEFAULT_FILTER,
   DEFAULT_SORT,
   almanacPool,
+  almanacSets,
+  keepOffered,
   type PoolFilter,
   type PoolSort,
 } from "../game/deckbuilder/filters.ts";
@@ -33,6 +36,7 @@ import { useCardWinRates } from "../game/deckbuilder/useCardWinRates.ts";
 import { useLocale, t } from "../i18n/i18n.ts";
 import { useAccount } from "../net/gate.ts";
 import { navigate, paths, useSearch } from "../net/navigate.ts";
+import { AssaultButton, useAlmanacAssault } from "./almanacAssault.tsx";
 import { useAlmanacOwnCopies } from "./almanacOwnership.ts";
 import { CardTextButton, CardTextFaces, useCardText } from "./cardText.tsx";
 import { EasterEggsButton } from "./EasterEggs.tsx";
@@ -78,10 +82,13 @@ export default function AlmanacRoute(): ReactElement {
   const account = useAccount();
   const own = useAlmanacOwnCopies(account.kind === "ready" && account.me.profile.status === "active" ? account.token : null);
   const cardText = useCardText();
+  const assault = useAlmanacAssault();
+  const sets = almanacSets(assault.shown);
+  const tags = assault.shown ? ALMANAC_CHIP_TAGS : ALMANAC_SHIPPED_CHIP_TAGS;
 
   const pool = useMemo(
-    () => almanacPool(catalog, filter, sort, winRates.rates ?? undefined, locale),
-    [catalog, filter, sort, winRates.rates, locale],
+    () => almanacPool(catalog, filter, sort, winRates.rates ?? undefined, locale, assault.shown),
+    [catalog, filter, sort, winRates.rates, locale, assault.shown],
   );
   const detailDef = detailCardId === null ? undefined : catalog.cards[detailCardId];
 
@@ -99,6 +106,14 @@ export default function AlmanacRoute(): ReactElement {
           <div className="app-shell app-shell--wide tavern deckbuilder almanac" data-testid={almanacTestid.screen}>
             <header className="db-header">
               <BackLink title={t("Almanac")}>
+                <AssaultButton
+                  shown={assault.shown}
+                  onToggle={() => {
+                    // R8851002: what the hidden set alone offered leaves the filter with it.
+                    if (assault.shown) setFilter(keepOffered(filter, almanacSets(false), ALMANAC_SHIPPED_CHIP_TAGS));
+                    assault.toggle();
+                  }}
+                />
                 <CardTextButton shown={cardText.shown} onToggle={cardText.toggle} />
                 <EasterEggsButton account={account} cards={catalog.cards} onOpenCard={openDetail} />
               </BackLink>
@@ -114,9 +129,8 @@ export default function AlmanacRoute(): ReactElement {
                 onSort={setSort}
                 winRates={winRates}
                 ownedControl={false}
-                tags={ALMANAC_CHIP_TAGS}
-                // R5131000: the sets that ship, then the Infinite Assault's.
-                sets={ALMANAC_SETS}
+                tags={tags}
+                sets={sets}
                 onInspect={openDetail}
                 own={own ?? undefined}
                 // #2334: about 700 cards, of which a screen shows a dozen.

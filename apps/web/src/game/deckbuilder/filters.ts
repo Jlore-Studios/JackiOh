@@ -6,9 +6,8 @@
 // The Card Almanac (R630) browses with the same filter and sort over `almanacPool` (every catalog card, tokens
 // included: L3's reason is a deck's) and its `ALMANAC_TAGS`.
 // Chips follow what ships (R1380, R1381): `SHIPPED_SETS`, and a tag chip shows only while a shipped card carries it
-// (`shippedTags`). Issue #2521's two tags reach a shipped set, so their chips show from its patch: Faction in both
-// lists, Resource in the almanac's alone. The almanac's also follow the Infinite Assault's set, which it shows
-// (`ALMANAC_SETS`, R5131000).
+// (`shippedTags`). The almanac's also follow the Infinite Assault's set while its switch shows it (R5131000, R8851002).
+// R8851000: the tags the great tag removal took off every card have no chip, and `keepOffered` drops one a filter names.
 
 import { CATALOG } from "@jackioh/cards";
 import {
@@ -31,7 +30,7 @@ import { DEFAULT_LOCALE, getLocale, type Locale } from "../../i18n/i18n.ts";
 import { foldForSearch } from "../../i18n/searchFold.ts";
 import { PATCH_LOG } from "../../patches/ribbon.ts";
 import { poolFrom } from "./loadout.ts";
-import { ALMANAC_SETS, almanacShelf, almanacShows } from "./shelf.ts";
+import { ALMANAC_SETS, almanacSets, almanacShelf, almanacShows } from "./shelf.ts";
 
 /** Cost filter chips and mana-curve buckets: every price from 6 up (Classic+ #64's 10, Ceaseless
  *  Void's 100) shares "6+". */
@@ -71,9 +70,8 @@ export const FILTER_TAGS: readonly Tag[] = [
   "Quest",
   "Otherworldly",
   "Jelly Bean",
-  // The Stinkyscape set's (R1857000, R1883000): #27 to #36 the Drone Cores and the Weapons. "War Doctrine"
-  // is left out: only #137's four Doctrines carry it; "Swarm" too: no card carries it since issue #7619
-  // (R7619000).
+  // The Stinkyscape set's (R1857000, R1883000): #27 to #36 the Drone Cores and the Weapons. "Swarm"
+  // is left out: no card carries it since issue #7619 (R7619000).
   "Drone Core",
   "Weapon",
   // R2511000: Training Grounds #41 to #60, the Legacy cards.
@@ -81,19 +79,9 @@ export const FILTER_TAGS: readonly Tag[] = [
   // R5524000: S #89 Spice, the one card a deck may hold that carries "Resource" (the Resources
   // themselves are tokens).
   "Resource",
-  // Issue #2521: the Stinkyscape set's five Faction cards, #95 and #159 to #162, which a deck may
-  // hold.
-  "Faction",
-  // R3572000: the Stinkyscape+ set's (S26): the Mindustrial, Mineral and Paperclip cards and the five
-  // Automa families a deck may hold. "Automa-ζ" is left out: only its five tokens carry it.
+  // R3572000: the Stinkyscape+ set's (S26): the Mindustrial and Mineral cards.
   "Mindustrial",
   "Mineral",
-  "Automa-α",
-  "Automa-β",
-  "Automa-γ",
-  "Automa-δ",
-  "Automa-Ω",
-  "Paperclip",
   // R5235002: the Felinors vs Humans set's: its 82 Plagiarized reprints (FvH #116 to #197) and its two
   // Roblox-Tool Field Spells (FvH #19 and #20). "Golem" is left out: only Golem tokens carry it, the set's
   // two and since issue #5382 the earlier sets' seven.
@@ -105,8 +93,7 @@ export const FILTER_TAGS: readonly Tag[] = [
   // R5680001: the Miners, S #62 to #66 Miner mk1 to mk5, and the Stinkyscape++ set's six since it ships (R5677000).
   "Miner",
   // R5865100, R7758000: the Vainglorious set's since it ships (R8144000): its Items and their five kinds, its
-  // Heroes and their Disciples, its Traces and its Roll Locks. "Minion" is left out: only the lanes' four
-  // Minion tokens carry it.
+  // Heroes and their Disciples, and its Traces.
   "Item",
   "Defense-Item",
   "Power-Item",
@@ -116,7 +103,6 @@ export const FILTER_TAGS: readonly Tag[] = [
   "Heroic",
   "Disciple",
   "Trace",
-  "Roll-Lock",
 ];
 
 /** R4596000: the Infinite Assault's tags, its eight doctrines then its Commanders' (docs/infinite-assault.md IA11). */
@@ -124,14 +110,13 @@ export const ASSAULT_TAGS: readonly Tag[] = ["Hallucination", "Overclock", "Batc
 
 /**
  * The almanac's tag chips (R630): the deck builder's, then the tags no deckable card carries: "Prime" (R1421),
- * "AI", "Other-Origins" (Classic+ #32.1 to #32.3, R1837000), "War Doctrine" (#137.1 to #137.4, R1883000),
- * "Starship" (the Dormant Starship, which only a rule makes, R3038000), "Automa-ζ"
- * (Stinkyscape+'s five Automa-ζ tokens, R3572000), the Infinite Assault's eight doctrines and "Commander"
+ * "AI", "Other-Origins" (Classic+ #32.1 to #32.3, R1837000), "Starship" (the Dormant Starship, which only a
+ * rule makes, R3038000), the Infinite Assault's eight doctrines and "Commander"
  * (R4596000: a single-player set's, which no deck holds, R1846001), "Golem" (Felinors vs Humans #100.1 and
  * #100.2, tokens both, R5235002, and the earlier sets' Golem tokens, R5382000) and "Token".
  * Every tag a catalog card carries.
  */
-export const ALMANAC_TAGS: readonly Tag[] = [...FILTER_TAGS, "Prime", "AI", "Other-Origins", "War Doctrine", "Starship", "Automa-ζ", ...ASSAULT_TAGS, "Golem", "Minion", "Token"];
+export const ALMANAC_TAGS: readonly Tag[] = [...FILTER_TAGS, "Prime", "AI", "Other-Origins", "Starship", ...ASSAULT_TAGS, "Golem", "Token"];
 
 /** R1381: the tags of `order` a card of a shipped set carries (R1420), in order; Glitch lends none (R674). `shows`
  *  picks the sets that lend theirs: the almanac's are every set it shows (R5131000). */
@@ -152,11 +137,14 @@ export const DECK_CHIP_TAGS: readonly Tag[] = shippedTags(FILTER_TAGS, BUNDLED);
 /** R1381, R5131000: the almanac's tag chips, the tags of the cards it shows, the Infinite Assault's among them. */
 export const ALMANAC_CHIP_TAGS: readonly Tag[] = shippedTags(ALMANAC_TAGS, BUNDLED, almanacShows);
 
+/** R8851002: the almanac's tag chips with its Infinite Assault switch off: the tags of the cards of the sets that ship. */
+export const ALMANAC_SHIPPED_CHIP_TAGS: readonly Tag[] = shippedTags(ALMANAC_TAGS, BUNDLED);
+
 /** The sets a deck may draw on (R380: one format, every set that ships, R1380), in catalog order. */
 export const FILTER_SETS: readonly SetName[] = SHIPPED_SETS;
 
 /** R5131000: the almanac's set chips, the sets it shows: `FILTER_SETS`, then the Infinite Assault's. */
-export { ALMANAC_SETS };
+export { ALMANAC_SETS, almanacSets };
 
 export const FILTER_RARITIES: readonly Rarity[] = ["Common", "Rare", "Epic", "Legendary", "Mythic"];
 
@@ -505,10 +493,23 @@ export function visiblePool(
   return filteredAndSorted(poolFrom(catalog, filter.ownedOnly ? collection : null), catalog, filter, sort, winRates, locale);
 }
 
+/** R8851002: `filter` with the set and tag chips `sets` and `tags` no longer offer turned off, so none it cannot show
+ *  empties the grid. */
+export function keepOffered(filter: PoolFilter, sets: readonly SetName[], tags: readonly Tag[]): PoolFilter {
+  const kept = <T>(chosen: ReadonlySet<T>, offered: readonly T[]): ReadonlySet<T> => new Set(offered.filter((item) => chosen.has(item)));
+  return {
+    ...filter,
+    sets: kept(filter.sets, sets),
+    excludedSets: kept(filter.excludedSets, sets),
+    tags: kept(filter.tags, tags),
+    excludedTags: kept(filter.excludedTags, tags),
+  };
+}
+
 /**
  * What the almanac's grid shows (R630): every catalog card, tokens included, but Glitch (R674) and a set
- * not shipped (R1420) other than the Infinite Assault's (R5131000), filtered, then sorted. There is no
- * collection, so `filter.ownedOnly` is not read.
+ * not shipped (R1420) other than the Infinite Assault's (R5131000), which `assault` false leaves out too
+ * (R8851002), filtered, then sorted. There is no collection, so `filter.ownedOnly` is not read.
  */
 export function almanacPool(
   catalog: CatalogSnapshot,
@@ -516,8 +517,9 @@ export function almanacPool(
   sort: PoolSort,
   winRates?: ReadonlyMap<string, CardWinRateInfo>,
   locale: Locale = getLocale(),
+  assault = false,
 ): readonly string[] {
-  return filteredAndSorted(almanacShelf(catalog.cards), catalog, filter, sort, winRates, locale);
+  return filteredAndSorted(almanacShelf(catalog.cards, assault), catalog, filter, sort, winRates, locale);
 }
 
 /**
