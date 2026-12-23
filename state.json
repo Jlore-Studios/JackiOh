@@ -38248,6 +38248,21 @@
     "8870": {
       "action": "plan",
       "asks": [],
+      "file_wait": {
+        "behind": [
+          8865,
+          8843,
+          8841
+        ],
+        "building": [],
+        "ends": "2026-12-23T04:56:18Z",
+        "paths": [
+          "crates/server/tests/api/bot_people.rs",
+          "crates/server/tests/actor/bot_token_seat.rs",
+          "docs/implicit-states.md"
+        ],
+        "since": "2026-12-23T02:56:18Z"
+      },
       "handoff": {
         "at": "2026-12-23T02:35:13Z",
         "family": "claude",
