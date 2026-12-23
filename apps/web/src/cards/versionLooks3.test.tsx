@@ -1,11 +1,12 @@
-// R2942001 (#2942): the faces of the Extended art, Pixel and Comic versions: every card each is offered draws it,
-// base and Radiant, apart from its normal face and every other version; each keeps every part of the normal face.
-// Extended art lays the normal picture across the face behind a translucent frame and rules box; Pixel and Comic
-// restyle it, Pixel's name set in its pixel face. R2942002: a foil, a finish and a border layer on each. R2725004 holds
-// under each: a Radiant face keeps every Radiant mark, a base face shows none. R3015000 (#3015): each is a ladder of two
-// levels, its art then animated, never a full art nor signed; R3015002: both draw its one picture; R3015005: an older
-// pick of one with Animated wears its animated level. The pictures themselves are art/pictures.test.ts's, the name
-// face pixelName.test.ts's; the pixels are e2e's cypress/component/card-versions.cy.tsx.
+// R2942001 (#2942): the faces of the Extended art, Pixel and Comic versions: each is offered in every set. Extended art
+// lays the normal picture across the face behind a translucent frame and rules box; Pixel and Comic restyle it, Pixel's
+// name set in its pixel face. R2942002: a foil, a finish and a border layer on each. R2725004 holds under each: a Radiant
+// face keeps every Radiant mark, a base face shows none. R3015000 (#3015): each is a ladder of two levels, its art then
+// animated, never a full art nor signed; R3015002: both draw its one picture; R3015005: an older pick of one with Animated
+// wears its animated level. That every card each is offered draws it, base and Radiant, apart from its normal face and
+// every other version, keeping every part of the normal face, is lookSweep1.test.tsx's and lookSweep2.test.tsx's (#8902).
+// The pictures themselves are art/pictures.test.ts's, the name face pixelName.test.ts's; the pixels are e2e's
+// cypress/component/card-versions.cy.tsx.
 
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -38,16 +39,11 @@ import { __resetSettingsForTests } from "../settings/store.ts";
 import {
   AUGMENT_ANIMATED_ID,
   AUGMENT_SIGNATURE_ID,
-  VERSION_ALT_ART_ID,
-  VERSION_ALT_FULL_ART_ID,
   VERSION_COMIC_ID,
   VERSION_EXTENDED_ART_ID,
-  VERSION_FULL_ART_ID,
   VERSION_PIXEL_ID,
-  VERSION_SKETCH_ID,
   artPictureOf,
   defaultLookOf,
-  isFullBleed,
   offeredOn,
 } from "./versions.ts";
 import { facePicture } from "../test/artPicture.ts";
@@ -56,8 +52,6 @@ import { storeOlderPick } from "../test/lookups.ts";
 
 /** R2942000: #2942's three versions, in the registry's order. */
 const PART_THREE = [VERSION_EXTENDED_ART_ID, VERSION_PIXEL_ID, VERSION_COMIC_ID] as const;
-/** Every version a card may wear but its normal face. */
-const VERSIONS = [VERSION_FULL_ART_ID, VERSION_ALT_ART_ID, VERSION_SKETCH_ID, VERSION_ALT_FULL_ART_ID, ...PART_THREE] as const;
 /** The restyles' filters, by version (art/pictures.ts). */
 const FILTER: Readonly<Record<string, string>> = { [VERSION_PIXEL_ID]: "px-pixel", [VERSION_COMIC_ID]: "pop-comic" };
 
@@ -104,85 +98,13 @@ afterEach(() => {
   __resetSettingsForTests();
 });
 
-describe("R2942001 every card offered a part 3 version draws it", () => {
-  /** The cards offered any of #2942's versions, by set. */
-  const BY_SET = new Map<string, string[]>();
-  for (const id of new Set(PART_THREE.flatMap((version) => COSMETIC_OFFERS[version] ?? []))) {
-    const set = CATALOG[id]?.set ?? "";
-    BY_SET.set(set, [...(BY_SET.get(set) ?? []), id]);
-  }
-
+describe("R2942001 where the part 3 versions are offered", () => {
   it("R2942001 each part 3 version is offered in every set that ships", () => {
     for (const version of PART_THREE) {
       const sets = new Set((COSMETIC_OFFERS[version] ?? []).map((id) => CATALOG[id]?.set));
       expect([...sets].sort(), version).toEqual([...SHIPPED_SETS].sort());
     }
   });
-
-  /** How many offered cards one test draws (up to sixteen faces each), so that no test nears the timeout on a loaded runner. */
-  const OFFERED_CARDS_PER_TEST = 8;
-  for (const [set, ids] of BY_SET) {
-    for (let from = 0; from < ids.length; from += OFFERED_CARDS_PER_TEST) {
-      const some = ids.slice(from, from + OFFERED_CARDS_PER_TEST);
-      it(`R2942001 every ${set} card ${some[0] ?? ""} to ${some.at(-1) ?? ""} draws each version it is offered, base and Radiant, apart from its normal face and every other version`, () => {
-        drawsEachVersion(some);
-      });
-    }
-  }
-
-  /** R2942001: each of `ids` draws its normal face and each version it is offered, every face apart. */
-  function drawsEachVersion(ids: readonly string[]): void {
-    for (const id of ids) {
-      for (const radiant of [false, true]) {
-        const where = `${id} ${radiant ? "Radiant" : "base"}`;
-        writeCardLevel(id, null);
-        const normal = faceIn(id, radiant);
-        const faces = new Map<string, { markup: string; picture: string }>([["normal", { markup: normal.outerHTML, picture: pictureOf(normal) }]]);
-        cleanup();
-        for (const version of VERSIONS.filter((each) => offeredOn(each, id))) {
-          const at = `${where} ${version}`;
-          writeCardLevel(id, version);
-          const cf = faceIn(id, radiant);
-          const art = cf.querySelector(".cf-art");
-          expect(cf.getAttribute("data-version"), at).toBe(version);
-          expect(cf.getAttribute("data-full-art"), at).toBe(isFullBleed(version) ? "true" : null);
-          expect(art?.getAttribute("data-art-variant"), at).toBe(radiant ? "radiant" : "base");
-          const picture = artPictureOf(version);
-          expect(art?.getAttribute("data-art-picture"), at).toBe(picture === "normal" ? null : picture);
-          expect(cf.querySelector(".cf-signature"), at).toBeNull();
-          const drawn = pictureOf(cf);
-          expect(drawn, at).not.toBe("");
-          for (const banned of ["NaN", "undefined", "<text", "<title", "href"]) expect(drawn, `${at} ${banned}`).not.toContain(banned);
-          if ((PART_THREE as readonly string[]).includes(version)) {
-            // Every part of the normal face is kept: the name, the type line and the rules box.
-            for (const part of [".cost-gem", ".card-name", ".card-type", ".card-text"]) expect(cf.querySelector(part), `${at} ${part}`).not.toBeNull();
-            // Extended art lays the art across the face; Pixel and Comic keep the window's shape.
-            expect(art?.classList.contains("cf-art--full"), at).toBe(version === VERSION_EXTENDED_ART_ID);
-            const filter = FILTER[version];
-            if (filter !== undefined) expect(drawn, at).toContain(`filter="url(#${filter})"`);
-            // Pixel sets the name in its pixel face wherever the face has every character of it.
-            const name = cf.querySelector<HTMLElement>(".card-name");
-            const pixelled = version === VERSION_PIXEL_ID && pixelNameUri(name?.textContent ?? "") !== null;
-            expect(name?.getAttribute("data-pixel-name"), at).toBe(pixelled ? "true" : null);
-            expect(name?.style.getPropertyValue("--cf-pixel-name") !== "", at).toBe(pixelled);
-          }
-          faces.set(version, { markup: cf.outerHTML, picture: drawn });
-          cleanup();
-        }
-        // Every face apart from every other.
-        expect(new Set([...faces.values()].map((face) => face.markup)).size, where).toBe(faces.size);
-        const pictureFor = (key: string): string | undefined => faces.get(key)?.picture;
-        const plain = pictureFor("normal");
-        // Extended art's picture is the normal one, past its window; Pixel's and Comic's are their own, and no other
-        // version's.
-        if (faces.has(VERSION_EXTENDED_ART_ID)) expect(pictureFor(VERSION_EXTENDED_ART_ID), where).toBe(plain);
-        for (const version of [VERSION_PIXEL_ID, VERSION_COMIC_ID]) {
-          if (!faces.has(version)) continue;
-          for (const [other, face] of faces) if (other !== version) expect(pictureFor(version), `${where} ${version} beside ${other}`).not.toBe(face.picture);
-        }
-      }
-    }
-  }
 });
 
 describe("R2942001 Extended art's rules box", () => {
