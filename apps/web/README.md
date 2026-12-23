@@ -231,7 +231,10 @@ e2e spec `62` holds all of this with no server.
 The dungeon map's node icons are drawn SVGs (`dungeon/map/NodeIcon.tsx`): single color in `currentColor` on a
 24-unit grid, colored by `data-kind` in `dungeon/map/run.css` from the palette. No system emoji appears
 anywhere under `dungeon/`, held by `dungeon/noEmoji.test.ts`; add a node kind's glyph there, never a
-character.
+character. A node's button is its badge and nothing more, so a tap never reaches the node beside it
+(#8946): its captions and tip hang outside it and take no pointer events. `MapGraph.tsx` has two column
+pitches, a narrow one for a phone, whose captions are a badge wide with the full name in the tip, and a
+wide one from `over("narrow")`; `e2e/cypress/component/dungeon-map.cy.tsx` measures both in a browser.
 
 A menu panel waiting on a read draws a skeleton, `skeleton/Skeleton.tsx` (R2115000), in one of five
 shapes: a card `grid`, list `rows`, `table` rows, a generic `panel` or a top-bar `control`'s pill, each a fixed number of blocks

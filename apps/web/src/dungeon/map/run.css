@@ -118,6 +118,8 @@
 
 .dungeon-run-map__graph {
   position: relative;
+  /* An open node's z-index stays inside the map. */
+  isolation: isolate;
   margin: 0 auto;
   /* The first row's captions hang below its badges, clear of the legend: 96px composed
      from the spacing scale (2 × --space-11 + --space-7). */
@@ -152,10 +154,12 @@
   stroke-width: 3;
 }
 
-/* Each node is a badge with its captions, centered on its grid column. */
-.dungeon-run-map__node {
+/* Each node's button is its badge (#8946): that box alone takes a tap, and the captions and the tip
+   hang below it, so no node reaches over its neighbor. MapGraph.tsx places it by `left`, never a
+   `transform`, which a pressed button's `translateY` (index.css) would replace. `.app-shell`
+   outranks index.css's button padding and weight; tavern.css leaves the node out of its button size. */
+.app-shell .dungeon-run-map__node {
   position: absolute;
-  transform: translateX(-50%);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -166,11 +170,30 @@
   border: 0;
   background: none;
   color: var(--text);
+  font-family: var(--font-display);
+  font-size: var(--type-lg);
+  font-weight: 700;
   text-align: center;
+  /* Scrolling the current node into view brings the captions hanging under it too. */
+  scroll-margin-bottom: calc(var(--space-11) * 4);
+}
+
+/* The captions, the tip and the pulsing badge take no tap of their own: the button's box does. */
+.dungeon-run-map__node > * {
+  flex: none;
+  pointer-events: none;
 }
 
 .dungeon-run-map__node[data-dim="true"] {
   opacity: 0.55;
+}
+
+/* A node showing its tip draws over its neighbors' captions, unfaded so they do not show through. */
+.app-shell .dungeon-run-map__node:hover,
+.app-shell .dungeon-run-map__node:focus-visible,
+.app-shell .dungeon-run-map__node[data-open="true"] {
+  z-index: var(--z-content);
+  opacity: 1;
 }
 
 /* The badge is a round button in the node's kind color (#3229), boss emblems larger. */
@@ -260,7 +283,12 @@
 .dungeon-run-map__relic,
 .dungeon-run-map__visited,
 .dungeon-run-map__current {
-  max-width: 76px;
+  display: -webkit-box;
+  width: 76px;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .dungeon-run-map__enemy,
@@ -281,6 +309,15 @@
   font-weight: 700;
 }
 
+/* The narrow map's columns are 46 px apart, so its captions are a badge wide; the tip holds the full
+   name. A mini-boss and the boss stand alone in their rows and keep the wide caption. */
+.dungeon-run-map__graph[data-layout="narrow"]
+  .dungeon-run-map__node:not([data-kind="miniBoss"], [data-kind="boss"])
+  > span:not(.dungeon-run-map__badge, .dungeon-run-map__tip) {
+  width: 44px;
+  font-size: var(--type-xs);
+}
+
 /* A node's details, on hover, focus and tap. */
 .dungeon-run-map__tip {
   display: none;
@@ -289,12 +326,25 @@
   left: 50%;
   transform: translateX(-50%);
   z-index: var(--z-content);
+  width: max-content;
   max-width: 180px;
   padding: var(--space-2) var(--space-4);
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   background: var(--bg-raised);
   font-size: var(--type-sm);
+}
+
+/* In the two columns at either side the tip grows inward, clear of the scroll box's edge. */
+.dungeon-run-map__tip[data-align="start"] {
+  left: 0;
+  transform: none;
+}
+
+.dungeon-run-map__tip[data-align="end"] {
+  left: auto;
+  right: 0;
+  transform: none;
 }
 
 .dungeon-run-map__node:hover .dungeon-run-map__tip,
@@ -580,20 +630,10 @@ button.dungeon-run-card:disabled {
   margin: 0;
 }
 
-/* A narrow screen narrows the map's captions and the card grid; the body keeps the page's
-   only scrollbar. */
+/* A narrow screen narrows the card grid; the body keeps the page's only scrollbar. */
 @media (max-width: 600px) {
   .dungeon-run-screen {
     padding: 8px;
-  }
-
-  /* The 322 px graph fits a 360 px screen; captions stay narrow so neighbors keep apart. */
-  .dungeon-run-map__label,
-  .dungeon-run-map__enemy,
-  .dungeon-run-map__relic,
-  .dungeon-run-map__visited,
-  .dungeon-run-map__current {
-    max-width: 60px;
   }
 
   .dungeon-run-cards {
