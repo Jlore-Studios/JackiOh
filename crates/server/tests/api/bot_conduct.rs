@@ -363,3 +363,57 @@ async fn r7860012_a_token_its_owner_revoked_is_never_judged_again() {
     let rows = q!(b.app, notifications_page(&b.owner.id, None, 50));
     assert!(rows.iter().all(|row| row.kind != NotificationKind::BotStanding), "no feed row");
 }
+
+/// `b`'s token suspended by a flooded game.
+async fn suspend(b: &Bench) {
+    played(b, 1, now_ms(), flooding).await;
+    let change = reassess(&b.app, &b.token_id, now_ms()).await.expect("a change");
+    assert_eq!(change.to, BotStanding::Suspended);
+}
+
+async fn the_suspension_ends() {
+    let length = u64::try_from(BOT_SUSPENSION_BASE_MS).expect("a length");
+    tokio::time::advance(std::time::Duration::from_millis(length)).await;
+}
+
+// #8870, state 38 (BC12): a revoked token is never reassessed, so its stored suspension never lapses.
+#[tokio::test(start_paused = true)]
+async fn r7863000_a_revoked_tokens_ended_suspension_reads_as_ended() {
+    let b = bench().await;
+    suspend(&b).await;
+    let path = format!("/api/account/bots/{}", b.token_id);
+    api_expect(200, &b.app, "DELETE", &path, &b.owner.token, json!({})).await;
+    let health = format!("{path}/standing");
+    let during = api_expect(200, &b.app, "GET", &health, &b.owner.token, json!(null)).await;
+    assert_eq!(during["standing"]["standing"], json!("suspended"), "{during}");
+    let stored = q!(b.app, bot_standing_get(&b.token_id)).expect("the standing");
+
+    the_suspension_ends().await;
+    let after = api_expect(200, &b.app, "GET", &health, &b.owner.token, json!(null)).await;
+    let standing = &after["standing"];
+    assert_eq!(
+        (&standing["standing"], &standing["suspendedUntil"], &standing["reasons"]),
+        (&json!("probation"), &json!(null), &json!([])),
+        "{after}"
+    );
+    assert_eq!(standing["strikes"], json!(1), "a strike is never forgiven: {after}");
+    assert_eq!(q!(b.app, bot_standing_get(&b.token_id)).expect("the standing"), stored, "nothing is written");
+}
+
+// #8870, state 38 (BC5, BC12): live or revoked, and the read writes nothing.
+#[tokio::test(start_paused = true)]
+async fn r7860012_the_owners_list_reads_an_ended_suspension_as_probation() {
+    let b = bench().await;
+    suspend(&b).await;
+    let listed = || async {
+        let body = api_expect(200, &b.app, "GET", "/api/account/bots", &b.owner.token, json!(null)).await;
+        body["bots"][0]["standing"].clone()
+    };
+    assert_eq!(listed().await, json!("suspended"));
+    the_suspension_ends().await;
+    assert_eq!(listed().await, json!("probation"));
+    assert_eq!(standing_of(&b).await, BotStanding::Suspended, "the lapse itself is the next request's");
+    let path = format!("/api/account/bots/{}", b.token_id);
+    api_expect(200, &b.app, "DELETE", &path, &b.owner.token, json!({})).await;
+    assert_eq!(listed().await, json!("probation"));
+}

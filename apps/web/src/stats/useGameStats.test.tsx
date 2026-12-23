@@ -129,3 +129,101 @@ describe("R639 useGameStats", () => {
     expect(stats.cards["core-001"]?.seen).toBe(1);
   });
 });
+
+describe("R8940000 a game with an id counts however it ends", () => {
+  const lost: Partial<PlayerView> = { result: { winner: "p2", reason: "hero-death" } };
+
+  function board(view: PlayerView, gameId = "g-1") {
+    return renderHook(({ view: shown }) => useGameStats(shown, true, gameId), { initialProps: { view } });
+  }
+
+  /** One sitting on a live board: the views it saw, then closed. */
+  function sitting(views: readonly PlayerView[], gameId = "g-1"): void {
+    const [first, ...rest] = views;
+    if (first === undefined) throw new Error("a sitting needs a view");
+    const mounted = board(first, gameId);
+    for (const view of rest) mounted.rerender({ view });
+    mounted.unmount();
+  }
+
+  it("R8940000 a game seen live, closed and reopened already lost counts one game and one loss, and ends the streak", () => {
+    const won = board(viewWith([]), "g-0");
+    won.rerender({ view: viewWith([], { result: { winner: "p1", reason: "hero-death" } }) });
+    expect(readPlayerStats()).toMatchObject({ games: 1, streak: 1 });
+    vi.mocked(syncModule.syncPlayerStats).mockClear();
+
+    sitting([viewWith([])]);
+    board(viewWith([], lost));
+    expect(readPlayerStats()).toMatchObject({ games: 2, losses: 1, streak: 0, bestStreak: 1 });
+    expect(syncModule.syncPlayerStats).toHaveBeenCalledTimes(1);
+  });
+
+  it("R8940000 opening the counted game again records nothing more and syncs nothing", () => {
+    sitting([viewWith([])]);
+    board(viewWith([], lost)).unmount();
+    // Back from the replay, or opened from the list again.
+    board(viewWith([], lost));
+    expect(readPlayerStats().games).toBe(1);
+    expect(syncModule.syncPlayerStats).toHaveBeenCalledTimes(1);
+  });
+
+  it("R8940000 cards played in an earlier sitting are in the totals, and a Created card seen in both sittings counts once", () => {
+    const made: Partial<PlayerView> = {
+      you: emptySide("p1", { hand: [card({ instanceId: "made-1", defId: "core-002", created: true })] }),
+    };
+    sitting([viewWith([], made), viewWith([play("core-003")], made)]);
+    sitting([viewWith([play("core-003")], made), viewWith([play("core-003"), play("core-004")], made)]);
+    board(viewWith([], lost));
+
+    const { cards, games } = readPlayerStats();
+    expect(games).toBe(1);
+    expect(cards["core-003"]).toMatchObject({ played: 1, playedInLoss: 1 });
+    expect(cards["core-004"]).toMatchObject({ played: 1, playedInLoss: 1 });
+    expect(cards["core-002"]).toMatchObject({ seen: 1, created: 1 });
+  });
+
+  it("R8940000 a finished game never open here while live records nothing", () => {
+    board(viewWith([], lost));
+    expect(readPlayerStats().games).toBe(0);
+    expect(syncModule.syncPlayerStats).not.toHaveBeenCalled();
+  });
+
+  it("R8940000 two boards live on one game as it ends count it once, even when the second shows another live view after the first counted", () => {
+    const first = board(viewWith([]));
+    const second = board(viewWith([]));
+    first.rerender({ view: viewWith([], lost) });
+    second.rerender({ view: viewWith([play("core-001")]) });
+    second.rerender({ view: viewWith([play("core-001")], lost) });
+    expect(readPlayerStats()).toMatchObject({ games: 1, losses: 1 });
+    expect(syncModule.syncPlayerStats).toHaveBeenCalledTimes(1);
+  });
+
+  it("R8940000 a live view after the board counted its game does not count it again", () => {
+    const { rerender } = board(viewWith([]));
+    rerender({ view: viewWith([], lost) });
+    rerender({ view: viewWith([]) });
+    rerender({ view: viewWith([], lost) });
+    expect(readPlayerStats().games).toBe(1);
+  });
+
+  it("R8940000 refused storage counts a game that ends on the open board, and not one first seen over", () => {
+    // A game kept while storage still worked: it can no longer be removed, so reopening it must not count it.
+    sitting([viewWith([])], "kept");
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    board(viewWith([], lost), "kept").unmount();
+    board(viewWith([], lost), "unseen").unmount();
+    expect(readPlayerStats().games).toBe(0);
+
+    const open = board(viewWith([]), "open");
+    open.rerender({ view: viewWith([], lost) });
+    expect(readPlayerStats()).toMatchObject({ games: 1, losses: 1 });
+  });
+
+  it("R8940000 the other seat's log of the same game is not picked up", () => {
+    sitting([viewWith([])]);
+    board(viewWith([], { ...lost, viewer: "p2", you: emptySide("p2"), opponent: emptySide("p1") }));
+    expect(readPlayerStats().games).toBe(0);
+  });
+});

@@ -20,7 +20,7 @@ use crate::config::{TAG_SHORT_FROM_CHIPS, TEMPORARY_LAST_COUNT, keyword_line_ran
 
 use super::chinese::{
     CHINESE_COMMA, all_tribes_word, chinese_def, chinese_keyword, chinese_name, chinese_preview_label,
-    is_glitch, keyword_kind_word, tag_word, type_word,
+    is_glitch, keyword_kind_word, shown_name, tag_word, type_word,
 };
 use super::data::ShortForm;
 use super::diff::radiant_marks;
@@ -71,8 +71,13 @@ pub struct Lookup<'a> {
 }
 
 impl Lookup<'_> {
+    /// The definition as it is written, Glitch's uncorrupted.
+    fn raw(&self, id: &str) -> Option<&CardDef> {
+        jackioh_engine::catalog::find_def(None, id).or_else(|| self.defs.get(id))
+    }
+
     pub fn def(&self, id: &str) -> Option<CardDef> {
-        let found = jackioh_engine::catalog::find_def(None, id).or_else(|| self.defs.get(id))?;
+        let found = self.raw(id)?;
         Some(if is_glitch(id) {
             glitch_def(found)
         } else {
@@ -430,6 +435,10 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
     let frozen = in_play.is_some_and(|play| play.frozen == Some(true));
     let frozen_forever = in_play.is_some_and(|play| play.frozen_forever == Some(true));
     let created = in_play.is_some_and(|play| play.created == Some(true));
+    // R8748000: a maker with no definition goes unnamed.
+    let maker = in_play
+        .and_then(|play| play.maker.as_deref())
+        .and_then(|id| lookup.raw(id).map(|def| shown_name(id, Some(def), chinese)));
     let evolved = in_play.is_some_and(|play| play.evolved == Some(true));
     let brittle = in_play.and_then(|play| play.brittle);
 
@@ -450,6 +459,7 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
         dormant: dormant.as_ref(),
         starship: starship.as_ref(),
         created,
+        maker: maker.as_deref(),
         evolved,
     });
     let mut english_chars: Vec<char> = english
@@ -1304,6 +1314,53 @@ mod tests {
             .get(id)
             .unwrap_or_else(|| panic!("the catalog's {id}"))
             .clone()
+    }
+
+    /// The Created line of a card `maker` made, as `words` reads it.
+    fn created_line(words: Words, chinese: bool, maker: Option<&str>, defs: &DefMap) -> String {
+        let source = FaceSource {
+            def_id: "core-005".to_string(),
+            chinese: chinese.then_some(true),
+            in_play: Some(InPlay {
+                created: Some(true),
+                maker: maker.map(str::to_string),
+                ..InPlay::default()
+            }),
+            ..FaceSource::default()
+        };
+        let badges = face_model(words, &source, &Lookup { defs }).badges;
+        let line = badges
+            .into_iter()
+            .find(|badge| badge.data.contains_key("data-created"));
+        line.expect("a Created line").words
+    }
+
+    #[test]
+    fn r8748000_the_line_and_the_name_are_chinese_for_a_chinese_reader_or_card() {
+        let maker = catalog("classicplus-012");
+        let defs = DefMap::default();
+        let line = |locale, chinese, maker| created_line(Words::new(locale), chinese, maker, &defs);
+        let id = Some(maker.id.as_str());
+        assert_eq!(line(Locale::En, false, id), format!("Created by {}", maker.name));
+        let name = chinese_name(&maker.id, &maker.name, None);
+        assert_ne!(name, maker.name, "PREMISE: it has a Chinese name");
+        for (locale, flagged) in [(Locale::ZhCn, false), (Locale::ZhCn, true), (Locale::En, true)] {
+            assert_eq!(line(locale, flagged, id), format!("由{name}生成"));
+            assert_eq!(line(locale, flagged, None), "创造：在对局中生成");
+        }
+        assert_eq!(line(Locale::En, false, None), "Created: made during the game");
+    }
+
+    #[test]
+    fn r8748000_a_match_made_maker_is_named_by_the_views_definition() {
+        let mut def = catalog("core-008");
+        def.id = "fused-1".to_string();
+        def.name = "Alpha + Beta".to_string();
+        let defs = DefMap::from_iter([(def.id.clone(), def)]);
+        let line = |defs: &DefMap| created_line(Words::new(Locale::En), false, Some("fused-1"), defs);
+        assert_eq!(line(&defs), "Created by Alpha + Beta");
+        // Nothing answers for the id: the line says no id.
+        assert_eq!(line(&DefMap::default()), "Created: made during the game");
     }
 
     /// #2437, R2179001: a card's Temporary count is the largest of its Temporary entries.

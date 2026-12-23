@@ -72,20 +72,26 @@ function startOnFirstFight(seed: string): void {
   cy.get(ts(dungeonTestid.setupRefusal)).should("not.exist");
   cy.get(ts(dungeonTestid.startRun)).should("be.enabled").click();
 
-  // The map's first row: every node is a fight (an elite is one) and every one is live. The nodes overlap
-  // on a narrow map, each covering the one before it, so the last is the one a click reaches.
+  // The map's first row: every node is a fight (an elite is one) and every one is live. The first is clicked,
+  // and the run goes to that one (#8946).
   cy.get(ts(dungeonMapTestid.map), { timeout: BOOT_TIMEOUT }).should("be.visible");
   cy.get(`${ts(dungeonMapTestid.mapGraph)} [data-live="true"]`)
     .filter(`[data-testid^="dungeon-run-map-node-${String(FIRST_ROW)}-"]`)
-    .last()
-    .click();
+    .first()
+    .then(($node) => {
+      // The column the node's test id ends in: `mapNode(row, col)`.
+      cy.wrap(Number($node.attr("data-testid")?.split("-").pop())).as("clicked");
+      cy.wrap($node).click();
+    });
   cy.get(ts(fightTestid.screen), { timeout: BOOT_TIMEOUT }).should("exist");
   storedLog().then((log) => {
     expect(log).to.have.length(1);
     expect(log[0]?.type).to.equal("go");
     const go = log[0];
-    expect(go?.type === "go" ? go.col : null, "the fight's column").to.be.a("number");
-    cy.wrap(go?.type === "go" ? go.col : 0).as("col");
+    cy.get<number>("@clicked").then((col) => {
+      expect(go?.type === "go" ? go.col : null, "the fight's column is the node clicked").to.equal(col);
+      cy.wrap(col).as("col");
+    });
   });
 }
 

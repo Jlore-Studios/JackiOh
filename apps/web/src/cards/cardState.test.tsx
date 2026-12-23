@@ -852,6 +852,30 @@ describe("MD-B6 R943 R2647000: a Created card says so in its hover preview, not 
     const line = must(within(preview).getByTestId(INSPECT_STATES).querySelector<HTMLElement>('.inspect-state[data-state="created"]'), "the Created line");
     expect(line.textContent).toContain("Created: made during the game");
   });
+
+  const createdLine = (root: HTMLElement): string =>
+    must(within(root).getByTestId(INSPECT_STATES).querySelector<HTMLElement>('.inspect-state[data-state="created"] .inspect-state-words'), "the Created line").textContent ?? "";
+
+  it("R8748000 the hover preview and the inspect sheet name the card that made a Created card", () => {
+    vi.useFakeTimers();
+    renderBoard(
+      baseView({
+        opponent: emptySide("p2", {
+          units: [unit("p2", { instanceId: "u1", defId: "classicplus-019-5", created: true, maker: "classicplus-012" }), null, null, null, null],
+        }),
+      }),
+    );
+    const words = `Created by ${def("classicplus-012").name}`;
+    const root = screen.getByTestId(testid.card("u1"));
+    expect(createdLine(hover(root))).toBe(words);
+    expect(root.querySelector('.cf-state[data-state="created"]')).toBeNull();
+    expect(createdLine(sheetOf(root))).toBe(words);
+  });
+
+  it("R8748000 a Created card with no maker told keeps the generic line", () => {
+    renderBoard(baseView({ you: emptySide("p1", { hand: [card({ instanceId: "h1", defId: "core-t-coin", cost: 0, created: true })] }) }));
+    expect(createdLine(sheetOf(handRoot()))).toBe("Created: made during the game");
+  });
 });
 
 /* B2.7 face type */

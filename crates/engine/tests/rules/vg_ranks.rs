@@ -4,7 +4,7 @@ use jackioh_engine::config::{
     NATURAL_RANK_MAX, NATURAL_RANK_MIN, RANK_BONUS_ARMOR, RANK_BONUS_HIT_CAP, RANK_BONUS_TOP, RANK_BOOST,
     RANK_MIN, RANK_SHIFT_STEP,
 };
-use jackioh_engine::effects::{DELAYED_ALLURE_HOOK, rank_down, rank_up};
+use jackioh_engine::effects::{DELAYED_ALLURE_HOOK, fuse_cards, rank_down, rank_up};
 use jackioh_engine::ranks::{self, RankMemory, RankText};
 use jackioh_engine::resolve::{HookOptions, apply_effects, make_context};
 use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -62,11 +62,22 @@ fn card(index: u32, id: &str, type_: &str, stats: Option<(i32, i32)>, keywords: 
     }))
 }
 
+/// The catalog's `boost`, as #209 to #213 declare it.
+fn boost_param() -> Vec<Param> {
+    json_as(json!([{
+        "key": "boost", "base": RANK_BOOST.base, "radiant": RANK_BOOST.radiant,
+        "better": "up", "step": 1, "min": 1,
+    }]))
+}
+
 fn defs() -> Vec<CardDef> {
     let field_spell = |index: u32, id: &str| card(index, id, "Field Spell", None, json!([]));
     vec![
         field_spell(7771000, SYSTEM),
-        field_spell(7771001, BOOSTER),
+        CardDef {
+            params: Some(boost_param()),
+            ..field_spell(7771001, BOOSTER)
+        },
         field_spell(7771002, FIGHT),
         field_spell(7771003, BONUS),
         field_spell(7771004, MEMORY),
@@ -384,6 +395,91 @@ mod r7771001_boost {
         let unit = s.unit_at(P1, 1).id;
         set_rank(&mut s, &unit, 2);
         assert_eq!(rank(&s, &unit), Some(2 + RANK_BOOST.radiant + RANK_BOOST.base));
+    }
+
+    /// p1's backrow cards.
+    fn backrow(s: &Scenario) -> Vec<String> {
+        let row = &s.state().players[P1].backrow;
+        row.iter().flatten().map(|card| card.id.clone()).collect()
+    }
+
+    fn tune(s: &mut Scenario, id: &str, steps: i32) {
+        step_param(live_mut(s.state_mut(), id), "boost", steps);
+    }
+
+    #[test]
+    fn r7771001_a_tuned_boost_moves_the_rank_the_view_and_the_fight() {
+        let tuned = RANK_BOOST.base + 2;
+        for (steps, boost, winner_is_mine) in [(0, RANK_BOOST.base, false), (2, tuned, true)] {
+            let mut s = board(
+                "r7771001-tuned",
+                json!({ "field": [attacking(UNIT)], "backrow": [standing(BOOSTER), standing(FIGHT)], "library": [] }),
+                json!({ "field": [attacking(UNIT)], "library": [] }),
+            );
+            let mine = s.unit_at(P1, 1).id;
+            let theirs = s.unit_at(P2, 1).id;
+            set_rank(&mut s, &mine, 3);
+            set_rank(&mut s, &theirs, 5);
+            let booster = backrow(&s)[0].clone();
+            tune(&mut s, &booster, steps);
+            assert_eq!(rank(&s, &mine), Some(3 + boost));
+            assert_eq!(rank(&s, &theirs), Some(5), "an enemy Unit's rank does not move");
+            let shown = s.view(P1).you.units[0].as_ref().and_then(|unit| unit.rank);
+            assert_eq!(shown, Some(3 + boost));
+            s.attack(mine.as_str(), theirs.as_str());
+            let (won, lost) = if winner_is_mine {
+                (&mine, &theirs)
+            } else {
+                (&theirs, &mine)
+            };
+            assert_eq!(zone_of(&s, won), ZoneName::Field);
+            assert_eq!(zone_of(&s, lost), ZoneName::Graveyard);
+        }
+    }
+
+    #[test]
+    fn r7771001_a_radiant_boost_nerfed_once_gives_two_ranks() {
+        let mut s = board(
+            "r7771001-nerfed",
+            json!({ "field": [attacking(UNIT)], "backrow": [standing_radiant(BOOSTER)], "library": [] }),
+            json!({ "library": [] }),
+        );
+        let unit = s.unit_at(P1, 1).id;
+        set_rank(&mut s, &unit, 4);
+        let booster = backrow(&s)[0].clone();
+        tune(&mut s, &booster, -1);
+        assert_eq!(rank(&s, &unit), Some(4 + RANK_BOOST.radiant - 1));
+    }
+
+    #[test]
+    fn r7771001_a_fusion_of_two_boosts_moves_once_a_step() {
+        // (each source's steps before the Fuse, the fused card's after it)
+        for (before, after) in [(0, 0), (0, 1), (1, 0)] {
+            let mut s = board(
+                "r7771001-fused",
+                json!({ "field": [attacking(UNIT)], "backrow": [standing(BOOSTER), standing(BOOSTER)], "library": [] }),
+                json!({ "library": [] }),
+            );
+            let unit = s.unit_at(P1, 1).id;
+            set_rank(&mut s, &unit, 4);
+            let sources = backrow(&s);
+            for source in &sources {
+                tune(&mut s, source, before);
+            }
+            let apart = 4 + 2 * (RANK_BOOST.base + before);
+            assert_eq!(rank(&s, &unit), Some(apart));
+            run(
+                &mut s,
+                fuse_cards(json_as(json!({
+                    "targetInstanceId": sources[0], "instanceIds": [sources[1]],
+                }))),
+            );
+            let fused = backrow(&s);
+            assert_eq!(fused.len(), 1, "PREMISE: the two are one card");
+            assert_eq!(rank(&s, &unit), Some(apart), "the Fuse alone moves nothing");
+            tune(&mut s, &fused[0], after);
+            assert_eq!(rank(&s, &unit), Some(apart + after));
+        }
     }
 }
 

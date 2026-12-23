@@ -9,7 +9,7 @@
 // cosmetics, a hull design, a livery, an engine trail and a piece skin. R3334000: a Dormant one with pieces
 // idles in its shipyard, in one of the moving-art slots.
 
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { CATALOG } from "@jackioh/cards";
@@ -36,7 +36,9 @@ import { fmt } from "./art/hash.ts";
 import { moduleMarkup, modulePaint, STARSHIP_MODULE_IDS, starshipModuleOf } from "./art/starshipModules.ts";
 import { shipyardIdleOf, STARSHIP_ART_MAX_BYTES, starshipSvg } from "./art/stinkyscape.ts";
 import { starshipArtUri, starshipModuleIconUri } from "./art/svg.ts";
+import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { CardFace } from "./CardFace.tsx";
+import { CHINESE } from "./chinese.ts";
 import { faceModel } from "./model.ts";
 import { CardDefsProvider } from "./refContext.tsx";
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "./settings.ts";
@@ -115,6 +117,39 @@ describe("R2249000: a Starship's face", () => {
 
   it("R2249000 a card that is no Starship keeps its own art", () => {
     expect(art(SHIELD, null).getAttribute("data-art-family")).not.toBe("starship");
+  });
+
+  it("R711000 a Starship's pieces read in Chinese for a reader of Chinese", async () => {
+    const pieces = [
+      { defId: SHIELD, radiant: false },
+      { defId: CAPSULE, radiant: false },
+    ];
+    const face = faceModel({
+      defId: HULL,
+      def: def(HULL),
+      radiant: false,
+      inPlay: { starship: { pieces: pieces.length, name: null, list: pieces } },
+    });
+    render(
+      <CardDefsProvider defs={CATALOG}>
+        <CardFace face={face} layout="full" />
+      </CardDefsProvider>,
+    );
+    const list = (): HTMLElement => screen.getByTestId(STARSHIP_PIECES_TESTID);
+    expect(within(list()).getByText(def(SHIELD).name)).toBeTruthy();
+
+    try {
+      await act(async () => {
+        await setLocale("zh-CN");
+      });
+      for (const id of [SHIELD, CAPSULE]) {
+        expect(within(list()).getByText(CHINESE[id]?.name ?? "")).toBeTruthy();
+        expect(within(list()).queryByText(def(id).name)).toBeNull();
+      }
+    } finally {
+      cleanup();
+      resetLocaleForTests();
+    }
   });
 
   it("R2249000 in play a Starship prints no text, only the Starship term and its pieces, each a card reference", () => {

@@ -1,6 +1,7 @@
 // B3.4 rule 5, R386: a card's tunable numbers are written `{key}` (or `{key|singular|plural}`) in the
 // catalog's face texts, and the client fills every one in before a player reads it. So every catalog
-// face goes through each text path the client draws with, and none of them may still hold a "{".
+// face goes through each text path the client draws with, and none of them may still hold a "{". The
+// drawn faces are read by the face sweep (test/faceSweep.tsx).
 
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -11,7 +12,6 @@ import { paramPlaceholders, type CardDef, type CardView } from "@jackioh/shared"
 import { lookupFromDefs } from "../game/catalog.ts";
 import { liveFace } from "../game/faces.ts";
 import { searchMatches } from "../game/deckbuilder/filters.ts";
-import { CardFace } from "./CardFace.tsx";
 import { CardDetail } from "./inspect/CardDetail.tsx";
 import { faceModel } from "./model.ts";
 import { withoutHeroicOptions } from "../test/heroicText.ts";
@@ -62,20 +62,6 @@ describe("R386 no placeholder reaches the screen", () => {
       }
     }
   });
-
-  it("R386 every catalog card face, drawn whole, shows no brace", () => {
-    for (const def of DEFS) {
-      for (const radiant of [false, true]) {
-        const { container, unmount } = render(
-          <CardDefsProvider defs={CATALOG}>
-            <CardFace face={faceModel({ defId: def.id, def, radiant })} layout="full" />
-          </CardDefsProvider>,
-        );
-        expect(container.textContent, `${def.id} radiant=${String(radiant)}`).not.toContain("{");
-        unmount();
-      }
-    }
-  }, 60_000);
 
   it("R386 the collection's detail view of every tunable card shows no brace", () => {
     for (const def of TUNABLE) {

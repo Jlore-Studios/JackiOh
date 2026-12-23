@@ -4,11 +4,11 @@
 
 import type { CardCost, CardDef, CardFace, CardType, Rarity, SetName, Tag } from "@jackioh/shared";
 import type { CatalogSnapshot, Collection } from "@jackioh/validator";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CATALOG as CORE_CATALOG } from "@jackioh/cards";
 import { SHIPPED_SETS, setShips } from "@jackioh/shared";
-import { CHINESE, CHINESE_TERMS } from "../../cards/chinese.ts";
+import { CHINESE, CHINESE_TERMS, loadCardTables, readerName, resetCardTablesForTests } from "../../cards/chinese.ts";
 import { resetLocaleForTests, setLocale } from "../../i18n/i18n.ts";
 import { GLITCH_DEF_ID, RULE_MADE_DEF_IDS } from "@jackioh/engine/config";
 
@@ -750,6 +750,121 @@ describe("R711000 the reader's language", () => {
     expect(deckListOrder(draft, REAL)).toEqual(["core-008", "core-007", "core-004", "core-011", "core-002"]);
     await setLocale("en");
     expect(deckListOrder(draft, REAL)).toEqual(["core-004", "core-007", "core-008", "core-011", "core-002"]);
+  });
+});
+
+// Issue #8947: the collator kept per sort and the search text kept per card.
+describe("kept collator and search text (#8947)", () => {
+  afterEach(resetLocaleForTests);
+  const REAL: CatalogSnapshot = { version: "8947-test", cards: CORE_CATALOG };
+  const EVERY_ID = Object.keys(CORE_CATALOG);
+  function real(id: string): CardDef {
+    const found = CORE_CATALOG[id];
+    if (found === undefined) throw new Error(`the catalog has no ${id}`);
+    return found;
+  }
+  const hits = (query: string): string[] => EVERY_ID.filter((id) => searchMatches(real(id), query));
+
+  it("R711000 the full catalog sorts as localeCompare orders it, in English and in Chinese", async () => {
+    const order = (left: number, right: number): number => (left < right ? -1 : left > right ? 1 : 0);
+    for (const locale of ["en", "zh-CN"] as const) {
+      await setLocale(locale);
+      const tag = locale === "en" ? undefined : locale;
+      const byName = (left: CardDef, right: CardDef): number =>
+        readerName(left).localeCompare(readerName(right), tag, { sensitivity: "base" });
+      const byCost = (left: CardDef, right: CardDef): number => order(costOrder(left.cost), costOrder(right.cost));
+      const byIndex = (left: CardDef, right: CardDef): number => order(Number.parseFloat(left.index), Number.parseFloat(right.index));
+      const expected = {
+        cost: (left: CardDef, right: CardDef): number => byCost(left, right) || byName(left, right) || byIndex(left, right),
+        name: (left: CardDef, right: CardDef): number => byName(left, right) || byCost(left, right) || byIndex(left, right),
+      };
+      for (const key of ["cost", "name"] as const) {
+        expect(sortPool(EVERY_ID, REAL, { key, dir: "asc" }), `${locale} ${key}`).toEqual(
+          [...EVERY_ID].sort((left, right) => expected[key](real(left), real(right))),
+        );
+      }
+    }
+  });
+
+  it("#8947 a full sort builds one collator and a second sort builds none", () => {
+    const RealCollator = Intl.Collator;
+    let built = 0;
+    class CountingCollator extends RealCollator {
+      constructor(locales?: Intl.LocalesArgument, options?: Intl.CollatorOptions) {
+        super(locales as string | string[] | undefined, options);
+        built++;
+      }
+    }
+    const compared = vi.spyOn(String.prototype, "localeCompare");
+    Object.defineProperty(Intl, "Collator", { value: CountingCollator, configurable: true, writable: true });
+    try {
+      sortPool(EVERY_ID, REAL, { key: "name", dir: "asc" });
+      expect(built).toBe(1);
+      sortPool(EVERY_ID, REAL, DEFAULT_SORT);
+      deckListOrder(EVERY_ID, REAL);
+      expect(built).toBe(1);
+      expect(compared).not.toHaveBeenCalled();
+    } finally {
+      Object.defineProperty(Intl, "Collator", { value: RealCollator, configurable: true, writable: true });
+      compared.mockRestore();
+    }
+  });
+
+  it("#8947 a card's search text is built once until the reader's language changes", async () => {
+    let reads = 0;
+    const counted = def({ id: "x-99", index: "99", name: "Counted Card", type: "Spell", rarity: "Common", cost: 1 });
+    Object.defineProperty(counted.base, "text", {
+      get: () => {
+        reads++;
+        return "Draw a card";
+      },
+    });
+    const search = (): void => {
+      expect(searchMatches(counted, "draw")).toBe(true);
+      expect(searchMatches(counted, "counted")).toBe(true);
+      expect(matchesFilter(counted, filter({ search: "card" }))).toBe(true);
+    };
+    search();
+    expect(reads).toBe(1);
+    await setLocale("zh-CN");
+    search();
+    const inChinese = reads;
+    expect(inChinese).toBeGreaterThan(1);
+    search();
+    expect(reads).toBe(inChinese);
+    await setLocale("en");
+    search();
+    expect(reads).toBe(inChinese + 1);
+  });
+
+  it("R711000 a search finds the same cards after a switch to Chinese and back", async () => {
+    const chinese = CHINESE["core-002"]?.name ?? "";
+    const queries = [chinese, "speciesist", CHINESE_TERMS.tags.Felinor];
+    const before = queries.map(hits);
+    expect(before[0]).toEqual([]);
+    expect(before[1]).toContain("core-002");
+    await setLocale("zh-CN");
+    const during = queries.map(hits);
+    expect(during[0]).toContain("core-002");
+    expect(during[1]).toContain("core-002");
+    expect(during[2]?.length).toBeGreaterThan(0);
+    await setLocale("en");
+    expect(queries.map(hits)).toEqual(before);
+  });
+
+  it("R711000 a search made before the Chinese tables arrive finds Chinese words once they do", async () => {
+    await setLocale("zh-CN");
+    const chinese = CHINESE["core-002"]?.name ?? "";
+    expect(chinese).not.toBe("");
+    try {
+      resetCardTablesForTests();
+      expect(searchMatches(real("core-002"), chinese)).toBe(false);
+      await loadCardTables();
+      expect(searchMatches(real("core-002"), chinese)).toBe(true);
+    } finally {
+      // Later tests in this file read the tables.
+      await loadCardTables();
+    }
   });
 });
 

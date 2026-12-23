@@ -24,13 +24,15 @@ export const DEFAULT_WEIGHT_S = 1;
  * once, not twice: 0.92, 0.89, 0.90 and 0.88 of the time, one file at a time on one machine). cards/lookSweep1 and 2,
  * fullArtTiers, versionLooks and versionLooks3 are #8902's timed run on another machine, each time scaled by 546/470 (the five
  * files it timed first sum to 546 s here and took 470 s there), so that they compare with the rest; versionLooks4 and 5
- * came in under 3 s and are not listed.
+ * came in under 3 s and are not listed. cards/faceSweep1 and 2, CardFace, placeholders and patches/placeholders are
+ * #8959's timed run on another machine, one file at a time, each time scaled by 367/164 (the five files it timed
+ * before its change sum to 367 s here and took 164 s there); references and radiantDiff came in under 3 s.
  */
 export const WEIGHTS: Readonly<Record<string, number>> = {
   "apps/admin/src/Dashboard.test.tsx": 5,
   "apps/web/src/assault/fight/FightScreen.test.tsx": 6,
   "apps/web/src/auth/UsernamePrompt.test.tsx": 6,
-  "apps/web/src/cards/CardFace.test.tsx": 179,
+  "apps/web/src/cards/CardFace.test.tsx": 13,
   "apps/web/src/cards/CardMarks.test.tsx": 3,
   "apps/web/src/cards/art/art.test.ts": 47,
   "apps/web/src/cards/art/artRichness.test.ts": 4,
@@ -56,6 +58,8 @@ export const WEIGHTS: Readonly<Record<string, number>> = {
   "apps/web/src/cards/defaultLooks.test.tsx": 19,
   "apps/web/src/cards/depth.test.tsx": 4,
   "apps/web/src/cards/diorama.test.tsx": 20,
+  "apps/web/src/cards/faceSweep1.test.tsx": 26,
+  "apps/web/src/cards/faceSweep2.test.tsx": 29,
   "apps/web/src/cards/fullArt.test.tsx": 3,
   "apps/web/src/cards/fullArtOwnership.test.tsx": 3,
   "apps/web/src/cards/fullArtTiers.test.tsx": 10,
@@ -64,10 +68,8 @@ export const WEIGHTS: Readonly<Record<string, number>> = {
   "apps/web/src/cards/lookSweep1.test.tsx": 117,
   "apps/web/src/cards/lookSweep2.test.tsx": 126,
   "apps/web/src/cards/model.test.ts": 3,
-  "apps/web/src/cards/placeholders.test.tsx": 34,
+  "apps/web/src/cards/placeholders.test.tsx": 11,
   "apps/web/src/cards/quest.test.tsx": 3,
-  "apps/web/src/cards/radiantDiff.test.ts": 48,
-  "apps/web/src/cards/references.test.tsx": 48,
   "apps/web/src/cards/starship.test.tsx": 5,
   "apps/web/src/cards/variantLevels.test.tsx": 4,
   "apps/web/src/cards/versionLooks.test.tsx": 3,
@@ -126,7 +128,7 @@ export const WEIGHTS: Readonly<Record<string, number>> = {
   "apps/web/src/packs/PackOpening.test.tsx": 23,
   "apps/web/src/patches/CardHistory.test.tsx": 3,
   "apps/web/src/patches/PatchNotes.test.tsx": 19,
-  "apps/web/src/patches/placeholders.test.tsx": 58,
+  "apps/web/src/patches/placeholders.test.tsx": 19,
   "apps/web/src/patches/releaseArt.test.ts": 5,
   "apps/web/src/practice/claim.test.ts": 10,
   "apps/web/src/practice/driver-run.test.ts": 11,

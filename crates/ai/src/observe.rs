@@ -669,8 +669,14 @@ pub fn redact(state: &GameState, seat: PlayerId) -> GameState {
     next.generators.retain(|id, _| {
         !hidden.contains(id) && find_instance(state, id).is_some_and(|card| card.owner == seat)
     });
-    // R4672001: the makers are the game record's alone.
-    next.makers.clear();
+    // R4672001, R8748000: so do the makers, but for those the seat is told, whose other readers are not its to
+    // know (R7599000).
+    next.makers.retain(|id, maker| {
+        !hidden.contains(id) && maker.readers.contains(&seat) && find_instance(state, id).is_some()
+    });
+    for maker in next.makers.values_mut() {
+        maker.readers = vec![seat];
+    }
     // R7053001: so are held wins' cards, which name the card behind an unrevealed alt-win.
     next.win_cards.clear();
     // R865: the opponent's unrevealed secret choices go; the seat's own and revealed ones stay.

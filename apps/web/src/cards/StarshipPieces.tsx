@@ -10,6 +10,7 @@ import type { ReactElement } from "react";
 import { t, useLocale } from "../i18n/i18n.ts";
 import { starshipModuleOf } from "./art/starshipModules.ts";
 import { starshipModuleIconUri } from "./art/svg.ts";
+import { readerName } from "./chinese.ts";
 import { CardRef } from "./CardRef.tsx";
 import type { EquippedFace } from "../wire/generated/EquippedFace.ts";
 import type { GlossaryEntry } from "../wire/generated/GlossaryEntry.ts";
@@ -33,7 +34,7 @@ function Pieces({ list }: { list: readonly StarshipPieceRef[] }): ReactElement {
     <span className="cf-starship-list" role="list">
       {list.map((piece, index) => {
         const def = resolve?.(piece.defId);
-        const name = def?.name ?? piece.defId;
+        const name = def === undefined ? piece.defId : readerName(def);
         return (
           <span key={`${piece.defId}-${String(index)}`} className="cf-starship-piece" role="listitem" data-piece={piece.defId}>
             <i
