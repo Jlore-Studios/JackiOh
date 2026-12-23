@@ -273,9 +273,9 @@ fn lightened(yard_full: &[&str], lighter: i32) -> [(String, Vec<String>); 2] {
 #[test]
 fn r8846001_only_the_weakest_made_starships_come_on_their_lighter_loadout() {
     let full = [cell_b.id.as_str(), cell_b.id.as_str(), cell_a.id.as_str()];
-    for (hull, pieces) in lightened(&full, 1) {
-        let wanted = if hull == sealed.id { 1 } else { full.len() };
-        assert_eq!(pieces.len(), wanted, "{hull}: (2) of pieces is weaker than (3)");
+    for (made, pieces) in lightened(&full, 1) {
+        let wanted = if made == sealed.id { 1 } else { full.len() };
+        assert_eq!(pieces.len(), wanted, "{made}: (2) of pieces is weaker than (3)");
     }
     assert!(
         lightened(&full, 0).iter().all(|(_, pieces)| pieces.len() > 1),

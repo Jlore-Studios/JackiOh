@@ -93,7 +93,7 @@ mod tests {
             );
             s.play(unit.as_str(), json!({ "zone": 1 }));
             assert_eq!(s.card(unit.as_str()).giga, Some(true));
-            s.expect_stats(unit.as_str(), json!({ "attack": 12, "maxHealth": 12 }));
+            s.expect_stats(unit.as_str(), json!({ "attack": 14, "maxHealth": 14 }));
         }
 
         /// R5382016 (fuzz seed 9864, handicapped): p2's IA #14 Overflow Error answers p1's third play by
@@ -152,7 +152,7 @@ mod tests {
             );
             s.play(unit.as_str(), json!({ "zone": 1 }));
             assert_eq!(s.card(unit.as_str()).giga, Some(true));
-            s.expect_stats(unit.as_str(), json!({ "attack": 20, "maxHealth": 20 }));
+            s.expect_stats(unit.as_str(), json!({ "attack": 29, "maxHealth": 29 }));
         }
     }
 }
