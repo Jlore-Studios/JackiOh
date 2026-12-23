@@ -22,6 +22,7 @@ import { createContext, createElement, useContext, type ReactElement, type React
 import { ECONOMY_LIVE } from "@jackioh/server-config";
 
 import { COSMETICS, COSMETIC_LEVELS } from "../wire/generated/cosmetics.ts";
+import { artLayers } from "./art/manifest.ts";
 import { FULL_ART_MOTION, artMotionFor, type ArtMotion } from "./art/motion.ts";
 import {
   ANIMATED_ART_ID_PREFIX,
@@ -114,11 +115,12 @@ export function fullArtSource(defId: string): string {
 
 /**
  * R2715001: the moving art `defId` draws (motion.ts): its full-art card's, a listed token's parent's, or (R2725000) a
- * borrowed one on a card offered an animated level (R3015000: the Default's, `artMotionFor`); none otherwise.
+ * borrowed one on a card offered an animated level (R3015000: the Default's, `artMotionFor`); R8876000: or on one whose
+ * picture is delivered in layers, which have no loops of their own; none otherwise.
  */
 export function artMotionOf(defId: string): ArtMotion | null {
   const source = fullArtSource(defId);
-  return FULL_ART_MOTION[source] ?? (offeredOn(VERSION_ANIMATED_ID, source) ? artMotionFor(source) : null);
+  return FULL_ART_MOTION[source] ?? (offeredOn(VERSION_ANIMATED_ID, source) || artLayers(defId, false) !== null ? artMotionFor(source) : null);
 }
 
 /**

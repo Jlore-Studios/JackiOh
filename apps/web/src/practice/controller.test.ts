@@ -171,7 +171,35 @@ describe("B36 the controller's lifecycle", () => {
       snapshot: null,
       thinking: false,
       failure: null,
+      refused: false,
     });
+  });
+
+  it("R8807000 a free resume clears the record only when refused", async () => {
+    for (const refused of [false, true]) {
+      window.localStorage.clear();
+      writePracticeResume(CONFIG);
+      const fake = fakeHost();
+      const controller = controllerFor(fake);
+      const resumed = controller.resume(CONFIG);
+      await flush();
+      fake.respond({ type: "failed", message: "no game came back", ...(refused ? { refused: true as const } : {}) });
+      await resumed;
+      expect(controller.getState().phase).toBe("failed");
+      expect(controller.getState().refused).toBe(refused);
+      expect(readPracticeResumeState()?.config ?? null).toEqual(refused ? null : CONFIG);
+    }
+    // A request that never got an answer is no refusal either.
+    writePracticeResume(CONFIG);
+    const fake = fakeHost();
+    const controller = controllerFor(fake);
+    const resumed = controller.resume(CONFIG);
+    await flush();
+    fake.fail(new Error("the worker went away"));
+    await resumed;
+    expect(controller.getState().refused).toBe(false);
+    expect(readPracticeResumeState()?.config ?? null).toEqual(CONFIG);
+    window.localStorage.clear();
   });
 
   it("B36 is `starting` while `start` is in flight, then `playing` with the config, the AI's seat, defs and the snapshot", async () => {
@@ -770,7 +798,8 @@ describe("R2706000 a dungeon run's fight through the controller", () => {
     const resumed = controller.resume(FIGHT);
     await flush();
     expect(fake.requests.at(-1)?.body).toEqual({ type: "resume", config: FIGHT });
-    fake.respond({ type: "failed", message: "no practice game is saved on this device" });
+    // R8807000: the driver marks a fight's missing save as a refusal, which would forget a free game.
+    fake.respond({ type: "failed", message: "no practice game is saved on this device", refused: true });
     await resumed;
     await flush();
     expect(controller.getState().phase).toBe("failed");
@@ -880,7 +909,8 @@ describe("R4582000 an Infinite Assault fight through the controller", () => {
     const resumed = controller.resume(FIGHT);
     await flush();
     expect(fake.requests.at(-1)?.body).toEqual({ type: "resume", config: FIGHT });
-    fake.respond({ type: "failed", message: "no practice game is saved on this device" });
+    // R8807000: the driver marks a fight's missing save as a refusal, which would forget a free game.
+    fake.respond({ type: "failed", message: "no practice game is saved on this device", refused: true });
     await resumed;
     await flush();
     expect(controller.getState().phase).toBe("failed");

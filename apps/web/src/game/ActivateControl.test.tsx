@@ -4,7 +4,7 @@
 // drives it. Every action expected is a body the fixture's `legal` array lists (CLAUDE.md rule 7).
 
 import { CATALOG } from "@jackioh/cards";
-import type { ActionBody, ActivationView, HeroPowerView, PlayerView, Selection } from "@jackioh/shared";
+import type { ActionBody, ActivationSource, ActivationView, CardView, HeroPowerView, PlayerView, Selection } from "@jackioh/shared";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -268,6 +268,46 @@ describe("R510 the Activate control on the card", () => {
     expect(abilityLabel(info, { ...base, params: { price: 3, exiles: 2 } }, label)).toBe(reads(3, 2));
     expect(abilityLabel(info, { ...radiant, params: { price: 3, exiles: 3 } }, label)).toBe(reads(3, 3));
   });
+
+  it("R5049000 a fused card's ability reads the numbers of the ingredient that prints it", () => {
+    // A fused definition declares no numbers (R77), and the view keeps the first ingredient's per key (R4334000).
+    const vanilla = CATALOG["core-008"];
+    if (vanilla === undefined) throw new Error("the catalog has no core-008");
+    const reads = (label: string, printedOn: ActivationSource, over: Partial<CardView>): string => {
+      const ability: ActivationView = { ability: "a", label, usesLeft: 1, usable: true, printedOn };
+      const view = baseView({
+        you: emptySide("p1", {
+          backrow: [faceUpBackrow("p1", { instanceId: "f1", defId: "t-1", activations: [ability], ...over }), null, null, null, null],
+        }),
+        opponent: emptySide("p2", { hand: { count: 3 } }),
+        defs: { "t-1": { ...vanilla, id: "t-1" } },
+      });
+      renderActivate([], { view });
+      const words = el(testid.activate("f1")).getAttribute("title") ?? "";
+      expect(el(testid.activate("f1")).getAttribute("aria-label")).not.toMatch(/[{}]/);
+      cleanup();
+      return words;
+    };
+
+    const miner = "Activate Attack: Add {resources|random Resource|random Resources} to your hand";
+    expect(reads(miner, { defId: "vainglorious-172" }, { params: { resources: 3 } })).toContain("Add 3 random Resources to your hand");
+
+    // A Radiant ingredient in a base card reads its Radiant number, whatever an earlier ingredient declared.
+    const tornado = "It attacks {attacks|time|times}, at random targets";
+    expect(reads(tornado, { defId: "vainglorious-025", radiant: true }, { params: { attacks: 3 } })).toContain("It attacks 4 times,");
+
+    // An untuned key an earlier ingredient also declares: the ingredient's own printed number.
+    const aftershock = "Deal {damage} damage to a random enemy";
+    expect(reads(aftershock, { defId: "vainglorious-117" }, { params: { damage: 5 } })).toContain("Deal 2 damage");
+
+    // A tuned key: the view's number, whether the tuning set it or stepped it.
+    expect(reads(aftershock, { defId: "vainglorious-117" }, { params: { damage: 7 }, tuning: { set: { damage: 7 } } })).toContain(
+      "Deal 7 damage",
+    );
+    expect(reads(miner, { defId: "vainglorious-172" }, { params: { resources: 1 }, tuning: { numbers: { resources: -2 } } })).toContain(
+      "Add 1 random Resource to your hand",
+    );
+  });
 });
 
 // Building an activation through the board
@@ -519,6 +559,29 @@ describe("R510 an activation is dragged from its control onto its target", () =>
     expect(onAction).toHaveBeenCalledTimes(1);
     expect(onAction).toHaveBeenCalledWith(PING_E2);
     expect(screen.queryByTestId("drag-layer")).toBeNull();
+  });
+
+  it("R510 Healing Flask's control dragged onto a friendly unit sends its pour with that target", () => {
+    const pour: ActivationView = { ability: "pour", label: "Cast Book of Heal", usesLeft: 1, usable: true };
+    const view = baseView({
+      you: emptySide("p1", {
+        units: [unit("p1", { instanceId: "u1" }), unit("p1", { instanceId: "u2" }), null, null, null],
+        backrow: [faceUpBackrow("p1", { instanceId: "flask", defId: "vainglorious-056", activations: [pour] }), null, null, null, null],
+      }),
+      opponent: emptySide("p2", { units: [unit("p2", { instanceId: "e1" }), null, null, null, null] }),
+    });
+    const targets: Selection[] = [at("u1"), at("u2"), { pick: "hero", player: "p1" }, at("e1"), { pick: "hero", player: "p2" }];
+    const legal = targets.map((target): ActionBody => ({ type: "activate", instanceId: "flask", ability: "pour", targets: [target] }));
+    const { onAction } = renderGame(legal, view);
+
+    drag(el(testid.activate("flask")), el(testid.card("u2")));
+    expect(el("drag-arrow")).toHaveAttribute("data-from", testid.activate("flask"));
+    expect(el("drag-reticle")).toHaveAttribute("data-target", testid.card("u2"));
+    expect(onAction).not.toHaveBeenCalled();
+    fireEvent.pointerUp(window, { pointerId: 1, button: 0, clientX: 420, clientY: 180 });
+
+    expect(onAction).toHaveBeenCalledTimes(1);
+    expect(onAction).toHaveBeenCalledWith({ type: "activate", instanceId: "flask", ability: "pour", targets: [at("u2")] });
   });
 
   it("R510 a Heroic Power is dragged from its button to its target", () => {

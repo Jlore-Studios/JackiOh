@@ -28,6 +28,8 @@ import { navigate } from "../net/navigate.ts";
 import { SESSION_STORAGE_KEY, readSession } from "../net/session.ts";
 import { bodyless, expectLoadFailed } from "../test/failed.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
+import { COPIED_MS } from "../net/useCopied.ts";
+import { settle } from "../test/settle.ts";
 import { expectOnePageTitle } from "../test/pageTitle.ts";
 import AccountRoute, { accountTestid, formatWinRate, statusWords } from "./account.tsx";
 import { resetSigningOutForTests } from "../auth/signOut.ts";
@@ -655,6 +657,7 @@ describe("R1300000 the account secret ID, and no Dev tools here", () => {
   }
 
   afterEach(() => {
+    vi.useRealTimers();
     Reflect.deleteProperty(navigator, "clipboard");
   });
 
@@ -700,6 +703,32 @@ describe("R1300000 the account secret ID, and no Dev tools here", () => {
       expect(copy).toHaveTextContent("Copied");
     });
     expect(writeText).toHaveBeenCalledWith(ID);
+  });
+
+  it("#8814 the secret ID's Copy reads Copied, then its own label again, and Copied on a second press", async () => {
+    vi.mocked(getProfile).mockResolvedValue(profileBody({ id: ID }));
+    render(<AccountRoute token={TOKEN} me={me()} />);
+    openSection("security");
+    await userEvent.click(screen.getByTestId(accountTestid.secretIdShow));
+    const copy = screen.getByTestId(accountTestid.secretIdCopy);
+    vi.useFakeTimers();
+
+    // A refused copy says nothing: the ID is on screen.
+    stubClipboard(() => Promise.reject(new Error("denied")));
+    const before = screen.getByTestId(accountTestid.screen).textContent;
+    fireEvent.click(copy);
+    await settle({ advance: 0 });
+    expect(copy.textContent).toBe("Copy");
+    expect(screen.getByTestId(accountTestid.screen).textContent).toBe(before);
+
+    stubClipboard(async () => {});
+    for (let press = 1; press <= 2; press += 1) {
+      fireEvent.click(copy);
+      await settle({ advance: 0 });
+      expect(copy.textContent).toBe("Copied");
+      await settle({ advance: COPIED_MS });
+      expect(copy.textContent).toBe("Copy");
+    }
   });
 });
 

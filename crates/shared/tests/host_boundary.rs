@@ -119,12 +119,12 @@ fn a_host_the_json_carries_is_the_host_the_machine_made() {
 fn the_rematch_calls_are_the_books_functions() {
     let refusal = call(json!({
         "call": "checkOffer",
-        "facts": { "stakes": 2, "ranked": false, "finished": true, "seriesGame": false, "catalogCurrent": true },
+        "facts": { "stakes": 2, "automatedSeat": false, "ranked": false, "finished": true, "seriesGame": false, "catalogCurrent": true },
     }));
     assert_eq!(refusal["refusal"], "double_requires_ranked");
     let allowed = call(json!({
         "call": "checkOffer",
-        "facts": { "stakes": 1, "ranked": false, "finished": true, "seriesGame": false, "catalogCurrent": true },
+        "facts": { "stakes": 1, "automatedSeat": false, "ranked": false, "finished": true, "seriesGame": false, "catalogCurrent": true },
     }));
     assert_eq!(allowed["refusal"], Value::Null);
     let window = call(json!({ "call": "rematchWindow", "finishedAt": NOW, "now": NOW + 600_000 }));

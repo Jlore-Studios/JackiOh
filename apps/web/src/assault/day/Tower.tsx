@@ -54,12 +54,34 @@ export function Tower({ day, content, constants, record, climber, climbedFrom, r
   useLocale();
   const reduced = useReducedMotion();
   const motion = climbedFrom !== undefined && climbedFrom !== climber && !reduced ? "climb" : "still";
-  const standing = useRef<HTMLLIElement | null>(null);
+  const list = useRef<HTMLOListElement | null>(null);
   useEffect(() => {
-    // The tower scrolls on its own, so the climber's floor is brought into view; jsdom has no scrollIntoView.
-    const floor = standing.current;
-    if (floor !== null && typeof floor.scrollIntoView === "function") floor.scrollIntoView({ block: "nearest" });
-  }, [climber]);
+    // #8812: only the list is scrolled. `scrollIntoView` also scrolls every ancestor, the page included.
+    const tower = list.current;
+    if (tower === null) return;
+    const here = tower.querySelector('[data-standing="true"]');
+    if (here === null) {
+      tower.scrollTop = tower.scrollHeight;
+      return;
+    }
+    const view = tower.getBoundingClientRect();
+    // A floor's edges from the top of the list's content. By rectangles: the list is not the floors' offset parent.
+    const edges = (floor: Element): { top: number; bottom: number } => {
+      const rect = floor.getBoundingClientRect();
+      return { top: rect.top - view.top + tower.scrollTop, bottom: rect.bottom - view.top + tower.scrollTop };
+    };
+    const standing = edges(here);
+    let scroll = (standing.top + standing.bottom - view.height) / 2;
+    const restart = tower.querySelector('[data-restart="true"]');
+    if (restart !== null) {
+      const other = edges(restart);
+      const top = Math.min(standing.top, other.top);
+      const bottom = Math.max(standing.bottom, other.bottom);
+      // Both floors in view where they fit together; otherwise the climber's floor stays centred.
+      if (bottom - top <= view.height) scroll = Math.min(Math.max(scroll, bottom - view.height), top);
+    }
+    tower.scrollTop = scroll;
+  }, [climber, restartAt]);
   // Top floor first, so a reader hears the tower from its summit down, as it is drawn.
   const floors = [...day.levels].sort((a, b) => b.level - a.level);
 
@@ -72,7 +94,7 @@ export function Tower({ day, content, constants, record, climber, climbedFrom, r
       </p>
       <div className="assault-tower-frame">
         <Battlements />
-        <ol className="assault-tower" data-testid={assaultTestid.tower}>
+        <ol ref={list} className="assault-tower" data-testid={assaultTestid.tower}>
           {floors.map((level) => {
             const doctrine = content.doctrines.find((candidate) => candidate.id === level.doctrine);
             const beaten = level.level <= record.best;
@@ -83,7 +105,6 @@ export function Tower({ day, content, constants, record, climber, climbedFrom, r
             return (
               <li
                 key={level.level}
-                ref={here ? standing : undefined}
                 className="assault-floor"
                 data-testid={assaultTestid.level(level.level)}
                 data-beaten={beaten ? "true" : undefined}

@@ -489,12 +489,12 @@ pub fn pierces(state: &GameState, source: Option<&CardInstance>, flags: Option<&
     if flags.is_some_and(|flags| flags.ignore_armor == Some(true)) {
         return true;
     }
-    source.is_some_and(|source| {
-        has_keyword(
-            &crate::layers::unit_view(state, source).keywords,
-            KeywordKind::Pierce,
-        )
-    })
+    source.is_some_and(|source| pierces_in(&crate::layers::unit_view(state, source).keywords))
+}
+
+/// `pierces` of a hit with no `ignore_armor`, over the source's layered keywords, already read.
+pub fn pierces_in(keywords: &[Keyword]) -> bool {
+    has_keyword(keywords, KeywordKind::Pierce)
 }
 
 /// Whether the source reads `kind` through the layers (§10.4).

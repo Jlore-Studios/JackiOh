@@ -1,0 +1,23 @@
+[
+  {"name": "KY", "match": ["KY", "KY's"], "sheet": "He. A lean math tutor of no particular age: round spectacles, brown cardigan dusted with chalk, a stub of chalk always in hand. Calm, faintly disappointed."},
+  {"name": "Yile", "match": ["Yile"], "sheet": "No pronoun stated. Slight and quick, black undercut, round silver glasses, long white coat piped in cyan. Always already moving.", "exclude": ["Yile's Virus"]},
+  {"name": "YileGPT", "match": ["YileGPT"], "sheet": "Not Yile: a scholar-spirit of ink strokes and pale light in a long robe, no solid edge below the knee."},
+  {"name": "Yates", "match": ["Yates"], "sheet": "He. A broad man with a lion's mane of gray-streaked hair and tufted cat ears, in tweed; the mane is white on his Prime. In the arena he wears black iron plate over the tweed waistcoat and swings a three-headed flail."},
+  {"name": "Shadiris", "match": ["Shadiris"], "sheet": "She. A tall seer in a violet cloak whose hood is cut like iris petals; eyes lit pale lilac."},
+  {"name": "Miho", "match": ["Miho"], "sheet": "She. A lean swordswoman in a slate-blue half cloak, black hair with a single white lock, one long plain sword. The Miho Main is a fan in a homemade copy of her outfit, not her."},
+  {"name": "J-lease", "match": ["J-lease"], "sheet": "She. A wiry explorer with a wide-brimmed hat, a patched satchel and too many straps; in space the hat stays on outside the helmet."},
+  {"name": "Bob", "match": ["Bob"], "exclude": ["Golly Bob Howdy"], "sheet": "A broad soldier in a fur-lined army parka and flap cap, immovable and kind."},
+  {"name": "Zephrys", "match": ["Zephrys"], "sheet": "He. A towering wind spirit of cloud and sky-blue or indigo silk, with no legs, only weather. No lamp, no gold."},
+  {"name": "Siva", "match": ["Siva"], "sheet": "Siva 1 is a sleek cat-folk celebrity in a lilac coat and dark glasses, always followed by light. Siva 2 is a different person, a human in black and toxic green, with the original's shadow on the wall."},
+  {"name": "Tylannt", "match": ["Tylannt"], "sheet": "He. A lean thief in a long charcoal flight coat and fingerless gloves."},
+  {"name": "xxFreshJack", "match": ["xxFreshJack"], "sheet": "A pilot in a white-and-teal flight jacket and mirrored visor."},
+  {"name": "iKwzki", "match": ["iKwzki"], "sheet": "She. A poised navigator in a pearl-white long coat with a starlight-lined hood."},
+  {"name": "Shockwave447", "match": ["Shockwave447"], "sheet": "He. A wiry engineer in an electric-blue lab harness and cracked goggles, arcs at his fingertips."},
+  {"name": "Jazakus", "match": ["Jazakus"], "sheet": "He. A wild-haired brewer, goggles on his brow, stained apron, mischievous grin; the Prime is the same man grown huge and grizzled."},
+  {"name": "Solarius", "match": ["Solarius"], "sheet": "A small smiling sun-spirit in scholar's robes; the Prime is the same face on a blazing white titan. White-orange, never gold, on base art."},
+  {"name": "Ocean Tsunami", "match": ["Ocean Tsunami", "Ocean Tracenami"], "sheet": "A tall surfer in a sea-green suit, wet hair, a board or a wave always within reach."},
+  {"name": "Jilliax", "match": ["Jilliax"], "sheet": "A chrome robot knight with a toothy grille and small steady blue lamps for eyes."},
+  {"name": "Rush Token", "match": ["Rush Token", "Rush Tokens", "runner token", "runner tokens"], "sheet": "Round body, springy legs, headband, permanent hurry. The same shape in any material."},
+  {"name": "Jlockeed staff", "match": ["Jlockeed", "Jlockeed's", "Jlockeed’s"], "sheet": "Gray-suited people with visitor badges left blank; machines in gunmetal with red beacons."},
+  {"name": "Catherine", "match": ["Catherine"], "sheet": "She. Captain of the guard: storm-gray plate, short crimson cape, close-cropped silver hair, a frost-crackling mace."}
+]

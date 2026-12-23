@@ -105,7 +105,7 @@ fn easy(count: i64) -> TierCounts {
 }
 
 fn candidate(id: &str, rating: f64, attempted: bool) -> RushCandidate {
-    RushCandidate { id: id.to_string(), rating, attempted }
+    RushCandidate { id: id.to_string(), tier: Tier::Easy, rating, attempted }
 }
 
 fn chosen(candidates: &[RushCandidate], dealt: &[&str], aim: i32, seed: &str) -> Option<String> {

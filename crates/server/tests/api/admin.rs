@@ -29,7 +29,7 @@ use jackioh_server::env::{SERVER_ONLY_ENV_VARS, load_env};
 use jackioh_server::ranked::ladder::{GrapeTier, Ladder, fresh_rank, tier_bottom};
 use jackioh_server::ranked::season::season_id_of;
 
-use crate::support::common::{api, api_expect, duos_match, start_live_match};
+use crate::support::common::{api, api_expect, duos_match, start_live_match, start_token_match};
 use crate::support::deps::{TestAppOptions, add_user, call, env_with, fake_auth, test_app_with};
 use crate::support::store::{Account, account as person, fake_lock, from, q, store, to_json};
 
@@ -1384,6 +1384,23 @@ async fn r6023000_a_bot_seat_is_marked_and_two_bots_read_bot_vs_bot() {
         vec![(bots[1].name.clone(), "bot".to_string()), (bots[2].name.clone(), "bot".to_string())]
     );
     assert_eq!(body["sockets"]["match"], 0, "a bot holds no socket: {body}");
+}
+
+#[tokio::test]
+async fn r8803000_a_token_seat_reads_bot_in_the_live_list() {
+    let (app, tokens) = admin_app(false).await;
+    let [ada, bea, cy] =
+        [person(&app, 3, "Ada").await, person(&app, 4, "Bea").await, person(&app, 5, "Cy").await];
+    start_token_match(&app, "m-token", [&ada, &bea], (true, false)).await;
+    start_token_match(&app, "m-tokens", [&cy, &person(&app, 6, "Dee").await], (true, true)).await;
+    let body = live(&app, &tokens).await;
+    let kinds =
+        |id: &str| -> Vec<String> { seats_of(entry(&body, id)).into_iter().map(|seat| seat.1).collect() };
+    assert_eq!(seats_of(entry(&body, "m-token"))[0].0, ada.name, "the seat keeps its owner's name");
+    assert_eq!(kinds("m-token"), ["bot", "person"]);
+    assert_eq!(kinds("m-tokens"), ["bot", "bot"]);
+    // R6023000: `botVsBot` is two ladder bots.
+    assert_eq!(entry(&body, "m-tokens")["mode"], "casual");
 }
 
 #[tokio::test]

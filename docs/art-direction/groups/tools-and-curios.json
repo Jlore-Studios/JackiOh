@@ -1,0 +1,27 @@
+{
+  "group": "tools-and-curios",
+  "title": "Tools, wearables and curios",
+  "shared": "One object, displayed as if in a shop or a museum, with one sign of what it does to whoever uses it.",
+  "avoid": "Hands covering the silhouette.",
+  "cards": {
+    "core-065": {"name": "Anguish Amulet", "status": "todo", "brief": "A many-spiked amulet with a crimson stone hangs from a white shrine's altar over a cushion of thorns, one drop falling from its lowest point; faint card shapes shimmer in the walls behind."},
+    "core-065-1": {"name": "Spikey Pillow", "status": "todo", "brief": "A plump velvet pillow bristling with steel spikes on a sunny window seat, a house cat eyeing it warily from the floor."},
+    "core-073": {"name": "Anti-oneshot Armor", "status": "todo", "brief": "A frosted steel bastion of layered glassy plate walls, a giant hammer blow shattering into harmless sparks against them; cold, clean light."},
+    "classic-007": {"name": "InfiniScepter", "status": "todo", "brief": "A domed sanctum of ribbed stone arches: a crystal scepter hovers above a dais, a captured spell coiled inside its looped head like a trapped comet, while a spectral copy of that spell bursts out across the chamber. Twin figure-eight light trails circle the dais; violet and teal glow, a moment of release."},
+    "classic-064": {"name": "Malzahar's Recycler", "status": "todo", "brief": "A grinding basalt mill-machine in a dim mill-house swallows two cards into its hopper and spits two fresh ones out; violet void glow."},
+    "classicplus-061": {"name": "Bauble Bubble", "status": "todo", "brief": "A giant soap-bubble dome resting in a fountain plaza, trinkets, baubles and a tiny stockpile of crates floating inside; pearly shimmering light."},
+    "meditative-080": {"name": "Aluneth", "status": "todo", "brief": "A cliff-top library pavilion in a snowstorm, where an eternal ice-blue flame burns in an iron lantern no wind can touch; around it shelves of books murmur with frosty breath, and three tear free and fly into a reader's outstretched hand, pages fluttering in cold blue light."},
+    "meditativeplus-003": {"name": "Wondrous Wand", "status": "todo", "brief": "On a pine-clad crag above a misty gorge, a bearded hermit waves a willow wand twice and cards spiral up out of the mist into his hand on teal sparks; ink-wash peaks fade in layers behind, hopeful morning light."},
+    "meditativeplus-019": {"name": "Grubby Gloves", "status": "todo", "brief": "Mud-caked gloves sneak the top card off a rival's deck across a gambling table in a den carved into a cliff; dim green lantern, sly."},
+    "felinorsvshumans-016": {"name": "Travertine", "status": "todo", "brief": "A quarry cut like a staircase in white travertine, one perfect block swinging out on a crane as merchants below shade their eyes. Blinding noon."},
+    "felinorsvshumans-016-1": {"name": "Travertine Stack", "status": "todo", "brief": "A neat stack of bone-white stone tiles bound with cord, the top one cracked and leaking blue mana light onto a counter."},
+    "felinorsvshumans-019": {"name": "Trowel", "status": "todo", "brief": "A builder's trowel as tall as a man stands stuck in wet mortar; a wall is assembling itself behind it one slightly crooked brick at a time. Toy-bright town lot."},
+    "felinorsvshumans-019-1": {"name": "Wall of Bricks", "status": "todo", "brief": "A hurried brick wall, one course visibly tilted, mortar oozing, one brick on upside down. It means well. Plain sky."},
+    "felinorsvshumans-020": {"name": "Bomb", "status": "todo", "brief": "A round black bomb with a short fuse sits on a velvet cushion in a toy-shop window, a line of eager hands pressed to the glass."},
+    "felinorsvshumans-020-1": {"name": "Ticking Time Bomb", "status": "todo", "brief": "A bomb strapped to a kitchen alarm clock in the middle of the town square, the crowd frozen in the first step of running. Red tick-light."},
+    "felinorsvshumans-036": {"name": "Heartrock", "status": "todo", "brief": "A living heart of red-veined stone the size of a barn beats in a cavern; at each beat a boulder shakes loose and floats up through the hole in the roof."},
+    "felinorsvshumans-050": {"name": "Field Kit", "status": "todo", "brief": "A leather field kit unfolds on a mossy log: crossbow, snares, jaws, coils, all tucked in stitched pockets; one of the snares is moving by itself. Hunter's green dusk."},
+    "vainglorious-030": {"name": "Thieves Gloves", "status": "todo", "brief": "A pair of fingerless gloves with minds of their own creep along a shop shelf, one lifting a potion while the other leaves a pebble in its place. Lantern gone low."},
+    "vainglorious-087-1": {"name": "Reforger", "status": "todo", "brief": "A small crucible tips molten light into an open mold; one half of the pour is still a boot, the other already a crown."}
+  }
+}

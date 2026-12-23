@@ -1229,14 +1229,28 @@ fn grants_signature(card: &CardInstance) -> String {
     signature
 }
 
-/// What a card off the field is, for `search_signature` (B5 E39; its grants, R4793000).
+/// R8786000: a card's Vanilla mark and Brittle count, each only while held; a Unit signs both itself
+/// (`unit_play_signature`). The raw count: one a Vanilla switches off comes back with the card's text.
+fn marks_signature(card: &CardInstance) -> String {
+    let mut signature = String::new();
+    if card.vanilla {
+        signature.push_str(";v");
+    }
+    if let Some(brittle) = card.brittle {
+        signature.push_str(&format!(";n{}", brittle.count));
+    }
+    signature
+}
+
+/// What a card off the unit zones is, for `search_signature` (B5 E39; its grants, R4793000; its marks,
+/// R8786000).
 fn card_signature(card: &CardInstance) -> String {
     let enchantments = match &card.enchantments {
         Some(enchantments) if !enchantments.is_empty() => format!(";e{enchantments:?}"),
         _ => String::new(),
     };
     format!(
-        "{}={}{}{}/{:?}{}{enchantments}{}",
+        "{}={}{}{}/{:?}{}{enchantments}{}{}",
         card.id,
         card.def_id,
         if card.radiant { "*" } else { "" },
@@ -1244,6 +1258,7 @@ fn card_signature(card: &CardInstance) -> String {
         card.cost_override,
         rides_signature(card),
         grants_signature(card),
+        marks_signature(card),
     )
 }
 
@@ -1724,6 +1739,8 @@ mod tests {
     }
 
     /// R8786000: a field signs on the field, off it or through `unit_view`, or is left out for a reason.
+    /// `Signed` means wherever a play's choice can change it, a backrow card included: this list only names
+    /// the fields, and `tests/ai/position_model.rs` and `signature_gaps.rs` hold it to that.
     #[test]
     fn r8786000_every_card_and_side_field_is_signed_or_left_out_for_a_reason() {
         let card = judged!(CardInstance =>

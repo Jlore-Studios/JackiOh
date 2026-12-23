@@ -54,6 +54,7 @@ fn r672_the_stakes_are_a_rematch_or_a_double_or_nothing_and_nothing_else() {
 fn r672_r1638000_an_offer_is_refused_before_it_is_recorded_in_the_order_stakes_state_kind_cards() {
     let ok = OfferFacts {
         stakes: STAKE_NORMAL,
+        automated_seat: false,
         ranked: Some(false),
         finished: true,
         series_game: false,
@@ -62,6 +63,7 @@ fn r672_r1638000_an_offer_is_refused_before_it_is_recorded_in_the_order_stakes_s
     assert_eq!(check_offer(&ok), Ok(()));
     let nothing_holds = OfferFacts {
         stakes: STAKE_DOUBLE,
+        automated_seat: false,
         ranked: None,
         finished: false,
         series_game: true,
@@ -74,6 +76,36 @@ fn r672_r1638000_an_offer_is_refused_before_it_is_recorded_in_the_order_stakes_s
     assert_eq!(check_offer(&finished), Err(RematchRefusal::SeriesGame));
     let not_series = OfferFacts { series_game: false, ..finished };
     assert_eq!(check_offer(&not_series), Err(RematchRefusal::UpdateRequired));
+}
+
+#[test]
+fn r8804000_a_token_s_seat_refuses_an_offer_before_every_other_reason() {
+    for stakes in [STAKE_NORMAL, STAKE_DOUBLE] {
+        for ranked in [None, Some(false), Some(true)] {
+            let all_fail = OfferFacts {
+                stakes,
+                automated_seat: true,
+                ranked,
+                finished: false,
+                series_game: true,
+                catalog_current: false,
+            };
+            assert_eq!(check_offer(&all_fail), Err(RematchRefusal::AutomatedSeat), "{all_fail:?}");
+            let only_the_seat =
+                OfferFacts { finished: true, series_game: false, catalog_current: true, ..all_fail };
+            assert_eq!(check_offer(&only_the_seat), Err(RematchRefusal::AutomatedSeat), "{only_the_seat:?}");
+        }
+    }
+    // The same facts with no token's seat are refused as ever.
+    let no_token = OfferFacts {
+        stakes: STAKE_DOUBLE,
+        automated_seat: false,
+        ranked: None,
+        finished: false,
+        series_game: true,
+        catalog_current: false,
+    };
+    assert_eq!(check_offer(&no_token), Err(RematchRefusal::DoubleRequiresRanked));
 }
 
 #[test]

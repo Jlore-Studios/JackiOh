@@ -1,0 +1,16 @@
+{
+  "group": "rush-tokens",
+  "title": "Rush Tokens",
+  "shared": "The Rush Token is one character: round body, springy legs, headband, permanent hurry. It keeps that shape in every material, turnip to stone to wood.",
+  "avoid": "A generic running person.",
+  "cards": {
+    "core-058": {"name": "Rush Token Farm", "status": "todo", "brief": "A neat farm of tilled rows where little round Rush Tokens sprout like turnips and sprint off, a red barn behind; bright spring day."},
+    "core-t-rush": {"name": "Rush Token", "status": "todo", "brief": "A small round-bodied sprinter with springy legs and a headband, kicking up spray as it dashes along a bright sandy beach."},
+    "classicplus-015": {"name": "Conjure Rush Token", "status": "todo", "brief": "A small stone-gray sprinter springing out of a swirling wind circle on a temple running track, a faint spark on one fist; brisk morning."},
+    "classicplus-016": {"name": "Conjure Rush Token+", "status": "todo", "brief": "A sprinter in new winged sandals bursting from a whirl of wind at a hillside shrine's starting line, a silver coin spinning above; breezy midday."},
+    "classicplus-017": {"name": "Conjure Rush Token++", "status": "todo", "brief": "A swaggering sprinter in spiked boots explodes from a tornado ring on a grand colonnaded racecourse; foreground scattered pebbles, middle the sprinter mid-leap with a smirk, background cheering stone statues; electric blue storm light."},
+    "traininggrounds-015": {"name": "In a hurry", "status": "todo", "brief": "Four wooden runner tokens burst out of the yard's stable doors in a flat sprint, dust trails behind, no finish line in sight; windy, frantic."},
+    "traininggrounds-035": {"name": "Corpse Recycler", "status": "todo", "brief": "A ramshackle shed behind the infirmary: fallen dummies ride a creaking conveyor into a wooden mill and fresh runner tokens sprint out the other end; bone-gray smoke from the chimney, sickly green lantern light."},
+    "traininggrounds-060": {"name": "Legacy: Rush Token Farm", "status": "todo", "brief": "A plowed field behind the yard where a scarecrow watches rows of runner tokens sprout from the furrows and sprint off; dewy dawn, brisk.", "basedOn": "core-058"}
+  }
+}
