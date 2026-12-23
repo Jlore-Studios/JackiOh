@@ -36848,6 +36848,20 @@
         "why": "No hard line holds: three card scripts, their kept replay rows and a patch fragment (5 files), using lookups the engine already makes public, with no change in crates/engine/src or crates/ai/src and no migration"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8859,
+          8817
+        ],
+        "building": [
+          8817
+        ],
+        "ends": "2026-12-23T05:59:35Z",
+        "paths": [
+          "crates/cards/src/history.rs"
+        ],
+        "since": "2026-12-23T03:59:35Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-22T20:14:09Z",
