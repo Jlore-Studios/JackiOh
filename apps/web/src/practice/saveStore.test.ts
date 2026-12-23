@@ -31,7 +31,7 @@ const REPLAY: PracticeReplay = {
 type FakeRequest = { result: unknown; error: Error | null; onsuccess: (() => void) | null; onerror: (() => void) | null };
 
 /** Every request answers on a macrotask. */
-function fakeIndexedDb(options: { failOpen?: boolean } = {}): { factory: IDBFactory; rows: Map<string, unknown>; opened: string[] } {
+function fakeIndexedDb(options: { failOpen?: boolean; failGet?: string } = {}): { factory: IDBFactory; rows: Map<string, unknown>; opened: string[] } {
   const rows = new Map<string, unknown>();
   const stores = new Set<string>();
   const opened: string[] = [];
@@ -45,13 +45,22 @@ function fakeIndexedDb(options: { failOpen?: boolean } = {}): { factory: IDBFact
     return req;
   }
 
+  function refuse(): FakeRequest {
+    const req: FakeRequest = { result: undefined, error: null, onsuccess: null, onerror: null };
+    setTimeout(() => {
+      req.error = new Error("unreadable");
+      req.onerror?.();
+    }, 0);
+    return req;
+  }
+
   const db = {
     createObjectStore: (name: string) => stores.add(name),
     transaction: (name: string) => {
       if (!stores.has(name)) throw new Error(`no store ${name}`);
       return {
         objectStore: () => ({
-          get: (key: string) => answer(() => rows.get(key)),
+          get: (key: string) => (key === options.failGet ? refuse() : answer(() => rows.get(key))),
           put: (value: unknown, key: string) => answer(() => rows.set(key, structuredClone(value))),
           delete: (key: string) => answer(() => rows.delete(key)),
         }),
@@ -138,6 +147,28 @@ describe("R668 the practice worker's save store", () => {
     expect(blocked.read()).toBeNull();
     blocked.write(SAVE);
     expect(blocked.read()).toEqual(SAVE);
+  });
+
+  it("R8807000 a database that rejects on open or on read says it could not be read; an empty one, a malformed row and memory do not", async () => {
+    for (const failing of [{ failOpen: true }, ...["game", "runFight", "assaultFight", "replays"].map((failGet) => ({ failGet }))]) {
+      const store = indexedDbSaveStore(fakeIndexedDb(failing).factory);
+      await expect(store.ready).resolves.toBeUndefined();
+      expect(store.unread(), JSON.stringify(failing)).toBe(true);
+      expect(store.read()).toBeNull();
+    }
+
+    const idb = fakeIndexedDb();
+    const empty = indexedDbSaveStore(idb.factory);
+    await empty.ready;
+    expect(empty.unread()).toBe(false);
+    idb.rows.set("game", { catalog: 3, log: "no" });
+    const malformed = indexedDbSaveStore(idb.factory);
+    await malformed.ready;
+    expect(malformed.unread()).toBe(false);
+
+    const memory = memorySaveStore();
+    await memory.ready;
+    expect(memory.unread()).toBe(false);
   });
 });
 

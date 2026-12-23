@@ -171,7 +171,35 @@ describe("B36 the controller's lifecycle", () => {
       snapshot: null,
       thinking: false,
       failure: null,
+      refused: false,
     });
+  });
+
+  it("R8807000 a free resume clears the record only when refused", async () => {
+    for (const refused of [false, true]) {
+      window.localStorage.clear();
+      writePracticeResume(CONFIG);
+      const fake = fakeHost();
+      const controller = controllerFor(fake);
+      const resumed = controller.resume(CONFIG);
+      await flush();
+      fake.respond({ type: "failed", message: "no game came back", ...(refused ? { refused: true as const } : {}) });
+      await resumed;
+      expect(controller.getState().phase).toBe("failed");
+      expect(controller.getState().refused).toBe(refused);
+      expect(readPracticeResumeState()?.config ?? null).toEqual(refused ? null : CONFIG);
+    }
+    // A request that never got an answer is no refusal either.
+    writePracticeResume(CONFIG);
+    const fake = fakeHost();
+    const controller = controllerFor(fake);
+    const resumed = controller.resume(CONFIG);
+    await flush();
+    fake.fail(new Error("the worker went away"));
+    await resumed;
+    expect(controller.getState().refused).toBe(false);
+    expect(readPracticeResumeState()?.config ?? null).toEqual(CONFIG);
+    window.localStorage.clear();
   });
 
   it("B36 is `starting` while `start` is in flight, then `playing` with the config, the AI's seat, defs and the snapshot", async () => {

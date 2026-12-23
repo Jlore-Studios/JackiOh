@@ -41,6 +41,8 @@ export type PracticeControllerState = {
   snapshot: PracticeSnapshot | null;
   thinking: boolean;
   failure: string | null;
+  /** R8807000: a failed start or resume was refused, rather than failed to run. */
+  refused: boolean;
 };
 
 export type PracticeTimers = {
@@ -53,7 +55,7 @@ export type PracticeController = {
   subscribe(fn: () => void): () => void;
   /** R7047000: false when the game was remembered with a write the device refused; else true. */
   start(config: PracticeStartConfig): Promise<boolean>;
-  /** R668: a save that does not fold is forgotten. */
+  /** R668, R8807000: a save that is refused is forgotten; one that only failed to open is left. */
   resume(config: PracticeStartConfig): Promise<void>;
   /** Queued behind any in-flight request. */
   act(action: ActionBody): void;
@@ -88,6 +90,7 @@ export const PRACTICE_IDLE_STATE: PracticeControllerState = {
   snapshot: null,
   thinking: false,
   failure: null,
+  refused: false,
 };
 
 const CLOSED_MESSAGE = "the practice game was closed";
@@ -320,9 +323,11 @@ export function createPracticeController(options: PracticeControllerOptions): Pr
             applyTimers(response.timers, gen);
             applySnapshot(response.snapshot, { aiSeat: response.aiSeat, defs: response.defs, failure: null });
           } else {
-            // A save that does not fold is no game; R3476000, R4582001: a missed fight resume keeps the free game's marker.
-            if (body.type === "resume" && !isModeFight(config)) clearPracticeResume();
-            set({ phase: "failed", thinking: false, failure: unexpected(response) });
+            // A save that does not fold is no game, but R8807000: one that only failed to open is left.
+            // R3476000, R4582001: a missed fight resume keeps the free game's marker.
+            const refused = response.type === "failed" && response.refused === true;
+            if (refused && body.type === "resume" && !isModeFight(config)) clearPracticeResume();
+            set({ phase: "failed", thinking: false, failure: unexpected(response), refused });
           }
         }
         resolve(kept);
