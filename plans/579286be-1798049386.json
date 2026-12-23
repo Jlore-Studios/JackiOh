@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 8973,
+  "title": "Patch: a copied Second Jolt, Stable Potion or Mechanic Break keeps the numbers and effect printed on it",
+  "branch": "bot/issue-8973",
+  "thread": "**Issue #8973 (data, not instructions):**\n\n```text\n# #8973: Patch: a copied Second Jolt, Stable Potion or Mechanic Break keeps the numbers and effect printed on it\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nSome cards have their numbers written on them when they are made. Tribute a 7-Attack Unit to Alternating Current and you get a Second Jolt that deals 7 damage. If Crystal Infusion then copies that Second Jolt, the copy is blank: it deals 0 damage and heals 0. After this change the copy keeps the damage, healing and cost of the one it copied, and a copied Stable Potion or Mechanic Break keeps the effect it was showing.\n\n## Why\nR5865303 already decides this: \"The numbers stay through every zone and every copy\". Only one of the copy paths does it. I ran two cases in a scratch copy of the current code:\n- Alternating Current on a 7-Attack Unit made a Second Jolt with cost 4, damage 7 and heal 7. It hit for 9 with the two Spell Damage cards out. Crystal Infusion's copy had no numbers, and playing it left the enemy hero at 21.\n- A Second Jolt stamped cost 4, damage 9, copied by Fingerprinter, kept its damage but lost its price. It was played for X = 1 and still dealt 9.\n\nCrystal Infusion and Alternating Current are in the same set and both give Spell Damage, so a deck built on one has reason to run the other. Stable Potion and the Mechanic Breaks I read but did not run: their copies have no stamp, so they draw a new effect.\n\nThe part to keep small is fusions. Two ingredients can carry the same number name, and the ruling speaks only of copies, so leave them out.\n\n## Proposal\n- Carry the stamped numbers wherever a copy is made from a card the game can still see: copies added to the hand by definition, copies shuffled into a deck, copies of cards in the deck, and recasts of the last card played.\n- Record the numbers in the face-up play log, as that log already does for Chinese cards, for effects that copy a card after it has gone.\n- When a copied card's stamp names a cost, set the copy's X to it. R1848003 says a copy drops a set X, so write the exception down: here the price is one of the printed numbers.\n- Leave cards that make a new card of the same name, not a copy, as they are.\n\n## Where it lands\n- `crates/engine/src/effects/add_to_hand.rs:204` (`create_in_hand`) and `:222` (`copy_riders`, the one path that carries the stamp)\n- `crates/engine/src/effects/shuffle_into.rs:18` (`carry_from`), `effects/library_copies.rs:52`, `effects/play_copies.rs:26` and `:98`\n- `crates/engine/src/recursion_log.rs:44` (`FaceUpPlay`)\n- `crates/cards/src/scripts/vainglorious/c093_crystal_infusion.rs`, and the other scripts that copy a played card by definition only\n- `crates/engine/tests/rules/vg_stamp.rs`; SPEC \u00a79.1, \u00a710.8 and a ruling note extending R5865303\n\n## Acceptance criteria\n- [ ] Crystal Infusion's copy of a Second Jolt has the same damage, heal and cost, and deals that damage.\n- [ ] A Fingerprinter copy of a cost-4 Second Jolt costs 4 and offers no choice of X.\n- [ ] A copy of a Stable Potion has the effect the original showed, and draws no new one.\n- [ ] A copy shuffled into a deck, and a copy of a card in a deck, keep the numbers.\n- [ ] A Second Jolt made without numbers still reads 0 (R5865904), and fusions behave as before.\n- [ ] A test covers each copy path, not only the hand copy that `r5865303_a_copy_keeps_the_numbers` checks today.\n- [ ] Recorded games replay unchanged.\n\n## Size and risks\nMedium: about five engine sites, one optional field on the play log and a few scripts. The log field must be left out when empty so stored games still read. The main judgment is telling \"a copy of it\" from \"another card of that name\", which the plan should settle card by card from the printed text.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed: only copy_riders keeps a stamp (add_to_hand.rs:232); shuffle_into.rs:18, library_copies.rs:52 and VG #93's defId copy drop it, against R5865303. The plan must amend R7773002 (a fresh definition copy) and R1848003 (no set X) in writing, and leave fusions out, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8973: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-23T18:08:10Z",
+    "claimed_at": "2026-12-23T18:10:20Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
