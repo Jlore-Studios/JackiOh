@@ -38699,6 +38699,7 @@
     "8889": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-23T05:41:15Z",
         "difficulty": "medium",
