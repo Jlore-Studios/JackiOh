@@ -42995,12 +42995,13 @@
       "merge_owner": "claude-4",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-4",
+      "provider": "claude-6",
       "queued_at": "2026-12-23T18:30:23Z",
-      "run_id": "51407625744",
+      "run_id": "pending:1a6bd17c-1798062457",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1455,
-      "started_at": "2026-12-23T18:31:39Z",
+      "started_at": "2026-12-23T21:48:10Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -44828,9 +44829,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-23T21:42:54Z",
+    "at": "2026-12-23T21:48:10Z",
     "url": "",
-    "what": "review #9005 on claude-6"
+    "what": "spot-check #8977 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-23T21:36:58Z",
@@ -71221,7 +71222,15 @@
         "n": 1455,
         "pr": 8977,
         "queued_at": "2026-12-23T21:06:26Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "run_id": "pending:1a6bd17c-1798062457",
         "sha": "ca79fea36c1de5780386cd529db210f47315ee49",
+        "started_at": "2026-12-23T21:48:10Z",
         "status": "queued",
         "title": "Patch: a game you are playing or watching reconnects as soon as your network comes back",
         "tries": 0
