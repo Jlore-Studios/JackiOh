@@ -40743,6 +40743,8 @@
       }
     },
     "8933": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-23T09:05:13Z",
@@ -40756,8 +40758,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null; echo ----; git diff 3f60d2a541a22ed9235ae1d6ba8e43b8c398d568...HEAD --stat; git status; nproc; uptime\"}\n- Bash: {\"command\": \"git diff 3f60d2a541a22ed9235ae1d6ba8e43b8c398d568...HEAD -- apps docs spec\"}\n- Bash: {\"command\": \"ps aux --sort=-%cpu | head -12 | cut -c1-200; nproc; free -g; grep -n \\\"testTimeout\\\\|pool\\\\|maxWorkers\\\\|environment\\\\|fileParallelism\\\" vitest.config.* apps/web/vite.config.* 2>/dev/nu\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/.logins/claude-4/claude/projects/-home-runner-work--temp-work-item-8892/abaebfc4-90fe-415d-ab10-fff8c1a46255/tool-results/b6phymm5p.txt\"}\n- Bash: {\"command\": \"uptime; ls apps/web/src/wasm/pkg 2>/dev/null | head; time pnpm exec vitest run --project web apps/web/src/i18n/i18n.test.ts apps/web/src/routes/decks.test.tsx apps/web/src/together/Frien\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n## State (pass 2)\\n- Only finding: gate's web tests had 5 timeouts (i18n x3, decks, FriendsButton). Alone here: 136/136 pass. Checking base timings + full g\u2026\n- Bash: {\"command\": \"f=/tmp/claude-1001/-home-runner-work--temp-work-item-8892/abaebfc4-90fe-415d-ab10-fff8c1a46255/tasks/bav8oloxy.output; for i in $(seq 1 58); do grep -q EXIT $f && break; sleep 10; done; \u2026\n- Bash: {\"command\": \"sh scripts/worktree.sh base8892 3f60d2a541a22ed9235ae1d6ba8e43b8c398d568 2>&1 | tail -3 && mkdir -p ../jackioh-wt/base8892/apps/web/src/wasm && cp -r apps/web/src/wasm/pkg ../jackioh-wt/\u2026\n- Bash: {\"command\": \"git worktree remove --force ../jackioh-wt/base8892 && git branch -d wt/base8892; cat >> .bot-notes.md <<'EOF'\\n- Full gate web command: exit 0, 293 files, 6583 passed, 17 skipped. Base v\u2026\n- Bash: {\"command\": \"for c in \\\"spec check\\\" \\\"comments check\\\" \\\"patches check\\\" \\\"catalog check\\\" \\\"classify --base origin/main --claims\\\"; do echo \\\"== $c\\\"; cargo run --release -q -p jackioh-tools -- $c \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a setting changed on the Dungeon, Tower or other open screens, or while signed out, is saved to the account\"} --> A sound, gameplay or effects setting changed anywhere in the client is now timed on the device and sent to the account, including on screen\u2026"
       },
       "issue": 8892,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-23T11:19:52Z",
         "from_run": "51293597627",
         "gates": [
           {
@@ -40882,7 +40887,11 @@
         "source": "build",
         "until": "2026-12-23T11:47:02Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-23T11:17:02Z",
+      "run_id": "pending:3456be16-1798024746",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17656392416,
@@ -40900,6 +40909,9 @@
         "provider": "claude-4",
         "run": "51293597627"
       },
+      "started_at": "2026-12-23T11:19:52Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -41081,9 +41093,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-23T10:50:08Z",
+    "at": "2026-12-23T11:19:52Z",
     "url": "",
-    "what": "review #8877 on claude-6"
+    "what": "review #8933 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-23T11:06:11Z",
