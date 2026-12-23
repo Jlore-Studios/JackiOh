@@ -33,6 +33,7 @@ import {
   useQueueFollow,
   useQueueTicketWait,
   useQueued,
+  type BannerGame,
   type QueueTicketRead,
 } from "./liveGame.ts";
 import { navigate, paths } from "./navigate.ts";
@@ -67,6 +68,11 @@ function me(
     currentDuosMatchId,
     email: "player@example.com",
   };
+}
+
+/** Where the banner's game is, if it has a place. */
+function pathOf(game: BannerGame | null): string | undefined {
+  return game === null || game.kind === "bot" ? undefined : game.path;
 }
 
 function ready(answer: MeResponse, token = "tok-1"): Account {
@@ -114,15 +120,15 @@ describe("R765 the live game an account read names", () => {
   it("R1566000 bannerGameOf adds the live co-op game at /duos/<id>; a match or series comes first; liveGameOf leaves it out", () => {
     expect(bannerGameOf(me(null, null, "d-1"))).toEqual({ kind: "duos", id: "d-1", path: paths.duos("d-1") });
     expect(liveGameOf(me(null, null, "d-1"))).toBeNull();
-    expect(bannerGameOf(me("m-1", null, "d-1"))?.path).toBe(paths.match("m-1"));
-    expect(bannerGameOf(me(null, "s-1", "d-1"))?.path).toBe(paths.series("s-1"));
+    expect(pathOf(bannerGameOf(me("m-1", null, "d-1")))).toBe(paths.match("m-1"));
+    expect(pathOf(bannerGameOf(me(null, "s-1", "d-1")))).toBe(paths.series("s-1"));
     expect(bannerGameOf(me(null, null, ""))).toBeNull();
     expect(bannerGameOf(me(null))).toBeNull();
   });
 
   it("R765 useLiveGame is the account's game, and none for an account that is not ready", () => {
     const read = vi.fn<(token: string) => Promise<MeResponse>>();
-    expect(renderHook(() => useLiveGame(ready(me("m-1")), read)).result.current?.path).toBe("/match/m-1");
+    expect(pathOf(renderHook(() => useLiveGame(ready(me("m-1")), read)).result.current)).toBe("/match/m-1");
     for (const account of [{ kind: "loading" }, { kind: "anonymous" }, { kind: "error", message: "down" }] as Account[]) {
       expect(renderHook(() => useLiveGame(account, read)).result.current).toBeNull();
     }
@@ -139,11 +145,11 @@ describe("R765 the live game an account read names", () => {
     await advance(BANNER_MS);
     expect(read).toHaveBeenCalledTimes(1);
     expect(read).toHaveBeenCalledWith("tok-1");
-    expect(result.current?.path).toBe("/match/m-1");
+    expect(pathOf(result.current)).toBe("/match/m-1");
 
     read.mockRejectedValueOnce(new Error("network down"));
     await advance(BANNER_MS);
-    expect(result.current?.path).toBe("/match/m-1");
+    expect(pathOf(result.current)).toBe("/match/m-1");
 
     read.mockResolvedValue(me(null));
     await advance(BANNER_MS);
@@ -165,11 +171,40 @@ describe("R765 the live game an account read names", () => {
 
     await advance(BANNER_MS);
     expect(read).toHaveBeenCalledTimes(1);
-    expect(result.current?.path).toBe("/duos/d-1");
+    expect(pathOf(result.current)).toBe("/duos/d-1");
 
     read.mockResolvedValue(me(null));
     await advance(BANNER_MS);
     expect(result.current).toBeNull();
+  });
+
+  it("R8982000 a bot's game is read again every LIVE_GAME_POLL_SECONDS and goes once a read says it ended", async () => {
+    vi.useFakeTimers();
+    const playing: MeResponse = { ...me(null), botGame: { name: "runner" } };
+    const read = vi.fn<(token: string) => Promise<MeResponse>>().mockResolvedValue(playing);
+    const account = ready(playing);
+    const { result } = renderHook(() => useLiveGame(account, read));
+    expect(result.current).toEqual({ kind: "bot", name: "runner" });
+
+    await advance(BANNER_MS);
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(result.current).toEqual({ kind: "bot", name: "runner" });
+
+    read.mockResolvedValue(me(null));
+    await advance(BANNER_MS);
+    expect(result.current).toBeNull();
+    await advance(BANNER_MS);
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+
+  it("R8982000 the player's own game comes before their bot's", () => {
+    const botGame = { name: "runner" };
+    expect(bannerGameOf({ ...me("m-1"), botGame })?.kind).toBe("match");
+    expect(bannerGameOf({ ...me(null, null, "d-1"), botGame })?.kind).toBe("duos");
+    expect(bannerGameOf({ ...me(null), botGame })).toEqual({ kind: "bot", name: "runner" });
+    // No pairing: Play, the queue follow and the challenge toast go nowhere for it.
+    const answer: MeResponse = { ...me(null), botGame };
+    expect(liveGameOf(answer)).toBeNull();
   });
 
   it("a woken page reads the live game again at once, never overlapping", async () => {
@@ -204,13 +239,13 @@ describe("R765 the live game an account read names", () => {
       window.dispatchEvent(new Event("online"));
       await flush();
       expect(read).toHaveBeenCalledTimes(3);
-      expect(result.current?.path).toBe("/match/m-1");
+      expect(pathOf(result.current)).toBe("/match/m-1");
 
       // The game ended while the tab slept.
       read.mockResolvedValue(me(null));
       answer(me("m-1"));
       await flush();
-      expect(result.current?.path).toBe("/match/m-1");
+      expect(pathOf(result.current)).toBe("/match/m-1");
       window.dispatchEvent(new Event("online"));
       await flush();
       expect(read).toHaveBeenCalledTimes(4);
@@ -272,7 +307,7 @@ describe("R765 the live game an account read names", () => {
     expect(result.current, "the poll said the game ended").toBeNull();
 
     rerender({ account: ready(me("m-2")) });
-    expect(result.current?.path).toBe("/match/m-2");
+    expect(pathOf(result.current)).toBe("/match/m-2");
   });
 
   it("R765 an account with no live game is not polled", async () => {
@@ -635,6 +670,28 @@ describe("R5489000 the menus announce a game that paid", () => {
     expect(announced()).toBe(1);
     expect(load).toHaveBeenCalledTimes(2);
     expect(read).not.toHaveBeenCalled();
+  });
+
+  it("R8982000 each bot game that ends announces the wallet, a second one by the same bot included", async () => {
+    const announced = watchWallet();
+    const read = vi.fn<(token: string) => Promise<MeResponse>>();
+    const playing = (): MeResponse => ({ ...me(null), botGame: { name: "runner" } });
+    const { rerender } = renderHook(({ account }: { account: Account }) => useLiveGame(account, read), {
+      initialProps: { account: ready(playing()) },
+    });
+    rerender({ account: ready(playing()) });
+    expect(announced()).toBe(0);
+    rerender({ account: ready(me(null)) });
+    expect(announced()).toBe(1);
+    rerender({ account: ready(playing()) });
+    expect(announced()).toBe(1);
+    rerender({ account: ready(me(null)) });
+    expect(announced()).toBe(2);
+    // Another account signing in announces nothing.
+    rerender({ account: ready(playing()) });
+    rerender({ account: ready(me(null), "tok-2") });
+    await flush();
+    expect(announced()).toBe(2);
   });
 
   it("R5489000 a match giving way to its series screen announces once; a series giving way to none announces nothing", async () => {

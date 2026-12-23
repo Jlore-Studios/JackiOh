@@ -9,7 +9,7 @@ import {
   SERIES_POLL_SECONDS,
 } from "@jackioh/server-config";
 import { FORMAT_ALL, isFormatPick, type FormatPick } from "@jackioh/shared";
-import { announceGamePaid } from "../economy/wallet.ts";
+import { announceBotGamePaid, announceGamePaid } from "../economy/wallet.ts";
 import { getMe, isQueueMode, type MeResponse, type QueueMode } from "./api.ts";
 import { pageWake, pollWhileVisible } from "../game/net.ts";
 import { callWithRenewal, type Account } from "./gate.ts";
@@ -40,6 +40,12 @@ export type LiveGame = {
   format?: FormatPick;
 };
 
+/** R8982000: the player's bot is in an online game: nowhere to go, for the player cannot join it. */
+export type BotGame = { kind: "bot"; name: string };
+
+/** What the menus' banner tells of. */
+export type BannerGame = LiveGame | BotGame;
+
 /** The board, else the series screen, else nowhere. A co-op game is no pairing (R1566000). */
 export function liveGameOf(me: { currentMatchId: string | null; currentSeriesId?: string | null }): LiveGame | null {
   if (typeof me.currentMatchId === "string" && me.currentMatchId.length > 0) {
@@ -51,37 +57,44 @@ export function liveGameOf(me: { currentMatchId: string | null; currentSeriesId?
   return null;
 }
 
-/** The game the menus' banner offers: `liveGameOf`'s, else the live co-op game (§13.8). */
+/** The game the menus' banner tells of: `liveGameOf`'s, else the live co-op game (§13.8), else the bot's (R8982000). */
 export function bannerGameOf(me: {
   currentMatchId: string | null;
   currentSeriesId?: string | null;
   currentDuosMatchId?: string | null;
-}): LiveGame | null {
+  botGame?: { name: string };
+}): BannerGame | null {
   const game = liveGameOf(me);
   if (game !== null) return game;
   if (typeof me.currentDuosMatchId === "string" && me.currentDuosMatchId.length > 0) {
     return { kind: "duos", id: me.currentDuosMatchId, path: paths.duos(me.currentDuosMatchId) };
   }
-  return null;
+  return me.botGame === undefined ? null : { kind: "bot", name: me.botGame.name };
+}
+
+/** Tells one banner game from another; the server names no id for a bot's. */
+function bannerKeyOf(game: BannerGame): string {
+  return game.kind === "bot" ? `bot ${game.name}` : game.path;
 }
 
 /** R765, R3207001: re-read every `LIVE_GAME_POLL_SECONDS` while there is one. */
-export function useLiveGame(account: Account, read: (token: string) => Promise<MeResponse> = getMe): LiveGame | null {
+export function useLiveGame(account: Account, read: (token: string) => Promise<MeResponse> = getMe): BannerGame | null {
   const token = account.kind === "ready" ? account.token : null;
   const me = account.kind === "ready" ? account.me : null;
   /** Pair a re-read with its account read so a fresh account read wins. */
-  const [polled, setPolled] = useState<{ after: MeResponse; game: LiveGame | null } | null>(null);
+  const [polled, setPolled] = useState<{ after: MeResponse; game: BannerGame | null } | null>(null);
   const reader = useRef(read);
   useLayoutEffect(() => {
     reader.current = read;
   }, [read]);
 
   const game = me === null ? null : polled !== null && polled.after === me ? polled.game : bannerGameOf(me);
-  const watched = game?.path ?? null;
+  const watched = game === null ? null : bannerKeyOf(game);
 
   // R5489000: once a read no longer names the last game, it has paid: `announceGamePaid` once per id
-  // (a series leaving announces nothing, as a forfeit between games pays nothing).
-  const last = useRef<{ token: string; game: LiveGame | null } | null>(null);
+  // (a series leaving announces nothing, as a forfeit between games pays nothing). R8982000: a bot's game pays
+  // its player too.
+  const last = useRef<{ token: string; game: BannerGame | null } | null>(null);
   useEffect(() => {
     if (token === null) {
       last.current = null;
@@ -98,7 +111,11 @@ export function useLiveGame(account: Account, read: (token: string) => Promise<M
     const previous = last.current.game;
     last.current = { token, game };
     if (previous === null) return;
-    if (game !== null && game.id === previous.id) return;
+    if (previous.kind === "bot") {
+      if (game === null || bannerKeyOf(game) !== bannerKeyOf(previous)) announceBotGamePaid();
+      return;
+    }
+    if (game !== null && game.kind !== "bot" && game.id === previous.id) return;
     if (previous.kind === "series") return;
     announceGamePaid(previous.id);
   }, [token, game]);

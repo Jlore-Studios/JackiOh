@@ -126,10 +126,29 @@ describe("R765 the menus' game banner", () => {
       abandonConfirm: "live-game-abandon-confirm",
       abandonCancel: "live-game-abandon-cancel",
       abandonFailed: "live-game-abandon-failed",
+      bot: "bot-game-banner",
       queueFound: "queue-found",
       queueFoundOpponent: "queue-found-opponent",
       queueFoundFormat: "queue-found-format",
     });
+  });
+});
+
+describe("R8982000 the player's bot is in a game", () => {
+  it("R8982000 the bot line has the bot's name and no button or link", async () => {
+    const notice = (): HTMLElement => screen.getByTestId(gameBannerTestid.bot);
+    const { unmount } = render(<LiveGameBanner game={{ kind: "bot", name: "runner" }} />);
+    expect(notice()).toHaveTextContent(/^Your bot runner is playing online\. You can queue when its game ends\.$/u);
+    expect(notice().querySelector("a, button")).toBeNull();
+    expect(screen.queryByTestId(gameBannerTestid.live)).toBeNull();
+    unmount();
+    try {
+      await setLocale("zh-CN");
+      render(<LiveGameBanner game={{ kind: "bot", name: "runner" }} />);
+      expect(notice()).toHaveTextContent(/机器人runner正在进行在线对局/u);
+    } finally {
+      resetLocaleForTests();
+    }
   });
 });
 

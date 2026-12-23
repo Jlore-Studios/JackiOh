@@ -347,6 +347,11 @@ export type MeResponse = {
   currentSeriesId?: string | null;
   /** R1566000: the live co-op match this profile is seated in, or null (it sets no `currentMatchId`). Optional. */
   currentDuosMatchId?: string | null;
+  /**
+   * R8982000: the player's bot is in an online game, by its token's name; `currentMatchId` and `currentSeriesId`
+   * are then null, since the player cannot join it. Missing when no bot of theirs plays.
+   */
+  botGame?: { name: string };
   /** So a player can see who they are signed in as. */
   email: string | null;
   /** R1435: the caller's username. Optional: an older server or a test stub omits it. */

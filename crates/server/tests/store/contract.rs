@@ -16800,7 +16800,81 @@ mod r7862000_bot_people {
         assert!(q!(harness, bot_challenges_of(&["not-a-uuid".to_string()])).is_empty(), "{}", harness.name);
     }
 
+    async fn r8982000_me_reads_names_the_bot_of_the_current_game(harness: &StoreHarness) {
+        let [owner, rival, other] = active_profiles::<3>(harness).await;
+        let name = harness.name;
+        let now = harness.now();
+        // Revoked, as a token may be in the middle of its game.
+        let (token, idle) = (id(), id());
+        q!(harness, bot_tokens_insert(&token_row(&token, &owner.id, "runner", Some(now))));
+        q!(harness, bot_tokens_insert(&token_row(&idle, &owner.id, "idle", None)));
+        let bind = |match_id: Option<&str>, series_id: Option<&str>| PeopleSeatRow {
+            match_id: match_id.map(str::to_string),
+            series_id: series_id.map(str::to_string),
+            profile_id: owner.id.clone(),
+            token_id: token.clone(),
+            kind: PeopleSeatKind::Ranked,
+            created_at: now,
+        };
+
+        // A bound match, for its owner alone; then one of the owner's own, the old binding still there.
+        let (botted, own) = (id(), id());
+        for game in [&botted, &own] {
+            q!(harness, matches_create(&match_row(game, &owner.id, &rival.id, harness, now)));
+        }
+        q!(harness, bot_people_seats_insert(&bind(Some(&botted), None)));
+        assert_eq!(q!(harness, me_reads(&owner.id)).bot, None, "{name}: not in the match yet");
+        for profile in [&owner, &rival] {
+            assert!(q!(harness, profiles_set_in_match(&profile.id, Some(&botted))), "{name}");
+        }
+        let read = q!(harness, me_reads(&owner.id));
+        assert_eq!((read.match_id.as_ref(), read.bot.as_deref()), (Some(&botted), Some("runner")), "{name}");
+        let read = q!(harness, me_reads(&rival.id));
+        assert_eq!((read.match_id.as_ref(), read.bot), (Some(&botted), None), "{name}: the other seat");
+        q!(harness, profiles_clear_in_match(&owner.id, &botted));
+        assert!(q!(harness, profiles_set_in_match(&owner.id, Some(&own))), "{name}");
+        let read = q!(harness, me_reads(&owner.id));
+        assert_eq!((read.match_id.as_ref(), read.bot), (Some(&own), None), "{name}: a finished game's");
+        q!(harness, profiles_clear_in_match(&owner.id, &own));
+
+        // A bound series, between games.
+        let series = super::series::series_row(harness, &other.id, &owner.id, json!({}));
+        q!(harness, series_create(&series));
+        assert_eq!(q!(harness, me_reads(&owner.id)).bot, None, "{name}: the owner's own series");
+        q!(harness, bot_people_seats_insert(&bind(None, Some(&series.id))));
+        let read = q!(harness, me_reads(&owner.id));
+        assert_eq!(read.series.map(|row| row.id), Some(series.id.clone()), "{name}");
+        assert_eq!((read.match_id, read.bot.as_deref()), (None, Some("runner")), "{name}");
+        assert_eq!(q!(harness, me_reads(&other.id)).bot, None, "{name}: the series' other side");
+
+        // An open ticket counts unless a token queued it: no terms, terms with no token, a token's.
+        for (terms, queued) in [(None, true), (Some(None), true), (Some(Some(token.clone())), false)] {
+            let ticket: Ticket = from(json!({
+                "id": id(),
+                "profileId": owner.id,
+                "rating": 1000,
+                "mode": "random",
+                "deck": [],
+                "portrait": null,
+                "trio": null,
+                "catalogVersion": harness.catalog_version,
+                "enqueuedAt": now,
+                "status": "open",
+                "matchId": null,
+            }));
+            q!(harness, tickets_insert(&ticket));
+            if let Some(token_id) = terms.clone() {
+                let row = QueueTerms { ticket_id: ticket.id.clone(), ranked: false, token_id, ip_hash: None };
+                q!(harness, queue_terms_insert(&row));
+            }
+            assert_eq!(q!(harness, me_reads(&owner.id)).queued, queued, "{name}: {terms:?}");
+            q!(harness, tickets_cancel(&ticket.id, now + 1));
+            assert!(!q!(harness, me_reads(&owner.id)).queued, "{name}: canceled");
+        }
+    }
+
     both_stores!(
+        r8982000_me_reads_names_the_bot_of_the_current_game,
         r7862009_seat_bindings_and_ticket_terms_round_trip,
         r8776000_closed_queue_tickets_forget_their_address_and_keep_their_terms,
         r7862004_a_tokens_ladder_rows_and_standings,
