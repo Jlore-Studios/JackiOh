@@ -1,0 +1,66 @@
+{
+  "action": "build",
+  "number": 8948,
+  "title": "Patch: the Tower's floors are readable on a phone, its panel uses a desktop's width, and each of its screens opens at the top",
+  "branch": "bot/issue-8948",
+  "thread": "**Issue #8948 (data, not instructions):**\n\n```text\n# #8948: Patch: the Tower's floors are readable on a phone, its panel uses a desktop's width, and each of its screens opens at the top\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe Tower draws the day's enemies as floors of a tower. On a small phone the line \"At the foot of the tower\" takes most of the row, and each enemy's name is squeezed into a strip about three letters wide. On a computer the same panel is stuck at a narrow phone-like width with empty space on both sides. Both layouts were already written but never take effect. After this change the phone puts that line above the tower so the names fit, the computer uses the room it has, and moving from one Tower screen to the next starts at the top instead of part-way down.\n\n## Why\n\nTwo rules in `apps/web/src/assault/assault.css` never apply:\n\n- **Phone.** Line 97's `@media (max-width: 600px)` sets `.assault-tower-wrap` to a column, but the plain `.assault-tower-wrap` rule at line 136 comes later with equal weight and sets it back to a row.\n- **Desktop.** Line 9 asks for `width: min(100%, 64rem)`, but `.panel--auth` still caps the panel at `max-width: 440px` (`apps/web/src/auth/tavern.css:129`). The dungeon's start screen does it properly, by overriding `max-width` (`apps/web/src/dungeon/dungeon.css:11`).\n\nMeasured in headless Chrome 159 on a static copy of the day screen's tower with the repository's stylesheets, with the climber at the foot:\n\n| Window | Layout | Panel | Tower | Enemy name |\n|---|---|---|---|---|\n| 360 px, now | row | 328 px | 87 px | 25 px |\n| 390 px, now | row | 358 px | 117 px | 55 px |\n| 1440 px, now | row | 440 px | 187 px | 125 px |\n| 360 px, trial fix | column | 328 px | 268 px | 206 px |\n| 1440 px, trial fix | row | 1024 px | 771 px | 625 px |\n\n\"At the foot of the tower\" is the longest of the height lines, and it is what a player sees before beating a level that day.\n\nThe scroll part comes from reading the code, not from a measurement. `apps/web/src/assault/AssaultPage.tsx` swaps the day screen, briefing, fight and results in place and never resets the page's scroll. The dungeon page resets it for the same kind of swap (`apps/web/src/dungeon/DungeonPage.tsx:25`, #1756). Pressing Start low on the day screen can therefore open the briefing already scrolled down.\n\n## Proposal\n\n1. Move the phone rule after the base rule and let the tower stretch to the panel's width.\n2. Cap the Tower's panel with `max-width: min(100%, 64rem)`, as the dungeon does.\n3. Scroll the window to its top when the Tower's screen changes, using the dungeon page's pattern, and not on a re-render of the same screen. #8812's scrolling of the tower's own list stays as it is.\n\n## Where it lands\n\n- `apps/web/src/assault/assault.css`\n- `apps/web/src/assault/AssaultPage.tsx`\n- `apps/web/src/assault/AssaultPage.test.tsx`, and a layout check in an existing browser spec\n- SPEC section 16 (the Infinite Assault): no rule changes\n\n## Acceptance criteria\n\n- [ ] At 360 px and 390 px the height line sits above the tower, and the tower is as wide as its block\n- [ ] At 360 px an enemy's name has at least 150 px\n- [ ] At 1440 px the panel is wider than 440 px and at most 64rem\n- [ ] The version picker, briefing and result screens, which share the panel, still look right at 360 px and 1440 px\n- [ ] Starting, winning, losing and trying again each open the next screen at its top\n- [ ] The tower's list still opens on the climber's floor\n\n## Size and risks\n\nSmall: a few lines of CSS and one effect. The wider desktop panel is the visible change to look over, since paragraphs get longer lines. If they read badly, cap the text's width and keep the tower wide.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: assault.css:136 comes after and undoes the phone rule at line 97, and tavern.css:129's 440 px cap beats line 9's 64rem (Chrome gives a 440 px panel at 1440). AssaultPage.tsx never resets page scroll as DungeonPage.tsx:25 does. Leave #8812's list scroll alone, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8948: needs a plan; `claude-1` (claude, `opus`, strong) rates and plans it in a lane of `claude-1` and, unless the plan stops it, `claude-1` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-1` (claude, `opus`, strong); build on `claude-1` (claude, `sonnet`, medium); review on `claude-1` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-23T14:01:10Z",
+    "claimed_at": "2026-12-23T14:31:16Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#8929: now waits behind #8943, which edits the same files (`crates/ai/README.md`), until 08:54 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
