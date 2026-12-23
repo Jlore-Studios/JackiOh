@@ -1025,6 +1025,18 @@
       "apps/web/src/test/",
       "e2e/support/layout.ts"
     ],
+    "dungeon-map.cy.tsx": [
+      "apps/web/src/",
+      "apps/web/src/auth/tavern.css",
+      "apps/web/src/dungeon/",
+      "apps/web/src/dungeon/map/",
+      "apps/web/src/game/deckbuilder/",
+      "apps/web/src/wire/",
+      "e2e/support/config.ts",
+      "e2e/support/hitAreas.ts",
+      "e2e/support/testids.ts",
+      "e2e/support/types.ts"
+    ],
     "emotes-layout.cy.tsx": [
       "apps/web/src/emotes/",
       "apps/web/src/game/",
