@@ -100,7 +100,6 @@ mod tests {
     #[test]
     fn r3565001_r8851000_the_pool_is_the_five_automa_delta_cards() {
         let _registered = defining(false, "s138-pool", 0);
-        // In §5 index order, so a seeded draw replays.
         let found: Vec<String> =
             crate::query::pool(ID, &automa_cards()).iter().map(|def| def.id.clone()).collect();
         assert_eq!(found, POOL);

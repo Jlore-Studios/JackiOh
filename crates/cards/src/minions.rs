@@ -184,7 +184,6 @@ mod tests {
                 odds.def_id
             );
         }
-        // Its name holds "Minion", and it never carried the tag.
         assert!(!is(MINER));
         assert!(!is("core-001"));
     }

@@ -92,7 +92,6 @@ mod tests {
     #[test]
     fn r3565001_r8851000_the_pool_is_dagger_mace_flare_horizon_crawler() {
         let _registered = reconstructing(false, "s128-pool");
-        // In §5 index order, so a seeded draw replays (R8851000).
         let found: Vec<String> =
             crate::query::pool(ID, &automa_cards()).iter().map(|def| def.id.clone()).collect();
         assert_eq!(found, POOL);
