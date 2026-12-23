@@ -1608,7 +1608,7 @@ pub async fn build(env: Env) -> anyhow::Result<Arc<App>> {
             crate::config::BOT_REPORTS_PER_HOUR,
             crate::config::MS_PER_HOUR,
         ),
-        puzzles: crate::puzzles::PuzzleState::new(puzzles_open),
+        puzzles: crate::puzzles::PuzzleState::new(puzzles_open, jackioh_run::puzzle::generate),
         upgrade_scope: mint_upgrade_scope(),
     });
 

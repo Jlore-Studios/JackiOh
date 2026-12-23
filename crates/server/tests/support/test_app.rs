@@ -4,6 +4,7 @@ use std::sync::{Arc, Mutex};
 
 use indexmap::IndexMap;
 
+use jackioh_run::puzzle::{Generated, GoalFamily, Refused, Tier};
 use jackioh_server::api::catalog::{Catalog, LoadCatalogOptions, load_catalog};
 use jackioh_server::app::{self, App};
 use jackioh_server::auth::{Auth, E2eAuth, E2eDeletion};
@@ -157,7 +158,7 @@ pub async fn test_app_with(options: TestAppOptions) -> Arc<App> {
             jackioh_server::config::BOT_REPORTS_PER_HOUR,
             jackioh_server::config::MS_PER_HOUR,
         ),
-        puzzles: jackioh_server::puzzles::PuzzleState::new(puzzles_open),
+        puzzles: jackioh_server::puzzles::PuzzleState::new(puzzles_open, refuse_puzzle),
         upgrade_scope: jackioh_server::app::mint_upgrade_scope(),
     });
     if options.e2e && !options.skip_fixtures && !restarted {
@@ -175,4 +176,13 @@ fn test_engine_thread() -> Box<dyn FnOnce() + Send> {
         jackioh_cards::register_all();
         overrides.install();
     })
+}
+
+/// Why a test app's puzzle generator refuses every seed.
+pub const TEST_PUZZLE_REFUSAL: &str = "a test app generates no puzzle";
+
+/// The test apps' puzzle generator. The real one can run for ten minutes on an unlucky seed (R8356003), and a
+/// test whose server started it would wait it out: the test's runtime joins its blocking jobs as it drops.
+fn refuse_puzzle(_: &str, _: Tier, _: GoalFamily, _: &str) -> Result<Generated, Refused> {
+    Err(Refused { reason: TEST_PUZZLE_REFUSAL.to_string(), candidates: 0, nodes: 0, dropped: Vec::new() })
 }
