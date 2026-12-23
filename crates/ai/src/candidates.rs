@@ -2050,7 +2050,10 @@ mod tests {
             "p1": { "hand": ["vainglorious-069"], "mana": 10, "library": [VANILLA, VANILLA] },
             "p2": { "field": [{ "def": "stand-in (1) 0/99", "lane": 1 }], "library": [VANILLA, VANILLA] },
         }));
-        s.play("vainglorious-069", json!({ "modes": ["devastationFlail"], "zone": 1 }));
+        s.play(
+            "vainglorious-069",
+            json!({ "modes": ["devastationFlail"], "zone": 1 }),
+        );
         s.end_turn();
         s.end_turn();
         let hit = |s: &Scenario| {
