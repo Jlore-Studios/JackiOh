@@ -6990,7 +6990,9 @@ mod r5694000_traits {
                     .as_array()
                     .is_some_and(|rows| rows.iter().any(|row| row["relevant"] == json!(true)));
                 assert_eq!(section(&traits, "choices"), shown("variants"), "{id}{face}");
-                assert_eq!(section(&traits, "outcomes"), shown("rolled"), "{id}{face}");
+                // R8850003: the segment a card that rolls shows before any came up.
+                let outcomes = shown("rolled") || drill["rollsOutcomes"] == json!(true);
+                assert_eq!(section(&traits, "outcomes"), outcomes, "{id}{face}");
                 assert_eq!(section(&traits, "outputs"), relevant_output, "{id}{face}");
             }
         }
@@ -7302,5 +7304,209 @@ mod r8150003_development_files {
             }
         }
         std::fs::remove_dir_all(&dir).ok();
+    }
+}
+
+// Issue #8850: real games through the whole chain, the engine's events, the game record, the folded totals and
+// `GET /api/stats/cards/:id`, each Outcomes row read back against the events themselves.
+mod outcomes_end_to_end {
+    use super::*;
+    use indexmap::IndexMap;
+    use jackioh_ai::random_action;
+    use jackioh_engine::{
+        Action, FoldArgs, GameEvent, Rng, begin_game, recorded_start, reduce, seat_to_act,
+        summarize_game,
+    };
+
+    const VANILLA: &str = "core-008";
+    const GARY: &str = "core-004"; // Cry: flips six coins.
+    const DOOM: &str = "stinkyscape-154"; // Rolls a d100 for 67; Embiggen.
+    const ALEX: &str = "vainglorious-068"; // Rush, Crit 50.
+    const LEAGUE: &str = "classicplus-019"; // Summons Mid Loser and triggers its Cry's coin.
+    const MID_LOSER: &str = "classicplus-019-3";
+    const PLAGUE: &str = "classic-070"; // Choose one of two.
+    const CHAOS: &str = "core-095";
+
+    const DECK: usize = 20;
+    const COPIES: usize = 8;
+    const GAMES: usize = 8;
+    const STEPS_MAX: usize = 4000;
+
+    /// What `card`'s events said over every game: each row's key and how often it came up.
+    type Counted = IndexMap<String, i64>;
+
+    fn count(into: &mut Counted, key: String) {
+        *into.entry(key).or_default() += 1;
+    }
+
+    fn note(counted: &mut Counted, card: &str, events: &[GameEvent]) {
+        for event in events {
+            match event {
+                GameEvent::Rolled {
+                    def_id,
+                    rolls,
+                    hit: Some(hit),
+                    ..
+                } if def_id == card => {
+                    let landed = rolls.iter().any(|roll| hit.holds(roll.kept_face()));
+                    count(counted, format!("{card}:{}", if landed { "hit" } else { "miss" }));
+                }
+                GameEvent::Rolled { def_id, rolls, .. } if def_id == card => {
+                    let heads = rolls.iter().filter(|roll| roll.heads()).count();
+                    count(counted, format!("{card}:{heads}/{}", rolls.len()));
+                }
+                GameEvent::CritRolled { def_id, crit, .. } if def_id == card => {
+                    count(counted, format!("{card}:{}", if *crit { "crit" } else { "miss" }));
+                }
+                GameEvent::ChaosRolled {
+                    def_id,
+                    indices: Some(places),
+                    ..
+                } if def_id == card => {
+                    for place in places {
+                        count(counted, format!("{card}:{place}"));
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
+    /// `GAMES` random games of `deck_card` among Vanillas on both seats: the records, and what `rolls_card`
+    /// rolled.
+    fn games(deck_card: &str, rolls_card: &str) -> (Vec<Value>, Counted) {
+        jackioh_cards::register_all();
+        let deck: Vec<String> =
+            (0..DECK).map(|at| if at < COPIES { deck_card } else { VANILLA }.to_string()).collect();
+        let mut counted = Counted::new();
+        let records = (0..GAMES)
+            .map(|game| {
+                let mut args = FoldArgs {
+                    seed: format!("outcomes-{deck_card}-{game}"),
+                    decks: (deck.clone(), deck.clone()),
+                    ..FoldArgs::default()
+                };
+                let mut policy = Rng::new(&format!("policy-{}", args.seed), 0);
+                let begun = begin_game(&recorded_start(&args));
+                note(&mut counted, rolls_card, &begun.events);
+                let mut state = begun.state;
+                while state.result.is_none() {
+                    assert!(args.log.len() < STEPS_MAX, "{} did not finish", args.seed);
+                    let player = seat_to_act(&state).unwrap_or(state.active);
+                    let body = random_action(&state, player, &mut policy).expect("a legal action");
+                    let action = Action::new(body, player, format!("a{}", args.log.len()));
+                    let done = reduce(&state, &action);
+                    assert_eq!(done.error, None, "{}", args.seed);
+                    note(&mut counted, rolls_card, &done.events);
+                    args.log.push(action);
+                    state = done.state;
+                }
+                let summary = summarize_game(&args).expect("a finished game");
+                let mut record = make_game_record(
+                    &format!("e2e-{deck_card}-{game}"),
+                    RecordOptions { source: Some("live"), ..RecordOptions::default() },
+                );
+                record["game"] = serde_json::to_value(summary).expect("a summary serializes");
+                record
+            })
+            .collect();
+        (records, counted)
+    }
+
+    async fn drill(app: &App, card: &str) -> Value {
+        let (status, _, drill) = get_public(app, &format!("/api/stats/cards/{card}?mode=bo1")).await;
+        assert_eq!(status, 200, "{card}");
+        drill
+    }
+
+    fn rows<'a>(drill: &'a Value, kind: &str) -> &'a [Value] {
+        drill["rolled"]
+            .as_array()
+            .and_then(|groups| groups.iter().find(|group| group["kind"] == json!(kind)))
+            .and_then(|group| group["rows"].as_array())
+            .unwrap_or_else(|| panic!("no {kind} rows: {}", drill["rolled"]))
+    }
+
+    /// Every roll the events told is in the rows at its share, and the rows expect what the odds say.
+    fn assert_rows(drill: &Value, kind: &str, counted: &Counted) {
+        let rolls: i64 = counted.values().sum();
+        assert!(rolls > 0, "{kind}: the games rolled nothing");
+        let rows = rows(drill, kind);
+        for (key, times) in counted {
+            let row = rows
+                .iter()
+                .find(|row| row["key"] == json!(key))
+                .unwrap_or_else(|| panic!("no {key} row: {rows:?}"));
+            let share = *times as f64 / rolls as f64;
+            assert!((row["share"].as_f64().expect("a share") - share).abs() < 1e-3, "{key} {share}: {row}");
+            assert!(row["games"].as_i64().is_some_and(|games| games > 0), "{row}");
+        }
+        for field in ["share", "expected"] {
+            let sum: f64 = rows.iter().filter_map(|row| row[field].as_f64()).sum();
+            assert!((sum - 1.0).abs() < 1e-2, "{kind} {field} sums to {sum}: {rows:?}");
+        }
+    }
+
+    #[tokio::test]
+    async fn every_kind_of_outcome_reads_back_as_the_games_rolled_it() {
+        for (deck_card, card, kind, expected) in [
+            (GARY, GARY, "coin", Some(("core-004:3/6", 20.0 / 64.0))),
+            (DOOM, DOOM, "die", None),
+            (ALEX, ALEX, "crit", None),
+            // Mid Loser is never played: League of Losers summons it (R8850001).
+            (LEAGUE, MID_LOSER, "coin", Some(("classicplus-019-3:1/1", 0.5))),
+        ] {
+            let app = test_app().await;
+            let (records, counted) = games(deck_card, card);
+            insert_records(&app, records).await;
+            let drill = drill(&app, card).await;
+            assert_rows(&drill, kind, &counted);
+            if let Some((key, share)) = expected {
+                let row = rows(&drill, kind)
+                    .iter()
+                    .find(|row| row["key"] == json!(key))
+                    .unwrap_or_else(|| panic!("{key}"));
+                assert!((row["expected"].as_f64().expect("a share") - share).abs() < 1e-3, "{row}");
+            }
+            assert_eq!(drill["rollsOutcomes"], json!(true), "{card}");
+        }
+    }
+
+    #[tokio::test]
+    async fn a_call_to_chaos_reads_back_its_own_entries_each_at_one_in_ten() {
+        let app = test_app().await;
+        let (records, counted) = games(CHAOS, CHAOS);
+        insert_records(&app, records).await;
+        let drill = drill(&app, CHAOS).await;
+        let table = jackioh_engine::subsystems::chaos_table_of(CHAOS).expect("its table");
+        let own: Vec<&Value> =
+            rows(&drill, "effect").iter().filter(|row| row["relevant"] == json!(true)).collect();
+        assert!(!own.is_empty() && own.len() <= table.len());
+        for row in &own {
+            let key = row["key"].as_str().expect("a key");
+            assert!(counted.contains_key(key), "{key} never rolled");
+            let place: usize = key.trim_start_matches("core-095:").parse().expect("a place");
+            assert_eq!(row["label"], json!(table[place].label), "{key}");
+            assert!(row["group"].is_string(), "{row}");
+        }
+        assert!(drill["rolled"].as_array().is_some_and(|groups| groups.len() == 1), "effects alone");
+    }
+
+    #[tokio::test]
+    async fn a_choose_one_reads_back_its_options_and_no_share_passes_a_whole() {
+        let app = test_app().await;
+        let (records, _) = games(PLAGUE, PLAGUE);
+        insert_records(&app, records).await;
+        let drill = drill(&app, PLAGUE).await;
+        let groups = drill["variants"].as_array().expect("variants");
+        assert_eq!(groups.len(), 1, "{groups:?}");
+        assert_eq!(groups[0]["kind"], json!("mode"));
+        let options = groups[0]["rows"].as_array().expect("rows");
+        assert_eq!(options.len(), 2, "{options:?}");
+        for option in options {
+            assert!(option["share"].as_f64().is_some_and(|share| share > 0.0 && share <= 1.0), "{option}");
+        }
+        assert_eq!(drill["rolled"], json!([]));
+        assert_eq!(drill["rollsOutcomes"], json!(false));
     }
 }

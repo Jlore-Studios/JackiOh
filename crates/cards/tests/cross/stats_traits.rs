@@ -1,7 +1,9 @@
 //! R5694001: `card_traits` over the whole catalog.
 
 use jackioh_cards::CATALOG;
-use jackioh_engine::catalog::{casts_call_to_chaos, is_embiggen_card, is_luck_based, is_x_cost_card};
+use jackioh_engine::catalog::{
+    casts_call_to_chaos, is_embiggen_card, is_luck_based, is_x_cost_card, prints_crit, rolls_outcomes,
+};
 use jackioh_engine::wire::catalog_types::Tag;
 use jackioh_engine::wire::stats::{CardTrait, card_traits};
 
@@ -51,8 +53,23 @@ fn r5694001_multiple_outcomes_and_one_outcome_split_every_card() {
         let traits = card_traits(def);
         let multiple = traits.contains(&CardTrait::MultipleOutcomes);
         assert_ne!(multiple, traits.contains(&CardTrait::OneOutcome), "{id}");
-        assert_eq!(multiple, several.iter().any(|held| traits.contains(held)), "{id}");
+        // R8850000: a printed Crit has two outcomes a hit.
+        let several = several.iter().any(|held| traits.contains(held)) || prints_crit(def);
+        assert_eq!(multiple, several, "{id}");
         assert!(!traits.contains(&CardTrait::Choices) && !traits.contains(&CardTrait::Outputs));
     }
     assert!(card_traits(&CATALOG["classic-087"]).contains(&CardTrait::OneOutcome));
+}
+
+#[test]
+fn r8850003_the_cards_that_roll_outcomes_are_read_off_their_definitions() {
+    let rolls = matching(rolls_outcomes);
+    // Call to Chaos, a coin, a die, a printed Crit.
+    for id in ["core-095", "core-004", "stinkyscape-154", "stinkyscapeplusplus-038", "vainglorious-068"] {
+        assert!(rolls.contains(&id), "{id}");
+    }
+    // A Vanilla, a card that only casts a Call to Chaos, and Lucky with nothing the statistics read.
+    for id in ["core-008", "felinorsvshumans-115", "stinkyscape-064"] {
+        assert!(!rolls.contains(&id), "{id}");
+    }
 }

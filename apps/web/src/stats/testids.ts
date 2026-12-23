@@ -179,6 +179,8 @@ export const statsTestid = {
   // R4707002: the Outputs segment's rolled outcomes: a table per kind (its `data-kind`) and each row.
   extendedRolled: "stats-extended-rolled",
   extendedRolledRow: "stats-extended-rolled-row",
+  /** R8850003: Outcomes' line while no outcome came up, or none has enough games. */
+  extendedOutcomesFew: "stats-extended-outcomes-few",
   /** R3887000: the Cards tab's Plain text button and the plain text it shows. */
   plainTextToggle: "stats-plain-text-toggle",
   plainCard: "stats-plain-card",
