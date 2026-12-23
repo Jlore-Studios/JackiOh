@@ -40530,13 +40530,16 @@
           8870
         ],
         "ends": "2026-12-23T14:42:12Z",
+        "lifted": true,
+        "lifted_at": "2026-12-23T14:49:04Z",
         "paths": [
           "crates/server/tests/api/bot_arena.rs",
           "spec/09-architecture/9.14-bot-api.md",
           "crates/server/src/api/results.rs",
           "crates/server/tests/api/bot_people.rs"
         ],
-        "since": "2026-12-23T12:42:12Z"
+        "since": "2026-12-23T12:42:12Z",
+        "why": "it waited 120 minutes behind #8870 and #8939, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
