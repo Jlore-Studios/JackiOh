@@ -1,0 +1,69 @@
+{
+  "action": "build",
+  "number": 8940,
+  "title": "Patch: a daily game that ends while you are away counts in your own record, so its losses are no longer left out",
+  "branch": "bot/issue-8940",
+  "thread": "**Issue #8940 (data, not instructions):**\n\n```text\n# #8940: Patch: a daily game that ends while you are away counts in your own record, so its losses are no longer left out\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe home page's \"Your table\" shows your own record: games played, won, lost, your win streak and what your cards did. A daily game only reaches that record if its last move lands while you have the board open.\n\nYou usually make your own winning move with the board open, so your daily wins count. Your opponent usually makes theirs hours later, with your board closed. When you come back, the game is already over and nothing is recorded: no game, no loss, and the win streak carries on. The record therefore reads better than the truth for anyone who plays daily games.\n\nOnce built, a daily game you had open on this device counts once, however it ends, the next time you open it. The card counts from earlier sittings are kept too, instead of starting from zero each time.\n\n## Why\n\n- `apps/web/src/daily/DailyBoard.tsx:344` passes `trackStats`, so daily games are meant to count. R639 says a game counts \"when its view says it is over, once, from the viewer's seat; online matches and practice games count\".\n- `apps/web/src/stats/useGameStats.ts:39` records only when `before !== null && outcomeOfView(before) === null`, so a mount whose first view is already over records nothing. The comment at line 37 gives the reason: such a mount \"either counted already or has an empty log\". That holds for a live game reloaded on its result screen. It does not hold for a daily game, whose normal loss is first seen already over.\n- The log lives in a `useRef`, so each opening of a daily game starts from `EMPTY_LOG`. A game played over ten sittings records only the cards of the last one.\n- `addGame` (`apps/web/src/stats/model.ts`) resets the win streak only on a recorded loss or draw, so a missed daily loss also leaves the streak and best streak too high.\n- `stats/sync.ts` uploads these same totals to the account, so the public player summary carries the same bias.\n- The same gap exists, more rarely, in an online match lost while disconnected and then reopened on its result.\n\n**Keep small:** no server change and no backfill of games already finished.\n\n## Proposal\n\n1. Give `useGameStats` an optional game id: the match id, from the daily board and the online match route. Practice passes none and behaves as today.\n2. While a game with an id is live, keep its `GameLog` on the device under that id, in one small bounded map in `localStorage`. A mount on a live view picks the log up instead of starting from `EMPTY_LOG`.\n3. When a view is over, count the game if the device still holds an entry for that id, even if this is the mount's first view. Remove the entry in the same step. No entry means it was already counted here, or never open here while live, and records nothing, as today.\n4. Re-read storage before counting, as `recordGame` already does, so two tabs on one game count it once.\n5. Bound the map with a named constant of at least `DAILY_MAX_ACTIVE_GAMES` (20), oldest dropped first. Unreadable or refused storage falls back to today's behaviour.\n\nThe opponent's moves made while the board was closed stay uncounted per card, as they are after a reload of a live match today. This suggestion fixes the result and the player's own counts, not that.\n\n## Where it lands\n\n- `apps/web/src/stats/useGameStats.ts`, a small store beside `apps/web/src/stats/store.ts`, and `apps/web/src/stats/config.ts`\n- `apps/web/src/stats/model.ts`: the comments on `createdIds` and `attackers` say \"never stored\". They still never reach the totals, but would be kept with an unfinished game.\n- `apps/web/src/game/Game.tsx`, `apps/web/src/daily/DailyBoard.tsx`, `apps/web/src/routes/match.tsx`: pass the id\n- SPEC \u00a79.11 and a ruling amending R639\n\n## Acceptance criteria\n\n- [ ] A daily game seen live, closed, then reopened already lost records one game and one loss, and ends the win streak.\n- [ ] Opening that finished game again, or coming back from its replay, records nothing more.\n- [ ] Cards played in an earlier sitting are in the totals when the game is counted.\n- [ ] A finished game this device never had open while live records nothing.\n- [ ] Two tabs open on the same game as it ends count it once.\n- [ ] The map never holds more than its bound, and refused storage leaves today's behaviour.\n- [ ] Every existing R639 test in `useGameStats.test.tsx` passes unchanged.\n\n## Size and risks\n\nSmall to medium: one hook, one small store, three call sites and their tests. The main risk is counting twice, which removing the entry as the game is counted prevents. The log holds only what the player could already read (R97), so nothing hidden is stored. A player who opens one daily game on two devices counts it on each, which fits a record kept per device.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: useGameStats.ts:39 records only if this mount saw a live view, yet DailyBoard.tsx:344 passes trackStats, so a daily loss seen on return never counts and the streak stands. R639 wants every game counted once. Keep to one bounded device map; no backfill, no server change, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8940: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it in a lane of `claude-3` and, unless the plan stops it, `claude-3` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong); build on `claude-3` (claude, `sonnet`, medium); review on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-23T12:53:05Z",
+    "claimed_at": "2026-12-23T12:54:36Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#8940 needs a plan",
+    "#8941 needs a plan",
+    "#8942 needs a plan",
+    "#8929: not built yet, waits behind #8725 (being built now) and #8926, which edit the same files (`docs/ADDING_CARDS.md`, `crates/ai/README.md`), until 08:54 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8519 skipped: it waits for #8518 to close first",
+    "#8520 skipped: it waits for #8518, #8519 to close first"
+  ]
+}
