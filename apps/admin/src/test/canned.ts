@@ -535,6 +535,7 @@ export const DUOS_LIVE_GAME: DuosLiveGame = {
 export const DUOS_REPLAY_PAGE: DuosReplayPage = {
   matchId: "m-2",
   seat: "a1",
+  seats: ["a1", "a2"],
   from: 0,
   steps: [
     { step: 0, turn: 0, view: duosView("a1", 0) },

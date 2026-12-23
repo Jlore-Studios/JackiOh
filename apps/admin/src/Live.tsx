@@ -113,7 +113,7 @@ export function Live({ api }: { api: AdminApi }): ReactElement {
               open({ kind: "replay", matchId, names: [] });
             }}
           >
-            <label htmlFor={`${ids}-replay`}>A finished 1v1 match's id</label>
+            <label htmlFor={`${ids}-replay`}>A finished match's id</label>
             <input
               id={`${ids}-replay`}
               data-testid={testids.replayId}
