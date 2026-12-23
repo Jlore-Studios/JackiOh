@@ -41517,6 +41517,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "8942": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -67986,13 +67989,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T09:18:26Z",
-        "number": 4688,
-        "title": "Patch: spec 56's duplicate number in e2e resolves to spec 59 for board notices overlay",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-24T09:30:52Z",
         "number": 4687,
         "title": "Patch: the fuzz monitor fails a game in which an attack targets a card barred by attack restrictions",
@@ -69382,6 +69378,13 @@
         "at": "2026-12-23T12:53:11Z",
         "number": 8941,
         "title": "Patch: every server refusal a player can meet reads in Chinese, on the friends, chat, lobby, daily, quest and shop screens",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-23T12:53:20Z",
+        "number": 8942,
+        "title": "Patch: a game you are playing or watching reconnects as soon as your network comes back",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
