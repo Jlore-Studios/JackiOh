@@ -1,0 +1,57 @@
+{
+  "action": "plan",
+  "number": 8980,
+  "title": "Patch: the practice AI weighs each countdown by its own clock, the soonest first, instead of all of them by the slowest one's",
+  "branch": "bot/issue-8980",
+  "thread": "**Issue #8980 (data, not instructions):**\n\n```text\n# #8980: Patch: the practice AI weighs each countdown by its own clock, the soonest first, instead of all of them by the slowest one's\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nSome cards start a public countdown: a bomb that wipes out your Units in two turns, a clock that hits your hero in four, a card that wins the game in five. The practice AI looks ahead to what happens when they go off. When more than one is ticking, it pretends they all go off at the same moment and then discounts the whole lot by the slowest one.\n\nSo a bomb about to go off next turn stops worrying the AI as soon as an unrelated, slower clock is also on the board. If both players have a card that wins the game in a few turns, the AI believes the one that was played first will win, even when the other is due sooner. A card that pays out over five turns has its early payouts valued as if they were all years away.\n\nAfter this change the AI treats each countdown at its own time, soonest first. Players notice an AI that holds a Unit back from a bomb whatever else is ticking, and that knows who is ahead in a race. With a single countdown on the board nothing changes.\n\n## Why\n\n- **The code.** `countdowns_due` (`crates/ai/src/reply.rs:1177-1202`) moves every waiting countdown of both sides to the AI's next turn start and returns only the farthest wait. `reply_score` (`reply.rs:1146-1153`) then weighs the whole difference by that one wait. Entries due together fire in creation order (`due_delayed`, `crates/engine/src/modifiers.rs:221-238`), so which was played first decides a race.\n- **This was a deliberate choice, and here is what changed.** #1995 (PR #2014, 2026-10-26) wrote it for one card, Supply Drop, and `crates/ai/README.md:155-157` says 'the farthest'. Today eleven card scripts plant a labelled countdown: Logic Bomb, Doomsday Clock, Singularity and their three Plagiarized twins, Supply Drop, Mass Driver, Impact Reactor, A Glimpse into the Endless Sea, and 5 Year Plan, which alone plants five. The existing scenes (`crates/ai/tests/ai/meditative_plus.rs:491-611`) hold one countdown each. The spec sentence (\u00a79.9, Evaluation) already speaks of 'a share per turn it would still wait'.\n- **Measured.** I ran `reply_score` and `decide` from a scratch program outside the repository, on this tree and on a scratch copy of the AI with the change below.\n\n| scene | today | each at its own wait |\n| --- | --- | --- |\n| enemy Logic Bomb due in 2, my Unit on the field minus in hand | -1.60 (hold it) | -1.60 |\n| the same, plus an enemy Doomsday Clock due in 3 | +3.30 (field it) | -1.60 |\n| the same, plus the Clock due in 5 | +6.98 (field it) | -1.60 |\n| my Singularity due in 2, theirs in 4, theirs played first | -250,019 (lost) | +999,988 (won) |\n| my Singularity due in 4, theirs in 2, mine played first | +249,975 (won) | -999,988 (lost) |\n| 5 Year Plan just cast | -28.60, worse than its first two years alone (-26.10) | -22.94 |\n\n- **It moves real decisions.** With 4 mana, a Unit in hand and the bomb due in 2, `decide` at the shipped budget plays one Unit and keeps the one it drew. Add the Clock (due in 3, 4 or 5; three seeds each) and it commits both, 9 times of 9. The scratch copy keeps the second Unit back in all 12 runs.\n- 5 Year Plan is on the watch list for being played rarely and scoring below zero (`crates/ai/src/shadow_ban.rs:1363-1364`), which is what an underpriced payoff looks like.\n\n**Not measured:** how often two countdowns meet in a game, and the effect on strength. **The part to keep small:** the extra replies (Size and risks).\n\n## Proposal\n\n1. `countdowns_due` returns the waiting countdowns grouped by their own wait, nearest first. Each group's copy has that group and every nearer one fired.\n2. `reply_score` adds each group's difference from the group before it, at `countdown_share` to the power of that group's own wait. With one group this is today's formula exactly.\n3. Within the fired copy, reassign the entries' creation order so the soonest due resolves first. On equal waits the opponent's goes before the AI's, since after the reply the opponent's turn start comes first.\n4. Cap the groups priced apart with a named constant in `AI_REPLY` (I suggest 3). Waits past the cap resolve with the last group at the farthest wait, as today.\n5. A reply the counter cannot pay for still cuts, as R4809000 has it. `countdown_share` stays 0.5: #4286's screens of other values kept neither.\n\n## Where it lands\n\n- `crates/ai/src/reply.rs` (`reply_score`, `countdowns_due`)\n- `crates/ai/src/config.rs:3063-3066` (the doc comment) and the new cap in `AI_REPLY`\n- `crates/ai/README.md:155-157`\n- `spec/09-architecture/9.9-practice-ai.md`, the Evaluation bullet's countdown sentence\n- A ruling note in the issue's block, its paragraph in `spec/pending/`, and its scene tests beside the ones in `crates/ai/tests/ai/meditative_plus.rs`\n\n## Acceptance criteria\n\n- [ ] With one countdown waiting, `reply_score` returns the same number as before, and the existing countdown scenes pass unedited.\n- [ ] An enemy Logic Bomb due in 2 scores a Unit on the field below the same Unit in hand, with and without an enemy Doomsday Clock due later.\n- [ ] With a Singularity on each side, the score's sign follows whichever is due first, for both orders of play.\n- [ ] 5 Year Plan cast this turn scores each year at its own share, up to the cap.\n- [ ] A test holds the number of extra replies to the cap.\n- [ ] The README, the constant's comment, spec \u00a79.9 and the ruling say the same thing, and `cargo jackioh spec check` passes.\n- [ ] One screen is recorded: the fork screen (`training/improve.md:41-46`) or forced pairs on 5 Year Plan. An inconclusive one leaves the change to its scenes (R4319000).\n\n## Size and risks\n\nSmall: about 60 lines of logic, one constant, one ruling and four or five scenes.\n\n- **Search nodes.** Each extra group costs one more reply. Uncapped, 5 Year Plan's reply went from 2 to 5 nodes on an empty board and from 8 to 20 facing three Units. Replies come out of a small reserve, so the cap matters. Boards with no countdown or one pay nothing.\n- **Play quality.** The change could move play in ways the scenes miss, which is what the screen is for.\n- **Hidden information.** None: countdowns are public badges (R1181000).\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: countdowns_due (crates/ai/src/reply.rs:1177-1202) moves every countdown to one turn start and keeps only the farthest wait, which reply_score (1152) applies to all. No ruling fixes 'the farthest'. Keep the group cap small, since replies use a small reserve, and record the one screen, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8980: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-23T19:05:47Z",
+    "claimed_at": "2026-12-23T19:07:00Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#8980 needs a plan",
+    "#8981 needs a plan",
+    "#8953 is held for `claude-1` until 14:30 (5-hour usage is 42%, too close to its 40% cap outside its hours to start a long run (it starts under 30%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
