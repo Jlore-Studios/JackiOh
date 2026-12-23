@@ -150,6 +150,10 @@ random pools prefer the format's sets and fall back to every set when none fits 
   `returned_by_reborn`; `origin.rs` stamps a card's deck of origin under the same gate (R4592002);
   `Script.death_extra` and `Script.reborn_extra` are IA #118's Death-only and Reborn multipliers, and
   `reset_side_keeping_self` is IA #119's reset that leaves its own card standing.
+- `effects/dead_copy.rs` (R8817000): `DeadCopy` is what a copy of a dead card is made of, read off its
+  `destroyed`, its `DeathRecord` or the Unit before it died; its `summon_args`, `hand_args` and
+  `shuffle_args` carry the X/X a token was summoned as. A card that brings back a dead Unit builds its
+  copy with it, never from `defId` and `radiant` alone.
 - `prelude` is what a card file names: `use jackioh_engine::prelude::*;`.
 - `damage_rules.rs` is Vainglorious engine I's damage rules (issue #7772, E30), static flags read at §4.4's
   steps: the half-Health hold (`holdsAtHalf`, step 3, in `unit_damage_cap`, R7772000), the lane ward

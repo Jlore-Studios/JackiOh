@@ -1,6 +1,6 @@
 //! SPEC §8.13 IA #99 Recall (R4577000, R7239000).
 //! IA #110 Infinite Loop's shape, adding to hand: one match-rng pick (R60) over `deaths_this_game`
-//! (R4589000), a fresh copy on the face it died with (R4577002), two copies from the one pick on
+//! (R4589000), a fresh copy on the face it died with (R4577002, R8817000), two copies from the one pick on
 //! the Radiant face (R4589001); no deaths, nothing (R129).
 
 use jackioh_engine::effects::add_to_hand;
@@ -15,16 +15,11 @@ fn recall(copies: i32) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
             let deaths = deaths_this_game(&*ctx.state, ctx.controller);
-            let Some(picked) = ctx.rng.pick(&deaths).cloned() else {
+            let Some(picked) = ctx.rng.pick(&deaths).map(DeadCopy::from) else {
                 return vec![];
             };
             (0..param_or(&*ctx, "copies", copies))
-                .map(|_| {
-                    add_to_hand(json_as(json!({
-                        "defId": picked.def_id.clone(),
-                        "radiant": picked.radiant,
-                    })))
-                })
+                .map(|_| add_to_hand(picked.hand_args()))
                 .collect()
         })),
         ..Script::default()
@@ -119,5 +114,29 @@ mod tests {
         s.play(HIT_JOB, pick::targets(pick::instance(&fodder)));
         s.play(ID, json!({}));
         assert_eq!(recalled_count(&s), 3);
+    }
+
+    #[test]
+    fn r8817000_a_dead_x_x_token_s_copy_keeps_its_x_x() {
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "p1": {
+                    "hand": [HIT_JOB, card_spec(ID, radiant)],
+                    "field": [xx_token(BREAD, 6)],
+                    "library": ["infiniteassault-097", FILLER, FILLER],
+                    "mana": 10,
+                },
+                "p2": { "hand": [FILLER], "library": crate::filler(3) },
+            }));
+            let dying = s.unit_at(P1, 1);
+            s.play(HIT_JOB, pick::targets(pick::instance(&dying)));
+            s.play(ID, json!({}));
+            let copies: Vec<String> = s.hand(P1).into_iter().map(|card| card.id).collect();
+            assert_eq!(copies.len(), if radiant { 2 } else { 1 });
+            for copy in &copies {
+                s.play(copy.as_str(), json!({}));
+            }
+            assert_eq!(standing(&s, P1, BREAD), vec![(6, 6); copies.len()], "radiant {radiant}");
+        }
     }
 }
