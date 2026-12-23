@@ -39751,9 +39751,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-7",
-      "owner_since": "2026-12-23T14:40:39Z",
-      "owner_why": "its turn came (it conflicts with `main` now), and the lane that approved it resolves it",
+      "owner": "claude-4",
+      "owner_since": "2026-12-23T14:49:24Z",
+      "owner_why": "handed off from `claude-7`: `claude-7` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-23T07:22:55Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
@@ -41554,7 +41554,7 @@
       }
     },
     "8945": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "cleared": {
         "approver": {
@@ -41576,12 +41576,12 @@
       "interruptions": 0,
       "issue": 8906,
       "kind": "revise",
-      "live": "reviewing",
+      "live": "resolving",
       "merge_owner": "claude-7",
       "pending_request": false,
-      "provider": "claude-7",
+      "provider": "claude-4",
       "queued_at": "2026-12-23T14:40:39Z",
-      "run_id": "51348529996",
+      "run_id": "pending:4483d738-1798037325",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -41601,16 +41601,9 @@
         "run": "51331523020"
       },
       "source": "conflict",
-      "started_at": "2026-12-23T13:51:19Z",
+      "started_at": "2026-12-23T14:49:24Z",
       "stop_requested": false,
       "taken_asks": [],
-      "turn": {
-        "model": "opus",
-        "provider": "claude-7",
-        "since": "2026-12-23T14:40:39Z",
-        "until": "2026-12-23T15:10:39Z",
-        "why": "it conflicts with `main` now"
-      },
       "votes": {
         "approvals": [
           "claude"
@@ -41794,9 +41787,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-23T14:41:16Z",
+    "at": "2026-12-23T14:49:24Z",
     "url": "",
-    "what": "review #8938 on claude-6"
+    "what": "revise #8945 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-23T14:41:30Z",
