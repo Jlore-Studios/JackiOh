@@ -51,7 +51,7 @@ fn preview() -> PreviewHook {
     })
 }
 
-fn face(radiant: bool) -> Script {
+pub(crate) fn face(radiant: bool, pool: fn() -> CatalogQueryArgs) -> Script {
     Script {
         triggers: vec![count()],
         preview: Some(preview()),
@@ -66,7 +66,7 @@ fn face(radiant: bool) -> Script {
             has: None,
             run: hook(move |_ctx| {
                 vec![add_random_from_catalog(AddRandomFromCatalogArgs {
-                    query: Some(crate::query::benefit_from_luck()),
+                    query: Some(pool()),
                     radiant: radiant.then_some(true),
                     ..AddRandomFromCatalogArgs::default()
                 })]
@@ -78,8 +78,8 @@ fn face(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(false),
-        radiant: face(true),
+        base: face(false, crate::query::benefit_from_luck),
+        radiant: face(true, crate::query::benefit_from_luck),
     }
 }
 

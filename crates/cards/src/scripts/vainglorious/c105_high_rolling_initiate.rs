@@ -16,7 +16,7 @@ const RADIANT_LUCKY: i32 = 3;
 /// "Add two cards".
 const CARDS: i32 = 2;
 
-fn face(radiant: bool) -> Script {
+pub(crate) fn face(radiant: bool, pool: fn() -> CatalogQueryArgs) -> Script {
     let amount = if radiant { RADIANT_LUCKY } else { LUCKY };
     Script {
         cry: Some(hook(move |ctx| {
@@ -27,7 +27,7 @@ fn face(radiant: bool) -> Script {
         })),
         death: Some(hook(move |ctx| {
             vec![add_random_from_catalog(AddRandomFromCatalogArgs {
-                query: Some(crate::query::benefit_from_luck()),
+                query: Some(pool()),
                 count: Some(param_or(&*ctx, "cards", CARDS)),
                 radiant: radiant.then_some(true),
                 ..AddRandomFromCatalogArgs::default()
@@ -39,8 +39,8 @@ fn face(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(false),
-        radiant: face(true),
+        base: face(false, crate::query::benefit_from_luck),
+        radiant: face(true, crate::query::benefit_from_luck),
     }
 }
 

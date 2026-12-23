@@ -12,7 +12,7 @@ const LUCKY: i32 = 1;
 /// The Radiant face's "Lucky +1-5": its most.
 const RADIANT_LUCKY_MOST: i32 = 5;
 
-fn pull(radiant: bool) -> Hook {
+fn pull(radiant: bool, pool: fn() -> CatalogQueryArgs) -> Hook {
     hook(move |ctx| {
         let lucky = ctx.live_self().map_or(0, |me| lucky_on(&*ctx.state, me)) + luck_of(&*ctx.state, ctx.controller);
         let coin = flip_coin(ctx, lucky);
@@ -26,7 +26,7 @@ fn pull(radiant: bool) -> Hook {
         vec![
             report_rolls(RollKind::Coin, ROLL_COIN_SIDES, vec![coin]),
             add_random_from_catalog(AddRandomFromCatalogArgs {
-                query: Some(crate::query::benefit_from_luck()),
+                query: Some(pool()),
                 keywords: Some(vec![Keyword::Disenchant]),
                 lucky: given,
                 ..AddRandomFromCatalogArgs::default()
@@ -35,7 +35,7 @@ fn pull(radiant: bool) -> Hook {
     })
 }
 
-fn face(radiant: bool) -> Script {
+pub(crate) fn face(radiant: bool, pool: fn() -> CatalogQueryArgs) -> Script {
     Script {
         activations: vec![ActivationDecl {
             id: "pull".to_string(),
@@ -46,7 +46,7 @@ fn face(radiant: bool) -> Script {
             modes: Vec::new(),
             can_activate: None,
             has: None,
-            run: pull(radiant),
+            run: pull(radiant, pool),
         }],
         ..Script::default()
     }
@@ -54,8 +54,8 @@ fn face(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(false),
-        radiant: face(true),
+        base: face(false, crate::query::benefit_from_luck),
+        radiant: face(true, crate::query::benefit_from_luck),
     }
 }
 

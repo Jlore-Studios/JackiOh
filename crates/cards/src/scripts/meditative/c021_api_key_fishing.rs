@@ -1,9 +1,10 @@
 //! M #21 API Key Fishing (SPEC §8.8 row 21, §2.3, §5.2, R12, R97, R153, R155, R386, R805, R1828000, R5700006,
-//! R1175000, R767000, R387, R129). A success gives the opponent's whole hand: the cards become their taker's
+//! R1175000, R767000, R387, R129, R8905000). A success gives the opponent's whole hand: the cards become their taker's
 //! (E2/E16), the hand cap burns the overflow into the taker's graveyard, and `stolen` is hidden per zone. The
 //! `end_of_turn` hook works from the graveyard on the turn the card was played (the return flag) and adds a
 //! fresh copy while this one stays: base from the base face (a generated card isn't Radiant unless said,
-//! R805), Radiant from the Radiant face (R1828000). Embiggened, Lucky 2 on `chance`. Read through `param`.
+//! R805), Radiant from the Radiant face (R1828000). `chance` is rolled at the card's net luck (`lucky_on`,
+//! R8905000), Embiggened with Lucky 2 more. Read through `param`.
 
 use jackioh_engine::effects::{add_to_hand, give_from_hand};
 use jackioh_engine::prelude::*;
@@ -25,7 +26,8 @@ fn returns_this_turn(ctx: &EffectContext<'_>) -> bool {
     was_played_this_turn(&*ctx.state, self_.controller, self_)
 }
 
-fn fishing(adds_radiant: bool, paid_chance: bool) -> Script {
+/// `paid_chance` and `net_luck` off are the replaced rolls the kept scripts run.
+pub(crate) fn fishing(adds_radiant: bool, paid_chance: bool, net_luck: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
             // R129: with no hand to steal, there is nothing to roll for.
@@ -33,7 +35,10 @@ fn fishing(adds_radiant: bool, paid_chance: bool) -> Script {
                 return vec![];
             }
             let key = if paid_chance && ctx.embiggened { "paidChance" } else { "chance" };
-            let lucky = if ctx.embiggened && !paid_chance { EMBIGGENED_LUCKY } else { 0 };
+            let mut lucky = if ctx.embiggened && !paid_chance { EMBIGGENED_LUCKY } else { 0 };
+            if net_luck {
+                lucky += ctx.live_self().map_or(0, |me| lucky_on(&*ctx.state, me));
+            }
             let odds = f64::from(param(&*ctx, key)) / f64::from(PERCENT);
             if ctx.rng.lucky(lucky, |rng| rng.chance(odds), |a, b| a || b) {
                 vec![give_from_hand(json_as(json!({ "from": "enemy", "cards": "all" })))]
@@ -54,23 +59,23 @@ fn fishing(adds_radiant: bool, paid_chance: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: fishing(false, false),
-        radiant: fishing(true, false),
+        base: fishing(false, false, true),
+        radiant: fishing(true, false, true),
     }
 }
 
 pub fn script_before_5700() -> CardScripts {
     CardScripts {
-        base: fishing(false, true),
-        radiant: fishing(true, true),
+        base: fishing(false, true, false),
+        radiant: fishing(true, true, false),
     }
 }
 
 /// R767000: through v0.4.9 the Radiant face added a base copy; `KEPT_SCRIPTS` keeps it.
 pub fn script_v0_4_9() -> CardScripts {
     CardScripts {
-        base: fishing(false, true),
-        radiant: fishing(false, true),
+        base: fishing(false, true, false),
+        radiant: fishing(false, true, false),
     }
 }
 
@@ -291,6 +296,115 @@ mod tests {
                 s.end_turn();
 
                 assert_eq!(hand_copies(&s, FISHING), vec![false]);
+            });
+        }
+
+        const FOOT: &str = "vainglorious-019";
+        const INITIATE: &str = "vainglorious-105";
+        const MECHANIC_BREAK: &str = "vainglorious-080-5";
+        const LUCK_SEED: &str = "meditative-021-net-luck";
+
+        fn cursor_hitting(chance: f64, rolls: u32, hits: impl Fn(u32) -> bool) -> u32 {
+            cursor_where(LUCK_SEED, |cursor| {
+                let mut rng = Rng::new(LUCK_SEED, cursor);
+                (0..rolls).all(|roll| rng.chance(chance) == hits(roll))
+            })
+        }
+
+        fn luck_board(radiant: bool, extra: Value, backrow: Value) -> Scenario {
+            let mut hand = vec![card_spec(FISHING, radiant), json!(TIMMY)];
+            hand.extend(extra.as_array().cloned().unwrap_or_default());
+            scenario(json!({
+                "seed": LUCK_SEED,
+                "p1": { "hand": hand, "mana": 20, "backrow": backrow, "field": [TIMMY] },
+                "p2": { "hand": [FILLER, VANILLA], "field": [TIMMY] },
+            }))
+        }
+
+        /// Whether it took their hand, and the draws.
+        fn fish_from(s: &mut Scenario, cursor: u32, embiggen: bool) -> (bool, u32) {
+            s.state_mut().rng_cursor = cursor;
+            s.play(FISHING, json!({ "embiggen": embiggen }));
+            (s.hand(P2).is_empty(), s.state().rng_cursor - cursor)
+        }
+
+        #[test]
+        fn r8905000_after_mechanic_breaks_luck_option_it_rolls_61_times() {
+            // The first 30 rolls miss and a later one hits.
+            let late = cursor_where(LUCK_SEED, |cursor| {
+                let mut rng = Rng::new(LUCK_SEED, cursor);
+                (0..30).all(|_| !rng.chance(0.02)) && (30..61).any(|_| rng.chance(0.02))
+            });
+            let mut s = scenario(json!({
+                "seed": LUCK_SEED,
+                "p1": { "hand": [card_spec(MECHANIC_BREAK, true), TIMMY], "mana": 20, "field": [TIMMY] },
+                "p2": { "hand": [FILLER, VANILLA], "field": [TIMMY] },
+            }));
+            s.play(MECHANIC_BREAK, json!({ "modes": ["Infinite luck"] }));
+
+            assert_eq!(fish_from(&mut s, late, false), (true, 61));
+        }
+
+        #[test]
+        fn r8905000_each_use_of_minions_foot_rolls_once_more_and_embiggened_adds_2() {
+            for uses in 1..=3_u32 {
+                for embiggen in [false, true] {
+                    let rolls = 1 + uses + if embiggen { 2 } else { 0 };
+                    // Only the last roll hits.
+                    let last = cursor_hitting(0.02, rolls, |roll| roll + 1 == rolls);
+                    let mut s = luck_board(false, json!([]), json!([{ "def": FOOT, "faceUp": true }]));
+                    for _ in 0..uses {
+                        s.activate(FOOT, json!({}));
+                    }
+                    assert_eq!(fish_from(&mut s, last, embiggen), (true, rolls), "{uses} uses, {embiggen}");
+                }
+            }
+        }
+
+        #[test]
+        fn r8905000_high_rolling_initiates_lucky_2_rolls_twice_more_and_keeps_a_success() {
+            for (radiant, chance) in [(false, 0.02), (true, 0.04)] {
+                for (embiggen, rolls) in [(false, 3), (true, 5)] {
+                    let last = cursor_hitting(chance, rolls, |roll| roll + 1 == rolls);
+                    let none = cursor_hitting(chance, rolls, |_| false);
+                    for (cursor, takes) in [(last, true), (none, false)] {
+                        let mut s = luck_board(radiant, json!([INITIATE]), json!([]));
+                        s.play(INITIATE, json!({}));
+                        assert_eq!(fish_from(&mut s, cursor, embiggen), (takes, rolls), "{radiant} {embiggen}");
+                    }
+                }
+            }
+        }
+
+        #[test]
+        fn r8905000_unlucky_1_rolls_twice_and_both_must_hit() {
+            let unlucky = |radiant: bool| {
+                let mut s = luck_board(radiant, json!([]), json!([]));
+                s.card_mut(FISHING).granted_keywords.push(Keyword::Unlucky { n: 1 });
+                s
+            };
+            for (radiant, chance) in [(false, 0.02), (true, 0.04)] {
+                let first_only = cursor_hitting(chance, 2, |roll| roll == 0);
+                assert_eq!(fish_from(&mut unlucky(radiant), first_only, false), (false, 2), "{radiant}");
+                // Embiggened, the Lucky 2 nets Lucky 1: two rolls, a success kept.
+                let second_only = cursor_hitting(chance, 2, |roll| roll == 1);
+                assert_eq!(fish_from(&mut unlucky(radiant), second_only, true), (true, 2), "{radiant}");
+            }
+            let both = cursor_hitting(0.04, 2, |_| true);
+            assert_eq!(fish_from(&mut unlucky(true), both, false), (true, 2));
+        }
+
+        #[test]
+        fn r8905000_r767000_the_kept_script_ignores_given_lucky() {
+            crate::register_all();
+            crate::under_kept(FISHING, crate::history::api_key_fishing_before_8905(), || {
+                for (embiggen, draws) in [(false, 1), (true, 3)] {
+                    let none = cursor_hitting(0.02, 3, |_| false);
+                    let mut s = luck_board(false, json!([INITIATE]), json!([]));
+                    s.play(INITIATE, json!({}));
+                    crate::give_lucky(&mut s, FISHING, 2);
+                    assert_eq!(fish_from(&mut s, none, embiggen), (false, draws), "{embiggen}");
+                }
             });
         }
 
