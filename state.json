@@ -42912,6 +42912,13 @@
     "8973": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-23T18:23:33Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "Line 1: it changes engine rules in crates/engine/src (copy effects, set X, both play logs, a version gate for replays), and about 50 files change, which also meets line 5."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
