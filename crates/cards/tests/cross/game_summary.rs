@@ -2197,7 +2197,8 @@ mod r8850000_whose_rolls {
             })
             .expect("a crit roll");
         assert_eq!(crit.1, Some(500_000), "Crit 50 is one in two");
-        let roll = |rolls, crits, expected| RolledOutcome::Crit { card: ALEX.to_string(), rolls, crits, expected };
+        let roll =
+            |rolls, crits, expected| RolledOutcome::Crit { card: ALEX.to_string(), rolls, crits, expected };
         assert_eq!(played_rolls(&reader, P1), [roll(1, i32::from(crit.0), ROLL_EXPECTED_SCALE / 2)]);
         for seat in [P1, P2] {
             let events = serde_json::to_string(&s.view(seat).events).expect("a view serializes");

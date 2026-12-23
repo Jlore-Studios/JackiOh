@@ -8158,7 +8158,12 @@ mod tests {
             assert_eq!(tallied.rolls, count(0, 4));
             assert_eq!(tallied.outcomes["crit"].rolled, count(0, 3));
             assert_eq!(tallied.outcomes["crit"].games.normal, tally(1, 1, 0));
-            let choices = &report.choices.iter().find(|row| row.card == "alex").unwrap().choices;
+            let choices = &report
+                .choices
+                .iter()
+                .find(|row| row.card == "alex")
+                .unwrap()
+                .choices;
             let rows = rolled_figures("alex", choices, StatsFace::All, &StatsField::PRIOR, |_| None);
             let read: Vec<(&str, f64, f64, bool)> = rows
                 .iter()
@@ -8171,9 +8176,7 @@ mod tests {
         fn r8850001_another_card_s_rolls_have_no_row_and_a_rare_number_of_coins_is_not_relevant() {
             let mut p1 = seat(&["gary"], &[], &[], &["gary"; 30]);
             p1.played_radiant = Some(vec![false; 30]);
-            let mut plays: Vec<Option<PlayVariant>> = (0..28)
-                .map(|_| rolling(vec![coin(6, 3, 0)]))
-                .collect();
+            let mut plays: Vec<Option<PlayVariant>> = (0..28).map(|_| rolling(vec![coin(6, 3, 0)])).collect();
             // One batch of seven, and a roll of a card fused in play (a record filed before R8850001).
             plays.push(rolling(vec![coin(7, 2, 0)]));
             plays.push(rolling(vec![effect("t-34:gary+chaos", &[0], 10)]));
@@ -8189,7 +8192,12 @@ mod tests {
                 ..record()
             };
             let report = card_stats(&[record], &live());
-            let choices = &report.choices.iter().find(|row| row.card == "gary").unwrap().choices;
+            let choices = &report
+                .choices
+                .iter()
+                .find(|row| row.card == "gary")
+                .unwrap()
+                .choices;
             let rows = rolled_figures("gary", choices, StatsFace::All, &StatsField::PRIOR, |_| None);
             assert!(rows.iter().all(|row| row.table == "gary"), "{rows:?}");
             // Every outcome of six coins, those that never came up too; none of seven's, one roll in 29.

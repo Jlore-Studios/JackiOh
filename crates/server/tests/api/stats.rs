@@ -7314,8 +7314,7 @@ mod outcomes_end_to_end {
     use indexmap::IndexMap;
     use jackioh_ai::random_action;
     use jackioh_engine::{
-        Action, FoldArgs, GameEvent, Rng, begin_game, recorded_start, reduce, seat_to_act,
-        summarize_game,
+        Action, FoldArgs, GameEvent, Rng, begin_game, recorded_start, reduce, seat_to_act, summarize_game,
     };
 
     const VANILLA: &str = "core-008";
@@ -7342,12 +7341,7 @@ mod outcomes_end_to_end {
     fn note(counted: &mut Counted, card: &str, events: &[GameEvent]) {
         for event in events {
             match event {
-                GameEvent::Rolled {
-                    def_id,
-                    rolls,
-                    hit: Some(hit),
-                    ..
-                } if def_id == card => {
+                GameEvent::Rolled { def_id, rolls, hit: Some(hit), .. } if def_id == card => {
                     let landed = rolls.iter().any(|roll| hit.holds(roll.kept_face()));
                     count(counted, format!("{card}:{}", if landed { "hit" } else { "miss" }));
                 }
@@ -7358,11 +7352,7 @@ mod outcomes_end_to_end {
                 GameEvent::CritRolled { def_id, crit, .. } if def_id == card => {
                     count(counted, format!("{card}:{}", if *crit { "crit" } else { "miss" }));
                 }
-                GameEvent::ChaosRolled {
-                    def_id,
-                    indices: Some(places),
-                    ..
-                } if def_id == card => {
+                GameEvent::ChaosRolled { def_id, indices: Some(places), .. } if def_id == card => {
                     for place in places {
                         count(counted, format!("{card}:{place}"));
                     }
@@ -7413,7 +7403,7 @@ mod outcomes_end_to_end {
         (records, counted)
     }
 
-    async fn drill(app: &App, card: &str) -> Value {
+    async fn drill(app: &Arc<App>, card: &str) -> Value {
         let (status, _, drill) = get_public(app, &format!("/api/stats/cards/{card}?mode=bo1")).await;
         assert_eq!(status, 200, "{card}");
         drill

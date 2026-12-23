@@ -69,8 +69,8 @@ use jackioh_engine::catalog::{is_x_cost_card, rolls_outcomes};
 use jackioh_engine::subsystems::{ChaosGroup, chaos_table_of, copies_text_by_id};
 use jackioh_engine::wire::stats::PlayVersion;
 use jackioh_engine::wire::stats::{
-    CardChoices, CardDrill, CardStats, CardStatsFilter, CardStatsReport, CardTier, CardWindow, CreatedStats, GameFigures,
-    GameMode, GameSource, HallPair, ModeFilter, PatchStep, PatchTier, PatchWindow, PilotFilter,
+    CardChoices, CardDrill, CardStats, CardStatsFilter, CardStatsReport, CardTier, CardWindow, CreatedStats,
+    GameFigures, GameMode, GameSource, HallPair, ModeFilter, PatchStep, PatchTier, PatchWindow, PilotFilter,
     PilotPairFigures, PlayVersionFigures, PlayVersionQuery, PlayVersionTable, RolledKind, SourceFilter,
     Sparse, StatsFace, StatsField, StatsTotals, SwingReport, SwingRows, SwingTally, Tally, TotalsKey,
     VariantKind, WindowQuery, WindowRequest, WindowSource, WindowedCreated, WindowedGames, WindowedReport,

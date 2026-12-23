@@ -253,9 +253,19 @@ anomaly?: string, } | { "type": "rolled", player: PlayerId, instanceId: string, 
 /**
  * R4707000: the faces a branching card checks its dice for; the game record's, never forwarded.
  */
-hit?: RollHit, } | { "type": "hookResolving", sourceId: string, defId: string, controller: PlayerId, hook: HookKind, 
+hit?: RollHit, 
+/**
+ * R8850002: rolled at net luck below 0 (R5236020), so each roll kept its worst face; the game
+ * record's, never forwarded.
+ */
+worstKept?: true, } | { "type": "hookResolving", sourceId: string, defId: string, controller: PlayerId, hook: HookKind, 
 /**
  * R2783000, R177: the seats that could not read the card where it stood as the hook began; never
  * forwarded.
  */
-hiddenFrom?: Array<PlayerId>, } | { "type": "heroicOption", player: PlayerId, instanceId: string, defId: string, option: string, mighty?: true, } | { "type": "optionTaken", player: PlayerId, instanceId: string, defId: string, option: string, random?: true, } | { "type": "unlucky", player: PlayerId, instanceId: string, defId: string, count: number, } | { "type": "critRolled", player: PlayerId, instanceId: string, defId: string, crit: boolean, } | { "type": "unitMoved", instanceId: string, player: PlayerId, row: Row, fromLane: number, toLane: number, } | { "type": "resourceGained", player: PlayerId, resource: GainedResource, amount: number, };
+hiddenFrom?: Array<PlayerId>, } | { "type": "heroicOption", player: PlayerId, instanceId: string, defId: string, option: string, mighty?: true, } | { "type": "optionTaken", player: PlayerId, instanceId: string, defId: string, option: string, random?: true, } | { "type": "unlucky", player: PlayerId, instanceId: string, defId: string, count: number, } | { "type": "critRolled", player: PlayerId, instanceId: string, defId: string, crit: boolean, 
+/**
+ * R8850000: its chance to crit in `ROLL_EXPECTED_SCALE`ths, Lucky and Unlucky in; the game record's
+ * alone, absent for a card whose Crit X can never miss.
+ */
+odds?: number, } | { "type": "unitMoved", instanceId: string, player: PlayerId, row: Row, fromLane: number, toLane: number, } | { "type": "resourceGained", player: PlayerId, resource: GainedResource, amount: number, };
