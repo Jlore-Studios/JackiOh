@@ -70370,6 +70370,10 @@
       "8997": {
         "at": "2026-12-23T20:22:32Z",
         "why": "Confirmed: leaderboard.tsx:152-157 shows a browser number beside the crest's own #place, tier rows are inline bulleted text (:172-183), and ArenaPage.tsx:75-80 types its place by hand. No ruling chose this. Keep the shared row plain CSS grid, and add no new controls."
+      },
+      "8998": {
+        "at": "2026-12-23T20:22:36Z",
+        "why": "Confirmed: emoji are button faces at ReplayToolbar.tsx:99-164, ActivateControl.tsx:205 and duos/pings.ts:9-15, allowed only by a list in Icon.test.tsx:151-160; no ruling asks for them. Build the replay and cooldown icons first; drop the ping drawings if they don't read at 22 px."
       }
     },
     "auto_approved": [
