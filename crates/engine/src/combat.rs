@@ -1236,6 +1236,7 @@ fn fight_declared(sink: &mut EngineSink<'_>, open: DeclaredAttack, since: u32, b
         return;
     }
     if !declared_attack_stands(sink.state, &open) {
+        crate::items::drop_attack_rider(sink.state, &open.attacker_id);
         // R1203, MD-E15: a Prime whose target left in the window is canceled before any joiner musters.
         if let Some(prime) = find_instance(sink.state, &open.attacker_id)
             && is_active_on_field(sink.state, prime)
@@ -1311,6 +1312,7 @@ pub(crate) fn prime_combat(sink: &mut EngineSink<'_>, owed: &crate::attack_summo
                 fight(sink, &attacker, &target, false, open.copies_for);
             }
         } else {
+            crate::items::drop_attack_rider(sink.state, &open.attacker_id);
             sink.events.push(GameEvent::AttackCancelled {
                 attacker_id: open.attacker_id.clone(),
                 target_id: open.target_id.clone(),
@@ -1435,6 +1437,8 @@ pub fn declare_attack(
     // R1202, R831006: a random Unit summoned from its controller's hand makes Windfast's attack instead.
     match crate::attack_summon::replace_attacker(sink, &attacker) {
         crate::attack_summon::Replaced::By(unit) => {
+            // R5865217: it never strikes, and its substitute takes no rider.
+            crate::items::drop_attack_rider(sink.state, &attacker.id);
             let bounce = crate::scripts::flags_of(sink.state, &attacker).bounce_attacker == Some(true);
             return declare_instead(sink, &unit, &target, Some(&attacker.id), bounce);
         }
@@ -2481,6 +2485,10 @@ fn fight(
     let fought_from = sink.events.len();
     burn_stacked_attacked(sink, target);
     resolve_combat(sink, attacker, target);
+    // R5865217: a rank fight (R7771002) or a First Strike defender can end it before the attacker strikes.
+    if !forced {
+        crate::items::drop_attack_rider(sink.state, &attacker.id);
+    }
     close_combat(sink, attacker, target, forced, copies_for, fought_from);
 }
 

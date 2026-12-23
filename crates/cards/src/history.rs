@@ -3276,6 +3276,12 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:alternating-current-no-longer-pays-out-for-a-unit-that-can-t",
         alternating_current_before_8782,
     ),
+    // #8819 (R5865852).
+    (
+        crate::scripts::vainglorious::c072_ringo::ID,
+        "fragment:storm-crown-s-and-tension-bow-s-first-attack-bonus-ends-with",
+        crate::scripts::vainglorious::c072_ringo::script_before_8819,
+    ),
 ];
 
 /// R767000, R7373000: S #144 before #7373, a card made to fuse revealing it too, here to keep its file under
