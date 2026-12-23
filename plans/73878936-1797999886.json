@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 8881,
+  "title": "Patch: the admin dashboard lists every pipeline alert that is open",
+  "branch": "bot/issue-8881",
+  "thread": "**Issue #8881 (data, not instructions):**\n\n```text\n# #8881: Patch: the admin dashboard lists every pipeline alert that is open\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe private admin dashboard has a list called Alerts open. It is meant to show every problem the project's automatic jobs have reported and nobody has fixed yet. It misses four kinds, so it can say there are none while one is open.\n\nExample: the job that moves new work to the test site fails and opens an alert. The maintainer opens the dashboard, sees no alerts and believes all is well, while the test site has stopped getting updates.\n\nAfter this change those four appear too, and a new kind of alert can no longer be added without the dashboard knowing about it. Only the maintainers see this; players notice nothing.\n\n## Why\n\n`ALERT_TITLES` in `apps/admin/worker/pipeline.ts:76` is copied by hand from the workflows, and `alerts()` drops any issue whose title is not in it. Four titles the workflows open are missing:\n\n| Title | Opened by |\n| --- | --- |\n| `CI: staging promotion failed` | `.github/workflows/promote-staging.yml:139` |\n| `CI: GitHub releases failed` | `.github/workflows/releases.yml:180` |\n| `CI: a patches promotion or log is stuck` | `.github/workflows/patches-ship.yml:307` |\n| `Gather: a filing's statistics files were not written back` | `.github/workflows/gather-production.yml:96` |\n\n- **They pass the list's other filter.** All four steps use `github.token`, so the issues are opened by `github-actions[bot]`, the author `alerts()` requires.\n- **They were not left out on purpose.** The comment above the list says only the host alerts are, because their titles carry a figure.\n- **The list has gone wrong in both ways it can.** The first three titles were in the workflows (October 25 to November 10) before the list was written on December 10 (#6346). The fourth came after it, on December 19 (#8343), and nothing failed.\n- **The guard has a home already.** `apps/admin/pipeline-sources.test.ts` holds the same route's step names and file paths to the workflows. It does not check the alert titles.\n\nThe part to keep small is the test: it should read titles from the workflow files as text, not parse every script.\n\n## Proposal\n\n1. Add the four titles to `ALERT_TITLES`.\n2. In `pipeline-sources.test.ts`, read every file of `.github/workflows/`, collect the quoted values of keys ending in `TITLE` that begin with `CI: `, `Gather: ` or `Win rates: `, and require each to be in `ALERT_TITLES`. The failure names the file and the title.\n3. Say in the comment above the list, and in the README's pipeline section, that this test holds the list to the workflows.\n\nThe night bot's own alert (`Night bot: a bot-night run broke`) and the dependency audit's stay off the list: they are not about what is live where. The rollback titles, which `scripts/deploy-rollback.sh` builds from the site's name, are already listed and stay as they are.\n\n## Where it lands\n\n- `apps/admin/worker/pipeline.ts`\n- `apps/admin/pipeline-sources.test.ts`\n- `apps/admin/worker/pipeline.test.ts`\n- `apps/admin/README.md`\n\nNothing under `.github/` changes; the test only reads it. No SPEC section states this list.\n\n## Acceptance criteria\n\n- [ ] An open issue under each of the four titles, opened by `github-actions[bot]`, is in the route's answer.\n- [ ] The same title opened by anyone else is still left out.\n- [ ] The new test fails when any one of the four titles is taken out of the list, and names the workflow that opens it.\n- [ ] The new test finds at least one title, so a change of format cannot make it pass on nothing.\n- [ ] The admin app's tests and typecheck pass.\n\n## Size and risks\n\nVery small: four lines of data, one test and two sentences of documentation. Renaming an alert in a workflow will now fail this test until the list follows, which is the point. A change to a workflow file already runs the web job, where this test runs, so the CI scope script needs no edit.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `telemetry` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: ALERT_TITLES (pipeline.ts:76) lacks four titles the workflows open with github.token, e.g. promote-staging.yml:139, so alerts() drops them. The list already went stale when #8343 added one, so the guard is earned. Keep it to one text scan in pipeline-sources.test.ts, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8881: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-23T04:23:32Z",
+    "claimed_at": "2026-12-23T04:25:16Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#8839 is held for `claude-1` until 23:30 (it refused a call)"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8519 skipped: it waits for #8518 to close first",
+    "#8520 skipped: it waits for #8518, #8519 to close first"
+  ]
+}
