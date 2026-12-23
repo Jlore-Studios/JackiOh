@@ -41625,6 +41625,13 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "8943": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-23T12:33:45Z",
+      "issue": 8725,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
