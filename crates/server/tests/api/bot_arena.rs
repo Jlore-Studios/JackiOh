@@ -21,16 +21,20 @@ use jackioh_server::bot_api::conduct::reassess;
 use jackioh_server::bot_api::store::{BotConductRow, BotStandingUpdate};
 use jackioh_server::config::{
     ARENA_LEADERBOARD_SIZE, BOT_ARENA_CONCURRENT_MAX, BOT_ARENA_GAMES_PER_DAY, BOT_ARENA_WAIT_MS,
-    BOT_QUALIFY_MIN_WINS, BOT_QUALIFY_STRENGTH, BOT_STRENGTHS, JLORE_GAMES_DAILY_CAP, MAX_SAVED_DECKS,
+    BOT_QUALIFY_MIN_WINS, BOT_QUALIFY_STRENGTH, BOT_STRENGTHS, BOT_THROTTLED_GAMES_PER_HOUR,
+    JLORE_GAMES_DAILY_CAP, MAX_SAVED_DECKS,
 };
 use jackioh_server::db::store::{BotDeck, MatchActionRow, MatchRow, MatchSeat, NewBot};
 use jackioh_server::economy::store::{JloreGrant, JloreReason};
 use jackioh_shared::bot_arena::{ARENA_START, ArenaKind, ArenaTicketStatus, day_start, house_glicko};
 use jackioh_shared::bot_conduct::{BotStanding, GameEnding};
 
+use super::bot_conduct::clean as conduct_clean;
 use crate::support::common::{bot_app, bot_call, mint_bot};
 use crate::support::deps::call;
-use crate::support::store::{Account, account, fake_lock, from, q, record_calls, uuid};
+use crate::support::store::{
+    Account, account, fail_on, fake_lock, from, q, record_calls, stop_failing, uuid,
+};
 
 const ARENA: &[&str] = &["play:arena", "account:read"];
 
@@ -746,6 +750,51 @@ async fn r7861005_the_sweep_cancels_a_ticket_whose_token_its_owner_revoked() {
     assert_eq!(report.cancelled, vec![ticket.id.clone()]);
     assert!(q!(app, bot_arena_tickets_open()).is_empty());
     assert!(app.bot_tally.take(&o.token_id).is_empty(), "the sweep's cancel is no churn");
+}
+
+/// #8870, state 39 (AR9): the hour's last place goes while the ticket waits.
+#[tokio::test]
+async fn r7861005_the_sweep_cancels_a_throttled_tokens_ticket_once_its_hour_is_spent() {
+    let (app, o) = bench().await;
+    set_standing(&app, &o.token_id, BotStanding::Throttled).await;
+    house(&app, 1, 0).await;
+    let (status, body) = enqueue(&app, &o).await;
+    assert_eq!((status, body["status"].as_str()), (200, Some("open")), "{body}");
+    let enqueued = q!(app, bot_arena_tickets_open())[0].enqueued_at;
+    for n in 0..BOT_THROTTLED_GAMES_PER_HOUR {
+        let mut game = conduct_clean(&uuid(7_861_900 + n), &o.token_id, enqueued + 1);
+        game.vs_person = false;
+        fake_lock(&app).await.tables.bot_conduct.push(game);
+    }
+    let report = sweep(&app, enqueued + BOT_ARENA_WAIT_MS).await.expect("a sweep");
+    assert!(report.started.is_empty(), "no game past the hour's places: {report:?}");
+    let ticket = q!(app, bot_arena_tickets_latest(&o.token_id)).expect("the ticket");
+    assert_eq!((ticket.status, ticket.match_id), (ArenaTicketStatus::Cancelled, None));
+    assert_eq!(report.cancelled, vec![ticket.id]);
+    assert!(app.bot_tally.take(&o.token_id).is_empty(), "the sweep's cancel is no churn");
+}
+
+/// #8870, state 39 (AR10), unspecified: R7861004 says nothing of a start that failed after its claim.
+#[tokio::test]
+async fn a_claimed_ticket_whose_start_failed_stays_matched_with_no_match() {
+    let (app, o) = bench().await;
+    set_standing(&app, &o.token_id, BotStanding::Good).await;
+    house(&app, 1, 0).await;
+    let (status, body) = enqueue(&app, &o).await;
+    assert_eq!((status, body["status"].as_str()), (200, Some("open")), "{body}");
+    let enqueued = q!(app, bot_arena_tickets_open())[0].enqueued_at;
+    fail_on(&app, "matches.create", "the store cannot answer").await;
+    let report = sweep(&app, enqueued + BOT_ARENA_WAIT_MS).await.expect("a sweep");
+    stop_failing(&app).await;
+    assert_eq!(report, ArenaSweep::default());
+    let ticket = q!(app, bot_arena_tickets_latest(&o.token_id)).expect("the ticket");
+    assert_eq!(ticket.status, ArenaTicketStatus::Matched);
+    let named = ticket.match_id.expect("the id it was claimed for");
+    assert_eq!(q!(app, matches_get(&named)), None);
+    assert_eq!(q!(app, bot_arena_matches_get(&named)), None);
+    assert_eq!(q!(app, bot_arena_held(&o.account.id)), 0);
+    let (status, body) = enqueue(&app, &o).await;
+    assert_eq!(status, 200, "it may queue again at once: {body}");
 }
 
 /// R8555000: a catalog version no running server holds, as one before a card patch.

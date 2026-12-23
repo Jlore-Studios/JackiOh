@@ -14,8 +14,8 @@ use jackioh_engine::effects::{cards_in_card_scope, set_cost_mod};
 use jackioh_engine::prelude::{
     CardInstance, CardScope, CardType, CardZone, ConditionHook, EffectContext, GameState, GrantKeywordArgs,
     Keyword, Row, ScopeSide, Script, SetCostModArgs, Tag, TargetDecl, TargetSpec, Zone, ZoneSlot,
-    active_units_of, adjacent, condition_hook, first_entry_zone, grant_keyword, hook,
-    in_units_row_or_standing, is_simple, is_starship_piece, opponent_of, param, slot_of, tags_of,
+    active_units_of, adjacent, card_at, condition_hook, current_stats, first_entry_zone, grant_keyword, hook,
+    in_units_row_or_standing, is_simple, is_starship_piece, opponent_of, param, row_size, slot_of, tags_of,
 };
 use jackioh_engine::zones::BOTH_ROWS;
 use jackioh_engine::{
@@ -3154,6 +3154,43 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:vainglorious-balance-changes-ii",
         crate::scripts::felinors_vs_humans::c142_core_dump::script_before_balance_vg_ii,
     ),
+    // #8817 (R8817000): a copy of a dead X/X token was its printed 0/0.
+    (
+        crate::scripts::felinors_vs_humans::c133_redundant_copy::ID,
+        "fragment:a-copy-of-a-dead-x-x-token-keeps-its-x-x",
+        crate::scripts::felinors_vs_humans::c133_redundant_copy::script_before_8817,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c142_core_dump::ID,
+        "fragment:a-copy-of-a-dead-x-x-token-keeps-its-x-x",
+        crate::scripts::felinors_vs_humans::c142_core_dump::script_before_8817,
+    ),
+    // R7239000: through v0.8.5i it declared no `units`, which the same script reads with its fallback.
+    (
+        crate::scripts::felinors_vs_humans::c180_rollback_point::ID,
+        "v0.8.5i",
+        crate::scripts::felinors_vs_humans::c180_rollback_point::script_before_8817,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c180_rollback_point::ID,
+        "fragment:a-copy-of-a-dead-x-x-token-keeps-its-x-x",
+        crate::scripts::felinors_vs_humans::c180_rollback_point::script_before_8817,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c093_recessive_replicators::ID,
+        "fragment:a-copy-of-a-dead-x-x-token-keeps-its-x-x",
+        crate::scripts::stinkyscape_plus::c093_recessive_replicators::script_before_8817,
+    ),
+    (
+        crate::scripts::classic_plus::c012_8_frostspatula::ID,
+        "fragment:a-copy-of-a-dead-x-x-token-keeps-its-x-x",
+        crate::scripts::classic_plus::c012_8_frostspatula::script_before_8817,
+    ),
+    (
+        crate::scripts::vainglorious::c203_snom_bunny_water::ID,
+        "fragment:a-copy-of-a-dead-x-x-token-keeps-its-x-x",
+        crate::scripts::vainglorious::c203_snom_bunny_water::script_before_8817,
+    ),
     (
         crate::scripts::felinors_vs_humans::c160_rate_limiter::ID,
         "fragment:vainglorious-balance-changes-ii",
@@ -3319,6 +3356,32 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:vainglorious-balance-changes-iii",
         crate::scripts::vainglorious::c106_lyra::script_before_8846,
     ),
+    // #8820; no `params` through v0.9.0b.
+    (
+        crate::scripts::vainglorious::c018_celeste::ID,
+        "v0.9.0b",
+        celeste_before_8820,
+    ),
+    (
+        crate::scripts::vainglorious::c162_joule::ID,
+        "v0.9.0b",
+        crate::scripts::vainglorious::c162_joule::script_before_8820,
+    ),
+    (
+        crate::scripts::vainglorious::c018_celeste::ID,
+        "fragment:joule-s-blast-celeste-s-fallen-star-and-thieves-gloves-meet",
+        celeste_before_8820,
+    ),
+    (
+        crate::scripts::vainglorious::c030_thieves_gloves::ID,
+        "fragment:joule-s-blast-celeste-s-fallen-star-and-thieves-gloves-meet",
+        thieves_gloves_before_8820,
+    ),
+    (
+        crate::scripts::vainglorious::c162_joule::ID,
+        "fragment:joule-s-blast-celeste-s-fallen-star-and-thieves-gloves-meet",
+        crate::scripts::vainglorious::c162_joule::script_before_8820,
+    ),
     // R767000, R8975000: the five cards that read a GIGA in one lane.
     (
         crate::scripts::training_grounds::c021_flame_tongue_totem::ID,
@@ -3405,6 +3468,62 @@ pub(crate) fn alternating_current_before_8782() -> CardScripts {
     use crate::scripts::vainglorious::c062_alternating_current::alternating_current;
     let filter = serde_json::json!({ "side": "ally", "of": ["unit"] });
     alternating_current(TargetDecl::target(1, 1, filter))
+}
+
+/// R767000, #8820: VG #18 before big Units; here to keep its file under 100 code lines (R5558000).
+pub(crate) fn celeste_before_8820() -> CardScripts {
+    fn units_beside(state: &GameState, star: &CardInstance) -> Vec<String> {
+        let Zone::Field { player, row, lane } = star.zone else {
+            return Vec::new();
+        };
+        [lane - 1, lane + 1]
+            .into_iter()
+            .filter(|beside| (1..=row_size(row)).contains(beside))
+            .filter_map(|beside| {
+                card_at(
+                    state,
+                    ZoneSlot {
+                        player,
+                        row,
+                        lane: beside,
+                    },
+                )
+            })
+            .filter(|card| current_stats(state, card).is_some())
+            .map(|card| card.id.clone())
+            .collect()
+    }
+    crate::scripts::vainglorious::c018_celeste::both_faces(units_beside)
+}
+
+/// R767000, #8820: VG #30 before GIGA; here to keep its file at 60 code lines (R5558000).
+pub(crate) fn thieves_gloves_before_8820() -> CardScripts {
+    fn taken_lanes_beside(state: &GameState, card: &CardInstance) -> Vec<i32> {
+        let Zone::Field {
+            player,
+            row: Row::Backrow,
+            lane,
+        } = card.zone
+        else {
+            return Vec::new();
+        };
+        [lane - 1, lane + 1]
+            .into_iter()
+            .filter(|beside| (1..=row_size(Row::Backrow)).contains(beside))
+            .filter(|beside| {
+                card_at(
+                    state,
+                    ZoneSlot {
+                        player,
+                        row: Row::Backrow,
+                        lane: *beside,
+                    },
+                )
+                .is_some()
+            })
+            .collect()
+    }
+    crate::scripts::vainglorious::c030_thieves_gloves::both_faces(taken_lanes_beside)
 }
 
 /// R767000, R6510012: S+ #157 before #6510, here to keep its file under 40 code lines (R5558000).

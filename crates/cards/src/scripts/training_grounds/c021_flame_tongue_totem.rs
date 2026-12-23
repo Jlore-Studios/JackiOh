@@ -136,7 +136,7 @@ mod tests {
                 let others = json!([{ "def": MR_WIDE, "lane": wide }]);
                 let mut s = totem_in(radiant, totem, others, json!([]));
                 let id = s.unit_at(P1, wide).id;
-                crate::stand_wide(&mut s, &id);
+                crate::stamp_wide(&mut s, &id);
                 assert_eq!(from_totem(&mut s, &id, totem), bonus(radiant), "Totem in lane {totem}");
             }
         }

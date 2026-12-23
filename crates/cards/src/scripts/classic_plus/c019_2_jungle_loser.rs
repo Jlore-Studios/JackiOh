@@ -299,7 +299,7 @@ mod tests {
                 for radiant_face in [false, true] {
                     let mut s = facing(MR_WIDE, 3, &[lane], radiant_face);
                     let wide = s.unit_at(P2, 3).id;
-                    crate::stand_wide(&mut s, &wide);
+                    crate::stamp_wide(&mut s, &wide);
                     let bot = unit_or_blank(&s, P1, lane);
                     let killer = killed_by(&mut s, 3);
                     if radiant_face {

@@ -529,14 +529,34 @@ pub(crate) fn give_giga(s: &mut jackioh_engine::testkit::Scenario, id: &str) {
     card.granted_keywords.push(Keyword::Giga);
 }
 
-/// R5865215: stamps the Unit `id` already on the field three lanes wide, as entering the field stamps VG #71
-/// Mr. Wide (a scenario sets a card down unstamped).
+/// R5865215: stamps `wide` on the card `id` a scenario set down on the field, as entering it would.
 #[cfg(test)]
-pub(crate) fn stand_wide(s: &mut jackioh_engine::testkit::Scenario, id: &str) {
+pub(crate) fn stamp_wide(s: &mut jackioh_engine::testkit::Scenario, id: &str) {
     use jackioh_engine::prelude::*;
     let card = find_instance_mut(s.state_mut(), id).expect("the card exists");
     card.wide = Some(true);
-    assert_eq!(lanes_of(card).len(), 3, "it fills three lanes");
+    assert_eq!(
+        jackioh_engine::giga::lanes_of(card).len(),
+        3,
+        "a wide card fills three lanes"
+    );
+}
+
+/// R3546001: stamps `giga` on the card `id` already on the field, as entering it GIGA would.
+#[cfg(test)]
+pub(crate) fn stamp_giga(s: &mut jackioh_engine::testkit::Scenario, id: &str) {
+    use jackioh_engine::prelude::*;
+    let card = find_instance_mut(s.state_mut(), id).expect("the card exists");
+    card.giga = Some(true);
+}
+
+#[cfg(test)]
+pub(crate) fn hits_on(s: &jackioh_engine::testkit::Scenario, id: &str) -> usize {
+    use jackioh_engine::prelude::*;
+    s.last_events()
+        .iter()
+        .filter(|event| matches!(event, GameEvent::Damage { target_id, .. } if target_id == id))
+        .count()
 }
 
 #[cfg(test)]

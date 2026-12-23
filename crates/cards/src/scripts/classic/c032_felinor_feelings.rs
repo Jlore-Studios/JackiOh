@@ -648,7 +648,7 @@ mod tests {
                         false,
                     );
                     let wide = must_unit(&s, P2, 2);
-                    crate::stand_wide(&mut s, &wide.id);
+                    crate::stamp_wide(&mut s, &wide.id);
                     assert_eq!(offered(&s).contains(&wide.id), (2..=4).contains(&mine), "lane {mine}");
                     if mine == 4 {
                         s.play(FEELINGS, json!({ "targets": pick::instance(&wide) }));
@@ -662,7 +662,7 @@ mod tests {
                     false,
                 );
                 let mine = must_unit(&s, P1, 2);
-                crate::stand_wide(&mut s, &mine.id);
+                crate::stamp_wide(&mut s, &mine.id);
                 let theirs: Vec<String> = (2..=4).map(|lane| must_unit(&s, P2, lane).id).collect();
                 assert_eq!(offered(&s), theirs);
             }

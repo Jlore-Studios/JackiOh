@@ -1991,6 +1991,10 @@ describe("B22 planResult and planHandover", () => {
   const over = (winner: "p1" | "p2" | "draw", extra: Partial<PlayerView> = {}) =>
     fullBoardView({ result: { winner, reason: "hero-death" }, phase: "over", ...extra });
 
+  it("R8360001 a submitted puzzle plays no result: its goal says how it went", () => {
+    expect(planResult(over("draw", { result: { winner: "draw", reason: "puzzle-submitted" } }), { intensity: 1 })).toEqual([]);
+  });
+
   it("B22 victory: the Victory overlay, rays, confetti, and the enemy hero cracking and bursting", () => {
     expectCues(planResult(over("p1"), { intensity: 1 }), [
       { kind: "result", outcome: "victory", text: "Victory", delayMs: 0, durationMs: FX_RESULT_MS },

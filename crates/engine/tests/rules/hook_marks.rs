@@ -6,9 +6,11 @@
 use jackioh_engine::effects::move_::bounce_card;
 use jackioh_engine::hook_marks::{mark_cardless_hook, mark_hook};
 use jackioh_engine::loop_cap::{begin_interaction, events_since};
+use jackioh_engine::recursion_log::{DeathRecord, RecursionLog};
 use jackioh_engine::testkit::PlayerId::{P1, P2};
-use jackioh_engine::testkit::golden::{events_text, view_texts};
+use jackioh_engine::testkit::golden::{events_text, hashed_state_text, view_texts};
 use jackioh_engine::testkit::*;
+use jackioh_engine::zones::TokenFace;
 
 use crate::rules::fixtures::harness::{
     act, act_ok, act_with_nonce, both, hand_ids, json_of, new_game, put_at, run_on_sink, slot,
@@ -967,6 +969,7 @@ fn r4395001_golden_texts_leave_out_a_destroyed_events_animated() {
         radiant: None,
         animated,
         died_as: None,
+        token_face: None,
         via: None,
     };
     assert_eq!(events_text(&[died(Some(true))]), events_text(&[died(None)]));
@@ -1001,6 +1004,7 @@ fn died_as_applied(state: &mut GameState, card: &CardInstance, died_as: Option<C
             radiant: None,
             animated: None,
             died_as,
+            token_face: None,
             via: None,
         }],
         causes: Vec::new(),
@@ -1042,6 +1046,80 @@ fn r4423000_golden_texts_leave_out_a_destroyed_events_died_as() {
         events_text(&state.applied[state.applied.len() - 1].events),
         events_text(&bare.applied[bare.applied.len() - 1].events)
     );
+}
+
+const SUMMONED_AS: TokenFace = TokenFace {
+    stats_override: Some(AttackHealth { attack: 6, health: 6 }),
+    armor_override: None,
+};
+
+/// R8817000: `died_as_applied`'s death, of a token summoned as `token_face`.
+fn token_face_applied(state: &mut GameState, card: &CardInstance, face: Option<TokenFace>) {
+    died_as_applied(state, card, None);
+    if let Some(GameEvent::Destroyed { token_face, .. }) = state
+        .applied
+        .last_mut()
+        .and_then(|action| action.events.last_mut())
+    {
+        *token_face = face;
+    }
+}
+
+#[test]
+fn r8817000_a_seat_that_cannot_read_the_card_sees_no_token_face() {
+    let mut state = playing("token-face-hidden");
+    let held = in_hand(&mut state, &quiet().id, P1);
+    token_face_applied(&mut state, &held, Some(SUMMONED_AS));
+    let mine = seen_destroyed(&state, P1);
+    assert_eq!(mine["tokenFace"], json_of(SUMMONED_AS), "{mine}");
+    let theirs = seen_destroyed(&state, P2);
+    assert!(theirs.get("tokenFace").is_none(), "{theirs}");
+}
+
+#[test]
+fn r8817000_golden_texts_leave_out_the_token_face() {
+    let mut state = playing("token-face-golden");
+    let shown = put_at(&mut state, &quiet().id, slot(P1, Row::Units, 1));
+    let mut bare = state.clone();
+    token_face_applied(&mut state, &shown, Some(SUMMONED_AS));
+    token_face_applied(&mut bare, &shown, None);
+    assert_eq!(seen_destroyed(&state, P2)["tokenFace"], json_of(SUMMONED_AS));
+    assert_eq!(view_texts(&state), view_texts(&bare));
+    assert_eq!(
+        events_text(&state.applied[state.applied.len() - 1].events),
+        events_text(&bare.applied[bare.applied.len() - 1].events)
+    );
+}
+
+#[test]
+fn r8817000_the_hash_leaves_out_the_token_face() {
+    let held_by = |dispatched: Option<TokenFace>, logged: Option<TokenFace>| {
+        let mut state = playing("token-face-hash");
+        let card = put_at(&mut state, &quiet().id, slot(P1, Row::Units, 1));
+        token_face_applied(&mut state, &card, dispatched);
+        let event = state.applied.pop().expect("the death").events.remove(0);
+        state
+            .dispatch
+            .push(json_as(json!({ "id": card.id, "seq": 1, "event": event })));
+        for player in [P1, P2] {
+            state.players[player].recursion = Some(RecursionLog {
+                deaths: vec![DeathRecord {
+                    def_id: card.def_id.clone(),
+                    token_face: logged,
+                    ..DeathRecord::default()
+                }],
+                ..RecursionLog::default()
+            });
+        }
+        state
+    };
+    let bare = held_by(None, None);
+    for state in [held_by(Some(SUMMONED_AS), None), held_by(None, Some(SUMMONED_AS))] {
+        // Premise: the state itself differs.
+        assert_ne!(json_of(&state), json_of(&bare));
+        assert_eq!(hash_state(&state), hash_state(&bare));
+        assert_eq!(hashed_state_text(&state), hashed_state_text(&bare));
+    }
 }
 
 #[test]

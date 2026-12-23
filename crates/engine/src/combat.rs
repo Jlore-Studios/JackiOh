@@ -13,6 +13,7 @@ use serde_json::{Value, json};
 
 use crate::config::{LANE_RESTRICTED_ATTACKS, WINDFURY_ATTACKS};
 use crate::damage::{DamageArgs, DamageFlags, DamageTarget, deal_damage};
+use crate::effects::dead_copy::DeadCopy;
 use crate::layers::AuraTable;
 use crate::script::{AttackMod, AttackModArgs, EngineSink, Hook, TargetedWhat};
 use crate::state::{
@@ -2373,20 +2374,12 @@ impl OwedHook for OwedAfterAttack {
 /// R113: the `resume.hook` of a combat's Radiant copies (MD-D20, R1123) a Death's question stopped.
 pub const COMBAT_COPIES_WORK: &str = "@combatCopies";
 
-/// One copy MD-D20 owes, by definition and face (R409), for `player`.
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-struct CombatCopy {
-    def_id: String,
-    radiant: bool,
-}
-
 /// What an owed `@combatCopies` carries.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 struct OwedCombatCopies {
     player: PlayerId,
-    copies: Vec<CombatCopy>,
+    copies: Vec<DeadCopy>,
 }
 
 const COMBAT_COPIES_KEY: &str = "copies";
@@ -2398,7 +2391,7 @@ fn combat_copies(
     attacker_id: &str,
     target: &AttackTarget,
     from: usize,
-) -> Vec<CombatCopy> {
+) -> Vec<DeadCopy> {
     let target_id = match target {
         DamageTarget::Unit { instance } => Some(instance.id.as_str()),
         DamageTarget::Hero { .. } => None,
@@ -2409,21 +2402,16 @@ fn combat_copies(
         .iter()
         .filter_map(|event| match event {
             GameEvent::Destroyed {
-                def_id,
                 killer_id: Some(killer),
-                radiant,
                 ..
-            } if killer == attacker_id || target_id == Some(killer.as_str()) => Some(CombatCopy {
-                def_id: def_id.clone(),
-                radiant: radiant == &Some(true),
-            }),
+            } if killer == attacker_id || target_id == Some(killer.as_str()) => DeadCopy::of_event(event),
             _ => None,
         })
         .collect()
 }
 
-/// MD-D20, R1123: summon the copies left to right (R64) as room allows: fresh, no Cry, sick (R409).
-fn apply_combat_copies(sink: &mut EngineSink<'_>, player: PlayerId, copies: &[CombatCopy]) {
+/// MD-D20, R1123: summon the copies left to right (R64) as room allows: fresh, no Cry, sick (R409, R8817000).
+fn apply_combat_copies(sink: &mut EngineSink<'_>, player: PlayerId, copies: &[DeadCopy]) {
     use crate::effects::summon::{SummonArgs, summon};
     use crate::effects::targets::PlayerSpec;
     for copy in copies {
@@ -2437,15 +2425,13 @@ fn apply_combat_copies(sink: &mut EngineSink<'_>, player: PlayerId, copies: &[Co
         );
         let effect = summon(SummonArgs {
             player: Some(PlayerSpec::SelfSide),
-            def_id: Some(copy.def_id.clone()),
-            radiant: if copy.radiant { Some(true) } else { None },
-            ..SummonArgs::default()
+            ..copy.summon_args()
         });
         (effect.apply)(&mut ctx);
     }
 }
 
-fn owe_combat_copies(sink: &mut EngineSink<'_>, player: PlayerId, copies: &[CombatCopy]) {
+fn owe_combat_copies(sink: &mut EngineSink<'_>, player: PlayerId, copies: &[DeadCopy]) {
     let owed = OwedCombatCopies {
         player,
         copies: copies.to_vec(),
