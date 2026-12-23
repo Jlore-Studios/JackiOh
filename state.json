@@ -37569,12 +37569,16 @@
       "taken_asks": [],
       "votes": {
         "approvals": [],
-        "builder": "claude",
-        "built_by": "claude-1",
-        "rejections": [],
+        "builder": "",
+        "built_by": "",
+        "rejections": [
+          "claude"
+        ],
         "reviews": [],
-        "sha": "efd2564708935f184c6e045f91fdd8f1177a9e1a",
-        "tiers": {}
+        "sha": "5e3bd494d3724f5843fe25006a40220119f6d106",
+        "tiers": {
+          "claude": "strong"
+        }
       },
       "waiting_comment": 7975228612
     },
