@@ -41406,6 +41406,8 @@
       "taken_asks": []
     },
     "8943": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-23T12:33:45Z",
@@ -41419,8 +41421,13 @@
         "trail": "- Bash: {\"command\": \"sed -n 1,60p .bot-notes.md; grep -n \\\"unit_play_signature\\\\|RAMP\\\\|attack_ramp\\\\|attack_rider\\\\|r8786000\\\\|R8786000\\\\|Signed\\\" -r crates/ai crates/engine/src/state* | head -80; cat spec/\u2026\n- Bash: {\"command\": \"cat crates/ai/tests/ai/signature_gaps.rs; wc -l crates/ai/tests/ai/position_model.rs; grep -n \\\"r8786000\\\" -A45 crates/ai/tests/ai/position_model.rs; sed -n 1,60p crates/ai/tests/ai/posi\u2026\n- Bash: {\"command\": \"cat spec/rulings/R8786000.md spec/pending/8828.md; grep -n \\\"R8786000\\\" -r spec/09-architecture crates/ai/README.md; tail -n +60 .bot-notes.md | head -40\"}\n- Bash: {\"command\": \"grep -n \\\"unit_play_signature\\\\|RAMP\\\\|attack_ramp\\\\|attack_rider\\\\|r8786000\\\\|R8786000\\\" -r crates/ai | cut -c1-240; grep -n \\\"fn unit_play_signature\\\" -B12 -A75 crates/ai/src/simulate.\u2026\n- Bash: {\"command\": \"sed -n 60,330p crates/ai/tests/ai/signature_gaps.rs\"}\n- Bash: {\"command\": \"sed -n 330,700p crates/ai/tests/ai/signature_gaps.rs\"}\n- Bash: {\"command\": \"sed -n 1,90p crates/ai/tests/ai/position_model.rs; grep -n \\\"fn r8786000\\\" -A40 crates/ai/tests/ai/position_model.rs | head -200\"}\n- Bash: {\"command\": \"grep -rn \\\"struct AttackRamp\\\\|struct AttackRider\\\" -B6 -A22 crates/engine/src; grep -n \\\"attack_ramp\\\\|attack_rider\\\" -r crates/engine/src crates/cards/src | cut -c1-200; cat crates/car\u2026\n- Bash: {\"command\": \"sed -n 1225,1285p crates/ai/src/simulate.rs; sed -n 1690,1930p crates/ai/src/simulate.rs; sed -n 525,545p crates/ai/README.md; sed -n 285,350p crates/engine/src/items.rs; sed -n 600,680p\u2026\n- Bash: {\"command\": \"sed -n 432,446p crates/engine/src/state.rs; sed -n 505,538p crates/ai/tests/ai/position_model.rs; sed -n 218,245p crates/engine/src/combat.rs; grep -n '\\\\.combat\\\\|\\\"K\\\\|pending' crates/\u2026\n- Bash: {\"command\": \"sed -n 1690,1800p crates/ai/src/simulate.rs\"}\n- Bash: {\"command\": \"sed -n 1800,1960p crates/ai/src/simulate.rs\"}\n- Bash: {\"command\": \"sed -n 520,546p crates/ai/README.md; sed -n 285,355p crates/engine/src/items.rs; sed -n 600,680p crates/engine/src/items.rs; grep -n \\\"struct FirstAttackRider\\\" -B8 -A15 crates/engine/sr\u2026\n- Bash: {\"command\": \"ls crates/cards/src/scripts/vainglorious/*069* ; sed -n 1,80p crates/cards/src/scripts/vainglorious/*069*.rs; ls spec/pending; git log --oneline -4 -- spec/rulings/R8786000.md; grep -n \\\u2026\n- said: Tests first, against the unchanged signature.\n- Bash: {\"command\": \"cat > /tmp/e.py <<'E'\\np='crates/ai/tests/ai/signature_gaps.rs'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\"//! granted ability or a Heroic option went on, the tripwires, lane sigils and slash \u2026\n- said: The scene reproduces the merge: identical signatures, but different moves on offer. The rider test failed on my JSON, not on the signature, so I'll fix that along with the code and docs.\n- Bash: {\"command\": \"nproc; free -g | sed -n 2p\\ncat > /tmp/e2.py <<'E'\\nimport re\\ndef sub(p,*prs):\\n s=open(p).read()\\n for a,b in prs:\\n assert s.count(a)==1,(p,a,s.count(a))\\n s=s.replace(a,b)\\n open(p,'\u2026\n- said: Now tighten the rider sentence. Then I'll run the release-profile tools beside the debug-profile builds: they use separate build locks, so neither waits on the other.\n- Bash: {\"command\": \"sed -i 's/an attack made before or after Tension Bow (VG #28) is played can leave/an attack into a Divine Shield made before or after Tension Bow (VG #28) is played can leave/' spec/ruli\u2026\n- said: Everything passes except the ruling note, which is 200 bytes over its limit. I'll trim my own additions.\n- Bash: {\"command\": \"cat > /tmp/e3.py <<'E'\\np='spec/rulings/R8786000.md'\\ns=open(p).read()\\nimport re\\na=s.index(\\\"- An attack ramp is signed whole\\\"); b=s.index(\\\"- The beam, the lethal solver with its hin\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8725; echo \\\"- all green: lib 186, ai 1811, ai_slow 190, clippy, fmt, spec check, classify Internal. DONE; only the report remains\\\" >> .bot-notes.md\u2026\n- said: One README line now runs long, so I'll rewrap it.\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/ai/README.md'\\ns=open(p).read()\\na=\\\"\\\"\\\"with, its attack ramp, the first-attack rider of an attack that waits on a prompt), a side's tripwires, lane sigils an\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the AI's search merges a unit with an attack ramp and one without\"} --> ## What changed The AI's position signature now includes a Unit's `attack_ramp` and `attack_rider`, each only while the Unit holds one. A Unit with neither signs exactly as before. \u2026"
       },
       "issue": 8725,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-23T13:17:02Z",
+      "run_id": "pending:a49f5ccc-1798032085",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17666670697,
@@ -41438,6 +41445,9 @@
         "provider": "claude-1",
         "run": "51333302392"
       },
+      "started_at": "2026-12-23T13:21:59Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -41451,9 +41461,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-23T12:56:10Z",
+    "at": "2026-12-23T13:21:59Z",
     "url": "",
-    "what": "plan #8942 on claude-3"
+    "what": "review #8943 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-23T13:11:07Z",
