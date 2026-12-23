@@ -3,16 +3,15 @@
 //! the graveyard (a unit-token card ceases to exist, R11), not a discard, so nothing that answers a discard
 //! sees it; then adds as many random non-token Mythics of every set (R380, #76 Field of Dreams' reading),
 //! no repeat until the pool runs out (R3563000). A token's rarity never feeds a pool (§5), this Grape included (R387). An empty hand
-//! moves nothing and draws nothing from the rng (R129). Since #8846 they keep their printed Costs (R8846003);
-//! `script_before_8846` keeps the declared `setCost` (R386, R767000). Its script stays short enough for the
-//! Fruit pools narrowed to their simplest level (R5560000).
+//! moves nothing and draws nothing from the rng (R129). They keep their Costs (R8846003; R386, R767000);
+//! a longer script would leave the simplest Fruits (R5560000).
 
 use jackioh_engine::effects::replace_hand_with_random;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-065-5";
 
-/// Both faces; `priced`: each Mythic costs the declared `setCost` (R386), as before #8846.
+/// `priced`: at the declared `setCost` (R386).
 fn faces(priced: bool) -> CardScripts {
     let [base, radiant] = [false, true].map(|radiant| Script {
         cry: Some(hook(move |ctx| {
@@ -29,7 +28,7 @@ pub fn script() -> CardScripts {
     faces(false)
 }
 
-/// R767000: until issue #8846 the Mythics cost (0) (R8846003).
+/// R767000: before #8846.
 pub fn script_before_8846() -> CardScripts {
     faces(true)
 }
@@ -47,7 +46,6 @@ mod tests {
         events.iter().any(|event| event.event_type().as_str() == kind)
     }
 
-    /// R767000, R386: the script kept for before #8846 prices them at its `setCost`, which a Nerf raises.
     #[test]
     fn r8846003_r767000_the_script_kept_for_before_8846_makes_the_mythics_cost_0() {
         for radiant in [false, true] {
@@ -78,7 +76,6 @@ mod tests {
         }
     }
 
-    /// R5560000: a pool narrowed to its simplest level still holds it: its kept script must not grow it out.
     #[test]
     fn r5560000_it_stays_a_simple_fruit() {
         let lines = jackioh_engine::catalog::code_lines_of(MYTHIC_GRAPE).expect("a listed script");

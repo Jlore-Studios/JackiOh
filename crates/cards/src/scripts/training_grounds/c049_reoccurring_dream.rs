@@ -2,7 +2,7 @@
 //! A copy of Core #23's code (SPEC §8.2, §8, R4, R60, R68, R74, R77, R987, §5.1), not a re-export. The roll
 //! reads the declared `chance` (R1748003); `script_kept_5414` keeps the roll that read no Unlucky (R767000,
 //! R5414000). The snapshot has no shipped history, so it copies neither Core's `script_v0_4_4b` nor its
-//! printed odds. Since #8846 its Radiant face prints Lucky 2 (R8846004); `script_before_8846` keeps Lucky 1.
+//! printed odds. Its Radiant face has Lucky 2 (R8846004).
 //! The pick is `setRadiantRandom` (R60); the spell is in `resolving` (§10.5), so it never picks itself.
 //! Rolls go through the seeded `ctx.rng` (CLAUDE.md rule 4): base one roll, Radiant `lucky(1, …)` (§6.1, D14).
 //! X is the printed Lucky plus any given (`given_lucky_on`, R1438) less the Unlucky (R5236021, R5414000) and
@@ -36,7 +36,6 @@ fn any_to_make_radiant(ctx: &EffectContext<'_>) -> bool {
 
 /// §6.1: the printed Lucky, fixed (D14).
 const RADIANT_LUCKY: i32 = 2;
-/// Replays before #8846.
 const RADIANT_LUCKY_BEFORE_8846: i32 = 1;
 
 /// R5236021, R5414000: the Unlucky as tuning leaves it plus any given.
@@ -118,7 +117,7 @@ pub fn script() -> CardScripts {
     dream(true, RADIANT_LUCKY)
 }
 
-/// R767000: until issue #8846 the Radiant face was Lucky 1 (R8846004).
+/// R767000: before #8846.
 pub fn script_before_8846() -> CardScripts {
     dream(true, RADIANT_LUCKY_BEFORE_8846)
 }
@@ -379,7 +378,6 @@ mod tests {
         mod radiant {
             use super::*;
 
-            /// The Radiant face declares the base face's `chance`, 40, and prints Lucky 2.
             #[test]
             fn r8846004_declares_the_base_40_and_lucky_2() {
                 crate::register_all();
@@ -409,7 +407,7 @@ mod tests {
                 for seed in &base_hits {
                     assert!(radiant_hits.contains(seed));
                 }
-                // Three rolls at 40% beat one: 78% against 40% over enough seeds.
+                // Three rolls: 78% against 40%.
                 assert!(radiant_hits.len() > base_hits.len());
                 assert!(SEEDS.iter().all(|seed| radiants_after_playing(seed, true) <= 1));
             }
@@ -507,7 +505,7 @@ mod tests {
             assert!(kept_miss > 0, "no seed whose first roll hit and second missed");
         }
 
-        /// The Dream as `prepare` leaves it, cast at `seed`: the cards turned Radiant and the draws taken.
+        /// (cards turned Radiant, draws taken).
         fn cast(seed: &str, radiant: bool, prepare: impl Fn(&mut Scenario)) -> (usize, u32) {
             let mut s = dream_in(seed, radiant, &OTHERS);
             prepare(&mut s);
@@ -516,7 +514,7 @@ mod tests {
             (radiants_in_hand(&s), s.state().rng_cursor - before)
         }
 
-        /// R5414000, R8846004: Radiant Lucky 2 and Unlucky 1 net Lucky 1: two rolls, as a base face given Lucky 1.
+        /// R5414000: Lucky 2 and Unlucky 1 net Lucky 1.
         #[test]
         fn r5414000_r8846004_a_radiant_dream_with_unlucky_1_rolls_twice() {
             crate::register_all();
@@ -530,8 +528,7 @@ mod tests {
             assert!(differs > 0, "Unlucky 1 never took the Radiant face's third roll away");
         }
 
-        /// R6554000, R8846004: Unlucky 1 cancels one of the Radiant face's Lucky 2 in the hand, so it shows Lucky 1,
-        /// and the cast still rolls twice, as before the two cancelled.
+        /// R6554000: Unlucky 1 cancels one of its Lucky 2 in the hand; the cast still rolls twice.
         #[test]
         fn r6554000_r8846004_a_nerfed_radiant_dream_rolls_twice() {
             crate::register_all();
@@ -551,7 +548,6 @@ mod tests {
             }
         }
 
-        /// R8846004, R767000: a replay from before #8846 rolls the Radiant face twice; today it rolls three times.
         #[test]
         fn r8846004_r767000_the_kept_script_rolls_the_radiant_face_twice() {
             let casts = || -> Vec<(usize, u32)> {
@@ -597,8 +593,7 @@ mod tests {
         }
     }
 
-    /// R2195003, R8846004: its own copy: at a seed whose roll lands between Core #23's 18% and its own 40%, it
-    /// alone hits.
+    /// R2195003: a roll between Core #23's 18% and its own 40% hits for it alone.
     #[test]
     fn r2195003_the_legacy_card_is_its_own_copy_and_no_longer_plays_as_core_023() {
         crate::register_all();

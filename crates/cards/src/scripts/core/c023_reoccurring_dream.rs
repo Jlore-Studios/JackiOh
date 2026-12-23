@@ -1,8 +1,8 @@
 //! #23 Reoccurring Dream (SPEC §8.2, R60, R68, §5.1, R1748003, R4, R74, R77, R987, R1438, R767000, R8846004).
 //! The Radiant face restates the roll only, so it keeps the return (§8). The roll is one seeded draw
 //! (R60), its luck the face's Lucky plus any given, less the card's Unlucky (R5414000) and what that
-//! cancelled off the face's Lucky (R6554000); the return runs in §2.2's cleanup (R68, §10.5). Its 18% and
-//! the Legacy card's 40% have been their own since #8846 (R8846004).
+//! cancelled off the face's Lucky (R6554000); the return runs in §2.2's cleanup (R68, §10.5).
+//! Its 18% is its own (R8846004).
 
 use jackioh_engine::prelude::*;
 
@@ -218,7 +218,7 @@ mod tests {
             assert_eq!(crate::upgrade_number(&mut s, DREAM, "chance"), 28);
             let mut s = dream_in("dream-tuned", false, &OTHERS);
             assert_eq!(crate::degrade_number(&mut s, DREAM, "chance"), 8);
-            // Nine Buffs take it to its bound of 100: every roll hits.
+            // Nine Buffs reach its bound of 100.
             assert!(SEEDS.iter().all(|seed| radiants_buffed(seed, 9) == 1));
         }
 
@@ -406,7 +406,7 @@ mod tests {
                 for seed in &base_hits {
                     assert!(radiant_hits.contains(seed));
                 }
-                // Two rolls at 18% beat one: 33% against 18% over enough seeds.
+                // Two rolls: 33% against 18%.
                 assert!(radiant_hits.len() > base_hits.len());
                 assert!(SEEDS.iter().all(|seed| radiants_after_playing(seed, true) <= 1));
             }

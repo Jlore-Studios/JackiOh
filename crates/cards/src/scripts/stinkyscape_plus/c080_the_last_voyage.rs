@@ -2,8 +2,8 @@
 //! Since #6216 the blueprints are twenty and each launch takes the weakest Dormant one (R6216004);
 //! `script_before_6216` keeps the ten and the random launch, `script_before_7368` Cold Sun's (6)
 //! (R6510000, R7368001), `script_before_7203` the five each of (4) to (7) before #7203 gave eight hulls
-//! Stinkyscape+ pieces (R7203020). Since #8846 the three weakest it summons, the first to launch, come on
-//! their `LIGHTER_LOADOUTS` (R8846001); `script_before_8846` summons every one on its full loadout.
+//! Stinkyscape+ pieces (R7203020). The three weakest come on their `LIGHTER_LOADOUTS`
+//! (R8846001).
 //! The board exile reaches Dormant cards (`exile_board`, R3539002) and spares only a card no effect
 //! reaches; ten of the twenty Terminus Starships are summoned holding fixed loadouts (`summon_starships`,
 //! R3539001), sealed against a launch by hand (R3539000). One free launch (R1852006) comes at once, and
@@ -219,62 +219,42 @@ pub const TERMINUS_STARSHIPS_V0_6_4C: [(&str, &[&str]); 10] = [
     ),
 ];
 
-/// R8846001: how many of the Starships it summons, the weakest first, come on their lighter loadout.
+/// R8846001: how many, the weakest first, come lighter.
 const LIGHTER_STARSHIPS: i32 = 3;
 
 /// R8846001: each hull's loadout with (1) less mana of Pieces, in `TERMINUS_STARSHIPS`'s order: it leaves out
-/// its last (1) Piece, or, where it holds none or would be left with one Piece, a weapon is a mark lower.
-/// Vacuum Psalm's weapons have no lower mark, so AP Rounds (1) stand in for its Flak mk3 (2).
+/// its last (1) Piece, or, with none or one other, a weapon is a mark lower (Vacuum Psalm: AP Rounds for Flak mk3).
 pub const LIGHTER_LOADOUTS: [(&str, &[&str]); 20] = [
-    // Without Hull Booster.
     (ARK_ID, &["stinkyscape-093", "stinkyscape-132"]),
-    // Beam mk4 for mk5.
     (DRIFT_ID, &["stinkyscape-054", "stinkyscape-106"]),
-    // Without Frost Module.
     (EXODUS_ID, &["stinkyscape-104", "stinkyscape-054"]),
-    // Without AP Rounds.
     (
         EMBER_ID,
         &["stinkyscape-090", "stinkyscape-048", "stinkyscape-049"],
     ),
-    // Without Vamp Rounds.
     (PILGRIM_ID, &["stinkyscape-108", "stinkyscape-107"]),
-    // Without Healing Capsule.
     (SHORE_ID, &["stinkyscape-059", "stinkyscape-133"]),
-    // AP Rounds for Flak mk3.
     (
         PSALM_ID,
         &["stinkyscape-052", "stinkyscape-050", "stinkyscape-100"],
     ),
-    // Without Flaming Rounds.
     (ENTROPY_ID, &["stinkyscape-105", "stinkyscape-057"]),
-    // Without Ultra Capacitor.
     (REQUIEM_ID, &["stinkyscape-060", "stinkyscapeplus-150"]),
-    // Without Vamp Rounds.
     (COVENANT_ID, &["stinkyscape-061", "stinkyscapeplus-152"]),
-    // Without Hull Booster.
     (LIGHT_ID, &["stinkyscapeplusplus-033", "stinkyscapeplus-147"]),
-    // Flak mk3 for mk4.
     (HORIZON_ID, &["stinkyscapeplusplus-006", "stinkyscape-053"]),
-    // Cannon mk3 for mk4.
     (GOODBYE_ID, &["stinkyscapeplusplus-035", "stinkyscape-052"]),
-    // Beam mk4 for mk5.
     (SUN_ID, &["stinkyscapeplusplus-038", "stinkyscape-054"]),
-    // Cannon mk4 for mk5.
     (HARVEST_ID, &["stinkyscapeplusplus-017", "stinkyscape-056"]),
-    // Repeater mk4 for mk5.
     (HYMN_ID, &["stinkyscape-108", "stinkyscape-055"]),
-    // Scourge Mortar mk4 for mk5.
     (
         SKIFF_ID,
         &["stinkyscapeplusplus-005", "stinkyscape-093", "stinkyscapeplus-147"],
     ),
-    // Without Shield Booster.
     (
         FERRY_ID,
         &["stinkyscapeplusplus-001", "stinkyscape-049", "stinkyscapeplus-011"],
     ),
-    // Without AP Rounds.
     (
         TENDER_ID,
         &[
@@ -283,19 +263,18 @@ pub const LIGHTER_LOADOUTS: [(&str, &[&str]); 20] = [
             "stinkyscapeplus-015",
         ],
     ),
-    // Without Hull Repairer mk1.
     (
         BARGE_ID,
         &["stinkyscape-050", "stinkyscape-052", "stinkyscapeplus-151"],
     ),
 ];
 
-/// The twenty as The Far Vagabond summons one, each on its full loadout.
+/// The twenty on their full loadouts.
 pub fn blueprints() -> Vec<StarshipBlueprint> {
     blueprints_of(&TERMINUS_STARSHIPS)
 }
 
-/// R8846001: `blueprints`, each with its lighter loadout beside the full one.
+/// R8846001: with the lighter loadouts too.
 fn blueprints_with_lighter() -> Vec<StarshipBlueprint> {
     blueprints()
         .into_iter()
@@ -419,7 +398,6 @@ fn voyage(
                 )));
             }
             let blueprints = blueprints();
-            // R8846001: only the build's own blueprints hold a lighter loadout, no kept script's.
             let lighter = blueprints
                 .iter()
                 .any(|blueprint| blueprint.lighter.is_some())
@@ -466,7 +444,6 @@ pub fn script() -> CardScripts {
     CardScripts {
         // R5482002: the base face launches one now and one at the start of each of its caster's turns;
         // R6216004: of the twenty, the weakest each time.
-        // R8846001: the three weakest on their lighter loadout.
         base: voyage(
             false,
             true,
@@ -486,7 +463,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: until issue #8846, every Starship on its full loadout (R8846001).
+/// R767000: before #8846.
 pub fn script_before_8846() -> CardScripts {
     CardScripts {
         base: voyage(false, true, true, Launches::StartOfTurn, blueprints, true),
@@ -884,7 +861,6 @@ mod tests {
         }
     }
 
-    /// The hull's loadout in `table`.
     fn loadout_in<'a>(table: &[(&str, &'a [&'a str])], s: &Scenario, ship: &CardInstance) -> &'a [&'a str] {
         let hull = hull_def_of(s.state(), &ship.def_id);
         table
@@ -901,8 +877,6 @@ mod tests {
             .collect()
     }
 
-    /// R8846001: three of the ten hold their lighter loadout, no other is weaker on its full one, and they
-    /// are the first three to launch.
     #[test]
     fn r8846001_the_three_weakest_come_lighter_and_launch_first() {
         for radiant in [false, true] {

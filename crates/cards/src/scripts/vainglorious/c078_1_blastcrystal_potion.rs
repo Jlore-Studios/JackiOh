@@ -1,14 +1,12 @@
 //! SPEC §8.16 VG #78.1 Blastcrystal Potion (R5865100, R703, R59, R8341007, R8846002, R767000).
 //! Destroy a needed Unit target, either side (R703), and pay Overload (`overload`) as `next_turn_mana`
 //! (R5382004). Radiant's Cleave also destroys those beside it, all before one state check (R59).
-//! `script_before_8846` destroyed one of its caster's mana crystals for good instead (R3569008).
 
 use jackioh_engine::play_choices::overload_waived_on;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-078-1";
 
-/// Replays before #8846: the mana crystals it destroyed.
 const CRYSTALS_BEFORE_8846: i32 = 1;
 
 /// Needed (R703): with no Unit on the field the play is refused.
@@ -41,7 +39,7 @@ pub fn script() -> CardScripts {
     CardScripts { base: blastcrystal(false, true), radiant: blastcrystal(true, true) }
 }
 
-/// R767000: until issue #8846 it destroyed one of its caster's mana crystals and had no Overload.
+/// R767000: before #8846, a mana crystal of its caster's destroyed (R3569008) for the Overload.
 pub fn script_before_8846() -> CardScripts {
     CardScripts { base: blastcrystal(false, false), radiant: blastcrystal(true, false) }
 }
@@ -66,7 +64,7 @@ mod tests {
         (s, max)
     }
 
-    /// The mana the caster has as their next turn starts, and their max then.
+    /// The caster's mana and max as their next turn starts.
     fn next_turn(s: &mut Scenario) -> (i32, i32) {
         for player in [P1, P2] {
             s.state_mut().players[player].auto_end_turn = Some(false);

@@ -7,8 +7,7 @@
 //! (`exile_hand`), and the card comes at every other one of the caster's turn starts, the first, third and
 //! so on from the next: the step keeps the caster's `turns_started` at the cast (`STARTED_AT`) and adds a
 //! card when an odd number of their turns has started since, so an extra turn counts as one of theirs.
-//! Kept scripts (R767000): `script_before_8846` (max mana lowered by `mana` for the rest of the game too,
-//! `loseMaxMana`, R3569008), `script_before_5888` (no exile, a card at each turn start),
+//! Kept scripts (R767000): `script_before_8846` (max mana lowered by `mana`, R3569008), `script_before_5888` (no exile, a card at each turn start),
 //! `script_v0_6_6h` (card now and each turn start, costing 2, no mana lost),
 //! `script_v0_6_5b` (max mana lowered, one card costing 2), `script_v0_6_4c` (that card cost 3).
 
@@ -43,7 +42,7 @@ fn add_terminus(radiant: bool, cost: i32) -> Effect {
 }
 
 /// R5888000: the hand exiled and the rest-of-game step adding a card at every other one of its caster's turn
-/// starts from the next; none now. `drain` lowers max mana by `mana` between them (R3569008), as before #8846.
+/// starts from the next; none now. `drain`: R3569008.
 fn expedition(radiant: bool, drain: bool) -> Script {
     Script {
         static_flags: quickdraw(),
@@ -135,7 +134,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: until issue #8846 it lowered its caster's max mana by `mana` (R3569008).
+/// R767000: before #8846.
 pub fn script_before_8846() -> CardScripts {
     CardScripts {
         base: expedition(false, true),
@@ -252,7 +251,6 @@ mod tests {
             }
         }
 
-        /// R4154101, R8846005: no mana lost, no card now.
         #[test]
         fn r8846005_it_keeps_your_max_mana_and_adds_no_card_now() {
             let mut s = game("expedition-base", false);
@@ -265,7 +263,6 @@ mod tests {
             assert_eq!(s.state().players[P1].mana.max, 4);
         }
 
-        /// R767000, R3569008: before #8846, the max-mana loss, whichever the face, and the hand exiled.
         #[test]
         fn r8846005_r767000_the_script_kept_for_before_8846_lowers_max_mana_for_the_rest_of_the_game() {
             for radiant in [false, true] {

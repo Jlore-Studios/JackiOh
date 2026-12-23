@@ -1,11 +1,11 @@
 //! SPEC §8.16 VG #106 Lyra (R5865100, R5865020, R5865403, R7758000, R7760030, R7770009, R7770010, R7770011,
-//! R7782011, R8513000, R8846000; §6.3).
+//! R7782011, R8513000, R8846000, R767000; §6.3).
 //! Heroic (E3), Mighty once its controller has played 3 Books this game (Radiant 1: E9's `books` term,
 //! R7760030). Options, by key: Arcane Passage asks a zone of either side (`ask_move_zone`) and moves her there
 //! (`move_to_any_zone`, R7770009); Principal Arcanum grants Windfury and Freezes the Unit she attacks; Imperial
 //! Sigil asks a cell of her controller's unit row and throws a sigil at its lane (`throw_lane_sigil`,
 //! R7770010); Bright Bulwark raises a bulwark over the Units in the 8 zones around her (`raise_bulwark`,
-//! R7770011, R8846000); `script_before_8846` keeps the one over the cards beside her (R767000).
+//! R7770011, R8846000).
 
 use std::sync::Arc;
 
@@ -109,7 +109,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000, R8846000: her bulwark over the cards of her side beside her.
+/// R767000: before #8846, over the cards beside her.
 pub fn script_before_8846() -> CardScripts {
     CardScripts {
         base: face(BOOKS, false),

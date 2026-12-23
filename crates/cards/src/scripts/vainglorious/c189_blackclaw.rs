@@ -89,7 +89,6 @@ mod tests {
         attacks_the_unit_across_at_each_turns_end_and_burns_it(true);
     }
 
-    /// Issue #8846: 6/20 with Armor 4, Radiant 12/40 with Armor 8.
     #[test]
     fn it_is_6_20_with_armor_4_and_radiant_12_40_with_armor_8() {
         for (radiant, attack, health, armor) in [(false, 6, 20, 4), (true, 12, 40, 8)] {
