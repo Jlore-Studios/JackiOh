@@ -1385,12 +1385,16 @@ routes/practice.tsx   the route: the tutorial path, setup, HUD, and Game.tsx unc
   route forgets it when the player leaves. A visit with no parameter that starts a game sends
   `{ type: "resume", config }`, and the machine folds the log back under the same nonces to the saved
   hash, with the AI's stream at its saved cursor, or answers `failed` and the route shows the setup.
+  Only a `failed` marked `refused` (the machine will not fold the save, or this build cannot parse it)
+  forgets the game; a worker, engine or IndexedDB that did not start leaves it, kept as `saved`, and the
+  setup says it could not be opened just now (R8807000).
   A lesson is never kept, so only a lesson in progress asks before the page unloads.
 - Keeping a free game is the player's choice when they leave it (R765). "Leave this game?" offers
   Save and leave beside Leave without saving: the first marks the remembered setup `saved`, and the
   next `/practice` shows the setup with a banner at its top (`routes/GameBanner.tsx`) whose Resume
   sends the same `resume`; the second forgets it. A reload while the player is in the game still
   resumes it at once, and starting any game from the setup or the lesson path ends the saved one.
+  A Resume that is refused drops the game and says so; one that only fails keeps the banner (R8807000).
   The same lobby shows the live online game's banner (Rejoin) for a signed-in player in a match.
 - A finished free game is kept for its replay (R768): when it ends the worker appends its config, log,
   catalog version, final hash and a summary to what is stored, so two tabs keep both (R8808000): the

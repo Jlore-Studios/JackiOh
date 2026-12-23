@@ -18,7 +18,7 @@ use jackioh_engine::{
 };
 use jackioh_shared::host::ActionAnswer;
 
-use crate::db::store::MatchClocks;
+use crate::db::store::{MatchClocks, Pilot};
 use crate::economy::rewards::GameEconomy;
 use crate::economy::store::CardPicks;
 use crate::loadout::{CardStamp, Loadout, SeatCards, SeatLoadout};
@@ -278,6 +278,20 @@ pub fn portraits_message(
 /// R7859002: the seats a bot token drives, by engine seat, as the frozen loadouts say.
 pub fn automated_of(loadouts: &(Loadout, Loadout)) -> PerPlayer<bool> {
     PerPlayer::new(loadouts.0.automated, loadouts.1.automated)
+}
+
+/// R8803000: who chose each seat's moves, by the seat its account began in: `ai` where a ladder bot sits
+/// (`ladder_bots`) or a bot token drives (the frozen loadout's `automated`), else `human`. A match from
+/// before loadouts were frozen (R1834002) has no token's seat.
+pub fn pilots_of(ladder_bots: PerPlayer<bool>, loadouts: Option<&(Loadout, Loadout)>) -> PerPlayer<Pilot> {
+    let automated = loadouts.map_or(PerPlayer::new(false, false), automated_of);
+    ladder_bots.map(|seat, ladder_bot| {
+        if *ladder_bot || automated[seat] {
+            Pilot::Ai
+        } else {
+            Pilot::Human
+        }
+    })
 }
 
 /// R7859002: the mark a frame carries, none when no seat is token-driven.

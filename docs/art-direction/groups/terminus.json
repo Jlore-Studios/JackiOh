@@ -1,0 +1,25 @@
+{
+  "group": "terminus",
+  "title": "Terminus, the end of everything",
+  "shared": "Near-silence: one object or figure, enormous negative space, almost no color. The calm is the threat.",
+  "avoid": "Fire, crowds and debris clouds; the end is quiet here.",
+  "cards": {
+    "core-100": {"name": "Ceaseless Void", "status": "todo", "brief": "A hole in the shape of a giant stands over the ruins of a world: stars, towers and rivers fall into the outline and do not come out. Nothing inside it, not even dark. One thin blue horizon."},
+    "stinkyscape-004": {"name": "Olivian Expanse", "status": "todo", "brief": "An endless violet expanse past the last charted star; tiny, unhurried points of light fall through it like slow rain, each one a different ending. A single small ship has cut its engines to look."},
+    "stinkyscape-004-1": {"name": "Farewell", "status": "todo", "brief": "An empty table under a single lamp in a room without walls; the chair has just been pushed back. Beyond the edge of the lamplight, everything has already gone."},
+    "stinkyscape-004-3": {"name": "Event Horizon", "status": "todo", "brief": "A thread of light, stretched thin, is caught forever at the rim of a black circle that fills half the sky; on the near side a clock face floats with its hands peeled off."},
+    "stinkyscape-004-4": {"name": "Last Word", "status": "todo", "brief": "A gauntleted hand reaches up out of the dark and catches a falling crown an inch above the floor. The whole army behind it is drawing one last breath. White rim light."},
+    "stinkyscape-004-5": {"name": "1v1 Final Destination", "status": "todo", "brief": "A single lane of white light hangs over an abyss with one small armored hero at each end. No walls, no crowd, no way round."},
+    "stinkyscape-004-6": {"name": "The Big Crunch", "status": "todo", "brief": "The universe folding shut like a fist: galaxies, dice, golems and gears drawn from every edge into one blinding point at the center."},
+    "stinkyscape-154": {"name": "Dice of Doom", "status": "todo", "brief": "A hundred-sided black die turns on black velvet, faceted so finely it is nearly a sphere; exactly one face glows from within, violet, and it is coming up. No numerals on the faces."},
+    "stinkyscapeplus-077": {"name": "Black Hole", "status": "todo", "brief": "A perfectly round black hole opens in the middle of a battlefield's center lane; tents, banners and one very determined soldier slide toward it along bent grass. Gray evening light, curving."},
+    "stinkyscapeplus-080": {"name": "The Last Voyage", "status": "todo", "brief": "A harbor carved into the last asteroid: one by one, black-hulled ships slip their moorings and leave with their lamps lit, none turning. A single figure on the pier has nothing left to carry."},
+    "stinkyscapeplus-089": {"name": "Animosity", "status": "todo", "brief": "At the bottom of a dark well of stacked cards, two slit pupils open; the topmost cards are only just beginning to drift down toward them. Cold ember glow."},
+    "stinkyscapeplus-155": {"name": "The Far Vagabond", "status": "todo", "brief": "A lean traveler with a long coat and a lantern walks away from the viewer along a road made of starlight that starts nowhere; a black ship follows at heel like a dog."},
+    "stinkyscapeplus-156": {"name": "Horizon Breaker", "status": "todo", "brief": "A battering-ram prow of black crystal has struck the horizon itself, and the line where sky meets void is splintering like plate glass with white behind it."},
+    "stinkyscapeplus-t-tears-of-the-kwzki-tree": {"name": "Tears of the Kwzki Tree", "status": "todo", "brief": "A vast pale tree grows from the dark with no ground beneath it; one luminous drop falls from its lowest leaf, and everything it passes on the way down begins to shine."},
+    "stinkyscapeplus-t-supernova": {"name": "Supernova", "status": "todo", "brief": "A ring of silhouettes, ships, beasts and soldiers, dissolve into one shared white flash at the center; long black shadows race outward from it."},
+    "stinkyscapeplus-t-alnilam": {"name": "Alnilam", "status": "todo", "brief": "Alnilam, a blue-white giant star held in the shape of a standing figure by thin black bands that are already cracking; three small dark moons count down around it."},
+    "stinkyscapeplusplus-039": {"name": "Coda Aeterna", "status": "todo", "brief": "An empty concert hall drifting in space, every seat vacant, dust over the piano; one key goes down by itself and a single visible ring of sound crosses the dark. Pale silver light."}
+  }
+}

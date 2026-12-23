@@ -343,6 +343,27 @@ mod glitchs_swap {
         let record = refile_live_game(&w.app, MATCH_ID).await.expect("the game is filed");
         assert_eq!(to_json(&record.pilots), json!({ "p1": "ai", "p2": "human" }));
     }
+
+    #[tokio::test]
+    async fn r8803000_a_token_seat_refiled_after_a_swap_is_ai_where_it_ended() {
+        let w = world(WorldOptions::default()).await;
+        let glitch = hand_card(&last_view(&w.a), "test-glitch-swap");
+        frame(&w, &w.a, "n1", json!({ "type": "play", "instanceId": glitch })).await;
+        let lethal = hand_card(&last_view(&w.b), "test-lethal");
+        frame(&w, &w.b, "n2", json!({ "type": "play", "instanceId": lethal })).await;
+        {
+            // A token drove P2's seat, p2 as the match began and p1 as it ended. The mode is set as in the
+            // test above.
+            let data = fake(&w.app);
+            let mut data = data.lock().await;
+            for row in data.tables.matches.iter_mut().filter(|row| row.id == MATCH_ID) {
+                row.mode = Some(QueueMode::Bo1);
+                row.loadouts.as_mut().expect("the frozen loadouts").1.automated = true;
+            }
+        }
+        let record = refile_live_game(&w.app, MATCH_ID).await.expect("the game is filed");
+        assert_eq!(to_json(&record.pilots), json!({ "p1": "ai", "p2": "human" }));
+    }
 }
 
 mod glitchs_boards {

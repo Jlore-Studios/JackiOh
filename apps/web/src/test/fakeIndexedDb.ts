@@ -14,8 +14,8 @@ export type FakeIndexedDb = {
   refusePuts: boolean;
 };
 
-/** Every request answers on a macrotask. */
-export function fakeIndexedDb(options: { failOpen?: boolean } = {}): FakeIndexedDb {
+/** Every request answers on a macrotask. `failOpen` rejects the open, `failGet` every read of that key. */
+export function fakeIndexedDb(options: { failOpen?: boolean; failGet?: string } = {}): FakeIndexedDb {
   const rows = new Map<string, unknown>();
   const stores = new Set<string>();
   const opened: string[] = [];
@@ -44,6 +44,15 @@ export function fakeIndexedDb(options: { failOpen?: boolean } = {}): FakeIndexed
     return req;
   }
 
+  function refuse(transaction: FakeTransaction): FakeRequest {
+    const req = request(transaction, () => undefined);
+    transaction.pending[transaction.pending.length - 1] = () => {
+      req.error = new Error("unreadable");
+      req.onerror?.();
+    };
+    return req;
+  }
+
   const db = {
     createObjectStore: (name: string) => stores.add(name),
     transaction: (name: string) => {
@@ -53,7 +62,7 @@ export function fakeIndexedDb(options: { failOpen?: boolean } = {}): FakeIndexed
       if (queue.length === 1) setTimeout(step, 0);
       return {
         objectStore: () => ({
-          get: (key: string) => request(transaction, () => structuredClone(rows.get(key))),
+          get: (key: string) => (key === options.failGet ? refuse(transaction) : request(transaction, () => structuredClone(rows.get(key)))),
           put: (value: unknown, key: string) => {
             if (fake.refusePuts) throw new Error("the database is full");
             const copy: unknown = structuredClone(value);
