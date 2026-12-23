@@ -66014,6 +66014,10 @@
       "8906": {
         "at": "2026-12-23T06:57:29Z",
         "why": "Confirmed: hand_growth.rs:15 returns the static flag, always 2, while the field hook reads the tuned growth (c150_munion_seed.rs:24), so a Buffed Seed's face is wrong in hand. declared_or (params.rs:222) exists for this. Keep it to that one read, the kept script and the ruling."
+      },
+      "8907": {
+        "at": "2026-12-23T06:57:32Z",
+        "why": "Confirmed: note_unlucky is called only at coins.rs:131 and crit.rs:97, so a failed DC Glitch or API Key Fishing misses R5865402's own definition. Settle whether a plain Anomaly counts and R1855003's silent miss, or leave the Probes out. Build after the API Key Fishing luck change."
       }
     },
     "auto_approved": [
