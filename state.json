@@ -70552,7 +70552,7 @@
         "why": "closed unbuilt by a person (completed)"
       }
     ],
-    "idle_since": null,
+    "idle_since": "2026-12-23T12:42:23Z",
     "last_area": "server",
     "last_run": "2026-12-23T09:45:05Z",
     "provider": null,
