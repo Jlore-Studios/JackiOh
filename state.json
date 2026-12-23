@@ -40879,6 +40879,7 @@
       "queued_at": "2026-12-23T11:17:02Z",
       "run_id": "51319389268",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1435,
       "started_at": "2026-12-23T11:19:52Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -68078,9 +68079,33 @@
         "title": "Patch: the reference bot rejoins its game when the connection drops, instead of quitting and forfeiting it",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-4"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "187fdcdc83f4d6c1f9f1650804d7846683895f35",
+        "issue": 8892,
+        "merged_at": "2026-12-23T14:14:41Z",
+        "n": 1435,
+        "pr": 8933,
+        "queued_at": "2026-12-23T14:14:41Z",
+        "sha": "3c6a5f67ea9ea282db133392f3ba45787b0614d6",
+        "status": "queued",
+        "title": "Patch: a setting changed on the Dungeon, Tower or other open screens, or while signed out, is saved to the account",
+        "tries": 0
       }
     ],
-    "count": 1434
+    "count": 1435
   },
   "statistics": {
     "at": "2026-12-23T14:11:14Z"
