@@ -38011,6 +38011,13 @@
       "started_at": "2026-12-23T01:18:33Z",
       "stop_requested": false,
       "taken_asks": []
+    },
+    "8859": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-22T23:58:38Z",
+      "issue": 8819,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
