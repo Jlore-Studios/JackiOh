@@ -38315,6 +38315,13 @@
         "sha": "3b559add48bb8e12fd0307d8ac8bec2a24f7a9cf",
         "tiers": {}
       }
+    },
+    "8877": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-23T00:52:23Z",
+      "issue": 8518,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
