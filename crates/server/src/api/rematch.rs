@@ -6,6 +6,7 @@
 //! (`leanSet`, or R1372's `leanNewest`); a Best-of-1 one replays its frozen decks. R1638000: a match on
 //! another catalog version is `409 update_required` before any offer is recorded (§9.4). R2685000: an
 //! offer counts only within `REMATCH_OFFER_TTL_MS` of `finished_at`, as a co-op Play again's (R1398000).
+//! R8804000: a match a bot token drove a seat of is `409 automated_seat` to both accounts, before all else.
 //! Offers live in memory, one book per `App`: a restart drops them. Responses carry only stakes,
 //! presence booleans and ids (CLAUDE.md rule 7).
 //!
@@ -24,6 +25,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::actor::contracts::one_tx;
+use crate::actor::protocol::automated_of;
 use crate::api::collection::caller_profile;
 use crate::api::decks::{already_in_match, lean_of};
 use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, json};
@@ -120,6 +122,22 @@ fn series_game() -> ApiError {
     )
 }
 
+/// R8804000: the bot cannot answer an offer, and its owner may not answer in its place.
+fn automated_seat() -> ApiError {
+    ApiError::new(
+        ApiErrorCode::AutomatedSeat,
+        "A game with a player's bot has no rematch.",
+    )
+}
+
+/// R8804000, R7859002: whether a bot token drove either seat. A row from before loadouts were frozen has none.
+fn has_automated_seat(match_row: &MatchRow) -> bool {
+    match_row.loadouts.as_ref().is_some_and(|loadouts| {
+        let automated = automated_of(loadouts);
+        automated.p1 || automated.p2
+    })
+}
+
 /// R1638000: a card patch went live since the match began (1v1 rematch and co-op Play again).
 pub(crate) fn cards_changed(app: &App, played_on: &str) -> ApiError {
     ApiError::with_details(
@@ -143,6 +161,7 @@ fn stakes_of(body: &Value) -> Result<RematchStakes, ApiError> {
 
 fn refusal_error(app: &App, refusal: RematchRefusal, played_on: &str) -> ApiError {
     match refusal {
+        RematchRefusal::AutomatedSeat => automated_seat(),
         RematchRefusal::DoubleRequiresRanked => ApiError::new(
             ApiErrorCode::DoubleRequiresRanked,
             "double-or-nothing needs a ranked match",
@@ -454,11 +473,12 @@ async fn offer_as(
     stakes: RematchStakes,
     lean: Option<LeanPick>,
 ) -> Result<Option<String>, ApiError> {
-    // R672, R1638000: refused before the offer is recorded. Series membership is read only if finished.
+    // R672, R1638000, R8804000: refused before the offer is recorded. Series membership is read only if finished.
     let finished = match_row.status == MatchStatus::Finished;
     let series_game = finished && is_series_game(app, &match_row.id).await?;
     check_offer(&OfferFacts {
         stakes,
+        automated_seat: has_automated_seat(match_row),
         ranked: match_row.ranked,
         finished,
         series_game,
@@ -532,6 +552,10 @@ pub async fn rematch_status(app: &Arc<App>, req: Req) -> ApiResult {
 async fn rematch_status_route(app: &App, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let (match_row, seat) = callers_match(app, &req, &profile).await?;
+    // R8804000: first, as an offer's check has it.
+    if has_automated_seat(&match_row) {
+        return Err(automated_seat());
+    }
     if is_series_game(app, &match_row.id).await? {
         return Err(series_game());
     }

@@ -101,7 +101,8 @@ declare
   -- bot_arena_tickets and bot_arena_ratings (0120, R7861003, R7861004, R7861007), and bots meeting people's
   -- queue_ticket_terms, bot_people_seats, bot_people_ratings, bot_people_ranks, bot_reports and bot_challenges
   -- (0121, R7862000 to R7862009), and the puzzles' puzzles, puzzle_attempts and puzzle_profiles (0124,
-  -- R8356000, R8356001), and Puzzle Rush's rush_runs (0126, R8358001).
+  -- R8356000, R8356001), Puzzle Rush's rush_runs (0126, R8358001), and the
+  -- Rush battles' rush_battles and rush_battle_challenges (0127, R8359001, R8359002).
   -- 0005, 0006, 0008, 0010, 0012, 0013, 0015, 0016, 0019, 0020, 0023, 0024, 0025, 0026, 0027, 0028,
   -- 0030, 0031, 0033, 0035, 0036, 0040, 0043, 0044, 0046, 0048, 0049, 0050, 0051, 0052, 0053, 0054,
   -- 0055, 0056, 0057, 0058, 0059, 0062, 0064, 0065, 0068, 0069, 0070, 0071, 0072, 0073, 0074, 0075,
@@ -126,7 +127,7 @@ declare
     'news_claims', 'news_posts', 'notifications', 'player_settings',
     'player_stats', 'practice_claim_counts', 'practice_seeds', 'presence', 'profiles', 'push_subscriptions',
     'puzzle_attempts', 'puzzle_profiles', 'puzzles', 'quest_grants', 'quest_schedules', 'queue_ticket_terms', 'rated_games', 'rating_grants', 'record_totals',
-    'replay_shares', 'results', 'run_daily', 'rush_runs',
+    'replay_shares', 'results', 'run_daily', 'rush_battle_challenges', 'rush_battles', 'rush_runs',
     'season_ranks', 'seasons', 'series', 'set_track_grants', 'set_tracks', 'stats_answers', 'stats_totals_generation',
     'terms_acceptances', 'tickets',
     'trios', 'tutorial_progress', 'wallets'];

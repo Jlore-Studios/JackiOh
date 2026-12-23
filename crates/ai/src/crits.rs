@@ -7,12 +7,14 @@
 //! first-attack crit rider as a sure crit (R5865608) and a chance crit at its mean, killing as plain (R5865609).
 
 use jackioh_engine::config::{CRIT_MULTIPLIER, CRIT_SURE_AT};
-use jackioh_engine::crit::{crit_amount, crit_chance, crit_on};
+use jackioh_engine::crit::{crit_amount, crit_chance, crit_chance_in, crit_on};
 use jackioh_engine::items::FIRST_ATTACK_RIDDEN_KEY;
 use jackioh_engine::params::declared_or;
 use jackioh_engine::query::lucky_on;
 use jackioh_engine::scripts::flags_of;
-use jackioh_engine::{CardInstance, GameState, Keyword, ZoneName, acts_on_field, every_instance, pierces};
+use jackioh_engine::{
+    CardInstance, GameState, Keyword, ZoneName, acts_on_field, every_instance, pierces_in, unit_view,
+};
 
 /// R5865608: whether `attacker`'s side's unspent first-attack rider (R5865217) makes its next attack a sure
 /// crit, and the damage it adds first; none off that side's turn.
@@ -78,7 +80,12 @@ pub fn sure_crit(state: &GameState, card: &CardInstance) -> bool {
 /// R5865500: the chance `card`'s next hit crits, its net luck's extra rolls counted (R5865003): with luck L
 /// at or above 0 any of L + 1 draws, below 0 every one of 1 − L.
 pub fn crit_odds(state: &GameState, card: &CardInstance) -> f64 {
-    let chance = crit_chance(state, card);
+    crit_odds_in(state, card, &unit_view(state, card).keywords)
+}
+
+/// `crit_odds` over the card's layered keywords, already read, as the two forms below.
+pub fn crit_odds_in(state: &GameState, card: &CardInstance, keywords: &[Keyword]) -> f64 {
+    let chance = crit_chance_in(state, card, keywords);
     if chance <= 0.0 || chance >= 1.0 {
         return chance;
     }
@@ -93,16 +100,24 @@ pub fn crit_odds(state: &GameState, card: &CardInstance) -> f64 {
 
 /// R5865500: the hit `amount` of `card` the static reads count: doubled on a sure crit, else as it is.
 pub fn crit_strike(state: &GameState, card: &CardInstance, amount: i32) -> i32 {
-    if amount > 0 && sure_crit(state, card) {
+    if amount <= 0 {
+        return amount;
+    }
+    crit_strike_in(state, card, &unit_view(state, card).keywords, amount)
+}
+
+pub fn crit_strike_in(state: &GameState, card: &CardInstance, keywords: &[Keyword], amount: i32) -> i32 {
+    if amount > 0 && crit_chance_in(state, card, keywords) >= 1.0 {
         crit_amount(amount)
     } else {
         amount
     }
 }
 
-/// R5865500: whether `card`'s next hit skips Armor: Pierce, or a sure crit's (R5865000).
-pub fn strike_pierces(state: &GameState, card: &CardInstance) -> bool {
-    pierces(state, Some(card), None) || sure_crit(state, card)
+/// R5865500: whether `card`'s next hit, by its layered `keywords`, skips Armor: Pierce, or a sure crit's
+/// (R5865000).
+pub fn strike_pierces_in(state: &GameState, card: &CardInstance, keywords: &[Keyword]) -> bool {
+    pierces_in(keywords) || crit_chance_in(state, card, keywords) >= 1.0
 }
 
 /// R5865500: the share of a hit a crit adds on average: the odds times what doubling adds.

@@ -162,11 +162,9 @@ export function createPracticeDriver(env: PracticeDriverEnv): PracticeDriver {
           else if (slot === "run") env.saves?.writeRunFight(output.save);
           else env.saves?.write(output.save);
           break;
-        case "keep": {
-          const saves = env.saves;
-          if (saves !== undefined) saves.writeReplays([...saves.readReplays(), output.replay].slice(-output.keep));
+        case "keep":
+          env.saves?.keepReplay(output.replay, output.keep);
           break;
-        }
         case "timer":
           // R1563006: the delay is from this answer's clock.
           carried.timers.push(

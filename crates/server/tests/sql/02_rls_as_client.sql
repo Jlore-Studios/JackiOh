@@ -402,7 +402,7 @@ begin
                            'bot_arena_tickets', 'bot_arena_ratings', 'queue_ticket_terms',
                            'bot_people_seats', 'bot_people_ratings', 'bot_people_ranks',
                            'bot_reports', 'bot_challenges', 'puzzles', 'puzzle_attempts',
-                           'puzzle_profiles', 'rush_runs'] loop
+                           'puzzle_profiles', 'rush_runs', 'rush_battles', 'rush_battle_challenges'] loop
     if to_regclass('public.' || t) is null then
       missing := missing || t || ' ';
     end if;
@@ -448,6 +448,8 @@ declare
   -- `puzzles`, `puzzle_attempts` and `puzzle_profiles` (0124, R8356000, R8356001): every puzzle with its
   -- solution, each stored attempt and each player's puzzle counters, which the server alone reads and writes.
   -- `rush_runs` (0126, R8358001): each Puzzle Rush with the seed its puzzles are drawn by, as `puzzles`.
+  -- `rush_battles` (0127, R8359003): each battle with its puzzles to come and which side is simulated, and
+  -- `rush_battle_challenges` (0127, R8359002).
   forbidden constant text[] := array['invite_codes', 'code_attempts', 'matches', 'match_actions', 'match_checkpoints',
                                      'series', 'game_records', 'player_stats',
                                      'seasons', 'season_ranks', 'bot_ratings', 'rated_games',
@@ -462,7 +464,7 @@ declare
                            'bot_arena_tickets', 'bot_arena_ratings', 'queue_ticket_terms',
                            'bot_people_seats', 'bot_people_ratings', 'bot_people_ranks',
                            'bot_reports', 'bot_challenges', 'puzzles', 'puzzle_attempts',
-                           'puzzle_profiles', 'rush_runs'];
+                           'puzzle_profiles', 'rush_runs', 'rush_battles', 'rush_battle_challenges'];
   missing   text := coalesce(current_setting('rls3.missing', true), 'unknown');
   t         text;
   n         bigint;
