@@ -41258,7 +41258,7 @@
       "waiting_comment": 7997344134
     },
     "8942": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-23T13:04:28Z",
@@ -41294,32 +41294,24 @@
         "reason": "planned on opus",
         "trail": "- said: Rating: medium. No line of the rule holds: the change is client-only, about 8 files, with no engine, AI, migration or cross-crate design.\n- Bash: {\"command\": \"sed -n 60,760p apps/web/src/game/net.ts\", \"description\": \"Read the match client's network code\"}\n- Bash: {\"command\": \"cat apps/web/src/duos/socket.ts\", \"description\": \"Read the co-op socket\"}\n- Bash: {\"command\": \"sed -n 1,470p apps/web/src/together/WatchRoute.tsx\", \"description\": \"Read the watch route\"}\n- Bash: {\"command\": \"cat spec/rulings/R1441.md spec/rulings/R4250000.md spec/rulings/R8766000.md spec/rulings/R3214000.md; ls spec/pending spec/rulings/R8942* ; grep -rnE \\\"pageWake|createWakeProbe|createRec\u2026\n- Bash: {\"command\": \"cat /home/runner/work/_temp/work/.logins/claude-3/claude/projects/-home-runner-work--temp-work-item-8942/879e832c-ae6d-4b4a-979e-8004f50e4085/tool-results/by65m8khi.txt | cut -c1-1800 | \u2026\n- Bash: {\"command\": \"sed -n 840,1420p apps/web/src/game/net.ts\", \"description\": \"Read the match client's body\"}\n- Bash: {\"command\": \"grep -nE \\\"wake|online|visibility|R1441|R4250000|function (harness|make|setup|client)|backoff\\\" apps/web/src/game/net.test.ts apps/web/src/duos/socket.test.ts apps/web/src/together/Watch\u2026\n- said: `spec next` is still compiling in the background. The issue's block has no notes yet, so the id is R8942000 either way. The searches don't need cargo, so I'll run them separately.\n- Bash: {\"command\": \"head -c 14000 /tmp/claude-1001/-home-runner-work--temp-work-item-8942/879e832c-ae6d-4b4a-979e-8004f50e4085/tasks/b9cpghg15.output | cut -c1-260\", \"description\": \"Show the survey output a\u2026\n- Bash: {\"command\": \"sed -n 60,84p spec/README.md | cut -c1-1600; ls spec/rulings | grep -c 8942; ls spec/pending | head; f=$(ls spec/pending/*.md | grep -v README | head -1); head -c 1200 \\\"$f\\\"\", \"descript\u2026\n- Bash: {\"command\": \"cut -c1-1500 spec/rulings/R8766000.md; echo ======; cut -c1-2500 spec/rulings/R3214000.md | head -40; echo =====; sed -n 12,60p spec/rulings/R1441.md | cut -c1-1500; echo ====; sed -n 14\u2026\n- Bash: {\"command\": \"grep -rnE \\\"R1441|R4250000|reconnect(s|ing)? .*(online|network)|\\\\bonline\\\\b.*event\\\" spec/*.md docs apps/web/README.md apps/web/src/*/README.md --include=*.md | cut -c1-420 | head -30; \u2026\n- Bash: {\"command\": \"sed -n 364,470p docs/implicit-states.md | cut -c1-900; echo; echo =====WATCH; sed -n 612,665p docs/implicit-states.md | cut -c1-900\", \"description\": \"Read the documented socket state tab\u2026\n- Bash: {\"command\": \"grep -rnE \\\"backoff|R1441|R4250000|R8766000\\\" spec/[0-9]*.md apps/web/README.md | cut -c1-900; grep -rnlE \\\"implicit-states\\\" crates scripts apps e2e --include=* 2>/dev/null | grep -v no\u2026\n- Bash: {\"command\": \"sed -n 105,235p apps/web/src/game/net.test.ts; echo ----; sed -n 1000,1130p apps/web/src/game/net.test.ts; echo ----; sed -n 1205,1240p apps/web/src/game/net.test.ts; echo; echo ---DUOS;\u2026\n- Bash: {\"command\": \"sed -n 40,150p apps/web/src/together/WatchRoute.test.tsx; grep -nE \\\"^ it\\\\(|^describe\\\" apps/web/src/together/WatchRoute.test.tsx | cut -c1-200; sed -n 520,600p apps/web/src/together/Wa\u2026\n- Bash: {\"command\": \"git show --stat HEAD~2 HEAD~1 HEAD~3 | cut -c1-140 | head -70; git log --oneline -8 --stat -- spec/rulings/R8766000.md | head -30; sed -n 170,200p docs/issues-and-patches.md | cut -c1-50\u2026\n- Bash: {\"command\": \"sed -n 383,425p docs/implicit-states.md | cut -c1-420; echo =====; grep -nE \\\"WATCH_RECONNECT|WatchRoute|watch screen\\\" docs/implicit-states.md apps/web/README.md | cut -c1-420\", \"descri\u2026\n- Bash: {\"command\": \"ls spec/09-architecture | head -30; grep -nE \\\"network comes|reconnect|wak(es|en)\\\" spec/09-architecture/9.5*.md spec/13*/*13.8* spec/13*.md 2>/dev/null | cut -c1-600; grep -nE \\\"createW\u2026\n- Bash: {\"command\": \"sed -n 845,875p apps/web/src/together/WatchRoute.test.tsx; grep -n \\\"implicit\\\" CLAUDE.md docs/*.md crates/tools/src -r | cut -c1-240 | head; cat apps/web/package.json | grep -nE \\\"\\\\\\\"(\u2026\n- Bash: {\"command\": \"git show --stat 41d6246ec | cut -c1-120; tail -3 /tmp/claude-1001/-home-runner-work--temp-work-item-8942/879e832c-ae6d-4b4a-979e-8004f50e4085/tasks/b9cpghg15.output | cut -c1-200; grep -\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-8942/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Leave `pageWake` and its handler type alone; add a separate `online`-only listener in `net.ts`.** \u2026\n- said: The draft says no \u00a79 section covers this, but \u00a79.5 cites both rulings. I'll check that text and correct the plan.\n- Bash: {\"command\": \"grep -oE \\\".{500}R(8766000|4250000).{400}\\\" spec/09-architecture/9.5-matchmaking-lifecycle.md; grep -rnoE \\\".{120}R1441.{160}\\\" spec/09-architecture spec/13-duos.md | head; cat spec/hist\u2026\n- tool error: Exit code 2 `forbidden` frame and the close code after it says which, and the watch screen reads that code, not the frame: 4403 and 4404 end the watch; 4401 (a sign-in that did not verify) ends it on\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='.bot-plan.md'\\ns=open(p).read()\\na=\\\"No section of \\u00a79 or \\u00a713 states the client's retry timing, so none changes. No patch fragment: no card changes.\\\"\\nb=\\\"\\\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"No hard line holds: a client-only change in three apps/web files plus tests, ruling notes and docs (13 files), with no engine rules, AI, migration or cross-crate design\"} -->\n- Bash: {\"command\": \"tail -n 2 /tmp/claude-1001/-home-runner-work--temp-work-item-8942/879e832c-ae6d-4b4a-979e-8004f50e4085/tasks/b9cpghg15.output | cut -c1-200; git status --short\", \"description\": \"Confirm \u2026\n- Bash: {\"command\": \"tail -n 6 /tmp/claude-1001/-home-runner-work--temp-work-item-8942/879e832c-ae6d-4b4a-979e-8004f50e4085/tasks/b9cpghg15.output | cut -c1-120; ls spec/rulings | grep -c '^R8942' \", \"descri\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"No hard line holds: a client-only change in three apps/web files plus tests, ruling notes and docs (13 files), with no engine rules, AI, migration or cross-crate design\"} -->"
       },
-      "hold": {
-        "ends": "2026-12-23T17:01:01Z",
-        "lifted": "2026-12-23T17:01:00Z",
-        "owner": "claude-3",
-        "since": "2026-12-23T15:01:01Z",
-        "until": "2026-12-23T17:00:00Z",
-        "why": "it refused a call"
-      },
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-12-23T12:56:10Z",
-      "owner_why": "it plans it",
+      "live": "building",
+      "owner": "claude-4",
+      "owner_since": "2026-12-23T17:38:10Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-23T13:04:32Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
       "planned_by_id": "claude-3",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-3",
+      "provider": "claude-4",
       "queued_at": "2026-12-23T12:53:23Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "51337592880",
+      "run_id": "pending:d8f4dfaa-1798047463",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-23T12:56:10Z",
+      "started_at": "2026-12-23T17:38:10Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": [],
@@ -42784,9 +42776,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-23T17:37:27Z",
+    "at": "2026-12-23T17:38:10Z",
     "url": "",
-    "what": "build #8941 on claude-8"
+    "what": "build #8942 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-23T17:30:19Z",
