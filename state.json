@@ -39733,6 +39733,7 @@
     "8910": {
       "action": "review",
       "asks": [],
+      "died": 1,
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-23T04:59:40Z",
@@ -39882,7 +39883,7 @@
       },
       "pending_request": false,
       "provider": "claude-3",
-      "queued_at": "2026-12-23T07:24:14Z",
+      "queued_at": "2026-12-23T09:48:40Z",
       "run_id": "51275809501",
       "runs_on": "ubuntu-latest",
       "session": {
