@@ -43461,6 +43461,13 @@
     "8988": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-23T19:44:08Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no hard line holds: one web data file (apps/web/src/i18n/zh-CN.json) loses unused lines, with no engine, AI, migration or cross-crate design change and far under 40 files"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
