@@ -40,13 +40,13 @@ use crate::db::store::{
     MatchStatus, NewBot, PlayTelemetry, PlayerSettingsLimits, PlayerSettingsMergeInput,
     PlayerSettingsMergeOutcome, PlayerSettingsRow, PlayerStatsListOptions, PlayerStatsRow, Profile,
     ProfileCreateInput, ProfileKind, ProfileRecord, ProfileStatus, PublicPlayerSummary, QueueMode,
-    QueueReadout, RatedGameRow, RedeemInviteCodeInput, RedeemResult, ReplayCursor, ReplayListRow, ReplayRow,
-    ResultRow, RetentionPurgeInput, RetentionPurgeResult, Room, SavedDeck, SavedTrio, Season, SeasonStanding,
-    SeatedProfile, SeriesRow, SeriesStatus, SignalOutcomeRow, StatsAnswerRow, StatsRows, StatsTotalsQuery,
-    StoreError, TermsAcceptanceRow, TermsSource, Ticket, TicketStatus, TicketWait, TrioUpsertOutcome,
-    TutorialMergeInput, TutorialMergeOutcome, TutorialProgressRow, UnreadableGameRecord, UpsertOutcome,
-    UsernameClaim, UsernameClaimOutcome, add_card_total, deck_version_step, rollable, thin_stats,
-    totals_read,
+    QueueReadout, RatedGameRow, RecentGame, RedeemInviteCodeInput, RedeemResult, ReplayCursor, ReplayListRow,
+    ReplayRow, ResultRow, RetentionPurgeInput, RetentionPurgeResult, Room, SavedDeck, SavedTrio, Season,
+    SeasonStanding, SeatedProfile, SeriesRow, SeriesStatus, SignalOutcomeRow, StatsAnswerRow, StatsRows,
+    StatsTotalsQuery, StoreError, TermsAcceptanceRow, TermsSource, Ticket, TicketStatus, TicketWait,
+    TrioUpsertOutcome, TutorialMergeInput, TutorialMergeOutcome, TutorialProgressRow, UnreadableGameRecord,
+    UpsertOutcome, UsernameClaim, UsernameClaimOutcome, add_card_total, deck_version_step, rollable,
+    thin_stats, totals_read,
 };
 use crate::ranked::glicko2::Glicko;
 use crate::ranked::ladder::{Ladder, SeasonRank};
@@ -1758,6 +1758,68 @@ fn replay_page_in(
             ReplayListRow::of(replay, mode)
         })
         .collect()
+}
+
+/// R8805000: as Postgres's read: each seat looks at its newest `lookback` finished matches below `before`,
+/// then drops those with no result or log, ranked ones and those a bot token drove a seat of.
+pub fn replays_recent_people(
+    f: &mut FakeTx<'_>,
+    profile_id: &str,
+    limit: i64,
+    lookback: i64,
+    before: Option<ReplayCursor>,
+) -> Result<Vec<RecentGame>, StoreError> {
+    call(f, "replays.recentPeople")?;
+    let tables: &FakeTables = f.tables();
+    let limit = usize::try_from(limit).unwrap_or(0);
+    let lookback = usize::try_from(lookback).unwrap_or(0);
+    let mut found: Vec<RecentGame> = Vec::new();
+    for first_seat in [true, false] {
+        let mut seat: Vec<(i64, &MatchRow)> = tables
+            .matches
+            .iter()
+            .filter(|row| row.status == MatchStatus::Finished)
+            .filter(|row| {
+                let held = if first_seat {
+                    &row.players.0
+                } else {
+                    &row.players.1
+                };
+                held == profile_id
+            })
+            .filter_map(|row| Some((row.finished_at?, row)))
+            .filter(|(ended_at, row)| {
+                before
+                    .as_ref()
+                    .is_none_or(|cursor| (*ended_at, row.id.as_str()) < (cursor.ended_at, cursor.id.as_str()))
+            })
+            .collect();
+        seat.sort_by(|a, b| (b.0, &b.1.id).cmp(&(a.0, &a.1.id)));
+        found.extend(
+            seat.into_iter()
+                .take(lookback)
+                .filter(|(_, row)| row.ranked != Some(true))
+                .filter(|(_, row)| {
+                    !row.loadouts
+                        .as_ref()
+                        .is_some_and(|(a, b)| a.automated || b.automated)
+                })
+                .filter(|(_, row)| replay_row_in(tables, row).is_some_and(|replay| replay.actions > 0))
+                .take(limit)
+                .map(|(ended_at, row)| RecentGame {
+                    id: row.id.clone(),
+                    opponent: if first_seat {
+                        row.players.1.clone()
+                    } else {
+                        row.players.0.clone()
+                    },
+                    ended_at,
+                }),
+        );
+    }
+    found.sort_by(|a, b| (b.ended_at, &b.id).cmp(&(a.ended_at, &a.id)));
+    found.truncate(limit);
+    Ok(found)
 }
 
 /// R6080000: `replays_list_with_modes` with the purged logs kept.

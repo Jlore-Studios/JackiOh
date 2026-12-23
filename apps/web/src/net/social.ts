@@ -201,7 +201,7 @@ export function getReplayShares(matchId: string): Promise<{ friendIds: string[] 
   return sessionRequest<{ friendIds: string[] }>(`/api/replays/${part(matchId)}/shares`);
 }
 
-/** R3732000: never one the queue paired. */
+/** R3732000, R8805000: never a ranked queue opponent, nor anyone for a bot's game. */
 export function getRecentOpponents(): Promise<{ recent: RecentOpponent[] }> {
   return sessionRequest<{ recent: RecentOpponent[] }>("/api/friends/recent");
 }
