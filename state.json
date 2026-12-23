@@ -66006,7 +66006,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8905": {
+        "at": "2026-12-23T06:57:25Z",
+        "why": "Confirmed: c021_api_key_fishing.rs:36 rolls a fixed 2 or 0, so Mechanic Break mk3's infinite luck never reaches it. The Dreams and Selective Breeding already get infinite luck (luck_of, query.rs:883) and miss only player-wide Lucky. Don't count the Dream's printed Lucky 1 twice."
+      }
+    },
     "auto_approved": [
       "2026-12-22T15:21:37Z",
       "2026-12-22T15:21:11Z",
