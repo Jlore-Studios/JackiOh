@@ -66864,6 +66864,10 @@
       "8923": {
         "at": "2026-12-23T09:57:01Z",
         "why": "Confirmed: remove_account (auth.rs:222) never checks arena matches, so 0012's seat check fails the delete as a 500. Keep the in-memory refusal to live matches: 0012 deletes a profile's open rows with it, and current_match_id is its one exception."
+      },
+      "8924": {
+        "at": "2026-12-23T09:57:04Z",
+        "why": "Confirmed: results.rs:435 saves both seats' boards with no check for a token's seat, so an arena game overwrites its owner's. No ruling chose this. Read the frozen automated mark by the seat the account began in (R677, R8803000), and leave the reading side alone."
       }
     },
     "auto_approved": [
