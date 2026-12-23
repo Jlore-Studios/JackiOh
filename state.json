@@ -37419,6 +37419,7 @@
       "queued_at": "2026-12-23T00:50:34Z",
       "run_id": "51212528216",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1410,
       "started_at": "2026-12-23T00:51:41Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -64639,9 +64640,33 @@
         "title": "Patch: the AI's evaluation reads each card's stats once instead of many times over",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-6"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "28372e5ccc51d6443d04079ea23025f4da6e9b23",
+        "issue": 8808,
+        "merged_at": "2026-12-23T02:21:34Z",
+        "n": 1410,
+        "pr": 8837,
+        "queued_at": "2026-12-23T02:21:34Z",
+        "sha": "e67c039ee584774b3304e6a9b5619d6bfa7c0c7c",
+        "status": "queued",
+        "title": "Patch: practice and Assault replays finished in two tabs are both kept, not overwritten by the later one",
+        "tries": 0
       }
     ],
-    "count": 1409
+    "count": 1410
   },
   "statistics": {
     "at": "2026-12-23T02:17:28Z"
