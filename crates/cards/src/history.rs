@@ -3282,6 +3282,11 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:storm-crown-s-and-tension-bow-s-first-attack-bonus-ends-with",
         crate::scripts::vainglorious::c072_ringo::script_before_8819,
     ),
+    (
+        crate::scripts::vainglorious::c150_munion_seed::ID,
+        "fragment:a-buffed-munion-seed-grows-in-your-hand-by-the-number-on-its",
+        crate::scripts::vainglorious::c150_munion_seed::script_before_8906,
+    ),
     // R767000: issue #8846.
     (
         crate::scripts::classic_plus::c065_5_mythic_grape::ID,
@@ -5931,6 +5936,35 @@ mod tests {
         let at = kept_row(newest_before, id).expect("a kept row covers the version before it");
         assert_eq!((KEPT_SCRIPTS[at].0, KEPT_SCRIPTS[at].1), (id, KEY));
         let kept: fn() -> CardScripts = alternating_current_before_8782;
+        assert!(std::ptr::fn_addr_eq(KEPT_SCRIPTS[at].2, kept));
+        for version in &order[shipped_as..] {
+            assert_ne!(
+                kept_row(version, id),
+                Some(at),
+                "{version} runs the build's script"
+            );
+        }
+    }
+
+    #[test]
+    fn r8906000_r767000_games_before_it_fold_munion_seed_under_the_kept_script() {
+        const KEY: &str = "fragment:a-buffed-munion-seed-grows-in-your-hand-by-the-number-on-its";
+        let id = crate::scripts::vainglorious::c150_munion_seed::ID;
+        let stem = KEY.strip_prefix(FRAGMENT_KEY).expect("a fragment key");
+        let order = &HISTORY.order;
+        let shipped_as = order
+            .iter()
+            .position(|version| {
+                HISTORY
+                    .fragments
+                    .get(version)
+                    .is_some_and(|shipped| shipped == stem)
+            })
+            .unwrap_or(order.len());
+        let newest_before = &order[shipped_as - 1];
+        let at = kept_row(newest_before, id).expect("a kept row covers the version before it");
+        assert_eq!((KEPT_SCRIPTS[at].0, KEPT_SCRIPTS[at].1), (id, KEY));
+        let kept: fn() -> CardScripts = crate::scripts::vainglorious::c150_munion_seed::script_before_8906;
         assert!(std::ptr::fn_addr_eq(KEPT_SCRIPTS[at].2, kept));
         for version in &order[shipped_as..] {
             assert_ne!(
