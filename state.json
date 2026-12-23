@@ -69776,6 +69776,10 @@
       "8987": {
         "at": "2026-12-23T19:29:48Z",
         "why": "Confirmed: commit (tutorial/progress.ts:140) saves over storage from a copy kept since the first read, and the storage listener goes with the last subscriber (:244), so another tab's wins are lost against R294. Follow stats/store.ts; keep it to this module and its tests."
+      },
+      "8988": {
+        "at": "2026-12-23T19:29:51Z",
+        "why": "Confirmed: WRITING.md:59 says to drop old keys, and a rough scan found about 500 of zh-CN.json's 5,389 keys in no non-test source; all five cited examples are only there. Keep any key in doubt, add no check, leave crates/shared's own dictionary alone, build after #8979 and #8957."
       }
     },
     "auto_approved": [
