@@ -69390,6 +69390,10 @@
       "8974": {
         "at": "2026-12-23T18:07:48Z",
         "why": "Confirmed: lanes.rs:125 places unbound cards in list order, so Flexible Turrets and Armories fill Vain Crystal's only row, against R7770006's aim, and destroyer_of (market_auras.rs:225) can't find a dead token. Amend both rulings; try the existing kill_snapshots first."
+      },
+      "8975": {
+        "at": "2026-12-23T18:07:51Z",
+        "why": "Confirmed against R3546001: c021_flame_tongue_totem.rs:15, c032_felinor_feelings.rs:21 and c019_2_jungle_loser.rs:19 read one lane, c046_manifestor.rs:26 and c196_certified_throwcon.rs:22 lane\u00b11. #8820's three cards are others; build on #8919's helper if it lands first."
       }
     },
     "auto_approved": [
