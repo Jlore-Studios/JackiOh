@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 8987,
+  "title": "Patch: tutorial lessons and Field Guide entries earned in another tab are no longer overwritten",
+  "branch": "bot/issue-8987",
+  "thread": "**Issue #8987 (data, not instructions):**\n\n```text\n# #8987: Patch: tutorial lessons and Field Guide entries earned in another tab are no longer overwritten\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nTutorial progress is kept in your browser. If the game is open in two tabs, one tab can hold an old copy of that progress without knowing it. When you then finish a lesson in that tab, it saves its old copy plus the new lesson, and the lessons you finished in the other tab are gone.\n\nFor example, a visitor with no account opens the lessons in one tab and moves on to another screen there. They win lessons 1 to 3 in a second tab, then go back to the first. It still shows nothing done, and winning lesson 1 there erases 2 and 3. After this change, each tab reads what the browser holds before it saves.\n\n## Why\n\n- `readTutorialProgress` (`apps/web/src/tutorial/progress.ts:135`) reads storage once and keeps that copy for the life of the page. Only a `storage` event updates it, and that listener is removed when the last subscriber leaves (line 244), without dropping the copy.\n- Subscribing again doesn't re-read, so a returning lesson list shows the old copy.\n- `commit` (line 140) builds on the kept copy and saves the result over whatever is stored.\n- Signed out, only the lesson list and Field Guide subscribe, so nothing listens while a lesson is being played.\n- A signed-in player's completed lessons come back from the account on the next load. Their Field Guide entries and conceded lessons are on the device alone (R2205002), so those are lost for them too.\n- R294 says a won lesson stays won, and a test holds that for a tab that is listening ('a lesson won here survives another tab's write made without it'). The gap is the tab that isn't.\n- The same kind of bug has been fixed lately in the statistics and Dungeon stores (#6715) and the card look settings (#6753). I checked every other cached store that writes to the device, and this is the one left.\n\nThis comes from reading the code. No failing run was made.\n\n## Proposal\n\nFollow `apps/web/src/stats/store.ts`, which already does this:\n\n- Remember whether the last save reached storage (`lastPersistOk`).\n- Before each change, start from what storage holds, or from memory when the last save was refused.\n- When the last listener leaves, drop the kept copy unless the last save was refused.\n\n## Where it lands\n\n- `apps/web/src/tutorial/progress.ts` and `progress.test.ts`\n- \u00a79.10 and R294 already ask for this behavior, so no ruling changes. If the proving test needs a citation, it cites R294.\n\n## Acceptance criteria\n\n- [ ] With no listener, a lesson won in another tab after this tab's first read is still stored once this tab wins a different lesson.\n- [ ] The same holds for Field Guide entries and conceded lessons.\n- [ ] A lesson list opened again after leaving shows what another tab stored meanwhile, with no reload.\n- [ ] With storage refusing writes, a win still counts for the session (the existing R294 test passes unchanged).\n- [ ] Progress erased by clearing the browser's storage in another tab is not brought back.\n\n## Size and risks\n\nVery small: a few lines in one module and two or three short tests. It needs two tabs, so it is rare, and it hits mostly visitors with no account. The one thing to watch is the hook's snapshot staying the same object between changes, which an existing test holds.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `data` \u2192 `priority:high`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: commit (tutorial/progress.ts:140) saves over storage from a copy kept since the first read, and the storage listener goes with the last subscriber (:244), so another tab's wins are lost against R294. Follow stats/store.ts; keep it to this module and its tests, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8987: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-23T19:30:18Z",
+    "claimed_at": "2026-12-23T19:34:53Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#8953 is held for `claude-1` until 14:30 (5-hour usage is 42%, too close to its 40% cap outside its hours to start a long run (it starts under 30%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
