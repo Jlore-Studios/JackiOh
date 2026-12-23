@@ -62975,41 +62975,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-6",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-6"
-        },
-        "difficulty": "hard",
-        "done_at": "2026-12-14T15:57:48Z",
-        "every": 5,
-        "findings": 0,
-        "head": "9f5883307f4f1c838261ce33adcba9d986b53c7b",
-        "issue": 7199,
-        "merged_at": "2026-12-14T15:51:22Z",
-        "n": 920,
-        "pr": 7274,
-        "queued_at": "2026-12-14T15:51:22Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49327699060",
-        "sha": "d4dc30e85d1bad6802f20fae0f4813de55ae21db",
-        "started_at": "2026-12-14T15:54:04Z",
-        "status": "done",
-        "title": "Patch: seedGame's deck gate reads the catalog once per spec run",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-3",
           "tier": "strong"
         },
@@ -66492,7 +66457,9 @@
           "provider": "claude-3"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-23T08:48:17Z",
         "every": 5,
+        "findings": 0,
         "head": "f40d23e4c30aac6628b39a2f01df8a9bd82e5c20",
         "issue": 8845,
         "merged_at": "2026-12-23T07:59:51Z",
@@ -66505,12 +66472,13 @@
           "provider": "claude-6",
           "tier": "strong"
         },
-        "run_id": "pending:944e3a2e-1798015362",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51289525463",
         "sha": "36f8b97ece29802e7c1677371616389758cd163d",
         "started_at": "2026-12-23T08:43:18Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: pinning a card to its full-screen inspect on a phone takes a five-second hold",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1424
