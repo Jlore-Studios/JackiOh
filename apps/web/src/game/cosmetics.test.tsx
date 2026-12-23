@@ -462,7 +462,8 @@ describe("R8880000 the board's Starships and the Dormant Starship's picks", () =
     if (hull === undefined || piece === undefined) throw new Error("no Starship cards");
     writeCardPick(HULL, "border", BORDER);
     resetIds();
-    const built = fusedDef([hull, piece]);
+    // R468: digests all the way down, so only the view's definition (R243) says the Dormant Starship is in it.
+    const built = { ...fusedDef([hull, piece]), id: "t-3:#fedcba9876543210", ingredients: [{ defId: "t-2:#0123456789abcdef" }, { defId: PIECE }] };
     const view = baseView({
       defs: { [built.id]: built },
       you: emptySide("p1", { units: [dormantStarship("p1", [PIECE], { defId: built.id }), null, null, null, null] }),

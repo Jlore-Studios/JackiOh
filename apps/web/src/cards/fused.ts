@@ -77,3 +77,13 @@ export function holdsDormantStarship(def: CardDef, defOf: DefOf = () => undefine
   const parts = fusedParts(def.id, (id) => (id === def.id ? def : defOf(id)));
   return parts !== null && parts.length > 1 && parts.includes(DORMANT_STARSHIP_ID);
 }
+
+/**
+ * R8880000: whether the card `id` is the Dormant Starship or has that hull fused into it; another hull's card is
+ * neither. Where a digest hides the ingredients (R468), the definition's name, joined by the Fuse, still says so.
+ */
+export function isDormantStarship(id: string, defOf: DefOf): boolean {
+  const parts = fusedParts(id, defOf);
+  if (parts !== null) return parts.includes(DORMANT_STARSHIP_ID);
+  return defOf(id)?.name.split(" + ").includes(DORMANT_STARSHIP_NAME) === true;
+}
