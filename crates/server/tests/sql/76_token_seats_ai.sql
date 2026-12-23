@@ -1,12 +1,12 @@
--- A bot token's seat is the AI's in the play telemetry already stored (migration 0127, R8803000, issue
--- #8803). Runs after 74_rush_runs.sql, with every migration applied.
+-- A bot token's seat is the AI's in the play telemetry already stored (migration 0128, R8803000, issue
+-- #8803). Runs after 75_rush_battles.sql, with every migration applied.
 \set ON_ERROR_STOP on
 
--- Same rules as 01-74: every check raises on failure (`raise exception 'FAIL (R8803000): …'`), each check
+-- Same rules as 01-75: every check raises on failure (`raise exception 'FAIL (R8803000): …'`), each check
 -- that could pass vacuously carries a guard, and every block that writes runs inside a transaction that
 -- is rolled back.
 
-\echo '### R8803000: 0127 re-marks the rows of an automated seat, leaves every other row, and re-applies ###'
+\echo '### R8803000: 0128 re-marks the rows of an automated seat, leaves every other row, and re-applies ###'
 begin;
 -- Match 1 is automated at p2 only, 2 at both seats, 3 at neither, 4 froze no loadouts, 5 spells p1's mark
 -- `false`.
@@ -41,7 +41,7 @@ insert into public.match_signals (match_id, seat, pilot)
 select match_id, seat, pilot from public.action_timings where match_id::text like 'f8803000-%';
 
 -- Every telemetry row, whole but for its pilot, and each table's pilots as `<match><seat>` lists.
-create temporary table before_0127 as
+create temporary table before_0128 as
 select 'timings' as t, match_id, seat, to_jsonb(a) - 'pilot' as rest from public.action_timings a
 union all select 'emotes', match_id, seat, to_jsonb(e) - 'pilot' from public.emote_events e
 union all select 'signals', match_id, seat, to_jsonb(s) - 'pilot' from public.match_signals s;
@@ -67,9 +67,9 @@ begin
   end loop;
 end $$;
 
-\i /tmp/0127_token_seats_ai.sql
+\i /tmp/0128_token_seats_ai.sql
 -- Safe to re-apply.
-\i /tmp/0127_token_seats_ai.sql
+\i /tmp/0128_token_seats_ai.sql
 
 do $$
 declare
@@ -77,18 +77,18 @@ declare
 begin
   foreach t in array array['action_timings', 'emote_events', 'match_signals'] loop
     if pg_temp.ai_seats(t) is distinct from '1p2 2p1 2p2 3p2' then
-      raise exception 'FAIL (R8803000): 0127 left % with ai seats "%", not "1p2 2p1 2p2 3p2"', t, pg_temp.ai_seats(t);
+      raise exception 'FAIL (R8803000): 0128 left % with ai seats "%", not "1p2 2p1 2p2 3p2"', t, pg_temp.ai_seats(t);
     end if;
   end loop;
   if exists (
-    (select * from before_0127)
+    (select * from before_0128)
     except all
     (select 'timings', match_id, seat, to_jsonb(a) - 'pilot' from public.action_timings a
      union all select 'emotes', match_id, seat, to_jsonb(e) - 'pilot' from public.emote_events e
      union all select 'signals', match_id, seat, to_jsonb(s) - 'pilot' from public.match_signals s)
   ) then
-    raise exception 'FAIL (R8803000): 0127 changed more than a row''s pilot';
+    raise exception 'FAIL (R8803000): 0128 changed more than a row''s pilot';
   end if;
-  raise notice 'OK (R8803000): 0127 re-marks the rows of an automated seat, leaves every other row, and re-applies';
+  raise notice 'OK (R8803000): 0128 re-marks the rows of an automated seat, leaves every other row, and re-applies';
 end $$;
 rollback;

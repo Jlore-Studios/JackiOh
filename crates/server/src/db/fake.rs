@@ -992,6 +992,12 @@ pub fn profiles_username_tag_for(
     Ok(username_tag_for(&f.tables().profiles, profile_id, key))
 }
 
+pub fn profiles_default_username_tag(f: &mut FakeTx<'_>) -> Result<i64, StoreError> {
+    call(f, "profiles.defaultUsernameTag")?;
+    let key = username_key(USERNAME_DEFAULT_BASE);
+    Ok(lowest_free_tag(&f.tables().profiles, "", &key))
+}
+
 /// R1434, R1435: the store's one lock stands in for Postgres's lock on the key.
 pub fn profiles_claim_username(
     f: &mut FakeTx<'_>,
@@ -3537,6 +3543,13 @@ pub fn remove_profile_rows(tables: &mut FakeTables, profile_id: &str) -> bool {
     keep_only(&mut tables.puzzles.attempts, |row| row.profile_id != profile_id);
     keep_only(&mut tables.puzzles.profiles, |row| row.profile_id != profile_id);
     keep_only(&mut tables.puzzles.rushes, |row| row.profile_id != profile_id);
+    // R8359001: its battles stand without it (`on delete set null`); R8359002: its challenges go.
+    for battle in &mut tables.puzzles.battles {
+        battle.forget(profile_id);
+    }
+    keep_only(&mut tables.puzzles.challenges, |row| {
+        row.from_profile != profile_id && row.to_profile != profile_id
+    });
     // R1442: the telemetry of every seat the profile held goes; the opponent's stays.
     let held: IndexSet<(String, PlayerId)> = tables
         .matches

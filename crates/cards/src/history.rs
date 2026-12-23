@@ -13,7 +13,7 @@ use jackioh_engine::config::WIN_RATE_RECORD_MIN_GAMES;
 use jackioh_engine::effects::{cards_in_card_scope, set_cost_mod};
 use jackioh_engine::prelude::{
     CardScope, CardType, CardZone, ConditionHook, EffectContext, GrantKeywordArgs, Keyword, Row, ScopeSide,
-    Script, SetCostModArgs, Tag, TargetSpec, active_units_of, condition_hook, first_entry_zone,
+    Script, SetCostModArgs, Tag, TargetDecl, TargetSpec, active_units_of, condition_hook, first_entry_zone,
     grant_keyword, hook, is_simple, is_starship_piece, opponent_of, param, tags_of,
 };
 use jackioh_engine::zones::BOTH_ROWS;
@@ -3265,6 +3265,12 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:vainglorious-balance-changes-ii",
         crate::scripts::vainglorious::c200_in_pursuit_of_arcane_dust::script_before_balance_vg_ii,
     ),
+    // R767000, R8782000.
+    (
+        crate::scripts::vainglorious::c062_alternating_current::ID,
+        "fragment:alternating-current-no-longer-pays-out-for-a-unit-that-can-t",
+        alternating_current_before_8782,
+    ),
 ];
 
 /// R767000, R7373000: S #144 before #7373, a card made to fuse revealing it too, here to keep its file under
@@ -3275,6 +3281,14 @@ pub(crate) fn prepare_for_liftoff_before_7373() -> CardScripts {
         base: liftoff(false, true),
         radiant: liftoff(true, true),
     }
+}
+
+/// R767000, R8782000: VG #62 before #8782, its pick a plain target, so an Untributable Unit paid and
+/// stayed; here to keep its file at 60 code lines (R5558000).
+pub(crate) fn alternating_current_before_8782() -> CardScripts {
+    use crate::scripts::vainglorious::c062_alternating_current::alternating_current;
+    let filter = serde_json::json!({ "side": "ally", "of": ["unit"] });
+    alternating_current(TargetDecl::target(1, 1, filter))
 }
 
 /// R767000, R6510012: S+ #157 before #6510, here to keep its file under 40 code lines (R5558000).
@@ -5825,6 +5839,38 @@ mod tests {
                     "{id}: {version} runs the build's script"
                 );
             }
+        }
+    }
+
+    /// R8782000, R767000, R4779000: read off the shipped history, so it holds while the fragment is
+    /// pending and once it ships.
+    #[test]
+    fn r8782000_r767000_games_before_it_fold_alternating_current_under_the_kept_script() {
+        const KEY: &str = "fragment:alternating-current-no-longer-pays-out-for-a-unit-that-can-t";
+        let id = crate::scripts::vainglorious::c062_alternating_current::ID;
+        let stem = KEY.strip_prefix(FRAGMENT_KEY).expect("a fragment key");
+        let order = &HISTORY.order;
+        // The first version on the build's script: the fragment's, or none while it is pending.
+        let shipped_as = order
+            .iter()
+            .position(|version| {
+                HISTORY
+                    .fragments
+                    .get(version)
+                    .is_some_and(|shipped| shipped == stem)
+            })
+            .unwrap_or(order.len());
+        let newest_before = &order[shipped_as - 1];
+        let at = kept_row(newest_before, id).expect("a kept row covers the version before it");
+        assert_eq!((KEPT_SCRIPTS[at].0, KEPT_SCRIPTS[at].1), (id, KEY));
+        let kept: fn() -> CardScripts = alternating_current_before_8782;
+        assert!(std::ptr::fn_addr_eq(KEPT_SCRIPTS[at].2, kept));
+        for version in &order[shipped_as..] {
+            assert_ne!(
+                kept_row(version, id),
+                Some(at),
+                "{version} runs the build's script"
+            );
         }
     }
 

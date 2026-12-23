@@ -42,7 +42,7 @@ use crate::bots::cosmetics::BotCosmetics;
 use crate::config::{
     CARD_TALLIES_SWING_BUCKETS, CARD_TALLIES_SWING_SLOTS, NANOS_PER_MS, POOL_HEARTBEAT_MS,
     POOL_MIN_CONNECTIONS, POOL_PING_AFTER_IDLE_MS, RATING_DEVIATION_START, RATING_START,
-    RATING_VOLATILITY_START,
+    RATING_VOLATILITY_START, USERNAME_DEFAULT_BASE,
 };
 use crate::db::fake::to_public_player_summary;
 use crate::db::store::{
@@ -2095,6 +2095,28 @@ pub async fn profiles_username_tag_for(
     let row = sqlx::query(USERNAME_TAG_FOR_SQL)
         .bind(profile_id)
         .bind(key)
+        .fetch_one(&mut **t)
+        .await
+        .map_err(db_error)?;
+    get(&row, "tag")
+}
+
+/// `Tx::profiles_default_username_tag`: the tag 0028's `app.assign_default_username` would give.
+const DEFAULT_USERNAME_TAG_SQL: &str = "select case
+  when not exists (select 1 from public.profiles
+                    where username_key = $1::text and coalesce(username_tag, 0) = 1)
+    then 1::bigint
+  else (select min(held.username_tag)::bigint + 1 from public.profiles held
+         where held.username_key = $1::text and coalesce(held.username_tag, 0) >= 1
+           and not exists (select 1 from public.profiles after_held
+                            where after_held.username_key = $1::text
+                              and coalesce(after_held.username_tag, 0) = held.username_tag + 1))
+end as tag";
+
+pub async fn profiles_default_username_tag(t: &mut PgTx<'_>) -> Result<i64, StoreError> {
+    run_as(t, None).await?;
+    let row = sqlx::query(DEFAULT_USERNAME_TAG_SQL)
+        .bind(username_key(USERNAME_DEFAULT_BASE))
         .fetch_one(&mut **t)
         .await
         .map_err(db_error)?;

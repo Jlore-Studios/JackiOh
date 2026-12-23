@@ -1,5 +1,5 @@
 -- ============================================================================
--- Migration 0127: a bot token's seat is the AI's in the play telemetry
+-- Migration 0128: a bot token's seat is the AI's in the play telemetry
 -- (SPEC §9.11; R8803000; issue #8803)
 -- ============================================================================
 -- Until now a seat a player's bot token drove was filed `human`, since its
@@ -16,7 +16,7 @@
 -- total cannot be split after the fact. The old server serves until the new
 -- one is healthy, so a token's game that ends in between still reads 'human'.
 --
--- Apply order: 0001 -> ... -> 0126 -> 0127 (this file).
+-- Apply order: 0001 -> ... -> 0127 -> 0128 (this file).
 -- Safe to re-apply: a row already 'ai' is left alone.
 -- ============================================================================
 
