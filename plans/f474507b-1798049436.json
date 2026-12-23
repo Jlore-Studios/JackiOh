@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 8974,
+  "title": "Patch: Sovereigns Rise and Halcyon Fold summon every card that fits, and Cull counts a token's last kill",
+  "branch": "bot/issue-8974",
+  "thread": "**Issue #8974 (data, not instructions):**\n\n```text\n# #8974: Patch: Sovereigns Rise and Halcyon Fold summon every card that fits, and Cull counts a token's last kill\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nThree Vainglorious cards give less than they print.\n\nSovereigns Rise says it summons 2 Turrets, 3 Armories, a Vain Crystal, a Blackclaw and a Ghostwing \"where each fits best\". On an empty board the Vain Crystal never appears. Turrets and Armories can stand in the backrow, but they fill the unit row first and leave the Crystal nowhere to go. Halcyon Fold loses The Kraken the same way once you have two Units out.\n\nCull pays you each time you destroy a Unit. If your token trades with an enemy Unit and both die, it pays nothing. The same trade by a normal Unit pays.\n\nAfter this change all eight cards of Sovereigns Rise arrive when there is room, and a token's last kill counts.\n\n## Why\nI ran all three on the current code in a scratch copy:\n- Sovereigns Rise on an empty board: Turret, Ghostwing, Blackclaw, Turret, Armory in the unit row and two Armories in the backrow. There was no Vain Crystal, with three backrow zones still free.\n- Halcyon Fold with Units in lanes 1 and 2: Turret, Gold Miner and Crystal Miner took the last three unit zones. There was no Kraken, with the whole backrow free.\n- Cull: a trade between two Felinor tokens gave 0 Credits and no healing. A trade between two ordinary 4/4s gave 2 Credits and 1 Health.\n\nR7770006 gives the reason for its order as \"loses none that could have fit\". That holds for cards tied to a lane but not for Flexible ones, so this completes the ruling's aim. R7769002 says a Unit's death counts for the player whose card killed it, and has no exception for tokens. The code looks the killer up after a dead token has stopped existing.\n\n## Proposal\n- When a card summons a list \"where each fits\", place lane-bound cards first, then cards that can stand in only one row, then Flexible cards. Within each group keep the printed order.\n- Record who controlled the killer as the death is collected, while a dying token can still be read, and have Cull use that.\n- Update both rulings' notes, or supersede them, and keep the old behavior for recorded games (R767000).\n\n## Where it lands\n- `crates/engine/src/effects/lanes.rs:125` (`summon_fitting`, used only by VG #187 and #219)\n- `crates/engine/src/market_auras.rs:225` (`destroyer_of`) and `crates/engine/src/state_check.rs`, where `Destroyed` is emitted\n- `crates/cards/src/scripts/vainglorious/c219_sovereigns_rise.rs`, `c187_halcyon_fold.rs`, `c121_cull.rs`\n- `crates/engine/tests/rules/vg_lanes.rs`, `vg_credits.rs`; SPEC \u00a76.3, \u00a78.16\n\n## Acceptance criteria\n- [ ] Sovereigns Rise on an empty board summons all eight cards, on both faces, with Blackclaw in lane 3 and Ghostwing in lane 2 or 4.\n- [ ] Halcyon Fold with two Units out summons all four, with the Turret in the backrow.\n- [ ] With no zone a card may take, it is still skipped and the rest still arrive.\n- [ ] A token of yours that dies destroying an enemy Unit gives Cull its Credits, its healing and one step of progress.\n- [ ] A death with no killer still pays no one.\n- [ ] Recorded games replay unchanged.\n\n## Size and risks\nSmall: one ordering rule and one lookup, each with tests. Sovereigns Rise's own test names today's exact layout (a Turret in lane 1, an Armory in lane 5) and has to change with the ruling. It should then assert more than now: all eight cards. If the killer's controller is added to the death event, the field must be optional so stored games still read.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed: lanes.rs:125 places unbound cards in list order, so Flexible Turrets and Armories fill Vain Crystal's only row, against R7770006's aim, and destroyer_of (market_auras.rs:225) can't find a dead token. Amend both rulings; try the existing kill_snapshots first, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8974: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-23T18:08:18Z",
+    "claimed_at": "2026-12-23T18:11:11Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
