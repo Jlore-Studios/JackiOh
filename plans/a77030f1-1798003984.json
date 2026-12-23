@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 8889,
+  "title": "Patch: closing a replay returns you to your place in the replay list",
+  "branch": "bot/issue-8889",
+  "thread": "**Issue #8889 (data, not instructions):**\n\n```text\n# #8889: Patch: closing a replay returns you to your place in the replay list\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nIf you scroll down your replays, watch one and go back, the list reopens at the top. If you had pressed \"Show older games\" a few times, you have to scroll all the way down again to find the next one. Once this is built, going back puts you where you were. The list of replays friends shared with you gets the same fix, and it no longer shows a loading placeholder again on the way back.\n\n## Why\n\n- `apps/web/src/routes/replays.tsx:323` replaces the whole screen with the player while a replay is open. Going back builds the list again, and its scrolling box (`:357`) starts at the top.\n- The rows are still there: older pages are added to state the screen keeps (`:292`). Only the position is lost.\n- The page lists the device's practice games first (up to 10) and then online games 10 at a time, so online games are usually the ones below the fold.\n- Browsers restore the page's own scroll position, not that of a box inside it, and these menus scroll inside a box (`apps/web/src/index.css:171-178`, R1581000).\n- Shared with me has the same problem and one more. `apps/web/src/together/TogetherRoute.tsx:99` swaps the screen the same way, and `TogetherPanels.tsx:247` reads its list (up to 50 replays) from nothing each time it mounts, so a placeholder shows first.\n- These two are the lists that open a replay in place, so this covers every case.\n\n## Proposal\n\n1. Remember the list's scroll position when a replay opens and restore it, before the first paint, when the replay closes. One small shared hook serves both screens. In a window under 501 px tall the page itself scrolls, so the hook handles that case too.\n2. Let Shared with me start from the answer it last showed while it reads again, using the `kept` argument `usePolled` already has and the friends list already uses.\n\nOpening the page fresh still starts at the top.\n\n## Where it lands\n\n- `apps/web/src/routes/replays.tsx`\n- `apps/web/src/together/TogetherRoute.tsx`, `apps/web/src/together/TogetherPanels.tsx`\n- One new hook file beside the shell's code\n- `apps/web/src/routes/replays.test.tsx`, `apps/web/src/together/TogetherRoute.test.tsx`\n- SPEC \u00a79.3 and \u00a79.9 (replays); no rule changes\n\n## Acceptance criteria\n\n- [ ] With the list scrolled down, opening an online replay and closing it restores the scroll position.\n- [ ] The same holds for a practice replay, and whether it is closed by the corner arrow or by the browser's Back.\n- [ ] Games loaded with \"Show older games\" are still listed after closing a replay.\n- [ ] Closing a shared replay shows the shared list at once, at its old position, with no placeholder.\n- [ ] Opening `/replays` from another page starts at the top.\n\n## Size and risks\n\nSmall: one hook, two screens and tests. If the account changes while a replay is open, the list may be shorter on return; the browser then stops at the end of the list, which is harmless.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: replays.tsx:323 and TogetherRoute.tsx:99 replace the list with the player, so its scroll box restarts at the top. Keep it to one small hook; the kept shared list must be per account and must not reopen a ?replay= link's replay on the way back, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8889: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-23T05:04:11Z",
+    "claimed_at": "2026-12-23T05:33:35Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8519 skipped: it waits for #8518 to close first",
+    "#8520 skipped: it waits for #8518, #8519 to close first"
+  ]
+}
