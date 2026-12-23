@@ -37325,6 +37325,7 @@
       "queued_at": "2026-12-22T23:25:37Z",
       "run_id": "51197606443",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1405,
       "started_at": "2026-12-22T23:27:04Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -63958,9 +63959,33 @@
         "title": "Patch: the AI's search tells apart the target of a containment, a granted ability and a Heroic option, so it stops missing a one-card win",
         "tries": 0,
         "verdict": "findings"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-3"
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "a62cbb7f04970222709f305251e0393fdad19766",
+        "issue": 8787,
+        "merged_at": "2026-12-23T00:36:29Z",
+        "n": 1405,
+        "pr": 8831,
+        "queued_at": "2026-12-23T00:36:29Z",
+        "sha": "8cbc8e71bcc8c2d67e9663549b20f04c9524161f",
+        "status": "queued",
+        "title": "Patch: the AI's evaluation reads each card's stats once instead of many times over",
+        "tries": 0
       }
     ],
-    "count": 1404
+    "count": 1405
   },
   "statistics": {
     "at": "2026-12-23T00:36:01Z"
