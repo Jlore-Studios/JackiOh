@@ -5,7 +5,7 @@
 // R8876000: an entry's `planes` are the layers its base picture is also delivered in, one file a depth plane, so the
 // face can stack them in parallax and move each on its own. The base file is the same picture, flat.
 
-import { partHolds, type ArtPart, type ArtPlane } from "./pictures.ts";
+import { ART_PLANES, partHolds, type ArtPart, type ArtPlane } from "./pictures.ts";
 
 export type ArtEntry = { readonly base?: true; readonly radiant?: true; readonly planes?: readonly ArtPlane[] };
 export type ArtManifest = Readonly<Record<string, ArtEntry>>;
@@ -42,7 +42,8 @@ export function artLayers(
   const entry = Object.hasOwn(manifest, defId) ? manifest[defId] : undefined;
   if (entry?.planes === undefined || (radiant && entry.radiant === true)) return null;
   const root = `${import.meta.env.BASE_URL}${ART_DIRECTORY}`;
-  const layers = entry.planes.filter((plane) => partHolds(part, plane)).map((plane) => ({ plane, src: `${root}${artPlaneFileName(defId, plane)}` }));
+  const { planes } = entry;
+  const layers = ART_PLANES.filter((plane) => planes.includes(plane) && partHolds(part, plane)).map((plane) => ({ plane, src: `${root}${artPlaneFileName(defId, plane)}` }));
   return { layers, tint: radiant };
 }
 

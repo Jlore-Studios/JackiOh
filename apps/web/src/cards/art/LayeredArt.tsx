@@ -42,7 +42,7 @@ export function layerBeat(plane: ArtPlane, motion: ArtMotion): ArtBeat | null {
 }
 
 // A face draws a layered picture in several windows (CardFace's planes), so one layer that fails to load must send them
-// all back to the painter's picture together. Held until the page reloads.
+// all back together: a part to the painter's picture, the whole to the flat file. Held until the page reloads.
 const failed = new Set<string>();
 const watchers = new Set<() => void>();
 
@@ -60,7 +60,7 @@ function markLayersFailed(defId: string): void {
   });
 }
 
-/** Whether a layer of `defId`'s delivered picture failed to load, so its painter draws it. */
+/** Whether a layer of `defId`'s delivered picture failed to load, so none of them are drawn. */
 export function useLayersFailed(defId: string): boolean {
   return useSyncExternalStore(watch, () => failed.has(defId));
 }

@@ -29,7 +29,7 @@ afterEach(cleanup);
 
 const LAYERED: ArtManifest = {
   "core-002": { base: true, planes: ["far", "middle", "near", "nearest"] },
-  "core-003": { base: true, planes: ["far", "near"] },
+  "core-003": { base: true, planes: ["near", "far"] },
   "core-004": { base: true, planes: ["far", "near"] },
   "core-005": { base: true, radiant: true, planes: ["far", "near"] },
   [LEGACY]: { base: true, planes: ["far", "near"] },
@@ -78,6 +78,10 @@ describe("R8876000 CardArt draws a delivery's layers", () => {
     expect(moving.querySelectorAll(".cf-art-layer")).toHaveLength(1);
   });
 
+  it("R8876000 stacks them far to near, whatever order the manifest lists them in", () => {
+    expect(files(art("core-003", { motion: MOTION }))).toEqual(["core-003-far.webp", "core-003-near.webp"]);
+  });
+
   it("R8876000 on the board the subject and what lies over it answer the pointer on layers of their own", () => {
     const live = art("core-002", { motion: MOTION, live: true });
     expect(live.getAttribute("data-art-live")).toBe("true");
@@ -97,7 +101,7 @@ describe("R8876000 CardArt draws a delivery's layers", () => {
     expect(files(art(LEGACY, { part: "near" }))).toEqual([`${LEGACY}-near.webp`]);
   });
 
-  it("R8876000 one layer that fails to load sends every window of the card back to its painter", () => {
+  it("R8876000 one layer that fails to load sends every part back to the painter, and the whole picture to its flat file", () => {
     const card = def("core-004");
     const both = (
       <>
@@ -109,6 +113,7 @@ describe("R8876000 CardArt draws a delivery's layers", () => {
     const { container } = render(both);
     fireEvent.error(container.querySelector("img[data-plane='near']") as Element);
     expect([...container.children].map((child) => child.getAttribute("data-art"))).toEqual(["procedural", "procedural"]);
+    expect(files(art("core-004", { motion: MOTION }))).toEqual(["core-004.webp"]);
   });
 });
 
