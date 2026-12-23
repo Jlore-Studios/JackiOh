@@ -28,8 +28,8 @@ import { isStinkyscapeArt } from "../cards/art/stinkyscape.ts";
 import { stinkyscapeArtUri } from "../cards/art/svg.ts";
 import { HIDDEN_ID, leadMs, type AnimationEntry } from "../game/animations.ts";
 import { ART_PLANES } from "../cards/art/pictures.ts";
-import { artPlaneBackground } from "../cards/art/planes.ts";
-import { dioramaOf, dioramaSliceBackground } from "../cards/art/dioramas/index.ts";
+import { artPlaneBackground, artPlanesTinted } from "../cards/art/planes.ts";
+import { dioramaSliceBackground, shownDioramaOf } from "../cards/art/dioramas/index.ts";
 import { signatureFaceOf } from "../cards/signatureFaces.ts";
 import { sideOf, testid } from "../game/contract.ts";
 import { CATALOG } from "../wire/cards.ts";
@@ -45,8 +45,11 @@ import type { FxAnchor, FxCue, FxPlanEnv, FxTakeoverCue, FxTakeoverStage, FxTint
  * diorama flies through its slices instead, each still (the takeover is the motion), its planes none.
  */
 function takeoverStageOf(defId: string, radiant: boolean, name: string): FxTakeoverStage {
-  const diorama = dioramaOf(defId);
-  if (diorama === null) return { planes: ART_PLANES.map((plane) => artPlaneBackground(defId, plane, radiant)), name, face: signatureFaceOf(defId) };
+  const diorama = shownDioramaOf(defId, radiant);
+  if (diorama === null) {
+    const planes = ART_PLANES.map((plane) => artPlaneBackground(defId, plane, radiant));
+    return { planes, name, face: signatureFaceOf(defId), ...(artPlanesTinted(defId, radiant) ? { tinted: true } : {}) };
+  }
   return {
     planes: [],
     name,

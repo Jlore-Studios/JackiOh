@@ -208,9 +208,10 @@ export type TakeoverLook =
  * R3345000: what a takeover's set piece shows of the card: its own picture, one CSS `background-image` per depth plane
  * (`ART_PLANES` order, far to nearest), its name and the hand it signs in (R2715002). It is the picture and the
  * name, never the definition, so the cue names no card (R202; a takeover plans only for a readable play). R3350000: a
- * Mythic with a diorama shows its slices instead (`slices`, far to near), its planes none.
+ * Mythic with a diorama shows its slices instead (`slices`, far to near), its planes none. R8876000: `tinted` for a Radiant picture
+ * delivered in the base colors, which the stage paints gold (fx.css).
  */
-export type FxTakeoverStage = { planes: readonly string[]; name: string; face: SignatureFace; slices?: readonly FxTakeoverSlice[] };
+export type FxTakeoverStage = { planes: readonly string[]; name: string; face: SignatureFace; slices?: readonly FxTakeoverSlice[]; tinted?: true };
 /**
  * R3350000: one slice of a Mythic's diorama on a takeover's stage: its picture (a CSS `background-image`), the plane it
  * stands in and its depth, 0 the farthest to 1 the nearest, which the camera flies toward and the nearest past (fx.css).
