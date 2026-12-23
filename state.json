@@ -40698,6 +40698,9 @@
         "sha": "6461c1259808cf4d05087a21f7e148e348d698d2",
         "tiers": {}
       }
+    },
+    "8927": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -67164,13 +67167,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T18:08:41Z",
-        "number": 6241,
-        "title": "Patch: the daily scene and Alt art component specs read each set's pass and counts from the module the per-pull-request art tests hold, as set-scenes now does",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T18:07:11Z",
         "number": 6239,
         "title": "Patch: the ladder bots are calibrated again now that the AI deals itself Stinkyscape++",
@@ -68560,6 +68556,13 @@
         "at": "2026-12-23T09:57:21Z",
         "number": 8924,
         "title": "Patch: a bot's games no longer replace its owner's saved last-game board",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-23T10:13:17Z",
+        "number": 8927,
+        "title": "Patch: the AI deals itself again the cards it was banned from over a crash that is already fixed",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
