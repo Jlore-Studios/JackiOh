@@ -44458,6 +44458,13 @@
         "sha": "2845c7c1d9b122e6ef6a77f6d890c75b561960d3",
         "tiers": {}
       }
+    },
+    "9003": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-23T19:33:56Z",
+      "issue": 8986,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
