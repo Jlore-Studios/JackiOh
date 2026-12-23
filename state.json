@@ -68006,18 +68006,6 @@
   "suggest": {
     "asks": [],
     "auto": {
-      "8946": {
-        "at": "2026-12-23T14:00:34Z",
-        "why": "Confirmed in Chrome: tavern.css:355's padding beats run.css:165's 0, so most of a full row's badge centres hit the next node. Build the hit area first; badges have 2 px to spare at a 46 px pitch, so keep #3587's vertical jitter and widen the pitch only where it fits."
-      },
-      "8947": {
-        "at": "2026-12-23T14:00:36Z",
-        "why": "Confirmed: filters.ts:384 calls localeCompare with options per comparison; on the 1,499 cards I measured 49 ms (80 in Chinese) against 2 ms with a kept collator, same order. Build that first; only matches are sorted, so keep the search-text cache only if a browser measurement shows a gain."
-      },
-      "8948": {
-        "at": "2026-12-23T14:00:40Z",
-        "why": "Confirmed: assault.css:136 comes after and undoes the phone rule at line 97, and tavern.css:129's 440 px cap beats line 9's 64rem (Chrome gives a 440 px panel at 1440). AssaultPage.tsx never resets page scroll as DungeonPage.tsx:25 does. Leave #8812's list scroll alone."
-      },
       "8949": {
         "at": "2026-12-23T14:00:43Z",
         "why": "Confirmed against R711000: sandbox.ts:24, SandboxPanel.tsx:60 and 87, StarshipPieces.tsx:36 and fx/starship.ts:720 read the English def.name. Reuse readerName and filters.ts's readerWords; touch patches/diff.ts:193 only if the client shows it, and keep the GitHub text English."
@@ -68085,7 +68073,10 @@
       "2026-12-23T10:13:15Z",
       "2026-12-23T12:52:59Z",
       "2026-12-23T12:52:59Z",
-      "2026-12-23T12:52:59Z"
+      "2026-12-23T12:52:59Z",
+      "2026-12-23T14:00:45Z",
+      "2026-12-23T14:00:45Z",
+      "2026-12-23T14:00:45Z"
     ],
     "decided": [
       {
