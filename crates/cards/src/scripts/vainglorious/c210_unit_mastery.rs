@@ -45,4 +45,18 @@ mod tests {
         assert_eq!(rank_of(s.state(), s.card(&mine)), Some(RANK_BOOST.radiant));
         assert!(unit_has(s.state(), s.card(&mine), KeywordKind::Armor), "rank 3: Rock Solid's Armor");
     }
+
+    #[test]
+    fn r7771001_a_buffed_boost_gives_the_ranks_it_reads() {
+        let mut s = ranked_board(ID, false);
+        let mine = s.unit_at(P1, 1).id;
+        set_rank(&mut s, &mine, 2);
+        assert!(!unit_has(s.state(), s.card(&mine), KeywordKind::Frenzy), "PREMISE: rank 3 has no Frenzy");
+        step_param(s.card_mut(ID), "boost", 2);
+        let boost = RANK_BOOST.base + 2;
+        let read = params_view(s.state(), s.card(ID)).and_then(|numbers| numbers.get("boost").copied());
+        assert_eq!(read, Some(boost), "the number the card reads");
+        assert_eq!(rank_of(s.state(), s.card(&mine)), Some(2 + boost));
+        assert!(unit_has(s.state(), s.card(&mine), KeywordKind::Frenzy), "rank 5: Got Swagger's Frenzy");
+    }
 }

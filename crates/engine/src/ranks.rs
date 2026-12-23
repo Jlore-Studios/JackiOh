@@ -81,12 +81,12 @@ fn is_unit_on_field(state: &GameState, card: &CardInstance) -> bool {
     crate::zones::acts_on_field(state, card) && crate::zones::in_units_row_or_standing(state, card)
 }
 
-/// R7771001: `player`'s summed BOOST.
-fn boost_for(sources: &[RankSource], player: PlayerId) -> i32 {
+/// R7771001: `player`'s summed BOOST, each source's moved by its tunes.
+fn boost_for(state: &GameState, sources: &[RankSource], player: PlayerId) -> i32 {
     sources
         .iter()
         .filter(|source| source.card.controller == player)
-        .map(|source| source.text.boost)
+        .map(|source| crate::params::declared_or(state, &source.card, "boost", source.text.boost))
         .sum()
 }
 
@@ -98,7 +98,7 @@ fn rank_under(state: &GameState, sources: &[RankSource], card: &CardInstance) ->
     let natural = card.rank?;
     let mut rank = natural + card.rank_shift.unwrap_or(0);
     if is_unit_on_field(state, card) {
-        rank += boost_for(sources, card.controller);
+        rank += boost_for(state, sources, card.controller);
     }
     Some(rank.max(RANK_MIN))
 }
