@@ -38795,6 +38795,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "8890": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -65257,13 +65260,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T16:49:12Z",
-        "number": 6237,
-        "title": "Patch: Felinors vs Humans cards sound when they are hit and when their turn hooks and Activates fire, as every other set's cards do",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T14:51:54Z",
         "number": 6226,
         "title": "Patch: the empty held-packs shelf's Card packs button shows the packs for sale instead of doing nothing",
@@ -66653,6 +66649,13 @@
         "at": "2026-12-23T05:04:08Z",
         "number": 8889,
         "title": "Patch: closing a replay returns you to your place in the replay list",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-23T05:08:42Z",
+        "number": 8890,
+        "title": "Patch: the crowd reacts to the hit that wins the game",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
