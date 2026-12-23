@@ -115,6 +115,13 @@
       "started_at": "2026-12-23T02:33:23Z",
       "stop_requested": false,
       "taken_asks": []
+    },
+    "8874": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-23T02:33:23Z",
+      "issue": 8872,
+      "kind": "revise"
     }
   },
   "labels_synced": "1be798633e20723f",
