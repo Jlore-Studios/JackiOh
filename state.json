@@ -41693,6 +41693,13 @@
     "8949": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-23T16:01:39Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "strong",
+        "why": "no hard line holds: client-only display change in apps/web, about 15 files with tests, no engine rules, AI, cross-crate design or migration"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
