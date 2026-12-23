@@ -39347,6 +39347,7 @@
       "review_notes": "",
       "run_id": "51270383946",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1425,
       "started_at": "2026-12-23T06:53:55Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -67131,9 +67132,33 @@
         "title": "Patch: pinning a card to its full-screen inspect on a phone takes a five-second hold",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-7"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "1ec63f522aad97a70638c671747bd825f31eecd5",
+        "issue": 8814,
+        "merged_at": "2026-12-23T09:23:00Z",
+        "n": 1425,
+        "pr": 8901,
+        "queued_at": "2026-12-23T09:23:00Z",
+        "sha": "3b22ff0ed704a826a50853445d04900082f061cb",
+        "status": "queued",
+        "title": "Patch: Copy buttons say Copied each time, and a bot token that failed to copy says so before it is gone",
+        "tries": 0
       }
     ],
-    "count": 1424
+    "count": 1425
   },
   "statistics": {
     "at": "2026-12-23T09:19:59Z"
