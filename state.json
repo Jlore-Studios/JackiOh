@@ -40533,6 +40533,13 @@
     "8924": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-23T12:13:47Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no line of the rule holds: one condition on one write in crates/server/src/api/results.rs, with tests and a ruling; no engine, AI, cross-crate or migration change, about 9 files"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
