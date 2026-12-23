@@ -38538,6 +38538,13 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "8883": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-23T03:24:29Z",
+      "issue": 8816,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
