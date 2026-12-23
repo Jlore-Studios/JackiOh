@@ -14,6 +14,7 @@ import { pageWake } from "../game/net.ts";
 import { useBubble } from "../game/useBubble.ts";
 import { forfeitSeries, getSeries, pickSeriesDeck, type SeriesView } from "../net/api.ts";
 import { navigate, paths } from "../net/navigate.ts";
+import { steadyInterval } from "../net/steadyInterval.ts";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { BackLink, followInApp } from "./nav.tsx";
 import { Wordmark } from "./Wordmark.tsx";
@@ -224,14 +225,15 @@ export default function SeriesRoute({ seriesId, token }: SeriesRouteProps): Reac
     };
     read();
     // R3205000: the pick keeps reading in a hidden tab: the pick clock expires the pick whichever tab is
-    // open (R333), and the read carries the player into the game it starts.
-    const handle = setInterval(read, SERIES_POLL_SECONDS * MS_PER_SECOND);
-    // A throttled tab's interval stalls; waking it reads the series again at once.
+    // open (R333), and the read carries the player into the game it starts. R8986000: on a worker's ticks,
+    // which hiding the tab does not slow.
+    const stopTicks = steadyInterval(read, SERIES_POLL_SECONDS * MS_PER_SECOND);
+    // A frozen page stops its worker too; waking it reads the series again at once.
     const stopWake = pageWake(read);
     return () => {
       canceled = true;
       stopWake();
-      clearInterval(handle);
+      stopTicks();
     };
   }, [token, seriesId, over, accept, readRound]);
 
