@@ -67980,6 +67980,10 @@
       "8947": {
         "at": "2026-12-23T14:00:36Z",
         "why": "Confirmed: filters.ts:384 calls localeCompare with options per comparison; on the 1,499 cards I measured 49 ms (80 in Chinese) against 2 ms with a kept collator, same order. Build that first; only matches are sorted, so keep the search-text cache only if a browser measurement shows a gain."
+      },
+      "8948": {
+        "at": "2026-12-23T14:00:40Z",
+        "why": "Confirmed: assault.css:136 comes after and undoes the phone rule at line 97, and tavern.css:129's 440 px cap beats line 9's 64rem (Chrome gives a 440 px panel at 1440). AssaultPage.tsx never resets page scroll as DungeonPage.tsx:25 does. Leave #8812's list scroll alone."
       }
     },
     "auto_approved": [
