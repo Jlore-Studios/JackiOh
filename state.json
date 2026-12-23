@@ -66039,20 +66039,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "8905": {
-        "at": "2026-12-23T06:57:25Z",
-        "why": "Confirmed: c021_api_key_fishing.rs:36 rolls a fixed 2 or 0, so Mechanic Break mk3's infinite luck never reaches it. The Dreams and Selective Breeding already get infinite luck (luck_of, query.rs:883) and miss only player-wide Lucky. Don't count the Dream's printed Lucky 1 twice."
-      },
-      "8906": {
-        "at": "2026-12-23T06:57:29Z",
-        "why": "Confirmed: hand_growth.rs:15 returns the static flag, always 2, while the field hook reads the tuned growth (c150_munion_seed.rs:24), so a Buffed Seed's face is wrong in hand. declared_or (params.rs:222) exists for this. Keep it to that one read, the kept script and the ruling."
-      },
-      "8907": {
-        "at": "2026-12-23T06:57:32Z",
-        "why": "Confirmed: note_unlucky is called only at coins.rs:131 and crit.rs:97, so a failed DC Glitch or API Key Fishing misses R5865402's own definition. Settle whether a plain Anomaly counts and R1855003's silent miss, or leave the Probes out. Build after the API Key Fishing luck change."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-22T15:21:37Z",
       "2026-12-22T15:21:11Z",
@@ -66104,7 +66091,10 @@
       "2026-12-23T05:08:39Z",
       "2026-12-23T06:52:13Z",
       "2026-12-23T06:52:13Z",
-      "2026-12-23T06:52:13Z"
+      "2026-12-23T06:52:13Z",
+      "2026-12-23T06:57:34Z",
+      "2026-12-23T06:57:34Z",
+      "2026-12-23T06:57:34Z"
     ],
     "decided": [
       {
