@@ -2999,7 +2999,10 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
             "vainglorious-198",
         ] {
             assert!(!SHADOW_UNBANNED.contains(&def_id), "{def_id}: lifted by hand");
-            assert!(!SHADOW_BAN_IDS.contains(&def_id), "{def_id}: the sweep cleared it");
+            assert!(
+                !SHADOW_BAN_IDS.contains(&def_id),
+                "{def_id}: the sweep cleared it"
+            );
         }
     }
 
