@@ -41500,6 +41500,13 @@
     "8946": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-23T14:57:52Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "strong",
+        "why": "no hard line applies: it touches only the web client's stylesheets, one component and their tests (8 files), with no engine, AI, migration or cross-crate design"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
