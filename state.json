@@ -34000,10 +34000,13 @@
         ],
         "building": [],
         "ends": "2026-12-23T07:31:54Z",
+        "lifted": true,
+        "lifted_at": "2026-12-23T07:32:05Z",
         "paths": [
           "crates/engine/src/testkit/golden.rs"
         ],
-        "since": "2026-12-23T05:31:54Z"
+        "since": "2026-12-23T05:31:54Z",
+        "why": "it waited 120 minutes behind #8894, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
