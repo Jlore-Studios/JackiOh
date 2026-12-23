@@ -716,6 +716,7 @@
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/wire/",
       "e2e/support/config.ts",
+      "e2e/support/layout.ts",
       "e2e/support/testids.ts",
       "e2e/support/types.ts",
       "e2e/support/ux.ts"

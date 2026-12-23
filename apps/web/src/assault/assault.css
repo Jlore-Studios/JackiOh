@@ -5,8 +5,9 @@
   display: contents;
 }
 
+/* Outranks the sign-in board's cap (auth/tavern.css `.panel--auth`), as the dungeon's panel does. */
 .tavern.app-shell.assault-screen .assault-panel {
-  width: min(100%, 64rem);
+  max-width: min(100%, 64rem);
 }
 
 .assault-panel,
@@ -90,14 +91,10 @@
   color: var(--text-dim);
 }
 
-.app-shell .assault-start {
+/* A panel's own gold button keeps its words' width: the column would stretch it across a desktop's panel. */
+.app-shell .assault-start,
+.app-shell .assault-panel > .button-primary {
   align-self: flex-start;
-}
-
-@media (max-width: 600px) {
-  .assault-tower-wrap {
-    flex-direction: column;
-  }
 }
 
 /* The Tower's version picker (#8350). */
@@ -278,5 +275,18 @@
   to {
     transform: translateY(0);
     opacity: 1;
+  }
+}
+
+/* A phone: the height line above a tower as wide as its block, and the enemy's name on a whole line of its floor,
+   so a short doctrine's name never sits beside it and takes its width. Last, after the rules it overrides. */
+@media (max-width: 600px) {
+  .assault-tower-wrap {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .assault-floor__name {
+    flex-basis: 100%;
   }
 }
