@@ -67090,7 +67090,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8927": {
+        "at": "2026-12-23T10:13:07Z",
+        "why": "Confirmed: SHADOW_BAN (shadow_ban.rs:70) holds 13 error-only bans, all `ai:hidden` in sweep-2026-12-19.md:1856-1886; R7985001 fixed that panic, no later sweep judged them, and R8618000 leaves the bans to such a sweep. Start from the table #8879 leaves, and sweep only what fits the run."
+      }
+    },
     "auto_approved": [
       "2026-12-22T15:21:37Z",
       "2026-12-22T15:21:11Z",
