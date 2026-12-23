@@ -8,7 +8,12 @@
 // current-patch pill, Show card text and Fetch live, under the route's root classes, so the tavern's
 // bare-button rule applies to both buttons as it does on the page. Every measurement is taken inside a
 // `should` callback so it is retried until the layout has settled after `cy.viewport()`.
+//
+// #8886: and the whole page's Grid views, which mount only the rows near the view and take one cell's height for every
+// row's (stats/VirtualGrid.tsx): in a real layout every mounted cell is one height, whatever its figures say, and the
+// last card is where a scroll to the end finds it.
 
+import { currentCatalog } from "../../../apps/web/src/game/currentCatalog.ts";
 import { CardTextButton, cardTextTestid } from "../../../apps/web/src/routes/cardText.tsx";
 import { BackLink } from "../../../apps/web/src/routes/nav.tsx";
 import { FetchLive } from "../../../apps/web/src/stats/FetchLive.tsx";
@@ -18,6 +23,7 @@ import type {
   MeResponse,
   PublicStatsCardsResponse,
   PublicStatsGamesResponse,
+  PublicStatsVersionsResponse,
 } from "../../../apps/web/src/net/api.ts";
 import { clearReadCache, keepRead } from "../../../apps/web/src/net/readCache.ts";
 import StatsRoute from "../../../apps/web/src/routes/stats.tsx";
@@ -438,4 +444,136 @@ describe("R5974000 /stats' header and patch bar at 1280x720 are laid out as befo
       expect(getComputedStyle(first(".stats-page")).rowGap, "page gap").to.equal("14px");
     });
   });
+});
+
+/** #8886: enough cards that the grid has many rows the view does not reach. */
+const GRID_CARDS = 200;
+function gridCards(): PublicStatsCardsResponse["cards"] {
+  return Object.values(currentCatalog().cards)
+    .filter((def) => !def.token)
+    .slice(0, GRID_CARDS)
+    .map((def, at) => {
+      // One in four is short of games, so a row holds rated and unrated cards side by side.
+      const rated = at % 4 !== 3;
+      return {
+        id: def.id,
+        name: def.name,
+        cost: typeof def.cost === "number" ? def.cost : 0,
+        rarity: def.rarity,
+        set: def.set,
+        // Falling with the place in the list, so a sort by games keeps the list's order.
+        games: 123_456 - at,
+        winRate: rated ? 0.512 : null,
+        winRateLow: rated ? 0.478 : null,
+        winRateHigh: rated ? 0.546 : null,
+        adjustedWinRate: rated ? 0.512 : null,
+        adjustedLow: rated ? 0.478 : null,
+        adjustedHigh: rated ? 0.546 : null,
+        decisiveness: rated ? 0.142 : null,
+        tier: rated ? "B" : null,
+        playRate: 0.5,
+        hasEnoughGames: rated,
+      };
+    });
+}
+
+function gridVersions(cards: PublicStatsCardsResponse["cards"]): PublicStatsVersionsResponse {
+  return {
+    pilot: "merged",
+    mode: "all",
+    bandLow: 0.45,
+    bandHigh: 0.55,
+    minSample: 20,
+    versions: cards.flatMap((card, at) => {
+      const figures = {
+        games: card.games,
+        adjustedWinRate: card.adjustedWinRate ?? null,
+        adjustedLow: card.adjustedLow ?? null,
+        adjustedHigh: card.adjustedHigh ?? null,
+        decisiveness: card.decisiveness ?? null,
+        winRate: card.winRate,
+        tier: card.tier ?? null,
+        hasEnoughGames: card.hasEnoughGames,
+        card: card.id,
+        name: card.name,
+        iteration: "v12b",
+      };
+      // The longest span a row prints, and the shortest.
+      const live = { ...figures, id: `${card.id}~v0.6.10`, first: "v0.6.10", last: "v0.7.5", live: true, patches: at % 2 === 0 ? 12 : 1 };
+      const old = { ...figures, id: `${card.id}~v0.5.1`, first: "v0.5.1", last: at % 2 === 0 ? "v0.5.1" : "v0.6.9", live: false, patches: 11 };
+      return [old, live];
+    }),
+  };
+}
+
+function mountGrid(width: number, height: number, search: string): void {
+  clearReadCache();
+  writeSession({ accessToken: TOKEN });
+  keepRead(TOKEN, "/api/auth/me", ME);
+  const cards = gridCards();
+  cy.intercept({ method: "GET", pathname: "/api/stats/cards" }, { body: { ...STATS_CARDS, cards } });
+  cy.intercept({ method: "GET", pathname: "/api/stats/versions" }, { body: gridVersions(cards) });
+  cy.intercept(
+    { method: "GET", pathname: "/api/stats/loading" },
+    { body: { loading: false, step: 0, steps: 3, elapsedMs: 0, expectedMs: null, loadedAgoMs: 0 } },
+  );
+  cy.intercept({ method: "GET", pathname: "/api/stats/games" }, { body: STATS_GAMES });
+  cy.viewport(width, height);
+  cy.window({ log: false }).then((win) => {
+    const url = new URL(win.location.href);
+    url.search = search;
+    win.history.replaceState(null, "", url);
+  });
+  cy.mount(<StatsRoute />);
+}
+
+/** Every mounted cell is as tall as the grid's row tracks, and the grid mounts only some of its `total`. */
+function expectOneHeight(testid: string, total: number): void {
+  cy.get(ts(testid)).should(($grid) => {
+    const grid = $grid[0] as HTMLElement;
+    expect(grid.className, "virtual").to.contain("stats-grid--virtual");
+    const track = Number.parseFloat(grid.style.gridTemplateRows.replace(/^repeat\(\d+, /u, ""));
+    const cells = [...grid.querySelectorAll<HTMLElement>("li")];
+    expect(cells.length, "mounted").to.be.within(2, total / 2);
+    for (const cell of cells) {
+      expect(cell.getBoundingClientRect().height, `height of ${cell.dataset.key ?? ""}`).to.be.closeTo(track, EPSILON);
+      for (const part of cell.querySelectorAll<HTMLElement>("dt, dd")) {
+        expect(part.scrollWidth, `width of ${part.textContent ?? ""}`).to.be.at.most(part.clientWidth + 1);
+      }
+    }
+  });
+}
+
+/** Scrolls whatever holds the grid to its end. */
+function scrollToEnd(testid: string): void {
+  cy.get(ts(testid)).then(($grid) => {
+    let box: HTMLElement | null = $grid[0] as HTMLElement;
+    while (box !== null && !(box.scrollHeight > box.clientHeight && getComputedStyle(box).overflowY !== "visible")) {
+      box = box.parentElement;
+    }
+    const scroller = box ?? (document.scrollingElement as HTMLElement);
+    scroller.scrollTop = scroller.scrollHeight;
+    scroller.dispatchEvent(new Event("scroll"));
+  });
+}
+
+const GRIDS = [
+  { view: "Cards", search: "?view=grid&sort=games&ranges=1", testid: statsTestid.cardsGrid, total: GRID_CARDS },
+  { view: "Experimental Versions", search: "?tab=experimental&experimental=versions&view=grid&sort=games&ranges=1", testid: statsTestid.versionsGrid, total: GRID_CARDS * 2 },
+] as const;
+
+describe("#8886 /stats' grids in a real layout", () => {
+  for (const { label, width, height } of VIEWPORTS) {
+    for (const { view, search, testid, total } of GRIDS) {
+      it(`#8886 every mounted grid cell is one height, and the last card is reached by scrolling: ${view}, ${label}`, () => {
+        mountGrid(width, height, search);
+        expectOneHeight(testid, total);
+        scrollToEnd(testid);
+        cy.get(`${ts(testid)} li[data-card-id="${gridCards()[GRID_CARDS - 1]?.id ?? ""}"]`)
+          .last()
+          .should("be.visible");
+        expectOneHeight(testid, total);
+      });
+    }
+  }
 });

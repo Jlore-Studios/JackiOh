@@ -28,8 +28,17 @@ function sameView(before: PoolView, after: PoolView): boolean {
   return sameWindow(before, after);
 }
 
-/** `card` is the selector of a card of the grid, which sets a row's height (`readShape`); the pool's by default. */
-export function usePoolWindow(ref: RefObject<HTMLElement | null>, count: number, card?: string): PoolView {
+/**
+ * `card` is the selector of a card of the grid, which sets a row's height (`readShape`); the pool's by default.
+ * `reread` names what else sets that height: the page is read again when it changes (#8886, a grid whose cells
+ * hold figures, not a card alone).
+ */
+export function usePoolWindow(
+  ref: RefObject<HTMLElement | null>,
+  count: number,
+  card?: string,
+  reread?: string,
+): PoolView {
   const [view, setView] = useState<PoolView>(null);
   const counted = useRef(count);
   const shape = useRef<PoolShape | null>(null);
@@ -59,7 +68,7 @@ export function usePoolWindow(ref: RefObject<HTMLElement | null>, count: number,
   useLayoutEffect(() => {
     counted.current = count;
     measure(true);
-  }, [count, measure]);
+  }, [count, measure, reread]);
 
   useLayoutEffect(() => {
     const grid = ref.current;

@@ -379,6 +379,57 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* #8886: the Grid mounts only the rows near the view (stats/VirtualGrid.tsx), and takes one card's height for every
+   row's, so each figure reserves its tallest case and no card's figures stand taller than another's. Every line is
+   four thirds of the figures' type (16px), the tier chip included; labels never wrap; "not enough games" has two lines, a range its own line while ranges
+   are shown; and Since has a row to itself, where its span and its patches take a line each at any width. Plain text's
+   cells are of uneven height and it draws every card. */
+.stats-grid:not(.stats-grid--plain) .stats-grid-figures {
+  grid-template-columns: max-content minmax(0, 1fr);
+  line-height: calc(4em / 3);
+}
+
+.stats-grid:not(.stats-grid--plain) .stats-grid-figures .stats-tier {
+  padding-block: 0;
+  /* With its border, one of the figures' lines. */
+  line-height: calc(4em / 3 - 2px);
+  vertical-align: top;
+}
+
+.stats-grid:not(.stats-grid--plain) .stats-grid-figures .stats-version-live {
+  vertical-align: top;
+}
+
+.stats-grid:not(.stats-grid--plain) .stats-grid-figures dd[data-figure="decisiveness"],
+.stats-grid:not(.stats-grid--plain) .stats-grid-figures dd[data-figure="winrate"],
+.stats-grid:not(.stats-grid--plain).stats-grid--ranges .stats-grid-figures dd[data-figure="tier"],
+.stats-grid:not(.stats-grid--plain).stats-grid--ranges .stats-grid-figures dd[data-figure="adjusted"] {
+  min-height: calc(8em / 3);
+}
+
+.stats-grid:not(.stats-grid--plain) .stats-grid-figures dd[data-figure="since"] {
+  grid-column: 1 / -1;
+  min-height: calc(8em / 3);
+}
+
+.stats-grid:not(.stats-grid--plain) .stats-grid-figures dd[data-figure="since"] .stats-sample-hint {
+  display: block;
+}
+
+/* #8886: a virtual grid's rows are all one height (an inline style) and hold the places of the cards it has not
+   mounted, each mounted one placed in its own cell, out of the grid's flow, and as tall as its own figures. */
+.stats-grid--virtual {
+  position: relative;
+  overflow-anchor: none;
+}
+
+.stats-grid-item--placed {
+  position: absolute;
+  inset: 0 0 auto;
+  contain: paint;
+  overflow-clip-margin: var(--space-9);
+}
+
 /* Tables */
 .stats-table-wrapper {
   overflow-x: auto;
