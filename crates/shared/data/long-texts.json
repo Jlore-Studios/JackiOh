@@ -1481,7 +1481,7 @@
         "en": "At the start of each of your turns, before you draw, add a random Dagger, Mace, Flare, Horizon or Crawler to your hand. With a full hand, it burns."
       },
       "radiant": {
-        "en": "At the start of each of your turns, before you draw, add a random Radiant Dagger, Mace, Flare, Horizon or Crawler to your hand. With a full hand, it burns."
+        "en": "At the start of each of your turns, before you draw, add a random Radiant one of Dagger, Mace, Flare, Horizon or Crawler to your hand. With a full hand, it burns."
       }
     },
     "stinkyscapeplus-129": {
@@ -1489,7 +1489,7 @@
         "en": "At the start of each of your turns, before you draw, add a random Fortress or Zenith to your hand. It has no Overload. With a full hand, it burns."
       },
       "radiant": {
-        "en": "At the start of each of your turns, before you draw, add a random Radiant Fortress or Zenith to your hand. It has no Overload. With a full hand, it burns."
+        "en": "At the start of each of your turns, before you draw, add a random Radiant Fortress or Radiant Zenith to your hand. It has no Overload. With a full hand, it burns."
       }
     },
     "stinkyscapeplus-130": {
@@ -1497,7 +1497,7 @@
         "en": "At the start of each of your turns, before you draw, add a random Scepter, Antumbra, Quad, Sei or Vela to your hand. It has no Tribute cost while it is in your hand or deck. With a full hand, it burns."
       },
       "radiant": {
-        "en": "At the start of each of your turns, before you draw, add a random Radiant Scepter, Antumbra, Quad, Sei or Vela to your hand. It has no Tribute cost while it is in your hand or deck. With a full hand, it burns."
+        "en": "At the start of each of your turns, before you draw, add a random Radiant one of Scepter, Antumbra, Quad, Sei or Vela to your hand. It has no Tribute cost while it is in your hand or deck. With a full hand, it burns."
       }
     },
     "stinkyscapeplus-131": {
@@ -1505,7 +1505,7 @@
         "en": "Cry: Overload ({mana}).\nAt the start of each of your turns, before you draw, add a random Reign, Eclipse, Oct, Omura or Corvus to your hand. It has no Tribute cost while it is in your hand or deck. With a full hand, it burns."
       },
       "radiant": {
-        "en": "Cry: Overload ({mana}).\nAt the start of each of your turns, before you draw, add a random Radiant Reign, Eclipse, Oct, Omura or Corvus to your hand. It has no Tribute cost while it is in your hand or deck. With a full hand, it burns."
+        "en": "Cry: Overload ({mana}).\nAt the start of each of your turns, before you draw, add a random Radiant one of Reign, Eclipse, Oct, Omura or Corvus to your hand. It has no Tribute cost while it is in your hand or deck. With a full hand, it burns."
       }
     },
     "stinkyscapeplus-132": {

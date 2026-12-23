@@ -327,7 +327,7 @@ pub const CHAOS_MS_EFFECTS: &[ChaosEffectDef] = &[
     ChaosEffectDef {
         name: "paperclips",
         group: ChaosGroup::Unique,
-        label: "Add 1 random Paperclip card to your hand, they cost (0), replenish 2 mana",
+        label: "Add 1 random Great Paperclip Theory card to your hand, they cost (0), replenish 2 mana",
         build: build_paperclips,
     },
     ChaosEffectDef {

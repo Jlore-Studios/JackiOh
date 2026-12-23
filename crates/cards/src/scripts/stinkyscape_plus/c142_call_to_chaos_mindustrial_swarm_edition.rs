@@ -368,7 +368,8 @@ mod tests {
             let labels = |table: &[subsystems::ChaosEffectDef]| -> Vec<&str> { table.iter().map(|entry| entry.label).collect() };
             let (kept, now) = (labels(subsystems::CHAOS_MS_EFFECTS_BEFORE_7619), labels(subsystems::CHAOS_MS_EFFECTS));
             assert_eq!(kept[1], "Add 3 random Evolved Swarm cards to your hand, they cost (0)");
-            assert_eq!(kept[0], now[0]);
+            // R8851001: the same entry, its cards named in words since issue #8851.
+            assert_eq!(kept[0].replace("Paperclip card", "Great Paperclip Theory card"), now[0]);
             assert_eq!(kept[2..], now[2..]);
             crate::under_kept(ID, script_before_7619(), || {
                 // The entry keeps its place, so the cursor that rolls "units" now rolls "swarm" in the kept table.

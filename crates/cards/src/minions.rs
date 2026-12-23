@@ -179,7 +179,7 @@ mod tests {
             assert!(is(odds.def_id), "{}", odds.def_id);
             assert!(is(&format!("{}@0.7.0", odds.def_id)), "a past {}", odds.def_id);
             assert!(
-                is(&format!("{}+core-001", odds.def_id)),
+                is(&format!("t-1:{}+core-001", odds.def_id)),
                 "a fused {}",
                 odds.def_id
             );
