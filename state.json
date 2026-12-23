@@ -67649,41 +67649,6 @@
     "checks": [
       {
         "approver": {
-          "family": "muse",
-          "model": "muse-spark-1.3-contributor",
-          "provider": "muse-2",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse-2"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-15T07:59:08Z",
-        "every": 5,
-        "findings": 0,
-        "head": "cd401d32c6ef0d61b3faa1a6a947ef0415b63a2b",
-        "issue": 7414,
-        "merged_at": "2026-12-15T07:52:13Z",
-        "n": 960,
-        "pr": 7451,
-        "queued_at": "2026-12-15T07:52:13Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49491958763",
-        "sha": "421d922d97da55fb5429bd28103d083d5c670c21",
-        "started_at": "2026-12-15T07:52:35Z",
-        "status": "done",
-        "title": "Patch: every pile answers a tap with its name, count and Fatigue line",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
           "family": "claude",
           "model": "opus",
           "provider": "claude-3",
@@ -71166,7 +71131,9 @@
           "provider": "claude-4"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-23T23:30:42Z",
         "every": 5,
+        "findings": 0,
         "head": "0a1fd774cd91b7f4445b76b6038560cce9320ffe",
         "issue": 8987,
         "merged_at": "2026-12-23T23:08:46Z",
@@ -71179,12 +71146,13 @@
           "provider": "claude-8",
           "tier": "strong"
         },
-        "run_id": "pending:4192fe01-1798068254",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51463066992",
         "sha": "174b9a6b6dccdfa95633eb41cb7d88b3f3a7ec3d",
         "started_at": "2026-12-23T23:24:43Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: tutorial lessons and Field Guide entries earned in another tab are no longer overwritten",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1462
