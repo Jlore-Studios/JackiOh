@@ -38992,9 +38992,12 @@
           8911,
           8901,
           8899,
-          8897
+          8897,
+          8886
         ],
-        "building": [],
+        "building": [
+          8886
+        ],
         "ends": "2026-12-23T08:38:04Z",
         "paths": [
           "apps/web/src/together/ChatPanel.tsx",
