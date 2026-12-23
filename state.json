@@ -2,21 +2,25 @@
   "gate_timeouts": {
     "catalog": {
       "recent": [
+        false,
         false
       ]
     },
     "comments": {
       "recent": [
+        false,
         false
       ]
     },
     "patches": {
       "recent": [
+        false,
         false
       ]
     },
     "rulings": {
       "recent": [
+        false,
         false
       ]
     }
