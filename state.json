@@ -33983,10 +33983,8 @@
       "verdict_rounds": 1
     },
     "8748": {
-      "action": "plan",
-      "asks": [
-        "c:7974474370"
-      ],
+      "action": "build",
+      "asks": [],
       "died": 0,
       "escalated": {
         "at": "2026-12-23T04:45:46Z",
@@ -34021,27 +34019,29 @@
       "interruptions": 0,
       "kind": "build",
       "last_findings": [],
-      "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-12-23T04:46:43Z",
-      "owner_why": "handed off from `claude-6`: `claude-6` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-23T05:35:39Z",
+      "live": "building",
+      "owner": "claude-7",
+      "owner_since": "2026-12-23T07:35:30Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-23T05:30:00Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
       "planned_by_id": "claude-3",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-3",
+      "provider": "claude-7",
       "queued_at": "2026-12-23T04:45:46Z",
       "requested_by": "MaxGoetzmann",
       "round_tier": "strong",
-      "run_id": "51250025067",
+      "run_id": "pending:4f72aea5-1798011278",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-23T04:46:43Z",
+      "started_at": "2026-12-23T07:35:30Z",
       "stop_requested": false,
       "strike_log": [],
       "strikes": 0,
-      "taken_asks": [],
+      "taken_asks": [
+        "c:7974474370"
+      ],
       "verdict_rounds": 0,
       "waiting_comment": 7952084232
     },
@@ -40192,9 +40192,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-23T07:31:06Z",
+    "at": "2026-12-23T07:35:30Z",
     "url": "",
-    "what": "review #8911 on claude-1"
+    "what": "build #8748 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-23T07:24:05Z",
