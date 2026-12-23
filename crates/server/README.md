@@ -309,7 +309,7 @@ hash of every arena or queue ticket closed and that old, a queue ticket's age fr
 | `GET` | `/api/queue/population` | user | the queue readout: each mode's expected wait and the last hour's games (R640002), counted at most once per `QUEUE_READOUT_CACHE_TTL_SECONDS` and kept for every caller (R1996000) |
 | `GET`, `POST`, `DELETE` | `/api/rooms`, `/api/rooms/:code`, `/api/rooms/:code/join` | active | a room code in a mode, and its atomic claim (R264); 409 `already_in_match` for a caller in a match, a series or a co-op match, `conflict` for a host in one (R264, R1065000), the ledger's answer to a join racing another door (R1523000); 503 `unavailable` while a newer server holds the seats (R1523000); the caller's open rooms, newest first, never a challenge's; the host's cancel of a room nobody has joined, `200 {cancelled}`, idempotent, 404 for another's room and 409 for a challenge's (R1075000); a code past R4008000's allowance is 429 `rate_limited`; a join runs on its own task from its claim on, so a cut-off request still ends with the game started or the join undone (R5352000) |
 | `GET`, `POST` | `/api/series/:id`, `/pick`, `/forfeit` | active | a Conquest series as its player may see it, a sealed pick, a forfeit (R330–R336); the game's id is named only once the caller's in-match flag names it, and the game's start outlives the pick's request (R5417000) |
-| `GET` | `/api/matches/:matchId/series`, `/ranks` | active | a match's series; both seats' ranks, each with its `profileId`, `username` and win `streak` (R604, R612, R1436, R2101000), and once a ranked match's rated record is written its `rankBefore` and `rankAfter` off it, a ranked series' on its last game (R2388000) |
+| `GET` | `/api/matches/:matchId/series`, `/ranks` | active | a match's series; both seats' ranks, each with its `profileId`, `username` and win `streak` (R604, R612, R1436, R2101000), and once a ranked match's rated record is written its `rankBefore` and `rankAfter` off it, a ranked series' on its last game (R2388000); a seat a bot token drives carries the token's rank, streak and move (R8983000) |
 | `GET`, `POST` | `/api/matches/:matchId/rematch` | active | rematch offers (R672), which swap the finished match's seats: its P2 takes P1 (R1989000); 409 `automated_seat`, on both methods and before any other reason, for a match a bot token drove a seat of (R8804000); 409 `update_required` for a match played on another catalog version (R1638000); an offer past `REMATCH_OFFER_TTL_MS` of the match's end lapses silently, recording nothing (R2685000); the made game's id is answered only once both seats are flagged in it, and the create outlives its request (R5296000) |
 | `GET` | `/api/ranked`, `/api/leaderboard` | active | the caller's season and rank; the ladder; every player shown with their `profileId` and `username` (R608, R612, R1436). R2778000: each on `?ladder=` (`constructed`, the default, or `random`), named in the body's `ladder` |
 | `GET`, `PUT` | `/api/tutorial`, `/api/settings` | active | the account's tutorial progress (R320) and settings (R633, R634), merged; friends may always watch, so the settings carry no watching switch (R2615000); a `cosmetics` group's six picks must each be of its kind, or the write is 400 `bad_request` (R1834001); a pick the account does not own is left out of the write, keeping the stored one (R4403000) |
@@ -533,7 +533,8 @@ standing that refuses a person) has no entry in that read, and `try_pair` cancel
 (`people::bind_seats`, R7862009), as `actor::rooms` binds a token's challenge (R7862008). The registry's seat check
 reads the binding (`seat_binding`). The results writer and the series rate a bound ranked seat as its token on its
 own rows (`RankedGameInput.tokens`, R7862004); the leaderboard merges `people::token_standings` and marks them
-(R7862005); a token's Jlorious grant goes to its account once (R7862006). `POST /api/matches/:matchId/report-bot`
+(R7862005). Every read that gives a Jlorious position adds the tokens' rows from `ladder::jlorious_floor()` up to
+its order, and `GET /api/matches/:matchId/ranks` reads a bound seat's own row (`bindings_of`, R8983000); a token's Jlorious grant goes to its account once (R7862006). `POST /api/matches/:matchId/report-bot`
 marks the token's game objected (`bot_conduct_object_match`, R7862007).
 
 What the actor holds, each with a test named after it:
@@ -1608,7 +1609,8 @@ other totals: the server alone reads it.
 Migration 0064 only adds `season_ranks_season_ladder_idx` on `season_ranks (season_id, ladder)`, for
 `ranked_standings_subset` (#2022): the read of `own_rank`, `match_ranks` and `ladder_tiers`, which
 takes a season's rows for the profiles shown plus every row from `ladder::jlorious_floor()` up, bound
-from the ladder code so the index is not partial. `tests/sql/01_schema_invariants.sql` CHECK 21 plans
+from the ladder code so the index is not partial (the tokens' rows from that floor up are read beside it,
+R8983000). `tests/sql/01_schema_invariants.sql` CHECK 21 plans
 it with sequential scans off, and fails when the Mythic range is filtered rather than read through
 the index.
 
