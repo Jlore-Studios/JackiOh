@@ -1,7 +1,7 @@
 {
   "title": "Five families of small tags leave the cards, whose texts name their cards, and the Almanac opens without Infinite Assault",
   "sources": "#8851",
-  "notes": "Issue #8851: the six Automa tags, Faction, Paperclip, Roll-Lock, War Doctrine and Minion leave every card (R8851000). Each pool or aura that read one lists the same cards by id, so no card plays differently. A text that named a tag names its cards (R8851001). The Almanac's Show Infinite Assault switch hides that set until it is on (R8851002), and a saved dungeon run's pack of a tag that left opens as a random one (R8851003).",
+  "notes": "Issue #8851: the six Automa tags, Faction, Paperclip, Roll-Lock, War Doctrine and Minion leave every card (R8851000). Each pool or aura that read one lists the same cards by id, so no card plays differently. A text that named a tag names its cards (R8851001). The Almanac's Show Infinite Assault switch hides that set until it is on (R8851002), and a saved dungeon run's pack of a tag that left opens as a random one (R8851003). It claims five more cards for what they reach, not for what they do: Fusion Lab, CN in a Bottle and Big Grab Bag deal cards that no longer show a tag, and Ball Knower and KY's Archive draw on past versions, which every patch adds to (R3538002).",
   "player": {
     "title": "Fewer tags, plainer card text",
     "new": [
@@ -82,6 +82,13 @@
     "vainglorious-185",
     "vainglorious-192",
     "vainglorious-192-1"
+  ],
+  "plays": [
+    "classicplus-031",
+    "felinorsvshumans-113",
+    "meditative-037",
+    "vainglorious-087",
+    "vainglorious-217"
   ],
   "visual": true
 }
