@@ -268,7 +268,9 @@ catalog and folds it back, so a kept script that is missing and panics there fai
 state (a badge, a prompt) reads them with `def_of(Some(&*ctx.state), ID)`, the definition the game
 folds under, never `crate::card_def`, the build's: then a patch to those words keeps no script.
 
-`loc` is frozen data since v0.3.0: nothing recomputes it, and a refactor of an existing script leaves it as it is. A new card's comes
+A shipped card's `loc` is frozen: nothing recomputes it, and a refactor of its script leaves it as it is. A card in no shipped
+snapshot, as every Infinite Assault card is, has no frozen one: an edit to its script sets its `loc` to the new count, which no
+fragment claims (R8817001). That count, and a new card's, comes
 from `cargo jackioh catalog loc crates/cards/src/scripts/<set>/<file>.rs` (its non-blank, non-comment, non-`use` lines above
 `#[cfg(test)]`), written into its entry by hand; `cargo test -p jackioh-tools` fails on an entry without `loc`, and on a `loc` the
 newest shipped snapshot lacks or holds otherwise that is not this count. In a patch split over several PRs, only the part that
@@ -355,9 +357,8 @@ One more card shifts every random draw from the pool (R380), so tests and games 
   `LAST_RESORT_REFILLED_WAIVED`); a field glow beside a start-of-turn hook on one face, or a printed start-of-turn Tribute, destroy or
   exile of itself, `every_doomed_card_is_listed_or_waived` (`AI_HELD_WHILE_DOOMED` or `HELD_WHILE_DOOMED_WAIVED`); a Unit face that
   can neither attack nor defend and has no Taunt `every_unsupported_card_is_listed_or_waived` (`AI_HELD_UNSUPPORTED` or
-  `HELD_UNSUPPORTED_WAIVED`), and a Tradable one `every_unfreed_card_is_listed_or_waived` (`AI_TRADED_UNFREED` or
-  `TRADED_UNFREED_WAIVED`). A listing changes what the AI plays, so it is a change of its own with a ruling, as R4783040, R5691020,
-  R5691021 and R5888008 were; until then waive a card that could be listed as a listing candidate with why.
+  `HELD_UNSUPPORTED_WAIVED`), Tradable or not. A listing changes what the AI plays, so it is a change of its own with a ruling, as
+  R4783040, R5691020 and R5691021 were; until then waive a card that could be listed as a listing candidate with why.
 - **A renamed card** (a patch that changes a `name`): run `cargo jackioh names`, which writes the new name into the comment beside its id in `card-audio.json5` (R655), `card-text.yaml` (#2498) and its `fx/cards/` table (R2784000), and into its row in the audit's last section. The audit row of a card older than #3111 still holds its name in its `Card` cell, and `tests/cross/catalog.rs`'s fixture row too: edit those by hand.
 - **A card patched to Legendary or Mythic** (or a token's `printedRarity`) fails `music-assets.test.ts` until it has row 10's intro, and one
   patched down from either until its `intro` is taken out (R1352).

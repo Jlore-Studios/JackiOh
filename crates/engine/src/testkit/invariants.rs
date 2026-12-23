@@ -3166,6 +3166,12 @@ fn hidden_from(state: &GameState, viewer: PlayerId) -> HiddenSet {
         {
             defs.shift_remove(generator);
         }
+        // R8748000: and each seat that could read the card's maker as it made it, that maker.
+        if let Some(maker) = state.makers.get(&card.id)
+            && maker.readers.contains(&viewer)
+        {
+            defs.shift_remove(&maker.card);
+        }
     }
     // R311, R312: the viewer's own library reads as it was shown going in, and a card never shown not at all.
     for card in &state.players[viewer].library {
@@ -10086,6 +10092,7 @@ mod tests {
             radiant: None,
             animated: None,
             died_as: None,
+            token_face: None,
             via: None,
         };
         // The room stands at rest, but a death after the discard may have opened it after the entry ran.

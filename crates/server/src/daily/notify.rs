@@ -134,25 +134,34 @@ async fn notify_one(app: &Arc<App>, profile_id: &str, now: i64) -> Result<Sent, 
         // mail never spends the Resend day sign-in and password mail share. Past it nothing is marked
         // sent: the email goes the next day, and the push still goes.
         let day = utc_day_bounds(now).0;
-        if claim_email(app, day).await? {
-            sent.emailed = send_email(
-                app,
-                profile_id,
-                input.last_email_at,
-                &email,
-                &settings.unsubscribe_token,
-                &plan,
-                &opponents,
-            )
-            .await;
-            if !sent.emailed {
-                release_email(app, day).await;
+        match claim_email(app, day).await {
+            Ok(true) => {
+                sent.emailed = send_email(
+                    app,
+                    profile_id,
+                    input.last_email_at,
+                    &email,
+                    &settings.unsubscribe_token,
+                    &plan,
+                    &opponents,
+                )
+                .await;
+                if !sent.emailed {
+                    release_email(app, day).await;
+                }
             }
-        } else if app.daily.first_capped(day) {
-            log_warn(
-                "daily.email.capped",
-                json!({ "day": day, "cap": DAILY_PLAYER_EMAILS_PER_DAY }),
-            );
+            Ok(false) => {
+                if app.daily.first_capped(day) {
+                    log_warn(
+                        "daily.email.capped",
+                        json!({ "day": day, "cap": DAILY_PLAYER_EMAILS_PER_DAY }),
+                    );
+                }
+            }
+            // The push is claimed already, so it still goes; the email, unmarked, is due at the next sweep.
+            Err(error) => {
+                tracing::warn!(event = "daily.email.claim_failed", day, message = %error);
+            }
         }
     }
     if plan.push {

@@ -5,7 +5,8 @@
 // (`spectatorHand`); a pick shows at once, since the server never echoes it, and others' relays
 // (`spectatorEmote`) show by name. Whether the friend may be watched is the server's (a `forbidden` frame).
 // A woken tab probes a quiet socket with the hello and replaces one that does not answer (R1441, R1103000),
-// within the reopen attempts.
+// within the reopen attempts. `online` reopens a watch that waits to retry or ran out of tries on a
+// running game, as Reconnect now does (R8942000).
 // R1834003, R1834004: both seats' frozen loadouts are kept merged as the match socket keeps them
 // (game/net.ts); a watched board wears nobody's device picks, so both seats wear their own.
 // R2881000: a co-op game (the link's `&coop=1`) uses the same socket; its frames are `DuosView`s.
@@ -179,6 +180,11 @@ function useWatch(
       sendProbe: (live) => live.send(JSON.stringify({ type: "hello", matchId, friendId })),
       replace,
       disabled: () => stopped || refused || over || elsewhere,
+      // R8942000: as Reconnect now, whose guards cover the other settled states; on a watch another
+      // device took that press is Watch here, which only the watcher may make (R7241000).
+      networkBack: () => {
+        if (!elsewhere) reconnectRef.current();
+      },
     });
 
     const open = (): void => {

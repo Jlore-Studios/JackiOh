@@ -58,9 +58,8 @@ pub fn hero_damage_cut_of(state: &GameState, player: PlayerId) -> i32 {
         .clamp(0, PERCENT)
 }
 
-/// A hero hit after Armor and the divisors, less the cut rounded down.
-pub fn cut_hero_hit(state: &GameState, player: PlayerId, amount: i32) -> i32 {
-    let cut = hero_damage_cut_of(state, player);
+/// A hero hit after Armor and the divisors, less `cut` percent (`hero_damage_cut_of`) rounded down.
+pub fn cut_hero_hit(amount: i32, cut: i32) -> i32 {
     if cut == 0 || amount <= 0 {
         return amount;
     }

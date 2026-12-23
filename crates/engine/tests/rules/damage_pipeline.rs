@@ -2,14 +2,16 @@
 //! Armor and the lowest hit cap at step 3, Trample on a Spell, every hit projection (R44's lethal one, the
 //! Zephyrs scorer) reading the hit's steps.
 
+use jackioh_engine::damage::HeroHitSteps;
 use jackioh_engine::effects::damage;
-use jackioh_engine::subsystems::lethal::projected_hero_damage;
+use jackioh_engine::state::{ModifierExpiry, ModifierKind, PlayerModifier};
+use jackioh_engine::subsystems::lethal::{projected_hero_damage, projected_hero_damage_worn};
 use jackioh_engine::testkit::*;
 use jackioh_engine::wire::PlayerId::{P1, P2};
 
 use crate::rules::fixtures::damage_combat::{
-    anime_armor, argus, bolt, grunt, hidden_argus, hidden_lens, lance, lens, playing, recorder, replays_to,
-    self_guard, solar, sweep, wall,
+    anime_armor, argus, bolt, grunt, hidden_argus, hidden_lens, jacket, lance, lens, playing, recorder,
+    replays_to, self_guard, solar, sweep, wall,
 };
 use crate::rules::fixtures::harness::{events_of_type, in_hand, json_of, put, put_at, slot};
 use crate::rules::fixtures::scripts::anti_oneshot;
@@ -308,6 +310,93 @@ mod e6_hero_divisors_and_caps_s4_4_steps_2_and_3 {
         let mut unguarded = playing("dc-projection-plain");
         put_at(&mut unguarded, &argus.id, slot(P2, Row::Backrow, 1));
         assert_eq!(projected_hero_damage(&unguarded, P2, 9, false), 5);
+    }
+
+    /// #8928: the steps kept through a walk deal each hit, and wear the Armor, as steps read afresh per hit do,
+    /// and as the pipeline itself does.
+    #[test]
+    fn kept_hero_steps_deal_what_fresh_ones_do() {
+        let modifier = |state: &mut GameState, kind: ModifierKind| {
+            state.players[P2].mods.push(PlayerModifier {
+                id: "kept-steps".into(),
+                expiry: ModifierExpiry::Never,
+                kind,
+            });
+        };
+        let mut boards = vec![playing("dc-kept-steps")];
+        // Each board adds to the last: own Armor, granted Armor and a percent cut, a divisor, a cap, immunity.
+        for step in 0..5 {
+            let mut state = boards[step].clone();
+            match step {
+                0 => state.players[P2].hero.armor = 3,
+                1 => {
+                    put_at(&mut state, &jacket.id, slot(P2, Row::Backrow, 1));
+                }
+                2 => {
+                    put_at(&mut state, &argus.id, slot(P2, Row::Backrow, 2));
+                }
+                3 => {
+                    put_at(&mut state, &anti_oneshot().id, slot(P2, Row::Backrow, 3));
+                }
+                _ => modifier(&mut state, ModifierKind::HeroImmune),
+            }
+            boards.push(state);
+        }
+        let hits = [
+            (0, false),
+            (2, false),
+            (20, true),
+            (-1, false),
+            (9, false),
+            (6, false),
+            (30, false),
+            (7, false),
+        ];
+        let mut series = Vec::new();
+        for state in &boards {
+            let steps = HeroHitSteps::of(state, P2);
+            let (mut kept_worn, mut fresh_worn) = (0, 0);
+            let mut live = state.clone();
+            live.players[P2].hero.health = 1000;
+            let mut dealt = Vec::new();
+            for (amount, pierce) in hits {
+                let kept = steps.wearing(amount, pierce, &mut kept_worn);
+                let fresh = projected_hero_damage_worn(state, P2, amount, pierce, &mut fresh_worn);
+                assert_eq!((kept, kept_worn), (fresh, fresh_worn), "a {amount} hit");
+                let (mut events, mut rng) = events_and_rng(&live);
+                let mut sink = EngineSink::new(&mut live, &mut events, &mut rng);
+                let landed = deal_damage(
+                    &mut sink,
+                    DamageArgs {
+                        source: None,
+                        target: hero(P2),
+                        amount,
+                        flags: pierce.then(|| json_as(json!({ "ignoreArmor": true }))),
+                    },
+                );
+                assert_eq!(kept, landed, "a {amount} hit");
+                dealt.push(kept);
+            }
+            assert_eq!(
+                live.players[P2].hero.armor,
+                state.players[P2].hero.armor - kept_worn
+            );
+            series.push((dealt, kept_worn));
+        }
+        assert_eq!(
+            series,
+            vec![
+                (vec![0, 2, 20, 0, 9, 6, 30, 7], 0),
+                // Own Armor 3, worn by each unpierced hit.
+                (vec![0, 0, 20, 0, 7, 5, 30, 7], 3),
+                // 2 more that never wears, then 15% off, rounded down.
+                (vec![0, 0, 17, 0, 5, 3, 24, 5], 3),
+                // Halved, rounded up, before the cut.
+                (vec![0, 0, 9, 0, 3, 2, 12, 3], 3),
+                (vec![0, 0, 4, 0, 3, 2, 4, 3], 3),
+                (vec![0; 8], 0),
+            ]
+        );
     }
 
     /// R2179005: a self-guard caps each hit on its Unit at §4.4 step 3, after Armor, before Trample's excess

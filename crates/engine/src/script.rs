@@ -443,10 +443,15 @@ pub struct StaticFlags {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub discard_cast_rolls_modes: Option<bool>,
     /// R7767009 (VG #150 Munion Seed): "Start of turn, even while in hand: gain +A/+H": at the start of its
-    /// controller's turn a hand card gains this for good (`hand_growth.rs`, a hand trigger the engine grants);
+    /// controller's turn a hand card gains this for good (`hand_growth.rs`, a hand trigger the engine grants),
+    /// moved as its declared `growth` is (R8906000);
     /// the field half is the script's own start-of-turn hook.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hand_growth: Option<AttackHealth>,
+    /// R8906000, R767000: `hand_growth` ignores the tunes of `growth`, as before #8906; only ever `Some(true)`,
+    /// set by the script kept for the versions before it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hand_growth_printed: Option<bool>,
     /// R7767000 (VG #155 to #159 Traces): an X cost that can't be paid as itself: no play offers or takes the
     /// card, from any zone (`cost_rules::why_play_banned`), and no Trace becomes it.
     #[serde(default, skip_serializing_if = "Option::is_none")]

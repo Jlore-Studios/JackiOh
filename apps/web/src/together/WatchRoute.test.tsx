@@ -25,6 +25,7 @@ import { socketProtocols, tokenFromProtocols } from "../net/socketProtocols.ts";
 import type { Friend } from "../net/social.ts";
 import { sidelineTestid } from "../sideline/testids.ts";
 import { baseView, card, duosView, emptySide, opponentModifiers, unit, yourModifiers } from "../test/fixtures.ts";
+import { resetVisibility } from "../test/setup.ts";
 import { must, signIn, stubServer } from "../test/stubServer.ts";
 import { WATCH_RECONNECT_ATTEMPTS, WATCH_RECONNECT_MS } from "./config.ts";
 import { watchCoopOf, watchFriendOf, watchLink } from "./watchLink.ts";
@@ -870,6 +871,152 @@ describe("R8766000 only a delivered view starts the reopen tries over", () => {
     latest().emit("close", { code: FAULT_CLOSE_CODE });
     expect(connection("watch-screen")).toBe("closed");
     expect(sockets).toHaveLength(2 * (WATCH_RECONNECT_ATTEMPTS + 1));
+  });
+});
+
+describe("R8942000 the network coming back to a watch", () => {
+  function cameOnline(): void {
+    act(() => {
+      window.dispatchEvent(new Event("online"));
+    });
+  }
+
+  function watchedView(result: { winner: "p1"; reason: "concede" } | null = null): Record<string, unknown> {
+    return { type: "view", view: baseView({ viewer: "p1", result }), legal: [] };
+  }
+
+  /** Drops the latest socket of a running watch until the tries are spent, the last reopened one still connecting. */
+  async function spendTries(): Promise<void> {
+    latest().emit("open");
+    latest().frame(watchedView());
+    for (let attempt = 1; attempt <= WATCH_RECONNECT_ATTEMPTS; attempt += 1) {
+      latest().emit("close");
+      await advance(WATCH_RECONNECT_MS);
+    }
+  }
+
+  it("R8942000 online reopens a watch that ran out of tries, with a full set of tries", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    watch();
+    await spendTries();
+    latest().emit("close");
+    expect(connection("watch-screen")).toBe("closed");
+
+    const opened = sockets.length;
+    cameOnline();
+    expect(sockets).toHaveLength(opened + 1);
+    expect(connection("watch-screen")).toBe("connecting");
+
+    for (let attempt = 1; attempt <= WATCH_RECONNECT_ATTEMPTS; attempt += 1) {
+      latest().emit("close");
+      expect(connection("watch-screen")).toBe("connecting");
+      await advance(WATCH_RECONNECT_MS);
+    }
+    expect(sockets).toHaveLength(opened + 1 + WATCH_RECONNECT_ATTEMPTS);
+  });
+
+  it("R8942000 online reopens a watch whose silent last socket the wake probe has just given up", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date", "performance"] });
+    watch();
+    await spendTries();
+    const last = latest();
+    const opened = sockets.length;
+    await advance(SILENT_SOCKET_MS + 1);
+
+    cameOnline();
+    expect(last.closed).toBe(true);
+    expect(sockets).toHaveLength(opened + 1);
+    expect(connection("watch-screen")).toBe("connecting");
+  });
+
+  it("R8942000 online while a reopen waits opens one socket at once", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    watch();
+    latest().emit("open");
+    latest().frame(watchedView());
+    latest().emit("close");
+    expect(sockets).toHaveLength(1);
+
+    cameOnline();
+    expect(sockets).toHaveLength(2);
+    await advance(WATCH_RECONNECT_MS);
+    expect(sockets).toHaveLength(2);
+  });
+
+  it("R8942000 online leaves a healthy open watch socket alone", () => {
+    watch();
+    const socket = latest();
+    socket.emit("open");
+    socket.frame(watchedView());
+
+    cameOnline();
+    expect(sockets).toHaveLength(1);
+    expect(socket.closed).toBe(false);
+    expect(socket.sent).toHaveLength(1);
+    expect(connection("watch-screen")).toBe("open");
+  });
+
+  it.each([
+    [
+      "finished",
+      "closed",
+      (socket: FakeWatchSocket): void => {
+        socket.emit("open");
+        socket.frame(watchedView({ winner: "p1", reason: "concede" }));
+        socket.emit("close");
+      },
+    ],
+    [
+      "refused",
+      "refused",
+      (socket: FakeWatchSocket): void => {
+        forbidden(socket, "you may not watch this match");
+        socket.emit("close", { code: WS_CLOSE_FORBIDDEN });
+      },
+    ],
+    [
+      "elsewhere",
+      "elsewhere",
+      (socket: FakeWatchSocket): void => {
+        socket.emit("open");
+        socket.frame(watchedView());
+        socket.emit("close", { code: SEAT_TAKEN_CLOSE_CODE });
+      },
+    ],
+  ])("R8942000 online opens nothing on a watch that is %s", async (_name, settled, settle) => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    watch();
+    settle(latest());
+
+    cameOnline();
+    await advance(WATCH_RECONNECT_MS);
+    expect(sockets).toHaveLength(1);
+    expect(screen.getByTestId("watch-screen").getAttribute("data-connection")).toBe(settled);
+  });
+
+  it("R8942000 online opens nothing after the watch screen unmounts", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    watch();
+    latest().emit("close");
+    cleanup();
+
+    cameOnline();
+    await advance(WATCH_RECONNECT_MS);
+    expect(sockets).toHaveLength(1);
+  });
+
+  it("R8942000 a tab turning visible does not reopen a watch out of tries", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date", "performance"] });
+    watch();
+    await spendTries();
+    latest().emit("close");
+    const opened = sockets.length;
+    await advance(SILENT_SOCKET_MS + 1);
+
+    wakeTab();
+    expect(sockets).toHaveLength(opened);
+    expect(connection("watch-screen")).toBe("closed");
+    resetVisibility();
   });
 });
 

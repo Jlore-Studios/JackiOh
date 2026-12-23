@@ -171,6 +171,7 @@ const dayFormats = new FormatterCache<Intl.DateTimeFormat>(() => Intl.DateTimeFo
 const dateTimeFormats = new FormatterCache<Intl.DateTimeFormat>(() => Intl.DateTimeFormat);
 const monthFormats = new FormatterCache<Intl.DateTimeFormat>(() => Intl.DateTimeFormat);
 const listFormats = new FormatterCache<Intl.ListFormat>(() => Intl.ListFormat);
+const collators = new FormatterCache<Intl.Collator>(() => Intl.Collator);
 
 /** The locale and options as one key, entries sorted so `{a, b}` and `{b, a}` share an object; null when a value is not a plain string, number, boolean or null. */
 function formatKey(locale: string | undefined, options: object | undefined): string | null {
@@ -490,6 +491,16 @@ export function nextLocale(locale: Locale): Locale {
 /** The language tag numbers and moments are written in: the reader's, or for English the browser's own. */
 function formatTag(): string | undefined {
   return state.locale === DEFAULT_LOCALE ? undefined : state.locale;
+}
+
+/**
+ * R711000: compares card and cosmetic names in `locale`, or for English in the browser's own order, ignoring case and
+ * accents. A sort takes it once: `localeCompare` with options sets its rules up again at every comparison (#8947).
+ */
+export function nameCollator(locale: Locale = getLocale()): Intl.Collator {
+  const tag = locale === DEFAULT_LOCALE ? undefined : locale;
+  const options: Intl.CollatorOptions = { sensitivity: "base" };
+  return collators.get(formatKey(tag, options), () => new Intl.Collator(tag, options));
 }
 
 export function formatNumber(value: number, options?: Intl.NumberFormatOptions): string {

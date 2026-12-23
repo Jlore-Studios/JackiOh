@@ -23,6 +23,7 @@ import { navigate, paths } from "../net/navigate.ts";
 import { clearReadCache } from "../net/readCache.ts";
 import { replayTestid } from "../replay/ReplayPlayer.tsx";
 import { resetSettings, writeSettings } from "../settings/store.ts";
+import { dropPlayerStatsCache, readPlayerStats } from "../stats/store.ts";
 import { baseView, card, emptySide, opponentModifiers, pendingFor, unit, yourModifiers } from "../test/fixtures.ts";
 import { expectLoadFailed } from "../test/failed.ts";
 import { pressBack } from "../test/history.ts";
@@ -1310,5 +1311,30 @@ describe("#6480 the tab says Your move while the move is the player's", () => {
       expect(document.title).not.toBe(MINE);
     }, SLOW);
     expect(document.title).toBe("Play · JackiOh");
+  });
+});
+
+describe("R8940000 a daily game's record", () => {
+  it("R8940000 a daily game lost while the board was closed counts when it is reopened", async () => {
+    dropPlayerStatsCache();
+    let game = dailyGame();
+    serve(() => game);
+    const first = render(<DailyBoard matchId="g-1" />);
+    await screen.findByTestId("end-turn", undefined, SLOW);
+    first.unmount();
+    expect(readPlayerStats().games).toBe(0);
+
+    game = dailyGame({
+      seq: 9,
+      over: true,
+      hasMove: false,
+      legal: [],
+      holds: [],
+      view: baseView({ result: { winner: "p2", reason: "hero-death" } }),
+    });
+    render(<DailyBoard matchId="g-1" />);
+    await waitFor(() => {
+      expect(readPlayerStats()).toMatchObject({ games: 1, losses: 1 });
+    }, SLOW);
   });
 });

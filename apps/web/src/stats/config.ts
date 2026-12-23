@@ -6,6 +6,14 @@ export const PLAYER_STATS_KEY = "jackioh.stats.v1";
 
 export const PLAYER_STATS_VERSION = 1;
 
+/** R8940000: the key and version of the logs of games not yet counted (`gameLogs.ts`). */
+export const GAME_LOGS_KEY = "jackioh.gameLogs.v1";
+
+export const GAME_LOGS_VERSION = 1;
+
+/** R8940000: the logs kept at once, the least recently written dropped first; at least the daily games an account runs. */
+export const GAME_LOGS_MAX = 40;
+
 /** R639: the games logged before the fan deals from every set; until then Core (R374, R704). */
 export const ROTATION_MIN_GAMES = 10;
 

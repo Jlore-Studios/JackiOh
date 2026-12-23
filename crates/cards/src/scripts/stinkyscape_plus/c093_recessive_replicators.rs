@@ -6,14 +6,13 @@
 //! and is resummoned as its printed card, which a summon places in the backrow. A later death, or this
 //! dying in the same pass as the Unit, remembers nothing more. It gains the Death (`gainedDeaths`, under a
 //! part key once fused), read as it dies (R78), which resummons a fresh copy of that Unit (`summon`, R1: no Cry, R64's zone), Radiant when
-//! that Unit died Radiant and always on the Radiant face. The preview names that Unit on the field to both
-//! seats: the death was public (R2476000). `script_before_7619` keeps the Evolve, and `script_v0_6_9i` its
-//! reading of the definition's type, for v0.6.9l and before (R767000).
-//! Row: R3536001, R3536003.
+//! that Unit died Radiant and always on the Radiant face, a token at its summoned X/X (R8817000). The
+//! preview names that Unit on the field to both seats: the death was public (R2476000).
+//! `script_before_7619` keeps the Evolve, and `script_v0_6_9i` its reading of the definition's type, for
+//! v0.6.9l and before (R767000). Row: R3536001, R3536003.
 
 use jackioh_engine::effects::{remember, summon};
 use jackioh_engine::prelude::*;
-use serde::{Deserialize, Serialize};
 
 use crate::first_time::first_time;
 
@@ -23,18 +22,11 @@ const THAT_UNIT: &str = "thatUnit";
 const GAINED: &str = "gainedDeaths";
 const THAT_UNIT_LABEL: &str = "that Unit";
 
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
-#[serde(rename_all = "camelCase")]
-struct ThatUnit {
-    def_id: String,
-    radiant: bool,
-}
-
-fn that_unit_in(stored: Option<&Value>) -> Option<ThatUnit> {
+fn that_unit_in(stored: Option<&Value>) -> Option<DeadCopy> {
     serde_json::from_value(stored?.clone()).ok()
 }
 
-fn gained_in(stored: Option<&Value>) -> Vec<ThatUnit> {
+fn gained_in(stored: Option<&Value>) -> Vec<DeadCopy> {
     match stored {
         Some(Value::Array(list)) => list.iter().filter_map(|unit| that_unit_in(Some(unit))).collect(),
         _ => Vec::new(),
@@ -65,7 +57,7 @@ fn preview() -> PreviewHook {
     })
 }
 
-fn replicators(radiant: bool) -> Script {
+fn replicators(radiant: bool, keeps_face: bool) -> Script {
     Script {
         triggers: vec![TriggerDef::new(
             "replicators-mourn",
@@ -74,11 +66,7 @@ fn replicators(radiant: bool) -> Script {
             move |ctx, event| {
                 let view: &EffectContext = ctx;
                 let GameEvent::Destroyed {
-                    instance_id,
-                    def_id,
-                    controller,
-                    radiant,
-                    ..
+                    instance_id, controller, ..
                 } = event
                 else {
                     return Vec::new();
@@ -89,10 +77,10 @@ fn replicators(radiant: bool) -> Script {
                 if *controller != view.controller || *instance_id == this.id || !is_unit_death(&*view.state, event) {
                     return Vec::new();
                 }
-                let unit = ThatUnit {
-                    def_id: def_id.clone(),
-                    radiant: *radiant == Some(true),
+                let Some(unit) = DeadCopy::of_event(event) else {
+                    return Vec::new();
                 };
+                let unit = unit.keeping_face(keeps_face);
                 first_time(
                     view,
                     vec![
@@ -105,10 +93,8 @@ fn replicators(radiant: bool) -> Script {
         death: Some(hook(move |ctx| {
             let view: &EffectContext = ctx;
             gained_in(recalled(view, GAINED).as_ref())
-                .iter()
-                .map(|unit| {
-                    summon(json_as(json!({ "defId": unit.def_id, "radiant": radiant || unit.radiant })))
-                })
+                .into_iter()
+                .map(|unit| summon(unit.or_radiant(radiant).summon_args()))
                 .collect()
         })),
         // R8394000: the Death once it remembers one.
@@ -120,8 +106,16 @@ fn replicators(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: replicators(false),
-        radiant: replicators(true),
+        base: replicators(false, true),
+        radiant: replicators(true, true),
+    }
+}
+
+/// R767000: before #8817 an X/X token came back as its printed 0/0.
+pub fn script_before_8817() -> CardScripts {
+    CardScripts {
+        base: replicators(false, false),
+        radiant: replicators(true, false),
     }
 }
 
@@ -538,5 +532,35 @@ mod tests {
                 assert_eq!(s.card(replicators.as_str()).evolved, Some(true));
             });
         }
+    }
+
+    fn token_mourned(radiant: bool) -> Vec<(i32, i32)> {
+        let mut s = board("s093-xx-token", radiant, json!([xx_token(BREAD, 6)]), json!([]));
+        kill(&mut s, P1, 2);
+        kill(&mut s, P1, 1);
+        standing(&s, P1, BREAD)
+    }
+
+    #[test]
+    fn r8817000_a_dead_x_x_token_s_copy_keeps_its_x_x() {
+        for radiant in [false, true] {
+            assert_eq!(token_mourned(radiant), vec![(6, 6)], "radiant {radiant}");
+        }
+    }
+
+    #[test]
+    fn r8817000_the_kept_scripts_still_make_the_printed_0_0() {
+        for kept in [super::script_before_7619(), super::script_before_8817()] {
+            crate::under_kept(ID, kept, || assert!(token_mourned(false).is_empty()));
+        }
+    }
+
+    #[test]
+    fn r8817000_what_it_remembers_of_an_ordinary_unit_is_shaped_as_before() {
+        let mut s = board("s093-shape", false, json!([VANILLA]), json!([]));
+        kill(&mut s, P1, 2);
+        let unit = json!({ "defId": VANILLA, "radiant": false });
+        assert_eq!(s.card(ID).memory.get("thatUnit"), Some(&unit));
+        assert_eq!(s.card(ID).memory.get("gainedDeaths"), Some(&json!([unit])));
     }
 }

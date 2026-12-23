@@ -50,7 +50,11 @@ rank?: number, tuning?: Tuning, enchantments?: Array<Enchantment>, animated?: An
 /**
  * R1956001: the card that generated the viewer's own Created card.
  */
-createdBy?: string, marks?: Array<CardMark>, quest?: QuestView, copies?: CopiesIn, grants?: Array<string>, 
+createdBy?: string, 
+/**
+ * R8748000: `CardView.maker`.
+ */
+maker?: string, marks?: Array<CardMark>, quest?: QuestView, copies?: CopiesIn, grants?: Array<string>, 
 /**
  * R849000: why the viewer's own unit cannot attack now.
  */

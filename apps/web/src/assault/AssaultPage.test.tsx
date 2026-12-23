@@ -1,5 +1,6 @@
-// R711000: a refusal is worded when drawn, so a language switch re-words it. The store is faked
-// (`store.test.ts` tests it); the fakes word refusals when drawn too.
+// R711000: a refusal is worded when drawn, so a language switch re-words it. #8948: each screen opens at the page's
+// top. The store is faked (`store.test.ts` tests it); the fakes word refusals when drawn too. The fight is a
+// stand-in (`fight/FightScreen.test.tsx` tests it) that reports a win or leaves by its Menu when told to.
 
 import { act as flush, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -7,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AssaultState } from "@jackioh/run";
 
 import { resetLocaleForTests, setLocale, t } from "../i18n/i18n.ts";
+import type { AssaultFightScreenProps } from "./fight/FightScreen.tsx";
 import { type Assault, useAssault } from "./store.ts";
 import { assaultTestid } from "./testids.ts";
 import { CONSTANTS, CONTENT, DAY, RECORD, setupOf } from "./test/fixtures.ts";
@@ -20,6 +22,15 @@ vi.mock("../wasm/index.ts", async (importOriginal) => ({
 vi.mock("./store.ts", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useAssault: vi.fn(),
+}));
+
+vi.mock("./fight/FightScreen.tsx", () => ({
+  AssaultFightScreen: ({ onAction, onLeave }: AssaultFightScreenProps) => (
+    <div>
+      <button type="button" onClick={() => { onAction({ kind: "fightOver", won: true, turns: 4 }); }}>Stand-in win</button>
+      <button type="button" onClick={onLeave}>Stand-in menu</button>
+    </div>
+  ),
 }));
 
 const mockedAssault = vi.mocked(useAssault);
@@ -97,5 +108,84 @@ describe("R711000 a refused Assault action or try-again follows a language switc
       await setLocale("en");
     });
     expect(screen.getByTestId(assaultTestid.refusal)).toHaveTextContent("No attempt is in progress.");
+  });
+});
+
+describe("#8948 the Tower's screens and the page's scroll", () => {
+  const fightOf = (level: number): AssaultState => ({ ...briefing, level, phase: "fight" });
+  const atBriefing = (level: number): AssaultState => ({ ...briefing, level });
+  const repelled: AssaultState = { setup: setupOf(), level: 2, phase: "repelled", beaten: [1, 2], turns: 9 };
+  const abandoned: AssaultState = { ...briefing, phase: "abandoned" };
+
+  function mount(state: AssaultState | null, over: Partial<Assault> = {}) {
+    const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
+    mockedAssault.mockReturnValue(fakeAssault({ state, ...over }));
+    const view = render(<AssaultPage />);
+    const show = (next: AssaultState | null): void => {
+      mockedAssault.mockReturnValue(fakeAssault({ state: next, ...over }));
+      view.rerender(<AssaultPage />);
+    };
+    return { scrollTo, show };
+  }
+
+  const click = (name: string): void => {
+    fireEvent.click(screen.getByRole("button", { name }));
+  };
+
+  it("#8948 each Tower screen opens at the page's top", () => {
+    const { scrollTo, show } = mount(null);
+    const opens = (step: string, move: () => void): void => {
+      scrollTo.mockClear();
+      move();
+      expect(scrollTo.mock.calls, step).toEqual([[0, 0]]);
+    };
+
+    opens("day to briefing", () => { show(atBriefing(1)); });
+    opens("briefing to fight", () => { show(fightOf(1)); });
+    opens("fight to after-level", () => {
+      // The store has moved on to level 2's briefing by the time the report returns.
+      mockedAssault.mockReturnValue(fakeAssault({ state: atBriefing(2) }));
+      click("Stand-in win");
+    });
+    expect(screen.getByRole("heading", { name: "Level 1 beaten" })).toBeInTheDocument();
+    opens("after-level to briefing", () => { click("Continue"); });
+    expect(screen.getByTestId(assaultTestid.briefing)).toBeInTheDocument();
+
+    show(fightOf(2));
+    opens("fight to lost", () => { show(lost); });
+    opens("lost to briefing", () => { show(atBriefing(1)); });
+
+    show(fightOf(2));
+    opens("fight to repelled", () => { show(repelled); });
+    opens("a result back to the day", () => { show(null); });
+
+    show(atBriefing(1));
+    opens("briefing to abandoned", () => { show(abandoned); });
+
+    show(fightOf(1));
+    opens("fight to day", () => { click("Stand-in menu"); });
+    expect(screen.getByTestId(assaultTestid.resume)).toBeInTheDocument();
+    opens("day to fight", () => { fireEvent.click(screen.getByTestId(assaultTestid.resume)); });
+    expect(screen.getByRole("button", { name: "Stand-in menu" })).toBeInTheDocument();
+  });
+
+  it("#8948 the same Tower screen drawn again leaves the page's scroll alone", () => {
+    const refused = () => ({ say: () => t("The attempt is over.") });
+    const act = vi.fn(refused);
+    const atFight = mount(atBriefing(1), { act });
+    fireEvent.click(screen.getByTestId(assaultTestid.fightStart));
+    expect(screen.getByTestId(assaultTestid.refusal)).toBeInTheDocument();
+    atFight.show(atBriefing(1));
+    expect(act).toHaveBeenCalledTimes(1);
+    expect(atFight.scrollTo).not.toHaveBeenCalled();
+    cleanup();
+
+    const tryAgain = vi.fn(refused);
+    const atLost = mount(lost, { tryAgain });
+    click("Try again");
+    expect(screen.getByTestId(assaultTestid.refusal)).toBeInTheDocument();
+    atLost.show({ ...lost });
+    expect(tryAgain).toHaveBeenCalledTimes(1);
+    expect(atLost.scrollTo).not.toHaveBeenCalled();
   });
 });

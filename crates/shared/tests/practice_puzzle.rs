@@ -142,7 +142,10 @@ impl Session {
 
     fn report(&mut self) -> Option<jackioh_run::puzzle::Verdict> {
         self.feed(PracticeEvent::PuzzleReport).into_iter().find_map(|output| match output {
-            PracticeOutput::PuzzleReport { verdict } => Some(*verdict),
+            PracticeOutput::PuzzleReport { verdict, log } => {
+                assert_eq!(log, self.host.log(), "R8355002: the report carries the log it judged");
+                Some(*verdict)
+            }
             _ => None,
         })
     }
