@@ -5259,6 +5259,7 @@
   "Make the token": "创建令牌",
   "Your new token": "你的新令牌",
   "Copy it now: it won't be shown again.": "现在复制：它不会再次显示。",
+  "The copy failed. Select the token and copy it yourself.": "复制失败。请选中令牌并手动复制。",
   "Anyone who holds it can act for your account within its scopes.": "任何持有它的人都可以在其权限范围内代表你的账号行事。",
   "Bots": "机器人",
   "Let a program of your own play and manage your account through the Bot API.": "让你自己的程序通过机器人 API 游玩并管理你的账号。",
