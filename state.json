@@ -42155,6 +42155,7 @@
       "queued_at": "2026-12-23T15:56:01Z",
       "run_id": "51375188383",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1445,
       "started_at": "2026-12-23T15:57:08Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -69067,9 +69068,33 @@
         "title": "Patch: the statistics page draws only the cards near the screen, not all 1,500 at once",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-8"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "ae07359e2b53e2bbb99823741cdaadcc2697990f",
+        "issue": 8947,
+        "merged_at": "2026-12-23T17:30:00Z",
+        "n": 1445,
+        "pr": 8956,
+        "queued_at": "2026-12-23T17:30:00Z",
+        "sha": "ab635132491baf95ed7d8aeacc74591b39ca699b",
+        "status": "queued",
+        "title": "Patch: searching and filtering cards no longer stalls on every keystroke in the deck builder, Almanac and Collection",
+        "tries": 0
       }
     ],
-    "count": 1444
+    "count": 1445
   },
   "statistics": {
     "at": "2026-12-23T17:18:35Z"
