@@ -69954,6 +69954,10 @@
       "8980": {
         "at": "2026-12-23T19:05:36Z",
         "why": "Confirmed: countdowns_due (crates/ai/src/reply.rs:1177-1202) moves every countdown to one turn start and keeps only the farthest wait, which reply_score (1152) applies to all. No ruling fixes 'the farthest'. Keep the group cap small, since replies use a small reserve, and record the one screen."
+      },
+      "8981": {
+        "at": "2026-12-23T19:05:39Z",
+        "why": "Confirmed waste in CI's AI jobs: a fold from the start per prefix (replay_versions.rs:110-116), one starved Duos game played 4 times (duos_gate.rs:427, 507, 586, 640), a full sweep game for one slow decision (shadow_ban.rs:1470). Keep every assertion and the determinism replays; time before and after."
       }
     },
     "auto_approved": [
