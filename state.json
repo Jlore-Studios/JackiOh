@@ -40486,6 +40486,8 @@
       }
     },
     "8919": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-23T06:01:51Z",
@@ -40499,8 +40501,11 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8820; cat .bot-notes.md 2>/dev/null; git log --oneline -3; git status --short; git diff b8bccc1923da79185371039ffb87e3964c346ec6...HEAD\", \"descriptio\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8820; git diff b8bccc1923da79185371039ffb87e3964c346ec6...HEAD -- crates/cards/src/scripts/vainglorious/c018_celeste.rs crates/cards/src/scripts/vain\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8820; git diff b8bccc1923da79185371039ffb87e3964c346ec6...HEAD -- crates/cards/src/scripts/vainglorious/c162_joule.rs crates/cards/src/lib.rs crates/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8820; for f in crates/cards/src/scripts/vainglorious/{c018_celeste,c030_thieves_gloves,c162_joule}.rs; do echo \\\"== $f\\\"; grep -n '^//!' $f; done\", \"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8820\\npython3 -I - <<'E'\\nimport pathlib\\ndef rep(p, a, b):\\n f = pathlib.Path(p); s = f.read_text(); assert s.count(a) == 1, (p, a); f.write_text(s.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8820\\nprintf '\\\\n- pass 2: cited R767000 in Celeste and Gloves headers (the only red check); spec/comments/fmt ok. Running remaining gates.\\\\n' >> .b\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8820; cargo clippy --workspace --all-targets -- -D warnings 2>&1 | tail -5\", \"description\": \"Run workspace clippy\", \"timeout\": 600000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8820; (cargo test -p jackioh-cards --lib --test cards --config profile.test.package.jackioh-engine.opt-level=1 --config profile.test.package.jackioh-\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8820; (cargo test -p jackioh-engine --features jackioh-engine/testkit --test golden 2>&1 | grep -E \\\"^test result|FAILED|panicked|^error\\\" | head); g\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8820; grep -n 'fn lane_hook_probes' -A40 crates/ai/src/evaluate.rs | grep -n 'card_at'; python3 - <<'E'\\nimport pathlib\\np=pathlib.Path('.bot-notes.m\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Joule's Blast, Celeste's Fallen Star and Thieves Gloves meet a card that fills several lanes in every lane it fills\"} --> ## What changed and why Three cards noticed a multi-lane card (Mr. Wide, a GIGA) only in its leftmost lane. R3546001 and R5865215 s\u2026"
       },
       "issue": 8820,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-23T08:59:04Z",
         "from_run": "51261721744",
         "gates": [
           {
@@ -40635,7 +40640,11 @@
         "source": "build",
         "until": "2026-12-23T09:27:38Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-23T08:57:38Z",
+      "run_id": "pending:285e3a0b-1798016303",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17642934483,
@@ -40653,6 +40662,9 @@
         "provider": "claude-4",
         "run": "51261721744"
       },
+      "started_at": "2026-12-23T08:59:04Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -40666,9 +40678,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-23T08:55:08Z",
+    "at": "2026-12-23T08:59:04Z",
     "url": "",
-    "what": "revise #8877 on claude-6"
+    "what": "review #8919 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-23T08:40:03Z",
