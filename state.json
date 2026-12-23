@@ -95,13 +95,29 @@
         "sha": "8f97f24b7d6173a7caab02931dae7241a32f5d41"
       },
       "merged": true
+    },
+    "8872": {
+      "action": "build",
+      "asks": [],
+      "kind": "build",
+      "live": "building",
+      "owner": "claude-squishy",
+      "owner_since": "2026-12-23T02:33:23Z",
+      "owner_why": "it took it up",
+      "pending_request": false,
+      "provider": "claude-squishy",
+      "run_id": "51228503420",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-23T02:33:23Z",
+      "stop_requested": false,
+      "taken_asks": []
     }
   },
   "labels_synced": "1be798633e20723f",
   "last_run": {
-    "at": "2026-12-18T12:17:21Z",
-    "url": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50293063303",
-    "what": "build #8263 on claude-squishy"
+    "at": "2026-12-23T02:33:23Z",
+    "url": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51228503420",
+    "what": "build #8872 on claude-squishy"
   },
   "last_sweep": {
     "at": "2026-12-23T02:28:53Z",
