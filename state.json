@@ -40843,17 +40843,17 @@
           "claude"
         ],
         "builder": "claude",
-        "built_by": "claude-8",
+        "built_by": "claude-6",
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-8",
-            "run": "51310120322",
+            "provider": "claude-6",
+            "run": "51361889494",
             "tier": "strong"
           }
         ],
-        "sha": "240625058aae720c0717700eb42f88afa5374aff",
+        "sha": "a9d96647dc35d85837d5458f16da21130fdba1b3",
         "tiers": {
           "claude": "strong"
         }
