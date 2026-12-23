@@ -42859,6 +42859,13 @@
     "8975": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-23T20:39:30Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no hard line holds: five card scripts, their kept versions in crates/cards, tests and spec notes (about 16 files), with no change to crates/engine/src, the AI, a migration or a cross-crate design. Note: `cargo jackioh spec next 8975` was stopped at its time limit before it answered; R8975000 was fou"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
