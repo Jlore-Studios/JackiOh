@@ -40391,16 +40391,17 @@
       "merge_owner": "claude-4",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-4",
+      "provider": "claude-6",
       "question": "",
       "queued_at": "2026-12-23T14:36:04Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "medium",
-      "run_id": "51358073801",
+      "run_id": "pending:6809af72-1798046014",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 1440,
-      "started_at": "2026-12-23T14:37:16Z",
+      "started_at": "2026-12-23T17:13:59Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 1,
@@ -42814,9 +42815,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-23T17:13:19Z",
+    "at": "2026-12-23T17:13:59Z",
     "url": "",
-    "what": "review #8966 on claude-4"
+    "what": "spot-check #8921 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-23T16:58:15Z",
@@ -69218,7 +69219,15 @@
         "n": 1440,
         "pr": 8921,
         "queued_at": "2026-12-23T16:14:48Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "run_id": "pending:6809af72-1798046014",
         "sha": "a40dffe3dfde01bb834e913b92cfd774077eb2e5",
+        "started_at": "2026-12-23T17:13:59Z",
         "status": "queued",
         "title": "Patch: the statistics page draws only the cards near the screen, not all 1,500 at once",
         "tries": 0
