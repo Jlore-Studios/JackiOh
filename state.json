@@ -43418,6 +43418,13 @@
     "8987": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-23T19:41:28Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no hard line holds: one client module and its test file (apps/web/src/tutorial/progress.ts), with no engine, AI, cross-crate design or migration, and the stored shape is unchanged"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
