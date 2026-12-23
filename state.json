@@ -45023,7 +45023,16 @@
       "failures": 0,
       "feedback_since": "2026-12-23T20:29:45Z",
       "issue": 8973,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-7",
+        "rejections": [],
+        "reviews": [],
+        "sha": "838fa0db86ba8ea78249ed9d80de4f60b5d31bdf",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
