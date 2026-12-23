@@ -1,6 +1,7 @@
 // `/daily/:matchId` (#3727): one daily game's board, `game/Game.tsx` fed from the server's read. No socket and
 // no engine: each action is one `POST …/actions` sent `after` the last action read, under a fresh nonce. A read
-// already out may land after the action's answer; any answer below the shown `seq` is dropped (#4846). A
+// already out may land after the action's answer; any answer below the shown `seq` is dropped (#4846). An action
+// taken while one is out waits its turn and goes after the answer while the answer still lists it (R8852001). A
 // refusal reads the game again: `stale` silently, `time_up`, `not_your_move` or `illegal` in the server's words.
 //
 // Only the player holding the move sends anything but a concede (§9.13). "End turn automatically" (R345) is held
@@ -29,6 +30,7 @@ import { announceWallet } from "../economy/wallet.ts";
 import { FormatBadge } from "../game/FormatPicker.tsx";
 import Game from "../game/Game.tsx";
 import { CatalogContext } from "../game/catalog.ts";
+import { sameData } from "../game/Card.tsx";
 import { catalogLookupAt } from "../game/currentCatalog.ts";
 import { MainMenuButton } from "../game/MainMenuButton.tsx";
 import { ModifierList } from "../game/ModifierList.tsx";
@@ -52,6 +54,7 @@ import { playerName } from "../routes/replayWords.ts";
 import { useSocialReads } from "../together/socialPoll.ts";
 import { DailyClockPill, resultLine } from "./DailyClockPill.tsx";
 import { DAILY_REREAD_MS, DAILY_TICK_MS } from "./config.ts";
+import { dropFirstRead, firstRead } from "./firstRead.ts";
 import { NewDailyDialog } from "./NewDailyDialog.tsx";
 import { dailyTestid } from "./testids.ts";
 
@@ -119,6 +122,9 @@ export default function DailyBoard({ matchId }: { matchId: string }): ReactEleme
   const sending = useRef(false);
   const [sends, setSends] = useState(0);
   const heldAutoEndTurn = useRef<AutoEndTurn | null>(null);
+  /** The action now out, and those taken since, in order (R8852001). */
+  const out = useRef<ActionBody | null>(null);
+  const waiting = useRef<ActionBody[]>([]);
   const { dailyWaiting } = useSocialReads();
 
   const reread = useCallback((): void => {
@@ -127,8 +133,9 @@ export default function DailyBoard({ matchId }: { matchId: string }): ReactEleme
 
   useEffect(() => {
     let canceled = false;
-    attempt(() => getDailyGame(matchId)).then(
+    attempt(() => (reads === 0 ? firstRead(matchId) : getDailyGame(matchId))).then(
       (answer) => {
+        dropFirstRead();
         if (canceled) return;
         // A live answer below the shown `seq` was already out when a newer one landed: dropped (#4846); an
         // equal one applies, refreshing the clock. `expired` always applies (the purge only moves forward), and
@@ -201,13 +208,18 @@ export default function DailyBoard({ matchId }: { matchId: string }): ReactEleme
         heldAutoEndTurn.current = action;
         return;
       }
-      // One action at a time: the next is sent after the answer.
-      if (shown === null || sending.current) return;
+      if (shown === null) return;
+      // One action at a time: the next is sent after the answer. The same one twice over is one press too many.
+      if (sending.current) {
+        if (!sameData(waiting.current.at(-1) ?? out.current, action)) waiting.current.push(action);
+        return;
+      }
       // #3841: the held setting goes just before the player's own mulligan answer, before a turn can start.
       const held = action.type === "mulligan" && shown.view.phase === "mulligan" ? heldAutoEndTurn.current : null;
       const setting = held !== null && (shown.view.autoEndTurn !== false) !== held.enabled ? held : null;
       if (held !== null) heldAutoEndTurn.current = null;
       sending.current = true;
+      out.current = action;
       setError(null);
       let after = shown.seq;
       let settingSent = setting === null;
@@ -225,6 +237,7 @@ export default function DailyBoard({ matchId }: { matchId: string }): ReactEleme
             setGame(answer);
           },
           (cause: unknown) => {
+            waiting.current = [];
             // The setting did not land, so the next answer's board sends it again; the mulligan was never sent.
             if (!settingSent) heldAutoEndTurn.current = setting;
             // Behind: the board reads again and says nothing.
@@ -245,6 +258,15 @@ export default function DailyBoard({ matchId }: { matchId: string }): ReactEleme
     if (held === null || game === null || game.over || !game.hasMove || game.view.phase === "mulligan" || sending.current) return;
     heldAutoEndTurn.current = null;
     if ((game.view.autoEndTurn !== false) !== held.enabled) send(held);
+  }, [game, sends, send]);
+
+  // R8852001: the next action taken while one was out, if the answer still lists it; else none of them.
+  useEffect(() => {
+    const [next, ...rest] = waiting.current;
+    if (next === undefined || game === null || sending.current) return;
+    const stands = !game.over && game.legal.some((legal) => sameData(legal, next));
+    waiting.current = stands ? rest : [];
+    if (stands) send(next);
   }, [game, sends, send]);
 
   // R5231000: a paid game (§9.13, R4977000) announces once per board, however many reads follow. An expired

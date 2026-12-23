@@ -9936,6 +9936,9 @@ pub async fn daily_games_of(
     .fetch_all(&mut **t)
     .await
     .map_err(db_error)?;
+    if recent_finished <= 0 {
+        return running.iter().map(daily_game_of).collect();
+    }
     let ended = sqlx::query(concat!(
         "select ",
         daily_game_columns!(),
@@ -9945,7 +9948,7 @@ pub async fn daily_games_of(
           limit $2::bigint"
     ))
     .bind(profile_id)
-    .bind(recent_finished.max(0))
+    .bind(recent_finished)
     .fetch_all(&mut **t)
     .await
     .map_err(db_error)?;
