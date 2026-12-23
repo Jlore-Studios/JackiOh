@@ -43976,6 +43976,9 @@
         "tiers": {}
       },
       "waiting_comment": 8007488676
+    },
+    "8995": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -70431,13 +70434,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T09:15:27Z",
-        "number": 6193,
-        "title": "Patch: Cast on Discard shares the GIGA-aware room check",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T08:22:35Z",
         "number": 6185,
         "title": "Patch: deck and trio saves refuse a write based on a stale copy",
@@ -71829,6 +71825,13 @@
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-12-23T20:22:41Z",
+        "number": 8995,
+        "title": "Patch: the haul after Open all shows its tally first and every card within a second, not up to half a minute later",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
