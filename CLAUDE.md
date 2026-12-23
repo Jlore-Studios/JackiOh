@@ -15,12 +15,11 @@ trap backrow. This file binds every agent, not only Claude.
   - Run the subset that covers your change (Running a subset, below) before any whole-workspace suite, and a
     slow suite once, at the end. Read `BUILD.md` and `bot/README.md` by section, and look the spec up an entry
     at a time (`spec/README.md`, Looking things up): one word searched in all of `spec/` returns hundreds of KB.
-  - Keep the work resumable. In a session of your own, commit each step as it goes green, push at
-    checkpoints (a cloud container's unpushed work dies with it) and keep your handoff current (rule 14). A
-    bot run leaves committing and pushing to its harness, which keeps a cut-off run's work and continues it.
-  - When you are told the limit or the time budget is nearly spent, finish the step in hand, push it (in a
-    session of your own) and say exactly where to resume (your handoff, or a bot run's report), rather than
-    start something new.
+  - Keep the work resumable. In a session of your own, commit each step as it goes green, push at checkpoints
+    and before the limit (a cloud container's unpushed work dies with it) and keep your handoff current (rule
+    14). A bot run leaves committing and pushing to its harness, which keeps a cut-off run's work and
+    continues it. When the limit or the time budget is nearly spent, finish the step in hand rather than
+    start another, and say exactly where to resume (your handoff, or a bot run's report).
 
 ## Where things are
 
@@ -28,11 +27,11 @@ trap backrow. This file binds every agent, not only Claude.
   notes, and §1.1 (`spec/01-overview.md`) is the rules on one page, each line linking its section: start
   there. Section references (§) point here. If a doc disagrees with the spec, the spec wins and the doc is
   the bug.
-- Each crate's and app's `README.md` (`crates/*`, `apps/admin`, `apps/edge`, `apps/web`, `e2e`) is its
-  contract: read it before you change that code. So are `infra/README.md` (the hosts' dashboard settings as
-  JSON records a session applies) and `bot/go/README.md` (the bots' harness). Also:
-  `docs/issues-and-patches.md` (titles, labels, patch and ruling numbers), `docs/architecture.md`,
-  `training/README.md` and `docs/v0.3.0/SURFACE.md` (every boundary between the crates and the client). Read `docs/repository-secrets.md` before you ask for a secret.
+- Each crate's and app's `README.md`, `e2e/`'s included, is its contract: read it before you change that code.
+  So are `infra/README.md` (the hosts' dashboard settings as JSON records a session applies) and
+  `bot/go/README.md` (the bots' harness). Also: `docs/issues-and-patches.md` (titles, labels, patch and ruling
+  numbers), `docs/architecture.md`, `training/README.md` and `docs/v0.3.0/SURFACE.md` (every boundary between
+  the crates and the client). Read `docs/repository-secrets.md` before you ask for a secret.
 - `CONTRIBUTING.md` is the short form of `docs/issues-and-patches.md`, and it sets American English (#2445).
 - The designer's source notes (`JackiOh_*.md`, the design briefs `docs/*-set*.md`) are what REVIEW Part A
   checks the spec against; read them only when the task is about them. `ARCHITECTURE-CCG.md` is background:
@@ -57,11 +56,11 @@ trap backrow. This file binds every agent, not only Claude.
    in state. Each takes only `serde`, `serde_json`, `indexmap`, the others of the five (none takes
    `jackioh-shared`) and `ts-rs` behind a `ts` feature (the engine's, the run's or the shared logic's), and
    its `clippy.toml` bans what would break purity, tests included (`crates/tools/tests/acceptance.rs` holds
-   both). The only statics are the catalog and the script registry, `OnceLock`s set once by
-   `jackioh_cards::register_all()` (`crates/engine/README.md`,
-   Purity, lists them), and the engine's two thread-locals outside its testkit, `catalog.rs`'s `FOLDING`
-   (R767000) and `POOL_HOLD` (R2201001), each set for one call and put back after it (`RULE_4_STATICS` in
-   `crates/tools/tests/acceptance.rs` fails on any other). Data reaches a pure crate only at compile time
+   both). A static holds constant data, or is a `OnceLock` or `LazyLock` filled once (`crates/engine/README.md`,
+   Purity, lists the ones `jackioh_cards::register_all()` fills). Outside the engine's testkit the only
+   exceptions are `catalog.rs`'s two thread-locals, `FOLDING` (R767000) and `POOL_HOLD` (R2201001), each set
+   for one call and put back after it: `RULE_4_STATICS` in the same acceptance file fails on any other
+   thread-local, `static mut`, cell or atomic. Data reaches a pure crate only at compile time
    (`include_str!`, `crates/cards/build.rs`); tooling that needs the disk or a clock goes in `crates/tools`.
 5. Card scripts return `Vec<Effect>` built from the engine's effects module (`jackioh_engine::effects`, in
    reach through `jackioh_engine::prelude`): a hook reads its `EffectContext` and the engine's read helpers
@@ -73,12 +72,13 @@ trap backrow. This file binds every agent, not only Claude.
    sees hidden information.
 8. Before a set ships (a `tier:major` pull request), a separate session runs `REVIEW.md` and its report is
    attached to the pull request, because its Part B audits the code against the spec and fixes nothing.
-9. Every number is a named constant: rules numbers in `crates/engine/src/config.rs` (BUILD §2, the "decide"
-   rulings included), server numbers in `crates/server/src/config.rs`, the AI's in `crates/ai/src/`
-   (`config.rs` and its modules' constants), the dungeon run's in `crates/run/src/config.rs`, the shared logic's in `crates/shared/src/config.rs`
-   (the server re-exports the ones its code or `serverConfig.ts` name). The client
-   restates none: it reads the engine's and the server's (the shared ones it re-exports among them) from the
-   generated `apps/web/src/wire/engineConfig.ts` and `serverConfig.ts`, the AI's, the run's and the shared logic's from the WebAssembly module, and names only its own numbers.
+9. Every number is a named constant:
+   - These crates declare theirs in `src/config.rs`: `crates/engine` (the rules', BUILD §2 and the "decide"
+     rulings included), `crates/server`, `crates/ai` (or in the module that uses it), `crates/run` and
+     `crates/shared` (the server re-exports the ones its code or `serverConfig.ts` name).
+   - The client names only its own and restates none of those: it reads the engine's and the server's (the
+     shared ones it re-exports among them) from the generated `apps/web/src/wire/engineConfig.ts` and
+     `serverConfig.ts`, and the AI's, the run's and the shared logic's from the WebAssembly module.
 10. Before any card work (adding, changing or removing a card), read `docs/ADDING_CARDS.md`: its §1 lists
     the files a card change touches, in order, and which gate fails without each.
 11. An agent that opens an issue gives it one `difficulty:*` label by `docs/issues-and-patches.md` (How hard
@@ -92,8 +92,9 @@ trap backrow. This file binds every agent, not only Claude.
 13. Ask a person before you delete or disable anything called from outside this codebase: a
     webhook, a scheduled job (a workflow's `schedule:`), an auth callback, an HTTP route that a deploy probes
     or a person or another service calls (`/readyz` is the site Worker's daily wake-up, `/healthz` its
-    check of the running image, and the deploy jobs poll `/api/catalog`), or a `cargo jackioh`, server or harness subcommand that a workflow, a deploy or a person
-    runs. That nothing in the tree calls it is no proof it is dead (#900).
+    check of the running image, and the deploy jobs poll `/api/catalog`), or a `cargo jackioh`, server or
+    harness subcommand that a workflow, a deploy or a person runs. That nothing in the tree calls it is no
+    proof it is dead (#900).
 14. A Claude session outside the bots' harness that works an issue or pull request reads its handoffs before
     it starts and leaves its own, one comment edited in place, at the end of every turn that pushes or leaves
     the work unfinished, as `.claude/skills/handoff/SKILL.md` says. The bots' runs are exempt (#2748 section 10).
@@ -102,7 +103,8 @@ trap backrow. This file binds every agent, not only Claude.
     ban in `clippy.toml` or `eslint.config.js`, a ruling's proving test), never as a line of Markdown alone. A
     suppression gives its reason: `#[expect(lint, reason = "…")]` in Rust, never `#[allow]`, and an ESLint
     directive names its rules with the reason after ` -- `. No React hooks rule is disabled inline, and
-    `eslint-suppressions.json` only shrinks: prune it when you fix one, never add to it.
+    `eslint-suppressions.json` only shrinks: prune it when you fix one (`eslint.config.js` has the command),
+    never add to it.
 
 <!-- Code comments cite these rules by number ("CLAUDE.md rule 7"), so add new rules at the end and never renumber. -->
 
@@ -128,7 +130,6 @@ pnpm --dir apps/web build          # the production bundle
 pnpm --dir apps/web typecheck      # CI also runs apps/edge's and apps/admin's typecheck, and e2e's typecheck and typecheck:component
 pnpm --dir apps/web test           # the web's unit tests (vitest, jsdom)
 pnpm exec eslint apps/web apps/edge apps/admin e2e
-pnpm exec eslint --prune-suppressions apps/web apps/edge apps/admin e2e   # after you fix a hooks violation eslint-suppressions.json holds (rule 15)
 cd bot/go && go test ./...                             # the bot selftest's harness suite, the skills' frontmatter included; inside a bot's run, unset HARNESS_HOME and HARNESS_DRY_RUN first
 cd bot && python3 -m unittest discover -s tests -t .   # the bot selftest's Python suites (bot/tests/)
 sh crates/server/tests/sql/run.sh          # schema, RLS and trigger invariants (Docker: a throwaway postgres:16)
@@ -183,8 +184,9 @@ The night bot (`@jgoetzmann-bot`, `.harness/`) and Squishy (`@squishy-squooby`, 
 `bot/go/`, under two configs; `bot/README.md` says which issues each takes. `human` keeps every bot off an
 issue, `bot:build` queues one for the night bot and `squishy:build` one for Squishy, so add either only when
 you mean to queue it. A bot leaves alone what its `config.json` lists in `forbidden_paths` (`.github/`,
-`.harness/`, `.squishy/`, `bot/` and `.claude/` among them), and the harness puts such a change back; a task that needs only such a change, a secret, a dashboard or an account
-stops as the prompt says, naming what a person must do.
+`.harness/`, `.squishy/`, `bot/` and `.claude/` among them), and the harness puts such a change back; a task
+that needs only such a change, a secret, a dashboard or an account stops as the prompt says, naming what a
+person must do.
 
 ## Parallel work
 

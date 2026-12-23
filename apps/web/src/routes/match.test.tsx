@@ -49,6 +49,7 @@ import { readSheet } from "../test/setup.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
 import { SKELETON_DELAY_MS } from "../skeleton/Skeleton.tsx";
 import { navTestid } from "./nav.tsx";
+import { rematchTestid } from "./Rematch.tsx";
 
 vi.mock("../net/navigate.ts", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../net/navigate.ts")>();
@@ -2683,6 +2684,111 @@ describe("#8768 a reported bot stays reported for its match", () => {
     release();
     await settle();
     expectThanked(reports);
+  });
+});
+
+describe("R8804000 a finished game with a player's bot offers no rematch", () => {
+  const RESULT_VIEW = baseView({ viewer: "p1", active: "p1", result: { winner: "p1", reason: "hero-death" } });
+
+  /** Everything the route asks for, answered; returns the paths of the rematch requests alone. */
+  function stubFetch(): string[] {
+    const steps = foldedReplaySteps();
+    const asked: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) => {
+        const { pathname, searchParams } = new URL(String(url), "http://localhost");
+        if (pathname.endsWith("/rematch")) asked.push(pathname);
+        const from = Number(searchParams.get("from") ?? "0");
+        const count = Number(searchParams.get("count") ?? "1");
+        const body = pathname === "/api/replays/m-1"
+          ? { matchId: "m-1", from, steps: steps.slice(from, from + count), total: steps.length }
+          : pathname.endsWith("/series")
+            ? { series: null }
+            : pathname.endsWith("/rematch")
+              ? { youOffered: null, opponentOffer: null, opponentHere: true, matchId: null, mode: "random" }
+              : { version: "v1", defs: {} };
+        return Promise.resolve({ ok: true, status: 200, text: () => Promise.resolve(JSON.stringify(body)) } as unknown as Response);
+      }),
+    );
+    return asked;
+  }
+
+  /** The finished match as the server sends it: the mark (or none) before the view. */
+  function finishMarked(automated: { p1: boolean; p2: boolean } | null): void {
+    render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
+    act(() => {
+      live().readyState = 1;
+      live().onopen?.({});
+      for (const frame of [
+        { type: "portraits", p1: "gary", p2: "shredder", ...(automated === null ? {} : { automated }) },
+        { type: "view", view: RESULT_VIEW },
+      ]) {
+        live().onmessage?.({ data: JSON.stringify(frame) });
+      }
+    });
+  }
+
+  async function pollPeriods(): Promise<void> {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3 * SERIES_POLL_SECONDS * 1000);
+    });
+  }
+
+  function expectNoRematch(): void {
+    for (const testid of Object.values(rematchTestid)) expect(screen.queryByTestId(testid)).toBeNull();
+  }
+
+  it("R8804000 a finished game against a player's bot shows no rematch, sends no rematch request and still offers Report bot", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    const asked = stubFetch();
+    finishMarked({ p1: false, p2: true });
+    await pollPeriods();
+    expectNoRematch();
+    const report = screen.getByTestId(reportBotTestid.button);
+    const replay = screen.getByTestId(matchTestid.watchReplay);
+    expect(screen.getByTestId(matchTestid.shareLastTurn)).toBeInTheDocument();
+    expect(screen.getByTestId("result-back")).toBeInTheDocument();
+    // The panel's first action wears the primary: the replay, never the report.
+    const primary = ".result-overlay__actions > :first-child";
+    expect(replay.matches(primary)).toBe(true);
+    expect(report.matches(primary)).toBe(false);
+
+    fireEvent.click(screen.getByTestId("result-view-board"));
+    await pollPeriods();
+    fireEvent.click(screen.getByTestId("result-reopen"));
+
+    fireEvent.click(screen.getByTestId(matchTestid.watchReplay));
+    await waitFor(() => expect(screen.getByTestId(replayTestid.player)).toHaveAttribute("data-step", "0"));
+    await pollPeriods();
+    fireEvent.click(screen.getByTestId(replayTestid.back));
+    await screen.findByTestId(matchTestid.watchReplay);
+
+    act(() => {
+      live().onclose?.({ code: 1006, reason: "", wasClean: false });
+    });
+    await pollPeriods();
+    expectNoRematch();
+    expect(asked).toEqual([]);
+  });
+
+  it("R8804000 the bot's own seat, watched by its owner, offers none either", async () => {
+    const asked = stubFetch();
+    finishMarked({ p1: true, p2: false });
+    await settle();
+    expectNoRematch();
+    expect(asked).toEqual([]);
+  });
+
+  it.each([null, { p1: false, p2: false }])("R8804000 a game with no seat marked automated keeps its rematch (%o)", async (automated) => {
+    const asked = stubFetch();
+    finishMarked(automated);
+    expect(await screen.findByTestId(rematchTestid.offer)).toBeInTheDocument();
+    expect(screen.getByTestId(rematchTestid.double)).toBeInTheDocument();
+    expect(asked).not.toEqual([]);
   });
 });
 

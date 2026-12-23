@@ -20,7 +20,9 @@ use jackioh_server::app::{self, App};
 use jackioh_server::auth::{Auth, E2eAuth};
 
 // The fixtures (`e2e/support/config.ts`, SURFACE §11.3)
-pub use super::test_app::{TEST_CATALOG_VERSION, TestAppOptions, test_app, test_app_with};
+pub use super::test_app::{
+    TEST_CATALOG_VERSION, TEST_PUZZLE_REFUSAL, TestAppOptions, test_app, test_app_with,
+};
 
 /// The `X-Forwarded-For` entry `json_request` writes, so the tests model the deployed server behind
 /// one proxy hop (the Worker's, wrangler.jsonc). The server's own default is 0 (R190); the
