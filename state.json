@@ -38728,6 +38728,22 @@
         "why": "No line of the rule holds: web-only, about nine files in apps/web and one e2e spec, with no engine, AI, migration or cross-crate contract change"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8841,
+          8783,
+          8814
+        ],
+        "building": [
+          8783,
+          8814
+        ],
+        "ends": "2026-12-23T07:32:00Z",
+        "paths": [
+          "apps/web/README.md"
+        ],
+        "since": "2026-12-23T05:32:00Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-23T05:27:14Z",
