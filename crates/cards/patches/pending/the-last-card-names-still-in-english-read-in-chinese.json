@@ -1,0 +1,20 @@
+{
+  "title": "Patch: the last card names still in English read in Chinese",
+  "sources": "#8949",
+  "notes": "The sandbox (search and labels), a Starship's pieces, equipped gear, the War Doctrine announcement and the cards a patch note names draw through readerName under R711000; the sandbox search adds the reader's Chinese words (R923001). StarshipPieces.tsx is under apps/web/src/cards/, hence --visual (R2529000). No catalog entry changed and no card plays differently.",
+  "player": {
+    "title": "More card names read in Chinese",
+    "new": [],
+    "balance": [],
+    "changes": [],
+    "text": [],
+    "fixes": [
+      "Playing in Chinese, the practice sandbox now finds a card by its Chinese name or text, and English names still work.",
+      "The sandbox's results, Spawn button and Destroy or remove menu now show Chinese card names.",
+      "A Starship's pieces, a Unit's equipped gear and a played War Doctrine now show their Chinese names.",
+      "Patch notes now show Chinese names for the cards a change names."
+    ]
+  },
+  "cards": [],
+  "visual": true
+}

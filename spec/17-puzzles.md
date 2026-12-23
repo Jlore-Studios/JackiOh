@@ -217,7 +217,7 @@ As many puzzles as the player can solve in five minutes, each harder than the la
 - **The rated queue** ([[R8359003]]), `POST` and `DELETE /api/puzzles/battles/queue`. A player waits by asking again every `RUSH_BATTLE_POLL_MS`, and is dropped `RUSH_BATTLE_STALE_MS` after the last ask. Two pair when their battle ratings are within a gap that grows from `RUSH_BATTLE_START_GAP` to `RUSH_BATTLE_MAX_GAP` over the longer wait's `RUSH_BATTLE_WAIT_MS`; a player still alone then plays a simulated opponent. Nothing the server answers marks one.
 - **The simulated opponent** ([[R8359000]]) has a rating, the player's own, and a timeline worked out when the battle is made: on each puzzle of the list it solves with chance 1 / (1 + 10^((*r* − *R*) / `GHOST_SOLVE_SCALE`)), *r* the puzzle's rating and *R* its own, after a time of the tier's median × 10^((*r* − *R*) / `GHOST_TIME_SCALE`) × a log-normal noise. Its score shows as the clock passes each answer.
 - **The battle rating** ([[R8359004]]) is apart from the puzzle rating. A rated battle is one Glicko-2 game between the sides, each from before it; a draw is a half. A friend battle moves nothing.
-- **The read**, `GET /api/puzzles/battles/:id`, for its players alone: both sides' name, score, strikes and whether they have finished, the server's clock, and once it is over the result and the caller's rating move.
+- **The read**, `GET /api/puzzles/battles/:id`, for its players alone: both sides' name, score, strikes and whether they have finished, a friend battle's friend ([[R8361001]]), the server's clock, and once it is over the result and the caller's rating move.
 
 | Constant | What it holds | Where |
 | --- | --- | --- |
@@ -238,11 +238,13 @@ As many puzzles as the player can solve in five minutes, each harder than the la
 
 ### 17.12 The Puzzles screens
 
-`/puzzles` is the hub, `/puzzles/infinite` and `/puzzles/daily` two of its modes. They are served while the client's `PUZZLES_OPEN` is on (part 16 of #8351 turns it on), and always in dev and e2e builds.
+`/puzzles` is the hub, and `/puzzles/infinite`, `/puzzles/daily`, `/puzzles/rush` and `/puzzles/battle` its modes. They are served while the client's `PUZZLES_OPEN` is on (part 16 of #8351 turns it on), and always in dev and e2e builds.
 
 - **The hub** has a card for each mode, a tier picker for Infinite, the player's puzzle rating as a number ([[R8356002]]), today's Daily marks and the streak ([[R8360000]]). A mode not built yet is shown as coming soon.
 - **The puzzle screen** ([[R8360001]]) is the normal board with the goal in words above it, Survive's enemy turn ([[§17.3]]) included, End turn reading Submit, and Undo, Reset and Leave beside it. A finished try is sent to the server with its log; the result shows the verdict, the rating's move, and the way to the next puzzle, another try or the solution. A guest plays without an account and keeps no rating.
 - **The solution** ([[R8360003]]) is played on the board a move at a time, from the opening.
 - **The Daily puzzle's screen** ([[R8360002]]) has the day's three with their marks, the streak, and the days before it.
+- **Puzzle Rush** ([[R8361000]]) picks one of the four with the player's bests, then plays the run its address names: the server's countdown, the score and the strikes beside the board, each Submit sent at once and the next puzzle dealt with the answer. Its end gives the score, the strikes and the best, and offers another.
+- **A Rush battle** ([[R8361001]]) is reached from the rated queue's screen or a friend's challenge ([[R8361002]]). It shows its countdown, the same board with both sides' scores and strikes, read every `RUSH_BATTLE_POLL_MS`, then who won, what decided it and a rated battle's rating move.
 
-Their numbers are the client's, in `apps/web/src/puzzles/config.ts`: `PUZZLE_ARCHIVE_DAYS`, the past days the archive lists (14); `PUZZLE_DAILY_REREAD_MS`, how long before a puzzle still being made is asked for again (5,000); and `PUZZLE_DAILY_REREADS`, how many times it is (12).
+Their numbers are the client's, in `apps/web/src/puzzles/config.ts`: `PUZZLE_ARCHIVE_DAYS`, the past days the archive lists (14); `PUZZLE_DAILY_REREAD_MS`, how long before a puzzle still being made is asked for again (5,000); `PUZZLE_DAILY_REREADS`, how many times it is (12); and `RUSH_REREAD_MS`, how often a Rush with no puzzle to play is read again (2,000).
