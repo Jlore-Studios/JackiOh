@@ -16138,6 +16138,49 @@ mod r7861000_bot_arena {
         assert!(q!(harness, bot_arena_qualifier_window("not-a-uuid", 0, 10)).is_empty(), "{}", harness.name);
     }
 
+    /// #8870 (state 39): Postgres's `on delete cascade` (0120, 0121) on the reaper's delete.
+    async fn r1450_a_reaped_match_takes_its_arena_row_its_bound_seats_and_its_reports(
+        harness: &StoreHarness,
+    ) {
+        use jackioh_server::bot_api::people_store::{BotReportRow, PeopleSeatKind, PeopleSeatRow};
+        let [owner, rival] = active_profiles::<2>(harness).await;
+        let (token, game) = (id(), id());
+        q!(harness, bot_tokens_insert(&token_row(&token, &owner.id, "reaped", None)));
+        // Reserved, and its start never came. No other case reserves a match this old.
+        let reserved_at = 10;
+        let row = arena_row(&game, ArenaKind::Arena, (Some(seat(&token, &owner.id)), None), reserved_at);
+        q!(
+            harness,
+            bot_arena_matches_insert(&row, &(owner.id.clone(), rival.id.clone()), &harness.catalog_version)
+        );
+        q!(
+            harness,
+            bot_people_seats_insert(&PeopleSeatRow {
+                match_id: Some(game.clone()),
+                series_id: None,
+                profile_id: owner.id.clone(),
+                token_id: token.clone(),
+                kind: PeopleSeatKind::Casual,
+                created_at: reserved_at,
+            })
+        );
+        let report = BotReportRow {
+            match_id: game.clone(),
+            reporter_id: rival.id.clone(),
+            token_id: token.clone(),
+            created_at: reserved_at,
+        };
+        assert!(q!(harness, bot_reports_insert(&report)), "{}", harness.name);
+
+        q!(harness, matches_reap_open(reserved_at + 1));
+        assert_eq!(q!(harness, bot_arena_matches_get(&game)), None, "{}", harness.name);
+        assert_eq!(q!(harness, bot_arena_held(&owner.id)), 0, "{}: it holds no place", harness.name);
+        assert!(q!(harness, bot_people_seats_of_match(&game)).is_empty(), "{}", harness.name);
+        // The report is gone when the same one may be made again of a new match row.
+        q!(harness, matches_create(&match_row(&game, &owner.id, &rival.id, harness, harness.now())));
+        assert!(q!(harness, bot_reports_insert(&report)), "{}", harness.name);
+    }
+
     async fn r7861006_an_open_ticket_counts_as_a_start_for_its_owner(harness: &StoreHarness) {
         let [owner, rival] = active_profiles::<2>(harness).await;
         let (mine, theirs, ticket_id) = (id(), id(), id());
@@ -16500,6 +16543,7 @@ mod r7861000_bot_arena {
     both_stores!(
         r8776000_the_arena_ticket_purge_keeps_each_tokens_newest_and_every_open_ticket,
         r7861003_arena_matches_round_trip_and_count_for_their_owners,
+        r1450_a_reaped_match_takes_its_arena_row_its_bound_seats_and_its_reports,
         r7861006_an_open_ticket_counts_as_a_start_for_its_owner,
         r7861004_arena_tickets_are_claimed_once_and_one_open_per_token,
         r7861009_arena_ratings_and_the_leaderboard,

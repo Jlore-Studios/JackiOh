@@ -382,7 +382,6 @@ fn r7989000_no_waiver_of_the_group_reads_unjudged() {
         ("LAST_RESORT_REFILLED_WAIVED", LAST_RESORT_REFILLED_WAIVED),
         ("HELD_WHILE_DOOMED_WAIVED", HELD_WHILE_DOOMED_WAIVED),
         ("HELD_UNSUPPORTED_WAIVED", HELD_UNSUPPORTED_WAIVED),
-        ("TRADED_UNFREED_WAIVED", TRADED_UNFREED_WAIVED),
     ];
     for (name, table) in tables {
         for (id, reason) in table.iter() {

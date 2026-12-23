@@ -55,7 +55,7 @@ export default function PuzzleDevRoute({ createHost = createPracticeHost }: { cr
     if (controller === null || over === null) return;
     let live = true;
     controller.puzzleReport().then(
-      (verdict) => {
+      ({ verdict }) => {
         if (live) setReported({ snapshot: over, verdict });
       },
       (cause: unknown) => {

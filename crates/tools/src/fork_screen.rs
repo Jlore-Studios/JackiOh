@@ -1340,7 +1340,10 @@ mod tests {
 
     #[test]
     fn r4397000_an_always_differing_candidate_forks_every_game_at_the_cap() {
-        let games = vec![trunk_game("r4397000-cap:1", 1), trunk_game("r4397000-cap:2", 2)];
+        let games = vec![
+            random_trunk_game("r4397000-cap:1", 1),
+            random_trunk_game("r4397000-cap:2", 2),
+        ];
         let played: Vec<(ArenaOutcome, Vec<ForkPoint>, Vec<String>)> = games
             .par_iter()
             .map(|game| {
@@ -1425,7 +1428,10 @@ mod tests {
                 echo(deal, at_move, control)
             }
         }
-        let games = vec![trunk_game("r4397000-once:1", 1), trunk_game("r4397000-once:2", 2)];
+        let games = vec![
+            random_trunk_game("r4397000-once:1", 1),
+            random_trunk_game("r4397000-once:2", 2),
+        ];
         let mut found = Vec::new();
         for game in &games {
             let probe = Probe::scripted(game.n, once);

@@ -363,6 +363,21 @@ pub async fn note_block(app: &App, blocker: &str, blocked: &str) {
     }
 }
 
+/// R7860012, R7863000: `row` as it reads at `now`: an ended suspension as its lapse would leave it. Writes
+/// nothing, so it serves a token whose lapse nothing stores: a revoked one is never reassessed.
+pub fn as_of(row: BotStandingRow, now: i64) -> BotStandingRow {
+    match lapse(row.standing, row.suspended_until, now) {
+        Some(standing) => BotStandingRow {
+            standing,
+            suspended_until: None,
+            standing_since: now,
+            reasons: Vec::new(),
+            ..row
+        },
+        None => row,
+    }
+}
+
 /// R7860020: what the route answers for `row` at `now`.
 pub async fn standing_view(app: &App, row: &BotStandingRow, now: i64) -> Result<BotApiStanding, StoreError> {
     let mut tx = app.db.begin(None).await?;

@@ -1024,8 +1024,8 @@ describe("R8355001 a puzzle through the controller", () => {
     const reported = controller.puzzleReport();
     await flush();
     expect(fake.open().map((held) => held.body)).toEqual([{ type: "puzzleReport" }]);
-    fake.respond({ type: "puzzleReport", verdict });
-    await expect(reported).resolves.toEqual(verdict);
+    fake.respond({ type: "puzzleReport", verdict, log: [] });
+    await expect(reported).resolves.toEqual({ verdict, log: [] });
     const refused = controller.puzzleReport();
     await flush();
     fake.respond({ type: "failed", message: "a puzzle is judged only once its game is over" });
