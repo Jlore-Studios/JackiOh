@@ -9,7 +9,9 @@ use jackioh_engine::prelude::*;
 pub const ID: &str = "infiniteassault-098";
 
 const ECHO: i32 = 1;
-const RADIANT_ECHO: i32 = 2;
+const RADIANT_ECHO: i32 = 3;
+/// The Radiant Echo through #8853.
+const RADIANT_ECHO_BEFORE_8853: i32 = 2;
 
 fn face(echo: i32) -> Script {
     Script {
@@ -32,6 +34,14 @@ pub fn script() -> CardScripts {
     CardScripts {
         base: face(ECHO),
         radiant: face(RADIANT_ECHO),
+    }
+}
+
+/// R767000: the Radiant Echo before the Radiant pass (#8853).
+pub fn script_before_8853() -> CardScripts {
+    CardScripts {
+        base: face(ECHO),
+        radiant: face(RADIANT_ECHO_BEFORE_8853),
     }
 }
 

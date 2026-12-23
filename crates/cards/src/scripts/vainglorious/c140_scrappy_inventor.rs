@@ -1,7 +1,7 @@
 //! SPEC §8.16 VG #140 Scrappy Inventor (R5865100, R5865704, R380, R385, R129).
 //! Cry: one random non-token Utility-Item Field Spell or Trap (a "Utility-Item permanent"), summoned into its
 //! controller's leftmost open backrow zone as R5865704's Items are, a Trap face-down; then it is given
-//! Brittle 2 (R385), read off the summons this run made. With no zone open nothing lands (R129).
+//! its declared Brittle (R385), read off the summons this run made. With no zone open nothing lands (R129).
 
 use jackioh_engine::effects::{give_brittle, summon_random};
 use jackioh_engine::prelude::*;
@@ -10,6 +10,7 @@ use crate::query::BACKROW_TYPES;
 
 pub const ID: &str = "vainglorious-140";
 
+/// The number for a version whose catalog declares no `brittle` (R767000).
 const BRITTLE: i32 = 2;
 
 fn inventor() -> Script {
@@ -34,7 +35,7 @@ fn inventor() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // The Radiant face doubles the stats alone: catalog data.
+    // The same script: the Radiant face's stats and `brittle` are catalog data.
     CardScripts {
         base: inventor(),
         radiant: inventor(),

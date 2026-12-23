@@ -8,7 +8,7 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-065-1";
 
-/// The health each face costs its hero; the Radiant's smaller 1 is its upgrade (R275), the declared `loss` (R386).
+/// The health each face costs its hero; the Radiant's smaller 2 is its upgrade (R275), the declared `loss` (R386).
 fn rotten() -> Hook {
     hook(|ctx| vec![lose_health(json_as(json!({ "player": "self", "amount": param(&*ctx, "loss") })))])
 }

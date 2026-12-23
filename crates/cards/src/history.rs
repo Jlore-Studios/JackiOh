@@ -3318,6 +3318,67 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:vainglorious-balance-changes-iii",
         crate::scripts::vainglorious::c106_lyra::script_before_8846,
     ),
+    // R767000: issue #8853, the Radiant pass (R8853000).
+    (
+        crate::scripts::core::t_sheep::ID,
+        "fragment:the-radiant-pass",
+        crate::scripts::core::t_sheep::script_before_8853,
+    ),
+    (
+        crate::scripts::stinkyscape::c128_jlockeeds_yamato_cannon::ID,
+        "fragment:the-radiant-pass",
+        crate::scripts::stinkyscape::c128_jlockeeds_yamato_cannon::script_before_8853,
+    ),
+    (
+        crate::scripts::stinkyscape::c129_jlockeeds_missile_pod::ID,
+        "fragment:the-radiant-pass",
+        crate::scripts::stinkyscape::c129_jlockeeds_missile_pod::script_before_8853,
+    ),
+    (
+        crate::scripts::stinkyscape::c134_felinor_containment_chamber::ID,
+        "fragment:the-radiant-pass",
+        crate::scripts::stinkyscape::c134_felinor_containment_chamber::script_before_8853,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c035_scatter::ID,
+        "fragment:the-radiant-pass",
+        crate::scripts::stinkyscape_plus::c035_scatter::script_before_8853,
+    ),
+    (
+        crate::scripts::infinite_assault::c098_echo_chamber::ID,
+        "fragment:the-radiant-pass",
+        crate::scripts::infinite_assault::c098_echo_chamber::script_before_8853,
+    ),
+    (
+        crate::scripts::vainglorious::c009_slumbering_husk::ID,
+        "fragment:the-radiant-pass",
+        crate::scripts::vainglorious::c009_slumbering_husk::script_before_8853,
+    ),
+    (
+        crate::scripts::vainglorious::c038_miho::ID,
+        "fragment:the-radiant-pass",
+        crate::scripts::vainglorious::c038_miho::script_before_8853,
+    ),
+    (
+        crate::scripts::vainglorious::c072_ringo::ID,
+        "fragment:the-radiant-pass",
+        crate::scripts::vainglorious::c072_ringo::script_before_8853,
+    ),
+    (
+        crate::scripts::vainglorious::c150_munion_seed::ID,
+        "fragment:the-radiant-pass",
+        crate::scripts::vainglorious::c150_munion_seed::script_before_8853,
+    ),
+    (
+        crate::scripts::vainglorious::c170_gachaholics_anonymous::ID,
+        "fragment:the-radiant-pass",
+        crate::scripts::vainglorious::c170_gachaholics_anonymous::script_before_8853,
+    ),
+    (
+        crate::scripts::vainglorious::c194_diamond_hands::ID,
+        "fragment:the-radiant-pass",
+        crate::scripts::vainglorious::c194_diamond_hands::script_before_8853,
+    ),
 ];
 
 /// R767000, R7373000: S #144 before #7373, a card made to fuse revealing it too, here to keep its file under

@@ -1,0 +1,14 @@
+{
+  "title": "The Radiant pass",
+  "sources": "#8853",
+  "notes": "The owner's issue #8853. A Radiant effect aims at 2.5 times its base and no amount is over 3 times it (R8853000), with an amount that lands more than once a use counted by its whole (R8853001). Three flavor numbers are exempt, listed in docs/radiant-audit.md with their reasons. Replays from before keep the scripts they ran (R767000).",
+  "player": {
+    "title": "The Radiant pass",
+    "new": [],
+    "balance": [],
+    "changes": [],
+    "text": [],
+    "fixes": []
+  },
+  "cards": []
+}

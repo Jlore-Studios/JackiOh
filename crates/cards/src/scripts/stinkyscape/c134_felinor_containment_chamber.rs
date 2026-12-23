@@ -2,8 +2,8 @@
 //! Death, on the snapshot it died with (R89): `summon` the Felinor Token with a `statsOverride` of its
 //! Attack and maximum Health then (its current Health is 0 or less as it died), buffs and auras included
 //! (R4396000), into the leftmost open unit zone, before its own copy fuses into the Dormant Starship,
-//! which may then stack on lane 3 if the token took the last zone. Radiant doubles both and grants Divine
-//! Shield through `summon`'s `keywords`.
+//! which may then stack on lane 3 if the token took the last zone. Radiant grants Divine Shield, its
+//! own stats already double, through `summon`'s `keywords`.
 
 use jackioh_engine::prelude::*;
 
@@ -52,6 +52,14 @@ fn chamber(doubled: bool, shielded: bool, kept: bool) -> Script {
 }
 
 pub fn script() -> CardScripts {
+    CardScripts {
+        base: chamber(false, false, false),
+        radiant: chamber(false, true, false),
+    }
+}
+
+/// R767000: before the Radiant pass (#8853) the Radiant token had twice its stats.
+pub fn script_before_8853() -> CardScripts {
     CardScripts {
         base: chamber(false, false, false),
         radiant: chamber(true, true, false),

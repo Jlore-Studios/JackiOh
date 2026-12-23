@@ -9,7 +9,9 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-128";
 
-const EMBIGGENED_ATTACK: [i32; 2] = [1, 4];
+const EMBIGGENED_ATTACK: [i32; 2] = [1, 3];
+/// Both faces' through #8853.
+const EMBIGGENED_ATTACK_BEFORE_8853: [i32; 2] = [1, 4];
 
 /// R1878001: the keyword and the Attack hold only on a card stamped embiggened.
 pub(crate) fn cannon(attack: i32) -> Script {
@@ -28,6 +30,12 @@ pub(crate) fn cannon(attack: i32) -> Script {
 
 pub fn script() -> CardScripts {
     let [base, radiant] = EMBIGGENED_ATTACK.map(cannon);
+    CardScripts { base, radiant }
+}
+
+/// R767000: the Radiant Embiggened Attack before the Radiant pass (#8853).
+pub fn script_before_8853() -> CardScripts {
+    let [base, radiant] = EMBIGGENED_ATTACK_BEFORE_8853.map(cannon);
     CardScripts { base, radiant }
 }
 

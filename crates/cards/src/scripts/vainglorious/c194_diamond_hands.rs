@@ -9,23 +9,33 @@ pub const ID: &str = "vainglorious-194";
 
 /// The declared `credits` each face prints (R386).
 const CREDITS: i32 = 1;
-const RADIANT_CREDITS: i32 = 10;
+const RADIANT_CREDITS: i32 = 3;
+/// The Radiant Credits through #8853.
+const RADIANT_CREDITS_BEFORE_8853: i32 = 10;
 
-fn hands(radiant: bool) -> Script {
+fn hands(credits: i32, draws: bool) -> Script {
     Script {
         static_flags: Some(StaticFlags {
-            holds_at_half: Some(if radiant { RADIANT_CREDITS } else { CREDITS }),
+            holds_at_half: Some(credits),
             ..StaticFlags::default()
         }),
-        cry: radiant.then(|| hook(|_ctx| vec![draw(json_as(json!({ "count": 1 })))])),
+        cry: draws.then(|| hook(|_ctx| vec![draw(json_as(json!({ "count": 1 })))])),
         ..Script::default()
     }
 }
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: hands(false),
-        radiant: hands(true),
+        base: hands(CREDITS, false),
+        radiant: hands(RADIANT_CREDITS, true),
+    }
+}
+
+/// R767000: the Radiant Credits before the Radiant pass (#8853).
+pub fn script_before_8853() -> CardScripts {
+    CardScripts {
+        base: hands(CREDITS, false),
+        radiant: hands(RADIANT_CREDITS_BEFORE_8853, true),
     }
 }
 

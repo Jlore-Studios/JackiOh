@@ -22,7 +22,7 @@ pub fn script() -> CardScripts {
         })),
         ..Script::default()
     };
-    // The same script: the Radiant face's 3 is its declared `discount`.
+    // The same script: the Radiant face's 4 is its declared `discount`.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }

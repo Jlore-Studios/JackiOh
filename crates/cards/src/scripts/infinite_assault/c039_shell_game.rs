@@ -10,6 +10,7 @@ use crate::scripts::infinite_assault::c025_1_figment::set_figments;
 pub const ID: &str = "infiniteassault-039";
 
 const BASE_CAP: i32 = 3;
+/// R767000: the Radiant number before the catalog declared it (R7239000); a declared one is read instead.
 const RADIANT_CAP: i32 = 5;
 
 fn shell(cap: i32) -> Script {

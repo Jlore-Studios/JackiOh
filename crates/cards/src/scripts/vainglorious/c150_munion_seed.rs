@@ -8,15 +8,16 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-150";
 
-/// The printed `growth` of both faces, which the static flag holds.
+/// The printed `growth` of each face, which its static flag holds.
 const GROWTH: i32 = 2;
+const RADIANT_GROWTH: i32 = 4;
 
-fn seed() -> Script {
+fn seed(growth: i32) -> Script {
     Script {
         static_flags: Some(StaticFlags {
             hand_growth: Some(AttackHealth {
-                attack: GROWTH,
-                health: GROWTH,
+                attack: growth,
+                health: growth,
             }),
             ..StaticFlags::default()
         }),
@@ -30,14 +31,22 @@ fn seed() -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: seed(),
-        radiant: seed(),
+        base: seed(GROWTH),
+        radiant: seed(RADIANT_GROWTH),
+    }
+}
+
+/// R767000: before the Radiant pass (#8853) both faces grew by the base face's number.
+pub fn script_before_8853() -> CardScripts {
+    CardScripts {
+        base: seed(GROWTH),
+        radiant: seed(GROWTH),
     }
 }
 
 /// R767000: before #8906 no tune moved its growth in hand.
 pub fn script_before_8906() -> CardScripts {
-    let mut face = seed();
+    let mut face = seed(GROWTH);
     if let Some(flags) = face.static_flags.as_mut() {
         flags.hand_growth_printed = Some(true);
     }

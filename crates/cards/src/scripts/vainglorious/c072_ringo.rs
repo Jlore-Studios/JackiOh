@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #72 Ringo (R5865100, R3550001, R5865218, R5236000, R5865852). It attacks 6 (Radiant 12) times
+//! SPEC §8.16 VG #72 Ringo (R5865100, R3550001, R5865218, R5236000, R5865852). It attacks 6 (Radiant 8) times
 //! a turn, and a Unit its crit damages is Frozen. Embiggened (R65): its Cry gives Durability 1 and an Activate
 //! that Burns 5 (Radiant 10) an enemy with that much Health or less, spending it: once a stay, as R78's reset
 //! takes the Durability. `script_before_8819` keeps it for good (R767000).
@@ -10,7 +10,9 @@ use jackioh_engine::prelude::*;
 pub const ID: &str = "vainglorious-072";
 
 const ATTACKS: i32 = 6;
-const RADIANT_ATTACKS: i32 = 12;
+const RADIANT_ATTACKS: i32 = 8;
+/// The Radiant attacks through #8853.
+const RADIANT_ATTACKS_BEFORE_8853: i32 = 12;
 const DURABILITY: i32 = 1;
 /// The target check: an enemy at or below the Burn.
 const LOW: &str = "low";
@@ -38,10 +40,10 @@ fn durability() -> Effect {
     })
 }
 
-fn ringo(radiant: bool, durability: fn() -> Effect) -> Script {
+fn ringo(attacks: i32, durability: fn() -> Effect) -> Script {
     Script {
         static_flags: Some(StaticFlags {
-            attacks_per_turn: Some(if radiant { RADIANT_ATTACKS } else { ATTACKS }),
+            attacks_per_turn: Some(attacks),
             crits_freeze: Some(true),
             ..StaticFlags::default()
         }),
@@ -78,8 +80,16 @@ fn ringo(radiant: bool, durability: fn() -> Effect) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: ringo(false, durability),
-        radiant: ringo(true, durability),
+        base: ringo(ATTACKS, durability),
+        radiant: ringo(RADIANT_ATTACKS, durability),
+    }
+}
+
+/// R767000: the Radiant attacks before the Radiant pass (#8853).
+pub fn script_before_8853() -> CardScripts {
+    CardScripts {
+        base: ringo(ATTACKS, durability),
+        radiant: ringo(RADIANT_ATTACKS_BEFORE_8853, durability),
     }
 }
 
@@ -92,8 +102,8 @@ pub fn script_before_8819() -> CardScripts {
         })
     };
     CardScripts {
-        base: ringo(false, for_good),
-        radiant: ringo(true, for_good),
+        base: ringo(ATTACKS, for_good),
+        radiant: ringo(RADIANT_ATTACKS_BEFORE_8853, for_good),
     }
 }
 

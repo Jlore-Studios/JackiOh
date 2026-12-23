@@ -33,7 +33,7 @@ fn gokugains() -> Script {
 
 pub fn script() -> CardScripts {
     let base = gokugains();
-    // Same script: the Radiant face's 30 is its declared `times`.
+    // Same script: the Radiant face's 7 is its declared `times`.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }

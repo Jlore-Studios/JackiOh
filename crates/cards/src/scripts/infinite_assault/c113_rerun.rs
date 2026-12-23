@@ -8,6 +8,7 @@ use jackioh_engine::prelude::*;
 pub const ID: &str = "infiniteassault-113";
 
 const COUNT: i32 = 3;
+/// R767000: the Radiant number before the catalog declared it (R7239000); a declared one is read instead.
 const RADIANT_COUNT: i32 = 4;
 
 fn rerun(count: i32) -> Script {

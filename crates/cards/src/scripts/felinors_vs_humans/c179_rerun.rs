@@ -11,7 +11,7 @@ pub const ID: &str = "felinorsvshumans-179";
 
 /// Base face's count.
 const COUNT: i32 = 3;
-/// Radiant face's count.
+/// R767000: the Radiant number before the catalog declared it (R7239000); a declared one is read instead.
 const RADIANT_COUNT: i32 = 4;
 
 fn rerun(count: i32) -> Script {

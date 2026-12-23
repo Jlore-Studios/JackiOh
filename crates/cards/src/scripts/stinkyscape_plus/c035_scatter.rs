@@ -17,8 +17,9 @@ const RADIANT_USES: i32 = 2;
 
 const LEAST: i32 = 0;
 const MOST: i32 = 2;
-const RADIANT_LEAST: i32 = 1;
-const RADIANT_MOST: i32 = 3;
+/// The Radiant roll through #8853.
+const RADIANT_LEAST_BEFORE_8853: i32 = 1;
+const RADIANT_MOST_BEFORE_8853: i32 = 3;
 
 const WEIGHT: i32 = 1;
 
@@ -64,7 +65,15 @@ fn scatter(uses: i32, least: i32, most: i32) -> Script {
 pub fn script() -> CardScripts {
     CardScripts {
         base: scatter(USES, LEAST, MOST),
-        radiant: scatter(RADIANT_USES, RADIANT_LEAST, RADIANT_MOST),
+        radiant: scatter(RADIANT_USES, LEAST, MOST),
+    }
+}
+
+/// R767000: the Radiant roll before the Radiant pass (#8853).
+pub fn script_before_8853() -> CardScripts {
+    CardScripts {
+        base: scatter(USES, LEAST, MOST),
+        radiant: scatter(RADIANT_USES, RADIANT_LEAST_BEFORE_8853, RADIANT_MOST_BEFORE_8853),
     }
 }
 

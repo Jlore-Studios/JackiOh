@@ -1,10 +1,13 @@
 //! SPEC §8.16 VG #9 Slumbering Husk (R5865100, R5865200).
-//! A Field Spell capping each hit on its controller's Units and hero (A1) at 60% (Radiant 40%) of the
+//! A Field Spell capping each hit on its controller's Units and hero (A1) at 60% (Radiant 25%) of the
 //! target's max health, rounded down (§4.4 step 3), the declared `hitCap` (R386).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-009";
+
+/// The Radiant cap through #8853.
+const RADIANT_HIT_CAP_BEFORE_8853: i32 = 40;
 
 fn printed(radiant: bool) -> i32 {
     let def = crate::card_def(ID);
@@ -15,10 +18,10 @@ fn printed(radiant: bool) -> i32 {
     }
 }
 
-fn husk(radiant: bool) -> Script {
+fn husk(hit_cap: i32) -> Script {
     Script {
         static_flags: Some(StaticFlags {
-            hit_cap_percent: Some(printed(radiant)),
+            hit_cap_percent: Some(hit_cap),
             ..StaticFlags::default()
         }),
         ..Script::default()
@@ -27,8 +30,16 @@ fn husk(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: husk(false),
-        radiant: husk(true),
+        base: husk(printed(false)),
+        radiant: husk(printed(true)),
+    }
+}
+
+/// R767000: the Radiant cap before the Radiant pass (#8853).
+pub fn script_before_8853() -> CardScripts {
+    CardScripts {
+        base: husk(printed(false)),
+        radiant: husk(RADIANT_HIT_CAP_BEFORE_8853),
     }
 }
 

@@ -17,7 +17,7 @@ pub fn script() -> CardScripts {
         })),
         ..Script::default()
     };
-    // The same script: the Radiant face's Overload (1) is its declared `loss`.
+    // The same script: the Radiant face's Overload (2) is its declared `loss`.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }

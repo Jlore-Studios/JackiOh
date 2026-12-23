@@ -5,24 +5,32 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-t-sheep";
 
+/// The Radiant worth through #8853, for the versions whose Sheep declares no `worth`.
+const RADIANT_WORTH_BEFORE_8853: i32 = 3;
+
+fn sheep(worth: i32) -> Script {
+    Script {
+        static_flags: Some(StaticFlags {
+            tribute_worth: Some(worth),
+            ..StaticFlags::default()
+        }),
+        ..Script::default()
+    }
+}
+
 pub fn script() -> CardScripts {
-    let base = Script {
-        static_flags: Some(StaticFlags {
-            tribute_worth: Some(SHEEP_TRIBUTE_VALUE),
-            ..StaticFlags::default()
-        }),
-        ..Script::default()
-    };
+    CardScripts {
+        base: sheep(SHEEP_TRIBUTE_VALUE),
+        radiant: sheep(RADIANT_SHEEP_TRIBUTE_VALUE),
+    }
+}
 
-    let radiant = Script {
-        static_flags: Some(StaticFlags {
-            tribute_worth: Some(RADIANT_SHEEP_TRIBUTE_VALUE),
-            ..StaticFlags::default()
-        }),
-        ..Script::default()
-    };
-
-    CardScripts { base, radiant }
+/// R767000: the Radiant worth before the Radiant pass (#8853).
+pub fn script_before_8853() -> CardScripts {
+    CardScripts {
+        base: sheep(SHEEP_TRIBUTE_VALUE),
+        radiant: sheep(RADIANT_WORTH_BEFORE_8853),
+    }
 }
 
 // T-sheep (SPEC §7; §3.2, §6.3, R11, R41, R74). A tribute a card's script writes is an ordinary

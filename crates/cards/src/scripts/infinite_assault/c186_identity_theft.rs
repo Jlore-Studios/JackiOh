@@ -6,6 +6,7 @@ use jackioh_engine::prelude::*;
 pub const ID: &str = "infiniteassault-186";
 
 const DRAW: i32 = 2;
+/// R767000: the Radiant number before the catalog declared it (R7239000); a declared one is read instead.
 const RADIANT_DRAW: i32 = 3;
 
 fn identity_theft(radiant: bool) -> Script {
