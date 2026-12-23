@@ -38098,12 +38098,15 @@
         ],
         "building": [],
         "ends": "2026-12-23T04:56:18Z",
+        "lifted": true,
+        "lifted_at": "2026-12-23T04:56:30Z",
         "paths": [
           "crates/server/tests/api/bot_people.rs",
           "crates/server/tests/actor/bot_token_seat.rs",
           "docs/implicit-states.md"
         ],
-        "since": "2026-12-23T02:56:18Z"
+        "since": "2026-12-23T02:56:18Z",
+        "why": "it waited 120 minutes behind #8841, #8843 and #8865, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "handoff": {
         "at": "2026-12-23T02:35:13Z",
