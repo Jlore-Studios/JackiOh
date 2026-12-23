@@ -37054,6 +37054,8 @@
     "8829": {
       "action": "review",
       "asks": [],
+      "ci_fixed_head": "e81f38825d8cea1a7b8abcbd0abbba4ab83b4523",
+      "ci_fixes": 1,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-22T20:37:42Z",
