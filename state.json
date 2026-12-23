@@ -39557,6 +39557,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "8903": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -66009,13 +66012,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T18:08:48Z",
-        "number": 6242,
-        "title": "Patch: the seven Alt art and four scene component specs share one body each, and their copied pixel helpers live once in e2e/support",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T18:08:41Z",
         "number": 6241,
         "title": "Patch: the daily scene and Alt art component specs read each set's pass and counts from the module the per-pull-request art tests hold, as set-scenes now does",
@@ -67405,6 +67401,13 @@
         "at": "2026-12-23T06:52:15Z",
         "number": 8902,
         "title": "Patch: the web's card-look tests draw each face once instead of up to four times",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-23T06:52:22Z",
+        "number": 8903,
+        "title": "Patch: the Almanac's four set-preview tests, whose sets have all shipped, become one test that draws the grid once",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
