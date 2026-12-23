@@ -67895,6 +67895,10 @@
       "8941": {
         "at": "2026-12-23T12:52:53Z",
         "why": "Confirmed: friends.rs:241, lobby/mod.rs:74, daily/games.rs:914 and quests.rs:132 have no zh-CN.json entry, though their screens pass them through t(), as R711000 asks. Build entries and one table test for refusals a player can reach; skip malformed-request, admin, dev and Bot API ones; no Rust scan."
+      },
+      "8942": {
+        "at": "2026-12-23T12:52:56Z",
+        "why": "Confirmed: createWakeProbe's onWake (game/net.ts) returns when the socket is null, so `online` does nothing while a retry waits, and a watch out of tries stays closed (WatchRoute.tsx:280). It names R4250000 and why a device event is safe. Build for `online` only; leave tab-visible and social alone."
       }
     },
     "auto_approved": [
