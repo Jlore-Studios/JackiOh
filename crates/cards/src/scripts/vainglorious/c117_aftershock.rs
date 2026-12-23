@@ -27,7 +27,7 @@ fn surge() -> Hook {
 fn aftershock() -> Script {
     let quake = ActivationDecl {
         id: "quake".to_string(),
-        label: "Deal 2 damage to a random enemy, once and once more for each Spell Damage you have".to_string(),
+        label: "Deal {damage} damage to a random enemy, once and once more for each Spell Damage you have".to_string(),
         uses: ActivationUses::Count(USES),
         cost: None,
         targets: Vec::new(),

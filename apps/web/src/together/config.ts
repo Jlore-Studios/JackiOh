@@ -5,7 +5,8 @@ import { PRESENCE_HEARTBEAT_MS, SOCIAL_POLL_MS } from "@jackioh/server-config";
 
 /**
  * Once a heartbeat, the pace a friend's status changes at. The read is the social layer's dearest, so no
- * screen asks faster, and off Play together only while the friends panel is open (`FriendsButton.tsx`).
+ * screen asks faster, and off Play together only while the friends panel is open (`FriendsButton.tsx`) or a
+ * private lobby's invite list is shown (`LobbyScreen.tsx`, R8891000).
  */
 export const FRIENDS_POLL_MS = PRESENCE_HEARTBEAT_MS;
 

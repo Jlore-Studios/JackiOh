@@ -7,7 +7,7 @@
 
 import type { KeyboardEvent, MouseEvent, ReactElement } from "react";
 
-import { fillParams, type ActivationView, type CardView } from "@jackioh/shared";
+import { fillParams, type ActivationView, type CardDef, type CardView } from "@jackioh/shared";
 
 import { chineseName } from "../cards/chinese.ts";
 import { useCardInfo, type CardInfo } from "./catalog.ts";
@@ -61,14 +61,37 @@ function capitalised(text: string): string {
   return text.length === 0 ? text : `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 }
 
-/** The ability's words with the card's declared numbers (the view's `params`) filled in, B3.4, so no raw `{key}` reaches the screen. */
-export function abilityLabel(info: CardInfo, card: CardView, label: string): string {
-  const def = info.def;
-  if (def === undefined || !label.includes("{")) return label;
+/** R3291000: the ingredient that prints a fused card's ability: its definition, and the face it runs on. */
+export type AbilityPrinter = { def: CardDef | undefined; radiant: boolean };
+
+/**
+ * R5049000: the view's numbers for the keys the card's tuning moved, and no others: it keeps one number a
+ * key, the first ingredient's (R4334000), so an untuned ingredient prints its own.
+ */
+function tunedParams(card: CardView): Record<string, number> {
+  const moved = [...Object.keys(card.tuning?.numbers ?? {}), ...Object.keys(card.tuning?.set ?? {})];
+  return Object.fromEntries(
+    moved.flatMap((key) => {
+      const value = card.params?.[key];
+      return value === undefined ? [] : [[key, value] as const];
+    }),
+  );
+}
+
+/**
+ * The ability's words with its declared numbers filled in, B3.4, so no raw `{key}` reaches the screen: the
+ * card's numbers now (the view's `params`), or, on a fused card, whose definition declares none, those of
+ * the ingredient that prints the ability (`printer`, R5049000).
+ */
+export function abilityLabel(info: CardInfo | undefined, card: CardView, label: string, printer?: AbilityPrinter): string {
+  if (!label.includes("{")) return label;
+  const def = printer?.def ?? info?.def;
+  if (def === undefined) return label;
+  const radiant = printer?.def === undefined ? card.radiant : printer.radiant;
   return fillParams(
     { params: def.params, base: { ...def.base, text: label }, radiant: { ...def.radiant, text: label } },
-    card.radiant ? "radiant" : "base",
-    card.params,
+    radiant ? "radiant" : "base",
+    printer?.def === undefined ? card.params : tunedParams(card),
   );
 }
 
@@ -84,6 +107,9 @@ export default function ActivateControls(props: ActivateControlsProps): ReactEle
   const { card } = props;
   const info = useCardInfo(card.defId, card.radiant);
   const activations = card.activations ?? [];
+  // A card with one ability is the one whose words its control says; a fused card's are an ingredient's.
+  const printedOn = activations.length === 1 ? activations[0]?.printedOn : undefined;
+  const printerInfo = useCardInfo(printedOn?.defId ?? "", printedOn?.radiant === true);
   if (activations.length === 0) return null;
   const flashing = props.animating?.get(testid.card(card.instanceId)) === ACTIVATED_EVENT;
 
@@ -94,7 +120,14 @@ export default function ActivateControls(props: ActivateControlsProps): ReactEle
         <ActivateButton
           card={card}
           name={isZhCn() ? chineseName(card.defId, info.name, info.def) : info.name}
-          label={t(abilityLabel(info, card, activation.label))}
+          label={t(
+            abilityLabel(
+              info,
+              card,
+              activation.label,
+              printedOn === undefined ? undefined : { def: printerInfo.def, radiant: printedOn.radiant === true },
+            ),
+          )}
           activation={activation}
           ability={undefined}
           highlight={props.highlight ?? NO_HIGHLIGHT}

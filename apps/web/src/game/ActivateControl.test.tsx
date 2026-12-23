@@ -4,7 +4,7 @@
 // drives it. Every action expected is a body the fixture's `legal` array lists (CLAUDE.md rule 7).
 
 import { CATALOG } from "@jackioh/cards";
-import type { ActionBody, ActivationView, HeroPowerView, PlayerView, Selection } from "@jackioh/shared";
+import type { ActionBody, ActivationSource, ActivationView, CardView, HeroPowerView, PlayerView, Selection } from "@jackioh/shared";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -267,6 +267,46 @@ describe("R510 the Activate control on the card", () => {
     expect(abilityLabel(info, radiant, label)).toBe(reads(4, 2));
     expect(abilityLabel(info, { ...base, params: { price: 3, exiles: 2 } }, label)).toBe(reads(3, 2));
     expect(abilityLabel(info, { ...radiant, params: { price: 3, exiles: 3 } }, label)).toBe(reads(3, 3));
+  });
+
+  it("R5049000 a fused card's ability reads the numbers of the ingredient that prints it", () => {
+    // A fused definition declares no numbers (R77), and the view keeps the first ingredient's per key (R4334000).
+    const vanilla = CATALOG["core-008"];
+    if (vanilla === undefined) throw new Error("the catalog has no core-008");
+    const reads = (label: string, printedOn: ActivationSource, over: Partial<CardView>): string => {
+      const ability: ActivationView = { ability: "a", label, usesLeft: 1, usable: true, printedOn };
+      const view = baseView({
+        you: emptySide("p1", {
+          backrow: [faceUpBackrow("p1", { instanceId: "f1", defId: "t-1", activations: [ability], ...over }), null, null, null, null],
+        }),
+        opponent: emptySide("p2", { hand: { count: 3 } }),
+        defs: { "t-1": { ...vanilla, id: "t-1" } },
+      });
+      renderActivate([], { view });
+      const words = el(testid.activate("f1")).getAttribute("title") ?? "";
+      expect(el(testid.activate("f1")).getAttribute("aria-label")).not.toMatch(/[{}]/);
+      cleanup();
+      return words;
+    };
+
+    const miner = "Activate Attack: Add {resources|random Resource|random Resources} to your hand";
+    expect(reads(miner, { defId: "vainglorious-172" }, { params: { resources: 3 } })).toContain("Add 3 random Resources to your hand");
+
+    // A Radiant ingredient in a base card reads its Radiant number, whatever an earlier ingredient declared.
+    const tornado = "It attacks {attacks|time|times}, at random targets";
+    expect(reads(tornado, { defId: "vainglorious-025", radiant: true }, { params: { attacks: 3 } })).toContain("It attacks 4 times,");
+
+    // An untuned key an earlier ingredient also declares: the ingredient's own printed number.
+    const aftershock = "Deal {damage} damage to a random enemy";
+    expect(reads(aftershock, { defId: "vainglorious-117" }, { params: { damage: 5 } })).toContain("Deal 2 damage");
+
+    // A tuned key: the view's number, whether the tuning set it or stepped it.
+    expect(reads(aftershock, { defId: "vainglorious-117" }, { params: { damage: 7 }, tuning: { set: { damage: 7 } } })).toContain(
+      "Deal 7 damage",
+    );
+    expect(reads(miner, { defId: "vainglorious-172" }, { params: { resources: 1 }, tuning: { numbers: { resources: -2 } } })).toContain(
+      "Add 1 random Resource to your hand",
+    );
   });
 });
 

@@ -3,7 +3,7 @@
 // effects, so cues are owed by the runner's first entry and a reduced-motion burst flushes with its own
 // view. No AudioContext (jsdom) or sound failure is a no-op.
 
-import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import type { PlayerView } from "@jackioh/shared";
 
@@ -96,6 +96,12 @@ export function useGameAudio(
     },
   );
 
+  // R8890000: the crowd ends once the board has shown the result. Call after `onIdle()`, which may
+  // flush the winning hit to the crowd; `viewRef`, since the runner's subscription outlives its view.
+  const endCrowdIfOver = useCallback((): void => {
+    if (viewRef.current.result !== null) crowdRef.current?.end();
+  }, []);
+
   // Every view, before Game's enqueue layout effect.
   useLayoutEffect(() => {
     if (silent) return undefined;
@@ -122,6 +128,7 @@ export function useGameAudio(
       } else {
         quietly(() => director.onIdle());
         quietly(() => musicRef.current?.settle());
+        quietly(endCrowdIfOver);
         quietly(() => engine.setBusy(false));
         quietly(() => music.setBusy(false));
       }
@@ -132,7 +139,7 @@ export function useGameAudio(
       quietly(() => engine.setBusy(false));
       quietly(() => music.setBusy(false));
     };
-  }, [runner, silent]);
+  }, [runner, silent, endCrowdIfOver]);
 
   // Cover a view for which the runner starts no entry.
   useEffect(() => {
@@ -141,8 +148,9 @@ export function useGameAudio(
       const director = directorRef.current!;
       quietly(() => director.onIdle());
       quietly(() => musicRef.current?.settle());
+      quietly(endCrowdIfOver);
     }
-  }, [view, runner, silent]);
+  }, [view, runner, silent, endCrowdIfOver]);
 
   // Keep app-level gesture unlock, UI ticks and debug handle for this component's lifetime.
   useEffect(() => {
@@ -160,16 +168,13 @@ export function useGameAudio(
     const crowd = createCrowdDirector({ engine: getAudioEngine() });
     crowdRef.current = crowd;
     crowd.start();
+    // R8890000: a board opened on a finished game has no idle left to end it: this runs after that effect.
+    quietly(endCrowdIfOver);
     return () => {
       crowd.dispose();
       if (crowdRef.current === crowd) crowdRef.current = null;
     };
-  }, [silent]);
-
-  useEffect(() => {
-    if (silent) return;
-    if (view.result !== null) crowdRef.current?.end();
-  }, [view.result, silent]);
+  }, [silent, endCrowdIfOver]);
 
   // Enter board music before the first draw, then return control to the menu on unmount.
   // R4606000: a new key is a new match even without a remount; a stable key never re-runs this.
