@@ -268,7 +268,9 @@ catalog and folds it back, so a kept script that is missing and panics there fai
 state (a badge, a prompt) reads them with `def_of(Some(&*ctx.state), ID)`, the definition the game
 folds under, never `crate::card_def`, the build's: then a patch to those words keeps no script.
 
-`loc` is frozen data since v0.3.0: nothing recomputes it, and a refactor of an existing script leaves it as it is. A new card's comes
+A shipped card's `loc` is frozen: nothing recomputes it, and a refactor of its script leaves it as it is. A card in no shipped
+snapshot, as every Infinite Assault card is, has no frozen one: an edit to its script sets its `loc` to the new count, which no
+fragment claims (R8817001). That count, and a new card's, comes
 from `cargo jackioh catalog loc crates/cards/src/scripts/<set>/<file>.rs` (its non-blank, non-comment, non-`use` lines above
 `#[cfg(test)]`), written into its entry by hand; `cargo test -p jackioh-tools` fails on an entry without `loc`, and on a `loc` the
 newest shipped snapshot lacks or holds otherwise that is not this count. In a patch split over several PRs, only the part that

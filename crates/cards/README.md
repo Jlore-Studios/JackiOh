@@ -258,9 +258,10 @@ every Radiant face meets R275's standard (`tests/cross/radiant_standard.rs` agai
   Those twenty are the Legacy cards, named `Legacy: <Core name>` and tagged Legacy (R2511000), each
   its own card beside its Core card; its script is a copy of the Core card's code, not a re-export
   (R2195003).
-- `loc`: the lines of code of the card's script. Frozen data since v0.3.0: nothing recomputes it, C
-  #48 and C+ #44, #45 read it, and a card added since takes its number from
-  `cargo jackioh catalog loc <script path>`.
+- `loc`: the lines of code of the card's script, read by C #48 and C+ #44, #45. Frozen once a shipped
+  snapshot carries the card: nothing recomputes it. A new card, and an edited card of a set in no
+  snapshot (the Infinite Assault), takes its number from `cargo jackioh catalog loc <script path>`
+  (R8817001).
 - A face's own `type` (C+ #22 Blood Moon's Radiant face is a Field Trap) and `xStats` (C+ #69).
 
 `flavor` (R1437000) is what kind of thing the card is, one of the engine's fifteen `Flavor` names,

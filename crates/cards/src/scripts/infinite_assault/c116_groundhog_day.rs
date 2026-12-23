@@ -1,6 +1,6 @@
 //! SPEC §8.13 IA #116 Groundhog Day (R4577000).
 //! One summon per record of `deaths_since_last_turn` (R4589000, R4589001), oldest first, every Unit
-//! not one pick, each a fresh copy on the face it died with (R4577002), no Cry (R1); Rush as IA #7's.
+//! not one pick, each a fresh copy on the face it died with (R4577002, R8817000), no Cry (R1); Rush as IA #7's.
 
 use jackioh_engine::prelude::*;
 
@@ -12,14 +12,10 @@ fn groundhog(rush: bool) -> Script {
             deaths_since_last_turn(&*ctx.state, ctx.controller)
                 .into_iter()
                 .map(|death| {
-                    let mut args = json!({
-                        "defId": death.def_id,
-                        "radiant": death.radiant,
-                    });
-                    if rush {
-                        args["keywords"] = json!([{ "kind": "Rush" }]);
-                    }
-                    summon(json_as(args))
+                    summon(SummonArgs {
+                        keywords: rush.then(|| vec![Keyword::Rush]),
+                        ..DeadCopy::from(&death).summon_args()
+                    })
                 })
                 .collect()
         })),
@@ -94,6 +90,25 @@ mod tests {
             for copy in nonempty(back, "the copies") {
                 assert!(has_keyword(&s.stats(&copy).keywords, KeywordKind::Rush));
             }
+        }
+    }
+
+    #[test]
+    fn r8817000_a_dead_x_x_token_s_copy_keeps_its_x_x() {
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "p1": {
+                    "hand": [HIT_JOB, card_spec(ID, radiant)],
+                    "field": [xx_token(BREAD, 6)],
+                    "library": ["infiniteassault-097", FILLER, FILLER],
+                    "mana": 10,
+                },
+                "p2": { "hand": [FILLER], "library": crate::filler(3) },
+            }));
+            let dying = s.unit_at(P1, 1);
+            s.play(HIT_JOB, pick::targets(pick::instance(&dying)));
+            s.play(ID, json!({}));
+            assert_eq!(standing(&s, P1, BREAD), vec![(6, 6)], "radiant {radiant}");
         }
     }
 }

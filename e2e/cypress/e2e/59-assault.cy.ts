@@ -8,6 +8,10 @@
 // load. Playing a whole game to a win against the AI would make the spec long and tie it to one deal;
 // the fight screen's own report is covered by `FightScreen.test.tsx`. Daily only, as every spec outside
 // scripts/shard-specs.mjs's SMOKE.
+//
+// #8948: and the Tower's layout. On a phone the height line sits above a tower as wide as its block, every
+// floor's name readable; on a desktop the panel is wider than the sign-in board's; no screen overflows
+// sideways; and the next screen opens at its top.
 
 import {
   ASSAULT_ATTEMPT_KEY,
@@ -17,8 +21,12 @@ import {
 } from "../../../apps/web/src/assault/config.ts";
 import { assaultFightTestid } from "../../../apps/web/src/assault/fight/testids.ts";
 import { assaultTestid } from "../../../apps/web/src/assault/testids.ts";
+import { expectNoHorizontalOverflow, must, rectOf } from "../../support/layout.ts";
 import { ts } from "../../support/testids.ts";
 import { stored } from "../../support/ux.ts";
+
+/** Mirrors `paths.tower` in apps/web/src/net/navigate.ts: the version picker. */
+const TOWER = "/tower";
 
 /** Mirrors `paths.towerInfiniteAssault` in apps/web/src/net/navigate.ts (#8350; `/assault` redirects to it). */
 const ASSAULT = "/tower/infinite-assault";
@@ -33,6 +41,18 @@ const SECOND_LEVEL = 2;
 
 /** The turns the held report says level 1 took; any count the attempt accepts. */
 const WON_IN_TURNS = 9;
+
+/** #8948's windows. The small phone is short, so the screen a press opens is itself long enough to stay scrolled. */
+const SMALL_PHONE = { width: 360, height: 480 };
+const LARGE_PHONE = { width: 390, height: 844 };
+const DESKTOP = { width: 1440, height: 900 };
+
+/** The least width an enemy's name takes on a phone's floor, in CSS pixels. */
+const NAME_MIN_WIDTH = 150;
+
+/** The sign-in board's cap (auth/tavern.css), which the Tower's panel outgrows, and the panel's own, in rem. */
+const SIGN_IN_PANEL_WIDTH = 440;
+const PANEL_MAX_REM = 64;
 
 /** The day screen's ladder row opens with `Level {n}: `, then the level's enemy. */
 const LADDER_PREFIX = /^Level \d+: /;
@@ -61,6 +81,48 @@ function expectBriefing(level: number): void {
     .should("be.visible")
     .and("contain.text", `Level ${String(level)}`);
   cy.get(ts(assaultTestid.fightStart)).should("be.visible").and("be.enabled");
+}
+
+/** #8948: the height line above the tower, the tower as wide as its block, and every floor's name readable. */
+function expectPhoneTower(): void {
+  cy.get(ts(assaultTestid.towerHeight)).should(($height) => {
+    const height = must($height[0], "height line");
+    const wrap = must(height.parentElement, "tower block");
+    const frame = must(wrap.querySelector(".assault-tower-frame"), "tower frame");
+    expect(rectOf(height).bottom, "the height line sits above the tower").to.be.at.most(rectOf(frame).top);
+    expect(rectOf(frame).width, "the tower is as wide as its block").to.be.closeTo(rectOf(wrap).width, 1);
+    const names = [...frame.querySelectorAll(".assault-floor__name")];
+    expect(names.length, "the floors' names").to.be.greaterThan(0);
+    for (const name of names) {
+      expect(rectOf(name).width, name.textContent ?? "").to.be.at.least(NAME_MIN_WIDTH);
+    }
+  });
+}
+
+function expectWidePanel(): void {
+  cy.get(".assault-panel").should(($panel) => {
+    const panel = must($panel[0], "panel");
+    const rem = Number.parseFloat(getComputedStyle(panel.ownerDocument.documentElement).fontSize);
+    expect(rectOf(panel).width).to.be.greaterThan(SIGN_IN_PANEL_WIDTH).and.at.most(PANEL_MAX_REM * rem);
+  });
+}
+
+/** The screen that is up, at a desktop's width and then a phone's: nothing runs past the side. */
+function expectFitsBothWidths(): void {
+  cy.viewport(DESKTOP.width, DESKTOP.height);
+  expectWidePanel();
+  expectNoHorizontalOverflow(DESKTOP);
+  cy.viewport(SMALL_PHONE.width, SMALL_PHONE.height);
+  expectNoHorizontalOverflow(SMALL_PHONE);
+}
+
+/** Presses `target` from as far down the page as it sits, and finds the screen it opens at its top. */
+function pressLowAndExpectTop(target: () => Cypress.Chainable<JQuery>, opened: () => void): void {
+  target().scrollIntoView();
+  cy.window().its("scrollY").should("be.greaterThan", 0);
+  target().click({ scrollBehavior: false });
+  opened();
+  cy.window().its("scrollY").should("equal", 0);
 }
 
 describe("59 Infinite Assault — the day's deck through level 1, kept over a reload, then abandoned", () => {
@@ -168,5 +230,70 @@ describe("59 Infinite Assault — the day's deck through level 1, kept over a re
     cy.get(ts(assaultTestid.level(SECOND_LEVEL))).should("not.contain.text", "Beaten");
     cy.get(ts(assaultTestid.start)).should("be.visible");
     cy.get(ts(assaultTestid.resume)).should("not.exist");
+  });
+
+  it("#8948 the Tower fits a phone and uses a desktop's width", () => {
+    cy.viewport(SMALL_PHONE.width, SMALL_PHONE.height);
+    cy.visit(TOWER);
+    cy.get(ts(assaultTestid.picker), { timeout: BOOT_TIMEOUT }).should("be.visible");
+    expectFitsBothWidths();
+
+    // The day screen with no level beaten: the tower's list opens on level 1, the climber's floor.
+    cy.visit(ASSAULT);
+    cy.get(ts(assaultTestid.towerHeight), { timeout: BOOT_TIMEOUT }).should("be.visible");
+    expectPhoneTower();
+    cy.get(ts(assaultTestid.tower)).should(($tower) => {
+      const tower = must($tower[0], "tower list");
+      const floor = must(tower.querySelector(ts(assaultTestid.level(FIRST_LEVEL))), "level 1's floor");
+      expect(rectOf(floor).top, "level 1's top").to.be.at.least(rectOf(tower).top);
+      expect(rectOf(floor).bottom, "level 1's bottom").to.be.at.most(rectOf(tower).bottom);
+    });
+    cy.viewport(LARGE_PHONE.width, LARGE_PHONE.height);
+    expectPhoneTower();
+    expectNoHorizontalOverflow(LARGE_PHONE);
+    expectFitsBothWidths();
+
+    cy.get(ts(assaultTestid.option("day", 0))).check();
+    pressLowAndExpectTop(() => cy.get(ts(assaultTestid.start)), () => { expectBriefing(FIRST_LEVEL); });
+    expectFitsBothWidths();
+
+    // Level 1 lost, as the win above is reported: the lost screen draws the tower too.
+    cy.get(ts(assaultTestid.fightStart)).click();
+    cy.get(ts(assaultFightTestid.screen), { timeout: BOOT_TIMEOUT }).should("be.visible");
+    cy.window().then((win) => {
+      win.localStorage.setItem(
+        ASSAULT_HELD_KEY,
+        JSON.stringify({
+          attempt: FIRST_ATTEMPT,
+          level: FIRST_LEVEL,
+          action: { kind: "fightOver", won: false, turns: WON_IN_TURNS },
+        }),
+      );
+    });
+    cy.reload();
+    cy.get(ts(assaultTestid.result), { timeout: BOOT_TIMEOUT }).should("be.visible");
+    expectFitsBothWidths();
+    // The climber is at the foot, under the longest of the height lines.
+    cy.get(ts(assaultTestid.towerHeight)).should("have.text", "At the foot of the tower");
+    cy.viewport(LARGE_PHONE.width, LARGE_PHONE.height);
+    expectPhoneTower();
+    cy.viewport(SMALL_PHONE.width, SMALL_PHONE.height);
+    expectPhoneTower();
+    pressLowAndExpectTop(
+      () => cy.get(ts(assaultTestid.result)).contains<HTMLElement>("button", "Try again"),
+      () => { expectBriefing(FIRST_LEVEL); },
+    );
+
+    // A result's own button keeps its words' width on the wide panel.
+    cy.get(ts(assaultTestid.briefing)).contains("button", "Abandon attempt").click();
+    cy.get(ts(assaultTestid.briefing)).find('[role="alertdialog"]').contains("button", "Abandon attempt").click();
+    cy.viewport(DESKTOP.width, DESKTOP.height);
+    cy.get(ts(assaultTestid.result))
+      .contains("button", "Back to today")
+      .should(($button) => {
+        const button = must($button[0], "button");
+        const panel = must(button.closest(".assault-panel"), "panel");
+        expect(rectOf(button).width).to.be.lessThan(rectOf(panel).width / 2);
+      });
   });
 });

@@ -10092,6 +10092,7 @@ mod tests {
             radiant: None,
             animated: None,
             died_as: None,
+            token_face: None,
             via: None,
         };
         // The room stands at rest, but a death after the discard may have opened it after the entry ran.

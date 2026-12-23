@@ -1,5 +1,5 @@
 //! SPEC §8.16 VG #81.5 Mimicked Bloodreaver (R5865100, R1, R5865310, R384, R85).
-//! Also R767000.
+//! Also R767000 and R8817000 (a token's summoned X/X).
 //! A Field Spell token of #81. Cry: `summon_from_deaths`, a Unit of its controller's that died this game per
 //! open zone, each death once, on its face (base: at random; Radiant: strongest first, +2/+2). Activate, once
 //! a turn: 3 damage (Radiant 6) to any character, its controller healed by what it dealt (R85's Lifesteal).
@@ -140,6 +140,7 @@ mod tests {
                 def_id: (*def_id).to_string(),
                 radiant: false,
                 turn: 0,
+                token_face: None,
             })
             .collect();
         s.state_mut().players.p1.recursion = Some(RecursionLog {
@@ -234,5 +235,29 @@ mod tests {
         assert_eq!(armor_from_cry(super::ID, false, None), 3);
         assert_eq!(armor_from_cry(super::ID, true, None), 6);
         assert_eq!(armor_from_cry(super::ID, false, Some(super::script_before_balance_vg_ii())), 0);
+    }
+
+    #[test]
+    fn r8817000_a_dead_x_x_token_s_copy_keeps_its_x_x() {
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "p1": {
+                    "hand": [card_spec(ID, radiant), HIT_JOB, HIT_JOB, FILLER],
+                    "field": [BIG, xx_token(BREAD, 6)],
+                    "mana": 10,
+                },
+                "p2": { "hand": [FILLER], "field": [TOUGH] },
+            }));
+            for lane in [1, 2] {
+                let unit = s.unit_at(P1, lane).id;
+                s.play(HIT_JOB, pick::targets(pick::id(&unit)));
+            }
+            s.play(ID, json!({}));
+            let size = if radiant { (8, 8) } else { (6, 6) };
+            assert_eq!(standing(&s, P1, BREAD), vec![size], "radiant {radiant}");
+            if radiant {
+                assert_eq!(mine(&s)[0].def_id, BREAD, "a 6/6 is stronger than a 5/5");
+            }
+        }
     }
 }
