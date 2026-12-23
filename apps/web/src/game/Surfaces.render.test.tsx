@@ -31,7 +31,7 @@ import { GLITCH_DEF_ID } from "../wire/engineConfig.ts";
 import type { CraftMode } from "../wire/index.ts";
 import type { Interaction } from "./actions.ts";
 import { CatalogContext, lookupFromDefs } from "./catalog.ts";
-import { testid } from "./contract.ts";
+import { DISCOVER_OPTION_LIMIT, testid } from "./contract.ts";
 import { CraftEditor } from "./craft/CraftEditor.tsx";
 import MarketPrompt from "./MarketPrompt.tsx";
 import Marketplace from "./Marketplace.tsx";
@@ -103,7 +103,9 @@ function renderPrompt(view: PlayerView, interaction?: Interaction, legal: readon
 describe("Surfaces.render: a re-render with unchanged inputs builds no face", () => {
   it("PickerTitle: picking through a modes list re-renders its title with no new face", () => {
     const view = baseView({ you: emptySide("p1", { hand: [card({ instanceId: "h1", defId: "stinkyscape-163" })] }) });
-    const modes = ["Vanguard Coalition", "ETHICS", "Golden Accord", "Pegasus", "Star-jumper Core"];
+    // R7962000: five factions are bare choice cards with no title; past the limit they are a titled list.
+    const factions = ["Vanguard Coalition", "ETHICS", "Golden Accord", "Pegasus", "Star-jumper Core"];
+    const modes = [...factions, ...Array.from({ length: DISCOVER_OPTION_LIMIT + 1 - factions.length }, (_, at) => `extra-${String(at)}`)];
     const candidates: ActionBody[] = modes.map((mode) => ({ type: "play", instanceId: "h1", modes: [mode] }));
     const interaction: Interaction = { stage: "playing", instanceId: "h1", candidates, picked: {} };
     const { rerender } = renderPrompt(view, interaction, candidates);
