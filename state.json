@@ -39003,6 +39003,13 @@
         "sha": "d0fe44adb8f1a02f0b5cd54253463c331c68c877",
         "tiers": {}
       }
+    },
+    "8895": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-23T04:52:30Z",
+      "issue": 8881,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
