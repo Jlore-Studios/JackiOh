@@ -41146,6 +41146,8 @@
       }
     },
     "8938": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-23T10:14:51Z",
@@ -41159,8 +41161,11 @@
         "trail": "- said: Applying the first build's clean commit, then adding the guard and the fused test on top.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8818; ls .bot-notes.md; git diff 51509a825 efd256470 | git apply && git status --short\\npython3 -I - <<'E'\\np='crates/cards/src/scripts/vainglorious/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8818; sed -i 's/and VG #121 Cull completes at or past its goal (R7775006)/and VG #121 Cull completes past its goal too, while its own goal is the ope\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8818; cargo fmt --check; echo \\\"fmt $?\\\"; grep -n \\\"test = \\\" .github/ci/rust-test.toml; for i in 1 2 3; do sleep 15; free -g | sed -n 2p | awk '{pri\u2026\n- said: CI's own settings build the card and engine tests at low optimization, so I'll use exactly those. Waiting for the release builds; all four cores are busy.\n- Bash: {\"command\": \"until [ \\\"$(grep -l '^real' /tmp/b8818/base.log /tmp/b8818/head.log 2>/dev/null | wc -l)\\\" = 2 ]; do sleep 2; done; tail -n 5 /tmp/b8818/base.log /tmp/b8818/head.log\", \"description\": \"Si\u2026\n- Bash: {\"command\": \"sleep 100; free -g | sed -n 2p | awk '{print \\\"used\\\",$3,\\\"avail\\\",$7}'; tail -qn1 /tmp/b8818/base.log /tmp/b8818/head.log; ps -eo etimes,rss,args --sort=-rss | grep \\\"rustc --crate-name\u2026\n- Bash: {\"command\": \"timeout 590 bash -c 'until [ \\\"$(grep -l \\\"^real\\\" /tmp/b8818/base.log /tmp/b8818/head.log 2>/dev/null | wc -l)\\\" = 2 ]; do sleep 2; done'; tail -qn4 /tmp/b8818/base.log /tmp/b8818/head.\u2026\n- said: Both are on their last crate. With 11 GB free, I can start the tests now, using CI's exact configuration.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8818; echo \\\"- started cards --lib (CI config), then engine rules, then clippy; logs /tmp/b8818/{cards,rules,clippy}.log\\\" >> .bot-notes.md\\nC1=\\\"--c\u2026\n- Bash: {\"command\": \"timeout 400 bash -c 'until [ \\\"$(grep -l \\\"^real\\\" /tmp/b8818/base.log /tmp/b8818/head.log 2>/dev/null | wc -l)\\\" = 2 ]; do sleep 2; done'; tail -qn5 /tmp/b8818/base.log /tmp/b8818/head.\u2026\n- said: Now `classify --claims`, with the four repository checks running at the same time from the head binary.\n- Bash: {\"command\": \"cd /tmp/b8818/head; J=/tmp/b8818/target-head/release/jackioh\\n(time $J classify --base b2a5c274c --parent-bin /tmp/b8818/target-base/release/jackioh --claims) > /tmp/b8818/classify.log 2\u2026\n- tool error: Exit code 1 catalog exit 0 Infinite Assault (single-player, R1846001): 240 cards + 15 tokens; rarities 82 Common, 64 Rare, 50 Epic, 30 Legendary, 14 Mythic 255 entries of sets that have not shipped, \u2026\n- Bash: {\"command\": \"cat /tmp/b8818/classify.log; cd /home/runner/work/_temp/work/item-8818; diff crates/cards/patches/pending/a-buff*.json /tmp/b8818/head/crates/cards/patches/pending/a-buff*.json && git di\u2026\n- said: All 15,045 card tests pass. My \"tested tree == worktree\" line didn't print, so I'll check why while the rule tests build.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8818; git diff --stat c395813a0 -- crates spec; F=crates/cards/patches/pending/a-buff-or-nerf-on-a-boost-card-moves-the-ranks-it-gives-and.json; git \u2026\n- tool error: Exit code 1 ...n-a-boost-card-moves-the-ranks-it-gives-and.json | 21 --------------------- 1 file changed, 21 deletions(-) fragment same == rules test result: ok. 3705 passed; 0 failed; 0 ignored; 0 \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8818; timeout 590 bash -c 'until grep -q \\\"^real\\\" /tmp/b8818/clippy.log 2>/dev/null; do sleep 1; done'; for f in cross clippy; do echo \\\"== $f\\\"; gr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8818; (time cargo test --offline -p jackioh-engine --features jackioh-engine/testkit --test golden) > /tmp/b8818/golden.log 2>&1; (time cargo test --\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8818; echo \\\"- cards 15045, rules 5699, cross 1433 passed; clippy, golden, acceptance finishing\\\" >> .bot-notes.md; timeout 590 bash -c 'until grep -\u2026\n- said: Everything is green. Last look at the tree and cleanup.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8818; cargo fmt --check && echo fmt ok; git status --short; git worktree list; grep -rn \\\"thread_local\\\\|MODE()\\\\|zz_\\\" crates/cards/src/scripts/vain\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a Buff or Nerf on a BOOST card moves the ranks it gives, and a Buffed Cull can still finish\"} --> ## What changed - **BOOST (VG #209 to #213):** `ranks::boost_for` now reads each source's BOOST through `params::declared_or`. A Buff or Nerf on `boost` th\u2026"
       },
       "issue": 8818,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-23T11:59:17Z",
         "from_run": "51306946360",
         "gates": [
           {
@@ -41291,7 +41296,11 @@
         "source": "build",
         "until": "2026-12-23T12:28:14Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-23T11:58:14Z",
+      "run_id": "pending:f7d7a3b8-1798027129",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17660170525,
@@ -41309,6 +41318,9 @@
         "provider": "claude-7",
         "run": "51306946360"
       },
+      "started_at": "2026-12-23T11:59:17Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -41322,9 +41334,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-23T11:32:58Z",
+    "at": "2026-12-23T11:59:17Z",
     "url": "",
-    "what": "review #8936 on claude-6"
+    "what": "review #8938 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-23T11:50:11Z",
