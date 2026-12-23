@@ -34369,7 +34369,7 @@
       "question": "",
       "queued_at": "2026-12-23T00:00:59Z",
       "requested_by": "jgoetzmann-bot",
-      "review_floor": "strong",
+      "review_floor": "",
       "review_notes": "",
       "round_tier": "strong",
       "run_id": "51204075106",
