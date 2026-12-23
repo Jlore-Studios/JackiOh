@@ -39612,6 +39612,13 @@
     "8903": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-23T07:08:18Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no hard line holds: about 13 files, all web tests, a test weights table, ruling proven_in paths and one doc line, with no engine, AI, cross-crate design or migration work"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
