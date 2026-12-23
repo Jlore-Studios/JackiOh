@@ -536,7 +536,9 @@ another are two positions; `simulate.rs`'s tests list every card and side field 
 reason, so a new one does not build until it is judged (R8786000). A card off the field signs its buffs and granted
 keywords, each only when it holds some and the keywords sorted (`grants_signature`,
 `AI_SEARCH.hand_grants_signed`), so which hand card an S+ #100 Plesiosize or an S+ #23 GIGA-ify went on is
-part of the position, for the beam, the lethal solver and the concession check's walk (R4793000). A line that differs from an earlier one only in where its cards stand is a lane variant
+part of the position, for the beam, the lethal solver and the concession check's walk (R4793000). It signs its
+Vanilla mark and its Brittle count too, each only while held, so a Radiant C+ #9 Silence on one backrow card and on
+another are two positions (R8786000). A line that differs from an earlier one only in where its cards stand is a lane variant
 (#1797; R4132000: a backrow card's lane, and which side of a standing unit a new one goes, included, read off
 `lane_free_signature`, which sorts each side's units and backrow cards and leaves out its empty zones): the
 evaluation reads no lane but through a unit's stats, which that signature keeps, and a Cleave unit's
