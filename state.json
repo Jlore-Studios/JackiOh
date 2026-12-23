@@ -36525,15 +36525,18 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          8518
+          8518,
+          8816
         ],
         "building": [
-          8518
+          8518,
+          8816
         ],
         "ends": "2026-12-23T05:02:02Z",
         "paths": [
           "crates/tools/src/fuzz.rs",
-          "crates/tools/src/duos_fuzz.rs"
+          "crates/tools/src/duos_fuzz.rs",
+          "crates/tools/src/fused_pairs.rs"
         ],
         "since": "2026-12-23T03:02:02Z"
       },
