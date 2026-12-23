@@ -43281,6 +43281,13 @@
     "8983": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-23T21:06:49Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "No hard line holds: the change stays in crates/server (rank reads, one store query filter, tests, docs), with no engine, AI, cross-crate design or migration, and about 12 files"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
