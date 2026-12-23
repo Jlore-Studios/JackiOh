@@ -1,17 +1,19 @@
 // One level's public facts before Fight; the Assault day supplies every rule-bearing value (rule 7).
 
-import { useMemo, useState, type ReactElement } from "react";
+import { useId, useMemo, useState, type ReactElement } from "react";
 
 import type { AssaultContent, AssaultLevel } from "@jackioh/run";
 
+import { CardRef } from "../../cards/CardRef.tsx";
 import { readerName } from "../../cards/chinese.ts";
+import { RefsInteractive } from "../../cards/refContext.tsx";
 import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
 import { paths } from "../../net/navigate.ts";
 import { BackLink } from "../../routes/nav.tsx";
 import { Wordmark } from "../../routes/Wordmark.tsx";
 import { registeredCatalog } from "../../wasm/index.ts";
 import { ASSAULT_COMMANDER_CARDS_SHOWN, ASSAULT_RARITIES } from "../config.ts";
-import { upgradeName } from "../fight/UpgradeTray.tsx";
+import { upgradeLine, upgradeName } from "../fight/UpgradeTray.tsx";
 import { assaultTestid } from "../testids.ts";
 
 type BriefingProps = {
@@ -24,15 +26,16 @@ type BriefingProps = {
 export function Briefing({ content, level, onFight, onAbandon }: BriefingProps): ReactElement {
   const locale = useLocale();
   const [asking, setAsking] = useState(false);
+  const questionId = useId();
   const doctrine = content.doctrines.find((candidate) => candidate.id === level.doctrine);
   const commander = content.commanders.find((candidate) => candidate.id === level.commander);
-  const cardNames = useMemo(() => {
+  const commanderCards = useMemo(() => {
     // A language switch rebuilds the names (R711000, #6312).
     void locale;
     const defs = registeredCatalog();
     return commander?.cards.slice(0, ASSAULT_COMMANDER_CARDS_SHOWN).map((id) => {
       const def = defs[id];
-      return def === undefined ? id : readerName(def);
+      return { id, def, name: def === undefined ? id : readerName(def) };
     }) ?? [];
   }, [commander, locale]);
   const newUpgrades = new Set(
@@ -52,9 +55,14 @@ export function Briefing({ content, level, onFight, onAbandon }: BriefingProps):
           <section className="assault-block">
             <h3>{t(commander.name)}</h3>
             <p>{t("Commander rank {rank}", { rank: formatNumber(commander.rank) })}</p>
-            <ul>
-              {cardNames.map((name) => <li key={name}>{name}</li>)}
-            </ul>
+            {/* R279: each name opens the card as printed. */}
+            <RefsInteractive>
+              <ul>
+                {commanderCards.map(({ id, def, name }) => (
+                  <li key={id}>{def === undefined ? name : <CardRef def={def} radiant={false}>{name}</CardRef>}</li>
+                ))}
+              </ul>
+            </RefsInteractive>
           </section>
         )}
         <section className="assault-block">
@@ -67,6 +75,7 @@ export function Briefing({ content, level, onFight, onAbandon }: BriefingProps):
               >
                 {t("{name} × {stacks}", { name: upgradeName(upgrade.kind), stacks: formatNumber(upgrade.stacks) })}
                 {newUpgrades.has(upgrade.kind) ? ` ${t("New this level")}` : null}
+                <p className="assault-upgrades__effect">{upgradeLine(upgrade.kind)}</p>
               </li>
             ))}
           </ul>
@@ -82,9 +91,12 @@ export function Briefing({ content, level, onFight, onAbandon }: BriefingProps):
             {t("Fight")}
           </button>
           {asking ? (
-            <div role="alertdialog" aria-label={t("Abandon this attempt?")}>
-              <button type="button" onClick={() => { setAsking(false); }}>{t("Cancel")}</button>
-              <button type="button" className="button-danger" onClick={onAbandon}>{t("Abandon attempt")}</button>
+            <div className="assault-abandon" role="alertdialog" aria-labelledby={questionId}>
+              <p id={questionId}>{t("Abandon this attempt?")}</p>
+              <div className="assault-actions">
+                <button type="button" onClick={() => { setAsking(false); }}>{t("Cancel")}</button>
+                <button type="button" className="button-danger" onClick={onAbandon}>{t("Abandon attempt")}</button>
+              </div>
             </div>
           ) : (
             <button type="button" className="button-secondary" onClick={() => { setAsking(true); }}>
