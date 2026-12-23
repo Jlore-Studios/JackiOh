@@ -39597,7 +39597,7 @@
       "taken_asks": []
     },
     "8906": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-23T07:22:50Z",
@@ -39636,22 +39636,22 @@
       },
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-12-23T07:14:47Z",
-      "owner_why": "it plans it",
+      "live": "building",
+      "owner": "claude-8",
+      "owner_since": "2026-12-23T10:00:39Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` its last run could not work, 2 times in a row (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-23T11:58:22Z",
       "pending_request": false,
       "planned_at": "2026-12-23T07:22:55Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
       "planned_by_id": "claude-3",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-3",
+      "provider": "claude-8",
       "queued_at": "2026-12-23T06:57:48Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "51273914292",
+      "run_id": "pending:d133e435-1798019971",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-23T07:14:47Z",
+      "started_at": "2026-12-23T10:00:39Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -40496,9 +40496,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-23T09:50:34Z",
+    "at": "2026-12-23T10:00:39Z",
     "url": "",
-    "what": "review #8910 on claude-1"
+    "what": "build #8906 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-23T09:42:32Z",
