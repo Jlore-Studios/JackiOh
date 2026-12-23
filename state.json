@@ -40627,6 +40627,13 @@
     "8927": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-23T12:11:26Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "line 2, the AI: the sweep's --write rewrites crates/ai/src/shadow_ban.rs, the table that decides which cards the AI deals into its own decks"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
