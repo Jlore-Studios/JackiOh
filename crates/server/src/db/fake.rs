@@ -1337,7 +1337,8 @@ pub fn matches_create(f: &mut FakeTx<'_>, row: &MatchRow) -> Result<(), StoreErr
     Ok(())
 }
 
-/// R1834006: as `Tx::matches_loadout_samples` (ties on id), without bots' or deleted accounts' seats.
+/// R1834006: as `Tx::matches_loadout_samples` (ties on id), without bots', tokens' (R8803000) or deleted
+/// accounts' seats.
 pub fn matches_loadout_samples(f: &mut FakeTx<'_>, since: i64) -> Result<Vec<LoadoutSample>, StoreError> {
     call(f, "matches.loadoutSamples")?;
     let tables = f.tables();
@@ -1356,6 +1357,9 @@ pub fn matches_loadout_samples(f: &mut FakeTx<'_>, since: i64) -> Result<Vec<Loa
             (&row.players.0, &row.decks.0, first),
             (&row.players.1, &row.decks.1, second),
         ] {
+            if loadout.automated {
+                continue;
+            }
             let Some(profile) = tables
                 .profiles
                 .iter()

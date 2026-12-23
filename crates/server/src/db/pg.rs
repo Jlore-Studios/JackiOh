@@ -3143,7 +3143,8 @@ pub async fn matches_create(t: &mut PgTx<'_>, m: &MatchRow) -> Result<(), StoreE
 }
 
 /// R1834006: a row per person's seat of a match that froze loadouts, off `matches.loadouts` by the seat's
-/// index; a bot's seat and a deleted account's (a null profile) join no person.
+/// index; a bot's seat and a deleted account's (a null profile) join no person, and a seat a bot token
+/// drove (`automated`, written only when true) is left out (R8803000).
 pub async fn matches_loadout_samples(t: &mut PgTx<'_>, since: i64) -> Result<Vec<LoadoutSample>, StoreError> {
     run_as(t, None).await?;
     let rows = sqlx::query(concat!(
@@ -3152,7 +3153,9 @@ pub async fn matches_loadout_samples(t: &mut PgTx<'_>, since: i64) -> Result<Vec
            from public.matches m
            cross join lateral (values (0, m.p1_profile_id), (1, m.p2_profile_id)) as s(seat, profile_id)
            join public.profiles p on p.id = s.profile_id and p.kind = 'human'
-          where m.loadouts is not null and m.status <> 'open' and m.created_at >= ",
+          where m.loadouts is not null and m.status <> 'open'
+            and (m.loadouts -> s.seat -> 'automated') is distinct from 'true'::jsonb
+            and m.created_at >= ",
         ts!("$1"),
         "
           order by m.created_at, m.id, s.seat"

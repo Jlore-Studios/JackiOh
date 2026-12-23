@@ -27,7 +27,7 @@ use crate::db::store::{
 };
 use crate::ranked::ladder::RankTier;
 
-/// R1442: who chose the moves of a match the actor runs: both seats are people.
+/// R1442: the pilots of a match two people play. A finished match's rows carry its own (`pilots_of`, R8803000).
 pub const LIVE_PILOTS: PerPlayer<Pilot> = PerPlayer {
     p1: Pilot::Human,
     p2: Pilot::Human,
