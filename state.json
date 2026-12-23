@@ -39366,6 +39366,8 @@
       }
     },
     "8898": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-23T05:36:54Z",
@@ -39379,8 +39381,13 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; git status; git log --oneline -3; ls apps/web/src/audio/\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8890/apps/web/src/audio/useGameAudio.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8890/apps/web/src/audio/crowd.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8890/apps/web/src/audio/useGameAudio.test.tsx\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8890/apps/web/src/audio/crowd.test.ts\"}\n- Bash: {\"command\": \"ls apps/web/src/audio/test apps/web/src/test; ls spec/pending | head; ls spec/rulings | tail -8; cat spec/README.md | sed -n '/Adding a ruling/,+60p'; cat spec/rulings/R0702.md\"}\n- Bash: {\"command\": \"cat spec/10-engine-guide/10.11-audio.md | grep -n -i -E 'R5633000|R702|crowd|R4512000' ; grep -rl \\\"R5633000\\\\|R4512000\\\" spec apps/web/src | head -20\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8890/spec/10-engine-guide/10.11-audio.md\", \"offset\": 55, \"limit\": 20}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8890/apps/web/src/audio/test/fakeAudio.ts\"}\n- Bash: {\"command\": \"grep -n -E 'export function createAnimationQueue|reducedMotion|onIdle|enqueue|subscribe|idle\\\\(\\\\)|inFlight|export type AnimationQueue|function notify|notify\\\\(\\\\)|flush\\\\(\\\\)|setView|sk\u2026\n- Bash: {\"command\": \"cat apps/web/src/audio/director.ts | sed -n '1,400p' | grep -n -E 'onView|onIdle|onEntryStart|flush|owed|first|observe|onEvent|result' \"}\n- Bash: {\"command\": \"sed -n 2075,2270p apps/web/src/game/animations.ts; sed -n 200,400p apps/web/src/audio/director.ts; sed -n 795,825p apps/web/src/game/Game.tsx\"}\n- Bash: {\"command\": \"grep -n -E 'damage' apps/web/src/audio/director.test.ts | head -20; grep -n -E 'createAnimationQueue|setAudioEngineForTests|createAudioEngine|useFakeTimers' apps/web/src/audio/wiring.tes\u2026\n- Bash: {\"command\": \"grep -n -E 'CROWD_FEEL = |patron|reaction|cheer|applause|crowd' apps/web/src/game/damageFeel.ts; grep -n -E '\\\"damage\\\"|damage: \\\\{|damage:' apps/web/src/game/animations.ts | head; grep \u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport pathlib\\ndef sub(path, old, new, count=1):\\n p = pathlib.Path(path); s = p.read_text()\\n assert s.count(old) == count, (path, old, s.count(old))\\n p.write_text(\u2026\n- said: Source edits are in. Now the hook tests and the director tests.\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## State\\nPlan above followed. Source edits done (useGameAudio.ts, crowd.ts). Next: tests, ruling R8890000, pending/8890.md, 10.11 sentence, checks.\\n## L\u2026\n- Bash: {\"command\": \"cat spec/rulings/R0631.md; grep -n -i -E 'result|settle|idle' spec/rulings/R0631.md | head; grep -n -i 'settle()' -B3 -A12 apps/web/src/audio/musicDirector.ts | head -60\"}\n- Bash: {\"command\": \"pnpm --dir apps/web test src/audio/useGameAudio.test.tsx src/audio/crowd.test.ts src/audio/slam.test.ts src/audio/wiring.test.tsx 2>&1 | tail -60\", \"timeout\": 600000}\n- said: All 43 pass. Next I'm checking that the new tests actually catch the bug: they should fail on `main`'s sources, and again if I remove each new guard.\n- Bash: {\"command\": \"sed -i 's/^\\\\*\\\\*Why\\\\.\\\\*\\\\* The newest view carries.*$/**Why.** The newest view carries the result before the board has played the hits that made it, so ending on its arrival silences \u2026\n- said: The passive-effect guard survives removal, so no test covers it yet. My harness enqueues even an empty batch, so I'm checking what `Game` really does there.\n- Bash: {\"command\": \"git diff --stat; sed -n 773,795p apps/web/src/game/Game.tsx\"}\n- said: `Game` enqueues only a non-empty batch, so the harness should too. That way the concession case goes through the passive effect.\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport pathlib\\np=pathlib.Path(\\\"apps/web/src/audio/useGameAudio.test.tsx\\\"); s=p.read_text()\\nold=\\\"\\\"\\\" if (previous !== view) runner.enqueue(view.events.slice(previ\u2026\n- Bash: {\"command\": \"grep -rh 'GameOverReason =' apps/web/src/wire/generated/GameOverReason.ts\\npython3 - <<'EOF'\\nimport pathlib\\ndef sub(path, old, new):\\n p=pathlib.Path(path); s=p.read_text()\\n assert s.\u2026\n- Bash: {\"command\": \"sed -i 's/const won: PlayerView\\\\[\\\"result\\\"\\\\] = { winner: \\\"p1\\\", reason: \\\"health\\\" };/const won: PlayerView[\\\"result\\\"] = { winner: \\\"p1\\\", reason: \\\"hero-death\\\" };/' apps/web/src/a\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the crowd reacts to the hit that wins the game\"} --> The crowd now reacts to the winning hit the same way as to any other hit of its size. It ends once the board has shown the result, not when the result arrives. **What changed** - `useGameAudio.ts`: th\u2026"
       },
       "issue": 8890,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-23T06:13:29Z",
+      "run_id": "pending:c58806a5-1798006894",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17633252883,
@@ -39398,6 +39405,9 @@
         "provider": "claude-6",
         "run": "51257844368"
       },
+      "started_at": "2026-12-23T06:22:24Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -39765,9 +39775,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-23T06:21:19Z",
+    "at": "2026-12-23T06:22:24Z",
     "url": "",
-    "what": "review #8900 on claude-3"
+    "what": "review #8898 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-23T06:08:02Z",
