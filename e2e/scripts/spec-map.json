@@ -1428,6 +1428,7 @@
     ],
     "stats-header.cy.tsx": [
       "apps/web/src/auth/",
+      "apps/web/src/game/",
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/net/",
       "apps/web/src/routes/",
