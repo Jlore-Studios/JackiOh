@@ -43962,6 +43962,13 @@
     "8997": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-23T20:45:29Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no hard line holds: two client screens, one small shared row component, CSS and tests (12 files), with no engine, AI, cross-crate or migration work"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
