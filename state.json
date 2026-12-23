@@ -44188,6 +44188,13 @@
           "claude": "strong"
         }
       }
+    },
+    "9001": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-23T19:17:27Z",
+      "issue": 8983,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
