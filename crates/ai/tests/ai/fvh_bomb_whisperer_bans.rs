@@ -1,4 +1,5 @@
-//! #8680: Bomb (banned at Easy) and Whisperer of KY (banned at Hard) play with no `ai:hidden` panic (R7985001).
+//! #8680: Bomb (once banned at Easy) and Whisperer of KY (once banned at Hard) play with no `ai:hidden` panic
+//! (R7985001). R8927000's sweep of record bans neither.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
