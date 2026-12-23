@@ -24,9 +24,9 @@ import {
 } from "@jackioh/shared";
 import type { CatalogSnapshot, Collection } from "@jackioh/validator";
 
-import { chineseDef, readerName, readerTerms } from "../../cards/chinese.ts";
+import { chineseDef, readerName, readerTerms, type ChineseTerms } from "../../cards/chinese.ts";
 import { isGlitch } from "../../cards/glitch.ts";
-import { DEFAULT_LOCALE, getLocale, type Locale } from "../../i18n/i18n.ts";
+import { getLocale, nameCollator, type Locale } from "../../i18n/i18n.ts";
 import { foldForSearch } from "../../i18n/searchFold.ts";
 import { PATCH_LOG } from "../../patches/ribbon.ts";
 import { poolFrom } from "./loadout.ts";
@@ -246,10 +246,8 @@ export function tileCost(cost: CardCost | undefined): string {
   return cost === undefined ? "" : String(printedPrice(cost));
 }
 
-/** R711000: a card's words as a reader with a card table reads them (none for English). Read at each
- *  call, never cached across a language switch. */
-export function readerWords(def: CardDef): string[] {
-  const terms = readerTerms();
+/** R711000: a card's words as a reader with a card table reads them (`terms` is `readerTerms()`; none for English). */
+export function readerWords(def: CardDef, terms: ChineseTerms | undefined): string[] {
   if (terms === undefined) return [];
   const read = chineseDef(def);
   return [
@@ -267,10 +265,18 @@ function keywordKindsOf(def: CardDef): KeywordKind[] {
   return [...def.base.keywords, ...def.radiant.keywords].map((keyword) => keyword.kind);
 }
 
+/** #8947: each definition's search text, and the reader's terms it was built with. A definition is never changed
+ *  in place, so only the reader's language and card tables can date the text. */
+const haystacks = new WeakMap<CardDef, { terms: ChineseTerms | undefined; text: string }>();
+
 /** Everything a search term may match, folded by `foldForSearch` (issue #5769). Fields are newline-separated,
- *  and a term never holds whitespace, so no term can match across two fields. */
+ *  and a term never holds whitespace, so no term can match across two fields. Kept per card, and built again
+ *  when `readerTerms()` answers otherwise: after a language switch, or once the tables arrive (R711000). */
 function haystackOf(def: CardDef): string {
-  return foldForSearch(
+  const terms = readerTerms();
+  const kept = haystacks.get(def);
+  if (kept !== undefined && kept.terms === terms) return kept.text;
+  const text = foldForSearch(
     [
       def.name,
       def.type,
@@ -280,9 +286,11 @@ function haystackOf(def: CardDef): string {
       fillParams(def, "base"),
       fillParams(def, "radiant"),
       ...keywordKindsOf(def),
-      ...readerWords(def),
+      ...readerWords(def, terms),
     ].join("\n"),
   );
+  haystacks.set(def, { terms, text });
+  return text;
 }
 
 /** Issue #4203: the stat term's grammar lives in the client's own constants (CLAUDE.md rule 9):
@@ -326,6 +334,14 @@ function statTermMatches(def: CardDef, term: string): boolean | null {
   );
 }
 
+/** A search's terms, folded as the text they are looked for in. A filter pass takes them once. */
+export function searchTerms(query: string): readonly string[] {
+  return foldForSearch(query)
+    .trim()
+    .split(/\s+/)
+    .filter((term) => term.length > 0);
+}
+
 /**
  * Every term has to occur, however its case, accents and apostrophes are typed (`foldForSearch`, issue
  * #5769), in the card's name, type, tags, rarity, either face's text or keywords, or, for a reader of
@@ -333,10 +349,10 @@ function statTermMatches(def: CardDef, term: string): boolean | null {
  * A stat term (issue #4203) matches the base face's stats instead, and never the text.
  */
 export function searchMatches(def: CardDef, query: string): boolean {
-  const terms = foldForSearch(query)
-    .trim()
-    .split(/\s+/)
-    .filter((term) => term.length > 0);
+  return termsMatch(def, searchTerms(query));
+}
+
+function termsMatch(def: CardDef, terms: readonly string[]): boolean {
   if (terms.length === 0) return true;
   const haystack = haystackOf(def);
   return terms.every((term) => {
@@ -349,9 +365,9 @@ export function searchMatches(def: CardDef, query: string): boolean {
  * Chips OR within a group and AND across groups, and an empty group is no constraint. An excluded
  * chip hides every card that matches it in its group, whatever the group's includes say (R5528000):
  * a card carrying one excluded tag or keyword among others is hidden. Ownership is `visiblePool`'s
- * job, not this function's.
+ * job, not this function's. `terms` is `searchTerms(filter.search)`, for a caller that filters many cards.
  */
-export function matchesFilter(def: CardDef, filter: PoolFilter): boolean {
+export function matchesFilter(def: CardDef, filter: PoolFilter, terms: readonly string[] = searchTerms(filter.search)): boolean {
   if (filter.excludedSets.has(def.set)) return false;
   if (filter.excludedCosts.has(costBucket(def.cost))) return false;
   if (filter.excludedTypes.has(def.type)) return false;
@@ -364,7 +380,7 @@ export function matchesFilter(def: CardDef, filter: PoolFilter): boolean {
   if (filter.tags.size > 0 && !def.tags.some((tag) => filter.tags.has(tag))) return false;
   if (filter.keywords.size > 0 && !keywordKindsOf(def).some((kind) => filter.keywords.has(kind))) return false;
   if (filter.rarities.size > 0 && !filter.rarities.has(def.rarity)) return false;
-  return searchMatches(def, filter.search);
+  return termsMatch(def, terms);
 }
 
 /** Never subtraction: `Infinity - Infinity` is NaN, and X costs are Infinity. */
@@ -374,14 +390,9 @@ function compareNumbers(left: number, right: number): number {
   return 0;
 }
 
-/** R711000: the language names are compared in: the reader's, or for English the browser's own
- *  (stats.tsx compares its names the same way). */
-function collationTag(locale: Locale): string | undefined {
-  return locale === DEFAULT_LOCALE ? undefined : locale;
-}
-
-function compareNames(left: CardDef, right: CardDef, locale: Locale): number {
-  return readerName(left).localeCompare(readerName(right), collationTag(locale), { sensitivity: "base" });
+/** R711000: `names` is `nameCollator`'s, taken once per sort (#8947). */
+function compareNames(left: CardDef, right: CardDef, names: Intl.Collator): number {
+  return names.compare(readerName(left), readerName(right));
 }
 
 /** Issue #3734: the position of the patch of `PATCH_LOG` that added each card, so a later patch is a larger number;
@@ -398,7 +409,7 @@ function comparePrimary(
   key: "cost" | "name" | "rarity" | "type" | "set" | "newest",
   left: CardDef,
   right: CardDef,
-  locale: Locale,
+  names: Intl.Collator,
 ): number {
   switch (key) {
     case "set":
@@ -409,7 +420,7 @@ function comparePrimary(
     case "cost":
       return compareNumbers(costOrder(left.cost), costOrder(right.cost));
     case "name":
-      return compareNames(left, right, locale);
+      return compareNames(left, right, names);
     case "rarity":
       return compareNumbers(RARITY_ORDER.indexOf(left.rarity), RARITY_ORDER.indexOf(right.rarity));
     case "type":
@@ -418,10 +429,10 @@ function comparePrimary(
 }
 
 /** Ties, always ascending whatever `dir` says: cost, then name, then the numeric catalog index. */
-function compareTies(left: CardDef, right: CardDef, locale: Locale): number {
+function compareTies(left: CardDef, right: CardDef, names: Intl.Collator): number {
   const byCost = compareNumbers(costOrder(left.cost), costOrder(right.cost));
   if (byCost !== 0) return byCost;
-  const byName = compareNames(left, right, locale);
+  const byName = compareNames(left, right, names);
   if (byName !== 0) return byName;
   // §5: `index` is "43" or "51.1", so it compares as a number.
   return compareNumbers(Number.parseFloat(left.index), Number.parseFloat(right.index));
@@ -440,6 +451,7 @@ export function sortPool(
   locale: Locale = getLocale(),
 ): string[] {
   const flip = sort.dir === "desc" ? -1 : 1;
+  const names = nameCollator(locale);
   return [...ids].sort((leftId, rightId) => {
     const left = catalog.cards[leftId];
     const right = catalog.cards[rightId];
@@ -457,7 +469,7 @@ export function sortPool(
         const byRate = compareNumbers(leftRate.winRate, rightRate.winRate) * flip;
         if (byRate !== 0) return byRate;
       }
-      return compareTies(left, right, locale);
+      return compareTies(left, right, names);
     }
 
     if (sort.key === "attack" || sort.key === "health") {
@@ -469,12 +481,12 @@ export function sortPool(
         const byStat = compareNumbers(leftStat, rightStat) * flip;
         if (byStat !== 0) return byStat;
       }
-      return compareTies(left, right, locale);
+      return compareTies(left, right, names);
     }
 
-    const primary = comparePrimary(sort.key, left, right, locale) * flip;
+    const primary = comparePrimary(sort.key, left, right, names) * flip;
     if (primary !== 0) return primary;
-    return compareTies(left, right, locale);
+    return compareTies(left, right, names);
   });
 }
 
@@ -549,9 +561,10 @@ function filteredAndSorted(
   winRates?: ReadonlyMap<string, CardWinRateInfo>,
   locale: Locale = getLocale(),
 ): readonly string[] {
+  const terms = searchTerms(filter.search);
   const kept = shelf.filter((id) => {
     const def = catalog.cards[id];
-    return def !== undefined && matchesFilter(def, filter);
+    return def !== undefined && matchesFilter(def, filter, terms);
   });
   return sortPool(kept, catalog, sort, winRates, locale);
 }
@@ -584,6 +597,7 @@ export function manaCurve(
  * order the player built it, never this.
  */
 export function deckListOrder(cardIds: readonly string[], catalog: CatalogSnapshot, locale: Locale = getLocale()): string[] {
+  const names = nameCollator(locale);
   return [...cardIds].sort((leftId, rightId) => {
     const left = catalog.cards[leftId];
     const right = catalog.cards[rightId];
@@ -594,7 +608,7 @@ export function deckListOrder(cardIds: readonly string[], catalog: CatalogSnapsh
     }
     const byCost = compareNumbers(costOrder(left.cost), costOrder(right.cost));
     if (byCost !== 0) return byCost;
-    const byName = compareNames(left, right, locale);
+    const byName = compareNames(left, right, names);
     if (byName !== 0) return byName;
     return leftId < rightId ? -1 : leftId > rightId ? 1 : 0;
   });

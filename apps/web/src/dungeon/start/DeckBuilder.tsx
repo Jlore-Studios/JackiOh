@@ -14,6 +14,7 @@ import {
   DEFAULT_FILTER,
   DEFAULT_SORT,
   matchesFilter,
+  searchTerms,
   sortPool,
   type PoolFilter,
   type PoolSort,
@@ -63,11 +64,12 @@ export function DeckBuilder({ offered, picked, onToggle, slots, filled, starterS
   // The bundled catalog, as the Almanac route reads it.
   const catalog = useMemo<CatalogSnapshot>(() => ({ version: "bundled", cards: CATALOG }), []);
   const pool = useMemo(() => {
+    const terms = searchTerms(filter.search);
     const ids = offered
       .map((card) => card.id)
       .filter((id) => {
         const def = catalog.cards[id];
-        return def !== undefined && matchesFilter(def, filter);
+        return def !== undefined && matchesFilter(def, filter, terms);
       });
     return sortPool(ids, catalog, sort);
   }, [offered, catalog, filter, sort]);

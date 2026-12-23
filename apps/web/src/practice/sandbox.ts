@@ -3,7 +3,7 @@
 
 import { setShips, type ActionBody, type CardDef, type CardDefs, type PlayerView, type SandboxOp } from "@jackioh/shared";
 
-import { CARD_TABLES } from "../cards/chinese.ts";
+import { CARD_TABLES, readerTerms } from "../cards/chinese.ts";
 import { readerWords } from "../game/deckbuilder/filters.ts";
 import { getLocale, type Locale } from "../i18n/i18n.ts";
 import { foldForSearch } from "../i18n/searchFold.ts";
@@ -35,7 +35,7 @@ function haystack(def: CardDef, translated: boolean): string {
       def.printedRarity ?? "",
       def.token ? "token" : "",
       def.cost === "X" ? "x" : "",
-      ...(translated ? readerWords(def) : []),
+      ...(translated ? readerWords(def, readerTerms()) : []),
     ].join(" "),
   );
 }
