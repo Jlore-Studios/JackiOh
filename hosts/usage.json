@@ -37,6 +37,6 @@
 {"day":"2026-12-22","site":"production","database_mb":68},
 {"day":"2026-12-22","site":"staging","database_mb":93},
 {"day":"2026-12-23","site":"organization","egress_gb":184.069},
-{"day":"2026-12-23","site":"production","disk_io_percent":1},
+{"day":"2026-12-23","site":"production","disk_io_percent":1,"database_mb":68},
 {"day":"2026-12-23","site":"staging","disk_io_percent":1}
 ]
