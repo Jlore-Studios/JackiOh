@@ -43814,6 +43814,13 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8987; cat .bot-notes.md; echo ---; cat .bot-journal.md | head -100; git status; git log --oneline -3\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8987/apps/web/src/tutorial/progress.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8987/apps/web/src/tutorial/progress.test.ts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8987; cat apps/web/src/net/storage.ts; cat apps/web/src/stats/store.ts; grep -rn \\\"tutorial/progress\\\\|from \\\\\\\"\\\\./progress\\\\|from \\\\\\\"\\\\.\\\\./tutori\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8987; python3 -I - <<'EOF'\\np='apps/web/src/tutorial/progress.ts'\\ns=open(p).read()\\ndef sub(old,new,count=1):\\n global s\\n assert s.count(old)==coun\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8987/apps/web; ls; grep -n \\\"setupFiles\\\\|globals\\\" vite.config.ts vitest*.ts ../../vitest*.ts 2>/dev/null; cat src/test/setup.ts 2>/dev/null | head \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8987 && python3 -I - <<'EOF'\\np='apps/web/src/tutorial/progress.test.ts'\\ns=open(p).read()\\ns=s.replace('import { act, renderHook } from \\\"@testing-l\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8987 && keep=$(mktemp -d) && cp apps/web/src/tutorial/progress.ts \\\"$keep/progress.ts\\\" && git show HEAD:apps/web/src/tutorial/progress.ts > apps/web\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8987; f=/tmp/claude-1001/-home-runner-work--temp-work-item-8987/34ebc2cc-4561-4240-bb6f-6b1d92c7a33d/tasks/bixev0hbc.output; timeout 560 bash -c \\\"un\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8987; git diff apps/web/src/tutorial/progress.ts; git status --short; sed -i 's/^- NEXT: run tests.*/- DONE: tutorial+practice tests 452 pass, progre\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: tutorial lessons and Field Guide entries earned in another tab are no longer overwritten\"} --> A tab now reads what the browser holds before it saves tutorial progress. A tab with an old copy no longer overwrites lessons, Field Guide entries or conceded\u2026"
       },
+      "hold": {
+        "ends": "2026-12-23T22:21:21Z",
+        "owner": "claude-4",
+        "since": "2026-12-23T20:21:21Z",
+        "until": "2026-12-23T20:50:00Z",
+        "why": "5-hour usage is 73%, too close to its 70% cap to start a long run (it starts under 60%)"
+      },
       "issue": 8987,
       "kind": "revise",
       "own_review": {
