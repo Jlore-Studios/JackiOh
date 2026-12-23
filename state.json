@@ -42632,6 +42632,8 @@
       }
     },
     "8966": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-23T16:15:14Z",
@@ -42645,8 +42647,11 @@
         "trail": "; nproc; uptime\\ncat >> .bot-notes.md <<'E\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8959; time sh scripts/build-wasm.sh 2>&1 | tail -5\", \"timeout\": 600000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8959\\ncat > /tmp/timefiles.sh <<'EOF'\\n#!/bin/sh\\n# usage: timefiles.sh outdir file... (run from the repo root; one file at a time)\\nout=$1; shift\\nm\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8959/apps/web/src/cards/RulesText.tsx\"}\n- Grep: {\"pattern\": \"RulesText|faceText|unlinked|CardDefsProvider|useCardDefs|cf-text-base|fullArt\", \"path\": \"/home/runner/work/_temp/work/item-8959/apps/web/src/cards/CardFace.tsx\", \"output_mode\": \"content\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8959/apps/web/src; grep -n \\\"termsIn\\\\|findRefs\\\\|markedText\\\\|radiantMarks\\\" -B3 -A14 test/faceData.ts | head -90; cat cards/refContext.tsx | head -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8959/apps/web/src/cards; sed -n 293,330p CardFace.tsx; sed -n 750,800p CardFace.tsx; grep -n \\\"unlinked\\\" -B4 -A4 model.ts | head -60; grep -rn \\\"unl\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8959; cat apps/web/src/cards/lookSweep1.test.tsx apps/web/src/cards/lookSweep2.test.tsx; sed -n 1,80p apps/web/src/cards/inspect/Extended.tsx; cat sp\u2026\n- said: Writing the shared sweep helper now.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-8959/apps/web/src/test/faceSweep.tsx\", \"content\": \"// The one sweep over every catalog face (issue #8959): cards/faceSweep1.test.tsx and faceSweep2.te\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-8959/apps/web/src/cards/faceSweep1.test.tsx\", \"content\": \"// The first half of the sweep over every catalog face (issue #8959, test/faceSweep.tsx), an\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-8959/apps/web/src/cards/faceSweep2.test.tsx\", \"content\": \"// The second half of the sweep over every catalog face (issue #8959, test/faceSweep.tsx; fa\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8959; /tmp/timefiles.sh /tmp/after src/cards/faceSweep1.test.tsx src/cards/faceSweep2.test.tsx; grep -o '\\\"failureMessages\\\":\\\\[\\\"[^]]\\\\{0,1500\\\\}' /\u2026\n- said: Both sweep files pass first time (11.7 s and 12.4 s). A first-time pass could mean a check isn't biting, so I'll break rules by hand and count how often each branch runs.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8959/apps/web/src/cards; grep -n \\\"function SetMarkBadge\\\" -A14 CardFace.tsx\\ncat > zzTmpCount.test.tsx <<'EOF'\\nimport { it } from \\\"vitest\\\";\\nimpo\u2026\n- said: 3,588 faces, of which 693 name a card (the second text-only draw) and 270 print short (the reading panel), so both branches run. Now breaking rules by hand: first, no set mark on Meditative cards.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8959\\ncp apps/web/src/cards/CardFace.tsx /tmp/CardFace.tsx.orig\\nsed -i 's| if (set === null) return null;\\\\n const mark|&|; /^function SetMarkBadge/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8959\\ncp apps/web/src/cards/inspect/Extended.tsx /tmp/Extended.tsx.orig\\nsed -i 's|<RulesText rich={face.text} />|<RulesText rich={face.short ?? face\u2026\n- said: The panel mutation fails 52 assertions, each naming its card and face. It's reverted. Now I'll remove the eight old sweeps from their files.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8959\\npython3 -I - <<'EOF'\\nimport re\\np='apps/web/src/cards/CardFace.test.tsx'\\ns=open(p).read()\\ndef cut(start, end, repl=\\\"\\\"):\\n global s\\n a=s.i\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8959\\npnpm --dir apps/web typecheck 2>&1 | tail -8; pnpm exec eslint apps/web 2>&1 | tail -12\\n/tmp/timefiles.sh /tmp/after src/cards/faceSweep1.test\u2026\n- said: Typecheck and eslint are clean. Times for the affected files went from 163.8 s before to 44.3 s after, on the same machine. Updating the shard weights and then running the acceptance list.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8959\\npython3 -I - <<'EOF'\\np='apps/web/src/test/shardWeights.ts'\\ns=open(p).read()\\ndef sub(old,new):\\n global s\\n assert s.count(old)==1, old\\n s=s\u2026\n- said: All 251 tests in the acceptance list pass. One small tidy-up in the helper (a named faces-per-card constant instead of `facesIn([\"\"])`), then the repo's rule checks.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8959\\npython3 -I - <<'EOF'\\np='apps/web/src/test/faceSweep.tsx'\\ns=open(p).read()\\ndef sub(old,new):\\n global s\\n assert s.count(old)==1, old\\n s=s.r\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8959\\npnpm --dir apps/web typecheck 2>&1 | tail -3; echo typecheck=${PIPESTATUS[0]}; pnpm exec eslint apps/web; echo eslint=$?\\npnpm exec vitest run \u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8959/apps/web/src/test/faceSweep.tsx\", \"offset\": 178, \"limit\": 14}\n- said: B12 used to run on faces drawn without a catalog, where a name prints as plain words. I'll run it on the second text draw too, so that markup stays covered.\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-8959/apps/web/src/test/faceSweep.tsx\", \"old_string\": \" const plain = render(<RulesText rich={shown} />).container;\\n expectTerms\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8959\\npnpm --dir apps/web typecheck 2>&1 | tail -1; echo typecheck=${PIPESTATUS[0]}; pnpm exec eslint apps/web; echo eslint=$?\\n/tmp/timefiles.sh /tm\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8959\\ncat >> .bot-notes.md <<'EOF'\\n- added faceProblems on the text-only draw; all green (251 passed, 2 skipped), typecheck, eslint, spec check ok\\n\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the web's card tests draw every card's face twice a run, base and Radiant, instead of about 14 times\"} --> The eight whole-catalog face sweeps are now one sweep that draws each card's face once as base and once as Radiant, and runs every check on that d\u2026"
       },
       "issue": 8959,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-23T17:13:19Z",
         "from_run": "51379077604",
         "gates": [
           {
@@ -42771,7 +42776,11 @@
         "source": "build",
         "until": "2026-12-23T17:41:10Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-23T17:11:10Z",
+      "run_id": "pending:73265786-1798045974",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17685703342,
@@ -42789,6 +42798,9 @@
         "provider": "claude-4",
         "run": "51379077604"
       },
+      "started_at": "2026-12-23T17:13:19Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -42802,9 +42814,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-23T17:03:18Z",
+    "at": "2026-12-23T17:13:19Z",
     "url": "",
-    "what": "plan #8960 on claude-3"
+    "what": "review #8966 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-23T16:58:15Z",
