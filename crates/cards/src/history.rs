@@ -3153,6 +3153,43 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:vainglorious-balance-changes-ii",
         crate::scripts::felinors_vs_humans::c142_core_dump::script_before_balance_vg_ii,
     ),
+    // #8817 (R8817000): a copy of a dead X/X token was its printed 0/0.
+    (
+        crate::scripts::felinors_vs_humans::c133_redundant_copy::ID,
+        "fragment:a-copy-of-a-dead-x-x-token-keeps-its-x-x",
+        crate::scripts::felinors_vs_humans::c133_redundant_copy::script_before_8817,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c142_core_dump::ID,
+        "fragment:a-copy-of-a-dead-x-x-token-keeps-its-x-x",
+        crate::scripts::felinors_vs_humans::c142_core_dump::script_before_8817,
+    ),
+    // R7239000: through v0.8.5i it declared no `units`, which the same script reads with its fallback.
+    (
+        crate::scripts::felinors_vs_humans::c180_rollback_point::ID,
+        "v0.8.5i",
+        crate::scripts::felinors_vs_humans::c180_rollback_point::script_before_8817,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c180_rollback_point::ID,
+        "fragment:a-copy-of-a-dead-x-x-token-keeps-its-x-x",
+        crate::scripts::felinors_vs_humans::c180_rollback_point::script_before_8817,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c093_recessive_replicators::ID,
+        "fragment:a-copy-of-a-dead-x-x-token-keeps-its-x-x",
+        crate::scripts::stinkyscape_plus::c093_recessive_replicators::script_before_8817,
+    ),
+    (
+        crate::scripts::classic_plus::c012_8_frostspatula::ID,
+        "fragment:a-copy-of-a-dead-x-x-token-keeps-its-x-x",
+        crate::scripts::classic_plus::c012_8_frostspatula::script_before_8817,
+    ),
+    (
+        crate::scripts::vainglorious::c203_snom_bunny_water::ID,
+        "fragment:a-copy-of-a-dead-x-x-token-keeps-its-x-x",
+        crate::scripts::vainglorious::c203_snom_bunny_water::script_before_8817,
+    ),
     (
         crate::scripts::felinors_vs_humans::c160_rate_limiter::ID,
         "fragment:vainglorious-balance-changes-ii",

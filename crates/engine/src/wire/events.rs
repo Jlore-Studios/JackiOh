@@ -10,6 +10,7 @@ use crate::wire::catalog_types::{
 };
 use crate::wire::emotes::EmoteId;
 use crate::wire::string_union;
+use crate::zones::TokenFace;
 
 string_union! {
     /// A unit's battle position (§4.1).
@@ -498,6 +499,11 @@ pub enum GameEvent {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         died_as: Option<CardType>,
+        /// R8817000: the X/X and Armor X a token was summoned with, for a copy of it. Rules read it; hidden
+        /// with the card (R97), out of every hash.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "ts", ts(optional))]
+        token_face: Option<TokenFace>,
         /// R2783001: the cue (Poisonous, else First Strike for §4.3's moved strike), as on `damage`; hidden
         /// with the card (R97).
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1561,7 +1567,7 @@ impl GameEvent {
     /// `controlChanged.how` (R1366), `summoned.sourceId` (R1088), `creator` (R2089000), `cardPlayed.modes`
     /// (R4672000), `cardPlayed.runs` (R7600000), `chaosRolled`'s `indices` and `tableSize` (R4707000), `via` (R2783001; `hookResolving`
     /// never reaches the loop, R2783000), `damage.crit` (R5865000), `destroyed.animated` (R4395001) and `burned.radiant` (R5355000),
-    /// but with `destroyed.diedAs` (R4423000). A `damageAbsorbed` is a hit of 0 to the rules (R1361, R63),
+    /// but with `destroyed.diedAs` (R4423000) and `destroyed.tokenFace` (R8817000). A `damageAbsorbed` is a hit of 0 to the rules (R1361, R63),
     /// which nothing answers (R240's absorbed fatigue draw, R1362, alone reaches the loop). So every state
     /// hashes as before (D14) and a recorded replay keeps its final hash (R768).
     pub fn as_rules_read(&self) -> GameEvent {
@@ -1619,6 +1625,7 @@ impl GameEvent {
                 radiant,
                 animated: _,
                 died_as,
+                token_face,
                 via: _,
             } => GameEvent::Destroyed {
                 instance_id: instance_id.clone(),
@@ -1631,6 +1638,7 @@ impl GameEvent {
                 radiant: *radiant,
                 animated: None,
                 died_as: *died_as,
+                token_face: *token_face,
                 via: None,
             },
             GameEvent::ControlChanged {
@@ -2227,6 +2235,7 @@ mod tests {
                 radiant: None,
                 animated: None,
                 died_as: None,
+                token_face: None,
                 via: Some(KeywordKind::Poisonous),
             },
             GameEvent::Summoned {
@@ -2265,6 +2274,7 @@ mod tests {
             radiant: None,
             animated: None,
             died_as,
+            token_face: None,
             via: None,
         };
         let plain = serde_json::to_value(died(None)).unwrap();

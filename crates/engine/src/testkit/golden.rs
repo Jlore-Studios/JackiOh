@@ -101,6 +101,7 @@ pub fn hashed_state_text(state: &GameState) -> String {
         object.remove("winCards");
     }
     crate::replay::strip_dispatched_won_by(&mut value);
+    crate::replay::strip_token_faces(&mut value);
     canonical(&value)
 }
 
@@ -108,7 +109,7 @@ pub fn hashed_state_text(state: &GameState) -> String {
 /// builds: `createdBy` (R1956001), `sourceDefId`/`sourceRadiant` (R2646000), `hookResolving` (R2783000),
 /// `armorGained` (R3857000), `damageNullified` (R5045000), `armorWorn` (R5183000), `via` (R2783001),
 /// `animated` (R4395001), `optionCount` (R2739000), `printedOn` (R3291000), `hiddenTargets` (R3777001),
-/// `switchReason` (R3821000), `hasDeath`, `diedAs` (R4423000), whose effect the state text shows, `gameOver`'s
+/// `switchReason` (R3821000), `hasDeath`, `diedAs` (R4423000), `tokenFace` (R8817000), whose effects the state text shows, `gameOver`'s
 /// `wonBy` (R7053001), `cardPlayed`'s `runs` (R7600000), `resourceGained` (R7769005), whose count the gain's
 /// own event shows, and `causes` (R8517001).
 pub fn view_texts(state: &GameState) -> [String; 2] {
@@ -123,6 +124,7 @@ pub fn view_texts(state: &GameState) -> [String; 2] {
         strip_key(&mut value, "via");
         strip_destroyed_animated(&mut value);
         strip_key(&mut value, "diedAs");
+        strip_key(&mut value, "tokenFace");
         strip_key(&mut value, "optionCount");
         strip_key(&mut value, "printedOn");
         strip_key(&mut value, "hiddenTargets");
@@ -182,7 +184,7 @@ fn strip_key(value: &mut Value, key: &str) {
 }
 
 /// A step's events' canonical text, without `creator` (R2089000) or what `view_texts` leaves out (R2783000,
-/// R3857000, R5045000, R5183000, R2783001, R4395001; R1956001's way; R4423000; R7053001; R7600000).
+/// R3857000, R5045000, R5183000, R2783001, R4395001; R1956001's way; R4423000; R7053001; R7600000; R8817000).
 pub fn events_text(events: &[GameEvent]) -> String {
     let mut value = serde_json::to_value(events).expect("GameEvents serialize");
     if let Value::Array(items) = &mut value {
@@ -198,6 +200,7 @@ pub fn events_text(events: &[GameEvent]) -> String {
                 event.remove("hit");
                 event.remove("via");
                 event.remove("diedAs");
+                event.remove("tokenFace");
                 event.remove("wonBy");
                 event.remove("runs");
                 strip_destroyed_animated(item);
