@@ -43330,6 +43330,13 @@
           "claude": "strong"
         }
       }
+    },
+    "8978": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-23T17:26:49Z",
+      "issue": 8924,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
