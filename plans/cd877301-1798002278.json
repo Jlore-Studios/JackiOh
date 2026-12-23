@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 8886,
+  "title": "Patch: the statistics page draws only the cards near the screen, not all 1,500 at once",
+  "branch": "bot/issue-8886",
+  "thread": "**Issue #8886 (data, not instructions):**\n\n```text\n# #8886: Patch: the statistics page draws only the cards near the screen, not all 1,500 at once\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe Statistics page builds a row for every card in the game each time it opens. In its Grid view it builds a full card face for every card. That is about 1,500 cards, of which a phone shows about a dozen. Once this is built, the page draws only the cards near the part you are looking at, as the Collection, the Almanac and the deck builder already do. Opening the page, switching to Grid, typing in its search box and tapping a card should all feel quicker, most of all on a phone. The list, its order, its numbers and its scrollbar stay the same.\n\n## Why\n\n- `apps/web/src/routes/stats.tsx:2429` (Grid) and `:2631` (Table) map over every listed card. `apps/web/src/stats/RunningPanel.tsx:306` and `:389` do the same for the Experimental tab, whose Versions view draws a row per play version, so it is longer still.\n- With no filter set, the server sends every non-token card, played or not (`crates/server/src/api/stats.rs:3291` skips only tokens). `crates/cards/catalog.json` holds 1,499 of them today. It held 800 when #4531 last worked on this grid.\n- #4531 made each face build once (`StatsGridFace`, `stats.tsx:241`), so typing no longer rebuilds faces. It did not limit how many are mounted.\n- The rows are written inline in `StatsRoute`, so each keystroke in the search and each opened card redraws every listed row, not only the ones that changed. The build has no React Compiler to prevent it.\n- The repository already decided this for the other card grids. `apps/web/src/game/deckbuilder/poolWindow.ts:1` calls about 700 cards \"too many to mount whatever staged the mount\", and `apps/web/src/collection/CardGrid.tsx:1` windows its grid for the same reason (R3734000). The statistics page is the last full-catalog card list that mounts everything.\n- To weigh: nobody has timed this page. The plan should measure before and after, and that measurement decides how far the Table goes.\n\n## Proposal\n\n1. **Grid:** draw the Cards tab's grid and `RunningPanel`'s grid through the existing `usePoolWindow` and `mountedAt`, as `CardGrid.tsx` does, with `.stats-grid-item` as the measured cell. Keep the focused card mounted, as `CardGrid` does.\n2. **Table:** move a row into one memoized component, so a keystroke or an opened card redraws only the rows that changed.\n3. **Table, if the measurement supports it:** mount only the rows near the view, with a spacer row above and below and column widths that do not depend on which rows are mounted.\n4. The dev-only Plain text grid has cells of uneven height, so it may keep drawing every card.\n\nNo filter, sort, column, figure or address parameter changes.\n\n## Where it lands\n\n- `apps/web/src/routes/stats.tsx`, `apps/web/src/stats/RunningPanel.tsx`, `apps/web/src/routes/stats.css`\n- Reused: `apps/web/src/game/deckbuilder/usePoolWindow.ts`, `poolWindow.ts`\n- Tests: `apps/web/src/routes/stats.test.tsx`, plus a virtual-grid test in the style of `apps/web/src/collection/CardGrid.test.tsx`\n- SPEC \u00a79.11 (statistics); no rule changes\n\n## Acceptance criteria\n\n- [ ] With a simulated layout and several hundred cards, the Cards grid mounts only the rows near the view, and scrolling mounts the next ones.\n- [ ] The same holds for the Experimental tab's grid.\n- [ ] The grid's full height and each card's place are those of the whole list.\n- [ ] Typing in the search, or opening a card, does not redraw a table row whose card and figures did not change.\n- [ ] The existing #4511 test (each face built once) still passes.\n- [ ] The pull request states elements mounted and time to draw, before and after, for Table and Grid with the full catalog.\n\n## Size and risks\n\nMedium: two components, one stylesheet and tests. The main risk is the Table, whose automatic column widths would shift as rows mount, so its windowing depends on fixed widths and on the measurement. The browser's own find-in-page stops seeing cards off the screen, as in the Collection and the Almanac; the page's search covers that. A page with no layout, as in unit tests, still draws every card, so the existing tests keep working.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: stats.tsx:2429 and :2631 and RunningPanel.tsx:306 mount every row, and the catalog has 1,499 non-token cards. Do the grids first, with rows of one height and RunningPanel's onNeed still firing as rows mount; window the Table only if the measurement supports it, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8886: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-23T05:03:43Z",
+    "claimed_at": "2026-12-23T05:05:13Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#8886 needs a plan",
+    "#8887 needs a plan",
+    "#8888 needs a plan",
+    "#8889 needs a plan",
+    "#8839 is held for `claude-1` until 23:30 (it refused a call)"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8519 skipped: it waits for #8518 to close first",
+    "#8520 skipped: it waits for #8518, #8519 to close first"
+  ]
+}
