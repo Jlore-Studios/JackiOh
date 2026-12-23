@@ -1143,7 +1143,8 @@ together/ChatPanel.tsx   a conversation, polled every CHAT_POLL_MS while open an
                          down, and read on its friend's chat push while it is live (R3214000); a message holding
                          this site's room link draws a Join button that navigates in-app (R2094000);
                          a send shows at once, sends go one at a time, a failed one offers Retry and
-                         Discard (R2120000)
+                         Discard (R2120000); a message of another day than today shows its date with its
+                         time (R8893000)
 net/roomLink.ts          R767's room link (/play?room=…&mode=…), R2094000's co-op link
                          (/together?coop=…) and R3730006's lobby link (/lobby/:code): built for the share
                          sheet or the clipboard, read once off the address bar into this tab, through a
