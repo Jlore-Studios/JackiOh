@@ -42418,6 +42418,13 @@
     "8959": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-23T17:10:44Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "strong",
+        "why": "no hard line holds: about 12 files, all web tests plus three rulings' proven_in lists, with no engine, AI, cross-crate or migration work"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
