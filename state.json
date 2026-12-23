@@ -38399,6 +38399,7 @@
     "8882": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-23T04:42:13Z",
         "difficulty": "hard",
