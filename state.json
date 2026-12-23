@@ -42460,6 +42460,13 @@
         "sha": "ae07359e2b53e2bbb99823741cdaadcc2697990f",
         "tiers": {}
       }
+    },
+    "8957": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-23T14:34:20Z",
+      "issue": 8949,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
