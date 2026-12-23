@@ -43757,7 +43757,7 @@
       "waiting_comment": 8007488676
     },
     "8995": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-23T20:34:36Z",
@@ -43779,22 +43779,22 @@
       },
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-12-23T20:25:35Z",
-      "owner_why": "it plans it",
+      "live": "building",
+      "owner": "claude-7",
+      "owner_since": "2026-12-23T21:05:22Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-23T20:34:39Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
       "planned_by_id": "claude-3",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-3",
+      "provider": "claude-7",
       "queued_at": "2026-12-23T20:22:44Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "51430367526",
+      "run_id": "pending:000550ac-1798059884",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-23T20:25:35Z",
+      "started_at": "2026-12-23T21:05:22Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -44193,9 +44193,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-23T21:00:18Z",
+    "at": "2026-12-23T21:05:22Z",
     "url": "",
-    "what": "build #8980 on claude-8"
+    "what": "build #8995 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-23T20:56:11Z",
