@@ -69048,6 +69048,10 @@
       "8959": {
         "at": "2026-12-23T16:07:39Z",
         "why": "Confirmed: eight whole-catalog sweeps draw each of 1,794 cards 14 times (CardFace.test.tsx:207, 476, 567, 814), most painting art they never read. Measure first, keep a second draw where the catalog context changes bold terms, and keep each failure naming its card."
+      },
+      "8960": {
+        "at": "2026-12-23T16:07:42Z",
+        "why": "Confirmed: almanac.test.tsx mounts the full grid 34 times and its comments record timeouts (lines 209, 217); cardText.test.tsx has no art stub. Build after #8947, stub cardText first, and keep whole-set checks on the whole grid, not the mounted rows."
       }
     },
     "auto_approved": [
