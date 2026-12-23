@@ -2,7 +2,7 @@
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
+import { resetLocaleForTests, setLocale, t } from "../i18n/i18n.ts";
 
 import { COSMETICS } from "../wire/generated/cosmetics.ts";
 import { accountTiles } from "./collection.ts";
@@ -93,5 +93,22 @@ describe("R3734000 the Cosmetics search folds case, accents and apostrophes (#58
   it("R3734000 a Chinese query still finds a Chinese name", async () => {
     await setLocale("zh-CN");
     expect(found("\u6728\u74DC")).toContain(PAPAYA);
+  });
+});
+
+describe("R3734000 the Cosmetics name sort under Chinese", () => {
+  afterEach(() => {
+    resetLocaleForTests();
+  });
+
+  it("R3734000 sorting by name under zh-CN orders the Chinese names as localeCompare does", async () => {
+    await setLocale("zh-CN");
+    const tiles = COSMETICS.map((cosmetic) => ({ cosmetic, owned: false }));
+    const sorted = browseTiles(tiles, { ...DEFAULT_COSMETICS_BROWSE, sort: "name" }).map((tile) => tile.cosmetic.id);
+    const expected = [...tiles]
+      .sort((left, right) => t(left.cosmetic.name).localeCompare(t(right.cosmetic.name), "zh-CN", { sensitivity: "base" }))
+      .map((tile) => tile.cosmetic.id);
+    expect(sorted).toEqual(expected);
+    expect(sorted).not.toEqual(tiles.map((tile) => tile.cosmetic.id));
   });
 });
