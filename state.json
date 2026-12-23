@@ -42999,6 +42999,9 @@
         "sha": "9805602873f729da6183e46a70b1e4aafda6661a",
         "tiers": {}
       }
+    },
+    "8972": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -69447,13 +69450,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T18:07:11Z",
-        "number": 6239,
-        "title": "Patch: the ladder bots are calibrated again now that the AI deals itself Stinkyscape++",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T16:49:12Z",
         "number": 6237,
         "title": "Patch: Felinors vs Humans cards sound when they are hit and when their turn hooks and Activates fire, as every other set's cards do",
@@ -70845,6 +70841,13 @@
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-12-23T18:07:57Z",
+        "number": 8972,
+        "title": "Patch: cards that say \"Your Units have\" stop giving Crit, Lifesteal and Immune to Spells to Spells, Traps and Field Spells",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
