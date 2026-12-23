@@ -42483,6 +42483,7 @@
     "8961": {
       "action": "review",
       "asks": [],
+      "cross_rounds": 0,
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-23T13:52:06Z",
