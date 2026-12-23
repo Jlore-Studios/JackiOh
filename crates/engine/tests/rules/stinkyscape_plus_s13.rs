@@ -138,6 +138,13 @@ mod r3560001_graveyard_price_offers_and_prices_the_play {
         let card = find_instance(s.state(), &id).expect("held");
         assert_eq!(printed_cost(s.state(), card), 1);
         assert_eq!(play_cost(s.state(), card), 1);
+        // #8928: the whole-side read admits it, and not the plain card beside it.
+        let auras = jackioh_engine::AuraTable::new(s.state());
+        let admitted = jackioh_engine::playable_in_graveyard(&auras, P1);
+        assert_eq!(
+            admitted.iter().map(|card| card.id.as_str()).collect::<Vec<_>>(),
+            [id]
+        );
     }
 
     /// R4285000: a card pricing itself in the graveyard takes no Flashback floor, even holding Flashback.

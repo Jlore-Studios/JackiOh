@@ -643,3 +643,53 @@ async fn r8803000_a_token_seats_telemetry_is_ai_and_no_think_time_is_fitted_from
     let persons = played.action_timings.iter().filter(|row| row.seat == P2).count();
     assert_eq!(fitted, persons);
 }
+
+// #8870, state 40 (BS4): the seat is the bound token's alone.
+#[tokio::test(start_paused = true)]
+async fn r7862009_a_bound_seat_refuses_the_accounts_other_token() {
+    let t = token_match((true, false), true, PLAY).await;
+    let bound = q!(t.app, bot_tokens_list(&t.owner.id))[0].id.clone();
+    let other = mint_bot(&t.app, &t.owner, PLAY).await;
+    let good = jackioh_server::bot_api::store::BotStandingUpdate {
+        standing: BotStanding::Good,
+        strikes: 0,
+        suspended_until: None,
+        standing_since: 0,
+        reasons: Vec::new(),
+    };
+    for token in q!(t.app, bot_tokens_list(&t.owner.id)).iter().filter(|token| token.id != bound) {
+        q!(t.app, bot_standing_set(&token.id, &good));
+    }
+    let refused = connect(&t, bot(&other)).await;
+    assert_eq!(refused.close_code(), Some(WS_CLOSE.forbidden));
+    assert_eq!(refused.of_type("error")[0]["message"], "another bot token plays this seat");
+    assert!(connect(&t, bot(&t.owner_token)).await.is_open());
+}
+
+// #8870, state 40 (BS6): the mark is frozen with the match.
+#[tokio::test(start_paused = true)]
+async fn r7859002_a_seat_whose_token_is_revoked_still_refuses_its_person() {
+    let t = token_match((true, false), true, PLAY).await;
+    let bound = q!(t.app, bot_tokens_list(&t.owner.id))[0].id.clone();
+    let path = format!("/api/account/bots/{bound}");
+    api_expect(200, &t.app, "DELETE", &path, &t.owner.token, json!({})).await;
+    let revoked = connect(&t, bot(&t.owner_token)).await;
+    assert_eq!(revoked.close_code(), Some(WS_CLOSE.unauthorized));
+    let owner = connect(&t, person(&t.owner)).await;
+    assert_eq!(owner.close_code(), Some(WS_CLOSE.forbidden));
+    assert_eq!(owner.of_type("error")[0]["message"], "a bot token plays this seat");
+}
+
+// #8870, state 40 (BS8): R7860017 refuses the next upgrade; whether the open socket closes is unspecified.
+#[tokio::test(start_paused = true)]
+async fn a_token_throttled_during_its_game_keeps_its_socket_and_is_refused_the_next() {
+    let t = token_match((true, false), true, PLAY).await;
+    let held = connect(&t, bot(&t.owner_token)).await;
+    assert!(held.is_open());
+    set_standing(&t, BotStanding::Throttled, None).await;
+    t.idle().await;
+    assert!(held.is_open());
+    let next = connect(&t, bot(&t.owner_token)).await;
+    assert_eq!(next.close_code(), Some(WS_CLOSE.forbidden));
+    assert!(held.is_open(), "a refused upgrade takes no seat");
+}

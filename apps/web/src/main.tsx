@@ -78,6 +78,7 @@ import {
   seriesIdOf,
   usePathname,
   watchIdOf,
+  isPuzzlesPath,
 } from "./net/navigate.ts";
 import { readSession } from "./net/session.ts";
 import { checkForUpdate, noteReloadedEntry, readDeployedEntry, reloadPage, runningEntry } from "./net/update.ts";
@@ -92,6 +93,7 @@ import { QueueFound } from "./routes/GameBanner.tsx";
 import { routeChunks, startScreen, watchRouteIntent } from "./routes/chunks.tsx";
 import { routeChunk } from "./routes/routeChunk.tsx";
 import { ASSAULT_OPEN } from "./assault/config.ts";
+import { PUZZLES_OPEN } from "./puzzles/config.ts";
 import LandingRoute from "./routes/landing.tsx";
 import { readSettings } from "./settings/store.ts";
 import { windowToastStack } from "./toast/stack.ts";
@@ -125,6 +127,8 @@ const SeriesRoute = routeChunks.series.Screen;
 const PracticeRoute = routeChunks.practice.Screen;
 const DungeonRoute = routeChunks.dungeon.Screen;
 const DungeonStatsRoute = routeChunks.dungeonStats.Screen;
+// #8351: as the Infinite Assault, a dev or e2e build serves the Puzzles whatever PUZZLES_OPEN says.
+const PuzzlesRoute = PUZZLES_OPEN || import.meta.env.MODE !== "production" ? routeChunks.puzzles.Screen : null;
 // IA7: a dev or e2e build serves the Infinite Assault whatever ASSAULT_OPEN says.
 const AssaultRoute = ASSAULT_OPEN || import.meta.env.MODE !== "production" ? routeChunks.assault.Screen : null;
 const PrivacyRoute = routeChunks.privacy.Screen;
@@ -605,6 +609,15 @@ export function App(): ReactElement {
       return (
         <EngineGate>
           <AssaultRoute />
+        </EngineGate>
+      );
+    }
+    // #8360: open to a guest, who plays unrated (R8356004): no gate.
+    if (isPuzzlesPath(path)) {
+      if (PuzzlesRoute === null) return <NotFound path={path} />;
+      return (
+        <EngineGate>
+          <PuzzlesRoute />
         </EngineGate>
       );
     }

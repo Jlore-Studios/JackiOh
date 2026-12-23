@@ -3,19 +3,24 @@
 // then the gear, oldest first, each a reference that opens the piece's card. The face model decides it
 // (`crates/shared/src/face/fused.rs` `equipped_of`); the web lays it out (StarshipPieces.tsx `EquippedGear`).
 
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { CATALOG } from "@jackioh/cards";
 
+import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { CardFace } from "./CardFace.tsx";
+import { CHINESE } from "./chinese.ts";
 import { faceModel } from "./model.ts";
 import { CardDefsProvider } from "./refContext.tsx";
 import { EQUIPPED_GEAR_TESTID, STARSHIP_PIECES_TESTID } from "./StarshipPieces.tsx";
 import { fusedDef } from "../test/fixtures.ts";
 import { def } from "../test/catalog.ts";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  resetLocaleForTests();
+});
 
 const RADI = "stinkyscapeplus-060";
 const REPEATER = "stinkyscape-051";
@@ -43,6 +48,24 @@ describe("R5050000: a unit holding gear is drawn as a Starship is", () => {
     // The Weapons' own texts are behind their references, not on the face.
     expect(container.textContent).not.toContain("with Cleave");
     expect(screen.queryByTestId(STARSHIP_PIECES_TESTID)).toBeNull();
+  });
+
+  it("R711000 equipped gear reads in Chinese for a reader of Chinese", async () => {
+    const armed = fusedDef([def(REPEATER), def(RADI)], 1);
+    const face = faceModel({ defId: armed.id, def: armed, radiant: false, inPlay: {} });
+    render(
+      <CardDefsProvider defs={CATALOG}>
+        <CardFace face={face} layout="full" />
+      </CardDefsProvider>,
+    );
+    const gear = (): HTMLElement => screen.getByTestId(EQUIPPED_GEAR_TESTID);
+    expect(within(gear()).getByText(def(REPEATER).name)).toBeTruthy();
+
+    await act(async () => {
+      await setLocale("zh-CN");
+    });
+    expect(within(gear()).getByText(CHINESE[REPEATER]?.name ?? "")).toBeTruthy();
+    expect(within(gear()).queryByText(def(REPEATER).name)).toBeNull();
   });
 
   it("R5050000 any card that holds no gear lists none", () => {
