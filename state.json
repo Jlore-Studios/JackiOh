@@ -44160,6 +44160,18 @@
     "9001": {
       "action": "review",
       "asks": [],
+      "cleared": {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "at": "2026-12-23T22:37:49Z",
+        "built_by": "claude-3",
+        "by": "`claude` (strong)",
+        "sha": "8d3fac9788c3b81808ace6d9d8a24a1969c46441"
+      },
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-23T19:17:27Z",
@@ -44175,6 +44187,7 @@
       "issue": 8983,
       "kind": "review",
       "live": "reviewing",
+      "merge_owner": "claude-3",
       "pending_request": false,
       "provider": "claude-3",
       "queued_at": "2026-12-23T21:07:16Z",
