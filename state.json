@@ -65136,6 +65136,10 @@
       "8886": {
         "at": "2026-12-23T05:03:27Z",
         "why": "Confirmed: stats.tsx:2429 and :2631 and RunningPanel.tsx:306 mount every row, and the catalog has 1,499 non-token cards. Do the grids first, with rows of one height and RunningPanel's onNeed still firing as rows mount; window the Table only if the measurement supports it."
+      },
+      "8887": {
+        "at": "2026-12-23T05:03:30Z",
+        "why": "Confirmed: ChatPanel.tsx:192-195 scrolls to the end on every new message, wherever the reader is, and no ruling or test chose that. The game log's same bug is already fixed (Log.tsx:116-130). A small fix to a bug players hit in normal use."
       }
     },
     "auto_approved": [
