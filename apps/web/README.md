@@ -977,6 +977,12 @@ routes/collection.tsx   /collection (#1307, #1579, R1579000, #3734, R3734000): f
                         holds the panels (OwnedCards, WalletPanel, TracksPanel), their
                         model and CosmeticLook.tsx, a cosmetic's look in the reveals and the shop's rows;
                         every one renders the server's answers and decides nothing (rule 7)
+routes/stats.tsx        /stats (§9.11, R654). Its Grid views (the Cards tab's and Experimental's) are drawn by
+                        stats/VirtualGrid.tsx, virtual as the Collection's grid is (#8886): only the rows near the
+                        view are mounted, every cell of a view one height (routes/stats.css reserves each figure's
+                        tallest case, so a new figure reserves its own there), and Plain text, whose cells are
+                        uneven, draws every card. Its tables mount every row, each memoized, so a keystroke or an
+                        opened card redraws only the rows that changed
 routes/QuestsPanel.tsx  /collection's Progress tab's quests (§14.9) from GET /api/quests: each held quest's progress and
                         reward, and the countdown to the next; moved from /account (#1307), and Replace on each, behind
                         a confirm, while a replace is left today (R2210000). The landing's bookmark
