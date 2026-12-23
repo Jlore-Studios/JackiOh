@@ -66010,6 +66010,10 @@
       "8905": {
         "at": "2026-12-23T06:57:25Z",
         "why": "Confirmed: c021_api_key_fishing.rs:36 rolls a fixed 2 or 0, so Mechanic Break mk3's infinite luck never reaches it. The Dreams and Selective Breeding already get infinite luck (luck_of, query.rs:883) and miss only player-wide Lucky. Don't count the Dream's printed Lucky 1 twice."
+      },
+      "8906": {
+        "at": "2026-12-23T06:57:29Z",
+        "why": "Confirmed: hand_growth.rs:15 returns the static flag, always 2, while the field hook reads the tuned growth (c150_munion_seed.rs:24), so a Buffed Seed's face is wrong in hand. declared_or (params.rs:222) exists for this. Keep it to that one read, the kept script and the ruling."
       }
     },
     "auto_approved": [
