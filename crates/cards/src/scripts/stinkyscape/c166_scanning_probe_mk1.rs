@@ -1,9 +1,9 @@
 //! S #166 Scanning Probe mk1 (SPEC §8.10 row S 166; §2.4, §6.1, §6.3; R987, R1438, R1855003, R1748003,
-//! R7203003).
+//! R7203003, R2476000, R8907000).
 //! `scan_for_anomaly`: one roll of 100 against its controller's chances (5 Radiant, 20 plain, each miss
 //! adding 1 and 4, per player and shared by both Probes, ST-S20-1). A find is added to the hand, a full
-//! hand burning it (§2.4), and keeps the count; a miss is silent. Card Lucky and Luck roll again and keep
-//! the best (R1438, R987). The chances are the engine's `ANOMALY_*` (R1748003).
+//! hand burning it (§2.4), and keeps the count; a miss is only Unlucky (R8907000). Luck and Lucky
+//! keep the best (R1438, R987). The chances are the engine's `ANOMALY_*` (R1748003).
 
 use jackioh_engine::prelude::*;
 
