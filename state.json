@@ -37659,6 +37659,8 @@
       }
     },
     "8841": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-23T00:15:35Z",
@@ -37672,8 +37674,11 @@
         "trail": "racticeControllerState\\\\b\\\" --include=*.ts* . | grep -v \\\"^./practice/c\u2026\n- said: Now the code edits.\n- Bash: {\"command\": \"python3 - <<'EOF'\\ndef sub(path, old, new, count=1):\\n s = open(path, encoding=\\\"utf-8\\\").read()\\n assert s.count(old) == count, (path, old, s.count(old))\\n open(path, \\\"w\\\", encoding=\\\"\u2026\n- Bash: {\"command\": \"sed -i '1613a\\\\ \\\"Your saved game could not be opened just now. Try Resume again.\\\": \\\"\\u4f60\\u4fdd\\u5b58\\u7684\\u5bf9\\u5c40\\u6682\\u65f6\\u65e0\\u6cd5\\u6253\\u5f00\\u3002\\u8bf7\\u518d\\u70b9\\u4\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8807/apps/web/src/practice && cat saveStore.test.ts | sed -n 1,200p; wc -l saveStore.test.ts host.test.ts worker.test.ts controller.test.ts ../routes\u2026\n- Bash: {\"command\": \"sed -n 1,140p driver-run.test.ts; grep -n \\\"resume\\\" driver-run.test.ts | head; cat worker.test.ts; sed -n 1,80p host.test.ts; sed -n 200,283p host.test.ts\"}\n- Bash: {\"command\": \"sed -n 1,200p controller.test.ts; grep -n \\\"resume\\\\|R3476000\\\\|R4582001\\\\|PRACTICE_IDLE\\\\|B36 starts idle\\\" -i controller.test.ts\"}\n- Bash: {\"command\": \"sed -n 725,790p controller.test.ts; sed -n 80,200p host.test.ts\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\ndef sub(path, old, new, count=1):\\n s = open(path, encoding=\\\"utf-8\\\").read()\\n assert s.count(old) == count, (path, old, s.count(old))\\n open(path, \\\"w\\\", encoding=\\\"\u2026\n- said: All 129 practice tests pass, including the new ones. The route tests are next.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8807/apps/web/src/routes && grep -n \\\"routeHost\\\\|resume: \\\\\\\"failed\\\\\\\"\\\\|R668 \\\\|R765 \\\\|resumeLost\\\\|against the real core\\\\|resumeUnkept\\\\|^descr\u2026\n- Bash: {\"command\": \"sed -n 60,130p practice.test.tsx; sed -n 190,465p practice.test.tsx; sed -n 695,720p practice.test.tsx; grep -n \\\"R668\\\\b\\\\|R765\\\\b\\\\|\\\\\\\"R668\\\\|\\\\\\\"R765\\\\|real core\\\\|Back from loading\\\u2026\n- Bash: {\"command\": \"sed -n 160,195p practice.test.tsx; sed -n 1995,2095p practice.test.tsx; sed -n 2124,2200p practice.test.tsx; sed -n 2340,2540p practice.test.tsx; sed -n 4000,4130p practice.test.tsx\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\ndef sub(path, old, new, count=1):\\n s = open(path, encoding=\\\"utf-8\\\").read()\\n assert s.count(old) == count, (path, old, s.count(old))\\n open(path, \\\"w\\\", encoding=\\\"\u2026\n- said: Route tests, i18n, tutorial and both fight screens pass (534 tests). Now the docs and the ruling.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8807 && cat spec/rulings/R0668.md spec/rulings/R0765.md; ls spec/rulings | tail -5; cat spec/rulings/R7047000.md; ls spec/pending | head; cat spec/pe\u2026\n- Bash: {\"command\": \"awk '/^## 9\\\\./{f=1} f' docs/implicit-states.md | sed -n 1,90p; grep -n \\\"K19\\\\|K21\\\\|K7\\\\b\\\\|K 7\\\" docs/implicit-states.md\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/.logins/claude-7/claude/projects/-home-runner-work--temp-work-item-8807/8a523ae7-f62b-4b34-88c2-ae3cd169ca69/tool-results/b20sikxj2.txt\", \"offset\": 1, \"lim\u2026\n- Bash: {\"command\": \"sed -n 1375,1400p apps/web/README.md; sed -n 26,46p spec/09-architecture/9.9-practice-ai.md\"}\n- Bash: {\"command\": \"grep -rn \\\"implicit-states\\\" crates/tools/src crates/tools/tests scripts 2>/dev/null | head; sed -n 1,40p docs/implicit-states.md | cut -c1-600; grep -n \\\"K19 to K21\\\" -B3 -A3 docs/impli\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8807/apps/web/src && grep -n \\\"writePracticeResume\\\\|clearPracticeResume()\\\" practice/controller.ts routes/practice.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8807 && cat > spec/rulings/R8807000.md <<'EOF'\\n---\\nid: R8807000\\ntitle: A practice pickup that fails without refusing the game keeps it\\ncards: \\\"\\\u2026\n- said: `spec check` passes. Next, the typecheck, eslint and the replay tests that use a save store.\n- Bash: {\"command\": \"pnpm --dir apps/web typecheck 2>&1 | tail -15; echo TC=$?; pnpm exec eslint apps/web 2>&1 | tail -20; echo ES=$?; (cd apps/web && timeout 600 pnpm exec vitest run src/routes/replays.test\u2026\n- Bash: {\"command\": \"grep -n -A6 'routes/practice.tsx' eslint-suppressions.json\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np=\\\"apps/web/src/routes/practice.tsx\\\"\\ns=open(p,encoding=\\\"utf-8\\\").read()\\nold=''' if (!failedUnshown || game === null || resumeFrom.current !== game) return;\\n // R\u2026\n- Bash: {\"command\": \"pnpm --dir apps/web typecheck 2>&1 | tail -5; echo TC=${PIPESTATUS[0]}; (cd apps/web && timeout 600 pnpm exec vitest run src/routes/practice.test.tsx src/routes/practice-tutorial.test.ts\u2026\n- Bash: {\"command\": \"git show --stat --format='%s' 51509a825 2f72f9962 | grep -iv \\\"^ apps/web/src/.*test\\\" | head -40; ls patches 2>/dev/null | head; grep -rn \\\"fragment\\\" docs/issues-and-patches.md | head \u2026\n- Bash: {\"command\": \"git show --name-only --format= 51509a825 | grep -v \\\"apps/web/src\\\\|README\\\"; cat \\\"$(git show --name-only --format= 51509a825 | grep -- '-s.json')\\\" 2>/dev/null; sed -n 120,140p docs/is\u2026\n- Bash: {\"command\": \"ls crates/cards/patches/pending/ | head; for f in $(git show --name-only --format= 51509a825 | grep patches/pending); do git show 51509a825:$f; done; grep -n \\\"R2529000\\\" -r spec/rulings\u2026\n- said: No fragment is needed: #8822 added one only because it touched `apps/web/src/cards/`, which this change doesn't. Last, the classify check and a read of the source diff.\n- Bash: {\"command\": \"cargo jackioh classify --base origin/main --claims 2>&1 | tail -8; git diff apps/web/src/practice/driver.ts apps/web/src/practice/controller.ts apps/web/src/routes/practice.tsx apps/web/\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np=\\\".bot-notes.md\\\"\\ns=open(p,encoding=\\\"utf-8\\\").read()\\na=s.index(\\\"## State\\\"); b=s.index(\\\"\\\\n1. **Goal**\\\")\\nnew='''## State\\nRun 2 (sonnet) finished the work: co\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a practice game in progress survives a pickup that failed only because the worker or the device's storage did not start\"} --> A free practice game is now forgotten only when its save is refused. If the worker doesn't start, the engine doesn't load, or I\u2026"
       },
       "issue": 8807,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-23T01:08:40Z",
         "from_run": "51206233769",
         "gates": [
           {
@@ -37798,7 +37803,11 @@
         "source": "build",
         "until": "2026-12-23T01:37:36Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-23T01:07:36Z",
+      "run_id": "pending:64a4326a-1797988094",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17611924755,
@@ -37816,6 +37825,9 @@
         "provider": "claude-7",
         "run": "51206233769"
       },
+      "started_at": "2026-12-23T01:08:40Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -37829,9 +37841,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-23T00:59:51Z",
+    "at": "2026-12-23T01:08:40Z",
     "url": "",
-    "what": "review #8839 on claude-1"
+    "what": "review #8841 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-23T01:01:59Z",
