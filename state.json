@@ -40923,6 +40923,8 @@
       }
     },
     "8934": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-23T09:03:58Z",
@@ -40936,8 +40938,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null; echo ----; git diff 3f60d2a541a22ed9235ae1d6ba8e43b8c398d568...HEAD\", \"description\": \"Read notes and the branch diff\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/.logins/claude-1/claude/projects/-home-runner-work--temp-work-item-8889/e1258759-741b-4c57-8a16-b56ca572f6cf/tool-results/b21lrz6bo.txt\"}\n- Bash: {\"command\": \"git rev-parse origin/main; git log --oneline HEAD..origin/main | head; nproc; free -g; uptime; grep -n \\\"testTimeout\\\\|SLOW_GRID\\\\|const SLOW\\\\|maxWorkers\\\\|pool\\\\|project\\\\|name:\\\" apps\u2026\n- Bash: {\"command\": \"{ sh scripts/build-wasm.sh >/tmp/wasm.log 2>&1 || tail -20 /tmp/wasm.log; } && ps aux --sort=-%cpu | head -8 | cut -c1-200; time pnpm exec vitest run --project web src/routes/almanac-pre\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## State (builder pass 2)\\nRed: web tests, 4 30s timeouts in almanac-preview-stinkyscapeplus + cardText tests. Both pass alone (7/7, 60s). Reproducing the\u2026\n- Bash: {\"command\": \"sleep 570; tail -c 600 /tmp/web-changed.log\", \"description\": \"Wait for the web test run\", \"timeout\": 600000}\n- Bash: {\"command\": \"while pgrep -f \\\"vitest run --project web --changed\\\" >/dev/null; do sleep 15; done; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/web-changed.log | grep -aE \\\"^ FAIL|Test Files|^ +Tests |Duration|^r\u2026\n- said: That run hit the 10-minute background limit I'd set, before it finished. I'm restarting it with a longer limit.\n- Bash: {\"command\": \"( time pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts' ) > /tmp/web-changed.\u2026\n- Bash: {\"command\": \"sleep 590; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/web-changed.log | grep -aE \\\"^ FAIL|Test Files|^ +Tests |Duration|^real|timed out| \\u276f .*failed\\\" | tail; uptime\", \"description\": \"Check th\u2026\n- Bash: {\"command\": \"sleep 595; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/web-changed.log | grep -aE \\\"^ FAIL|Test Files|^ +Tests |Duration|^real|timed out| \\u276f .*failed\\\" | tail\", \"description\": \"Check the web te\u2026\n- Bash: {\"command\": \"wc -l /tmp/web-changed.log; ps aux --sort=-%cpu | head -8 | cut -c1-220\", \"description\": \"Check running processes\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8889/apps/web/src && grep -nE \\\"^(import|export) .*from \\\" routes/almanac.tsx routes/nav.tsx | grep -E \\\"nav|shell|social|net/|inbox|replays|together\u2026\n- Bash: {\"command\": \"pnpm --dir apps/web typecheck >/tmp/tc.log 2>&1; echo typecheck $?; tail -5 /tmp/tc.log; pnpm exec eslint apps/web >/tmp/es.log 2>&1; echo eslint $?; tail -10 /tmp/es.log; cargo jackioh \u2026\n- Grep: {\"pattern\": \"(delete from|DELETE FROM) (public\\\\.)?(replay_shares|shared_replays)|replay_shares|drop_shares|delete_shares\", \"path\": \"/home/runner/work/_temp/work/item-8889/crates/server\", \"output_mod\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8889/crates/server/src && sed -n 9605,9660p db/pg.rs; grep -rnE \\\"delete_replay_shares|remove_replay_shares|unshare_between|delete_shares\\\" --include\u2026\n- Grep: {\"pattern\": \"shares_remove_between\", \"path\": \"/home/runner/work/_temp/work/item-8889/crates/server/src\", \"output_mode\": \"content\", \"-B\": 6, \"glob\": \"!{db/**}\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: closing a replay returns you to your place in the replay list\"} --> Closing a replay now returns you to your place in the list, on `/replays` and on Play together's Shared with me. Shared with me also shows its last list at once instead of a loading pla\u2026"
       },
       "issue": 8889,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-23T11:20:47Z",
         "from_run": "51293360134",
         "gates": [
           {
@@ -41062,7 +41067,11 @@
         "source": "build",
         "until": "2026-12-23T11:48:22Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-23T11:18:22Z",
+      "run_id": "pending:5ad0f472-1798024808",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17655823024,
@@ -41080,6 +41089,9 @@
         "provider": "claude-1",
         "run": "51293360134"
       },
+      "started_at": "2026-12-23T11:20:47Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -41093,9 +41105,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-23T11:19:52Z",
+    "at": "2026-12-23T11:20:47Z",
     "url": "",
-    "what": "review #8933 on claude-4"
+    "what": "review #8934 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-23T11:06:11Z",
