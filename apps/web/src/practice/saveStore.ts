@@ -21,7 +21,8 @@ export type PracticeSaveStore = {
   writeAssaultFight(save: PracticeSave | null): void;
   /** R768: oldest first. */
   readReplays(): readonly PracticeReplay[];
-  writeReplays(replays: readonly PracticeReplay[]): void;
+  /** R768, R8808000: adds a finished game and keeps the newest `keep`. */
+  keepReplay(replay: PracticeReplay, keep: number): void;
 };
 
 export const PRACTICE_SAVE_DB = "jackioh.practice";
@@ -57,8 +58,8 @@ export function memorySaveStore(
       assault = next;
     },
     readReplays: () => kept,
-    writeReplays: (next) => {
-      kept = [...next];
+    keepReplay: (replay, keep) => {
+      kept = appended(kept, replay, keep);
     },
   };
 }
@@ -99,6 +100,21 @@ function isReplay(value: unknown): value is PracticeReplay {
   );
 }
 
+/** R768: a stored row's games, the malformed ones dropped. */
+function keptReplays(row: unknown): PracticeReplay[] {
+  return Array.isArray(row) ? (row as unknown[]).filter(isReplay) : [];
+}
+
+function appended(list: readonly PracticeReplay[], replay: PracticeReplay, keep: number): PracticeReplay[] {
+  return [...list, replay].slice(-keep);
+}
+
+/** R8808000: numbered after the newest stored game; a copy, so the tab's own keeps the machine's number. */
+function numberedAfter(replay: PracticeReplay, stored: readonly PracticeReplay[]): PracticeReplay {
+  const game = Math.max(replay.summary.game, ...stored.map((kept) => kept.summary.game + 1));
+  return { ...replay, summary: { ...replay.summary, game } };
+}
+
 function request<T>(req: IDBRequest<T>): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     req.onsuccess = () => {
@@ -133,7 +149,7 @@ export function indexedDbSaveStore(factory: IDBFactory): PracticeSaveStore {
     const assault: unknown = await request(db.transaction(STORE, "readonly").objectStore(STORE).get(ASSAULT_FIGHT_KEY));
     assaultFight = isSave(assault) ? assault : null;
     const kept: unknown = await request(db.transaction(STORE, "readonly").objectStore(STORE).get(REPLAYS_KEY));
-    replays = Array.isArray(kept) ? (kept as unknown[]).filter(isReplay) : [];
+    replays = keptReplays(kept);
   }
 
   const ready = boot().catch(() => {
@@ -183,11 +199,22 @@ export function indexedDbSaveStore(factory: IDBFactory): PracticeSaveStore {
       }
     },
     readReplays: () => replays,
-    writeReplays(next) {
-      replays = [...next];
+    keepReplay(replay, keep) {
+      replays = appended(replays, replay, keep);
       if (db === null) return;
       try {
-        db.transaction(STORE, "readwrite").objectStore(STORE).put(replays, REPLAYS_KEY);
+        // R8808000: one transaction reads and writes, so no other tab writes between them. The `put` is
+        // issued from the read's own `onsuccess`: after anything else the transaction has closed.
+        const store = db.transaction(STORE, "readwrite").objectStore(STORE);
+        const read = store.get(REPLAYS_KEY);
+        read.onsuccess = () => {
+          try {
+            const stored = keptReplays(read.result);
+            store.put(appended(stored, numberedAfter(replay, stored), keep), REPLAYS_KEY);
+          } catch {
+            // Lost, as above.
+          }
+        };
       } catch {
         // Lost, as above.
       }

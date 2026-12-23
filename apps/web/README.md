@@ -691,6 +691,7 @@ card tables, the scene tables, the cosmetic offers and the sound-effect recipes)
 any test file loads, and the component specs' support (`e2e/support/component.tsx`) awaits it before any spec
 loads, so a table the client starts loading lazily is added there once (#5437);
 `fixtures.ts` holds the fixture `PlayerView`s; `stubServer.ts` the stubbed `fetch`, `must` and sign-in;
+`fakeIndexedDb.ts` an IndexedDB whose transactions run one after another;
 `settle.ts` the one wait for the page to settle, whose depth (`ticks`, `macrotasks`) and fake-timer
 mode (`advance`, `runAllTimers`) are named options; `history.ts` the browser's Back and Forward
 (`pressBack`, `pressForward`), which need real timers; `seedSearch.ts` `seedWhere`, which finds a
@@ -1337,7 +1338,8 @@ src/practice/
   saveStore.ts        the worker's save of a free game in progress (R668): config, log, AI cursor,
                       catalog version, hash, in IndexedDB `jackioh.practice` (memory in jsdom), and a dungeon
                       run's fight and an Infinite Assault fight each in a slot of its own (R3476000, R4582001),
-                      and the last PRACTICE_REPLAYS_KEPT finished free games (R768)
+                      and the last PRACTICE_REPLAYS_KEPT finished free games (R768), each appended to
+                      what is stored in one transaction, so two tabs keep both (R8808000)
   resume.ts           the page's half (R668): only the setup it chose, in localStorage
                       `jackioh.practice.game`, try/catch, marked `saved` once left with Save and leave (R765)
   todaysDeal.ts       today's deal (R2882000): the UTC day's seed daily-YYYY-MM-DD and seat, on a random deck
@@ -1390,9 +1392,10 @@ routes/practice.tsx   the route: the tutorial path, setup, HUD, and Game.tsx unc
   sends the same `resume`; the second forgets it. A reload while the player is in the game still
   resumes it at once, and starting any game from the setup or the lesson path ends the saved one.
   The same lobby shows the live online game's banner (Rejoin) for a signed-in player in a match.
-- A finished free game is kept for its replay (R768): when it ends the worker adds its config, log,
-  catalog version, final hash and a summary to the store, the newest PRACTICE_REPLAYS_KEPT of them, but
-  not a lesson, a dungeon run's fight (R2706000) or a game Glitch voided (R679). An Infinite Assault
+- A finished free game is kept for its replay (R768): when it ends the worker appends its config, log,
+  catalog version, final hash and a summary to what is stored, so two tabs keep both (R8808000): the
+  newest PRACTICE_REPLAYS_KEPT of them, but not a lesson, a dungeon run's fight (R2706000) or a game
+  Glitch voided (R679). An Infinite Assault
   fight is kept with them, its summary naming its level and enemy (`assault`), and its result offers
   Watch the replay (R5125000). `{ type: "replays" }` answers the summaries, newest
   first, and folds none of them: each has `unavailable` set to `earlier_patch` when it was played on
