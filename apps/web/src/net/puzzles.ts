@@ -6,8 +6,8 @@ import type { Action } from "@jackioh/shared";
 import type { Puzzle } from "../wire/generated/Puzzle.ts";
 import type { PuzzleVerdict } from "../wire/generated/PuzzleVerdict.ts";
 import type { PickedTier } from "../puzzles/config.ts";
-import { apiRequest } from "./api.ts";
-import { sessionRequest } from "./gate.ts";
+import { apiRequest, keptGet, keptPaths } from "./api.ts";
+import { sessionRequest, withSession } from "./gate.ts";
 
 /** Who asks: an active account, or a guest, whose tries leave nothing stored. */
 export type Puzzler = "account" | "guest";
@@ -152,4 +152,28 @@ export function askRushQueue(): Promise<RushQueue> {
 /** 409 while the player's battle is being made. */
 export async function leaveRushQueue(): Promise<void> {
   await sessionRequest<null>("/api/puzzles/battles/queue", { method: "DELETE" });
+}
+
+/** #8362, §17.13: what a leaderboard ranks, in the switch's order. */
+export type PuzzleBoardKind = "rating" | "solved" | "daily" | "rush" | "battle";
+/** All is the sum of the tiers, or Mixed for Puzzle Rush. */
+export type PuzzleBoardTab = "all" | PickedTier;
+
+/** `GET /api/puzzles/leaderboards`; `you` is null for a guest. */
+export type PuzzleBoard = {
+  board: PuzzleBoardKind;
+  tab: PuzzleBoardTab;
+  rows: { profileId: string; username: string; rank: number; value: number; you: boolean }[];
+  /** The next page's `after`, null on the last. */
+  nextAfter: string | null;
+  /** `rank` is null while the board does not list the player, `needed` the rated games it still waits for. */
+  you: { username: string; rank: number | null; value: number; needed: number } | null;
+};
+
+/** R2125000: a page read lately is drawn from what was kept. */
+export function getPuzzleBoard(who: Puzzler, board: PuzzleBoardKind, tab: PuzzleBoardTab, after: string | null): Promise<PuzzleBoard> {
+  const query = new URLSearchParams({ board, tab });
+  if (after !== null) query.set("after", after);
+  const path = `${keptPaths.puzzleBoards}?${query.toString()}`;
+  return who === "account" ? withSession((token) => keptGet<PuzzleBoard>(path, token)) : keptGet<PuzzleBoard>(path, null);
 }

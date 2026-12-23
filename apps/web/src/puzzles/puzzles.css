@@ -110,3 +110,32 @@
 .puzzle-clock[data-urgent="true"] {
   color: var(--danger);
 }
+
+/* Five names are wider than a phone. */
+.puzzle-boards__switch {
+  flex-wrap: wrap;
+}
+
+.puzzle-boards__own {
+  font-weight: 700;
+}
+
+.puzzle-boards__rows {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.puzzle-boards__rows :is(th, td) {
+  padding: var(--space-2) var(--space-3);
+  text-align: start;
+}
+
+.puzzle-boards__rows :is(th, td):last-child {
+  text-align: end;
+}
+
+.puzzle-boards__rows tr[data-you="you"] {
+  color: var(--selected);
+  font-weight: 700;
+}

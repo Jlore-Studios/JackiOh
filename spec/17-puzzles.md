@@ -2,7 +2,7 @@
 
 Puzzles are a single-player mode of one-turn problems: a board is laid out mid-game, and the player has one turn to reach a goal on it (win this turn, clear the enemy's units, survive the enemy's reply, and so on). Every puzzle is one ordinary game of JackiOh's rules started from a laid-out position rather than from a deal, and a judge reads whether the turn played reached the goal. Its sub-modes, which later parts build on what is here, are the tiers' puzzles (Easy, Medium and Hard, each rated) and the Hall of Fame (tracker issue #8351).
 
-No card and no game rule knows about a puzzle, as none knows about a dungeon run ([[§15]]): the engine builds a game from a position ([[R8352000]]), stops it where the puzzle ends ([[R8352001]]), plays the enemy's reply by a frozen policy ([[R8352002]]) and shows both players everything ([[R8352003]]); `crates/run`'s module `puzzle` holds the puzzle itself, its judge ([[R8352004]]), its solver ([[§17.4]]), its generator and ratings ([[§17.5]]) and its serve check ([[§17.6]]), and `crates/run/README.md` is the contract. The practice machine plays a puzzle in the browser and asks the judge for its verdict ([[§17.7]]); `cargo jackioh puzzle solve` and `puzzle gen` run the solver and the generator. The server keeps a pool of generated puzzles, serves them, judges each attempt and keeps the puzzle ratings ([[§17.8]], [[§17.9]]), deals the Daily puzzle ([[§17.10]]) and runs Puzzle Rush and its battles ([[§17.11]]).
+No card and no game rule knows about a puzzle, as none knows about a dungeon run ([[§15]]): the engine builds a game from a position ([[R8352000]]), stops it where the puzzle ends ([[R8352001]]), plays the enemy's reply by a frozen policy ([[R8352002]]) and shows both players everything ([[R8352003]]); `crates/run`'s module `puzzle` holds the puzzle itself, its judge ([[R8352004]]), its solver ([[§17.4]]), its generator and ratings ([[§17.5]]) and its serve check ([[§17.6]]), and `crates/run/README.md` is the contract. The practice machine plays a puzzle in the browser and asks the judge for its verdict ([[§17.7]]); `cargo jackioh puzzle solve` and `puzzle gen` run the solver and the generator. The server keeps a pool of generated puzzles, serves them, judges each attempt and keeps the puzzle ratings ([[§17.8]], [[§17.9]]), deals the Daily puzzle ([[§17.10]]) runs Puzzle Rush and its battles ([[§17.11]]) and ranks its players ([[§17.13]]).
 
 Every number is a constant of `crates/run/src/config.rs`; a position's bounds and the policy's guard are the engine's, which that file names (`pub use`). The server's numbers for the pool, the attempts and the ratings are `crates/server/src/config.rs`'s, tabled in [[§17.8]], the Daily puzzle's in [[§17.10]] and Puzzle Rush's in [[§17.11]], with the simulated opponent's, which are `crates/shared/src/config.rs`'s.
 
@@ -140,7 +140,7 @@ The generator (`puzzle::generate`, [[R8354000]]) makes a puzzle as a pure functi
 
 Infinite is the tiers' endless mode: the server serves a puzzle, the browser plays it on the practice machine ([[§17.7]]), and the server judges the Submit again and rates it. The server's half is `crates/server/src/puzzles/` and migration 0124's three tables: `puzzles` (every puzzle with its solution, its rating and whether it was retired), `puzzle_attempts` (each stored Submit) and `puzzle_profiles` (each player's puzzle rating and counters, the ones later parts fill among them). All three are server-only.
 
-- **Who** ([[R8356004]]). While `PUZZLES_OPEN` is off, every puzzle route answers 404 and the pool runs nothing, except under `E2E=1`. `/next`, `/daily` and `/attempts` take an active account or a guest, who sends no credential, is limited per address hash and leaves nothing stored. Puzzle Rush takes an active account only ([[§17.11]]). A bot token is refused on every puzzle route ([[§9.14]]).
+- **Who** ([[R8356004]]). While `PUZZLES_OPEN` is off, every puzzle route answers 404 and the pool runs nothing, except under `E2E=1`. `/next`, `/daily` and `/attempts` take an active account or a guest, who sends no credential, is limited per address hash and leaves nothing stored; the leaderboards answer a guest too. Puzzle Rush takes an active account only ([[§17.11]]). A bot token is refused on every puzzle route ([[§9.14]]).
 - **The pool** ([[R8356003]]). A supervised loop keeps each rating bucket of Easy stocked, generating off the runtime under the server's catalog version from seeds the server draws and stores. A pass runs a fixed number of seeds and keeps what they make, since the generator cannot aim at a bucket; a tier holding `PUZZLE_POOL_TIER_MAX` puzzles makes no more, since some buckets it never reaches. Medium and Hard are left out until issue #8445 makes them affordable ([[§17.5]]), so `/next` answers 503 for them. A generation still running when the server stops is abandoned.
 - **The pick** ([[R8356000]]). `GET /api/puzzles/next?tier=` serves the account the unretired generated puzzle of the tier it has never attempted, nearest its rating clamped into the band, within ± `PUZZLE_PICK_SPREAD`; asking again serves the same one. Each pick passes the serve check first ([[§17.6]]): a retired puzzle, or one whose check fails outright, is marked and the next tried, and a changed hash is stored. The solution never leaves with it.
 - **The player's numbers** ([[R8360000]]). `GET /api/puzzles/me` answers an active account its ratings, its solved counts, its best Rushes and its streak, storing nothing.
@@ -238,7 +238,7 @@ As many puzzles as the player can solve in five minutes, each harder than the la
 
 ### 17.12 The Puzzles screens
 
-`/puzzles` is the hub, and `/puzzles/infinite`, `/puzzles/daily`, `/puzzles/rush` and `/puzzles/battle` its modes. They are served while the client's `PUZZLES_OPEN` is on (part 16 of #8351 turns it on), and always in dev and e2e builds.
+`/puzzles` is the hub, and `/puzzles/infinite`, `/puzzles/daily`, `/puzzles/rush` and `/puzzles/battle` its modes, with the leaderboards ([[§17.13]]) at `/puzzles/leaderboards`. They are served while the client's `PUZZLES_OPEN` is on (part 16 of #8351 turns it on), and always in dev and e2e builds.
 
 - **The hub** has a card for each mode, a tier picker for Infinite, the player's puzzle rating as a number ([[R8356002]]), today's Daily marks and the streak ([[R8360000]]). A mode not built yet is shown as coming soon.
 - **The puzzle screen** ([[R8360001]]) is the normal board with the goal in words above it, Survive's enemy turn ([[§17.3]]) included, End turn reading Submit, and Undo, Reset and Leave beside it. A finished try is sent to the server with its log; the result shows the verdict, the rating's move, and the way to the next puzzle, another try or the solution. A guest plays without an account and keeps no rating.
@@ -248,3 +248,28 @@ As many puzzles as the player can solve in five minutes, each harder than the la
 - **A Rush battle** ([[R8361001]]) is reached from the rated queue's screen or a friend's challenge ([[R8361002]]). It shows its countdown, the same board with both sides' scores and strikes, read every `RUSH_BATTLE_POLL_MS`, then who won, what decided it and a rated battle's rating move.
 
 Their numbers are the client's, in `apps/web/src/puzzles/config.ts`: `PUZZLE_ARCHIVE_DAYS`, the past days the archive lists (14); `PUZZLE_DAILY_REREAD_MS`, how long before a puzzle still being made is asked for again (5,000); `PUZZLE_DAILY_REREADS`, how many times it is (12); and `RUSH_REREAD_MS`, how often a Rush with no puzzle to play is read again (2,000).
+
+### 17.13 Leaderboards
+
+Five boards rank the numbers `puzzle_profiles` keeps, which the attempts, Rushes and battles above move. They are read at `/puzzles/leaderboards?board=&tab=`, by anyone, a guest too.
+
+| Board | What it ranks | Its tabs |
+| --- | --- | --- |
+| rating | The puzzle rating ([[§17.9]]) | All |
+| solved | Distinct puzzles solved ([[§17.8]]) | All (the sum), Easy, Medium, Hard |
+| daily | Dailies solved ([[§17.10]]) | All (the sum), Easy, Medium, Hard |
+| rush | The best Puzzle Rush score ([[§17.11]]) | All (Mixed), Easy, Medium, Hard |
+| battle | The battle rating ([[§17.11]]) | All |
+
+- **The route**, `GET /api/puzzles/leaderboards?board=&tab=&after=`, answers `{ board, tab, rows: [{ profileId, username, rank, value, you }], nextAfter, you }`, `you` being the caller's own `{ username, rank, value, needed }` and null for a guest.
+- **Who is listed** ([[R8362000]]). A count board lists every player with one. A rating board waits for `PUZZLE_BOARD_MIN_RATED` rated attempts or `RUSH_BOARD_MIN_BATTLES` rated battles. Dev and banned accounts are never listed, and a simulated opponent is no account. Tied players share a place.
+- **Pages** ([[R8362001]]) hold `PUZZLE_BOARD_PAGE` rows and go on by a cursor, so a score that moves meanwhile repeats or skips nobody.
+- **Kept answers** ([[R8362002]]). A page is answered from memory for `PUZZLE_BOARD_CACHE_TTL_SECONDS`; the caller's own place is read each time.
+
+| Constant | What it holds | Where |
+| --- | --- | --- |
+| `PUZZLE_BOARD_PAGE` | The rows of a page: 50 | [[R8362001]] |
+| `PUZZLE_BOARD_MIN_RATED` | The rated attempts before a puzzle rating is listed: 20 | [[R8362000]] |
+| `RUSH_BOARD_MIN_BATTLES` | The rated battles before a battle rating is listed: 10 | [[R8362000]] |
+| `PUZZLE_BOARD_CACHE_TTL_SECONDS` | How long a page is answered from memory: 60 | [[R8362002]] |
+| `PUZZLE_BOARD_CACHE_PAGES` | The most pages kept: 256 | [[R8362002]] |
