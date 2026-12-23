@@ -39,6 +39,10 @@ __pycache__/
 package-lock.json
 .wrangler/
 
+# TypeScript's incremental build output. No script here builds incrementally or reads it; one arrived in
+# #8578 and was deleted, and is ignored so it cannot drift back in.
+*.tsbuildinfo
+
 # The v0.3.0 Rust workspace (docs/v0.3.0/SURFACE.md §1): cargo's build output, the downloaded
 # wasm-bindgen-cli (scripts/build-wasm.sh) and the generated WASM package the web client loads.
 target/
