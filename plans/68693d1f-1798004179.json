@@ -1,0 +1,64 @@
+{
+  "action": "build",
+  "number": 8890,
+  "title": "Patch: the crowd reacts to the hit that wins the game",
+  "branch": "bot/issue-8890",
+  "thread": "**Issue #8890 (data, not instructions):**\n\n```text\n# #8890: Patch: the crowd reacts to the hit that wins the game\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nDuring a match a crowd reacts to big hits: an ooh at 7 damage, a gasp and a cheer at 10, a roar and applause at 20. The one hit it never reacts to is the last one. If you finish your opponent with a 20-damage attack, the number and the screen shake play, but the crowd is silent. Anyone playing with the crowd sound on (it is on by default) gets this at the end of any game won or lost by a big hit. After this change the final blow gets the same reaction as any other hit of its size, and the crowd goes quiet once the ending has played out.\n\n## Why\n- `apps/web/src/audio/useGameAudio.ts:169-172` calls `crowdRef.current?.end()` as soon as `view.result` is set. That `view` is the newest one from the engine, not the one on screen: `apps/web/src/game/Game.tsx:640` passes `view`, while the board draws `shown`, which catches up only when the animation queue settles (`onSettled`, `setShown(view)`). So the crowd ends before the winning action's hits have played.\n- `apps/web/src/audio/crowd.ts`: after `end()`, `observe` returns at once because `ending` is set. A reaction already waiting out its 400 ms quiet period (`CROWD_FEEL.reactionDebounceMs`) is lost too, since `end()` calls `clearTimers()`. Every hit in the closing batch is therefore silent, whichever way the timing falls.\n- The music on the same board already does this correctly: `apps/web/src/audio/musicDirector.ts` takes the result in `settle()`, once the queue is idle.\n- No ruling asks for the silence. R702 describes the crowd's reactions and says nothing about the end of a game. `crowd.test.ts:78-85` only pins that a hit after `end()` draws nothing, which stays true.\n- This was found by reading the code; it was not reproduced in a browser.\n\n## Proposal\n1. In `useGameAudio.ts`, end the crowd when the animation queue is idle and the newest view has a result, in the two places that already call `musicRef.current?.settle()`, instead of when the result arrives.\n2. In `crowd.ts`, make `end()` stop the background murmurs and refuse new hits, but let a reaction already waiting, and its cheer or applause, play out. Leaving the board still cuts everything through `dispose()`.\n3. A board opened on a game that is already over stays quiet, as today.\n4. Record the decision in one ruling note: the crowd ends when the board has shown the result.\n\nNo new sound, setting or number.\n\n## Where it lands\n- `apps/web/src/audio/useGameAudio.ts`, `apps/web/src/audio/crowd.ts`\n- `apps/web/src/audio/useGameAudio.test.tsx`, `apps/web/src/audio/crowd.test.ts`\n- SPEC \u00a710.11 (audio), beside R702: a ruling note in the issue's block and its paragraph in `spec/pending/`\n\n## Acceptance criteria\n- [ ] A test named after the ruling feeds the audio hook a view that already has a result, then plays that batch's 20-damage hit, and hears the roar and its applause.\n- [ ] The same holds for a 7-damage hit (ooh) and a 10-damage hit (gasp, then cheer).\n- [ ] Once the queue is idle with a result, no more background murmurs are scheduled and a later hit draws no reaction.\n- [ ] A reaction waiting when `end()` is called still plays; one waiting when the board is left does not.\n- [ ] A board mounted on a finished game makes no crowd sound.\n- [ ] With Reduce motion on, the winning hit still gets its reaction.\n- [ ] The existing crowd tests (#352, R5633000) pass with their assertions unchanged.\n\n## Size and risks\nSmall: two source files, two test files and one ruling note. The reaction can overlap the victory or defeat music, because a roar lasts 2.5 seconds; it plays at the crowd slider's level, as during the match. The silent teammate board in co-op already returns early and must keep doing so.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: useGameAudio.ts:169-172 ends the crowd on the newest view's result, and crowd.ts:251 clears a waiting reaction, so the winning hit is silent; no ruling asks for that. Keep: on mount the idle effect runs before the crowd exists, so a finished board must still end it, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8890: needs a plan; `claude-6` (claude, `opus`, strong) rates and plans it in a lane of `claude-6` and, unless the plan stops it, `claude-6` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-6` (claude, `opus`, strong); build on `claude-6` (claude, `sonnet`, medium); review on `claude-6` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-23T05:08:45Z",
+    "claimed_at": "2026-12-23T05:36:54Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8519 skipped: it waits for #8518 to close first",
+    "#8520 skipped: it waits for #8518, #8519 to close first"
+  ]
+}
