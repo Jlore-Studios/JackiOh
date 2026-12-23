@@ -38439,6 +38439,13 @@
     "8880": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-23T04:34:33Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no hard line holds: one predicate in crates/server and one pick lookup in apps/web, no engine rule, AI, migration or cross-crate contract, about 13 files"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
