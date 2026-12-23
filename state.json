@@ -64826,6 +64826,10 @@
       "8881": {
         "at": "2026-12-23T04:23:13Z",
         "why": "Confirmed: ALERT_TITLES (pipeline.ts:76) lacks four titles the workflows open with github.token, e.g. promote-staging.yml:139, so alerts() drops them. The list already went stale when #8343 added one, so the guard is earned. Keep it to one text scan in pipeline-sources.test.ts."
+      },
+      "8882": {
+        "at": "2026-12-23T04:23:16Z",
+        "why": "Confirmed: Game.tsx:84 always takes the first two co-op seats, while steps_for (duos/engine.rs:211) folds every person's seat and Live.tsx:82 already offers four. Keep it to one `seats` field from DuosMatch::people(), falling back to two when it is missing, and the label fix."
       }
     },
     "auto_approved": [
