@@ -42491,6 +42491,8 @@
       "suggestion": true
     },
     "8961": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-23T13:52:06Z",
@@ -42504,8 +42506,13 @@
         "trail": "unner/work/_temp/work/item-8870; echo \\\"- 14:58 shared 1160 ok, rules starscape 10 ok, cards 37 ok. RED RUN IN PLACE NOW: if crates/*/src differ from HEAD, run git restore --so\u2026\n- Bash: {\"command\": \"for i in $(seq 1 110); do grep -q \\\"^exit\\\" /tmp/r_shared.log 2>/dev/null && break; sleep 1; done; tail -n 1 /tmp/r_build.log | cut -c1-200; tail -n 1 /tmp/r_shared.log | cut -c1-200; ba\u2026\n- Bash: {\"command\": \"for i in $(seq 1 110); do grep -q \\\"^exit\\\" /tmp/r_shared.log 2>/dev/null && break; sleep 1; done; tail -n 1 /tmp/r_build.log | cut -c1-200; tail -n 1 /tmp/r_shared.log | cut -c1-200; ba\u2026\n- said: The red binary is built. I'll confirm the sources were restored, then run the fix tests against `main`'s code.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8870; git status --short; git diff --quiet HEAD -- crates/server/src crates/shared/src && echo restored; ls -la /tmp/srv_red | cut -c1-80; grep -E \\\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8870; tail -n 25 /tmp/r_shared.log | cut -c1-220; grep -n \\\"a_sweep_whose_clock\\\" /tmp/k_shared.log | cut -c1-150; grep -rn \\\"contract\\\" crates/serve\u2026\n- said: Both were my mistakes: shared's test target is called `shared`, and the reaper test is in the server's `store` binary. I'll run each green and then red, again with an automatic restore.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8870; grep -n -A3 \\\"\\\\[\\\\[test\\\\]\\\\]\\\" crates/server/Cargo.toml | grep name; cat > /tmp/red2.sh <<'E'\\ncd /home/runner/work/_temp/work/item-8870\\ntra\u2026\n- Bash: {\"command\": \"for i in $(seq 1 110); do grep -q \\\"^exit\\\" /tmp/r_store.log 2>/dev/null && break; sleep 1; done; grep -E \\\"test result|a_reaped_match|FAILED|^exit|error\\\" /tmp/g_store.log | cut -c1-200\u2026\n- Bash: {\"command\": \"for i in $(seq 1 110); do grep -q \\\"^exit\\\" /tmp/r_store.log 2>/dev/null && break; sleep 1; done; grep -E \\\"test result|a_reaped_match|FAILED|^exit|error\\\" /tmp/g_store.log | cut -c1-200\u2026\n- said: The shared red run now fails as it should. The store target is actually `server_store`, so I'll rerun that pair with the right name.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8870; grep -E -A4 \\\"panicked\\\" /tmp/r_shared.log | cut -c1-200; sed -i 's/--test store/--test server_store/; /--test shared/d' /tmp/red2.sh; rm -f /t\u2026\n- Bash: {\"command\": \"for i in $(seq 1 110); do grep -q \\\"^exit\\\" /tmp/r_store.log 2>/dev/null && break; sleep 1; done; grep -E \\\"test result|a_reaped_match|FAILED|^exit|error\\\" /tmp/g_store.log | cut -c1-200\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8870; for i in $(seq 1 90); do grep -q \\\"^exit\\\" /tmp/r_store.log 2>/dev/null && break; sleep 1; done; grep -E -A4 \\\"panicked|^exit\\\" /tmp/r_store.lo\u2026\n- said: The reaper fix is confirmed red and green, and the sources are restored. Docker is available, so I'll run the same contract against a real Postgres, since that fix claims to match its cascade.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8870; cat >> .bot-notes.md <<'E'\\n- 15:06 ALL RED RUNS DONE, src restored: 8 server + shared (left 1 right 0) + fake reaper fail on main's src, pass \u2026\n- Bash: {\"command\": \"for i in $(seq 1 110); do grep -q \\\"^exit\\\" /tmp/k_parent.log && break; sleep 1; done; tail -n1 /tmp/k_parent.log | cut -c1-120; tail -n 2 /tmp/g_db.log | cut -c1-150; grep -E \\\"Tests |\\\u2026\n- Bash: {\"command\": \"for i in $(seq 1 110); do grep -q \\\"^exit\\\" /tmp/k_parent.log && break; sleep 1; done; tail -n1 /tmp/k_parent.log | cut -c1-120; tail -n 2 /tmp/g_db.log | cut -c1-150; grep -E \\\"Tests |^\u2026\n- Bash: {\"command\": \"for i in $(seq 1 110); do grep -q \\\"^exit\\\" /tmp/g_db.log && break; sleep 1; done; tail -n1 /tmp/k_parent.log | cut -c1-120; tail -n 4 /tmp/g_db.log | cut -c1-150; grep -E \\\"Tests |^exit\u2026\n- said: Postgres agrees: the contract passes there as well. Now only the parent build and the wider web run are left.\n- Bash: {\"command\": \"grep -h \\\"test result\\\" /tmp/g_db.log; for i in $(seq 1 105); do { grep -q \\\"^exit\\\" /tmp/k_parent.log || grep -q \\\"^exit\\\" /tmp/w_changed.log; } && break; sleep 1; done; tail -n1 /tmp/k\u2026\n- said: The parent build is done, so classify can finally answer.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8870; timeout 110 /tmp/jk classify --base origin/main --claims --parent-bin /tmp/parent-target/release/jackioh > /tmp/c_classify.log 2>&1; echo \\\"exi\u2026\n- Bash: {\"command\": \"for i in $(seq 1 110); do grep -q \\\"^exit\\\" /tmp/w_changed.log && break; sleep 1; done; grep -E \\\"Tests |\\u00d7|^exit\\\" /tmp/w_changed.log; ls /home/runner/work/_temp/work/item-8870/apps\u2026\n- said: Classify needs more than my 110 s cap, so I'll run it uncapped in the background.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8870; (nohup /tmp/jk classify --base origin/main --claims --parent-bin /tmp/parent-target/release/jackioh > /tmp/c_classify.log 2>&1; echo \\\"exit $?\\\u2026\n- Bash: {\"command\": \"for i in $(seq 1 112); do grep -q \\\"^exit\\\" /tmp/c_classify.log && break; sleep 1; done; tail -n 8 /tmp/c_classify.log | cut -c1-400; grep -E \\\"Tests |\\u00d7|^exit\\\" /tmp/w_changed.log\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8870; F=$(grep -E \\\"^ *FAIL|FAIL \\\" /tmp/w_changed.log | grep -oE \\\"src/[^ ]+\\\\.test\\\\.tsx?\\\" | sort -u | sed 's#^#apps/web/#'); echo $F; uptime\\nT=\\\u2026\n- said: All three pass here and on `main` once the machine is quiet, so load was the cause and not this change. Now I'll clean up my worktree and temporary builds and take a last look at the tree.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8870; git worktree remove --force ../jackioh-wt/parent8870; rmdir ../jackioh-wt 2>/dev/null; rm -rf /tmp/parent-target /tmp/srv /tmp/srv_red /tmp/jk;\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: audit the codebase for dead code, duplicates and zombie routes, 2026-12-23\"} --> This audit covers what changed since the last one (#8441, checked at `80a25850fa`). It removes two dead functions, merges three duplicates and fixes 14 mismatches. It maps \u2026"
       },
       "issue": 8870,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-23T16:21:48Z",
+      "run_id": "pending:eebd8879-1798042886",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17683226170,
@@ -42523,6 +42530,9 @@
         "provider": "claude-7",
         "run": "51348687399"
       },
+      "started_at": "2026-12-23T16:22:01Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -42536,9 +42546,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-23T16:15:14Z",
+    "at": "2026-12-23T16:22:01Z",
     "url": "",
-    "what": "build #8959 on claude-4"
+    "what": "review #8961 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-23T16:11:10Z",
