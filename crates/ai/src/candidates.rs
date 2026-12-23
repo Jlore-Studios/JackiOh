@@ -2053,7 +2053,7 @@ mod tests {
     }
 
     /// R8286000, R7771002: under VG #209 Skill Based Match Making two 3/6s fight by rank: the read is the
-    /// forecast's for a rank below, a rank above and an Indestructible loser, which fights on.
+    /// forecast's for a rank below, a rank above and an Indestructible loser, which fights on, unhurt (§4.4).
     #[test]
     fn r8286000_the_trade_read_destroys_the_lower_rank_before_the_combat() {
         jackioh_cards::register_all();
@@ -2061,7 +2061,7 @@ mod tests {
         for (mine, theirs, armed, expected) in [
             (2, 9, false, (0, 0, false, false)),
             (9, 2, false, (0, 0, true, true)),
-            (9, 2, true, (3, 3, false, true)),
+            (9, 2, true, (0, 3, false, true)),
         ] {
             let mut s = scenario(json!({
                 "p1": { "field": [BODY], "backrow": [{ "def": "vainglorious-209", "faceUp": true }] },
