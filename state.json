@@ -69846,6 +69846,10 @@
       "8982": {
         "at": "2026-12-23T19:13:54Z",
         "why": "Confirmed: get_me sends in_match_id with no token check (api/auth.rs:337), Play navigates to it, and seat_refusal refuses the owner (bot_api/seat.rs:101), so they loop. R7862002 settles only the one-game rule. Keep the banner to one plain line and the read in me_reads' one statement."
+      },
+      "8983": {
+        "at": "2026-12-23T19:13:57Z",
+        "why": "Confirmed: match_ranks (api/ranked.rs:982) looks up a token's seat by its owner's id, and own_rank and match_ranks leave out token_standings, which leaderboard adds, against R7862004. Read token tables only while the Bot API is on, and only the match's own and Jlorious-range tokens."
       }
     },
     "auto_approved": [
