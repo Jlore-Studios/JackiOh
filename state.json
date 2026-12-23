@@ -38212,12 +38212,11 @@
     "what": "review #8859 on claude-4"
   },
   "last_sweep": {
-    "at": "2026-12-23T01:41:59Z",
+    "at": "2026-12-23T01:50:47Z",
     "notes": [
       "#8839 is held for `claude-1` until 21:00 (5-hour usage is 43%, too close to its 40% cap outside its hours to start a long run (it starts under 30%))",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` 5-hour usage is 43%, too close to its 40% cap outside its hours to start a long run (it starts under 30%); it resets at 2026-12-23T05:30:00Z; it can start a build or a plan again in 1h 15m; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #8839 held for `claude-1` until 21:00 (5-hour usage is 43%, too close to its 40% cap outside its hours to start a long run (it starts under 30%)); not built yet, as work ahead of them edits the same files: #8845 behind #8748 (being built now) (`spec/10-engine-guide/10.10-client-rendering.md`), until 21:34 at most",
-      "pruned 2 plan file(s) older than 7 days",
-      "runner gate: started 0 of 5 waiting run(s); 5 wait for room (110 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` 5-hour usage is 43%, too close to its 40% cap outside its hours to start a long run (it starts under 30%); it resets at 2026-12-23T05:30:00Z; it can start a build or a plan again in 1h 07m; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #8839 held for `claude-1` until 21:00 (5-hour usage is 43%, too close to its 40% cap outside its hours to start a long run (it starts under 30%)); not built yet, as work ahead of them edits the same files: #8845 behind #8748 (being built now) (`spec/10-engine-guide/10.10-client-rendering.md`), until 21:34 at most",
+      "runner gate: started 0 of 7 waiting run(s); 7 wait for room (127 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -38923,7 +38922,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-23T01:41:59Z",
+  "loop_tick": "2026-12-23T01:50:47Z",
   "machine_disk": {
     "issue": null,
     "reading": {
