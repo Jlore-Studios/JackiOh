@@ -11,6 +11,6 @@ export { artDataUri } from "./svg.ts";
 export { ART_PLANES, type ArtPlane } from "./pictures.ts";
 export { artPlaneBackground, artPlaneUri } from "./planes.ts";
 export type { ArtManifest } from "./manifest.ts";
-export { ART_MANIFEST, artUrl } from "./manifest.ts";
+export { ART_MANIFEST, artLayers, artUrl } from "./manifest.ts";
 export type { ArtShape, CardArtProps } from "./CardArt.tsx";
 export { CardArt } from "./CardArt.tsx";

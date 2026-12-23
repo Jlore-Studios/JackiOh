@@ -618,6 +618,10 @@ describe("scripts/ci-scope.sh", () => {
     expect(onFor("scripts/comments-ts.mjs")).toContain("web");
   });
 
+  it("a legibility fixture runs the tools' tests", () => {
+    expect(onFor("e2e/fixtures/legibility/trap-chain.json")).toContain("rust_tools_wasm");
+  });
+
   it("#4371 leaves e2e off for a dashboard-only diff but on for the dashboard's test ids", () => {
     expect(onFor("apps/admin/src/Dashboard.tsx")).toEqual(["full", "web"]);
     expect(onFor("apps/admin/src/testids.ts")).toEqual(["full", "web"]);

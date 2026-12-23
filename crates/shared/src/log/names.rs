@@ -4,9 +4,7 @@
 use indexmap::IndexMap;
 use jackioh_engine::wire::{BackrowView, CardDef, GameEvent, PlayerId, PlayerView, QuestView, SideView};
 
-use crate::face::chinese::{chinese_name, is_glitch};
-use crate::face::fused::{DORMANT_STARSHIP_NAME, equipped_host, holds_dormant_starship};
-use crate::face::glitch::glitch_words;
+use crate::face::chinese::shown_name;
 use crate::face::live::{HIDDEN_CARD, NamedCard};
 use crate::face::types::DefMap;
 use crate::face::words::Words;
@@ -194,21 +192,13 @@ impl<'a> Names<'a> {
         jackioh_engine::catalog::find_def(None, def_id).or_else(|| self.defs.get(def_id))
     }
 
-    /// A card's printed name, else its def id; Glitch's, corrupted (`face/glitch.rs`); a fusion holding the
-    /// Dormant Starship, the hull's (R3045000, `face/model.rs`); a unit holding gear, its equipped card
-    /// (R5050000).
-    fn english(&self, def_id: &str) -> (String, Option<&'a CardDef>) {
-        let def = self.definition(def_id);
-        let name = if is_glitch(def_id) {
-            glitch_words().name
-        } else {
-            match def {
-                Some(def) if holds_dormant_starship(def) => DORMANT_STARSHIP_NAME.to_string(),
-                Some(def) => equipped_host(def).map_or_else(|| def.name.clone(), |host| host.name),
-                None => def_id.to_string(),
-            }
-        };
-        (name, def)
+    /// `shown_name` of a card the view flags (R1301) or not.
+    fn name(&self, def_id: &str, flagged: bool) -> String {
+        shown_name(
+            def_id,
+            self.definition(def_id),
+            self.words.drawn_in_chinese(flagged),
+        )
     }
 
     pub fn say(&self, english: &str) -> String {
@@ -219,12 +209,7 @@ impl<'a> Names<'a> {
         if def_id == HIDDEN_CARD {
             return self.say("a hidden card");
         }
-        let (english, def) = self.english(def_id);
-        if self.words.drawn_in_chinese(false) {
-            chinese_name(def_id, &english, def)
-        } else {
-            english
-        }
+        self.name(def_id, false)
     }
 
     /// As `def`, but in Chinese while the view shows that instance so (R1301), as the board does (#552).
@@ -236,8 +221,7 @@ impl<'a> Names<'a> {
         if !self.words.drawn_in_chinese(flagged) {
             return self.def(def_id);
         }
-        let (english, def) = self.english(def_id);
-        chinese_name(def_id, &english, def)
+        self.name(def_id, flagged)
     }
 
     pub fn def_id_of(&self, instance_id: &str) -> Option<String> {
@@ -258,14 +242,9 @@ impl<'a> Names<'a> {
             return None;
         }
         let def_id = self.def_id_of(instance_id)?;
-        let (english, def) = self.english(&def_id);
         // ME-CN, R1301, R711000: a card the view shows in Chinese is named in Chinese.
         let flagged = find_card(self.view, instance_id, true).is_some_and(|seen| seen.chinese);
-        Some(if self.words.drawn_in_chinese(flagged) {
-            chinese_name(&def_id, &english, def)
-        } else {
-            english
-        })
+        Some(self.name(&def_id, flagged))
     }
 
     pub fn instance(&self, instance_id: &str, unknown: Option<&str>) -> String {

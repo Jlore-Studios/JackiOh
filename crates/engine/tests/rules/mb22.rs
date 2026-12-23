@@ -7,7 +7,7 @@ use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use super::fixtures::harness::{
-    act, act_result, back_slot, in_hand, live_mut, put, put_at, set_library, sink_for, unit_slot,
+    act, act_result, back_slot, both, in_hand, live_mut, put, put_at, set_library, sink_for, unit_slot,
 };
 use super::fixtures::mb22 as fx;
 use super::fixtures::mb22::{playing, recorder, replays_to};
@@ -556,6 +556,62 @@ fn r1202_a_unit_from_hand_makes_the_attack_and_is_bounced() {
             .exertion
             .attacked
     );
+}
+
+/// A face-up Field Spell of p1's: its first attack each turn deals `RIDER_DAMAGE` more.
+fn put_rider(state: &mut GameState) {
+    let id = "mb22-rider";
+    let mut def = fx::ally.clone();
+    def.id = id.to_string();
+    def.index = "8819008".to_string();
+    def.type_ = CardType::FieldSpell;
+    let mut catalog = registered_catalog().clone();
+    catalog.insert(id.to_string(), def);
+    register_catalog(catalog);
+    let mut scripts = registered_scripts().clone();
+    scripts.insert(
+        id.to_string(),
+        both(Script {
+            static_flags: Some(json_as(json!({ "firstAttackRider": { "damage": RIDER_DAMAGE } }))),
+            ..Script::default()
+        }),
+    );
+    register_scripts(scripts);
+    put_at(state, id, back_slot(P1, 1));
+}
+
+const RIDER_DAMAGE: i32 = 5;
+
+#[test]
+fn r5865217_windfast_keeps_no_bonus_when_a_substitute_attacks() {
+    let mut state = playing("mb22-rider");
+    put_rider(&mut state);
+    let windfast = put_at(&mut state, &fx::windfast.id, unit_slot(P1, 1));
+    clear_hands(&mut state);
+    let offered = in_hand(&mut state, &fx::ally.id, P1, 1).remove(0);
+
+    let mut state = act(&state, attack_action(P1, &windfast.id, "hero-p2"));
+    assert_eq!(
+        state.players[P2].hero.health,
+        HERO_HEALTH - 1,
+        "the substitute strikes without it"
+    );
+    for id in [&windfast.id, &offered.id] {
+        assert_eq!(find_instance(&state, id).expect("it is held").attack_rider, None);
+    }
+
+    // With no Unit in hand its second attack is its own, and plain.
+    clear_hands(&mut state);
+    let state = act(&state, attack_action(P1, &windfast.id, "hero-p2"));
+    assert_eq!(state.players[P2].hero.health, HERO_HEALTH - 2);
+
+    // An attack Windfast makes itself takes it.
+    let mut state = playing("mb22-rider-own");
+    put_rider(&mut state);
+    let windfast = put_at(&mut state, &fx::windfast.id, unit_slot(P1, 1));
+    clear_hands(&mut state);
+    let state = act(&state, attack_action(P1, &windfast.id, "hero-p2"));
+    assert_eq!(state.players[P2].hero.health, HERO_HEALTH - 1 - RIDER_DAMAGE);
 }
 
 #[test]
@@ -1408,6 +1464,33 @@ mod r113_a_question_mid_attack_summon_owes_the_rest {
         let resumed = dc::answer(&paused.state).state;
         assert_eq!(damage(&resumed), 6, "the joiner's 1 and the Prime's 5");
         assert!(resumed.work.is_empty());
+    }
+
+    /// R5865217: the target fell to a joiner whose Death asked, so the parked combat never strikes.
+    #[test]
+    fn r5865217_a_primes_parked_attack_with_its_target_gone_leaves_no_bonus() {
+        let mut state = noting("mb22-rider-parked");
+        put_rider(&mut state);
+        let prime = put_at(&mut state, &fx::prime.id, unit_slot(P1, 1));
+        clear_hands(&mut state);
+        set_library(&mut state, P1, &[] as &[&str]);
+        in_hand(&mut state, &death_asker.id, P1, 1);
+        let wall = put_at(&mut state, &fx::wall.id, unit_slot(P2, 1));
+        let health = layers::unit_view(&state, &wall).health;
+        live_mut(&mut state, &wall.id).damage = health - 1;
+        let paused = act_result(&state, attack_action(P1, &prime.id, &wall.id));
+        assert!(paused.error.is_none(), "{:?}", paused.error);
+        assert!(paused.state.pending.is_some(), "the joiner's Death asks");
+        let rider_of = |state: &GameState| {
+            find_instance(state, &prime.id)
+                .expect("the Prime")
+                .attack_rider
+                .clone()
+        };
+        assert!(rider_of(&paused.state).is_some(), "its combat still waits");
+        let resumed = dc::answer(&paused.state).state;
+        assert!(!on_field(&resumed, &wall.id));
+        assert_eq!(rider_of(&resumed), None);
     }
 
     /// R1202: a Field Spell would land in the backrow, so Windfast attacks itself.

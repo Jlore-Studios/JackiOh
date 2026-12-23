@@ -1,7 +1,6 @@
 # AGENTS.md
 
-Entry point for every coding agent in this repo. JackiOh is a 1v1 card game: Hearthstone-style mana, combat
-and keywords on Yu-Gi-Oh-style lanes with a hidden trap backrow.
+Entry point for every coding agent in this repo.
 
 - **`CLAUDE.md` is the contract for every agent, not only Claude.** Read it first: the numbered rules of
   engagement (code cites them, "CLAUDE.md rule 7"), the commands, CI and the bots' limits.

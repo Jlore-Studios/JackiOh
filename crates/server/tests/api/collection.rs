@@ -69,7 +69,7 @@ async fn fresh_server() -> Server {
 
 async fn server_holding(catalog: Catalog) -> Server {
     let built = built_app().await;
-    serve(App { catalog, ..built }).await
+    serve(App { catalog: Arc::new(catalog), ..built }).await
 }
 
 impl Server {

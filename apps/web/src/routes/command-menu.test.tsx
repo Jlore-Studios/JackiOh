@@ -272,7 +272,7 @@ describe("R2118000 the command menu", () => {
   });
 
   it("R2118000 the card search lists only the shelf, never an unshipped card", () => {
-    expect(commandCards(CATALOG).map((entry) => entry.id)).toEqual(almanacShelf(CATALOG).map((id) => `card-${id}`));
+    expect(commandCards(CATALOG).map((entry) => entry.id)).toEqual(almanacShelf(CATALOG, true).map((id) => `card-${id}`));
     const base = CATALOG["core-001"];
     if (base === undefined) throw new Error("the catalog has no core-001");
     // A set that has not shipped: Meditative+ until its patch, and from then on Boss, which is

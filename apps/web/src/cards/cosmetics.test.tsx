@@ -12,14 +12,16 @@ import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CATALOG } from "@jackioh/cards";
+import type { CardDef } from "@jackioh/shared";
 import { FLEET_TRACK_LEVELS, PROFICIENCY_LEVELS } from "@jackioh/server-config";
 
 import AccountCosmeticTiles from "../collection/AccountCosmeticTiles.tsx";
 import { CosmeticLook } from "../collection/CosmeticLook.tsx";
 import { collectionTestid } from "../collection/collection.ts";
 import { SETTINGS_SLOTS } from "../settings/slots.ts";
+import { MatchCardsContext } from "../game/catalog.ts";
 import { resetSettings } from "../settings/store.ts";
-import { unit } from "../test/fixtures.ts";
+import { fusedDef, unit } from "../test/fixtures.ts";
 import { CardFace } from "./CardFace.tsx";
 import {
   COSMETIC_FOIL_ANIMATED_MAX,
@@ -1204,6 +1206,80 @@ describe("R1956000 R1956001 picks across tabs, and a Created card's generator", 
       // Not the viewer's own: the defaults, whatever its generator wears.
       expect(unworn?.getAttribute(attribute), attribute).toBeNull();
     }
+  });
+});
+
+describe("R8880000 the viewer's own Starship and the Dormant Starship's picks", () => {
+  const HULL = "stinkyscape-t-dormant-starship";
+  const PIECE = "stinkyscape-140";
+  const FOIL = "foil-sunburst" as CosmeticId;
+
+  function catalogDef(id: string): CardDef {
+    const found = CATALOG[id];
+    if (found === undefined) throw new Error(`no card ${id}`);
+    return found;
+  }
+
+  /** `def` as a face in play: a Starship when `ship` is given (R1852005). */
+  function faceOfDef(def: CardDef, ship?: { pieces: number; name?: string }): FaceModel {
+    const inPlay = ship === undefined ? {} : { starship: { pieces: ship.pieces, name: ship.name ?? null, list: [] } };
+    return faceModel({ defId: def.id, def, radiant: false, inPlay });
+  }
+
+  it("R8880000 the viewer's own Dormant Starship in play wears its picks, whatever is fused into it", () => {
+    writeCardPick(HULL, "foil", FOIL);
+    const hull = catalogDef(HULL);
+    const one = fusedDef([hull, catalogDef(PIECE)]);
+    // R468: past the cap an id spells a digest, and so does the Starship inside it, which the view does not carry.
+    const digest: CardDef = { ...one, id: "t-3:#fedcba9876543210", ingredients: [{ defId: "t-2:#0123456789abcdef" }, { defId: PIECE }] };
+    const ships = [faceOfDef(hull, { pieces: 0 }), faceOfDef(one, { pieces: 1 }), faceOfDef(digest, { pieces: 9 }), faceOfDef(one, { pieces: 1, name: "Nebula" })];
+    // R243: a match-made definition comes with the view.
+    const match = { defs: { [digest.id]: digest }, powers: new Map() };
+    for (const ship of ships) {
+      const { container } = render(
+        <MatchCardsContext.Provider value={match}>
+          <CardFace face={ship} worn />
+        </MatchCardsContext.Provider>,
+      );
+      expect(root(container).getAttribute("data-cosmetic-foil"), ship.defId).toBe(FOIL);
+      cleanup();
+    }
+
+    // Ownership is the hull's: a look listed on the fused definition owns nothing.
+    const wornWith = (owned: ReadonlyMap<string, ReadonlySet<string>>): string | null => {
+      const { container } = render(
+        <FullArtOwned owned={owned}>
+          <CardFace face={faceOfDef(one, { pieces: 1 })} worn />
+        </FullArtOwned>,
+      );
+      const worn = root(container).getAttribute("data-cosmetic-foil");
+      cleanup();
+      return worn;
+    };
+    expect(wornWith(new Map([[HULL, new Set([FOIL])]]))).toBe(FOIL);
+    expect(wornWith(new Map([[one.id, new Set([FOIL])]]))).toBeNull();
+
+    // Not the viewer's own: the defaults.
+    let { container } = render(<CardFace face={faceOfDef(one, { pieces: 1 })} />);
+    expect(root(container).getAttribute("data-cosmetic-foil")).toBeNull();
+    cleanup();
+    // A fusion that is no Starship takes nothing from the hull's pick.
+    ({ container } = render(<CardFace face={faceOfDef(fusedDef([catalogDef("core-004"), catalogDef("core-002")]))} worn />));
+    expect(root(container).getAttribute("data-cosmetic-foil")).toBeNull();
+  });
+
+  it("R8880000 another hull's Starship keeps its own picks, not the Dormant Starship's", () => {
+    // Phantom Shipyard: a hull a deck holds, so it has picks of its own.
+    const yard = catalogDef("stinkyscapeplus-157");
+    writeCardPick(HULL, "foil", FOIL);
+    writeCardPick(yard.id, "foil", "foil-rainbow");
+
+    let { container } = render(<CardFace face={faceOfDef(yard, { pieces: 0 })} worn />);
+    expect(root(container).getAttribute("data-cosmetic-foil")).toBe("foil-rainbow");
+    cleanup();
+    // With a piece fused it is a fused card as any other (R1956001).
+    ({ container } = render(<CardFace face={faceOfDef(fusedDef([yard, catalogDef(PIECE)]), { pieces: 1 })} worn />));
+    expect(root(container).getAttribute("data-cosmetic-foil")).toBeNull();
   });
 });
 

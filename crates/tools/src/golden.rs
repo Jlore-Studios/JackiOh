@@ -153,8 +153,8 @@ pub(crate) const CLASSIC_HASH: &str = "3ea2e4f4";
 /// The state hash `MEDITATIVE_FIXTURE` ends on.
 pub(crate) const MEDITATIVE_HASH: &str = "a0e27efa";
 
-/// The state hash `STINKYSCAPE_FIXTURE` ends on, re-recorded with #8341.
-pub(crate) const STINKYSCAPE_HASH: &str = "dc620d32";
+/// The state hash `STINKYSCAPE_FIXTURE` ends on, re-recorded with #8851.
+pub(crate) const STINKYSCAPE_HASH: &str = "59262caf";
 
 /// The pinned played co-op record: `golden record --duos-seed DUOS_PLAYED_SEED` (#8559).
 const DUOS_PLAYED_FIXTURE: &str = include_str!("../tests/fixtures/duos-played-golden.json");
@@ -1266,7 +1266,7 @@ pub(crate) fn force_into(deck: &[String], forced: &[String]) -> Vec<String> {
 }
 
 /// R4850000: both seats' marks pinning the first `count` deck indices Radiant (the forced slots).
-fn radiant_marks(count: usize) -> Option<PerPlayerOpt<Vec<DeckMark>>> {
+pub(crate) fn radiant_marks(count: usize) -> Option<PerPlayerOpt<Vec<DeckMark>>> {
     if count == 0 {
         return None;
     }

@@ -1,15 +1,16 @@
 //! The qualifier and the Bot Arena (SPEC §9.14, #7861): a qualifier's start and its house bot (R7861003),
 //! qualifying through its results (R7861000, R7861001), the arena queue's pairing and house fill (R7861004,
 //! R7861005), the account's caps (R7861006), the arena ladder beside the human one (R7861007), the pay
-//! (R7861008), the public leaderboard (R7861009), the token-bound seat and churn (R7861010) and a ticket from
-//! before a card patch (R8555000). The pure rules are `crates/shared/tests/bot_arena.rs`'; the seat check's,
-//! `bot_api::seat`'s unit tests.
+//! (R7861008), the public leaderboard (R7861009), the token-bound seat and churn (R7861010), a ticket from
+//! before a card patch (R8555000), Recently played leaving these games out (R8805000) and an account whose bot
+//! is playing not being deleted (R8923000). The pure rules are `crates/shared/tests/bot_arena.rs`'; the seat
+//! check's, `bot_api::seat`'s unit tests.
 
 use std::sync::Arc;
 
 use serde_json::{Value, json};
 
-use jackioh_engine::{GameOverReason, Winner};
+use jackioh_engine::{Action, ActionBody, GameOverReason, PlayerId, Winner};
 use jackioh_server::actor::contracts::{RecordResultInput, TerminalOutcome};
 use jackioh_server::api::collection::grant_entire_catalog;
 use jackioh_server::api::results::record_result;
@@ -22,7 +23,7 @@ use jackioh_server::config::{
     ARENA_LEADERBOARD_SIZE, BOT_ARENA_CONCURRENT_MAX, BOT_ARENA_GAMES_PER_DAY, BOT_ARENA_WAIT_MS,
     BOT_QUALIFY_MIN_WINS, BOT_QUALIFY_STRENGTH, BOT_STRENGTHS, JLORE_GAMES_DAILY_CAP, MAX_SAVED_DECKS,
 };
-use jackioh_server::db::store::{BotDeck, MatchRow, MatchSeat, NewBot};
+use jackioh_server::db::store::{BotDeck, MatchActionRow, MatchRow, MatchSeat, NewBot};
 use jackioh_server::economy::store::{JloreGrant, JloreReason};
 use jackioh_shared::bot_arena::{ARENA_START, ArenaKind, ArenaTicketStatus, day_start, house_glicko};
 use jackioh_shared::bot_conduct::{BotStanding, GameEnding};
@@ -802,6 +803,13 @@ async fn r8555000_an_arena_ticket_from_before_a_patch_is_cancelled_and_starts_no
 /// R8555000: two Good tokens of two accounts at two addresses, each with an open ticket the sweep would pair,
 /// A's stamped as taken before a card patch.
 async fn rivals_one_from_before_the_patch() -> (Arc<App>, Owner, Owner) {
+    let (app, a, b) = waiting_rivals().await;
+    restamp_older(&app, &a.token_id).await;
+    (app, a, b)
+}
+
+/// Two owners' tickets waiting, unlinked, for the next sweep to pair.
+async fn waiting_rivals() -> (Arc<App>, Owner, Owner) {
     let (app, a) = bench().await;
     set_standing(&app, &a.token_id, BotStanding::Good).await;
     let b = owner(&app, account(&app, 2, "Rival").await, 2).await;
@@ -823,7 +831,6 @@ async fn rivals_one_from_before_the_patch() -> (Arc<App>, Owner, Owner) {
             ticket.ip_hash = Some("ip-b".to_string());
         }
     }
-    restamp_older(&app, &a.token_id).await;
     (app, a, b)
 }
 
@@ -861,4 +868,144 @@ async fn r8555000_a_sweep_on_the_old_epoch_cancels_no_arena_ticket_and_pairs_non
         );
     }
     assert!(fake_lock(&app).await.tables.bot_arena_matches.is_empty(), "no arena match row");
+}
+
+/// `who`'s Recently played, as profile ids.
+async fn recently_played(app: &Arc<App>, who: &Account) -> Vec<Value> {
+    let (status, _, body) = call(app, "GET", "/api/friends/recent", Some(&who.token), Value::Null).await;
+    assert_eq!(status, 200, "{body}");
+    let recent = body["recent"].as_array().expect("a recent list");
+    recent.iter().map(|entry| entry["profileId"].clone()).collect()
+}
+
+/// Ends `match_id`, `winner` winning, with a log row, so that nothing but the bot's mark keeps it off the list:
+/// nobody here plays a turn.
+async fn finish_with_a_log(app: &Arc<App>, match_id: &str, winner: &str) {
+    if q!(app, matches_actions(match_id)).is_empty() {
+        let action = MatchActionRow {
+            match_id: match_id.to_string(),
+            seq: 1,
+            action: Action::new(ActionBody::Concede, PlayerId::P1, "n1".to_string()),
+            at: now_ms(),
+        };
+        q!(app, matches_append_actions(&[action]));
+    }
+    finish(app, match_id, winner).await;
+}
+
+#[tokio::test]
+async fn r8805000_no_arena_or_qualifier_opponent_is_recently_played() {
+    let (app, a, b) = waiting_rivals().await;
+    let report = sweep(&app, now_ms()).await.expect("a sweep");
+    assert_eq!(report.started.len(), 1, "the two owners' bots meet: {report:?}");
+    let arena = report.started[0].clone();
+    finish_with_a_log(&app, &arena, &a.account.id).await;
+
+    let house_bot = house(&app, 1, 0).await;
+    let c = owner(&app, account(&app, 3, "Third").await, 3).await;
+    let (status, body) = qualify(&app, &c).await;
+    assert_eq!(status, 200, "{body}");
+    let qualifier = match_id_of(&body);
+    finish_with_a_log(&app, &qualifier, &c.account.id).await;
+    let row = match_of(&app, &qualifier).await;
+    assert!([&row.players.0, &row.players.1].contains(&&house_bot));
+
+    for (who, match_id) in [(&a, &arena), (&b, &arena), (&c, &qualifier)] {
+        let history = q!(app, replays_list_with_modes(&who.account.id, 10, None));
+        assert_eq!(
+            history.iter().map(|replay| &replay.id).collect::<Vec<_>>(),
+            vec![match_id],
+            "Match history keeps the game"
+        );
+        let read = q!(app, replays_recent_people(&who.account.id, 10, 10, None));
+        assert!(read.is_empty(), "the read passes over it: {read:?}");
+        assert!(recently_played(&app, &who.account).await.is_empty());
+    }
+}
+
+const IN_BOT_GAME: &str =
+    "One of your bots is playing a game. Revoke its token and wait for its games to end, then try again.";
+
+async fn delete_account(app: &Arc<App>, who: &Account) -> (u16, Value) {
+    let (status, _, body) = call(app, "DELETE", "/api/account", Some(&who.token), Value::Null).await;
+    (status, body)
+}
+
+/// R8923000: `o`'s deletion is refused while `match_id` runs, and changes nothing.
+async fn refused_while_playing(app: &Arc<App>, o: &Owner, match_id: &str) {
+    let read = || async {
+        (
+            q!(app, profiles_get_by_id(&o.account.id)).expect("the owner"),
+            match_of(app, match_id).await,
+            arena_row(app, match_id).await,
+            q!(app, bot_tokens_list(&o.account.id)),
+        )
+    };
+    let before = read().await;
+    let (status, body) = delete_account(app, &o.account).await;
+    assert_eq!(
+        (status, body["error"]["code"].as_str(), body["error"]["message"].as_str()),
+        (409, Some("conflict"), Some(IN_BOT_GAME)),
+        "{body}"
+    );
+    assert_eq!(read().await, before, "nothing changed");
+}
+
+async fn deleted(app: &Arc<App>, o: &Owner) {
+    let (status, body) = delete_account(app, &o.account).await;
+    assert_eq!(status, 204, "{body}");
+    assert_eq!(q!(app, profiles_get_by_id(&o.account.id)), None);
+}
+
+#[tokio::test]
+async fn r8923000_an_account_whose_bot_is_playing_is_deleted_only_once_the_game_ends() {
+    // A qualifier against the house bot.
+    let (app, o) = bench().await;
+    house(&app, 1, 0).await;
+    let (status, body) = qualify(&app, &o).await;
+    assert_eq!(status, 200, "{body}");
+    let qualifier = match_id_of(&body);
+    refused_while_playing(&app, &o, &qualifier).await;
+    finish(&app, &qualifier, &o.account.id).await;
+    deleted(&app, &o).await;
+
+    // An arena match between two owners' bots: each is held.
+    let (app, a, b) = waiting_rivals().await;
+    let report = sweep(&app, now_ms()).await.expect("a sweep");
+    assert_eq!(report.started.len(), 1, "{report:?}");
+    let arena = report.started[0].clone();
+    assert_eq!(arena_row(&app, &arena).await.kind, ArenaKind::Arena);
+    refused_while_playing(&app, &a, &arena).await;
+    refused_while_playing(&app, &b, &arena).await;
+    finish(&app, &arena, &a.account.id).await;
+    deleted(&app, &a).await;
+    deleted(&app, &b).await;
+}
+
+#[tokio::test]
+async fn r8923000_an_open_arena_ticket_does_not_hold_its_account() {
+    let (app, o) = bench().await;
+    set_standing(&app, &o.token_id, BotStanding::Good).await;
+    let (status, body) = enqueue(&app, &o).await;
+    assert_eq!((status, body["status"].as_str()), (200, Some("open")), "{body}");
+    deleted(&app, &o).await;
+    assert!(q!(app, bot_arena_tickets_open()).is_empty(), "the ticket went with the account");
+}
+
+/// A game that ends with the Bot API off never stamps its arena row's `finished_at` (`record_result`), so the
+/// refusal reads whether the match itself is live.
+#[tokio::test]
+async fn r8923000_a_game_that_ended_with_the_bot_api_off_does_not_hold_its_account() {
+    let (mut app, o) = bench().await;
+    house(&app, 1, 0).await;
+    let (status, body) = qualify(&app, &o).await;
+    assert_eq!(status, 200, "{body}");
+    let match_id = match_id_of(&body);
+    // Its actor holds the app's other handle; the match row stays live without it.
+    app.matches.stop(&match_id).await;
+    Arc::get_mut(&mut app).expect("one handle").bot_api_live = false;
+    refused_while_playing(&app, &o, &match_id).await;
+    finish(&app, &match_id, &o.account.id).await;
+    assert_eq!(arena_row(&app, &match_id).await.finished_at, None, "the arena row was never stamped");
+    deleted(&app, &o).await;
 }

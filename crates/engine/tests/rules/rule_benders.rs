@@ -1,6 +1,7 @@
 //! The rule benders (issue #526): ME-TRIBAL's immunity ([[R940]]), the zeroed refresh ([[R941]]), the backrow
 //! fill ([[R942]]), ME-CREATED ([[R943]]), the aimed cast and lane watch ([[R946]]), Showdown's empty lane
-//! ([[R831008]]) and a Created card's generator ([[R1956001]], #1956), on real cards via `scenario()`
+//! ([[R831008]]), a Created card's generator ([[R1956001]], #1956) and the maker its viewers are told
+//! ([[R8748000]]), on real cards via `scenario()`
 //! (registered first); keywords are granted via `granted_keywords`.
 
 use jackioh_engine::effects::{
@@ -866,5 +867,331 @@ mod r1956001 {
             serde_json::from_value(serde_json::to_value(s.state()).expect("a state serializes"))
                 .expect("and deserializes");
         assert_eq!(back.generators, s.state().generators);
+    }
+}
+
+mod r8748000 {
+    use super::*;
+    use jackioh_engine::effects::move_::{BounceArgs, bounce};
+    use jackioh_engine::effects::{
+        AddToHandArgs, FlickerArgs, PlayerSpec, SummonArgs, TargetSpec, add_to_hand, flicker, summon,
+    };
+    use jackioh_engine::resolve::apply_effects;
+    use jackioh_engine::testkit::golden;
+    use jackioh_engine::testkit::invariants::hidden_information_violations;
+
+    const MR_TOKEN: &str = "core-015"; // Me and Mr Token: "Cry: Summon a Rush Token."
+    const SHEEPISH: &str = "core-041"; // A Trap, set face down.
+    const FUSED: &str = "fused-r8748000";
+
+    fn start(p1: Value) -> Scenario {
+        jackioh_cards::register_all();
+        let mut p1 = p1;
+        p1["library"] = library();
+        scenario(json!({
+            "seed": "benders-maker",
+            "p1": p1,
+            "p2": { "hand": [FILLER], "library": library() },
+        }))
+    }
+
+    /// Run `effects` as `maker`'s script, its controller's.
+    fn run_as(s: &mut Scenario, maker: &CardInstance, effects: &[Effect]) {
+        let mut sink = Bench::new(s.state());
+        let state = s.state_mut();
+        let mut engine = sink.sink(state);
+        let mut ctx = make_context(
+            &mut engine,
+            Some(maker),
+            HookOptions {
+                controller: Some(maker.controller),
+                ..Default::default()
+            },
+        );
+        apply_effects(effects, &mut ctx);
+    }
+
+    fn summons(def_id: &str) -> Effect {
+        summon(SummonArgs {
+            def_id: Some(def_id.to_string()),
+            ..Default::default()
+        })
+    }
+
+    fn adds(def_id: &str, player: Option<PlayerSpec>) -> Effect {
+        add_to_hand(AddToHandArgs {
+            def_id: Some(def_id.to_string()),
+            player,
+            ..Default::default()
+        })
+    }
+
+    /// Each seat's `maker` for the unit in `lane` of p1's field, which both read as Created.
+    fn told(s: &Scenario, lane: usize) -> [Option<String>; 2] {
+        let (own, foe) = (s.view(P1), s.view(P2));
+        [&own.you, &foe.opponent].map(|side| {
+            let unit = side.units[lane - 1].as_ref().expect("a unit both seats read");
+            assert_eq!(unit.created, Some(true));
+            unit.maker.clone()
+        })
+    }
+
+    fn named_to_both(def_id: &str) -> [Option<String>; 2] {
+        [Some(def_id.to_string()), Some(def_id.to_string())]
+    }
+
+    fn owner_only(def_id: &str) -> [Option<String>; 2] {
+        [Some(def_id.to_string()), None]
+    }
+
+    fn view_text(s: &Scenario, seat: PlayerId) -> String {
+        serde_json::to_string(&s.view(seat)).expect("a view serializes")
+    }
+
+    fn assert_nothing_leaks(s: &Scenario) {
+        for seat in [P1, P2] {
+            let found = hidden_information_violations(
+                s.state(),
+                seat,
+                &s.view(seat),
+                &jackioh_engine::legal_actions(s.state(), seat),
+            );
+            assert!(found.is_empty(), "{seat:?}: {found:?}");
+        }
+    }
+
+    #[test]
+    fn r8748000_both_seats_are_told_the_maker_of_a_token_a_public_card_made() {
+        let mut s = start(json!({ "mana": 10, "hand": [MR_TOKEN] }));
+        s.play(MR_TOKEN, json!({ "zone": 1 }));
+        assert_eq!(told(&s, 2), named_to_both(MR_TOKEN));
+        let foe = s.view(P2);
+        let token = foe.opponent.units[1].as_ref().expect("the token");
+        assert_eq!(
+            token.created_by, None,
+            "the generator stays its owner's (R1956001)"
+        );
+        let played = foe.opponent.units[0].as_ref().expect("the played Unit");
+        assert_eq!(played.maker, None, "nothing made a dealt card");
+        assert_nothing_leaks(&s);
+    }
+
+    #[test]
+    fn r8748000_a_created_cards_token_names_that_card_not_the_root() {
+        let mut s = start(json!({ "field": [VANILLA] }));
+        let root = s.unit(P1, 1).expect("the root");
+        run_as(&mut s, &root, &[summons(PLAIN)]);
+        let between = s.unit(P1, 2).expect("the card it made");
+        run_as(&mut s, &between, &[summons(VANILLA)]);
+        assert_eq!(told(&s, 3), named_to_both(PLAIN));
+        let own = s.view(P1);
+        let made = own.you.units[2].as_ref().expect("the token's token");
+        assert_eq!(made.created_by.as_deref(), Some(VANILLA), "dressed as the root");
+    }
+
+    #[test]
+    fn r8748000_a_card_given_to_the_other_hand_names_its_public_maker() {
+        let mut s = start(json!({ "field": [VANILLA] }));
+        let maker = s.unit(P1, 1).expect("the maker");
+        run_as(&mut s, &maker, &[adds(SHEEPISH, Some(PlayerSpec::Enemy))]);
+        let view = s.view(P2);
+        let HandView::Cards(hand) = &view.you.hand else {
+            panic!("the receiver's hand is cards")
+        };
+        let given = hand
+            .iter()
+            .find(|card| card.created == Some(true))
+            .expect("the card given");
+        assert_eq!(given.maker.as_deref(), Some(VANILLA));
+        assert_eq!(given.created_by, None);
+        assert!(
+            !view_text(&s, P1).contains("\"maker\""),
+            "the giver reads no such card"
+        );
+        assert_nothing_leaks(&s);
+    }
+
+    #[test]
+    fn r8748000_a_maker_in_hand_or_face_down_is_named_to_its_holder_alone() {
+        let mut s = start(json!({ "hand": [VANILLA], "backrow": [{ "def": SHEEPISH, "lane": 1 }] }));
+        let held = s.hand(P1)[0].clone();
+        let set = s.backrow(P1, 1).expect("the Trap, face-down");
+        run_as(&mut s, &held, &[summons(PLAIN)]);
+        run_as(&mut s, &set, &[summons(PLAIN)]);
+        assert_eq!(told(&s, 1), owner_only(VANILLA));
+        assert_eq!(told(&s, 2), owner_only(SHEEPISH));
+        let foe = view_text(&s, P2);
+        for hidden in [VANILLA, SHEEPISH, "\"maker\""] {
+            assert!(!foe.contains(hidden), "the other seat's view holds {hidden}");
+        }
+        assert_nothing_leaks(&s);
+    }
+
+    #[test]
+    fn r8748000_revealing_or_moving_the_maker_later_changes_no_line() {
+        let mut s =
+            start(json!({ "mana": 10, "hand": [VANILLA], "field": [{ "def": MR_TOKEN, "lane": 5 }] }));
+        // Made from the hand, unseen: playing the maker face-up afterwards tells the other seat nothing new.
+        let held = s.hand(P1)[0].clone();
+        run_as(&mut s, &held, &[summons(PLAIN)]);
+        s.play(held.id.as_str(), json!({ "zone": 2 }));
+        assert_eq!(told(&s, 1), owner_only(VANILLA));
+        // A public Unit that returns to hand before it makes a card (as a Death does) stays named.
+        let public = s.unit(P1, 5).expect("the public Unit");
+        let returns = bounce(BounceArgs {
+            target: TargetSpec::SelfCard,
+            cost_mod: None,
+            cost_mod_up_to: None,
+            radiant: None,
+        });
+        run_as(&mut s, &public, &[returns, summons(PLAIN)]);
+        assert!(
+            s.hand(P1).iter().any(|card| card.id == public.id),
+            "it is in hand"
+        );
+        assert_eq!(told(&s, 3), named_to_both(MR_TOKEN));
+        // So does one that ceased, as a token does on dying (R11).
+        let token = s.unit(P1, 3).expect("the card it made");
+        s.state_mut().players[P1].units[2] = None;
+        run_as(&mut s, &token, &[summons(VANILLA)]);
+        assert_eq!(told(&s, 3), named_to_both(PLAIN));
+    }
+
+    #[test]
+    fn r8748000_a_maker_under_a_pile_is_named_to_nobody() {
+        let mut s = start(json!({ "field": [VANILLA, MR_TOKEN] }));
+        let top = s.unit(P1, 2).expect("the card to cover it");
+        let maker = s.unit(P1, 1).expect("the maker");
+        s.state_mut().players[P1].units[1] = None;
+        let pile = s.state_mut().players[P1].units[0].as_mut().expect("its pile");
+        let zone = pile[0].zone.clone();
+        pile.insert(0, CardInstance { zone, ..top });
+        run_as(&mut s, &maker, &[summons(PLAIN)]);
+        assert_eq!(told(&s, 2), [None, None]);
+    }
+
+    #[test]
+    fn r8748000_a_card_whose_instance_is_gone_names_its_maker_to_its_controller() {
+        let mut s = start(json!({ "hand": [FILLER] }));
+        {
+            let mut sink = Bench::new(s.state());
+            let mut engine = sink.sink(s.state_mut());
+            let mut ctx = make_context(
+                &mut engine,
+                None,
+                HookOptions {
+                    controller: Some(P1),
+                    ..Default::default()
+                },
+            );
+            ctx.def_id = Some(VANILLA.to_string());
+            apply_effects(&[summons(PLAIN)], &mut ctx);
+        }
+        assert_eq!(told(&s, 1), owner_only(VANILLA));
+    }
+
+    #[test]
+    fn r8748000_a_trap_set_under_a_fresh_id_keeps_its_maker_and_readers() {
+        let mut s = start(json!({ "mana": 10, "field": [VANILLA] }));
+        let maker = s.unit(P1, 1).expect("the maker");
+        run_as(&mut s, &maker, &[adds(SHEEPISH, None)]);
+        let made = s.hand(P1)[0].clone();
+        s.play(made.id.as_str(), json!({ "zone": 2 }));
+        let set = s.backrow(P1, 2).expect("the Trap, set");
+        assert_ne!(set.id, made.id, "a face-down card takes a fresh id");
+        run_as(&mut s, &set, &[flicker(FlickerArgs::default())]);
+        let back = s.backrow(P1, 2).expect("the Trap, flickered");
+        assert_ne!(back.id, set.id);
+        let own = s.view(P1);
+        let Some(Some(BackrowView::Public(own_trap))) = own.you.backrow.get(1) else {
+            panic!("the owner reads its own Trap")
+        };
+        assert_eq!(own_trap.maker.as_deref(), Some(VANILLA));
+        assert!(
+            !view_text(&s, P2).contains("\"maker\""),
+            "a card back says nothing"
+        );
+        // Face up, both read it.
+        s.card_mut(back.id.as_str()).face_up = Some(true);
+        let foe = s.view(P2);
+        let Some(Some(BackrowView::Public(seen))) = foe.opponent.backrow.get(1) else {
+            panic!("a face-up Trap is public")
+        };
+        assert_eq!(seen.maker.as_deref(), Some(VANILLA));
+    }
+
+    /// A match-made card in p1's hand or on its field, as a fuse leaves one: its definition in the match alone.
+    fn with_fused(p1: Value) -> Scenario {
+        let mut s = start(p1);
+        let mut def = jackioh_cards::CATALOG
+            .get(VANILLA)
+            .expect("a catalog card")
+            .clone();
+        def.id = FUSED.to_string();
+        def.name = "Match-made".to_string();
+        s.state_mut().transient_defs.insert(FUSED.to_string(), def);
+        s
+    }
+
+    #[test]
+    fn r8748000_a_fused_makers_definition_ships_only_to_a_seat_told_it() {
+        let ships = |s: &Scenario, seat| s.view(seat).defs.is_some_and(|defs| defs.contains_key(FUSED));
+        for public in [true, false] {
+            let place = if public { "field" } else { "hand" };
+            let mut s = with_fused(json!({ place: [VANILLA] }));
+            let id = if public {
+                s.unit(P1, 1).expect("the fused Unit").id
+            } else {
+                s.hand(P1)[0].id.clone()
+            };
+            s.card_mut(id.as_str()).def_id = FUSED.to_string();
+            let maker = s.card(id.as_str()).clone();
+            run_as(&mut s, &maker, &[summons(PLAIN)]);
+            // The maker is gone from the match, so only the line can name it.
+            s.state_mut().players[P1].hand.clear();
+            s.state_mut().players[P1].units[0].take_if(|pile| pile[0].def_id == FUSED);
+            let lane = if public { 2 } else { 1 };
+            assert_eq!(
+                told(&s, lane),
+                if public {
+                    named_to_both(FUSED)
+                } else {
+                    owner_only(FUSED)
+                }
+            );
+            assert!(ships(&s, P1), "public {public}");
+            assert_eq!(ships(&s, P2), public);
+        }
+    }
+
+    #[test]
+    fn r8748000_the_hash_and_the_golden_texts_leave_makers_out() {
+        let mut s = with_fused(json!({ "field": [VANILLA] }));
+        let id = s.unit(P1, 1).expect("the fused Unit").id;
+        s.card_mut(id.as_str()).def_id = FUSED.to_string();
+        let maker = s.card(id.as_str()).clone();
+        run_as(&mut s, &maker, &[summons(PLAIN)]);
+        s.state_mut().players[P1].units[0] = None;
+        assert_eq!(told(&s, 2), named_to_both(FUSED));
+
+        let mut bare = s.state().clone();
+        bare.makers.clear();
+        assert_eq!(hash_state(s.state()), hash_state(&bare));
+        assert_eq!(
+            golden::hashed_state_text(s.state()),
+            golden::hashed_state_text(&bare)
+        );
+        let texts = golden::view_texts(s.state());
+        assert_eq!(texts, golden::view_texts(&bare));
+        assert!(texts.iter().all(|text| !text.contains(FUSED)));
+
+        let back: GameState =
+            serde_json::from_value(serde_json::to_value(s.state()).expect("a state serializes"))
+                .expect("and deserializes");
+        assert_eq!(back.makers, s.state().makers);
+        // A save from before the readers names nothing.
+        let old: MakerRecord =
+            serde_json::from_value(json!({ "card": VANILLA, "radiant": false })).expect("an old record");
+        assert!(old.readers.is_empty());
     }
 }

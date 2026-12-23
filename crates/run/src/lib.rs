@@ -1611,6 +1611,20 @@ fn roll_packs(content: &RunContent, rng: &mut Rng) -> Vec<RunPackKind> {
     packs
 }
 
+/// R8851003: a pack rolled for a tag since taken off every card, which a saved run may still offer, opens as a
+/// random one.
+fn pack_admits(content: &RunContent, kind: &RunPackKind, card: &RunPoolCard) -> bool {
+    match kind {
+        RunPackKind::Set { set } => card.set == *set,
+        RunPackKind::CardType { card_type } => card.card_type == *card_type,
+        RunPackKind::Tag { tag } => {
+            card.tags.contains(tag) || !open_pool(content).any(|c| c.tags.contains(tag))
+        }
+        RunPackKind::Rarity { rarity } => card.rarity == *rarity,
+        RunPackKind::Boss | RunPackKind::Random => true,
+    }
+}
+
 fn open_pack(state: &RunState, content: &RunContent, kind: &RunPackKind, rng: &mut Rng) -> Vec<String> {
     let candidates: Vec<String> = match kind {
         RunPackKind::Boss => {
@@ -1621,13 +1635,7 @@ fn open_pack(state: &RunState, content: &RunContent, kind: &RunPackKind, rng: &m
         }
         _ => open_pool(content)
             .filter(|c| !in_deck(state, &c.id))
-            .filter(|c| match kind {
-                RunPackKind::Set { set } => c.set == *set,
-                RunPackKind::CardType { card_type } => c.card_type == *card_type,
-                RunPackKind::Tag { tag } => c.tags.contains(tag),
-                RunPackKind::Rarity { rarity } => c.rarity == *rarity,
-                RunPackKind::Boss | RunPackKind::Random => true,
-            })
+            .filter(|c| pack_admits(content, kind, c))
             .map(|c| c.id.clone())
             .collect(),
     };

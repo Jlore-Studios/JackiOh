@@ -187,7 +187,6 @@ describe("R2170000: the Stinkyscape set draws its own families", () => {
   it("R2170000 the set's other families: Terminus, the Doctrines, the Swarm, the Acclaimed, Jlockeed, the AI cards, the Resources, the Miners, the Anomalies", () => {
     const tagged: readonly (readonly [string, StinkyFamily])[] = [
       ["Terminus", "terminus"],
-      ["War Doctrine", "doctrine"],
       ["Acclaimed", "acclaimed"],
       ["Jlockeed", "jlockeed"],
       ["AI", "ai"],
@@ -197,6 +196,10 @@ describe("R2170000: the Stinkyscape set draws its own families", () => {
       expect(cards.length, tag).toBeGreaterThan(0);
       for (const card of cards) expect(subjectOf(card).family, card.name).toBe(family);
     }
+    // R8851000: the Doctrines carry no tag of their own, so their names say it.
+    const doctrines = SET.filter((card) => card.name.endsWith(" Doctrine"));
+    expect(doctrines).toHaveLength(4);
+    for (const card of doctrines) expect(subjectOf(card).family, card.name).toBe("doctrine");
     // R7619000: the cards issue #7619 took the Swarm tag from are still drawn as the Swarm.
     for (const card of SET.filter((each) => FORMER_SWARM.has(each.id))) expect(subjectOf(card).family, card.name).toBe("swarm");
     for (const name of ["Reknite", "Korrelite", "Gellium", "Axnit", "Narcor", "Red Narcor", "Metal Scraps", "Spice", "Power Cell", "Asteroid Field", "Tiny Asteroid", "Huge Asteroid", "Comet Crash"]) {

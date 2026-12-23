@@ -1226,7 +1226,8 @@ mod r2089000_created_cards {
         result.state
     }
 
-    pub(super) fn coin_game() -> GameSummary {
+    /// A game past both mulligans, with its log.
+    pub(super) fn coin_start(seed: &str) -> (GameState, Vec<Action>, (Vec<String>, Vec<String>)) {
         register_all();
         let units: Vec<String> = pool()
             .into_iter()
@@ -1234,9 +1235,8 @@ mod r2089000_created_cards {
             .take(DECK_SIZE as usize)
             .collect();
         let decks = (units.clone(), units);
-        let seed = "created-coin".to_string();
         let mut state = begin_game(&create_game(&CreateGameOptions {
-            seed: seed.clone(),
+            seed: seed.to_string(),
             decks: decks.clone(),
             ..CreateGameOptions::default()
         }))
@@ -1247,6 +1247,12 @@ mod r2089000_created_cards {
             state = act(&state, &mut log, ActionBody::Mulligan { keep }, player);
         }
         assert!(state.players.p2.hand.iter().any(|card| card.def_id == COIN_DEF_ID));
+        (state, log, decks)
+    }
+
+    pub(super) fn coin_game() -> GameSummary {
+        let seed = "created-coin".to_string();
+        let (mut state, mut log, decks) = coin_start(&seed);
         state = act(&state, &mut log, ActionBody::Concede, P1);
         assert!(state.result.is_some());
 
@@ -1726,6 +1732,44 @@ mod r4672000_choices_and_makers {
         let p2 = &summary.seats.p2;
         assert_eq!(p2.created_unused, Some(vec![COIN_DEF_ID.to_string()]));
         assert_eq!(p2.created_unused_sources, None);
+    }
+}
+
+/// R8748000: the card each Created card's viewers are told made it, on real cards.
+mod r8748000_makers_told {
+    use super::*;
+    use jackioh_engine::testkit::PlayerId::{P1, P2};
+
+    const MOTHER_PANCAKE: &str = "classicplus-012";
+    const FILLER: &str = "core-005";
+
+    fn created_in(hand: &HandView) -> Vec<CardView> {
+        let HandView::Cards(hand) = hand else { panic!("the holder's hand is cards") };
+        hand.iter().filter(|card| card.created == Some(true)).cloned().collect()
+    }
+
+    #[test]
+    fn r8748000_mother_pancakes_tokens_name_her() {
+        register_all();
+        let mut s = scenario(json!({
+            "seed": "r8748000",
+            "p1": { "field": [MOTHER_PANCAKE], "hand": [FILLER], "library": [FILLER, FILLER, FILLER] },
+            "p2": { "hand": [FILLER], "library": [FILLER, FILLER, FILLER] },
+        }));
+        s.end_turn();
+        let made = created_in(&s.view(P1).you.hand);
+        assert!(!made.is_empty(), "she makes Pancakes at the end of her turn");
+        for card in made {
+            assert_eq!(card.maker.as_deref(), Some(MOTHER_PANCAKE), "{}", card.def_id);
+        }
+    }
+
+    #[test]
+    fn r8748000_the_coin_has_no_maker() {
+        let (state, _, _) = super::r2089000_created_cards::coin_start("created-coin");
+        let made = created_in(&view_for(&state, P2).you.hand);
+        assert_eq!(made.len(), 1);
+        assert_eq!((made[0].def_id.as_str(), &made[0].maker), (COIN_DEF_ID, &None));
     }
 }
 
@@ -2256,7 +2300,7 @@ mod r8850000_whose_rolls {
         let (mut s, mut reader) = holding(json!([PLAGUE, ECHO, FILLER]));
         let option = legal_actions(s.state(), P1)
             .iter()
-            .map(js)
+            .map(|action| serde_json::to_value(action).expect("an action serializes"))
             .find_map(|action| action["modes"].as_array().and_then(|modes| modes.first().cloned()))
             .expect("Book of Plague's first option");
         step(&mut reader, &mut s, |s| {
@@ -2349,6 +2393,10 @@ mod r5696000_granted_makers {
         MadeBy { card: card.to_string(), radiant }
     }
 
+    fn made_by(maker: &MakerRecord) -> MadeBy {
+        by(&maker.card, maker.radiant)
+    }
+
     fn run(s: &mut Scenario, effects: &[Effect]) {
         let mut events = Vec::new();
         let (seed, cursor) = (s.state().seed.clone(), s.state().rng_cursor);
@@ -2405,8 +2453,25 @@ mod r5696000_granted_makers {
         s.hand(P1)
             .into_iter()
             .filter(|card| !before.contains(&card.id))
-            .map(|card| (card.def_id.clone(), s.state().makers.get(&card.id).cloned()))
+            .map(|card| (card.def_id.clone(), s.state().makers.get(&card.id).map(made_by)))
             .collect()
+    }
+
+    /// R8748000: the wearer is public, and with it the granter's text, so both seats are told the granter.
+    #[test]
+    fn r8748000_a_granted_abilitys_card_names_the_granter_to_the_wearers_readers() {
+        register_all();
+        let mut s = scenario(json!({
+            "seed": "r8748000-grant",
+            "p1": { "hand": [FILLER], "field": ["stand-in (2) 2/2"], "library": [FILLER, FILLER] },
+            "p2": { "hand": [FILLER], "library": [FILLER, FILLER] },
+        }));
+        let wearer = s.unit_at(P1, 1).id;
+        run(&mut s, &[grant_ability(json_as(json!({ "instanceId": wearer, "grant": HAT_DEATH })))]);
+        kill(&mut s, &wearer);
+        let hat = s.hand(P1).into_iter().find(|card| card.def_id == HAT).expect("the Top Hat");
+        let maker = s.state().makers.get(&hat.id).expect("its maker");
+        assert_eq!((maker.card.as_str(), maker.readers.as_slice()), (HAT, PLAYER_IDS.as_slice()));
     }
 
     fn credited(made: &[(String, Option<MadeBy>)], maker: &MadeBy) -> usize {
@@ -2457,12 +2522,17 @@ mod r5696000_granted_makers {
                     );
                     let before = s.state().makers.clone();
                     kill(&mut s, &wearer);
-                    let made: Vec<(&String, &MadeBy)> =
-                        s.state().makers.iter().filter(|(card, _)| !before.contains_key(*card)).collect();
+                    let made: Vec<(&String, MadeBy)> = s
+                        .state()
+                        .makers
+                        .iter()
+                        .filter(|(card, _)| !before.contains_key(*card))
+                        .map(|(card, maker)| (card, made_by(maker)))
+                        .collect();
                     for (card, maker) in &made {
                         assert_eq!(
                             *maker,
-                            &by(&def_id, radiant),
+                            by(&def_id, radiant),
                             "{grant} (Radiant {radiant}) made {card}, credited to {maker:?}"
                         );
                     }

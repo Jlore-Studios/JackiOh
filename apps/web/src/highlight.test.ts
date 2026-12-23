@@ -126,6 +126,12 @@ describe("#3260 a phone highlights nothing but the chat", () => {
     expect(code("game/board.css")).not.toMatch(/tap-highlight-color:\s*initial/);
   });
 
+  it("#8814 a new bot token stays selectable under a finger, for when its copy fails", () => {
+    const token = bodyOf(rulesIn(code("bots/bots.css")), ".bots-token");
+    expect(token).toMatch(/-webkit-user-select:\s*all;/);
+    expect(token).toMatch(UNPREFIXED_SELECT("all"));
+  });
+
   it("#3260 the two-step key stays copyable under a finger: it has no copy button", () => {
     const key = bodyOf(rulesIn(code("auth/two-step.css")), ".tavern.app-shell .account-two-step__secret");
     expect(key).toMatch(/-webkit-user-select:\s*all;/);

@@ -559,7 +559,10 @@ fn maker_of(before: &GameState, after: &GameState, ids: &[&str]) -> Option<MadeB
     ids.iter()
         .find_map(|id| after.makers.get(*id))
         .or_else(|| ids.iter().find_map(|id| before.makers.get(*id)))
-        .cloned()
+        .map(|maker| MadeBy {
+            card: maker.card.clone(),
+            radiant: maker.radiant,
+        })
 }
 
 /// R2089000: kept the first time an event names it.

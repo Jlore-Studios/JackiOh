@@ -531,12 +531,30 @@ impl TotalsSource {
     /// R8150003: `query`'s totals: the development lanes' from the files, the rest from the database. No key
     /// holds both, so the sum is each side's answer whole.
     pub async fn load(&self, query: &StatsTotalsQuery) -> Result<StatsTotals, StoreError> {
+        self.load_with(query, true).await
+    }
+
+    /// SPEC §11 R8340004: as `load`, with no card total off the files: their records and game totals whole.
+    pub async fn load_live_cards(&self, query: &StatsTotalsQuery) -> Result<StatsTotals, StoreError> {
+        self.load_with(query, false).await
+    }
+
+    async fn load_with(&self, query: &StatsTotalsQuery, dev_cards: bool) -> Result<StatsTotals, StoreError> {
         let Some(dev) = &self.dev else {
             return self.db_read(query).await;
         };
         let sources = sources_of(query.source);
         let mut totals = if sources.contains(&GameSource::Dev) {
-            dev.read(query).await?
+            let cards = if dev_cards {
+                query.cards.clone()
+            } else {
+                CardRows::None
+            };
+            dev.read(&StatsTotalsQuery {
+                cards,
+                ..query.clone()
+            })
+            .await?
         } else {
             StatsTotals::default()
         };

@@ -1697,7 +1697,7 @@ rollback;
 
 \echo '=== CHECK 29 (#4712): migration 0101''s indexes exist, and the replays list, the record, the board sample and the reaper read through an index ==='
 -- Migration 0101 indexes three reads of src/db/pg.rs that read rows they threw away: replays_list_with_modes
--- (GET /api/replays, GET /api/friends/recent), one arm per seat on matches_p1_over_ended_idx and
+-- (GET /api/replays), one arm per seat on matches_p1_over_ended_idx and
 -- matches_p2_over_ended_idx, each the list's `order by` behind a seat and partial on `status = 'over'`;
 -- results_record_for (GET /api/auth/me), one count per seat on results_p1_record_idx and
 -- results_p2_record_idx; and last_boards_sample_others (every match start, R678), the boards from a

@@ -210,7 +210,6 @@ const PARAPHRASED_RADIANT: &[(&str, &str)] = &[
     ("classicplus-061", "the cell counts the Stockpiles without the (0) cost; it lives in the Base cell"),
     ("classicplus-062", "the cell rewords the four cells without their count; it lives in the Base cell"),
     ("classicplus-064", "the cell names only the added Divine Shield; the numbers live in the Base cell"),
-    ("classicplus-065-5", "the cell names the Mythics without the (0) cost; it lives in the Base cell"),
     ("classicplus-073", "the cell points at the effect list without reprinting its numbers"),
     ("classicplus-074", "\"every second card\" for \"Every 2 cards\""),
     ("classicplus-075-1", "the cell says Same for the five without their count; it lives in the Base cell"),

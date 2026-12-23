@@ -54,9 +54,9 @@ use crate::db::store::{
     MeReads, NewBot, PlayTelemetry, PlayerSettingsGroup, PlayerSettingsLimits, PlayerSettingsMergeInput,
     PlayerSettingsMergeOutcome, PlayerSettingsRow, PlayerStatsListOptions, PlayerStatsRow, Profile,
     ProfileCreateInput, ProfileKind, ProfileRecord, ProfileStatus, PublicPlayerSummary, PushSubRow,
-    QueueMode, QueueReadout, RatedGameRow, RatedSide, RedeemInviteCodeInput, RedeemResult, ReplayCursor,
-    ReplayListRow, ReplayRow, ResultRow, RetentionPurgeInput, RetentionPurgeResult, Room, SavedDeck,
-    SavedTrio, Season, SeasonStanding, SeatedProfile, SeriesRow, SeriesSide, SignalOutcomeRow,
+    QueueMode, QueueReadout, RatedGameRow, RatedSide, RecentGame, RedeemInviteCodeInput, RedeemResult,
+    ReplayCursor, ReplayListRow, ReplayRow, ResultRow, RetentionPurgeInput, RetentionPurgeResult, Room,
+    SavedDeck, SavedTrio, Season, SeasonStanding, SeatedProfile, SeriesRow, SeriesSide, SignalOutcomeRow,
     StatsAnswerRow, StatsRows, StatsTotalsQuery, StoreError, TermsAcceptanceRow, TermsSource, Ticket,
     TicketStatus, TicketWait, TrioUpsertOutcome, TutorialHiddenChoice, TutorialMergeInput,
     TutorialMergeOutcome, TutorialProgressRow, UnreadableGameRecord, UpsertOutcome, UsernameClaim,
@@ -3143,7 +3143,8 @@ pub async fn matches_create(t: &mut PgTx<'_>, m: &MatchRow) -> Result<(), StoreE
 }
 
 /// R1834006: a row per person's seat of a match that froze loadouts, off `matches.loadouts` by the seat's
-/// index; a bot's seat and a deleted account's (a null profile) join no person.
+/// index; a bot's seat and a deleted account's (a null profile) join no person, and a seat a bot token
+/// drove (`automated`, written only when true) is left out (R8803000).
 pub async fn matches_loadout_samples(t: &mut PgTx<'_>, since: i64) -> Result<Vec<LoadoutSample>, StoreError> {
     run_as(t, None).await?;
     let rows = sqlx::query(concat!(
@@ -3152,7 +3153,9 @@ pub async fn matches_loadout_samples(t: &mut PgTx<'_>, since: i64) -> Result<Vec
            from public.matches m
            cross join lateral (values (0, m.p1_profile_id), (1, m.p2_profile_id)) as s(seat, profile_id)
            join public.profiles p on p.id = s.profile_id and p.kind = 'human'
-          where m.loadouts is not null and m.status <> 'open' and m.created_at >= ",
+          where m.loadouts is not null and m.status <> 'open'
+            and (m.loadouts -> s.seat -> 'automated') is distinct from 'true'::jsonb
+            and m.created_at >= ",
         ts!("$1"),
         "
           order by m.created_at, m.id, s.seat"
@@ -3865,6 +3868,104 @@ pub async fn matches_of_profile(
     }
     .map_err(db_error)?;
     rows.iter().map(replay_list_row).collect()
+}
+
+/// R8805000: one seat's arm. The inner `limit` caps how far it walks its index of finished matches, so it
+/// must stay under the filters; `is not true` keeps a match with no frozen loadouts (`loadouts` null), and
+/// containment reads either seat's mark.
+macro_rules! recent_people_arm {
+    ($seat:literal, $other:literal, $($keyset:tt)*) => {
+        concat!(
+            "(select w.id, w.ended_at, w.opponent from
+               (select m.id, m.ended_at, m.ranked, m.loadouts, m.",
+            $other,
+            " as opponent from public.matches m
+                 where m.status = 'over' and m.",
+            $seat,
+            " = $1::uuid",
+            $($keyset)*,
+            "
+                 order by m.ended_at desc nulls last, m.id desc
+                 limit $3::bigint) w
+               where not w.ranked
+                 and (w.loadouts @> '[{\"automated\": true}]'::jsonb) is not true
+                 and exists (select 1 from public.results r where r.match_id = w.id)
+                 and exists (select 1 from public.match_actions a where a.match_id = w.id)
+               order by w.ended_at desc nulls last, w.id desc
+               limit $2::bigint)"
+        )
+    };
+}
+
+/// R8805000: no `$4 is null` catch-all (R5369000), and no match is in both arms
+/// (`matches_players_differ_check`).
+macro_rules! recent_people_sql {
+    ($($keyset:tt)*) => {
+        concat!(
+            "select u.id, u.ended_at, u.opponent from (",
+            recent_people_arm!("p1_profile_id", "p2_profile_id", $($keyset)*),
+            " union all ",
+            recent_people_arm!("p2_profile_id", "p1_profile_id", $($keyset)*),
+            ") u
+             order by u.ended_at desc nulls last, u.id desc
+             limit $2::bigint"
+        )
+    };
+}
+
+pub const REPLAYS_RECENT_PEOPLE_SQL: &str = recent_people_sql!("");
+
+/// The first condition seeks the index; the `or` alone would walk it again from the top on every page.
+pub const REPLAYS_RECENT_PEOPLE_BEFORE_SQL: &str = recent_people_sql!(
+    "
+                 and m.ended_at <= ",
+    ts!("$4"),
+    " and (m.ended_at < ",
+    ts!("$4"),
+    " or m.id < $5::uuid)"
+);
+
+pub async fn replays_recent_people(
+    t: &mut PgTx<'_>,
+    profile_id: &str,
+    limit: i64,
+    lookback: i64,
+    before: Option<ReplayCursor>,
+) -> Result<Vec<RecentGame>, StoreError> {
+    if !is_uuid(profile_id) {
+        return Ok(Vec::new());
+    }
+    run_as(t, None).await?;
+    let rows = match before {
+        None => {
+            sqlx::query(REPLAYS_RECENT_PEOPLE_SQL)
+                .bind(profile_id)
+                .bind(limit)
+                .bind(lookback)
+                .fetch_all(&mut **t)
+                .await
+        }
+        Some(cursor) => {
+            sqlx::query(REPLAYS_RECENT_PEOPLE_BEFORE_SQL)
+                .bind(profile_id)
+                .bind(limit)
+                .bind(lookback)
+                .bind(cursor.ended_at)
+                .bind(cursor.id)
+                .fetch_all(&mut **t)
+                .await
+        }
+    }
+    .map_err(db_error)?;
+    rows.iter()
+        .map(|row| {
+            Ok(RecentGame {
+                id: uuid_text(row, "id")?,
+                opponent: uuid_text_or_null(row, "opponent")?.unwrap_or_default(),
+                ended_at: ms_of(get(row, "ended_at")?),
+            })
+        })
+        .collect()
 }
 
 pub async fn replays_get(t: &mut PgTx<'_>, match_id: &str) -> Result<Option<ReplayRow>, StoreError> {

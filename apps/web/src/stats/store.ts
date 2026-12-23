@@ -24,7 +24,7 @@ let lastPersistOk = true;
 const listeners = new Set<() => void>();
 let storageListening = false;
 
-function count(value: unknown): number {
+export function count(value: unknown): number {
   return typeof value === "number" && Number.isSafeInteger(value) && value > 0 ? value : 0;
 }
 
@@ -39,7 +39,7 @@ function parseCounters(raw: unknown): CardCounters | null {
 }
 
 /** R1743000: a card id's whole positive count, for each entry that has one. */
-function parseCounts(raw: unknown): Record<string, number> {
+export function parseCounts(raw: unknown): Record<string, number> {
   if (!isRecord(raw)) return {};
   const counts: Record<string, number> = {};
   for (const [id, value] of Object.entries(raw)) {

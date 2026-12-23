@@ -10,9 +10,22 @@ use crate::wire::{AttackHealth, GameEvent, GameEventType, PlayerId, ZoneName};
 
 pub const HAND_GROWTH_TRIGGER_ID: &str = "hand-growth";
 
-/// R7767009: a card's hand growth.
+/// The declared number a card's hand growth follows (R8906000).
+const GROWTH_PARAM: &str = "growth";
+
+/// R7767009, R8906000: a card's hand growth, moved as tunes moved its declared `growth`.
 pub fn hand_growth_of(state: &GameState, card: &CardInstance) -> Option<AttackHealth> {
-    crate::scripts::script_of(state, card).flags().hand_growth
+    let script = crate::scripts::script_of(state, card);
+    let flags = script.flags();
+    let growth = flags.hand_growth?;
+    if flags.hand_growth_printed == Some(true) {
+        return Some(growth);
+    }
+    let tuned = |flag| crate::params::declared_or(state, card, GROWTH_PARAM, flag);
+    Some(AttackHealth {
+        attack: tuned(growth.attack),
+        health: tuned(growth.health),
+    })
 }
 
 /// R7767009: the granted turn-start trigger.

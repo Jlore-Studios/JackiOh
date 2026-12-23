@@ -265,9 +265,9 @@ pub struct AiSearch {
     /// Test-pinned: Spells, and each Unit and Field Spell cheapens its scope alone on both faces
     /// (`DISCOUNT_SHAPES`); and each card of the shape is here or in `DISCOUNT_WAIVED` (#7155).
     pub discount_def_ids: &'static [&'static str],
-    /// R5679001, R6340000, R6402000, R6420000, R6495000: cards worth their Activate's use the turn they
-    /// land (S+ #53 Laser Drill, S++ #1, #2 Starpiece Assemblers, #5 Mineral Launcher, #13 to #18 Miners,
-    /// #36 Above Sky Hangar): a line that played one is kept as a `discount_def_ids` card's is, its own
+    /// R5679001, R6340000, R6402000, R6420000, R6495000, R8001000: cards worth their Activate's use the turn
+    /// they land (S+ #53 Laser Drill, S++ #1, #2 Starpiece Assemblers, #5 Mineral Launcher, #13 to #18 Miners,
+    /// #36 Above Sky Hangar, VG #108 War Treads): a line that played one is kept as a `discount_def_ids` card's is, its own
     /// prompts' answers too.
     /// Test-pinned: an Activate on each face; and #6770: every catalog card with an Activate on each face
     /// is listed here or waived with its reason in `ACTIVATION_LINE_WAIVED`.
@@ -482,6 +482,8 @@ pub const AI_SEARCH: AiSearch = AiSearch {
         "stinkyscapeplusplus-017",
         "stinkyscapeplusplus-018",
         "stinkyscapeplusplus-036",
+        // R8001000: unscreened, as the rest; discount_lines.rs's r8001000_ tests settle it.
+        "vainglorious-108",
     ],
     launch_death_def_ids: &["stinkyscapeplusplus-037", "stinkyscapeplusplus-038"],
     // R5419001: unscreened: only a listed card's line that answers its own prompts changes.
@@ -1160,10 +1162,6 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     (
         "vainglorious-097-2",
         "token summoned onto the field only (VG #97 Deathstalker Dario's eternal hunt), never played from a hand (R7997005)",
-    ),
-    (
-        "vainglorious-108",
-        "Hard plays it: sweep-2026-12-19.md pass 2, its Activate used 8 times in 4 plays and 17 playable turns (Radiant 10 in 6 and 37) (R7989000)",
     ),
     (
         "vainglorious-109",
@@ -2206,7 +2204,6 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("classicplus-063", DISCOUNT_OFF_PLAY),
     ("classicplus-065-2", DISCOUNT_UNFOUND),
     ("classicplus-065-3", DISCOUNT_UNFOUND),
-    ("classicplus-065-5", DISCOUNT_UNFOUND),
     ("classicplus-068", DISCOUNT_UNFOUND),
     ("classicplus-073", DISCOUNT_UNFOUND),
     ("classicplus-075-1", DISCOUNT_OFF_PLAY),
@@ -2500,8 +2497,6 @@ pub const CLEAR_WAIVED: &[(&str, &str)] = &[
     ("stinkyscapeplus-032", CLEAR_UNLISTED),
     ("stinkyscapeplus-070", CLEAR_NO_REMOVAL),
     ("stinkyscapeplus-079", CLEAR_UNLISTED),
-    ("stinkyscapeplus-132", CLEAR_NO_REMOVAL),
-    ("stinkyscapeplus-133", CLEAR_NO_REMOVAL),
     ("stinkyscapeplus-142", CLEAR_UNLISTED),
     ("stinkyscapeplus-158", CLEAR_UNLISTED),
     ("stinkyscapeplus-164", CLEAR_UNLISTED),

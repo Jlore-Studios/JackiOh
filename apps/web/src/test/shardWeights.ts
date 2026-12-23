@@ -21,7 +21,10 @@ export const DEFAULT_WEIGHT_S = 1;
  * to 49799148829), where shard 4/6 of the table before (#3736) was the only one to pass ten minutes. A file
  * that sweeps (src/test/daily.ts) counts its short run, the one a pull request makes. The four lesson files with a
  * pool hold (backrow, basics, casting, keywords) are those medians times what #8411 saved (their reckless game played
- * once, not twice: 0.92, 0.89, 0.90 and 0.88 of the time, one file at a time on one machine).
+ * once, not twice: 0.92, 0.89, 0.90 and 0.88 of the time, one file at a time on one machine). cards/lookSweep1 and 2,
+ * fullArtTiers, versionLooks and versionLooks3 are #8902's timed run on another machine, each time scaled by 546/470 (the five
+ * files it timed first sum to 546 s here and took 470 s there), so that they compare with the rest; versionLooks4 and 5
+ * came in under 3 s and are not listed.
  */
 export const WEIGHTS: Readonly<Record<string, number>> = {
   "apps/admin/src/Dashboard.test.tsx": 5,
@@ -55,9 +58,11 @@ export const WEIGHTS: Readonly<Record<string, number>> = {
   "apps/web/src/cards/diorama.test.tsx": 20,
   "apps/web/src/cards/fullArt.test.tsx": 3,
   "apps/web/src/cards/fullArtOwnership.test.tsx": 3,
-  "apps/web/src/cards/fullArtTiers.test.tsx": 227,
+  "apps/web/src/cards/fullArtTiers.test.tsx": 10,
   "apps/web/src/cards/inspect/CardDetail.test.tsx": 54,
   "apps/web/src/cards/inspect/inspect.test.tsx": 5,
+  "apps/web/src/cards/lookSweep1.test.tsx": 117,
+  "apps/web/src/cards/lookSweep2.test.tsx": 126,
   "apps/web/src/cards/model.test.ts": 3,
   "apps/web/src/cards/placeholders.test.tsx": 34,
   "apps/web/src/cards/quest.test.tsx": 3,
@@ -65,10 +70,8 @@ export const WEIGHTS: Readonly<Record<string, number>> = {
   "apps/web/src/cards/references.test.tsx": 48,
   "apps/web/src/cards/starship.test.tsx": 5,
   "apps/web/src/cards/variantLevels.test.tsx": 4,
-  "apps/web/src/cards/versionLooks.test.tsx": 130,
-  "apps/web/src/cards/versionLooks3.test.tsx": 98,
-  "apps/web/src/cards/versionLooks4.test.tsx": 66,
-  "apps/web/src/cards/versionLooks5.test.tsx": 25,
+  "apps/web/src/cards/versionLooks.test.tsx": 3,
+  "apps/web/src/cards/versionLooks3.test.tsx": 3,
   "apps/web/src/cards/versionLooks6.test.tsx": 14,
   "apps/web/src/collection/ItemPreview.test.tsx": 4,
   "apps/web/src/collection/LooksScreen.test.tsx": 4,
@@ -134,10 +137,7 @@ export const WEIGHTS: Readonly<Record<string, number>> = {
   "apps/web/src/replay/ShareGif.test.tsx": 6,
   "apps/web/src/replay/opening.test.tsx": 3,
   "apps/web/src/routes/account.test.tsx": 3,
-  "apps/web/src/routes/almanac-preview-stinkyscape.test.tsx": 59,
-  "apps/web/src/routes/almanac-preview-stinkyscapeplus.test.tsx": 55,
-  "apps/web/src/routes/almanac-preview-traininggrounds.test.tsx": 43,
-  "apps/web/src/routes/almanac-preview.test.tsx": 45,
+  "apps/web/src/routes/almanac-sets.test.tsx": 12,
   "apps/web/src/routes/almanac.test.tsx": 170,
   "apps/web/src/routes/almanac.virtual.test.tsx": 7,
   "apps/web/src/routes/cardText.test.tsx": 63,

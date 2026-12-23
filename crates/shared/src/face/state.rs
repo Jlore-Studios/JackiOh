@@ -14,7 +14,8 @@ use crate::config::TEMPORARY_LAST_COUNT;
 
 use super::tuning::verdict_word;
 use super::types::{
-    AnimatedFace, BadgeIcon, DormantFace, FaceTuning, StarshipFace, StateBadge, StateBadgeKind, TuneVerdict,
+    AnimatedFace, BadgeIcon, DormantFace, FaceTuning, Locale, StarshipFace, StateBadge, StateBadgeKind,
+    TuneVerdict,
 };
 use super::words::Words;
 
@@ -278,6 +279,8 @@ pub struct BadgeFacts<'a> {
     pub dormant: Option<&'a DormantFace>,
     pub starship: Option<&'a StarshipFace>,
     pub created: bool,
+    /// R8748000: its maker's name, in the face's language.
+    pub maker: Option<&'a str>,
     pub evolved: bool,
 }
 
@@ -457,6 +460,12 @@ pub fn state_badges(facts: &BadgeFacts<'_>) -> Vec<StateBadge> {
     }
     // MD-B6, R943: a Created card; R2647000: only the inspect notes list it.
     if facts.created {
+        // R8748000: a card shown in Chinese (R1301) says this in Chinese to any reader.
+        let words = if facts.chinese {
+            Words::new(Locale::ZhCn)
+        } else {
+            words
+        };
         badges.push(StateBadge {
             kind: StateBadgeKind::Created,
             text: Some(if facts.chinese {
@@ -465,7 +474,10 @@ pub fn state_badges(facts: &BadgeFacts<'_>) -> Vec<StateBadge> {
                 "Created".to_string()
             }),
             icon: None,
-            words: words.say("Created: made during the game"),
+            words: match facts.maker {
+                Some(name) => words.say_with("Created by {name}", &[("name", name.to_string())]),
+                None => words.say("Created: made during the game"),
+            },
             data: data(&[("data-created", "true".to_string())]),
         });
     }
@@ -475,7 +487,6 @@ pub fn state_badges(facts: &BadgeFacts<'_>) -> Vec<StateBadge> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::face::types::Locale;
 
     fn stage(name: &str, state: QuestStageState, hear_back: Option<i32>) -> QuestStageView {
         QuestStageView {

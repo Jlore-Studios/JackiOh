@@ -1,7 +1,8 @@
-// R668, against a minimal IndexedDB fake (jsdom has none).
+// R668, against a minimal IndexedDB fake (`src/test/fakeIndexedDb.ts`; jsdom has none).
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { fakeIndexedDb, macrotasks, type FakeIndexedDb } from "../test/fakeIndexedDb.ts";
 import {
   PRACTICE_SAVE_DB,
   clearStoredRunFight,
@@ -9,6 +10,7 @@ import {
   memorySaveStore,
   type PracticeReplay,
   type PracticeSave,
+  type PracticeSaveStore,
 } from "./saveStore.ts";
 
 const SAVE: PracticeSave = {
@@ -27,64 +29,6 @@ const REPLAY: PracticeReplay = {
   endSeat: "p1",
   summary: { game: 1, endedAt: 1234, result: "win", turns: 3, steps: 2, portraits: { p1: "vanilla", p2: "gary" } },
 };
-
-type FakeRequest = { result: unknown; error: Error | null; onsuccess: (() => void) | null; onerror: (() => void) | null };
-
-/** Every request answers on a macrotask. */
-function fakeIndexedDb(options: { failOpen?: boolean } = {}): { factory: IDBFactory; rows: Map<string, unknown>; opened: string[] } {
-  const rows = new Map<string, unknown>();
-  const stores = new Set<string>();
-  const opened: string[] = [];
-
-  function answer(result: () => unknown): FakeRequest {
-    const req: FakeRequest = { result: undefined, error: null, onsuccess: null, onerror: null };
-    setTimeout(() => {
-      req.result = result();
-      req.onsuccess?.();
-    }, 0);
-    return req;
-  }
-
-  const db = {
-    createObjectStore: (name: string) => stores.add(name),
-    transaction: (name: string) => {
-      if (!stores.has(name)) throw new Error(`no store ${name}`);
-      return {
-        objectStore: () => ({
-          get: (key: string) => answer(() => rows.get(key)),
-          put: (value: unknown, key: string) => answer(() => rows.set(key, structuredClone(value))),
-          delete: (key: string) => answer(() => rows.delete(key)),
-        }),
-      };
-    },
-  };
-
-  const factory = {
-    open: (name: string) => {
-      opened.push(name);
-      const req = { result: db, error: null, onsuccess: null, onerror: null, onupgradeneeded: null } as FakeRequest & {
-        onupgradeneeded: (() => void) | null;
-      };
-      // The upgrade runs before success, as a first open's does.
-      setTimeout(() => {
-        if (options.failOpen === true) {
-          req.error = new Error("blocked");
-          req.onerror?.();
-          return;
-        }
-        if (stores.size === 0) req.onupgradeneeded?.();
-        req.onsuccess?.();
-      }, 0);
-      return req;
-    },
-  };
-  return { factory: factory as unknown as IDBFactory, rows, opened };
-}
-
-/** The fake's 0 ms timers run in the order they were set. */
-function macrotasks(): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, 0));
-}
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -138,6 +82,28 @@ describe("R668 the practice worker's save store", () => {
     expect(blocked.read()).toBeNull();
     blocked.write(SAVE);
     expect(blocked.read()).toEqual(SAVE);
+  });
+
+  it("R8807000 a database that rejects on open or on read says it could not be read; an empty one, a malformed row and memory do not", async () => {
+    for (const failing of [{ failOpen: true }, ...["game", "runFight", "assaultFight", "replays"].map((failGet) => ({ failGet }))]) {
+      const store = indexedDbSaveStore(fakeIndexedDb(failing).factory);
+      await expect(store.ready).resolves.toBeUndefined();
+      expect(store.unread(), JSON.stringify(failing)).toBe(true);
+      expect(store.read()).toBeNull();
+    }
+
+    const idb = fakeIndexedDb();
+    const empty = indexedDbSaveStore(idb.factory);
+    await empty.ready;
+    expect(empty.unread()).toBe(false);
+    idb.rows.set("game", { catalog: 3, log: "no" });
+    const malformed = indexedDbSaveStore(idb.factory);
+    await malformed.ready;
+    expect(malformed.unread()).toBe(false);
+
+    const memory = memorySaveStore();
+    await memory.ready;
+    expect(memory.unread()).toBe(false);
   });
 });
 
@@ -238,6 +204,101 @@ describe("R4582001 the Assault fight's slot is its own", () => {
   });
 });
 
+/** Above the games any test here keeps, unless it says otherwise. */
+const KEEP = 10;
+
+/** A finished game as a tab's machine numbers it; `endedAt` tells two of one number apart. */
+function finished(game: number, endedAt: number = game): PracticeReplay {
+  return { ...REPLAY, summary: { ...REPLAY.summary, game, endedAt } };
+}
+
+function numbered(replays: readonly PracticeReplay[]): [number, number][] {
+  return replays.map((replay) => [replay.summary.game, replay.summary.endedAt]);
+}
+
+/** What a store booted now lists, after every write already issued. */
+async function booted(idb: FakeIndexedDb): Promise<[number, number][]> {
+  const store = indexedDbSaveStore(idb.factory);
+  await store.ready;
+  return numbered(store.readReplays());
+}
+
+/** Two tabs' stores on one database, both booted before either keeps a game. */
+async function twoTabs(): Promise<{ idb: FakeIndexedDb; first: PracticeSaveStore; second: PracticeSaveStore }> {
+  const idb = fakeIndexedDb();
+  const first = indexedDbSaveStore(idb.factory);
+  const second = indexedDbSaveStore(idb.factory);
+  await Promise.all([first.ready, second.ready]);
+  return { idb, first, second };
+}
+
+describe("R8808000 finished games kept from two tabs", () => {
+  it("R8808000 IndexedDB: two stores keeping a game at once lose neither, the later one renumbered after the newest", async () => {
+    const { idb, first, second } = await twoTabs();
+    // Each machine numbers from its own tab's list, so both say 1.
+    first.keepReplay(finished(1, 100), KEEP);
+    second.keepReplay(finished(1, 200), KEEP);
+    expect(await booted(idb)).toEqual([
+      [1, 100],
+      [2, 200],
+    ]);
+
+    // The renumbered tab's machine counts on from its own 1.
+    second.keepReplay(finished(2, 300), KEEP);
+    expect(await booted(idb)).toEqual([
+      [1, 100],
+      [2, 200],
+      [3, 300],
+    ]);
+    expect(numbered(first.readReplays()), "each tab keeps the numbers its machine gave").toEqual([[1, 100]]);
+    expect(numbered(second.readReplays())).toEqual([
+      [1, 200],
+      [2, 300],
+    ]);
+  });
+
+  it("R8808000 the stored list is trimmed to keep, the oldest first, and a late tab's old number is not reused", async () => {
+    const { idb, first, second } = await twoTabs();
+    for (let game = 1; game <= 4; game += 1) second.keepReplay(finished(game), 3);
+    expect(await booted(idb)).toEqual([
+      [2, 2],
+      [3, 3],
+      [4, 4],
+    ]);
+
+    // Number 1 is free only because its game was trimmed; the late game is still the newest.
+    first.keepReplay(finished(1, 900), 3);
+    expect(await booted(idb)).toEqual([
+      [3, 3],
+      [4, 4],
+      [5, 900],
+    ]);
+    expect(numbered(first.readReplays())).toEqual([[1, 900]]);
+  });
+
+  it("R8808000 a malformed stored row is dropped when a game is kept, and the rest stay", async () => {
+    const { idb, first } = await twoTabs();
+    idb.rows.set("replays", [finished(1), { catalog: 3 }, finished(2)]);
+    first.keepReplay(finished(1, 500), KEEP);
+    await booted(idb);
+    expect(idb.rows.get("replays")).toEqual([finished(1), finished(2), finished(3, 500)]);
+
+    idb.rows.set("replays", "no");
+    first.keepReplay(finished(2, 600), KEEP);
+    await booted(idb);
+    expect(idb.rows.get("replays"), "a row that is no list is an empty one").toEqual([finished(2, 600)]);
+  });
+
+  it("R8808000 a write the database refuses keeps the game in memory and throws nothing", async () => {
+    const { idb, first } = await twoTabs();
+    idb.refusePuts = true;
+    first.keepReplay(REPLAY, KEEP);
+    expect(first.readReplays()).toEqual([REPLAY]);
+    // A throw out of the read's `onsuccess` would be uncaught, which fails the run.
+    expect(await booted(idb)).toEqual([]);
+  });
+});
+
 describe("R768 the finished games beside the save", () => {
   it("R768 memory keeps the finished games it is given and written, apart from the save", async () => {
     const store = memorySaveStore(SAVE, [REPLAY]);
@@ -246,11 +307,11 @@ describe("R768 the finished games beside the save", () => {
     store.write(null);
     expect(store.readReplays(), "clearing the save leaves the games").toEqual([REPLAY]);
     store.write(SAVE);
-    store.writeReplays([REPLAY, { ...REPLAY, summary: { ...REPLAY.summary, game: 2 } }]);
+    store.keepReplay(finished(2), 2);
     expect(store.readReplays().map((replay) => replay.summary.game)).toEqual([1, 2]);
     expect(store.read(), "writing the games leaves the save").toEqual(SAVE);
-    store.writeReplays([]);
-    expect(store.readReplays()).toEqual([]);
+    store.keepReplay(finished(3), 2);
+    expect(store.readReplays().map((replay) => replay.summary.game), "the oldest goes first").toEqual([2, 3]);
   });
 
   it("R768 IndexedDB: the finished games outlive the store beside the save, and a malformed row is none", async () => {
@@ -259,7 +320,7 @@ describe("R768 the finished games beside the save", () => {
     await first.ready;
     expect(first.readReplays()).toEqual([]);
     first.write(SAVE);
-    first.writeReplays([REPLAY]);
+    first.keepReplay(REPLAY, KEEP);
     expect(first.readReplays(), "read is synchronous").toEqual([REPLAY]);
     await macrotasks();
 
@@ -280,7 +341,7 @@ describe("R768 the finished games beside the save", () => {
 
     const blocked = indexedDbSaveStore(fakeIndexedDb({ failOpen: true }).factory);
     await blocked.ready;
-    blocked.writeReplays([REPLAY]);
+    blocked.keepReplay(REPLAY, KEEP);
     expect(blocked.readReplays(), "a database that will not open is memory only").toEqual([REPLAY]);
   });
 });

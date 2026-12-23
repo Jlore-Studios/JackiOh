@@ -21,13 +21,14 @@ use jackioh_server::db::store::{
     MatchActionRow, MatchClocks, MatchRow, MatchSeat, ProfileKind, ResultRow, SeriesRow, StartMatchInput,
     StoreError, Ticket,
 };
+use jackioh_server::loadout::Loadout;
 use jackioh_server::ranked::glicko2::{Glicko, rate_game_scored};
 use jackioh_server::ranked::season::season_id_of;
 use jackioh_shared::series::{NewSeriesInput, pick_deck};
 use serde_json::{Value, json};
 
 use crate::support::common::seat_of;
-use crate::support::deps::{add_user, call, test_app};
+use crate::support::deps::{TestAppOptions, add_user, call, test_app, test_app_with};
 use crate::support::engine::{
     FOLD_GATE_WAIT, FoldGate, TEST_FLEE, TEST_FOLD_GATE, TEST_GLITCH_SWAP, TEST_GLITCH_VOID, begun_game,
     fake_deck, hand_card, hand_ids, install_gated_test_cards, install_test_cards,
@@ -211,12 +212,15 @@ struct ScenarioOptions {
     ratings: Option<(f64, f64)>,
     started_offset_ms: Option<i64>,
     ranked: Option<bool>,
+    /// The deploy's commit (`DEPLOYED_COMMIT`), none by default.
+    commit: Option<&'static str>,
 }
 
 /// A ranked match `MATCH_ID` between A and B, unless `ranked: false` makes it a room's (R604).
 async fn scenario(options: ScenarioOptions) -> Arc<App> {
     let ranked = options.ranked.unwrap_or(true);
-    let app = test_app().await;
+    let env = options.commit.map(|commit| ("DEPLOYED_COMMIT".to_string(), commit.to_string()));
+    let app = test_app_with(TestAppOptions { env: env.into_iter().collect(), ..Default::default() }).await;
     fresh_store(&app).await;
     let (rating_a, rating_b) = options.ratings.unwrap_or((1000.0, 1000.0));
     seed_profile(&app, json!({ "id": A, "rating": rating_a, "inMatchId": MATCH_ID })).await;
@@ -1379,6 +1383,7 @@ mod one_fold_per_result {
     use super::*;
 
     const SEED_SEARCH: usize = 5_000;
+    const COMMIT: &str = "0123abcdef";
 
     /// A match `MATCH_ID` between A and B, never started by an actor, whose log has both mulligans keep the
     /// whole hand, p1 play each of `cards` and `conceder` concede.
@@ -1386,6 +1391,7 @@ mod one_fold_per_result {
         let app = scenario(ScenarioOptions {
             started_offset_ms: Some(0),
             ranked: Some(ranked),
+            commit: Some(COMMIT),
             ..Default::default()
         })
         .await;
@@ -1504,6 +1510,80 @@ mod one_fold_per_result {
         let records = records.as_array().expect("a list");
         assert_eq!(records.len(), 1);
         assert_eq!(records[0]["pilots"], json!({ "p1": "ai", "p2": "human" }));
+    }
+
+    /// Freezes the match's loadouts with a bot token on the seats `automated` names (R7859002).
+    async fn freeze_automated(app: &App, automated: (bool, bool)) {
+        let loadout = |automated: bool| -> Loadout {
+            from(json!({
+                "seat": {
+                    "table": "table-felt", "field": "field-none", "cardBack": "card-back-standard",
+                    "foil": "foil-none", "finish": "finish-plain", "border": "border-standard",
+                },
+                "cards": [],
+                "automated": automated,
+            }))
+        };
+        let mut data = fake_ref(app).lock().await;
+        data.tables.matches[0].loadouts = Some((loadout(automated.0), loadout(automated.1)));
+    }
+
+    /// The one record a conceded match leaves: p1 concedes, credited to `seats`.
+    async fn filed(app: &Arc<App>, seats: (MatchSeat, MatchSeat)) -> Value {
+        record_result(app, conceded(MATCH_ID, seats, Winner::P2)).await.expect("the result is written");
+        let records = fake_read(app, |data| to_json(&data.tables.game_records)).await;
+        let records = records.as_array().expect("a list");
+        assert_eq!(records.len(), 1, "one game filed");
+        records[0].clone()
+    }
+
+    #[tokio::test]
+    async fn r8803000_a_token_seat_after_a_swap_is_ai_where_it_ended() {
+        install_test_cards();
+        let app = gated_match(true, &[TEST_GLITCH_SWAP], "p1").await;
+        freeze_automated(&app, (false, true)).await;
+        // R677: the swap credits B's account to p1, whichever way round the pair is given.
+        let mut seats = started_seats(&app, MATCH_ID).await;
+        std::mem::swap(&mut seats.0.profile_id, &mut seats.1.profile_id);
+        let record = filed(&app, (seats.1, seats.0)).await;
+        assert_eq!(record["pilots"], json!({ "p1": "ai", "p2": "human" }));
+    }
+
+    #[tokio::test]
+    async fn r8803000_an_account_deleted_mid_match_is_not_read_as_a_swap() {
+        install_test_cards();
+        let app = gated_match(true, &[], "p1").await;
+        freeze_automated(&app, (true, false)).await;
+        let seats = started_seats(&app, MATCH_ID).await;
+        // What a deletion leaves of the seat in the row (`on delete set null`).
+        fake_ref(&app).lock().await.tables.matches[0].players.0.clear();
+        let record = filed(&app, seats).await;
+        assert_eq!(record["pilots"], json!({ "p1": "ai", "p2": "human" }));
+    }
+
+    #[tokio::test]
+    async fn r8803000_only_a_ladder_bot_files_an_ai_generation() {
+        install_test_cards();
+        let generation = jackioh_ai::ai_generation().expect("this build's AI generation");
+        for (against, ladder_bot, pilots, build) in [
+            ("a person", false, json!({ "p1": "ai", "p2": "human" }), json!({ "commit": COMMIT })),
+            (
+                "a ladder bot",
+                true,
+                json!({ "p1": "ai", "p2": "ai" }),
+                json!({ "commit": COMMIT, "aiGeneration": generation }),
+            ),
+        ] {
+            let app = gated_match(true, &[], "p1").await;
+            freeze_automated(&app, (true, false)).await;
+            if ladder_bot {
+                make_bot(&app, B).await;
+            }
+            let seats = started_seats(&app, MATCH_ID).await;
+            let record = filed(&app, seats).await;
+            assert_eq!(record["pilots"], pilots, "a token against {against}");
+            assert_eq!(record["build"], build, "a token against {against}");
+        }
     }
 
     #[tokio::test]
