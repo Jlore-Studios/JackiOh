@@ -33983,10 +33983,8 @@
       "verdict_rounds": 1
     },
     "8748": {
-      "action": "build",
-      "asks": [
-        "c:7974474370"
-      ],
+      "action": "plan",
+      "asks": [],
       "died": 0,
       "escalated": {
         "at": "2026-12-23T04:45:46Z",
@@ -34007,16 +34005,16 @@
       "interruptions": 0,
       "kind": "build",
       "last_findings": [],
-      "live": "building",
-      "owner": "claude-6",
-      "owner_since": "2026-12-23T01:29:49Z",
-      "owner_why": "handed off from `claude-1`: `claude-1` is busy: its lanes are all taken",
+      "live": "planning",
+      "owner": "claude-3",
+      "owner_since": "2026-12-23T04:46:43Z",
+      "owner_why": "handed off from `claude-6`: `claude-6` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-23T05:35:39Z",
       "pending_request": false,
-      "provider": "claude-6",
+      "provider": "claude-3",
       "queued_at": "2026-12-23T04:45:46Z",
       "requested_by": "MaxGoetzmann",
       "round_tier": "strong",
-      "run_id": "51218901194",
+      "run_id": "pending:0d4e4e67-1798001173",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -34035,11 +34033,13 @@
         "provider": "claude-1",
         "run": "51050092401"
       },
-      "started_at": "2026-12-23T01:29:49Z",
+      "started_at": "2026-12-23T04:46:43Z",
       "stop_requested": false,
       "strike_log": [],
       "strikes": 0,
-      "taken_asks": [],
+      "taken_asks": [
+        "c:7974474370"
+      ],
       "verdict_rounds": 0,
       "waiting_comment": 7952084232
     },
@@ -38929,9 +38929,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-23T04:44:23Z",
+    "at": "2026-12-23T04:46:43Z",
     "url": "",
-    "what": "review #8884 on claude-3"
+    "what": "plan #8748 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-23T04:40:04Z",
