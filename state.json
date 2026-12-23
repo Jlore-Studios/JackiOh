@@ -40123,6 +40123,8 @@
       }
     },
     "8917": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-23T07:06:17Z",
@@ -40136,8 +40138,11 @@
         "trail": "s/server/src/actor/match_actor.rs; sed -n 440,560p crates/server/src/actor/ws_server.rs; sed -n 150,200p crates/server/src/bot_api/seat.rs; sed -n 30,70p crates/se\u2026\n- Bash: {\"command\": \"grep -n \\\"BOT_PLAY\\\\|9.14 v1\\\\|\\u00a79.14\\\" docs/v0.3.0/SURFACE.md | cut -c1-200 | head; sed -n 1490,1500p docs/v0.3.0/SURFACE.md; sed -n 92,120p crates/tools/README.md; sed -n 866,880p \u2026\n- Bash: {\"command\": \"grep -n \\\"Task::Attach\\\\|Task::Hello\\\\|fn greet\\\\|hello_answered\\\\|fn on_attach\\\\|fn on_hello\\\\|fn answer_hello\\\\|fn note_hello\\\\|fn hello\\\" crates/server/src/actor/match_actor.rs crates\u2026\n- Bash: {\"command\": \"sed -n 505,640p crates/server/src/actor/match_actor.rs; sed -n 1500,1530p crates/server/src/actor/match_actor.rs; sed -n 75,100p crates/server/src/actor/guard.rs\"}\n- Bash: {\"command\": \"ls crates/shared/src/ | head -60; grep -rn \\\"held_nonce\\\\|fn paced\\\\|DuelEvent::Attached\\\\|Attached {\\\\|BotPace\\\\|fn disconnected\\\\|fn on_disconnect\\\" crates/shared/src/duel*.rs crates/s\u2026\n- Bash: {\"command\": \"ls crates/shared/src/host; grep -rn \\\"held_nonce\\\\|fn paced\\\\|DuelEvent::Attached\\\\|Attached {\\\\|BotPace\\\\|DuelEvent::Disconnected\\\\|DuelEvent::Connected\\\" crates/shared/src/host | head \u2026\n- Bash: {\"command\": \"sed -n 425,560p crates/shared/src/host/duel.rs; sed -n 770,830p crates/shared/src/host/duel.rs; sed -n 960,1060p crates/shared/src/host/duel.rs; grep -n \\\"fn on_attached\\\\|fn on_disconne\u2026\n- Bash: {\"command\": \"grep -rn \\\"fn bot_conduct_for_token\\\" -A4 crates/server/src/bot_api/store.rs | head; grep -n \\\"pub struct BotConductRow\\\" -A30 crates/server/src/bot_api/store.rs; grep -rn \\\"macro_rules!\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## State\\n- Following plan above. Editing: config.rs, wasm constants, shared bot_play.rs, tools bot_play.rs, tests, docs.\\n## Log\\n- sonnet: read code; pl\u2026\n- said: It compiles. Next, the tests: the shared method, then a local socket and HTTP server for the CLI, then the mid-game drops in the server suite.\n- Bash: {\"command\": \"sed -n 95,200p crates/shared/tests/bot_play.rs\"}\n- Bash: {\"command\": \"cat >> crates/shared/tests/bot_play.rs <<'EOF'\\n\\n#[test]\\nfn r7864001_a_reconnected_bot_waits_for_a_new_list_and_never_reuses_a_nonce() {\\n let (mut bot, first) = sent_from(&[play_of(\\\"\u2026\n- said: The CLI tests pass (8 of 8). Now the server's mid-game drop test.\n- Bash: {\"command\": \"cargo test -q -p jackioh-shared --test shared r7864001 2>&1 | tail -6\\npython3 -I - <<'EOF'\\np='crates/server/tests/actor/bot_reference.rs'\\ns=open(p).read()\\ndef sub(old,new,count=1):\\n\u2026\n- said: The server tests pass (3 run, 1 daily ignored). The shared suite failed to compile only because I left out the engine's `testkit` feature, so I'm rerunning it with that.\n- Bash: {\"command\": \"cargo test -q -p jackioh-shared --features jackioh-engine/testkit --test shared r7864001 2>&1 | tail -6; cargo test -q -p jackioh-wasm-core constants 2>&1 | grep \\\"test result\\\\|FAIL\\\\|p\u2026\n- said: All targeted tests pass. Now the ruling note, the spec line and the docs.\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\ndef sub(path, old, new):\\n s=open(path).read(); assert s.count(old)==1,(path,old,s.count(old)); open(path,'w').write(s.replace(old,new))\\np='spec/rulings/R7864001.m\u2026\n- said: `spec check` wants each issue written `issue #<n>`. `comments check` says `crates/shared` is over its comment-density ceiling because of my new doc comments, so I'm trimming them.\n- Bash: {\"command\": \"sed -i 's/cards: \\\"\\u00a79.5, \\u00a79.14, R7859000, R7860017, R192, issues #7864 and #8904\\\"/cards: \\\"\\u00a79.5, \\u00a79.14, R7859000, R7860017, R192, issue #7864, issue #8904\\\"/' spec/r\u2026\n- Bash: {\"command\": \"grep -rln \\\"comment density\\\" crates/tools/src; grep -rn \\\"151167\\\\|crates/shared\\\" crates/tools/src/comments* crates/tools/*.toml crates/tools/*.json .github/ci 2>/dev/null | head; grep\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8904/crates/tools/comment-density.json\"}\n- Bash: {\"command\": \"sed -n 1,90p crates/tools/src/comments.rs\"}\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nimport re\\ndef sub(path, old, new):\\n s=open(path).read(); assert s.count(old)==1,(path,old,s.count(old)); open(path,'w').write(s.replace(old,new))\\np='crates/share\u2026\n- said: Comments and spec checks pass. Now clippy, the remaining gates and a look for anything in the web app that lists the WASM constants.\n- Bash: {\"command\": \"grep -rn \\\"BOT_PLAY\\\" apps scripts e2e --include=*.ts --include=*.tsx --include=*.json --include=*.sh 2>/dev/null | grep -v node_modules | grep -v \\\"/pkg/\\\" | head; cargo clippy -q -p ja\u2026\n- said: `accept_hdr_async`'s closure trips `result_large_err`, and its `Err` type is fixed by the library. I'll implement the `Callback` trait on a small struct rather than add an `allow`.\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\ndef sub(path, old, new):\\n s=open(path).read(); assert s.count(old)==1,(path,old,s.count(old)); open(path,'w').write(s.replace(old,new))\\np='crates/tools/src/bot_pl\u2026\n- said: Clippy is clean. Running the other gates: catalog, patches, classify with claims, and the tools crate's repository-wide scans.\n- Bash: {\"command\": \"cargo jackioh catalog check 2>&1 | grep -v Finished | tail -3; cargo jackioh patches check 2>&1 | grep -v Finished | tail -3; cargo jackioh classify --base origin/main --claims 2>&1 | ta\u2026\n- Bash: {\"command\": \"sleep 420; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8904/5cfcbedf-86aa-4019-b8d5-d31b44f8723b/tasks/bp2f06jew.output; ls /home/runner/work/_temp/work/item-8904/crates/tools\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n- DONE: implementation, tests, docs. fmt, clippy (shared/tools/server/wasm-core), r7864001 tests, wasm constants, tools integration tests, catalog/patches/s\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the reference bot rejoins its game when the connection drops, instead of quitting and forfeiting it\"} --> `cargo jackioh bot-play` now reconnects when the match socket drops and plays on. Before, any drop ended the run and the game was lost as abandoned\u2026"
       },
       "issue": 8904,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-23T08:52:40Z",
         "from_run": "51272461101",
         "gates": [
           {
@@ -40261,7 +40266,11 @@
         "source": "build",
         "until": "2026-12-23T09:19:34Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-23T08:49:34Z",
+      "run_id": "pending:97bbaf12-1798015910",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17644471876,
@@ -40279,6 +40288,9 @@
         "provider": "claude-8",
         "run": "51272461101"
       },
+      "started_at": "2026-12-23T08:52:40Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -40460,9 +40472,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-23T08:43:18Z",
+    "at": "2026-12-23T08:52:40Z",
     "url": "",
-    "what": "spot-check #8884 on claude-6"
+    "what": "review #8917 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-23T08:40:03Z",
