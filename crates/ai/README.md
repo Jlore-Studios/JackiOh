@@ -93,17 +93,15 @@ its hand or on its field shuffles cards into its own deck by its running face's 
 The Trade of a Tradable Last Hurrah stays. It reads only the seat's own hand, field and turn and the public
 board, so every determinization keeps the same plays.
 
-The same pool holds back three more plays (`hold_back` runs the holds in this order, so a play one drops is no
+The same pool holds back two more plays (`hold_back` runs the holds in this order, so a play one drops is no
 other play for the next). Classic+ #18 Gullible Treatler (`AI_HELD_WHILE_DOOMED`, R5691020) is played only
 while its field glow, read as if it stood on the seat's field now (`condition_active`), is off: its own
 script's reading of "control a Field Spell or Trap", either player's on its Radiant face. Its Trade stays.
-Felinors vs Humans #37 Old Grum is Tradable, and the AI would rather Trade it (`AI_TRADED_UNFREED`, R5888008):
-while no card of the seat's hand or field frees it, by vanillaing a Unit or making one attack by its running
-face's text (`FREEING_PHRASES`, `frees_held`), it is dead in hand (its Trade tried first) and its plays are
-dropped while its Trade is legal (`hold_traded_unfreed`). With no Trade left to make, or once freed, it is
-played (`AI_HELD_UNSUPPORTED`, R5691021) only while it is freed, a card of the seat's hand gives a Unit Taunt
-or more stats by its running face's text (`SUPPORT_PHRASES`, `supports_in_hand`) or no other card can be
-played, at any point of the turn.
+Felinors vs Humans #37 Old Grum (`AI_HELD_UNSUPPORTED`, R5691021) is not Tradable (R7867003), so the AI keeps
+it until it may play it: only while a card of the seat's hand or field frees it, by vanillaing a Unit or
+making one attack by its running face's text (`FREEING_PHRASES`, `frees_held`, R5888008), a card of the
+seat's hand gives a Unit Taunt or more stats by its running face's text (`SUPPORT_PHRASES`,
+`supports_in_hand`) or no other card can be played, at any point of the turn.
 
 Last, while the seat can play a Created card of its hand that pays Credits as a Resource does (S #89 Spice,
 the five S #173 Abandoned Spice Tower's Death adds among them; `owed_sale`), those plays are the pool alone
@@ -1078,7 +1076,7 @@ real script lands:
 | `every_attack_trap_card_is_listed_or_waived` | a Trap or Field Trap triggered by an attack | script | `AI_SEARCH.ai_turn_trap_ids` | `ATTACK_TRAP_WAIVED` |
 | `every_last_resort_card_is_listed_or_waived`, `every_refilled_last_resort_is_listed_or_waived` | a whole deck drawn, exiled, discarded or destroyed | text | `AI_LAST_RESORT`, `AI_LAST_RESORT_REFILLED` | `LAST_RESORT_WAIVED`, `LAST_RESORT_REFILLED_WAIVED` |
 | `every_doomed_card_is_listed_or_waived` | a field glow beside a start-of-turn hook, or a start-of-turn end of itself | text and script | `AI_HELD_WHILE_DOOMED` | `HELD_WHILE_DOOMED_WAIVED` |
-| `every_unsupported_card_is_listed_or_waived`, `every_unfreed_card_is_listed_or_waived` | a Unit that can neither attack nor defend and has no Taunt (Tradable: the second) | text and script | `AI_HELD_UNSUPPORTED`, `AI_TRADED_UNFREED` | `HELD_UNSUPPORTED_WAIVED`, `TRADED_UNFREED_WAIVED` |
+| `every_unsupported_card_is_listed_or_waived` | a Unit that can neither attack nor defend and has no Taunt, Tradable or not | text and script | `AI_HELD_UNSUPPORTED` | `HELD_UNSUPPORTED_WAIVED` |
 
 A card of a held set has no sweep yet, so it is waived as "unjudged" with its issue (or with what it does
 instead, when it only words like the shape), and a listing is a change of its own with a ruling and beam
@@ -1097,7 +1095,7 @@ its text needs nothing; a card's own AI reading goes in one of these, each with 
 - A list above, when the card's worth comes after the beam's depth (`discount_def_ids` for a play that
   cheapens held cards, `clear_def_ids` for a random board clear, `activation_line_def_ids` for an Activate
   used the turn it lands, `launch_death_def_ids`, `turn_scorer_def_ids`), a hold (`AI_LAST_RESORT`,
-  `AI_HELD_WHILE_DOOMED`, `AI_HELD_UNSUPPORTED`, `AI_TRADED_UNFREED`) for one it should keep back, or
+  `AI_HELD_WHILE_DOOMED`, `AI_HELD_UNSUPPORTED`) for one it should keep back, or
   `AI_DETERMINIZE.exclude_def_ids` for one no hidden slot may sample. For example, a Vainglorious Activate
   card lands with `("vainglorious-019", "unjudged: #5865, no sweep yet")` in `ACTIVATION_LINE_WAIVED`.
 - A keyword's worth, in `KeywordWeights` (`AI_EVAL.keyword`, with `GREEDY_EVAL`'s 0 and its pin), and its

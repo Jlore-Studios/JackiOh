@@ -1,9 +1,9 @@
-//! IA #224 Rollback Point (SPEC §8.13 row 224, R4577000, R4589000, R4594005, R767000, R172, R129, R7239000).
-//! The deaths are the recursion log's (`deaths_this_game`, R4589000): one record per death under
-//! its controller (R172), tokens in; a discard is no death. The three most expensive by printed
+//! IA #224 Rollback Point (SPEC §8.13 row 224, R4577000, R4589000, R4594005, R767000, R172, R129,
+//! R7239000, R8817000). The deaths are the recursion log's (`deaths_this_game`, R4589000): one record per
+//! death under its controller (R172), tokens in; a discard is no death. The three most expensive by printed
 //! cost (`query_cost`), stable-sorted highest first; a tie at the cut is drawn from the match
-//! rng, with no tie no number is drawn (R129). Each is a fresh copy on its printed face, most
-//! expensive first, Rush on the Radiant face. With nothing to summon the cursor stands.
+//! rng, with no tie no number is drawn (R129). Each is a fresh copy on its printed face (a token's X/X
+//! kept, R8817000), most expensive first, Rush on the Radiant face. With nothing to summon the cursor stands.
 
 use jackioh_engine::prelude::*;
 
@@ -11,17 +11,17 @@ pub const ID: &str = "infiniteassault-224";
 
 const COPIES: i32 = 3;
 
-/// `copies_radiant`: only the script kept for games before #5158 summons Radiant copies.
-fn rollback(radiant: bool, copies_radiant: bool) -> Script {
+/// `copies_radiant`, and no `keeps_face` (R8817000): only the script kept for games before #5158.
+fn rollback(radiant: bool, copies_radiant: bool, keeps_face: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
             // The controller's dead, highest printed cost first (a stable sort keeps the oldest of
             // equals first); defs the catalog has lost are passed by.
-            let mut scored: Vec<(i32, String)> = deaths_this_game(&*ctx.state, ctx.controller)
+            let mut scored: Vec<(i32, DeadCopy)> = deaths_this_game(&*ctx.state, ctx.controller)
                 .iter()
                 .filter_map(|death| {
                     find_def(Some(&*ctx.state), &death.def_id)
-                        .map(|def| (query_cost(def), death.def_id.clone()))
+                        .map(|def| (query_cost(def), DeadCopy::from(death).keeping_face(keeps_face)))
                 })
                 .collect();
             scored.sort_by_key(|scored| std::cmp::Reverse(scored.0));
@@ -30,30 +30,27 @@ fn rollback(radiant: bool, copies_radiant: bool) -> Script {
             }
             let take = param_or(&*ctx, "units", COPIES).min(scored.len() as i32).max(0) as usize;
             // A tie at the cut is drawn; without one the first three stand, oldest first.
-            let mut chosen: Vec<String> = scored.iter().take(take).map(|(_, id)| id.clone()).collect();
+            let mut chosen: Vec<DeadCopy> = scored.iter().take(take).map(|(_, copy)| copy.clone()).collect();
             if take < scored.len() && scored[take - 1].0 == scored[take].0 {
                 let cutoff = scored[take - 1].0;
-                let above: Vec<String> = scored
+                let above: Vec<DeadCopy> = scored
                     .iter()
                     .filter(|(cost, _)| *cost > cutoff)
-                    .map(|(_, id)| id.clone())
+                    .map(|(_, copy)| copy.clone())
                     .collect();
-                let tied: Vec<String> =
-                    scored.iter().filter(|(cost, _)| *cost == cutoff).map(|(_, id)| id.clone()).collect();
-                let drawn: Vec<String> = ctx.rng.shuffle(&tied);
+                let tied: Vec<DeadCopy> =
+                    scored.iter().filter(|(cost, _)| *cost == cutoff).map(|(_, copy)| copy.clone()).collect();
+                let drawn: Vec<DeadCopy> = ctx.rng.shuffle(&tied);
                 chosen = above.into_iter().chain(drawn).take(take).collect();
             }
             chosen
                 .into_iter()
-                .map(|def_id| {
-                    let mut args = json!({ "defId": def_id });
-                    if copies_radiant {
-                        args["radiant"] = json!(true);
-                    }
-                    if radiant {
-                        args["keywords"] = json!([{ "kind": "Rush" }]);
-                    }
-                    summon(json_as(args))
+                .map(|copy| {
+                    summon(SummonArgs {
+                        radiant: copies_radiant.then_some(true),
+                        keywords: radiant.then(|| vec![Keyword::Rush]),
+                        ..copy.summon_args()
+                    })
                 })
                 .collect()
         })),
@@ -62,12 +59,12 @@ fn rollback(radiant: bool, copies_radiant: bool) -> Script {
 }
 
 pub fn script() -> CardScripts {
-    CardScripts { base: rollback(false, false), radiant: rollback(true, false) }
+    CardScripts { base: rollback(false, false, true), radiant: rollback(true, false, true) }
 }
 
 /// R767000: the Radiant face once summoned Radiant copies; `KEPT_SCRIPTS` folds those games under this.
 pub fn script_before_printed_face() -> CardScripts {
-    CardScripts { base: rollback(false, false), radiant: rollback(true, true) }
+    CardScripts { base: rollback(false, false, false), radiant: rollback(true, true, false) }
 }
 
 #[cfg(test)]
@@ -246,5 +243,28 @@ mod tests {
         s.end_turn();
         s.play(ID, json!({}));
         assert_eq!(field_ids(&s).len(), 4);
+    }
+
+    fn token_rolled_back(radiant: bool) -> Vec<(i32, i32)> {
+        let mut s = scenario(json!({
+            "p1": {
+                "hand": [HIT_JOB, card_spec(ID, radiant), STOCKPILE],
+                "field": [xx_token(BREAD, 6)],
+                "library": crate::filler(3),
+                "mana": 10,
+            },
+            "p2": idle(),
+        }));
+        let dying = s.unit_at(P1, 1);
+        s.play(HIT_JOB, pick::targets(pick::instance(&dying)));
+        s.play(ID, json!({}));
+        standing(&s, P1, BREAD)
+    }
+
+    #[test]
+    fn r8817000_a_dead_x_x_token_s_copy_keeps_its_x_x() {
+        for radiant in [false, true] {
+            assert_eq!(token_rolled_back(radiant), vec![(6, 6)], "radiant {radiant}");
+        }
     }
 }

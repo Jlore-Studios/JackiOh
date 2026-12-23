@@ -1,0 +1,288 @@
+// A puzzle on the board (#8360, §17.7), for every puzzle mode: the goal's banner, End turn as Submit, Undo and Reset,
+// the judge's verdict handed up once a Submit, and a known solution played move by move (R8360003). The worker holds
+// the game and judges it (rule 7); the screen around it says what a try is worth.
+
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
+
+import type { Action, ActionBody } from "@jackioh/shared";
+
+import "../auth/tavern.css";
+import Game from "../game/Game.tsx";
+import { reducedMotionNow } from "../game/animations.ts";
+import { CatalogContext, lookupFromDefs } from "../game/catalog.ts";
+import { getFxSettings } from "../fx/settings.ts";
+import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
+import { messageOf } from "../net/errors.ts";
+import { useBoardAnimating, useControllerState, usePacedTable } from "../practice/aiTable.ts";
+import { PRACTICE_PACING, PRACTICE_PACING_REDUCED } from "../practice/config.ts";
+import { createPracticeController, type PracticeController } from "../practice/controller.ts";
+import { createPracticeHost, type PracticeHost } from "../practice/host.ts";
+import type { PracticeSnapshot } from "../practice/protocol.ts";
+import "../practice/practice.css";
+import { PageTitle } from "../routes/PageTitle.tsx";
+import type { Puzzle } from "../wire/generated/Puzzle.ts";
+import { PUZZLE_RESULT_DELAY_MS } from "./config.ts";
+import { bodyOf, puzzleConfig, type PuzzlePlayed } from "./game.ts";
+import { puzzlesTestid } from "./testids.ts";
+import { goalLine } from "./words.ts";
+import "./puzzles.css";
+
+export type PuzzleBoardProps = {
+  puzzle: Puzzle;
+  /** A new one deals the same puzzle afresh, where the server serves it twice running. */
+  round?: number;
+  /** Names the screen for a screen reader. */
+  heading: string;
+  /** Once per finished try, before the board has settled; never for the solution's own moves. */
+  onPlayed: (played: PuzzlePlayed) => void;
+  onLeave: () => void;
+  /** Drawn over the finished board once it has settled; `reset` puts the opening back and `view` folds it away. */
+  result?: (ways: { reset: () => void; view: () => void }) => ReactNode;
+  /** R8360003: a known line, played from the opening a move at a time; null for the player's own try. */
+  solution?: readonly Action[] | null;
+  onSolutionDone?: () => void;
+  turnClock?: ReactNode;
+  matchStatus?: ReactNode;
+  hostFactory?: () => PracticeHost;
+};
+
+const NO_MOVES: readonly ActionBody[] = [];
+
+export function PuzzleBoard({
+  puzzle,
+  round = 0,
+  heading,
+  onPlayed,
+  onLeave,
+  result,
+  solution = null,
+  onSolutionDone,
+  turnClock,
+  matchStatus,
+  hostFactory = createPracticeHost,
+}: PuzzleBoardProps): ReactElement {
+  useLocale();
+  const latest = useRef({ puzzle, onPlayed, hostFactory });
+  useLayoutEffect(() => {
+    latest.current = { puzzle, onPlayed, hostFactory };
+  });
+  // One object for the screen's life, so the next puzzle's board keeps the music going (R4606000).
+  const [musicKey] = useState(() => ({}));
+  const [restart, setRestart] = useState(0);
+  const startedAt = useRef(0);
+  const dealt = `${puzzle.id} ${String(round)}`;
+  // One worker for the screen's life: the next puzzle starts on it, so the engine is not loaded again.
+  const [machine, setMachine] = useState<PracticeController | null>(null);
+  useEffect(() => {
+    const next = createPracticeController({
+      host: latest.current.hostFactory(),
+      pacing: reducedMotionNow() ? PRACTICE_PACING_REDUCED : PRACTICE_PACING,
+    });
+    setMachine(next);
+    return () => {
+      next.dispose();
+      setMachine((current) => (current === next ? null : current));
+    };
+  }, [restart]);
+  const [held, setHeld] = useState<{ controller: PracticeController; dealt: string } | null>(null);
+  useEffect(() => {
+    if (machine === null) return undefined;
+    let live = true;
+    // Answered whether it started or failed, so the failure is drawn too.
+    void machine.start(puzzleConfig(latest.current.puzzle)).then(() => {
+      if (!live) return;
+      startedAt.current = Date.now();
+      setHeld({ controller: machine, dealt });
+    });
+    return () => {
+      live = false;
+    };
+  }, [machine, dealt]);
+  const controller = held !== null && held.controller === machine && held.dealt === dealt ? held.controller : null;
+  const state = useControllerState(controller);
+  const [boardRoot, setBoardRoot] = useState<HTMLDivElement | null>(null);
+  usePacedTable(boardRoot, controller);
+  const lookup = useMemo(() => (state.defs === null ? null : lookupFromDefs(state.defs)), [state.defs]);
+
+  // R8360003: the solution starts from the opening; `played` counts its moves sent.
+  const [shown, setShown] = useState<{ line: readonly Action[]; controller: PracticeController; played: number } | null>(null);
+  const showing = solution !== null && shown !== null && shown.line === solution && shown.controller === controller ? shown : null;
+  useEffect(() => {
+    if (solution === null || controller === null) return undefined;
+    let live = true;
+    const begin = (): void => {
+      if (live) setShown({ line: solution, controller, played: 0 });
+    };
+    // Nothing to take back is the opening already.
+    controller.reset().then(begin, begin);
+    return () => {
+      live = false;
+    };
+  }, [solution, controller]);
+
+  const over = state.phase === "over" ? state.snapshot : null;
+  const [problem, setProblem] = useState<{ over: PracticeSnapshot; message: string } | null>(null);
+  const mine = over !== null && solution === null ? over : null;
+  useEffect(() => {
+    if (controller === null || mine === null) return undefined;
+    let live = true;
+    const clientMs = Math.max(0, Date.now() - startedAt.current);
+    controller.puzzleReport().then(
+      (report) => {
+        if (live) latest.current.onPlayed({ ...report, clientMs });
+      },
+      (cause: unknown) => {
+        if (live) setProblem({ over: mine, message: messageOf(cause) });
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [controller, mine]);
+
+  // The result waits for the board to settle, and for Victory or Defeat when the game named a winner.
+  const animating = useBoardAnimating(boardRoot);
+  const [settled, setSettled] = useState<PracticeSnapshot | null>(null);
+  const [folded, setFolded] = useState<PracticeSnapshot | null>(null);
+  useEffect(() => {
+    if (mine === null || animating) return undefined;
+    const quiet = reducedMotionNow() || getFxSettings().intensity === "off" || mine.view.result?.reason === "puzzle-submitted";
+    const timer = setTimeout(() => {
+      if (boardRoot?.querySelector("[data-animating]") != null) return;
+      setSettled(mine);
+    }, quiet ? 0 : PUZZLE_RESULT_DELAY_MS);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [mine, animating, boardRoot]);
+
+  const reset = useCallback((): void => {
+    // A refusal means there is nothing to take back.
+    controller?.reset().catch(() => undefined);
+  }, [controller]);
+  const undo = useCallback((): void => {
+    controller?.undo().catch(() => undefined);
+  }, [controller]);
+  const onAction = useCallback(
+    (body: ActionBody): void => {
+      controller?.act(body);
+    },
+    [controller],
+  );
+  const onStep = (): void => {
+    const next = showing?.line[showing.played];
+    if (showing === null || next === undefined) return;
+    showing.controller.act(bodyOf(next));
+    setShown({ ...showing, played: showing.played + 1 });
+  };
+  const onDone = (): void => {
+    controller?.reset().catch(() => undefined);
+    onSolutionDone?.();
+  };
+
+  const snapshot = state.snapshot;
+  if (state.phase === "failed") {
+    return (
+      <div className="app-shell tavern one-screen practice practice--lobby">
+        <div className="practice-stage">
+          <PageTitle>{t("The puzzle stopped")}</PageTitle>
+          <p className="notice" role="alert" data-testid={puzzlesTestid.failed}>
+            {t(state.failure ?? "Something went wrong while the game was running.")}
+          </p>
+          <button type="button" className="practice-play button-primary" data-testid={puzzlesTestid.retry} onClick={() => setRestart((count) => count + 1)}>
+            {t("Try again")}
+          </button>
+          <button type="button" className="button-secondary" data-testid={puzzlesTestid.leave} onClick={onLeave}>
+            {t("Leave")}
+          </button>
+        </div>
+      </div>
+    );
+  }
+  if (controller === null || snapshot === null || lookup === null) {
+    return (
+      <div className="app-shell tavern one-screen practice practice--lobby">
+        <div className="practice-stage">
+          <p className="practice-stage__status" role="status" data-testid={puzzlesTestid.loading}>
+            {t("Setting up the puzzle…")}
+          </p>
+          {matchStatus}
+          {turnClock}
+        </div>
+      </div>
+    );
+  }
+
+  const total = showing?.line.length ?? 0;
+  const banner = (
+    <div className="puzzle-banner" data-testid={puzzlesTestid.goal}>
+      <p className="puzzle-banner__goal">
+        <strong>{t("Goal")}</strong> {goalLine(puzzle.goal)}
+      </p>
+      {showing === null ? null : (
+        <div className="puzzle-banner__solution" data-testid={puzzlesTestid.solution}>
+          <span role="status">{t("The solution: move {played} of {total}", { played: formatNumber(showing.played), total: formatNumber(total) })}</span>
+          <button type="button" className="button-primary" data-testid={puzzlesTestid.solutionStep} disabled={showing.played >= total} onClick={onStep}>
+            {t("Next move")}
+          </button>
+          <button type="button" className="button-secondary" data-testid={puzzlesTestid.solutionDone} onClick={onDone}>
+            {t("Play it yourself")}
+          </button>
+        </div>
+      )}
+      {problem === null || problem.over !== over ? null : (
+        <p className="notice" role="alert">
+          {t("The puzzle's result could not be read: {reason}", { reason: t(problem.message) })}
+        </p>
+      )}
+    </div>
+  );
+  const controls = (
+    <>
+      <button type="button" className="control" data-testid={puzzlesTestid.undo} disabled={solution !== null} onClick={undo}>
+        {t("Undo")}
+      </button>
+      <button type="button" className="control" data-testid={puzzlesTestid.reset} disabled={solution !== null} onClick={reset}>
+        {t("Reset")}
+      </button>
+      <button type="button" className="control" data-testid={puzzlesTestid.leave} onClick={onLeave}>
+        {t("Leave")}
+      </button>
+    </>
+  );
+  const drawn = result !== undefined && mine !== null && settled === mine;
+  return (
+    <div className="app-shell app-shell--wide practice practice--game" data-testid={puzzlesTestid.board} data-puzzle={puzzle.id}>
+      <h1 className="puzzle-heading">{heading}</h1>
+      <div className="practice-board practice-table" ref={setBoardRoot}>
+        <CatalogContext.Provider value={lookup}>
+          <Game
+            key={dealt}
+            view={snapshot.view}
+            legal={solution === null ? snapshot.legal : NO_MOVES}
+            onAction={onAction}
+            error={snapshot.error}
+            forecast={snapshot.forecast}
+            endTurnLabel={t("Submit")}
+            showOfferDraw={false}
+            // R8352001: a puzzle game refuses setAutoEndTurn, so the player's setting must not ask it to.
+            autoEndTurn={false}
+            trackStats={false}
+            wearCosmetics
+            musicKey={musicKey}
+            boardNotice={banner}
+            controlExtras={controls}
+            turnClock={turnClock}
+            matchStatus={matchStatus}
+            matchStatusStays
+            resultForm="chip"
+            onOpenResult={drawn && folded === mine ? () => setFolded(null) : undefined}
+            openResultTestId={puzzlesTestid.openResult}
+            concedeBody={t("This try ends here and counts as not solved.")}
+          />
+        </CatalogContext.Provider>
+      </div>
+      {drawn && folded !== mine ? result({ reset, view: () => setFolded(mine) }) : null}
+    </div>
+  );
+}
