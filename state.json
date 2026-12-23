@@ -44475,6 +44475,8 @@
       }
     },
     "9003": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-23T19:33:56Z",
@@ -44488,8 +44490,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null; echo ----; git diff fb6b8cad92934b23f2bd2a732440b30f937974bc...HEAD --stat; git status --porcelain | head\", \"description\": \"Read notes and branch stat\"}\n- said: The only red check is a 30 s timeout in `src/routes/cardText.test.tsx`. I'll check whether this branch can reach that test before changing anything.\n- Bash: {\"command\": \"sed -n 1,110p apps/web/src/routes/cardText.test.tsx; nproc; uptime\\ngrep -rnE \\\"steadyInterval|from \\\\\\\"[./]*(net/)?liveGame\\\\\\\"|LobbyScreen|series\\\\\\\"\\\" apps/web/src --include=*.ts --in\u2026\n- Bash: {\"command\": \"git diff fb6b8cad92934b23f2bd2a732440b30f937974bc...HEAD -- apps spec\", \"description\": \"Show the branch diff\"}\n- Bash: {\"command\": \"echo \\\"- pass 2 (sonnet): red check is cardText.test.tsx timeout; timing it on branch and base\\\" >> .bot-notes.md\\nls apps/web/src/wasm/pkg 2>/dev/null | head; pgrep -af \\\"vitest|cargo|c\u2026\n- said: Alone on this branch, all 3 tests pass in about 37 s in total. Now the exact gate command, with per-test times, to see whether the failure reproduces under the same parallel load.\n- Bash: {\"command\": \"start=$(date +%s); pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts' --reporte\u2026\n- Bash: {\"command\": \"until ! pgrep -f \\\"vitest run --project web --changed\\\" >/dev/null; do sleep 15; done 2>/dev/null; grep -aE \\\"Test Files|^ +Tests |Duration|FAIL|Timeout\\\" /tmp/gate.log | head -20; grep \u2026\n- Bash: {\"command\": \"cat > /tmp/trace.mjs <<'EOF'\\nimport fs from \\\"node:fs\\\"; import path from \\\"node:path\\\";\\nconst root = process.argv[2], start = path.join(root, \\\"routes/cardText.test.tsx\\\");\\nconst tar\u2026\n- Bash: {\"command\": \"cargo fmt --check && echo FMT-OK; cargo jackioh spec check 2>&1 | tail -3; cargo jackioh patches check 2>&1 | tail -2; cargo jackioh comments check 2>&1 | tail -2; cargo jackioh catalog \u2026\n- Bash: {\"command\": \"pnpm --dir apps/web typecheck 2>&1 | tail -4; echo \\\"tc ${PIPESTATUS[0]}\\\"; pnpm exec eslint $(git diff --name-only fb6b8cad92934b23f2bd2a732440b30f937974bc...HEAD -- '*.ts' '*.tsx'); ec\u2026\n- Bash: {\"command\": \"cat spec/rulings/R8986000.md; cat apps/web/src/net/steadyInterval.ts apps/web/src/net/steadyInterval.worker.ts; git diff fb6b8cad92934b23f2bd2a732440b30f937974bc...HEAD -- apps/web/src/l\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n- pass 2 result: cardText.test.tsx alone 3/3 (~37s file); exact gate command 271 files / 6263 tests green (706s; those 3 tests 16-21s of 30s limit). Only ro\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a tab left in the background keeps its place in the queue and hears a lobby's Start on time\"} --> Closes #8986. ## What changed and why A browser slows the timers of a page that has been hidden for some minutes. The server drops a queue ticket it hasn't\u2026"
       },
       "issue": 8986,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-23T21:24:29Z",
         "from_run": "51420163711",
         "gates": [
           {
@@ -44614,7 +44619,11 @@
         "source": "build",
         "until": "2026-12-23T21:53:12Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-23T21:23:12Z",
+      "run_id": "pending:343ec633-1798061036",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17707956605,
@@ -44632,6 +44641,9 @@
         "provider": "claude-6",
         "run": "51420163711"
       },
+      "started_at": "2026-12-23T21:24:29Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -44645,9 +44657,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-23T21:08:32Z",
+    "at": "2026-12-23T21:24:29Z",
     "url": "",
-    "what": "review #9001 on claude-3"
+    "what": "review #9003 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-23T21:16:21Z",
