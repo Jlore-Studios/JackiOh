@@ -39012,18 +39012,16 @@
     "what": "build #8814 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-23T05:01:58Z",
+    "at": "2026-12-23T05:12:36Z",
     "notes": [
       "#8839 is held for `claude-1` until 23:30 (it refused a call)",
-      "#8843: approved and green, so its strikes are cleared",
-      "delivered suggest on claude-4 (run 51251262400): suggested",
-      "started plan #8886 on claude-3 (run 51252839101)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` it refused a call; its limit resets at 2026-12-23T05:30:00Z; `claude-4` is busy; `claude-6` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-23T05:35:39Z; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #8839 held for `claude-1` until 23:30 (it refused a call); not built yet, as work ahead of them edits the same files: #8820 behind #8817 (being built now) and #8859 (`crates/cards/src/history.rs`), until 23:59 at most; #8880 behind #8884 (`spec/10-engine-guide/10.10-client-rendering.md`), until Wed 00:52 at most; #8882 behind #8841, #8843, #8865, #8870 (being built now) and #8881 (being built now) (`crates/server/README.md`, `crates/server/tests/api/admin.rs`, `docs/implicit-states.md` and 1 more), until Wed 00:52 at most",
-      "#8889: typed it Task",
-      "#8888: typed it Task",
-      "#8887: typed it Task",
-      "#8886: typed it Feature",
-      "runner gate: started 0 of 8 waiting run(s); 8 wait for room (77 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` it refused a call; its limit resets at 2026-12-23T05:30:00Z; `claude-4` 5-hour usage is 80%, too close to its 50% cap outside its hours to start a long run (it starts under 40%); it resets at 2026-12-23T05:50:00Z; it can start a build or a plan again in 33m; `claude-6` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-23T05:35:39Z; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #8839 held for `claude-1` until 23:30 (it refused a call); not built yet, as work ahead of them edits the same files: #8820 behind #8894 (`crates/cards/src/history.rs`), until 23:59 at most; #8880 behind #8884 (`spec/10-engine-guide/10.10-client-rendering.md`), until Wed 00:52 at most; #8882 behind #8841, #8843, #8865, #8870 (being built now) and #8881 (being built now) (`crates/server/README.md`, `crates/server/tests/api/admin.rs`, `docs/implicit-states.md` and 1 more), until Wed 00:52 at most",
+      "#8893: typed it Task",
+      "#8892: typed it Task",
+      "#8891: typed it Task",
+      "#8890: typed it Task",
+      "#8875: closed, so `bot:merging` is off",
+      "runner gate: started 0 of 7 waiting run(s); 7 wait for room (102 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -39727,7 +39725,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-23T05:01:58Z",
+  "loop_tick": "2026-12-23T05:12:36Z",
   "machine_disk": {
     "issue": null,
     "reading": {
