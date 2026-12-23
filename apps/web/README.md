@@ -497,8 +497,10 @@ animation table's `drawOffered` and `drawAnswered` rows play on), inside an alwa
 them to its controller's own view of a card acting on the field) wears one control on the card itself
 (`ActivateControl.tsx`), however many abilities it lists: a lightning glyph and a badge with the uses
 left this turn ("∞" for Activate ♾️; on a card listing several, the sum of its usable abilities'), the
-ability's words (its `{key}`s filled from the card's `params`) as tooltip and accessible name. It is
-`activate-<instanceId>` with its badge `activate-uses-<instanceId>`; each ability counts its own uses and
+ability's words (its `{key}`s filled from the card's `params`) as tooltip and accessible name. A fused card's
+definition declares no numbers, so its words, the picker's too, fill from the ingredient that prints the ability
+(`printedOn`, R5049000): the card's `params` for a key its `tuning` moved, else the ingredient's printed number.
+It is `activate-<instanceId>` with its badge `activate-uses-<instanceId>`; each ability counts its own uses and
 cooldown (R1751000). It is
 live exactly when `legal` lists that card's `activate`; otherwise it is greyed and its tooltip gives the
 view's `reason`, and a press shows that reason in the board's reason line and sends nothing (R3768000). A press reports `{ on: "activate" }`, and `actions.ts` builds the activation exactly as a
