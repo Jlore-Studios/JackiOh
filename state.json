@@ -36804,11 +36804,6 @@
         "tier": "strong",
         "why": "Rule line 1, engine rules: the fix changes how `boost_for` in crates/engine/src/ranks.rs computes a Unit's rank, which the rank fight, the bonuses and the view all read."
       },
-      "escalated": {
-        "at": "2026-12-23T09:58:28Z",
-        "consult": true,
-        "why": "a run died: the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it was cancelled; `claude-3` (claude, opus) rejected it: `crates/cards/src/scripts/vainglorious/c121_cull.rs:84`: Debug scaffolding ships in Cull's production code: a public mutable thread-local `M` and a function `MOD"
-      },
       "failures": 0,
       "file_wait": {
         "behind": [
