@@ -69772,6 +69772,10 @@
       "8986": {
         "at": "2026-12-23T19:29:45Z",
         "why": "Confirmed: the waits run on plain setInterval (liveGame.ts:270, LobbyScreen.tsx:157, series.tsx:228) against a 12 s ticket limit (config.rs:523). Measure the throttling first, and stop if there is none. End the lobby's ticks once it reads closed: today that poll goes on."
+      },
+      "8987": {
+        "at": "2026-12-23T19:29:48Z",
+        "why": "Confirmed: commit (tutorial/progress.ts:140) saves over storage from a copy kept since the first read, and the storage listener goes with the last subscriber (:244), so another tab's wins are lost against R294. Follow stats/store.ts; keep it to this module and its tests."
       }
     },
     "auto_approved": [
