@@ -82,3 +82,31 @@
     gap: 0 var(--space-3);
   }
 }
+
+/* Upright on a phone a Rush's score, strikes and rival take a row of their own over the buttons, two lines tall so the
+   news of the last puzzle moves nothing, and the cards come down by it so the board still ends on the screen. */
+@media (max-width: 600px) and (orientation: portrait) {
+  .board:has(.puzzle-status--rush) {
+    --rush-status-h: 46px;
+    --card-h: clamp(44px, calc((100cqh - 330px - var(--rush-status-h) - var(--space-3)) / 5.24), 94px);
+  }
+
+  .board .control-bar:has(.puzzle-status--rush) {
+    flex-wrap: wrap;
+  }
+
+  .board .control-bar > .board-status:has(> .puzzle-status--rush) {
+    flex: 1 1 100%;
+    order: -1;
+    min-height: var(--rush-status-h);
+    white-space: normal;
+  }
+}
+
+.puzzle-clock__value {
+  font-variant-numeric: tabular-nums;
+}
+
+.puzzle-clock[data-urgent="true"] {
+  color: var(--danger);
+}

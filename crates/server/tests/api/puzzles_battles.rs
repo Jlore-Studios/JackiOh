@@ -701,6 +701,19 @@ async fn r8359003_an_empty_pool_is_503_and_the_player_waits_on() {
     assert_eq!(battle_id(&queue(&app, &bea).await), id);
 }
 
+#[tokio::test]
+async fn r8361001_a_friend_battle_names_the_friend_and_a_rated_one_nobody() {
+    let (app, ada, bea) = arena(8).await;
+    let id = friends_battle(&app, &ada, &bea).await;
+    assert_eq!(read(&app, &ada, &id).await["friendId"], json!(bea.id));
+    assert_eq!(read(&app, &bea, &id).await["friendId"], json!(ada.id));
+    let (cy, dee) = (account(&app, 3, "Cy").await, account(&app, 4, "Dee").await);
+    let id = rated_battle(&app, &cy, &dee).await;
+    for who in [&cy, &dee] {
+        assert_eq!(read(&app, who, &id).await["friendId"], Value::Null);
+    }
+}
+
 fn keys(value: &Value) -> Vec<String> {
     let mut keys = Vec::new();
     if let Value::Object(fields) = value {

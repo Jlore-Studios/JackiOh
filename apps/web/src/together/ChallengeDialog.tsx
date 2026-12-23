@@ -15,6 +15,8 @@
 // #3727: Live or Daily. Live is the room above, for a friend online and free while the player is free too
 // (`liveRefusal` says why not, and the dialog opens on Daily then); Daily challenges any friend to a daily
 // game (`daily/DailyFields.tsx`, `POST /api/daily/challenges`), which waits on the Daily screen.
+//
+// R8361002: while the puzzles are open, Puzzle Rush too: a live battle with nothing to pick.
 
 import { useEffect, useState, type ReactElement } from "react";
 
@@ -27,7 +29,7 @@ import { t, useLocale } from "../i18n/i18n.ts";
 import { getDecks, type QueueMode, type SavedDeck, type SavedTrio } from "../net/api.ts";
 import { readFailureOf, withSession, type ReadFailure } from "../net/gate.ts";
 import { paths } from "../net/navigate.ts";
-import { createChallenge, type PlayerRef } from "../net/social.ts";
+import { createChallenge, createRushChallenge, type PlayerRef } from "../net/social.ts";
 import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { followInApp } from "../routes/nav.tsx";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
@@ -44,11 +46,12 @@ import { CHALLENGE_MODES, MODE_WORDS, Named } from "./words.tsx";
 import { attempt, messageOf } from "../net/errors.ts";
 import { DailyFields, dailyChoiceOf, useDailyPick, type DailyPick } from "../daily/DailyFields.tsx";
 import { createDailyChallenge } from "../net/daily.ts";
+import { PUZZLES_OPEN } from "../puzzles/config.ts";
 import { Segmented } from "../tabs/index.ts";
 
 type Saved = { decks: readonly SavedDeck[]; trios: readonly SavedTrio[] };
 
-export type ChallengeKind = "live" | "daily";
+export type ChallengeKind = "live" | "daily" | "rush";
 
 export function ChallengeDialog({
   friend,
@@ -124,7 +127,7 @@ export function ChallengeDialog({
 
   const choice = choiceOf(mode, deckId, trioId, lean, format);
   const dailyChoice = dailyChoiceOf(daily);
-  const ready = kind === "live" ? choice !== null && liveRefusal === null : dailyChoice !== null;
+  const ready = kind === "daily" ? dailyChoice !== null : liveRefusal === null && (kind === "rush" || choice !== null);
 
   const send = (): void => {
     if (!ready || sending) return;
@@ -134,6 +137,11 @@ export function ChallengeDialog({
       kind === "daily" && dailyChoice !== null
         ? // A daily challenge waits on the Daily screen: no room to follow.
           attempt(() => createDailyChallenge(friend.profileId, dailyChoice)).then(() => undefined)
+        : kind === "rush"
+          ? // The shell takes the challenger to the battle once the friend accepts (`RushChallenges.tsx`).
+            attempt(() => createRushChallenge(friend.profileId)).then(() => {
+              followChallenge();
+            })
         : choice === null
           ? Promise.resolve()
           : attempt(() => createChallenge({ ...choice, friendId: friend.profileId })).then(() => {
@@ -193,6 +201,17 @@ export function ChallengeDialog({
             ...(liveRefusal === null ? {} : { title: t(liveRefusal) }),
           },
           { value: "daily", label: t("Daily"), testId: challengeKindTestid("daily") },
+          ...(PUZZLES_OPEN
+            ? [
+                {
+                  value: "rush" as const,
+                  label: t("Puzzle Rush"),
+                  testId: challengeKindTestid("rush"),
+                  disabled: liveRefusal !== null,
+                  ...(liveRefusal === null ? {} : { title: t(liveRefusal) }),
+                },
+              ]
+            : []),
         ]}
       />
       {liveRefusal === null ? null : (
@@ -206,7 +225,8 @@ export function ChallengeDialog({
           <DailyFields pick={daily} disabled={sending} />
         </>
       ) : null}
-      {kind === "daily" ? null : (
+      {kind === "rush" ? <p className="lobby-note">{t("You both play the same Mixed Rush at the same time. The most solved wins. It moves no rating.")}</p> : null}
+      {kind !== "live" ? null : (
         <fieldset className="lobby-modes">
           <legend className="lobby-modes__legend">{t("Mode")}</legend>
           {CHALLENGE_MODES.map((option) => (

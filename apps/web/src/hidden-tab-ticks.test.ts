@@ -20,6 +20,7 @@ const GUARDS: readonly string[] = ["game/visibleNow.ts", "game/net.ts"];
 /** A file that keeps intervals running in a hidden tab: how many and why, naming the ruling. */
 const KEEPS_RUNNING: Readonly<Record<string, { count: number; why: string }>> = {
   "net/liveGame.ts": { count: 1, why: "the shared queue-ticket wait's read keeps its ticket alive, which the server expires (R897000, R3205000)" },
+  "puzzles/BattleScreen.tsx": { count: 1, why: "the Rush queue's ask keeps the player's place, which the server drops when it goes unheard (R8359003)" },
   "routes/play.tsx": { count: 1, why: "the population read is not paused (R3207000)" },
   "routes/series.tsx": { count: 1, why: "the series pick's read: its clock expires the pick whichever tab is open (R333, R3205000)" },
   "lobby/LobbyScreen.tsx": { count: 2, why: "the socket-down read and the start countdown send each member to the board, hidden or not (R3730002, R3205000)" },

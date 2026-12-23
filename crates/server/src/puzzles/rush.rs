@@ -7,7 +7,7 @@
 //!   POST /api/puzzles/rush            <- { rush: easy|medium|hard|mixed }  -> the run      (active)
 //!   GET  /api/puzzles/rush/:id                                             -> the run      (active)
 //!   POST /api/puzzles/rush/:id/submit <- { k, log }     -> the run, { verdict, tooFast }   (active)
-//!   the run: { id, rush, k, score, strikes, startedAt, deadline, finishedAt, puzzle }
+//!   the run: { id, rush, k, score, strikes, now, startedAt, deadline, finishedAt, puzzle }
 //! ```
 
 use std::sync::Arc;
@@ -169,6 +169,8 @@ struct RushAnswer {
     k: usize,
     score: i64,
     strikes: i64,
+    /// R8361000: the server's clock, which `startedAt` and `deadline` are on.
+    now: i64,
     started_at: i64,
     deadline: i64,
     finished_at: Option<i64>,
@@ -188,6 +190,7 @@ impl RushAnswer {
             k: run.answered(),
             score: run.score,
             strikes: run.strikes,
+            now: now_ms(),
             started_at: run.started_at,
             deadline: run.deadline,
             finished_at: run.finished_at,
