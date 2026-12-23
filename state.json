@@ -69073,43 +69073,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "8958": {
-        "at": "2026-12-23T16:07:36Z",
-        "why": "Confirmed: played() plays two AI games on each of 10 calls (gate_timing.rs:313), the r388 test refolds history for each of 449 versions (patches.rs:6619), and seed_one() replays one game in 10 tests (fuzz.rs:5227). Check that the random trunk still reaches the fork cap."
-      },
-      "8959": {
-        "at": "2026-12-23T16:07:39Z",
-        "why": "Confirmed: eight whole-catalog sweeps draw each of 1,794 cards 14 times (CardFace.test.tsx:207, 476, 567, 814), most painting art they never read. Measure first, keep a second draw where the catalog context changes bold terms, and keep each failure naming its card."
-      },
-      "8960": {
-        "at": "2026-12-23T16:07:42Z",
-        "why": "Confirmed: almanac.test.tsx mounts the full grid 34 times and its comments record timeouts (lines 209, 217); cardText.test.tsx has no art stub. Build after #8947, stub cardText first, and keep whole-set checks on the whole grid, not the mounted rows."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-22T15:21:37Z",
-      "2026-12-22T15:21:11Z",
-      "2026-12-22T15:21:11Z",
-      "2026-12-22T15:21:11Z",
-      "2026-12-22T15:21:11Z",
-      "2026-12-22T15:26:53Z",
-      "2026-12-22T15:26:53Z",
-      "2026-12-22T15:26:53Z",
-      "2026-12-22T15:26:53Z",
-      "2026-12-22T15:28:35Z",
-      "2026-12-22T15:28:35Z",
-      "2026-12-22T15:28:35Z",
-      "2026-12-22T15:28:35Z",
-      "2026-12-22T15:34:49Z",
-      "2026-12-22T15:34:49Z",
-      "2026-12-22T15:34:49Z",
-      "2026-12-22T15:34:49Z",
-      "2026-12-22T15:39:34Z",
-      "2026-12-22T15:39:34Z",
-      "2026-12-22T15:39:34Z",
-      "2026-12-22T15:45:02Z",
-      "2026-12-22T15:45:02Z",
       "2026-12-22T18:37:13Z",
       "2026-12-22T18:37:13Z",
       "2026-12-22T18:37:13Z",
@@ -69153,7 +69118,10 @@
       "2026-12-23T14:00:45Z",
       "2026-12-23T14:00:45Z",
       "2026-12-23T14:00:45Z",
-      "2026-12-23T14:09:50Z"
+      "2026-12-23T14:09:50Z",
+      "2026-12-23T16:07:45Z",
+      "2026-12-23T16:07:45Z",
+      "2026-12-23T16:07:45Z"
     ],
     "decided": [
       {
