@@ -41683,6 +41683,8 @@
       }
     },
     "8952": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-23T14:10:08Z",
@@ -41696,8 +41698,11 @@
         "trail": "; cat > /tmp/edit_tests.py <<'EOF'\\nimport pathlib\\ndef edit(path, pairs):\\n p = pathlib.Path(path)\\n s = p.read_text()\\n for old, new in pairs:\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8946; grep -n \\\"import\\\\|^export\\\" apps/web/src/dungeon/config.ts | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8946; cat > /tmp/edit_q.py <<'EOF'\\nimport pathlib\\ndef edit(path, pairs):\\n p = pathlib.Path(path)\\n s = p.read_text()\\n for old, new in pairs:\\n as\u2026\n- said: Now the browser spec, which carries the issue's acceptance criteria since only a real browser lays the map out.\n- Bash: {\"command\": \"cat /home/runner/work/_temp/work/item-8946/apps/web/src/dungeon/emptyStats.ts | head -20; sed -n 1,40p /home/runner/work/_temp/work/item-8946/e2e/support/hitAreas.ts\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-8946/e2e/cypress/component/dungeon-map.cy.tsx\", \"content\": \"// #8946: a tap on the dungeon map goes to the node tapped. jsdom lays nothing out, so thi\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8946/e2e; grep -n '\\\"scripts\\\"' -A14 package.json; ls support/chrome-pin.ts; (timeout 580 pnpm exec cypress run --component --spec cypress/component/\u2026\n- said: All 10 browser checks pass at both sizes. To prove the spec actually catches the bug, I'll run it against `main`'s three source files, then restore mine.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8946; files=\\\"apps/web/src/dungeon/map/MapGraph.tsx apps/web/src/dungeon/map/run.css apps/web/src/auth/tavern.css\\\"; rm -rf /tmp/keep8946 && mkdir -p\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8946; python3 -I - <<'EOF'\\nimport pathlib\\ns = pathlib.Path(\\\"e2e/cypress/component/dungeon-map.cy.tsx\\\").read_text()\\nhead = s[:s.index(\\\"for (cons\u2026\n- Read: {\"file_path\": \"/tmp/shots8946/component/screenshots/zz-shots-8946.cy.tsx/map-360.png\"}\n- Read: {\"file_path\": \"/tmp/shots8946/component/screenshots/zz-shots-8946.cy.tsx/tip-360.png\"}\n- Read: {\"file_path\": \"/tmp/shots8946/component/screenshots/zz-shots-8946.cy.tsx/map-1440.png\"}\n- Read: {\"file_path\": \"/tmp/shots8946/component/screenshots/zz-shots-8946.cy.tsx/tip-1440.png\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8946; rm e2e/cypress/component/zz-shots-8946.cy.tsx; rm -rf /tmp/shots8946; python3 -I - <<'EOF'\\nimport pathlib\\ndef edit(path, pairs):\\n p = pathli\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8946; cp apps/web/src/dungeon/map/run.css /tmp/keep8946/run.css.final; sed -i 's/scroll-margin-bottom: calc(var(--space-11) \\\\* 4);/scroll-margin-bot\u2026\n- said: The new check fails without the margin and passes with it. Next are the spec-map entry, spec 60's first-node click, and the README line.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8946; grep -n '\\\"component\\\": {' -A4 e2e/scripts/spec-map.json; grep -n '\\\"deck-cosmetics.cy.tsx\\\"\\\\|\\\"duos\\\\|\\\"emotes\\\\|\\\"default-looks\\\\|\\\"deckbuil\u2026\n- said: The spec map needs the folders that the hit-area helper pulls in transitively. I'll add those four entries.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8946; python3 -I - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"e2e/scripts/spec-map.json\\\")\\ns = p.read_text()\\nstart = s.index(' \\\"dungeon-map.cy.ts\u2026\n- said: Unit tests, typechecks, eslint and `comments check` are green. Now spec 60 against a built e2e client.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8946; pnpm --dir apps/web build:e2e > /tmp/build8946.log 2>&1; echo build $?; tail -3 /tmp/build8946.log; (ss -ltn | grep -q ':5173 ' && echo \\\"5173 \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8946; pnpm --dir apps/web exec vite preview --port 5173 --strictPort > /tmp/preview8946.log 2>&1 &\\nPREVIEW=$!; cd e2e; E2E_ARTIFACTS=/tmp/art8946 ti\u2026\n- said: That failure is my spec edit: the `.then` callback changed the subject before `.click()`. Fixing it.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8946; python3 -I - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"e2e/cypress/e2e/60-dungeon-run.cy.ts\\\")\\ns = p.read_text()\\nold = ''' .then(($node) =>\u2026\n- said: Spec 60 passes with the first live node. One thing left to settle: whether a non-card `Patch:` needs a patch fragment.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8946; grep -n -i \\\"fragment\\\\|^## \\\\|Patch:\\\" docs/issues-and-patches.md | head -40; ls patches* 2>/dev/null | head; git log -8 --stat --format='== %\u2026\n- said: A UI-only fix needs no fragment, the same as recent ones. Last, the harness's own gates on the final tree: the changed web tests, plus the fmt, catalog, patches and ruling checks.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8946; pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/conve\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8946; cargo fmt --check && echo fmt-ok; cargo jackioh catalog check 2>&1 | tail -2; cargo jackioh patches check 2>&1 | tail -2; cargo jackioh spec ch\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8946; python3 -I - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"apps/web/src/auth/tavern.css\\\")\\ns = p.read_text()\\nold = ''' (routes/top-bar.css), no\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8946; python3 -I - <<'EOF'\\nimport pathlib\\ns = pathlib.Path(\\\"e2e/cypress/component/dungeon-map.cy.tsx\\\").read_text()\\nhead = s[:s.index(\\\"for (cons\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8946; rm e2e/cypress/component/zz-measure-8946.cy.tsx; rm -rf /tmp/keep8946 /tmp/edit_*.py; git status --short; pnpm --dir apps/web test src/net/e2e-\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a tap on the dungeon map goes to the node you tapped, not the one beside it\"} --> A tap on a dungeon map badge now goes to that badge's node, and neighbouring enemy names no longer print over each other. SPEC \u00a715.5 leaves the map's drawing to the client\u2026"
       },
       "issue": 8946,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-23T14:59:49Z",
         "from_run": "51352362057",
         "gates": [
           {
@@ -41822,7 +41827,11 @@
         "source": "build",
         "until": "2026-12-23T15:28:29Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-23T14:58:29Z",
+      "run_id": "pending:540c1385-1798037956",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17674926552,
@@ -41840,6 +41849,9 @@
         "provider": "claude-7",
         "run": "51352362057"
       },
+      "started_at": "2026-12-23T14:59:49Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -41853,9 +41865,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-23T14:55:25Z",
+    "at": "2026-12-23T14:59:49Z",
     "url": "",
-    "what": "revise #8930 on claude-6"
+    "what": "review #8952 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-23T14:48:30Z",
