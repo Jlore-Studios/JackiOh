@@ -101,12 +101,12 @@ fn mutate_hidden(state: &GameState, seat: PlayerId, seed: i64) -> GameState {
     // A hand revealed to the seat is known to it (`hidden_instance_ids`), so only an unrevealed one changes;
     // R5865300, R7599000: so is a card revealed one at a time.
     let hand_hidden = !jackioh_engine::revealed_hand::hand_revealed_to(state, opp, seat);
+    let revealed: Vec<String> = jackioh_engine::revealed_hand::revealed_hand_of(state, opp)
+        .iter()
+        .map(|card| card.id.clone())
+        .collect();
     {
         let side = &mut out.players[opp];
-        let revealed: Vec<String> = jackioh_engine::revealed_hand::revealed_hand_of(state, opp)
-            .iter()
-            .map(|card| card.id.clone())
-            .collect();
         let hand = side
             .hand
             .iter_mut()
@@ -169,8 +169,16 @@ fn mutate_hidden(state: &GameState, seat: PlayerId, seed: i64) -> GameState {
             }
         }
     }
+    // R7599000: a seen card shows at its place in the hand, so only the unseen ones trade places.
     if hand_hidden {
-        out.players[opp].hand = rng.shuffle(&out.players[opp].hand);
+        let hand = &mut out.players[opp].hand;
+        let unseen: Vec<usize> = (0..hand.len())
+            .filter(|at| !revealed.contains(&hand[*at].id))
+            .collect();
+        let cards: Vec<CardInstance> = unseen.iter().map(|at| hand[*at].clone()).collect();
+        for (at, card) in unseen.into_iter().zip(rng.shuffle(&cards)) {
+            hand[at] = card;
+        }
     }
     out.players[opp].library = rng.shuffle(&out.players[opp].library);
     out.players[seat].library = rng.shuffle(&out.players[seat].library);
@@ -877,6 +885,31 @@ mod redact_b9 {
             hash_state(&redact(&a, PlayerId::P2)),
             hash_state(&redact(&b, PlayerId::P2))
         );
+    }
+
+    /// R7599000: a hand with one card seen, whatever a random game happens to show.
+    #[test]
+    fn r185_b9_a_seen_hand_card_keeps_its_place_while_the_unseen_ones_mutate() {
+        let hand = json!(["core-002", "core-011", "core-005", "core-008", "core-020"]);
+        let mut base = build("observe-seen", spread(p2_a(), json!({ "hand": hand })), p1_side());
+        let opp = AI.opponent();
+        let seen = base.players[opp].hand[2].id.clone();
+        base.players[opp].revealed_hand_cards = Some(vec![seen.clone()]);
+        let was = redact(&base, AI);
+        let mut moved = 0;
+        for mutation in 0..12 {
+            let mutated = mutate_hidden(&base, AI, mutation);
+            assert_eq!(mutated.players[opp].hand[2], base.players[opp].hand[2]);
+            moved += usize::from(ids_of(&mutated.players[opp].hand) != ids_of(&base.players[opp].hand));
+            let now = redact(&mutated, AI);
+            assert_eq!(
+                hash_state(&now),
+                hash_state(&was),
+                "mutation {mutation}: the redactions differ at {:?}",
+                differences(&js(&was), &js(&now))
+            );
+        }
+        assert!(moved > 0, "the unseen cards trade places");
     }
 
     #[test]

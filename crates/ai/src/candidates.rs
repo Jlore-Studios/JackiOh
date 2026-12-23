@@ -7,6 +7,7 @@ use jackioh_engine::afflictions::{Affliction, Riders};
 use jackioh_engine::config::RANDOM_ATTACK_TARGET;
 use jackioh_engine::crit::crit_amount;
 use jackioh_engine::effects::PLAGUE_PLACEMENT_HOOK;
+use jackioh_engine::items::next_ramp_bonus;
 use jackioh_engine::{
     ActionBody, ActionType, AttackTarget, AuraTable, CardInstance, CardType, ConditionZone, CostOptions,
     FengShuiOutcome, GameState, Keyword, KeywordKind, PlayerId, Position, Row, Selection, SetAs, TurnLog,
@@ -164,7 +165,7 @@ fn collapse_zones(
 }
 
 /// A combat's two strikes before either lands (R94), as `resolve_combat` reads them: attack plus the
-/// combat-only bonus (R1120) times the lane multiplier (R1283); the defender's times its lane strike alone
+/// combat-only bonus (R1120) and the ramp's (R5865940) times the lane multiplier (R1283); the defender's times its lane strike alone
 /// (R4156000).
 pub(crate) struct Exchange {
     /// The attacker's strike, before §4.4.
@@ -173,7 +174,7 @@ pub(crate) struct Exchange {
     pub poisonous: bool,
     /// The defender's strike back, before §4.4.
     pub strike_back: i32,
-    /// The Cleave splash: attack plus bonus, unmultiplied, as in the engine's `strike`.
+    /// The Cleave splash: attack plus bonus and ramp, unmultiplied, as in the engine's `strike`.
     pub splash: i32,
 }
 
@@ -185,10 +186,18 @@ pub(crate) fn exchange(
     t: &UnitView,
 ) -> Exchange {
     let bonus = attack_mod_for(state, attacker, defender);
+    // R5865940: an attack ramp's rise for the attack it would make next, on its own turn: off it, `exertion`
+    // still holds last turn's attacks, which its next turn start clears (§4.1).
+    let ramp = if state.active == attacker.controller {
+        next_ramp_bonus(state, attacker)
+    } else {
+        0
+    };
+    let attack = a.attack + bonus.attack + ramp;
     // R5865500: each strike a sure crit doubles; a chance crit counts none. R5865608: a pending rider adds
     // its damage, then doubles the hit when it crits.
     let (rider_crit, rider_damage) = pending_rider(state, attacker);
-    let hit = (a.attack + bonus.attack) * lane_multiplier_for(state, attacker, defender) + rider_damage;
+    let hit = attack * lane_multiplier_for(state, attacker, defender) + rider_damage;
     let strike_back = t.attack * strike_back_multiplier_for(state, defender, attacker);
     // R5237010: a hit from a tag its target is immune to deals nothing (FvH #100.2 Human Golem, Immune to
     // Felinors), as the engine's `damage` and the combat forecast read it.
@@ -211,7 +220,7 @@ pub(crate) fn exchange(
         },
         poisonous: bonus.poisonous || has_keyword(&a.keywords, KeywordKind::Poisonous),
         strike_back: crit_strike(state, defender, strike_back),
-        splash: crit_strike(state, attacker, a.attack + bonus.attack),
+        splash: crit_strike(state, attacker, attack),
     }
 }
 
@@ -2029,6 +2038,39 @@ mod tests {
             "its own attack still sweeps"
         );
         assert_eq!((combat.hit, combat.strike_back), (4, 2));
+    }
+
+    /// R5865940: VG #69 Yates's Devastation Flail, each attack 15% of his 7 Attack more than the last: the
+    /// read of each is the forecast's, his next turn's first attack is back to 7, and no rise is read off his
+    /// turn, though `exertion` holds the turn's three attacks until his next turn starts.
+    #[test]
+    fn r4171000_the_trade_read_counts_an_attack_ramps_rise() {
+        jackioh_cards::register_all();
+        let mut s = scenario(json!({
+            "p1": { "hand": ["vainglorious-069"], "mana": 10, "library": [VANILLA, VANILLA] },
+            "p2": { "field": [{ "def": "stand-in (1) 0/99", "lane": 1 }], "library": [VANILLA, VANILLA] },
+        }));
+        s.play("vainglorious-069", json!({ "modes": ["devastationFlail"], "zone": 1 }));
+        s.end_turn();
+        s.end_turn();
+        let hit = |s: &Scenario| {
+            let (yates, bag) = (s.unit_at(PlayerId::P1, 1), s.unit_at(PlayerId::P2, 1));
+            fight(s.state(), &yates, &bag).out.dealt
+        };
+        for expected in [7, 8, 9] {
+            let (yates, bag) = (s.unit_at(PlayerId::P1, 1), s.unit_at(PlayerId::P2, 1));
+            let forecast = combat_forecast(s.state(), PlayerId::P1)
+                .attacks
+                .into_iter()
+                .find(|entry| entry.attacker_id == yates.id && entry.target_id == bag.id)
+                .expect("the attack is forecast");
+            assert_eq!((hit(&s), forecast.dealt), (expected, expected));
+            s.attack(yates.id.as_str(), bag.id.as_str());
+        }
+        s.end_turn();
+        assert_eq!(hit(&s), 7, "off his turn");
+        s.end_turn();
+        assert_eq!(hit(&s), 7, "his next turn's first attack");
     }
 
     /// R1120, §4.4 step 10: Economic Anxiety's +3 on a Felinor attacking a Human, which shares no tag.
