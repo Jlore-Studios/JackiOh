@@ -38205,6 +38205,7 @@
         "by": "`claude` (strong)",
         "sha": "23c086cca56980418644e39f5e4e568ab3cabd1b"
       },
+      "closed_at": "2026-12-23T13:59:57Z",
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -38216,6 +38217,7 @@
       "last_findings": [],
       "live": "reviewing",
       "merge_owner": "claude-6",
+      "merged": true,
       "pending_request": false,
       "provider": "claude-6",
       "question": "",
