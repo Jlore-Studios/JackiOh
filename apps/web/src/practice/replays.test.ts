@@ -22,8 +22,9 @@ import type {
   PracticeSnapshot,
   PracticeStartConfig,
 } from "./protocol.ts";
-import { memorySaveStore, type PracticeReplay, type PracticeSaveStore } from "./saveStore.ts";
+import { indexedDbSaveStore, memorySaveStore, type PracticeReplay, type PracticeSaveStore } from "./saveStore.ts";
 import { TUTORIAL_LESSONS } from "../tutorial/lessons.ts";
+import { fakeIndexedDb } from "../test/fakeIndexedDb.ts";
 import { snapshotOf } from "../test/fixtures.ts";
 
 const ENV: PracticeDriverEnv = { now: () => 0, dev: true, budget: AI_GATE_BUDGET };
@@ -262,7 +263,9 @@ describe("R768 practice replays", () => {
     const host = hostOn(saves);
     // A wrong hash refuses any fresh fold, so a page can come only from a held fold.
     const tamper = (game: number): void => {
-      saves.writeReplays(saves.readReplays().map((replay) => (replay.summary.game === game ? { ...replay, hash: "00000000" } : replay)));
+      const stored = saves.readReplays().find((replay) => replay.summary.game === game);
+      if (stored === undefined) throw new Error(`game ${String(game)} is not kept`);
+      stored.hash = "00000000";
     };
 
     await page(host, 1, 0, 1);
@@ -336,5 +339,37 @@ describe("R768 practice replays", () => {
     const lessonDone = snapshotOf(await host.request({ type: "act", action: { type: "concede" } }));
     expect(lessonDone.view.result).not.toBeNull();
     expect(lessonDone.replay).toBeUndefined();
+  });
+});
+
+describe("R8808000 practice games finished in two tabs", () => {
+  it("R8808000 two tabs that each finish a game keep both, and each tab still opens its own", { timeout: 120_000 }, async () => {
+    const idb = fakeIndexedDb();
+    const [first, second] = [indexedDbSaveStore(idb.factory), indexedDbSaveStore(idb.factory)];
+    await Promise.all([first.ready, second.ready]);
+    const [tabA, tabB] = [hostOn(first), hostOn(second)];
+
+    // Tab A's game has one AI move before the concede and tab B's none, so their step counts differ.
+    await tabA.request({ type: "start", config: config("r8808000-a") });
+    snapshotOf(await tabA.request({ type: "aiStep" }));
+    const doneA = snapshotOf(await tabA.request({ type: "act", action: { type: "concede" } }));
+    await tabB.request({ type: "start", config: config("r8808000-b") });
+    const doneB = snapshotOf(await tabB.request({ type: "act", action: { type: "concede" } }));
+    const [a, b] = [doneA.replay, doneB.replay];
+    if (a === undefined || b === undefined) throw new Error("a conceded game was not kept");
+    expect(a.steps).not.toBe(b.steps);
+
+    // R768000: each result dialog asks its own worker for the number its last snapshot named.
+    expect((await allSteps(tabA, a.game)).total).toBe(a.steps);
+    expect((await allSteps(tabB, b.game)).total).toBe(b.steps);
+
+    const later = hostOn(indexedDbSaveStore(idb.factory));
+    const replays = await listed(later);
+    expect(replays.map((replay) => replay.steps), "newest first: B's was written after A's").toEqual([b.steps, a.steps]);
+    const [newest, oldest] = replays.map((replay) => replay.game);
+    if (newest === undefined || oldest === undefined) throw new Error("two games were not listed");
+    expect(newest).toBeGreaterThan(oldest);
+    expect((await allSteps(later, newest)).total).toBe(b.steps);
+    expect((await allSteps(later, oldest)).total).toBe(a.steps);
   });
 });

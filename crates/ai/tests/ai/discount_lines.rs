@@ -868,3 +868,58 @@ mod a_log_2_utility_is_kept_for_what_it_cheapened_r8152000 {
         }
     }
 }
+
+/// R8001000: VG #108's line is kept until its Rush is spent.
+mod war_treads_is_kept_for_its_use_r8001000 {
+    use super::*;
+
+    const WAR_TREADS: &str = "vainglorious-108";
+    const FRAIL: &str = "stand-in (3) 9/4";
+
+    /// Whether a one-line beam plays, uses and then attacks; and its lines.
+    fn plays_uses_and_attacks(radiant: bool) -> (bool, Vec<Vec<String>>) {
+        register_cards();
+        let s = scenario(json!({
+            "seed": "r8001000", "active": AI, "turn": 9,
+            "p1": { "hand": [{ "def": WAR_TREADS, "radiant": radiant }, MENACE, VANILLA], "mana": 4, "library": DECK },
+            "p2": { "hand": ["core-011"], "library": DECK, "field": [FRAIL] },
+        }));
+        let treads = s.card(WAR_TREADS).id.clone();
+        assert_eq!(s.card(WAR_TREADS).radiant, radiant);
+        let narrow = SearchBudget {
+            beam_width: 1,
+            ..AI_BUDGET
+        };
+        let lines = beam_search(s.state(), AI, &budget_counter(), narrow, Prices::NONE);
+        let uses = lines.iter().any(|line| {
+            let played = line.actions.iter().position(
+                |action| matches!(action, ActionBody::Play { instance_id, .. } if *instance_id == treads),
+            );
+            let used = line.actions.iter().position(
+                |action| matches!(action, ActionBody::Activate { instance_id, .. } if *instance_id == treads),
+            );
+            let attacked = line
+                .actions
+                .iter()
+                .rposition(|action| matches!(action, ActionBody::Attack { .. }));
+            played.is_some() && played < used && used < attacked
+        });
+        let keys = lines
+            .iter()
+            .map(|line| line.actions.iter().map(action_key).collect::<Vec<_>>())
+            .collect();
+        (uses, keys)
+    }
+
+    #[test]
+    fn r8001000_a_beam_one_line_wide_plays_war_treads_and_uses_it() {
+        let (uses, keys) = plays_uses_and_attacks(false);
+        assert!(uses, "{keys:?}");
+    }
+
+    #[test]
+    fn r8001000_a_beam_one_line_wide_plays_a_radiant_war_treads_and_uses_it() {
+        let (uses, keys) = plays_uses_and_attacks(true);
+        assert!(uses, "{keys:?}");
+    }
+}

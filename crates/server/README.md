@@ -410,7 +410,7 @@ its row, and `tests/api/secret_comparisons.rs` fails on an equality operator bes
 | An unsubscribe token | `GET` and `POST /api/daily/unsubscribe` | Parsed as a UUID, then SQL `where unsubscribe_token = $1::uuid` (`daily_notify_unsubscribe`): a lookup. The in-memory store's `==` (`db/fake.rs`) is test-only and is left. |
 | A room's, co-op room's or lobby's code | the code doors above | SQL lookup by the code (`rooms_get`, `duos_rooms_get`, `lobbies_get`; the in-memory stores' `==` are test-only). A code is 30 bits and short-lived, behind the per-account and per-address guess limits, and is not stored hashed. |
 | `Idempotency-Key` | `economy/idempotency.rs` | The key is looked up in SQL by account and UUID (`economy_idempotency_get`). The stored body's HMAC against the request's was `!=` and is now `api::crypto::constant_time_eq`: the one fix of this audit. |
-| The session JWT and passwords | `auth.rs` | `jsonwebtoken` checks an HS256 signature with `hmac`'s `verify_slice`, and an ES256 or RS256 one against the provider's published public keys. A password goes to the provider (`password_grant`), which compares it. `SUPABASE_SECRET_KEY`, `CREATE_ISSUES_TOKEN`, the Resend keys and `VAPID_PRIVATE_KEY` are only sent out, never compared. |
+| The session JWT and passwords | `auth.rs` | `jsonwebtoken` checks an HS256 signature with `aws_lc_rs`'s `hmac::verify`, which compares in constant time, and an ES256 or RS256 one against the provider's published public keys. A password goes to the provider (`password_grant`), which compares it. `SUPABASE_SECRET_KEY`, `CREATE_ISSUES_TOKEN`, the Resend keys and `VAPID_PRIVATE_KEY` are only sent out, never compared. |
 | Fixtures | `E2eAuth` in `auth.rs`, `db/fake.rs` | `E2eAuth` compares a fixture password and looks tokens up in a map; `E2E=1` with `NODE_ENV=production` refuses to boot (`env.rs`), so it is unreachable in production. `db/fake.rs` is test-only. Both are left. |
 | Not secrets | `actor/checkpoint.rs`, `DEV_PROFILE_IDS`, CORS origins | An FNV-1a checksum of the server's own stored row; profile ids of an already verified session; public origins. |
 | The Worker | `apps/edge`, `apps/admin/worker` | `apps/edge` compares the running server's `x-deployed-commit` (its own answer, a public commit SHA) with `DEPLOYED_COMMIT`. `apps/admin/worker` matches paths only. Neither compares a caller's value with a secret, and no shared-secret header exists: `/daily-sweep` is reachable only through the Worker, which forwards only `/api` and `/ws` from the public. |
@@ -800,7 +800,9 @@ table. So the read files each row as it arrives (`StatsTotalsQuery::cards`, R496
 run (`api::stats::snapshot_filing`) still outgrew production's 4 GiB by 2026-12-16 (#7748), so the snapshot
 reads the records first and folds each card's totals into its window at the build and the one before,
 each under its first version (`api::stats::window_folds`, `CardRows::Folds`, R7748000), and drops the rest;
-any other patch reads its own two windows folded the same way when asked, and the play rates keep one
+any other patch reads its own two windows folded the same way when asked (its own window alone for a live or
+development read, which never falls back, and a live one takes no card total off the statistics files,
+R8340004), and the play rates keep one
 total per card and key. Only the play versions' table and the Hall of Fame read every version's rows, each
 deck card's held as one total per play version cut at the newest major alone (R8714000), and only
 when asked (R5174000, R7748000). That snapshot keeps the cards with play versions alone (`CardFolds::plays`),
@@ -932,7 +934,7 @@ target/release/jackioh-server timing-fit        # human think times and habits f
 ```
 
 Once a live match's result commits, the actor writes how it was played in one transaction
-(`actor::telemetry`): `action_timings` (each person's move, its think time from the push that made
+(`actor::telemetry`): `action_timings` (each person's move, and each bot token's marked `ai`, R8803000, its think time from the push that made
 it the seat's move, the clock left, the rank bucket), `emote_events` and `match_signals` (concedes,
 draws, rematches and timeouts), each keyed by match and seat with no profile id and no client grant
 (migration 0029). A failure is logged as `telemetry.write_failed` and the result stands.
@@ -1316,7 +1318,7 @@ series still makes its picks.
   are `BOT_COSMETIC_FITS` (`crates/shared/src/config.rs`), a row per account-age bucket, pasted from
   `cosmetics-fit` (below), else `BOT_COSMETIC_PRIOR`.
 - `jackioh-server cosmetics-fit` (`cli/cosmetics_fit.rs`, R1834006) reads the loadouts people's
-  seats froze over `BOT_COSMETIC_FIT_WINDOW_DAYS` (`matches.loadouts`, a bot's seat never one) and
+  seats froze over `BOT_COSMETIC_FIT_WINDOW_DAYS` (`matches.loadouts`, never a bot's seat or one a bot token drove, R8803000) and
   what each of those people owns, buckets them by account age (`BOT_COSMETIC_AGE_BUCKETS_DAYS`) and
   prints a `CosmeticFit` row for each bucket of at least `BOT_COSMETIC_FIT_MIN_SAMPLES` seats, to
   paste by hand into `BOT_COSMETIC_FITS` in `crates/shared/src/config.rs`, and a comment keeping the prior for the rest: each slot

@@ -226,6 +226,8 @@ pub fn cancel_attack(args: CancelAttackArgs) -> Effect {
         open.cancelled = true;
         let attacker_id = open.attacker_id.clone();
         let target_id = open.target_id.clone();
+        // R5865217: here, as My Pawn's AI turn can take the window over before it closes.
+        crate::items::drop_attack_rider(ctx.state, &attacker_id);
         ctx.events.push(GameEvent::AttackCancelled {
             attacker_id: attacker_id.clone(),
             target_id,

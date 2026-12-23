@@ -47,8 +47,8 @@ use crate::actor::protocol::{
     ClientMessage, MATCH_VOIDED_CLOSE_REASON, SERVER_NONCE_PREFIX, ServerMessage, SocketErrorCode,
     ack_message, aim_relay_message, answer_frame, automated_of, card_loadouts_message,
     choice_hover_relay_message, clock_message, emote_relay_message, encode, error_message, legal_message,
-    loadouts_message, parse_client_message, portraits_message, prompt_for_opponent, prompt_for_you,
-    view_message,
+    loadouts_message, parse_client_message, pilots_of, portraits_message, prompt_for_opponent,
+    prompt_for_you, view_message,
 };
 use crate::actor::telemetry::{self, Recorder};
 use crate::actor::ws_server::Socket;
@@ -1151,16 +1151,9 @@ impl MatchActor {
             Some(capped) => self.apply_jlore_caps(capped.map(|_, held| held.unwrap_or(false)), true),
             None => self.load_jlore_caps(true).await,
         }
-        // R1442: the telemetry goes after the result, so its write can never cost it. R1452: a bot home's
-        // rows are the AI's, so no human figure reads them unasked.
-        let pilot = |home: PlayerId| {
-            if self.shared.bots[home].is_some() {
-                Pilot::Ai
-            } else {
-                Pilot::Human
-            }
-        };
-        let pilots = PerPlayer::new(pilot(PlayerId::P1), pilot(PlayerId::P2));
+        // R1442: the telemetry goes after the result, so its write can never cost it. R1452, R8803000: a
+        // ladder bot's home and a token's are the AI's, so no human figure reads them unasked.
+        let pilots = self.pilots();
         let played = {
             let core = self.lock();
             core.telemetry.finish(&pilots, core.tiers.as_ref())
@@ -1689,6 +1682,15 @@ impl MatchActor {
         automated_of(&self.shared.loadouts)[home]
     }
 
+    /// R8803000: who chose each home's moves.
+    fn pilots(&self) -> PerPlayer<Pilot> {
+        let bots = &self.shared.bots;
+        pilots_of(
+            PerPlayer::new(bots.p1.is_some(), bots.p2.is_some()),
+            Some(&self.shared.loadouts),
+        )
+    }
+
     /// R7859004: whether the match is ranked, the one mode a token's play scope names.
     /// R7860017, R7859003: whether the seat opposite `home` is a person (neither a token's nor a ladder bot's).
     pub fn vs_person(&self, home: PlayerId) -> bool {
@@ -1961,12 +1963,13 @@ impl MatchActor {
         let shared = &self.shared;
         let bots = &shared.bots;
         let (p1, p2) = &shared.match_row.players;
+        let pilots = self.pilots();
         let seat = |home: PlayerId, profile_id: &str| LiveSeat {
             profile_id: profile_id.to_string(),
-            kind: if bots[home].is_some() {
-                LiveSeatKind::Bot
-            } else {
-                LiveSeatKind::Person
+            // R8803000: a token's seat reads `bot` too.
+            kind: match pilots[home] {
+                Pilot::Ai => LiveSeatKind::Bot,
+                Pilot::Human => LiveSeatKind::Person,
             },
             socket_open: core.sockets[home].as_ref().is_some_and(Socket::is_open),
         };

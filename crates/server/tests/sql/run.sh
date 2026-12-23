@@ -123,7 +123,7 @@ APPLIED="0001_profiles_and_invites 0002_collection 0003_loadouts 0004_matches \
   0105_stats_answers 0106_card_tallies 0107_card_rollups 0108_run_daily 0109_sealed_engine_secrets \
   0110_drop_plain_engine_secrets 0111_admin_daily 0112_players_search_trgm 0113_formats 0114_admin_player_search \
   0115_notifications_lobby_invite_idx 0116_quest_replaces_index 0117_bot_tokens 0118_bot_conduct 0119_bot_standing 0120_bot_arena 0121_bot_people 0122_drop_dev_stats 0123_bot_arena_ticket_catalog \
-  0124_puzzles 0125_daily_puzzle_replacement 0126_rush_runs 0127_rush_battles"
+  0124_puzzles 0125_daily_puzzle_replacement 0126_rush_runs 0127_rush_battles 0128_token_seats_ai"
 
 echo "--- migrations 0001-0006 ---"
 for f in $APPLIED; do
@@ -143,7 +143,7 @@ for f in $APPLIED; do
         echo "!!! 14b_profiles_before_usernames: the profiles could not be seeded"
         failed=1
       fi
-      echo "--- migrations 0028-0127 ---"
+      echo "--- migrations 0028-0128 ---"
       ;;
   esac
 done
@@ -171,7 +171,7 @@ for f in 01_schema_invariants 02_rls_as_client 03_match_lifecycle 04_decks_and_s
          52_v0_5_13_retcon 53_daily_games 54_lobbies 55_two_v_two 56_daily_email_days 57_notifications \
          58_moderation_audit 59_stats_answers 60_card_tallies 61_card_rollups 62_run_daily \
          63_admin_daily 64_formats 65_bot_tokens 66_bot_conduct 67_bot_standing 68_bot_arena 69_bot_people 70_drop_dev_stats \
-         71_bot_arena_ticket_catalog 72_puzzles 73_daily_puzzle 74_rush_runs 75_rush_battles; do
+         71_bot_arena_ticket_catalog 72_puzzles 73_daily_puzzle 74_rush_runs 75_rush_battles 76_token_seats_ai; do
   echo "--- $f ---"
   status=0
   out=$(docker exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 \

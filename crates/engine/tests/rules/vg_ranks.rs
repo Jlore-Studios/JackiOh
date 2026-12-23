@@ -22,6 +22,8 @@ const FIGHT: &str = "vg-rank-fight";
 const BONUS: &str = "vg-rank-bonus";
 /// #212's memory.
 const MEMORY: &str = "vg-rank-memory";
+/// A first-attack rider (VG #42's shape, R5865217).
+const RIDER: &str = "vg-rank-rider";
 /// A (0) 3/6 Unit.
 const UNIT: &str = "vg-rank-unit";
 /// Indestructible.
@@ -34,6 +36,7 @@ const SPELL: &str = "vg-rank-spell";
 const ATTACK: i32 = 3;
 const HEALTH: i32 = 6;
 const WALL_HEALTH: i32 = 20;
+const RIDER_DAMAGE: i32 = 5;
 
 // Fixtures
 
@@ -77,6 +80,7 @@ fn defs() -> Vec<CardDef> {
         ),
         card(7771007, WALL, "Unit", Some((0, WALL_HEALTH)), json!([])),
         card(7771008, SPELL, "Spell", None, json!([])),
+        field_spell(8819007, RIDER),
     ]
 }
 
@@ -125,6 +129,17 @@ fn register() {
                 ..text
             },
         ),
+    );
+    let rider = Script {
+        static_flags: Some(json_as(json!({ "firstAttackRider": { "damage": RIDER_DAMAGE } }))),
+        ..Script::default()
+    };
+    scripts.insert(
+        RIDER.to_string(),
+        CardScripts {
+            base: rider.clone(),
+            radiant: rider,
+        },
     );
     register_scripts(scripts);
 }
@@ -406,6 +421,22 @@ mod r7771002_fight {
         s.attack(a.as_str(), d.as_str());
         assert_eq!(zone_of(&s, &a), ZoneName::Graveyard);
         assert_eq!(damage_of(&s, &d), 0);
+    }
+
+    #[test]
+    fn r5865217_an_attack_a_rank_fight_ends_leaves_no_bonus() {
+        let riding = json!([standing(FIGHT), standing(RIDER)]);
+        let (mut s, a, d) = fight_board("r5865217-rank-fight", 6, 3, riding);
+        s.attack(a.as_str(), d.as_str());
+        assert_eq!(zone_of(&s, &d), ZoneName::Graveyard);
+        assert_eq!(live(s.state(), &a).attack_rider, None);
+        // Its second attack this turn is not the turn's first.
+        live_mut(s.state_mut(), &a)
+            .granted_keywords
+            .push(Keyword::Windfury);
+        let hero = s.state().players[P2].hero.health;
+        s.attack(a.as_str(), "hero");
+        assert_eq!(hero - s.state().players[P2].hero.health, ATTACK);
     }
 
     #[test]

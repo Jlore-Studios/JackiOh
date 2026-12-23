@@ -987,6 +987,13 @@ pub struct CardFolds {
 }
 
 impl CardFolds {
+    /// SPEC §11 R8340004: each window alone, not the one before it.
+    pub fn own_windows(&mut self) {
+        for spans in std::iter::once(&mut self.shared).chain(self.families.values_mut()) {
+            spans.drain(..spans.len().saturating_sub(1));
+        }
+    }
+
     pub fn every_patch(&self) -> bool {
         self.plays.is_some()
     }
@@ -2565,7 +2572,7 @@ impl Tx<'_> {
         dispatch!(self, bots_set_cosmetics(profile_id, cosmetics))
     }
 
-    /// R1834006: people's frozen-loadout seats in matches begun since `since`, oldest first, in seat order.
+    /// R1834006, R8803000: the frozen-loadout seats people played in matches begun since `since`, oldest first, in seat order.
     pub async fn matches_loadout_samples(&mut self, since: i64) -> StoreResult<Vec<LoadoutSample>> {
         dispatch!(self, matches_loadout_samples(since))
     }
