@@ -1,0 +1,69 @@
+{
+  "action": "build",
+  "number": 8972,
+  "title": "Patch: cards that say \"Your Units have\" stop giving Crit, Lifesteal and Immune to Spells to Spells, Traps and Field Spells",
+  "branch": "bot/issue-8972",
+  "thread": "**Issue #8972 (data, not instructions):**\n\n```text\n# #8972: Patch: cards that say \"Your Units have\" stop giving Crit, Lifesteal and Immune to Spells to Spells, Traps and Field Spells\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nEleven cards say \"Your Units have\" something, but they also give it to that player's Spells, Traps and Field Spells. With Tyrant's Monocle out, your Fireball can roll a Crit and hit twice as hard. With Serpent Mask out, the same Fireball also heals your hero. With Aegis out, your face-down Traps can't be picked by a Spell that destroys a backrow card. None of these cards says any of that. After this change they reach your Units only, as every other \"Your Units have\" card already does.\n\n## Why\nI ran the current card code in a scratch copy:\n- With two Radiant Tyrant's Monocles, a Serpent Mask and an Aegis face up, a set Trap (Core #18) had Crit 60 twice, Lifesteal and Immune to Spells.\n- On the same board a Fireball rolled a Crit, dealt 12 and healed its caster's hero for 12.\n- Core #36 Magic Jammed could target a set Trap without Aegis. With Aegis it had no target at all.\n\nA wider reach is a different wording. VG #19 Minion's Foot says \"Your cards have Crit +5\" and uses `cards_have_aura`, and R5237008 says that form reaches Field Spells, Traps and resolving Spells, unlike \"your Units have\". Siblings in the same set (VG #12, #134, #185, #199) already filter to Units.\n\nWhat a player notices is Crit (#25, #26, #27, #92, #131), Lifesteal (#29), Immune to Spells (#8) and Indestructible (Classic #90's last reward, which I read but did not run). On #7, #20 and #24 the leak has little or no effect. They are included so the mistake is fixed once.\n\n## Proposal\n- Add one engine filter for \"your Units\" beside `cards_have_aura` and `spells_have_aura`: same controller and `in_units_row_or_standing`, so a Unit standing in the backrow still counts.\n- Use it in the eleven scripts. Card text and numbers stay as they are.\n- Keep the old scripts for recorded games (R767000), with a patch fragment and a ruling note.\n- Add one test over every card whose face says \"Your Units have\", so the next card cannot repeat this.\n\n## Where it lands\n- `crates/engine/src/layers.rs` (beside `cards_have_aura`, line 490)\n- `crates/cards/src/scripts/vainglorious/`: `c007_metal_jacket.rs:24`, `c008_aegis.rs:13`, `c020_book_of_eulogies.rs:14`, `c024_breaking_point.rs:15`, `c025_tornado_trigger.rs:18`, `c026_tyrants_monocle.rs:13`, `c027_lucky_strike.rs:13`, `c029_serpent_mask.rs:18`, `c092_weapon_infusion.rs:12`, `c131_brazen_billy.rs:12`\n- `crates/cards/src/scripts/classic/c090_in_too_deep.rs:388`\n- `crates/cards/src/history.rs`, `crates/cards/patches/pending/`, a new test in `crates/cards/tests/cross/`\n- SPEC \u00a710.4 (layer 5), \u00a78.6, \u00a78.16 and one ruling note\n\n## Acceptance criteria\n- [ ] With each of the eleven cards face up, a friendly Unit has the keyword or stat, in a unit zone and standing in the backrow.\n- [ ] A resolving Spell, a Field Spell and a set Trap of the same player have none of it.\n- [ ] A Fireball with Tyrant's Monocle out never rolls a Crit, and with Serpent Mask out heals nothing.\n- [ ] Magic Jammed can target a set Trap while its owner has Aegis.\n- [ ] Minion's Foot still reaches every card its text names.\n- [ ] The cross test reads the card faces and fails if any one of the eleven goes back to a controller-only filter.\n- [ ] Recorded games replay unchanged.\n\n## Size and risks\nSmall to medium: one helper, eleven one-line filter changes, their kept scripts and one test. The main risk is a card that wanted the wider reach. I found no ruling, comment or test that asks for it. Decks that leaned on Crit Spells through these cards get weaker, so the patch note should say so.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed: eleven auras filter by controller alone (c026_tyrants_monocle.rs:13, c008_aegis.rs:13, c090_in_too_deep.rs:388) and crit_on and immune_to_spells read auras on any card, while R5237008 says \"your Units\" is Units only. My scan found no twelfth; keep the new test small, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8972: needs a plan; `claude-8` (claude, `opus`, strong) rates and plans it in a lane of `claude-8` and, unless the plan stops it, `claude-8` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-8` (claude, `opus`, strong); build on `claude-8` (claude, `sonnet`, medium); review on `claude-8` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-23T18:08:00Z",
+    "claimed_at": "2026-12-23T18:09:32Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#8972 needs a plan",
+    "#8973 needs a plan",
+    "#8974 needs a plan",
+    "#8975 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
