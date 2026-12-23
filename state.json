@@ -35933,7 +35933,7 @@
     "8803": {
       "action": "build",
       "asks": [],
-      "died": 1,
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-22T20:32:05Z",
         "difficulty": "hard",
