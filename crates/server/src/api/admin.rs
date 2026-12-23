@@ -761,7 +761,8 @@ pub async fn get_duos_match(app: &Arc<App>, req: Req) -> ApiResult {
 
 /// `GET /api/admin/duos/replays/:matchId?seat=&from=` (R7676001): the page of a finished co-op
 /// match's replay from the person's seat `seat`, folded as the players read it: `{ matchId, seat,
-/// from, steps, total }`. 404 unknown, 409 live, 410 `expired`, `replay_unavailable`, 403 seated.
+/// seats, from, steps, total }`, `seats` the seats people held. 404 unknown, 409
+/// live, 410 `expired`, `replay_unavailable`, 403 seated.
 pub async fn get_duos_replay(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = admin_caller(app, &req)?;
     check_rate(app, &profile.id)?;
@@ -798,6 +799,7 @@ pub async fn get_duos_replay(app: &Arc<App>, req: Req) -> ApiResult {
     if from >= total {
         return Err(bad_request(format!("no step {from}: this replay has {total}")));
     }
+    let seats: Vec<DuosSeat> = row.people().into_iter().map(|(seat, _)| seat).collect();
     let end = from.saturating_add(count).min(total);
     let page: Vec<Value> = views[from..end]
         .iter()
@@ -826,6 +828,7 @@ pub async fn get_duos_replay(app: &Arc<App>, req: Req) -> ApiResult {
         json!({
             "matchId": match_id,
             "seat": seat,
+            "seats": seats,
             "from": from,
             "steps": page,
             "total": total,
