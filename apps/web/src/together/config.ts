@@ -35,3 +35,6 @@ export const WATCH_CLOCK_TICK_MS = 250;
 
 /** #4444: how near the message list's top a scroll-up asks for the earlier page. */
 export const CHAT_EARLIER_EDGE_PX = 160;
+
+/** #8887: how far short of the message list's end its reader still counts as at it, and so follows new messages. */
+export const CHAT_PIN_TOLERANCE_PX = 8;
