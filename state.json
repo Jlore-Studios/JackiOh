@@ -38442,6 +38442,17 @@
         "why": "no hard line holds: one predicate in crates/server and one pick lookup in apps/web, no engine rule, AI, migration or cross-crate contract, about 13 files"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8884
+        ],
+        "building": [],
+        "ends": "2026-12-23T06:52:23Z",
+        "paths": [
+          "spec/10-engine-guide/10.10-client-rendering.md"
+        ],
+        "since": "2026-12-23T04:52:23Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-23T04:33:48Z",
