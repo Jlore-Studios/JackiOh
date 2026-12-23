@@ -69044,6 +69044,10 @@
       "8958": {
         "at": "2026-12-23T16:07:36Z",
         "why": "Confirmed: played() plays two AI games on each of 10 calls (gate_timing.rs:313), the r388 test refolds history for each of 449 versions (patches.rs:6619), and seed_one() replays one game in 10 tests (fuzz.rs:5227). Check that the random trunk still reaches the fork cap."
+      },
+      "8959": {
+        "at": "2026-12-23T16:07:39Z",
+        "why": "Confirmed: eight whole-catalog sweeps draw each of 1,794 cards 14 times (CardFace.test.tsx:207, 476, 567, 814), most painting art they never read. Measure first, keep a second draw where the catalog context changes bold terms, and keep each failure naming its card."
       }
     },
     "auto_approved": [
