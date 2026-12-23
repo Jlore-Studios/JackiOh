@@ -143,7 +143,7 @@ mod tests {
 
     /// R8851000: the three Great Paperclip Theories.
     fn is_paperclip(def_id: &str) -> bool {
-        CHAOS_MS_PAPERCLIPS.contains(&def_id)
+        jackioh_engine::subsystems::CHAOS_MS_PAPERCLIPS.contains(&def_id)
     }
 
     fn has_tag(def_id: &str, tag: Tag) -> bool {

@@ -19,7 +19,7 @@ import { INSPECT_CLOSE, INSPECT_DETAIL, closeInspect } from "../cards/index.ts";
 import { flavourNow, loadFlavour } from "../cards/flavour.ts";
 import { INSPECT_FLAVOUR, INSPECT_STATS } from "../cards/inspect/testids.ts";
 import { ALMANAC_CHIP_TAGS, ALMANAC_SHIPPED_CHIP_TAGS, DEFAULT_FILTER, DEFAULT_SORT, almanacPool, costBucket } from "../game/deckbuilder/filters.ts";
-import { ASSAULT_SET, almanacShows } from "../game/deckbuilder/shelf.ts";
+import { ASSAULT_SET } from "../game/deckbuilder/shelf.ts";
 import { poolCardLabel } from "../game/deckbuilder/PoolGrid.tsx";
 import { resetLocaleForTests, setLocale, t } from "../i18n/i18n.ts";
 import {

@@ -1135,6 +1135,13 @@ describe("the chips follow what ships (R1380, R1381)", () => {
     }
   });
 
+  it("R3572000 a tag's Greek letter reads as its name in a chip id", () => {
+    const ids = (["Automa-α", "Automa-β", "Automa-γ", "Automa-δ", "Automa-Ω"] as const).map((tag) => filterTagId(tag));
+    expect(ids).toEqual(["db-filter-tag-automa-alpha", "db-filter-tag-automa-beta", "db-filter-tag-automa-gamma", "db-filter-tag-automa-delta", "db-filter-tag-automa-omega"]);
+    expect(filterTagId("Automa-ζ")).toBe("db-filter-tag-automa-zeta");
+    expect(slugOf("Mindustrial")).toBe("mindustrial");
+  });
+
   it("R3038000 the Starship tag, the Dormant Starship's and the twenty Terminus Starships' alone, gets a chip in the almanac's list only", () => {
     // The Dormant Starship is no card a deck may hold: only a rule makes it (R1857001); the Terminus
     // Starships are tokens too (the Stinkyscape+ release, #3573).

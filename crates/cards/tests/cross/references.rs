@@ -378,10 +378,7 @@ mod r279_the_reference_map_spec_5_7_10_10 {
         for card in entries().into_iter().filter(|card| card.resource.is_some()) {
             assert!(card.token, "{} is a Resource and a token (R1840000)", card.id);
         }
-        for (maker, pool) in [
-            ("stinkyscape-004", "Terminus card"),
-            ("stinkyscape-154", "Terminus card"),
-        ] {
+        for (maker, pool) in [("stinkyscape-004", "Terminus card"), ("stinkyscape-154", "Terminus card")] {
             if CATALOG.contains_key(maker) {
                 assert!(naming(pool).contains(&maker.to_string()), "{maker} names {pool}");
             }

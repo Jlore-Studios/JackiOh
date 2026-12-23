@@ -169,13 +169,20 @@ mod tests {
         let s = scenario(json!({ "p1": { "field": [MINER] }, "p2": idle() }));
         let miner = s.unit(P1, 1).expect("the Miner");
         let is = |def_id: &str| {
-            let unit = CardInstance { def_id: def_id.to_string(), ..miner.clone() };
+            let unit = CardInstance {
+                def_id: def_id.to_string(),
+                ..miner.clone()
+            };
             super::is_minion(s.state(), &unit)
         };
         for odds in MINION_ODDS {
             assert!(is(odds.def_id), "{}", odds.def_id);
             assert!(is(&format!("{}@0.7.0", odds.def_id)), "a past {}", odds.def_id);
-            assert!(is(&format!("{}+core-001", odds.def_id)), "a fused {}", odds.def_id);
+            assert!(
+                is(&format!("{}+core-001", odds.def_id)),
+                "a fused {}",
+                odds.def_id
+            );
         }
         // Its name holds "Minion", and it never carried the tag.
         assert!(!is(MINER));
