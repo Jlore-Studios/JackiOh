@@ -1,12 +1,12 @@
 {
- "at": "2026-12-22T17:17:43Z",
+ "at": "2026-12-23T16:59:22Z",
  "waiting": [
   {
    "assignees": [
     "MaxGoetzmann",
     "jgoetzmann"
    ],
-   "days": 20,
+   "days": 21,
    "number": 5672,
    "title": "Cloudflare: this billing period's usage spend is on course for over $15",
    "url": "https://github.com/Jlore-Studios/JackiOh/issues/5672"
@@ -16,10 +16,30 @@
     "MaxGoetzmann",
     "jgoetzmann"
    ],
-   "days": 11,
-   "number": 6418,
-   "title": "Supabase: the monthly egress and Disk IO check is due",
-   "url": "https://github.com/Jlore-Studios/JackiOh/issues/6418"
+   "days": 4,
+   "number": 8349,
+   "title": "Patch: CI's full merge-queue build is over its job or runner-minute ceiling",
+   "url": "https://github.com/Jlore-Studios/JackiOh/issues/8349"
+  },
+  {
+   "assignees": [
+    "MaxGoetzmann",
+    "jgoetzmann"
+   ],
+   "days": 4,
+   "number": 8386,
+   "title": "Patch: CI's rust (test tools assault k/K) job takes over 10 minutes",
+   "url": "https://github.com/Jlore-Studios/JackiOh/issues/8386"
+  },
+  {
+   "assignees": [
+    "MaxGoetzmann",
+    "jgoetzmann"
+   ],
+   "days": 2,
+   "number": 8582,
+   "title": "Production: commits on main are not live yet",
+   "url": "https://github.com/Jlore-Studios/JackiOh/issues/8582"
   },
   {
    "assignees": [
@@ -27,9 +47,19 @@
     "jgoetzmann"
    ],
    "days": 1,
-   "number": 8582,
-   "title": "Production: commits on main are not live yet",
-   "url": "https://github.com/Jlore-Studios/JackiOh/issues/8582"
+   "number": 8741,
+   "title": "Patch: CI's rust (fuzz slice k/K) job takes over 10 minutes",
+   "url": "https://github.com/Jlore-Studios/JackiOh/issues/8741"
+  },
+  {
+   "assignees": [
+    "MaxGoetzmann",
+    "jgoetzmann"
+   ],
+   "days": 0,
+   "number": 8873,
+   "title": "Architecture: weekly hygiene, skills, 2026-12-23",
+   "url": "https://github.com/Jlore-Studios/JackiOh/issues/8873"
   }
  ]
 }
