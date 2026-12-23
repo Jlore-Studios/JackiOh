@@ -38019,6 +38019,8 @@
       "taken_asks": []
     },
     "8859": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-22T23:58:38Z",
@@ -38032,8 +38034,11 @@
         "trail": "ne/src/testkit/scenario.rs; grep -n \\\"Windfury\\\\|WindFury\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8819; python3 - <<'E'\\ndef sub(p,pairs):\\n s=open(p).read()\\n for a,b in pairs:\\n assert s.count(a)==1,(p,s.count(a),a)\\n s=s.replace(a,b)\\n open(p,'\u2026\n- said: The base build is done. While the engine tests compile, I'll do the card tests, the kept-script row and the spec.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8819; git status --short; grep -n \\\"r1203\\\\|joiners\\\" crates/engine/tests/rules/mb22.rs | head -40; /tmp/base/target/release/jackioh spec next 8819; \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8819; sed -n 1,90p crates/cards/src/scripts/classic/c014_shadowstep.rs; sed -n 3255,3270p crates/cards/src/history.rs; sed -n 5715,5785p crates/cards\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8819; python3 - <<'E'\\ndef sub(p,pairs):\\n s=open(p).read()\\n for a,b in pairs:\\n assert s.count(a)==1,(p,s.count(a),a)\\n s=s.replace(a,b)\\n open(p,'\u2026\n- Bash: {\"command\": \"cd /tmp/base; ./target/release/jackioh patches \\\"Patch: Storm Crown's and Tension Bow's first-attack bonus ends with that attack, and Ringo's Durability with its stay\\\" --source \\\"#8819\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8819; rm /tmp/base/crates/cards/patches/pending/storm*\\nS=storm-crown-s-and-tension-bow-s-first-attack-bonus-ends-with\\nsed -i \\\"s/fragment:STEM/frag\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8819; for i in $(seq 58); do pgrep -f \\\"cargo test -p jackioh-engine\\\" >/dev/null || break; sleep 10; done; cat /tmp/claude-1001/-home-runner-work--t\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8819; sed -n 1195,1330p crates/engine/src/query.rs; grep -rn \\\"R3100000\\\" crates/engine/tests -l; sed -n 1,20p spec/rulings/R3100000.md\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8819; python3 - <<'E'\\nimport re\\np='crates/engine/tests/rules/vg_chains.rs'\\ns=open(p).read()\\na=s.index(\\\" /// What `attacker`'s attack on the hero\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8819; python3 - <<'E'\\np='crates/engine/tests/rules/vg_chains.rs'\\ns=open(p).read()\\nimport re\\ns,n=re.subn(r' eprintln!\\\\(\\\"DBG.*\\\\n','',s); assert \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8819; git diff -- crates/engine/src crates/cards/src/scripts/vainglorious/c072_ringo.rs spec | head -230; cat .github/ci/rust-test.toml | grep -n \\\"t\u2026\n- said: The remaining tests and the release build are now running side by side: the build on its own, then the card tests and the engine tests in order, since those two share a build lock.\n- Bash: {\"command\": \"for i in $(seq 57); do grep -q \\\"^exit\\\" /tmp/r3.log 2>/dev/null && break; sleep 10; done; tail -2 /tmp/head-build.log; grep -v \\\"^test .* ok$\\\" /tmp/cards.log | tail -40; tail -25 /tmp/\u2026\n- tool error: Exit code 1 \u001b[1m\u001b[92m Finished\u001b[0m `release` profile [optimized] target(s) in 8m 14s exit 0 \u001b[1m\u001b[92m Blocking\u001b[0m waiting for file lock on package cache \u001b[1m\u001b[92m Blocking\u001b[0m waiting for file lock \u2026\n- said: The release build finished. The static checks and `classify` don't need the debug build lock, so I'm running them all at once, alongside the tests still compiling.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8819; J=/home/runner/work/JackiOh/JackiOh/target/release/jackioh; ls -la $J\\nfor c in \\\"catalog check\\\" \\\"patches check\\\" \\\"spec check\\\" \\\"comments c\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8819; W=$PWD; J=/home/runner/work/JackiOh/JackiOh/target/release/jackioh\\ngit clone -q --shared . /tmp/cls && cd /tmp/cls && git checkout -q 51509a82\u2026\n- said: Useful result: the classifier sees Ringo playing differently and nothing else, so the fragment claims only Ringo. The card tests pass (81). I'm re-checking the claims while the engine tests finish.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8819; W=$PWD; J=/home/runner/work/JackiOh/JackiOh/target/release/jackioh\\nF=$(ls crates/cards/patches/pending/storm-*.json); sed -i 's/\\\"plays\\\": \\\\[\u2026\n- said: All the focused tests pass. The wide checks come next. Fuzz uses the finished release build, so it can run beside the full engine and card suites, with clippy after them on the shared build lock.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8819; for f in /tmp/k_p.log /tmp/k_classify.log; do tail -n 4 $f; done; nproc; free -g | sed -n 2p; J=/home/runner/work/JackiOh/JackiOh/target/releas\u2026\n- Bash: {\"command\": \"for i in $(seq 57); do grep -q \\\"^exit\\\" /tmp/f_clippy.log 2>/dev/null && break; sleep 10; done; for f in /tmp/k_p.log /tmp/k_classify.log; do tail -n 4 $f; done; nproc; free -g | sed -n\u2026\n- Bash: {\"command\": \"cat > /tmp/mut.sh <<'E'\\ncd /tmp/cls\\ncp /home/runner/work/_temp/work/item-8819/crates/engine/tests/rules/*.rs crates/engine/tests/rules/\\nsed -i 's/^ live.attack_rider = None;$/ let _ =\u2026\n- Bash: {\"command\": \"for i in $(seq 57); do grep -q \\\"^exit\\\" /tmp/f_acc.log 2>/dev/null && grep -q \\\"^exit\\\" /tmp/mut.log && break; sleep 10; done; for f in /tmp/f_clippy.log /tmp/f_cards.log /tmp/f_acc.log\u2026\n- said: Clippy is clean. The card suite and the no-op check are still compiling, and there's nothing else to overlap without overloading four cores.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8819; cat >> .bot-notes.md <<'E'\\n- Green: engine rules (all 3 binaries), clippy engine+cards, fuzz 200, classify --claims, patches/spec/catalog/comm\u2026\n- Bash: {\"command\": \"for i in $(seq 57); do grep -q \\\"^exit\\\" /tmp/f_acc.log 2>/dev/null && break; sleep 5; done; grep -E \\\"^test result|^error|^exit|panicked|FAILED\\\" /tmp/f_acc.log; cd /home/runner/work/_t\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Storm Crown's and Tension Bow's first-attack bonus ends with that attack, and Ringo's Durability with its stay\"} --> ## What changed **First-attack bonus (R5865217).** A new helper, `drop_attack_rider` in `items.rs`, takes the bonus damage and the sure \u2026"
       },
       "issue": 8819,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-23T01:42:54Z",
         "from_run": "51203189449",
         "gates": [
           {
@@ -38164,7 +38169,11 @@
         "source": "build",
         "until": "2026-12-23T02:11:47Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-23T01:41:47Z",
+      "run_id": "pending:d2ea7529-1797990146",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17616066372,
@@ -38182,6 +38191,9 @@
         "provider": "claude-4",
         "run": "51203189449"
       },
+      "started_at": "2026-12-23T01:42:54Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -38195,9 +38207,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-23T01:34:40Z",
+    "at": "2026-12-23T01:42:54Z",
     "url": "",
-    "what": "revise #8843 on claude-3"
+    "what": "review #8859 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-23T01:34:44Z",
