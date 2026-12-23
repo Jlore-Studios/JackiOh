@@ -44002,7 +44002,16 @@
       "failures": 0,
       "feedback_since": "2026-12-23T18:14:03Z",
       "issue": 8975,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-3",
+        "rejections": [],
+        "reviews": [],
+        "sha": "b458786c9841f53118fd8d77611e45ec2341bf70",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
