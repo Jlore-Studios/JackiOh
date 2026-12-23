@@ -61,6 +61,10 @@
 /puzzles/infinite/ / 200
 /puzzles/daily / 200
 /puzzles/daily/ / 200
+/puzzles/rush / 200
+/puzzles/rush/ / 200
+/puzzles/battle / 200
+/puzzles/battle/ / 200
 /stats /stats/ 200
 /match/:id / 200
 /match/:id/ / 200
