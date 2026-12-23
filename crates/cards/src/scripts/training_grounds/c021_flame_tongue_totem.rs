@@ -1,24 +1,31 @@
-//! SPEC §8.11 TG #21 Flame Tongue Totem (R1420, R2194000, R2197001).
-//! An aura (§10.4 layer 5) over §3.1's adjacency of the Totem's own zone (R2197001): lanes N−1 and N+1 of
-//! its side and row, never itself; in the backrow (R1081000), the Units standing beside it. Only a pile's
-//! top projects or gets an aura (`layers::aura_sources`, R13). `applies` reads zones only, so the aura
-//! follows the Totem as it stands.
+//! SPEC §8.11 TG #21 Flame Tongue Totem (R1420, R2194000, R2197001, R8975000, R767000).
+//! An aura (§10.4 layer 5) over §3.1's adjacency of the Totem's own zones (R2197001): the lanes just outside
+//! its own in its side and row, never itself; in the backrow (R1081000), the Units standing beside it. A GIGA
+//! or wide Unit is in every lane it fills, on either side of the aura (R8975000). Only a pile's top projects
+//! or gets an aura (`layers::aura_sources`, R13). `applies` reads zones only, so the aura follows the Totem
+//! as it stands.
 
+use jackioh_engine::giga::adjacent_slots;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "traininggrounds-021";
 
-fn totem_aura() -> AuraHook {
-    aura_hook(|a| {
-        let Some(slot) = slot_of(a.state, a.self_) else {
-            return Vec::new();
-        };
-        let beside = adjacent(slot);
+type Beside = fn(&GameState, &CardInstance) -> Vec<ZoneSlot>;
+type Lanes = fn(&CardInstance) -> Vec<i32>;
+
+fn totem_aura(beside: Beside, lanes: Lanes) -> AuraHook {
+    aura_hook(move |a| {
         let totem = a.self_;
+        let beside = beside(a.state, totem);
         vec![AuraEntry {
             applies: Box::new(move |unit: &CardInstance| {
                 unit.id != totem.id
-                    && slot_of(a.state, unit).is_some_and(|at| beside.contains(&at))
+                    // The side and row first: auras run on every stat read, and `lanes` allocates.
+                    && slot_of(a.state, unit).is_some_and(|at| {
+                        beside.iter().any(|zone| {
+                            (zone.player, zone.row) == (at.player, at.row) && lanes(unit).contains(&zone.lane)
+                        })
+                    })
                     && in_units_row_or_standing(a.state, unit)
                     && is_adjacent_card(a.state, totem, unit)
             }),
@@ -30,14 +37,19 @@ fn totem_aura() -> AuraHook {
     })
 }
 
-pub fn script() -> CardScripts {
+/// `history.rs` builds the script kept for replays from before #8975 over its own readers (R767000).
+pub(crate) fn totem(beside: Beside, lanes: Lanes) -> CardScripts {
     // Same script on both faces.
     let base = Script {
-        aura: Some(totem_aura()),
+        aura: Some(totem_aura(beside, lanes)),
         ..Script::default()
     };
     let radiant = base.clone();
     CardScripts { base, radiant }
+}
+
+pub fn script() -> CardScripts {
+    totem(adjacent_slots, lanes_of)
 }
 
 #[cfg(test)]
@@ -48,6 +60,118 @@ mod tests {
     const FARM: &str = "core-058"; // Rush Token Farm: a Field Spell
     const PRINTED: i32 = 4;
     const AURA: i32 = 3;
+    const GIGA_BODY: &str = "stand-in (1) 4/4 GIGA R12/12";
+    const MR_WIDE: &str = "vainglorious-071";
+
+    fn bonus(radiant: bool) -> i32 {
+        if radiant { 2 * AURA } else { AURA }
+    }
+
+    /// The Totem in `lane` beside p1's `others`, facing p2's `theirs`.
+    fn totem_in(radiant: bool, lane: i32, others: Value, theirs: Value) -> Scenario {
+        let mut field = vec![json!({ "def": ID, "radiant": radiant, "lane": lane })];
+        field.extend(others.as_array().cloned().unwrap_or_default());
+        crate::scenario(json!({
+            "seed": "flame-tongue-totem-giga",
+            "p1": { "field": field, "hand": [FILLER], "library": crate::filler(4) },
+            "p2": { "field": theirs, "hand": [FILLER], "library": crate::filler(4) },
+        }))
+    }
+
+    /// The Attack `id` has from the Totem in `lane`: what it loses as the Totem loses its text.
+    fn from_totem(s: &mut Scenario, id: &str, lane: i32) -> i32 {
+        let with = s.stats(id).attack;
+        let totem = s.unit_at(P1, lane).id;
+        s.card_mut(totem.as_str()).vanilla = true;
+        let without = s.stats(id).attack;
+        s.card_mut(totem.as_str()).vanilla = false;
+        with - without
+    }
+
+    #[test]
+    fn r8975000_a_giga_beside_the_totem_has_the_bonus_on_either_side() {
+        for radiant in [false, true] {
+            // In lanes 1 and 2 the Totem is beside its last lane; in lanes 4 and 5, its first.
+            for anchor in [1, 4] {
+                let giga = json!([{ "def": GIGA_BODY, "lane": anchor }]);
+                let s = totem_in(radiant, 3, giga, json!([]));
+                assert_eq!(attack_at(&s, P1, anchor), PRINTED + bonus(radiant), "anchor {anchor}");
+            }
+        }
+    }
+
+    #[test]
+    fn r8975000_a_giga_totem_reaches_the_units_on_both_its_sides() {
+        for radiant in [false, true] {
+            let mut s = crate::scenario(json!({
+                "seed": "flame-tongue-totem-is-giga",
+                "p1": {
+                    "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                    "field": [
+                        { "def": VANILLA, "lane": 1 },
+                        { "def": VANILLA, "lane": 4 },
+                        { "def": VANILLA, "lane": 5 },
+                    ],
+                    "library": crate::filler(4),
+                    "mana": 10,
+                },
+                "p2": { "hand": [FILLER], "library": crate::filler(4) },
+            }));
+            let totem = s.card(ID).id.clone();
+            crate::give_giga(&mut s, &totem);
+            s.play(ID, json!({ "zone": 2 }));
+            assert_eq!(s.card(&totem).giga, Some(true));
+            for lane in [1, 4] {
+                assert_eq!(attack_at(&s, P1, lane), PRINTED + bonus(radiant), "lane {lane}");
+            }
+            assert_eq!(attack_at(&s, P1, 5), PRINTED, "two lanes past its last");
+            assert_eq!(s.stats(totem.as_str()).attack, 0, "never itself");
+        }
+    }
+
+    #[test]
+    fn r8975000_a_three_lane_unit_beside_the_totem_has_the_bonus_on_either_side() {
+        for radiant in [false, true] {
+            for (totem, wide) in [(4, 1), (1, 2)] {
+                let others = json!([{ "def": MR_WIDE, "lane": wide }]);
+                let mut s = totem_in(radiant, totem, others, json!([]));
+                let id = s.unit_at(P1, wide).id;
+                crate::stamp_wide(&mut s, &id);
+                assert_eq!(from_totem(&mut s, &id, totem), bonus(radiant), "Totem in lane {totem}");
+            }
+        }
+    }
+
+    #[test]
+    fn r8975000_an_enemy_giga_or_a_giga_two_lanes_away_gets_nothing() {
+        for radiant in [false, true] {
+            let theirs = json!([{ "def": GIGA_BODY, "lane": 1 }]);
+            let s = totem_in(radiant, 3, json!([]), theirs);
+            assert_eq!(attack_at(&s, P2, 1), PRINTED, "an enemy GIGA");
+            for (totem, giga) in [(4, 1), (2, 4)] {
+                let others = json!([{ "def": GIGA_BODY, "lane": giga }]);
+                let s = totem_in(radiant, totem, others, json!([]));
+                assert_eq!(attack_at(&s, P1, giga), PRINTED, "Totem in lane {totem}");
+            }
+            // Standing in the backrow (R1081000), it does not reach a GIGA from the front row (R3546001).
+            let others = json!([{ "def": GIGA_BODY, "lane": 1 }]);
+            let mut s = totem_in(radiant, 3, others, json!([]));
+            let totem = s.unit_at(P1, 3).id;
+            crate::stand_in_backrow(&mut s, &totem, 3);
+            assert_eq!(attack_at(&s, P1, 1), PRINTED, "another row");
+        }
+    }
+
+    #[test]
+    fn r8975000_r767000_the_script_kept_from_before_it_reads_the_anchor_lane() {
+        crate::under_kept(ID, crate::history::flame_tongue_totem_before_8975(), || {
+            for (anchor, attack) in [(1, PRINTED), (4, PRINTED + AURA)] {
+                let giga = json!([{ "def": GIGA_BODY, "lane": anchor }]);
+                let s = totem_in(false, 3, giga, json!([]));
+                assert_eq!(attack_at(&s, P1, anchor), attack, "anchor {anchor}");
+            }
+        });
+    }
 
     fn board(radiant: bool) -> Scenario {
         crate::scenario(json!({
