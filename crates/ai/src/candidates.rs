@@ -165,8 +165,8 @@ fn collapse_zones(
 }
 
 /// A combat's two strikes before either lands (R94), as `resolve_combat` reads them: attack plus the
-/// combat-only bonus (R1120) and the ramp's (R5865940) times the lane multiplier (R1283); the defender's times its lane strike alone
-/// (R4156000).
+/// combat-only bonus (R1120) and the ramp's rise (R8286000) times the lane multiplier (R1283); the
+/// defender's times its lane strike alone (R4156000).
 pub(crate) struct Exchange {
     /// The attacker's strike, before §4.4.
     pub hit: i32,
@@ -186,8 +186,8 @@ pub(crate) fn exchange(
     t: &UnitView,
 ) -> Exchange {
     let bonus = attack_mod_for(state, attacker, defender);
-    // R5865940: an attack ramp's rise for the attack it would make next, on its own turn: off it, `exertion`
-    // still holds last turn's attacks, which its next turn start clears (§4.1).
+    // R8286000, R5865940: an attack ramp's rise for the attack it would make next, on its own turn: off it,
+    // `exertion` still holds last turn's attacks, which its next turn start clears (§4.1).
     let ramp = if state.active == attacker.controller {
         next_ramp_bonus(state, attacker)
     } else {
@@ -2040,11 +2040,11 @@ mod tests {
         assert_eq!((combat.hit, combat.strike_back), (4, 2));
     }
 
-    /// R5865940: VG #69 Yates's Devastation Flail, each attack 15% of his 7 Attack more than the last: the
+    /// R8286000: VG #69 Yates's Devastation Flail, each attack 15% of his 7 Attack more than the last: the
     /// read of each is the forecast's, his next turn's first attack is back to 7, and no rise is read off his
     /// turn, though `exertion` holds the turn's three attacks until his next turn starts.
     #[test]
-    fn r4171000_the_trade_read_counts_an_attack_ramps_rise() {
+    fn r8286000_the_trade_read_counts_an_attack_ramps_rise() {
         jackioh_cards::register_all();
         let mut s = scenario(json!({
             "p1": { "hand": ["vainglorious-069"], "mana": 10, "library": [VANILLA, VANILLA] },
@@ -2074,6 +2074,45 @@ mod tests {
         assert_eq!(hit(&s), 7, "off his turn");
         s.end_turn();
         assert_eq!(hit(&s), 7, "his next turn's first attack");
+    }
+
+    /// R8286000, R7771002: under VG #209 Skill Based Match Making two 3/6s fight by rank: the read is the
+    /// forecast's for a rank below, a rank above and an Indestructible loser, which fights on.
+    #[test]
+    fn r8286000_the_trade_read_destroys_the_lower_rank_before_the_combat() {
+        jackioh_cards::register_all();
+        const BODY: &str = "stand-in (1) 3/6";
+        for (mine, theirs, armed, expected) in [
+            (2, 9, false, (0, 0, false, false)),
+            (9, 2, false, (0, 0, true, true)),
+            (9, 2, true, (3, 3, false, true)),
+        ] {
+            let mut s = scenario(json!({
+                "p1": { "field": [BODY], "backrow": [{ "def": "vainglorious-209", "faceUp": true }] },
+                "p2": { "field": [BODY] },
+            }));
+            let (a, d) = (s.unit_at(PlayerId::P1, 1).id, s.unit_at(PlayerId::P2, 1).id);
+            s.card_mut(&a).rank = Some(mine);
+            s.card_mut(&d).rank = Some(theirs);
+            if armed {
+                s.card_mut(&d).granted_keywords.push(Keyword::Indestructible);
+            }
+            let state = s.state();
+            let read = fight(state, s.card(&a), s.card(&d));
+            assert_eq!(
+                (read.out.dealt, read.back.dealt, read.kills, !read.dies),
+                expected
+            );
+            let forecast = combat_forecast(state, PlayerId::P1)
+                .attacks
+                .into_iter()
+                .find(|entry| entry.attacker_id == a && entry.target_id == d)
+                .expect("the attack is forecast");
+            assert_eq!(
+                (forecast.dealt, forecast.taken, forecast.kills, forecast.survives),
+                expected
+            );
+        }
     }
 
     /// R1120, §4.4 step 10: Economic Anxiety's +3 on a Felinor attacking a Human, which shares no tag.

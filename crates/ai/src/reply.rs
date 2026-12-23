@@ -39,6 +39,7 @@ use crate::simulate::{
 };
 use crate::types::NodeCounter;
 use jackioh_engine::crit::crit_amount;
+use jackioh_engine::ranks::{FightCall, fight_call};
 
 /// `trade_value`'s answer: the attack's static worth and what it kills.
 pub(crate) struct Trade {
@@ -83,7 +84,7 @@ pub(crate) fn fight(state: &GameState, attacker: &CardInstance, target: &CardIns
 /// pending crit rider's always (R5865608).
 fn fight_as(state: &GameState, attacker: &CardInstance, target: &CardInstance, critted: bool) -> Fight {
     let mut a = side_of(state, attacker);
-    let t = side_of(state, target);
+    let mut t = side_of(state, target);
     // R5865217: an unspent rider's keywords.
     for keyword in pending_rider_keywords(state, attacker) {
         match keyword.kind() {
@@ -104,6 +105,26 @@ fn fight_as(state: &GameState, attacker: &CardInstance, target: &CardInstance, c
         combat.hit = crit_amount(combat.hit);
         combat.splash = crit_amount(combat.splash);
         a.pierce = true;
+    }
+    // R8286000, R7771002: VG #209's fight by rank comes before the combat: its loser falls to it, unless
+    // Indestructible, and no blow lands. A tie a coin decides reads as the combat, as in the forecast.
+    if let FightCall::Loser(loser) = fight_call(state, attacker, target) {
+        let dies = loser == attacker.id;
+        if !(if dies { &a } else { &t }).indestructible {
+            // A destroy, whichever card's hits exile.
+            a.exiles = false;
+            t.exiles = false;
+            return Fight {
+                a,
+                t,
+                combat,
+                kills: !dies,
+                dies,
+                out: Blow::default(),
+                back: Blow::default(),
+                lands: false,
+            };
+        }
     }
     // R5237010, R4591004: a tag-immune or Immune Unit takes no hit.
     let unreached = |from: &CardInstance, to: &CardInstance| {
@@ -323,7 +344,7 @@ fn trade_value_as(
         prices,
     );
     // §4.4 step 9: the excess goes on to the hero through Armor and caps (a Cleave's too, R176).
-    let trampled = if trample {
+    let trampled = if trample && lands {
         subsystems::projected_damage(
             state,
             attacker,
