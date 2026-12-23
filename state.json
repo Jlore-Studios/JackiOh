@@ -40480,6 +40480,13 @@
         "sha": "e470f1873413738f713929a50f032866bbbaa27b",
         "tiers": {}
       }
+    },
+    "8919": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-23T06:01:51Z",
+      "issue": 8820,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
