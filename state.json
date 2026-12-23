@@ -72059,6 +72059,9 @@
     "readings": [
       "2026-12-23T17:24:55Z,claude-6,ping,before,51393122836,8,2026-12-23T21:00:00Z,,,allowed,70,,",
       "2026-12-23T17:34:25Z,claude-6,stream,call,51393122836,9,2026-12-23T21:00:00Z,,,allowed,70,,"
+    ],
+    "runs": [
+      "2026-12-23T18:02:33Z,51393122836,claude-6,sonnet+opus,revise,8957,medium,built,,11.3,30,7704,841178,0.3758,8,9,,,26.3,claude-4,fresh,other,1,,,"
     ]
   },
   "version": 1
