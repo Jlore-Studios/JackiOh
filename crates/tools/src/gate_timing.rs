@@ -284,6 +284,8 @@ pub(crate) fn matchup_line(played: &[TimedGateGame]) -> Result<MatchupLine<'_>> 
 
 #[cfg(test)]
 mod tests {
+    use std::sync::OnceLock;
+
     use super::*;
     use jackioh_ai::{DecisionReason, Matchup, SearchStats, fixture_game_config, subject_seat_of};
     use jackioh_engine::{ActionBody, GameOverReason, GameResult};
@@ -310,34 +312,59 @@ mod tests {
         }
     }
 
-    fn played(n: i32) -> (TimedGateGame, TimedGateGame) {
+    // Each of the module's three games is played once, in whichever test asks first, and every caller
+    // gets its own clone to edit (#8958).
+
+    fn fixture(n: i32) -> (MatchConfig, PlayerId) {
         jackioh_cards::register_all();
-        let matchup = Matchup::AiVsRandom;
-        let config = || fixture_game_config(matchup, n, AI_GATE_BUDGET, AI_GATE.seed_series);
-        let seat = subject_seat_of(n);
-        let timed = play_timed_game(config(), seat);
-        let plain = play_gate_game(config(), seat, &mut MatchHooks::default());
-        (
-            timed,
+        let config = fixture_game_config(Matchup::AiVsRandom, n, AI_GATE_BUDGET, AI_GATE.seed_series);
+        (config, subject_seat_of(n))
+    }
+
+    fn timed_game(n: i32, held: &OnceLock<TimedGateGame>) -> TimedGateGame {
+        held.get_or_init(|| {
+            let (config, seat) = fixture(n);
+            play_timed_game(config, seat)
+        })
+        .clone()
+    }
+
+    fn timed_first() -> TimedGateGame {
+        static GAME: OnceLock<TimedGateGame> = OnceLock::new();
+        timed_game(1, &GAME)
+    }
+
+    /// Game 4: the second game, for the tests that need one besides game 1.
+    fn timed_second() -> TimedGateGame {
+        static GAME: OnceLock<TimedGateGame> = OnceLock::new();
+        timed_game(4, &GAME)
+    }
+
+    /// Game 1 played without the timing hooks, its own play: never filled from [`timed_first`].
+    fn plain_first() -> TimedGateGame {
+        static GAME: OnceLock<TimedGateGame> = OnceLock::new();
+        GAME.get_or_init(|| {
+            let (config, seat) = fixture(1);
             TimedGateGame {
-                game: plain,
+                game: play_gate_game(config, seat, &mut MatchHooks::default()),
                 timed_decisions: 0,
                 decision_ms_total: 0.0,
                 slowest: None,
                 slowest_row: None,
-            },
-        )
+            }
+        })
+        .clone()
     }
 
     #[test]
     fn r7024000_a_timed_game_plays_exactly_as_an_untimed_one() {
-        let (timed, plain) = played(1);
+        let (timed, plain) = (timed_first(), plain_first());
         assert_eq!(timed.game, plain.game);
     }
 
     #[test]
     fn r7024000_the_timed_slowest_decision_names_the_action_its_row_was_kept_at() {
-        let (timed, _) = played(1);
+        let timed = timed_first();
         let slow = timed.slowest.as_ref().expect("the subject decided");
         assert!(timed.timed_decisions > 0);
         let line = GameLine::of(&timed);
@@ -361,7 +388,7 @@ mod tests {
 
     #[test]
     fn r7219000_slowest_row_survives_the_row_cap() {
-        let (mut timed, _) = played(1);
+        let mut timed = timed_first();
         let slow = timed.slowest.as_ref().expect("the subject decided").clone();
         let captured = timed
             .slowest_row
@@ -411,7 +438,7 @@ mod tests {
 
     #[test]
     fn r7024000_a_game_with_no_timed_decision_reports_none_never_zero() {
-        let (_, mut plain) = played(1);
+        let mut plain = plain_first();
         plain.slowest = None;
         let line = GameLine::of(&plain);
         assert_eq!(line.slowest_decision_ms, None);
@@ -425,7 +452,7 @@ mod tests {
 
     #[test]
     fn r7024000_a_flagged_row_is_named_with_its_action_reason_and_node_cost() {
-        let (mut timed, _) = played(1);
+        let mut timed = timed_first();
         let seat = timed.game.subject_seat;
         assert_eq!(flagged_text(&timed.game), "");
         timed.game.record.decision_rows.push(row(17, seat, true, 0));
@@ -450,7 +477,7 @@ mod tests {
 
     #[test]
     fn r7024000_the_game_line_carries_the_replay_hash_and_error_count() {
-        let (mut timed, _) = played(1);
+        let mut timed = timed_first();
         let line = serde_json::to_value(GameLine::of(&timed)).expect("a game line serialises");
         assert_eq!(
             line["replayHash"].as_str(),
@@ -471,7 +498,7 @@ mod tests {
 
     #[test]
     fn r7024000_the_game_line_carries_rejection_panic_thrown_draw_reason_actions_and_ordinal() {
-        let (mut timed, _) = played(1);
+        let mut timed = timed_first();
         let seat = timed.game.subject_seat;
         timed.game.record.rejected.push(RejectedAction {
             seat,
@@ -518,7 +545,7 @@ mod tests {
         assert_eq!(line["slowestDecisionOrdinal"], slow.ordinal, "{line}");
 
         // A game with nothing refused, thrown or caught reads the old defaults.
-        let (mut clean, _) = played(3);
+        let mut clean = timed_second();
         clean.game.record.rejected.clear();
         clean.game.record.thrown.clear();
         clean.game.record.first_sim_panic = None;
@@ -538,8 +565,8 @@ mod tests {
 
     #[test]
     fn r7024000_the_matchups_slowest_is_the_longest_over_its_games_and_is_retimed() {
-        let (first, _) = played(1);
-        let (mut second, _) = played(3);
+        let first = timed_first();
+        let mut second = timed_second();
         let mut quicker = first.clone();
         if let Some(slow) = quicker.slowest.as_mut() {
             slow.elapsed = Duration::ZERO;
