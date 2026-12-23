@@ -1,9 +1,9 @@
 //! SPEC §8.12 S+ #129 Multiplicative Reconstructor (§2.4, §5.1; R62, R65, R78, R215, R382, R1420, R3535000,
 //! R3563000, R3565000, R3565001, R5382004).
-//! At its controller's turn start (R62), before their draw, one `addRandomFromCatalog` from the Stinkyscape+
-//! cards with any of the six Automa tags (R3565001), tokens out (§5.1, R382), cost read out of play (R65): Fortress
-//! and Zenith. "It has no Overload" is the add's `noOverload` rider (R5382004): the card's Cry pays nothing
-//! when played, and the field's reset (R78) or a graveyard (R215) takes the rider off. `script_before_5382`
+//! At its controller's turn start (R62), before their draw, one `addRandomFromCatalog` from the Automa
+//! Units (`query::AUTOMA`, R3565001, R8851000) printed (2), cost read out of play (R65): Fortress and Zenith.
+//! "It has no Overload" is the add's `noOverload` rider (R5382004): the card's Cry pays nothing when
+//! played, and the field's reset (R78) or a graveyard (R215) takes the rider off. `script_before_5382`
 //! replays the "no Tribute" rider, the add's `tribute` set to 0 (R3565000, R767000). Radiant adds it Radiant.
 //! A full hand burns it (§2.4).
 
@@ -18,7 +18,7 @@ const NO_TRIBUTE: i32 = 0;
 fn automa_cards() -> CatalogQueryArgs {
     json_as(json!({
         "set": SetName::StinkyscapePlus,
-        "anyTags": crate::query::AUTOMA,
+        "defId": crate::query::AUTOMA,
         "cost": COST,
     }))
 }
@@ -119,13 +119,12 @@ mod tests {
     }
 
     #[test]
-    fn r3565001_the_pool_is_fortress_and_zenith() {
+    fn r3565001_r8851000_the_pool_is_fortress_and_zenith() {
         let _registered = reconstructing(false, "s129-pool");
-        let mut found: Vec<String> =
-            crate::query::pool(ID, &automa_cards()).iter().map(|def| def.id.clone()).collect();
-        found.sort();
-        let expected: Vec<String> = POOL.iter().map(|id| id.to_string()).collect();
-        assert_eq!(found, expected);
+        let found: Vec<String> = jackioh_engine::testkit::with_pool_shift(0, || {
+            crate::query::pool(ID, &automa_cards()).iter().map(|def| def.id.clone()).collect()
+        });
+        assert_eq!(found, POOL);
     }
 
     #[test]

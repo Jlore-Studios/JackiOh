@@ -1,6 +1,6 @@
 //! SPEC §8.12 S+ #140 Automa Reintegration Plan (§2.4, §5.1, §6.1, §6.3; R44, R65, R79, R97, R382, R387,
 //! R1420, R1852000, R1878003, R3535000, R3549000, R3565001, R3565005).
-//! One Discover of three over the held set's non-token Automa Units (R3565001); the pick is a one-card pool,
+//! One Discover of three over the Automa Units (`query::AUTOMA`, R3565001, R8851000); the pick is a one-card pool,
 //! since `addToHand` has no `keywords` rider, so it carries Starship Piece kept onto the field (R1878003).
 
 use jackioh_engine::prelude::*;
@@ -11,7 +11,7 @@ const PICKED: &str = "picked";
 
 /// R3565005: "an Automa Unit", the held set's.
 fn automa_units() -> CatalogQueryArgs {
-    json_as(json!({ "set": SetName::StinkyscapePlus, "type": CardType::Unit, "anyTags": crate::query::AUTOMA }))
+    json_as(json!({ "set": SetName::StinkyscapePlus, "type": CardType::Unit, "defId": crate::query::AUTOMA }))
 }
 
 fn reintegration(radiant: bool) -> Script {
@@ -114,17 +114,17 @@ mod tests {
                 let def = crate::card_def(id);
                 assert_eq!(def.set, SetName::StinkyscapePlus, "{id}");
                 assert_eq!(def.type_, CardType::Unit, "{id}");
-                assert!(def.tags.iter().any(|tag| crate::query::AUTOMA.contains(tag)), "{id}");
+                assert!(crate::query::AUTOMA.contains(&id.as_str()), "{id}");
                 assert!(!def.is_token(), "{id}");
             }
         }
 
         #[test]
-        fn r3565005_over_many_seeds_the_pool_is_the_held_sets_automa_units_never_this_one() {
+        fn r3565005_r8851000_over_many_seeds_the_pool_is_the_held_sets_automa_units_never_this_one() {
             let _registered = reintegrating(false, "s140-pool", 0);
-            let mut pool: Vec<String> =
-                crate::query::pool(ID, &automa_units()).iter().map(|def| def.id.clone()).collect();
-            pool.sort();
+            let pool: Vec<String> = jackioh_engine::testkit::with_pool_shift(0, || {
+                crate::query::pool(ID, &automa_units()).iter().map(|def| def.id.clone()).collect()
+            });
             assert_eq!(pool, expected_pool());
             let mut seen: IndexSet<String> = IndexSet::new();
             for i in 0..150 {
@@ -270,7 +270,7 @@ mod tests {
                 s.play(ID, json!({}));
                 for id in offered(&s) {
                     let def = crate::card_def(&id);
-                    assert!(def.type_ == CardType::Unit && def.tags.iter().any(|tag| crate::query::AUTOMA.contains(tag)), "{id}");
+                    assert!(def.type_ == CardType::Unit && crate::query::AUTOMA.contains(&id.as_str()), "{id}");
                     seen.insert(id);
                 }
             }

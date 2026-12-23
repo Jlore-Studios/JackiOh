@@ -41,12 +41,30 @@
   color: var(--selected);
 }
 
+.assault-upgrades__effect {
+  margin: 0;
+  color: var(--text-dim);
+  font-size: var(--type-sm);
+}
+
 .assault-start-levels,
 .assault-deck-options,
 .assault-actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-4);
+}
+
+/* The Abandon question stacks above its two buttons. */
+.assault-abandon {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.assault-abandon > p {
+  margin: 0;
 }
 
 .assault-deck-option {

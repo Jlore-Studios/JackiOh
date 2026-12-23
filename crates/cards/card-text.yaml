@@ -6882,8 +6882,8 @@ stinkyscape-137: # Starfleet Commander
     hit: Shots on target!
   zh:
     name: 星际舰队指挥官
-    base: "先攻\n战吼：如果你有一艘休眠星舰，将其发射，然后从四张战争条令牌中发现一张并施放它。"
-    radiant: "先攻\n战吼：如果你有一艘休眠星舰，将其发射，然后从四张光辉战争条令牌中发现一张并施放它。"
+    base: "先攻\n战吼：如果你有一艘休眠星舰，将其发射，然后从陆战条令、海战条令、空战条令和太空战条令中发现一张并施放它。"
+    radiant: "先攻\n战吼：如果你有一艘休眠星舰，将其发射，然后从陆战条令、海战条令、空战条令和太空战条令中发现一张光辉牌并施放它。"
 stinkyscape-137-1: # Land Doctrine
   flavour: Roll over the hills, roll over the walls, roll over whatever is behind the walls.
   voice:
@@ -7390,8 +7390,8 @@ stinkyscape-176: # Preemptive Strike
       - Early bird, big guns.
   zh:
     name: 先发制人
-    base: 如果你有一艘休眠星舰，将其发射，然后从四张战争条令牌中发现一张并施放它。
-    radiant: 如果你有一艘休眠星舰，将其发射，然后从四张光辉战争条令牌中发现一张并施放它。
+    base: 如果你有一艘休眠星舰，将其发射，然后从陆战条令、海战条令、空战条令和太空战条令中发现一张并施放它。
+    radiant: 如果你有一艘休眠星舰，将其发射，然后从陆战条令、海战条令、空战条令和太空战条令中发现一张光辉牌并施放它。
 stinkyscape-177: # Cloaking Module
   flavour: Standard issue on every hull. Nobody has ever seen one installed, which is rather the point.
   voice:
@@ -9771,8 +9771,8 @@ stinkyscapeplus-128: # Additive Reconstructor
     startOfTurn: Part ready.
   zh:
     name: 加法重构器
-    base: 回合开始时：将一张随机法力值消耗为(0)或(1)的自动机牌置入你的手牌。
-    radiant: 回合开始时：将一张随机光辉法力值消耗为(0)或(1)的自动机牌置入你的手牌。
+    base: 回合开始时：将匕首、战锤、耀斑、地平线和爬行者中的一张随机牌置入你的手牌。
+    radiant: 回合开始时：将匕首、战锤、耀斑、地平线和爬行者中的一张随机光辉牌置入你的手牌。
 stinkyscapeplus-129: # Multiplicative Reconstructor
   flavour: It doesn't build robots. It builds the idea of robots, twice.
   voice:
@@ -9780,8 +9780,8 @@ stinkyscapeplus-129: # Multiplicative Reconstructor
     startOfTurn: Doubled, as filed.
   zh:
     name: 乘法重构器
-    base: 回合开始时：将一张随机法力值消耗为(2)的自动机牌置入你的手牌，它没有过载。
-    radiant: 回合开始时：将一张随机光辉法力值消耗为(2)的自动机牌置入你的手牌，它没有过载。
+    base: 回合开始时：将堡垒和天顶中的一张随机牌置入你的手牌，它没有过载。
+    radiant: 回合开始时：将堡垒和天顶中的一张随机光辉牌置入你的手牌，它没有过载。
 stinkyscapeplus-130: # Exponential Reconstructor
   flavour: The first robot is small. The tenth is a problem for the landlord.
   voice:
@@ -9791,8 +9791,8 @@ stinkyscapeplus-130: # Exponential Reconstructor
     startOfTurn: Growth compounding.
   zh:
     name: 指数重构器
-    base: 回合开始时：将一张随机自动机-δ牌置入你的手牌。它没有献祭消耗。
-    radiant: 回合开始时：将一张随机光辉自动机-δ牌置入你的手牌。它没有献祭消耗。
+    base: 回合开始时：将权杖、本影、四翼机、赛伊和船帆中的一张随机牌置入你的手牌。它没有献祭消耗。
+    radiant: 回合开始时：将权杖、本影、四翼机、赛伊和船帆中的一张随机光辉牌置入你的手牌。它没有献祭消耗。
 stinkyscapeplus-131: # Tetrative Reconstructor
   flavour: A factory that builds bigger factories that build bigger robots.
   voice:
@@ -9803,8 +9803,8 @@ stinkyscapeplus-131: # Tetrative Reconstructor
     startOfTurn: Behold, a titan.
   zh:
     name: 迭幂重构器
-    base: "战吼：过载({mana})。\n回合开始时：将一张随机自动机-Ω牌置入你的手牌。它没有献祭消耗。"
-    radiant: "战吼：过载({mana})。\n回合开始时：将一张随机光辉自动机-Ω牌置入你的手牌。它没有献祭消耗。"
+    base: "战吼：过载({mana})。\n回合开始时：将君临、日蚀、八翼机、大村和乌鸦中的一张随机牌置入你的手牌。它没有献祭消耗。"
+    radiant: "战吼：过载({mana})。\n回合开始时：将君临、日蚀、八翼机、大村和乌鸦中的一张随机光辉牌置入你的手牌。它没有献祭消耗。"
 stinkyscapeplus-132: # Great Paperclip Theory II
   flavour: Part two of the legendary lecture series. Attendance mandatory, clips optional.
   voice:
@@ -9816,8 +9816,8 @@ stinkyscapeplus-132: # Great Paperclip Theory II
       - Climb the ladder!
   zh:
     name: 伟大回形针理论II
-    base: "随机：α或β。\n将一张匕首/耀斑置入你的手牌。你第一次打出每张自动机-α/β法力值消耗的牌时，将下一个法力值消耗的自动机-α/β置入你的手牌。"
-    radiant: "抉择：α或β。\n将一张光辉匕首/耀斑置入你的手牌。你第一次打出每张自动机-α/β法力值消耗的牌时，将下一个法力值消耗的光辉自动机-α/β置入你的手牌。"
+    base: "随机：α(匕首、战锤、堡垒、权杖、君临)或β(耀斑、地平线、天顶、本影、日蚀)。\n将第一张置入你的手牌。你第一次打出其中每一张牌时，将下一张置入你的手牌。"
+    radiant: "抉择：α(匕首、战锤、堡垒、权杖、君临)或β(耀斑、地平线、天顶、本影、日蚀)。\n将第一张的光辉版本置入你的手牌。你第一次打出其中每一张牌时，将下一张的光辉版本置入你的手牌。"
 stinkyscapeplus-133: # Great Paperclip Theory III
   flavour: The final lecture. Bring coffee and a very sturdy hard hat.
   voice:
@@ -9829,8 +9829,8 @@ stinkyscapeplus-133: # Great Paperclip Theory III
       - Wings and wire.
   zh:
     name: 伟大回形针理论III
-    base: 将一张匕耀置入你的手牌。你第一次打出每张自动机-ζ法力值消耗的牌时，将下一个法力值消耗的自动机-ζ置入你的手牌。
-    radiant: 将一张光辉匕耀置入你的手牌。你第一次打出每张光辉自动机-ζ法力值消耗的牌时，将下一个法力值消耗的光辉自动机-ζ置入你的手牌。
+    base: 将一张匕耀置入你的手牌。你第一次打出匕耀、锤平线、堡顶和权影中的每一张牌时，将下一张置入你的手牌，直到君蚀。
+    radiant: 将一张光辉匕耀置入你的手牌。你第一次打出匕耀、锤平线、堡顶和权影中的每一张牌时，将下一张的光辉版本置入你的手牌，直到君蚀。
 stinkyscapeplus-133-1: # Daglare
   flavour: A dagger with wings and zero patience for foot traffic.
   voice:
@@ -9918,8 +9918,8 @@ stinkyscapeplus-137: # The Perfect Pair
       - Made for each other.
   zh:
     name: 完美搭档
-    base: 将一张自动机-δ及其配对的自动机-Ω牌置入你的手牌。
-    radiant: 将一张光辉自动机-δ及其配对的光辉自动机-Ω牌置入你的手牌。
+    base: 将随机一对牌置入你的手牌：权杖和君临、本影和日蚀、四翼机和八翼机、赛伊和大村，或船帆和乌鸦。
+    radiant: 将随机一对光辉牌置入你的手牌：权杖和君临、本影和日蚀、四翼机和八翼机、赛伊和大村，或船帆和乌鸦。
 stinkyscapeplus-138: # Delta Definition
   flavour: Defines a delta as a small change. The change is not small.
   voice:
@@ -9929,8 +9929,8 @@ stinkyscapeplus-138: # Delta Definition
       - Delta, by definition.
   zh:
     name: "δ定义"
-    base: "将{automa}张自动机-δ牌置入你的手牌。\n加码(+2)：它们没有献祭消耗。"
-    radiant: "将{automa}张光辉自动机-δ牌置入你的手牌。\n加码(+2)：它们没有献祭消耗。"
+    base: "将权杖、本影、四翼机、赛伊和船帆中的{automa}张随机牌置入你的手牌。\n加码(+2)：它们没有献祭消耗。"
+    radiant: "将权杖、本影、四翼机、赛伊和船帆中的{automa}张随机光辉牌置入你的手牌。\n加码(+2)：它们没有献祭消耗。"
 stinkyscapeplus-139: # Operation Omega
   flavour: The briefing lasted one slide. The slide said Omega.
   voice:
@@ -9941,8 +9941,8 @@ stinkyscapeplus-139: # Operation Omega
       - Final slide, people.
   zh:
     name: "Ω行动"
-    base: "将{automa}张自动机-Ω牌置入你的手牌。\n加码(+3)：它们的献祭消耗减少1。"
-    radiant: "将{automa}张光辉自动机-Ω牌置入你的手牌。\n加码(+3)：它们的献祭消耗减少1。"
+    base: "将君临、日蚀、八翼机、大村和乌鸦中的{automa}张随机牌置入你的手牌。\n加码(+3)：它们的献祭消耗减少1。"
+    radiant: "将君临、日蚀、八翼机、大村和乌鸦中的{automa}张随机光辉牌置入你的手牌。\n加码(+3)：它们的献祭消耗减少1。"
 stinkyscapeplus-140: # Automa Reintegration Plan
   flavour: The robots are back in the building, and HR insists it was a voluntary return.
   voice:
@@ -9951,8 +9951,8 @@ stinkyscapeplus-140: # Automa Reintegration Plan
       - Welcome back, unit.
   zh:
     name: 自动机重整计划
-    base: 发现一个自动机单位，使其获得星舰部件。
-    radiant: 发现一个光辉自动机单位，使其获得星舰部件。
+    base: 从匕首、战锤、堡垒、权杖、君临、耀斑、地平线、天顶、本影、日蚀、爬行者、巨毒蛛、四翼机、八翼机、赛伊、大村、船帆和乌鸦中发现一张牌，使其获得星舰部件。
+    radiant: 从匕首、战锤、堡垒、权杖、君临、耀斑、地平线、天顶、本影、日蚀、爬行者、巨毒蛛、四翼机、八翼机、赛伊、大村、船帆和乌鸦中发现一张光辉牌，使其获得星舰部件。
 stinkyscapeplus-141: # Stinky 1x Engineer
   flavour: He tested in production because the staging server had feelings.
   voice:
@@ -9973,8 +9973,8 @@ stinkyscapeplus-142: # Call to Chaos (Mindustrial-Swarm Edition)
       - Who knows? Not me!
   zh:
     name: 混沌召唤（智工虫群版）
-    base: 一个随机效果：将{card}张随机回形针牌置入你的手牌，它们的法力值消耗为(0)，回复2点法力值；将{card2}张随机的法力值消耗为(2)的单位牌置入你的手牌，强化它们两次，它们的法力值消耗为(0)；召唤2个法力值消耗为(3)或以上的随机光辉单位，使其获得巨型；召唤或施放{card3}张随机Jlockeed牌；将{card4}张随机终点牌置入你的手牌，回复{replenish}点法力值；将巨毒蛛置入你的手牌，其法力值消耗为({toxopidCost})；对所有敌人施加毒素{toxic}和燃烧{burn}；在本局对战的剩余时间内，每当你发射一艘星舰时，施放一张随机混沌召唤并召唤一把随机法力值消耗为(2)的武器；召唤一个智工魔像和一个虫群魔像；施放一张随机混沌召唤。
-    radiant: 三个不同的随机效果，按所列顺序结算：将{card}张随机回形针牌置入你的手牌，它们的法力值消耗为(0)，回复2点法力值；将{card2}张随机的法力值消耗为(2)的单位牌置入你的手牌，强化它们两次，它们的法力值消耗为(0)；召唤2个法力值消耗为(3)或以上的随机光辉单位，使其获得巨型；召唤或施放{card3}张随机Jlockeed牌；将{card4}张随机终点牌置入你的手牌，回复{replenish}点法力值；将巨毒蛛置入你的手牌，其法力值消耗为({toxopidCost})；对所有敌人施加毒素{toxic}和燃烧{burn}；在本局对战的剩余时间内，每当你发射一艘星舰时，施放一张随机混沌召唤并召唤一把随机法力值消耗为(2)的武器；召唤一个智工魔像和一个虫群魔像；施放一张随机混沌召唤。
+    base: 一个随机效果：将{card}张随机大回形针理论牌置入你的手牌，它们的法力值消耗为(0)，回复2点法力值；将{card2}张随机的法力值消耗为(2)的单位牌置入你的手牌，强化它们两次，它们的法力值消耗为(0)；召唤2个法力值消耗为(3)或以上的随机光辉单位，使其获得巨型；召唤或施放{card3}张随机Jlockeed牌；将{card4}张随机终点牌置入你的手牌，回复{replenish}点法力值；将巨毒蛛置入你的手牌，其法力值消耗为({toxopidCost})；对所有敌人施加毒素{toxic}和燃烧{burn}；在本局对战的剩余时间内，每当你发射一艘星舰时，施放一张随机混沌召唤并召唤一把随机法力值消耗为(2)的武器；召唤一个智工魔像和一个虫群魔像；施放一张随机混沌召唤。
+    radiant: 三个不同的随机效果，按所列顺序结算：将{card}张随机大回形针理论牌置入你的手牌，它们的法力值消耗为(0)，回复2点法力值；将{card2}张随机的法力值消耗为(2)的单位牌置入你的手牌，强化它们两次，它们的法力值消耗为(0)；召唤2个法力值消耗为(3)或以上的随机光辉单位，使其获得巨型；召唤或施放{card3}张随机Jlockeed牌；将{card4}张随机终点牌置入你的手牌，回复{replenish}点法力值；将巨毒蛛置入你的手牌，其法力值消耗为({toxopidCost})；对所有敌人施加毒素{toxic}和燃烧{burn}；在本局对战的剩余时间内，每当你发射一艘星舰时，施放一张随机混沌召唤并召唤一把随机法力值消耗为(2)的武器；召唤一个智工魔像和一个虫群魔像；施放一张随机混沌召唤。
 stinkyscapeplus-142-1: # Mindustrial Golem
   flavour: Built by committee, so it walks in three directions at once.
   voice:
@@ -15142,8 +15142,8 @@ vainglorious-180: # Minion Miner
     death: Mine's empty.
   zh:
     name: "小兵矿工"
-    base: "灵活，无法攻击\n光环：你的小兵拥有+{buff}/+{buff}。\n激活：召唤一个随机小兵。"
-    radiant: "灵活，无法攻击\n光环：你的小兵拥有+{buff}/+{buff}。\n激活2：召唤一个拥有幸运1的随机小兵。"
+    base: "灵活，无法攻击\n光环：你的近战小兵、远程小兵、重型小兵和小兵队长拥有+{buff}/+{buff}。\n激活：召唤这四种中的一个随机单位。"
+    radiant: "灵活，无法攻击\n光环：你的近战小兵、远程小兵、重型小兵和小兵队长拥有+{buff}/+{buff}。\n激活2：以幸运1召唤这四种中的一个随机单位。"
 vainglorious-180-1: # Stabby Minion
   flavour: Short sword, short life, decent bounty.
   voice:
@@ -15182,16 +15182,16 @@ vainglorious-180-4: # Minion Captain
     death: Captain down!
   zh:
     name: "小兵队长"
-    base: "灵活\n光环：你的其他小兵拥有+{buff}/+{buff}。\n亡语：获得{credits}信用点。"
-    radiant: "灵活\n光环：你的其他小兵拥有+{buff}/+{buff}。\n亡语：获得{credits}信用点。"
+    base: "灵活\n光环：你的其他近战小兵、远程小兵、重型小兵和小兵队长拥有+{buff}/+{buff}。\n亡语：获得{credits}信用点。"
+    radiant: "灵活\n光环：你的其他近战小兵、远程小兵、重型小兵和小兵队长拥有+{buff}/+{buff}。\n亡语：获得{credits}信用点。"
 vainglorious-181: # Minion Trickle
   flavour: A few at a time, so nobody notices the trickle.
   voice:
     cast: Minions trickling in.
   zh:
     name: "零星小兵"
-    base: "召唤{minions}个随机小兵。"
-    radiant: "召唤{minions}个随机光辉小兵。"
+    base: "召唤{minions}个随机小兵(近战小兵、远程小兵、重型小兵或小兵队长)。"
+    radiant: "召唤{minions}个随机光辉小兵(近战小兵、远程小兵、重型小兵或小兵队长)。"
 vainglorious-182: # Minion Wave
   flavour: Here comes the wave. Bring a broom.
   voice:
@@ -15206,16 +15206,16 @@ vainglorious-183: # Minion Cave
     cast: The cave spits more.
   zh:
     name: "小兵洞穴"
-    base: "激活：召唤一个随机小兵。"
-    radiant: "激活：召唤一个随机光辉小兵。"
+    base: "激活：召唤一个随机小兵(近战小兵、远程小兵、重型小兵或小兵队长)。"
+    radiant: "激活：召唤一个随机光辉小兵(近战小兵、远程小兵、重型小兵或小兵队长)。"
 vainglorious-184: # Minion Tower
   flavour: Stand them on each other's shoulders and call it architecture.
   voice:
     cast: Minions, stack higher!
   zh:
     name: "小兵之塔"
-    base: "召唤一个随机小兵，并将{stacked}个随机小兵堆叠在其上。"
-    radiant: "召唤一个随机光辉小兵，并将{stacked}个随机光辉小兵堆叠在其上。"
+    base: "召唤一个随机小兵(近战小兵、远程小兵、重型小兵或小兵队长)，并将{stacked}个随机小兵堆叠在其上。"
+    radiant: "召唤一个随机光辉小兵(近战小兵、远程小兵、重型小兵或小兵队长)，并将{stacked}个随机光辉小兵堆叠在其上。"
 vainglorious-185: # Armory
   flavour: It never fights. It just makes sure everyone else is overdressed for it.
   voice:
@@ -15224,8 +15224,8 @@ vainglorious-185: # Armory
     death: The weapon racks topple.
   zh:
     name: "军械库"
-    base: "灵活，无法守备\n光环：你的单位拥有护甲+{armor}，并且当有友方单位与此单位处于同一纵列时，它们对伤害免疫。\n光环：当你拥有3个或更多军械库时，你的英雄对伤害免疫。\n亡语：召唤一个随机小兵。"
-    radiant: "灵活，无法守备\n光环：你的单位拥有护甲+{armor}，并且当有友方单位与此单位处于同一纵列时，它们对伤害免疫。\n光环：当你拥有3个或更多军械库时，你的英雄对伤害免疫。\n亡语：召唤一个随机光辉小兵。"
+    base: "灵活，无法守备\n光环：你的单位拥有护甲+{armor}，并且当有友方单位与此单位处于同一纵列时，它们对伤害免疫。\n光环：当你拥有3个或更多军械库时，你的英雄对伤害免疫。\n亡语：召唤一个随机小兵(近战小兵、远程小兵、重型小兵或小兵队长)。"
+    radiant: "灵活，无法守备\n光环：你的单位拥有护甲+{armor}，并且当有友方单位与此单位处于同一纵列时，它们对伤害免疫。\n光环：当你拥有3个或更多军械库时，你的英雄对伤害免疫。\n亡语：召唤一个随机光辉小兵(近战小兵、远程小兵、重型小兵或小兵队长)。"
 vainglorious-186: # Armory Buildout
   flavour: Zoning permits pending, walls already up, nobody asking questions.
   voice:
@@ -15302,8 +15302,8 @@ vainglorious-192: # Call to Chaos (Vain Edition)
     cast: Chaos, but vainer!
   zh:
     name: "混沌召唤（虚荣版）"
-    base: "一个随机效果：召唤一个注入了你40%生命的虚荣水晶，不触发其战吼；用随机小兵填满你的场地；用光辉树人填满你的场地；将你的手牌上限设为15，然后将每种幼龙各一张置入你的手牌；召唤一个光辉突袭衍生物，你手牌、场上和牌库中的每张牌获得暴击+25和幸运+2；在中路召唤克拉肯或黑爪，并放逐那里的牌；用痕迹填满你的手牌，它们变成的牌的法力值消耗始终为(0)；召唤虚荣魔像或荣耀魔像；你手牌和牌库中的牌获得分解，并且在本局对战的剩余时间内，每当你分解时，有25%的几率施放一张随机混沌召唤；或者施放一张随机混沌召唤。"
-    radiant: "三个不同的随机效果，按所列顺序结算：召唤一个注入了你40%生命的虚荣水晶，不触发其战吼；用随机小兵填满你的场地；用光辉树人填满你的场地；将你的手牌上限设为15，然后将每种幼龙各一张置入你的手牌；召唤一个光辉突袭衍生物，你手牌、场上和牌库中的每张牌获得暴击+25和幸运+2；在中路召唤克拉肯或黑爪，并放逐那里的牌；用痕迹填满你的手牌，它们变成的牌的法力值消耗始终为(0)；召唤虚荣魔像或荣耀魔像；你手牌和牌库中的牌获得分解，并且在本局对战的剩余时间内，每当你分解时，有25%的几率施放一张随机混沌召唤；或者施放一张随机混沌召唤。"
+    base: "一个随机效果：召唤一个注入了你40%生命的虚荣水晶，不触发其战吼；用随机小兵(近战小兵、远程小兵、重型小兵或小兵队长)填满你的场地；用光辉树人填满你的场地；将你的手牌上限设为15，然后将每种幼龙各一张置入你的手牌；召唤一个光辉突袭衍生物，你手牌、场上和牌库中的每张牌获得暴击+25和幸运+2；在中路召唤克拉肯或黑爪，并放逐那里的牌；用痕迹填满你的手牌，它们变成的牌的法力值消耗始终为(0)；召唤虚荣魔像或荣耀魔像；你手牌和牌库中的牌获得分解，并且在本局对战的剩余时间内，每当你分解时，有25%的几率施放一张随机混沌召唤；或者施放一张随机混沌召唤。"
+    radiant: "三个不同的随机效果，按所列顺序结算：召唤一个注入了你40%生命的虚荣水晶，不触发其战吼；用随机小兵(近战小兵、远程小兵、重型小兵或小兵队长)填满你的场地；用光辉树人填满你的场地；将你的手牌上限设为15，然后将每种幼龙各一张置入你的手牌；召唤一个光辉突袭衍生物，你手牌、场上和牌库中的每张牌获得暴击+25和幸运+2；在中路召唤克拉肯或黑爪，并放逐那里的牌；用痕迹填满你的手牌，它们变成的牌的法力值消耗始终为(0)；召唤虚荣魔像或荣耀魔像；你手牌和牌库中的牌获得分解，并且在本局对战的剩余时间内，每当你分解时，有25%的几率施放一张随机混沌召唤；或者施放一张随机混沌召唤。"
 vainglorious-192-1: # Vain Golem
   flavour: Every swing it takes makes its own funeral a bigger party.
   voice:
@@ -15312,8 +15312,8 @@ vainglorious-192-1: # Vain Golem
     death: Minions, avenge me!
   zh:
     name: "虚荣魔像"
-    base: "突袭，暴怒\n此单位攻击后，其亡语多召唤一个小兵，并且它获得幸运+{lucky}。\n亡语：召唤{units}个随机小兵。"
-    radiant: "突袭，暴怒\n此单位攻击后，其亡语多召唤一个小兵，并且它获得幸运+{lucky}。\n亡语：召唤{units}个随机光辉小兵。"
+    base: "突袭，暴怒\n此单位攻击后，其亡语多召唤一个小兵，并且它获得幸运+{lucky}。\n亡语：召唤{units}个随机小兵(近战小兵、远程小兵、重型小兵或小兵队长)。"
+    radiant: "突袭，暴怒\n此单位攻击后，其亡语多召唤一个小兵，并且它获得幸运+{lucky}。\n亡语：召唤{units}个随机光辉小兵(近战小兵、远程小兵、重型小兵或小兵队长)。"
     previews:
       "Death: Summon {units}": "亡语：召唤{units}"
 vainglorious-192-2: # Glory Golem

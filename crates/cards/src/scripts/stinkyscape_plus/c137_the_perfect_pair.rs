@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #137 The Perfect Pair (§2.4, §6.3; R60, R1420, R3535000, R3565004, R767000).
+//! SPEC §8.12 S+ #137 The Perfect Pair (§2.4, §6.3; R60, R1420, R3535000, R3565004, R767000, R8851001).
 //! One of the five `PAIRS`, picked from the match rng (R60, R3565004), then the Automa-δ and the Automa-Ω
 //! card of the pair, in the text's order, each its own `addToHand`: both keep their printed Tribute. A full
 //! hand burns what does not fit (§2.4). No word of the text reaches the state, so no script is kept for its
@@ -62,18 +62,21 @@ mod tests {
     fn r3565004_every_pair_is_an_automa_delta_and_its_automa_omega() {
         crate::register_all();
         for (delta, omega) in PAIRS {
-            assert!(crate::card_def(delta).tags.contains(&Tag::AutomaDelta), "{delta}");
-            assert!(crate::card_def(omega).tags.contains(&Tag::AutomaOmega), "{omega}");
+            assert!(crate::query::AUTOMA_DELTA.contains(&delta), "{delta}");
+            assert!(crate::query::AUTOMA_OMEGA.contains(&omega), "{omega}");
         }
     }
 
-    /// The player-facing text names no pair on either face.
+    /// R8851001: with no tag to name them, the text names each pair, since issue #8851.
     #[test]
-    fn issue_4783_neither_face_lists_the_pairs() {
+    fn r8851001_both_faces_name_the_five_pairs() {
         crate::register_all();
         let def = crate::card_def(ID);
         for text in [&def.base.text, &def.radiant.text] {
-            assert!(!text.contains("The pairs are"), "{text}");
+            for (delta, omega) in PAIRS {
+                let pair = format!("{} and {}", crate::card_def(delta).name, crate::card_def(omega).name);
+                assert!(text.contains(&pair), "{pair}: {text}");
+            }
         }
     }
 

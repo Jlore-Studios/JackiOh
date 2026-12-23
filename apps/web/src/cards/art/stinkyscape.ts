@@ -241,7 +241,7 @@ export function stinkySubject(defId: string, name: string | undefined, tags: rea
   if (terminusKind !== undefined) return { family: "terminus", kind: terminusKind, tier };
   if (has("AI")) return { family: "ai", kind: type === "Unit" ? "unit" : "chip", tier };
   if (has("Terminus") || lower.includes("olivian")) return { family: "terminus", kind: "hole", tier };
-  if (has("War Doctrine") || lower.includes("firststrike")) {
+  if (wordsHave(lower, "doctrine") || lower.includes("firststrike")) {
     const doctrine = DOCTRINE_WORDS.find(([word]) => wordsHave(lower, word))?.[1] ?? "strike";
     return { family: "doctrine", kind: doctrine, tier };
   }
