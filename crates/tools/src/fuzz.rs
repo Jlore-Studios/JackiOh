@@ -4766,6 +4766,23 @@ pub(crate) mod tests {
     use super::*;
     use jackioh_engine::{GameOverReason, GameResult, Winner};
 
+    /// A pattern out of `scripts/failures.py`, read live (`NAME = re.compile(r"…")` on one line), so a pin
+    /// that names it fails when the constant is renamed or stops being one raw pattern.
+    pub(crate) fn failures_py_pattern(name: &str) -> regex::Regex {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let triage = fs::read_to_string(root.join("scripts/failures.py")).expect("scripts/failures.py reads");
+        let line = triage
+            .lines()
+            .find(|line| line.starts_with(&format!("{name} = ")))
+            .unwrap_or_else(|| panic!("{name} is in scripts/failures.py"));
+        let pattern = line
+            .strip_prefix(&format!("{name} = re.compile(r\""))
+            .and_then(|rest| rest.strip_suffix("\")"))
+            .unwrap_or_else(|| panic!("{name} in scripts/failures.py is one raw pattern"));
+        regex::Regex::new(pattern)
+            .unwrap_or_else(|error| panic!("{name} in scripts/failures.py compiles: {error}"))
+    }
+
     mod fuzz_m4_gate {
         use super::*;
 
@@ -6530,24 +6547,6 @@ pub(crate) mod tests {
                 actions: 7,
                 trace: trace.map(Box::new),
             }
-        }
-
-        /// A pattern out of `scripts/failures.py`, read live (`NAME = re.compile(r"…")` on one line), so a pin
-        /// that names it fails when the constant is renamed or stops being one raw pattern.
-        fn failures_py_pattern(name: &str) -> regex::Regex {
-            let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-            let triage =
-                fs::read_to_string(root.join("scripts/failures.py")).expect("scripts/failures.py reads");
-            let line = triage
-                .lines()
-                .find(|line| line.starts_with(&format!("{name} = ")))
-                .unwrap_or_else(|| panic!("{name} is in scripts/failures.py"));
-            let pattern = line
-                .strip_prefix(&format!("{name} = re.compile(r\""))
-                .and_then(|rest| rest.strip_suffix("\")"))
-                .unwrap_or_else(|| panic!("{name} in scripts/failures.py is one raw pattern"));
-            regex::Regex::new(pattern)
-                .unwrap_or_else(|error| panic!("{name} in scripts/failures.py compiles: {error}"))
         }
 
         /// `scripts/failures.py` files the fuzz text report by `FUZZ_HEADER` (its first line) and `FUZZ_SIGNATURE`
