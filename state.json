@@ -43459,6 +43459,9 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "8982": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -69908,13 +69911,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-25T02:18:47Z",
-        "number": 4819,
-        "title": "Patch: a 1v1 replay's viewer offers Download JSON for the game's own replays, as its list rows and the Duos viewer already do",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-24T18:57:51Z",
         "number": 4769,
         "title": "Patch: the AI reads its Tipsy-blurred cards as blurred",
@@ -71306,6 +71302,13 @@
         "title": "Patch: practice offers a Beginner opponent below Easy, one that starts behind",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-23T19:14:06Z",
+        "number": 8982,
+        "title": "Patch: while your bot plays online, Play no longer throws you into its match, and the menus say your bot is playing instead of offering Rejoin and Abandon",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
