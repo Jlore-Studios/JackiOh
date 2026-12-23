@@ -38528,6 +38528,21 @@
         "why": "line 3, design across crates: the new `seats` field is a wire contract crates/server and apps/admin must agree on, with a fallback for deploy order; small, but torn cases go to hard"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8865,
+          8843,
+          8841
+        ],
+        "building": [],
+        "ends": "2026-12-23T06:52:17Z",
+        "paths": [
+          "crates/server/README.md",
+          "crates/server/tests/api/admin.rs",
+          "docs/implicit-states.md"
+        ],
+        "since": "2026-12-23T04:52:17Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-23T04:38:17Z",
