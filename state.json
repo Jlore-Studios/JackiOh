@@ -43252,6 +43252,13 @@
     "8981": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-23T19:25:56Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no hard line holds: only eight test files under crates/ai/tests/ai/ and one ruling note's front matter change, nothing in crates/ai/src/ or crates/engine/src/, no migration, no cross-crate design, far under 40 files"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
