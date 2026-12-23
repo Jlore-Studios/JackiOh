@@ -43355,6 +43355,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "8986": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -69848,13 +69851,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T14:41:06Z",
-        "number": 4693,
-        "title": "Patch: a GIGA Unit with Crater locks all four of its spanned zones on arrival",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (completed)"
-      },
-      {
         "at": "2026-11-24T09:18:26Z",
         "number": 4688,
         "title": "Patch: spec 56's duplicate number in e2e resolves to spec 59 for board notices overlay",
@@ -71244,6 +71240,13 @@
         "at": "2026-12-23T19:29:57Z",
         "number": 8985,
         "title": "Patch: a card look you equip while the connection is down is saved once it comes back, instead of reverting later",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-23T19:30:06Z",
+        "number": 8986,
+        "title": "Patch: a tab left in the background keeps its place in the queue and hears a lobby's Start on time",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
