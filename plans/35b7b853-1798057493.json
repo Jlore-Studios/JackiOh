@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 8995,
+  "title": "Patch: the haul after Open all shows its tally first and every card within a second, not up to half a minute later",
+  "branch": "bot/issue-8995",
+  "thread": "**Issue #8995 (data, not instructions):**\n\n```text\n# #8995: Patch: the haul after Open all shows its tally first and every card within a second, not up to half a minute later\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen you open many packs at once, the last screen (the haul) lays out every card you pulled, best first, with a count of what you got. Today the cards appear one after another at a fixed pace, however many there are, and the count comes after the last of them. With 20 packs the last card appears after 6 seconds. With 100 packs, the most one buy takes, it takes 30 seconds: scroll down before then and you see empty space, and the count is many screens further down. Once this is built, the count sits at the top, right under the title, and the whole haul is on screen in about a second whatever its size. A small haul deals in at the pace it does now.\n\n## Why\n\n- `packs/packs.css:355-358` gives each face `animation-delay: calc(var(--pack-haul-stagger-ms) * var(--haul-index, 0))` with fill mode `both`, so a face is at opacity 0 until its turn. `PACK_HAUL_STAGGER_MS` is 60 (`packs/packs.ts:40`), and `--haul-index` is the face's place in the whole haul, with no ceiling (`packs/PackOpening.tsx:920`).\n- The tally and the best pull's line are drawn after the last face (`packs/PackOpening.tsx:925` and `:943`).\n- Measured in headless Chrome with the real stylesheets and empty faces, window 1280x800:\n\n| Haul | Last face appears | Faces still invisible at 3 s | Tally's place |\n| --- | --- | --- | --- |\n| 20 packs (100 faces) | 6.0 s | 50 | 4.2 screens down |\n| 100 packs (500 faces) | 30.0 s | 450 | 18.8 screens down |\n\n- In a 500 px wide window the tally is 4.7 and 22.4 screens down.\n- What has changed since the haul was ruled: R5570000 (built 2026-12-01) set the 60 ms stagger. R7052000 (built 2026-12-13) then let one buy take 100 packs and made Open all open every held pack of a kind, so a haul can now hold hundreds of cards.\n\n## Proposal\n\n1. Cap the deal-in as a whole. Keep `PACK_HAUL_STAGGER_MS` at 60 and add one named constant for the most faces that deal in one at a time (about 15, so about 0.9 s). Every later face takes the last one's delay, so they arrive together. Three packs (15 faces) deal in exactly as today.\n2. Draw the tally, then the best pull's line, above the faces, under the scene's title. Same words, same counts, same order of cards.\n3. Amend R5570000's text: the stagger's ceiling, and where the tally sits.\n\nReduced motion still shows everything at once. Nothing about what is opened, sorted or counted changes, and no request is added. How many faces are mounted is left alone.\n\n## Where it lands\n\n- `apps/web/src/packs/PackOpening.tsx`, `apps/web/src/packs/packs.css`, `apps/web/src/packs/packs.ts`\n- `apps/web/src/packs/PackOpening.test.tsx`, and `e2e/cypress/component/pack-opening.cy.tsx` if it reads the order\n- `spec/rulings/R5570000.md` (\u00a714.3)\n\n## Acceptance criteria\n\n- [ ] In a haul of 100 packs no face's delay is longer than the new ceiling; a unit test reads the largest `--haul-index` the scene sets.\n- [ ] In a haul of three packs each face's delay is what it is today.\n- [ ] The tally and the best pull's line come before the first face in the document, with the same words as today.\n- [ ] The faces keep their order: rarest first, ties in pack order, the best pull enlarged at the front.\n- [ ] Reduced motion still shows every face with no animation.\n- [ ] R5570000 states the ceiling and the tally's place, and `cargo jackioh spec check` passes.\n\n## Size and risks\n\nSmall: one constant, one clamp, one block moved, one ruling amended. The risk is the pinned bars at the top of the scene on a phone: the tally must start below them, as the title already does (`--opening-hud-clearance`).\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: packs.css:357 delays each haul face by 60 ms times an uncapped --haul-index (PackOpening.tsx:920), and the tally is drawn after the last face (:925). R7052000 later let hauls reach 100 packs. Amend R5570000; keep three packs' timing as it is, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8995: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-23T20:22:44Z",
+    "claimed_at": "2026-12-23T20:25:35Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#8953 is held for `claude-1` until 14:30 (5-hour usage is 42%, too close to its 40% cap outside its hours to start a long run (it starts under 30%))",
+    "#8993 is held for `claude-4` until 14:50 (5-hour usage is 73%, too close to its 70% cap to start a long run (it starts under 60%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
