@@ -38200,6 +38200,18 @@
     "8877": {
       "action": "review",
       "asks": [],
+      "cleared": {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "at": "2026-12-23T06:25:06Z",
+        "built_by": "claude-8",
+        "by": "`claude` (strong)",
+        "sha": "c88ac17b300ff30fe0af0b624a8a18f4b161ba41"
+      },
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-23T00:52:23Z",
@@ -38215,6 +38227,7 @@
       "issue": 8518,
       "kind": "review",
       "live": "reviewing",
+      "merge_owner": "claude-8",
       "pending_request": false,
       "provider": "claude-8",
       "queued_at": "2026-12-23T03:47:21Z",
