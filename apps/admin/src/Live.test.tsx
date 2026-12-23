@@ -278,9 +278,9 @@ describe("Live", () => {
     expect(fake.sent("GET", live)).toHaveLength(1);
   });
 
-  it("R6024000 the replay-id form names the 1v1-only scope", async () => {
+  it("R7676001 the replay-id form names no one mode", async () => {
     await open({ [`GET ${AWAKE_URL}`]: { body: ASLEEP } });
-    expect(screen.getByLabelText(/1v1/u)).toHaveAttribute("data-testid", testids.replayId);
+    expect(screen.getByLabelText("A finished match's id")).toHaveAttribute("data-testid", testids.replayId);
   });
 });
 

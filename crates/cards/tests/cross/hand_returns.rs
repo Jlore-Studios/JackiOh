@@ -372,7 +372,8 @@ mod r215_10_3_a_price_given_as_a_card_reaches_a_hand_is_announced {
 mod r766_r429_only_kys_math_equations_own_return_gives_back_a_price_its_climb {
     use super::*;
 
-    fn returned_at_a_price_of_2(def: &str, opts: Value) -> (i32, i32) {
+    /// `def`, printed `printed`, played with (2) on its price and returned at the end of the turn: its price and Cost.
+    fn returned_at_a_price_of_2(def: &str, printed: i32, opts: Value) -> (i32, i32) {
         let mut g = scenario(json!({
             "p1": {
                 "hand": [{ "def": def, "costMod": 2 }],
@@ -383,22 +384,22 @@ mod r766_r429_only_kys_math_equations_own_return_gives_back_a_price_its_climb {
             "p2": { "field": [TIMMY], "library": [VANILLA, VANILLA, VANILLA, VANILLA] },
         }));
         let card = g.card(def).clone();
-        assert_eq!(effective_cost(g.state(), g.card(&card.id), Default::default()), 3);
+        assert_eq!(effective_cost(g.state(), g.card(&card.id), Default::default()), printed + 2);
         g.play(&card.id, opts);
-        g.expect_mana(P1, 7);
+        g.expect_mana(P1, 10 - (printed + 2));
         g.end_turn();
         g.expect_in_zone(&card.id, "hand");
         (g.card(&card.id).cost_mod, effective_cost(g.state(), g.card(&card.id), Default::default()))
     }
 
     #[test]
-    fn r766_a_reoccurring_dream_played_at_3_returns_at_its_printed_1_its_price_left_in_the_graveyard_23() {
-        assert_eq!(returned_at_a_price_of_2(DREAM, json!({})), (0, 1));
+    fn r766_a_reoccurring_dream_played_at_2_returns_at_its_printed_0_its_price_left_in_the_graveyard_23() {
+        assert_eq!(returned_at_a_price_of_2(DREAM, 0, json!({})), (0, 0));
     }
 
     #[test]
     fn r429_r766_a_kys_math_equation_played_at_3_by_a_price_not_its_own_returns_at_2_31() {
         // The exception is #31's climb from its own returns: a price put on it any other way stays in the graveyard.
-        assert_eq!(returned_at_a_price_of_2(KY_MATH, json!({ "targets": pick::hero("p2") })), (1, 2));
+        assert_eq!(returned_at_a_price_of_2(KY_MATH, 1, json!({ "targets": pick::hero("p2") })), (1, 2));
     }
 }

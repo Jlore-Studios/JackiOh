@@ -276,6 +276,10 @@ export const SHOWCASE_CAPTION = "showcase-caption";
 export const SHOWCASE_FACE = "showcase-face";
 export const SHOWCASE_BACK = "showcase-back";
 export const SHOWCASE_LIVE = "showcase-live";
+/** The effects layer's DOM half (`apps/web/src/fx/FxLayer.tsx`). */
+export const FX_DOM = "fx-dom";
+/** What a multicast's caption starts with: `MULTICAST_TEXT.by` and the space before the caster's name. */
+export const SHOWCASE_CAST_BY = "Cast by ";
 
 export const LOG_CARD = "log-card";
 
@@ -397,6 +401,8 @@ export const REPLAY_END = "replay-end";
 export const REPLAY_SCRUBBER = "replay-scrubber";
 export const REPLAY_GIF_SHARE = "replay-gif-share";
 export const REPLAYS_ROOT = "replays";
+/** The hidden file input behind "Open replay JSON" (R7362001). */
+export const REPLAYS_OPEN_FILE = "replays-open-file";
 
 export function replaysOnlineId(matchId: string): string {
   return `replays-online-${matchId}`;

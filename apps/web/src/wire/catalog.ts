@@ -28,7 +28,8 @@ export type CardType = "Unit" | "Spell" | "Field Spell" | "Trap" | "Field Trap";
  * no rule reads (R2511000). Issue #2521 adds Resource (the six Stinkyscape Resources, Reknite to Red
  * Narcor, every one a token) and Faction (the five Faction cards, Stinkyscape #95 and #159 to #162).
  * Issue #3038 adds Starship (the Dormant Starship, on both faces, so every Starship, Dormant or
- * launched): a card holding it has Flying and Ranged through the engine's layers (R3038000).
+ * launched): a card holding it has Flying and Ranged through the engine's layers (R3038000). No card
+ * carries War Doctrine or Faction since issue #8851 (R8851000).
  */
 export type Tag =
   | "Human"

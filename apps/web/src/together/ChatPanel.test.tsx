@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CHAT_POLL_MS } from "@jackioh/server-config";
 
+import { formatDateTime, resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import type { ChatMessage, Friend, PlayerRef } from "../net/social.ts";
 import { fakeSockets, type FakeSocket } from "../test/fakeSocket.ts";
 import { pressFriendMenuItem } from "../test/friendMenu.ts";
@@ -16,7 +17,7 @@ import { settle } from "../test/settle.ts";
 import { resetVisibility, setVisibility } from "../test/setup.ts";
 import { at, must, refusal, signIn, stubServer, wholeText, type Call, type Reply, type StubServer } from "../test/stubServer.ts";
 import { ChatPanel } from "./ChatPanel.tsx";
-import { SOCIAL_POLL_MS } from "./config.ts";
+import { CHAT_PIN_TOLERANCE_PX, SOCIAL_POLL_MS } from "./config.ts";
 import { ChallengeToast } from "./ChallengeToast.tsx";
 import { FriendsButton } from "./FriendsButton.tsx";
 import { friendsDrawerChunk } from "./friendsDrawerChunk.ts";
@@ -1025,6 +1026,163 @@ describe("R2120000 a message shows at once while it sends", () => {
   });
 });
 
+describe("#8887 a chat its reader scrolled up stays where it is", () => {
+  const CURSOR = "1760432400000_00000000-0000-4000-8000-000000000001";
+  /** The list's height as drawn; jsdom has no layout, so a test states it, and raises it as rows arrive. */
+  const VIEW = 400;
+
+  function box(): HTMLElement {
+    return must(document.querySelector<HTMLElement>("ol.chat-panel__messages"), "the message list");
+  }
+
+  function sized(scrollHeight: number): void {
+    Object.defineProperty(box(), "scrollHeight", { value: scrollHeight, configurable: true });
+    Object.defineProperty(box(), "clientHeight", { value: VIEW, configurable: true });
+  }
+
+  /** The reader scrolls the list to `top`. */
+  function scrolledTo(top: number): void {
+    box().scrollTop = top;
+    fireEvent.scroll(box());
+  }
+
+  /** A read of the newest page brings one more message from the friend, the list growing to `scrollHeight`. */
+  async function arrives(messages: ChatMessage[], scrollHeight: number): Promise<void> {
+    const id = messages.length + 1;
+    const before = shown().length;
+    messages.push(message(`msg-${String(id)}`, ANN.profileId, `message ${String(id)}`, id));
+    sized(scrollHeight);
+    await settle({ advance: CHAT_POLL_MS });
+    expect(shown()).toHaveLength(before + 1);
+  }
+
+  /** An open chat at the end of a list 1000 high. */
+  async function openedAtEnd(messages: ChatMessage[]): Promise<void> {
+    render(<ChatPanel friend={ANN} onClose={vi.fn()} />);
+    await opened();
+    expect(shown()).toHaveLength(messages.length);
+    sized(1000);
+    scrolledTo(1000 - VIEW);
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  it("#8887 a friend's message leaves a chat its reader scrolled up where it is", async () => {
+    const messages = conversation();
+    serve(messages);
+    await openedAtEnd(messages);
+    scrolledTo(100);
+    await arrives(messages, 1050);
+    expect(box().scrollTop).toBe(100);
+  });
+
+  it("#8887 a friend's message scrolls a chat at its end to it", async () => {
+    const messages = conversation();
+    serve(messages);
+    await openedAtEnd(messages);
+    await arrives(messages, 1050);
+    expect(box().scrollTop).toBe(1050);
+
+    // A few pixels short of the end, within the tolerance, is still at it.
+    scrolledTo(1050 - VIEW - CHAT_PIN_TOLERANCE_PX);
+    await arrives(messages, 1100);
+    expect(box().scrollTop).toBe(1100);
+
+    // One pixel further up is not.
+    const above = 1100 - VIEW - CHAT_PIN_TOLERANCE_PX - 1;
+    scrolledTo(above);
+    await arrives(messages, 1150);
+    expect(box().scrollTop).toBe(above);
+  });
+
+  it("#8887 a reader back at the end follows new messages again", async () => {
+    const messages = conversation();
+    serve(messages);
+    await openedAtEnd(messages);
+    scrolledTo(100);
+    await arrives(messages, 1050);
+    scrolledTo(1050 - VIEW);
+    await arrives(messages, 1100);
+    expect(box().scrollTop).toBe(1100);
+  });
+
+  it("#8887 sending while scrolled up scrolls to the end, and its answer does not pull back a reader who scrolled up since", async () => {
+    const messages = conversation();
+    serve(messages);
+    const release = holdSends();
+    await openedAtEnd(messages);
+    scrolledTo(100);
+
+    type("well played");
+    send();
+    expect(pending()).toHaveLength(1);
+    expect(box().scrollTop).toBe(1000);
+
+    await settle({ advance: 0 });
+    scrolledTo(200);
+    sized(1050);
+    release();
+    await settle({ advance: 0 });
+    expect(pending()).toHaveLength(0);
+    expect(shown()).toHaveLength(3);
+    expect(box().scrollTop).toBe(200);
+  });
+
+  it("#8887 opening the chat starts at its newest message", async () => {
+    serve(conversation());
+    render(<ChatPanel friend={ANN} onClose={vi.fn()} />);
+    sized(1000);
+    expect(shown()).toHaveLength(0);
+    await opened();
+    expect(shown()).toHaveLength(2);
+    expect(box().scrollTop).toBe(1000);
+  });
+
+  it("#8887 a friend's message during an earlier page's load moves nothing, and the page then keeps the reader's place", async () => {
+    const messages = conversation();
+    let releasePage = (): void => undefined;
+    serve(messages, (call) => {
+      if (call.method !== "GET" || call.path !== CHAT) return undefined;
+      if (call.query.get("before") === null) return { status: 200, body: { messages, nextCursor: CURSOR } };
+      return new Promise<Reply>((resolve) => {
+        releasePage = () =>
+          resolve({ status: 200, body: { messages: [message("msg-0", ANN.profileId, "are you there", 0)], nextCursor: null } });
+      });
+    });
+    await openedAtEnd(messages);
+    // Near the top, so the earlier page is asked for.
+    scrolledTo(100);
+    await settle({ advance: 0 });
+    await arrives(messages, 1050);
+    expect(box().scrollTop).toBe(100);
+
+    // The page adds 500 above the oldest message; the height grows as its row is drawn.
+    Object.defineProperty(box(), "scrollHeight", { get: () => (shown().length === 4 ? 1550 : 1050), configurable: true });
+    releasePage();
+    await settle({ advance: 0 });
+    expect(shown()).toHaveLength(4);
+    expect(box().scrollTop).toBe(600);
+  });
+
+  it("#8887 a newest page that replaces the held messages shows its end", async () => {
+    let newestReads = 0;
+    serve(conversation(), (call) => {
+      if (call.method !== "GET" || call.path !== CHAT) return undefined;
+      newestReads += 1;
+      if (newestReads === 1) return { status: 200, body: { messages: conversation(), nextCursor: null } };
+      return { status: 200, body: { messages: sequence(60, 109), nextCursor: CURSOR } };
+    });
+    await openedAtEnd(conversation());
+    scrolledTo(100);
+    sized(3000);
+    await settle({ advance: CHAT_POLL_MS });
+    expect(shown()).toHaveLength(50);
+    expect(box().scrollTop).toBe(3000);
+  });
+});
+
 describe("B58 chat from the Friends panel", () => {
   const ONLINE: Friend = { ...ANN, status: "online", matchId: null, watchable: false, since: SINCE };
   const OFFLINE: Friend = { profileId: "f-cy", username: "Cy#4", status: "offline", matchId: null, watchable: false, since: SINCE };
@@ -1132,6 +1290,58 @@ describe("B58 chat from the Friends panel", () => {
     expect(screen.queryByTestId("chat-input")).toBeNull();
     expect(server.calls.some((call) => call.method === "GET" && call.path === `/api/chat/${ANN.profileId}`)).toBe(false);
     expect(server.to("GET", "/api/friends")).toHaveLength(0);
+  });
+});
+
+describe("R8893000 the time under a message", () => {
+  const TIME_ONLY: Intl.DateTimeFormatOptions = { timeStyle: "short" };
+  const DATE_AND_TIME: Intl.DateTimeFormatOptions = { dateStyle: "medium", timeStyle: "short" };
+
+  afterEach(() => {
+    resetLocaleForTests();
+  });
+
+  /** The one message's `<time>`, read at `now`. Both moments are the test's local time, so any time zone agrees. */
+  async function timeShown(now: Date, createdAt: string): Promise<string | null> {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(now);
+    serve([{ ...message("msg-1", ANN.profileId, "want to play in ten minutes?", 1), createdAt }]);
+    render(<ChatPanel friend={ANN} onClose={vi.fn()} />);
+    await waitFor(() => {
+      expect(shown()).toHaveLength(1);
+    }, SLOW);
+    return must(document.querySelector(".chat-message time"), "the message's time").textContent;
+  }
+
+  it("R8893000 a message sent earlier today shows its time only", async () => {
+    const sent = new Date(2026, 9, 14, 0, 5);
+    expect(await timeShown(new Date(2026, 9, 14, 23, 50), sent.toISOString())).toBe(formatDateTime(sent, TIME_ONLY));
+  });
+
+  it("R8893000 a message sent yesterday, under 24 hours ago, shows its date and time", async () => {
+    const sent = new Date(2026, 9, 13, 23, 50);
+    expect(await timeShown(new Date(2026, 9, 14, 0, 30), sent.toISOString())).toBe(formatDateTime(sent, DATE_AND_TIME));
+  });
+
+  it("R8893000 a message from the same day and month of another year shows its date", async () => {
+    const sent = new Date(2025, 9, 14, 15, 0);
+    expect(await timeShown(new Date(2026, 9, 14, 15, 0), sent.toISOString())).toBe(formatDateTime(sent, DATE_AND_TIME));
+  });
+
+  it("R8893000 a message dated after today, by a slow device clock, shows its date and time", async () => {
+    const sent = new Date(2026, 9, 15, 0, 1);
+    expect(await timeShown(new Date(2026, 9, 14, 23, 59), sent.toISOString())).toBe(formatDateTime(sent, DATE_AND_TIME));
+  });
+
+  it("R8893000 an older message's date is written in Chinese for a Chinese reader", async () => {
+    await setLocale("zh-CN");
+    const sent = new Date(2026, 9, 13, 15, 42);
+    expect(await timeShown(new Date(2026, 9, 14, 9, 0), sent.toISOString())).toContain("2026年10月13日");
+  });
+
+  it("R8893000 a message whose time cannot be read shows no time", async () => {
+    expect(await timeShown(new Date(2026, 9, 14, 9, 0), "not a time")).toBe("");
+    expect(bodies()).toEqual(["want to play in ten minutes?"]);
   });
 });
 

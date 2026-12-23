@@ -207,6 +207,35 @@ describe("#2646 route 2: a play's short choices are choice cards", () => {
     expect(onAction).toHaveBeenCalledWith({ type: "activate", instanceId: "h1", ability: "beam" });
   });
 
+  it("R5049000 the ability picker fills a fused ability's words from its ingredient", () => {
+    const activations: ActivationView[] = [
+      {
+        ability: "mine",
+        label: "Add {resources|random Radiant Resource|random Radiant Resources} to your hand",
+        usesLeft: 1,
+        usable: true,
+        printedOn: { defId: "vainglorious-172", radiant: true },
+      },
+      { ability: "quake", label: "Deal {damage} damage to a random enemy", usesLeft: 1, usable: true, printedOn: { defId: "vainglorious-117" } },
+    ];
+    // The fused card's own definition is in no catalog, and it declares no numbers (R77).
+    const view = baseView({
+      you: emptySide("p1", {
+        backrow: [faceUpBackrow("p1", { instanceId: "h1", defId: "t-1", activations, params: { resources: 3, damage: 9 } }), null, null, null, null],
+      }),
+      opponent: emptySide("p2", { hand: { count: 3 } }),
+    });
+    renderBuild(view, {
+      stage: "activating",
+      instanceId: "h1",
+      candidates: activations.map((a): ActionBody => ({ type: "activate", instanceId: "h1", ability: a.ability })),
+      picked: {},
+      cardAbilities: activations.map((a) => a.ability),
+    });
+    expect(expectChoiceCard("mine").querySelector(".choice-card-name")?.textContent).toBe("Add 3 random Radiant Resources to your hand");
+    expect(expectChoiceCard("quake").querySelector(".choice-card-name")?.textContent).toBe("Deal 2 damage to a random enemy");
+  });
+
   it("#2646 Equip or Stack (R1086) is two choice cards, Equip first", () => {
     const zone = { row: "units" as const, lane: 1 };
     const candidates: ActionBody[] = [

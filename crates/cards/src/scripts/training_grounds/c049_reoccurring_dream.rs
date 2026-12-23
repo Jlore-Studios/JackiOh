@@ -2,7 +2,7 @@
 //! A copy of Core #23's code (SPEC §8.2, §8, R4, R60, R68, R74, R77, R987, §5.1), not a re-export. The roll
 //! reads the declared `chance` (R1748003); `script_kept_5414` keeps the roll that read no Unlucky (R767000,
 //! R5414000). The snapshot has no shipped history, so it copies neither Core's `script_v0_4_4b` nor its
-//! printed odds.
+//! printed odds. Its Radiant face has Lucky 2 (R8846004).
 //! The pick is `setRadiantRandom` (R60); the spell is in `resolving` (§10.5), so it never picks itself.
 //! Rolls go through the seeded `ctx.rng` (CLAUDE.md rule 4): base one roll, Radiant `lucky(1, …)` (§6.1, D14).
 //! X is the printed Lucky plus any given (`given_lucky_on`, R1438) less the Unlucky (R5236021, R5414000) and
@@ -35,7 +35,8 @@ fn any_to_make_radiant(ctx: &EffectContext<'_>) -> bool {
 }
 
 /// §6.1: the printed Lucky, fixed (D14).
-const RADIANT_LUCKY: i32 = 1;
+const RADIANT_LUCKY: i32 = 2;
+const RADIANT_LUCKY_BEFORE_8846: i32 = 1;
 
 /// R5236021, R5414000: the Unlucky as tuning leaves it plus any given.
 fn card_unlucky(state: &GameState, card: &CardInstance) -> i32 {
@@ -78,7 +79,7 @@ fn end_of_turn() -> Hook {
     })
 }
 
-fn dream(unlucky: bool) -> CardScripts {
+fn dream(unlucky: bool, radiant_lucky: i32) -> CardScripts {
     let base = Script {
         cry: Some(hook(move |ctx| {
             if !any_to_make_radiant(ctx) {
@@ -95,12 +96,12 @@ fn dream(unlucky: bool) -> CardScripts {
     };
 
     let radiant = Script {
-        // Lucky 1 (§6.1): two rolls, keep the success.
+        // Lucky 2 (§6.1): three rolls, keep a success.
         cry: Some(hook(move |ctx| {
             if !any_to_make_radiant(ctx) {
                 return vec![];
             }
-            let lucky = lucky(ctx, RADIANT_LUCKY, unlucky) + luck_of(&*ctx.state, ctx.controller);
+            let lucky = lucky(ctx, radiant_lucky, unlucky) + luck_of(&*ctx.state, ctx.controller);
             let odds = odds(ctx);
             let hit = ctx.rng.lucky(lucky, |rng| rng.chance(odds), |a, b| a || b);
             if hit { make_one_radiant() } else { vec![note_failed_roll()] }
@@ -113,18 +114,23 @@ fn dream(unlucky: bool) -> CardScripts {
 }
 
 pub fn script() -> CardScripts {
-    dream(true)
+    dream(true, RADIANT_LUCKY)
+}
+
+/// R767000: before #8846.
+pub fn script_before_8846() -> CardScripts {
+    dream(true, RADIANT_LUCKY_BEFORE_8846)
 }
 
 /// R767000: the roll before R5414000 read no Unlucky; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_kept_5414() -> CardScripts {
-    dream(false)
+    dream(false, RADIANT_LUCKY_BEFORE_8846)
 }
 
 
 #[cfg(test)]
 mod tests {
-    use super::script;
+    use super::{script, script_before_8846};
     use crate::testing::*;
 
     const DREAM: &str = "traininggrounds-049";
@@ -206,11 +212,11 @@ mod tests {
         fn r1748003_chance_moves_with_a_buff_or_a_nerf() {
             crate::register_all();
             let mut s = dream_in("dream-tuned", false, &OTHERS);
-            assert_eq!(crate::upgrade_number(&mut s, DREAM, "chance"), 40);
+            assert_eq!(crate::upgrade_number(&mut s, DREAM, "chance"), 50);
             let mut s = dream_in("dream-tuned", false, &OTHERS);
-            assert_eq!(crate::degrade_number(&mut s, DREAM, "chance"), 20);
-            // Seven Buffs reach the bound of 100.
-            assert!(SEEDS.iter().all(|seed| radiants_buffed(seed, 7) == 1));
+            assert_eq!(crate::degrade_number(&mut s, DREAM, "chance"), 30);
+            // Six Buffs reach the bound of 100.
+            assert!(SEEDS.iter().all(|seed| radiants_buffed(seed, 6) == 1));
         }
 
         /// R987, R767000: under v0.5.11r or before, Feng Shui's kept script gives Luck 1 (R3140000): one more roll, as a given Lucky 1.
@@ -291,7 +297,7 @@ mod tests {
             }
 
             #[test]
-            fn r60_the_30_roll_gates_it_and_a_hit_makes_exactly_one_hand_card_radiant() {
+            fn r60_the_40_roll_gates_it_and_a_hit_makes_exactly_one_hand_card_radiant() {
                 crate::register_all();
                 let results: Vec<usize> = SEEDS
                     .iter()
@@ -372,20 +378,19 @@ mod tests {
         mod radiant {
             use super::*;
 
-            /// The Radiant face declares the base face's `chance`, 30, and keeps its printed Lucky 1.
             #[test]
-            fn declares_the_base_30_since_issue_4292() {
+            fn r8846004_declares_the_base_40_and_lucky_2() {
                 crate::register_all();
                 for is_radiant in [false, true] {
                     let s = dream_in("dream-declared", is_radiant, &OTHERS);
                     let chance = param_value(s.state(), Some(s.card(DREAM)), "chance", ParamValueOptions::default());
-                    assert_eq!(chance, 30, "radiant {is_radiant}");
+                    assert_eq!(chance, 40, "radiant {is_radiant}");
                 }
-                assert_eq!(crate::card_def(DREAM).radiant.keywords, vec![Keyword::Lucky { n: 1 }]);
+                assert_eq!(crate::card_def(DREAM).radiant.keywords, vec![Keyword::Lucky { n: 2 }]);
             }
 
             #[test]
-            fn lucky_1_at_30_hits_wherever_the_base_hits_and_at_more_seeds_besides() {
+            fn r8846004_lucky_2_at_40_hits_wherever_the_base_hits_and_at_more_seeds_besides() {
                 crate::register_all();
                 let base_hits: Vec<&str> = SEEDS
                     .iter()
@@ -402,7 +407,7 @@ mod tests {
                 for seed in &base_hits {
                     assert!(radiant_hits.contains(seed));
                 }
-                // Two rolls at 30% beat one: 51% against 30% over enough seeds.
+                // Three rolls: 78% against 40%.
                 assert!(radiant_hits.len() > base_hits.len());
                 assert!(SEEDS.iter().all(|seed| radiants_after_playing(seed, true) <= 1));
             }
@@ -500,56 +505,62 @@ mod tests {
             assert!(kept_miss > 0, "no seed whose first roll hit and second missed");
         }
 
-        /// R5414000: Radiant Lucky 1 and Unlucky 1 net 0: one roll, as a plain base face.
+        /// (cards turned Radiant, draws taken).
+        fn cast(seed: &str, radiant: bool, prepare: impl Fn(&mut Scenario)) -> (usize, u32) {
+            let mut s = dream_in(seed, radiant, &OTHERS);
+            prepare(&mut s);
+            let before = s.state().rng_cursor;
+            s.play(DREAM, json!({}));
+            (radiants_in_hand(&s), s.state().rng_cursor - before)
+        }
+
+        /// R5414000: Lucky 2 and Unlucky 1 net Lucky 1.
         #[test]
-        fn r5414000_a_radiant_dream_with_unlucky_1_rolls_once() {
+        fn r5414000_r8846004_a_radiant_dream_with_unlucky_1_rolls_twice() {
             crate::register_all();
-            let cast = |seed: &str, radiant: bool, unlucky: bool| -> (usize, u32) {
-                let mut s = dream_in(seed, radiant, &OTHERS);
-                if unlucky {
-                    crate::nerf_unlucky(&mut s, DREAM, 1);
-                }
-                let before = s.state().rng_cursor;
-                s.play(DREAM, json!({}));
-                (radiants_in_hand(&s), s.state().rng_cursor - before)
-            };
             let mut differs = 0;
             for n in 1..=40 {
                 let seed = format!("dream-unlucky-{n}");
-                let nerfed = cast(&seed, true, true);
-                assert_eq!(nerfed, cast(&seed, false, false), "{seed}");
-                differs += i32::from(nerfed.0 != cast(&seed, true, false).0);
+                let nerfed = cast(&seed, true, |s| crate::nerf_unlucky(s, DREAM, 1));
+                assert_eq!(nerfed, cast(&seed, false, |s| crate::give_lucky(s, DREAM, 1)), "{seed}");
+                differs += i32::from(nerfed.0 != cast(&seed, true, |_| {}).0);
             }
-            assert!(differs > 0, "Unlucky 1 never took the Radiant face's second roll away");
+            assert!(differs > 0, "Unlucky 1 never took the Radiant face's third roll away");
         }
 
-        /// R6554000: a Nerf's Unlucky 1 cancels the Radiant face's Lucky 1 in the hand, so neither shows, and the
-        /// cast still rolls once: the plain base face's count and draws, as before the two cancelled.
+        /// R6554000: Unlucky 1 cancels one of its Lucky 2 in the hand; the cast still rolls twice.
         #[test]
-        fn r6554000_a_nerfed_radiant_dream_rolls_once() {
+        fn r6554000_r8846004_a_nerfed_radiant_dream_rolls_twice() {
             crate::register_all();
             for n in 1..=40 {
                 let seed = format!("dream-unlucky-{n}");
-                let mut s = dream_in(&seed, true, &OTHERS);
-                crate::nerf_unlucky(&mut s, DREAM, 1);
-                let id = s.card(DREAM).id.clone();
-                jackioh_engine::luck::settle(s.state_mut(), &id);
-                let keywords = card_keywords(s.state(), s.card(DREAM));
-                assert!(
-                    !keywords
-                        .iter()
-                        .any(|k| matches!(k.kind(), KeywordKind::Lucky | KeywordKind::Unlucky)),
-                    "{seed}: {keywords:?}"
-                );
-                assert_eq!(face_lucky_cancelled(s.card(DREAM)), 1, "{seed}");
-                let before = s.state().rng_cursor;
-                s.play(DREAM, json!({}));
-                let nerfed = (radiants_in_hand(&s), s.state().rng_cursor - before);
-                let mut plain = dream_in(&seed, false, &OTHERS);
-                let before = plain.state().rng_cursor;
-                plain.play(DREAM, json!({}));
-                assert_eq!(nerfed, (radiants_in_hand(&plain), plain.state().rng_cursor - before), "{seed}");
+                let nerfed = cast(&seed, true, |s| {
+                    crate::nerf_unlucky(s, DREAM, 1);
+                    let id = s.card(DREAM).id.clone();
+                    jackioh_engine::luck::settle(s.state_mut(), &id);
+                    let keywords = card_keywords(s.state(), s.card(DREAM));
+                    let shown = |kind| numbered_sum(&keywords, kind).unwrap_or(0);
+                    assert_eq!(shown(KeywordKind::Lucky), 1, "{seed}: {keywords:?}");
+                    assert_eq!(shown(KeywordKind::Unlucky), 0, "{seed}: {keywords:?}");
+                    assert_eq!(face_lucky_cancelled(s.card(DREAM)), 1, "{seed}");
+                });
+                assert_eq!(nerfed, cast(&seed, false, |s| crate::give_lucky(s, DREAM, 1)), "{seed}");
             }
+        }
+
+        #[test]
+        fn r8846004_r767000_the_kept_script_rolls_the_radiant_face_twice() {
+            let casts = || -> Vec<(usize, u32)> {
+                let seeds = (1..=40).map(|n| format!("dream-kept-{n}"));
+                seeds.map(|seed| cast(&seed, true, |_| {})).collect()
+            };
+            let lucky_1: Vec<(usize, u32)> = {
+                crate::register_all();
+                let seeds = (1..=40).map(|n| format!("dream-kept-{n}"));
+                seeds.map(|seed| cast(&seed, false, |s| crate::give_lucky(s, DREAM, 1))).collect()
+            };
+            assert!(casts().iter().zip(&lucky_1).any(|(now, was)| now.0 > was.0), "a third roll hits");
+            crate::under_kept(DREAM, script_before_8846(), || assert_eq!(casts(), lucky_1));
         }
 
         /// R5414000, R767000: the kept script reads no Unlucky: the Nerfed base face rolls once.
@@ -582,19 +593,17 @@ mod tests {
         }
     }
 
-    /// R2195003: plays exactly as core-023 on both faces.
+    /// R2195003: a roll between Core #23's 18% and its own 40% hits for it alone.
     #[test]
-    fn r2195003_plays_exactly_as_core_023() {
-        for radiant in [false, true] {
-            crate::expect_plays_as(
-                "core-023",
-                super::ID,
-                |id| json!({ "seed": "dream-plays-as", "p1": { "hand": [{ "def": id, "radiant": radiant }, "core-008", "core-025", "core-011"] } }),
-                |s, id| {
-                    s.play(id, json!({}));
-                    s.end_turn();
-                },
-            );
-        }
+    fn r2195003_the_legacy_card_is_its_own_copy_and_no_longer_plays_as_core_023() {
+        crate::register_all();
+        let hits = |id: &str, seed: &str| {
+            let mut s = scenario(json!({ "seed": seed, "p1": { "hand": [id, "core-008", "core-025"] } }));
+            s.play(id, json!({}));
+            s.hand(P1).iter().any(|card| card.radiant)
+        };
+        let games = SEEDS.map(|seed| (hits(DREAM, seed), hits("core-023", seed)));
+        assert!(games.iter().all(|(legacy, core)| *legacy || !*core));
+        assert!(games.contains(&(true, false)));
     }
 }

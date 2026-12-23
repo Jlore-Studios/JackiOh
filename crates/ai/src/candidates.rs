@@ -1205,10 +1205,10 @@ fn hold_unsupported(state: &GameState, seat: PlayerId, legal: Vec<ActionBody>) -
 }
 
 /// R5888008: the texts that free a held Unit: they vanilla one or make one attack. R7758000: VG #106 Lyra's
-/// Bright Bulwark Vanillas the cards around it, a held friendly Unit among them.
+/// Bright Bulwark Vanillas the Units around her, a held friendly Unit among them.
 const FREEING_PHRASES: &[&str] = &[
     "vanilla a unit",
-    "the zones around this are vanilla",
+    "the 8 zones around this are vanilla",
     "vanilla a permanent",
     "your unit, it attacks",
     "each of your units attacks",

@@ -521,6 +521,8 @@ for file in $files; do
     spec/08-catalog/*) on rust_cards rust_tools_wasm ;;
     e2e/support/config.ts | e2e/support/tasks/index.ts | e2e/support/tasks/rateLimits.ts) on rust_server ;;
     e2e/cypress/e2e/01-* | e2e/cypress/e2e/13-*) on rust_tools_wasm ;;
+    # The tools' legibility tests read each recorded scenario (#8518).
+    e2e/fixtures/legibility/*) on rust_tools_wasm ;;
     # The tools' acceptance test holds e2e's list of specs to e2e/cypress/e2e (#7631).
     e2e/README.md) on rust_tools_wasm ;;
     apps/web/.env.production | packages/* | apps/server/* | ladder/* | training/history/sweep-*.md) on rust_tools_wasm ;;

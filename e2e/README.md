@@ -1,6 +1,6 @@
 # `e2e/` — the Cypress suite
 
-The end-to-end specs are the files of `cypress/e2e/*.cy.ts`, numbered by the work that added them: BUILD M8's `01`–`17`, `18`–`28`, patch v0.2.0's `29`–`32`, the Card Almanac's `33`, the public Statistics page's `34`, the settings dialog's `35`, the Meditative play-through's `36`, the rematch offers' `37`, the accessibility check's `38`, the replays' `39`, Duos co-op's `41`, Play together's `42`, the preview rings' `43`, watching a friend's `44`, the economy loop's `45`, every menu on one screen's `46`, the tap areas' `47`, the tutorial's final exam's `48`, the dev dashboard's `49`, the busy board's frame probe `50` (below), the menus' shell's `51`, daily games' `52` and `53`, the private lobby's `54`, the 2v2 lobby's `55`, the Play hub's `56-play-hub` and the board notices' overlay's `56-board-notices-overlay` (two files share the number `56`; neither was renumbered), the inbox's `57`, the notification feed's `58`, the Infinite Assault's `59`, the dungeon run's `60-dungeon-run`, the Format picker's `61-formats` and every screen by keyboard and screen reader's `62-keyboard-and-landmarks` and the in-game chrome's overlays' `63-board-chrome-overlay`. The component specs are the files of `cypress/component/*.cy.tsx`. `ls` them for the list: this file states no count of either.
+The end-to-end specs are the files of `cypress/e2e/*.cy.ts`, numbered by the work that added them: BUILD M8's `01`–`17`, `18`–`28`, patch v0.2.0's `29`–`32`, the Card Almanac's `33`, the public Statistics page's `34`, the settings dialog's `35`, the Meditative play-through's `36`, the rematch offers' `37`, the accessibility check's `38`, the replays' `39`, Duos co-op's `41`, Play together's `42`, the preview rings' `43`, watching a friend's `44`, the economy loop's `45`, every menu on one screen's `46`, the tap areas' `47`, the tutorial's final exam's `48`, the dev dashboard's `49`, the busy board's frame probe `50` (below), the menus' shell's `51`, daily games' `52` and `53`, the private lobby's `54`, the 2v2 lobby's `55`, the Play hub's `56-play-hub` and the board notices' overlay's `56-board-notices-overlay` (two files share the number `56`; neither was renumbered), the inbox's `57`, the notification feed's `58`, the Infinite Assault's `59`, the dungeon run's `60-dungeon-run`, the Format picker's `61-formats`, every screen by keyboard and screen reader's `62-keyboard-and-landmarks`, the in-game chrome's overlays' `63-board-chrome-overlay` and the legibility benchmark's `64-legibility` (below). The component specs are the files of `cypress/component/*.cy.tsx`. `ls` them for the list: this file states no count of either.
 
 Cypress runs against `apps/web` in `E2E=1` mode: the `/dev/hotseat` route for the local specs and
 a test server with fixture accounts for the networked ones, the Rust `jackioh-server` started with
@@ -320,6 +320,38 @@ pnpm --dir apps/web build:e2e
 pnpm --dir apps/web exec vite preview --port 5173 --strictPort
 E2E_BASE_URL=http://localhost:5173 pnpm --dir e2e exec cypress run --spec cypress/e2e/14-landing-and-sign-in.cy.ts
 ```
+
+## The legibility benchmark (spec 64, issue #8518)
+
+Spec `64-legibility.cy.ts` asks how much of an effect chain a viewer can read off the screen. Each
+scenario of `fixtures/legibility/` is one recorded action: the two views around it, as the seat that did
+not act is shown them, and the true tree of its events and causes. The spec plays the two views on
+`/replays` at effects speed 1 under a virtual clock
+(`support/virtualClock.ts`, so two plays sample the same moments) and samples only what is drawn:
+card faces and name tags in the viewport, at `OPACITY_FLOOR` or more and not covered, the targets
+marked and the links drawn. A fixed reader (`apps/web/src/perf/legibility.ts`) rebuilds the causes
+from that: a cause is read when its face or name stays up `READABLE_MS` before or while its effects
+play, and an effect when a link from that cause is drawn to its target while the target is on screen
+(its card or hero visible, or marked). An event whose cause or target the seat may not read is not
+scored. No model and no server:
+it needs only `build:e2e`, and writes `legibility.json` and `legibility.md` under the artifacts
+folder. It runs daily, not in the PR smoke list.
+
+What the client can do to be read (part 3, #8519):
+
+- A link is an element with `data-link-from` and `data-link-to`, each a `data-testid` of the card or
+  hero it joins, or the showcase's "Cast by" caption.
+- The effect canvases (`.fx-canvas`, `.aura-canvas`) are not read: they neither link nor cover.
+
+Each scenario's recall is held to a floor in `LEGIBILITY_FLOORS`, what the client measured when it
+was recorded; a change that reads better raises it. A floor of 0 cannot catch a regression, so raise
+each as soon as its scenario reads anything.
+
+A recording is frozen: no patch or rule change moves it, so what the floors measure is the client.
+`cargo jackioh legibility record` records every scenario again on today's engine, from a fixed fuzz
+wave and seed searches. Do it when the client can no longer draw an old view, or to score what the
+engine emits now. A recording is a new scenario: measure it and set its floor from that run, never
+lower a floor for the same one.
 
 ## The frame probe (spec 50, issue #3605)
 
