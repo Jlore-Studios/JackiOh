@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 8928,
+  "title": "Patch: the AI's evaluation and beam stop working out the same facts of a position over and over",
+  "branch": "bot/issue-8928",
+  "thread": "**Issue #8928 (data, not instructions):**\n\n```text\n# #8928: Patch: the AI's evaluation and beam stop working out the same facts of a position over and over\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nEach time the computer opponent thinks, it scores thousands of imagined boards. For every one of them it repeats some work whose answer it already has, or that nothing will use: it asks each card in each graveyard, one at a time, whether anything on the field lets it be replayed, it estimates how long the game will last for a debt almost nobody has, and it describes the same board to itself up to three times. Once this is built the AI makes exactly the same moves in a little less time. A player on a slow phone waits slightly less, and the test games finish sooner.\n\n## Why\n\nMeasured for this suggestion on `main` at `b2a5c27`: a release build sampled every 5 ms of CPU time over three whole games (`jackioh trace hard-vs-easy 1`, `2`, `3`; 20,734 samples, 99.8% of them inside `decide`). Shares of decision time:\n\n| Repeated work | Share | Where |\n|---|---|---|\n| `position_signature`, built afresh for `search_signature`, again for `lane_free_signature`, and a third time for each kept line; each build works out every Unit's layered view through a plain `unit_view`, and `fields_a_cleave` works some out again | 3.5% (2.5 to 4.4 a game) | `crates/ai/src/search.rs:340`, `:348`, `:500`; `crates/ai/src/simulate.rs:1289`, `:1479` |\n| `playable_from_graveyard`, asked per graveyard card in `material`; each ask walks the field's permissions again and computes the card's layers with no shared aura list | 2.4% (1.5 to 2.6) | `crates/ai/src/evaluate.rs:2401`; `crates/engine/src/graveyard_play.rs:40`, `:80`, `:154` |\n| the hero's guards, divisor and cap, worked out again for every hit of the Taunt walk, though the walk changes only the worn Armor | 2.1% (1.5 to 2.4) | `HeroHits::hit` in `crates/ai/src/evaluate.rs`; `crates/engine/src/damage.rs:299` |\n| `expected_turns_left_in`, two more face-threat walks per side, run before `upkeep_crystals` finds that the side holds no upkeep and returns 0 | 0.95% (0.7 to 2.2) | `crates/ai/src/evaluate.rs:2279` |\n\nTogether about 9% of a decision, most of it avoidable. #8787 did this for Unit views inside one evaluation and left these four. This covers all of them at once.\n\nThe part to measure first is the gain: these are shares of time, not a promised saving. A fix that saves under half its row is dropped rather than kept for tidiness.\n\n## Proposal\n\n- **Signatures.** Build a child's parts once, from one `AuraTable::with_units`, and derive both strings from them. Keep the lane-free one on the open line, so the kept frontier does not rebuild it. `position_key`, which the lethal solver reads, takes the same table.\n- **Graveyard.** Collect the field's permissions once per side and only when its graveyard holds a card, then ask each card just for its own Flashback, through the evaluation's `AuraTable`, and its graveyard price. This is one small helper beside `playable_from_graveyard`, whose other callers stay as they are.\n- **Hero hits.** `HeroHits` reads the divisor, the percent cut and the cap once, when the walk starts.\n- **Upkeep.** Estimate the turns left only once a side is known to hold a max mana upkeep.\n\nEvery score and every signature stays the same to the last bit, so every decision does too.\n\n## Where it lands\n\n`crates/ai/src/evaluate.rs`, `search.rs`, `simulate.rs`, with small helpers in `crates/engine/src/graveyard_play.rs` and `damage.rs`; `crates/ai/README.md` (Budgets). SPEC \u00a79.9; R454, R4132000, R5228000, R7999000, R8786000. No rule and no ruling changes.\n\n## Acceptance criteria\n\n- [ ] The pinned positions score the same bits before and after, extending `kept_views_score_as_fresh_reads_do`, with a scene holding a graveyard permission, a Flashback card, a hero guard and a max mana upkeep.\n- [ ] Both signatures of every pinned position are string for string what they were.\n- [ ] A fixed set of `trace` games gives the same actions and result before and after.\n- [ ] The pull request reports decision time before and after on the same seeds and machine, for each of the four.\n- [ ] No weight, budget, node charge or timeout changes.\n\n## Size and risks\n\nMedium: about 150 lines over three AI files and two engine helpers. The risk is a silent difference in a score or a signature, which the bit-for-bit tests are there to catch. A few percent is hard to see on a noisy machine, so compare summed decision time over several games, not one decision.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: search.rs:340, :348 and :500 each rebuild position_signature, evaluate.rs:2403 walks the field's grants per graveyard card, and :2279 counts turns before upkeep_crystals finds no upkeep. Measure each alone, drop any with no gain; the hook count pinned at evaluate_auras.rs:99 will move, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8928: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-23T10:13:29Z",
+    "claimed_at": "2026-12-23T12:12:34Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8519 skipped: it waits for #8518 to close first",
+    "#8520 skipped: it waits for #8518, #8519 to close first"
+  ]
+}
