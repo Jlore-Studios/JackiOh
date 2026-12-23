@@ -40212,7 +40212,7 @@
       }
     },
     "8919": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "audit_tier": "",
       "cleared": {
@@ -40235,21 +40235,22 @@
       "forced": false,
       "interruptions": 0,
       "issue": 8820,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "resolving",
+      "live": "reviewing",
       "merge_owner": "claude-7",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-7",
+      "provider": "claude-4",
       "question": "",
       "queued_at": "2026-12-23T14:40:49Z",
       "round_tier": "medium",
-      "run_id": "51367215099",
+      "run_id": "pending:13cb7573-1798054057",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 1450,
-      "started_at": "2026-12-23T15:20:04Z",
+      "started_at": "2026-12-23T19:28:11Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 2,
@@ -43347,9 +43348,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-23T19:27:23Z",
+    "at": "2026-12-23T19:28:11Z",
     "url": "",
-    "what": "build #8981 on claude-8"
+    "what": "spot-check #8919 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-23T19:12:13Z",
@@ -69747,7 +69748,15 @@
         "n": 1450,
         "pr": 8919,
         "queued_at": "2026-12-23T19:27:12Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "run_id": "pending:13cb7573-1798054057",
         "sha": "fb6b8cad92934b23f2bd2a732440b30f937974bc",
+        "started_at": "2026-12-23T19:28:11Z",
         "status": "queued",
         "title": "Patch: Joule's Blast, Celeste's Fallen Star and Thieves Gloves meet a card that fills several lanes in every lane it fills",
         "tries": 0
