@@ -40307,9 +40307,15 @@
     "what": "review #8915 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-23T08:00:04Z",
+    "at": "2026-12-23T08:09:50Z",
     "notes": [
-      "runner gate: started 0 of 10 waiting run(s); 10 wait for room (73 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered build #8902 on claude-6 (run 51273527581): built",
+      "started review #8915 on claude-6 (run 51284955938)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-23T09:02:01Z; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #8889 behind #8886 (being built now), #8899 and #8901 (`apps/web/README.md`), until 02:37 at most; #8892 behind #8899, #8910 and #8912 (`docs/implicit-states.md`, `spec/09-architecture/9.4-accounts-collection-loadouts.md`), until 02:38 at most; #8893 behind #8886 (being built now), #8899, #8901 and #8911 (`apps/web/src/together/ChatPanel.tsx`, `apps/web/src/together/ChatPanel.test.tsx`, `spec/09-architecture/9.5-matchmaking-lifecycle.md` and 1 more), until 02:38 at most; #8903 behind #8915 (`apps/web/src/test/shardWeights.ts`), until 03:19 at most; #8906 behind #8820 (being built now), #8839 and #8894 (`crates/cards/src/history.rs`, `spec/08-catalog/8.16-vainglorious.md`), until 03:49 at most",
+      "pruned 2 plan file(s) older than 7 days",
+      "#8913: typed it Task",
+      "#8898: closed, so `bot:merging` is off",
+      "runner gate: started 0 of 10 waiting run(s); 10 wait for room (84 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -41015,7 +41021,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-23T08:00:04Z",
+  "loop_tick": "2026-12-23T08:09:50Z",
   "machine_disk": {
     "issue": null,
     "reading": {
