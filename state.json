@@ -43152,17 +43152,25 @@
           "claude"
         ],
         "builder": "claude",
-        "built_by": "claude-8",
+        "built_by": "claude-7",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "apps/web/src/i18n/zh-CN.json"
+          ],
+          "from": "c4423a1372097e62a58361b7ef049115f3a94f19",
+          "main": "2cd5e8492cbe59076e5e5f2f7c58990b8cc4e770"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-8",
-            "run": "51413779982",
+            "provider": "claude-7",
+            "run": "51430177473",
             "tier": "strong"
           }
         ],
-        "sha": "c4423a1372097e62a58361b7ef049115f3a94f19",
+        "sha": "1450a1e6186347d724135b6d2375e0f2f4a4f17d",
         "tiers": {
           "claude": "strong"
         }
