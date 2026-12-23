@@ -361,4 +361,27 @@ mod the_coin_r244 {
         assert!(registered_catalog().get(COIN_DEF_ID).is_none());
         assert_eq!(state.players.p2.hand.len() as i32, OPENING_DRAW[1]);
     }
+
+    // #8780: the fixture cards are built once for the process, and a test that patches a card registers its own
+    // copy. The engine's tests start no thread (clippy.toml), so this stands on the same thread.
+    #[test]
+    fn setup_catalog_shares_one_catalog_and_a_patched_card_leaves_it_printed() {
+        setup_catalog();
+        let shared = registered_catalog();
+        let scripts = scripts_override().expect("the fixture scripts");
+        let printed = shared["fx-1"].clone();
+
+        let mut patched = shared.clone();
+        patched.get_mut("fx-1").expect("fx-1").name = "Patched".to_string();
+        register_catalog(patched);
+        assert_eq!(registered_catalog()["fx-1"].name, "Patched");
+
+        setup_catalog();
+        assert!(std::ptr::eq(registered_catalog(), shared));
+        assert!(std::ptr::eq(
+            scripts_override().expect("the fixture scripts"),
+            scripts
+        ));
+        assert_eq!(registered_catalog()["fx-1"], printed);
+    }
 }

@@ -521,6 +521,29 @@ describe("R510 an activation is dragged from its control onto its target", () =>
     expect(screen.queryByTestId("drag-layer")).toBeNull();
   });
 
+  it("R510 Healing Flask's control dragged onto a friendly unit sends its pour with that target", () => {
+    const pour: ActivationView = { ability: "pour", label: "Cast Book of Heal", usesLeft: 1, usable: true };
+    const view = baseView({
+      you: emptySide("p1", {
+        units: [unit("p1", { instanceId: "u1" }), unit("p1", { instanceId: "u2" }), null, null, null],
+        backrow: [faceUpBackrow("p1", { instanceId: "flask", defId: "vainglorious-056", activations: [pour] }), null, null, null, null],
+      }),
+      opponent: emptySide("p2", { units: [unit("p2", { instanceId: "e1" }), null, null, null, null] }),
+    });
+    const targets: Selection[] = [at("u1"), at("u2"), { pick: "hero", player: "p1" }, at("e1"), { pick: "hero", player: "p2" }];
+    const legal = targets.map((target): ActionBody => ({ type: "activate", instanceId: "flask", ability: "pour", targets: [target] }));
+    const { onAction } = renderGame(legal, view);
+
+    drag(el(testid.activate("flask")), el(testid.card("u2")));
+    expect(el("drag-arrow")).toHaveAttribute("data-from", testid.activate("flask"));
+    expect(el("drag-reticle")).toHaveAttribute("data-target", testid.card("u2"));
+    expect(onAction).not.toHaveBeenCalled();
+    fireEvent.pointerUp(window, { pointerId: 1, button: 0, clientX: 420, clientY: 180 });
+
+    expect(onAction).toHaveBeenCalledTimes(1);
+    expect(onAction).toHaveBeenCalledWith({ type: "activate", instanceId: "flask", ability: "pour", targets: [at("u2")] });
+  });
+
   it("R510 a Heroic Power is dragged from its button to its target", () => {
     const legal: ActionBody[] = [
       { type: "activatePower", instanceId: "power-1", targets: [at("e1")] },

@@ -1,7 +1,8 @@
 //! Test `App` builder (SURFACE §11.2): fake store, fixture auth provider and R144's end-to-end fixtures.
 
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, LazyLock, Mutex};
 
+use futures_util::FutureExt;
 use indexmap::IndexMap;
 use jackioh_run::puzzle::{Generated, GoalFamily, Refused, Tier};
 
@@ -92,17 +93,7 @@ pub async fn test_app_with(options: TestAppOptions) -> Arc<App> {
     let mut env = test_env(&overrides);
     // Outside end-to-end mode `load_env` would demand Supabase and Postgres.
     env.e2e = options.e2e;
-    let mut catalog = match options.catalog {
-        Some(catalog) => catalog,
-        None => {
-            load_catalog(LoadCatalogOptions { version: Some(env.catalog_version.to_string()), json: None })
-                .await
-                .unwrap_or_else(|error| panic!("the catalog: {error}"))
-        }
-    };
-    if catalog.commit.is_none() {
-        catalog.commit = env.deployed_commit.clone();
-    }
+    let catalog = catalog_for(options.catalog, &env);
 
     let auth = E2eAuth::new();
     auth.set_deletion(options.deletion.unwrap_or(E2eDeletion::Deletes));
@@ -185,6 +176,37 @@ pub async fn test_app_with(options: TestAppOptions) -> Arc<App> {
             .unwrap_or_else(|error| panic!("R144's reseed: {error:?}"));
     }
     app
+}
+
+/// The shipped catalog with no commit, parsed once for the process (#8780): a parse for each app took 121 ms
+/// and kept 3 MB until the process ended. `LazyLock`, not a tokio cell: a paused runtime idling on a cell
+/// another thread holds moves its clock on. `load_catalog` never waits, so one poll finishes it.
+static SHIPPED_CATALOG: LazyLock<Arc<Catalog>> = LazyLock::new(|| {
+    let options = LoadCatalogOptions { version: Some(TEST_CATALOG_VERSION.to_string()), json: None };
+    let loaded = load_catalog(options).now_or_never().expect("load_catalog never waits");
+    Arc::new(loaded.unwrap_or_else(|error| panic!("the catalog: {error}")))
+});
+
+/// The app's catalog: the shared one, or its own copy for a passed catalog, a deployed commit or another
+/// version.
+fn catalog_for(passed: Option<Catalog>, env: &Env) -> Arc<Catalog> {
+    let commit = env.deployed_commit.clone();
+    let own = match passed {
+        Some(mut catalog) => {
+            if catalog.commit.is_none() {
+                catalog.commit = commit;
+            }
+            catalog
+        }
+        None => {
+            let shared = &*SHIPPED_CATALOG;
+            if commit.is_none() && shared.version == env.catalog_version {
+                return Arc::clone(shared);
+            }
+            Catalog { commit, version: env.catalog_version.to_string(), ..Catalog::clone(shared) }
+        }
+    };
+    Arc::new(own)
 }
 
 /// #1035, R767000: sets the calling thread's registered cards on the blocking pool thread.
