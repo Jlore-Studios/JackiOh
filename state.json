@@ -38866,6 +38866,21 @@
         "why": "no hard line holds: client-only (accountSync.ts, MenuShell.tsx, main.tsx) plus tests, one ruling and docs, about 11 files; no engine, AI, cross-crate design or migration"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8899,
+          8870
+        ],
+        "building": [
+          8870
+        ],
+        "ends": "2026-12-23T08:38:00Z",
+        "paths": [
+          "spec/09-architecture/9.4-accounts-collection-loadouts.md",
+          "docs/implicit-states.md"
+        ],
+        "since": "2026-12-23T06:38:00Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-23T05:56:38Z",
