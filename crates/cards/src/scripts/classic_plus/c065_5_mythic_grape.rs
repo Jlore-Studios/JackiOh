@@ -4,7 +4,8 @@
 //! sees it; then adds as many random non-token Mythics of every set (R380, #76 Field of Dreams' reading),
 //! no repeat until the pool runs out (R3563000). A token's rarity never feeds a pool (§5), this Grape included (R387). An empty hand
 //! moves nothing and draws nothing from the rng (R129). Since #8846 they keep their printed Costs (R8846003);
-//! `script_before_8846` keeps the declared `setCost` (R386, R767000).
+//! `script_before_8846` keeps the declared `setCost` (R386, R767000). Its script stays short enough for the
+//! Fruit pools narrowed to their simplest level (R5560000).
 
 use jackioh_engine::effects::replace_hand_with_random;
 use jackioh_engine::prelude::*;
