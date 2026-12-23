@@ -62,9 +62,9 @@ use crate::config::{
     AI_LANE_HOOK_PROBE_NODES, AI_LANE_HOOKS, AI_LOCKED_PLAYS, AI_PIECE_GRANT_PROBE_NODES, AI_PLAGUE_BOMBS,
     AI_PLAY_TRIGGER_PROBE_NODES, AI_PROMPT_ACTIVATION_PROBE_NODES, AI_SEARCH, AI_STANDING_FACE_DOWN_TURNS,
     AI_STAY_FIRING_PROBE_NODES, AI_STAY_FIRING_PROBES, AI_STAY_FIRING_REPEAT, AI_TAXED_PLAYS,
-    AI_TRADED_UNFREED, AI_TRAP_PROBE_ANSWERS, AI_TRAP_PROBE_ENEMY_UNIT_PLAYS, AI_TRAP_PROBE_NODES,
-    AI_TRIGGER_PROBE_DAMAGE, AI_TRIGGER_PROBE_NODES, AI_TRIGGER_PROBE_SPELL, AI_TRIGGER_PROBE_UNIT,
-    AI_TURN_HOOK_PROBE_NODES, AI_YARD_LAUNCH_PROBE_NODES, AI_YARD_PROBES, EvalWeights, trace_cost,
+    AI_TRAP_PROBE_ANSWERS, AI_TRAP_PROBE_ENEMY_UNIT_PLAYS, AI_TRAP_PROBE_NODES, AI_TRIGGER_PROBE_DAMAGE,
+    AI_TRIGGER_PROBE_NODES, AI_TRIGGER_PROBE_SPELL, AI_TRIGGER_PROBE_UNIT, AI_TURN_HOOK_PROBE_NODES,
+    AI_YARD_LAUNCH_PROBE_NODES, AI_YARD_PROBES, EvalWeights, trace_cost,
 };
 use crate::crits::{crit_expected_share, crit_odds_in, crit_strike_in, printed_crit_odds, strike_pierces_in};
 use crate::observe::HIDDEN_DEF_ID;
@@ -1559,12 +1559,10 @@ fn next_turn_crystals(side: &PlayerState) -> i32 {
 }
 
 /// R4154400: whether `card` in `seat`'s hand is a dead Tradable card: Tradable now (lent ones included,
-/// R1864002) with an own cost that neither this turn's crystals nor the next refresh's pay (R4812000), or
-/// an unfreed `AI_TRADED_UNFREED` card (R5888008). A Trade swaps it for a draw (R2657003), so the move
-/// order tries it before the plays.
+/// R1864002) with an own cost that neither this turn's crystals nor the next refresh's pay (R4812000).
+/// A Trade swaps it for a draw (R2657003), so the move order tries it before the plays.
 pub fn dead_in_hand(state: &GameState, seat: PlayerId, card: &CardInstance) -> bool {
-    (own_cost(state, card).is_some_and(|cost| cost > next_turn_crystals(&state.players[seat]))
-        || (AI_TRADED_UNFREED.contains(&card.def_id.as_str()) && !crate::candidates::frees_held(state, seat)))
+    own_cost(state, card).is_some_and(|cost| cost > next_turn_crystals(&state.players[seat]))
         && is_tradable(state, card)
 }
 
