@@ -37450,19 +37450,12 @@
         "reason": "`claude-1` stops mid-call: 5-hour usage is 43%, at or over its 40% cap outside its hours; it resets at 2026-12-23T05:30:00Z",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; git diff 8cbc8e71bcc8c2d67e9663549b20f04c9524161f...HEAD; cat crates/cards/src/scripts/vainglorious/c121_cull.rs crates/cards/src/scripts/vainglorious/c199_a_dance_wit\u2026\n- Bash: {\"command\": \"grep -rn \\\"fn complete_open_on\\\\|fn quest_stages_of\\\\|fn complete_this_quest\\\\|fn completed_stage_of\\\\|fn notice_quests\\\\|fn goal_open\\\" crates/engine/src crates/cards/src; ls crates/car\u2026\n- Bash: {\"command\": \"cat .bot-notes.md | tail -40; cat crates/cards/src/scripts/vainglorious/c121_cull.rs; cat spec/rulings/R7775006.md; git diff 8cbc8e71b...HEAD -- crates/cards/patches\"}\n- Bash: {\"command\": \"sed -n 1,140p crates/cards/src/scripts/vainglorious/c199_a_dance_with_fate.rs\"}\n- Bash: {\"command\": \"sed -n 75,130p crates/engine/src/subsystems/quests.rs; sed -n 520,625p crates/engine/src/subsystems/quests.rs; sed -n 985,1060p crates/engine/src/subsystems/quests.rs\"}\n- Bash: {\"command\": \"sed -n 25,330p crates/cards/src/scripts/classic/c090_in_too_deep.rs; grep -rnE \\\"fn fuse|fused\\\\(\\\" crates/engine/src/testkit* crates/engine/src/effects crates/cards/src | head -40\"}\n- said: The finding looks plausible. Before choosing the guard I need to know how fused staged quests merge, because the suggested guard could itself change untuned play there.\n- Bash: {\"command\": \"grep -rnE \\\"stages\\\" crates/engine/src --include=*.rs | grep -v \\\"^crates/engine/src/subsystems/quests.rs\\\\|testkit/inv\\\" | head -40; grep -rnE \\\"stage\\\" spec/rulings/R1854*.md spec/ruli\u2026\n- Bash: {\"command\": \"grep -rnE \\\"fused_card|fuse_onto|fuse_in_play|pub fn .*fus\\\" crates/cards/src/testing* crates/engine/src/testkit crates/engine/src/effects/fuse.rs crates/engine/src/*.rs | grep -v invari\u2026\n- said: The finding's mechanism holds. The suggested guard needs checking for staged quests that open Cull's own goal late, so I'll compare `==`, the guard and base play across every quest fusion.\n- Bash: {\"command\": \"echo \\\"- pass 2: finding on c121 holds; differential-testing guard (== | > && goal_open) over all quest fusions with a temp test in c121_cull.rs (REMOVE it after)\\\" >> .bot-notes.md\\npyt\u2026\n- Bash: {\"command\": \"tail -5 /tmp/d.txt; nproc; ls target ; ls -d ../jackioh-wt/* 2>/dev/null; grep -rnE \\\"fn (run_effect|run|resolve\\\\w*|with_sink)\\\\b\\\" crates/cards/src/testing* crates/engine/src/testkit/*\u2026\n- said: Only a missing helper; I'll use the pattern the other cards' tests do.\n- Bash: {\"command\": \"sed -n 405,480p crates/cards/src/scripts/classic/c088_siphon_squad.rs\\npython3 - <<'E'\\np='crates/cards/src/scripts/vainglorious/c121_cull.rs'\\ns=open(p).read()\\ns=s.replace('''s.run_eff\u2026\n- said: `crate::run_as` is the ready-made helper.\n- Bash: {\"command\": \"python3 - <<'E'\\nimport re\\np='crates/cards/src/scripts/vainglorious/c121_cull.rs'\\ns=open(p).read()\\na=s.index(' {\\\\n let state = s.state_mut();')\\nb=s.index('&mut ctx);\\\\n }',a)+len('&\u2026\n- Bash: {\"command\": \"env | grep -i \\\"cargo\\\\|rustc\\\\|RUSTFLAGS\\\" ; cat .cargo/config.toml 2>/dev/null; grep -n -A12 \\\"^\\\\[profile\\\" Cargo.toml; grep -rnE \\\"format!\\\\(\\\\\\\"\\\\{[a-z_]*\\\\}@\\\" crates/engine/src cr\u2026\n- Bash: {\"command\": \"grep -n \\\"pub.*fn run_as\\\" -A12 crates/cards/src/lib.rs crates/cards/src/testing*; grep -n \\\"QuestMemory\\\\b\\\\|pub struct QuestMemory\\\" crates/engine/src/prelude.rs crates/engine/src/subs\u2026\n- said: Seeding before the Fuse carries the count into the part's own key. I'll rebuild the probe unoptimized and incremental, with the final regression test in the same build."
       },
-      "hold": {
-        "ends": "2026-12-23T03:39:32Z",
-        "lifted": "2026-12-23T03:00:23Z",
-        "owner": "claude-1",
-        "since": "2026-12-23T01:39:32Z",
-        "until": "2026-12-23T03:00:00Z",
-        "why": "5-hour usage is 43%, too close to its 40% cap outside its hours to start a long run (it starts under 30%)"
-      },
       "issue": 8818,
       "kind": "review",
       "live": "reviewing",
       "own_review": {
-        "claimed_at": "2026-12-23T00:59:51Z",
+        "claimed": true,
+        "claimed_at": "2026-12-23T03:00:37Z",
         "from_run": "51198661002",
         "gates": [
           {
@@ -37597,7 +37590,7 @@
       "pending_request": false,
       "provider": "claude-1",
       "queued_at": "2026-12-23T00:58:48Z",
-      "run_id": "51213872935",
+      "run_id": "pending:bc7dc8c4-1797994805",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "review",
@@ -37616,7 +37609,7 @@
         "provider": "claude-1",
         "run": "51213872935"
       },
-      "started_at": "2026-12-23T00:59:51Z",
+      "started_at": "2026-12-23T03:00:37Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -38197,9 +38190,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-23T02:56:27Z",
+    "at": "2026-12-23T03:00:37Z",
     "url": "",
-    "what": "build #8871 on claude-8"
+    "what": "review #8839 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-23T02:52:01Z",
