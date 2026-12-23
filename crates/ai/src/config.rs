@@ -2204,7 +2204,6 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("classicplus-063", DISCOUNT_OFF_PLAY),
     ("classicplus-065-2", DISCOUNT_UNFOUND),
     ("classicplus-065-3", DISCOUNT_UNFOUND),
-    ("classicplus-065-5", DISCOUNT_UNFOUND),
     ("classicplus-068", DISCOUNT_UNFOUND),
     ("classicplus-073", DISCOUNT_UNFOUND),
     ("classicplus-075-1", DISCOUNT_OFF_PLAY),

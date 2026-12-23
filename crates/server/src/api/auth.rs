@@ -47,6 +47,8 @@ const ACCOUNT_DELETION_IN_SERIES_MESSAGE: &str =
     "Finish your Conquest series before you delete your account.";
 const ACCOUNT_DELETION_IN_DAILY_MESSAGE: &str =
     "Finish or concede your daily games before you delete your account.";
+const ACCOUNT_DELETION_IN_BOT_GAME_MESSAGE: &str =
+    "One of your bots is playing a game. Revoke its token and wait for its games to end, then try again.";
 
 /// A non-empty string field, or a 400 naming it.
 fn required_str(body: &Value, key: &str) -> Result<String, ApiError> {
@@ -206,9 +208,9 @@ pub async fn get_profile(app: &Arc<App>, req: Req) -> ApiResult {
 
 /// `DELETE /api/account` (`AuthLevel::User`, so a pending or banned account can leave too): the
 /// caller's profile, everything only it owns, then its sign-in; 204. A player in a live match, a
-/// Conquest series or a running daily game gets 409: the actor, the series rules and the daily clock
-/// own how a game ends (R3727008). The profile goes first, so a provider that fails leaves only a
-/// sign-in, which a retry removes.
+/// Conquest series or a running daily game, or whose bot is in a running arena or qualifier match, gets
+/// 409: the actor, the series rules and the daily clock own how a game ends (R3727008, R8923000). The
+/// profile goes first, so a provider that fails leaves only a sign-in, which a retry removes.
 pub async fn delete_account(app: &Arc<App>, req: Req) -> ApiResult {
     let caller = caller_of(&req)?;
     remove_account(app, caller).await?;
@@ -258,6 +260,18 @@ pub(crate) async fn remove_account(app: &Arc<App>, caller: &Caller) -> Result<()
         return Err(ApiError::new(
             ApiErrorCode::Conflict,
             ACCOUNT_DELETION_IN_DAILY_MESSAGE,
+        ));
+    }
+    // R8923000: a bot's arena or qualifier game holds no in-match flag (R7861010), yet its match seats the
+    // owner, so it is refused as a live match is, with or without the Bot API on; 0012's check refuses
+    // the delete behind this.
+    let mut tx = app.db.begin(Some(&profile.id)).await?;
+    let playing = tx.bot_arena_playing(&profile.id).await?;
+    tx.commit().await?;
+    if playing {
+        return Err(ApiError::new(
+            ApiErrorCode::Conflict,
+            ACCOUNT_DELETION_IN_BOT_GAME_MESSAGE,
         ));
     }
 

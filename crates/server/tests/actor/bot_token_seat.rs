@@ -644,8 +644,7 @@ async fn r8803000_a_token_seats_telemetry_is_ai_and_no_think_time_is_fitted_from
     assert_eq!(fitted, persons);
 }
 
-// #8870, state 40 (BS4): the seat is the token's its binding names, so another good token of the same account,
-// with the same scope, is refused it, and the bound one still takes it.
+// #8870, state 40 (BS4): the seat is the bound token's alone.
 #[tokio::test(start_paused = true)]
 async fn r7862009_a_bound_seat_refuses_the_accounts_other_token() {
     let t = token_match((true, false), true, PLAY).await;
@@ -667,8 +666,7 @@ async fn r7862009_a_bound_seat_refuses_the_accounts_other_token() {
     assert!(connect(&t, bot(&t.owner_token)).await.is_open());
 }
 
-// #8870, state 40 (BS6): the mark is frozen with the match, so revoking the token that holds the seat gives
-// the seat to nobody.
+// #8870, state 40 (BS6): the mark is frozen with the match.
 #[tokio::test(start_paused = true)]
 async fn r7859002_a_seat_whose_token_is_revoked_still_refuses_its_person() {
     let t = token_match((true, false), true, PLAY).await;
@@ -682,8 +680,7 @@ async fn r7859002_a_seat_whose_token_is_revoked_still_refuses_its_person() {
     assert_eq!(owner.of_type("error")[0]["message"], "a bot token plays this seat");
 }
 
-// #8870, state 40 (BS8), half unspecified: a standing that stops admitting the game refuses the token's next
-// upgrade (R7860017), and no source says whether the socket already open closes. It stays open.
+// #8870, state 40 (BS8): R7860017 refuses the next upgrade; whether the open socket closes is unspecified.
 #[tokio::test(start_paused = true)]
 async fn a_token_throttled_during_its_game_keeps_its_socket_and_is_refused_the_next() {
     let t = token_match((true, false), true, PLAY).await;

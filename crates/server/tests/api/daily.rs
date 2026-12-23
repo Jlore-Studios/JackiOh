@@ -2570,8 +2570,7 @@ async fn a_failed_push_whose_claim_could_not_be_released_is_not_sent_again() {
     assert_eq!(seen.lock().expect("the requests").len(), 1, "no second push for the same games");
 }
 
-/// #8870 (state 37, DN12): the day's email count failing to answer loses neither channel: the push, claimed
-/// already, still goes, and the email, never counted or marked, goes on the next sweep (§9.13).
+/// #8870 (state 37, DN12): neither channel is lost: the email goes on the next sweep (§9.13).
 #[tokio::test]
 async fn an_email_whose_day_count_could_not_be_read_leaves_the_push_to_go() {
     let (quiet, ada, bo) = two_friends().await;

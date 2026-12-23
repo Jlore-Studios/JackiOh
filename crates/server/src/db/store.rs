@@ -1990,7 +1990,8 @@ impl Tx<'_> {
     /// Deletes the profile and all only its own: collection and ledger, decks, trios, tutorial, age check and
     /// terms (R757000, R757001), tickets, unjoined rooms, its code attempts' link. Finished matches, results
     /// and series stay for the other player, the seat emptied, as co-op ones do for the teammate (R1497000).
-    /// The caller first refuses a profile in a live match, series or co-op match.
+    /// The caller first refuses a profile in a live match, series or co-op match, or in a running daily or
+    /// bot arena game; the store refuses a live match's seat behind it (R3727008, R8923000).
     pub async fn profiles_remove(&mut self, profile_id: &str) -> StoreResult<bool> {
         dispatch!(self, profiles_remove(profile_id))
     }

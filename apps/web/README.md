@@ -106,7 +106,10 @@ path (`game/boardShown.ts`) takes the navigation away and keeps the screen mount
 panel's button (`FriendsButton`'s `rail`), which opens the panel as the Dialog's drawer down the right edge,
 and the top bar no longer draws it inside the shell. The shell hands the screens a status row
 (`shell/context.ts`'s `useMenuShell`): the live game to go back to, else this tab's queue search with Cancel,
-on `/play` too (R3729001), which BackLink draws as its last slot and Home under its corner. e2e spec `51` clicks through the
+on `/play` too (R3729001), which BackLink draws as its last slot and Home under its corner. The shell also holds a
+place in the settings account sync (R634, R8892000) through a reader of its own, keyed on the stored sign-in (`sessionKeyOf`),
+since its `account` is not read again after a sign-in inside the page; `main.tsx`'s `App` times every setting change
+made while no sync runs (`recordSettingsChanges`, `settings/accountSync.ts`). e2e spec `51` clicks through the
 five destinations and closes the drawer each way at every size, and spec `38` runs axe over the shell.
 The shell's column is the page's one `main` landmark, beside its `nav`; `main.tsx` draws a `main` around every
 screen outside the shell, and no screen draws one of its own (R7363000, `src/a11y.test.ts`). A screen whose body
@@ -974,6 +977,12 @@ routes/collection.tsx   /collection (#1307, #1579, R1579000, #3734, R3734000): f
                         holds the panels (OwnedCards, WalletPanel, TracksPanel), their
                         model and CosmeticLook.tsx, a cosmetic's look in the reveals and the shop's rows;
                         every one renders the server's answers and decides nothing (rule 7)
+routes/stats.tsx        /stats (§9.11, R654). Its Grid views (the Cards tab's and Experimental's) are drawn by
+                        stats/VirtualGrid.tsx, virtual as the Collection's grid is (#8886): only the rows near the
+                        view are mounted, every cell of a view one height (routes/stats.css reserves each figure's
+                        tallest case, so a new figure reserves its own there), and Plain text, whose cells are
+                        uneven, draws every card. Its tables mount every row, each memoized, so a keystroke or an
+                        opened card redraws only the rows that changed
 routes/QuestsPanel.tsx  /collection's Progress tab's quests (§14.9) from GET /api/quests: each held quest's progress and
                         reward, and the countdown to the next; moved from /account (#1307), and Replace on each, behind
                         a confirm, while a replace is left today (R2210000). The landing's bookmark

@@ -4,6 +4,7 @@
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { AUDIO_SETTINGS_KEY } from "../audio/constants.ts";
 import {
   DEFAULT_AUDIO_SETTINGS,
   isAudioSettingsUnsaved,
@@ -13,6 +14,7 @@ import {
   writeAudioSettings,
 } from "../audio/settings.ts";
 import {
+  COSMETICS_SETTINGS_KEY,
   DEFAULT_CARD_COSMETICS,
   isCosmeticsUnsaved,
   readCardPicks,
@@ -25,12 +27,14 @@ import {
   writeCosmetics,
 } from "../cards/cosmetics.ts";
 import {
+  CARD_SETTINGS_KEY,
   DEVICE_CARD_SETTINGS,
   isCardSettingsUnsaved,
   readCardSettings,
   retryCardSettingsPersist,
   writeCardSettings,
 } from "../cards/settings.ts";
+import { FX_SETTINGS_KEY } from "../fx/constants.ts";
 import { DEFAULT_FX_SETTINGS, getFxSettings, resetFxSettingsForTests, setFxSettings } from "../fx/settings.ts";
 import type { PlayerSettingsAccountCopy, PlayerSettingsGroup } from "../net/api.ts";
 import type { Account } from "../net/gate.ts";
@@ -41,6 +45,7 @@ import {
   SETTINGS_SYNC_STORAGE_KEY,
   __resetSettingsSyncForTests,
   readSettingsSyncState,
+  recordSettingsChanges,
   requestQueue,
   retrySettingsSync,
   startSettingsAccountSync,
@@ -50,7 +55,7 @@ import {
   type SettingsAccountSync,
 } from "./accountSync.ts";
 import type { SettingsGroup } from "./groups.ts";
-import { __resetSettingsForTests, isSettingsUnsaved, readSettings, retrySettingsPersist, writeSettings } from "./store.ts";
+import { SETTINGS_STORAGE_KEY, __resetSettingsForTests, isSettingsUnsaved, readSettings, retrySettingsPersist, writeSettings } from "./store.ts";
 
 const T0 = 1_800_000_000_000;
 /** How far ahead of the server's clock a fast device's runs. */
@@ -94,6 +99,12 @@ function fakeApi(initial: Record<string, PlayerSettingsGroup> = {}): FakeApi {
 }
 
 const started: SettingsAccountSync[] = [];
+const recorders: (() => void)[] = [];
+
+/** The page-lifetime recorder, as `App` holds it, timing with the test's clock. */
+function record(): void {
+  recorders.push(recordSettingsChanges(now));
+}
 
 function start(api: SettingsAccountApi): SettingsAccountSync {
   const sync = startSettingsAccountSync({ token: () => "token", api, now, debounceMs: SETTINGS_SYNC_DEBOUNCE_MS });
@@ -217,6 +228,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  for (const stop of recorders.splice(0)) stop();
   for (const sync of started.splice(0)) sync.stop();
   __resetSettingsSyncForTests();
   // `showPage`'s own visibility, over jsdom's.
@@ -250,19 +262,20 @@ describe("R634 loading: group by group, the newer side wins", () => {
   });
 
   it("R634 a change made here while signed out goes up when the account has not changed it since, and only that group", async () => {
+    record();
     writeAudioSettings({ master: 0.2 });
-    const changedAt = storedClock();
-    expect(changedAt).toEqual({});
-    localStorage.setItem(SETTINGS_SYNC_STORAGE_KEY, JSON.stringify({ audio: T0 - 1_000 }));
+    const changedAt = wallClock;
+    expect(storedClock()).toEqual({ audio: changedAt });
+    wallClock += 60_000;
     const api = fakeApi({ gameplay: { at: T0 - 9_000, values: { dragToPlay: false } } });
 
     start(api);
     await settleSyncs();
 
     expect(api.save).toHaveBeenCalledTimes(1);
-    const sent = (api.save.mock.calls[0] as [string, Record<string, PlayerSettingsGroup>])[1];
+    const sent = sentBy(api, 0);
     expect(Object.keys(sent)).toEqual(["audio"]);
-    expect(sent["audio"]).toMatchObject({ at: T0 - 1_000, values: { master: 0.2 } });
+    expect(sent["audio"]).toMatchObject({ at: changedAt, values: { master: 0.2 } });
     expect(readSettings().dragToPlay).toBe(false);
     expect(api.account["audio"]?.values).toMatchObject({ master: 0.2 });
   });
@@ -433,6 +446,163 @@ describe("R634 loading: group by group, the newer side wins", () => {
     expect(api.save).toHaveBeenCalledTimes(1);
     expect(readAudioSettings().master).toBe(0.2);
     expect(readSettingsSyncState().phase).toBe("saved");
+  });
+});
+
+describe("R8892000 a change is timed wherever it is made", () => {
+  it("R8892000 a change made with no sync running beats an older one on the account and loses to a newer one", async () => {
+    record();
+    writeAudioSettings({ master: 0.2 });
+    writeSettings({ confirmEndTurn: true });
+    const api = fakeApi({
+      audio: { at: T0 - 1_000, values: { master: 0.9 } },
+      gameplay: { at: T0 + 1_000, values: { confirmEndTurn: false } },
+    });
+
+    start(api);
+    await settleSyncs();
+
+    expect(api.account["audio"]).toMatchObject({ at: T0, values: { master: 0.2 } });
+    expect(Object.keys(sentBy(api, 0))).toEqual(["audio"]);
+    expect(readSettings().confirmEndTurn).toBe(false);
+    expect(storedClock()).toEqual({ audio: T0, gameplay: T0 + 1_000 });
+  });
+
+  it("R8892000 an untouched device with the recorder on adopts the account's copy, records no change and sends nothing", async () => {
+    record();
+    const api = fakeApi({
+      audio: { at: T0 - 5_000, values: { master: 0.3 } },
+      gameplay: { at: T0 - 4_000, values: { dragToPlay: false } },
+      fx: { at: T0 - 3_000, values: { speed: 2 } },
+      cards: { at: T0 - 2_000, values: { animatedFoil: false } },
+      cosmetics: { at: T0 - 1_000, values: { foil: "foil-rainbow" } },
+    });
+
+    start(api);
+    await settleSyncs();
+    await pass(SETTINGS_SYNC_DEBOUNCE_MS * 3);
+
+    expect(readAudioSettings().master).toBe(0.3);
+    expect(readCosmetics().foil).toBe("foil-rainbow");
+    expect(storedClock()).toEqual({
+      audio: T0 - 5_000,
+      gameplay: T0 - 4_000,
+      fx: T0 - 3_000,
+      cards: T0 - 2_000,
+      cosmetics: T0 - 1_000,
+    });
+    expect(api.save).not.toHaveBeenCalled();
+  });
+
+  it("R8892000 a change is stamped once, with the recorder and a sync both listening", async () => {
+    record();
+    const api = fakeApi();
+    start(api);
+    await settleSyncs();
+
+    await pass(1_000);
+    writeAudioSettings({ master: 0.2 });
+    const changedAt = wallClock;
+
+    expect(storedClock()).toEqual({ audio: changedAt });
+    await pass(SETTINGS_SYNC_DEBOUNCE_MS);
+    expect(sentBy(api, 0)["audio"]?.at).toBe(changedAt);
+  });
+
+  /** Each group's store, what another tab writes under its key, and how to read it here. */
+  const OTHER_TAB: readonly [group: string, key: string, stored: unknown, read: () => unknown, expected: unknown][] = [
+    ["gameplay", SETTINGS_STORAGE_KEY, { dragToPlay: false }, () => readSettings().dragToPlay, false],
+    ["audio", AUDIO_SETTINGS_KEY, { master: 0.3 }, () => readAudioSettings().master, 0.3],
+    ["fx", FX_SETTINGS_KEY, { speed: 2 }, () => getFxSettings().speed, 2],
+    ["cards", CARD_SETTINGS_KEY, { animatedFoil: false }, () => readCardSettings().animatedFoil, false],
+    ["cosmetics", COSMETICS_SETTINGS_KEY, { foil: "foil-rainbow" }, () => readCosmetics().foil, "foil-rainbow"],
+  ];
+
+  async function otherTabWrites(key: string | null, stored: unknown): Promise<void> {
+    const newValue = stored === null ? null : JSON.stringify(stored);
+    if (key === null) localStorage.clear();
+    else if (newValue !== null) localStorage.setItem(key, newValue);
+    await fire(window, new StorageEvent("storage", { key, newValue }));
+  }
+
+  for (const [group, key, stored, read, expected] of OTHER_TAB) {
+    for (const syncing of [false, true]) {
+      it(`R8892000 another tab's write is taken in but is no change here, ${syncing ? "with" : "without"} a sync running: ${group}`, async () => {
+        record();
+        // The cosmetics store hears other tabs from its first read on.
+        readCosmetics();
+        const api = fakeApi();
+        if (syncing) {
+          start(api);
+          await settleSyncs();
+        }
+
+        await otherTabWrites(key, stored);
+        await pass(SETTINGS_SYNC_DEBOUNCE_MS * 3);
+
+        expect(read()).toEqual(expected);
+        expect(storedClock()).toEqual({});
+        expect(api.save).not.toHaveBeenCalled();
+      });
+    }
+  }
+
+  it("R8892000 another tab clearing the storage is no change here", async () => {
+    record();
+    readCosmetics();
+    const api = fakeApi();
+    start(api);
+    await settleSyncs();
+
+    await otherTabWrites(null, null);
+    await pass(SETTINGS_SYNC_DEBOUNCE_MS * 3);
+
+    expect(storedClock()).toEqual({});
+    expect(api.save).not.toHaveBeenCalled();
+  });
+
+  it("R8892000 a time another tab gave a change while the load is out is read before the account's copy is weighed", async () => {
+    const api = fakeApi({ audio: { at: T0 - 1_000, values: { master: 0.9 } } });
+    const release = gate(api);
+    start(api);
+    await tick(0);
+
+    // The other tab changes the audio and times it; this one's store takes it, stamping nothing.
+    localStorage.setItem(SETTINGS_SYNC_STORAGE_KEY, JSON.stringify({ audio: T0 }));
+    await otherTabWrites(AUDIO_SETTINGS_KEY, { master: 0.2 });
+    release();
+    await settleSyncs();
+
+    expect(readAudioSettings().master).toBe(0.2);
+    expect(api.account["audio"]).toMatchObject({ at: T0, values: { master: 0.2 } });
+  });
+
+  it("R8892000 a change made after another tab's later one is timed after it, with no sync running", () => {
+    record();
+    localStorage.setItem(SETTINGS_SYNC_STORAGE_KEY, JSON.stringify({ audio: T0 + 9_000 }));
+    writeAudioSettings({ master: 0.2 });
+
+    expect(storedClock()).toEqual({ audio: T0 + 9_001 });
+  });
+
+  it("R8892000 a change the device refused to keep, made with no sync running, still goes up once one starts", async () => {
+    record();
+    const spy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("storage setItem is unavailable");
+    });
+    try {
+      writeAudioSettings({ master: 0.2 });
+      const changedAt = wallClock;
+      wallClock += 1_000;
+      const api = fakeApi();
+      start(api);
+      await settleSyncs();
+
+      expect(sentBy(api, 0)["audio"]).toMatchObject({ at: changedAt, values: { master: 0.2 } });
+    } finally {
+      spy.mockRestore();
+      retryAudioSettingsPersist();
+    }
   });
 });
 
@@ -1552,6 +1722,27 @@ describe("R634 the hook: one sync for the page, only for an active account", () 
     expect(api.load.mock.calls[0]?.[0]).toBe("first");
     expect(api.save.mock.calls[0]?.[0]).toBe("renewed");
     view.unmount();
+  });
+
+  it("R8892000 when the last screen to join leaves, the sync uses the token of the one that stays", async () => {
+    const api = fakeApi();
+    const stays = render(<Screen account={ready("p1", "active", "first")} api={api} />);
+    const leaves = render(<Screen account={ready("p1", "active", "gate")} api={api} />);
+    await settleSyncs();
+    leaves.unmount();
+    stays.rerender(<Screen account={ready("p1", "active", "renewed")} api={api} />);
+
+    await pass(1_000);
+    writeAudioSettings({ master: 0.2 });
+    await pass(SETTINGS_SYNC_DEBOUNCE_MS);
+    expect(api.save.mock.calls.map(([token]) => token as string)).toEqual(["renewed"]);
+
+    // Signed out on the screen that stays: its token is gone, and nothing goes with the one that left.
+    writeAudioSettings({ master: 0.3 });
+    stays.rerender(<Screen account={{ kind: "anonymous" } as unknown as Account} api={api} />);
+    await pass(SETTINGS_SYNC_DEBOUNCE_MS);
+    expect(api.save).toHaveBeenCalledTimes(1);
+    stays.unmount();
   });
 
   it("R634 signing out sends nothing, even a change made just before", async () => {

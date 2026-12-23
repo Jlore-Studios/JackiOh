@@ -16138,7 +16138,7 @@ mod r7861000_bot_arena {
         assert!(q!(harness, bot_arena_qualifier_window("not-a-uuid", 0, 10)).is_empty(), "{}", harness.name);
     }
 
-    /// #8870 (state 23): Postgres's `on delete cascade` (0120, 0121) on the reaper's delete.
+    /// #8870 (state 39): Postgres's `on delete cascade` (0120, 0121) on the reaper's delete.
     async fn r1450_a_reaped_match_takes_its_arena_row_its_bound_seats_and_its_reports(
         harness: &StoreHarness,
     ) {
@@ -16464,6 +16464,82 @@ mod r7861000_bot_arena {
         );
     }
 
+    /// R8923000: 0012's `matches_seats_filled_unless_over_check` on an arena match, and the fake's refusal
+    /// of it: neither seat's profile is deleted while the match is live; once it is over, each is.
+    async fn r8923000_a_profile_seated_in_a_running_arena_match_is_not_deleted(harness: &StoreHarness) {
+        let [a, b] = active_profiles::<2>(harness).await;
+        let now = harness.now();
+        let game = id();
+        let row =
+            arena_row(&game, ArenaKind::Arena, (Some(seat(&id(), &a.id)), Some(seat(&id(), &b.id))), now);
+        q!(harness, bot_arena_matches_insert(&row, &(a.id.clone(), b.id.clone()), &harness.catalog_version));
+        q!(harness, matches_create(&match_row(&game, &a.id, &b.id, harness, now)));
+        let before = must(q!(harness, matches_get(&game)), "the live match");
+
+        for seated in [&a, &b] {
+            assert!(
+                call!(harness, profiles_remove(&seated.id)).is_err(),
+                "{}: a seat of a running arena match",
+                harness.name
+            );
+            assert!(q!(harness, profiles_get_by_id(&seated.id)).is_some(), "{}", harness.name);
+        }
+        assert_eq!(q!(harness, matches_get(&game)), Some(before), "{}", harness.name);
+        assert_eq!(q!(harness, bot_arena_matches_get(&game)), Some(row), "{}", harness.name);
+
+        q!(harness, matches_finish(&game, now));
+        for seated in [&a, &b] {
+            assert!(q!(harness, profiles_remove(&seated.id)), "{}: the match is over", harness.name);
+            assert_eq!(q!(harness, profiles_get_by_id(&seated.id)), None, "{}", harness.name);
+        }
+    }
+
+    /// R8923000: a token's account is playing only while a match it sits in is live: not for an open
+    /// ticket, an unstarted skeleton or an opponent with no token, and no longer once the match is over,
+    /// whether or not its arena row was stamped.
+    async fn r8923000_bot_arena_playing_counts_live_matches_only(harness: &StoreHarness) {
+        let [owner, house, rival] = active_profiles::<3>(harness).await;
+        let (token, theirs, ticket_id) = (id(), id(), id());
+        let now = harness.now();
+        q!(harness, bot_tokens_insert(&token_row(&token, &owner.id, "mine", None)));
+        q!(harness, bot_arena_tickets_insert(&ticket(harness, &ticket_id, &token, &owner.id, 100)));
+        assert!(!q!(harness, bot_arena_playing(&owner.id)), "{}: an open ticket", harness.name);
+
+        let (qualifier, arena) = (id(), id());
+        let mut row = arena_row(&qualifier, ArenaKind::Qualifier, (Some(seat(&token, &owner.id)), None), now);
+        row.house_bot_id = Some(house.id.clone());
+        q!(
+            harness,
+            bot_arena_matches_insert(&row, &(owner.id.clone(), house.id.clone()), &harness.catalog_version)
+        );
+        assert!(!q!(harness, bot_arena_playing(&owner.id)), "{}: not started", harness.name);
+        q!(harness, matches_create(&match_row(&qualifier, &owner.id, &house.id, harness, now)));
+        assert!(q!(harness, bot_arena_playing(&owner.id)), "{}: the first seat", harness.name);
+        assert!(!q!(harness, bot_arena_playing(&house.id)), "{}: no token of its own", harness.name);
+        assert!(!q!(harness, bot_arena_playing("not-a-uuid")), "{}", harness.name);
+        q!(harness, matches_finish(&qualifier, now));
+        assert!(!q!(harness, bot_arena_playing(&owner.id)), "{}: the match is over", harness.name);
+        assert_eq!(
+            must(q!(harness, bot_arena_matches_get(&qualifier)), "the arena row").finished_at,
+            None,
+            "{}: never stamped",
+            harness.name
+        );
+
+        let second = arena_row(&arena, ArenaKind::Arena, (None, Some(seat(&theirs, &rival.id))), now);
+        q!(
+            harness,
+            bot_arena_matches_insert(
+                &second,
+                &(owner.id.clone(), rival.id.clone()),
+                &harness.catalog_version
+            )
+        );
+        q!(harness, matches_create(&match_row(&arena, &owner.id, &rival.id, harness, now)));
+        assert!(q!(harness, bot_arena_playing(&rival.id)), "{}: the second seat", harness.name);
+        assert!(!q!(harness, bot_arena_playing(&owner.id)), "{}: that seat names no token", harness.name);
+    }
+
     both_stores!(
         r8776000_the_arena_ticket_purge_keeps_each_tokens_newest_and_every_open_ticket,
         r7861003_arena_matches_round_trip_and_count_for_their_owners,
@@ -16471,6 +16547,8 @@ mod r7861000_bot_arena {
         r7861006_an_open_ticket_counts_as_a_start_for_its_owner,
         r7861004_arena_tickets_are_claimed_once_and_one_open_per_token,
         r7861009_arena_ratings_and_the_leaderboard,
+        r8923000_a_profile_seated_in_a_running_arena_match_is_not_deleted,
+        r8923000_bot_arena_playing_counts_live_matches_only,
     );
 }
 

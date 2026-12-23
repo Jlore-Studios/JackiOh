@@ -440,8 +440,7 @@ async fn r8359001_an_answer_being_judged_is_not_cut_off_by_the_opponents_read() 
     assert_eq!((&over["result"], &over["opponent"]["score"]), (&json!("loss"), &json!(1)), "{over}");
 }
 
-// #8870, state 42 (RB6): the run's id is read as every route reads one, so no spelling of it leaves an answer
-// at the judge unmarked.
+// #8870, state 42 (RB6).
 #[tokio::test]
 async fn r8359001_an_answer_sent_under_another_spelling_of_its_run_is_not_cut_off() {
     let (app, ada, bea) = arena(4).await;
@@ -461,8 +460,7 @@ async fn r8359001_an_answer_sent_under_another_spelling_of_its_run_is_not_cut_of
     assert_eq!((status, &body["score"]), (200, &json!(1)), "{body}");
 }
 
-// #8870, state 42 (RB7): the player's own read of its battle run, past the grace, leaves the answer at the
-// judge to land; the battle then settles over it.
+// #8870, state 42 (RB7): the answer lands, and the battle settles over it.
 #[tokio::test]
 async fn r8359001_the_players_own_read_does_not_cut_off_an_answer_being_judged() {
     let (app, ada, bea) = arena(4).await;
@@ -863,8 +861,7 @@ async fn r8359003_a_struck_out_player_waits_for_the_opponents_clock() {
     assert_eq!((&over["result"], &over["opponent"]["score"]), (&json!("loss"), &json!(1)), "{over}");
 }
 
-// #8870, state 42 (RB15): a challenge accepted while queued takes the player out of the queue, and asking again
-// answers the battle.
+// #8870, state 42 (RB15): asking again answers the battle.
 #[tokio::test]
 async fn r8359003_a_queued_player_in_a_friends_battle_waits_no_more() {
     let (app, ada, bea) = arena(4).await;

@@ -376,8 +376,7 @@ async fn the_suspension_ends() {
     tokio::time::advance(std::time::Duration::from_millis(length)).await;
 }
 
-// #8870, state 38 (BC12): a revoked token is never reassessed, so its stored suspension never lapses; its
-// owner still reads it as ended (R7863000), and the read writes nothing.
+// #8870, state 38 (BC12): a revoked token is never reassessed, so its stored suspension never lapses.
 #[tokio::test(start_paused = true)]
 async fn r7863000_a_revoked_tokens_ended_suspension_reads_as_ended() {
     let b = bench().await;
@@ -401,8 +400,7 @@ async fn r7863000_a_revoked_tokens_ended_suspension_reads_as_ended() {
     assert_eq!(q!(b.app, bot_standing_get(&b.token_id)).expect("the standing"), stored, "nothing is written");
 }
 
-// #8870, state 38 (BC5, BC12): the owner's list reads an ended suspension as every other read does, live or
-// revoked, and writes nothing.
+// #8870, state 38 (BC5, BC12): live or revoked, and the read writes nothing.
 #[tokio::test(start_paused = true)]
 async fn r7860012_the_owners_list_reads_an_ended_suspension_as_probation() {
     let b = bench().await;

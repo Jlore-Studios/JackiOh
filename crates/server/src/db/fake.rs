@@ -1122,13 +1122,14 @@ pub fn seats_bump_epoch(f: &mut FakeTx<'_>) -> Result<i64, StoreError> {
     Ok(tables.seat_epoch)
 }
 
-/// [`remove_profile_rows`], first refusing a profile in a live co-op match, as Postgres (R1497000).
+/// [`remove_profile_rows`], first refusing a profile in a live co-op match or a live match's seat, as
+/// Postgres (R1497000, R8923000).
 pub fn profiles_remove(f: &mut FakeTx<'_>, profile_id: &str) -> Result<bool, StoreError> {
     call(f, "profiles.remove")?;
     let tables = f.tables();
     if tables.profiles.iter().any(|row| row.id == profile_id) {
         crate::duos::store::refuse_live_seat(&tables.duos, profile_id)?;
-        refuse_running_daily_seat(tables, profile_id)?;
+        refuse_live_match_seat(tables, profile_id)?;
     }
     Ok(remove_profile_rows(tables, profile_id))
 }
@@ -5430,20 +5431,16 @@ pub fn remove_daily_rows(daily: &mut DailyTables, profile_id: &str) {
     keep_only(&mut daily.push_subs, |row| row.profile_id != profile_id);
 }
 
-/// `matches_seats_filled_unless_over_check` (R3727008): a profile seated in a running daily game is not
-/// deleted, as its seat would empty mid-game.
-fn refuse_running_daily_seat(tables: &FakeTables, profile_id: &str) -> Result<(), StoreError> {
-    let running = tables.daily.games.iter().find(|row| {
-        (row.players.0 == profile_id || row.players.1 == profile_id)
-            && tables
-                .matches
-                .iter()
-                .any(|game| game.id == row.match_id && game.status != MatchStatus::Finished)
+/// `matches_seats_filled_unless_over_check` (R3727008, R8923000): a profile seated in a live match, a
+/// daily or a bot's arena game among them, is not deleted, as its seat would empty mid-game.
+fn refuse_live_match_seat(tables: &FakeTables, profile_id: &str) -> Result<(), StoreError> {
+    let live = tables.matches.iter().find(|row| {
+        row.status == MatchStatus::Live && (row.players.0 == profile_id || row.players.1 == profile_id)
     });
-    match running {
+    match live {
         Some(row) => Err(StoreError::from(format!(
-            "matches_seats_filled_unless_over_check: profile {profile_id} holds a seat in running daily game {}",
-            row.match_id
+            "matches_seats_filled_unless_over_check: profile {profile_id} holds a seat in live match {}",
+            row.id
         ))),
         None => Ok(()),
     }
