@@ -40820,6 +40820,13 @@
     "8929": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-23T12:50:44Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "rule line 2, the AI: it removes a hold and its conditions from the AI's decisions in crates/ai/src/ (candidates.rs, evaluate.rs, config.rs)"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
