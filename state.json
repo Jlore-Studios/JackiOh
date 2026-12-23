@@ -69875,20 +69875,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "8982": {
-        "at": "2026-12-23T19:13:54Z",
-        "why": "Confirmed: get_me sends in_match_id with no token check (api/auth.rs:337), Play navigates to it, and seat_refusal refuses the owner (bot_api/seat.rs:101), so they loop. R7862002 settles only the one-game rule. Keep the banner to one plain line and the read in me_reads' one statement."
-      },
-      "8983": {
-        "at": "2026-12-23T19:13:57Z",
-        "why": "Confirmed: match_ranks (api/ranked.rs:982) looks up a token's seat by its owner's id, and own_rank and match_ranks leave out token_standings, which leaderboard adds, against R7862004. Read token tables only while the Bot API is on, and only the match's own and Jlorious-range tokens."
-      },
-      "8984": {
-        "at": "2026-12-23T19:14:00Z",
-        "why": "Confirmed: results_record_for (db/pg.rs:4437), recent opponents and active people count every row seating the account, and GAMES_SQL (admin/daily.rs:476) reads profile kind alone. Build the record, history mark and opponents first; measure the record read; keep built days final."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-22T19:24:13Z",
       "2026-12-22T19:24:13Z",
@@ -69937,7 +69924,10 @@
       "2026-12-23T18:07:54Z",
       "2026-12-23T18:07:54Z",
       "2026-12-23T19:05:41Z",
-      "2026-12-23T19:05:41Z"
+      "2026-12-23T19:05:41Z",
+      "2026-12-23T19:14:03Z",
+      "2026-12-23T19:14:03Z",
+      "2026-12-23T19:14:03Z"
     ],
     "decided": [
       {
