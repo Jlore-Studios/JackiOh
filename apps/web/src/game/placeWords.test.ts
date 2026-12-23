@@ -65,7 +65,8 @@ describe("place words (#8028)", () => {
 
 // The hold on the rule above: a hand-rolled lane, pile, hand or hero wording outside `placeWords.ts`
 // fails until it moves onto the helper or earns a line in ALLOW. The sources are parsed with the
-// TypeScript compiler, as `touchTitles.test.ts` parses, and a file holding no `t(` is never parsed.
+// TypeScript compiler, as `touchTitles.test.ts` parses, once for both scans, and a file that holds no
+// `t(` or no place word is never parsed.
 
 const SRC = dirname(dirname(fileURLToPath(import.meta.url)));
 
@@ -119,7 +120,12 @@ const ALLOW: readonly Allowed[] = [
 ];
 
 /** Every whole word that only a place label, or an entry above, may use inside a `t()` literal. */
-const PLACE_WORDS = /\b(lane|backrow|units|graveyard|exile|hero|hand)\b/i;
+const WORDS = "(lane|backrow|units|graveyard|exile|hero|hand)";
+const PLACE_WORDS = new RegExp(`\\b${WORDS}\\b`, "i");
+
+/** Whether `text` could hold a site. No `\b` before the word: in the source, an escape such as `\n` ends in a letter. */
+const WORD_END = new RegExp(`${WORDS}\\b`, "i");
+const mayHoldSite = (text: string): boolean => text.includes("t(") && WORD_END.test(text);
 
 type Site = {
   /** Relative to `src/`, with forward slashes. */
@@ -174,6 +180,17 @@ function sources(): string[] {
     .filter((path) => relative(SRC, path).split("\\").join("/") !== "game/placeWords.ts");
 }
 
+let found: Site[] | undefined;
+
+/** Every site of every source, parsed once for the two scans below. */
+function allSites(): Site[] {
+  found ??= sources().flatMap((path) => {
+    const text = readFileSync(path, "utf8");
+    return mayHoldSite(text) ? sitesIn(relative(SRC, path).split("\\").join("/"), text) : [];
+  });
+  return found;
+}
+
 /** The message a stray site fails with: its file and line, and the ALLOW line that would bless it. */
 function report(site: Site): string {
   return (
@@ -186,25 +203,17 @@ function report(site: Site): string {
 describe("the place-words scan (#8028)", () => {
   it("every place-worded t() literal lives in the helper or its allowlist", () => {
     const allowed = new Set(ALLOW.map((entry) => keyOf(entry.file, entry.text)));
-    const stray = sources().flatMap((path) => {
-      const file = relative(SRC, path).split("\\").join("/");
-      const text = readFileSync(path, "utf8");
-      if (!text.includes("t(")) return [];
-      return sitesIn(file, text).filter((site) => !allowed.has(keyOf(site.file, site.text)));
-    });
+    const stray = allSites().filter((site) => !allowed.has(keyOf(site.file, site.text)));
     expect(stray.map(report)).toEqual([]);
   });
 
   it("every allowlist entry still matches a site", () => {
-    const seen = new Set(
-      sources().flatMap((path) => {
-        const file = relative(SRC, path).split("\\").join("/");
-        const text = readFileSync(path, "utf8");
-        if (!text.includes("t(")) return [];
-        return sitesIn(file, text).map((site) => keyOf(site.file, site.text));
-      }),
-    );
+    const seen = new Set(allSites().map((site) => keyOf(site.file, site.text)));
     expect(ALLOW.filter((entry) => !seen.has(keyOf(entry.file, entry.text))).map((entry) => `${entry.file}: t(${JSON.stringify(entry.text)}) matches no site any more`)).toEqual([]);
+  });
+
+  it("parses a source whose place word follows an escape", () => {
+    expect(mayHoldSite(String.raw`t("Pick one:\nlane {lane}")`)).toBe(true);
   });
 
   it("fails a hand-rolled place literal outside the helper", () => {

@@ -771,7 +771,9 @@ testkit a **thread-local override**: `testkit::register_scripts(scripts)` and
 thread; `#[tokio::test]` defaults to a current-thread runtime, so an actor task spawned in it sees
 it too), and `catalog::registered_catalog()`/`scripts::script_of()` consult it first, under
 `#[cfg(feature = "testkit")]` only. That one `thread_local!` is the only allowed exception to §3's
-`RefCell` ban (`#[allow(clippy::disallowed_types)]` on that item alone).
+`RefCell` ban (`#[allow(clippy::disallowed_types)]` on that item alone). Both leak what they are given, so
+cards that many tests share are built once in a test support `static` and set with
+`testkit::register_shared_cards(defs, scripts)`, which leaks nothing (#8780).
 
 **Stand-in cards** (#3486, `testkit/stand_in.rs`). A test that needs only a card's numbers names a
 card whose id spells them out, `"stand-in (3) 9/9"`, `"stand-in (1) 4/4 R12/12"`, `"stand-in (4) 7/7 Armor 7"`
@@ -1011,7 +1013,7 @@ pub struct App {
     pub auth: auth::Auth,
     pub matches: actor::registry::Registry,          // part 19
     pub limiter: api::http::RateLimiter,             // part 18
-    pub catalog: api::catalog::Catalog,              // part 18: defs JSON, version, deployed commit
+    pub catalog: Arc<api::catalog::Catalog>,         // part 18: defs JSON, version, deployed commit; `Arc` so test apps share one (#8780)
 }
 pub async fn build(env: env::Env) -> anyhow::Result<std::sync::Arc<App>>;     // PgStore or, under E2E=1, FakeStore + E2eAuth + fixtures (R144)
 pub fn router(app: std::sync::Arc<App>) -> axum::Router;                       // /ws/match + one fallback that runs api::http::dispatch
