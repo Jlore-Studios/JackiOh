@@ -2498,8 +2498,6 @@ pub const CLEAR_WAIVED: &[(&str, &str)] = &[
     ("stinkyscapeplus-032", CLEAR_UNLISTED),
     ("stinkyscapeplus-070", CLEAR_NO_REMOVAL),
     ("stinkyscapeplus-079", CLEAR_UNLISTED),
-    ("stinkyscapeplus-132", CLEAR_NO_REMOVAL),
-    ("stinkyscapeplus-133", CLEAR_NO_REMOVAL),
     ("stinkyscapeplus-142", CLEAR_UNLISTED),
     ("stinkyscapeplus-158", CLEAR_UNLISTED),
     ("stinkyscapeplus-164", CLEAR_UNLISTED),

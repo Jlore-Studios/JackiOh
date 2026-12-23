@@ -15,6 +15,7 @@ import { GLITCH_DEF_ID, RULE_MADE_DEF_IDS } from "@jackioh/engine/config";
 import {
   ALMANAC_CHIP_TAGS,
   ALMANAC_SETS,
+  ALMANAC_SHIPPED_CHIP_TAGS,
   ALMANAC_TAGS,
   ASSAULT_TAGS,
   COST_BUCKETS,
@@ -30,10 +31,12 @@ import {
   OWNERSHIPS,
   SORT_KEYS,
   almanacPool,
+  almanacSets,
   collectionPool,
   costBucket,
   costOrder,
   deckListOrder,
+  keepOffered,
   manaCurve,
   matchesFilter,
   printedPrice,
@@ -237,15 +240,8 @@ describe("the filter vocabulary (B31, B34)", () => {
       "Weapon",
       "Legacy",
       "Resource",
-      "Faction",
       "Mindustrial",
       "Mineral",
-      "Automa-α",
-      "Automa-β",
-      "Automa-γ",
-      "Automa-δ",
-      "Automa-Ω",
-      "Paperclip",
       "Plagiarized",
       "Roblox-Tool",
       "Losecon",
@@ -259,7 +255,6 @@ describe("the filter vocabulary (B31, B34)", () => {
       "Heroic",
       "Disciple",
       "Trace",
-      "Roll-Lock",
     ]);
     // Only the ten AI tokens carry "AI", the Prime tokens "Prime" and Otherworldly Removal's three
     // tokens "Other-Origins" (R1837000), and the pool never offers a Token. "Resource" is offered
@@ -267,10 +262,7 @@ describe("the filter vocabulary (B31, B34)", () => {
     expect(FILTER_TAGS).not.toContain("AI");
     expect(FILTER_TAGS).not.toContain("Prime");
     expect(FILTER_TAGS).not.toContain("Other-Origins");
-    expect(FILTER_TAGS).not.toContain("War Doctrine");
     expect(FILTER_TAGS).toContain("Resource");
-    expect(FILTER_TAGS).not.toContain("Automa-ζ");
-    expect(FILTER_TAGS).not.toContain("Minion");
     expect([...FILTER_RARITIES]).toEqual(["Common", "Rare", "Epic", "Legendary", "Mythic"]);
     expect(FILTER_TAGS).not.toContain("Token");
     expect(FILTER_RARITIES).not.toContain("Token");
@@ -883,6 +875,10 @@ describe("the almanac's pool (R630)", () => {
   /** R1420, R5131000: the catalog's cards of the sets that ship and of the Infinite Assault's, the shelf the almanac shows. */
   const SHOWN: readonly CardDef[] = Object.values(CORE_CATALOG).filter((d) => almanacShows(d.set));
 
+  /** R8851002: the pool with the Infinite Assault switch on. */
+  const almanacWhole = (catalog: CatalogSnapshot, f: PoolFilter, sort: PoolSort): readonly string[] =>
+    almanacPool(catalog, f, sort, undefined, "en", true);
+
   it("R630 shows every catalog card, the token included, filtered and sorted like the pool", () => {
     // The token costs 1 and sorts after Bramble Cat, the other 1-cost card, by name.
     expect(almanacPool(CATALOG, DEFAULT_FILTER, DEFAULT_SORT)).toEqual(["x-01", "x-02", TOKEN, ...SORTED.cost.asc.slice(2)]);
@@ -901,7 +897,7 @@ describe("the almanac's pool (R630)", () => {
 
   it("R630 the Token chip keeps the tokens and nothing else", () => {
     expect(almanacPool(CATALOG, filter({ tags: new Set<Tag>(["Token"]) }), DEFAULT_SORT)).toEqual([TOKEN]);
-    const tokens = almanacPool(REAL, filter({ tags: new Set<Tag>(["Token"]) }), DEFAULT_SORT);
+    const tokens = almanacWhole(REAL, filter({ tags: new Set<Tag>(["Token"]) }), DEFAULT_SORT);
     // R674: every token but Glitch; R1420, R5131000: of the sets the almanac shows.
     const realTokens = SHOWN.filter((d) => d.token && d.id !== GLITCH_DEF_ID);
     expect(tokens).toHaveLength(realTokens.length);
@@ -915,7 +911,7 @@ describe("the almanac's pool (R630)", () => {
   });
 
   it("R630 shows the whole real catalog, the deck builder's pool plus every token and the Infinite Assault's cards (Glitch excepted, R674)", () => {
-    const all = almanacPool(REAL, DEFAULT_FILTER, DEFAULT_SORT);
+    const all = almanacWhole(REAL, DEFAULT_FILTER, DEFAULT_SORT);
     expect([...all].sort()).toEqual(SHOWN.map((d) => d.id).filter((id) => id !== GLITCH_DEF_ID).sort());
     const deckable = visiblePool(REAL, null, DEFAULT_FILTER, DEFAULT_SORT);
     // R5131000: no deck holds an Infinite Assault card (R1846001), so the almanac shows them all beyond the pool,
@@ -965,8 +961,8 @@ describe("the almanac's pool (R630)", () => {
     expect(almanacPool(bare, DEFAULT_FILTER, DEFAULT_SORT)).toEqual([]);
   });
 
-  it("R630 offers a chip for every tag a catalog card carries: the deck builder's, then Prime, AI, Other-Origins, War Doctrine, Starship, Automa-ζ, the Assault's, Golem, Minion and Token", () => {
-    expect([...ALMANAC_TAGS]).toEqual([...FILTER_TAGS, "Prime", "AI", "Other-Origins", "War Doctrine", "Starship", "Automa-ζ", ...ASSAULT_TAGS, "Golem", "Minion", "Token"]);
+  it("R630 offers a chip for every tag a catalog card carries: the deck builder's, then Prime, AI, Other-Origins, Starship, the Assault's, Golem and Token", () => {
+    expect([...ALMANAC_TAGS]).toEqual([...FILTER_TAGS, "Prime", "AI", "Other-Origins", "Starship", ...ASSAULT_TAGS, "Golem", "Token"]);
     // R1420, R1381: the chips are the tags the cards of the shipped sets carry, and R5131000 the Infinite
     // Assault's; a set being built adds its tags when it ships.
     const carried = new Set(SHOWN.filter((d) => d.id !== GLITCH_DEF_ID).flatMap((d) => d.tags));
@@ -981,9 +977,9 @@ describe("the almanac's pool (R630)", () => {
     expect(assault.some((d) => d.token)).toBe(true);
     expect(setShips("Infinite Assault")).toBe(false);
     // The shelf: every card and token of the set, under any filter that keeps them.
-    const all = almanacPool(REAL, DEFAULT_FILTER, DEFAULT_SORT);
+    const all = almanacWhole(REAL, DEFAULT_FILTER, DEFAULT_SORT);
     for (const d of assault) expect(all, d.id).toContain(d.id);
-    const bySet = almanacPool(REAL, filter({ sets: new Set<SetName>(["Infinite Assault"]) }), DEFAULT_SORT);
+    const bySet = almanacWhole(REAL, filter({ sets: new Set<SetName>(["Infinite Assault"]) }), DEFAULT_SORT);
     expect([...bySet].sort()).toEqual(assault.map((d) => d.id).sort());
     // Boss and Boss-X, the other single-player sets, stay off; and no deck builder's pool holds the set (R1846001).
     expect(almanacShows("Boss")).toBe(false);
@@ -1000,11 +996,41 @@ describe("the almanac's pool (R630)", () => {
       expect(DECK_CHIP_TAGS, tag).not.toContain(tag);
     }
     // The "set" sort files the set after every set that ships, both ways round.
-    const sorted = almanacPool(REAL, DEFAULT_FILTER, { key: "set", dir: "asc" });
+    const sorted = almanacWhole(REAL, DEFAULT_FILTER, { key: "set", dir: "asc" });
     const firstAssault = sorted.findIndex((id) => CORE_CATALOG[id]?.set === "Infinite Assault");
     expect(sorted.slice(firstAssault).every((id) => CORE_CATALOG[id]?.set === "Infinite Assault")).toBe(true);
-    const reversed = almanacPool(REAL, DEFAULT_FILTER, { key: "set", dir: "desc" });
+    const reversed = almanacWhole(REAL, DEFAULT_FILTER, { key: "set", dir: "desc" });
     expect(reversed.slice(0, assault.length).every((id) => CORE_CATALOG[id]?.set === "Infinite Assault")).toBe(true);
+  });
+
+  it("R8851002 leaves the Infinite Assault's cards, set chip and own tag chips out until the switch shows them, and nothing else", () => {
+    const hidden = almanacPool(REAL, DEFAULT_FILTER, DEFAULT_SORT);
+    const whole = almanacWhole(REAL, DEFAULT_FILTER, DEFAULT_SORT);
+    expect(hidden).toEqual(whole.filter((id) => CORE_CATALOG[id]?.set !== "Infinite Assault"));
+    expect(hidden.length).toBeLessThan(whole.length);
+    expect([...almanacSets(false)]).toEqual([...SHIPPED_SETS]);
+    expect([...almanacSets(true)]).toEqual([...ALMANAC_SETS]);
+    const carried = new Set(hidden.flatMap((id) => CORE_CATALOG[id]?.tags ?? []));
+    expect([...ALMANAC_SHIPPED_CHIP_TAGS]).toEqual(ALMANAC_CHIP_TAGS.filter((tag) => carried.has(tag)));
+    expect(ALMANAC_SHIPPED_CHIP_TAGS).not.toContain("Hallucination");
+    // A tag a shipped card carries too keeps its chip.
+    expect(ALMANAC_SHIPPED_CHIP_TAGS).toContain("Token");
+  });
+
+  it("R8851002 keepOffered turns off a set or tag chip no longer offered, included or excluded, and keeps the rest", () => {
+    const chosen = filter({
+      sets: new Set<SetName>(["Core", "Infinite Assault"]),
+      excludedSets: new Set<SetName>(["Infinite Assault"]),
+      tags: new Set<Tag>(["Human", "Hallucination", "Faction"]),
+      excludedTags: new Set<Tag>(["Batch", "Book"]),
+      search: "a",
+    });
+    const kept = keepOffered(chosen, almanacSets(false), ALMANAC_SHIPPED_CHIP_TAGS);
+    expect([...kept.sets]).toEqual(["Core"]);
+    expect([...kept.excludedSets]).toEqual([]);
+    expect([...kept.tags]).toEqual(["Human"]);
+    expect([...kept.excludedTags]).toEqual(["Book"]);
+    expect(kept.search).toBe("a");
   });
 });
 
@@ -1029,20 +1055,19 @@ describe("the chips follow what ships (R1380, R1381)", () => {
     expect([...shippedTags(["Human", "Potion"], [fixture("c-1", "Core", ["Potion"])])]).toEqual(["Potion"]);
   });
 
-  it("R1857000 the Stinkyscape set has a chip and lends its tags, its four own included, once it ships", () => {
+  it("R1857000 the Stinkyscape set has a chip and lends its tags, its own included, once it ships", () => {
     // The third held set (issue #1836), sixth in the catalog order.
     expect(setShips("Stinkyscape")).toBe(true);
     expect(FILTER_SETS.includes("Stinkyscape")).toBe(true);
     expect(filterSetId("Stinkyscape")).toBe("db-filter-set-stinkyscape");
-    const four: Tag[] = ["Drone Core", "Weapon", "War Doctrine", "Swarm"];
+    const own: Tag[] = ["Drone Core", "Weapon", "Swarm"];
     const drone = fixture("s-27", "Stinkyscape", ["Drone Core", "Human"]);
-    expect([...shippedTags(["Human", ...four], [drone])]).toEqual(["Human", "Drone Core"]);
-    expect([...shippedTags(["Human", ...four], [fixture("c-1", "Core", four)])]).toEqual(four);
-    // The bundled catalog's shipped cards carry them: the deck builder's two (War Doctrine is on
-    // tokens alone, which the deck builder never offers) and the Almanac's three; R7619000: no card
-    // carries Swarm since issue #7619, so neither offers it.
+    expect([...shippedTags(["Human", ...own], [drone])]).toEqual(["Human", "Drone Core"]);
+    expect([...shippedTags(["Human", ...own], [fixture("c-1", "Core", own)])]).toEqual(own);
+    // The bundled catalog's shipped cards carry the first two; R7619000: no card carries Swarm since
+    // issue #7619, so neither list offers it.
     for (const tag of ["Drone Core", "Weapon"] as const) expect(DECK_CHIP_TAGS.includes(tag), tag).toBe(true);
-    for (const tag of ["Drone Core", "Weapon", "War Doctrine"] as const) expect(ALMANAC_CHIP_TAGS.includes(tag), tag).toBe(true);
+    for (const tag of ["Drone Core", "Weapon"] as const) expect(ALMANAC_CHIP_TAGS.includes(tag), tag).toBe(true);
     expect(DECK_CHIP_TAGS.includes("Swarm")).toBe(false);
     expect(ALMANAC_CHIP_TAGS.includes("Swarm")).toBe(false);
   });
@@ -1058,20 +1083,10 @@ describe("the chips follow what ships (R1380, R1381)", () => {
     expect(CORE_CATALOG["traininggrounds-041"]?.name).toBe(`Legacy: ${CORE_CATALOG["core-002"]?.name ?? ""}`);
   });
 
-  it("issue #2521's Faction gets a chip in both lists, and R5524000 Resource too, since Spice, a card a deck may hold, carries it", () => {
-    // The five Faction cards are cards a deck may hold; the six Resources are tokens, which the deck
-    // builder never offers, and Spice (R5524000), which carries the tag, is a Rare a deck may hold.
+  it("R5524000 Resource gets a chip in both lists, since Spice, a card a deck may hold, carries it", () => {
+    // The other Resources are tokens, which the deck builder never offers.
     const shipped = Object.values(CORE_CATALOG).filter((d) => setShips(d.set));
-    const factions = shipped.filter((d) => d.tags.includes("Faction"));
     const resources = shipped.filter((d) => d.tags.includes("Resource"));
-    expect(factions.map((d) => d.name).sort()).toEqual([
-      "Faction: ETHICS",
-      "Faction: Golden Accord",
-      "Faction: Pegasus",
-      "Faction: Star-Jumper Core",
-      "Faction: Vanguard Coalition",
-    ]);
-    expect(factions.every((d) => !d.token)).toBe(true);
     // The Stinkyscape+ release (#3573) adds the Warhero Token (R3548002), and the Stinkyscape++ release (#5677)
     // Water and Heavy Water (R5680002).
     expect(resources.map((d) => d.name).sort()).toEqual([
@@ -1089,11 +1104,8 @@ describe("the chips follow what ships (R1380, R1381)", () => {
     const tokens = resources.filter((d) => d.name !== "Spice");
     expect(tokens.every((d) => d.token && d.tags.includes("Token"))).toBe(true);
     expect(resources.find((d) => d.name === "Spice")?.token).toBe(false);
-    expect(DECK_CHIP_TAGS).toContain("Faction");
     expect(DECK_CHIP_TAGS).toContain("Resource");
-    expect(ALMANAC_CHIP_TAGS).toContain("Faction");
     expect(ALMANAC_CHIP_TAGS).toContain("Resource");
-    expect(filterTagId("Faction")).toBe("db-filter-tag-faction");
     expect(filterTagId("Resource")).toBe("db-filter-tag-resource");
   });
 
@@ -1114,14 +1126,20 @@ describe("the chips follow what ships (R1380, R1381)", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it("R3572000 each Automa tag has a chip id of its own", () => {
+  it("R8851000 no chip names a tag issue #8851 took off every card, and no card carries one", () => {
+    const gone: Tag[] = ["Automa-α", "Automa-β", "Automa-γ", "Automa-δ", "Automa-Ω", "Automa-ζ", "Faction", "Paperclip", "Roll-Lock", "War Doctrine", "Minion"];
+    for (const tag of gone) {
+      expect(FILTER_TAGS, tag).not.toContain(tag);
+      expect(ALMANAC_TAGS, tag).not.toContain(tag);
+      expect(Object.values(CORE_CATALOG).filter((d) => d.tags.includes(tag)).map((d) => d.id), tag).toEqual([]);
+    }
+  });
+
+  it("R3572000 a tag's Greek letter reads as its name in a chip id", () => {
     const ids = (["Automa-α", "Automa-β", "Automa-γ", "Automa-δ", "Automa-Ω"] as const).map((tag) => filterTagId(tag));
     expect(ids).toEqual(["db-filter-tag-automa-alpha", "db-filter-tag-automa-beta", "db-filter-tag-automa-gamma", "db-filter-tag-automa-delta", "db-filter-tag-automa-omega"]);
     expect(filterTagId("Automa-ζ")).toBe("db-filter-tag-automa-zeta");
     expect(slugOf("Mindustrial")).toBe("mindustrial");
-    const all = [...ALMANAC_TAGS.filter((tag) => tag.startsWith("Automa-")).map((tag) => filterTagId(tag))];
-    expect(all).toHaveLength(6);
-    expect(new Set(all).size).toBe(6);
   });
 
   it("R3038000 the Starship tag, the Dormant Starship's and the twenty Terminus Starships' alone, gets a chip in the almanac's list only", () => {

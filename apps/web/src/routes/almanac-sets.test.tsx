@@ -16,8 +16,15 @@ import { closeInspect } from "../cards/index.ts";
 import type { SetMarkKind } from "../cards/setMark.ts";
 import { currentCatalog } from "../game/currentCatalog.ts";
 import FilterBar from "../game/deckbuilder/FilterBar.tsx";
-import { DEFAULT_FILTER, DEFAULT_SORT, FILTER_TAGS, shippedTags, visiblePool } from "../game/deckbuilder/filters.ts";
-import { almanacShows } from "../game/deckbuilder/shelf.ts";
+import {
+  ALMANAC_CHIP_TAGS,
+  ALMANAC_SHIPPED_CHIP_TAGS,
+  DEFAULT_FILTER,
+  DEFAULT_SORT,
+  FILTER_TAGS,
+  shippedTags,
+  visiblePool,
+} from "../game/deckbuilder/filters.ts";
 import { CARD_POOL, DB_FILTERS, filterSetId, filterTagId } from "../game/deckbuilder/testids.ts";
 import { chips, shownIds } from "../test/ui.ts";
 import AlmanacRoute from "./almanac.tsx";
@@ -62,15 +69,18 @@ function rowOf(set: SetName): Row {
   return row;
 }
 
-/** Every card the Almanac shows: the catalog's from the sets it shows, Glitch excepted (R674). */
+/** Every card the Almanac opens with (R8851002: Infinite Assault off): the sets that ship, Glitch excepted (R674). */
 const SHELF: readonly CardDef[] = Object.values(currentCatalog().cards).filter(
-  (def) => def.id !== GLITCH_DEF_ID && almanacShows(def.set),
+  (def) => def.id !== GLITCH_DEF_ID && SHIPPED_SETS.includes(def.set),
 );
 
 const idsOf = (keep: (def: CardDef) => boolean): string[] => SHELF.filter(keep).map((def) => def.id).sort();
 
 const pool = (): readonly string[] =>
   visiblePool(currentCatalog(), null, { ...DEFAULT_FILTER, ownedOnly: false }, DEFAULT_SORT);
+
+/** R8851000: the tags issue #8851 took off every card, of those the Stinkyscape sets carried. */
+const REMOVED_TAGS: readonly Tag[] = ["War Doctrine", "Automa-α", "Automa-β", "Automa-γ", "Automa-δ", "Automa-Ω", "Automa-ζ", "Paperclip"];
 
 const deckBar = (count: number) => (
   <FilterBar filter={DEFAULT_FILTER} onFilter={() => {}} sort={DEFAULT_SORT} onSort={() => {}} count={count} />
@@ -94,13 +104,13 @@ describe("R1380 R1381 R1883000 R2202001 R3572000 the deck builder offers every s
     expect(chips("Set")).toEqual([...SHIPPED_SETS]);
   });
 
-  it("R1381 a tag a deckable card carries has a deck chip, and a tag only tokens carry has none", () => {
+  it("R1381 R1883000 R3572000 R8851000 a tag a deckable card carries has a deck chip, a token's alone and a removed one none", () => {
     const fixture: CardDef = { ...(CATALOG["meditative-027"] as CardDef), id: "meditative-fixture", tags: ["Wincon"] };
     expect([...shippedTags(FILTER_TAGS, [fixture])]).toEqual(["Wincon"]);
 
     const offered = pool();
     const deckable = new Set<Tag>(offered.flatMap((id) => currentCatalog().cards[id]?.tags ?? []));
-    const shipped = SHELF.filter((def) => SHIPPED_SETS.includes(def.set)).flatMap((def) => def.tags);
+    const shipped = SHELF.flatMap((def) => def.tags);
     const elsewhere = new Set(shipped.filter((tag) => !deckable.has(tag)));
     expect(deckable.size).toBeGreaterThan(0);
     expect(elsewhere.size).toBeGreaterThan(0);
@@ -110,6 +120,9 @@ describe("R1380 R1381 R1883000 R2202001 R3572000 the deck builder offers every s
     const deckChips = chips("Tag");
     for (const tag of deckable) expect(deckChips, tag).toContain(tag);
     for (const tag of elsewhere) expect(deckChips, tag).not.toContain(tag);
+    // The Stinkyscape sets' own tags, by name: the catalog alone would not miss one that left every card.
+    for (const tag of ["Drone Core", "Weapon", "Mindustrial", "Mineral"] satisfies Tag[]) expect(deckChips, tag).toContain(tag);
+    for (const tag of REMOVED_TAGS) expect(ALMANAC_CHIP_TAGS, tag).not.toContain(tag);
   });
 });
 
@@ -194,7 +207,8 @@ describe("R503 R1380 R1883000 R2202001 R3572000 every shipped set on one Almanac
   it("R1381 every tag of every shipped set has an Almanac chip", () => {
     almanac();
     const tagChips = chips("Tag");
-    const shipped = new Set(SHELF.filter((def) => SHIPPED_SETS.includes(def.set)).flatMap((def) => def.tags));
+    expect(tagChips).toEqual([...ALMANAC_SHIPPED_CHIP_TAGS]);
+    const shipped = new Set(SHELF.flatMap((def) => def.tags));
     for (const tag of shipped) expect(tagChips, tag).toContain(tag);
   });
 
@@ -206,11 +220,11 @@ describe("R503 R1380 R1883000 R2202001 R3572000 every shipped set on one Almanac
     expect([...shownIds()].sort()).toEqual(drones);
   });
 
-  it("R3572000 the Automa-ζ chip keeps exactly its five tokens", () => {
+  it("R3572000 the Mineral chip keeps exactly the Minerals", () => {
     almanac();
-    keepOnly(filterTagId("Automa-ζ"));
-    const zetas = idsOf((def) => def.tags.includes("Automa-ζ"));
-    expect(zetas).toHaveLength(5);
-    expect([...shownIds()].sort()).toEqual(zetas);
+    keepOnly(filterTagId("Mineral"));
+    const minerals = idsOf((def) => def.tags.includes("Mineral"));
+    expect(minerals.length).toBeGreaterThan(0);
+    expect([...shownIds()].sort()).toEqual(minerals);
   });
 });

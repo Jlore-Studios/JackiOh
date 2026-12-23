@@ -1,15 +1,15 @@
-// R2944001 (#2944): the faces of the Immersive and Prismatic versions: every card each is offered draws it, base and
-// Radiant, apart from its normal face and every other version; each keeps every part of the normal face. Immersive draws
-// its window's backdrop hazed as far off and its subject on a near layer over it, the window's own box and shape;
-// Prismatic draws its picture in chrome under a sheen and, on a base face, a rainbow edge, a chrome bezel and a chrome
-// banner. R2944002: a foil, a finish and a border layer on each; Immersive's near layer follows the pointer and the
-// tilt and breathes while it holds a motion slot, and holds still under reduced motion, with Animated foil off and on a
-// lazy face. R2725004 holds under each: a Radiant face keeps every Radiant mark, a base face shows none. R3015000
-// (#3015): each is a ladder of two levels, its art then animated, never a full art nor signed; R3015002: both draw its
-// one picture, the animated one moving it in the slot Immersive's depth holds; R3015005: an older pick of one with
-// Animated wears its animated level. R3343001 (#3343): Prismatic is a full art at both levels, keeping the cost gem and
-// the name and leaving the type line and the rules box to the hover preview. The pictures themselves are
-// art/pictures.test.ts's; the pixels are e2e's cypress/component/card-versions.cy.tsx.
+// R2944001 (#2944): the faces of the Immersive and Prismatic versions: each is offered in every set. Immersive draws its
+// window's backdrop hazed as far off and its subject on a near layer over it, the window's own box and shape; Prismatic
+// draws its picture in chrome under a sheen and, on a base face, a rainbow edge, a chrome bezel and a chrome banner.
+// R2944002: a foil, a finish and a border layer on each; Immersive's near layer follows the pointer and the tilt and
+// breathes while it holds a motion slot, and holds still under reduced motion, with Animated foil off and on a lazy face.
+// R2725004 holds under each: a Radiant face keeps every Radiant mark, a base face shows none. R3015000 (#3015): each is a
+// ladder of two levels, its art then animated, never a full art nor signed; R3015002: both draw its one picture, the
+// animated one moving it in the slot Immersive's depth holds; R3015005: an older pick of one with Animated wears its
+// animated level. R3343001 (#3343): Prismatic is a full art at both levels, keeping the cost gem and the name and leaving
+// the type line and the rules box to the hover preview. That every card each is offered draws it, base and Radiant, apart
+// from its normal face and every other version, is lookSweep1.test.tsx's and lookSweep2.test.tsx's (#8902). The pictures
+// themselves are art/pictures.test.ts's; the pixels are e2e's cypress/component/card-versions.cy.tsx.
 
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -42,17 +42,8 @@ import { setReducedMotion } from "../test/setup.ts";
 import {
   AUGMENT_ANIMATED_ID,
   AUGMENT_SIGNATURE_ID,
-  VERSION_ALT_ART_ID,
-  VERSION_ALT_FULL_ART_ID,
-  VERSION_COMIC_ID,
-  VERSION_EXTENDED_ART_ID,
-  VERSION_FULL_ART_ID,
   VERSION_IMMERSIVE_ID,
-  VERSION_OUT_OF_FRAME_ID,
-  VERSION_PIXEL_ID,
   VERSION_PRISMATIC_ID,
-  VERSION_SET_SHOWCASE_ID,
-  VERSION_SKETCH_ID,
   isFullBleed,
   offeredOn,
 } from "./versions.ts";
@@ -61,19 +52,6 @@ import { storeOlderPick } from "../test/lookups.ts";
 
 /** R2944000: #2944's two versions, in the registry's order. */
 const PART_FIVE = [VERSION_IMMERSIVE_ID, VERSION_PRISMATIC_ID] as const;
-/** Every version a card may wear but its normal face. */
-const VERSIONS = [
-  VERSION_FULL_ART_ID,
-  VERSION_ALT_ART_ID,
-  VERSION_SKETCH_ID,
-  VERSION_ALT_FULL_ART_ID,
-  VERSION_EXTENDED_ART_ID,
-  VERSION_PIXEL_ID,
-  VERSION_COMIC_ID,
-  VERSION_SET_SHOWCASE_ID,
-  VERSION_OUT_OF_FRAME_ID,
-  ...PART_FIVE,
-] as const;
 /** A Mythic Unit offered both part 5 versions, Animated and Signature (Ceaseless Void). */
 const BOTH = "core-100";
 
@@ -176,109 +154,13 @@ afterEach(() => {
   setReducedMotion(false);
 });
 
-describe("R2944001 every card offered a part 5 version draws it", () => {
-  /** The cards offered either of #2944's versions, by set. */
-  const BY_SET = new Map<string, string[]>();
-  for (const id of new Set(PART_FIVE.flatMap((version) => COSMETIC_OFFERS[version] ?? []))) {
-    const set = CATALOG[id]?.set ?? "";
-    BY_SET.set(set, [...(BY_SET.get(set) ?? []), id]);
-  }
-
+describe("R2944001 where the part 5 versions are offered", () => {
   it("R2944001 each part 5 version is offered in every set that ships", () => {
     for (const version of PART_FIVE) {
       const sets = new Set((COSMETIC_OFFERS[version] ?? []).map((id) => CATALOG[id]?.set));
       expect([...sets].sort(), version).toEqual([...SHIPPED_SETS].sort());
     }
   });
-
-  /** How many offered cards one test draws (up to 24 faces each), so that no test nears the timeout on a loaded runner. */
-  const OFFERED_CARDS_PER_TEST = 8;
-  for (const [set, ids] of BY_SET) {
-    for (let from = 0; from < ids.length; from += OFFERED_CARDS_PER_TEST) {
-      const some = ids.slice(from, from + OFFERED_CARDS_PER_TEST);
-      it(`R2944001 every ${set} card ${some[0] ?? ""} to ${some.at(-1) ?? ""} draws each version it is offered, base and Radiant, apart from its normal face and every other version`, () => {
-        drawsEachVersion(some);
-      });
-    }
-  }
-
-  /** R2944001: each of `ids` draws its normal face and each version it is offered, every face apart. */
-  function drawsEachVersion(ids: readonly string[]): void {
-    for (const id of ids) {
-      for (const radiant of [false, true]) {
-        const where = `${id} ${radiant ? "Radiant" : "base"}`;
-        writeCardLevel(id, null);
-        const normal = faceIn(id, radiant);
-        expect(normal.querySelector(".cf-immersive"), where).toBeNull();
-        const faces = new Map<string, { markup: string; picture: string }>([["normal", { markup: normal.outerHTML, picture: pictureOf(normal) }]]);
-        cleanup();
-        for (const version of VERSIONS.filter((each) => offeredOn(each, id))) {
-          const at = `${where} ${version}`;
-          writeCardLevel(id, version);
-          const cf = faceIn(id, radiant);
-          const art = windowOf(cf);
-          expect(cf.getAttribute("data-version"), at).toBe(version);
-          expect(cf.getAttribute("data-full-art"), at).toBe(isFullBleed(version) ? "true" : null);
-          expect(art?.getAttribute("data-art-variant"), at).toBe(radiant ? "radiant" : "base");
-          expect(cf.querySelector(".cf-signature"), at).toBeNull();
-          const drawn = pictureOf(cf);
-          expect(drawn, at).not.toBe("");
-          for (const banned of ["NaN", "undefined", "<text", "<title", "href"]) expect(drawn, `${at} ${banned}`).not.toContain(banned);
-          if ((PART_FIVE as readonly string[]).includes(version)) {
-            // Immersive keeps every part of the normal face: the cost gem, the name, the type line and the rules box.
-            // R3343001: Prismatic is a full art, keeping the cost gem and the name and leaving the type line and the
-            // rules box to the hover preview.
-            const full = version === VERSION_PRISMATIC_ID;
-            expect(isFullBleed(version), at).toBe(full);
-            for (const part of [".cost-gem", ".card-name"]) expect(cf.querySelector(part), `${at} ${part}`).not.toBeNull();
-            for (const part of [".card-type", ".card-text"]) {
-              if (full) expect(cf.querySelector(part), `${at} ${part}`).toBeNull();
-              else expect(cf.querySelector(part), `${at} ${part}`).not.toBeNull();
-            }
-            expect(cf.getAttribute("data-full-art"), at).toBe(full ? "true" : null);
-          }
-          if (version === VERSION_IMMERSIVE_ID) {
-            // The window draws the backdrop hazed, and the near layer the subject over it, in the window's own shape.
-            expect(art?.getAttribute("data-art-picture"), at).toBe("depth");
-            expect(art?.getAttribute("data-art-part"), at).toBe("backdrop");
-            expect(drawn, at).toContain('filter="url(#dp-haze)"');
-            const near = nearOf(cf);
-            const layer = near?.parentElement;
-            const shape = [...(art?.classList ?? [])].find((name) => name.startsWith("cf-art--"));
-            expect(shape, at).toBeDefined();
-            expect(layer?.classList.contains(shape ?? ""), at).toBe(true);
-            expect(layer?.getAttribute("aria-hidden"), at).toBe("true");
-            expect(near?.getAttribute("data-art-part"), at).toBe("subject");
-            expect(near?.getAttribute("data-art-picture"), at).toBeNull();
-            expect(near?.getAttribute("data-art-variant"), at).toBe(radiant ? "radiant" : "base");
-            const subject = drawnBy(near);
-            expect(subject, at).not.toBe("");
-            expect(subject, at).not.toBe(drawn);
-            for (const banned of ["NaN", "undefined", "<text", "<title", "href"]) expect(subject, `${at} ${banned}`).not.toContain(banned);
-            expect(cf.getAttribute("data-immersive-motion"), at).toBe("animated");
-          } else {
-            expect(cf.querySelector(".cf-immersive"), at).toBeNull();
-            expect(cf.getAttribute("data-immersive-motion"), at).toBeNull();
-          }
-          if (version === VERSION_PRISMATIC_ID) {
-            expect(art?.getAttribute("data-art-picture"), at).toBe("prismatic");
-            expect(art?.getAttribute("data-art-part"), at).toBeNull();
-            expect(drawn, at).toContain('filter="url(#pr-chrome)"');
-            expect(drawn, at).toContain('fill="url(#pr-sheen)"');
-          }
-          faces.set(version, { markup: cf.outerHTML, picture: drawn });
-          cleanup();
-        }
-        // Every face apart from every other, and each part 5 version's picture its own.
-        expect(new Set([...faces.values()].map((face) => face.markup)).size, where).toBe(faces.size);
-        for (const version of PART_FIVE) {
-          const own = faces.get(version)?.picture;
-          if (own === undefined) continue;
-          for (const [other, face] of faces) if (other !== version) expect(own, `${where} ${version} beside ${other}`).not.toBe(face.picture);
-        }
-      }
-    }
-  }
 });
 
 describe("R2944002 Immersive's depth", () => {
