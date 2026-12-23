@@ -59,7 +59,6 @@ const RADIANT_STAR_CHART_NODES: i32 = 4;
 /// B36: the two new tags' census: the six Resources, the Warhero Token, S #89 Spice (R5524000) and the two
 /// Stinkyscape++ Waters (R5677000).
 const RESOURCE_CARDS: usize = 10;
-const FACTION_CARDS: usize = 5;
 
 // Shared helpers
 
@@ -1261,18 +1260,15 @@ fn b36_the_two_tags_sit_after_swarm_and_before_token_in_that_order() {
 }
 
 #[test]
-fn b36_the_census_counts_ten_resources_and_five_factions() {
+fn b36_r8851000_the_census_counts_its_resources_and_no_faction() {
     assert_eq!(carrying(Tag::Resource).len(), RESOURCE_CARDS);
-    assert_eq!(carrying(Tag::Faction).len(), FACTION_CARDS);
+    // R8851000: no card carries Faction since issue #8851.
+    assert!(carrying(Tag::Faction).is_empty());
 }
 
 #[test]
-fn b36_no_other_card_carries_either_tag() {
+fn b36_no_other_card_carries_the_resource_tag() {
     assert_eq!(carrying(Tag::Resource), sorted(&RESOURCES), "only the Resources and Spice");
-    assert_eq!(carrying(Tag::Faction), sorted(&FACTIONS), "only the five Faction cards");
-    for id in RESOURCES {
-        assert!(!card_def(id).tags.contains(&Tag::Faction), "{id} is no Faction card");
-    }
     for id in FACTIONS {
         assert!(!card_def(id).tags.contains(&Tag::Resource), "{id} is no Resource");
     }

@@ -1,8 +1,7 @@
 //! SPEC §8.12 S+ #128 Additive Reconstructor (§2.4, §5.1; R62, R65, R382, R1420, R3535000, R3563000,
 //! R3565001, R1748003). At its controller's turn start (R62), before their draw, one `addRandomFromCatalog`
-//! from the Stinkyscape+ cards carrying any of the six Automa tags (R3565001), tokens out (§5.1, R382), the
-//! pool naming its set so it reaches them while the set is held (R1420), cost read out of play (R65): Dagger,
-//! Flare, Crawler, Mace and Horizon. No prompt: the match rng draws it. Radiant adds it Radiant. A full hand
+//! from the Automa Units (`query::AUTOMA`, R3565001, R8851000) printed (0) or (1), cost read out of play (R65):
+//! Dagger, Mace, Flare, Horizon and Crawler. No prompt: the match rng draws it. Radiant adds it Radiant. A full hand
 //! burns it (§2.4).
 
 use jackioh_engine::prelude::*;
@@ -15,7 +14,7 @@ const MAX_COST: i32 = 1;
 fn automa_cards() -> CatalogQueryArgs {
     json_as(json!({
         "set": SetName::StinkyscapePlus,
-        "anyTags": crate::query::AUTOMA,
+        "defId": crate::query::AUTOMA,
         "costRange": { "min": MIN_COST, "max": MAX_COST },
     }))
 }
@@ -83,7 +82,7 @@ mod tests {
     fn check_automa(card: &CardInstance, radiant: bool) {
         let def = crate::card_def(&card.def_id);
         assert_eq!(def.set, SetName::StinkyscapePlus, "{}", card.def_id);
-        assert!(def.tags.iter().any(|tag| crate::query::AUTOMA.contains(tag)), "{}", card.def_id);
+        assert!(crate::query::AUTOMA.contains(&def.id.as_str()), "{}", card.def_id);
         assert!(matches!(def.cost, CardCost::Fixed(0 | 1)), "{}", card.def_id);
         assert!(!def.is_token(), "{}", card.def_id);
         assert_eq!(card.zone.z(), ZoneName::Hand);
@@ -91,14 +90,12 @@ mod tests {
     }
 
     #[test]
-    fn r3565001_the_pool_is_dagger_mace_flare_horizon_crawler() {
+    fn r3565001_r8851000_the_pool_is_dagger_mace_flare_horizon_crawler() {
         let _registered = reconstructing(false, "s128-pool");
-        let mut found: Vec<String> =
-            crate::query::pool(ID, &automa_cards()).iter().map(|def| def.id.clone()).collect();
-        found.sort();
-        let mut expected: Vec<String> = POOL.iter().map(|id| id.to_string()).collect();
-        expected.sort();
-        assert_eq!(found, expected);
+        let found: Vec<String> = jackioh_engine::testkit::with_pool_shift(0, || {
+            crate::query::pool(ID, &automa_cards()).iter().map(|def| def.id.clone()).collect()
+        });
+        assert_eq!(found, POOL);
     }
 
     #[test]

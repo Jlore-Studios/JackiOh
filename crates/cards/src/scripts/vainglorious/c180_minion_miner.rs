@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #180 Minion Miner (R7776000, R7776001, R384, R5865100).
+//! SPEC §8.16 VG #180 Minion Miner (R7776000, R7776001, R384, R5865100, R8851000).
 //! Its aura is `minion_aura` (`crate::minions`). The Activate summons one random Minion (`summon_random_minions`):
 //! once a turn on the base face, twice a turn (Activate 2) on the Radiant face, whose roll takes 1 more luck.
 

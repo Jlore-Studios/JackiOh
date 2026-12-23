@@ -7,7 +7,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { CardDef, SetName, Tag } from "@jackioh/shared";
+import { setShips, type CardDef, type SetName, type Tag } from "@jackioh/shared";
 import { chips, shownIds } from "../test/ui.ts";
 
 vi.mock("@jackioh/shared", async (importOriginal) => {
@@ -37,7 +37,7 @@ import { CATALOG } from "@jackioh/cards";
 
 import { closeInspect } from "../cards/index.ts";
 import FilterBar from "../game/deckbuilder/FilterBar.tsx";
-import { ALMANAC_CHIP_TAGS, DECK_CHIP_TAGS, DEFAULT_FILTER, DEFAULT_SORT, FILTER_SETS, visiblePool } from "../game/deckbuilder/filters.ts";
+import { ALMANAC_CHIP_TAGS, ALMANAC_SHIPPED_CHIP_TAGS, DECK_CHIP_TAGS, DEFAULT_FILTER, DEFAULT_SORT, FILTER_SETS, visiblePool } from "../game/deckbuilder/filters.ts";
 import { filterSetId, filterTagId, poolCardId } from "../game/deckbuilder/testids.ts";
 import AlmanacRoute from "./almanac.tsx";
 import { currentCatalog } from "../game/currentCatalog.ts";
@@ -97,14 +97,14 @@ describe("the Almanac with the Stinkyscape+ set previewed (R3572000)", () => {
     expect(chips("Set").indexOf("Stinkyscape+")).toBe(chips("Set").indexOf("Training Grounds") + 1);
   });
 
-  it("R3572000 the set's eight deckable tags get chips in the deck builder, and Automa-ζ, on tokens alone, in the almanac only", () => {
-    const deckable: Tag[] = ["Mindustrial", "Mineral", "Automa-α", "Automa-β", "Automa-γ", "Automa-δ", "Automa-Ω", "Paperclip"];
+  it("R3572000 R8851000 the set's two tags get chips in the deck builder and the almanac, and its removed ones none", () => {
+    const deckable: Tag[] = ["Mindustrial", "Mineral"];
     for (const tag of deckable) {
       expect(DECK_CHIP_TAGS, tag).toContain(tag);
       expect(ALMANAC_CHIP_TAGS, tag).toContain(tag);
     }
-    expect(DECK_CHIP_TAGS).not.toContain("Automa-ζ");
-    expect(ALMANAC_CHIP_TAGS).toContain("Automa-ζ");
+    const removed: Tag[] = ["Automa-α", "Automa-β", "Automa-γ", "Automa-δ", "Automa-Ω", "Automa-ζ", "Paperclip"];
+    for (const tag of removed) expect(ALMANAC_CHIP_TAGS, tag).not.toContain(tag);
 
     const pool = visiblePool(currentCatalog(), null, { ...DEFAULT_FILTER, ownedOnly: false }, DEFAULT_SORT);
     render(<FilterBar filter={DEFAULT_FILTER} onFilter={() => {}} sort={DEFAULT_SORT} onSort={() => {}} count={pool.length} />);
@@ -112,17 +112,14 @@ describe("the Almanac with the Stinkyscape+ set previewed (R3572000)", () => {
     // this test past its timeout on a loaded runner (#5092).
     const deckChips = chips("Tag");
     for (const tag of deckable) expect(deckChips, tag).toContain(tag);
-    expect(deckChips).not.toContain("Automa-ζ");
     cleanup();
 
     render(<AlmanacRoute />);
     const almanacChips = chips("Tag");
-    expect(almanacChips).toEqual([...ALMANAC_CHIP_TAGS]);
+    expect(almanacChips).toEqual([...ALMANAC_SHIPPED_CHIP_TAGS]);
     for (const tag of STINKYSCAPE_PLUS.flatMap((def) => def.tags)) expect(almanacChips, tag).toContain(tag);
-    expect(almanacChips).toContain("Automa-ζ");
-    fireEvent.click(screen.getByTestId(filterTagId("Automa-ζ")));
-    const zetas = STINKYSCAPE_PLUS.filter((def) => def.tags.includes("Automa-ζ")).map((def) => def.id);
-    expect(zetas).toHaveLength(5);
-    expect([...shownIds()].sort()).toEqual([...zetas].sort());
+    fireEvent.click(screen.getByTestId(filterTagId("Mineral")));
+    const minerals = Object.values(CATALOG).filter((def) => setShips(def.set) && def.tags.includes("Mineral"));
+    expect([...shownIds()].sort()).toEqual(minerals.map((def) => def.id).sort());
   }, SLOW);
 });

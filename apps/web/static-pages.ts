@@ -19,7 +19,7 @@ import { installSceneData } from "./src/cards/art/scene.ts";
 import { ALT_SCENE_RECIPES, drawFigure, SCENE_KIT, SCENE_RECIPES } from "./src/cards/art/sceneData.ts";
 import { proceduralArtUri } from "./src/cards/art/svg.ts";
 import { compositionFor, themeFor } from "./src/cards/art/themes.ts";
-import { ALMANAC_SETS, almanacShelf } from "./src/game/deckbuilder/shelf.ts";
+import { almanacSets, almanacShelf } from "./src/game/deckbuilder/shelf.ts";
 import { SITE_NAME, canonicalUrlFor, documentTitleFor, screenNameFor } from "./src/net/head.ts";
 import { SITE_ORIGIN, originOf, paths } from "./src/net/navigate.ts";
 import { snapshotReader } from "./src/patches/deltas.ts";
@@ -77,8 +77,8 @@ export const PUBLIC_PAGES: readonly PublicPage[] = [
   },
   {
     path: paths.almanac,
-    // R5131000: the sets the Almanac shows, the Infinite Assault's after the sets that ship.
-    description: `Every JackiOh card of ${ALMANAC_SETS.join(", ")}, tokens included, with its base and Radiant text.`,
+    // R8851002: the sets the Almanac opens on, its Infinite Assault switch off.
+    description: `Every JackiOh card of ${almanacSets(false).join(", ")}, tokens included, with its base and Radiant text.`,
   },
   {
     path: paths.stats,
@@ -434,7 +434,7 @@ const costText = (cost: CardCost): string =>
 
 function almanacList(cards: CardDefs): string {
   const entries: string[] = [];
-  for (const id of almanacShelf(cards)) {
+  for (const id of almanacShelf(cards, false)) {
     const def = cards[id];
     if (def === undefined) continue;
     const facts = `${def.set} · ${def.type} · ${def.rarity} · ${costText(def.cost)}`;

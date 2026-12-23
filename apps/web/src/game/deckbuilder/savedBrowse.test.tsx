@@ -103,7 +103,8 @@ describe("savedBrowse", () => {
       SAVED_BROWSE_KEY,
       JSON.stringify({
         costs: ["3", "nine"],
-        tags: ["Human", "Retired tag"],
+        // R8851000: Automa-α is a tag no card carries any more.
+        tags: ["Human", "Automa-α", "Retired tag"],
         types: "Unit",
         search: 7,
         ownedOnly: "yes",

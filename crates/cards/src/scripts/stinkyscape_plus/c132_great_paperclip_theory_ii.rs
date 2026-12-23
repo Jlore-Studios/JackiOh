@@ -218,10 +218,9 @@ mod tests {
     #[test]
     fn r3565002_the_ladders_are_the_cost_ordered_alpha_and_beta_cards() {
         crate::register_all();
-        for (ladder, tag) in [(ALPHA, Tag::AutomaAlpha), (BETA, Tag::AutomaBeta)] {
+        for ladder in [ALPHA, BETA] {
             for (cost, id) in ladder.iter().enumerate() {
                 let def = crate::card_def(id);
-                assert!(def.tags.contains(&tag), "{id}");
                 assert_eq!(def.cost, CardCost::Fixed(cost as i32), "{id}");
             }
         }
