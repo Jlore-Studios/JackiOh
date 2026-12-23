@@ -30,7 +30,6 @@ import { settle } from "../../test/settle.ts";
 import { fixtureCardId } from "./fixtures.ts";
 import { syncByItem, type SyncHandlers } from "./testkit.ts";
 import {
-  HISTORY_OFFLINE_MESSAGE,
   IMPORT_OFFLINE_MESSAGE,
   IMPORT_UNSAVED_MESSAGE,
   OFFLINE_MESSAGE,
@@ -1639,9 +1638,9 @@ describe("a deck's kept versions (R2100000)", () => {
     expect(server.calls.map((call) => call.op)).toEqual(["getDeckVersions", "putDeck", "getDeckVersions"]);
 
     // A deck the server does not hold for this account is its own 404, in its words.
-    expect(await store.deckVersions("gone")).toEqual({ ok: false, message: "There is no such deck." });
+    expect(await store.deckVersions("gone")).toMatchObject({ ok: false, failure: { reason: "server", status: 404, detail: "There is no such deck." } });
     server.state.offline = true;
-    expect(await store.deckVersions("d1")).toEqual({ ok: false, message: HISTORY_OFFLINE_MESSAGE });
+    expect(await store.deckVersions("d1")).toMatchObject({ ok: false, failure: { reason: "offline" } });
   });
 });
 

@@ -220,6 +220,18 @@ pub(crate) fn stats_as_it_died(
         })
 }
 
+/// Whether a Spell an Activate casts at its declared target could take it (R5865659): not Immune to Spells
+/// (E35, R5865204) nor Evasive (R4353002), and its discards (R450) payable again once the Activate paid them.
+pub(crate) fn cast_spell_takes(args: jackioh_engine::prelude::TargetCheckArgs<'_>) -> bool {
+    use jackioh_engine::prelude::{Selection, evasive_in_play, hero_immune_to_spells, immune_to_spells};
+    let Some(unit) = args.candidate else {
+        return matches!(args.selection, Selection::Hero { player } if !hero_immune_to_spells(args.state, *player));
+    };
+    let discards = jackioh_engine::targeting::targeting_discards_of(args.state, unit);
+    let held = args.state.players[args.player].hand.len() as i32;
+    !immune_to_spells(args.state, unit) && !evasive_in_play(args.state, unit) && held - discards >= discards
+}
+
 /// #3483: the Stinkyscape families' shared card-test bodies, one per family.
 #[cfg(test)]
 pub(crate) mod stinkyscape_family;
@@ -961,5 +973,30 @@ mod tests {
             .and_then(|p| p.get("version"))
             .cloned();
         assert_eq!(newest, Some(serde_json::Value::from(catalog_version())));
+    }
+}
+
+/// R8688001: a Choose one a script declares (`Script.modes`) whose option is a card's name declares that card
+/// in `mode_cards`, so it is drawn as the card; I33 holds the prompt-time choices to the same.
+#[cfg(test)]
+mod r8688001_declared_modes {
+    #[test]
+    fn r8688001_every_declared_mode_named_after_a_card_declares_it() {
+        crate::register_all();
+        let catalog = jackioh_engine::catalog::registered_catalog();
+        let mut found: Vec<String> = Vec::new();
+        for (id, scripts) in jackioh_engine::scripts::registered_scripts() {
+            for (face, script) in [("base", &scripts.base), ("radiant", &scripts.radiant)] {
+                let options = script.modes.iter().flat_map(|decl| decl.options.iter());
+                for option in options {
+                    let named = catalog.values().any(|def| def.name == *option);
+                    let declared = script.mode_cards.iter().any(|card| card.mode == option.as_str());
+                    if named && !declared {
+                        found.push(format!("{id} ({face}): \"{option}\""));
+                    }
+                }
+            }
+        }
+        assert_eq!(found, Vec::<String>::new(), "declare each in `mode_cards`");
     }
 }

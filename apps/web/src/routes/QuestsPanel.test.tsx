@@ -300,6 +300,37 @@ describe("QuestsPanel", () => {
     expect(getQuests).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole("alert")).toBeNull();
   });
+
+  it("#8767 a renewed token whose read succeeds draws the quests in place of the failure", async () => {
+    vi.mocked(getQuests).mockRejectedValueOnce(new Error("the server refused")).mockResolvedValueOnce(book());
+    const view = render(<QuestsPanel token={TOKEN} />);
+
+    expect(await screen.findByTestId(questsTestid.error)).toHaveTextContent("the server refused");
+    expect(screen.getByTestId(questsTestid.retry)).toBeInTheDocument();
+
+    view.rerender(<QuestsPanel token="token-2" />);
+
+    expect(await screen.findByText("Win 3 games")).toBeInTheDocument();
+    expect(screen.queryByTestId(questsTestid.error)).toBeNull();
+    expect(screen.queryByTestId(questsTestid.retry)).toBeNull();
+    expect(getQuests).toHaveBeenLastCalledWith("token-2");
+  });
+
+  it("#8767 a later read that fails behind kept quests draws them in place of the failure", async () => {
+    vi.mocked(getQuests).mockRejectedValue(new Error("the server refused"));
+    const view = render(<QuestsPanel token={TOKEN} />);
+
+    expect(await screen.findByTestId(questsTestid.error)).toHaveTextContent("the server refused");
+    expect(screen.getByTestId(questsTestid.retry)).toBeInTheDocument();
+
+    rememberRead("token-2", keptPaths.quests, book());
+    view.rerender(<QuestsPanel token="token-2" />);
+
+    expect(await screen.findByText("Win 3 games")).toBeInTheDocument();
+    expect(screen.queryByTestId(questsTestid.error)).toBeNull();
+    expect(screen.queryByTestId(questsTestid.retry)).toBeNull();
+    expect(getQuests).toHaveBeenLastCalledWith("token-2");
+  });
 });
 
 describe("QuestsPanel at the due time", () => {

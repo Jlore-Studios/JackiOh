@@ -101,6 +101,14 @@ pub fn register_scripts(scripts: IndexMap<String, CardScripts>) {
     SCRIPTS_OVERRIDE.with(|cell| cell.set(Some(scripts)));
 }
 
+/// `register_catalog` and `register_scripts` over cards that are already `'static`, leaking nothing: what a
+/// test support `static` hands each test's thread (#8780). Every other override stays as it is.
+pub fn register_shared_cards(defs: &'static CardDefs, scripts: &'static IndexMap<String, CardScripts>) {
+    CATALOG_OVERRIDE.with(|cell| cell.set(Some(defs)));
+    CATALOG_VERSION_OVERRIDE.with(|cell| cell.set(Some("test")));
+    SCRIPTS_OVERRIDE.with(|cell| cell.set(Some(scripts)));
+}
+
 pub fn catalog_override() -> Option<&'static CardDefs> {
     CATALOG_OVERRIDE.with(Cell::get)
 }
@@ -915,9 +923,12 @@ impl Scenario {
         None
     }
 
-    /// I24 (R5718000), so each card's own tests catch it.
+    /// I24 (R5718000) and I33 (R8688000), so each card's own tests catch them.
     fn check_prompt_places(&self) {
         if let Some(found) = crate::testkit::invariants::prompt_place_findings(&self.current).first() {
+            panic!("{found}");
+        }
+        if let Some(found) = crate::testkit::invariants::card_option_findings(&self.current).first() {
             panic!("{found}");
         }
     }
@@ -1566,6 +1577,27 @@ mod tests {
 
     fn some(id: &str) -> Option<String> {
         Some(id.to_string())
+    }
+
+    #[test]
+    fn register_shared_cards_copies_nothing_and_leaves_the_other_overrides() {
+        let defs: &'static CardDefs = Box::leak(Box::default());
+        let scripts: &'static IndexMap<String, CardScripts> = Box::leak(Box::default());
+        let _shift = crate::testkit::pool_probe::hold_pool_shift(3);
+        register_win_rates(Default::default());
+        let rates = win_rates_override().expect("the table just registered");
+
+        register_shared_cards(defs, scripts);
+
+        assert!(std::ptr::eq(catalog_override().expect("a catalog"), defs));
+        assert!(std::ptr::eq(scripts_override().expect("a registry"), scripts));
+        assert_eq!(catalog_version_override(), Some("test"));
+        assert_eq!(crate::catalog::catalog_version(), "test");
+        assert!(std::ptr::eq(
+            win_rates_override().expect("still registered"),
+            rates
+        ));
+        assert_eq!(crate::testkit::pool_probe::pool_shift(), 3);
     }
 
     mod harness_setup {

@@ -234,7 +234,7 @@ fn recount_face_down_play(out: &mut GameState, opp: PlayerId, card: &CardInstanc
     }
 }
 
-/// viewFor without its event tail (B10) and the match-made definitions only that tail names (R243).
+/// viewFor without its event tail (B10, R8517001) and the match-made definitions only that tail names (R243).
 fn view_without_events(state: &GameState, seat: PlayerId) -> Value {
     fn named(value: &Value, out: &mut IndexSet<String>) {
         match value {
@@ -249,6 +249,7 @@ fn view_without_events(state: &GameState, seat: PlayerId) -> Value {
     let mut view = js(view_for(state, seat));
     if let Some(map) = view.as_object_mut() {
         map.remove("events");
+        map.remove("causes");
         let defs = map.remove("defs");
         let mut ids: IndexSet<String> = IndexSet::new();
         named(&Value::Object(map.clone()), &mut ids);
@@ -325,29 +326,30 @@ mod redact_b9 {
         );
     }
 
-    /// R4672001: the Created cards' makers are the game record's and the views' (R8748000): redact drops every one
+    /// R4672001, R8748000: redact keeps the makers the seat is told, naming no other reader, and drops the rest
     #[test]
-    fn r4672001_redact_drops_every_maker() {
+    fn r8748000_r4672001_redact_keeps_only_the_makers_the_seat_is_told() {
         let (a, _) = pair();
-        let hidden = a.players[PlayerId::P2].hand[0].id.clone();
-        let own = a.players[AI].hand[0].id.clone();
+        let foe = AI.opponent();
+        let own: Vec<String> = a.players[AI].hand.iter().map(|card| card.id.clone()).collect();
+        let hidden = a.players[foe].hand[0].id.clone();
+        let made_by = |readers: Vec<PlayerId>| MakerRecord {
+            card: "core-019".to_string(),
+            radiant: false,
+            readers,
+        };
         let mut made = a.clone();
-        for (id, card) in [(own, "core-019"), (hidden, "core-011")] {
-            made.makers.insert(
-                id,
-                MakerRecord {
-                    card: card.to_string(),
-                    radiant: false,
-                    readers: vec![AI],
-                },
-            );
-        }
-        let public = redact(&made, AI);
-        assert!(public.makers.is_empty());
+        made.makers.insert(own[0].clone(), made_by(vec![foe]));
+        made.makers.insert(hidden, made_by(vec![AI, foe]));
+        made.makers.insert("ceased".to_string(), made_by(vec![AI]));
         assert_eq!(
-            serde_json::to_value(&public).expect("serializable"),
+            serde_json::to_value(redact(&made, AI)).expect("serializable"),
             serde_json::to_value(redact(&a, AI)).expect("serializable")
         );
+        made.makers.insert(own[1].clone(), made_by(vec![AI, foe]));
+        let kept = redact(&made, AI).makers;
+        assert_eq!(kept.len(), 1);
+        assert_eq!(kept.get(&own[1]), Some(&made_by(vec![AI])));
     }
 
     /// R7053001: held wins' cards are the game record's alone: redact drops every one

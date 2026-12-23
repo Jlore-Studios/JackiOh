@@ -44,7 +44,7 @@ import { Loading, SITE_NAME, ShellPanel, documentTitleFor } from "../main.tsx";
 import { t, useLocale } from "../i18n/i18n.ts";
 import Username from "../auth/Username.tsx";
 import { AutomatedSeatsLine } from "../bots/AutomatedBadge.tsx";
-import { ReportBot } from "../bots/ReportBot.tsx";
+import { ReportBot, useReportBot } from "../bots/ReportBot.tsx";
 import { getMatchRanks, type MatchRanksResponse } from "../net/api.ts";
 import { BackLayer } from "../net/backLayers.ts";
 import { registerTitleOverride } from "../net/head.ts";
@@ -219,6 +219,8 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
   const ranks = useMatchRanks(token, matchId, match.view?.result != null);
   // R336: a Conquest game shows its series' score and won decks, and once it is over the way to the next game.
   const series = useMatchSeries(token, matchId, match.view?.result != null, match.series);
+  // #8768: held here, above the result panel, which unmounts its actions when folded or behind the replay.
+  const botReport = useReportBot(token, matchId);
   const lookup = currentCatalogLookup();
   /** R768000: the finished match's replay (`share` opens it at the last turn's GIF); null shows the board. */
   const [watching, setWatching] = useState<{ share: boolean } | null>(null);
@@ -448,7 +450,9 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
   const over = match.connection === "closed" && view.result !== null;
   // R7243000: a screen another device took the seat from follows no rematch into a new game (its poll would
   // open a socket and take the new game's seat); Play here brings the follow back.
-  const followsRematch = series === null && match.connection !== "elsewhere";
+  // R8804000: a game with a player's bot in either seat offers none (the server answers 409 `automated_seat`).
+  const hasBotSeat = match.automated !== null && (match.automated.p1 || match.automated.p2);
+  const followsRematch = series === null && !hasBotSeat && match.connection !== "elsewhere";
 
   // #3698, R3933000: the live board's opponent hero and the replay name the other side as the ranks read does,
   // when it has come and holds a name.
@@ -481,7 +485,7 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
           The rematch navigation that survives the replay, as the board rail's survives "View the
           board" (below): the result panel's buttons unmount with the board, so without this a seat
           that offered and opened the replay would never be taken to the game the offers created.
-          Same series gate: series games offer no rematch.
+          Same gate as the buttons: a series game and a game with a player's bot offer no rematch.
         */}
         {followsRematch ? <RematchWatcher token={token} matchId={matchId} pushed={match.rematch} over={over} /> : null}
       </CatalogContext.Provider>
@@ -546,7 +550,8 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
       }
       resultActions={
         // A rematch, never for a series game (the server refuses those, `series_game`, and the
-        // Conquest continue flow owns what comes next), then the series' next game, then the lobby.
+        // Conquest continue flow owns what comes next) nor one with a player's bot (R8804000), then the
+        // series' next game, then the lobby.
         <>
           {followsRematch && !over ? (
             <RematchButtons
@@ -560,13 +565,6 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
             />
           ) : null}
           <SeriesContinue series={series} matchId={matchId} />
-          {/* #7863, R7862007: a finished match against a seat the server marked automated. */}
-          <ReportBot
-            token={token}
-            matchId={matchId}
-            over={view.result !== null && !voided}
-            opponentAutomated={match.automated?.[opponent] === true}
-          />
           {voided ? null : (
             <>
               <button type="button" data-testid={matchTestid.watchReplay} onClick={() => setWatching({ share: false })}>
@@ -577,6 +575,13 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
               </button>
             </>
           )}
+          {/* #7863, R7862007: a finished match against a seat the server marked automated.
+              R8804000: after the replay, since the panel's first action wears the primary. */}
+          <ReportBot
+            over={view.result !== null && !voided}
+            opponentAutomated={match.automated?.[opponent] === true}
+            report={botReport}
+          />
           <button type="button" data-testid="result-back" data-route={paths.play} onClick={() => navigate(paths.play)}>
             {t("Back to the lobby")}
           </button>
@@ -648,7 +653,7 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
             The rematch navigation that survives "View the board": the buttons above live in the
             result panel's actions and unmount with it, so without this a seat that offered and
             folded the panel would never be taken to the game the offers created (Rematch.tsx).
-            Same series gate as the buttons: series games offer no rematch.
+            Same gate as the buttons: a series game and a game with a player's bot offer no rematch.
           */}
           {view.result !== null && followsRematch ? <RematchWatcher token={token} matchId={matchId} pushed={match.rematch} over={over} /> : null}
           {match.format === "all" ? null : (

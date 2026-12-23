@@ -4,11 +4,13 @@
 // against an automated seat; `/arena` lists the leaderboard; and nothing of it while `BOT_API_LIVE` is false.
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { BOT_TOKEN_MAX_DAYS, BOT_TOKEN_NAME_MAX_CHARS, BOT_TOKENS_MAX } from "@jackioh/server-config";
+import { BOT_ACCOUNT_MIN_AGE_DAYS, BOT_TOKEN_MAX_DAYS, BOT_TOKEN_NAME_MAX_CHARS, BOT_TOKENS_MAX } from "@jackioh/server-config";
 
-import { formatNumber } from "../i18n/i18n.ts";
+import { formatNumber, resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
+import { settle } from "../test/settle.ts";
 import { stubServer, refusal, type Call } from "../test/stubServer.ts";
 import type { BotTokenHealth } from "../wire/generated/BotTokenHealth.ts";
 import type { ConductReading } from "../wire/generated/ConductReading.ts";
@@ -17,7 +19,7 @@ import ArenaPage from "./ArenaPage.tsx";
 import { AutomatedBadge, AutomatedSeatsLine } from "./AutomatedBadge.tsx";
 import { parseAutomated } from "./automated.ts";
 import BotsPage, { BOT_SCOPES } from "./BotsPage.tsx";
-import { ReportBot } from "./ReportBot.tsx";
+import { ReportBot, useReportBot } from "./ReportBot.tsx";
 import { arenaTestid, automatedTestid, botsTestid, reportBotTestid } from "./testids.ts";
 
 const SESSION = "session-token";
@@ -26,6 +28,7 @@ const MINTED_TOKEN = `jkb_${"ab".repeat(32)}`;
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  resetLocaleForTests();
 });
 
 function bot(id: string, name: string, extra: Partial<BotToken> = {}): BotToken {
@@ -176,6 +179,32 @@ describe("#7863 /account/bots", () => {
     expect(server.calls.filter((call) => call.method === "DELETE").map((call) => call.path)).toEqual(["/api/account/bots/t1"]);
   });
 
+  it("#8767 a token made after the list failed to load brings the list, and the failed line goes", async () => {
+    let lists = 0;
+    stubServer((call) => {
+      if (call.method === "GET" && call.path === "/api/account/bots") {
+        lists += 1;
+        if (lists === 1) return refusal(503, "unavailable", "The server is waking.");
+        return { status: 200, body: { bots: [bot("t1", "Alpha")] } };
+      }
+      if (call.method === "POST") {
+        const minted: Minted = { token: MINTED_TOKEN, bot: bot("t1", "Alpha") };
+        return { status: 200, body: minted };
+      }
+      return { status: 200, body: health("t1") };
+    });
+    render(<BotsPage token={SESSION} live />);
+    await screen.findByTestId(botsTestid.error);
+    expect(screen.getByTestId(botsTestid.retry)).toBeTruthy();
+
+    fireEvent.change(screen.getByTestId(botsTestid.mintName), { target: { value: "Alpha" } });
+    fireEvent.click(screen.getByTestId(botsTestid.mintSubmit));
+
+    expect((await screen.findByTestId(botsTestid.row)).getAttribute("data-bot")).toBe("t1");
+    expect(screen.queryByTestId(botsTestid.error)).toBeNull();
+    expect(screen.queryByTestId(botsTestid.retry)).toBeNull();
+  });
+
   it("draws nothing and asks nothing while the Bot API is off", () => {
     const server = botsServer([bot("t1", "Alpha")]);
     const { container } = render(<BotsPage token={SESSION} live={false} />);
@@ -222,16 +251,34 @@ describe("#7863 the Automated badge", () => {
 });
 
 describe("#7863 Report bot", () => {
+  /** `ReportBot` over its hook, as the match route holds them. */
+  function Reporting({
+    matchId = "m1",
+    over = true,
+    opponentAutomated = true,
+    live = true,
+    send,
+  }: {
+    matchId?: string;
+    over?: boolean;
+    opponentAutomated?: boolean;
+    live?: boolean;
+    send?: (token: string, matchId: string) => Promise<void>;
+  }): ReactElement {
+    const report = useReportBot(SESSION, matchId, send);
+    return <ReportBot over={over} opponentAutomated={opponentAutomated} live={live} report={report} />;
+  }
+
   it("R7862007 shows only after a match against an automated seat, sends once and thanks", async () => {
     const send = vi.fn(() => Promise.resolve());
-    const { rerender } = render(<ReportBot token={SESSION} matchId="m1" over={false} opponentAutomated live send={send} />);
+    const { rerender } = render(<Reporting over={false} send={send} />);
     expect(screen.queryByTestId(reportBotTestid.button)).toBeNull();
-    rerender(<ReportBot token={SESSION} matchId="m1" over opponentAutomated={false} live send={send} />);
+    rerender(<Reporting opponentAutomated={false} send={send} />);
     expect(screen.queryByTestId(reportBotTestid.button)).toBeNull();
-    rerender(<ReportBot token={SESSION} matchId="m1" over opponentAutomated live={false} send={send} />);
+    rerender(<Reporting live={false} send={send} />);
     expect(screen.queryByTestId(reportBotTestid.button)).toBeNull();
 
-    rerender(<ReportBot token={SESSION} matchId="m1" over opponentAutomated live send={send} />);
+    rerender(<Reporting send={send} />);
     fireEvent.click(screen.getByTestId(reportBotTestid.button));
     await screen.findByTestId(reportBotTestid.done);
     expect(send).toHaveBeenCalledTimes(1);
@@ -240,12 +287,204 @@ describe("#7863 Report bot", () => {
   });
 
   it("shows the server's refusal in its words and lets the person try again", async () => {
-    const server = stubServer(() => refusal(429, "rate_limited", "You've reported enough bots for now."));
-    render(<ReportBot token={SESSION} matchId="m 1" over opponentAutomated live />);
+    let refuse = true;
+    const server = stubServer(() =>
+      refuse ? refusal(429, "rate_limited", "You've reported enough bots for now.") : { status: 200, body: {} },
+    );
+    render(<Reporting matchId="m 1" />);
     fireEvent.click(screen.getByTestId(reportBotTestid.button));
     expect((await screen.findByTestId(reportBotTestid.error)).textContent).toContain("reported enough");
     expect(server.calls.map((call) => [call.method, call.path])).toEqual([["POST", "/api/matches/m%201/report-bot"]]);
     expect((screen.getByTestId(reportBotTestid.button) as HTMLButtonElement).disabled).toBe(false);
+
+    refuse = false;
+    fireEvent.click(screen.getByTestId(reportBotTestid.button));
+    await screen.findByTestId(reportBotTestid.done);
+    expect(screen.queryByTestId(reportBotTestid.error)).toBeNull();
+  });
+
+  it("#8768 a 409 shows the thanks and no error", async () => {
+    stubServer(() => refusal(409, "conflict", "you have already reported this match's bot"));
+    render(<Reporting />);
+    fireEvent.click(screen.getByTestId(reportBotTestid.button));
+    await screen.findByTestId(reportBotTestid.done);
+    expect(screen.queryByTestId(reportBotTestid.error)).toBeNull();
+    expect(screen.queryByTestId(reportBotTestid.button)).toBeNull();
+  });
+
+  it("#8768 a new match starts with the button again", async () => {
+    const send = vi.fn(() => Promise.resolve());
+    const { rerender } = render(<Reporting send={send} />);
+    fireEvent.click(screen.getByTestId(reportBotTestid.button));
+    await screen.findByTestId(reportBotTestid.done);
+
+    rerender(<Reporting matchId="m2" send={send} />);
+    expect(screen.queryByTestId(reportBotTestid.done)).toBeNull();
+    expect((screen.getByTestId(reportBotTestid.button) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("#8768 an answer that lands after another match was reported leaves that match's report alone", async () => {
+    const releases: Array<() => void> = [];
+    const send = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          releases.push(resolve);
+        }),
+    );
+    const { rerender } = render(<Reporting send={send} />);
+    fireEvent.click(screen.getByTestId(reportBotTestid.button));
+
+    rerender(<Reporting matchId="m2" send={send} />);
+    fireEvent.click(screen.getByTestId(reportBotTestid.button));
+    releases[0]?.();
+    await settle();
+    expect(screen.queryByTestId(reportBotTestid.done)).toBeNull();
+    expect((screen.getByTestId(reportBotTestid.button) as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+describe("#8769 the bot refusals are looked up where they are shown", () => {
+  /** The server's exact words and their Chinese, each with what brings it from the mint form: `account.rs`. */
+  const MINT_REFUSALS: ReadonlyArray<{
+    status: number;
+    code: string;
+    english: string;
+    chinese: string;
+    name?: string;
+    untick?: boolean;
+  }> = [
+    {
+      status: 403,
+      code: "email_unverified",
+      english: "verify your email before making a bot token",
+      chinese: "请先验证你的邮箱，再创建机器人令牌",
+    },
+    {
+      status: 403,
+      code: "forbidden",
+      english: `an account must be ${String(BOT_ACCOUNT_MIN_AGE_DAYS)} days old to make a bot token`,
+      chinese: `账号注册满 ${String(BOT_ACCOUNT_MIN_AGE_DAYS)} 天后才能创建机器人令牌`,
+    },
+    {
+      status: 409,
+      code: "conflict",
+      english: `an account holds at most ${String(BOT_TOKENS_MAX)} bot tokens; revoke one first`,
+      chinese: `每个账号最多持有 ${String(BOT_TOKENS_MAX)} 个机器人令牌；请先撤销一个`,
+    },
+    {
+      status: 400,
+      code: "bad_request",
+      english: `"name" must be 1 to ${String(BOT_TOKEN_NAME_MAX_CHARS)} characters`,
+      chinese: `名称长度必须为 1 到 ${String(BOT_TOKEN_NAME_MAX_CHARS)} 个字符`,
+      name: "   ",
+    },
+    {
+      status: 400,
+      code: "bad_request",
+      english: `"scopes" must list at least one known scope`,
+      chinese: "请至少选择一项已知的权限",
+      untick: true,
+    },
+  ];
+
+  /** `report_refusal` in `crates/shared/src/bot_people.rs`, and the rate limit in `bot_api/people.rs`. */
+  const REPORT_REFUSALS: ReadonlyArray<{ status: number; code: string; english: string; chinese: string }> = [
+    {
+      status: 403,
+      code: "forbidden",
+      english: "only the person who played this match may report its bot",
+      chinese: "只有打过这场对局的玩家本人才能举报其中的机器人",
+    },
+    { status: 400, code: "bad_request", english: "a bot may be reported once its match has ended", chinese: "对局结束后才能举报机器人" },
+    { status: 400, code: "bad_request", english: "the other seat of this match was not a bot", chinese: "这场对局的另一方不是机器人" },
+    // The server answers this one 409, which shows the thanks (#8768); any other status shows its words.
+    { status: 400, code: "bad_request", english: "you have already reported this match's bot", chinese: "你已经举报过这场对局的机器人了" },
+    { status: 429, code: "rate_limited", english: "too many bot reports; try again later", chinese: "举报机器人过于频繁；请稍后再试" },
+  ];
+
+  function Reporting(): ReactElement {
+    const report = useReportBot(SESSION, "m1");
+    return <ReportBot over opponentAutomated live report={report} />;
+  }
+
+  /** Submits the mint form against a server refusing with `english`, and answers the line it draws. */
+  async function refusedMint({ status, code, english, name = "Early", untick = false }: (typeof MINT_REFUSALS)[number]): Promise<string | null> {
+    stubServer((call) => {
+      if (call.method === "GET" && call.path === "/api/account/bots") return { status: 200, body: { bots: [] } };
+      if (call.method === "POST") return refusal(status, code, english);
+      return undefined;
+    });
+    render(<BotsPage token={SESSION} live />);
+    fireEvent.change(screen.getByTestId(botsTestid.mintName), { target: { value: name } });
+    if (untick) {
+      for (const box of screen.getAllByTestId(botsTestid.mintScope)) {
+        if ((box as HTMLInputElement).checked) fireEvent.click(box);
+      }
+    }
+    fireEvent.click(screen.getByTestId(botsTestid.mintSubmit));
+    return (await screen.findByTestId(botsTestid.mintError)).textContent;
+  }
+
+  /** Revokes the one token against a server refusing with `english`, and answers the line its row draws. */
+  async function refusedRevoke(english: string): Promise<string | null> {
+    stubServer((call) => {
+      if (call.method === "GET" && call.path === "/api/account/bots") return { status: 200, body: { bots: [bot("t1", "Alpha")] } };
+      if (call.method === "DELETE") return refusal(404, "not_found", english);
+      return { status: 200, body: health("t1") };
+    });
+    render(<BotsPage token={SESSION} live />);
+    fireEvent.click(await screen.findByTestId(botsTestid.revoke));
+    fireEvent.click(screen.getByTestId(botsTestid.revokeConfirm));
+    return (await within(screen.getByTestId(botsTestid.row)).findByRole("alert")).textContent;
+  }
+
+  async function refusedReport({ status, code, english }: { status: number; code: string; english: string }): Promise<string | null> {
+    stubServer(() => refusal(status, code, english));
+    render(<Reporting />);
+    fireEvent.click(screen.getByTestId(reportBotTestid.button));
+    return (await screen.findByTestId(reportBotTestid.error)).textContent;
+  }
+
+  it("#8769 a refused new token reads in Chinese, its numbers included", async () => {
+    await setLocale("zh-CN");
+    for (const refused of MINT_REFUSALS) {
+      expect(await refusedMint(refused), refused.english).toBe(refused.chinese);
+      cleanup();
+    }
+  });
+
+  it("#8769 a refused revoke reads in Chinese", async () => {
+    await setLocale("zh-CN");
+    expect(await refusedRevoke("no such bot token")).toBe("没有这个机器人令牌");
+  });
+
+  it("#8769 a refused report reads in Chinese", async () => {
+    await setLocale("zh-CN");
+    for (const refused of REPORT_REFUSALS) {
+      expect(await refusedReport(refused), refused.english).toBe(refused.chinese);
+      cleanup();
+    }
+  });
+
+  it("#8769 the bot refusals read unchanged in English, and one with no entry stays English for a Chinese reader", async () => {
+    for (const refused of MINT_REFUSALS) {
+      expect(await refusedMint(refused), refused.english).toBe(refused.english);
+      cleanup();
+    }
+    expect(await refusedRevoke("no such bot token")).toBe("no such bot token");
+    cleanup();
+    for (const refused of REPORT_REFUSALS) {
+      expect(await refusedReport(refused), refused.english).toBe(refused.english);
+      cleanup();
+    }
+
+    await setLocale("zh-CN");
+    const unknown = "the server made up this refusal for a test";
+    expect(await refusedMint({ status: 400, code: "bad_request", english: unknown, chinese: unknown })).toBe(unknown);
+    cleanup();
+    expect(await refusedRevoke(unknown)).toBe(unknown);
+    cleanup();
+    expect(await refusedReport({ status: 400, code: "bad_request", english: unknown })).toBe(unknown);
   });
 });
 

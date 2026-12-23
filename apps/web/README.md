@@ -131,6 +131,14 @@ so a message can be pressed, selected and copied. The two-step sign-in's key kee
 since it has no copy button. No stylesheet sets the tap highlight back to `initial` outside `.chat-panel`
 (inherited, it would bring the flash back on every child); `src/highlight.test.ts` checks it.
 
+A tap leaves no hover look either (#8772). A phone browser keeps what was tapped matching `:hover` until the
+next tap, so `hover-gate.ts`, a PostCSS plugin of the build and the component tests, moves every rule with a
+positive `:hover` into `@media (hover: hover)`, splitting it off a selector list or an `:is()`. Write a plain
+`:hover`. Its one exception is an art-first card's name (`.card-name-hover`), which a tap is how you read; a
+look that shows information on a tap otherwise takes a state of its own, as the dungeon map's `data-open` does.
+A tap also focuses, so a sheet that draws a `:focus` as its hover look resets it under `(hover: none)`, as
+`routes/stats.css` does.
+
 The top bar is one skin (#3189). BackLink's `.screen-nav` and the landing's `.landing-corner` draw their
 Back or Account link, Friends, language button and settings gear with one rule, `routes/top-bar.css`,
 worn by the class `top-bar-button` (`--round` for the icon buttons, a 44 px circle; `--text` for a word in
@@ -683,6 +691,7 @@ card tables, the scene tables, the cosmetic offers and the sound-effect recipes)
 any test file loads, and the component specs' support (`e2e/support/component.tsx`) awaits it before any spec
 loads, so a table the client starts loading lazily is added there once (#5437);
 `fixtures.ts` holds the fixture `PlayerView`s; `stubServer.ts` the stubbed `fetch`, `must` and sign-in;
+`fakeIndexedDb.ts` an IndexedDB whose transactions run one after another;
 `settle.ts` the one wait for the page to settle, whose depth (`ticks`, `macrotasks`) and fake-timer
 mode (`advance`, `runAllTimers`) are named options; `history.ts` the browser's Back and Forward
 (`pressBack`, `pressForward`), which need real timers; `seedSearch.ts` `seedWhere`, which finds a
@@ -1001,7 +1010,8 @@ routes/DevTools.tsx     R1300000: a dev account's own tools (XP, Jlore, fill, ev
                         with a Danger zone whose clears each ask once (R7327000); the server decides every
                         grant, and each section's line shows its answer or refusal. `DevButton.tsx`
                         (R3156000), made once by the menus' shell and placed by each top bar, opens it in a
-                        dialog on every menu screen, for a dev account on a computer (`devPanel.ts`) when
+                        dialog on every menu screen, loaded when the dialog first opens (#8811, behind a
+                        skeleton), for a dev account on a computer (`devPanel.ts`) when
                         /api/auth/me says isDev; /account's Sign-in & security section shows every account
                         its account secret ID, hidden until Reveal, with a copy button
 packs/                  #1308: the card packs on /shop (R1580000, SPEC §14.3, §14.4; `PackOpening.tsx`, imported
@@ -1328,7 +1338,8 @@ src/practice/
   saveStore.ts        the worker's save of a free game in progress (R668): config, log, AI cursor,
                       catalog version, hash, in IndexedDB `jackioh.practice` (memory in jsdom), and a dungeon
                       run's fight and an Infinite Assault fight each in a slot of its own (R3476000, R4582001),
-                      and the last PRACTICE_REPLAYS_KEPT finished free games (R768)
+                      and the last PRACTICE_REPLAYS_KEPT finished free games (R768), each appended to
+                      what is stored in one transaction, so two tabs keep both (R8808000)
   resume.ts           the page's half (R668): only the setup it chose, in localStorage
                       `jackioh.practice.game`, try/catch, marked `saved` once left with Save and leave (R765)
   todaysDeal.ts       today's deal (R2882000): the UTC day's seed daily-YYYY-MM-DD and seat, on a random deck
@@ -1374,16 +1385,21 @@ routes/practice.tsx   the route: the tutorial path, setup, HUD, and Game.tsx unc
   route forgets it when the player leaves. A visit with no parameter that starts a game sends
   `{ type: "resume", config }`, and the machine folds the log back under the same nonces to the saved
   hash, with the AI's stream at its saved cursor, or answers `failed` and the route shows the setup.
+  Only a `failed` marked `refused` (the machine will not fold the save, or this build cannot parse it)
+  forgets the game; a worker, engine or IndexedDB that did not start leaves it, kept as `saved`, and the
+  setup says it could not be opened just now (R8807000).
   A lesson is never kept, so only a lesson in progress asks before the page unloads.
 - Keeping a free game is the player's choice when they leave it (R765). "Leave this game?" offers
   Save and leave beside Leave without saving: the first marks the remembered setup `saved`, and the
   next `/practice` shows the setup with a banner at its top (`routes/GameBanner.tsx`) whose Resume
   sends the same `resume`; the second forgets it. A reload while the player is in the game still
   resumes it at once, and starting any game from the setup or the lesson path ends the saved one.
+  A Resume that is refused drops the game and says so; one that only fails keeps the banner (R8807000).
   The same lobby shows the live online game's banner (Rejoin) for a signed-in player in a match.
-- A finished free game is kept for its replay (R768): when it ends the worker adds its config, log,
-  catalog version, final hash and a summary to the store, the newest PRACTICE_REPLAYS_KEPT of them, but
-  not a lesson, a dungeon run's fight (R2706000) or a game Glitch voided (R679). An Infinite Assault
+- A finished free game is kept for its replay (R768): when it ends the worker appends its config, log,
+  catalog version, final hash and a summary to what is stored, so two tabs keep both (R8808000): the
+  newest PRACTICE_REPLAYS_KEPT of them, but not a lesson, a dungeon run's fight (R2706000) or a game
+  Glitch voided (R679). An Infinite Assault
   fight is kept with them, its summary naming its level and enemy (`assault`), and its result offers
   Watch the replay (R5125000). `{ type: "replays" }` answers the summaries, newest
   first, and folds none of them: each has `unavailable` set to `earlier_patch` when it was played on

@@ -1,10 +1,12 @@
 // R4039001: the notification settings. No mailer (`emailAvailable` false): no email toggle, and where JackiOh
 // tells the player instead; desktop notifications ask permission and stay off when it says no.
 
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { loadFailedTestid } from "../failed/LoadFailed.tsx";
 import { DESKTOP_NOTIFY_KEY } from "../inbox/config.ts";
+import { expectLoadFailed } from "../test/failed.ts";
 import type { DailySettings } from "../net/daily.ts";
 import { refusal, signIn, stubServer, type Reply } from "../test/stubServer.ts";
 import { NotificationSettings } from "./NotificationSettings.tsx";
@@ -115,12 +117,22 @@ describe("#5925 a failed settings read offers Try again", () => {
       return undefined;
     });
     render(<NotificationSettings />);
-    expect(await screen.findByRole("alert", undefined, SLOW)).toHaveTextContent(FAILED);
-    expect(screen.getByTestId(dailyTestid.settingsRetry)).toHaveTextContent("Try again");
+    expect(await screen.findByTestId(dailyTestid.settingsRetry, undefined, SLOW)).toHaveTextContent("Try again");
+    expect(screen.getByTestId(loadFailedTestid.root)).toHaveTextContent(FAILED);
     expect(screen.queryByTestId(dailyTestid.email)).toBeNull();
     expect(screen.queryByTestId(dailyTestid.desktop)).toBeNull();
     expect(screen.queryByTestId(dailyTestid.push)).toBeNull();
     expect(server.to("GET", "/api/daily/settings")).toHaveLength(1);
+  });
+
+  it("R7364000 notification settings that didn't load draw the failed state", async () => {
+    stubServer((call) => (call.method === "GET" && call.path === "/api/daily/settings" ? refusal(500, "internal", FAILED) : undefined));
+    render(<NotificationSettings />);
+    const retry = await screen.findByTestId(dailyTestid.settingsRetry, undefined, SLOW);
+    const root = expectLoadFailed(retry, "Your notification settings didn't load.");
+    expect(root).toHaveAttribute("role", "status");
+    expect(root).toHaveClass("failed-state--compact");
+    expect(within(root).getByTestId(loadFailedTestid.detail)).toHaveTextContent(FAILED);
   });
 
   it("#5925 Try again reads once more, and a success drops the alert and shows the toggles", async () => {
@@ -139,7 +151,7 @@ describe("#5925 a failed settings read offers Try again", () => {
     fireEvent.click(await screen.findByTestId(dailyTestid.settingsRetry, undefined, SLOW));
     expect(await screen.findByTestId(dailyTestid.email, undefined, SLOW)).toBeInTheDocument();
     await waitFor(() => {
-      expect(screen.queryByRole("alert")).toBeNull();
+      expect(screen.queryByTestId(loadFailedTestid.root)).toBeNull();
     }, SLOW);
     expect(screen.queryByTestId(dailyTestid.settingsRetry)).toBeNull();
     expect(server.to("GET", "/api/daily/settings")).toHaveLength(2);

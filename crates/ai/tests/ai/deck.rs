@@ -1654,9 +1654,8 @@ mod r1390_the_ai_decks_soft_gate {
         }
     }
 
-    /// R8000000, R8144000, R1390: Vainglorious shipped gated (#8144) until its wave 2's sweep of record
-    /// measured the AI on it (#8000); now the AI's decks are dealt from it at every tier, every card the
-    /// shadow ban leaves, a lean on it leans on it, and a player's random deck still deals it.
+    /// R8000000, R8144000, R1390: the gate lifted, so the AI's decks deal Vainglorious at every tier, a lean
+    /// on it leans on it, and a player's random deck still deals it.
     #[test]
     fn r8000000_r8144000_r1390_the_gate_is_lifted_and_the_ai_decks_are_dealt_vainglorious_cards() {
         register_cards();
@@ -2140,8 +2139,7 @@ mod r6368000_a_deck_dealt_in_a_format {
         json!({})
     }
 
-    /// An AI deck under a gate on Stinkyscape++ (R1390); `AI_DECK_GATED_SETS` is empty since R8000000 lifted
-    /// Vainglorious, so this is the one AI deck here a gate holds back.
+    /// An AI deck under a gate on Stinkyscape++ (R1390).
     fn gated_ai() -> Value {
         json!({ "gatedSets": ["Stinkyscape++"] })
     }

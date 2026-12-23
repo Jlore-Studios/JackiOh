@@ -5,6 +5,7 @@
 // Hovering a level shows it in the three views. "Equip or buy" opens it from the grid's previews.
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CATALOG } from "@jackioh/cards";
@@ -19,7 +20,8 @@ import { ViewerFullArt, ownedCardCosmetics, resetOwnedFullArtForTests } from "..
 import { VERSION_SKETCH_FULL_ART_ANIMATED_ID, VERSION_SKETCH_FULL_ART_ID, VERSION_SKETCH_FULL_ART_SIGNED_ID, VERSION_SKETCH_ID } from "../cards/versions.ts";
 import { grantTestid as G } from "../economy/GrantReveal.tsx";
 import { dialogTestid } from "../game/Dialog.tsx";
-import type { TokenBarsResponse } from "../net/api.ts";
+import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
+import { API_UNREACHABLE_MESSAGE, type TokenBarsResponse } from "../net/api.ts";
 import { cosmeticPacksFull, cosmeticPacksInfo, tokenBars } from "../shop/fixtures.ts";
 import { readSheet } from "../test/setup.ts";
 import { settle } from "../test/settle.ts";
@@ -102,6 +104,7 @@ afterEach(() => {
   resetCosmeticsForTests();
   resetOwnedFullArtForTests();
   resetNewLevelsForTests();
+  resetLocaleForTests();
 });
 
 describe("R3016001 a card's equip and buy screen", () => {
@@ -267,6 +270,35 @@ describe("R3016001 a card's equip and buy screen", () => {
     expect(row(id)).toHaveAttribute("data-owned", "false");
     expect(screen.getByTestId(T.looksBuy(id))).toBeEnabled();
     expect(readCardPicks(BIG_D)).toEqual({});
+  });
+
+  it("#8769 an unreachable server on a look redemption reads in the reader's language", async () => {
+    await setLocale("zh-CN");
+    // The transport fails as the purchase is sent: `net/api.ts` answers with its own sentence.
+    stubServer((call) => {
+      if (call.method === "GET" && call.path === "/api/tokens") return { status: 200, body: { ...tokenBars(), tokens: held({ cosmeticEpic: 1 }) } satisfies TokenBarsResponse };
+      if (call.method === "POST" && call.path === "/api/tokens/redeem-cosmetic") throw new TypeError("Failed to fetch");
+      return undefined;
+    });
+    const owned = owning(VERSION_SKETCH_ID);
+    const view = (): ReactElement => (
+      <FullArtOwned owned={owned}>
+        <LooksScreen def={defOf(BIG_D)} copies={MAX_COPIES} token={TOKEN} onClose={() => {}} />
+      </FullArtOwned>
+    );
+    const { rerender } = render(view());
+    await settle();
+    const id = VERSION_SKETCH_FULL_ART_ID;
+    fireEvent.click(screen.getByTestId(T.looksBuy(id)));
+    fireEvent.click(screen.getByTestId(T.looksConfirm(id)));
+    await waitFor(() => {
+      expect(screen.getByTestId(T.looksError(id)).textContent).toBe("无法连接 JackiOh。请检查网络连接后重试。");
+    });
+
+    // The screen keeps the English sentence, so a language switch rewords it with no second purchase.
+    await setLocale("en");
+    rerender(view());
+    expect(screen.getByTestId(T.looksError(id)).textContent).toBe(API_UNREACHABLE_MESSAGE);
   });
 
   it("R3016001 hovering a level shows it in the three views", async () => {

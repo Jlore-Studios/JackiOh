@@ -13,7 +13,7 @@ use jackioh_engine::config::WIN_RATE_RECORD_MIN_GAMES;
 use jackioh_engine::effects::{cards_in_card_scope, set_cost_mod};
 use jackioh_engine::prelude::{
     CardScope, CardType, CardZone, ConditionHook, EffectContext, GrantKeywordArgs, Keyword, Row, ScopeSide,
-    Script, SetCostModArgs, Tag, TargetSpec, active_units_of, condition_hook, first_entry_zone,
+    Script, SetCostModArgs, Tag, TargetDecl, TargetSpec, active_units_of, condition_hook, first_entry_zone,
     grant_keyword, hook, is_simple, is_starship_piece, opponent_of, param, tags_of,
 };
 use jackioh_engine::zones::BOTH_ROWS;
@@ -331,6 +331,11 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         crate::scripts::vainglorious::c096_1_the_last_hero::ID,
         "fragment:a-radiant-the-last-hero-summons-and-adds-the-plain-cards-its",
         crate::scripts::vainglorious::c096_1_the_last_hero::script_before_8486,
+    ),
+    (
+        crate::scripts::vainglorious::c056_healing_flask::ID,
+        "fragment:healing-flask-s-book-of-heal-is-aimed-by-dragging-its",
+        healing_flask_before_8684,
     ),
     // #8513 (R8513000); through v0.9.0b three declared fewer numbers, read printed there (`param_or`).
     (
@@ -3265,6 +3270,18 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:vainglorious-balance-changes-ii",
         crate::scripts::vainglorious::c200_in_pursuit_of_arcane_dust::script_before_balance_vg_ii,
     ),
+    // R767000, R8782000.
+    (
+        crate::scripts::vainglorious::c062_alternating_current::ID,
+        "fragment:alternating-current-no-longer-pays-out-for-a-unit-that-can-t",
+        alternating_current_before_8782,
+    ),
+    // #8819 (R5865852).
+    (
+        crate::scripts::vainglorious::c072_ringo::ID,
+        "fragment:storm-crown-s-and-tension-bow-s-first-attack-bonus-ends-with",
+        crate::scripts::vainglorious::c072_ringo::script_before_8819,
+    ),
 ];
 
 /// R767000, R7373000: S #144 before #7373, a card made to fuse revealing it too, here to keep its file under
@@ -3275,6 +3292,14 @@ pub(crate) fn prepare_for_liftoff_before_7373() -> CardScripts {
         base: liftoff(false, true),
         radiant: liftoff(true, true),
     }
+}
+
+/// R767000, R8782000: VG #62 before #8782, its pick a plain target, so an Untributable Unit paid and
+/// stayed; here to keep its file at 60 code lines (R5558000).
+pub(crate) fn alternating_current_before_8782() -> CardScripts {
+    use crate::scripts::vainglorious::c062_alternating_current::alternating_current;
+    let filter = serde_json::json!({ "side": "ally", "of": ["unit"] });
+    alternating_current(TargetDecl::target(1, 1, filter))
 }
 
 /// R767000, R6510012: S+ #157 before #6510, here to keep its file under 40 code lines (R5558000).
@@ -3477,6 +3502,31 @@ fn twinspell_before_durability() -> CardScripts {
 /// that reads that list with it (R1846000).
 pub(crate) fn miho_before_8513() -> CardScripts {
     jackioh_engine::heroic::optional_mighty(crate::scripts::vainglorious::c038_miho::script())
+}
+
+/// R767000, R5865659: VG #56 Healing Flask before its Activate declared the Book's target (#8684), built
+/// here to keep its code level (R5558000).
+pub(crate) fn healing_flask_before_8684() -> CardScripts {
+    use jackioh_engine::effects::{CastDef, CastHow, CastNewArgs, cast_new};
+    let mut scripts = crate::scripts::vainglorious::c056_healing_flask::script();
+    for (face, radiant) in [(&mut scripts.base, false), (&mut scripts.radiant, true)] {
+        face.target_checks.clear();
+        for pour in &mut face.activations {
+            pour.targets.clear();
+            pour.run = hook(move |_ctx| {
+                vec![cast_new(CastNewArgs {
+                    def: CastDef {
+                        def_id: "classic-003".to_string(),
+                        radiant: Some(radiant),
+                    }
+                    .into(),
+                    radiant: None,
+                    how: CastHow::default(),
+                })]
+            });
+        }
+    }
+    scripts
 }
 
 /// R767000, R5560000: S+ #18 Large Smoothie before its three Fruits came from its pool's simplest
@@ -5825,6 +5875,38 @@ mod tests {
                     "{id}: {version} runs the build's script"
                 );
             }
+        }
+    }
+
+    /// R8782000, R767000, R4779000: read off the shipped history, so it holds while the fragment is
+    /// pending and once it ships.
+    #[test]
+    fn r8782000_r767000_games_before_it_fold_alternating_current_under_the_kept_script() {
+        const KEY: &str = "fragment:alternating-current-no-longer-pays-out-for-a-unit-that-can-t";
+        let id = crate::scripts::vainglorious::c062_alternating_current::ID;
+        let stem = KEY.strip_prefix(FRAGMENT_KEY).expect("a fragment key");
+        let order = &HISTORY.order;
+        // The first version on the build's script: the fragment's, or none while it is pending.
+        let shipped_as = order
+            .iter()
+            .position(|version| {
+                HISTORY
+                    .fragments
+                    .get(version)
+                    .is_some_and(|shipped| shipped == stem)
+            })
+            .unwrap_or(order.len());
+        let newest_before = &order[shipped_as - 1];
+        let at = kept_row(newest_before, id).expect("a kept row covers the version before it");
+        assert_eq!((KEPT_SCRIPTS[at].0, KEPT_SCRIPTS[at].1), (id, KEY));
+        let kept: fn() -> CardScripts = alternating_current_before_8782;
+        assert!(std::ptr::fn_addr_eq(KEPT_SCRIPTS[at].2, kept));
+        for version in &order[shipped_as..] {
+            assert_ne!(
+                kept_row(version, id),
+                Some(at),
+                "{version} runs the build's script"
+            );
         }
     }
 

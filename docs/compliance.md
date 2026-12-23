@@ -146,12 +146,14 @@ asks; the numbers are here):
 | What | Where | Kept |
 | --- | --- | --- |
 | The token's SHA-256 (never the token), name, scopes, times (made, expires, last used, revoked), last IP hash, standing, its reasons and strikes | `bot_tokens` | until the account is deleted, revoked or expired; a token lives at most `BOT_TOKEN_MAX_DAYS` (90) |
-| Its ratings, arena tickets, ranked rows, seats, challenges and the reports against it | `bot_arena_*`, `bot_people_*`, `bot_reports`, `bot_challenges`, `queue_ticket_terms` | with the token's row (`on delete cascade`) |
+| Its ratings, ranked rows, seats, challenges and the reports against it | `bot_arena_ratings`, `bot_people_*`, `bot_reports`, `bot_challenges` | with the token's row (`on delete cascade`) |
+| Its arena tickets, each with its deck and its caller's address hash | `bot_arena_tickets` | a closed one until the first purge `QUEUE_TICKET_CANCELLED_KEEP_SECONDS` (1 hour) after it closed, the token's newest staying with the token's row without the hash (R8776000) |
+| A queue ticket's terms (a token's, or a person's unranked one) | `queue_ticket_terms` | with its ticket, and a token's with its row; the address hash until the first purge that finds the ticket no longer waiting and enqueued `QUEUE_TICKET_CANCELLED_KEEP_SECONDS` ago (R8776000) |
 | What it did in each game | `bot_conduct` | `BOT_CONDUCT_RETENTION_DAYS` (90), and at the next purge once its token's row is gone (R7865001) |
 | Its refused requests and queue churn per hour | `bot_hour_counts` | `BOT_HOUR_COUNTS_RETENTION_DAYS` (1), and at the next purge once its token's row is gone (R7865001) |
 | Each change of its standing, in the owner's feed | `notifications` | `NOTIFICATIONS_KEEP` (100) rows an account, at most `NOTIFICATIONS_KEEP_DAYS` (30) |
 
-All five constants are in `crates/server/src/config.rs`; the purge runs every
+All six constants are in `crates/server/src/config.rs`; the purge runs every
 `RETENTION_PURGE_INTERVAL_SECONDS` (`api::retention::purge_bot_records`). An arena match's own row
 (`bot_arena_matches`) names each seat's token and stays when an account goes, its owner set null, as
 a match's does.

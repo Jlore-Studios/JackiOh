@@ -3,56 +3,17 @@
 //! R767000, R3536000); a copy made from the card has Rush too (a catalog keyword), so it may attack a Unit
 //! that turn and copy again.
 
+use crate::scripts::series::propagation;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-092";
 
 pub fn script() -> CardScripts {
-    let base = Script {
-        after_attack: Some(hook(|_ctx| {
-            vec![
-                summon_copy(json_as(json!({ "of": { "of": "self" } }))),
-                grant_keyword(json_as(
-                    json!({ "target": { "of": "self" }, "keyword": { "kind": "Flying" } }),
-                )),
-            ]
-        })),
-        ..Script::default()
-    };
-    CardScripts {
-        radiant: base.clone(),
-        base,
-    }
+    propagation::script()
 }
 
-/// R767000: replays before issue #7619, whose script ran an Evolve text.
 pub fn script_before_7619() -> CardScripts {
-    before_7619::script()
-}
-
-mod before_7619 {
-    use jackioh_engine::prelude::*;
-
-    pub fn script() -> CardScripts {
-        let base = Script {
-            after_attack: Some(hook(|_ctx| {
-                vec![
-                    summon_copy(json_as(json!({ "of": { "of": "self" } }))),
-                    evolve(json_as(json!({ "target": { "of": "self" } }))),
-                ]
-            })),
-            evolve: Some(hook(|_ctx| {
-                vec![grant_keyword(json_as(
-                    json!({ "target": { "of": "self" }, "keyword": { "kind": "Flying" } }),
-                ))]
-            })),
-            ..Script::default()
-        };
-        CardScripts {
-            radiant: base.clone(),
-            base,
-        }
-    }
+    propagation::script_before_7619()
 }
 
 // S #92 The Propagation's Hornet — SPEC §8.10 row 92, BUILD M12 row S 92.

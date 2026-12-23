@@ -70,6 +70,15 @@ pub struct ArenaTicketRow {
     pub closed_at: Option<i64>,
 }
 
+/// R8776000: what one pass of `Tx::bot_arena_tickets_purge` took.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ArenaTicketsPurged {
+    /// Closed tickets deleted.
+    pub tickets: u64,
+    /// Closed tickets kept whose address hash was cleared.
+    pub addresses: u64,
+}
+
 /// R7861007: one token's arena rating and record.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -175,6 +184,13 @@ impl Tx<'_> {
         arena_dispatch!(self, tickets_claim(ids, match_id, at))
     }
 
+    /// R8776000: of the tickets closed before `closed_before`, deletes each but its token's newest (as
+    /// `bot_arena_tickets_latest` answers it) and clears the address hash of the newest. An open ticket is
+    /// never touched.
+    pub async fn bot_arena_tickets_purge(&mut self, closed_before: i64) -> StoreResult<ArenaTicketsPurged> {
+        arena_dispatch!(self, tickets_purge(closed_before))
+    }
+
     pub async fn bot_arena_ratings_get(&mut self, token_id: &str) -> StoreResult<Option<ArenaRatingRow>> {
         arena_dispatch!(self, ratings_get(token_id))
     }
@@ -198,7 +214,9 @@ mod pg {
     use jackioh_shared::bot_arena::{ArenaKind, ArenaTicketStatus};
     use jackioh_shared::ranked::glicko2::Glicko;
 
-    use super::{ArenaBoardRow, ArenaMatchRow, ArenaRatingRow, ArenaSeat, ArenaTicketRow};
+    use super::{
+        ArenaBoardRow, ArenaMatchRow, ArenaRatingRow, ArenaSeat, ArenaTicketRow, ArenaTicketsPurged,
+    };
     use crate::bot_api::store::BotConductRow;
     use crate::bot_api::store::pg::conduct_of;
     use crate::db::pg::PgTx;
@@ -484,6 +502,32 @@ mod pg {
         Ok(done.rows_affected() == parsed.len() as u64)
     }
 
+    pub async fn tickets_purge(
+        t: &mut PgTx<'_>,
+        closed_before: i64,
+    ) -> Result<ArenaTicketsPurged, StoreError> {
+        // The newer ticket is read as the statement began, so a run of a token's old tickets all go.
+        let tickets = sqlx::query(
+            "delete from public.bot_arena_tickets t
+              where t.status <> 'open' and t.closed_at < $1
+                and exists (select 1 from public.bot_arena_tickets n
+                             where n.token_id = t.token_id and (n.enqueued_at, n.id) > (t.enqueued_at, t.id))",
+        )
+        .bind(closed_before)
+        .execute(&mut **t)
+        .await?
+        .rows_affected();
+        let addresses = sqlx::query(
+            "update public.bot_arena_tickets set ip_hash = null
+              where status <> 'open' and closed_at < $1 and ip_hash is not null",
+        )
+        .bind(closed_before)
+        .execute(&mut **t)
+        .await?
+        .rows_affected();
+        Ok(ArenaTicketsPurged { tickets, addresses })
+    }
+
     fn rating_of(row: &PgRow) -> Result<ArenaRatingRow, StoreError> {
         Ok(ArenaRatingRow {
             token_id: row.try_get("token_id")?,
@@ -574,7 +618,7 @@ mod pg {
 mod fake {
     use jackioh_shared::bot_arena::{ArenaKind, ArenaTicketStatus};
 
-    use super::{ArenaBoardRow, ArenaMatchRow, ArenaRatingRow, ArenaTicketRow};
+    use super::{ArenaBoardRow, ArenaMatchRow, ArenaRatingRow, ArenaTicketRow, ArenaTicketsPurged};
     use crate::bot_api::store::BotConductRow;
     use crate::db::fake::FakeTx;
     use crate::db::store::{ProfileStatus, StoreError};
@@ -782,6 +826,36 @@ mod fake {
             row.closed_at = Some(at);
         }
         Ok(true)
+    }
+
+    pub fn tickets_purge(f: &mut FakeTx<'_>, closed_before: i64) -> Result<ArenaTicketsPurged, StoreError> {
+        crate::db::fake::call(f, "botArena.ticketsPurge")?;
+        let tickets = &mut f.tables().bot_arena_tickets;
+        let old = |row: &ArenaTicketRow| {
+            row.status != ArenaTicketStatus::Open && row.closed_at.is_some_and(|at| at < closed_before)
+        };
+        let gone: Vec<String> = tickets
+            .iter()
+            .filter(|row| {
+                old(row)
+                    && tickets.iter().any(|newer| {
+                        newer.token_id == row.token_id
+                            && (newer.enqueued_at, &newer.id) > (row.enqueued_at, &row.id)
+                    })
+            })
+            .map(|row| row.id.clone())
+            .collect();
+        tickets.retain(|row| !gone.contains(&row.id));
+        let mut addresses = 0;
+        for row in tickets.iter_mut().filter(|row| old(row)) {
+            if row.ip_hash.take().is_some() {
+                addresses += 1;
+            }
+        }
+        Ok(ArenaTicketsPurged {
+            tickets: gone.len() as u64,
+            addresses,
+        })
     }
 
     pub fn ratings_get(f: &mut FakeTx<'_>, token_id: &str) -> Result<Option<ArenaRatingRow>, StoreError> {

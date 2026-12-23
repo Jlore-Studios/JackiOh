@@ -1991,7 +1991,7 @@ mod freeze_choice_r253_what_a_ticket_or_a_room_keeps {
 
         let base = test_app().await;
         let banned_id = first[0].clone();
-        let ctx = setup_with_catalog(Catalog { banned: vec![banned_id], ..base.catalog.clone() }).await;
+        let ctx = setup_with_catalog(Catalog { banned: vec![banned_id], ..(*base.catalog).clone() }).await;
         assert_deck_refusal(&ctx.app, first.clone(), owned_for(&[&first])).await;
 
         let ctx = setup().await;
@@ -2054,7 +2054,7 @@ mod freeze_choice_r253_what_a_ticket_or_a_room_keeps {
 
         let base = test_app().await;
         let banned_id = first[0].clone();
-        let ctx = setup_with_catalog(Catalog { banned: vec![banned_id], ..base.catalog.clone() }).await;
+        let ctx = setup_with_catalog(Catalog { banned: vec![banned_id], ..(*base.catalog).clone() }).await;
         assert_trio_refusal(
             &ctx.app,
             vec![first.clone(), second.clone(), third.clone()],

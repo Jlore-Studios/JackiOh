@@ -40,6 +40,11 @@
   will-change: transform;
 }
 
+/* R8876000: a delivered picture's Radiant gold (art.css). */
+.fullscreen-art-planes[data-art-tinted="true"] .fullscreen-art-plane {
+  filter: var(--art-radiant-layer);
+}
+
 .fullscreen-art-plane[data-plane="far"] {
   translate: calc(var(--cf-tilt-x, 0) * -12px) calc(var(--cf-tilt-y, 0) * -12px);
   animation: fullscreen-dolly-far var(--fs-dolly-period, 12s) var(--ease-in-out) infinite alternate;

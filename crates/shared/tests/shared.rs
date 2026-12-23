@@ -65,6 +65,8 @@ mod log;
 mod practice;
 #[path = "practice_puzzle.rs"]
 mod practice_puzzle;
+#[path = "puzzle_ghost.rs"]
+mod puzzle_ghost;
 #[path = "ranked_game.rs"]
 mod ranked_game;
 #[path = "rematch.rs"]

@@ -169,6 +169,7 @@ mod r1020_a_random_enemy_permanent_fused_in {
                 position: 0,
                 creator: None,
             }],
+            causes: Vec::new(),
         });
         fuse_random(
             &mut state,
@@ -200,6 +201,7 @@ mod r1020_a_random_enemy_permanent_fused_in {
                 hidden_from: Some(vec![P1, P2]),
                 creator: None,
             }],
+            causes: Vec::new(),
         });
         fuse_random(
             &mut state,

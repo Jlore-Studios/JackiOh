@@ -227,6 +227,37 @@ describe("the leaderboard screen", () => {
     expect(getLeaderboard).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole("alert")).toBeNull();
   });
+
+  it("#8767 a renewed token whose read succeeds clears the failed line", async () => {
+    vi.mocked(getLeaderboard).mockRejectedValueOnce(new Error("the server refused")).mockResolvedValueOnce(board());
+    const view = render(<LeaderboardRoute token={TOKEN} />);
+
+    expect(await screen.findByTestId(leaderboardTestid.error)).toHaveTextContent("the server refused");
+    expect(screen.getByTestId(leaderboardTestid.retry)).toBeInTheDocument();
+
+    view.rerender(<LeaderboardRoute token="token-2" />);
+
+    expect(await screen.findByTestId(leaderboardTestid.season)).toHaveTextContent("Season v0.2");
+    expect(screen.queryByTestId(leaderboardTestid.error)).toBeNull();
+    expect(screen.queryByTestId(leaderboardTestid.retry)).toBeNull();
+    expect(getLeaderboard).toHaveBeenLastCalledWith("token-2", "constructed");
+  });
+
+  it("#8767 a later read that fails behind a kept ladder draws it and clears the failed line", async () => {
+    vi.mocked(getLeaderboard).mockRejectedValue(new Error("the server refused"));
+    const view = render(<LeaderboardRoute token={TOKEN} />);
+
+    expect(await screen.findByTestId(leaderboardTestid.error)).toHaveTextContent("the server refused");
+    expect(screen.getByTestId(leaderboardTestid.retry)).toBeInTheDocument();
+
+    rememberRead("token-2", keptPaths.leaderboard, board({ season: "v0.1" }));
+    view.rerender(<LeaderboardRoute token="token-2" />);
+
+    expect(await screen.findByTestId(leaderboardTestid.season)).toHaveTextContent("Season v0.1");
+    expect(screen.queryByTestId(leaderboardTestid.error)).toBeNull();
+    expect(screen.queryByTestId(leaderboardTestid.retry)).toBeNull();
+    expect(getLeaderboard).toHaveBeenLastCalledWith("token-2", "constructed");
+  });
 });
 
 describe("R2125000 the ladder opens on its last answer", () => {

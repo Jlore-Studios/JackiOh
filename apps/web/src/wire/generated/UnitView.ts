@@ -11,6 +11,7 @@ import type { Enchantment } from "./Enchantment";
 import type { FaceUpPlay } from "./FaceUpPlay";
 import type { HeroicView } from "./HeroicView";
 import type { Keyword } from "./Keyword";
+import type { ModeCardView } from "./ModeCardView";
 import type { PlayerId } from "./PlayerId";
 import type { Position } from "./Position";
 import type { PreviewValue } from "./PreviewValue";
@@ -30,7 +31,11 @@ export type UnitView = { instanceId: string, defId: string, radiant: boolean, co
 /**
  * MD-B15, R923: the card's tags if not its definition's, granted ones included (R1176000).
  */
-tags?: Array<Tag>, brittle?: number, element?: CardElement, params?: { [key in string]: number }, tuning?: Tuning, enchantments?: Array<Enchantment>, marks?: Array<CardMark>, activations?: Array<ActivationView>, quest?: QuestView, copies?: CopiedTextView, owner: PlayerId, controller: PlayerId, attack: number, maxHealth: number, health: number, keywords: Array<Keyword>, armor: number, position: Position, counters: Counters, 
+tags?: Array<Tag>, brittle?: number, element?: CardElement, params?: { [key in string]: number }, tuning?: Tuning, enchantments?: Array<Enchantment>, marks?: Array<CardMark>, activations?: Array<ActivationView>, 
+/**
+ * R8688001: `CardView.modeCards`, on its controller's view.
+ */
+modeCards?: { [key in string]: ModeCardView }, quest?: QuestView, copies?: CopiedTextView, owner: PlayerId, controller: PlayerId, attack: number, maxHealth: number, health: number, keywords: Array<Keyword>, armor: number, position: Position, counters: Counters, 
 /**
  * Cards under this one in a Stack pile are face-down and dormant (§3.2).
  */
@@ -85,8 +90,7 @@ created?: true,
  */
 createdBy?: string, 
 /**
- * R8748000: the id of the card whose effect made this one, where the viewer could read that card as it did;
- * absent for a rule's mint and for a maker they may not know.
+ * R8748000: `CardView.maker`.
  */
 maker?: string, 
 /**

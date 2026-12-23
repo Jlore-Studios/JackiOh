@@ -2,37 +2,13 @@
 //! Durability. Activate, once a turn (R384): `damage` to a declared Unit or hero, either side, Affected by
 //! Spell Damage (R5865219).
 
+use crate::scripts::series::crystal;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-055";
 
-const USES: i32 = 1;
-
-fn face() -> Script {
-    let zap = ActivationDecl {
-        id: "zap".to_string(),
-        label: "Deal damage".to_string(),
-        uses: ActivationUses::Count(USES),
-        cost: None,
-        targets: vec![TargetDecl::target(1, 1, json!({ "of": ["unit", "hero"] }))],
-        modes: Vec::new(),
-        can_activate: None,
-        has: None,
-        run: hook(|ctx| {
-            vec![damage(json_as(json!({ "to": { "of": "chosen" }, "amount": param(&*ctx, "damage") })))]
-        }),
-    };
-    Script {
-        activations: vec![zap],
-        static_flags: Some(json_as(json!({ "affectedBySpellDamage": true }))),
-        ..Script::default()
-    }
-}
-
 pub fn script() -> CardScripts {
-    let base = face();
-    let radiant = base.clone();
-    CardScripts { base, radiant }
+    crystal::script()
 }
 
 #[cfg(test)]

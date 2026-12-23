@@ -68,6 +68,7 @@ crates/cards
 │   ├── stinkyscape_plus/ one Stinkyscape+ card or token per file (shipped by #3573, R3535000)
 │   ├── felinors_vs_humans/ one Felinors vs Humans card or token per file (shipped by #5222, R5222000)
 │   ├── stinkyscape_plus_plus/ one Stinkyscape++ card or token per file (shipped by #5677, R5677000)
+│   ├── series/         one shared body per file for the cards of a series, no card itself (R8784000)
 │   └── infinite_assault/ one Infinite Assault card or token per file (R4577000; the single-player set, 255 files)
 └── tests/cards.rs      the cross-card tests: tests/cross/<x>.rs (catalog, query, references, radiant
                         standard, flavour, condition_active, preview, invariants, …)
@@ -131,6 +132,11 @@ mod tests {
 - **The header** (rule 6) is the § row, the card's name and the rulings the script cites, then a line on
   how the script does it where the code does not show that. It never quotes the card's text or gives its
   cost, type, stats or rarity: `catalog.json` and §8 hold them (#5315).
+- **A series shares its body** (R8784000). Cards that differ only by a constant or two keep their script in
+  `src/scripts/series/<name>.rs`; each card file holds its header, `ID`, constants, tests and one-line calls
+  (`use crate::scripts::series::beam;`, then `beam::script()`), its kept scripts' included. The build counts
+  the series' code as the card's own. To change one card alone, pass the difference as a constant, or copy
+  the body back into its card file and drop the `use`.
 - **Both faces are required.** A card whose Radiant face differs only in what the engine reads off
   the catalog (stats, keywords, a config multiple) runs the same script on both:
   `CardScripts { radiant: base.clone(), base }`, and says so in a comment.

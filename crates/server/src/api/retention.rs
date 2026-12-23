@@ -14,7 +14,8 @@
 //!  - in steps of their own: orphaned replay shares (`purge_shares`, R4390001), cancelled queue tickets
 //!    (`purge_tickets`, R4446000), lapsed practice seeds (`api::practice::purge_lapsed`, R4317001), an
 //!    old version's card totals, rolled up first (`api::stats::roll_up_totals`, R5368000), and a bot
-//!    token's conduct and hour rows, old or of a token gone with its account (`purge_bot_records`, R7865001).
+//!    token's conduct and hour rows, old or of a token gone with its account (`purge_bot_records`, R7865001),
+//!    with the closed arena tickets and the address hashes of closed tickets in that step (R8776000).
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -81,19 +82,39 @@ pub async fn purge_tickets(app: &App) -> Result<i64, StoreError> {
     Ok(purged)
 }
 
+/// What one pass of `purge_bot_records` took.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct BotStepPurged {
+    /// R7865001: the conduct and hour rows deleted.
+    pub records: BotRecordsPurged,
+    /// R8776000: the closed arena tickets deleted.
+    pub tickets: u64,
+    /// R8776000: the closed arena tickets and queue terms kept whose address hash was cleared.
+    pub addresses: u64,
+}
+
 /// R7865001: deletes a bot token's conduct rows past `BOT_CONDUCT_RETENTION_DAYS` and its hour rows past
 /// `BOT_HOUR_COUNTS_RETENTION_DAYS`, and both of every token whose row is gone, its account deleted.
-pub async fn purge_bot_records(app: &App) -> Result<BotRecordsPurged, StoreError> {
+/// R8776000: deletes the closed arena tickets past `QUEUE_TICKET_CANCELLED_KEEP_SECONDS`, each token's
+/// newest aside, and clears the address hash of every closed arena or queue ticket past it.
+pub async fn purge_bot_records(app: &App) -> Result<BotStepPurged, StoreError> {
     let now = now_ms();
+    let closed_before = now - QUEUE_TICKET_CANCELLED_KEEP_SECONDS * MS_PER_SECOND;
     let mut tx = app.db.begin(None).await?;
-    let purged = tx
+    let records = tx
         .bot_records_purge(
             now - BOT_CONDUCT_RETENTION_DAYS * MS_PER_DAY,
             now - BOT_HOUR_COUNTS_RETENTION_DAYS * MS_PER_DAY,
         )
         .await?;
+    let arena = tx.bot_arena_tickets_purge(closed_before).await?;
+    let queued = tx.queue_terms_forget_addresses(closed_before).await?;
     tx.commit().await?;
-    Ok(purged)
+    Ok(BotStepPurged {
+        records,
+        tickets: arena.tickets,
+        addresses: arena.addresses + queued,
+    })
 }
 
 /// R1596000: refiles every finished match whose record never landed, while its log is held: each pass,
@@ -201,12 +222,17 @@ pub async fn run_purge(app: Arc<App>) {
             Ok(purged) => log_info("tickets.purged", json!({ "tickets": purged })),
             Err(error) => log_warn("tickets.purge_failed", json!({ "message": error.to_string() })),
         }
-        // R7865001: bot tokens' conduct and hour rows.
+        // R7865001: bot tokens' conduct and hour rows. R8776000: closed tickets and their address hashes.
         match botting.track(purge_bot_records(&app).await) {
-            Ok(purged) if purged == BotRecordsPurged::default() => {}
+            Ok(purged) if purged == BotStepPurged::default() => {}
             Ok(purged) => log_info(
                 "bots.purged",
-                json!({ "conduct": purged.conduct, "hours": purged.hours }),
+                json!({
+                    "conduct": purged.records.conduct,
+                    "hours": purged.records.hours,
+                    "tickets": purged.tickets,
+                    "addresses": purged.addresses,
+                }),
             ),
             Err(error) => log_warn("bots.purge_failed", json!({ "message": error.to_string() })),
         }

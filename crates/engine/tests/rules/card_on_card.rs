@@ -530,6 +530,7 @@ mod r1850003_hold_beneath {
         state.applied = vec![AppliedAction {
             nonce: "held".into(),
             events,
+            causes: Vec::new(),
         }];
         view_for(&state, viewer)
             .events
@@ -574,6 +575,7 @@ mod r1850003_hold_beneath {
         state.applied = vec![AppliedAction {
             nonce: "window".into(),
             events,
+            causes: Vec::new(),
         }];
         assert!(
             !json_of(view_for(&state, P1).events)
@@ -600,6 +602,7 @@ mod r1850003_hold_beneath {
         state.applied = vec![AppliedAction {
             nonce: "released".into(),
             events,
+            causes: Vec::new(),
         }];
         assert_eq!(monitor.hidden(&state), Vec::<String>::new());
     }
@@ -943,6 +946,7 @@ mod r1865000_set_aside_from_hand {
         state.applied = vec![AppliedAction {
             nonce: "set-aside".into(),
             events: events.clone(),
+            causes: Vec::new(),
         }];
         let monitor = create_invariant_monitor(&state);
         assert_eq!(monitor.hidden(&state), Vec::<String>::new());
@@ -952,6 +956,7 @@ mod r1865000_set_aside_from_hand {
         state.applied = vec![AppliedAction {
             nonce: "given-back".into(),
             events,
+            causes: Vec::new(),
         }];
         assert_eq!(monitor.hidden(&state), Vec::<String>::new());
         let shown = view_for(&state, P2);

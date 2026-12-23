@@ -101,12 +101,17 @@ pub struct EffectContext<'a> {
     /// R5432000: where this list's span begins in the fuzz monitor's run record, closed as the context drops.
     #[cfg(feature = "testkit")]
     pub(crate) run_from: Option<usize>,
+    /// R8517000: `causes::open_card`'s frame, closed as the context drops; `None` when it opened none.
+    pub(crate) frame_at: Option<usize>,
 }
 
 impl<'a> EffectContext<'a> {
     /// A context at rest, for tests; the engine's is `resolve::make_context`.
     pub fn new(sink: EngineSink<'a>, controller: PlayerId) -> EffectContext<'a> {
+        let mut sink = sink;
         let events_from = sink.events.len();
+        // R8517000: a test's context names no card.
+        let frame_at = crate::causes::open_card(&mut sink, None, None);
         #[cfg(feature = "testkit")]
         let run_from = crate::testkit::seams::open_span(&sink);
         EffectContext {
@@ -130,6 +135,7 @@ impl<'a> EffectContext<'a> {
             mana_before_play: None,
             #[cfg(feature = "testkit")]
             run_from,
+            frame_at,
         }
     }
 
@@ -143,12 +149,16 @@ impl<'a> EffectContext<'a> {
     }
 }
 
-/// R5432000: events pushed while the context lived are its card's in the fuzz monitor's run record.
-#[cfg(feature = "testkit")]
+/// R5432000: events pushed while the context lived are its card's in the fuzz monitor's run record; R8517000:
+/// and in the action's causes.
 impl Drop for EffectContext<'_> {
     fn drop(&mut self) {
+        #[cfg(feature = "testkit")]
         if let Some(from) = self.run_from.take() {
             crate::testkit::seams::close_card_span(self, from);
+        }
+        if let Some(frame) = self.frame_at.take() {
+            crate::causes::close(&mut self.sink, Some(frame));
         }
     }
 }
@@ -1193,6 +1203,34 @@ pub fn play_allowed_hook(
 
 pub type HasHook = Arc<dyn for<'a> Fn(HookArgs<'a>) -> bool + Send + Sync>;
 
+/// R8688001: a Choose one option and the card it stands for, drawn Radiant with a Radiant asking face
+/// unless `plain`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ModeCard {
+    pub mode: &'static str,
+    pub card: &'static str,
+    pub plain: bool,
+}
+
+impl ModeCard {
+    pub const fn new(mode: &'static str, card: &'static str) -> Self {
+        Self {
+            mode,
+            card,
+            plain: false,
+        }
+    }
+
+    /// A card the mode makes plain on either face (VG #80.5's Fusatron-3000).
+    pub const fn plain(mode: &'static str, card: &'static str) -> Self {
+        Self {
+            mode,
+            card,
+            plain: true,
+        }
+    }
+}
+
 /// A card face's hooks and declarations. A hook given no `rng` is a PURE READ, so a declared number it reads
 /// follows Nerfs and Buffs (B3.4); a list lets a fusion carry each ingredient's (R102).
 #[derive(Clone, Default)]
@@ -1253,6 +1291,8 @@ pub struct Script {
     pub mode_preview: Option<ModePreviewHook>,
     /// R2321000: the counts the card keeps on the field's Units, shown on them as `tallies` (§10.8).
     pub tallies: Option<TallyHook>,
+    /// R8688001: the card each Choose one option stands for, for `view_for` alone.
+    pub mode_cards: Vec<ModeCard>,
     /// B3.2, R384: the card's Activate abilities, for the `activate` action while it acts on the field.
     pub activations: Vec<ActivationDecl>,
     /// R3291000: a fused script's ingredient printing each of `activations` (`ActivationView.printed_on`).

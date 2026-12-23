@@ -7,6 +7,7 @@ import type { CopiedTextView } from "./CopiedTextView";
 import type { Enchantment } from "./Enchantment";
 import type { HeroicView } from "./HeroicView";
 import type { Keyword } from "./Keyword";
+import type { ModeCardView } from "./ModeCardView";
 import type { ModePreview } from "./ModePreview";
 import type { PreviewValue } from "./PreviewValue";
 import type { QuestView } from "./QuestView";
@@ -28,8 +29,7 @@ created?: true,
  */
 createdBy?: string, 
 /**
- * R8748000: the id of the card whose effect made this one, where the viewer could read that card as it did;
- * absent for a rule's mint and for a maker they may not know.
+ * R8748000: the id of the card that made this one, where the viewer could read it as it did.
  */
 maker?: string, 
 /**
@@ -125,6 +125,10 @@ preview?: Array<PreviewValue>,
  * would leave, one per set its `mode_preview` hook returns.
  */
 modePreview?: Array<ModePreview>, 
+/**
+ * R8688001: on the viewer's own card, the card each declared mode stands for (`Script.mode_cards`).
+ */
+modeCards?: { [key in string]: ModeCardView }, 
 /**
  * R8393000: absent at 0.
  */

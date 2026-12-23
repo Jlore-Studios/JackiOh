@@ -23,10 +23,12 @@ import { resetProficiencySyncForTests, useProficiencyAccountSync, type Proficien
 import { __resetWalletForTests } from "../economy/wallet.ts";
 import type { Account } from "../net/gate.ts";
 
+import { DRAG_THRESHOLD_PX } from "../game/drag/model.ts";
 import { NOT_CONNECTED_ERROR, VOIDED_CLOSE_CODE, type SocketLike } from "../game/net.ts";
-import { baseView, card, emptySide, opponentModifiers, pendingFor, yourModifiers } from "../test/fixtures.ts";
+import { baseView, card, emptySide, opponentModifiers, pendingFor, unit, yourModifiers } from "../test/fixtures.ts";
 import { formatClock } from "../game/Clock.tsx";
 import { TURN_CLOCK_FINAL_MS, TURN_CLOCK_LAST_MS } from "../game/clockConstants.ts";
+import { reportBotTestid } from "../bots/testids.ts";
 import { leaveMatchTestid } from "../game/ConfirmLeaveMatch.tsx";
 import { connectionWords, watchConnectionWords } from "../game/connectionWords.ts";
 import { modifierListTestid } from "../game/ModifierList.tsx";
@@ -43,9 +45,11 @@ import { sidelineTestid } from "../sideline/testids.ts";
 import { pressBack } from "../test/history.ts";
 import { foldedReplaySteps } from "../test/replay.ts";
 import { settle } from "../test/settle.ts";
+import { readSheet } from "../test/setup.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
 import { SKELETON_DELAY_MS } from "../skeleton/Skeleton.tsx";
 import { navTestid } from "./nav.tsx";
+import { rematchTestid } from "./Rematch.tsx";
 
 vi.mock("../net/navigate.ts", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../net/navigate.ts")>();
@@ -224,6 +228,43 @@ describe("the networked board", () => {
   });
 });
 
+describe("R8750000 a networked match's Disenchant drag", () => {
+  it("R8750000 a networked match sends the disenchant once", () => {
+    render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
+    attach({
+      view: baseView({
+        viewer: "p1",
+        active: "p1",
+        you: emptySide("p1", { hand: [card({ instanceId: "h1", defId: "core-005", disenchantable: true })] }),
+        opponent: emptySide("p2", { hand: { count: 3 }, units: [unit("p2", { instanceId: "e1" }), null, null, null, null] }),
+      }),
+      legal: [
+        { type: "play", instanceId: "h1", targets: [{ pick: "instance", instanceId: "e1" }] },
+        { type: "disenchant", instanceId: "h1" },
+      ],
+    });
+    let under: Element[] = [];
+    document.elementsFromPoint = (() => under) as Document["elementsFromPoint"];
+    onTestFinished(() => {
+      delete (document as Partial<Document>).elementsFromPoint;
+      document.documentElement.removeAttribute("data-dragging");
+    });
+
+    const source = screen.getByTestId("hand-card-h1");
+    under = [source];
+    fireEvent.pointerDown(source, { pointerId: 1, button: 0, clientX: 200, clientY: 400 });
+    fireEvent.pointerMove(window, { pointerId: 1, clientX: 200, clientY: 400 - DRAG_THRESHOLD_PX });
+    const mark = document.querySelector('[data-testid="graveyard-you"] > .pile-drop');
+    if (mark === null) throw new Error("no drop area");
+    under = [mark];
+    fireEvent.pointerMove(window, { pointerId: 1, clientX: 200, clientY: 360 });
+    fireEvent.pointerUp(window, { pointerId: 1, button: 0, clientX: 200, clientY: 360 });
+
+    const actions = live().frames().filter((frame) => frame.type === "action") as { action: Record<string, unknown> }[];
+    expect(actions.map(({ action }) => ({ type: action.type, instanceId: action.instanceId }))).toEqual([{ type: "disenchant", instanceId: "h1" }]);
+  });
+});
+
 describe("R6371000 the game's format badge", () => {
   const frame = (extra: Record<string, unknown> = {}): void => {
     act(() => {
@@ -357,7 +398,7 @@ describe("withoutToken", () => {
   });
 });
 
-describe("R268 the mulligan clock on the match bar", () => {
+describe("R268 the mulligan clock beside End turn", () => {
   it("shows the one mulligan countdown on both sides, to the seat still choosing and to the one that is ready", () => {
     for (const mulligan of [
       { youReady: false, opponentReady: false },
@@ -421,7 +462,7 @@ describe("R268 the mulligan clock on the match bar", () => {
   });
 });
 
-describe("R439 the turn clock's last 30 seconds on the match bar", () => {
+describe("R439 the turn clock's last 30 seconds beside End turn", () => {
   function clockFrame(now: number, ms: number | null): string {
     return JSON.stringify({
       type: "clock",
@@ -505,6 +546,94 @@ describe("R439 the turn clock's last 30 seconds on the match bar", () => {
     });
     expect(clockRoot()).toHaveAttribute("data-clock-urgency", "none");
     expect(screen.queryByTestId("turn-clock-fuse")).toBeNull();
+  });
+
+  /** `.hand-you::before` as the real sheets compute it: jsdom resolves the `:has()` against the mounted board. */
+  function heartbeat(): { name: string; duration: string } {
+    const hand = document.querySelector(".hand-you");
+    if (hand === null) throw new Error("the viewer's hand is not on the board");
+    const style = window.getComputedStyle(hand, "::before");
+    return { name: style.animationName, duration: style.animationDuration };
+  }
+
+  /** Vitest stubs CSS imports, so the sheets go in by hand; without motion.css's `--ease-out` jsdom drops the animation. */
+  function withClockSheets(): void {
+    const sheet = document.createElement("style");
+    sheet.textContent = `${readSheet("src/motion.css")}\n${readSheet("src/game/clock.css")}`;
+    document.head.append(sheet);
+    onTestFinished(() => sheet.remove());
+  }
+
+  /** A mounted board with `ms` left on `active`'s turn clock, seen from p1. */
+  function boardAt(ms: number, active: "p1" | "p2" = "p1"): void {
+    render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
+    act(() => {
+      live().onopen?.({});
+      live().onmessage?.({ data: JSON.stringify({ type: "view", view: baseView({ viewer: "p1", active, turn: 3 }) }) });
+      live().onmessage?.({ data: clockFrame(1_000_000, ms) });
+    });
+  }
+
+  it("R439 the heartbeat glows under the viewer's hand in their last 30 seconds, quicker in the last 10", () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "setTimeout", "clearTimeout", "performance", "Date"] });
+    try {
+      withClockSheets();
+      boardAt(TURN_CLOCK_FINAL_MS + 1_000);
+      expect(clockRoot()).toHaveAttribute("data-clock-urgency", "none");
+      expect(heartbeat().name, "no glow above 30 seconds").not.toBe("clock-heartbeat");
+
+      act(() => {
+        vi.advanceTimersByTime(1_000);
+      });
+      expect(clockRoot()).toHaveAttribute("data-clock-urgency", "final");
+      expect(heartbeat()).toEqual({ name: "clock-heartbeat", duration: "1.2s" });
+
+      act(() => {
+        vi.advanceTimersByTime(TURN_CLOCK_FINAL_MS - TURN_CLOCK_LAST_MS);
+      });
+      expect(clockRoot()).toHaveAttribute("data-clock-urgency", "last10");
+      expect(heartbeat()).toEqual({ name: "clock-heartbeat", duration: "0.7s" });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("R439 the heartbeat is not drawn on the opponent's turn or under either reduced-motion switch", () => {
+    withClockSheets();
+    const expectNoGlow = (where: string): void => {
+      expect(clockRoot(), where).toHaveAttribute("data-clock-urgency", "last10");
+      expect(heartbeat().name, where).not.toBe("clock-heartbeat");
+    };
+
+    boardAt(TURN_CLOCK_LAST_MS / 2, "p2");
+    expectNoGlow("the opponent's turn");
+    cleanup();
+
+    const stopReducing = (): void => {
+      writeSettings({ reduceMotion: false });
+    };
+    onTestFinished(stopReducing);
+    writeSettings({ reduceMotion: true });
+    boardAt(TURN_CLOCK_LAST_MS / 2);
+    expectNoGlow("the settings switch");
+    cleanup();
+    stopReducing();
+
+    // jsdom applies no `@media`: the query reaches the sheet as `data-motion="reduced"`, which Clock writes.
+    const noop = (): void => undefined;
+    const media = vi.spyOn(window, "matchMedia").mockImplementation((query: string) => ({
+      media: query,
+      matches: query.includes("prefers-reduced-motion"),
+      onchange: null,
+      addListener: noop,
+      removeListener: noop,
+      addEventListener: noop,
+      removeEventListener: noop,
+      dispatchEvent: () => false,
+    }));
+    onTestFinished(() => media.mockRestore());
+    boardAt(TURN_CLOCK_LAST_MS / 2);
+    expectNoGlow("the reduced-motion media query");
   });
 
   it("R79 names the prompt's holder from the view", () => {
@@ -2460,6 +2589,209 @@ describe("R768000 a finished match's replay from its result panel", () => {
 
 // R2479000: the leave guard (R1754000) holds every way off a live online board. The real `navigate`
 // goes back in for these tests so that the board's Back meets the guard; the rest keep the bare mock.
+describe("#8768 a reported bot stays reported for its match", () => {
+  const REPORT = "/api/matches/m-1/report-bot";
+  const FINISHED = baseView({ viewer: "p1", active: "p1", result: { winner: "p1", reason: "hero-death" } });
+
+  /**
+   * The report answers 204 once `answer` settles, the replay pages serve the folded game, and anything else the
+   * catalog. Returns the report requests alone: the route sends others.
+   */
+  function stubReportFetch(answer: Promise<void> = Promise.resolve()): string[] {
+    const steps = foldedReplaySteps();
+    const reports: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) => {
+        const address = new URL(String(url), "http://localhost");
+        if (address.pathname === REPORT) {
+          reports.push(address.pathname);
+          return answer.then(() => ({ ok: true, status: 204, text: () => Promise.resolve("") }) as unknown as Response);
+        }
+        const body = address.pathname === "/api/replays/m-1"
+          ? (() => {
+              const from = Number(address.searchParams.get("from") ?? "0");
+              const count = Number(address.searchParams.get("count") ?? "1");
+              return { matchId: "m-1", from, steps: steps.slice(from, from + count), total: steps.length };
+            })()
+          : address.pathname.endsWith("/series")
+            ? { series: null }
+            : address.pathname.endsWith("/rematch")
+              ? { youOffered: null, opponentOffer: null, opponentHere: false, matchId: null }
+              : { version: "v1", defs: {} };
+        return Promise.resolve({ ok: true, status: 200, text: () => Promise.resolve(JSON.stringify(body)) } as unknown as Response);
+      }),
+    );
+    return reports;
+  }
+
+  /** A finished match whose other seat the server marked automated. */
+  function finishAgainstBot(): void {
+    render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
+    attach({ view: FINISHED });
+    act(() => {
+      live().onmessage?.({
+        data: JSON.stringify({ type: "portraits", p1: "gary", p2: "shredder", automated: { p1: false, p2: true } }),
+      });
+    });
+  }
+
+  function expectThanked(reports: string[]): void {
+    expect(screen.getByTestId(reportBotTestid.done)).toBeInTheDocument();
+    expect(screen.queryByTestId(reportBotTestid.button)).toBeNull();
+    expect(reports).toEqual([REPORT]);
+  }
+
+  it("#8768 the thanks stays after View the board and Result", async () => {
+    const reports = stubReportFetch();
+    finishAgainstBot();
+    fireEvent.click(await screen.findByTestId(reportBotTestid.button));
+    await screen.findByTestId(reportBotTestid.done);
+
+    fireEvent.click(screen.getByTestId("result-view-board"));
+    expect(screen.queryByTestId(reportBotTestid.done)).toBeNull();
+    fireEvent.click(screen.getByTestId("result-reopen"));
+    expectThanked(reports);
+  });
+
+  it("#8768 the thanks stays after Watch the replay and Back", async () => {
+    const reports = stubReportFetch();
+    finishAgainstBot();
+    fireEvent.click(await screen.findByTestId(reportBotTestid.button));
+    await screen.findByTestId(reportBotTestid.done);
+
+    fireEvent.click(screen.getByTestId(matchTestid.watchReplay));
+    await waitFor(() => expect(screen.getByTestId(replayTestid.player)).toHaveAttribute("data-step", "0"));
+    fireEvent.click(screen.getByTestId(replayTestid.back));
+    await screen.findByTestId(matchTestid.watchReplay);
+    expectThanked(reports);
+  });
+
+  it("#8768 a report still in flight when the panel folds comes back as sending, then as the thanks", async () => {
+    let release: () => void = () => undefined;
+    const reports = stubReportFetch(
+      new Promise<void>((resolve) => {
+        release = resolve;
+      }),
+    );
+    finishAgainstBot();
+    fireEvent.click(await screen.findByTestId(reportBotTestid.button));
+
+    fireEvent.click(screen.getByTestId("result-view-board"));
+    fireEvent.click(screen.getByTestId("result-reopen"));
+    expect(screen.getByTestId(reportBotTestid.button)).toBeDisabled();
+
+    release();
+    await settle();
+    expectThanked(reports);
+  });
+});
+
+describe("R8804000 a finished game with a player's bot offers no rematch", () => {
+  const RESULT_VIEW = baseView({ viewer: "p1", active: "p1", result: { winner: "p1", reason: "hero-death" } });
+
+  /** Everything the route asks for, answered; returns the paths of the rematch requests alone. */
+  function stubFetch(): string[] {
+    const steps = foldedReplaySteps();
+    const asked: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) => {
+        const { pathname, searchParams } = new URL(String(url), "http://localhost");
+        if (pathname.endsWith("/rematch")) asked.push(pathname);
+        const from = Number(searchParams.get("from") ?? "0");
+        const count = Number(searchParams.get("count") ?? "1");
+        const body = pathname === "/api/replays/m-1"
+          ? { matchId: "m-1", from, steps: steps.slice(from, from + count), total: steps.length }
+          : pathname.endsWith("/series")
+            ? { series: null }
+            : pathname.endsWith("/rematch")
+              ? { youOffered: null, opponentOffer: null, opponentHere: true, matchId: null, mode: "random" }
+              : { version: "v1", defs: {} };
+        return Promise.resolve({ ok: true, status: 200, text: () => Promise.resolve(JSON.stringify(body)) } as unknown as Response);
+      }),
+    );
+    return asked;
+  }
+
+  /** The finished match as the server sends it: the mark (or none) before the view. */
+  function finishMarked(automated: { p1: boolean; p2: boolean } | null): void {
+    render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
+    act(() => {
+      live().readyState = 1;
+      live().onopen?.({});
+      for (const frame of [
+        { type: "portraits", p1: "gary", p2: "shredder", ...(automated === null ? {} : { automated }) },
+        { type: "view", view: RESULT_VIEW },
+      ]) {
+        live().onmessage?.({ data: JSON.stringify(frame) });
+      }
+    });
+  }
+
+  async function pollPeriods(): Promise<void> {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3 * SERIES_POLL_SECONDS * 1000);
+    });
+  }
+
+  function expectNoRematch(): void {
+    for (const testid of Object.values(rematchTestid)) expect(screen.queryByTestId(testid)).toBeNull();
+  }
+
+  it("R8804000 a finished game against a player's bot shows no rematch, sends no rematch request and still offers Report bot", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    const asked = stubFetch();
+    finishMarked({ p1: false, p2: true });
+    await pollPeriods();
+    expectNoRematch();
+    const report = screen.getByTestId(reportBotTestid.button);
+    const replay = screen.getByTestId(matchTestid.watchReplay);
+    expect(screen.getByTestId(matchTestid.shareLastTurn)).toBeInTheDocument();
+    expect(screen.getByTestId("result-back")).toBeInTheDocument();
+    // The panel's first action wears the primary: the replay, never the report.
+    const primary = ".result-overlay__actions > :first-child";
+    expect(replay.matches(primary)).toBe(true);
+    expect(report.matches(primary)).toBe(false);
+
+    fireEvent.click(screen.getByTestId("result-view-board"));
+    await pollPeriods();
+    fireEvent.click(screen.getByTestId("result-reopen"));
+
+    fireEvent.click(screen.getByTestId(matchTestid.watchReplay));
+    await waitFor(() => expect(screen.getByTestId(replayTestid.player)).toHaveAttribute("data-step", "0"));
+    await pollPeriods();
+    fireEvent.click(screen.getByTestId(replayTestid.back));
+    await screen.findByTestId(matchTestid.watchReplay);
+
+    act(() => {
+      live().onclose?.({ code: 1006, reason: "", wasClean: false });
+    });
+    await pollPeriods();
+    expectNoRematch();
+    expect(asked).toEqual([]);
+  });
+
+  it("R8804000 the bot's own seat, watched by its owner, offers none either", async () => {
+    const asked = stubFetch();
+    finishMarked({ p1: true, p2: false });
+    await settle();
+    expectNoRematch();
+    expect(asked).toEqual([]);
+  });
+
+  it.each([null, { p1: false, p2: false }])("R8804000 a game with no seat marked automated keeps its rematch (%o)", async (automated) => {
+    const asked = stubFetch();
+    finishMarked(automated);
+    expect(await screen.findByTestId(rematchTestid.offer)).toBeInTheDocument();
+    expect(screen.getByTestId(rematchTestid.double)).toBeInTheDocument();
+    expect(asked).not.toEqual([]);
+  });
+});
+
 describe("R2479000 Back in a live online match asks first, and names the disconnect grace", () => {
   const WORDS = `It goes on without you. Come back within ${String(DISCONNECT_GRACE_SECONDS)} seconds or it counts as a loss.`;
   const AT = paths.match("m-1");

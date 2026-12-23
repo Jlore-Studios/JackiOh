@@ -10,7 +10,8 @@
 // The board reads again when the games waiting on the player change (the opponent moved, or the count dropped on
 // the player's move, which ends the game: R6544000), every `DAILY_REREAD_MS` while the tab shows and when it shows
 // again (R3840000). Rematch: same mode and time per move (§9.13); none against a deleted account
-// (R4621000). A KY's Competition question shows no 60-second countdown here (R3727003).
+// (R4621000). A KY's Competition question shows no 60-second countdown here (R3727003). The board and its
+// replay draw the cards of the catalog version the game is pinned to (R8750001).
 //
 // As every table (R3855000): the opponent's name, the modifiers (R169), the forecast (R3477000), Watch the replay.
 // A purged game reads `expired` (R3934000): only its result, no replay or Rematch, and it is read no more.
@@ -28,25 +29,26 @@ import { announceWallet } from "../economy/wallet.ts";
 import { FormatBadge } from "../game/FormatPicker.tsx";
 import Game from "../game/Game.tsx";
 import { CatalogContext } from "../game/catalog.ts";
+import { catalogLookupAt } from "../game/currentCatalog.ts";
 import { MainMenuButton } from "../game/MainMenuButton.tsx";
 import { ModifierList } from "../game/ModifierList.tsx";
 import { pollWhileVisible } from "../game/net.ts";
 import { outcomeFor } from "../game/Result.tsx";
 import { useVisibleNow } from "../game/visibleNow.ts";
+import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { formatDateTime, formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { Loading, SITE_NAME, ShellPanel, documentTitleFor } from "../main.tsx";
 import { ApiRequestError } from "../net/api.ts";
 import { BackLayer } from "../net/backLayers.ts";
 import { getDailyGame, sendDailyAction, type DailyExpiredGame, type DailyGame } from "../net/daily.ts";
 import { attempt, messageOf } from "../net/errors.ts";
-import { withSession } from "../net/gate.ts";
+import { readFailureOf, withSession, type ReadFailure } from "../net/gate.ts";
 import { registerTitleOverride } from "../net/head.ts";
 import { navigate, paths } from "../net/navigate.ts";
 import OpenedReplay from "../replay/OpenedReplay.tsx";
 import { openOnlineMatchReplay } from "../replay/sources.ts";
 import { BackLink } from "../routes/nav.tsx";
 import { playerName } from "../routes/replayWords.ts";
-import { useCatalogLookup } from "../together/catalog.ts";
 import { useSocialReads } from "../together/socialPoll.ts";
 import { DailyClockPill, resultLine } from "./DailyClockPill.tsx";
 import { DAILY_REREAD_MS, DAILY_TICK_MS } from "./config.ts";
@@ -102,11 +104,10 @@ function ExpiredGame({ game }: { game: DailyExpiredGame }): ReactElement {
 
 export default function DailyBoard({ matchId }: { matchId: string }): ReactElement {
   const locale = useLocale();
-  const lookup = useCatalogLookup();
   const now = useVisibleNow(DAILY_TICK_MS);
   const [game, setGame] = useState<DailyGame | null>(null);
   const [expired, setExpired] = useState<DailyExpiredGame | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadFailure, setLoadFailure] = useState<ReadFailure | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reads, setReads] = useState(0);
   const [rematching, setRematching] = useState(false);
@@ -142,10 +143,10 @@ export default function DailyBoard({ matchId }: { matchId: string }): ReactEleme
           setGame(answer);
           setExpired(null);
         }
-        setLoadError(null);
+        setLoadFailure(null);
       },
       (cause: unknown) => {
-        if (!canceled) setLoadError(messageOf(cause));
+        if (!canceled) setLoadFailure(readFailureOf(cause));
       },
     );
     return () => {
@@ -260,26 +261,28 @@ export default function DailyBoard({ matchId }: { matchId: string }): ReactEleme
   if (expired !== null) return <ExpiredGame game={expired} />;
 
   if (game === null) {
-    if (loadError !== null) {
+    if (loadFailure !== null) {
       return (
         <ShellPanel testId={dailyTestid.board}>
-          <p className="notice" data-testid={dailyTestid.boardError} role="alert">
-            {t("This daily game didn't load: {message}", { message: t(loadError) })}
-          </p>
-          <div className="row">
-            <button type="button" className="button-primary" data-testid={dailyTestid.boardRetry} onClick={reread}>
-              {t("Try again")}
-            </button>
+          <LoadFailed
+            what={t("This daily game didn't load.")}
+            failure={loadFailure}
+            testId={dailyTestid.boardError}
+            retryTestId={dailyTestid.boardRetry}
+            onRetry={reread}
+          >
             <button type="button" data-testid={dailyTestid.backToList} data-route={paths.daily} onClick={() => navigate(paths.daily)}>
               {t("Back to daily games")}
             </button>
-          </div>
+          </LoadFailed>
         </ShellPanel>
       );
     }
     return <Loading what="Loading your game…" slow skeleton="panel" />;
   }
 
+  // R8750001: the cards read as the version the game is pinned to had them (R3727005), never today's.
+  const lookup = catalogLookupAt(game.catalogVersion);
   const opponent = playerName(game.opponent.username);
   // R4621000: a deleted account cannot be challenged.
   const opponentGone = game.opponent.username === "";

@@ -382,7 +382,7 @@ pub fn why_cannot_switch_in(
     }
     // R4665000: nor does a card lying on a unit zone, which is no Unit and has no position.
     if crate::zones::lies_on_unit_zone(auras.state(), unit) {
-        return Err(EngineError::new("that card is no Unit"));
+        return Err(EngineError::new(crate::restrictions::NOT_A_UNIT_REFUSAL));
     }
     // R1174000: a Frozen Unit's own switch is refused; an effect's (R20) is not.
     if spend_exertion && unit.frozen.is_some() {
@@ -952,8 +952,15 @@ fn strike_back(
 
 /// R783000: always, unless `attacker` is Ranged and the defender is not; read once per combat, beside R94's.
 pub fn takes_strike_back(state: &GameState, attacker: &CardInstance, defender: &CardInstance) -> bool {
-    !crate::layers::unit_has(state, attacker, KeywordKind::Ranged)
-        || crate::layers::unit_has(state, defender, KeywordKind::Ranged)
+    let keywords = |card| crate::layers::unit_view(state, card).keywords;
+    let mine = keywords(attacker);
+    // The defender is read only for a Ranged attacker: no other asks what it has.
+    !has_keyword(&mine, KeywordKind::Ranged) || takes_strike_back_in(&mine, &keywords(defender))
+}
+
+/// `takes_strike_back` over both Units' layered keywords, already read.
+pub fn takes_strike_back_in(attacker: &[Keyword], defender: &[Keyword]) -> bool {
+    !has_keyword(attacker, KeywordKind::Ranged) || has_keyword(defender, KeywordKind::Ranged)
 }
 
 /// §4.3's exchange, unvalidated: First Strike step then simultaneous step, both attacks read before either
@@ -1229,6 +1236,7 @@ fn fight_declared(sink: &mut EngineSink<'_>, open: DeclaredAttack, since: u32, b
         return;
     }
     if !declared_attack_stands(sink.state, &open) {
+        crate::items::drop_attack_rider(sink.state, &open.attacker_id);
         // R1203, MD-E15: a Prime whose target left in the window is canceled before any joiner musters.
         if let Some(prime) = find_instance(sink.state, &open.attacker_id)
             && is_active_on_field(sink.state, prime)
@@ -1304,6 +1312,7 @@ pub(crate) fn prime_combat(sink: &mut EngineSink<'_>, owed: &crate::attack_summo
                 fight(sink, &attacker, &target, false, open.copies_for);
             }
         } else {
+            crate::items::drop_attack_rider(sink.state, &open.attacker_id);
             sink.events.push(GameEvent::AttackCancelled {
                 attacker_id: open.attacker_id.clone(),
                 target_id: open.target_id.clone(),
@@ -1428,6 +1437,8 @@ pub fn declare_attack(
     // R1202, R831006: a random Unit summoned from its controller's hand makes Windfast's attack instead.
     match crate::attack_summon::replace_attacker(sink, &attacker) {
         crate::attack_summon::Replaced::By(unit) => {
+            // R5865217: it never strikes, and its substitute takes no rider.
+            crate::items::drop_attack_rider(sink.state, &attacker.id);
             let bounce = crate::scripts::flags_of(sink.state, &attacker).bounce_attacker == Some(true);
             return declare_instead(sink, &unit, &target, Some(&attacker.id), bounce);
         }
@@ -1510,6 +1521,8 @@ pub(crate) fn declare_instead(
     };
     let at = sink.events.len();
     sink.events.push(event.clone());
+    // R8517000: inside a Combat step, the attack's events answer its declaration.
+    crate::causes::declared(sink, at);
     withhold_from_frontier(sink, at);
     // The interposer's events stay on the frontier (R100), the declaration the window's alone. Marked always:
     // where a replacement parked behind a prompt (`attack_summon`) the cursor no longer stands at it;
@@ -1582,11 +1595,13 @@ pub(crate) fn force_attack_with(
     allies: bool,
 ) {
     // R5432000: what an attack pushes is the game's, in the fuzz monitor's run record (R4508002).
+    let frame = crate::causes::open_game(sink, crate::causes::Step::Combat);
     #[cfg(feature = "testkit")]
     let run_from = crate::testkit::seams::open_span(sink);
     force_attack_with_now(sink, attacker, target, allies);
     #[cfg(feature = "testkit")]
     crate::testkit::seams::close_game_span(sink, run_from, crate::testkit::seams::GameStep::Combat);
+    crate::causes::close(sink, frame);
 }
 
 fn force_attack_with_now(
@@ -1702,6 +1717,9 @@ pub(crate) fn force_attack_instead(
         forced: true,
         instead_of: instead_of.map(str::to_string),
     });
+    // R8517000
+    let declared_at = sink.events.len() - 1;
+    crate::causes::declared(sink, declared_at);
 
     forced_combat(sink, attacker, target);
 }
@@ -1761,11 +1779,13 @@ pub fn force_attacks_on(
     since: Option<u32>,
 ) {
     // R5432000: the events are the game's, in the fuzz monitor's run record (R4508002).
+    let frame = crate::causes::open_game(sink, crate::causes::Step::Combat);
     #[cfg(feature = "testkit")]
     let run_from = crate::testkit::seams::open_span(sink);
     force_attacks_on_now(sink, attackers, target, since);
     #[cfg(feature = "testkit")]
     crate::testkit::seams::close_game_span(sink, run_from, crate::testkit::seams::GameStep::Combat);
+    crate::causes::close(sink, frame);
 }
 
 fn force_attacks_on_now(
@@ -1907,11 +1927,13 @@ pub fn force_attacks_random(
     since: Option<u32>,
 ) {
     // R5432000: the events are the game's, in the fuzz monitor's run record (R4508002).
+    let frame = crate::causes::open_game(sink, crate::causes::Step::Combat);
     #[cfg(feature = "testkit")]
     let run_from = crate::testkit::seams::open_span(sink);
     force_attacks_random_now(sink, attacker, among, times, since);
     #[cfg(feature = "testkit")]
     crate::testkit::seams::close_game_span(sink, run_from, crate::testkit::seams::GameStep::Combat);
+    crate::causes::close(sink, frame);
 }
 
 fn force_attacks_random_now(
@@ -1990,11 +2012,13 @@ pub fn run_owed_forced_random(sink: &mut EngineSink<'_>, item: &WorkItem) {
 /// restrictions hold.
 pub fn force_attack_own_hero(sink: &mut EngineSink<'_>, attacker: &CardInstance) {
     // R5432000: the events are the game's, in the fuzz monitor's run record (R4508002).
+    let frame = crate::causes::open_game(sink, crate::causes::Step::Combat);
     #[cfg(feature = "testkit")]
     let run_from = crate::testkit::seams::open_span(sink);
     force_attack_own_hero_now(sink, attacker);
     #[cfg(feature = "testkit")]
     crate::testkit::seams::close_game_span(sink, run_from, crate::testkit::seams::GameStep::Combat);
+    crate::causes::close(sink, frame);
 }
 
 fn force_attack_own_hero_now(sink: &mut EngineSink<'_>, attacker: &CardInstance) {
@@ -2023,11 +2047,13 @@ fn force_attack_own_hero_now(sink: &mut EngineSink<'_>, attacker: &CardInstance)
 /// a question owes the rest (R113).
 pub fn run_melee(sink: &mut EngineSink<'_>, attacks: i32) {
     // R5432000: the events are the game's, in the fuzz monitor's run record (R4508002).
+    let frame = crate::causes::open_game(sink, crate::causes::Step::Combat);
     #[cfg(feature = "testkit")]
     let run_from = crate::testkit::seams::open_span(sink);
     run_melee_now(sink, attacks);
     #[cfg(feature = "testkit")]
     crate::testkit::seams::close_game_span(sink, run_from, crate::testkit::seams::GameStep::Combat);
+    crate::causes::close(sink, frame);
 }
 
 fn run_melee_now(sink: &mut EngineSink<'_>, attacks: i32) {
@@ -2459,6 +2485,10 @@ fn fight(
     let fought_from = sink.events.len();
     burn_stacked_attacked(sink, target);
     resolve_combat(sink, attacker, target);
+    // R5865217: a rank fight (R7771002) or a First Strike defender can end it before the attacker strikes.
+    if !forced {
+        crate::items::drop_attack_rider(sink.state, &attacker.id);
+    }
     close_combat(sink, attacker, target, forced, copies_for, fought_from);
 }
 

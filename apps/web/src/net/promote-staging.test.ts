@@ -50,13 +50,15 @@ if (pos[0] === "run" && pos[1] === "list" && flag["--workflow"] === "ci.yml") {
   // A push run is on main; a merge-queue build is on the queue's own branch, so it is listed by its
   // event alone (#6039).
   const queue = flag["--event"] === "merge_group";
-  if ((queue ? flag["--branch"] !== undefined : flag["--branch"] !== "main" || flag["--event"] !== "push") || flag["--status"] !== "success") { process.stderr.write("unexpected run list\n"); process.exit(2); }
+  // Only a commit's own push run may be listed whatever became of it (#8779).
+  const any = !queue && flag["--status"] === undefined && flag["--commit"] !== undefined;
+  if ((queue ? flag["--branch"] !== undefined : flag["--branch"] !== "main" || flag["--event"] !== "push") || (!any && flag["--status"] !== "success")) { process.stderr.write("unexpected run list\n"); process.exit(2); }
   // Newest run first, as GitHub lists them; --created ">=<time>" keeps the runs created since then.
   const since = flag["--created"] === undefined ? "" : flag["--created"].replace(/^>=/, "");
-  const runs = [...(queue ? st.queued || [] : st.green)].reverse()
+  const runs = [...(queue ? st.queued || [] : any ? Object.keys(st.created) : st.green)].reverse()
     .filter((sha) => flag["--commit"] === undefined || sha === flag["--commit"])
     .filter((sha) => since === "" || st.created[sha] >= since);
-  out(runs.map((headSha) => ({ headSha })));
+  out(runs.map((headSha) => ({ headSha, ...(any ? (st.pushRuns || {})[headSha] || { status: "completed", conclusion: "success" } : {}) })));
 } else if (pos[0] === "run" && pos[1] === "list" && flag["--workflow"] === "super.yml") {
   if (flag["--branch"] !== "_staging") { process.stderr.write("unexpected super run list\n"); process.exit(2); }
   out(st.super);
@@ -96,6 +98,8 @@ interface Gh {
   queued?: string[];
   /** When each commit's push-to-main CI run was created. */
   created: Record<string, string>;
+  /** What became of a push run, where it did not pass (#8779). */
+  pushRuns?: Record<string, { status: string; conclusion: string | null }>;
   pushedAt: string;
   activityFails: boolean;
   /** The super runs on staging, newest first. */
@@ -144,6 +148,15 @@ function commit(w: World, name: string, green = true, minutes = 0): string {
   edit(w, (s) => {
     s.created[sha] = ago(minutes);
     if (green) s.green.push(sha);
+  });
+  return sha;
+}
+
+/** A commit on main whose queue build passed and whose push run has not (yet). */
+function queued(w: World, name: string, minutes = 0): string {
+  const sha = commit(w, name, false, minutes);
+  edit(w, (s) => {
+    s.queued = [...(s.queued ?? []), sha];
   });
   return sha;
 }
@@ -296,15 +309,6 @@ describe("the move", () => {
 // ended, 30 to 70 minutes later on 12-08. A green queue build or a green push run now makes a commit
 // green, and a commit with neither is never taken. The six-hour pace is the owners' and stays.
 describe("#6039 a commit whose merge-queue build passed", () => {
-  /** A commit on main whose queue build passed and whose push run has not (yet). */
-  const queued = (w: World, name: string, minutes = 0): string => {
-    const sha = commit(w, name, false, minutes);
-    edit(w, (s) => {
-      s.queued = [...(s.queued ?? []), sha];
-    });
-    return sha;
-  };
-
   it("is taken on the push to main, before its push run ends", () => {
     const w = world();
     const c4 = queued(w, "c4");
@@ -495,7 +499,7 @@ describe("the freeze: staging holds still while the super run on it is red (the 
     expect(r.output).toBe(`moved=true\nsha=${w.sha.c3}\n`);
     expect(staging(w)).toBe(w.sha.c3);
     expect(gh(w).started).toEqual([GATING]);
-    expect(gh(w).log).toContain(`run list --workflow ci.yml --branch main --event push --status success --limit 1 --commit ${w.sha.c1} --created >=${ago(45)} --json headSha --jq .[0].headSha // ""`);
+    expect(gh(w).log).toContain(`run list --workflow ci.yml --branch main --event push --limit 1 --commit ${w.sha.c1} --created >=${ago(45)} --json headSha --jq .[0].headSha // ""`);
   });
 
   it("#4284 holds on the open issue when its red run tested a commit pushed after the last close", () => {
@@ -543,6 +547,46 @@ describe("the freeze: staging holds still while the super run on it is red (the 
     expect(staging(w)).toBe(w.sha.c3);
     expect(gh(w).issues).toHaveLength(1);
     expect(gh(w).started).toEqual([GATING]);
+  });
+
+  // #8779: staging holds c4, pushed 30 minutes ago and taken on its queue build; its push run never passed.
+  const unpassed = (status: string, conclusion: string | null, issues: Issue[]): { w: World; c4: string } => {
+    const w = world();
+    const c4 = queued(w, "c4", 30);
+    git(w.work, "push", "-q", "origin", `${c4}:refs/heads/_staging`);
+    commit(w, "c5", true, 20);
+    edit(w, (s) => {
+      s.pushRuns = { [c4]: { status, conclusion } };
+      s.super = [finished(c4, "failure", 20)];
+      s.issues = issues;
+    });
+    return { w, c4 };
+  };
+  const UNPASSED = [
+    ["cancelled", "completed", "cancelled"],
+    ["still waiting", "pending", null],
+    ["running", "in_progress", null],
+    ["failed", "completed", "failure"],
+  ] as const;
+
+  it.each(UNPASSED)("#8779 holds on the open issue when the red run's commit was pushed after the last close, its push run %s", (_, status, conclusion) => {
+    const { w, c4 } = unpassed(status, conclusion, [
+      { number: 7, title: GATE, state: "CLOSED", closedAt: ago(45) },
+      { number: 8, title: GATE, state: "OPEN", closedAt: null },
+    ]);
+    const r = ok(run(w, "workflow_run"));
+    expect(r.text).toContain("so production waits on a fix: #8. It moves once #8 closes.");
+    expect(staging(w)).toBe(c4);
+    expect(gh(w).started).toEqual([]);
+  });
+
+  it.each(UNPASSED)("#8779 opens the missing issue for a red run on a commit pushed after the last close, its push run %s", (_, status, conclusion) => {
+    const { w, c4 } = unpassed(status, conclusion, [{ number: 7, title: GATE, state: "CLOSED", closedAt: ago(45) }]);
+    const r = ok(run(w, "workflow_run"));
+    expect(r.text).toContain("and no issue was opened for it.");
+    expect(gh(w).issues.map((i) => [i.title, i.state])).toEqual([[GATE, "CLOSED"], [GATE, "OPEN"]]);
+    expect(staging(w)).toBe(c4);
+    expect(gh(w).started).toEqual([]);
   });
 
   it("#6011 makes that test from the one place super.yml's report makes it", () => {

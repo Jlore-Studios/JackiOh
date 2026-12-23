@@ -1130,6 +1130,7 @@ mod b5_turn_end_sync {
         state.duels[0].applied.push(AppliedAction {
             nonce: format!("{DUOS_NONCE_PREFIX}end:r1:d0:{closing}"),
             events: Vec::new(),
+            causes: Vec::new(),
         });
         let state = ok(&state, A2, end_turn());
 
@@ -2750,6 +2751,27 @@ mod b24_fold {
         assert_eq!(replayed.hash, hash);
         assert_eq!(duos_hash(&replayed.state), hash);
         assert_eq!(json_of(&replayed.state), state_json);
+    }
+
+    /// The hash counted each maker before its readers were kept, so it leaves out only those.
+    #[test]
+    fn r8748000_a_makers_readers_move_no_duos_hash() {
+        let mut state = Live::begin("makers").state;
+        let maker = |card: &str, readers: Vec<PlayerId>| MakerRecord {
+            card: card.to_string(),
+            radiant: false,
+            readers,
+        };
+        let mut hash_with = |record: MakerRecord| {
+            state.duels[0].makers.insert("made".to_string(), record);
+            duos_hash(&state)
+        };
+        let bare = hash_with(maker("core-005", Vec::new()));
+        assert_eq!(
+            hash_with(maker("core-005", vec![PlayerId::P1, PlayerId::P2])),
+            bare
+        );
+        assert_ne!(hash_with(maker("core-008", Vec::new())), bare);
     }
 
     #[test]

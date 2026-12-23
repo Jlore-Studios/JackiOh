@@ -40,6 +40,7 @@ fn run(state: &mut GameState, effect: Effect, controller: PlayerId) -> Vec<GameE
     state.applied.push(AppliedAction {
         nonce,
         events: sink.events.clone(),
+        causes: Vec::new(),
     });
     sink.events
 }
@@ -82,6 +83,7 @@ mod e16_e2_a_card_out_of_the_other_player_s_deck_classic_plus_12_3 {
         state.applied.push(AppliedAction {
             nonce: "fluffy".to_string(),
             events,
+            causes: Vec::new(),
         });
 
         let taken = library[1].clone();
@@ -235,6 +237,7 @@ mod e16_cards_handed_from_one_hand_to_the_other_classic_9 {
         state.applied.push(AppliedAction {
             nonce: format!("{seed}-draw"),
             events: sink.events,
+            causes: Vec::new(),
         });
         state
     }
@@ -275,6 +278,7 @@ mod e16_cards_handed_from_one_hand_to_the_other_classic_9 {
         state.applied.push(AppliedAction {
             nonce: "tax-answer".to_string(),
             events: answered.events,
+            causes: Vec::new(),
         });
 
         assert_eq!(ids(&state.players[P2].hand), vec![kept.id.clone()]);
@@ -488,6 +492,7 @@ mod r466_a_card_taken_off_the_field {
         state.applied.push(AppliedAction {
             nonce: "field-steal".to_string(),
             events: sink.events.clone(),
+            causes: Vec::new(),
         });
         assert_eq!(
             pluck(
@@ -537,6 +542,7 @@ mod e2_e16_the_change_of_owner_itself {
         state.applied.push(AppliedAction {
             nonce: "public".to_string(),
             events: sink.events.clone(),
+            causes: Vec::new(),
         });
         assert_eq!(
             ids(&state.players[P1].hand),

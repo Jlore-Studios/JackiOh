@@ -7,6 +7,7 @@ import type { CardType } from "./CardType";
 import type { CopiedTextView } from "./CopiedTextView";
 import type { Enchantment } from "./Enchantment";
 import type { Keyword } from "./Keyword";
+import type { ModeCardView } from "./ModeCardView";
 import type { PlayerId } from "./PlayerId";
 import type { PreviewValue } from "./PreviewValue";
 import type { QuestView } from "./QuestView";
@@ -35,8 +36,7 @@ created?: true,
  */
 createdBy?: string, 
 /**
- * R8748000: the id of the card whose effect made this one, where the viewer could read that card as it did;
- * absent for a rule's mint and for a maker they may not know.
+ * R8748000: `CardView.maker`.
  */
 maker?: string, 
 /**
@@ -47,7 +47,11 @@ evolved?: true,
  * R3546004: fills four zones from here, the other three shown empty; public even face-down, never
  * `false`.
  */
-giga?: true, cost: number, attack?: number, health?: number, power?: string, conditionActive?: true, counteredOnPlay?: true, preview?: Array<PreviewValue>, brittle?: number, element?: CardElement, params?: { [key in string]: number }, tuning?: Tuning, enchantments?: Array<Enchantment>, keywords?: Array<Keyword>, marks?: Array<CardMark>, activations?: Array<ActivationView>, quest?: QuestView, copies?: CopiedTextView, 
+giga?: true, cost: number, attack?: number, health?: number, power?: string, conditionActive?: true, counteredOnPlay?: true, preview?: Array<PreviewValue>, brittle?: number, element?: CardElement, params?: { [key in string]: number }, tuning?: Tuning, enchantments?: Array<Enchantment>, keywords?: Array<Keyword>, marks?: Array<CardMark>, activations?: Array<ActivationView>, 
+/**
+ * R8688001: `CardView.modeCards`, on its controller's view.
+ */
+modeCards?: { [key in string]: ModeCardView }, quest?: QuestView, copies?: CopiedTextView, 
 /**
  * Always `false` here (the discriminant).
  */

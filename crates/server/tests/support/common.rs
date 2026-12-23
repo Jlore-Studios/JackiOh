@@ -342,6 +342,26 @@ impl JsonLogs {
 
 /// A live 1v1 match between `p1` and `p2` on the real registry, both profiles marked in it.
 pub async fn start_live_match(app: &Arc<App>, match_id: &str, p1: &Account, p2: &Account, ranked: bool) {
+    start_match(app, match_id, [p1, p2], ranked, (false, false)).await;
+}
+
+/// `start_live_match`, unranked, with a bot token driving each seat `automated` names (R7859002).
+pub async fn start_token_match(
+    app: &Arc<App>,
+    match_id: &str,
+    seats: [&Account; 2],
+    automated: (bool, bool),
+) {
+    start_match(app, match_id, seats, false, automated).await;
+}
+
+async fn start_match(
+    app: &Arc<App>,
+    match_id: &str,
+    [p1, p2]: [&Account; 2],
+    ranked: bool,
+    automated: (bool, bool),
+) {
     install_test_cards();
     let input: StartMatchInput = serde_json::from_value(json!({
         "matchId": match_id,
@@ -352,6 +372,7 @@ pub async fn start_live_match(app: &Arc<App>, match_id: &str, p1: &Account, p2: 
             { "profileId": p1.id, "player": "p1", "deck": fake_deck(&[]) },
             { "profileId": p2.id, "player": "p2", "deck": fake_deck(&[]) },
         ],
+        "automated": automated,
     }))
     .expect("a StartMatchInput");
     app.matches.start(app, input).await.expect("the registry starts the match");

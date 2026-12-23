@@ -1,0 +1,24 @@
+{
+  "group": "potions-and-alchemy",
+  "title": "Potions and alchemy",
+  "shared": "A distinct bottle silhouette for each potion, the liquid as the light source. The Living Potions share one round corked flask with a small face in the liquid.",
+  "avoid": "Labels with writing.",
+  "cards": {
+    "meditativeplus-011": {"name": "Living Mana Potion", "status": "todo", "brief": "A tall blue potion flask on stubby legs, a swirl of stars inside, sloshing as it sprints along a narrow cliff path; electric azure glow."},
+    "meditativeplus-012": {"name": "Living Armor Potion", "status": "todo", "brief": "A squat steel-plated potion bottle with little arms hugs a tired traveler beside the fire in a mountain hut at night; iron-gray and ember, snug."},
+    "meditativeplus-013": {"name": "Living Health Potion", "status": "todo", "brief": "A round red potion pot with a ladle arm serves warm soup to weary adventurers at a mountain inn's long table; rosy steam."},
+    "meditativeplus-014": {"name": "Potion Pouch", "status": "todo", "brief": "A leather pouch bursts open on a rocky trail, clinking bottles of every color tumbling out, one popping in a puff of smoke; bright noon."},
+    "meditativeplus-016": {"name": "Jazakus", "status": "todo", "brief": "Jazakus, a wild-haired brewer with goggles on his brow and a stained apron, sloshes an unlabeled bottle into a bubbling cauldron in his workshop behind a waterfall; mismatched flasks crowd the shelves, mist pours past the entrance, mischievous green firelight."},
+    "meditativeplus-016-1": {"name": "Jazakus Prime", "status": "todo", "brief": "Jazakus grown huge and grizzled, stirring a cauldron the size of a hut with a boat oar on a steaming crater rim; ominous purple fumes."},
+    "felinorsvshumans-077": {"name": "Anaphylaxis", "status": "todo", "brief": "A knight's face swells behind his visor as a single cat hair drifts down through a shaft of sun onto his nose. Tight framing, comic dread."},
+    "felinorsvshumans-083": {"name": "Maomao", "status": "todo", "brief": "Maomao, a slight cat-eared apothecary's apprentice in a jade-green work robe, sniffs a steaming cup with clinical delight as herbs hang above her and one drop turns black. Palace storeroom, quiet."},
+    "felinorsvshumans-085": {"name": "Living Fire Potion", "status": "todo", "brief": "A knee-high potion bottle with stubby legs and a flame for hair sprints across a lab bench, cork already smoking, scorch marks for footprints."},
+    "felinorsvshumans-086": {"name": "Living Poison Potion", "status": "todo", "brief": "A squat green bottle creature with a worried skull face on its label holds its own nose shut and tips forward; drips eat holes in the floor."},
+    "vainglorious-032": {"name": "Halcyon Potion", "status": "todo", "brief": "A slim glass flask of pale teal liquid on a windowsill, a whole calm afternoon lake reflected inside it; a cracked breastplate beside it is quietly sealing."},
+    "vainglorious-074": {"name": "Unstable Potion", "status": "todo", "brief": "A swirling three-colored flask mid-throw, stopper gone, each color trying to climb out a different side; the thrower is already diving for cover."},
+    "vainglorious-075": {"name": "Stable Potion", "status": "todo", "brief": "A neat square bottle clipped in a brass stand, one honest color, one tidy bubble rising, a plain picture tag of a snowflake tied at the neck. Orderly shelf."},
+    "vainglorious-076": {"name": "Potion Launcher", "status": "todo", "brief": "A ship-mounted mortar built from a cocktail shaker lobs a glowing flask across the starfield; racked bottles rattle behind it. Violet muzzle flash."},
+    "vainglorious-077": {"name": "Potion of Madness", "status": "todo", "brief": "A pink vial cracked under a soldier's boot; the vapor has drawn hearts and knives in his eyes, and he turns to face his own friends. River dusk."},
+    "vainglorious-203": {"name": "Snom Bunny Water", "status": "todo", "brief": "A clear bottle of spring water with a snowy white bunny printed in frost on the glass; three identical bunnies already sit around it, and a fourth is climbing out of a splash."}
+  }
+}

@@ -16,6 +16,7 @@ use std::sync::Arc;
 use indexmap::IndexMap;
 use jackioh_shared::bot_api::{BotApiPeopleTicket, BotApiRank, BotBadge};
 use jackioh_shared::bot_arena::{ARENA_START, ArenaTicketStatus};
+use jackioh_shared::bot_conduct::{BotPlayMode, BotStanding, admits};
 use jackioh_shared::bot_people::{
     MATCH_PLAYER_BOTS_GROUP, MATCH_PLAYER_BOTS_KEY, PeopleQueue, PeopleTicket, ReportCase, entry_refusal,
     report_refusal,
@@ -27,6 +28,7 @@ use jackioh_shared::ranked::ladder::{Ladder, jlorious_floor, jlorious_order};
 use serde_json::json;
 
 use super::people_store::{BotReportRow, PeopleSeatKind, PeopleSeatRow, PeopleStanding, QueueTerms};
+use super::store::BotToken;
 use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, caller_of, ok_of, rate_limited};
 use crate::app::{App, now_ms};
 use crate::db::store::{PlayerSettingValue, QueueMode, StoreError, Ticket, TicketStatus, Tx, ladder_of_mode};
@@ -174,9 +176,19 @@ fn opted_in(settings: Option<&crate::db::store::PlayerSettingsRow>) -> bool {
         .is_some_and(|value| matches!(value, PlayerSettingValue::Bool(true)))
 }
 
+/// R8774000: whether the seat check would let `token` play a person at `now`.
+fn plays_people(token: &BotToken, now: i64) -> bool {
+    token.is_live(now)
+        && BotStanding::parse(&token.standing)
+            .is_some_and(|standing| admits(standing, BotPlayMode::Human, 0).is_ok())
+}
+
 /// R7862001, R7862003: what pairing reads of each open ticket: its queue and token, the addresses that link
 /// its account to a token's, and its person's opt-in. Read only when a token's ticket is open; with none,
 /// every ticket is a person's ranked one and nothing more is read.
+///
+/// R8774000: a token's ticket its token can no longer play has no entry, and the sweep cancels it. Every
+/// other ticket of `open` has one.
 pub async fn people_tickets(
     app: &App,
     open: &[Ticket],
@@ -199,9 +211,21 @@ pub async fn people_tickets(
         }
     }
     let tokens_of = tx.bot_tokens_list_of(&owners).await?;
+    let now = now_ms();
     let mut tickets = IndexMap::new();
     for ticket in open {
         let held = terms.iter().find(|terms| terms.ticket_id == ticket.id);
+        // R8774000: the ticket's own token, never another of its account's.
+        if let Some(token_id) = held.and_then(|terms| terms.token_id.as_deref()) {
+            let plays = tokens_of
+                .get(&ticket.profile_id)
+                .into_iter()
+                .flatten()
+                .any(|token| token.id == token_id && plays_people(token, now));
+            if !plays {
+                continue;
+            }
+        }
         let ranked = held.is_none_or(|terms| terms.ranked);
         let mut ip_hashes: Vec<String> = Vec::new();
         let mut match_player_bots = false;

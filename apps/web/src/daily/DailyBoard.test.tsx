@@ -24,13 +24,14 @@ import { clearReadCache } from "../net/readCache.ts";
 import { replayTestid } from "../replay/ReplayPlayer.tsx";
 import { resetSettings, writeSettings } from "../settings/store.ts";
 import { baseView, card, emptySide, opponentModifiers, pendingFor, unit, yourModifiers } from "../test/fixtures.ts";
+import { expectLoadFailed } from "../test/failed.ts";
 import { pressBack } from "../test/history.ts";
 import { foldedReplaySteps } from "../test/replay.ts";
 import { settle } from "../test/settle.ts";
 import { resetVisibility, setVisibility } from "../test/setup.ts";
 import { at, meBody, refusal, signIn, stubServer, type Call, type Reply } from "../test/stubServer.ts";
 import { reloadSocial, useSocialPoll } from "../together/socialPoll.ts";
-import { dailyConstants } from "../wasm/index.ts";
+import { catalogVersion, dailyConstants } from "../wasm/index.ts";
 import { DAILY_REREAD_MS } from "./config.ts";
 import DailyBoard from "./DailyBoard.tsx";
 import { dailyTestid } from "./testids.ts";
@@ -456,6 +457,17 @@ describe("#3727 a daily game's board", () => {
     );
   });
 
+  it("R7364000 a daily game that didn't load keeps Try again and Back to daily games", async () => {
+    serve(dailyGame, (call) => (call.method === "GET" ? refusal(404, "not_found", "No such game.") : undefined));
+    render(<DailyBoard matchId="g-1" />);
+    const words = await screen.findByTestId(dailyTestid.boardError, undefined, SLOW);
+    const root = expectLoadFailed(words, "This daily game didn't load.");
+    expect(root).toHaveAttribute("role", "status");
+    expect(root).not.toHaveClass("failed-state--compact");
+    expect(within(root).getByTestId(dailyTestid.boardRetry)).toHaveTextContent("Try again");
+    expect(within(root).getByTestId(dailyTestid.backToList)).toHaveTextContent("Back to daily games");
+  });
+
   it("#3727 a failed read offers Try again, which reads the game", async () => {
     let fail = true;
     const server = serve(dailyGame, (call) => (call.method === "GET" && fail ? refusal(404, "not_found", "No such game.") : undefined));
@@ -465,6 +477,23 @@ describe("#3727 a daily game's board", () => {
     fireEvent.click(screen.getByTestId(dailyTestid.boardRetry));
     await screen.findByTestId("end-turn", undefined, SLOW);
     expect(server.to("GET", "/api/daily/games/g-1")).toHaveLength(2);
+  });
+});
+
+describe("R8750001 a daily board draws the cards of the version its game is pinned to", () => {
+  // Surge Alloy gained Disenchant in v0.8.9e, so a game pinned before it must not read today's text.
+  it.each([
+    { pinned: "v0.8.8e", older: true, disenchants: false },
+    { pinned: catalogVersion(), older: false, disenchants: true },
+  ])("R8750001 a game pinned to $pinned draws Surge Alloy as that version printed it", async ({ pinned, older, disenchants }) => {
+    const view = baseView({ you: emptySide("p1", { hand: [card({ instanceId: "sa1", defId: "stinkyscapeplus-045", cost: 1 })] }) });
+    serve(() => dailyGame({ catalogVersion: pinned, olderCatalog: older, view }));
+    render(<DailyBoard matchId="g-1" />);
+
+    const face = await screen.findByTestId("hand-card-sa1", undefined, SLOW);
+    expect(face).toHaveTextContent("Give a Unit Windfury.");
+    if (disenchants) expect(face).toHaveTextContent("Disenchant");
+    else expect(face).not.toHaveTextContent("Disenchant");
   });
 });
 

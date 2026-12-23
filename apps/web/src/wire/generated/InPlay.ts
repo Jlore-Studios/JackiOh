@@ -52,7 +52,7 @@ rank?: number, tuning?: Tuning, enchantments?: Array<Enchantment>, animated?: An
  */
 createdBy?: string, 
 /**
- * R8748000: `CardView.maker`, the card the Created line names.
+ * R8748000: `CardView.maker`.
  */
 maker?: string, marks?: Array<CardMark>, quest?: QuestView, copies?: CopiesIn, grants?: Array<string>, 
 /**

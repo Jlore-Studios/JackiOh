@@ -43,6 +43,7 @@ import { isRecord, isSafeKey, isStringArray } from "../../wire/json.ts";
 import { pickedDeckCosmetics, type DeckCosmeticFields } from "../../cards/cosmetics.ts";
 import { deckVersionsFrom } from "./deckHistory.ts";
 import { messageOf } from "../../net/errors.ts";
+import { readFailureOf, type ReadFailure } from "../../net/gate.ts";
 import { localStorageOrNull, parseStoredJson, readStoredJson } from "../../net/storage.ts";
 
 // The shapes
@@ -110,6 +111,8 @@ export type TrioImportResult = { ok: true; trioId: string } | { ok: false; messa
 
 /** R2100000: a deck's kept versions, newest first, or the sentence saying why there are none to show. */
 export type DeckHistoryResult = { ok: true; versions: readonly DeckVersion[] } | { ok: false; message: string };
+/** R7364000: the history read's answer; a failure keeps its kind, status and words for the failed state. */
+export type DeckHistoryReadResult = { ok: true; versions: readonly DeckVersion[] } | { ok: false; failure: ReadFailure };
 
 export type StorageLike = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
@@ -155,7 +158,7 @@ export type DeckStore = {
    * R2100000: the deck's kept versions, as the server lists them. What is unsaved goes first, so the
    * newest is the deck the editor shows.
    */
-  deckVersions(deckId: string): Promise<DeckHistoryResult>;
+  deckVersions(deckId: string): Promise<DeckHistoryReadResult>;
   /**
    * R2100000: makes a kept version the deck's current one, in one request and never through the
    * autosave (whose window would fold it into the newest version). What is unsaved goes first; a
@@ -362,7 +365,6 @@ export const IMPORT_OFFLINE_MESSAGE = "You're offline, so nothing was imported. 
 export const IMPORT_UNSAVED_MESSAGE =
   "Your latest changes haven't reached the server yet, so nothing was imported. Try again once they're saved.";
 
-export const HISTORY_OFFLINE_MESSAGE = "You're offline, so this deck's history can't be shown. Try again once you're back online.";
 export const RESTORE_OFFLINE_MESSAGE = "You're offline, so nothing was restored. Try again once you're back online.";
 /** R2100000: why a restore changed nothing, when the deck's latest edit has not landed (a restore would save over it). */
 export const RESTORE_UNSAVED_MESSAGE =
@@ -976,7 +978,7 @@ export function createDeckStore(options: DeckStoreOptions): DeckStore {
     return { ok: true, trioId: trioItem.id };
   }
 
-  async function deckVersions(deckId: string): Promise<DeckHistoryResult> {
+  async function deckVersions(deckId: string): Promise<DeckHistoryReadResult> {
     await flush();
     try {
       return { ok: true, versions: deckVersionsFrom(await api.getDeckVersions(deckId)) };
@@ -987,7 +989,7 @@ export function createDeckStore(options: DeckStoreOptions): DeckStore {
         staleCatalog = true;
         changed();
       }
-      return { ok: false, message: failure.kind === "offline" ? HISTORY_OFFLINE_MESSAGE : failure.message };
+      return { ok: false, failure: readFailureOf(cause) };
     }
   }
 

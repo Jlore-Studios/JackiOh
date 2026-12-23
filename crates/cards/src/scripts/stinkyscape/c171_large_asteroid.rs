@@ -1,70 +1,17 @@
 //! S #171 Large Asteroid (SPEC §8.10 row 171; §4.1, §4.4, §6.2, §6.3; R1840006, R2657000, R384, R1840000,
-//! R2250000, R1840002, R386, R1431, R767000, R1855002, R2476000). Mining node: Can't attack printed, Can't
-//! Defend (R2657000) keeps it out of Defense Position. Activate (once a turn): its controller's hero takes
-//! `selfDamage` (base face only), then a Sacrifice of it, so its Death runs `gain_resources` into the hand;
-//! any other death pays too, an exile or Bounce nothing.
+//! R2250000, R1840002, R386, R1431, R767000, R1855002, R2476000).
 
-use jackioh_engine::effects::{damage, gain_resources, sacrifice};
+use crate::scripts::series::asteroid;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-171";
 
-const MINE: &str = "mine";
-
-fn mine(radiant: bool) -> ActivationDecl {
-    ActivationDecl {
-        id: MINE.to_string(),
-        label: if radiant {
-            "Tribute this"
-        } else {
-            "Take damage, then Tribute this"
-        }
-        .to_string(),
-        uses: ActivationUses::Count(1),
-        cost: None,
-        targets: vec![],
-        modes: vec![],
-        can_activate: None,
-        has: None,
-        run: hook(move |ctx| {
-            let tribute = sacrifice(json_as(json!({ "target": { "of": "self" } })));
-            if radiant {
-                vec![tribute]
-            } else {
-                vec![
-                    damage(json_as(
-                        json!({ "to": { "of": "selfHero" }, "amount": param(&*ctx, "selfDamage") }),
-                    )),
-                    tribute,
-                ]
-            }
-        }),
-    }
-}
-
-fn face(radiant: bool) -> Script {
-    Script {
-        activations: vec![mine(radiant)],
-        death: Some(hook(move |ctx| {
-            vec![gain_resources(json_as(
-                json!({ "count": param(&*ctx, "resources"), "radiant": radiant }),
-            ))]
-        })),
-        preview: Some(super::c169_tiny_asteroid::pool_preview()),
-        ..Script::default()
-    }
-}
-
 pub fn script() -> CardScripts {
-    CardScripts {
-        base: face(false),
-        radiant: face(true),
-    }
+    asteroid::script()
 }
 
-/// R767000: through v0.5.9f "Can't be in Defense Position" was the flag `never_defense`, before R2657000.
 pub fn script_v0_5_9f() -> CardScripts {
-    crate::never_defense_kept(script(), true, true)
+    asteroid::script_v0_5_9f()
 }
 
 #[cfg(test)]

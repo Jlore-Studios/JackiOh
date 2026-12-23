@@ -58,14 +58,15 @@ import PlayRoute, {
   MATCH_FOUND_STATUS,
   MODE_LABEL,
   PLAY_CHOICE_KEY,
-  decksFailureMessage,
   pairTargetOf,
   playModeTestid,
   playTestid,
   playWaitTestid,
   recentGamesWords,
 } from "./play.tsx";
-import { formatNumber, resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
+import { formatNumber, resetLocaleForTests, setLocale, t } from "../i18n/i18n.ts";
+import { loadFailedTestid } from "../failed/LoadFailed.tsx";
+import { expectLoadFailed } from "../test/failed.ts";
 import { playCardRankTestid, playGroupTestid } from "./playTestids.ts";
 import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { resetVisibility, setVisibility } from "../test/setup.ts";
@@ -907,7 +908,9 @@ describe("the lobby's modes", () => {
     await screen.findByTestId(playTestid.hub);
     pickMode("bo1");
 
-    expect(await screen.findByText("Your decks could not be loaded: decks unavailable")).toBeInTheDocument();
+    const what = await screen.findByText("Your decks didn't load.");
+    expectLoadFailed(what, "Your decks didn't load.");
+    expect(screen.getByRole("alert")).toHaveTextContent("decks unavailable");
     expect(screen.getByTestId(playTestid.queue)).toBeDisabled();
     expect(screen.getByTestId(playTestid.decksRetry)).toBeInTheDocument();
 
@@ -930,7 +933,8 @@ describe("the lobby's modes", () => {
     render(<PlayRoute token={TOKEN} />);
     await screen.findByTestId(playTestid.hub);
     pickMode("bo1");
-    expect(await screen.findByText("Your decks could not be loaded: slow down")).toBeInTheDocument();
+    expect(await screen.findByText("Your decks didn't load.")).toBeInTheDocument();
+    expect(screen.getByTestId(loadFailedTestid.reason)).toHaveTextContent("Too many requests at once. You can try again in 60 s.");
     const held = screen.getByTestId(playTestid.decksRetry);
     expect(held).toBeDisabled();
     expect(held).toHaveTextContent(/Try again in \d+ s/);
@@ -943,10 +947,9 @@ describe("the lobby's modes", () => {
     render(<PlayRoute token={TOKEN} />);
     await screen.findByTestId(playTestid.hub);
     pickMode("bo1");
-    // #7497 R3846000: a 5xx never reached the server, so the notice is worded unreachable.
-    expect(
-      await screen.findByText("Your decks could not be loaded: Can't reach the server. Still trying…"),
-    ).toBeInTheDocument();
+    // R7364000: a 5xx says something went wrong on our side, with its status and words.
+    expect(await screen.findByText("Your decks didn't load.")).toBeInTheDocument();
+    expect(screen.getByTestId(loadFailedTestid.reason)).toHaveTextContent("Something went wrong on our side. Try again in a moment.");
     const open = screen.getByTestId(playTestid.decksRetry);
     expect(open).toBeEnabled();
     expect(open).toHaveTextContent("Try again");
@@ -956,19 +959,39 @@ describe("the lobby's modes", () => {
     });
   });
 
-  it("#7497 decksFailureMessage words what never reached the server and keeps a reached answer verbatim", () => {
-    const UNREACHABLE = "Can't reach the server. Still trying…";
-    // A transport failure and a timeout arrive as one case: `send` wraps both in `ApiUnreachableError`.
-    expect(decksFailureMessage(new ApiUnreachableError(new TypeError("Failed to fetch")))).toBe(UNREACHABLE);
-    expect(decksFailureMessage(new ApiUnreachableError(new Error("no answer within 30 s")))).toBe(UNREACHABLE);
-    expect(decksFailureMessage(new ApiRequestError(503, { code: "internal", message: "down" }))).toBe(UNREACHABLE);
-    expect(
-      decksFailureMessage(new ApiRequestError(422, { code: "loadout_invalid", message: "Server says no." })),
-    ).toBe("Server says no.");
-    expect(decksFailureMessage(new ApiRequestError(404, { code: "not_found", message: "No such deck." }))).toBe(
-      "No such deck.",
-    );
-    expect(decksFailureMessage(new Error("decks unavailable"))).toBe("decks unavailable");
+  describe("R7364000 a queue panel's decks that didn't load say why by the failure's kind", () => {
+    const OURS = "Something went wrong on our side. Try again in a moment.";
+    const OFFLINE = "Couldn't reach JackiOh. Check your connection, then try again.";
+    it.each([
+      { read: "a transport failure", cause: new ApiUnreachableError(new TypeError("Failed to fetch")), why: OFFLINE, detail: null },
+      { read: "a timeout", cause: new ApiUnreachableError(new Error("no answer within 30 s")), why: OFFLINE, detail: null },
+      { read: "a 5xx", cause: new ApiRequestError(503, { code: "internal", message: "down" }), why: OURS, detail: "Error 503 · down" },
+      {
+        read: "a refusal",
+        cause: new ApiRequestError(422, { code: "loadout_invalid", message: "Server says no." }),
+        why: OURS,
+        detail: "Error 422 · Server says no.",
+      },
+      {
+        read: "a 404",
+        cause: new ApiRequestError(404, { code: "not_found", message: "No such deck." }),
+        why: OURS,
+        detail: "Error 404 · No such deck.",
+      },
+    ])("$read", async ({ cause, why, detail }) => {
+      vi.mocked(getDecks).mockRejectedValueOnce(cause);
+      render(<PlayRoute token={TOKEN} />);
+      await screen.findByTestId(playTestid.hub);
+      pickMode("bo1");
+
+      const root = expectLoadFailed(await screen.findByText("Your decks didn't load."), "Your decks didn't load.");
+      expect(root).toHaveAttribute("role", "alert");
+      expect(root).toHaveClass("failed-state--compact");
+      expect(within(root).getByTestId(loadFailedTestid.reason)).toHaveTextContent(why);
+      if (detail === null) expect(within(root).queryByTestId(loadFailedTestid.detail)).toBeNull();
+      else expect(within(root).getByTestId(loadFailedTestid.detail)).toHaveTextContent(detail);
+      expect(within(root).getByTestId(playTestid.decksRetry)).toBeEnabled();
+    });
   });
 
   it("#7497 a decks read that never reached the server is worded unreachable, and Try again reads them again", async () => {
@@ -977,9 +1000,7 @@ describe("the lobby's modes", () => {
     await screen.findByTestId(playTestid.hub);
     pickMode("bo1");
 
-    expect(
-      await screen.findByText("Your decks could not be loaded: Can't reach the server. Still trying…"),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't reach JackiOh. Check your connection, then try again.")).toBeInTheDocument();
     expect(screen.getByTestId(playTestid.queue)).toBeDisabled();
     const retry = screen.getByTestId(playTestid.decksRetry);
     expect(retry).toBeEnabled();
@@ -1000,7 +1021,8 @@ describe("the lobby's modes", () => {
       await screen.findByTestId(playTestid.hub);
       pickMode("bo1");
 
-      expect(await screen.findByText("无法加载卡组：无法连接服务器。仍在重试…")).toBeInTheDocument();
+      expect(await screen.findByText("你的卡组未能加载。")).toBeInTheDocument();
+      expect(screen.getByTestId(loadFailedTestid.reason)).toHaveTextContent(t("Couldn't reach JackiOh. Check your connection, then try again."));
       expect(screen.getByTestId(playTestid.decksRetry)).toBeInTheDocument();
     } finally {
       resetLocaleForTests();

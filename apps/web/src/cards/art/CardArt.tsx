@@ -41,6 +41,8 @@
 // #3674 (R3351000): a board face's slice over the farthest whose motion is one chain of loops (dioramas/lift.ts) draws its still
 // picture on layers of its own that artLive.css moves on the compositor (`liftChain`, `data-art-lifted`); every other slice
 // draws as before.
+// R8876000: a delivered picture that comes in layers (manifest.ts `artLayers`, LayeredArt.tsx) has the parts and planes a
+// painter's has, so a window given a `part`, a `motion` or `live` draws its layers; its flat file is drawn everywhere else.
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactElement } from "react";
 
@@ -51,11 +53,12 @@ import type { StarshipPieceRef } from "../../wire/generated/StarshipPieceRef.ts"
 import { useDefResolver } from "../refContext.tsx";
 import { artSubjectOf } from "./fusedArt.ts";
 import { ArtWear } from "./ArtWear.tsx";
-import { ART_MANIFEST, artUrl, type ArtManifest } from "./manifest.ts";
+import { LayeredArt, useLayersFailed } from "./LayeredArt.tsx";
+import { ART_MANIFEST, artLayers, artUrl, type ArtManifest } from "./manifest.ts";
 import type { ArtMotion } from "./motion.ts";
 import { canWatchArt, whenNear } from "./near.ts";
 import { motifFor } from "./motifs.ts";
-import { artSeedOf, isRepaint, restyleOf, type ArtPart, type ArtPicture } from "./pictures.ts";
+import { artSeedOf, isRepaint, partHolds, restyleOf, type ArtPart, type ArtPicture } from "./pictures.ts";
 import { starshipArtOf } from "./starshipHulls.ts";
 import type { StarshipLook } from "./starshipLooks.ts";
 import { isStinkyscapeArt, shipDecksOf, stinkySubject, type ShipArt } from "./stinkyscape.ts";
@@ -145,7 +148,8 @@ function heldAnomaly(anomaly: CardArtProps["anomaly"]): AnomalyCode | null {
 /**
  * R3344000: whether a window can draw a card's picture as depth planes (pictures.ts `ArtPlane`): it has parts, no restyle
  * paints over its layers (a filter over one plane would not be one over the stack), and the painter draws it (Alt art's
- * picture always; the normal picture where no delivered file stands in for it, a file having no layers).
+ * picture always; the normal picture where no delivered file stands in for it). R8876000: or a delivered picture comes in
+ * layers, which any card's may, a Legacy card's too.
  */
 export function hasArtPlanes(
   defId: string,
@@ -154,7 +158,9 @@ export function hasArtPlanes(
   radiant: boolean,
   manifest: ArtManifest = ART_MANIFEST,
 ): boolean {
-  return hasArtParts(defId, starship) && restyleOf(picture) === null && (picture === "alt" || artUrl(defId, radiant, manifest) === null);
+  if (starship != null || restyleOf(picture) !== null) return false;
+  if (picture !== "alt" && artUrl(defId, radiant, manifest) !== null) return artLayers(defId, radiant, "whole", manifest) !== null;
+  return hasArtParts(defId, starship);
 }
 
 function classes(shape: ArtShape, className: string | undefined): string {
@@ -215,14 +221,51 @@ export function CardArt({
   const restyle = restyleOf(picture);
   // R3337001: the board an Anomaly Found! holds, whose picture it wears unless it is a Starship.
   const anomaly = starship === null ? heldAnomaly(held) : null;
-  // R2943001: a part is the painter's, so a delivered file gives way to it; a Starship, an Anomaly holding a board and a
-  // Legacy card draw it whole.
-  const split = hasArtParts(defId, starship, anomaly) ? part : "whole";
-  const real = starship === null && anomaly === null && picture !== "alt" && restyle === null && split === "whole" ? artUrl(defId, radiant, manifest) : null;
+  // R2943001: a part is the painter's, so a delivered file gives way to it, unless (R8876000) it came in layers; a Starship,
+  // an Anomaly holding a board and a Legacy card draw the painter's whole.
+  const delivers = starship === null && anomaly === null && picture !== "alt" && restyle === null;
+  const layersFailed = useLayersFailed(defId);
+  const delivered = delivers && !layersFailed ? artLayers(defId, radiant, part, manifest) : null;
+  const split = delivered !== null || hasArtParts(defId, starship, anomaly) ? part : "whole";
+  const stacked = delivered !== null && (split !== "whole" || motion !== null) ? delivered : null;
+  const real = delivers && stacked === null && split === "whole" ? artUrl(defId, radiant, manifest) : null;
   // R2940001: the seed the painter grows this picture from; a Starship, an Anomaly holding a board and a Legacy card
   // draw one picture. R3017002: a repaint's is its own, under its treatment.
   const ownPicture = picture !== "normal" && (restyle === null || isRepaint(picture)) && starship === null && anomaly === null && coreId === null;
   const seedId = ownPicture ? artSeedOf(defId, picture) : defId;
+
+  if (stacked !== null) {
+    const answers = live && motion !== null && split === "whole";
+    return (
+      <span
+        className={classes(shape, className)}
+        data-art="real"
+        data-art-theme={theme}
+        data-art-variant={variant}
+        data-art-part={split === "whole" ? undefined : split}
+        data-art-layers={stacked.layers.map((layer) => layer.plane).join(" ")}
+        data-art-tinted={stacked.tint ? "true" : undefined}
+        data-art-moving={motion !== null ? "true" : undefined}
+        data-art-live={answers ? "true" : undefined}
+        data-art-lifted={motion !== null ? "true" : undefined}
+        data-art-buffed={wear?.buffed === true ? "true" : undefined}
+        data-art-frozen={wear?.frozen === true ? "true" : undefined}
+        aria-hidden="true"
+        style={wearStyle(wear, theme)}
+      >
+        <LayeredArt
+          defId={defId}
+          layers={stacked.layers}
+          motion={motion}
+          particles={partHolds(split, "nearest")}
+          live={answers}
+          eagerArt={eagerArt}
+          fetchPriority={fetchPriority}
+        />
+        {wear !== null && <ArtWear buffed={wear.buffed} frozen={wear.frozen} />}
+      </span>
+    );
+  }
 
   if (real !== null && real.src !== failedSrc) {
     const src = real.src;

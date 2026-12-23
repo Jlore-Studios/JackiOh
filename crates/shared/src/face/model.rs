@@ -435,7 +435,7 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
     let frozen = in_play.is_some_and(|play| play.frozen == Some(true));
     let frozen_forever = in_play.is_some_and(|play| play.frozen_forever == Some(true));
     let created = in_play.is_some_and(|play| play.created == Some(true));
-    // R8748000: a maker no definition answers for is not named, rather than by its id.
+    // R8748000: a maker with no definition goes unnamed.
     let maker = in_play
         .and_then(|play| play.maker.as_deref())
         .and_then(|id| lookup.raw(id).map(|def| shown_name(id, Some(def), chinese)));
@@ -1316,7 +1316,6 @@ mod tests {
             .clone()
     }
 
-    /// #2437, R2179001: a card's Temporary count is the largest of its Temporary entries.
     /// The Created line of a card `maker` made, as `words` reads it.
     fn created_line(words: Words, chinese: bool, maker: Option<&str>, defs: &DefMap) -> String {
         let source = FaceSource {
@@ -1364,6 +1363,7 @@ mod tests {
         assert_eq!(line(&DefMap::default()), "Created: made during the game");
     }
 
+    /// #2437, R2179001: a card's Temporary count is the largest of its Temporary entries.
     #[test]
     fn r2179001_a_temporary_count_is_the_largest_entry() {
         assert_eq!(temporary_left(&[Keyword::Taunt]), None);

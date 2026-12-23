@@ -218,6 +218,15 @@ fn standing(state: &GameState, run: &CryRun) -> Option<CardInstance> {
     Some(card.clone())
 }
 
+/// R8688001: the card a Cry or set-Spell run's prompt asks for (its run record's `instanceId`); `None` for
+/// any other prompt.
+pub(crate) fn running_card(resume: &Resume) -> Option<&str> {
+    if resume.hook != TRIGGER_CRY_HOOK {
+        return None;
+    }
+    resume.data.get(RUN_KEY)?.get("instanceId")?.as_str()
+}
+
 fn resume_for(run: &CryRun) -> Resume {
     let mut data: IndexMap<String, Value> = IndexMap::new();
     data.insert(
@@ -548,6 +557,7 @@ fn run_cry_once(sink: &mut EngineSink, run: &CryRun, card: &CardInstance, exits_
                 modes: Some(run.modes.clone()),
                 data: Some(data),
                 exits_from: Some(exits_from),
+                parent: None,
             },
         );
         // ME-ALTPLAY, R1045: fresh-prompt Echo repeats after the parked tail (R113).

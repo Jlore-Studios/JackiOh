@@ -1,7 +1,7 @@
 //! The social poll's one read (SPEC S7, §9.4, R3210000): `GET /api/social` answers `{incoming, outgoing,
 //! unread}` in one transaction, for the caller alone, with `dailyWaiting` (#3727, §9.13: daily games
-//! waiting on the caller) and R4039000's `notificationsUnread`. `/ws/social` pushes the same body
-//! (R3214000).
+//! waiting on the caller), R4039000's `notificationsUnread` and R8359002's `rush` (Rush battles).
+//! `/ws/social` pushes the same body (R3214000).
 
 use std::sync::Arc;
 
@@ -11,6 +11,7 @@ use crate::api::collection::caller_profile;
 use crate::api::http::{ApiError, ApiResult, Req, now_ms, ok, to_json};
 use crate::app::App;
 use crate::daily::games::waiting_count;
+use crate::puzzles::battles::social_rush;
 use crate::social::challenges::open_challenges;
 use crate::social::chat::unread_counts;
 
@@ -26,6 +27,7 @@ pub(crate) async fn social_snapshot(app: &App, me: &str) -> Result<Value, ApiErr
     let unread = unread_counts(&mut tx, me).await?;
     let daily_waiting = waiting_count(&mut tx, me, app.daily.now()).await?;
     let notifications_unread = tx.notifications_unread(me, now).await?;
+    let rush = social_rush(app, &mut tx, me, now).await?;
     tx.commit().await?;
     Ok(json!({
         "incoming": to_json(&incoming)?,
@@ -33,5 +35,6 @@ pub(crate) async fn social_snapshot(app: &App, me: &str) -> Result<Value, ApiErr
         "unread": Value::Object(unread),
         "dailyWaiting": daily_waiting,
         "notificationsUnread": notifications_unread,
+        "rush": rush,
     }))
 }

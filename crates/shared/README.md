@@ -343,8 +343,8 @@ What the machine decides:
   `held_nonce(home)` let the host route the held action's answer; with no person in the match nothing waits.
 
 The rematch book (`rematch.rs`) is its own state, `RematchBook`, because an offer outlives the host that
-played the match: stakes are a rematch or a double-or-nothing, only a ranked match spawns the second, an
-offer counts only inside the finished match's window (R2685000), two equal offers make one game, and the
+played the match: stakes are a rematch or a double-or-nothing, only a ranked match spawns the second, a
+match a bot token drove a seat of takes neither (`OfferFacts.automated_seat`, R8804000), an offer counts only inside the finished match's window (R2685000), two equal offers make one game, and the
 pair's claim names no game: the host calls `made` once it exists with both seats in it, and `release`
 however the create ends (R672, R5296000). A host that never calls `made` never tells anyone a rematch's
 id, and one that calls neither keeps the entry for good. `next_seats` is the seats of the rematch (R1989000: they swap,
@@ -869,8 +869,25 @@ What `cargo jackioh bot-play` (`crates/tools/src/bot_play.rs`) sends, from the `
 `view` alone (R7864001): `choose` sends one of `legal`, never `NEVER_SENT`'s concession, draw offer or stalls,
 in `PREFERENCE`'s order (a prompt's answer, the whole hand kept, plays, the hero first), and ends the turn past
 `BOT_PLAY_TURN_ACTIONS_MAX` actions; `standing_move` waits out a standing that admits no game, and
-`retry_after_ms` a 429 (`BOT_PLAY_RETRY_MS` without `retryAfterMs`). The server's end-to-end test plays arena
-games through the same choices. Tests: `tests/bot_play.rs`.
+`retry_after_ms` a 429 (`BOT_PLAY_RETRY_MS` without `retryAfterMs`). `ReferenceBot` is one match as the
+program hears it: `hear` takes each server frame (the server sends an action's `view` and `legal` before its
+`ack`, so the `ack` spends a list only when none came since the send) and `next_action` gives the one to send,
+its nonce on it. The server's end-to-end test plays arena games through the same machine. Tests:
+`tests/bot_play.rs`.
+
+## `src/puzzle/`: the Rush battle's opponent (SPEC §17.11, #8359)
+
+What a rated Puzzle Rush battle decides without I/O. The server makes the opponent once, stores what it will do
+and shows it as its clock passes. Pure: its streams are the engine's `Rng` on `{seed}:ghost` and `{seed}:ghost-name`.
+
+| `ghost` | What | Rulings |
+| --- | --- | --- |
+| `ghost_timeline(seed, rating, puzzles, duration_ms, strikes)` | when it answers each `GhostPuzzle` and whether it solves it, to the deadline or its last strike | R8359000 |
+| `ghost_solve_chance(rating, puzzle)` | the logistic its solves are rolled on | R8359000 |
+| `ghost_name(seed, accepts)` | a name drawn as a ladder bot's is | R8359000 |
+| `ghost_glicko(rating)`, `rate_battle(a, b, score_a)` | what it is rated as, and one battle's Glicko-2 game for both sides | R8359004 |
+
+Its numbers are `config.rs`'s `GHOST_*`, tabled in SPEC §17.11. `tests/puzzle_ghost.rs` holds the model.
 
 ## Tests
 

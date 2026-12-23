@@ -152,7 +152,7 @@ with "Paused. Click to refresh", never overlaps two reads, and stops when its vi
 - **Audit** (`src/tabs/audit.tsx`, order 80; `src/Audit.tsx`): every admin action, newest first, its
   request and the state before and after as `JSON.stringify` text. A filter row narrows the list to one
   acting account or one route, optionally within a Since/Until window (`?profile_id=`, `?route=`,
-  `?since=`, `?until=`), and Older appends the next page past the shown list's `nextBeforeId`
+  `?since=`, `?until=`; Since and Until are read as UTC, like the list's times), and Older appends the next page past the shown list's `nextBeforeId`
   (`?before_id=`), read with the filter that produced the shown rows; an Older answer overtaken by a
   newer first page is dropped. A Since or Until that is not a date makes Apply warn, naming the field,
   and keep the previous filter and rows; an empty field is no bound.
@@ -262,7 +262,10 @@ and callers meanwhile share one read. Each part is read on its own and is `{ ava
   `failure` or a `failure` of the step after it that fails the run (`TOKEN_REFUSED_STEP`); a run that skipped
   or never reached it answers neither way and the next older one is read. The answer is the newest check
   and the newest that passed, so a refusal names when the token last worked; `pipeline-sources.test.ts`
-  holds both names to the workflow. The merge queue's length is left out, as GitHub's REST API does not return it.
+  holds both names to the workflow, and holds the alert titles (#8881): every title beginning `CI: `,
+  `Gather: ` or `Win rates: ` that a file of `.github/workflows/` or `.github/ci/owner_check.py` sets under a
+  key ending in `TITLE` must be in `ALERT_TITLES`. The merge queue's length is left out, as GitHub's REST API
+  does not return it.
   Unset, these parts read "Not available" and GitHub is not asked, since the unauthenticated limit is 60
   requests an hour.
 - The data branch, read from `raw.githubusercontent.com` (no API limit; the token is sent when set):

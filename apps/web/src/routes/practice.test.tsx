@@ -54,7 +54,7 @@ import type {
   PracticeStartConfig,
 } from "../practice/protocol.ts";
 import { PRACTICE_RESUME_STORAGE_KEY, readPracticeResumeState } from "../practice/resume.ts";
-import { memorySaveStore } from "../practice/saveStore.ts";
+import { memorySaveStore, type PracticeSaveStore } from "../practice/saveStore.ts";
 import { leanChoices } from "../game/LeanNewest.tsx";
 import { practiceTestid } from "../practice/testids.ts";
 import { baseView, emptySide } from "../test/fixtures.ts";
@@ -114,6 +114,7 @@ const T = {
   leaveSave: "practice-leave-save",
   resumeLost: "practice-resume-lost",
   resumeUnkept: "practice-resume-unkept",
+  resumeUnopened: "practice-resume-unopened",
   startUnkept: "practice-start-unkept",
   resumeBanner: "practice-resume-banner",
   resume: "practice-resume",
@@ -178,8 +179,8 @@ type HostOptions = {
   aiToAct?: boolean;
   holdAiSteps?: boolean;
   catalog?: "answer" | "fail";
-  /** R668: a failed resume cannot fold the saved game. */
-  resume?: "started" | "failed";
+  /** R668: a `failed` resume cannot fold the saved game; R8807000: an `unopened` one never reaches it. */
+  resume?: "started" | "failed" | "unopened";
   /** R768000: the worker keeps the conceded game as game 3, of two steps, and answers its replay. */
   kept?: boolean;
   /** Issue #1146: the conceded game's last view carries the burst that ended it. */
@@ -305,7 +306,10 @@ function routeHost(options: HostOptions = {}): RouteHost {
         human = body.config.humanSeat;
         seed = body.config.seed;
         if (options.resume === "failed") {
-          return Promise.resolve({ id: mine, type: "failed", message: "the saved game does not fold" });
+          return Promise.resolve({ id: mine, type: "failed", message: "the saved game does not fold", refused: true });
+        }
+        if (options.resume === "unopened") {
+          return Promise.resolve({ id: mine, type: "failed", message: "the practice worker could not start" });
         }
         return Promise.resolve({
           id: mine,
@@ -709,6 +713,7 @@ describe("B32 /practice shows setup to anyone", () => {
       leaveSave: T.leaveSave,
       resumeLost: T.resumeLost,
       resumeUnkept: T.resumeUnkept,
+      resumeUnopened: T.resumeUnopened,
     });
     expect(practiceTestid.deckCard("core-001")).toBe("practice-deck-card-core-001");
     expect(practiceTestid.difficulty("easy")).toBe(T.easy);
@@ -2537,6 +2542,63 @@ describe("R765 leaving a practice game: Save and leave, or Leave without saving"
   });
 });
 
+describe("R8807000 a pickup that failed without refusing the game keeps it", () => {
+  const LEFT: PracticeStartConfig = { seed: "unopened1", difficulty: "medium", humanSeat: "p1", deck: { kind: "random" } };
+
+  function keep(): void {
+    window.localStorage.setItem(PRACTICE_RESUME_STORAGE_KEY, JSON.stringify(LEFT));
+  }
+
+  it("R8807000 a reload's pickup that fails unrefused keeps the game as saved, with the banner and the notice", async () => {
+    keep();
+    const host = routeHost({ resume: "unopened" });
+    renderRoute(host);
+    const notice = await screen.findByTestId(T.resumeUnopened);
+    expect(notice).toHaveAttribute("role", "status");
+    expect(notice).toHaveTextContent("could not be opened just now. Try Resume again.");
+    expect(screen.getByTestId(T.setup)).toBeInTheDocument();
+    expect(screen.getByTestId(T.resumeBanner)).toHaveAttribute("data-difficulty", "medium");
+    expect(screen.queryByTestId(T.resumeLost)).toBeNull();
+    expect(screen.queryByTestId(T.resumeUnkept)).toBeNull();
+    expect(screen.queryByTestId(T.error)).toBeNull();
+    expect(readPracticeResumeState()).toEqual({ config: LEFT, saved: true });
+    cleanup();
+
+    // The next visit offers it without picking it up, and a Resume that fails again keeps it again.
+    visit("");
+    const next = routeHost({ resume: "unopened" });
+    renderRoute(next);
+    expect(await screen.findByTestId(T.resumeBanner)).toBeInTheDocument();
+    await settle({ ticks: 10 });
+    expect(next.requests.some((body) => body.type === "resume")).toBe(false);
+    expect(screen.queryByTestId(T.resumeUnopened)).toBeNull();
+    fireEvent.click(screen.getByTestId(T.resume));
+    expect(await screen.findByTestId(T.resumeUnopened)).toBeInTheDocument();
+    expect(screen.getByTestId(T.resumeBanner)).toBeInTheDocument();
+    expect(screen.queryByTestId(T.resumeLost)).toBeNull();
+    expect(readPracticeResumeState()).toEqual({ config: LEFT, saved: true });
+
+    // Starting a new game ends it, and the notice goes with it.
+    fireEvent.click(screen.getByTestId(T.start));
+    await screen.findByTestId("game");
+    fireEvent.click(screen.getByTestId(T.newGame));
+    fireEvent.click(await screen.findByTestId(T.leaveConfirm));
+    await screen.findByTestId(T.setup);
+    expect(screen.queryByTestId(T.resumeBanner)).toBeNull();
+    expect(screen.queryByTestId(T.resumeUnopened)).toBeNull();
+  });
+
+  it("R8807000 a refused reload shows neither the banner nor the notice", async () => {
+    keep();
+    renderRoute(routeHost({ resume: "failed" }));
+    await screen.findByTestId(T.setup);
+    expect(screen.queryByTestId(T.resumeBanner)).toBeNull();
+    expect(screen.queryByTestId(T.resumeUnopened)).toBeNull();
+    expect(screen.queryByTestId(T.resumeLost)).toBeNull();
+    expect(readPracticeResumeState()).toBeNull();
+  });
+});
+
 describe("R765 the practice menu offers the way back into a live online game", () => {
   function inGame(
     currentMatchId: string | null,
@@ -4055,6 +4117,46 @@ describe("R265 the practice mulligan: the human and the AI answer in either orde
     await screen.findByTestId("game", {}, BOOT);
     expect(screen.getByTestId("hero-opponent")).toHaveTextContent("AI · Medium");
     await gameBegun();
+    const after = await window.__jackiohPractice?.snapshot();
+    expect(after?.hash).toBe(before?.hash);
+    expect(after?.log).toEqual(before?.log);
+  });
+
+  it("R8807000 Resume after a failed pickup boots a fresh host and brings the game back on its saved turn", { timeout: 60_000 }, async () => {
+    const saves = memorySaveStore();
+    const hostOn = (store: PracticeSaveStore): PracticeHost =>
+      createPracticeHost({ forceInThread: true, env: { now: () => 0, budget: AI_GATE_BUDGET, saves: store } });
+    const route = (factory: () => PracticeHost): ReturnType<typeof render> =>
+      render(
+        <PracticeRoute
+          hostFactory={factory}
+          pacing={PRACTICE_PACING_FAST}
+          account={ANONYMOUS}
+          loadDecks={vi.fn(() => Promise.reject(new Error("no saved decks")))}
+        />,
+      );
+
+    visit("?seed=r658-reload-4&difficulty=medium&deck=random&seat=p1");
+    route(() => hostOn(saves));
+    await mulliganPicker();
+    fireEvent.click(screen.getByTestId("prompt-submit"));
+    await gameBegun();
+    const before = await window.__jackiohPractice?.snapshot();
+
+    cleanup();
+    visit("");
+    // The reload: the first worker finds storage it cannot read, and the next one reads it.
+    const unread: PracticeSaveStore = { ...memorySaveStore(), unread: () => true };
+    const factory = vi.fn<() => PracticeHost>(() => hostOn(saves)).mockImplementationOnce(() => hostOn(unread));
+    route(factory);
+    await screen.findByTestId(T.resumeUnopened, {}, BOOT);
+    expect(factory).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByTestId(T.resume));
+    await screen.findByTestId("game", {}, BOOT);
+    await gameBegun();
+    expect(factory).toHaveBeenCalledTimes(2);
+    expect(screen.queryByTestId(T.resumeUnopened)).toBeNull();
     const after = await window.__jackiohPractice?.snapshot();
     expect(after?.hash).toBe(before?.hash);
     expect(after?.log).toEqual(before?.log);

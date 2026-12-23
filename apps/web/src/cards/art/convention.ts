@@ -2,7 +2,8 @@
 // the manifest to list it. Pure: it reads bytes it is handed, so convention.test.ts can hold the real
 // directory to it. Nothing in the bundle calls it.
 
-import { artFileName, type ArtManifest } from "./manifest.ts";
+import { artFileName, artPlaneFileName, type ArtManifest } from "./manifest.ts";
+import type { ArtPlane } from "./pictures.ts";
 
 /** A delivered picture is square, this many pixels a side: the art window crops it (`object-fit: cover`). */
 export const ART_SIDE_PX = 512;
@@ -32,6 +33,10 @@ const LOSSLESS_SIZE_BITS = 14;
 const EXTENDED_SIZE_OFFSET = 24;
 const EXTENDED_SIZE_BYTES = 3;
 const BYTE_BITS = 8;
+/** Extended: the flags byte's alpha bit. Lossless: the bit after the two sizes. */
+const EXTENDED_FLAGS_OFFSET = 20;
+const EXTENDED_ALPHA_FLAG = 0x10;
+const LOSSLESS_ALPHA_SHIFT = LOSSLESS_SIZE_BITS * 2;
 /** The longest header any of the three needs read. */
 const HEADER_BYTES = 30;
 
@@ -71,6 +76,16 @@ export function webpSize(bytes: Uint8Array): { width: number; height: number } |
   return null;
 }
 
+/** Whether a WebP file (`webpSize`) says it holds transparency. */
+export function webpHasAlpha(bytes: Uint8Array): boolean {
+  const chunk = tagAt(bytes, CHUNK_TAG_OFFSET);
+  if (chunk === EXTENDED_TAG) return ((bytes[EXTENDED_FLAGS_OFFSET] ?? 0) & EXTENDED_ALPHA_FLAG) !== 0;
+  return chunk === LOSSLESS_TAG && ((littleEndian(bytes, LOSSLESS_SIGNATURE_OFFSET + 1, 4) >>> LOSSLESS_ALPHA_SHIFT) & 1) === 1;
+}
+
+/** R8876000: the layers a picture delivered in layers always has: its backdrop, painted whole, and its subject, cut out. */
+export const ART_NEEDED_PLANES: readonly ArtPlane[] = ["far", "near"];
+
 /** What a delivered file breaks of the convention, or null when it meets it. */
 export function artFileProblem(bytes: Uint8Array): string | null {
   const size = webpSize(bytes);
@@ -108,6 +123,23 @@ export function artDeliveryProblems(
         continue;
       }
       const problem = artFileProblem(bytes);
+      if (problem !== null) problems.push(`${name}: ${problem}`);
+    }
+    // R8876000: the base picture's layers, each a file of the same size and weight, every one but the backdrop see-through.
+    if (entry.planes === undefined) continue;
+    if (entry.base !== true) problems.push(`manifest: ${id} lists planes but no base face`);
+    for (const plane of ART_NEEDED_PLANES) {
+      if (!entry.planes.includes(plane)) problems.push(`manifest: ${id} lists planes without ${plane}`);
+    }
+    for (const plane of entry.planes) {
+      const name = artPlaneFileName(id, plane);
+      listed.add(name);
+      const bytes = files.get(name);
+      if (bytes === undefined) {
+        problems.push(`${name}: listed in the manifest but missing`);
+        continue;
+      }
+      const problem = artFileProblem(bytes) ?? (plane !== "far" && !webpHasAlpha(bytes) ? "has no transparency, so it would hide the layers behind it" : null);
       if (problem !== null) problems.push(`${name}: ${problem}`);
     }
   }

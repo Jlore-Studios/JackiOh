@@ -813,6 +813,7 @@ fn r2783000_a_face_down_cloaked_card_is_never_named_to_the_other_seat() {
     state.applied.push(AppliedAction {
         nonce: "hook-marks-cloaked".into(),
         events,
+        causes: Vec::new(),
     });
 
     // Its controller reads it; the other seat neither marker nor card.
@@ -837,6 +838,7 @@ fn r2783000_a_marker_names_its_card_as_the_card_itself_is() {
     state.applied.push(AppliedAction {
         nonce: "hook-marks-named".into(),
         events: vec![public_marker(&card.id, &crier().id)],
+        causes: Vec::new(),
     });
     assert_eq!(
         view_markers(&state, P1),
@@ -864,6 +866,7 @@ fn r2783000_a_marker_brings_no_match_made_definition_into_the_view() {
     state.applied.push(AppliedAction {
         nonce: "hook-marks-defs".into(),
         events: vec![public_marker(&card.id, made)],
+        causes: Vec::new(),
     });
     let view = view_for(&state, P1);
     assert_eq!(view_markers(&state, P1)[0]["defId"], json!(made));
@@ -899,10 +902,12 @@ fn r2783000_markers_take_no_room_in_the_views_window() {
                 .filter(|event| !matches!(event, GameEvent::HookResolving { .. }))
                 .cloned()
                 .collect(),
+            causes: Vec::new(),
         });
         state.applied.push(AppliedAction {
             nonce: nonce.into(),
             events,
+            causes: Vec::new(),
         });
     }
 
@@ -939,10 +944,12 @@ fn r2783000_r2783001_golden_texts_leave_out_markers_and_via() {
     state.applied.push(AppliedAction {
         nonce: "golden".into(),
         events: vec![public_marker("c4", "core-001"), hit(Some(KeywordKind::Cleave))],
+        causes: Vec::new(),
     });
     bare.applied.push(AppliedAction {
         nonce: "golden".into(),
         events: vec![hit(None)],
+        causes: Vec::new(),
     });
     assert_eq!(view_texts(&state), view_texts(&bare));
 }
@@ -969,10 +976,12 @@ fn r4395001_golden_texts_leave_out_a_destroyed_events_animated() {
     state.applied.push(AppliedAction {
         nonce: "golden".into(),
         events: vec![died(Some(true))],
+        causes: Vec::new(),
     });
     bare.applied.push(AppliedAction {
         nonce: "golden".into(),
         events: vec![died(None)],
+        causes: Vec::new(),
     });
     assert_eq!(view_texts(&state), view_texts(&bare));
 }
@@ -994,6 +1003,7 @@ fn died_as_applied(state: &mut GameState, card: &CardInstance, died_as: Option<C
             died_as,
             via: None,
         }],
+        causes: Vec::new(),
     });
 }
 
@@ -1074,6 +1084,7 @@ fn trigger_cry_for_p1(state: &mut GameState, card: &CardInstance) -> Vec<GameEve
     state.applied.push(AppliedAction {
         nonce: "hook-marks-grave-cry".into(),
         events: events.clone(),
+        causes: Vec::new(),
     });
     events
 }

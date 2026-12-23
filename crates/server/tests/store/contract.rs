@@ -31,12 +31,13 @@ use jackioh_server::db::store::{
     CollectionGrant, Db, DeckVersion, FoldedRecords, FrozenTrio, GameRecordQuery, InviteCluster, InviteCode,
     LastBoardKind, MatchActionRow, MatchCheckpointRow, MatchClocks, MatchRow, NewBot, PlayTelemetry,
     PlayerSettingsLimits, PlayerSettingsMergeInput, PlayerSettingsRow, PlayerStatsListOptions, Profile,
-    ProfileCreateInput, ProfileKind, ProfileStatus, RatedGameRow, RedeemInviteCodeInput, ReplayCursor,
-    ReplayListRow, ResultRow, RetentionPurgeInput, Room, SavedDeck, SavedTrio, Season, SeasonStanding,
-    SeriesRow, StatsAnswerRow, StatsTotalsQuery, StoreError, TermsSource, Ticket, TicketStatus,
-    TutorialMergeInput, TutorialProgressRow, Tx, UnreadableGameRecord, UsernameClaim, UsernameClaimOutcome,
-    file_card_totals, thin_stats,
+    ProfileCreateInput, ProfileKind, ProfileStatus, RatedGameRow, RecentGame, RedeemInviteCodeInput,
+    ReplayCursor, ReplayListRow, ResultRow, RetentionPurgeInput, Room, SavedDeck, SavedTrio, Season,
+    SeasonStanding, SeriesRow, StatsAnswerRow, StatsTotalsQuery, StoreError, TermsSource, Ticket,
+    TicketStatus, TutorialMergeInput, TutorialProgressRow, Tx, UnreadableGameRecord, UsernameClaim,
+    UsernameClaimOutcome, file_card_totals, thin_stats,
 };
+use jackioh_server::loadout::Loadout;
 use jackioh_server::ranked::glicko2::Glicko;
 use jackioh_server::ranked::ladder::{
     LADDER_TOP, Ladder, SeasonRank, Standing, fresh_rank, jlorious_floor, jlorious_order, visible_rank,
@@ -415,7 +416,8 @@ pub const TRUNCATE: &str = "truncate
   public.stats_totals_generation,
   public.practice_claim_counts, public.daily_email_days, public.run_daily, public.admin_daily,
   public.bot_hour_counts, public.bot_arena_ratings, public.bot_arena_tickets, public.bot_arena_matches,
-  public.puzzle_attempts, public.puzzle_profiles, public.puzzles,
+  public.puzzle_attempts, public.puzzle_profiles, public.puzzles, public.rush_runs,
+  public.rush_battles, public.rush_battle_challenges,
   public.tutorial_progress, public.player_settings,
   public.rated_games, public.bot_ratings, public.season_ranks, public.seasons,
   public.series, public.results, public.match_checkpoints, public.match_actions, public.tickets,
@@ -906,13 +908,16 @@ mod r1434_usernames {
     async fn r1434_a_freed_default_tag_goes_to_the_next_new_account(harness: &StoreHarness) {
         let [a, b, c] = active_profiles(harness).await;
         assert_eq!(c.username(), "Player#3");
+        assert_eq!(q!(harness, profiles_default_username_tag()), 4, "{}", harness.name);
 
         assert_eq!(claim(harness, &b.id, "Bob", harness.now()).await, None);
         assert_eq!(username_now(harness, &b.id).await, "Bob");
+        assert_eq!(q!(harness, profiles_default_username_tag()), 2, "{}", harness.name);
         let d = pending_profile(harness, None).await;
         assert_eq!(d.username(), "Player#2", "{}: the rename freed #2", harness.name);
 
         assert!(q!(harness, profiles_remove(&a.id)));
+        assert_eq!(q!(harness, profiles_default_username_tag()), 1, "{}", harness.name);
         let e = pending_profile(harness, None).await;
         assert_eq!(e.username(), "Player#1", "{}: the deletion freed #1", harness.name);
         let f = pending_profile(harness, None).await;
@@ -6951,9 +6956,22 @@ mod replays {
         ended_at: Option<i64>,
         result: bool,
     ) -> String {
+        a_match_of(harness, (p1, p2), json!({}), actions, ended_at, result).await
+    }
+
+    /// `a_match`, `extra` laid over its row.
+    async fn a_match_of(
+        harness: &StoreHarness,
+        (p1, p2): (&str, &str),
+        extra: Value,
+        actions: i64,
+        ended_at: Option<i64>,
+        result: bool,
+    ) -> String {
         let match_id = id();
         let now = harness.now();
-        q!(harness, matches_create(&match_row(&match_id, p1, p2, harness, now)));
+        let row: MatchRow = from(spread(j(&match_row(&match_id, p1, p2, harness, now)), extra));
+        q!(harness, matches_create(&row));
         let rows: Vec<MatchActionRow> =
             (1..=actions).map(|seq| action_row(&match_id, seq, "p1", &format!("n{seq}"), now)).collect();
         if !rows.is_empty() {
@@ -7215,9 +7233,100 @@ mod replays {
         assert_eq!(mode_of(&deleted), Some(Value::Null));
     }
 
+    /// R8805000: unranked games with no seat a bot token drove, over with a result and a kept log, newest
+    /// first and paged, each seat looking no further than its `lookback` newest finished matches.
+    async fn r8805000_the_recent_read_is_the_same_in_both_stores(harness: &StoreHarness) {
+        let [a, b, c, gone, d, e] = active_profiles(harness).await;
+        let now = harness.now();
+        let loadouts = |first: bool, second: bool| {
+            let seat = |automated| Loadout { automated, ..Loadout::defaults() };
+            json!({ "loadouts": j(&(seat(first), seat(second))) })
+        };
+
+        // Listed, in both seats: no frozen loadouts, or loadouts with no token at either seat.
+        let oldest = a_match(harness, (&a.id, &b.id), 1, Some(now - 10_000), true).await;
+        let as_p2 = a_match(harness, (&b.id, &a.id), 1, Some(now - 9_000), true).await;
+        let people =
+            a_match_of(harness, (&a.id, &c.id), loadouts(false, false), 1, Some(now - 8_000), true).await;
+        let tie_p1 = a_match(harness, (&a.id, &b.id), 1, Some(now - 7_000), true).await;
+        let tie_p2 = a_match(harness, (&c.id, &a.id), 1, Some(now - 7_000), true).await;
+        let deleted = a_match(harness, (&a.id, &gone.id), 1, Some(now - 6_000), true).await;
+        assert!(q!(harness, profiles_remove(&gone.id)));
+
+        // Left out, all newer: a token at either seat or both, ranked, no result, a purged log and a live game.
+        for (players, automated, ago) in [
+            ((&a, &b), (true, false), 5_000),
+            ((&a, &b), (false, true), 4_900),
+            ((&c, &a), (true, true), 4_800),
+        ] {
+            let extra = loadouts(automated.0, automated.1);
+            a_match_of(harness, (&players.0.id, &players.1.id), extra, 1, Some(now - ago), true).await;
+        }
+        let ranked = json!({ "ranked": true });
+        a_match_of(harness, (&a.id, &b.id), ranked.clone(), 1, Some(now - 4_000), true).await;
+        a_match_of(harness, (&b.id, &a.id), ranked.clone(), 1, Some(now - 3_900), true).await;
+        a_match(harness, (&a.id, &b.id), 1, Some(now - 3_000), false).await;
+        a_match(harness, (&a.id, &b.id), 0, Some(now - 2_000), true).await;
+        a_match(harness, (&a.id, &b.id), 1, None, false).await;
+        a_match(harness, (&b.id, &c.id), 1, Some(now - 1_000), true).await;
+
+        let game = |id: &str, opponent: &str, ago: i64| RecentGame {
+            id: id.to_string(),
+            opponent: opponent.to_string(),
+            ended_at: now - ago,
+        };
+        let mut ties = [game(&tie_p1, &b.id, 7_000), game(&tie_p2, &c.id, 7_000)];
+        ties.sort_by(|x, y| y.id.cmp(&x.id));
+        let [first_tie, second_tie] = ties;
+        let whole = vec![
+            game(&deleted, "", 6_000),
+            first_tie,
+            second_tie,
+            game(&people, &c.id, 8_000),
+            game(&as_p2, &b.id, 9_000),
+            game(&oldest, &b.id, 10_000),
+        ];
+        // A deleted account's seat reads as the empty id in Postgres; the fake keeps the id (a known
+        // divergence), and either names no profile to list.
+        let emptied = |mut games: Vec<RecentGame>| {
+            for game in &mut games {
+                if game.opponent == gone.id {
+                    game.opponent = String::new();
+                }
+            }
+            games
+        };
+        assert_eq!(emptied(q!(harness, replays_recent_people(&a.id, 50, 100, None))), whole);
+
+        // Pages of two, the tie on `ended_at` across the first cursor.
+        let mut paged: Vec<RecentGame> = Vec::new();
+        let mut before = None;
+        for _ in 0..=whole.len() {
+            let page = q!(harness, replays_recent_people(&a.id, 2, 100, before.take()));
+            let Some(last) = page.last() else {
+                break;
+            };
+            before = Some(ReplayCursor { ended_at: last.ended_at, id: last.id.clone() });
+            paged.extend(page);
+        }
+        assert_eq!(emptied(paged), whole);
+
+        // The lookback counts a seat's finished matches below the cursor, listed or not, in either seat.
+        let older = a_match(harness, (&d.id, &e.id), 1, Some(now - 10_000), true).await;
+        a_match_of(harness, (&d.id, &e.id), ranked, 1, Some(now - 500), true).await;
+        for (me, them) in [(&d, &e), (&e, &d)] {
+            let expected = vec![game(&older, &them.id, 10_000)];
+            assert!(q!(harness, replays_recent_people(&me.id, 50, 1, None)).is_empty());
+            assert_eq!(q!(harness, replays_recent_people(&me.id, 50, 2, None)), expected);
+            let past = ReplayCursor { ended_at: now - 501, id: id() };
+            assert_eq!(q!(harness, replays_recent_people(&me.id, 50, 1, Some(past))), expected);
+        }
+    }
+
     both_stores!(
         r768_lists_finished_matches_with_a_kept_log_newest_first,
-        replays_list_with_modes_matches_the_per_row_reads
+        replays_list_with_modes_matches_the_per_row_reads,
+        r8805000_the_recent_read_is_the_same_in_both_stores
     );
 }
 
@@ -12141,6 +12250,33 @@ mod cosmetic_loadouts {
         );
     }
 
+    /// R8803000: a seat a bot token drove gives no sample, whichever seat; the person across from it does.
+    async fn r8803000_loadout_samples_leave_out_an_automated_seat(harness: &StoreHarness) {
+        let now = harness.now();
+        let [anna, boris] = active_profiles(harness).await;
+        let persons = loadout("table-felt", json!([]));
+        let tokens = Loadout { automated: true, ..loadout("table-wood", json!([])) };
+        for (minutes, loadouts) in [
+            (30, (tokens.clone(), persons.clone())),
+            (20, (persons.clone(), tokens.clone())),
+            (10, (tokens.clone(), tokens.clone())),
+        ] {
+            let mut row = match_row(&id(), &anna.id, &boris.id, harness, now - minutes * MINUTE);
+            row.loadouts = Some(loadouts);
+            q!(harness, matches_create(&row));
+        }
+        let samples = q!(harness, matches_loadout_samples(now - HOUR));
+        let seats: Vec<(&str, i64)> =
+            samples.iter().map(|sample| (sample.profile_id.as_str(), sample.match_created_at)).collect();
+        assert_eq!(
+            seats,
+            [(boris.id.as_str(), now - 30 * MINUTE), (anna.id.as_str(), now - 20 * MINUTE)],
+            "{}",
+            harness.name
+        );
+        assert!(samples.iter().all(|sample| sample.loadout == persons), "{}", harness.name);
+    }
+
     both_stores!(
         r1834000_card_picks_put_upload_get_cascade,
         r2655000_card_picks_keep_a_full_art_id,
@@ -12151,6 +12287,7 @@ mod cosmetic_loadouts {
         r1834005_bots_keep_their_cosmetics,
         r1834005_cosmetic_owners_count_people_and_their_first_grant,
         r1834006_samples_are_people_only,
+        r8803000_loadout_samples_leave_out_an_automated_seat,
     );
 }
 
@@ -15847,7 +15984,9 @@ mod r7861000_bot_arena {
     //! ratings and the leaderboard, through both stores.
 
     use super::*;
-    use jackioh_server::bot_api::arena_store::{ArenaMatchRow, ArenaRatingRow, ArenaSeat, ArenaTicketRow};
+    use jackioh_server::bot_api::arena_store::{
+        ArenaMatchRow, ArenaRatingRow, ArenaSeat, ArenaTicketRow, ArenaTicketsPurged,
+    };
     use jackioh_server::bot_api::store::{BotConductRow, BotToken};
     use jackioh_server::bot_api::{mint_token, token_hash};
     use jackioh_shared::bot_api::BotScope;
@@ -16145,7 +16284,145 @@ mod r7861000_bot_arena {
         assert_eq!(q!(harness, bot_arena_leaderboard(now_ms(), 1)).len(), 1, "{}", harness.name);
     }
 
+    /// R8776000: a ticket closed at `closed_at`, matched or cancelled.
+    fn closed(mut row: ArenaTicketRow, status: ArenaTicketStatus, closed_at: i64) -> ArenaTicketRow {
+        row.status = status;
+        row.match_id = (status == ArenaTicketStatus::Matched).then(id);
+        row.closed_at = Some(closed_at);
+        row
+    }
+
+    async fn r8776000_the_arena_ticket_purge_keeps_each_tokens_newest_and_every_open_ticket(
+        harness: &StoreHarness,
+    ) {
+        use ArenaTicketStatus::{Cancelled, Matched};
+        let [owner, rival] = active_profiles::<2>(harness).await;
+        let tokens: [String; 5] = std::array::from_fn(|_| id());
+        for (n, token) in tokens.iter().enumerate() {
+            let profile = if n == 2 { &rival.id } else { &owner.id };
+            q!(harness, bot_tokens_insert(&token_row(token, profile, &format!("t{n}"), None)));
+        }
+        let [spent, queued, alone, tied, waiting] = &tokens;
+        let cutoff = 10_000;
+        let of = |token: &str, at: i64| ticket(harness, &id(), token, &owner.id, at);
+
+        // Two old closed tickets, one closed at the cutoff, and the newest, closed long ago.
+        let matched = closed(of(spent, 100), Matched, 200);
+        let cancelled = closed(of(spent, 300), Cancelled, 400);
+        let at_cutoff = closed(of(spent, 500), Cancelled, cutoff);
+        let newest = closed(of(spent, 600), Matched, 700);
+        // An old closed ticket under a newer open one.
+        let under_open = closed(of(queued, 100), Cancelled, 200);
+        let open = of(queued, 300);
+        // Another owner's only ticket: the others' later ones are not newer than it.
+        let only = closed(ticket(harness, &id(), alone, &rival.id, 50), Cancelled, 60);
+        // Two enqueued at once: the id decides which is newest.
+        let twins = [closed(of(tied, 100), Cancelled, 200), closed(of(tied, 100), Cancelled, 200)];
+        // An open ticket older than a closed one.
+        let old_open = of(waiting, 10);
+        let after_it = closed(of(waiting, 20), Cancelled, 30);
+
+        let all = [
+            &matched,
+            &cancelled,
+            &at_cutoff,
+            &newest,
+            &under_open,
+            &open,
+            &only,
+            &twins[0],
+            &twins[1],
+            &after_it,
+            &old_open,
+        ];
+        for row in all {
+            q!(harness, bot_arena_tickets_insert(row));
+        }
+
+        let mut latest = Vec::new();
+        for token in &tokens {
+            latest.push(must(q!(harness, bot_arena_tickets_latest(token)), "the newest ticket"));
+        }
+        let caps =
+            (q!(harness, bot_arena_held(&owner.id)), q!(harness, bot_arena_started_since(&owner.id, 0)));
+
+        assert_eq!(
+            q!(harness, bot_arena_tickets_purge(cutoff)),
+            ArenaTicketsPurged { tickets: 4, addresses: 4 },
+            "{}",
+            harness.name
+        );
+
+        for (token, before) in tokens.iter().zip(&latest) {
+            let mut expected = before.clone();
+            if before.status != ArenaTicketStatus::Open {
+                expected.ip_hash = None;
+            }
+            assert_eq!(
+                q!(harness, bot_arena_tickets_latest(token)),
+                Some(expected),
+                "{}: the newest stays, a closed one without its hash",
+                harness.name
+            );
+        }
+        assert_eq!(
+            (q!(harness, bot_arena_held(&owner.id)), q!(harness, bot_arena_started_since(&owner.id, 0)),),
+            caps,
+            "{}: the caps read the same",
+            harness.name
+        );
+        let open_now = q!(harness, bot_arena_tickets_open());
+        assert_eq!(open_now, vec![old_open.clone(), open.clone()], "{}: open ones untouched", harness.name);
+
+        // Which rows are left: a gone ticket's id inserts again, a kept one's clashes.
+        for row in [&matched, &cancelled, &under_open] {
+            assert!(
+                call!(harness, bot_arena_tickets_insert(row)).is_ok(),
+                "{}: {} was deleted",
+                harness.name,
+                row.id
+            );
+        }
+        let newer_twin = latest[3].id.clone();
+        for twin in &twins {
+            assert_eq!(
+                call!(harness, bot_arena_tickets_insert(twin)).is_ok(),
+                twin.id != newer_twin,
+                "{}: only the older of the tied pair was deleted",
+                harness.name
+            );
+        }
+        for row in [&at_cutoff, &newest, &only, &after_it] {
+            assert!(
+                call!(harness, bot_arena_tickets_insert(row)).is_err(),
+                "{}: {} stays",
+                harness.name,
+                row.id
+            );
+        }
+        // Put back as they were, so they go again; nothing else is left to take.
+        assert_eq!(
+            q!(harness, bot_arena_tickets_purge(cutoff)),
+            ArenaTicketsPurged { tickets: 4, addresses: 0 },
+            "{}: the ticket at the cutoff keeps its hash",
+            harness.name
+        );
+        assert_eq!(
+            q!(harness, bot_arena_tickets_purge(cutoff)),
+            ArenaTicketsPurged::default(),
+            "{}: a second pass takes nothing",
+            harness.name
+        );
+        assert_eq!(
+            q!(harness, bot_arena_tickets_purge(cutoff + 1)),
+            ArenaTicketsPurged { tickets: 1, addresses: 0 },
+            "{}: past the cutoff the ticket closed at it goes",
+            harness.name
+        );
+    }
+
     both_stores!(
+        r8776000_the_arena_ticket_purge_keeps_each_tokens_newest_and_every_open_ticket,
         r7861003_arena_matches_round_trip_and_count_for_their_owners,
         r7861006_an_open_ticket_counts_as_a_start_for_its_owner,
         r7861004_arena_tickets_are_claimed_once_and_one_open_per_token,
@@ -16263,6 +16540,75 @@ mod r7862000_bot_people {
         assert_eq!(latest.ticket_id, second, "{}: the newest ticket's", harness.name);
     }
 
+    async fn r8776000_closed_queue_tickets_forget_their_address_and_keep_their_terms(harness: &StoreHarness) {
+        let people = active_profiles::<7>(harness).await;
+        let token = id();
+        q!(harness, bot_tokens_insert(&token_row(&token, &people[0].id, "runner", None)));
+        let cutoff = harness.now();
+        let old = cutoff - 9_000;
+        let tickets: Vec<Ticket> = people
+            .iter()
+            .enumerate()
+            .map(|(n, person)| {
+                from(json!({
+                    "id": id(),
+                    "profileId": person.id,
+                    "rating": 1000,
+                    "mode": "random",
+                    "deck": [],
+                    "portrait": null,
+                    "trio": null,
+                    "catalogVersion": harness.catalog_version,
+                    // The last two enqueued at the cutoff.
+                    "enqueuedAt": if n >= 5 { cutoff } else { old },
+                    "status": "open",
+                    "matchId": null,
+                }))
+            })
+            .collect();
+        let terms: Vec<QueueTerms> = tickets
+            .iter()
+            .enumerate()
+            .map(|(n, ticket)| QueueTerms {
+                ticket_id: ticket.id.clone(),
+                ranked: n % 2 == 0,
+                token_id: (n % 2 == 1).then(|| token.clone()),
+                // One with no address: nothing to clear.
+                ip_hash: (n != 3).then(|| "ip-a".to_string()),
+            })
+            .collect();
+        for (ticket, row) in tickets.iter().zip(&terms) {
+            q!(harness, tickets_insert(ticket));
+            q!(harness, queue_terms_insert(row));
+        }
+        // 0 and 1 claimed, 2 and 3 cancelled, 4 still waiting, 5 and 6 claimed at the cutoff.
+        for (first, second) in [(0, 1), (5, 6)] {
+            let match_id = id();
+            let claimed =
+                q!(harness, tickets_claim_pair(&tickets[first].id, &tickets[second].id, &match_id, cutoff));
+            assert!(claimed, "{}", harness.name);
+            q!(
+                harness,
+                matches_create(&match_row(&match_id, &people[first].id, &people[second].id, harness, cutoff))
+            );
+        }
+        for n in [2, 3] {
+            q!(harness, tickets_cancel(&tickets[n].id, cutoff));
+        }
+
+        assert_eq!(q!(harness, queue_terms_forget_addresses(cutoff)), 3, "{}", harness.name);
+        let ids: Vec<String> = tickets.iter().map(|ticket| ticket.id.clone()).collect();
+        let mut held = q!(harness, queue_terms_of(&ids));
+        let mut expected = terms.clone();
+        for row in &mut expected[..4] {
+            row.ip_hash = None;
+        }
+        held.sort_by(|a, b| a.ticket_id.cmp(&b.ticket_id));
+        expected.sort_by(|a, b| a.ticket_id.cmp(&b.ticket_id));
+        assert_eq!(held, expected, "{}: only the hash of an old closed ticket goes", harness.name);
+        assert_eq!(q!(harness, queue_terms_forget_addresses(cutoff)), 0, "{}", harness.name);
+    }
+
     async fn r7862004_a_tokens_ladder_rows_and_standings(harness: &StoreHarness) {
         let [owner, other] = active_profiles::<2>(harness).await;
         let (live, revoked) = (id(), id());
@@ -16378,6 +16724,7 @@ mod r7862000_bot_people {
 
     both_stores!(
         r7862009_seat_bindings_and_ticket_terms_round_trip,
+        r8776000_closed_queue_tickets_forget_their_address_and_keep_their_terms,
         r7862004_a_tokens_ladder_rows_and_standings,
         r7862007_one_report_per_match_and_reporter_and_its_objection,
         r7862008_a_challenges_token,
@@ -16385,15 +16732,18 @@ mod r7862000_bot_people {
 }
 
 mod r8356000_puzzles {
-    //! SPEC §17.8-§17.10 (migrations 0124, 0125): the puzzles, their attempts and each player's row, through
+    //! SPEC §17.8-§17.11 (migrations 0124 to 0126): the puzzles, their attempts and each player's row, through
     //! both stores: the pick, the buckets, one rated and one counted attempt, the cascade with a profile, and
     //! the Daily puzzle's slot and its account's day.
 
     use super::*;
     use jackioh_run::puzzle::{Puzzle, PuzzleSolution, Tier};
+    use jackioh_server::puzzles::battles::{Battle, BattleChallenge, BattleKind, Ghost, Rival, Winner};
+    use jackioh_server::puzzles::rush::{RushKind, RushRun};
     use jackioh_server::puzzles::{
-        AttemptMode, AttemptRow, PickQuery, Prior, PuzzleKind, PuzzleProfile, PuzzleRow,
+        AttemptMode, AttemptRow, PickQuery, Prior, PuzzleKind, PuzzleProfile, PuzzleRow, TierCounts,
     };
+    use jackioh_shared::puzzle::ghost::GhostAnswer;
 
     fn puzzle(id: &str, tier: Tier, rating: f64) -> PuzzleRow {
         let puzzle = Puzzle {
@@ -16658,7 +17008,273 @@ mod r8356000_puzzles {
         assert!(q!(harness, puzzles_get("d-1")).is_some(), "{}: the puzzle stays", harness.name);
     }
 
+    fn rush(profile_id: &str, puzzles: &[&str]) -> RushRun {
+        RushRun {
+            id: id(),
+            profile_id: profile_id.to_string(),
+            rush: RushKind::Mixed,
+            battle: None,
+            seed: "rush-seed".to_string(),
+            started_at: 1_000,
+            deadline: 301_000,
+            puzzles: puzzles.iter().map(|id| (*id).to_string()).collect(),
+            served_at: 1_000,
+            score: 0,
+            strikes: 0,
+            last_solve_at: None,
+            finished_at: None,
+        }
+    }
+
+    fn battle(a: &str, b: Rival) -> Battle {
+        Battle {
+            id: id(),
+            kind: BattleKind::Rated,
+            seed: "battle-seed".to_string(),
+            puzzles: vec!["b-1".to_string(), "b-2".to_string()],
+            starts_at: 1_000,
+            deadline: 301_000,
+            a: Some(a.to_string()),
+            b,
+            settled_at: None,
+            winner: None,
+            a_move: None,
+            b_move: None,
+        }
+    }
+
+    async fn r8359001_a_battle_its_runs_and_its_one_settling(harness: &StoreHarness) {
+        let name = harness.name;
+        let [p1, p2] = active_profiles::<2>(harness).await;
+        let held = battle(&p1.id, Rival::Player(Some(p2.id.clone())));
+        let orphan = RushRun { battle: Some(held.id.clone()), ..rush(&p1.id, &[]) };
+        assert!(call!(harness, rush_insert(&orphan)).is_err(), "{name}: a run of no battle");
+        q!(harness, battles_insert(&held));
+        assert_eq!(q!(harness, battles_get(&held.id, true)), Some(held.clone()), "{name}");
+        assert_eq!(q!(harness, battles_get(&id(), false)), None, "{name}");
+        let mut runs =
+            [&p1, &p2].map(|player| RushRun { battle: Some(held.id.clone()), ..rush(&player.id, &["b-1"]) });
+        for run in &runs {
+            q!(harness, rush_insert(run));
+        }
+        let second = RushRun { battle: Some(held.id.clone()), ..rush(&p1.id, &[]) };
+        assert!(call!(harness, rush_insert(&second)).is_err(), "{name}: one open battle run an account");
+        q!(harness, rush_insert(&rush(&p1.id, &["b-1"])));
+        runs[0].score = 1;
+        runs[0].last_solve_at = Some(9_000);
+        q!(harness, rush_put(&runs[0]));
+        runs.sort_by(|a, b| a.profile_id.cmp(&b.profile_id));
+        assert_eq!(q!(harness, battles_runs(&held.id, true)), runs, "{name}: by account, no other run");
+
+        let ghost = Ghost {
+            name: "Ghosty#4".to_string(),
+            rating: 1_012.5,
+            timeline: vec![GhostAnswer { ms: 4_000, solved: true }, GhostAnswer { ms: 9_000, solved: false }],
+        };
+        let haunted = Battle { deadline: 300_000, ..battle(&p1.id, Rival::Ghost(ghost)) };
+        q!(harness, battles_insert(&haunted));
+        assert_eq!(q!(harness, battles_get(&haunted.id, false)), Some(haunted.clone()), "{name}");
+        assert_eq!(q!(harness, battles_due(301_000)), std::slice::from_ref(&haunted.id), "{name}");
+        assert_eq!(q!(harness, battles_due(301_001)), [haunted.id.clone(), held.id.clone()], "{name}");
+
+        let settled = Battle {
+            settled_at: Some(301_500),
+            winner: Some(Winner::B),
+            a_move: Some((1_000.0, 990.25)),
+            b_move: Some((1_000.0, 1_009.75)),
+            ..held.clone()
+        };
+        assert!(q!(harness, battles_settle(&settled)), "{name}");
+        let again = Battle { winner: Some(Winner::A), ..settled.clone() };
+        assert!(!q!(harness, battles_settle(&again)), "{name}: once");
+        assert_eq!(q!(harness, battles_get(&held.id, false)), Some(settled), "{name}");
+        assert_eq!(q!(harness, battles_due(i64::MAX)), [haunted.id], "{name}");
+    }
+
+    async fn r8359001_a_deleted_player_leaves_the_others_battle(harness: &StoreHarness) {
+        let name = harness.name;
+        let [gone, stays] = active_profiles::<2>(harness).await;
+        let first = battle(&gone.id, Rival::Player(Some(stays.id.clone())));
+        let second = battle(&stays.id, Rival::Player(Some(gone.id.clone())));
+        for held in [&first, &second] {
+            q!(harness, battles_insert(held));
+        }
+        for player in [&gone, &stays] {
+            q!(harness, rush_insert(&RushRun { battle: Some(first.id.clone()), ..rush(&player.id, &[]) }));
+        }
+        let challenge = BattleChallenge {
+            id: id(),
+            from_profile: stays.id.clone(),
+            to_profile: gone.id.clone(),
+            created_at: 1_000,
+            expires_at: 2_000,
+        };
+        assert!(q!(harness, battle_challenges_insert(&challenge)), "{name}");
+        assert!(q!(harness, profiles_remove(&gone.id)));
+        let left = q!(harness, battles_get(&first.id, false)).expect("the battle stays");
+        assert_eq!(left, Battle { a: None, ..first.clone() }, "{name}");
+        let left = q!(harness, battles_get(&second.id, false)).expect("the battle stays");
+        assert_eq!(left, Battle { b: Rival::Player(None), ..second }, "{name}");
+        let runs = q!(harness, battles_runs(&first.id, false));
+        assert_eq!(runs.len(), 1, "{name}");
+        assert_eq!(runs[0].profile_id, stays.id, "{name}");
+        assert_eq!(q!(harness, battle_challenges_get(&challenge.id)), None, "{name}");
+    }
+
+    async fn r8359002_one_open_challenge_a_pair_and_direction(harness: &StoreHarness) {
+        let name = harness.name;
+        let [p1, p2, p3] = active_profiles::<3>(harness).await;
+        let made = |from: &str, to: &str, at: i64| BattleChallenge {
+            id: id(),
+            from_profile: from.to_string(),
+            to_profile: to.to_string(),
+            created_at: at,
+            expires_at: at + 1_000,
+        };
+        let first = made(&p1.id, &p2.id, 1_000);
+        assert!(q!(harness, battle_challenges_insert(&first)), "{name}");
+        assert!(!q!(harness, battle_challenges_insert(&made(&p1.id, &p2.id, 1_999))), "{name}: still open");
+        let back = made(&p2.id, &p1.id, 1_500);
+        assert!(q!(harness, battle_challenges_insert(&back)), "{name}: the other way is another");
+        assert_eq!(q!(harness, battle_challenges_of(&p1.id, 1_999)), [first.clone(), back.clone()], "{name}");
+        assert_eq!(
+            q!(harness, battle_challenges_of(&p1.id, 2_000)),
+            std::slice::from_ref(&back),
+            "{name}: the first lapsed"
+        );
+        assert!(q!(harness, battle_challenges_of(&p3.id, 0)).is_empty(), "{name}");
+        let next = made(&p1.id, &p2.id, 2_000);
+        assert!(q!(harness, battle_challenges_insert(&next)), "{name}: in the lapsed one's place");
+        assert_eq!(q!(harness, battle_challenges_get(&first.id)), None, "{name}");
+        assert_eq!(q!(harness, battle_challenges_get(&next.id)), Some(next.clone()), "{name}");
+        assert!(q!(harness, battle_challenges_close(&next.id)), "{name}");
+        assert!(!q!(harness, battle_challenges_close(&next.id)), "{name}: once");
+        assert!(q!(harness, battle_challenges_insert(&made(&p1.id, &p2.id, 2_100))), "{name}");
+        let other = made(&p1.id, &p3.id, 2_100);
+        assert!(q!(harness, battle_challenges_insert(&other)), "{name}");
+        assert_eq!(q!(harness, battle_challenges_close_between(&p2.id, &p1.id)), 2, "{name}: both ways");
+        assert_eq!(q!(harness, battle_challenges_purge(3_099)), 0, "{name}");
+        assert_eq!(q!(harness, battle_challenges_purge(3_100)), 1, "{name}");
+        assert_eq!(q!(harness, battle_challenges_get(&other.id)), None, "{name}");
+    }
+
+    async fn r8358000_rush_candidates(harness: &StoreHarness) {
+        let [p1, p2] = active_profiles::<2>(harness).await;
+        for row in [
+            puzzle("r-easy", Tier::Easy, 410.5),
+            puzzle("r-hard", Tier::Hard, 1700.0),
+            puzzle("r-missed", Tier::Easy, 420.0),
+            puzzle("r-seen", Tier::Easy, 430.0),
+            puzzle("r-retired", Tier::Easy, 440.0),
+            daily("r-daily", "2026-12-20", Tier::Easy),
+        ] {
+            assert!(q!(harness, puzzles_insert(&row)), "{}", harness.name);
+        }
+        q!(harness, puzzles_retire("r-retired", 30, "rules_changed"));
+        for held in ["r-missed", "r-seen", "r-seen"] {
+            q!(harness, puzzle_attempts_insert(&attempt(&p1.id, held, false, false)));
+        }
+        q!(harness, puzzle_attempts_mark_seen(&p1.id, "r-seen"));
+        let of = async |profile: &str| -> Vec<(String, f64, bool)> {
+            q!(harness, rush_candidates(profile))
+                .into_iter()
+                .map(|found| (found.id, found.rating, found.attempted))
+                .collect()
+        };
+        let row = |id: &str, rating: f64, attempted: bool| (id.to_string(), rating, attempted);
+        assert_eq!(
+            of(&p1.id).await,
+            [row("r-easy", 410.5, false), row("r-hard", 1700.0, false), row("r-missed", 420.0, true)],
+            "{}",
+            harness.name
+        );
+        assert_eq!(of(&p2.id).await.len(), 4, "{}: another account's attempts are its own", harness.name);
+    }
+
+    async fn r8358001_one_open_solo_run_per_account(harness: &StoreHarness) {
+        let [p1, p2] = active_profiles::<2>(harness).await;
+        let mut first = rush(&p1.id, &["r-1"]);
+        q!(harness, rush_insert(&first));
+        assert_eq!(q!(harness, rush_get(&first.id, false)), Some(first.clone()), "{}", harness.name);
+        assert_eq!(q!(harness, rush_get(&id(), true)), None, "{}", harness.name);
+        assert!(call!(harness, rush_insert(&rush(&p1.id, &["r-1"]))).is_err(), "{}", harness.name);
+        let fought = battle(&p1.id, Rival::Player(None));
+        q!(harness, battles_insert(&fought));
+        let battle = RushRun { battle: Some(fought.id), started_at: 2_000, ..rush(&p1.id, &["r-1"]) };
+        q!(harness, rush_insert(&battle));
+        q!(harness, rush_insert(&rush(&p2.id, &["r-1"])));
+        assert_eq!(q!(harness, rush_open(&p1.id)), [first.clone(), battle.clone()], "{}", harness.name);
+        // More answers than puzzles dealt is refused.
+        first.score = 2;
+        assert!(call!(harness, rush_put(&first)).is_err(), "{}", harness.name);
+        first.puzzles = vec!["r-1".to_string(), "r-2".to_string(), "r-3".to_string()];
+        first.strikes = 1;
+        first.served_at = 9_000;
+        q!(harness, rush_put(&first));
+        assert_eq!(q!(harness, rush_get(&first.id, true)), Some(first.clone()), "{}", harness.name);
+        assert!(q!(harness, rush_due(301_000)).is_empty(), "{}", harness.name);
+        assert_eq!(q!(harness, rush_due(301_001)).len(), 3, "{}", harness.name);
+        first.finished_at = Some(301_000);
+        q!(harness, rush_put(&first));
+        assert_eq!(q!(harness, rush_open(&p1.id)), [battle], "{}", harness.name);
+        assert!(!q!(harness, rush_due(301_001)).contains(&(first.id.clone(), p1.id.clone())));
+        q!(harness, rush_insert(&rush(&p1.id, &["r-1"])));
+    }
+
+    async fn r8358002_a_runs_counted_solves_by_tier(harness: &StoreHarness) {
+        let [p1] = active_profiles::<1>(harness).await;
+        let run = rush(&p1.id, &["c-1", "c-2", "c-3", "c-4"]);
+        q!(harness, rush_insert(&run));
+        assert_eq!(q!(harness, rush_solves(&run.id)), TierCounts::default(), "{}", harness.name);
+        for (held, tier, counted, own) in [
+            ("c-1", Tier::Easy, true, true),
+            ("c-2", Tier::Easy, true, true),
+            ("c-3", Tier::Hard, true, true),
+            ("c-4", Tier::Medium, false, true),
+            ("c-5", Tier::Medium, true, false),
+        ] {
+            assert!(q!(harness, puzzles_insert(&puzzle(held, tier, 900.0))), "{}", harness.name);
+            let row = AttemptRow {
+                mode: AttemptMode::Rush,
+                rush_run: own.then(|| run.id.clone()),
+                ..attempt(&p1.id, held, false, counted)
+            };
+            q!(harness, puzzle_attempts_insert(&row));
+        }
+        assert_eq!(
+            q!(harness, rush_solves(&run.id)),
+            TierCounts { easy: 2, medium: 0, hard: 1 },
+            "{}",
+            harness.name
+        );
+        let stray = AttemptRow { rush_run: Some(id()), ..attempt(&p1.id, "c-4", false, false) };
+        assert!(call!(harness, puzzle_attempts_insert(&stray)).is_err(), "{}: no such run", harness.name);
+    }
+
+    async fn r8358002_account_deletion_drops_rush_runs(harness: &StoreHarness) {
+        let [gone, stays] = active_profiles::<2>(harness).await;
+        assert!(q!(harness, puzzles_insert(&puzzle("x-1", Tier::Easy, 900.0))));
+        let [mine, theirs] = [rush(&gone.id, &["x-1"]), rush(&stays.id, &["x-1"])];
+        for run in [&mine, &theirs] {
+            q!(harness, rush_insert(run));
+            let row =
+                AttemptRow { rush_run: Some(run.id.clone()), ..attempt(&run.profile_id, "x-1", false, true) };
+            q!(harness, puzzle_attempts_insert(&row));
+        }
+        assert!(q!(harness, profiles_remove(&gone.id)));
+        assert_eq!(q!(harness, rush_get(&mine.id, false)), None, "{}", harness.name);
+        assert_eq!(q!(harness, rush_get(&theirs.id, false)), Some(theirs), "{}", harness.name);
+        assert_eq!(q!(harness, puzzle_attempts_of(&stays.id)).len(), 1, "{}", harness.name);
+    }
+
     both_stores!(
+        r8359001_a_battle_its_runs_and_its_one_settling,
+        r8359001_a_deleted_player_leaves_the_others_battle,
+        r8359002_one_open_challenge_a_pair_and_direction,
+        r8358000_rush_candidates,
+        r8358001_one_open_solo_run_per_account,
+        r8358002_a_runs_counted_solves_by_tier,
+        r8358002_account_deletion_drops_rush_runs,
         r8356000_pick_skips_attempted_and_retired,
         r8356003_bucket_counts,
         r8356001_one_rated_attempt_per_account_and_puzzle,

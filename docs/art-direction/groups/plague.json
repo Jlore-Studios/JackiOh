@@ -1,0 +1,30 @@
+{
+  "group": "plague",
+  "title": "The plague",
+  "shared": "One sickness across every set: acid-to-olive green spores, helix wisps and swollen shapes. Green is the disease; keep healthy things out of green here.",
+  "avoid": "Realistic illness, real medical branding.",
+  "cards": {
+    "core-090": {"name": "Super-Virus Injection", "status": "todo", "brief": "A gloved hand pushing a glowing green syringe into a rival's deck on the counter of a traditional herbal pharmacy, spores puffing out."},
+    "core-090-1": {"name": "Super-Virus", "status": "todo", "brief": "A sneezing card spraying green spores over a shuffling deck, tiny copies of itself multiplying, in a clean white hospital waiting room."},
+    "core-091": {"name": "Fed Fauci", "status": "todo", "brief": "A weary public-health official in a rumpled suit and surgical mask, each bruise glowing with blue mana, gripping a podium in a white briefing room."},
+    "classic-027": {"name": "Pestilent Slime", "status": "todo", "brief": "A bubbling olive-green slime, dotted with weeping plague pustules, hugs a cluster of smaller blobs to itself; dripping sewer cistern, sickly green glow."},
+    "classic-039": {"name": "Outbreak", "status": "todo", "brief": "Foreground: one villager sneezes on a harbor quay. Middle: a green haze spreads across fish stalls and moored boats, the crowd coughing and fleeing. Background: a watchtower bell swings above plague-flagged rooftops under a sickly olive sky."},
+    "classic-042": {"name": "Transmutable Toxins", "status": "todo", "brief": "An alchemist's plague laboratory: bubbling green vats, ally homunculi swelling stronger in one tank while hostile ones shrivel in the next; acid-green glow."},
+    "classic-043": {"name": "Plague Nuke", "status": "todo", "brief": "Foreground: a vast green cloud of plague spores erupts over a battlefield. Middle: every warrior topples in its blast ring. Background: bright blue mana crystals rise from the ashes into a scorched sky; apocalyptic, eerie calm."},
+    "classic-053": {"name": "Plague Crawler", "status": "todo", "brief": "A many-legged plague crawler in tiny spectacles scratches its itchy pustules while reading a miniature tome; damp library basement, green lamp."},
+    "classic-059": {"name": "Plague Doctor", "status": "todo", "brief": "A beak-masked plague doctor in a waxed black coat tallies the sick on an abacus, a sealed bill in hand; candlelit sickhouse ward, sickly green."},
+    "classic-061": {"name": "Plague Bringer Goliath", "status": "todo", "brief": "A house-sized giant in rotting plate armor mid-sneeze, a green spore storm blasting from its helm over a hamlet's thatched roofs; murky olive sky."},
+    "classic-062": {"name": "Living Bomb", "status": "todo", "brief": "A quarantine square: a throbbing fever-bomb with glowing green veins is chained to the central fountain as feverish villagers edge away; tense olive gloom."},
+    "classic-069": {"name": "Plague Charger", "status": "todo", "brief": "A boil-covered warboar in rusted barding charges headlong, coughing green spores with every snort; muddy plague-marsh road, overcast."},
+    "classic-074": {"name": "Corpse Plantation", "status": "todo", "brief": "A moonlit graveyard farm: tilled rows of grave-mounds run to the horizon, pale hands and sprouts pushing up from the furrows; a scarecrow made of bones stands over it, green plague mist pools between the rows, and a lantern glows on a fence post."},
+    "classic-076": {"name": "Plague Bringer", "status": "todo", "brief": "A hooded plague rider on a sneezing, mangy mule gallops through a walled town's toll gate, a stolen keepsake swinging from his saddle; sickly haze."},
+    "classic-078": {"name": "Mutate Spell", "status": "todo", "brief": "A mutation garden in a ruined greenhouse: twisted creatures in glass bell jars, a green plague helix weaving between them; eerie dusk."},
+    "classic-087": {"name": "Plague Chalice", "status": "todo", "brief": "Foreground: a stone chalice brimming with green plague foam on an altar, plague beads ringing its rim. Middle: incoming spells fizzle against its mist in a crypt chapel. Background: skull niches lit by sickly green candles; forbidding mood."},
+    "classicplus-003": {"name": "Second Amendment Snake", "status": "todo", "brief": "A coiled rattlesnake blotched with plague-green sores, rattle raised, guarding a cracked temple step strewn with notched tally stones; dusty noon glare, tense."},
+    "classicplus-039": {"name": "Book Worm", "status": "todo", "brief": "A fat spectacled worm with plague-green spots burrowing through a stack of old leather tomes in a monastery library; dusty lamplight."},
+    "meditative-029": {"name": "Forbiddenous Factory", "status": "todo", "brief": "A soot-black factory wedged in a mountain valley, chimneys venting green plague smoke, crates of cursed cards rolling off a conveyor into waiting carts."},
+    "meditative-069": {"name": "The Maestro", "status": "todo", "brief": "A gaunt conductor in a tailcoat raising his baton before a choir coughing green plague mist, in a candlelit opera hall."},
+    "stinkyscapeplus-086": {"name": "Astrophage", "status": "todo", "brief": "A microscopic, star-eating amoeba rendered huge: a translucent black blob full of tiny swallowed suns drapes over a frigate's bow, sipping its light. Green edges, hungry quiet."},
+    "stinkyscapeplus-087": {"name": "Frontier Flora", "status": "todo", "brief": "A colony greenhouse outpost on bare rock where pale plague-green flowers have split the glass and are climbing the launch tower; one bloom turns to follow a rising rocket."}
+  }
+}

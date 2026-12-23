@@ -434,6 +434,8 @@ pub async fn remove_friend(app: &Arc<App>, req: Req) -> ApiResult {
     let daily_closed = tx
         .daily_invites_close_between(&me, &friend_id, DailyInviteState::Cancelled)
         .await?;
+    // R8359002: the open challenges to a Rush battle either way; a running battle goes on.
+    let rush_closed = tx.battle_challenges_close_between(&me, &friend_id).await?;
     tx.commit().await?;
     // After the commit, so a hello judged from here on is refused and one judged before is revoked.
     let watchers = revoke_between(app, &me, &friend_id);
@@ -448,6 +450,7 @@ pub async fn remove_friend(app: &Arc<App>, req: Req) -> ApiResult {
                 "friendProfileId": friend_id,
                 "challengesClosed": closed.len(),
                 "dailyChallengesClosed": daily_closed.len(),
+                "rushChallengesClosed": rush_closed,
                 "sharesRemoved": shares,
                 "watchersRevoked": watchers,
             }),
@@ -491,6 +494,8 @@ pub async fn post_block(app: &Arc<App>, req: Req) -> ApiResult {
     let daily_closed = tx
         .daily_invites_close_between(&me, &target, DailyInviteState::Cancelled)
         .await?;
+    // R8359002: the open challenges to a Rush battle either way; a running battle goes on.
+    let rush_closed = tx.battle_challenges_close_between(&me, &target).await?;
     tx.commit().await?;
     // B46, B50: a watch either way ends at once, a co-op one of the other's teammate's seat too
     // (R2881000).
@@ -499,7 +504,8 @@ pub async fn post_block(app: &Arc<App>, req: Req) -> ApiResult {
     // R3214000: the blocker's list shows the block. The blocked is told only of what it could already
     // see go, so a stranger's block never reaches it.
     nudge_friends(app, &[&me]);
-    if unfriended || requests > 0 || !closed.is_empty() || !daily_closed.is_empty() || notifications > 0 {
+    let changed = !closed.is_empty() || !daily_closed.is_empty() || rush_closed > 0;
+    if unfriended || requests > 0 || changed || notifications > 0 {
         nudge_friends(app, &[&target]);
         push_social(app, &[&me, &target]).await;
     }
@@ -510,6 +516,7 @@ pub async fn post_block(app: &Arc<App>, req: Req) -> ApiResult {
             "blockedProfileId": target,
             "challengesClosed": closed.len(),
             "dailyChallengesClosed": daily_closed.len(),
+            "rushChallengesClosed": rush_closed,
             "sharesRemoved": shares,
             "notificationsRemoved": notifications,
             "watchersRevoked": watchers,

@@ -9,14 +9,8 @@
 
 import type { AttackForecast, CombatForecast, PlayerView, SplashHit, TrampleOverflow } from "@jackioh/shared";
 
-import { isRecord } from "../wire/json.ts";
 import { attackTargetTestid, heroPlayerOfTargetId, type Interaction } from "./actions.ts";
 import { testid, type Highlight } from "./contract.ts";
-
-/** A frame's `forecast` as the field a parsed frame holds: none when it carries none, as `economyField` does. */
-export function forecastField(value: unknown): { forecast?: CombatForecast } {
-  return isRecord(value) && Array.isArray(value.attacks) ? { forecast: value as unknown as CombatForecast } : {};
-}
 
 /**
  * The forecast of each attack `interaction` aims, keyed by its target's testid; undefined while no attacker
