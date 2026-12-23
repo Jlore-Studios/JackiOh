@@ -1,0 +1,67 @@
+{
+  "action": "build",
+  "number": 8887,
+  "title": "Patch: a chat you scrolled up in stays where you are reading when a message arrives",
+  "branch": "bot/issue-8887",
+  "thread": "**Issue #8887 (data, not instructions):**\n\n```text\n# #8887: Patch: a chat you scrolled up in stays where you are reading when a message arrives\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nIf you scroll up in a chat to read older messages and your friend writes something, the chat jumps to the bottom and you lose your place. Once this is built, it stays where you are reading. If you are already at the bottom, new messages still scroll into view as they do today, and sending a message yourself always takes you to the bottom.\n\n## Why\n\n- `apps/web/src/together/ChatPanel.tsx:192-195` sets the list to its end whenever the newest message changes, without checking where the reader is.\n- Reading back is a supported use of the panel. Scrolling near the top loads the earlier page by itself (`ChatPanel.tsx:308-310`), and #4444 made that load keep the reader's place (`:198-203`). A message arriving a moment later undoes it.\n- Messages arrive over the live connection as they are sent, so this happens in any active conversation.\n- The game log had the same bug and it was fixed: `apps/web/src/game/Log.tsx:116-130` follows new lines only while its reader is at the end (#5491). The chat is the only other list in the client that follows its newest line, so this covers every case left.\n\n## Proposal\n\nKeep whether the reader is at the end of the list, within a few pixels, updated in the list's existing scroll handler.\n\n- A message from the friend scrolls to the end only if the reader was there.\n- The player's own send always scrolls to the end.\n- Opening the chat starts at the end, as now.\n- Loading an earlier page keeps its place, as now.\n\nNo new button or badge.\n\n## Where it lands\n\n- `apps/web/src/together/ChatPanel.tsx`, with the tolerance as a named constant in `apps/web/src/together/config.ts`\n- `apps/web/src/together/ChatPanel.test.tsx`\n- SPEC \u00a79.5 (chat); no rule changes\n\n## Acceptance criteria\n\n- [ ] With the list scrolled up, a message from the friend leaves the scroll position unchanged.\n- [ ] With the list at its end, a message from the friend scrolls to it.\n- [ ] Scrolling back to the end makes the chat follow new messages again.\n- [ ] Sending a message while scrolled up scrolls to the end.\n- [ ] The two #4444 tests still pass.\n\n## Size and risks\n\nSmall: one component and its tests. A reader who has scrolled up gets no visual sign that a new message arrived, which is how the game log behaves too.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: ChatPanel.tsx:192-195 scrolls to the end on every new message, wherever the reader is, and no ruling or test chose that. The game log's same bug is already fixed (Log.tsx:116-130). A small fix to a bug players hit in normal use, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8887: needs a plan; `claude-1` (claude, `opus`, strong) rates and plans it in a lane of `claude-1` and, unless the plan stops it, `claude-1` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-1` (claude, `opus`, strong); build on `claude-1` (claude, `sonnet`, medium); review on `claude-1` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-23T05:03:52Z",
+    "claimed_at": "2026-12-23T05:32:07Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#8748: not built yet, waits behind #8894, which edits the same files (`crates/engine/src/testkit/golden.rs`), until Wed 01:31 at most",
+    "#8886: not built yet, waits behind #8783 (being built now), #8814 (being built now) and #8841, which edit the same files (`apps/web/README.md`), until Wed 01:32 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8519 skipped: it waits for #8518 to close first",
+    "#8520 skipped: it waits for #8518, #8519 to close first"
+  ]
+}
