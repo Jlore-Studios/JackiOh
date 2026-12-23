@@ -38828,6 +38828,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "8893": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -65290,13 +65293,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T09:15:27Z",
-        "number": 6193,
-        "title": "Patch: Cast on Discard shares the GIGA-aware room check",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T08:22:35Z",
         "number": 6185,
         "title": "Patch: deck and trio saves refuse a write based on a stale copy",
@@ -66686,6 +66682,13 @@
         "at": "2026-12-23T05:08:59Z",
         "number": 8892,
         "title": "Patch: a setting changed on the Dungeon, Tower or other open screens, or while signed out, is saved to the account",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-23T05:09:08Z",
+        "number": 8893,
+        "title": "Patch: a chat message from an earlier day shows its date",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
