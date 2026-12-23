@@ -1,7 +1,7 @@
 // `duos/socket.ts`'s reconnect half through a fake WebSocket, as `game/net.test.ts` covers 1v1's. Injected
 // socket, timer, wake and clock seams keep it deterministic without a server.
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { CombatForecast } from "@jackioh/shared";
 import {
@@ -17,13 +17,15 @@ import {
   NOT_CONNECTED_ERROR,
   RECONNECT_DELAYS_MS,
   RECONNECT_JITTER,
+  REFUSAL_CLOSE_CODES,
+  VOIDED_CLOSE_CODE,
   WAKE_PROBE_MS,
   type SocketLike,
   type Timers,
 } from "../game/net.ts";
 import { socketProtocols, tokenFromProtocols } from "../net/socketProtocols.ts";
 import { createDuosClient, parseDuosFrame, type DuosClient } from "./socket.ts";
-import { setVisibility } from "../test/setup.ts";
+import { resetVisibility, setVisibility } from "../test/setup.ts";
 import { resetLocaleForTests, setLocale, t } from "../i18n/i18n.ts";
 
 
@@ -464,6 +466,129 @@ describe("the co-op socket's reconnect", () => {
     h.socket().drop(1006);
     expect(roundOf(h)).toBe(3);
     expect(h.delays().at(-1)).toBe(RECONNECT_DELAYS_MS[0]);
+  });
+});
+
+/** R8942000: the network comes back. The harness's `wake` seam does not carry it. */
+function cameOnline(): void {
+  window.dispatchEvent(new Event("online"));
+}
+
+/** Drops `h`'s sockets until the backoff's last step waits; the last drop closes with `code`. */
+function waitOnLastStep(h: Harness, code = 1006): void {
+  for (let round = 1; round < RECONNECT_DELAYS_MS.length; round += 1) {
+    h.socket().drop(1006);
+    h.runTimers();
+  }
+  h.socket().drop(code);
+  expect(h.delays().at(-1)).toBe(RECONNECT_DELAYS_MS.at(-1));
+  expect(h.pending()).toBe(1);
+}
+
+describe("R8942000 the network coming back to a co-op socket", () => {
+  it.each([1006, 4429, 1011])("R8942000 co-op online while the last step waits opens exactly one socket at once (close %i)", (code) => {
+    const h = connected();
+    waitOnLastStep(h, code);
+    const opened = h.sockets.length;
+
+    cameOnline();
+    expect(h.sockets).toHaveLength(opened + 1);
+    expect(h.pending()).toBe(0);
+    h.runTimers();
+    cameOnline();
+    expect(h.sockets).toHaveLength(opened + 1);
+
+    h.socket().open();
+    expect(h.client.snapshot().connection).toBe("open");
+    expect(h.socket().frames()).toEqual([HELLO]);
+    h.client.close();
+  });
+
+  it("R8942000 a co-op socket that fails after online is retried on the first step", () => {
+    const h = connected();
+    waitOnLastStep(h);
+    cameOnline();
+
+    h.socket().drop(1006);
+    expect(h.delays().at(-1)).toBe(RECONNECT_DELAYS_MS[0]);
+    expect(h.pending()).toBe(1);
+    h.client.close();
+  });
+
+  it("R8942000 co-op online opens nothing once refused, voided, over, elsewhere or closed", () => {
+    for (const code of [...REFUSAL_CLOSE_CODES, VOIDED_CLOSE_CODE, MATCH_OVER_CLOSE_CODE, SEAT_TAKEN_CLOSE_CODE]) {
+      const h = connected();
+      h.socket().drop(code);
+      const settled = h.client.snapshot().connection;
+      h.advance(SILENCE_MS + 1);
+
+      cameOnline();
+      expect(h.sockets, `close ${String(code)}`).toHaveLength(1);
+      expect(h.pending()).toBe(0);
+      expect(h.client.snapshot().connection).toBe(settled);
+      h.client.close();
+    }
+
+    // Closed on purpose while a step waited.
+    const h = connected();
+    h.socket().drop(1006);
+    h.client.close();
+    cameOnline();
+    h.runTimers();
+    expect(h.sockets).toHaveLength(1);
+    expect(h.client.snapshot().connection).toBe("closed");
+  });
+
+  it("R8942000 co-op online leaves a healthy open socket alone", () => {
+    const h = connected();
+    h.socket().drop(1006);
+    h.runTimers();
+    h.socket().open();
+
+    cameOnline();
+    expect(h.sockets).toHaveLength(2);
+    expect(h.socket().frames()).toEqual([HELLO]);
+    expect(h.pending()).toBe(0);
+
+    // No view had arrived, so the steps have not started over (R4250000).
+    h.socket().drop(1006);
+    expect(h.delays().at(-1)).toBe(RECONNECT_DELAYS_MS[1]);
+    h.client.close();
+  });
+
+  it("R8942000 a tab turning visible while a co-op step waits opens nothing early", () => {
+    const h = connected({ pageEvents: true });
+    try {
+      waitOnLastStep(h);
+      const opened = h.sockets.length;
+      h.advance(SILENCE_MS + 1);
+
+      setVisibility("visible");
+      expect(h.sockets).toHaveLength(opened);
+      expect(h.pending()).toBe(1);
+    } finally {
+      h.client.close();
+      resetVisibility();
+    }
+  });
+
+  it("R8942000 co-op connect() twice listens for online once, and close() stops it", () => {
+    const added = vi.spyOn(window, "addEventListener");
+    const removed = vi.spyOn(window, "removeEventListener");
+    const online = (calls: readonly (readonly unknown[])[]): unknown[] =>
+      calls.filter(([type]) => type === "online").map(([, listener]) => listener);
+    try {
+      const h = harness();
+      h.client.connect();
+      h.client.connect();
+      expect(online(added.mock.calls)).toHaveLength(1);
+
+      h.client.close();
+      expect(online(removed.mock.calls)).toEqual(online(added.mock.calls));
+    } finally {
+      added.mockRestore();
+      removed.mockRestore();
+    }
   });
 });
 

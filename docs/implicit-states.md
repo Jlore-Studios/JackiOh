@@ -318,6 +318,9 @@ piece, the opening deal); a prompt opening or answered; a setting changed. Its r
 
 **Checked at** `21399d6f3`, plus #8870's pull request. Since `80a25850fa` (`git log 80a25850fa.. -- <its files>`, less `5bb594e85`, #8441's own pull request, #8453): `4b0c8ceb2b` (#8465, R7859002) has the 1v1 client keep `automated`, the seats a bot token drives, from the `portraits` and `loadouts` frames, and `51509a8257` (#8822) imports `forecastField` from its own module in both clients; neither touches `connection`, the socket, the backoff, `refusedToken`, the probe or `pending.unanswered`, so it moves no row. #8870's own pull request has both clients forget the pending action before the reconnect a 4401 answers with a renewed token (N22).
 
+#8942's pull request (R8942000) adds the network coming back to what moves the machine and to N3; it did not
+re-check the other rows.
+
 **Files:** `apps/web/src/game/net.ts` (`createMatchClient`, `createBackoff`, `createWakeProbe`, `letGo`),
 `apps/web/src/duos/socket.ts` (`createDuosClient`, the same machine for a co-op seat).
 
@@ -334,7 +337,8 @@ renewal, R194); a socket's `onopen` (the steps start over); its `onclose`, by co
 reconnect on the backoff, 4401, 4403 and 4404 refuse, 4410 (R679) and 4411 (R3694000) close, 4412
 (R3767000) goes `elsewhere`; a socket factory that throws; the backoff's timer; and a page wake (the tab
 shown, the network back), whose probe replaces a socket silent past `WS_PING_INTERVAL_SECONDS` that does
-not answer. The client is a closure, never serialized; a reload starts it from nothing. Its rows are N1 to
+not answer; and the network back (`online`) alone, which drops a waiting step, starts the steps over and
+opens a socket (R8942000). The client is a closure, never serialized; a reload starts it from nothing. Its rows are N1 to
 N22 (N for the network), never `R<n>`. The co-op client runs the same machine, and
 `apps/web/src/duos/socket.test.ts` holds its tests, the new 1001 one (N3) and N15's among them, each named
 as here with "co-op".
@@ -343,7 +347,7 @@ as here with "co-op".
 |---|---|---|---|---|
 | N1 | `connecting`, a socket not yet open, no step | Reachable: `connect()` | `hello` on open asks for a fresh full view (§9.5); the token rides the handshake, never the address (R1379000) | `apps/web/src/game/net.test.ts` › "sends `hello` on open: §9.5's 'push me a fresh full view'", › "R1379000 the address names the match and never the token, which is offered as a subprotocol" |
 | N2 | `open`, a probe waiting | Reachable: a page wake past the silence | Replaced if the probe goes unanswered, kept if it answers (R1441) | › "R1441 a silent socket is replaced when the tab turns visible, and the new socket sends hello", › "R1441 a quiet socket that answers the probe is kept", › "R1441 a socket heard within the ping interval is not probed" |
-| N3 | `reconnecting`, no socket, a step waiting | Reachable: a close with 1006, 1000 or 1001 | Reopened after the step, plus up to `RECONNECT_JITTER` of it (R1441); 1001 is the restart drain's close, which the client reconnects on (R3694000, R1115000) | › "reopens after an unexpected close, with a backoff", › "R3767000 a close with 1000 still reconnects", › "R3694000 a close with 1001, a restart's drain, reconnects with a backoff" (new), › "R1441 a reconnect waits its backoff plus up to a quarter more", › "R4250000 a socket refused with 4429 after open climbs the backoff", › "R4250000 a socket closed with 1011 after open climbs the backoff" |
+| N3 | `reconnecting`, no socket, a step waiting | Reachable: a close with 1006, 1000 or 1001 | Reopened after the step, plus up to `RECONNECT_JITTER` of it (R1441); 1001 is the restart drain's close, which the client reconnects on (R3694000, R1115000). `online` opens it at once and starts the steps over; a tab shown does not (R8942000) | › "reopens after an unexpected close, with a backoff", › "R3767000 a close with 1000 still reconnects", › "R3694000 a close with 1001, a restart's drain, reconnects with a backoff" (new), › "R1441 a reconnect waits its backoff plus up to a quarter more", › "R4250000 a socket refused with 4429 after open climbs the backoff", › "R4250000 a socket closed with 1011 after open climbs the backoff", › "R8942000 online while the last step waits opens exactly one socket at once (close %i)", › "R8942000 a socket that fails after online is retried on the first step", › "R8942000 a tab turning visible while a step waits opens nothing early" |
 | N4 | `reconnecting` with a transport error, no socket, a step waiting | Reachable: the browser refuses to construct the socket (a bad URL, a blocked scheme) | **Unspecified**: retried on the backoff like a dropped socket, its error shown (`errorCode` `transport`) until a view clears it | › "a socket the browser cannot construct is retried on the backoff, with a transport error" (new) |
 | N5 | `reconnecting`, a socket connecting | Reachable: N3's step fires, or `connect()` during N3 | The connection reads `reconnecting` until the socket opens; `connect()` cuts the step short (the match bar's Reconnect now) | › "reopens after an unexpected close, with a backoff", › "connect() during a backoff opens a socket at once and drops the pending retry" |
 | N6 | `reconnecting`, no socket, no step | Unreachable: every move into `reconnecting` either opens a socket (`replace`) or schedules a step (`onclose`, a throwing factory), and the step's timer opens one | — | — |
