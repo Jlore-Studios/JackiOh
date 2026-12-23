@@ -43206,11 +43206,14 @@
         ],
         "building": [],
         "ends": "2026-12-23T21:24:07Z",
+        "lifted": true,
+        "lifted_at": "2026-12-23T20:42:12Z",
         "paths": [
           "crates/ai/src/config.rs",
           "crates/ai/README.md"
         ],
-        "since": "2026-12-23T19:24:07Z"
+        "since": "2026-12-23T19:24:07Z",
+        "why": "#8976, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
