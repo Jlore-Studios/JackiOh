@@ -72,7 +72,11 @@ const MS_PER_SECOND = 1000;
 const MS_PER_HOUR = 3_600_000;
 const MS_PER_DAY = 86_400_000;
 
-/** The issues the pipeline's alerts open, by fixed title; the host alerts' titles carry a figure and are left out. */
+/**
+ * The issues the pipeline's alerts open, by fixed title; the host alerts' titles carry a figure and are left out.
+ * `pipeline-sources.test.ts` holds it to every title beginning `CI: `, `Gather: ` or `Win rates: ` that the workflows
+ * and `.github/ci/owner_check.py` set (#8881).
+ */
 export const ALERT_TITLES: readonly string[] = [
   "CI: daily super run failed",
   "CI: super run failed on a production candidate",
@@ -80,11 +84,16 @@ export const ALERT_TITLES: readonly string[] = [
   "CI: production promotion failed",
   "CI: staging deploy rolled back",
   "CI: staging deploy failed its live check",
+  "CI: staging promotion failed",
   "CI: production deploy rolled back",
   "CI: production deploy failed its live check",
+  "CI: GitHub releases failed",
+  "CI: a patches promotion or log is stuck",
+  "CI: a guarded workflow's scheduled run was skipped",
   "Gather: a gather run failed",
   "Gather: a day of gather games was not filed",
   "Gather: a filing's batches were not written to the ledger",
+  "Gather: a filing's statistics files were not written back",
   "Win rates: the refresh has stalled",
   "Workflows GitHub could not start",
 ];
