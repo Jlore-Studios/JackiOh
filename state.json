@@ -39478,6 +39478,13 @@
     "8904": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-23T08:49:02Z",
+        "difficulty": "medium",
+        "provider": "claude-8",
+        "tier": "strong",
+        "why": "No line of the rule holds: no engine rules, AI or migration, about 11 files, and the shared crate only gains two constants and one method that the reference bot alone uses, so it is not a cross-crate design"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
