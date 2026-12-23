@@ -67891,6 +67891,10 @@
       "8940": {
         "at": "2026-12-23T12:52:49Z",
         "why": "Confirmed: useGameStats.ts:39 records only if this mount saw a live view, yet DailyBoard.tsx:344 passes trackStats, so a daily loss seen on return never counts and the streak stands. R639 wants every game counted once. Keep to one bounded device map; no backfill, no server change."
+      },
+      "8941": {
+        "at": "2026-12-23T12:52:53Z",
+        "why": "Confirmed: friends.rs:241, lobby/mod.rs:74, daily/games.rs:914 and quests.rs:132 have no zh-CN.json entry, though their screens pass them through t(), as R711000 asks. Build entries and one table test for refusals a player can reach; skip malformed-request, admin, dev and Bot API ones; no Rust scan."
       }
     },
     "auto_approved": [
