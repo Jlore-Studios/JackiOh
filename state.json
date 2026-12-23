@@ -41613,6 +41613,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "8948": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -68078,13 +68081,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T14:51:54Z",
-        "number": 6226,
-        "title": "Patch: the empty held-packs shelf's Card packs button shows the packs for sale instead of doing nothing",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T10:36:36Z",
         "number": 6197,
         "title": "Patch: a forced-card comparison can deal the card on its Radiant face",
@@ -69474,6 +69470,13 @@
         "at": "2026-12-23T14:00:58Z",
         "number": 8947,
         "title": "Patch: searching and filtering cards no longer stalls on every keystroke in the deck builder, Almanac and Collection",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-23T14:01:07Z",
+        "number": 8948,
+        "title": "Patch: the Tower's floors are readable on a phone, its panel uses a desktop's width, and each of its screens opens at the top",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
