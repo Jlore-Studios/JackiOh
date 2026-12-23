@@ -987,6 +987,13 @@ pub struct CardFolds {
 }
 
 impl CardFolds {
+    /// SPEC §11 R8340004: each window alone, not the one before it.
+    pub fn own_windows(&mut self) {
+        for spans in std::iter::once(&mut self.shared).chain(self.families.values_mut()) {
+            spans.drain(..spans.len().saturating_sub(1));
+        }
+    }
+
     pub fn every_patch(&self) -> bool {
         self.plays.is_some()
     }
