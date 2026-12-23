@@ -70366,6 +70366,10 @@
       "8996": {
         "at": "2026-12-23T20:22:29Z",
         "why": "Confirmed: match.tsx:603-606 prints both rank moves as plain rankWords in a dim result-overlay__note ordered after the buttons, while the match bar (:670) draws RankCrest. R2388000 does not ask for words. Keep the reserved room simple, and release it when the reads end with no record."
+      },
+      "8997": {
+        "at": "2026-12-23T20:22:32Z",
+        "why": "Confirmed: leaderboard.tsx:152-157 shows a browser number beside the crest's own #place, tier rows are inline bulleted text (:172-183), and ArenaPage.tsx:75-80 types its place by hand. No ruling chose this. Keep the shared row plain CSS grid, and add no new controls."
       }
     },
     "auto_approved": [
