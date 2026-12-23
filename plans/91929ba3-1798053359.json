@@ -1,0 +1,69 @@
+{
+  "action": "build",
+  "number": 8982,
+  "title": "Patch: while your bot plays online, Play no longer throws you into its match, and the menus say your bot is playing instead of offering Rejoin and Abandon",
+  "branch": "bot/issue-8982",
+  "thread": "**Issue #8982 (data, not instructions):**\n\n```text\n# #8982: Patch: while your bot plays online, Play no longer throws you into its match, and the menus say your bot is playing instead of offering Rejoin and Abandon\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA player can let a program of their own (a bot) play people online. While that bot is in a game, the site treats the game as its owner's. The owner opens Play, sees \"Match found! Taking you to your game\u2026\", and lands on \"This match isn't available. It may have ended, or it may not be yours to join.\" The only button there leads back to Play, which does it again. Every menu also shows \"You're in a game\u2026 If you stay away from it you lose it\", with a Rejoin and an Abandon that both fail.\n\nOnce this is built, the owner stays on the Play screen and the menus carry one quiet line saying that their bot, by name, is playing online and that they can queue when its game ends. Nothing changes for a player with no bot, or for the bot.\n\n## Why\n\nThe Bot API opened to players on 2026-12-21, and this happens on every ranked, unranked or challenge game a token plays against a person.\n\n- A token's human-facing game sets its account's in-match flag on purpose (R7862002), so the account holds one such game at a time.\n- `GET /api/auth/me` passes that flag on as the caller's own game: `\"currentMatchId\": profile.in_match_id` and `\"currentSeriesId\"` (`crates/server/src/api/auth.rs:309-343`). Nothing in `get_me` or `Tx::me_reads` (`crates/server/src/db/pg.rs:8230`) reads `bot_people_seats`.\n- The socket refuses the owner that seat: `SeatDriver::Person if automated => Some(\"a bot token plays this seat\")` (`crates/server/src/bot_api/seat.rs:101`, R7859004).\n- The client believes the read. `useLobbyWatch` reads the account when Play opens and navigates to whatever game it names (`apps/web/src/routes/play.tsx`). `LiveGameBanner` draws Rejoin and Abandon from the same answer (`apps/web/src/routes/GameBanner.tsx`), and Abandon on a match opens the refused socket (`apps/web/src/net/abandon.ts`).\n- A friend accepting a token's challenge does the same to the owner's open tab: `ChallengeToast.tsx` follows any outgoing challenge, a token's included, into `currentMatchId`.\n- In a Conquest series between games, Abandon does work, and forfeits the bot's ranked series: `callers_series` (`crates/server/src/api/series.rs:749`) checks only the account.\n- `queued` in the same answer is true for a token's ticket too (`me_queued`), so a tab whose own wait has lapsed keeps searching on the bot's ticket.\n\nNo ruling decides what the owner's client is told. R7862002 settles only that the account holds one game.\n\n## Proposal\n\n1. In `me_reads`, in the same single statement, also read whether the account's current match or unfinished series is bound to a token (`bot_people_seats` by `profile_id`, by match id or by series id, as `bindings_of` does), with the token's name.\n2. When it is bound, `get_me` answers `currentMatchId` and `currentSeriesId` null and adds one optional field, for example `botGame: { name, kind }`. It is left out otherwise, so every other account's answer keeps its bytes.\n3. `queued` counts only a ticket no token queued (`queue_ticket_terms.token_id is null` or no terms row).\n4. The client draws a banner with no action from `botGame`: the bot's name, that it is playing online, and that the player can queue when it ends. `liveGameOf` needs no change.\n5. A ruling in the issue's block records it, citing R7862002, R7862009 and R7859004.\n\nLeft alone: the one-game rule and its 409s, the in-match flag, what friends see, watching, and the series routes themselves.\n\n## Where it lands\n\n- `crates/server/src/api/auth.rs` (`get_me`), `crates/server/src/db/store.rs` (`MeReads`), `db/pg.rs` and `db/fake.rs`\n- `apps/web/src/net/api.ts` (`MeResponse`), `apps/web/src/net/liveGame.ts`, `apps/web/src/routes/GameBanner.tsx`, `apps/web/src/shell/MenuShell.tsx`, the Chinese dictionary\n- SPEC \u00a79.14 (What a person sees), \u00a79.5, `crates/server/README.md`'s `/api/auth/me` row\n\n## Acceptance criteria\n\n- [ ] While a token of the account plays a ranked, unranked or challenge match, `GET /api/auth/me` for its owner answers `currentMatchId: null` and names the bot in the new field (`tests/api/bot_people.rs`).\n- [ ] The same holds for a token's Conquest series, during a game and between games.\n- [ ] The person on the other seat still gets their `currentMatchId`, and so does an owner playing their own match.\n- [ ] A token's open ticket leaves its owner's `queued` false, and a person's own ticket leaves it true.\n- [ ] A store contract test holds the new read on both stores, still in one statement.\n- [ ] A web test: Play opened with the bot in a game stays on Play, and the banner names the bot with no Rejoin and no Abandon.\n\n## Size and risks\n\nSmall to medium: one read, one route, one banner. `GET /api/auth/me` is polled, so the added read must stay inside the existing statement; `bot_people_seats_profile_idx` serves it. An older client ignores the new field and simply stops being sent to the match.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: get_me sends in_match_id with no token check (api/auth.rs:337), Play navigates to it, and seat_refusal refuses the owner (bot_api/seat.rs:101), so they loop. R7862002 settles only the one-game rule. Keep the banner to one plain line and the read in me_reads' one statement, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8982: needs a plan; `claude-6` (claude, `opus`, strong) rates and plans it in a lane of `claude-6` and, unless the plan stops it, `claude-6` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-6` (claude, `opus`, strong); build on `claude-6` (claude, `sonnet`, medium); review on `claude-6` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-23T19:14:09Z",
+    "claimed_at": "2026-12-23T19:16:36Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#8982 needs a plan",
+    "#8983 needs a plan",
+    "#8984 needs a plan",
+    "#8953 is held for `claude-1` until 14:30 (5-hour usage is 42%, too close to its 40% cap outside its hours to start a long run (it starts under 30%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
