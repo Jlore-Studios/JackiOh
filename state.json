@@ -42356,6 +42356,13 @@
     "8960": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-23T17:20:05Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "none of the five hard lines holds: tests only, about five files in apps/web, with no engine, AI, cross-crate design or migration"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
