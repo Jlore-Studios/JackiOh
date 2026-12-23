@@ -39669,6 +39669,13 @@
     "8907": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-23T10:28:33Z",
+        "difficulty": "hard",
+        "provider": "claude-8",
+        "tier": "strong",
+        "why": "Line 1, engine rules: the change edits crates/engine/src/unlucky.rs, heroic.rs and effects/anomaly.rs, and must keep old replays' hashes through a version-gated count"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
