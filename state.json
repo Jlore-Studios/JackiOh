@@ -41976,6 +41976,8 @@
       }
     },
     "8954": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-23T12:22:14Z",
@@ -41989,8 +41991,11 @@
         "trail": "18 | tail -5; wc -l target/sweep-8927/p2-*\", \"timeout\": 600000}\n- Bash: {\"command\": \"cd target/sweep-8927; tail -n 3 p2-felinorsvshumans-020.log p2-felinorsvshumans-039.log | cut -c1-300; grep -c \\\"ai:hidden\\\" p*.log; python3 - <<'EOF'\\nimport json\\nfor l in open('p2-fel\u2026\n- Bash: {\"command\": \"cat > target/sweep-8927/late.sh <<'EOF'\\n#!/bin/bash\\n# late.sh <id>...: the last pass-2 cards run.sh's deadline skipped; each starts when a lane frees (three processes at most).\\nout=$(\u2026\n- Bash: {\"command\": \"LATEST=$(date -u -d '2026-12-23 13:52' +%s) exec bash target/sweep-8927/late.sh meditative-009 meditative-016\", \"description\": \"Start the last two pass-2 cards as lanes come free\", \"time\u2026\n- Bash: {\"command\": \"echo \\\"- 13:39 run.sh's 13:35 deadline skips meditative-009/-016 in pass 2; late.sh starts each on a freed lane until 13:52, so the sweep can end by ~14:25. FvH 062 done and clean.\\\" >> \u2026\n- Bash: {\"command\": \"bash target/sweep-8927/wait.sh 21 | tail -4; wc -l target/sweep-8927/p2-*.part\", \"timeout\": 600000}\n- Bash: {\"command\": \"n=$(wc -l < target/sweep-8927/times); bash target/sweep-8927/wait.sh $((n+1)) | tail -4; wc -l target/sweep-8927/p2-*.part\", \"timeout\": 600000}\n- said: All six cards are now in pass 2. The next thing to wait for is Bomb's last face.\n- Bash: {\"command\": \"echo \\\"- 13:50 all six in pass 2 (FvH 039 062 063 done; 020 on its last face, M 009 from 13:47, M 016 from 13:50).\\\" >> .bot-notes.md; n=$(wc -l < target/sweep-8927/times); bash target/s\u2026\n- Bash: {\"command\": \"bash target/sweep-8927/wait.sh 99 | tail -4; wc -l target/sweep-8927/p2-*.part\", \"timeout\": 600000}\n- said: A light preview of the report over the four finished cards will check the assembly while the last two play. It's one short process with two cores idle.\n- Bash: {\"command\": \"cd target/sweep-8927; f=\\\"felinorsvshumans-020 felinorsvshumans-039 felinorsvshumans-062 felinorsvshumans-063\\\"; ./jackioh sweep --report $(for i in $f; do echo p1-$i.jsonl; done) $(for \u2026\n- said: The first four are clean: none banned, three watched, one cleared outright. Two Meditative cards are still playing.\n- Bash: {\"command\": \"n=$(wc -l < target/sweep-8927/times); bash target/sweep-8927/wait.sh $((n+2)) | tail -4; wc -l target/sweep-8927/p2-med*\", \"timeout\": 600000}\n- Bash: {\"command\": \"for _ in $(seq 115); do [ -f target/sweep-8927/p2-meditative-009.jsonl ] && [ -f target/sweep-8927/p2-meditative-016.jsonl ] && break; sleep 5; done; tail -3 target/sweep-8927/times;date\u2026\n- said: The sweep is finished, so cargo can run again. I'll write the report, regenerate the tables, and build the WASM and tests in parallel.\n- Bash: {\"command\": \"S=target/sweep-8927; ids=\\\"felinorsvshumans-020 felinorsvshumans-039 felinorsvshumans-062 felinorsvshumans-063 meditative-009 meditative-016\\\"\\necho \\\"- 14:20 sweep done, all six. Next: \u2026\n- said: All six cards come back with 0 errors and 0 timeouts, so the ban table drops from 33 to 27. Now the pins, count, ruling and header comment, with the WASM build going at the same time.\n- Bash: {\"command\": \"python3 - <<'EOF'\\ndef sub(p,*prs):\\n s=open(p).read()\\n for a,b in prs:\\n assert s.count(a)==1,(p,s.count(a),a); s=s.replace(a,b)\\n open(p,'w').write(s)\\nsub('crates/ai/tests/ai/shadow_\u2026\n- Bash: {\"command\": \"date -u; ps aux --sort=-%cpu | head -6 | cut -c1-180; (time JACKIOH_RECORD_PRACTICE_CLAIM=1 timeout 280 pnpm --dir apps/web exec vitest run src/practice/claim.test.ts) 2>&1 | tail -15; g\u2026\n- Bash: {\"command\": \"echo \\\"- 14:33 fixture recorded; building/running ai, tools, server tests + web tests + clippy.\\\" >> .bot-notes.md\\ncat /tmp/claude-1001/-home-runner-work--temp-work-item-8927/*/tasks/bn\u2026\n- Bash: {\"command\": \"date -u; tail -12 /tmp/web.log; tail -3 /tmp/build.log; grep Executable /tmp/build.log | head -40 | cut -c1-160\"}\n- said: Web tests pass (86/86). Now I'll run the already built Rust test binaries directly, so they don't wait on cargo's lock, with clippy for the one crate I touched beside them.\n- Bash: {\"command\": \"echo \\\"- 14:41 web 86/86 pass; running ai/tools/server binaries + clippy -p jackioh-ai.\\\" >> .bot-notes.md\\nD=/home/runner/work/JackiOh/JackiOh/target/debug/deps; W=$PWD\\n(cd crates/ai &\u2026\n- Bash: {\"command\": \"ps aux | grep -E \\\"deps/|clippy\\\" | grep -v grep | awk '{print $3,$10,$11,$12,$13}' | cut -c1-140 | head; for _ in $(seq 40); do grep -q \\\"^exit\\\" target/ai.log && grep -q \\\"^exit\\\" targ\u2026\n- said: Nothing has failed, but the ai and tools runs hit my time cap while sharing the machine. With about 9 minutes left, I'll run the tests that read the ban table by name.\n- Bash: {\"command\": \"echo \\\"- 14:47 clippy ok, server r1303002 ok, wasm ok; running ban-table tests by filter, then report.\\\" >> .bot-notes.md\\ngrep -c \\\"\\\\.\\\\.\\\\. ok\\\" target/tools.log; grep -ic \\\"failed\\\" \u2026\n- Bash: {\"command\": \"D=/home/runner/work/JackiOh/JackiOh/target/debug/deps; W=$PWD; cd crates/ai\\n$D/ai-30a3c58c6fe3433e --list 2>/dev/null | grep -E \\\"r8927000|r8388000|r732000_the_gate|r5679005\\\"\\ntimeout \u2026\n- Bash: {\"command\": \"cat crates/ai/tests/ai/shadow_ban.rs | sed -n 2918,2935p; (timeout 100 cargo jackioh comments check; timeout 60 cargo jackioh spec check; timeout 30 cargo jackioh sweep --check) 2>&1 | g\u2026\n- said: My new test isn't in that binary at all. It must be in `ai_slow`, so I'll run it there.\n- Bash: {\"command\": \"D=/home/runner/work/JackiOh/JackiOh/target/debug/deps; W=$PWD; cd crates/ai\\ngrep -rn \\\"shadow_ban\\\" tests/*.rs tests/ai/mod.rs 2>/dev/null | head -4\\n$D/ai_slow-88cb2e3e61c928c3 --list \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8927; git ls-tree --name-only origin/main training/history/ | grep 12-23; git diff --stat HEAD..origin/main -- crates/ai | tail -3; echo \\\"- 14:50 DO\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the AI deals itself again the cards it was banned from over a crash that is already fixed\"} --> A new sweep of record covers six of the 13 cards banned only for the `ai:hidden` crash. It bans none of them, so the AI can put all six in its own decks agai\u2026"
       },
       "issue": 8927,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-23T15:30:08Z",
         "from_run": "51331108067",
         "gates": [
           {
@@ -42117,7 +42122,11 @@
         "source": "build",
         "until": "2026-12-23T15:58:59Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-23T15:28:59Z",
+      "run_id": "pending:eac469b4-1798039776",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17678575574,
@@ -42135,6 +42144,9 @@
         "provider": "claude-6",
         "run": "51331108067"
       },
+      "started_at": "2026-12-23T15:30:08Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -42148,9 +42160,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-23T15:20:04Z",
+    "at": "2026-12-23T15:30:08Z",
     "url": "",
-    "what": "revise #8919 on claude-7"
+    "what": "review #8954 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-23T15:22:16Z",
