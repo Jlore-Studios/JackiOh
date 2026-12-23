@@ -38851,6 +38851,13 @@
     "8890": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-23T06:11:52Z",
+        "difficulty": "medium",
+        "provider": "claude-6",
+        "tier": "strong",
+        "why": "no hard line holds: two client audio files, their two test files and one ruling note; no engine rules, AI, migration or cross-crate design, and far under 40 files"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
