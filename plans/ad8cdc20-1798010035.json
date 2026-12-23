@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 8906,
+  "title": "Patch: a Buffed Munion Seed grows in your hand by the number on its face, as it does on the board",
+  "branch": "bot/issue-8906",
+  "thread": "**Issue #8906 (data, not instructions):**\n\n```text\n# #8906: Patch: a Buffed Munion Seed grows in your hand by the number on its face, as it does on the board\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nMunion Seed says \"Start of turn, even in your hand: Gain +2/+2\". When a Buff raises that number the card reads +3/+3, but in your hand it still grows by +2/+2. On the board the same Seed grows by +3/+3. After this change it grows by the number on its face in both places, and a Nerf slows it in both places too. A player can meet this by holding the four Seeds Petal gives and then Buffing their hand with Medina Outfitter or Medina Enforcer.\n\n## Why\n\n- The Seed's growth is one declared number, `growth` (2, step 1). It has no `read` mark, so a Buff can raise it while the card is in hand (`param_acts` and `is_live` in `crates/engine/src/effects/tune_live.rs`).\n- On the field its hook reads that number with `param(ctx, \"growth\")` (`crates/cards/src/scripts/vainglorious/c150_munion_seed.rs`).\n- In hand the engine reads a constant instead: `hand_growth_of` in `crates/engine/src/hand_growth.rs` returns the static flag, always 2, and `grow_in_hand` multiplies that.\n- R7778006 calls it \"one growth in two places\". It also records that the flag holds the printed number while the field hook reads the declared one. That split is what this changes: it makes the card's own text wrong once the Seed is Buffed or Nerfed.\n- Other numeric flags already read their declared number (R386): Goo Puddle's burn, Ruptured Ground's damage, Ringo's attacks and Storm Crown's bonus.\n- Petal's \"grow a turn sooner\" uses the same `grow_in_hand`, so it has the same gap.\n\n## Proposal\n\nRead the in-hand growth through `declared_or` with the key `growth`, for the turn-start growth and for Petal's extra growth. Games recorded before the change keep the old growth through a kept script (R767000).\n\n## Where it lands\n\n- `crates/engine/src/hand_growth.rs`\n- `crates/cards/src/scripts/vainglorious/c150_munion_seed.rs`, and its kept script in `crates/cards/src/history.rs`\n- A ruling amending R7778006 and R7767009 (SPEC \u00a711), the #150 row in `spec/08-catalog/8.16-vainglorious.md`, and a patch fragment\n\n## Acceptance criteria\n\n- [ ] A Seed whose `growth` was Buffed to 3 gains +3/+3 at its holder's turn start in hand and on the field, on both faces.\n- [ ] A Seed Nerfed to 1 gains +1/+1 in both places.\n- [ ] Petal's extra growth uses the same number.\n- [ ] An untuned Seed grows by +2/+2 as today.\n- [ ] A game on an older catalog version folds as before.\n\n## Size and risks\n\nSmall: one engine read, one kept script, one ruling and its tests. The main risk is old replays, which the kept script covers.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed: hand_growth.rs:15 returns the static flag, always 2, while the field hook reads the tuned growth (c150_munion_seed.rs:24), so a Buffed Seed's face is wrong in hand. declared_or (params.rs:222) exists for this. Keep it to that one read, the kept script and the ruling, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8906: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-23T06:57:48Z",
+    "claimed_at": "2026-12-23T07:14:47Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8519 skipped: it waits for #8518 to close first",
+    "#8520 skipped: it waits for #8518, #8519 to close first"
+  ]
+}
