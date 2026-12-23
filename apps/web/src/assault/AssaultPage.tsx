@@ -74,6 +74,9 @@ function useSavedDecks(account: Account, loadDecks: (token: string) => Promise<D
   return savedDecksFor(account, token, loaded, retry);
 }
 
+/** Which of the version's screens is up. */
+type ScreenKind = "day" | "briefing" | "fight" | "afterLevel" | "lost" | "repelled" | "abandoned";
+
 /** The Infinite Assault version of The Tower (R8350000): the day screen, the briefing, the fight and the results. */
 function InfiniteAssault(): ReactElement {
   // R711000: the refusal follows a live language change.
@@ -88,12 +91,16 @@ function InfiniteAssault(): ReactElement {
   const tower = { day: assault.day, content: assault.content, constants: assault.constants, record: assault.record };
   const fight = state === null ? null : `${String(state.setup.attempt)}-${String(state.level)}`;
 
+  let kind: ScreenKind;
   let screen: ReactElement;
   if (state === null) {
+    kind = "day";
     screen = <DayScreen assault={assault} saved={saved} />;
   } else if (state.phase === "fight" && away === fight) {
+    kind = "day";
     screen = <DayScreen assault={assault} saved={saved} onResume={() => { setAway(null); }} />;
   } else if (state.phase === "fight") {
+    kind = "fight";
     screen = (
       <AssaultFightScreen
         key={fight}
@@ -112,6 +119,7 @@ function InfiniteAssault(): ReactElement {
       />
     );
   } else if (state.phase === "lost") {
+    kind = "lost";
     screen = (
       <LostScreen
         record={assault.record}
@@ -121,12 +129,16 @@ function InfiniteAssault(): ReactElement {
       />
     );
   } else if (state.phase === "repelled") {
+    kind = "repelled";
     screen = <RepelledScreen record={assault.record} tower={tower} turns={state.turns} onBack={assault.dismiss} />;
   } else if (state.phase === "abandoned") {
+    kind = "abandoned";
     screen = <AbandonedScreen record={assault.record} onBack={assault.dismiss} />;
   } else if (afterLevel !== null) {
+    kind = "afterLevel";
     screen = <AfterLevelScreen beaten={afterLevel} next={state.level} tower={tower} onContinue={() => { setAfterLevel(null); }} />;
   } else {
+    kind = "briefing";
     const level = assault.day.levels.find((candidate) => candidate.level === state.level);
     screen = level === undefined ? (
       <p role="alert">{t("This Assault level could not be found. Reload to try again.")}</p>
@@ -139,6 +151,15 @@ function InfiniteAssault(): ReactElement {
       />
     );
   }
+
+  // #8948: each screen opens at its top, as the dungeon's do (#1756). The same screen drawn again, and the one the
+  // page mounts on (the navigation there placed it), keep the player's place.
+  const shown = useRef(kind);
+  useEffect(() => {
+    if (shown.current === kind) return;
+    shown.current = kind;
+    window.scrollTo(0, 0);
+  }, [kind]);
 
   return (
     <div className="assault" data-testid={assaultTestid.page}>
