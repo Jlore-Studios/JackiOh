@@ -1,0 +1,65 @@
+{
+  "action": "build",
+  "number": 8946,
+  "title": "Patch: a tap on the dungeon map goes to the node you tapped, not the one beside it",
+  "branch": "bot/issue-8946",
+  "thread": "**Issue #8946 (data, not instructions):**\n\n```text\n# #8946: Patch: a tap on the dungeon map goes to the node you tapped, not the one beside it\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nOn the dungeon run's map you pick your next stop by tapping a round badge. Today the badges' invisible tap areas are about twice as wide as the badges and lie over each other. Tapping the right half of a badge, and on a computer often its exact middle, walks you to the stop beside it. The step can't be taken back, so a player can enter a fight they did not choose. After this change the badge you tap is the one you go to. Enemy names under neighbouring badges also stop printing over each other.\n\n## Why\n\n- Columns are 46 px apart (`apps/web/src/dungeon/map/MapGraph.tsx:16`) and a badge is 44 px, so each node's button has to be about as wide as its badge.\n- The node's own rule says `padding: 0` (`apps/web/src/dungeon/map/run.css:156-165`). The tavern's generic button rule is more specific and wins with `padding: 8px 18px` (`apps/web/src/auth/tavern.css:355-357`). Captions up to 76 px wide (`run.css:263`) widen the button further.\n- Later nodes are drawn over earlier ones, and a tap on a live node sends `go` at once (`MapGraph.tsx:168`).\n- Measured in headless Chrome 159 on a static copy of the map's markup with the repository's own `index.css`, `tavern.css` and `run.css`, all seven columns filled (a real first row fills up to six, `RUN_MAP_PATHS`). Share of each badge's area that reaches another node, left to right:\n\n| Window | Computed padding | Share going to another node | Badges whose exact centre goes to another node |\n|---|---|---|---|\n| 360x740, touch | 8px 18px | 50, 50, 50, 78, 28, 28, 0 % | 1 of 7 |\n| 1440x900 | 8px 18px | 56, 56, 56, 83, 28, 28, 0 % | 4 of 7 |\n\n- The end-to-end spec already works around it: `e2e/cypress/e2e/60-dungeon-run.cy.ts:75-76` says the nodes overlap and clicks the last one, because it is the only one a click surely reaches.\n- In the same render at 360 px, a 13-letter enemy name (\"Hallucination\") under each badge overprints its neighbours and can't be read.\n\n## Proposal\n\n1. Make the node's hit area its badge: a selector that outranks the tavern's button rule, no padding, the badge's width, and captions that take no pointer events. A trial of exactly this in the same page put every centre right and every badge at 0 % wrong, except one at 13 %.\n2. That last 13 % is the jitter: columns 4 and 5 of the first row are drawn 37 px apart. Bound the horizontal jitter so two neighbouring badges never overlap.\n3. Stop captions overprinting. Cheapest first: where the window has room, widen the column pitch up to the caption's width. On a phone, keep a caption inside its own column (clipped or wrapped), with the full name in the tip the node already has.\n4. Let the e2e spec click the first live node instead of the last, and drop its workaround comment.\n\n## Where it lands\n\n- `apps/web/src/dungeon/map/run.css`, `apps/web/src/dungeon/map/MapGraph.tsx`\n- `apps/web/src/dungeon/map/RunScreen.test.tsx` (it pins the pitch and jitter constants)\n- `e2e/cypress/e2e/60-dungeon-run.cy.ts`, and one small component spec, since only a real browser lays the map out\n- SPEC section 15 (the dungeon run): no rule changes\n\n## Acceptance criteria\n\n- [ ] At 360x740 with touch and at 1440x900, the element at the centre of every first-row badge is that badge's own node\n- [ ] No point inside a badge's circle reaches another node\n- [ ] Each node's hit area is still at least 44 px each way (`--hit-min`)\n- [ ] Two neighbouring captions do not overlap at either size\n- [ ] The map still fits a 360 px phone with no sideways scroll\n- [ ] Spec 60 clicks the first live node and lands in that node's fight\n\n## Size and risks\n\nSmall: one stylesheet, one component, their tests. The risk is the look of the map, since narrower jitter makes the path slightly more regular. The added component spec is the only lasting cost to later changes.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed in Chrome: tavern.css:355's padding beats run.css:165's 0, so most of a full row's badge centres hit the next node. Build the hit area first; badges have 2 px to spare at a 46 px pitch, so keep #3587's vertical jitter and widen the pitch only where it fits, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8946: needs a plan; `claude-7` (claude, `opus`, strong) rates and plans it in a lane of `claude-7` and, unless the plan stops it, `claude-7` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-7` (claude, `opus`, strong); build on `claude-7` (claude, `sonnet`, medium); review on `claude-7` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-23T14:00:51Z",
+    "claimed_at": "2026-12-23T14:10:08Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#8942: now waits behind #8870 (being built now), which edits the same files (`docs/implicit-states.md`), until 09:43 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first"
+  ]
+}
