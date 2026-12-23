@@ -100,7 +100,9 @@ match socket (`/ws/match`, subprotocols `jackioh.v1` and `jackioh.bot.v1.` follo
 action from the socket's `legal` frame and its seat's `view`, by the fixed preference
 `jackioh_shared::bot_play::choose` holds; it never reads the engine's state. It waits out a 429 by its
 `error.details.retryAfterMs`, and stops or waits on a standing that admits no game
-(`jackioh_shared::bot_play::standing_move`).
+(`jackioh_shared::bot_play::standing_move`). A match socket that drops is connected again, and a failed
+`GET` sent again, for `DISCONNECT_GRACE_SECONDS`; a close in `BOT_PLAY_FINAL_CLOSES` stops it, and no request
+that starts something is repeated (R7864001).
 
 ```
 JACKIOH_BOT_TOKEN=jkb_… cargo jackioh bot-play --server http://localhost:8787 --mode qualify   # the qualifier until the token is good

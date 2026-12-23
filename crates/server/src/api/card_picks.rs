@@ -3,6 +3,8 @@
 //! server, which shows them to an opponent (R1834002), has them. Only the caller's own, keyed on the
 //! verified token's profile, never on a request field.
 //!
+//! R8880000: every card of the catalog that is no token takes picks, the Dormant Starship among them.
+//!
 //! `GET /api/card-picks` answers `{ cards }` by card id. `PUT` changes one card's picks (`{ cardId, foil?,
 //! finish?, border?, fullArt?, augments? }`): a key left out keeps its pick, `null` clears it. R1834001: an
 //! id must be one the account owns on that card. R3015005: a card wears one level of one variant, named in
@@ -34,6 +36,13 @@ pub(crate) fn is_playable(app: &App, card_id: &str) -> bool {
     app.catalog.card_ids.iter().any(|id| id == card_id)
         && !app.catalog.is_token(card_id)
         && !app.catalog.is_rule_made(card_id)
+}
+
+/// R8880000: whether an account may pick looks for `card_id`: a card of the catalog that is no token. Wider
+/// than [`is_playable`] by the Dormant Starship, which no deck holds but whose owner's own Starship wears its
+/// picks; the other rule-made cards are tokens.
+fn takes_picks(app: &App, card_id: &str) -> bool {
+    app.catalog.card_ids.iter().any(|id| id == card_id) && !app.catalog.is_token(card_id)
 }
 
 /// R3015005: a write of `card_id`'s level pick against the account's ledger: `false` always passes, `true`
@@ -120,7 +129,7 @@ fn change_of<T>(
 pub async fn put_card_pick(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let card_id = str(&req.body, "cardId")?;
-    if !is_playable(app, &card_id) {
+    if !takes_picks(app, &card_id) {
         return Err(bad_request("\"cardId\" is not a card of the catalog"));
     }
     let mut changes = Vec::with_capacity(CARD_SLOT_KINDS.len());
@@ -288,7 +297,7 @@ pub async fn upload_card_picks(app: &Arc<App>, req: Req) -> ApiResult {
     let owned = tx.economy_cosmetics_get(&profile.id).await?;
     let kept: Vec<CardPicks> = uploaded
         .into_iter()
-        .filter(|picks| is_playable(app, &picks.card_id))
+        .filter(|picks| takes_picks(app, &picks.card_id))
         .map(|picks| keepable(picks, &owned))
         .collect();
     tx.economy_card_picks_upload(&profile.id, &kept, now_ms()).await?;

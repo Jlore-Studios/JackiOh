@@ -23,6 +23,7 @@ import { cachedFriends, getFriends, type PlayerRef, type SharedReplay } from "..
 import OpenedReplay from "../replay/OpenedReplay.tsx";
 import { openOnlineMatchReplay } from "../replay/sources.ts";
 import { BackLink } from "../routes/nav.tsx";
+import { useKeptScroll } from "../shell/useKeptScroll.ts";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { Tabs } from "../tabs/Tabs.tsx";
 import type { UndoTimer } from "../undo/hold.ts";
@@ -76,6 +77,8 @@ export function TogetherRoute({ undoTimer }: { undoTimer?: UndoTimer } = {}): Re
   const [challenging, setChallenging] = useState<Challenging | null>(null);
   const [watching, setWatching] = useState<SharedReplay | null>(null);
   const challengeOpener = useRef<HTMLElement | null>(null);
+  /** R768000: the shared list's place, taken as a replay opens. */
+  const { box, remember } = useKeptScroll(watching !== null);
 
   // The Friends button's badge counts the requests this page last read.
   useEffect(() => {
@@ -165,6 +168,7 @@ export function TogetherRoute({ undoTimer }: { undoTimer?: UndoTimer } = {}): Re
             onOpen={(replay) => {
               // R2119000: the replay leaves this screen, so a held Remove goes now.
               actions.sendNow();
+              remember();
               setWatching(replay);
             }}
           />
@@ -188,6 +192,7 @@ export function TogetherRoute({ undoTimer }: { undoTimer?: UndoTimer } = {}): Re
         className="together-tabs"
         tablistClassName="together-tablist"
         panelsClassName="together-panels"
+        panelsRef={box}
         value={section}
         onChange={(next) => {
           navigate(friendsSectionPath(next), { replace: true });
