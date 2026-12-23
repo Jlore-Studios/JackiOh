@@ -987,6 +987,13 @@ pub struct CardFolds {
 }
 
 impl CardFolds {
+    /// SPEC §11 R8340004: each window alone, not the one before it.
+    pub fn own_windows(&mut self) {
+        for spans in std::iter::once(&mut self.shared).chain(self.families.values_mut()) {
+            spans.drain(..spans.len().saturating_sub(1));
+        }
+    }
+
     pub fn every_patch(&self) -> bool {
         self.plays.is_some()
     }
@@ -1923,6 +1930,12 @@ impl Tx<'_> {
         key: &str,
     ) -> StoreResult<Option<i64>> {
         dispatch!(self, profiles_username_tag_for(profile_id, key))
+    }
+
+    /// R1434: the tag a new account's default `Player#n` gets now, the lowest free from 1 whether or not anyone
+    /// holds the bare name; reserves nothing.
+    pub async fn profiles_default_username_tag(&mut self) -> StoreResult<i64> {
+        dispatch!(self, profiles_default_username_tag())
     }
 
     /// R1434, R1435: under a transaction lock on the key, so two simultaneous claims of a name get different

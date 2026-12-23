@@ -10,10 +10,10 @@
 //! meanwhile is cut off.
 //!
 //! The server sends eight frames, each only what its account may read:
-//! - `{type: "social", incoming, outgoing, unread, dailyWaiting, notificationsUnread}`: `GET
+//! - `{type: "social", incoming, outgoing, unread, dailyWaiting, notificationsUnread, rush}`: `GET
 //!   /api/social`'s body for the socket's account (`social_snapshot`), on connect, after every change
-//!   to its challenges, unread counts, daily games (#3727) or notification feed (R4039000), when one of
-//!   its challenges lapses, and in answer to a hello;
+//!   to its challenges, unread counts, daily games (#3727), notification feed (R4039000) or Rush battle
+//!   (R8359002), when one of its challenges lapses, and in answer to a hello;
 //! - `{type: "chat", friendId}`: a message with that friend was sent; no body rides it;
 //! - `{type: "friends"}`: its friends list changed. A friend's status is not pushed;
 //! - `{type: "lobby", code}`: a private lobby it is in (or was just removed from) changed (R3730000);

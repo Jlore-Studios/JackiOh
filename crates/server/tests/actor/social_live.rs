@@ -123,6 +123,7 @@ mod r3214000_signing_in {
                 "unread": {},
                 "dailyWaiting": 0,
                 "notificationsUnread": 0,
+                "rush": { "incoming": [], "outgoing": [], "battle": null },
             })
         );
         assert!(client.close_code().is_none());
@@ -212,6 +213,32 @@ mod r3214000_what_is_pushed {
         for (client, from, who) in [(&ana_ws, from_ana, "Ana"), (&bob_ws, from_bob, "Bob")] {
             let read = next_social(client, from).await;
             assert_eq!((len(&read["incoming"]), len(&read["outgoing"])), (0, 0), "{who}: {read}");
+        }
+        assert_told_nothing(&cy_ws, from_cy, "Cy").await;
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r8359002_a_rush_challenge_reaches_its_two_accounts_alone() {
+        let app = empty_test_app().await;
+        let (ana, bob, cy) = three_friends(&app).await;
+        let served = serve(&app);
+        let (ana_ws, bob_ws, cy_ws) =
+            (connected(&served, &ana).await, connected(&served, &bob).await, connected(&served, &cy).await);
+        let (from_ana, from_bob, from_cy) = (ana_ws.received(), bob_ws.received(), cy_ws.received());
+        let path = "/api/puzzles/battles/challenges";
+        let challenge = api_expect(201, &app, "POST", path, &ana.token, json!({ "friendId": bob.id })).await;
+        let ana_read = next_social(&ana_ws, from_ana).await;
+        assert_eq!(ana_read["rush"]["outgoing"][0]["challengeId"], challenge["challengeId"], "{ana_read}");
+        let bob_read = next_social(&bob_ws, from_bob).await;
+        assert_eq!(bob_read["rush"]["incoming"][0]["challengeId"], challenge["challengeId"], "{bob_read}");
+        assert_eq!(len(&bob_read["incoming"]), 0, "no room to join: {bob_read}");
+
+        settle().await;
+        let (from_ana, from_bob) = (ana_ws.received(), bob_ws.received());
+        tokio::time::sleep(ms(CHALLENGE_TTL_MS)).await;
+        for (client, from) in [(&ana_ws, from_ana), (&bob_ws, from_bob)] {
+            let read = next_social(client, from).await;
+            assert_eq!(read["rush"], json!({ "incoming": [], "outgoing": [], "battle": null }), "it lapsed");
         }
         assert_told_nothing(&cy_ws, from_cy, "Cy").await;
     }

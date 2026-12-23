@@ -1,6 +1,7 @@
 //! SPEC §8.16 VG #72 Ringo (R5865100, R3550001, R5865218, R5236000, R5865852). It attacks 6 (Radiant 12) times
 //! a turn, and a Unit its crit damages is Frozen. Embiggened (R65): its Cry gives Durability 1 and an Activate
-//! that Burns 5 (Radiant 10) an enemy with that much Health or less, spending it: once a game.
+//! that Burns 5 (Radiant 10) an enemy with that much Health or less, spending it: once a stay, as R78's reset
+//! takes the Durability. `script_before_8819` keeps it for good (R767000).
 
 use jackioh_engine::effects::{AfflictArgs, GainKeywordForGoodArgs, burn, gain_keyword_for_good};
 use jackioh_engine::layers::unit_view;
@@ -29,21 +30,26 @@ fn low_enough(args: TargetCheckArgs<'_>) -> bool {
     health <= burn
 }
 
-fn ringo(radiant: bool) -> Script {
+/// The Embiggened Cry's Durability, lost with R78's reset.
+fn durability() -> Effect {
+    grant_keyword(GrantKeywordArgs {
+        target: TargetSpec::SelfCard,
+        keyword: Keyword::Durability { n: DURABILITY },
+    })
+}
+
+fn ringo(radiant: bool, durability: fn() -> Effect) -> Script {
     Script {
         static_flags: Some(StaticFlags {
             attacks_per_turn: Some(if radiant { RADIANT_ATTACKS } else { ATTACKS }),
             crits_freeze: Some(true),
             ..StaticFlags::default()
         }),
-        cry: Some(hook(|ctx| {
+        cry: Some(hook(move |ctx| {
             if !ctx.embiggened {
                 return vec![];
             }
-            vec![gain_keyword_for_good(GainKeywordForGoodArgs {
-                keyword: Keyword::Durability { n: DURABILITY },
-                instance_id: None,
-            })]
+            vec![durability()]
         })),
         activations: vec![ActivationDecl {
             id: "burn".to_string(),
@@ -72,8 +78,22 @@ fn ringo(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: ringo(false),
-        radiant: ringo(true),
+        base: ringo(false, durability),
+        radiant: ringo(true, durability),
+    }
+}
+
+/// R767000: through #8819 its Durability was gained for good, so it stayed through a Bounce.
+pub fn script_before_8819() -> CardScripts {
+    let for_good: fn() -> Effect = || {
+        gain_keyword_for_good(GainKeywordForGoodArgs {
+            keyword: Keyword::Durability { n: DURABILITY },
+            instance_id: None,
+        })
+    };
+    CardScripts {
+        base: ringo(false, for_good),
+        radiant: ringo(true, for_good),
     }
 }
 
@@ -200,9 +220,50 @@ mod tests {
             jackioh_engine::afflictions::burn_on(s.card(enemy.id.as_str())),
             amount
         );
-        // One for the game: its Durability is spent.
+        // One for its stay: its Durability is spent.
         s.end_turn().end_turn();
         assert!(s.activations_of(ringo.as_str()).is_empty());
+    }
+
+    fn bounced_and_replayed(radiant: bool, embiggen: bool) {
+        let mut s = played(radiant, true, "stand-in (1) 1/5");
+        let ringo = s.unit_at(P1, 1);
+        let state = s.state_mut();
+        state.players[P1].mana.current = 10;
+        let mut events = vec![];
+        let mut rng = Rng::new(&state.seed.clone(), state.rng_cursor);
+        {
+            let mut sink = EngineSink::new(state, &mut events, &mut rng);
+            jackioh_engine::effects::bounce_card(&mut sink, &ringo);
+        }
+        state.rng_cursor = rng.cursor();
+        let ringo = ringo.id;
+        let held = s.card(ringo.as_str());
+        assert_eq!(held.zone.z(), ZoneName::Hand);
+        assert!(!has_keyword(&s.stats(&ringo).keywords, KeywordKind::Durability));
+
+        s.play(ringo.as_str(), json!({ "zone": 1, "embiggen": embiggen }));
+        let left = jackioh_engine::subsystems::activate::durability_left(s.state(), s.card(ringo.as_str()));
+        if !embiggen {
+            assert_eq!(left, None);
+            assert!(!has_keyword(&s.stats(&ringo).keywords, KeywordKind::Durability));
+            assert!(s.activations_of(ringo.as_str()).is_empty());
+            return;
+        }
+        assert_eq!(left, Some(1));
+        let enemy = s.unit_at(P2, 1);
+        s.activate(ringo.as_str(), json!({ "targets": pick::instance(&enemy) }));
+        s.end_turn().end_turn();
+        assert!(s.activations_of(ringo.as_str()).is_empty(), "one use a stay");
+    }
+
+    #[test]
+    fn r5865852_bounced_it_loses_its_durability_and_replays_at_its_new_price() {
+        for radiant in [false, true] {
+            for embiggen in [false, true] {
+                bounced_and_replayed(radiant, embiggen);
+            }
+        }
     }
 
     #[test]

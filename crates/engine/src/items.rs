@@ -671,6 +671,14 @@ pub(crate) fn take_attack_rider(
     find_instance_mut(state, &attacker.id).and_then(|live| live.attack_rider.take())
 }
 
+/// R5865217: `attacker_id`'s declared attack is over, struck or not, and its rider's damage and crit with it.
+/// Never called while the attack only waits on a prompt (R113).
+pub(crate) fn drop_attack_rider(state: &mut GameState, attacker_id: &str) {
+    if let Some(live) = find_instance_mut(state, attacker_id) {
+        live.attack_rider = None;
+    }
+}
+
 /// R5865216, R5865908: the target Unit, unless Immutable, becomes a Field Spell with Animated on your turn.
 pub fn become_animated_field_spell(target: crate::effects::TargetSpec) -> crate::script::Effect {
     crate::script::Effect::new("becomeAnimatedFieldSpell", move |ctx| {

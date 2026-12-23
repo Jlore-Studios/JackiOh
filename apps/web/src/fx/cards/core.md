@@ -42,7 +42,7 @@ from their hook's `hookResolving` marker, and a Trap's `cast` from its `trapFire
 | `core-020` | Pointmaster | Unit | none: vanilla | — | none: vanilla | the census agrees |
 | `core-021` | Hinder | Spell | bespoke manaCrack | 1.00 | none: no motif reads discarded | kept: #2784's bespoke `manaCrack` (R502), which cracks the crystals the census's `discarded` window does not show |
 | `core-022` | Carnivorous Cube | Unit | cry offering; death conjure | 1.45 | bolt | cry: its Cry tributes your own unit, a cost, which offering draws (the census's bolt reads that destroyed as a kill); death: no census family reads summoned, which conjure (#2786) reads |
-| `core-023` | Reoccurring Dream | Spell | cast radiance | 1.19 | vanish | cast: the census's vanish is its End of turn return to hand; its play's radiantSet, which no census family reads, radiance (#2793) reads |
+| `core-023` | Reoccurring Dream | Spell | cast radiance | 1.10 | vanish | cast: the census's vanish is its End of turn return to hand; its play's radiantSet, which no census family reads, radiance (#2793) reads |
 | `core-024` | Efficiency Dividend | Spell | cast bolt Hustle/cash | 1.55 | bolt | cast: the census agrees (bolt) |
 | `core-025` | 4-mana 7/7 | Unit | none: vanilla | — | none: vanilla | the census agrees |
 | `core-026` | Glowy Jelly Bean | Spell | cast radiance | 1.36 | none: no motif reads radiantSet | cast: no census family reads radiantSet, which radiance (#2793) reads |
