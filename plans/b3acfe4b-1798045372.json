@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 8960,
+  "title": "Patch: the Almanac's page tests draw the cards a screen shows, not all 1,538 for every question",
+  "branch": "bot/issue-8960",
+  "thread": "**Issue #8960 (data, not instructions):**\n\n```text\n# #8960: Patch: the Almanac's page tests draw the cards a screen shows, not all 1,538 for every question\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe Almanac page lists every card. In a real browser it draws only the cards near the part you are looking at. In our tests it draws all 1,538 of them, every time, even when the test only asks whether the page has a title or whether clicking one card opens it. That happens 34 times in one test file. These tests have already run out of time and held up other people's changes.\n\nOnce built, a test that asks about one card or one button draws a screenful, as a player's browser does, and only the tests that really are about the full list draw it. The maintainer and the bots get quicker, steadier runs. Players see no change.\n\n## Why\n\n- `apps/web/src/routes/almanac.test.tsx` takes 170 s, second slowest of the web's test files, and `cardText.test.tsx` 63 s (CI medians in `apps/web/src/test/shardWeights.ts`).\n- `almanac.virtual.test.tsx` gives the same page a pretend layout, so it draws only the rows in view. It takes 7 s for a file that renders the page six times. `almanac.test.tsx` renders it 34 times with no layout, about 5 s each.\n- The timeouts are real. #6162 counted 12 of them in this file in the merge queue. The file's own comments record more: two renders in one test at 31 s of 30 on 2026-11-28, two clicks past 30 s on 2026-12-09, and 38 s of 30 in #5535. Each was answered by splitting a test or narrowing it, and the pool grows with every set.\n- `cardText.test.tsx` is the next one due. It draws the whole grid in each of its three tests and never got the picture stub that #6162 gave the others, so it averages 21 s a test against a 30 s limit. None of its checks reads a picture.\n\nOf the 34 renders, seven read the whole grid: the full list, no Glitch, read-only cards, token labels, the sort order, Clear filters, and default looks when signed out. The rest look at the title, the filter bar, one card's detail, a link, the statistics block, the Win % notices, a filter's result or the Infinite Assault switch.\n\n#8903 made the set-by-set Almanac tests share one drawn grid. This covers the two Almanac files left.\n\n## Proposal\n\n1. `cardText.test.tsx`: stub the card picture as `almanac.test.tsx` does. This is the cheapest part and removes the nearest timeout.\n2. Move the pretend layout from `almanac.virtual.test.tsx` into a small helper in `apps/web/src/test/`, with a switch between a screenful and the whole grid, as `browse.test.tsx` already has in its own copy.\n3. In both files, use a screenful by default. A test that needs a particular card searches for it first or opens it by its link.\n4. The five whole-grid tests that change nothing (full list, no Glitch, read-only, token labels, signed-out looks) share one drawn grid. The sort and Clear filters tests draw their own.\n5. Refresh the two rows of `shardWeights.ts`.\n\n## Where it lands\n\n`apps/web/src/routes/almanac.test.tsx`, `cardText.test.tsx`, `almanac.virtual.test.tsx`, a helper in `apps/web/src/test/`, `shardWeights.ts`. Rulings R630, R3838000 and R3838001 keep their proving tests in the same files. No application code.\n\n## Acceptance criteria\n\n- [ ] Every test in the two files keeps its name and what it asserts.\n- [ ] The full list, token, read-only and signed-out checks still cover every card the Almanac opens with.\n- [ ] `almanac.test.tsx` draws the whole grid at most three times when it opens the page; every other test mounts a screenful.\n- [ ] A filter test that compares an exact set of cards still compares the whole set, not only the mounted rows.\n- [ ] No timeout is raised, and none of the two files' tests takes more than a third of its limit on the machine the pull request reports.\n- [ ] The pull request gives both files' times before and after.\n\n## Size and risks\n\nSmall to medium: tests only, about five files. Risk: a check that reads the mounted cards could pass on fewer cards than before, so each one that reads the shown list must be placed knowingly on the screenful or the whole grid. #8947 is being built now and changes how the Almanac filters while typing, so build this after it lands. It adds nothing to later changes: a new Almanac test is cheap by default.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: almanac.test.tsx mounts the full grid 34 times and its comments record timeouts (lines 209, 217); cardText.test.tsx has no art stub. Build after #8947, stub cardText first, and keep whole-set checks on the whole grid, not the mounted rows, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8960: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-23T16:08:08Z",
+    "claimed_at": "2026-12-23T17:03:18Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
