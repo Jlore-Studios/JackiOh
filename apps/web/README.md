@@ -107,7 +107,7 @@ panel's button (`FriendsButton`'s `rail`), which opens the panel as the Dialog's
 and the top bar no longer draws it inside the shell. The shell hands the screens a status row
 (`shell/context.ts`'s `useMenuShell`): the live game to go back to, else this tab's queue search with Cancel,
 on `/play` too (R3729001), which BackLink draws as its last slot and Home under its corner. The shell also holds a
-place in the settings account sync (R634, R8892000) through a reader of its own, keyed on whether a session is stored,
+place in the settings account sync (R634, R8892000) through a reader of its own, keyed on the stored sign-in (`sessionKeyOf`),
 since its `account` is not read again after a sign-in inside the page; `main.tsx`'s `App` times every setting change
 made while no sync runs (`recordSettingsChanges`, `settings/accountSync.ts`). e2e spec `51` clicks through the
 five destinations and closes the drawer each way at every size, and spec `38` runs axe over the shell.

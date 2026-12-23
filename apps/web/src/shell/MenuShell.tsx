@@ -14,6 +14,7 @@
 
 import type { ReactElement, ReactNode } from "react";
 
+import { sessionKeyOf } from "../auth/redirect.ts";
 import { useBoardShown } from "../game/boardShown.ts";
 import { t, useLocale } from "../i18n/i18n.ts";
 import type { QueueMode } from "../net/api.ts";
@@ -160,6 +161,12 @@ function ShellSettingsSync(): null {
   return null;
 }
 
+/** Names the stored sign-in: a renewal keeps it, a new sign-in (over another one too) changes it. */
+function signInKey(): string {
+  const token = readSession()?.accessToken;
+  return token === undefined ? "signed-out" : sessionKeyOf(token);
+}
+
 export function MenuShell({ path, children }: { path: string; children: ReactNode }): ReactElement {
   useLocale();
   // R3206000: the screen's own gate shares this read while it is out, and opens on its answer after.
@@ -180,8 +187,8 @@ export function MenuShell({ path, children }: { path: string; children: ReactNod
         <main className="menu-shell__main">{children}</main>
         {board ? null : <ShellNav path={path} />}
         {/* Keyed: a sign-in inside this page moves to another path without a reload, and the shell's own `account`
-            was read before it, so the sync reads the account afresh. */}
-        <ShellSettingsSync key={readSession() === null ? "signed-out" : "signed-in"} />
+            was read before it, so each sign-in mounts a sync that reads the account afresh. */}
+        <ShellSettingsSync key={signInKey()} />
       </div>
     </MenuShellContext.Provider>
   );
