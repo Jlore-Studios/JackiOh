@@ -554,3 +554,66 @@ async fn a_begin_whose_session_statement_fails_leaves_its_connection_out_of_any_
     );
     pool.close().await;
 }
+
+async fn post(app: &Arc<jackioh_server::app::App>, path: &str, token: &str, body: Value) -> (u16, Value) {
+    let request = axum::http::Request::builder()
+        .method("POST")
+        .uri(format!("https://server.test{path}"))
+        .header("x-forwarded-for", "203.0.113.7")
+        .header("authorization", format!("Bearer {token}"))
+        .header("content-type", "application/json")
+        .body(Body::from(body.to_string()))
+        .expect("a test request");
+    let response = jackioh_server::app::router(app.clone())
+        .oneshot(request)
+        .await
+        .unwrap_or_else(|error: std::convert::Infallible| match error {});
+    let status = response.status().as_u16();
+    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await.expect("a response body");
+    let body =
+        if bytes.is_empty() { Value::Null } else { serde_json::from_slice(&bytes).unwrap_or(Value::Null) };
+    (status, body)
+}
+
+#[tokio::test]
+async fn pins_a_daily_move() {
+    let Some(url) = database_url() else { return };
+    jackioh_cards::register_all();
+    let admin = admin(&url).await;
+    let proxy = Proxy::start(&url).await;
+    let pool = pg::pool_options(4, ping_after_idle()).connect_lazy_with(proxy.options(&url));
+    let app = app_over(&pool).await;
+    let (_, one) = active_user(&admin, &app).await;
+    let (_, two) = active_user(&admin, &app).await;
+    let seek = serde_json::json!({ "mode": "random", "perMoveDays": 3 });
+    assert_eq!(post(&app, "/api/daily/seeks", &one, seek.clone()).await.0, 201);
+    let (status, body) = post(&app, "/api/daily/seeks", &two, seek).await;
+    assert_eq!(status, 201, "{body}");
+    let game = format!("/api/daily/games/{}", body["matchId"].as_str().expect("paired at once"));
+    let seats = [&one, &two];
+    let mut n = 0;
+    for turn in 0..40 {
+        for token in seats {
+            settle(&pool).await;
+            let at = proxy.ready();
+            let t = std::time::Instant::now();
+            let (_, read) = get(&app, &game, token).await;
+            let (d, r) = (t.elapsed(), proxy.ready() - at);
+            if read["hasMove"] != true || read["over"] == true { continue; }
+            let legal = read["legal"].as_array().expect("legal").clone();
+            let pick = |kind: &str| legal.iter().find(|a| a["type"] == kind).cloned();
+            let action = if pick("mulligan").is_some() {
+                let keep: Vec<Value> = read["view"]["you"]["hand"].as_array().unwrap().iter().map(|c| c["instanceId"].clone()).collect();
+                serde_json::json!({"type":"mulligan","keep":keep})
+            } else { pick("answer").or_else(|| pick("play")).or_else(|| pick("attack")).or_else(|| pick("endTurn")).unwrap() };
+            settle(&pool).await;
+            let at = proxy.ready();
+            let t = std::time::Instant::now();
+            n += 1;
+            let (status, body) = post(&app, &format!("{game}/actions"), token, serde_json::json!({"after": read["seq"], "nonce": format!("m-{n}"), "action": action})).await;
+            assert_eq!(status, 200, "{body}");
+            println!("{turn} read {r} rt {d:?} | {} {} rt {:?} body {} KB", action["type"], proxy.ready() - at, t.elapsed(), body.to_string().len() / 1024);
+        }
+    }
+    settle(&pool).await;
+}
