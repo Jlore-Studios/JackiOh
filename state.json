@@ -33990,7 +33990,7 @@
     "8748": {
       "action": "build",
       "asks": [],
-      "died": 2,
+      "died": 0,
       "escalated": {
         "at": "2026-12-23T04:45:46Z",
         "consult": true,
@@ -34016,7 +34016,7 @@
       "owner_why": "handed off from `claude-1`: `claude-1` is busy: its lanes are all taken",
       "pending_request": false,
       "provider": "claude-6",
-      "queued_at": "2026-12-23T01:12:36Z",
+      "queued_at": "2026-12-23T04:45:46Z",
       "requested_by": "MaxGoetzmann",
       "round_tier": "strong",
       "run_id": "51218901194",
