@@ -1,0 +1,64 @@
+{
+  "action": "build",
+  "number": 8923,
+  "title": "Patch: deleting an account while its bot is in an Arena game says why it can't, instead of a server error",
+  "branch": "bot/issue-8923",
+  "thread": "**Issue #8923 (data, not instructions):**\n\n```text\n# #8923: Patch: deleting an account while its bot is in an Arena game says why it can't, instead of a server error\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA player who runs a bot and presses \"Delete my account\" while that bot is in the middle of a Bot Arena or qualifier game gets a server error that doesn't say what is wrong. After this change they get a plain sentence instead, such as \"One of your bots is playing a game. Revoke its token or wait for the game to end, then try again.\"\n\nExample: Sam's bot plays the Arena all day, up to three games at once. Sam decides to leave and types the confirmation word, but the deletion fails every time with an error that never mentions the bot. With this change Sam is told to stop the bot first, does that, and the deletion goes through once the running games end.\n\nNothing else changes: a player with no bot game running deletes their account exactly as today.\n\n## Why\n\n- `remove_account` (`crates/server/src/api/auth.rs:222`) refuses with a clear message for a live match, a Conquest series, a co-op match and running daily games. It has no check for Bot Arena or qualifier matches. By R7861010 those set no in-match flag, so every existing check passes.\n- The arena writes its owner's profile into the match row (`matches_insert`, `crates/server/src/bot_api/arena_store.rs:253`). Migration `0012_account_deletion.sql` has the check `matches_seats_filled_unless_over_check`, which refuses to empty a seat of a live match, so the delete raises in Postgres. `From<StoreError> for ApiError` (`crates/server/src/api/http.rs:234`) turns that into a 500.\n- This is the same failure R3727008 fixed for daily games, which it describes as having \"surfaced as a 500, while the in-memory store let it go\". Arena games were added later and brought it back.\n- No test sees it. The in-memory store's `profiles_remove` (`crates/server/src/db/fake.rs:1126`) refuses only a co-op seat and a running daily game, so there the delete succeeds in the middle of an arena game.\n- It is not a rare moment for someone running a bot: an account may have 3 arena games at once and 200 a day (`crates/shared/src/config.rs:147`, `:149`).\n\nThis comes from reading the code, the migration and R3727008. The 500 was not reproduced against a database, so the first step is a failing test.\n\n## Proposal\n\n1. In `remove_account`, after the daily-games check, read whether the account holds a seat in an unfinished arena or qualifier match. If so, answer 409 with a new message constant beside the existing `ACCOUNT_DELETION_IN_*` ones.\n2. Count matches only. An open arena ticket must not block a deletion, because it is deleted with the profile. The existing `held()` read counts tickets too, so it can't be reused as it is.\n3. Fix the cause of the blind spot once: make the in-memory store refuse for any unfinished match that seats the profile, as the Postgres check does, rather than adding a third special case beside the co-op and daily ones. If a test relies on the looser behavior, cover arena matches only and say so in the ruling.\n4. Record the ruling, including the rejected alternative: conceding the bot's games to let the delete through, which R3727008 already rejected for daily games.\n\n## Where it lands\n\n- `crates/server/src/api/auth.rs`: the check and its message\n- `crates/server/src/bot_api/arena_store.rs` and the store's dispatch: one small read\n- `crates/server/src/db/fake.rs`: `profiles_remove` refuses as Postgres does\n- `apps/web/src/i18n/`: the new sentence, beside the daily-games one\n- Tests: `crates/server/tests/api/bot_arena.rs` or `account.rs`, `crates/server/tests/store/contract.rs` (beside R3727008's), and a case in `crates/server/tests/sql/`\n- SPEC \u00a79.4 (accounts) and \u00a79.14 (Bot API); a ruling citing R3727008 and R7861010\n\nNo migration is needed.\n\n## Acceptance criteria\n\n- [ ] Deleting an account that holds a seat in a running Bot Arena match answers 409 with a message naming the bot, and the account, match and token are unchanged\n- [ ] The same holds for a running qualifier match\n- [ ] Once that match is over, the same request deletes the account\n- [ ] An account whose bot only has an open arena ticket can be deleted\n- [ ] A store contract test proves both stores refuse to remove a profile seated in a running arena match\n- [ ] The refusals for a live match, a series, a co-op match and daily games are unchanged\n- [ ] The new sentence is translated wherever the daily-games one is\n- [ ] The ruling has its proving test and `cargo jackioh spec check` passes\n\n## Size and risks\n\nSmall: one check, one read, one message, the in-memory store's refusal, and tests.\n\n- A game that starts between the check and the delete still reaches the database's refusal, as it does for daily games today. That stays safe, because nothing is half deleted.\n- Making the in-memory store stricter may surface tests that delete a seated profile. Step 3 says what to do then.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: remove_account (auth.rs:222) never checks arena matches, so 0012's seat check fails the delete as a 500. Keep the in-memory refusal to live matches: 0012 deletes a profile's open rows with it, and current_match_id is its one exception, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8923: needs a plan; `claude-4` (claude, `opus`, strong) rates and plans it in a lane of `claude-4` and, unless the plan stops it, `claude-4` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-4` (claude, `opus`, strong); build on `claude-4` (claude, `sonnet`, medium); review on `claude-4` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-23T09:57:13Z",
+    "claimed_at": "2026-12-23T10:38:35Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8519 skipped: it waits for #8518 to close first",
+    "#8520 skipped: it waits for #8518, #8519 to close first"
+  ]
+}
