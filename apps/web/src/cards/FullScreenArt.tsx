@@ -17,9 +17,8 @@ import { t, useLocale } from "../i18n/i18n.ts";
 import { usePathname } from "../net/navigate.ts";
 import { useModalKeys } from "../together/modalKeys.ts";
 import { dioramaSliceBackground, shownDioramaOf } from "./art/dioramas/index.ts";
-import { artUrl } from "./art/manifest.ts";
 import { ART_PLANES } from "./art/pictures.ts";
-import { artPlaneBackground } from "./art/planes.ts";
+import { artPlaneBackground, artPlanesTinted } from "./art/planes.ts";
 import {
   CARD_TILT_MAX_DEG,
   DIORAMA_TURN_MAX_DEG,
@@ -270,7 +269,7 @@ export function FullScreenArt({ defId, artId: givenArtId, radiant = false, name,
       <div
         className="fullscreen-art-planes"
         data-diorama={diorama !== null ? "true" : undefined}
-        data-art-tinted={artId !== null && artUrl(artId, radiant)?.tint === true ? "true" : undefined}
+        data-art-tinted={artId !== null && artPlanesTinted(artId, radiant) ? "true" : undefined}
       >
         {artId === null ? null : diorama !== null
           ? diorama.slices.map((slice, index) => (

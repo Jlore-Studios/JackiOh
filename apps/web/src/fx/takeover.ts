@@ -28,8 +28,7 @@ import { isStinkyscapeArt } from "../cards/art/stinkyscape.ts";
 import { stinkyscapeArtUri } from "../cards/art/svg.ts";
 import { HIDDEN_ID, leadMs, type AnimationEntry } from "../game/animations.ts";
 import { ART_PLANES } from "../cards/art/pictures.ts";
-import { artUrl } from "../cards/art/manifest.ts";
-import { artPlaneBackground } from "../cards/art/planes.ts";
+import { artPlaneBackground, artPlanesTinted } from "../cards/art/planes.ts";
 import { dioramaSliceBackground, shownDioramaOf } from "../cards/art/dioramas/index.ts";
 import { signatureFaceOf } from "../cards/signatureFaces.ts";
 import { sideOf, testid } from "../game/contract.ts";
@@ -49,7 +48,7 @@ function takeoverStageOf(defId: string, radiant: boolean, name: string): FxTakeo
   const diorama = shownDioramaOf(defId, radiant);
   if (diorama === null) {
     const planes = ART_PLANES.map((plane) => artPlaneBackground(defId, plane, radiant));
-    return { planes, name, face: signatureFaceOf(defId), ...(artUrl(defId, radiant)?.tint === true ? { tinted: true } : {}) };
+    return { planes, name, face: signatureFaceOf(defId), ...(artPlanesTinted(defId, radiant) ? { tinted: true } : {}) };
   }
   return {
     planes: [],

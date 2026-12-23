@@ -52,3 +52,8 @@ export function artPlaneBackground(defId: string, plane: ArtPlane, radiant: bool
   const src = delivered === null ? (plane === "far" ? flat.src : undefined) : delivered.layers[0]?.src;
   return src === undefined ? "" : `url("${src}")`;
 }
+
+/** R8876000: whether those planes are a Radiant picture's delivered in the base colors, which the view showing them tints gold. */
+export function artPlanesTinted(defId: string, radiant: boolean, manifest: ArtManifest = ART_MANIFEST): boolean {
+  return artUrl(defId, radiant, manifest)?.tint === true;
+}
