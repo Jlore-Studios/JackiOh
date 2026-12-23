@@ -65936,6 +65936,10 @@
       "8902": {
         "at": "2026-12-23T06:52:05Z",
         "why": "Recounted from cosmeticOffers.ts: 25,038 faces drawn, 13,642 distinct; versionLooks3-5 still pack 8 cards a test (versionLooks3.test.tsx:122). Keep versionLooks5's window-only picture read beside facePicture, name card, face and version in failures, and time before and after."
+      },
+      "8903": {
+        "at": "2026-12-23T06:52:08Z",
+        "why": "SHIPPED_SETS (engineConfig.ts:86) already lists all four sets, so the mocks add nothing, and the files mount the Almanac 10 times. Land after #8868. Split the per-set checks if one test nears today's 30 s limit; never raise it. Keep the per-set row to a sample card and its mark."
       }
     },
     "auto_approved": [
