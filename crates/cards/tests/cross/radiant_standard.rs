@@ -505,7 +505,7 @@ fn past_cap(base: i64, radiant: i64, repeats: (i64, i64)) -> bool {
     base != 0 && radiant != 0 && (radiant > CAP * base || base > CAP * radiant)
 }
 
-/// The one-use printed `Activate N:` or `Echo N` count of a line and the rest of it. `Echo N` counts N + 1.
+/// How many uses a turn a line's printed `Activate N:` gives, 1 for any other line, and the rest of the line.
 fn repeats_of(line: &str) -> (i64, String) {
     let number = |text: &str| -> Option<(i64, usize)> {
         let digits: String = text.chars().take_while(char::is_ascii_digit).collect();
