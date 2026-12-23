@@ -132,17 +132,10 @@ mod r278_the_catalog_s_tags_and_the_seed_s_tag_check {
         }
         // R1178000: and Potion, once the Meditative+ set ships.
         assert_eq!(carried.iter().any(|carried| carried == "Potion"), set_ships(SetName::MeditativePlus));
-        // R1837000: and the five tags on shipped cards, Resource and Faction, and R3038000's Starship.
-        for tag in [
-            "Terminus",
-            "Quest",
-            "Otherworldly",
-            "Other-Origins",
-            "Jelly Bean",
-            "Resource",
-            "Faction",
-            "Starship",
-        ] {
+        // R1837000: and the five tags on shipped cards, Resource, and R3038000's Starship (R8851000: not Faction).
+        for tag in
+            ["Terminus", "Quest", "Otherworldly", "Other-Origins", "Jelly Bean", "Resource", "Starship"]
+        {
             assert!(carried.iter().any(|carried| carried == tag), "the catalog carries {tag}");
         }
         check_tags(&entries).expect("every tag the shipped catalog carries is one the engine names");

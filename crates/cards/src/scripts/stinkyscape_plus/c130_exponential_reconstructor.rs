@@ -149,8 +149,9 @@ mod tests {
     fn r3565001_r8851000_the_pool_is_the_five_automa_delta_cards() {
         // The scenario registers the catalog, which the pool reads.
         let _registered = reconstructing(false, "s130-pool");
-        let found: Vec<String> =
-            crate::query::pool(ID, &automa_cards()).iter().map(|def| def.id.clone()).collect();
+        let found: Vec<String> = jackioh_engine::testkit::with_pool_shift(0, || {
+            crate::query::pool(ID, &automa_cards()).iter().map(|def| def.id.clone()).collect()
+        });
         assert_eq!(found, POOL);
     }
 

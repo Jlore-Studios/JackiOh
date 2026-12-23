@@ -122,8 +122,9 @@ mod tests {
         #[test]
         fn r3565005_r8851000_over_many_seeds_the_pool_is_the_held_sets_automa_units_never_this_one() {
             let _registered = reintegrating(false, "s140-pool", 0);
-            let pool: Vec<String> =
-                crate::query::pool(ID, &automa_units()).iter().map(|def| def.id.clone()).collect();
+            let pool: Vec<String> = jackioh_engine::testkit::with_pool_shift(0, || {
+                crate::query::pool(ID, &automa_units()).iter().map(|def| def.id.clone()).collect()
+            });
             assert_eq!(pool, expected_pool());
             let mut seen: IndexSet<String> = IndexSet::new();
             for i in 0..150 {
