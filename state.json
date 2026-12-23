@@ -37524,6 +37524,7 @@
     "8839": {
       "action": "review",
       "asks": [],
+      "died": 1,
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-22T23:32:50Z",
@@ -37675,7 +37676,7 @@
       },
       "pending_request": false,
       "provider": "claude-1",
-      "queued_at": "2026-12-23T00:58:48Z",
+      "queued_at": "2026-12-23T08:12:00Z",
       "run_id": "51256952964",
       "runs_on": "ubuntu-latest",
       "session": {
