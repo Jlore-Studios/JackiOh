@@ -39728,6 +39728,13 @@
     "8905": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-23T07:27:34Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "No line of the rule holds: the change stays in crates/cards scripts, query.rs and history.rs plus spec notes and a patch fragment, about 22 files, with no engine, AI or migration change"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
