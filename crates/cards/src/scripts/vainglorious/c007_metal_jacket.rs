@@ -19,9 +19,8 @@ fn printed(radiant: bool) -> i32 {
 fn armor_aura() -> AuraHook {
     aura_hook(|args: HookArgs<'_>| {
         let armor = param(&args, "armor");
-        let controller = args.self_.controller;
         vec![AuraEntry {
-            applies: Box::new(move |unit: &CardInstance| unit.controller == controller),
+            applies: your_units(&args),
             mod_: StatMod {
                 keywords: Some(vec![Keyword::Armor { n: armor }]),
                 ..StatMod::default()

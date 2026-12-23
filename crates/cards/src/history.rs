@@ -13,8 +13,8 @@ use jackioh_engine::config::WIN_RATE_RECORD_MIN_GAMES;
 use jackioh_engine::effects::{cards_in_card_scope, set_cost_mod};
 use jackioh_engine::prelude::{
     CardScope, CardType, CardZone, ConditionHook, EffectContext, GrantKeywordArgs, Keyword, Row, ScopeSide,
-    Script, SetCostModArgs, Tag, TargetDecl, TargetSpec, active_units_of, condition_hook, first_entry_zone,
-    grant_keyword, hook, is_simple, is_starship_piece, opponent_of, param, tags_of,
+    Script, SetCostModArgs, Tag, TargetDecl, TargetSpec, active_units_of, aura_hook, condition_hook,
+    first_entry_zone, grant_keyword, hook, is_simple, is_starship_piece, opponent_of, param, tags_of,
 };
 use jackioh_engine::zones::BOTH_ROWS;
 use jackioh_engine::{
@@ -3318,7 +3318,125 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:vainglorious-balance-changes-iii",
         crate::scripts::vainglorious::c106_lyra::script_before_8846,
     ),
+    // R767000, R8972000: "your Units" auras that reached every card of their controller.
+    (
+        crate::scripts::vainglorious::c007_metal_jacket::ID,
+        "fragment:auras-that-say-your-units-have-reach-your-units-only",
+        metal_jacket_before_8972,
+    ),
+    (
+        crate::scripts::vainglorious::c008_aegis::ID,
+        "fragment:auras-that-say-your-units-have-reach-your-units-only",
+        aegis_before_8972,
+    ),
+    (
+        crate::scripts::vainglorious::c020_book_of_eulogies::ID,
+        "fragment:auras-that-say-your-units-have-reach-your-units-only",
+        book_of_eulogies_before_8972,
+    ),
+    (
+        crate::scripts::vainglorious::c024_breaking_point::ID,
+        "fragment:auras-that-say-your-units-have-reach-your-units-only",
+        breaking_point_before_8972,
+    ),
+    (
+        crate::scripts::vainglorious::c025_tornado_trigger::ID,
+        "fragment:auras-that-say-your-units-have-reach-your-units-only",
+        tornado_trigger_before_8972,
+    ),
+    (
+        crate::scripts::vainglorious::c026_tyrants_monocle::ID,
+        "fragment:auras-that-say-your-units-have-reach-your-units-only",
+        tyrants_monocle_before_8972,
+    ),
+    (
+        crate::scripts::vainglorious::c027_lucky_strike::ID,
+        "fragment:auras-that-say-your-units-have-reach-your-units-only",
+        lucky_strike_before_8972,
+    ),
+    (
+        crate::scripts::vainglorious::c029_serpent_mask::ID,
+        "fragment:auras-that-say-your-units-have-reach-your-units-only",
+        serpent_mask_before_8972,
+    ),
+    (
+        crate::scripts::vainglorious::c092_weapon_infusion::ID,
+        "fragment:auras-that-say-your-units-have-reach-your-units-only",
+        weapon_infusion_before_8972,
+    ),
+    (
+        crate::scripts::vainglorious::c131_brazen_billy::ID,
+        "fragment:auras-that-say-your-units-have-reach-your-units-only",
+        brazen_billy_before_8972,
+    ),
+    (
+        crate::scripts::classic::c090_in_too_deep::ID,
+        "fragment:auras-that-say-your-units-have-reach-your-units-only",
+        in_too_deep_before_8972,
+    ),
 ];
+
+/// R767000, R8972000: `scripts` with each aura reaching every card of its controller, as before #8972. Built
+/// here, not in the cards' files, so no card's code lines cross a level (R5558000).
+pub(crate) fn aura_by_controller(mut scripts: CardScripts) -> CardScripts {
+    for script in [&mut scripts.base, &mut scripts.radiant] {
+        script.aura = script.aura.take().map(|aura| {
+            aura_hook(move |args| {
+                let controller = args.self_.controller;
+                let mut entries = aura(args);
+                for entry in &mut entries {
+                    entry.applies = Box::new(move |card| card.controller == controller);
+                }
+                entries
+            })
+        });
+    }
+    scripts
+}
+
+fn metal_jacket_before_8972() -> CardScripts {
+    aura_by_controller(crate::scripts::vainglorious::c007_metal_jacket::script())
+}
+
+fn aegis_before_8972() -> CardScripts {
+    aura_by_controller(crate::scripts::vainglorious::c008_aegis::script())
+}
+
+fn book_of_eulogies_before_8972() -> CardScripts {
+    aura_by_controller(crate::scripts::vainglorious::c020_book_of_eulogies::script())
+}
+
+fn breaking_point_before_8972() -> CardScripts {
+    aura_by_controller(crate::scripts::vainglorious::c024_breaking_point::script())
+}
+
+fn tornado_trigger_before_8972() -> CardScripts {
+    aura_by_controller(crate::scripts::vainglorious::c025_tornado_trigger::script())
+}
+
+fn tyrants_monocle_before_8972() -> CardScripts {
+    aura_by_controller(crate::scripts::vainglorious::c026_tyrants_monocle::script())
+}
+
+fn lucky_strike_before_8972() -> CardScripts {
+    aura_by_controller(crate::scripts::vainglorious::c027_lucky_strike::script())
+}
+
+fn serpent_mask_before_8972() -> CardScripts {
+    aura_by_controller(crate::scripts::vainglorious::c029_serpent_mask::script())
+}
+
+fn weapon_infusion_before_8972() -> CardScripts {
+    aura_by_controller(crate::scripts::vainglorious::c092_weapon_infusion::script())
+}
+
+fn brazen_billy_before_8972() -> CardScripts {
+    aura_by_controller(crate::scripts::vainglorious::c131_brazen_billy::script())
+}
+
+fn in_too_deep_before_8972() -> CardScripts {
+    aura_by_controller(crate::scripts::classic::c090_in_too_deep::script())
+}
 
 /// R767000, R7373000: S #144 before #7373, a card made to fuse revealing it too, here to keep its file under
 /// 40 code lines (R5558000).
@@ -5972,6 +6090,78 @@ mod tests {
                 Some(at),
                 "{version} runs the build's script"
             );
+        }
+    }
+
+    #[test]
+    fn r8972000_r767000_games_before_it_fold_the_eleven_under_their_kept_scripts() {
+        use crate::testing::{json, scenario};
+        const KEY: &str = "fragment:auras-that-say-your-units-have-reach-your-units-only";
+        const TRAP: &str = "core-018";
+        let stem = KEY.strip_prefix(FRAGMENT_KEY).expect("a fragment key");
+        let order = &HISTORY.order;
+        let shipped_as = order
+            .iter()
+            .position(|version| {
+                HISTORY
+                    .fragments
+                    .get(version)
+                    .is_some_and(|shipped| shipped == stem)
+            })
+            .unwrap_or(order.len());
+        let newest_before = &order[shipped_as - 1];
+        // Whether an aura of `script`, on the field as `id`, admits a set Trap of its controller.
+        let admits_a_trap = |id: &str, script: &Script| {
+            let unit = CATALOG[id].type_ == CardType::Unit;
+            let (field, up) = (json!([id]), json!({ "def": id, "faceUp": true, "lane": 2 }));
+            let mut s = scenario(json!({ "p1": {
+                "field": if unit { field } else { json!([]) },
+                "backrow": if unit { json!([TRAP]) } else { json!([TRAP, up]) },
+            } }));
+            if id == c090_in_too_deep::ID {
+                s.card_mut(id).memory.insert(
+                    jackioh_engine::subsystems::QUEST_MEMORY_KEY.to_string(),
+                    json!({ "active": [], "progress": {}, "done": ["10"], "auras": ["M"], "waiting": [] }),
+                );
+            }
+            let args = jackioh_engine::prelude::HookArgs {
+                state: s.state(),
+                self_: s.card(id),
+                radiant: false,
+            };
+            let entries = script.aura.as_ref().expect("an aura")(args);
+            assert!(!entries.is_empty(), "{id}: its aura acts");
+            entries.iter().any(|entry| (entry.applies)(s.card(TRAP)))
+        };
+        let rows: Vec<&KeptScript> = KEPT_SCRIPTS.iter().filter(|(_, key, _)| *key == KEY).collect();
+        assert_eq!(rows.len(), 11);
+        let build = crate::scripts_of();
+        for (id, _, script) in rows {
+            let at = kept_row(newest_before, id).expect("a kept row covers the version before it");
+            assert_eq!((KEPT_SCRIPTS[at].0, KEPT_SCRIPTS[at].1), (*id, KEY));
+            for version in &order[shipped_as..] {
+                assert_ne!(
+                    kept_row(version, id),
+                    Some(at),
+                    "{version} runs the build's script"
+                );
+            }
+            let kept = script();
+            for (kept, now) in [
+                (&kept.base, &build[*id].base),
+                (&kept.radiant, &build[*id].radiant),
+            ] {
+                assert!(admits_a_trap(id, kept), "{id}: the kept aura reaches a Trap");
+                assert!(!admits_a_trap(id, now), "{id}: the build's does not");
+            }
+        }
+        for (id, key, script) in KEPT_SCRIPTS {
+            if *id == c090_in_too_deep::ID {
+                assert!(
+                    admits_a_trap(id, &script().base),
+                    "{key}: In Too Deep's older script too"
+                );
+            }
         }
     }
 

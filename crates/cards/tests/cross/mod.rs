@@ -195,3 +195,4 @@ pub mod turn_stages;
 pub mod vainglorious_ratified;
 pub mod vanilla_and_positions;
 pub mod vg_generated;
+pub mod your_units_auras;

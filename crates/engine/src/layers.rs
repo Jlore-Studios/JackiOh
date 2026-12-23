@@ -504,6 +504,15 @@ pub fn cards_have_aura(keyword: Keyword) -> AuraHook {
     })
 }
 
+/// R8972000: an aura entry's `applies` for "your Units": its controller's Units in either row (R1081000), and
+/// none of their other cards.
+pub fn your_units<'a>(args: &HookArgs<'a>) -> Box<dyn Fn(&CardInstance) -> bool + 'a> {
+    let HookArgs { state, self_, .. } = *args;
+    Box::new(move |card: &CardInstance| {
+        card.controller == self_.controller && crate::zones::in_units_row_or_standing(state, card)
+    })
+}
+
 /// #892: layer 5's entries for a sweep, each hook asked once (`per_read`: every read). It borrows the state,
 /// so is not a cache (CLAUDE.md rule 4).
 pub struct AuraTable<'a> {
