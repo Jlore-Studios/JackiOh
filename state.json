@@ -41284,6 +41284,22 @@
         "why": "No hard line holds: a client-only change in three apps/web files plus tests, ruling notes and docs (13 files), with no engine rules, AI, migration or cross-crate design"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8936,
+          8933,
+          8870
+        ],
+        "building": [
+          8870
+        ],
+        "ends": "2026-12-23T15:43:36Z",
+        "paths": [
+          "spec/09-architecture/9.5-matchmaking-lifecycle.md",
+          "docs/implicit-states.md"
+        ],
+        "since": "2026-12-23T13:43:36Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-23T13:03:32Z",
