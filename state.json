@@ -40302,6 +40302,8 @@
       }
     },
     "8918": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-23T07:05:08Z",
@@ -40315,8 +40317,11 @@
         "trail": "md'\\ns=open(p).read()\\nstate='''## State\\n\\nBuild pass 1 (sonnet). Plan below is being followed, with ONE depa\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8880; sed -i 's/own(&app, &profile_id_of(USER), DORMANT_STARSHIP_DEF_ID, \\\"foil-sunburst\\\").await;/let profile = profile_id_of(\\\\&app, USER).await;\\\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8880; python3 - <<'EOF'\\np='crates/server/tests/api/tokens.rs'\\ns=open(p).read()\\nnew='''#[tokio::test]\\nasync fn r8880000_a_foil_bought_with_a_token\u2026\n- said: Server change and tests are written. Running the targeted server tests now.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8880; echo \\\"- server + server tests written; running cargo test (card_picks, r8880000, r5497000) \\\" >> .bot-notes.md; cargo test -p jackioh-server -\u2026\n- said: All 27 server tests pass. Now the client change and its two web tests.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8880; python3 - <<'EOF'\\np='apps/web/src/cards/cosmetics.ts'\\ns=open(p).read()\\nold=''' * A face's cosmetic attributes: when `worn`, the card's own p\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8880; sed -n 405,520p apps/web/src/game/cosmetics.test.tsx; sed -n 200,262p apps/web/src/cards/cosmetics.test.tsx | grep -n \\\"face(\\\\|root\\\\|OWN\\\\b\\\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8880; grep -n \\\"export function ownsCosmetic\\\\|function ownsCosmetic\\\" -A16 apps/web/src/cards/cosmetics.ts; grep -n \\\"foil-sunburst\\\" -B2 -A8 apps/w\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8880; python3 - <<'EOF'\\np='apps/web/src/cards/cosmetics.test.tsx'\\ns=open(p).read()\\nnew='''describe(\\\"R8880000 the viewer's own Starship and the Do\u2026\n- said: Both web test files pass (81 tests). I'll confirm the new tests fail without the one-line fix, then run typecheck and eslint.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8880; cp apps/web/src/cards/cosmetics.ts /home/runner/work/_temp/cosmetics.ts.keep && sed -i 's/const source = face.createdBy ?? (face.starship != nu\u2026\n- said: Both new tests fail without the fix and pass with it. Typecheck caught a type slip in my test helper; fixing it.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8880; cat apps/web/src/wire/generated/StarshipIn.ts apps/web/src/wire/generated/InPlay.ts | grep -v \\\"^//\\\" | head -20\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8880; python3 - <<'EOF'\\np='apps/web/src/cards/cosmetics.test.tsx'\\ns=open(p).read()\\nold=''' function faceOfDef(def: CardDef, ship?: { pieces: numbe\u2026\n- said: Typecheck, eslint and 118 web tests are clean. Now the ruling and the spec text.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8880; cargo jackioh spec next 8880 2>&1 | tail -2; grep -n \\\"R1956001\\\\|R1834000\\\\|R5497000\\\\|R1834002\\\" spec/14-economy.md spec/10-engine-guide/10.1\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8880; sed -n 76,84p spec/14-economy.md | cut -c1-3000; sed -n 45p spec/10-engine-guide/10.10-client-rendering.md | grep -o \\\".\\\\{300\\\\}R1956001.\\\\{60\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8880; sed -n 45p spec/10-engine-guide/10.10-client-rendering.md\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8880; python3 - <<'EOF'\\ndef sub(p, old, new):\\n s=open(p).read()\\n assert s.count(old)==1, (p, old)\\n open(p,'w').write(s.replace(old,new))\\n\\nsub('\u2026\n- said: Spec, comments and patches checks pass. Now clippy, fmt, classify, and the harness's own web test selection (every web test that imports the changed modules).\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8880; echo \\\"- spec written, spec/comments/patches ok; running clippy, fmt, classify, changed web tests\\\" >> .bot-notes.md; cargo fmt --check && echo\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8880; timeout 590 pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/car\u2026\n- tool error: Exit code 143 Terminated timeout 590 pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts' 2>&1\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8880; pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/conve\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8880; git status --short; git diff --stat\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8880; rm /home/runner/work/_temp/cosmetics.ts.keep; python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ns=s.replace(\\\"Done: investigation. Next: \u2026\n- Bash: {\"command\": \"until grep -q \\\"^exit \\\" /tmp/claude-1001/-home-runner-work--temp-work-item-8880/d33044b7-03df-438b-b038-571640d42d20/tasks/bbhgzgaks.output; do sleep 15; done; cat /tmp/claude-1001/-hom\u2026\n- Bash: {\"command\": \"cat /home/runner/work/_temp/web-changed.log | grep -E \\\"\\u2717|\\u00d7|FAIL|Tests |Test Files|Duration\\\" | head; wc -l /home/runner/work/_temp/web-changed.log; tail -15 /home/runner/work/\u2026\n- said: The web run is still going on a 4-core machine with no failures printed so far. I'll wait for it.\n- Bash: {\"command\": \"until grep -qE \\\"Test Files\\\" /home/runner/work/_temp/web-changed.log; do sleep 20; done; grep -E \\\"\\u2717|\\u00d7|FAIL|Tests |Test Files|Duration|Snapshots\\\" /home/runner/work/_temp/web-\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8880; grep -n \\\"fn summon_hull\\\" -A40 crates/engine/src/effects/starships.rs; grep -rn \\\"fn note_generator\\\\|fn record_generator\\\\|fn set_generator\\\\\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a look owned on the Dormant Starship can be worn and stays worn\"} --> A look owned on the Dormant Starship is now saved to the account, and your own Starship in a match wears it. **Server** (`card_picks.rs`): the `PUT` and the upload use a new `takes_pi\u2026"
       },
       "issue": 8880,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-23T08:53:45Z",
         "from_run": "51272256669",
         "gates": [
           {
@@ -40441,7 +40446,11 @@
         "source": "build",
         "until": "2026-12-23T09:20:58Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-23T08:50:58Z",
+      "run_id": "pending:c6f1723b-1798015977",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17644950153,
@@ -40459,6 +40468,9 @@
         "provider": "claude-7",
         "run": "51272256669"
       },
+      "started_at": "2026-12-23T08:53:45Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -40472,9 +40484,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-23T08:52:40Z",
+    "at": "2026-12-23T08:53:45Z",
     "url": "",
-    "what": "review #8917 on claude-8"
+    "what": "review #8918 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-23T08:40:03Z",
