@@ -42709,6 +42709,13 @@
     "8972": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-23T21:27:48Z",
+        "difficulty": "hard",
+        "provider": "claude-8",
+        "tier": "strong",
+        "why": "line 1, engine rules: adds the shared \"your Units\" aura filter in crates/engine/src/layers.rs (layer 5), changing which cards eleven auras reach, with kept scripts for replays"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
