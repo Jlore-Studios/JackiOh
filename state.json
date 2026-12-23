@@ -42676,6 +42676,8 @@
       }
     },
     "8970": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-23T17:02:38Z",
@@ -42689,8 +42691,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | tail -40; grep -rniE 'traded_unfreed|unfreed|5888008' crates docs spec --include=* -I | grep -v 'spec/history\\\\|INDEX.md' | cut -c1-400; for r in 5888008 5691021 7403\u2026\n- Bash: {\"command\": \"grep -nE '^(pub )?fn |^ fn ' crates/ai/src/candidates.rs | sed -n 1,200p; sed -n 1030,1290p crates/ai/src/candidates.rs; echo =====EVAL; sed -n 1535,1600p crates/ai/src/evaluate.rs; echo\u2026\n- Bash: {\"command\": \"sed -n 2690,2750p crates/ai/src/config.rs; echo ...; sed -n 4600,4800p crates/ai/src/config.rs; echo ...; sed -n 4960,5310p crates/ai/src/config.rs\"}\n- Bash: {\"command\": \"sed -n 365,410p crates/ai/tests/ai/vainglorious_l.rs; grep -n \\\"WAIVED\\\" crates/ai/tests/ai/vainglorious_l.rs | head -40; sed -n 1068,1108p crates/ai/README.md; sed -n 345,364p docs/ADDI\u2026\n- Bash: {\"command\": \"grep -rnE 'Old Grum' spec/*.md spec/08-catalog spec/pending docs/architecture.md crates/ai crates/cards/src/scripts/felinors_vs_humans/c037_old_grum.rs crates/tools apps/web/src 2>/dev/n\u2026\n- Bash: {\"command\": \"sed -n 47p spec/08-catalog/8.14-felinors-vs-humans.md | cut -c480-; head -30 crates/cards/src/scripts/felinors_vs_humans/c037_old_grum.rs; sed -n 488,522p crates/ai/README.md; grep -n -A\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nimport re\\ndef sub(p, pairs):\\n s=open(p).read()\\n for a,b,n in pairs:\\n assert s.count(a)==n,(p,a[:60],s.count(a))\\n s=s.replace(a,b)\\n open(p,'w').write(s)\\ndef cut(p,\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\ndef sub(p, pairs):\\n s=open(p).read()\\n for a,b in pairs:\\n assert s.count(a)==1,(p,a[:60],s.count(a))\\n s=s.replace(a,b)\\n open(p,'w').write(s)\\nsub('crates/ai/src/conf\u2026\n- Bash: {\"command\": \"sed -i 's/^- Old Grum once freed is kept for its play\\\\.$/- A held card whose hold has lifted is kept for its play./' spec/rulings/R7403000.md\\nnproc; free -g | sed -n 2p; ls target 2>/d\u2026\n- Bash: {\"command\": \"cd /tmp/tmp.FfWeekv1pY; for f in *; do echo \\\"== $f\\\"; tail -c 900 $f; done; grep -n 'exit' *; uptime; nproc; ps aux --sort=-%cpu | head -8 | cut -c1-160\"}\n- said: Clippy and the lib tests pass, but `spec check` fails. I'll look at that while the slow AI suite finishes.\n- Bash: {\"command\": \"head -9 /tmp/tmp.FfWeekv1pY/checks; grep -E 'test result|FAILED|failed|Running|r5888008|r5691021' /tmp/tmp.FfWeekv1pY/ai /tmp/tmp.FfWeekv1pY/lib; cat spec/rulings/R5888008.md\"}\n- Bash: {\"command\": \"sed -i 's/issues #5888, #8929\\\"/issue #5888, issue #8929\\\"/' spec/rulings/R5888008.md\\ncargo jackioh spec check 2>&1 | tail -3\\ngrep -rniE 'traded_unfreed|unfreed_shape|every_unfreed' cr\u2026\n- Bash: {\"command\": \"echo \\\"All checks green (clippy -p jackioh-ai, all ai tests, spec/comments/patches/catalog). Nothing left.\\\" >> .bot-notes.md; git status --short\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the AI drops its rule for trading away Old Grum, which has matched no card since he lost Tradable\"} --> The AI's hold for \"Tradable cards dead in hand\" is gone. Its list has been empty since R7867003 took Tradable off Old Grum, so the AI plays exactly a\u2026"
       },
       "issue": 8929,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-23T17:49:05Z",
         "from_run": "51389159179",
         "gates": [
           {
@@ -42819,7 +42824,11 @@
         "source": "build",
         "until": "2026-12-23T18:17:49Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-23T17:47:49Z",
+      "run_id": "pending:bb5e3a3f-1798048110",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17690670751,
@@ -42837,6 +42846,9 @@
         "provider": "claude-3",
         "run": "51389159179"
       },
+      "started_at": "2026-12-23T17:49:05Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -42850,9 +42862,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-23T17:44:51Z",
+    "at": "2026-12-23T17:49:05Z",
     "url": "",
-    "what": "suggestions (rules) on claude-8"
+    "what": "review #8970 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-23T17:47:11Z",
