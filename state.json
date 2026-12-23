@@ -67241,5 +67241,10 @@
     "issue": 2890,
     "pinned": true
   },
+  "usage_spool": {
+    "runs": [
+      "2026-12-23T01:59:21Z,51204447709,claude-8,sonnet+opus,build,8783,medium,infra,infra,,,,,,,,,,505.8,claude-3,none,other,,,,"
+    ]
+  },
   "version": 1
 }
