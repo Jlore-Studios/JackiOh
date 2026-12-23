@@ -4,4 +4,8 @@
  * R7770011: a bulwark its card raised (`PlayerState.bulwarks`), standing while `anchor_id` acts on the field
  * and `turns_left` turn ends remain.
  */
-export type Bulwark = { anchorId: string, turnsLeft: number, };
+export type Bulwark = { anchorId: string, turnsLeft: number, 
+/**
+ * R8846000: it covers the square around its anchor and reaches Units alone; absent, R7770011's lanes.
+ */
+square?: boolean, };

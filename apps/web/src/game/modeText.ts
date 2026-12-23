@@ -385,7 +385,7 @@ export const MODE_TEXT: Readonly<Record<string, Readonly<Record<string, ModeText
     arcanePassage: { label: "Arcane Passage", detail: "Move this to any zone." },
     principalArcanum: { label: "Principal Arcanum", detail: "Gain Windfury and “After this attacks, Freeze its target.”" },
     imperialSigil: { label: "Imperial Sigil", detail: "For {sigilTurns|turn|turns}, at the end of each turn, deal {damage} damage to the enemies in a lane and heal your Units there {heal}." },
-    brightBulwark: { label: "Bright Bulwark", detail: "For {bulwarkTurns|turn|turns}, the other cards in the zones around this are Vanilla." },
+    brightBulwark: { label: "Bright Bulwark", detail: "For {bulwarkTurns|turn|turns}, the Units in the 8 zones around this are Vanilla." },
   },
   // VG #177 Malene: Heroic (R5865020), each option's words as printed; Mighty takes MIGHTY_TEXT (#8460).
   "vainglorious-177": {
