@@ -3,4 +3,4 @@
 /**
  * Why an offer is refused, before it is recorded anywhere.
  */
-export type RematchRefusal = "double_requires_ranked" | "match_not_finished" | "series_game" | "update_required";
+export type RematchRefusal = "automated_seat" | "double_requires_ranked" | "match_not_finished" | "series_game" | "update_required";

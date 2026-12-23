@@ -343,8 +343,8 @@ What the machine decides:
   `held_nonce(home)` let the host route the held action's answer; with no person in the match nothing waits.
 
 The rematch book (`rematch.rs`) is its own state, `RematchBook`, because an offer outlives the host that
-played the match: stakes are a rematch or a double-or-nothing, only a ranked match spawns the second, an
-offer counts only inside the finished match's window (R2685000), two equal offers make one game, and the
+played the match: stakes are a rematch or a double-or-nothing, only a ranked match spawns the second, a
+match a bot token drove a seat of takes neither (`OfferFacts.automated_seat`, R8804000), an offer counts only inside the finished match's window (R2685000), two equal offers make one game, and the
 pair's claim names no game: the host calls `made` once it exists with both seats in it, and `release`
 however the create ends (R672, R5296000). A host that never calls `made` never tells anyone a rematch's
 id, and one that calls neither keeps the entry for good. `next_seats` is the seats of the rematch (R1989000: they swap,

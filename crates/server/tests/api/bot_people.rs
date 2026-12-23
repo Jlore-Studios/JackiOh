@@ -14,6 +14,7 @@ use jackioh_server::actor::contracts::{RecordResultInput, TerminalOutcome};
 use jackioh_server::api::collection::grant_entire_catalog;
 use jackioh_server::api::queue::try_pair;
 use jackioh_server::api::ranked::{RankedGameInput, leaderboard, rate_ranked_game};
+use jackioh_server::api::rematch::rematch_offer_count;
 use jackioh_server::api::results::record_result;
 use jackioh_server::app::{App, now_ms};
 use jackioh_server::bot_api::arena_store::ArenaRatingRow;
@@ -32,7 +33,7 @@ use jackioh_shared::bot_arena::ARENA_START;
 use jackioh_shared::bot_conduct::{BotStanding, GameEnding};
 use jackioh_shared::ranked::glicko2::Glicko;
 
-use crate::support::common::{JsonLogs, api, bot_app, bot_call, mint_bot};
+use crate::support::common::{JsonLogs, api, api_expect, bot_app, bot_call, mint_bot};
 use crate::support::store::{Account, account, befriend, fake_lock, from, q, record_calls, to_json, uuid};
 
 const PEOPLE: &[&str] = &["play:ranked", "play:casual", "account:read"];
@@ -529,6 +530,23 @@ async fn r7862004_a_bots_ranked_game_moves_its_own_rating_never_its_owners_and_p
         grant.reason == JloreReason::Game && grant.reference.as_deref() == Some(match_id.as_str())
     });
     assert!(paid, "the account is paid for its bot's game");
+}
+
+/// R8804000: the mark the ranked queue freezes is the one the refusal reads, so the bot's owner cannot take
+/// its seat in a rematch, and the person's offer waits for nobody.
+#[tokio::test(start_paused = true)]
+async fn r8804000_a_bot_s_owner_cannot_take_its_ranked_rematch() {
+    let (app, _) = bot_app().await;
+    let (bot, rival, match_id) = ranked_game(&app).await;
+    finish(&app, &match_id, &rival.id, Some((&bot.token_id, &bot.owner.id))).await;
+    let path = format!("/api/matches/{match_id}/rematch");
+    for who in [&rival, &bot.owner] {
+        let body = api_expect(409, &app, "POST", &path, &who.token, json!({ "stakes": 1 })).await;
+        assert_eq!(body["error"]["code"], json!("automated_seat"), "{body}");
+    }
+    assert_eq!(rematch_offer_count(&app), 0);
+    assert_eq!(in_match(&app, &rival.id).await, None);
+    assert_eq!(in_match(&app, &bot.owner.id).await, None);
 }
 
 /// A placed season row on the Constructed ladder.
