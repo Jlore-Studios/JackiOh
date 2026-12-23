@@ -114,9 +114,11 @@ pub fn fnv1a32_utf16_u32(text: &str) -> u32 {
 }
 
 /// FNV-1a over the canonical state, minus the nonce log and late fields that moved no recorded hash
-/// (R676's opening, R1956001, R4672001, R7053001's win cards and undispatched `wonBy`). Both writers agree.
+/// (R676's opening, R1956001, R4672001, R7053001's win cards and undispatched `wonBy`, R8817000's token faces).
+/// Both writers agree.
 pub fn hash_state(state: &GameState) -> String {
     if !dispatch_names_a_win(state)
+        && !holds_a_token_face(state)
         && let Some(text) =
             direct::canonical_text(state, &["applied", "opening", "generators", "makers", "winCards"])
     {
@@ -134,6 +136,7 @@ pub fn hash_state(state: &GameState) -> String {
         map.remove("winCards");
     }
     strip_dispatched_won_by(&mut value);
+    strip_token_faces(&mut value);
     fnv1a32_utf16(&canonical(&value))
 }
 
@@ -152,6 +155,42 @@ pub fn strip_dispatched_won_by(state: &mut Value) {
     for item in items {
         if let Some(Value::Object(event)) = item.get_mut("event") {
             event.remove("wonBy");
+        }
+    }
+}
+
+fn holds_a_token_face(state: &GameState) -> bool {
+    let dispatched = state.dispatch.iter().any(|item| {
+        matches!(
+            &item.event,
+            GameEvent::Destroyed {
+                token_face: Some(_),
+                ..
+            }
+        )
+    });
+    dispatched
+        || [&state.players.p1, &state.players.p2]
+            .iter()
+            .filter_map(|player| player.recursion.as_ref())
+            .any(|log| log.deaths.iter().any(|death| death.token_face.is_some()))
+}
+
+/// R8817000: `dispatch`'s deaths and both recursion logs without `tokenFace`; the copy that wears it is hashed.
+pub fn strip_token_faces(state: &mut Value) {
+    if let Some(Value::Array(items)) = state.get_mut("dispatch") {
+        for item in items {
+            if let Some(Value::Object(event)) = item.get_mut("event") {
+                event.remove("tokenFace");
+            }
+        }
+    }
+    for player in ["p1", "p2"] {
+        let deaths = state.pointer_mut(&format!("/players/{player}/recursion/deaths"));
+        if let Some(Value::Array(deaths)) = deaths {
+            for death in deaths.iter_mut().filter_map(Value::as_object_mut) {
+                death.remove("tokenFace");
+            }
         }
     }
 }

@@ -2540,6 +2540,8 @@ fn redact_event(
                 shown.remove("animated");
                 // R4423000: what it died as is the card's too.
                 shown.remove("diedAs");
+                // R8817000: so is what it was summoned as.
+                shown.remove("tokenFace");
                 // R2783001: the keyword it died by is the card's.
                 shown.remove("via");
                 hide(&mut shown, &["instanceId", "defId"]);

@@ -149,11 +149,12 @@ fn offers(app: &App) -> MutexGuard<'_, Offers> {
     app.duos_again_offers.lock()
 }
 
-/// Drops offer entries older than `REMATCH_OFFER_TTL_MS` with no active actor in the registry.
+/// Drops offer entries older than `REMATCH_OFFER_TTL_MS` with no active actor in the registry. The caller read
+/// `now` before this takes the lock, so the clock is read again under it: no recorded offer is newer than that.
 pub fn sweep_duos_again_offers(app: &Arc<App>, now: i64) -> usize {
-    offers(app)
-        .book
-        .sweep(now, |match_id| registry(app).has(match_id))
+    let mut offers = offers(app);
+    let now = now.max(now_ms());
+    offers.book.sweep(now, |match_id| registry(app).has(match_id))
 }
 
 // Small private copies (fullsend rule 5): the error shapes

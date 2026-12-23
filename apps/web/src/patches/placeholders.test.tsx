@@ -2,7 +2,7 @@
 // (B3.4), and every text is filled (`fillParams`) before it is drawn or diffed.
 
 import { cleanup, render } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { daily } from "../test/daily.ts";
 import type { CardDef } from "@jackioh/shared";
@@ -12,6 +12,12 @@ import { changedWords, diffCard, type TextChange } from "./diff.ts";
 import { versionBefore } from "./history.ts";
 import { PatchFace } from "./PatchFace.tsx";
 import { realPatchSource, type Snapshot } from "./source.ts";
+
+// The art draws no text, and every case below reads text alone (#8959).
+vi.mock("../cards/art/CardArt.tsx", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../cards/art/CardArt.tsx")>()),
+  CardArt: () => null,
+}));
 
 afterEach(cleanup);
 

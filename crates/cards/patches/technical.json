@@ -2768,5 +2768,18 @@
   {"version":"v0.9.3","commit":"a488e8b429b60ce3f7698553a0bdb207d4867f11","pr":8827,"title":"bot: build pass 1 for #8786","kind":"ai"},
   {"version":"v0.9.3","commit":"f892777ae58fba01100952cff242ac62fecc7ec0","pr":8552,"title":"every event names its cause","kind":"ai"},
   {"version":"v0.9.3","commit":"2f72f9962dbab5bcb897aaa95d63abc317b08bc8","pr":8823,"title":"bot: build pass 1 for #8775","kind":"app"},
-  {"version":"v0.9.3","commit":"48545fa7c265f02391379cb3abf0178def989386","pr":8833,"title":"patches ship: v0.9.3f","kind":"app"}
+  {"version":"v0.9.3","commit":"48545fa7c265f02391379cb3abf0178def989386","pr":8833,"title":"patches ship: v0.9.3f","kind":"app"},
+  {"version":"v0.9.4","commit":"b2a5c274cdce54b852fa9495d71339bd1abdf97d","pr":8908,"title":"bot: build pass 1 for #8888","kind":"app"},
+  {"version":"v0.9.4","commit":"6060235e4d07e7119f6b6968f360ddaf79ce0400","pr":8911,"title":"bot: build pass 1 for #8887","kind":"app"},
+  {"version":"v0.9.4","commit":"536c5dd8269fbe3afe3b46d53d8ff8b5e93cf1a8","pr":8912,"title":"bot: build pass 1 for #8882","kind":"app"},
+  {"version":"v0.9.4","commit":"21399d6f32cb9caf676f7de229056ad28aee7adf","pr":8915,"title":"bot: build pass 1 for #8902","kind":"app"},
+  {"version":"v0.9.4","commit":"cb5332f049fde7bffbf23ff064282db5a35de754","pr":8917,"title":"bot: build pass 1 for #8904","kind":"app"},
+  {"version":"v0.9.4","commit":"99a8dd896c85c55c0aa0a1dc7b838cb3c726835b","pr":8934,"title":"bot: build pass 1 for #8889","kind":"app"},
+  {"version":"v0.9.4","commit":"4b24d94d5cd346c2e75caec6d2d58aaa6cf4dc6f","pr":8935,"title":"patches ship: v0.9.3i, v0.9.3j, v0.9.3k, v0.9.3l, v0.9.3m; patches cut: v0.9.4","kind":"app"},
+  {"version":"v0.9.4","commit":"c75e20cd0047bd985a0a958ebfb99cc3b5e04bfe","pr":8936,"title":"bot: build pass 1 for #8893","kind":"app"},
+  {"version":"v0.9.4","commit":"d19d2d9a898dcce670a192a13fbffa7be69ef51f","pr":8877,"title":"a legibility benchmark with no model: a watcher reads only what is visible and is scored against the log","kind":"app"},
+  {"version":"v0.9.4","commit":"3c6a5f67ea9ea282db133392f3ba45787b0614d6","pr":8933,"title":"a setting changed on the Dungeon, Tower or other open screens, or while signed out, is saved to the account","kind":"app"},
+  {"version":"v0.9.4","commit":"64a74e8fe73babba35123a30eb4c84c77315049a","pr":8926,"title":"bot: build pass 1 for #8903","kind":"app"},
+  {"version":"v0.9.4","commit":"e93f10daef156cc200e493599800a1a66fdc685b","pr":8939,"title":"bot: build pass 1 for #8923","kind":"app"},
+  {"version":"v0.9.4","commit":"f14e0226993c62b25259cd8d0ecab5a5d9e5f912","pr":8943,"title":"bot: build pass 1 for #8725","kind":"ai"}
 ]

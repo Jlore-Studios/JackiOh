@@ -1,48 +1,38 @@
 //! SPEC §8.16 VG #30 Thieves Gloves (R5865704, R2198003, R33).
 //! Start of its controller's turn: the cards in the backrow lanes beside it are exiled, face-down too (R33),
 //! and each such lane gets a random backrow Item (VG #90's `summon_item`; Radiant: Radiant).
+//! R3546001: a GIGA is met in both its lanes, the Item going beside the Gloves.
+//! R767000: games before issue #8820 fold under `history::thieves_gloves_before_8820`.
 
 use jackioh_engine::effects::{ExileAdjacentToArgs, exile_adjacent_to};
+use jackioh_engine::giga::{adjacent_slots, occupant_at};
 use jackioh_engine::prelude::*;
 
 use super::c090_armed_and_dangerous::summon_item;
 
 pub const ID: &str = "vainglorious-030";
 
-/// The backrow lanes beside `card` that hold a card now.
+/// The backrow lanes beside `card` that a card fills now.
 fn taken_lanes_beside(state: &GameState, card: &CardInstance) -> Vec<i32> {
-    let Zone::Field {
-        player,
-        row: Row::Backrow,
-        lane,
-    } = card.zone
-    else {
+    if !matches!(card.zone, Zone::Field { row: Row::Backrow, .. }) {
         return Vec::new();
-    };
-    [lane - 1, lane + 1]
+    }
+    adjacent_slots(state, card)
         .into_iter()
-        .filter(|beside| (1..=row_size(Row::Backrow)).contains(beside))
-        .filter(|beside| {
-            card_at(
-                state,
-                ZoneSlot {
-                    player,
-                    row: Row::Backrow,
-                    lane: *beside,
-                },
-            )
-            .is_some()
-        })
+        .filter(|slot| occupant_at(state, *slot).is_some())
+        .map(|slot| slot.lane)
         .collect()
 }
 
-fn gloves(radiant: bool) -> Script {
+pub(crate) type TakenLanes = fn(&GameState, &CardInstance) -> Vec<i32>;
+
+fn gloves(radiant: bool, taken: TakenLanes) -> Script {
     Script {
         start_of_turn: Some(hook(move |ctx| {
             let Some(me) = ctx.live_self().cloned() else {
                 return Vec::new();
             };
-            let lanes = taken_lanes_beside(&*ctx.state, &me);
+            let lanes = taken(&*ctx.state, &me);
             if lanes.is_empty() {
                 return Vec::new();
             }
@@ -57,11 +47,15 @@ fn gloves(radiant: bool) -> Script {
     }
 }
 
-pub fn script() -> CardScripts {
+pub(crate) fn both_faces(taken: TakenLanes) -> CardScripts {
     CardScripts {
-        base: gloves(false),
-        radiant: gloves(true),
+        base: gloves(false, taken),
+        radiant: gloves(true, taken),
     }
+}
+
+pub fn script() -> CardScripts {
+    both_faces(taken_lanes_beside)
 }
 
 #[cfg(test)]
@@ -174,5 +168,94 @@ mod tests {
             }
         }
         assert!(traps > 0, "no seed put a Trap Item beside it");
+    }
+
+    const DRILL: &str = "stinkyscapeplus-052";
+
+    /// p1's Gloves in backrow lane 3 beside `others`, before p1's next turn.
+    fn gloves_in_3(radiant: bool, others: &[(&str, i32)]) -> Scenario {
+        let mut backrow = vec![json!({ "def": ID, "radiant": radiant, "faceUp": true, "lane": 3 })];
+        backrow.extend(
+            others
+                .iter()
+                .map(|(def, lane)| json!({ "def": def, "faceUp": true, "lane": lane })),
+        );
+        scenario(json!({
+            "seed": "gloves-big",
+            "p1": { "hand": [FILLER], "library": crate::filler(6), "backrow": backrow },
+            "p2": { "hand": [FILLER], "library": crate::filler(6) },
+        }))
+    }
+
+    fn start_next_turn(s: &mut Scenario) {
+        s.end_turn();
+        s.end_turn();
+    }
+
+    /// The lanes of p1's backrow that hold an Item.
+    fn item_lanes(s: &Scenario) -> Vec<i32> {
+        (1..=5)
+            .filter(|lane| {
+                s.backrow(P1, *lane)
+                    .is_some_and(|card| card_def(&card.def_id).tags.contains(&Tag::Item))
+            })
+            .collect()
+    }
+
+    #[test]
+    fn r3546001_a_giga_field_spell_on_either_side_is_exiled_for_one_item_beside_the_gloves() {
+        for radiant in [false, true] {
+            // The Drill's first lane, and the lane beside the Gloves it fills.
+            for (anchor, beside) in [(1, 2), (4, 4)] {
+                let mut s = gloves_in_3(radiant, &[(DRILL, anchor)]);
+                let drill = s.backrow(P1, anchor).expect("the Drill");
+                start_next_turn(&mut s);
+                s.expect_in_zone(&drill, "exile");
+                assert_eq!(item_lanes(&s), vec![beside], "radiant {radiant}, Drill in {anchor}");
+                let item = s.backrow(P1, beside).expect("an Item");
+                assert_eq!(item.radiant, radiant);
+            }
+        }
+    }
+
+    #[test]
+    fn r3546001_a_giga_on_the_left_and_a_trap_on_the_right_are_both_replaced() {
+        for radiant in [false, true] {
+            let mut s = gloves_in_3(radiant, &[(DRILL, 1), (TRAP, 4)]);
+            let drill = s.backrow(P1, 1).expect("the Drill");
+            let trap = s.backrow(P1, 4).expect("the Trap");
+            start_next_turn(&mut s);
+            s.expect_in_zone(&drill, "exile");
+            s.expect_in_zone(&trap, "exile");
+            assert_eq!(item_lanes(&s), vec![2, 4], "radiant {radiant}");
+        }
+    }
+
+    #[test]
+    fn r3546001_giga_gloves_read_past_their_own_second_lane() {
+        for radiant in [false, true] {
+            let mut s = gloves_in_3(radiant, &[(TRAP, 2), (TRAP, 5)]);
+            let gloves = s.backrow(P1, 3).expect("the Gloves");
+            crate::stamp_giga(&mut s, &gloves.id);
+            let left = s.backrow(P1, 2).expect("the left Trap");
+            let right = s.backrow(P1, 5).expect("the right Trap");
+            start_next_turn(&mut s);
+            s.expect_in_zone(&left, "exile");
+            s.expect_in_zone(&right, "exile");
+            assert_eq!(item_lanes(&s), vec![2, 5], "radiant {radiant}");
+        }
+    }
+
+    #[test]
+    fn r767000_the_kept_gloves_leave_a_giga_on_their_left() {
+        crate::under_kept(ID, crate::history::thieves_gloves_before_8820(), || {
+            for radiant in [false, true] {
+                let mut s = gloves_in_3(radiant, &[(DRILL, 1)]);
+                let drill = s.backrow(P1, 1).expect("the Drill");
+                start_next_turn(&mut s);
+                s.expect_in_zone(&drill, "field");
+                assert_eq!(item_lanes(&s), Vec::<i32>::new(), "radiant {radiant}");
+            }
+        });
     }
 }

@@ -1,6 +1,7 @@
 // Polish 6, slice B: the tall card face in jsdom (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, "CardFace DOM": B8's gem,
 // B10's `RulesText`, B12–B14, the jsdom half of B15). jsdom has no layout, so this checks the DOM
-// contract only; the pixel half of B15 is e2e/cypress/component/card-faces.cy.tsx.
+// contract only; the pixel half of B15 is e2e/cypress/component/card-faces.cy.tsx. The rules every catalog face
+// holds are swept once, in faceSweep1.test.tsx and faceSweep2.test.tsx (test/faceSweep.tsx).
 
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -15,7 +16,7 @@ import { GLITCH_DEF_ID, TRIBAL_TAGS } from "@jackioh/engine/config";
 import { SHIPPED_SETS, fillParams, type CardDef, type CardType, type Keyword, type Rarity, type Tag } from "@jackioh/shared";
 
 import { CardBack } from "./CardBack.tsx";
-import { CardFace, cx, faceText } from "./CardFace.tsx";
+import { CardFace, cx } from "./CardFace.tsx";
 import { CHINESE_TERMS } from "./chinese.ts";
 import { resetCosmeticsForTests, writeCardFullArt } from "./cosmetics.ts";
 import { FULL_ARTS_OF_CARD } from "./fullArt.ts";
@@ -48,10 +49,9 @@ import {
 } from "./setMark.ts";
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "./settings.ts";
 import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
-import { termsIn } from "../test/faceData.ts";
 import { rulePairs } from "../test/cssSheet.ts";
 import { def } from "../test/catalog.ts";
-import { withoutHeroicOptions } from "../test/heroicText.ts";
+import { faceProblems, setMark } from "../test/faceSweep.tsx";
 
 const TOKEN_WORD = "Token";
 const SUMMIT_DEF_ID = "meditative-008";
@@ -73,7 +73,6 @@ afterEach(() => {
 /* helpers */
 
 const DEFS: readonly CardDef[] = Object.values(CATALOG);
-const XHTML = "http://www.w3.org/1999/xhtml";
 const UNKNOWN_ID = "core-999";
 /** The catalog sweeps below outrun vitest's 5 s default on a loaded machine. */
 const CATALOG_SWEEP_TIMEOUT_MS = 60_000;
@@ -136,34 +135,6 @@ async function freshCardFace(): Promise<CardFaceModule> {
   return import("./CardFace.tsx");
 }
 
-/**
- * Everything B12 and the "Forbidden inside a face" list rule out. A face must sit inside a `<button>`,
- * so its HTML is span, strong and img only; the Surface gives the icons as "aria-hidden SVG, no <text>".
- */
-function faceProblems(cf: Element): string[] {
-  const problems: string[] = [];
-  for (const el of [cf, ...cf.querySelectorAll("*")]) {
-    const tag = el.tagName.toLowerCase();
-    const label = `<${tag} class="${el.getAttribute("class") ?? ""}">`;
-    if (el.namespaceURI === XHTML) {
-      if (!["span", "strong", "img"].includes(tag)) problems.push(`${label} is not span, strong or img`);
-    } else {
-      const svg = el.closest("svg");
-      if (svg === null || svg.getAttribute("aria-hidden") !== "true") problems.push(`${label} is outside an aria-hidden svg`);
-      if (tag === "text" || tag === "title") problems.push(`${label} is SVG text`);
-    }
-    for (const attribute of ["data-attack", "data-health", "data-keyword", "data-testid"]) {
-      if (el.hasAttribute(attribute)) problems.push(`${label} carries ${attribute}`);
-    }
-    if (el.classList.contains("card")) problems.push(`${label} carries the card class token`);
-    const style = (el as HTMLElement).style as CSSStyleDeclaration | undefined;
-    if (style !== undefined && (style.width !== "" || style.minWidth !== "")) {
-      problems.push(`${label} has an inline width or min-width`);
-    }
-  }
-  return problems;
-}
-
 const RARITY_CARD: readonly (readonly [Rarity, string])[] = [
   ["Common", "core-002"],
   ["Rare", "core-007"],
@@ -201,20 +172,6 @@ describe("cx", () => {
 });
 
 describe("B12: the full face's DOM", () => {
-  it(
-    "B12 every catalog card, both faces: only span, strong and img, and nothing a face may not carry",
-    () => {
-      for (const card of DEFS) {
-        for (const radiant of [false, true]) {
-          const cf = catalogFace(card.id, radiant);
-          expect(faceProblems(cf), `${card.id} radiant=${String(radiant)}`).toEqual([]);
-          cleanup();
-        }
-      }
-    },
-    CATALOG_SWEEP_TIMEOUT_MS,
-  );
-
   it("B12 cost gem, art frame holding the art, the name as one text node, and the type line", () => {
     const cf = catalogFace("core-020");
     expect(cf.getAttribute("data-layout")).toBe("full");
@@ -472,20 +429,6 @@ describe("B10: RulesText marks terms in bold", () => {
     expect(terms.map((strong) => strong.getAttribute("data-term"))).toEqual(["Tribute", "Taunt", "Tribute"]);
   });
 
-  it("B10 every catalog face, base and radiant, Classic and Classic+ too, draws each term its text names in bold, its keywords among them (#85)", () => {
-    for (const card of DEFS) {
-      for (const radiant of [false, true]) {
-        const source: FaceSource = { defId: card.id, def: card, radiant };
-        const label = `${card.id} ${radiant ? "radiant" : "base"}`;
-        const drawn = new Set([...renderFace(source).querySelectorAll(".card-text strong.cf-term")].map((term) => term.getAttribute("data-term")));
-        // The words the face prints: its short form where it has one (#1017).
-        expect([...drawn], label).toEqual(termsIn(faceText(faceModel(source)).shown.full));
-        for (const keyword of (radiant ? card.radiant : card.base).keywords) expect(drawn.has(keyword.kind), `${label} ${keyword.kind}`).toBe(true);
-        cleanup();
-      }
-    }
-  }, CATALOG_SWEEP_TIMEOUT_MS);
-
   it("B10 R1320 patch v0.2.0's words are bold terms (Activate ♾️, Brittle, Animated, Buff, Nerf), and so is Classic #65's End of turn (#85)", () => {
     const termsOf = (id: string): string[] =>
       [...catalogFace(id).querySelectorAll(".card-text strong.cf-term")].map((term) => `${term.getAttribute("data-term") ?? ""}=${term.textContent ?? ""}`);
@@ -560,25 +503,6 @@ describe("B10: RulesText marks terms in bold", () => {
     expect(cf.querySelectorAll("strong")).toHaveLength(0);
     expect(one(cf, ".card-text").textContent).toBe("taunt the Locking Rushing units");
   });
-
-  it(
-    "B10 every catalog text reads back unchanged through RulesText, marks and all",
-    () => {
-      for (const card of DEFS) {
-        for (const radiant of [false, true]) {
-          const model = faceModel({ defId: card.id, def: card, radiant });
-          const text = model.text;
-          const cf = catalogFace(card.id, radiant);
-          // Its whole text, or the short form that starts it (#1017).
-          expect(one(cf, ".cf-text-base").textContent, card.id).toBe(faceText(model).shown.full);
-          // The face's catalog text, its `{key}` numbers filled in with its printed values (B3.4 rule 5).
-          expect(text.full, card.id).toBe(withoutHeroicOptions(fillParams(card, radiant ? "radiant" : "base")));
-          cleanup();
-        }
-      }
-    },
-    CATALOG_SWEEP_TIMEOUT_MS,
-  );
 });
 
 /* B13 */
@@ -808,17 +732,6 @@ describe("B15: length tiers, and useFitText without layout", () => {
     expect(textTier("")).toBe("s");
   });
 
-  it(
-    "B15 .cf's data-name-tier is nameTier(name) for every catalog card",
-    () => {
-      for (const card of DEFS) {
-        expect(catalogFace(card.id).getAttribute("data-name-tier"), card.id).toBe(nameTier(card.name));
-        cleanup();
-      }
-    },
-    CATALOG_SWEEP_TIMEOUT_MS,
-  );
-
   it("B15 .cf's data-text-tier counts the text the face prints", () => {
     const cases: readonly (readonly [string, boolean, LengthTier])[] = [
       ["core-008", false, "s"],
@@ -930,14 +843,6 @@ describe("B15: length tiers, and useFitText without layout", () => {
 /* R503 */
 
 describe("R503: the set mark and a token's printed rarity", () => {
-  function setMark(cf: HTMLElement): HTMLElement {
-    const marks = cf.querySelectorAll<HTMLElement>(".cf-set");
-    expect(marks).toHaveLength(1);
-    const mark = marks[0];
-    if (mark === undefined) throw new Error("no .cf-set");
-    return mark;
-  }
-
   it("R503 a face shows its set: a glyph per set, named by title and aria-label, with data-set", () => {
     for (const [id, set, kind] of [
       ["core-002", "Core", "core"],
@@ -1111,18 +1016,6 @@ describe("R503: the set mark and a token's printed rarity", () => {
     cleanup();
     expect(setMark(catalogFace("classicplus-038", false, "compact")).getAttribute("data-set")).toBe("Classic+");
   });
-
-  it(
-    "R503 every catalog face carries exactly one mark, its own set's",
-    () => {
-      // Glitch is blank, set mark and all (glitch.test.tsx).
-      for (const card of DEFS.filter((entry) => entry.id !== GLITCH_DEF_ID)) {
-        expect(setMark(catalogFace(card.id)).getAttribute("data-set"), card.id).toBe(card.set);
-        cleanup();
-      }
-    },
-    CATALOG_SWEEP_TIMEOUT_MS,
-  );
 
   it("R503 setmark.css hides the mark on the smallest faces and moves it for the small layout, at the constants' sizes", () => {
     expect(setMarkCss).toContain(`@container cardface (max-height: ${FACE_TEXT_MIN_HEIGHT_PX - 1}px)`);

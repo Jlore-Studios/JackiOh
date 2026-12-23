@@ -15,7 +15,7 @@ import { DISCONNECT_GRACE_SECONDS } from "@jackioh/server-config";
 import { Dialog } from "../game/Dialog.tsx";
 import { FormatBadge } from "../game/FormatPicker.tsx";
 import { formatNumber, t } from "../i18n/i18n.ts";
-import { ABANDON_REFUSED_REASON, ABANDON_TIMEOUT_REASON, abandonLiveGame, canAbandon, type AbandonableGame } from "../net/abandon.ts";
+import { ABANDON_REFUSED_REASON, ABANDON_TIMEOUT_REASON, abandonLiveGame, canAbandon, type AbandonableGame, type AbandonOutcome } from "../net/abandon.ts";
 import { getMatchRanks, type VisibleRank } from "../net/api.ts";
 import { announceAccountChange, withSession } from "../net/gate.ts";
 import { MATCH_FOUND_STATUS, type LiveGame } from "../net/liveGame.ts";
@@ -135,7 +135,7 @@ const LIVE_WORDS: Readonly<Record<LiveGame["kind"], { title: string; body: strin
 type AbandonStage = "idle" | "asking" | "sending" | "failed" | "gone";
 
 /** What Abandon calls once the player confirms. */
-type Abandon = (game: AbandonableGame) => Promise<void>;
+type Abandon = (game: AbandonableGame) => Promise<AbandonOutcome>;
 
 export type LiveGameBannerProps = {
   game: LiveGame | null;
@@ -176,8 +176,10 @@ function LiveBanner({ game, abandon }: { game: LiveGame; abandon: Abandon }): Re
     setStage("sending");
     setFailure(null);
     abandon(abandonable).then(
-      () => {
-        setStage("gone");
+      (outcome) => {
+        // A voided Conquest game is started again under the same id (R679), so the account's next read says
+        // whether the banner goes (R765).
+        setStage(outcome === "voided" ? "idle" : "gone");
         announceAccountChange();
       },
       (error: unknown) => {

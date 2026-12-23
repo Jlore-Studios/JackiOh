@@ -1,5 +1,6 @@
 // R279: a name in a card's text that its `refs` link is a reference: marked everywhere, a control where
-// the surface allows one (a tooltip with the named face), and the hover preview lists the named faces.
+// the surface allows one (a tooltip with the named face), and the hover preview lists the named faces. Every
+// catalog text's names are read off its face by the face sweep (test/faceSweep.tsx).
 
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -9,8 +10,7 @@ import { CATALOG } from "@jackioh/cards";
 import { fillParams } from "@jackioh/shared";
 
 import { REF_TOOLTIP_TESTID } from "./CardRef.tsx";
-import { CardFace, faceText } from "./CardFace.tsx";
-import { Extended } from "./inspect/Extended.tsx";
+import { CardFace } from "./CardFace.tsx";
 import { REF_HOVER_DELAY_MS } from "./constants.ts";
 import { CardDetail } from "./inspect/CardDetail.tsx";
 import { closeInspect } from "./inspect/store.ts";
@@ -19,7 +19,6 @@ import { HOVER_DELAY_MS } from "./inspect/constants.ts";
 import { useInspectTrigger } from "./inspect/useInspectTrigger.tsx";
 import { faceModel, type FaceModel } from "./model.ts";
 import { CardDefsProvider, RefsInteractive } from "./refContext.tsx";
-import { defaultLookOf, isFullBleed } from "./versions.ts";
 import { findRefs } from "../test/faceData.ts";
 import { def } from "../test/catalog.ts";
 
@@ -49,29 +48,6 @@ describe("R279 the names a text links", () => {
       ["Call to Chaos", "core-095", false],
     ]);
   });
-
-  it("R279 every catalog text's names render as references, marked, with the id they name", () => {
-    for (const card of Object.values(CATALOG)) {
-      for (const radiant of [false, true]) {
-        // Each face as it prints, its `{key}` numbers filled in (B3.4 rule 5).
-        const text = fillParams(card, radiant ? "radiant" : "base");
-        const expected = findRefs(text, (card.refs ?? []).map(def)).map((match) => match.id);
-        // A face that prints less than its whole text names them all in its extended description (#1017).
-        // R3343001: a Mythic's Default prints full art while the Full-art cards setting is on, so a Mythic's names
-        // are read there as a full-art card's are.
-        const model = face(card.id, radiant);
-        const whole = faceText(model).shown.full === model.text.full && !isFullBleed(defaultLookOf(card.id));
-        const { container, unmount } = render(
-          <CardDefsProvider defs={CATALOG}>{whole ? <CardFace face={model} layout="full" /> : <Extended face={model} />}</CardDefsProvider>,
-        );
-        const shown = [...container.querySelectorAll(".cf-ref")].map((ref) => ref.getAttribute("data-ref"));
-        expect(shown, `${card.id} radiant=${String(radiant)}`).toEqual(expected);
-        // A face on its own is not a control.
-        expect(container.querySelector(".cf-ref[tabindex]"), card.id).toBeNull();
-        unmount();
-      }
-    }
-  }, 60_000);
 
   it("R903 'Coin' and 'Coins' name The Coin, and a lower-case coin names nothing", () => {
     const refs = [def("core-t-coin")];

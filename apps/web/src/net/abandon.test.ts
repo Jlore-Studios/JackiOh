@@ -107,6 +107,14 @@ describe("R5381000 Abandon", () => {
     expect(timers.pending()).toEqual([]);
   });
 
+  it("R5381000 R679 says when the game was voided, which a Conquest series starts again under the same id", async () => {
+    const { factory, sockets } = fakeSockets();
+    const abandon = concedeMatch("m-1", "token-1", { socketFactory: factory, timers: manualTimers() });
+    sockets[0]!.open();
+    sockets[0]!.deliver({ type: "view", view: baseView({ viewer: "p1", result: { winner: "draw", reason: "voided" } }), legal: [] });
+    await expect(abandon).resolves.toBe("voided");
+  });
+
   it("R5381000 a refused socket, an error answering the concede, or no end in time fails, and lets the socket go", async () => {
     const refused = fakeSockets();
     const refusedTimers = manualTimers();

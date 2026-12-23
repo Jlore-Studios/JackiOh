@@ -30,6 +30,7 @@ import {
   type StarshipPoint,
 } from "../cards/art/stinkyscape.ts";
 import { starshipArtUri, starshipModuleUri } from "../cards/art/svg.ts";
+import { readerName } from "../cards/chinese.ts";
 import {
   STARSHIP_FUSE_MS,
   STARSHIP_FUSE_STAGGERED_MAX,
@@ -713,11 +714,12 @@ function planDoctrine(event: Extract<GameEvent, { type: "cardPlayed" }>, view: P
   const look = WAR_DOCTRINE_LOOKS[doctrine];
   const ship = launchedStarshipOf(view, sideOf(view, event.player));
   const at: FxAnchor = ship === null ? { kind: "viewport", at: { x: FX_CENTER.x, y: FX_CENTER.y } } : tid(ship);
+  const def = CATALOG[event.defId];
   const stampMs = frac(STARSHIP_DOCTRINE.stampAt, D);
   const colors = [look.tint.core, look.tint.glow, look.tint.rim];
   return {
     cues: [
-      { kind: "doctrine", doctrine, text: CATALOG[event.defId]?.name ?? "", tint: look.tint, at, delayMs: 0, durationMs: D + STARSHIP_DOCTRINE.tailMs },
+      { kind: "doctrine", doctrine, text: def === undefined ? "" : readerName(def), tint: look.tint, at, delayMs: 0, durationMs: D + STARSHIP_DOCTRINE.tailMs },
       burst(c, look.preset, at, "area", stampMs, STARSHIP_MOMENT_TUNING.doctrine, colors),
       ringCue(D, look.preset, at, stampMs),
       ...shakeCues(i, STARSHIP_DOCTRINE.trauma, stampMs),

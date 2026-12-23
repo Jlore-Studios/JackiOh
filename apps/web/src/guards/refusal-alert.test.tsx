@@ -858,6 +858,7 @@ const EXEMPT: Record<string, string> = {
   "dungeon/start/StartScreen.tsx": "the refusal is keyed to the Embers and level it was about (R6707000) and goes when either changes, with its own test",
   "game/deckbuilder/DeckEditor.tsx": "a card the deck refused (`refusedCardId`): marks a card, not a send's alert",
   "inbox/InboxPanel.tsx": ACTION,
+  "puzzles/PuzzleScreen.tsx": READ,
   "replay/OpenedReplay.tsx": READ,
   "replay/ReplayPlayer.tsx": READ,
   "routes/GameBanner.tsx": "the live banner's Abandon is a one-press action with no pick beside it: pressing it again clears the last failure (R5381000)",

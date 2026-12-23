@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #203 Snom Bunny Water (R5865100, R59, R174, R7773000).
+//! SPEC §8.16 VG #203 Snom Bunny Water (R5865100, R59, R174, R7773000, R8817000, R767000).
 //! IA #8's kill check (`left_field_after`, R174), then a fresh copy for its caster (R7773000).
 
 use jackioh_engine::effects::after_state_check;
@@ -7,26 +7,27 @@ use jackioh_engine::stays::{exit_mark, left_field_after};
 
 pub const ID: &str = "vainglorious-203";
 
-pub fn script() -> CardScripts {
+fn water(keeps_face: bool) -> CardScripts {
     let base = Script {
         targets: vec![TargetDecl {
             aim: Some(TargetAim::Harm),
             ..TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit", "hero"] }))
         }],
-        cry: Some(hook(|ctx| {
+        cry: Some(hook(move |ctx| {
             let unit = instance_of(ctx, &TargetSpec::Chosen { index: None });
             let mark = ctx.exits_from.unwrap_or_else(|| exit_mark(ctx.state));
             let hit = damage(json_as(json!({ "to": { "of": "chosen" }, "amount": param(&*ctx, "damage") })));
             let Some(unit) = unit else {
                 return vec![hit];
             };
+            let copy = DeadCopy::of_unit(ctx.state, &unit).keeping_face(keeps_face);
             vec![
                 hit,
                 after_state_check(move |after| {
                     if !left_field_after(after.state, mark, &unit.id) {
                         return vec![];
                     }
-                    vec![summon(json_as(json!({ "defId": unit.def_id, "radiant": unit.radiant })))]
+                    vec![summon(copy.summon_args())]
                 }),
             ]
         })),
@@ -34,6 +35,15 @@ pub fn script() -> CardScripts {
     };
     let radiant = base.clone();
     CardScripts { base, radiant }
+}
+
+pub fn script() -> CardScripts {
+    water(true)
+}
+
+/// R767000: before #8817 a copy of an X/X token was its printed 0/0.
+pub fn script_before_8817() -> CardScripts {
+    water(false)
 }
 
 #[cfg(test)]
@@ -131,5 +141,27 @@ mod tests {
         fn a_hit_on_a_hero_summons_nothing() {
             a_hero_hit_summons_nothing(true, 10);
         }
+    }
+
+    fn ghoul_splashed(radiant: bool, ghoul_radiant: bool) -> Vec<(i32, i32)> {
+        let mut s = board(radiant, merged(xx_token(GHOUL, 2), json!({ "radiant": ghoul_radiant })));
+        splash(&mut s);
+        assert!(standing(&s, P2, GHOUL).is_empty());
+        standing(&s, P1, GHOUL)
+    }
+
+    #[test]
+    fn r8817000_a_dead_x_x_token_s_copy_keeps_its_x_x() {
+        for radiant in [false, true] {
+            assert_eq!(ghoul_splashed(radiant, false), vec![(2, 2)], "radiant {radiant}");
+            assert_eq!(ghoul_splashed(radiant, true), vec![(4, 4)], "R349: doubled once, radiant {radiant}");
+        }
+    }
+
+    #[test]
+    fn r8817000_the_kept_script_still_makes_the_printed_0_0() {
+        crate::under_kept(ID, super::script_before_8817(), || {
+            assert!(ghoul_splashed(false, false).is_empty());
+        });
     }
 }
