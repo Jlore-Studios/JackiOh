@@ -1,0 +1,28 @@
+{
+  "group": "terminus-fleet",
+  "title": "The Terminus starships",
+  "shared": "One mourning fleet of twenty: ash gray to black hulls, a single dim light each, moving away from the viewer or past. The hull shape makes the pun of the name, so silhouettes must all differ.",
+  "avoid": "Weapons fire as the main light.",
+  "cards": {
+    "stinkyscapeplus-t-terminus-starship-ark-of-ashes": {"name": "Ark of Ashes", "status": "todo", "brief": "Ark of Ashes, a blunt round-bellied ark, carries a banked bonfire in its open hold; nanobots stitch its patched ribs and gray flakes stream out behind it."},
+    "stinkyscapeplus-t-terminus-starship-dying-ember": {"name": "Dying Ember", "status": "todo", "brief": "Dying Ember, a stripped, needle-light racer with one overloaded engine, flares at the tail like the last coal in a grate; everything ahead of it is black."},
+    "stinkyscapeplus-t-terminus-starship-heat-death-pilgrim": {"name": "Heat Death Pilgrim", "status": "todo", "brief": "Heat Death Pilgrim, a thin upright ship like a hooded walker with a staff-mast and twin side guns, crosses a sky where the stars have gone brown."},
+    "stinkyscapeplus-t-terminus-starship-entropys-wake": {"name": "Entropy's Wake", "status": "todo", "brief": "Entropy's Wake, a wedge of clean black angles; everything behind it, asteroids, wreckage, light, comes apart into neat drifting grids of smaller pieces."},
+    "stinkyscapeplus-t-terminus-starship-red-giant-requiem": {"name": "Red Giant Requiem", "status": "todo", "brief": "Red Giant Requiem, a cathedral-spired gunship with one enormous barrel, passes in slow profile across a swollen dying sun that fills the frame."},
+    "stinkyscapeplus-t-terminus-starship-cold-exodus": {"name": "Cold Exodus", "status": "todo", "brief": "Cold Exodus, a mirror-plated caravan ship crusted with overlapping sheets of frost, slides out of a frozen shipyard with a crooked wake of ice crystals."},
+    "stinkyscapeplus-t-terminus-starship-omega-drift": {"name": "Omega Drift", "status": "todo", "brief": "Omega Drift, a great horseshoe hull with a beam lens in its open mouth, turns end over end without engines through bent starlight."},
+    "stinkyscapeplus-t-terminus-starship-farthest-shore": {"name": "Farthest Shore", "status": "todo", "brief": "Farthest Shore, a long pale hospital ship with green-lit windows and a multi-barreled bow gun, nears a curved white coastline at the edge of everything."},
+    "stinkyscapeplus-t-terminus-starship-nightfall-covenant": {"name": "Nightfall Covenant", "status": "todo", "brief": "Nightfall Covenant, a black gothic warship sealed at the prow with a wax-red shield, drains the light from a small moon as its flak ports open."},
+    "stinkyscapeplus-t-terminus-starship-vacuum-psalm": {"name": "Vacuum Psalm", "status": "todo", "brief": "Vacuum Psalm, a ship like an organ, its hull a row of cannon pipes of three heights, fires all of them at once into perfect silence."},
+    "stinkyscapeplus-t-terminus-starship-last-light": {"name": "Last Light", "status": "todo", "brief": "Last Light, a lighthouse-shaped ship with a slow turning lamp for a bridge, points its beam at the one star still burning; a squat mortar rides its stern."},
+    "stinkyscapeplus-t-terminus-starship-ashen-skiff": {"name": "Ashen Skiff", "status": "todo", "brief": "Ashen Skiff, a tiny patched open boat of soot-gray planks and a stovepipe mortar, outruns a collapsing nebula with one crewman bailing."},
+    "stinkyscapeplus-t-terminus-starship-final-ferry": {"name": "Final Ferry", "status": "todo", "brief": "Final Ferry, a flat-bottomed ferry with rows of lit windows and folded assembly arms, crosses a river of stars; every silhouette aboard faces the same way."},
+    "stinkyscapeplus-t-terminus-starship-dusk-tender": {"name": "Dusk Tender", "status": "todo", "brief": "Dusk Tender, a round maintenance ship with four long stabilizer legs, holds a torn patch of sky in place while its welders seal the edge."},
+    "stinkyscapeplus-t-terminus-starship-cinder-barge": {"name": "Cinder Barge", "status": "todo", "brief": "Cinder Barge, a low slag barge heaped with glowing lava rock, tows a line of orange sparks through soot-black space."},
+    "stinkyscapeplus-t-terminus-starship-grave-horizon": {"name": "Grave Horizon", "status": "todo", "brief": "Grave Horizon, a slab-sided minelayer like a headstone laid flat, sows a perfect line of round black mines across the last sunrise."},
+    "stinkyscapeplus-t-terminus-starship-long-goodbye": {"name": "Long Goodbye", "status": "todo", "brief": "Long Goodbye, an old broadside ship of the line with every gun run out along one flank, salutes a shrinking blue planet with all of them."},
+    "stinkyscapeplus-t-terminus-starship-cold-sun": {"name": "Cold Sun", "status": "todo", "brief": "Cold Sun, a disk-shaped ship around a great white lens that shines without warmth; frost has formed on its own bright side and a die spins in its hub."},
+    "stinkyscapeplus-t-terminus-starship-final-harvest": {"name": "Final Harvest", "status": "todo", "brief": "Final Harvest, a scythe-bowed ice miner, cuts the last comet in the system into neat blue blocks as its cannon swings to face the viewer."},
+    "stinkyscapeplus-t-terminus-starship-starless-hymn": {"name": "Starless Hymn", "status": "todo", "brief": "Starless Hymn, a slender twin-hulled ship with paired guns like open wings, glides through total black lit only by its own muzzle glow and rows of choir windows."}
+  }
+}

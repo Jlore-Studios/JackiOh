@@ -327,6 +327,45 @@ fn r7989000_hard_plays_travel_boots_to_rush_a_fresh_unit() {
     );
 }
 
+#[test]
+fn r8001000_hard_plays_war_treads_to_rush_a_fresh_unit() {
+    let seed = "vg-l-war-treads-hand";
+    let state = scene(
+        seed,
+        4,
+        json!([WAR_TREADS, "core-019", "stand-in (1) 4/4"]),
+        json!([]),
+        json!([]),
+        json!(["stand-in (3) 9/4"]),
+        30,
+    );
+    let line = clean_line(&state, seed);
+    assert!(
+        plays(&line, &state, WAR_TREADS) && activates(&line, &state, WAR_TREADS),
+        "the Rush trades for nothing: {line:?}"
+    );
+}
+
+/// R8001000: the face banned for a `timeout`.
+#[test]
+fn r8001000_easy_plays_a_radiant_eve_of_harvest_ahead_of_a_spell() {
+    let seed = "vg-l-eve-radiant";
+    let state = scene(
+        seed,
+        3,
+        json!([{ "def": EVE_OF_HARVEST, "radiant": true }, LUNAR_ECLIPSE]),
+        json!([]),
+        json!([]),
+        json!([]),
+        5,
+    );
+    let line = clean_line(&state, seed);
+    assert!(
+        plays(&line, &state, EVE_OF_HARVEST),
+        "3 damage plus 2 for the 5 left: {line:?}"
+    );
+}
+
 /// R7989000: no waiver of this group's cards still reads "unjudged".
 #[test]
 fn r7989000_no_waiver_of_the_group_reads_unjudged() {

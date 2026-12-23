@@ -24,13 +24,27 @@ import { PACK_TEAR_MS } from "../../packs/packs.ts";
 import { navTestid } from "../../routes/nav.tsx";
 import { __resetSettingsForTests, writeSettings } from "../../settings/store.ts";
 import { readSheet } from "../../test/setup.ts";
+import { stubWideMap } from "../../test/phoneBar.ts";
 import { at } from "../../test/stubServer.ts";
+import { COPIED_MS } from "../../net/useCopied.ts";
+import { settle } from "../../test/settle.ts";
 import { runConstants, runShopPrices } from "../../wasm/index.ts";
 import { fightTestid } from "../fight/testids.ts";
 import type { Dungeon } from "../store.ts";
 import { expectOnePageTitle } from "../../test/pageTitle.ts";
 import { RUN_STAT_LABELS } from "./RunOverScreen.tsx";
-import { MAP_BADGE, MAP_BADGE_BOSS, MAP_COL_W, MAP_JITTER, MAP_WALKED_W, mapBadge, mapCenter, mapEdges, mapJitter } from "./MapGraph.tsx";
+import {
+  MAP_BADGE,
+  MAP_BADGE_BOSS,
+  MAP_JITTER_Y,
+  MAP_NARROW,
+  MAP_WALKED_W,
+  MAP_WIDE,
+  mapBadge,
+  mapCenter,
+  mapEdges,
+  mapJitter,
+} from "./MapGraph.tsx";
 import { RunScreen } from "./RunScreen.tsx";
 import { dungeonMapTestid } from "./testids.ts";
 
@@ -503,17 +517,80 @@ describe("#3587 the climbing-path map", () => {
   });
 
   it("#3587 the badges sit jittered on their grid columns with row 0 at the bottom", () => {
-    const first = mapJitter(0, 2);
-    expect(mapJitter(0, 2)).toEqual(first);
-    expect(Math.abs(first.x)).toBeLessThanOrEqual(MAP_JITTER);
-    expect(Math.abs(first.y)).toBeLessThanOrEqual(MAP_JITTER);
+    const first = mapJitter(0, 2, MAP_NARROW);
+    expect(mapJitter(0, 2, MAP_NARROW)).toEqual(first);
+    expect(Math.abs(first.x)).toBeLessThanOrEqual(MAP_NARROW.jitterX);
+    expect(Math.abs(first.y)).toBeLessThanOrEqual(MAP_JITTER_Y);
     expect(Number.isInteger(first.x)).toBe(true);
-    const top = mapCenter(7, 0, 2, MAP_BADGE);
-    const below = mapCenter(7, 1, 2, MAP_BADGE);
-    expect(top.x).toBe(2 * MAP_COL_W + MAP_COL_W / 2 + first.x);
+    const top = mapCenter(7, 0, 2, MAP_BADGE, MAP_NARROW);
+    const below = mapCenter(7, 1, 2, MAP_BADGE, MAP_NARROW);
+    expect(top.x).toBe(2 * MAP_NARROW.colW + MAP_NARROW.colW / 2 + first.x);
     expect(top.y).toBeGreaterThan(below.y);
+    expect(top.left).toBe(top.x - MAP_BADGE / 2);
     expect(top.top).toBe(top.y - MAP_BADGE / 2);
-    expect(MAP_COL_W * 7).toBe(322);
+    expect(MAP_NARROW.colW * 7).toBe(322);
+  });
+
+  it("#8946 neighbouring badges never overlap in either layout", () => {
+    // The wide caption's width, as the sheet states it.
+    const caption = Number(/\.dungeon-run-map__current \{[^}]*?width: (\d+)px/.exec(readSheet("src/dungeon/map/run.css"))?.[1]);
+    expect(caption).toBeGreaterThan(0);
+    // Both hashes repeat well inside 33 rows.
+    for (let row = 0; row < 33; row += 1) {
+      for (let column = 0; column < 6; column += 1) {
+        const apart = (layout: typeof MAP_NARROW): number =>
+          mapCenter(33, row, column + 1, MAP_BADGE, layout).x - mapCenter(33, row, column, MAP_BADGE, layout).x;
+        expect(apart(MAP_NARROW), `row ${String(row)} column ${String(column)}, narrow`).toBeGreaterThanOrEqual(MAP_BADGE);
+        expect(apart(MAP_WIDE), `row ${String(row)} column ${String(column)}, wide`).toBeGreaterThanOrEqual(caption);
+      }
+    }
+  });
+
+  it.each([
+    ["narrow", false, MAP_NARROW],
+    ["wide", true, MAP_WIDE],
+  ] as const)("#8946 the %s layout places the badges and their lines together", (name, wide, layout) => {
+    const restore = stubWideMap(wide);
+    try {
+      render(<RunScreen dungeon={fakeDungeon(runWith({ phase: "map" })).dungeon} />);
+      const graph = screen.getByTestId(dungeonMapTestid.mapGraph);
+      expect(graph).toHaveAttribute("data-layout", name);
+      // The map's furthest column is 5: six columns.
+      expect(graph).toHaveStyle({ width: `${String(6 * layout.colW)}px` });
+      const centre = (row: number, col: number): { x: number; y: number } => {
+        const { left, top, width, height } = screen.getByTestId(dungeonMapTestid.mapNode(row, col)).style;
+        return { x: parseFloat(left) + parseFloat(width) / 2, y: parseFloat(top) + parseFloat(height) / 2 };
+      };
+      for (const { fromRow, fromCol, to } of mapEdges(runWith({ phase: "map" }))) {
+        const line = screen.getByTestId(dungeonMapTestid.mapEdge(fromRow, fromCol, to));
+        const from = centre(fromRow, fromCol);
+        const into = centre(fromRow + 1, to);
+        expect([line.getAttribute("x1"), line.getAttribute("y1")]).toEqual([String(from.x), String(from.y)]);
+        expect([line.getAttribute("x2"), line.getAttribute("y2")]).toEqual([String(into.x), String(into.y)]);
+      }
+    } finally {
+      restore();
+    }
+  });
+
+  it("#8946 a node's button is its badge, placed without a transform, which a press would replace", () => {
+    render(<RunScreen dungeon={fakeDungeon(runWith({ phase: "map" })).dungeon} />);
+    expect(screen.getByTestId(dungeonMapTestid.mapNode(0, 0))).toHaveStyle({ width: "44px", height: "44px" });
+    expect(screen.getByTestId(dungeonMapTestid.mapNode(3, 0))).toHaveStyle({ width: "64px", height: "64px" });
+    const css = readSheet("src/dungeon/map/run.css");
+    const rule = /\.app-shell \.dungeon-run-map__node \{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(rule).toContain("padding: 0");
+    expect(rule).not.toMatch(/(?<![\w-])transform\s*:/);
+    expect(/\.dungeon-run-map__node > \* \{([^}]*)\}/.exec(css)?.[1]).toContain("pointer-events: none");
+  });
+
+  it("#8946 the tip names the kind, the enemy and the tier, and grows inward at the sides", () => {
+    render(<RunScreen dungeon={fakeDungeon(runWith({ phase: "map" })).dungeon} />);
+    expect(screen.getByTestId(dungeonMapTestid.mapTip(0, 0)).textContent).toBe("Fight · Cave Troll · Tier 1");
+    // Columns 1, 3 and 5 of a six-column map.
+    expect(screen.getByTestId(dungeonMapTestid.mapTip(1, 0))).toHaveAttribute("data-align", "start");
+    expect(screen.getByTestId(dungeonMapTestid.mapTip(1, 2))).not.toHaveAttribute("data-align");
+    expect(screen.getByTestId(dungeonMapTestid.mapTip(1, 4))).toHaveAttribute("data-align", "end");
   });
 
   it("#3587 the pulse lives behind the motion gate, transform-only, and tap targets clear 44 px", () => {
@@ -1354,6 +1431,21 @@ describe("#3501 the run's panel", () => {
       });
       expect(writeText).toHaveBeenCalledWith("ABCDEF");
       expect(copy).toHaveTextContent("Copy seed");
+    });
+  });
+
+  it("#8814 Copy seed reads Copied, then its own label again, and Copied on a second press", async () => {
+    vi.useFakeTimers();
+    await withClipboard(async () => {}, async () => {
+      const panel = openPanel();
+      const copy = panel.getByTestId(dungeonMapTestid.panelSeedCopy);
+      for (let press = 1; press <= 2; press += 1) {
+        fireEvent.click(copy);
+        await settle({ advance: 0 });
+        expect(copy.textContent).toBe("Copied");
+        await settle({ advance: COPIED_MS });
+        expect(copy.textContent).toBe("Copy seed");
+      }
     });
   });
 

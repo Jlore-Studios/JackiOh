@@ -34,8 +34,8 @@ fn r8435000_healing_flask_casts_classic_3_book_of_heal_on_both_faces() {
             "p2": { "hand": [FILLER], "library": [FILLER, FILLER, FILLER, FILLER, FILLER, FILLER] },
         }));
         s.state_mut().players.p1.hero.health = 1;
-        s.activate(FLASK, json!({ "ability": "pour" }));
-        s.answer(json!("hero:p1"));
+        s.activate(FLASK, json!({ "ability": "pour", "targets": [{ "pick": "hero", "player": "p1" }] }));
+        assert!(s.state().pending.is_none(), "radiant {radiant}: the cast asks no one");
 
         let cast: Vec<_> = s
             .events_of("cardPlayed")

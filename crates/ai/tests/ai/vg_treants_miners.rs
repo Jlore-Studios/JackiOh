@@ -59,6 +59,25 @@ fn r7990000_the_ai_tributes_two_for_the_kraken_across_an_enemy() {
     assert!(on_field(&turn.state, AI, KRAKEN), "{}", trace(&turn));
 }
 
+/// R8001000: the face banned for a `timeout`.
+#[test]
+fn r8001000_hard_tributes_two_for_a_radiant_kraken() {
+    register_cards();
+    let seed = "ai-vg-kraken-radiant";
+    let s = scenario(json!({
+        "seed": seed,
+        "p1": {
+            "hand": [{ "def": KRAKEN, "radiant": true }],
+            "mana": 4,
+            "field": [{ "def": SMALL, "lane": 1 }, { "def": SMALL, "lane": 2 }],
+            "library": LIBRARY,
+        },
+        "p2": { "field": [{ "def": MENACE, "lane": 3 }], "library": LIBRARY },
+    }));
+    let turn = ai_turn(s.state(), seed);
+    assert!(on_field(&turn.state, AI, KRAKEN), "{}", trace(&turn));
+}
+
 #[test]
 fn r7990000_the_ai_plays_diamond_hands_with_units_at_risk() {
     register_cards();

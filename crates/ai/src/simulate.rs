@@ -1263,7 +1263,8 @@ fn card_signature(card: &CardInstance) -> String {
 }
 
 /// R8786000: what a Unit was given that its view does not show, each only while held and sorted: a containment
-/// still running, its granted abilities and tags, and the Heroic options it resolved with (in printed order).
+/// still running, its granted abilities and tags, the Heroic options it resolved with (in printed order), its
+/// attack ramp, and the first-attack rider of its declared attack while that waits on a prompt (R113).
 fn given_signature(state: &GameState, unit: &CardInstance) -> String {
     let mut signature = String::new();
     if let Some(held) = unit.contained.filter(|_| is_contained(state, unit)) {
@@ -1280,6 +1281,12 @@ fn given_signature(state: &GameState, unit: &CardInstance) -> String {
     let options = unit.heroic.as_ref().and_then(|heroic| heroic.options.as_ref());
     if let Some(options) = options.filter(|options| !options.is_empty()) {
         signature.push_str(&format!(";o{}", options.join(",")));
+    }
+    if let Some(ramp) = unit.attack_ramp {
+        signature.push_str(&format!(";r{ramp:?}"));
+    }
+    if let Some(rider) = &unit.attack_rider {
+        signature.push_str(&format!(";d{rider:?}"));
     }
     signature
 }
@@ -1723,7 +1730,6 @@ mod tests {
 
     const PROBED: &str =
         "unsigned: #8786's probe of 1,794 cards' plays from one board saw no choice merge on it";
-    const RAMP: &str = "issue #8725 owns it";
     const LIBRARY: &str = "the owner's record of a library card (R311), and a library signs its size alone";
     const CLEARED: &str = "R1845000: `forget_hidden_nerfs` clears it on every card before the search";
     const DEALT: &str = "fixed as the game is dealt, so alike in every position compared";
@@ -1785,8 +1791,8 @@ mod tests {
             durability_spent: LeftOut(PROBED),
             crit_spent: LeftOut(PROBED),
             damaged_on_turn: LeftOut(PROBED),
-            attack_ramp: LeftOut(RAMP),
-            attack_rider: LeftOut(PROBED),
+            attack_ramp: Signed,
+            attack_rider: Signed,
             became: LeftOut(PROBED),
             temporary: LeftOut(PROBED),
             enchantments: Signed,
@@ -1899,7 +1905,14 @@ mod tests {
             list.iter()
                 .any(|(field, mark)| *field == name && matches!(mark, Signed))
         };
-        for name in ["contained", "grants", "granted_tags", "heroic"] {
+        for name in [
+            "contained",
+            "grants",
+            "granted_tags",
+            "heroic",
+            "attack_ramp",
+            "attack_rider",
+        ] {
             assert!(is_signed(&card, name), "{name}");
         }
         for name in ["tripwires", "lane_sigils", "bulwarks"] {

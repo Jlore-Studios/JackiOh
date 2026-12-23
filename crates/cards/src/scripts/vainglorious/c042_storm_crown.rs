@@ -41,13 +41,15 @@ mod tests {
 
     use super::ID;
 
+    const TRAP: &str = crate::scripts::felinors_vs_humans::c124_false_positive::ID;
+
     fn board(radiant: bool) -> Scenario {
         let unit = json!({ "def": VANILLA, "position": "ATK" });
         let mut s = crate::scenario(json!({
             "seed": "storm-crown",
             "p1": { "field": [unit.clone(), unit], "backrow": [{ "def": ID, "radiant": radiant }],
                     "hand": [FILLER], "library": crate::filler(4) },
-            "p2": { "hand": [FILLER], "library": crate::filler(4) },
+            "p2": { "hand": [FILLER, TRAP], "library": crate::filler(4) },
         }));
         for player in [P1, P2] {
             s.state_mut().players[player].auto_end_turn = Some(false);
@@ -89,5 +91,21 @@ mod tests {
         assert!(has(&s, 1, KeywordKind::Trample));
         assert!(has(&s, 1, KeywordKind::FirstStrike));
         assert_eq!(dealt(&mut s, 2), 4);
+    }
+    #[test]
+    fn r5865217_a_first_attack_false_positive_cancels_leaves_no_bonus() {
+        let mut s = board(false);
+        s.end_turn();
+        s.state_mut().players[P2].mana.current = 10;
+        s.play(TRAP, json!({}));
+        s.end_turn();
+        assert_eq!(dealt(&mut s, 1), 0, "False Positive cancels it");
+        // The Freeze False Positive also gives, so the Unit can attack next turn.
+        let canceled = s.unit_at(P1, 1).id;
+        s.card_mut(canceled.as_str()).frozen = None;
+        assert_eq!(dealt(&mut s, 2), 4, "the turn's first attack is spent");
+        s.end_turn().end_turn();
+        assert_eq!(dealt(&mut s, 2), 4 + 5);
+        assert_eq!(dealt(&mut s, 1), 4);
     }
 }

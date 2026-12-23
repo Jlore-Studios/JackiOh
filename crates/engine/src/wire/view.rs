@@ -69,6 +69,10 @@ pub struct CardView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub created_by: Option<String>,
+    /// R8748000: the id of the card that made this one, where the viewer could read it as it did.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub maker: Option<String>,
     /// R3536005: evolved or marked to enter evolved; only on a card the viewer may read, never `false`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
@@ -705,6 +709,10 @@ pub struct UnitView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub created_by: Option<String>,
+    /// R8748000: `CardView.maker`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub maker: Option<String>,
     /// R3536005: evolved or marked to enter evolved; only on a card the viewer may read, never `false`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
@@ -832,6 +840,10 @@ pub struct PublicBackrowView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub created_by: Option<String>,
+    /// R8748000: `CardView.maker`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub maker: Option<String>,
     /// R3536005: evolved or marked to enter evolved; only on a card the viewer may read, never `false`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
@@ -1389,7 +1401,7 @@ pub struct SideView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub lane_sigils: Option<Vec<crate::effects::lanes::LaneSigil>>,
-    /// R7770011: this side's standing bulwarks and the lanes each covers, public; absent with none.
+    /// R7770011: this side's standing bulwarks and the zones each covers, public; absent with none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub bulwarks: Option<Vec<crate::effects::lanes::BulwarkView>>,

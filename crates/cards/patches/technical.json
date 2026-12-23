@@ -2753,5 +2753,20 @@
   {"version":"v0.9.3","commit":"a737b869fcbcd38a213df8bed3c62b5433519377","pr":8792,"title":"bot: build pass 1 for #8770","kind":"app"},
   {"version":"v0.9.3","commit":"f1212194e2d1025de6b11150092d2dac8d583936","pr":8790,"title":"bot: build pass 1 for #8768","kind":"app"},
   {"version":"v0.9.3","commit":"e77363cd9fb73fc54943d0d592f4010a6de9ffb0","pr":8793,"title":"bot: build pass 1 for #8777","kind":"internal"},
-  {"version":"v0.9.3","commit":"8cd8896b22da8a7d746bf970e6aae0b3ffdb9001","pr":8796,"title":"fold the pending §11 paragraphs, the rulings index and the card index into the spec","kind":"internal"}
+  {"version":"v0.9.3","commit":"8cd8896b22da8a7d746bf970e6aae0b3ffdb9001","pr":8796,"title":"fold the pending §11 paragraphs, the rulings index and the card index into the spec","kind":"internal"},
+  {"version":"v0.9.3","commit":"6483fc0940d687dd42f91f9031387e407eb13665","pr":8795,"title":"bot: build pass 1 for #8781","kind":"internal"},
+  {"version":"v0.9.3","commit":"8ebd769b9fedf4afc2ed538e79e2d2c8f9ca4c49","pr":8797,"title":"bot: build pass 1 for #8771","kind":"app"},
+  {"version":"v0.9.3","commit":"e4cb14a2ff1d4f6e663a44bd7e4fe0bf3014dc84","pr":8798,"title":"bot: build pass 1 for #8772","kind":"app"},
+  {"version":"v0.9.3","commit":"8d54ec8052af4433d57f29b5baff0a92f5b52762","pr":8799,"title":"bot: build pass 1 for #8774","kind":"app"},
+  {"version":"v0.9.3","commit":"f11a6b30e35fd5179e0e71c1b7304aff3c51ebef","pr":8801,"title":"bot: build pass 1 for #8779","kind":"internal"},
+  {"version":"v0.9.3","commit":"a5b35e8d0cf29f19ec23150860f4d09551c18875","pr":8800,"title":"bot: build pass 1 for #8778","kind":"internal"},
+  {"version":"v0.9.3","commit":"6b4c2438fd4896b04128c8d2ef5ea0ed2cac6db9","pr":8806,"title":"patches log: 6ab6657..8cd8896","kind":"app"},
+  {"version":"v0.9.3","commit":"3d74c926ff0c8f752ef9167241bc0e79aae39c60","pr":8809,"title":"bot: build pass 1 for #8769","kind":"app"},
+  {"version":"v0.9.3","commit":"3b982172889bf800ee91b322e200eaa1dabdeea3","pr":8824,"title":"patches ship: v0.9.3e","kind":"app"},
+  {"version":"v0.9.3","commit":"a46d6e4932cd633a2772f414a4da6e932c5f62de","pr":8825,"title":"bot: build pass 1 for #8776","kind":"app"},
+  {"version":"v0.9.3","commit":"7e1c4636c73d7381c589ef8f752ef4b09ff6c3eb","pr":8826,"title":"bot: build pass 1 for #8813","kind":"app"},
+  {"version":"v0.9.3","commit":"a488e8b429b60ce3f7698553a0bdb207d4867f11","pr":8827,"title":"bot: build pass 1 for #8786","kind":"ai"},
+  {"version":"v0.9.3","commit":"f892777ae58fba01100952cff242ac62fecc7ec0","pr":8552,"title":"every event names its cause","kind":"ai"},
+  {"version":"v0.9.3","commit":"2f72f9962dbab5bcb897aaa95d63abc317b08bc8","pr":8823,"title":"bot: build pass 1 for #8775","kind":"app"},
+  {"version":"v0.9.3","commit":"48545fa7c265f02391379cb3abf0178def989386","pr":8833,"title":"patches ship: v0.9.3f","kind":"app"}
 ]

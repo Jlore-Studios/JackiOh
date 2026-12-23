@@ -568,6 +568,43 @@ mod signature {
         );
     }
 
+    /// `base`, then `base` with the AI's Unit given each of `values` by `set`.
+    fn unit_holding(values: &[Value], set: impl Fn(&mut CardInstance, Value)) -> Vec<GameState> {
+        let mut states = vec![base()];
+        for value in values {
+            let mut state = base();
+            set(field_unit(&mut state, AI), value.clone());
+            states.push(state);
+        }
+        states
+    }
+
+    #[test]
+    fn r8786000_an_attack_ramp_is_signed() {
+        let ramps = [
+            json!({ "attacks": 3, "percent": 15 }),
+            json!({ "attacks": 2, "percent": 15 }),
+            json!({ "attacks": 3, "percent": 20 }),
+            json!({ "attacks": 3, "percent": 15, "endsOnHero": true }),
+        ];
+        assert_each_signs_apart(&unit_holding(&ramps, |unit, ramp| {
+            unit.attack_ramp = Some(json_as(ramp));
+        }));
+    }
+
+    #[test]
+    fn r8786000_a_waiting_attack_rider_is_signed() {
+        let riders = [
+            json!({ "damage": 2, "keywords": [] }),
+            json!({ "damage": 3, "keywords": [] }),
+            json!({ "damage": 2, "crit": true, "keywords": [] }),
+            json!({ "damage": 2, "keywords": [{ "kind": "Trample" }] }),
+        ];
+        assert_each_signs_apart(&unit_holding(&riders, |unit, rider| {
+            unit.attack_rider = Some(json_as(rider));
+        }));
+    }
+
     #[test]
     fn two_orders_of_the_same_moves_still_sign_alike() {
         let mut first = base();

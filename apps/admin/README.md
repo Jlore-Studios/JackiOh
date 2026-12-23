@@ -94,11 +94,12 @@ with "Paused. Click to refresh", never overlaps two reads, and stops when its vi
   says, or "No view yet" until one is that old. The poll stops on a view with a result or on a 404 (a game no
   longer held), and either offers "Open its replay". A 404 also offers "Check again", which remounts the
   seat read and polls again. A match id field above the list, there while the server
-  sleeps too (opening is a deliberate wake), opens a finished 1v1 match's replay:
+  sleeps too (opening is a deliberate wake), opens any finished match's replay:
   `GET /api/admin/replays/{id}?seat=&from=`, a page of the server's `REPLAY_PAGE_STEPS` steps with Next and
   Previous; a finished co-op id falls back to `GET /api/admin/duos/replays/{id}?seat=&from=` from A1 on a
-  1v1 404. A failed replay read (the server waking, a match not yet finished) shows its message with its own
-  "Check again", which re-reads the same page start. Either shows each view as text (the seat, turn, active seat, phase and result, its events one
+  1v1 404, and offers the seats its answer's `seats` names: A1 to B2 for a 2v2, A1 and A2 against the AI
+  team or from an older server that sends none. A failed replay read (the server waking, a match not yet
+  finished) shows its message with its own "Check again", which re-reads the same page start. Either shows each view as text (the seat, turn, active seat, phase and result, its events one
   per line, and the whole view as `JSON.stringify` text; a co-op view the seat, round and result above the
   whole view), not the site's board. Each read is the server's
   audit row of the dev having seen that seat (one an hour per seat and kind, Audit below).
@@ -262,7 +263,10 @@ and callers meanwhile share one read. Each part is read on its own and is `{ ava
   `failure` or a `failure` of the step after it that fails the run (`TOKEN_REFUSED_STEP`); a run that skipped
   or never reached it answers neither way and the next older one is read. The answer is the newest check
   and the newest that passed, so a refusal names when the token last worked; `pipeline-sources.test.ts`
-  holds both names to the workflow. The merge queue's length is left out, as GitHub's REST API does not return it.
+  holds both names to the workflow, and holds the alert titles (#8881): every title beginning `CI: `,
+  `Gather: ` or `Win rates: ` that a file of `.github/workflows/` or `.github/ci/owner_check.py` sets under a
+  key ending in `TITLE` must be in `ALERT_TITLES`. The merge queue's length is left out, as GitHub's REST API
+  does not return it.
   Unset, these parts read "Not available" and GitHub is not asked, since the unauthenticated limit is 60
   requests an hour.
 - The data branch, read from `raw.githubusercontent.com` (no API limit; the token is sent when set):
@@ -330,7 +334,8 @@ suite can drive at http://localhost:5174 (the fixture account must be in that se
   and on a 404 with the replay offered and Check again, which re-reads (a 200 shows the game and clears
   the notice, a second 404 shows both again), the waiting text, the replay's Next and Previous, a
   refusal's message and the replay's Check again (a 200 renders the page and clears both, a second failure
-  keeps both); a duos seat switch's co-op read, and a finished co-op id's fallback to the duos replay.
+  keeps both); a duos seat switch's co-op read, and a finished co-op id's fallback to the duos replay
+  with the seats its answer names (four, two, or two when it names none).
 - `src/no-raw-html.test.ts`, `src/env.test.ts` (the two `.env` files hold only the web's same two values).
 - `worker/pipeline.test.ts`: the pipeline route from canned GitHub and data-branch answers (every part, the
   `main` and `_staging` runs apart, the ten-minute cache, a part that cannot be read, `SITE` never called).

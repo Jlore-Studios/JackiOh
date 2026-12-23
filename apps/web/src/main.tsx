@@ -65,7 +65,7 @@ import { useAccount, type Account } from "./net/gate.ts";
 import { canonicalUrlFor, currentTitleFor } from "./net/head.ts";
 import { useQueueFollow } from "./net/liveGame.ts";
 import { adoptCoopLink, adoptRoomLink, readRoomLink, useKeptLinkOpensLobby } from "./net/roomLink.ts";
-import { useSettingsAccountSync } from "./settings/accountSync.ts";
+import { recordSettingsChanges, useSettingsAccountSync } from "./settings/accountSync.ts";
 import {
   currentPath,
   dailyIdOf,
@@ -516,6 +516,8 @@ export function App(): ReactElement {
   usePresenceHeartbeat(signedIn);
   // R2116000: see SCREEN CODE ON INTENT above.
   useEffect(() => watchRouteIntent(document), []);
+  // R8892000: every settings change is timed, sync or no sync, so a later one sends it.
+  useEffect(() => recordSettingsChanges(), []);
 
   // #778: every screen but the engine-free ones (the signed-out Play hub, R1578000) waits in EngineGate, inside the account gate so redirects do not wait.
   const route = ((): ReactElement => {

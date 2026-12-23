@@ -31,12 +31,13 @@ use jackioh_server::db::store::{
     CollectionGrant, Db, DeckVersion, FoldedRecords, FrozenTrio, GameRecordQuery, InviteCluster, InviteCode,
     LastBoardKind, MatchActionRow, MatchCheckpointRow, MatchClocks, MatchRow, NewBot, PlayTelemetry,
     PlayerSettingsLimits, PlayerSettingsMergeInput, PlayerSettingsRow, PlayerStatsListOptions, Profile,
-    ProfileCreateInput, ProfileKind, ProfileStatus, RatedGameRow, RedeemInviteCodeInput, ReplayCursor,
-    ReplayListRow, ResultRow, RetentionPurgeInput, Room, SavedDeck, SavedTrio, Season, SeasonStanding,
-    SeriesRow, StatsAnswerRow, StatsTotalsQuery, StoreError, TermsSource, Ticket, TicketStatus,
-    TutorialMergeInput, TutorialProgressRow, Tx, UnreadableGameRecord, UsernameClaim, UsernameClaimOutcome,
-    file_card_totals, thin_stats,
+    ProfileCreateInput, ProfileKind, ProfileStatus, RatedGameRow, RecentGame, RedeemInviteCodeInput,
+    ReplayCursor, ReplayListRow, ResultRow, RetentionPurgeInput, Room, SavedDeck, SavedTrio, Season,
+    SeasonStanding, SeriesRow, StatsAnswerRow, StatsTotalsQuery, StoreError, TermsSource, Ticket,
+    TicketStatus, TutorialMergeInput, TutorialProgressRow, Tx, UnreadableGameRecord, UsernameClaim,
+    UsernameClaimOutcome, file_card_totals, thin_stats,
 };
+use jackioh_server::loadout::Loadout;
 use jackioh_server::ranked::glicko2::Glicko;
 use jackioh_server::ranked::ladder::{
     LADDER_TOP, Ladder, SeasonRank, Standing, fresh_rank, jlorious_floor, jlorious_order, visible_rank,
@@ -6955,9 +6956,22 @@ mod replays {
         ended_at: Option<i64>,
         result: bool,
     ) -> String {
+        a_match_of(harness, (p1, p2), json!({}), actions, ended_at, result).await
+    }
+
+    /// `a_match`, `extra` laid over its row.
+    async fn a_match_of(
+        harness: &StoreHarness,
+        (p1, p2): (&str, &str),
+        extra: Value,
+        actions: i64,
+        ended_at: Option<i64>,
+        result: bool,
+    ) -> String {
         let match_id = id();
         let now = harness.now();
-        q!(harness, matches_create(&match_row(&match_id, p1, p2, harness, now)));
+        let row: MatchRow = from(spread(j(&match_row(&match_id, p1, p2, harness, now)), extra));
+        q!(harness, matches_create(&row));
         let rows: Vec<MatchActionRow> =
             (1..=actions).map(|seq| action_row(&match_id, seq, "p1", &format!("n{seq}"), now)).collect();
         if !rows.is_empty() {
@@ -7219,9 +7233,100 @@ mod replays {
         assert_eq!(mode_of(&deleted), Some(Value::Null));
     }
 
+    /// R8805000: unranked games with no seat a bot token drove, over with a result and a kept log, newest
+    /// first and paged, each seat looking no further than its `lookback` newest finished matches.
+    async fn r8805000_the_recent_read_is_the_same_in_both_stores(harness: &StoreHarness) {
+        let [a, b, c, gone, d, e] = active_profiles(harness).await;
+        let now = harness.now();
+        let loadouts = |first: bool, second: bool| {
+            let seat = |automated| Loadout { automated, ..Loadout::defaults() };
+            json!({ "loadouts": j(&(seat(first), seat(second))) })
+        };
+
+        // Listed, in both seats: no frozen loadouts, or loadouts with no token at either seat.
+        let oldest = a_match(harness, (&a.id, &b.id), 1, Some(now - 10_000), true).await;
+        let as_p2 = a_match(harness, (&b.id, &a.id), 1, Some(now - 9_000), true).await;
+        let people =
+            a_match_of(harness, (&a.id, &c.id), loadouts(false, false), 1, Some(now - 8_000), true).await;
+        let tie_p1 = a_match(harness, (&a.id, &b.id), 1, Some(now - 7_000), true).await;
+        let tie_p2 = a_match(harness, (&c.id, &a.id), 1, Some(now - 7_000), true).await;
+        let deleted = a_match(harness, (&a.id, &gone.id), 1, Some(now - 6_000), true).await;
+        assert!(q!(harness, profiles_remove(&gone.id)));
+
+        // Left out, all newer: a token at either seat or both, ranked, no result, a purged log and a live game.
+        for (players, automated, ago) in [
+            ((&a, &b), (true, false), 5_000),
+            ((&a, &b), (false, true), 4_900),
+            ((&c, &a), (true, true), 4_800),
+        ] {
+            let extra = loadouts(automated.0, automated.1);
+            a_match_of(harness, (&players.0.id, &players.1.id), extra, 1, Some(now - ago), true).await;
+        }
+        let ranked = json!({ "ranked": true });
+        a_match_of(harness, (&a.id, &b.id), ranked.clone(), 1, Some(now - 4_000), true).await;
+        a_match_of(harness, (&b.id, &a.id), ranked.clone(), 1, Some(now - 3_900), true).await;
+        a_match(harness, (&a.id, &b.id), 1, Some(now - 3_000), false).await;
+        a_match(harness, (&a.id, &b.id), 0, Some(now - 2_000), true).await;
+        a_match(harness, (&a.id, &b.id), 1, None, false).await;
+        a_match(harness, (&b.id, &c.id), 1, Some(now - 1_000), true).await;
+
+        let game = |id: &str, opponent: &str, ago: i64| RecentGame {
+            id: id.to_string(),
+            opponent: opponent.to_string(),
+            ended_at: now - ago,
+        };
+        let mut ties = [game(&tie_p1, &b.id, 7_000), game(&tie_p2, &c.id, 7_000)];
+        ties.sort_by(|x, y| y.id.cmp(&x.id));
+        let [first_tie, second_tie] = ties;
+        let whole = vec![
+            game(&deleted, "", 6_000),
+            first_tie,
+            second_tie,
+            game(&people, &c.id, 8_000),
+            game(&as_p2, &b.id, 9_000),
+            game(&oldest, &b.id, 10_000),
+        ];
+        // A deleted account's seat reads as the empty id in Postgres; the fake keeps the id (a known
+        // divergence), and either names no profile to list.
+        let emptied = |mut games: Vec<RecentGame>| {
+            for game in &mut games {
+                if game.opponent == gone.id {
+                    game.opponent = String::new();
+                }
+            }
+            games
+        };
+        assert_eq!(emptied(q!(harness, replays_recent_people(&a.id, 50, 100, None))), whole);
+
+        // Pages of two, the tie on `ended_at` across the first cursor.
+        let mut paged: Vec<RecentGame> = Vec::new();
+        let mut before = None;
+        for _ in 0..=whole.len() {
+            let page = q!(harness, replays_recent_people(&a.id, 2, 100, before.take()));
+            let Some(last) = page.last() else {
+                break;
+            };
+            before = Some(ReplayCursor { ended_at: last.ended_at, id: last.id.clone() });
+            paged.extend(page);
+        }
+        assert_eq!(emptied(paged), whole);
+
+        // The lookback counts a seat's finished matches below the cursor, listed or not, in either seat.
+        let older = a_match(harness, (&d.id, &e.id), 1, Some(now - 10_000), true).await;
+        a_match_of(harness, (&d.id, &e.id), ranked, 1, Some(now - 500), true).await;
+        for (me, them) in [(&d, &e), (&e, &d)] {
+            let expected = vec![game(&older, &them.id, 10_000)];
+            assert!(q!(harness, replays_recent_people(&me.id, 50, 1, None)).is_empty());
+            assert_eq!(q!(harness, replays_recent_people(&me.id, 50, 2, None)), expected);
+            let past = ReplayCursor { ended_at: now - 501, id: id() };
+            assert_eq!(q!(harness, replays_recent_people(&me.id, 50, 1, Some(past))), expected);
+        }
+    }
+
     both_stores!(
         r768_lists_finished_matches_with_a_kept_log_newest_first,
-        replays_list_with_modes_matches_the_per_row_reads
+        replays_list_with_modes_matches_the_per_row_reads,
+        r8805000_the_recent_read_is_the_same_in_both_stores
     );
 }
 
@@ -12145,6 +12250,33 @@ mod cosmetic_loadouts {
         );
     }
 
+    /// R8803000: a seat a bot token drove gives no sample, whichever seat; the person across from it does.
+    async fn r8803000_loadout_samples_leave_out_an_automated_seat(harness: &StoreHarness) {
+        let now = harness.now();
+        let [anna, boris] = active_profiles(harness).await;
+        let persons = loadout("table-felt", json!([]));
+        let tokens = Loadout { automated: true, ..loadout("table-wood", json!([])) };
+        for (minutes, loadouts) in [
+            (30, (tokens.clone(), persons.clone())),
+            (20, (persons.clone(), tokens.clone())),
+            (10, (tokens.clone(), tokens.clone())),
+        ] {
+            let mut row = match_row(&id(), &anna.id, &boris.id, harness, now - minutes * MINUTE);
+            row.loadouts = Some(loadouts);
+            q!(harness, matches_create(&row));
+        }
+        let samples = q!(harness, matches_loadout_samples(now - HOUR));
+        let seats: Vec<(&str, i64)> =
+            samples.iter().map(|sample| (sample.profile_id.as_str(), sample.match_created_at)).collect();
+        assert_eq!(
+            seats,
+            [(boris.id.as_str(), now - 30 * MINUTE), (anna.id.as_str(), now - 20 * MINUTE)],
+            "{}",
+            harness.name
+        );
+        assert!(samples.iter().all(|sample| sample.loadout == persons), "{}", harness.name);
+    }
+
     both_stores!(
         r1834000_card_picks_put_upload_get_cascade,
         r2655000_card_picks_keep_a_full_art_id,
@@ -12155,6 +12287,7 @@ mod cosmetic_loadouts {
         r1834005_bots_keep_their_cosmetics,
         r1834005_cosmetic_owners_count_people_and_their_first_grant,
         r1834006_samples_are_people_only,
+        r8803000_loadout_samples_leave_out_an_automated_seat,
     );
 }
 
@@ -16288,12 +16421,90 @@ mod r7861000_bot_arena {
         );
     }
 
+    /// R8923000: 0012's `matches_seats_filled_unless_over_check` on an arena match, and the fake's refusal
+    /// of it: neither seat's profile is deleted while the match is live; once it is over, each is.
+    async fn r8923000_a_profile_seated_in_a_running_arena_match_is_not_deleted(harness: &StoreHarness) {
+        let [a, b] = active_profiles::<2>(harness).await;
+        let now = harness.now();
+        let game = id();
+        let row =
+            arena_row(&game, ArenaKind::Arena, (Some(seat(&id(), &a.id)), Some(seat(&id(), &b.id))), now);
+        q!(harness, bot_arena_matches_insert(&row, &(a.id.clone(), b.id.clone()), &harness.catalog_version));
+        q!(harness, matches_create(&match_row(&game, &a.id, &b.id, harness, now)));
+        let before = must(q!(harness, matches_get(&game)), "the live match");
+
+        for seated in [&a, &b] {
+            assert!(
+                call!(harness, profiles_remove(&seated.id)).is_err(),
+                "{}: a seat of a running arena match",
+                harness.name
+            );
+            assert!(q!(harness, profiles_get_by_id(&seated.id)).is_some(), "{}", harness.name);
+        }
+        assert_eq!(q!(harness, matches_get(&game)), Some(before), "{}", harness.name);
+        assert_eq!(q!(harness, bot_arena_matches_get(&game)), Some(row), "{}", harness.name);
+
+        q!(harness, matches_finish(&game, now));
+        for seated in [&a, &b] {
+            assert!(q!(harness, profiles_remove(&seated.id)), "{}: the match is over", harness.name);
+            assert_eq!(q!(harness, profiles_get_by_id(&seated.id)), None, "{}", harness.name);
+        }
+    }
+
+    /// R8923000: a token's account is playing only while a match it sits in is live: not for an open
+    /// ticket, an unstarted skeleton or an opponent with no token, and no longer once the match is over,
+    /// whether or not its arena row was stamped.
+    async fn r8923000_bot_arena_playing_counts_live_matches_only(harness: &StoreHarness) {
+        let [owner, house, rival] = active_profiles::<3>(harness).await;
+        let (token, theirs, ticket_id) = (id(), id(), id());
+        let now = harness.now();
+        q!(harness, bot_tokens_insert(&token_row(&token, &owner.id, "mine", None)));
+        q!(harness, bot_arena_tickets_insert(&ticket(harness, &ticket_id, &token, &owner.id, 100)));
+        assert!(!q!(harness, bot_arena_playing(&owner.id)), "{}: an open ticket", harness.name);
+
+        let (qualifier, arena) = (id(), id());
+        let mut row = arena_row(&qualifier, ArenaKind::Qualifier, (Some(seat(&token, &owner.id)), None), now);
+        row.house_bot_id = Some(house.id.clone());
+        q!(
+            harness,
+            bot_arena_matches_insert(&row, &(owner.id.clone(), house.id.clone()), &harness.catalog_version)
+        );
+        assert!(!q!(harness, bot_arena_playing(&owner.id)), "{}: not started", harness.name);
+        q!(harness, matches_create(&match_row(&qualifier, &owner.id, &house.id, harness, now)));
+        assert!(q!(harness, bot_arena_playing(&owner.id)), "{}: the first seat", harness.name);
+        assert!(!q!(harness, bot_arena_playing(&house.id)), "{}: no token of its own", harness.name);
+        assert!(!q!(harness, bot_arena_playing("not-a-uuid")), "{}", harness.name);
+        q!(harness, matches_finish(&qualifier, now));
+        assert!(!q!(harness, bot_arena_playing(&owner.id)), "{}: the match is over", harness.name);
+        assert_eq!(
+            must(q!(harness, bot_arena_matches_get(&qualifier)), "the arena row").finished_at,
+            None,
+            "{}: never stamped",
+            harness.name
+        );
+
+        let second = arena_row(&arena, ArenaKind::Arena, (None, Some(seat(&theirs, &rival.id))), now);
+        q!(
+            harness,
+            bot_arena_matches_insert(
+                &second,
+                &(owner.id.clone(), rival.id.clone()),
+                &harness.catalog_version
+            )
+        );
+        q!(harness, matches_create(&match_row(&arena, &owner.id, &rival.id, harness, now)));
+        assert!(q!(harness, bot_arena_playing(&rival.id)), "{}: the second seat", harness.name);
+        assert!(!q!(harness, bot_arena_playing(&owner.id)), "{}: that seat names no token", harness.name);
+    }
+
     both_stores!(
         r8776000_the_arena_ticket_purge_keeps_each_tokens_newest_and_every_open_ticket,
         r7861003_arena_matches_round_trip_and_count_for_their_owners,
         r7861006_an_open_ticket_counts_as_a_start_for_its_owner,
         r7861004_arena_tickets_are_claimed_once_and_one_open_per_token,
         r7861009_arena_ratings_and_the_leaderboard,
+        r8923000_a_profile_seated_in_a_running_arena_match_is_not_deleted,
+        r8923000_bot_arena_playing_counts_live_matches_only,
     );
 }
 

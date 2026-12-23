@@ -313,6 +313,8 @@ impl PickQuery {
 /// the Daily puzzles it is making.
 pub struct PuzzleState {
     open: AtomicBool,
+    /// What `puzzles.pool` makes puzzles with (R8356003).
+    pub pool_generator: pool::Generator,
     pub verifications: tokio::sync::Semaphore,
     pub guest_serves: RateLimiter,
     pub guest_attempts: RateLimiter,
@@ -346,9 +348,12 @@ impl Drop for Judging<'_> {
 }
 
 impl PuzzleState {
-    pub fn new(open: bool) -> PuzzleState {
+    /// `pool_generator` is `jackioh_run::puzzle::generate` on a real server. It runs on the blocking pool,
+    /// which a dropped runtime joins, so a test app takes a cheap one.
+    pub fn new(open: bool, pool_generator: pool::Generator) -> PuzzleState {
         PuzzleState {
             open: AtomicBool::new(open),
+            pool_generator,
             verifications: tokio::sync::Semaphore::new(PUZZLE_VERIFY_CONCURRENCY),
             guest_serves: create_rate_limiter(PUZZLE_GUEST_PER_HOUR, MS_PER_HOUR),
             guest_attempts: create_rate_limiter(PUZZLE_GUEST_PER_HOUR, MS_PER_HOUR),

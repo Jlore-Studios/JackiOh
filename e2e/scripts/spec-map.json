@@ -776,6 +776,17 @@
       "e2e/support/tutorial.ts",
       "e2e/support/types.ts",
       "e2e/support/ux.ts"
+    ],
+    "64-legibility.cy.ts": [
+      "apps/web/src/game/deckbuilder/",
+      "apps/web/src/perf/",
+      "apps/web/src/wire/",
+      "e2e/fixtures/legibility/",
+      "e2e/support/config.ts",
+      "e2e/support/legibility.ts",
+      "e2e/support/testids.ts",
+      "e2e/support/types.ts",
+      "e2e/support/virtualClock.ts"
     ]
   },
   "component": {
@@ -1013,6 +1024,18 @@
       "apps/web/src/settings/",
       "apps/web/src/test/",
       "e2e/support/layout.ts"
+    ],
+    "dungeon-map.cy.tsx": [
+      "apps/web/src/",
+      "apps/web/src/auth/tavern.css",
+      "apps/web/src/dungeon/",
+      "apps/web/src/dungeon/map/",
+      "apps/web/src/game/deckbuilder/",
+      "apps/web/src/wire/",
+      "e2e/support/config.ts",
+      "e2e/support/hitAreas.ts",
+      "e2e/support/testids.ts",
+      "e2e/support/types.ts"
     ],
     "emotes-layout.cy.tsx": [
       "apps/web/src/emotes/",
@@ -1428,6 +1451,7 @@
     ],
     "stats-header.cy.tsx": [
       "apps/web/src/auth/",
+      "apps/web/src/game/",
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/net/",
       "apps/web/src/routes/",

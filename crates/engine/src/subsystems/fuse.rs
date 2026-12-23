@@ -1031,6 +1031,8 @@ fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
                         health: a.health + b.health,
                     }
                 }),
+                // R8906000.
+                hand_growth_printed: flags(|f| f.hand_growth_printed),
                 exiles_costing_at_most: numbers(|f| f.exiles_costing_at_most),
                 quickdraw: flags(|f| f.quickdraw),
                 pays_credits: flags(|f| f.pays_credits),

@@ -5768,7 +5768,7 @@ mod r7748000_snapshot_by_windows {
     use jackioh_engine::wire::stats::{
         GameMode, GameSource, ModeFilter, PatchStep, PatchTier, PatchWindow, Pilot, PilotFilter, PlayVersion,
         RecordsKey, StatsTotals, WindowQuery, WindowRequest, card_family, major_line_versions, patch_windows,
-        play_version_id, windowed_card_stats,
+        play_version_id, windowed_card_stats, windowed_game_figures, windowed_swing_rows,
     };
     use jackioh_server::api::catalog::load_patch_versions;
     use jackioh_server::api::stats::window_folds;
@@ -5845,6 +5845,43 @@ mod r7748000_snapshot_by_windows {
             rows_of(&filed)
         );
         same_every_window(&filed, &whole, &history, &at);
+    }
+
+    /// SPEC §11 R8340004: another patch's own windows, as a live or development read folds them, count what
+    /// the whole totals give; the gated read falls back to the window before, which they leave out.
+    #[test]
+    fn r8340004_a_read_never_falling_back_folds_its_windows_alone_as_the_whole_totals_give() {
+        let history = patch_history();
+        let mut whole = every_version_totals(&history, &deck_play_versions());
+        let windows = windows_of(&history, &whole);
+        assert!(windows.len() > 2, "a patch before the build's, and one before that");
+        let at = windows[1].versions.last().expect("a version").clone();
+        gate(&mut whole, windows[2].versions.last().expect("a version"));
+
+        let mut folds = window_folds(&history, &whole, None, &at);
+        folds.own_windows();
+        assert_eq!(folds.patches(), Some(windows[1].versions.clone()), "its window alone, read by key");
+        let filed = file_card_totals(whole.clone(), &CardRows::Folds(folds));
+        for request in [WindowRequest::Live, WindowRequest::Dev] {
+            for mode in [ModeFilter::All, ModeFilter::Only(GameMode::Random), ModeFilter::Constructed] {
+                for live_pilot in [PilotFilter::Unified, PilotFilter::Human, PilotFilter::Ai] {
+                    let query = WindowQuery { history: &history, at: &at, live_pilot, mode, request };
+                    assert_eq!(windowed_card_stats(&filed, &query), windowed_card_stats(&whole, &query));
+                }
+                let figures = |totals| windowed_game_figures(totals, &history, &at, mode, request);
+                assert_eq!(figures(&filed), figures(&whole), "{request:?} {mode:?}");
+                let swings = |totals| windowed_swing_rows(totals, &history, &at, mode, request);
+                assert_eq!(swings(&filed), swings(&whole), "{request:?} {mode:?}");
+            }
+        }
+        let gated = WindowQuery {
+            history: &history,
+            at: &at,
+            live_pilot: PilotFilter::Unified,
+            mode: ModeFilter::All,
+            request: WindowRequest::Gated,
+        };
+        assert_ne!(windowed_card_stats(&filed, &gated), windowed_card_stats(&whole, &gated), "PREMISE");
     }
 
     /// A synthetic line: micros playing families, a patch shipped with its micro before any game
@@ -7228,19 +7265,21 @@ mod r8230000_token_play_versions {
 mod r8150003_development_files {
     use super::*;
     use crate::support::deps::{TestAppOptions, test_app_with};
+    use jackioh_server::api::catalog::load_patch_versions;
     use jackioh_server::cli::import_dev_records::batch_named;
     use jackioh_server::cli::stats_files::fold_file;
 
     const DECKS: [[&str; 2]; 3] =
         [["core-001", "core-002"], ["core-003", "core-004"], ["core-001", "core-005"]];
 
-    fn games() -> (Vec<Value>, Vec<Value>) {
+    fn games_on(patch: Option<&str>) -> (Vec<Value>, Vec<Value>) {
         let live = (0..30)
             .map(|i| {
                 make_game_record(
                     &format!("live-{i}"),
                     RecordOptions {
                         source: Some("live"),
+                        patch: patch.map(str::to_string),
                         p1_deck: Some(DECKS[i % 3].to_vec()),
                         winner: Some(if i % 2 == 0 { "p1" } else { "p2" }),
                         ..RecordOptions::default()
@@ -7254,6 +7293,7 @@ mod r8150003_development_files {
                     &format!("g{i}"),
                     RecordOptions {
                         source: Some("dev"),
+                        patch: patch.map(str::to_string),
                         mode: Some(if i % 2 == 0 { "bo1" } else { "random" }),
                         p1_deck: Some(DECKS[(i + 1) % 3].to_vec()),
                         winner: Some(if i % 3 == 0 { "p2" } else { "p1" }),
@@ -7267,7 +7307,7 @@ mod r8150003_development_files {
 
     #[tokio::test]
     async fn r8150003_the_stats_routes_answer_alike_from_the_files_and_the_database() {
-        let (live, dev) = games();
+        let (live, dev) = games_on(None);
         let whole = test_app().await;
         insert_records(&whole, live.iter().chain(&dev).cloned().collect()).await;
         let dir = std::env::temp_dir().join(format!("jackioh-r8150003-{}", uuid::Uuid::new_v4()));
@@ -7301,6 +7341,47 @@ mod r8150003_development_files {
                 assert!(!ids_of(&answer).is_empty(), "the files' games answer: {answer}");
             }
         }
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    /// SPEC §11 R8340004: a live read of another patch opens none of the files' parts, and answers as the
+    /// database holding every game; a development read still opens them.
+    #[tokio::test]
+    async fn r8340004_a_live_read_of_another_patch_opens_no_part_of_the_files() {
+        let current = current_patch();
+        let versions = load_patch_versions().await;
+        let old = versions.iter().rev().find(|version| **version != current).expect("a past patch").clone();
+        let (live, dev) = games_on(Some(&old));
+        let whole = test_app().await;
+        insert_records(&whole, live.iter().chain(&dev).cloned().collect()).await;
+        let dir = std::env::temp_dir().join(format!("jackioh-r8340004-{}", uuid::Uuid::new_v4()));
+        let text = (dev.iter())
+            .map(|record| jackioh_cards::versions::game_record_line(&from(record.clone())))
+            .collect::<Vec<_>>()
+            .join("\n");
+        fold_file(&dir, &text, batch_named("gather-day:r8340004"), false, &[]).expect("the files fold");
+        let split = test_app_with(TestAppOptions {
+            env: vec![("DEV_TOTALS_URL".to_string(), dir.display().to_string())],
+            ..TestAppOptions::default()
+        })
+        .await;
+        insert_records(&split, live).await;
+        assert_eq!(refreshed(&split, "/api/stats/cards").await, refreshed(&whole, "/api/stats/cards").await);
+
+        for entry in std::fs::read_dir(&dir).expect("the files") {
+            let path = entry.expect("a file").path();
+            if path.is_dir() {
+                std::fs::remove_dir_all(&path).expect("a folder of parts");
+            } else if path.file_name().is_some_and(|name| name.to_string_lossy().starts_with("rollups")) {
+                std::fs::remove_file(&path).expect("a roll-up part");
+            }
+        }
+        let path = format!("/api/stats/cards?source=live&patch={old}");
+        let answer = refreshed(&split, &path).await;
+        assert_eq!(answer, refreshed(&whole, &path).await, "{path}");
+        assert!(!ids_of(&answer).is_empty(), "the live games answer: {answer}");
+        let (status, _, _) = get_public(&split, &format!("/api/stats/cards?source=dev&patch={old}")).await;
+        assert_ne!(status, 200, "PREMISE: a development read opens the parts");
         std::fs::remove_dir_all(&dir).ok();
     }
 }

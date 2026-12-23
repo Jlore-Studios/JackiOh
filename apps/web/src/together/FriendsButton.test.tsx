@@ -17,6 +17,7 @@ import { at, meBody, must, refusal, signIn, stubServer, wholeText, type Call, ty
 import { baseView } from "../test/fixtures.ts";
 import { stubPhoneBar } from "../test/phoneBar.ts";
 import { keepRead } from "../net/readCache.ts";
+import { COPIED_MS } from "../net/useCopied.ts";
 import { forgetRoomLink } from "../net/roomLink.ts";
 import { skeletonTestid } from "../skeleton/Skeleton.tsx";
 import { expectEmptyState } from "../test/empty.ts";
@@ -569,6 +570,39 @@ describe("#1831 the panel", () => {
       await waitFor(() => {
         expect(copy).toHaveTextContent("Copied");
       });
+    },
+    TEST_MS,
+  );
+
+  it(
+    "#8814 the drawer's Copy reads Copied, then its own label again, and Copied on a second press",
+    async () => {
+      signIn("tok-copy-again");
+      serve(world());
+      shell();
+      const panel = await openPanel();
+      const copy = await within(panel).findByTestId(friendsTestid.copy, undefined, SLOW);
+      vi.useFakeTimers();
+
+      // A refused copy says nothing: the name is on screen.
+      const refuse = vi.fn(() => Promise.reject(new Error("denied")));
+      Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: refuse } });
+      const me = copy.parentElement as HTMLElement;
+      const before = me.textContent;
+      fireEvent.click(copy);
+      await settle({ advance: 0 });
+      expect(refuse).toHaveBeenCalledWith("Me#1");
+      expect(copy.textContent).toBe("Copy");
+      expect(me.textContent).toBe(before);
+
+      Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async () => {} } });
+      for (let press = 1; press <= 2; press += 1) {
+        fireEvent.click(copy);
+        await settle({ advance: 0 });
+        expect(copy.textContent).toBe("Copied");
+        await settle({ advance: COPIED_MS });
+        expect(copy.textContent).toBe("Copy");
+      }
     },
     TEST_MS,
   );

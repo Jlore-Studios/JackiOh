@@ -8,6 +8,7 @@
 
 import { currentCatalog } from "../../game/currentCatalog.ts";
 
+import { ART_MANIFEST, artLayers, artUrl, type ArtManifest } from "./manifest.ts";
 import type { ArtMotion } from "./motion.ts";
 import { motifFor } from "./motifs.ts";
 import type { ArtPlane } from "./pictures.ts";
@@ -40,7 +41,19 @@ export function artPlaneUri(defId: string, plane: ArtPlane | "whole", radiant: b
   return proceduralArtUri(defId, theme, compositionOf(defId, type), radiant, motifFor(name, theme), motion, null, plane);
 }
 
-/** R3345000: `artPlaneUri` as a CSS `background-image` value (the effects layer holds no `url(` of its own: B27). */
-export function artPlaneBackground(defId: string, plane: ArtPlane, radiant: boolean = false): string {
-  return `url("${artPlaneUri(defId, plane, radiant)}")`;
+/**
+ * R3345000: one depth plane of `defId`'s picture as a CSS `background-image` value (the effects layer holds no `url(` of
+ * its own: B27). R8876000: a delivered picture's own layer, "" for a plane it has none in; one delivered flat is its far plane.
+ */
+export function artPlaneBackground(defId: string, plane: ArtPlane, radiant: boolean = false, manifest: ArtManifest = ART_MANIFEST): string {
+  const flat = artUrl(defId, radiant, manifest);
+  if (flat === null) return `url("${artPlaneUri(defId, plane, radiant)}")`;
+  const delivered = artLayers(defId, radiant, plane, manifest);
+  const src = delivered === null ? (plane === "far" ? flat.src : undefined) : delivered.layers[0]?.src;
+  return src === undefined ? "" : `url("${src}")`;
+}
+
+/** R8876000: whether those planes are a Radiant picture's delivered in the base colors, which the view showing them tints gold. */
+export function artPlanesTinted(defId: string, radiant: boolean, manifest: ArtManifest = ART_MANIFEST): boolean {
+  return artUrl(defId, radiant, manifest)?.tint === true;
 }

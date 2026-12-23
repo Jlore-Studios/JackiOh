@@ -1,6 +1,6 @@
-//! The failure triage's rotation replays (#8304): `scripts/failures.py` files a
-//! forced rotation bucket's own `reproduce:` line as the failure's replay, and
-//! keeps the synthesized replay when the bucket carries no usable line.
+//! The failure triage's rotation replays (#8304, #8815): `scripts/failures.py`
+//! files a changed card's failure under its own `reproduce:` line, and keeps the
+//! synthesized replay when a 1v1 bucket or a Duos wave carries no usable one.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -291,4 +291,152 @@ fn rotation_findings_keys_are_the_same_as_before() {
             "fuzz handicap seed 2222 (I11)",
         ]
     );
+}
+
+/// A changed card's Duos rotation failure as the bare gate prints it (#8815).
+fn duos_block(seed: u32, error: &str, reproduced: u32) -> String {
+    format!(
+        "seed {seed}: {error}\n  setup: plain\n  options: {{}}\n  forced: core-090\n  \
+         reproduce: cargo jackioh fuzz --duos --from {reproduced} --seeds 1 --cards core-090\n  \
+         seed {seed} A1 deck: core-090, core-003\n"
+    )
+}
+
+const DUOS_REPLAY: &str = "cargo jackioh fuzz --duos --from 3 --seeds 1 --cards core-090";
+const PAIR: &str = concat!(
+    "fused pair core-001 + classic-039 (seed \"jackioh-fused-pair-core-001+classic-039\"): play: ",
+    "panic: assertion `left == right` failed\n",
+    "  left: 1\n",
+    " right: 2\n",
+    "  reproduce: cargo jackioh fused-pairs --pair core-001+classic-039\n",
+);
+const PAIR_REPLAY: &str = "cargo jackioh fused-pairs --pair core-001+classic-039";
+const ERA: &str = concat!(
+    "carried v0.4.5 classic-039: fold: the replay pinned to it folds to hash deadbeef\n",
+    "  reproduce: cargo jackioh carried --catalog v0.4.5 --card classic-039\n",
+);
+const ERA_THROUGH: &str = concat!(
+    "carried v0.4.5 core-023 (its era through v0.4.7): step bound: no end\n",
+    "  reproduce: cargo jackioh carried --catalog v0.4.5 --card core-023\n",
+);
+const ERA_REPLAY: &str = "cargo jackioh carried --catalog v0.4.5 --card classic-039";
+
+#[test]
+fn a_duos_rotation_failure_in_the_plain_log_files_its_replay() {
+    let log = duos_block(3, "at step 4: duel 0: I1 sick attack by c1", 3);
+    let (failures, findings) = triage(&[("fuzz-plain.log", &log)], "plain-duos");
+    assert_eq!(failures["count"], 1);
+    assert_eq!(replays(text_of(&failures)), [DUOS_REPLAY]);
+    assert_eq!(keys_of(&findings), ["fuzz duos seed 3 (I1)"]);
+}
+
+#[test]
+fn a_fused_pair_failure_files_its_replay() {
+    let (failures, findings) = triage(&[("fuzz-plain.log", PAIR)], "fused-pair");
+    assert_eq!(failures["count"], 1);
+    assert_eq!(replays(text_of(&failures)), [PAIR_REPLAY]);
+    assert_eq!(keys_of(&findings), ["fuzz fused pair core-001+classic-039"]);
+}
+
+#[test]
+fn a_carried_era_failure_files_its_replay() {
+    let log = format!("{ERA}{ERA_THROUGH}");
+    let (failures, findings) = triage(&[("fuzz-plain.log", &log)], "carried-era");
+    assert_eq!(failures["count"], 2);
+    assert_eq!(
+        replays(text_of(&failures)),
+        [
+            ERA_REPLAY,
+            "cargo jackioh carried --catalog v0.4.5 --card core-023",
+        ]
+    );
+    assert_eq!(
+        keys_of(&findings),
+        ["fuzz carried v0.4.5 classic-039", "fuzz carried v0.4.5 core-023",]
+    );
+}
+
+#[test]
+fn every_changed_card_failure_is_filed_with_its_own_replay() {
+    let plain = "cargo jackioh fuzz --from 3 --seeds 1 --cards core-090";
+    let handicapped = "cargo jackioh fuzz --from 9 --seeds 1 --handicap --cards core-090";
+    let log = [
+        bucket("M4 fuzz gate", 3, "  invariant: I1", "I1 sick attack", plain),
+        duos_block(3, "at step 4: duel 0: I1 sick attack by c1", 3),
+        PAIR.to_string(),
+        ERA.to_string(),
+    ]
+    .concat();
+    let (failures, findings) = triage(&[("fuzz-plain.log", &log)], "every-changed");
+    assert_eq!(failures["count"], 4);
+    assert_eq!(
+        replays(text_of(&failures)),
+        [plain, DUOS_REPLAY, PAIR_REPLAY, ERA_REPLAY]
+    );
+    assert_eq!(
+        keys_of(&findings),
+        [
+            "fuzz plain seed 3 (I1)",
+            "fuzz duos seed 3 (I1)",
+            "fuzz fused pair core-001+classic-039",
+            "fuzz carried v0.4.5 classic-039",
+        ]
+    );
+
+    // The handicap rotation prints after the Duos one: its header ends that block and names the wave.
+    let log = [
+        duos_block(3, "growth: too big", 3),
+        bucket("fuzz-handicap", 9, "  invariant: I7", "I7 health", handicapped),
+    ]
+    .concat();
+    let (failures, findings) = triage(&[("fuzz-plain.log", &log)], "duos-then-handicap");
+    assert_eq!(replays(text_of(&failures)), [DUOS_REPLAY, handicapped]);
+    assert_eq!(
+        keys_of(&findings),
+        ["fuzz duos seed 3", "fuzz handicap seed 9 (I7)"]
+    );
+}
+
+#[test]
+fn a_duos_key_names_its_invariant() {
+    for (error, key) in [
+        ("at step 4: duel 0: I1 sick attack", "fuzz duos seed 77 (I1)"),
+        (
+            "at step 4: duel 1 (seat B1): I9 wrong mana",
+            "fuzz duos seed 77 (I9)",
+        ),
+        ("at step 0: I6 duos leak: it quotes I9", "fuzz duos seed 77 (I6)"),
+        ("checkpoint: I1 moved", "fuzz duos seed 77"),
+    ] {
+        let log = duos_block(77, error, 77);
+        for name in ["fuzz-plain.log", "fuzz-duos.log"] {
+            let (_, findings) = triage(&[(name, &log)], "duos-key");
+            assert_eq!(keys_of(&findings), [key], "{name}: {error}");
+        }
+    }
+}
+
+#[test]
+fn a_line_without_its_own_command_is_no_failure() {
+    let real = bucket(
+        "M4 fuzz gate",
+        5,
+        "  invariant: I7",
+        "I7 health\nseed 9: a message line\nfused pair a + b (seed x): y: z",
+        "cargo jackioh fuzz --duos --from 5 --seeds 1 --cards core-090",
+    );
+    let others = [
+        duos_block(3, "at step 4: I1", 30),
+        "fused pair core-001 + core-002 (seed x): play: boom\n  reproduce: rm -rf /\n".to_string(),
+        "carried v0.4.5 core-023: fold: boom\n".to_string(),
+    ]
+    .concat();
+    let log = format!("{real}{others}");
+    let (failures, findings) = triage(&[("fuzz-plain.log", &log)], "no-command");
+    assert_eq!(failures["count"], 1);
+    assert_eq!(
+        replays(text_of(&failures)),
+        ["cargo jackioh fuzz --from 5 --seeds 1"]
+    );
+    assert_eq!(keys_of(&findings), ["fuzz plain seed 5 (I7)"]);
 }

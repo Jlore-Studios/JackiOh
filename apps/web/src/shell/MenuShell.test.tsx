@@ -10,16 +10,18 @@ import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { QUEUE_POPULATION_POLL_SECONDS } from "@jackioh/server-config";
+import { resetAudioSettingsForTests, writeAudioSettings } from "../audio/settings.ts";
 import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { API_UNREACHABLE_MESSAGE } from "../net/api.ts";
 import { over, upTo } from "../breakpoints.ts";
 import { useMarkBoardShown } from "../game/boardShown.ts";
 import { QUEUE_FORMAT_KEY, forgetQueued, readQueued, rememberQueued } from "../net/liveGame.ts";
 import { waitWords } from "../net/queueReadout.ts";
-import { currentPath, paths } from "../net/navigate.ts";
+import { currentPath, navigate, paths } from "../net/navigate.ts";
 import { clearReadCache } from "../net/readCache.ts";
 import { forgetRoomLink } from "../net/roomLink.ts";
 import { gameBannerTestid } from "../routes/GameBanner.tsx";
+import { SETTINGS_SYNC_DEBOUNCE_MS, SETTINGS_SYNC_STORAGE_KEY, __resetSettingsSyncForTests } from "../settings/accountSync.ts";
 import { resetVisibility, setVisibility } from "../test/setup.ts";
 import { at, meBody, must, refusal, signIn, stubServer, type Reply, type StubServer } from "../test/stubServer.ts";
 import { friendsTestid } from "../together/testids.ts";
@@ -675,4 +677,148 @@ describe("R3728001 the friends drawer beside the screen", () => {
     // The panel is the shell's: no drawer opens from the top bar or a board.
     expect(friendsTestid.panel).toBe("friends-panel");
   });
+});
+
+describe("R8892000 the shell's place in the settings account sync", () => {
+  const SETTINGS = "/api/settings";
+
+  function serveSettings(): StubServer {
+    return stubServer((call) => {
+      if (call.path === "/api/auth/me") return { status: 200, body: meBody() };
+      if (call.path === SETTINGS) return { status: 200, body: { settings: { groups: {} } } };
+      if (call.method === "POST" && call.path === "/api/presence") return { status: 204 };
+      return undefined;
+    });
+  }
+
+  function sentGroups(server: StubServer): string[] {
+    return server.to("PUT", SETTINGS).map((call) => Object.keys((call.body as { groups: object }).groups).join());
+  }
+
+  beforeEach(() => {
+    __resetSettingsSyncForTests();
+    resetAudioSettingsForTests();
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    __resetSettingsSyncForTests();
+    resetAudioSettingsForTests();
+  });
+
+  it(
+    "R8892000 a setting changed on a signed-in player's public screen is sent",
+    async () => {
+      signIn("tok-public");
+      const server = serveSettings();
+      at(paths.dungeonStats);
+      render(<App />);
+      await waitFor(() => expect(server.to("GET", SETTINGS)).toHaveLength(1), SLOW);
+
+      act(() => {
+        writeAudioSettings({ master: 0.2 });
+      });
+
+      await waitFor(() => expect(sentGroups(server)).toEqual(["audio"]), SLOW);
+      expect(server.to("GET", SETTINGS)).toHaveLength(1);
+    },
+    TEST_MS,
+  );
+
+  it(
+    "R8892000 moving between two menu screens reads the account's settings once",
+    async () => {
+      signIn("tok-moving");
+      const server = serveSettings();
+      at(paths.stats);
+      render(<App />);
+      await waitFor(() => expect(server.to("GET", SETTINGS)).toHaveLength(1), SLOW);
+
+      for (const path of [paths.dungeonStats, paths.stats, paths.dungeonStats]) {
+        act(() => {
+          navigate(path);
+        });
+      }
+      act(() => {
+        writeAudioSettings({ master: 0.2 });
+      });
+
+      await waitFor(() => expect(sentGroups(server)).toEqual(["audio"]), SLOW);
+      expect(server.to("GET", SETTINGS)).toHaveLength(1);
+    },
+    TEST_MS,
+  );
+
+  it(
+    "R8892000 a sign-in inside the page is seen by the shell's sync",
+    async () => {
+      const server = serveSettings();
+      at(paths.stats);
+      render(<App />);
+
+      signIn("tok-later");
+      act(() => {
+        navigate(paths.dungeonStats);
+      });
+      await waitFor(() => expect(server.to("GET", SETTINGS)).toHaveLength(1), SLOW);
+      act(() => {
+        writeAudioSettings({ master: 0.2 });
+      });
+
+      await waitFor(() => expect(sentGroups(server)).toEqual(["audio"]), SLOW);
+    },
+    TEST_MS,
+  );
+
+  it(
+    "R8892000 signing in over another session in the page moves the shell's sync to the new one",
+    async () => {
+      signIn("tok-first");
+      const server = stubServer((call) => {
+        const profile = { id: call.headers["authorization"] ?? "nobody", status: "active" as const };
+        if (call.path === "/api/auth/me") return { status: 200, body: meBody({ profile }) };
+        if (call.path === SETTINGS) return { status: 200, body: { settings: { groups: {} } } };
+        if (call.method === "POST" && call.path === "/api/presence") return { status: 204 };
+        return undefined;
+      });
+      const bearers = (method: string): (string | undefined)[] =>
+        server.to(method, SETTINGS).map((call) => call.headers["authorization"]);
+      at(paths.stats);
+      render(<App />);
+      await waitFor(() => expect(bearers("GET")).toEqual(["Bearer tok-first"]), SLOW);
+
+      // As `/login` does: the new session is stored over the old one, and the page moves on without a reload.
+      signIn("tok-second");
+      act(() => {
+        navigate(paths.dungeonStats);
+      });
+      await waitFor(() => expect(bearers("GET")).toEqual(["Bearer tok-first", "Bearer tok-second"]), SLOW);
+      act(() => {
+        writeAudioSettings({ master: 0.2 });
+      });
+
+      await waitFor(() => expect(bearers("PUT")).toEqual(["Bearer tok-second"]), SLOW);
+    },
+    TEST_MS,
+  );
+
+  it(
+    "R8892000 signed out, a change is timed on the device and nothing is requested from /api/settings",
+    async () => {
+      vi.useFakeTimers();
+      const server = serveSettings();
+      at(paths.dungeonStats);
+      render(<App />);
+
+      act(() => {
+        writeAudioSettings({ master: 0.2 });
+      });
+      await act(() => vi.advanceTimersByTimeAsync(SETTINGS_SYNC_DEBOUNCE_MS * 2));
+
+      expect(Object.keys(JSON.parse(window.localStorage.getItem(SETTINGS_SYNC_STORAGE_KEY) ?? "{}") as object)).toEqual(["audio"]);
+      expect(server.calls.filter((call) => call.path === SETTINGS)).toEqual([]);
+    },
+    TEST_MS,
+  );
 });

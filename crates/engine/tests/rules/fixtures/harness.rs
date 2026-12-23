@@ -8,6 +8,7 @@
 
 use std::borrow::Borrow;
 use std::cell::Cell;
+use std::sync::LazyLock;
 
 use jackioh_engine::effects::{TuneDirection, tune_once};
 use jackioh_engine::subsystems::call_to_chaos::ChaosEffectDef;
@@ -19,12 +20,19 @@ use super::catalog::{vanilla_catalog, vanilla_deck};
 use super::combat::{COMBAT_SCRIPTS, combat_catalog};
 use super::scripts::{FIXTURE_SCRIPTS, fixture_catalog};
 
-/// The fixture catalog and scripts every engine test starts from.
-pub fn setup_catalog() {
-    register_catalog(combat_catalog(fixture_catalog(vanilla_catalog(2 * DECK_SIZE, 1))));
-    let mut merged: IndexMap<String, CardScripts> = FIXTURE_SCRIPTS.clone();
+static SETUP_CATALOG: LazyLock<CardDefs> =
+    LazyLock::new(|| combat_catalog(fixture_catalog(vanilla_catalog(2 * DECK_SIZE, 1))));
+
+static SETUP_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|| {
+    let mut merged = FIXTURE_SCRIPTS.clone();
     merged.extend(COMBAT_SCRIPTS.clone());
-    register_scripts(merged);
+    merged
+});
+
+/// The fixture catalog and scripts every engine test starts from, built once and shared (#8780). A test that
+/// changes a card registers its own clone of `registered_catalog()`.
+pub fn setup_catalog() {
+    register_shared_cards(&SETUP_CATALOG, &SETUP_SCRIPTS);
 }
 
 /// A game in setup; `None` deals the vanilla decks `fx-1`…`fx-20` and `fx-21`…`fx-40`.

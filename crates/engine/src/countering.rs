@@ -92,6 +92,7 @@ pub(crate) fn counter_declared_attack(sink: &mut EngineSink<'_>, attacker: &Card
         open.cancelled = true;
         let attacker_id = open.attacker_id.clone();
         let target_id = open.target_id.clone();
+        crate::items::drop_attack_rider(sink.state, &attacker_id);
         sink.events.push(GameEvent::AttackCancelled {
             attacker_id,
             target_id,

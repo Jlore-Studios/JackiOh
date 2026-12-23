@@ -12,6 +12,7 @@ import type { PracticeHost } from "../practice/host.ts";
 import { BackLink } from "../routes/nav.tsx";
 import { DailyScreen } from "./DailyScreen.tsx";
 import { Hub } from "./Hub.tsx";
+import { Loading } from "../shell/Loading.tsx";
 import { InfiniteScreen } from "./InfiniteScreen.tsx";
 import { puzzlesTestid } from "./testids.ts";
 import { tierOf } from "./TierPicker.tsx";
@@ -27,17 +28,13 @@ export default function PuzzlesPage({ hostFactory }: { hostFactory?: () => Pract
   const search = useSearch();
   const account = useAccount();
   // Neither is a guest: playing on would leave a player's own tries uncounted.
-  if (account.kind === "loading" || account.kind === "error") {
+  // Without a header, since each mode draws its own.
+  if (account.kind === "loading") return <Loading what="Loading your puzzles…" slow testId={puzzlesTestid.loading} skeleton="panel" />;
+  if (account.kind === "error") {
     return (
       <div className="app-shell tavern puzzles-screen">
         <BackLink to={paths.play} title={t("Puzzles")} />
-        {account.kind === "loading" ? (
-          <p role="status" data-testid={puzzlesTestid.loading}>
-            {t("Loading your puzzles…")}
-          </p>
-        ) : (
-          <LoadFailed what={t("Your account didn't load.")} failure={account} onRetry={() => account.retry?.()} retryTestId={puzzlesTestid.retry} />
-        )}
+        <LoadFailed what={t("Your account didn't load.")} failure={account} onRetry={() => account.retry?.()} retryTestId={puzzlesTestid.retry} />
       </div>
     );
   }

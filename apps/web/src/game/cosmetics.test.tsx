@@ -31,7 +31,7 @@ import type { SeatLoadout, SeatLoadouts } from "../cards/loadouts.ts";
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "../cards/settings.ts";
 import { closeInspect } from "../cards/inspect/store.ts";
 import { INSPECT_HOVER, INSPECT_SHEET } from "../cards/inspect/testids.ts";
-import { baseView, card, emptySide, faceUpBackrow, fullBoardView, pendingFor, resetIds, unit, withEvents } from "../test/fixtures.ts";
+import { baseView, card, dormantStarship, emptySide, faceUpBackrow, fullBoardView, fusedDef, pendingFor, resetIds, unit, withEvents } from "../test/fixtures.ts";
 import { resetShedForTests, setShedLevel, SHED_FULL, SHED_LOOPS, SHED_STILL } from "../fx/shed.ts";
 import Backdrop from "./Backdrop.tsx";
 import Board from "./Board.tsx";
@@ -449,6 +449,34 @@ describe("R1956001 the board's Created cards and their generator's picks", () =>
     render(<Board view={createdView()} loadouts={{ p1: generators, p2: generators }} />);
     expect(facesOwnedBy("p1")).toHaveLength(1);
     expect(document.querySelectorAll(".cf[data-frame]")).toHaveLength(0);
+  });
+});
+
+describe("R8880000 the board's Starships and the Dormant Starship's picks", () => {
+  const HULL = "stinkyscape-t-dormant-starship";
+  const PIECE = "stinkyscape-140";
+
+  it("R8880000 a built Starship on the viewer's board wears its pick; the opponent's draws the defaults", () => {
+    const hull = CATALOG[HULL];
+    const piece = CATALOG[PIECE];
+    if (hull === undefined || piece === undefined) throw new Error("no Starship cards");
+    writeCardPick(HULL, "border", BORDER);
+    resetIds();
+    // R468: digests all the way down, so only the view's definition (R243) says the Dormant Starship is in it.
+    const built = { ...fusedDef([hull, piece]), id: "t-3:#fedcba9876543210", ingredients: [{ defId: "t-2:#0123456789abcdef" }, { defId: PIECE }] };
+    const view = baseView({
+      defs: { [built.id]: built },
+      you: emptySide("p1", { units: [dormantStarship("p1", [PIECE], { defId: built.id }), null, null, null, null] }),
+      opponent: emptySide("p2", { units: [dormantStarship("p2", [PIECE], { defId: built.id }), null, null, null, null] }),
+    });
+    render(<Board view={view} wearCosmetics />);
+
+    const yours = facesOwnedBy("p1");
+    expect(yours).toHaveLength(1);
+    expect(yours[0]?.getAttribute("data-frame")).toBe(BORDER);
+    const theirs = facesOwnedBy("p2");
+    expect(theirs).toHaveLength(1);
+    expect(theirs[0]?.getAttribute("data-frame")).toBeNull();
   });
 });
 

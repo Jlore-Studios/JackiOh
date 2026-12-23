@@ -1,10 +1,10 @@
-// R2940001 (#2940): the faces of the Alt art, Sketch and Alt full art versions: every card each is offered draws it,
-// base and Radiant, apart from its normal face and every other version; Alt full art prints the full-art layout with
-// Alt art's picture. R2940002: a foil, a finish and a border layer on each. R2725004 holds under each: a Radiant face
-// keeps every Radiant mark, a base face shows none. R3015000 (#3015): Alt art and the Sketch are ladders, each a full
-// art, animated and signed above its first level; R3015002: every level draws its first level's picture (the Sketch's
-// full art the sketch); R3015005: an older pick of Alt art or the Sketch with Animated wears its first level. The
-// pictures themselves are art/pictures.test.ts's; the pixels are e2e's cypress/component/card-versions.cy.tsx.
+// R2940001 (#2940): the faces of the Alt art, Sketch and Alt full art versions: each is offered in every set; R2940002:
+// a foil, a finish and a border layer on each. R2725004 holds under each: a Radiant face keeps every Radiant mark, a base
+// face shows none. R3015000 (#3015): Alt art and the Sketch are ladders, each a full art, animated and signed above its
+// first level; R3015002: every level draws its first level's picture (the Sketch's full art the sketch); R3015005: an
+// older pick of Alt art or the Sketch with Animated wears its first level. That every card each is offered draws it, base
+// and Radiant, apart from its normal face and every other version, is lookSweep1.test.tsx's and lookSweep2.test.tsx's
+// (#8902). The pictures themselves are art/pictures.test.ts's; the pixels are e2e's cypress/component/card-versions.cy.tsx.
 
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -27,8 +27,6 @@ import {
   AUGMENT_SIGNATURE_ID,
   VERSION_ALT_ART_ID,
   VERSION_ALT_FULL_ART_ID,
-  VERSION_FULL_ART_ID,
-  VERSION_SKETCH_FULL_ART_ID,
   VERSION_SKETCH_ID,
   artPictureOf,
   isFullBleed,
@@ -43,8 +41,6 @@ import { storeOlderPick } from "../test/lookups.ts";
 
 /** R2940000: #2940's three versions, in the registry's order. */
 const NEW_VERSIONS = [VERSION_ALT_ART_ID, VERSION_SKETCH_ID, VERSION_ALT_FULL_ART_ID] as const;
-/** Every still level of part 1's and part 2's variants but the normal face (R3015000: the Sketch's full art among them). */
-const VERSIONS = [VERSION_FULL_ART_ID, ...NEW_VERSIONS, VERSION_SKETCH_FULL_ART_ID] as const;
 
 function faceIn(id: string, radiant: boolean): HTMLElement {
   const def = CATALOG[id];
@@ -74,76 +70,13 @@ afterEach(() => {
   __resetSettingsForTests();
 });
 
-describe("R2940001 every card offered a new version draws it", () => {
-  /** The cards offered any of #2940's versions, by set. */
-  const BY_SET = new Map<string, string[]>();
-  for (const id of new Set(NEW_VERSIONS.flatMap((version) => COSMETIC_OFFERS[version] ?? []))) {
-    const set = CATALOG[id]?.set ?? "";
-    BY_SET.set(set, [...(BY_SET.get(set) ?? []), id]);
-  }
-
+describe("R2940001 where the new versions are offered", () => {
   it("R2940001 each new version is offered in every set that ships", () => {
     for (const version of NEW_VERSIONS) {
       const sets = new Set((COSMETIC_OFFERS[version] ?? []).map((id) => CATALOG[id]?.set));
       expect([...sets].sort(), version).toEqual([...SHIPPED_SETS].sort());
     }
   });
-
-  /** How many offered cards one test draws (up to ten faces each), so that no test nears the timeout on a loaded runner. */
-  const OFFERED_CARDS_PER_TEST = 6;
-  for (const [set, ids] of BY_SET) {
-    for (let from = 0; from < ids.length; from += OFFERED_CARDS_PER_TEST) {
-      const some = ids.slice(from, from + OFFERED_CARDS_PER_TEST);
-      it(`R2940001 every ${set} card ${some[0] ?? ""} to ${some.at(-1) ?? ""} draws each version it is offered, base and Radiant, apart from its normal face and every other version`, () => {
-        drawsEachVersion(some);
-      });
-    }
-  }
-
-  /** R2940001: each of `ids` draws its normal face and each version it is offered, every face and picture apart. */
-  function drawsEachVersion(ids: readonly string[]): void {
-    for (const id of ids) {
-      for (const radiant of [false, true]) {
-        const where = `${id} ${radiant ? "Radiant" : "base"}`;
-        writeCardLevel(id, null);
-        const normal = faceIn(id, radiant);
-        const faces = new Map<string, { markup: string; picture: string }>([["normal", { markup: normal.outerHTML, picture: pictureOf(normal) }]]);
-        cleanup();
-        for (const version of VERSIONS.filter((each) => offeredOn(each, id))) {
-          const at = `${where} ${version}`;
-          writeCardLevel(id, version);
-          const cf = faceIn(id, radiant);
-          const art = cf.querySelector(".cf-art");
-          expect(cf.getAttribute("data-version"), at).toBe(version);
-          expect(cf.getAttribute("data-level"), at).toBe(version);
-          expect(cf.getAttribute("data-full-art"), at).toBe(isFullBleed(version) ? "true" : null);
-          // Full bleed has no words; Alt art and the Sketch keep the normal frame's type line and rules box.
-          expect(cf.querySelector(".card-type") === null, at).toBe(isFullBleed(version));
-          expect(art?.getAttribute("data-art-variant"), at).toBe(radiant ? "radiant" : "base");
-          const picture = artPictureOf(version);
-          expect(art?.getAttribute("data-art-picture"), at).toBe(picture === "normal" ? null : picture);
-          expect(cf.querySelector(".cf-signature"), at).toBeNull();
-          const drawn = pictureOf(cf);
-          expect(drawn, at).not.toBe("");
-          for (const banned of ["NaN", "undefined", "<text", "<title", "href"]) expect(drawn, `${at} ${banned}`).not.toContain(banned);
-          faces.set(version, { markup: cf.outerHTML, picture: drawn });
-          cleanup();
-        }
-        // Every face apart from every other.
-        expect(new Set([...faces.values()].map((face) => face.markup)).size, where).toBe(faces.size);
-        const picture = (key: string): string | undefined => faces.get(key)?.picture;
-        const plain = picture("normal");
-        // Full art's picture is the normal one; Alt art's and the Sketch's are their own, and each other's neither.
-        if (faces.has(VERSION_FULL_ART_ID)) expect(picture(VERSION_FULL_ART_ID), where).toBe(plain);
-        for (const version of NEW_VERSIONS) if (faces.has(version)) expect(picture(version), `${where} ${version}`).not.toBe(plain);
-        if (faces.has(VERSION_ALT_ART_ID) && faces.has(VERSION_SKETCH_ID)) expect(picture(VERSION_SKETCH_ID), where).not.toBe(picture(VERSION_ALT_ART_ID));
-        if (faces.has(VERSION_SKETCH_ID) && faces.has(VERSION_ALT_FULL_ART_ID)) expect(picture(VERSION_SKETCH_ID), where).not.toBe(picture(VERSION_ALT_FULL_ART_ID));
-        // Alt full art is Alt art's picture across the whole face; R3015002: the Sketch's full art the sketch.
-        if (faces.has(VERSION_ALT_ART_ID) && faces.has(VERSION_ALT_FULL_ART_ID)) expect(picture(VERSION_ALT_FULL_ART_ID), where).toBe(picture(VERSION_ALT_ART_ID));
-        if (faces.has(VERSION_SKETCH_ID) && faces.has(VERSION_SKETCH_FULL_ART_ID)) expect(picture(VERSION_SKETCH_FULL_ART_ID), where).toBe(picture(VERSION_SKETCH_ID));
-      }
-    }
-  }
 });
 
 describe("R2940002 R3015000 the levels of Alt art and the Sketch", () => {

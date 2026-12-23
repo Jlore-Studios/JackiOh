@@ -108,7 +108,7 @@ SIZE_WEB_LINES=400
 # the shard ends inside the step, so web-cards' shards hold half the lines.
 SIZE_WEB_LINES_CARDS=200
 # cargo-mutants' --jobs: mutants tested at once, each in its own copy of the tree. The server's one at a
-# time, since its test binary alone takes 10 GB of a runner's 16 (TEST_MEMORY_SERVER, below).
+# time, as its shards were sized (SIZE_SERVER), its test binary then taking 10 GB of a runner's 16.
 JOBS=${MUTANTS_JOBS:-2}
 JOBS_SERVER=${MUTANTS_JOBS:-1}
 # The memory, in bytes, one test binary may take: 4 GiB of data (its heap and its other private
@@ -121,36 +121,30 @@ JOBS_SERVER=${MUTANTS_JOBS:-1}
 # (macOS), no cap.
 TEST_MEMORY=${MUTANTS_TEST_MEMORY:-4294967296}
 # The server's test binary, `server`, runs all of its tests in one process (CI splits them four ways),
-# and its data grows as they run: at 1,690 tests to 5.3 GB of address space, 4.0 GB resident, by the end
-# (measured on #3813's branch, 2026-11-13, with the Stinkyscape+ catalog), so under the 4 GiB cap every
-# baseline aborted (mutants.yml run 43376574076) and it took 8 GiB. At 2,075 tests that cap failed every
-# baseline in turn: week 2970's shard tested none of its 20 (mutants.yml run 47645791224). Under a 16 GiB
-# cap the binary passed in 9.5 minutes, its data past 8 GiB by its 1,871st test and at 8.45 GiB at most
-# (sampled every 10 s), 7.8 GiB resident (#5728, 2026-12-07, mutants.toml's flags, 4 cores). It takes
-# 11 GiB: that peak and 2 GiB for the tests still to come, one binary at a time (JOBS_SERVER) under the
-# runner's 16 GB. A mutant then rebuilds the server in 1.5 minutes, so a shard of 20 was to be about 20
-# times 11 minutes after the baseline's build and run. Under that cap week 2971's shard passed its baseline
-# and tested 19 of its 20 before the step's five hours ended (mutants.yml run 49141101407): about 15
-# minutes a mutant, so a server shard holds 14 (SIZE_SERVER), about 3.5 hours after the baseline.
-# At 2,365 tests 11 GiB failed every baseline in turn: week 2972's shard tested none of its 14
-# (mutants.yml run 50606596864). Under a 13.5 GiB cap the binary passed, its data at 13.41 GiB at most
-# and 9.75 GiB resident (sampled every 2 to 3 s; #8510, 2026-12-20, mutants.toml's flags, on a loaded
-# 4-core box). It takes 14.5 GiB: that peak and 1.1 GiB more, one binary at a time under the runner's 16 GB.
-TEST_MEMORY_SERVER=${MUTANTS_TEST_MEMORY:-15569256448}
-# The engine's `rules` test binary runs its 3,014 tests in one process, and each test's testkit
-# registers its catalog and scripts afresh (tests/rules/fixtures/harness.rs, setup_catalog) and leaks
-# them (testkit/scenario.rs), so its data grows past 4 GiB though its resident peak is 3.4 GB: under the
-# 4 GiB cap every baseline aborted, and shard 120/407 tested none of its 40 (mutants.yml run 45016483906,
-# week 2968). Under 6 GiB it passes in a minute (main, 2026-11-22, with mutants.toml's flags). Two
-# binaries at 6 GiB, two mutants at a time, beside a build stay under the runner's 16 GB, where 8 GiB
-# each would not.
-TEST_MEMORY_ENGINE=${MUTANTS_TEST_MEMORY:-6442450944}
+# and its data grows as they run. While every test app parsed a catalog of its own and every install of
+# the test cards leaked one, that growth passed the 8 GiB cap and then the 11 GiB one, failing every
+# baseline of weeks 2970 and 2972 (mutants.yml runs 47645791224 and 50606596864), and it had reached
+# 14.03 of the 14.5 GiB that followed. Shared (#8780), its 2,456 tests passed with their data at 3.28 GiB
+# at most, 3.02 GiB resident (sampled every 0.2 s; 2026-12-22, mutants.toml's flags, 4 cores). It takes
+# 4.5 GiB: that peak and 1.2 GiB for the tests still to come. A server mutant took about 15 minutes before
+# #8780 (week 2971's shard tested 19 of its 20 in the step's five hours, mutants.yml run 49141101407), so
+# a server shard holds 14 (SIZE_SERVER), about 3.5 hours after the baseline.
+TEST_MEMORY_SERVER=${MUTANTS_TEST_MEMORY:-4831838208}
+# The engine's `rules` test binary runs its tests in one process, and many register a catalog of their
+# own, which the testkit leaks (testkit/scenario.rs), so its data grows past 4 GiB: under the 4 GiB cap
+# every baseline aborted, and shard 120/407 tested none of its 40 (mutants.yml run 45016483906, week
+# 2968). While every test's setup_catalog leaked one too, its 3,697 tests reached 6.06 GiB, past the 6
+# GiB it then had. Shared (#8780), they passed with their data at 3.36 GiB at most, 2.67 GiB resident,
+# the most of the engine's test binaries (measured as the server's above). It takes 4.5 GiB: that peak
+# and 1.1 GiB more. Two binaries at 4.5 GiB, two mutants at a time, beside a build stay under the
+# runner's 16 GB.
+TEST_MEMORY_ENGINE=${MUTANTS_TEST_MEMORY:-4831838208}
 # The cards' `cards` test binary (tests/cards.rs) grew past the 4 GiB cap too: every baseline of week
 # 2972's cards-stinkyscape_plus shard aborted on an allocation past it, and the shard tested none of its
 # 79 (mutants.yml run 50606596864). With mutants.toml's flags its 1,416 tests passed with their data at
-# 4.22 GiB at most, 2.85 GB resident (sampled every 2 s; #8510, 2026-12-20), so it takes the engine's 6
-# GiB, for the same two binaries beside a build. Every area that tests a card file takes it: each
-# cards-<set>, cards-lib and a branch's changed card lines.
+# 4.22 GiB at most, 2.85 GB resident (sampled every 2 s; #8510, 2026-12-20), so it takes 6 GiB: two
+# binaries at that, two mutants at a time, beside a build stay under the runner's 16 GB. Every area that
+# tests a card file takes it: each cards-<set>, cards-lib and a branch's changed card lines.
 TEST_MEMORY_CARDS=${MUTANTS_TEST_MEMORY:-6442450944}
 host=
 if command -v prlimit >/dev/null 2>&1; then
@@ -218,6 +212,10 @@ capped() {
   else
     "$@"
   fi
+}
+# The larger of two byte counts.
+larger() {
+  if [ "$1" -ge "$2" ]; then echo "$1"; else echo "$2"; fi
 }
 # Survivors listed under a summary's row, so a summary stays readable; the report has them all.
 SURVIVORS_SHOWN=200
@@ -508,26 +506,26 @@ in_diff() {
   fi
   dir=
   # A changed engine line is tested by the engine's `rules` binary, which takes its own cap (above), a
-  # changed card line by the cards' `cards` binary, and a changed server line by the server's, whose cap
-  # is higher still.
+  # changed card line by the cards' `cards` binary, and a changed server line by the server's. Cargo's
+  # runner holds one cap for the whole run, so it is the largest of the changed crates'.
+  cap=$TEST_MEMORY
   if grep -q '^+++ b/crates/engine/' "$out/diff.patch"; then
-    cap_tests "$TEST_MEMORY_ENGINE"
+    cap=$(larger "$cap" "$TEST_MEMORY_ENGINE")
   fi
   if grep -q '^+++ b/crates/cards/' "$out/diff.patch"; then
-    cap_tests "$TEST_MEMORY_CARDS"
+    cap=$(larger "$cap" "$TEST_MEMORY_CARDS")
   fi
   if grep -q '^+++ b/crates/server/' "$out/diff.patch"; then
     JOBS=$JOBS_SERVER
-    cap_tests "$TEST_MEMORY_SERVER"
+    cap=$(larger "$cap" "$TEST_MEMORY_SERVER")
   fi
+  cap_tests "$cap"
   # A changed line of code_lines.rs runs as the cards' build script too, so cards-lib's cap (above).
   AREA_MEMORY=
   if grep -q '^+++ b/crates/cards/src/code_lines.rs' "$out/diff.patch"; then
-    JOBS=$JOBS_CARDS_LIB AREA_MEMORY=$BUILD_MEMORY
-    # Never under the server's test cap, above BUILD_MEMORY, which the runner's prlimit cannot raise.
-    if grep -q '^+++ b/crates/server/' "$out/diff.patch"; then
-      AREA_MEMORY=$TEST_MEMORY_SERVER
-    fi
+    # Never under the tests' cap (MUTANTS_TEST_MEMORY can set it higher), which the runner's prlimit
+    # cannot raise.
+    JOBS=$JOBS_CARDS_LIB AREA_MEMORY=$(larger "$BUILD_MEMORY" "$cap")
   fi
   if grep -q '^+++ b/crates/cards/src/scripts/' "$out/diff.patch"; then
     cards_tree

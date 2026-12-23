@@ -50,7 +50,7 @@ async fn app_holding(catalog: Catalog) -> Arc<App> {
     let built = Arc::try_unwrap(test_app().await)
         .ok()
         .expect("app::build keeps no second handle on the App it returns");
-    Arc::new(App { catalog, ..built })
+    Arc::new(App { catalog: Arc::new(catalog), ..built })
 }
 
 struct Reply {
@@ -612,7 +612,7 @@ mod r164_where_l6_s_ban_list_lives_section_9_4_r105 {
         // R163's route carries the catalog both sides ship; R164 keeps the ban list out of it, so the
         // client has no copy of a list it has no business being able to disagree with.
         let with = get(&app_holding(with_ban(&app.catalog, &victim)).await, "/api/catalog", None).await;
-        let without = get(&app_holding(app.catalog.clone()).await, "/api/catalog", None).await;
+        let without = get(&app_holding((*app.catalog).clone()).await, "/api/catalog", None).await;
         assert_eq!(with.text, without.text);
     }
 

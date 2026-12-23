@@ -460,10 +460,10 @@
     },
     "classicplus-065-5": {
       "base": {
-        "en": "Every other card in your hand goes to your graveyard and is replaced, one for one, by a random Mythic card. They cost ({setCost}). With no other card in hand, nothing arrives."
+        "en": "Every other card in your hand goes to your graveyard and is replaced, one for one, by a random Mythic card. With no other card in hand, nothing arrives."
       },
       "radiant": {
-        "en": "Every other card in your hand goes to your graveyard and is replaced, one for one, by a random Radiant Mythic card. They cost ({setCost}). With no other card in hand, nothing arrives."
+        "en": "Every other card in your hand goes to your graveyard and is replaced, one for one, by a random Radiant Mythic card. With no other card in hand, nothing arrives."
       }
     },
     "classicplus-066": {
@@ -1102,7 +1102,7 @@
         "en": "{chance}% chance that a random card in your hand that is not Radiant yet becomes Radiant.\nAt the end of the turn you cast this, it returns from your graveyard to your hand; with a full hand, it burns."
       },
       "radiant": {
-        "en": "Lucky 1: the chance is rolled twice and either success counts.\n{chance}% chance that a random card in your hand that is not Radiant yet becomes Radiant.\nAt the end of the turn you cast this, it returns from your graveyard to your hand; with a full hand, it burns."
+        "en": "Lucky 2: the chance is rolled three times and any success counts.\n{chance}% chance that a random card in your hand that is not Radiant yet becomes Radiant.\nAt the end of the turn you cast this, it returns from your graveyard to your hand; with a full hand, it burns."
       }
     },
     "traininggrounds-057": {
@@ -1367,10 +1367,10 @@
     },
     "stinkyscapeplus-080": {
       "base": {
-        "en": "Exile your hand, deck, graveyard and board, Dormant cards included. Summon {starships|random Terminus Starship|random Terminus Starships}, each a different one of the twenty, holding its own fixed Starship Pieces; they can't be launched by hand. Launch your weakest one now, and another at the start of each of your turns. Your weakest Starship is the Dormant one whose Pieces cost the least in all, a random one of those tied, so the fleet launches from weakest to strongest."
+        "en": "Exile your hand, deck, graveyard and board, Dormant cards included. Summon {starships|random Terminus Starship|random Terminus Starships}, each a different one of the twenty, holding its own fixed Starship Pieces; they can't be launched by hand. The 3 weakest of them, which launch first, hold Pieces that cost (1) less in all than usual. Launch your weakest one now, and another at the start of each of your turns. Your weakest Starship is the Dormant one whose Pieces cost the least in all, a random one of those tied, so the fleet launches from weakest to strongest."
       },
       "radiant": {
-        "en": "Exile your hand, deck, graveyard and board and your opponent's board, Dormant cards included. Summon {starships|random Terminus Starship|random Terminus Starships}, each a different one of the twenty, holding its own fixed Starship Pieces; they can't be launched by hand. Launch your weakest one now, and another at the end of each of your turns, this one included. Your weakest Starship is the Dormant one whose Pieces cost the least in all, a random one of those tied, so the fleet launches from weakest to strongest."
+        "en": "Exile your hand, deck, graveyard and board and your opponent's board, Dormant cards included. Summon {starships|random Terminus Starship|random Terminus Starships}, each a different one of the twenty, holding its own fixed Starship Pieces; they can't be launched by hand. The 3 weakest of them, which launch first, hold Pieces that cost (1) less in all than usual. Launch your weakest one now, and another at the end of each of your turns, this one included. Your weakest Starship is the Dormant one whose Pieces cost the least in all, a random one of those tied, so the fleet launches from weakest to strongest."
       }
     },
     "stinkyscapeplus-081": {
@@ -1478,50 +1478,50 @@
     },
     "stinkyscapeplus-128": {
       "base": {
-        "en": "At the start of each of your turns, before you draw, add a random (0) or (1) Cost Automa card to your hand. With a full hand, it burns."
+        "en": "At the start of each of your turns, before you draw, add a random Dagger, Mace, Flare, Horizon or Crawler to your hand. With a full hand, it burns."
       },
       "radiant": {
-        "en": "At the start of each of your turns, before you draw, add a random Radiant (0) or (1) Cost Automa card to your hand. With a full hand, it burns."
+        "en": "At the start of each of your turns, before you draw, add a random Radiant one of Dagger, Mace, Flare, Horizon or Crawler to your hand. With a full hand, it burns."
       }
     },
     "stinkyscapeplus-129": {
       "base": {
-        "en": "At the start of each of your turns, before you draw, add a random (2) Cost Automa card to your hand. It has no Overload. With a full hand, it burns."
+        "en": "At the start of each of your turns, before you draw, add a random Fortress or Zenith to your hand. It has no Overload. With a full hand, it burns."
       },
       "radiant": {
-        "en": "At the start of each of your turns, before you draw, add a random Radiant (2) Cost Automa card to your hand. It has no Overload. With a full hand, it burns."
+        "en": "At the start of each of your turns, before you draw, add a random Radiant Fortress or Radiant Zenith to your hand. It has no Overload. With a full hand, it burns."
       }
     },
     "stinkyscapeplus-130": {
       "base": {
-        "en": "At the start of each of your turns, before you draw, add a random Automa-δ card to your hand. It has no Tribute cost while it is in your hand or deck. With a full hand, it burns."
+        "en": "At the start of each of your turns, before you draw, add a random Scepter, Antumbra, Quad, Sei or Vela to your hand. It has no Tribute cost while it is in your hand or deck. With a full hand, it burns."
       },
       "radiant": {
-        "en": "At the start of each of your turns, before you draw, add a random Radiant Automa-δ card to your hand. It has no Tribute cost while it is in your hand or deck. With a full hand, it burns."
+        "en": "At the start of each of your turns, before you draw, add a random Radiant one of Scepter, Antumbra, Quad, Sei or Vela to your hand. It has no Tribute cost while it is in your hand or deck. With a full hand, it burns."
       }
     },
     "stinkyscapeplus-131": {
       "base": {
-        "en": "Cry: Overload ({mana}).\nAt the start of each of your turns, before you draw, add a random Automa-Ω card to your hand. It has no Tribute cost while it is in your hand or deck. With a full hand, it burns."
+        "en": "Cry: Overload ({mana}).\nAt the start of each of your turns, before you draw, add a random Reign, Eclipse, Oct, Omura or Corvus to your hand. It has no Tribute cost while it is in your hand or deck. With a full hand, it burns."
       },
       "radiant": {
-        "en": "Cry: Overload ({mana}).\nAt the start of each of your turns, before you draw, add a random Radiant Automa-Ω card to your hand. It has no Tribute cost while it is in your hand or deck. With a full hand, it burns."
+        "en": "Cry: Overload ({mana}).\nAt the start of each of your turns, before you draw, add a random Radiant one of Reign, Eclipse, Oct, Omura or Corvus to your hand. It has no Tribute cost while it is in your hand or deck. With a full hand, it burns."
       }
     },
     "stinkyscapeplus-132": {
       "base": {
-        "en": "At random, α or β:\nα: add a Dagger to your hand. For the rest of the game, the first time you play each Automa-α card that costs (0) to (3), add the Automa-α card that costs (1) more to your hand.\nβ: add a Flare to your hand. For the rest of the game, the first time you play each Automa-β card that costs (0) to (3), add the Automa-β card that costs (1) more to your hand.\nWith a full hand, the added card burns."
+        "en": "At random, α or β:\nα: add a Dagger to your hand. For the rest of the game, the first time you play each of Dagger, Mace, Fortress and Scepter, add the next one to your hand, Reign after Scepter.\nβ: add a Flare to your hand. For the rest of the game, the first time you play each of Flare, Horizon, Zenith and Antumbra, add the next one to your hand, Eclipse after Antumbra.\nWith a full hand, the added card burns."
       },
       "radiant": {
-        "en": "Choose one: α or β.\nα: add a Radiant Dagger to your hand. For the rest of the game, the first time you play each Automa-α card that costs (0) to (3), add the Radiant Automa-α card that costs (1) more to your hand.\nβ: add a Radiant Flare to your hand. For the rest of the game, the first time you play each Automa-β card that costs (0) to (3), add the Radiant Automa-β card that costs (1) more to your hand.\nYour plays count whether or not the card you play is Radiant. With a full hand, the added card burns."
+        "en": "Choose one: α or β.\nα: add a Radiant Dagger to your hand. For the rest of the game, the first time you play each of Dagger, Mace, Fortress and Scepter, add the next one, Radiant, to your hand, Reign after Scepter.\nβ: add a Radiant Flare to your hand. For the rest of the game, the first time you play each of Flare, Horizon, Zenith and Antumbra, add the next one, Radiant, to your hand, Eclipse after Antumbra.\nYour plays count whether or not the card you play is Radiant. With a full hand, the added card burns."
       }
     },
     "stinkyscapeplus-133": {
       "base": {
-        "en": "Add a Daglare to your hand. For the rest of the game, the first time you play each Automa-ζ card that costs (0) to (3), add the Automa-ζ card that costs (1) more to your hand. With a full hand, the added card burns."
+        "en": "Add a Daglare to your hand. For the rest of the game, the first time you play each of Daglare, Macizon, Fortnith and Sceptumbra, add the next one to your hand, Reignclipse after Sceptumbra. With a full hand, the added card burns."
       },
       "radiant": {
-        "en": "Add a Radiant Daglare to your hand. For the rest of the game, the first time you play each Automa-ζ card that costs (0) to (3), add the Radiant Automa-ζ card that costs (1) more to your hand. Your plays count whether or not the card you play is Radiant. With a full hand, the added card burns."
+        "en": "Add a Radiant Daglare to your hand. For the rest of the game, the first time you play each of Daglare, Macizon, Fortnith and Sceptumbra, add the next one, Radiant, to your hand, Reignclipse after Sceptumbra. Your plays count whether or not the card you play is Radiant. With a full hand, the added card burns."
       }
     },
     "stinkyscapeplus-157": {

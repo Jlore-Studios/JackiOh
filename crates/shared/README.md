@@ -872,7 +872,8 @@ in `PREFERENCE`'s order (a prompt's answer, the whole hand kept, plays, the hero
 `retry_after_ms` a 429 (`BOT_PLAY_RETRY_MS` without `retryAfterMs`). `ReferenceBot` is one match as the
 program hears it: `hear` takes each server frame (the server sends an action's `view` and `legal` before its
 `ack`, so the `ack` spends a list only when none came since the send) and `next_action` gives the one to send,
-its nonce on it. The server's end-to-end test plays arena games through the same machine. Tests:
+its nonce on it; `reconnected` drops the open list and the unanswered action for a new socket, keeping the
+nonces. The server's end-to-end test plays arena games through the same machine. Tests:
 `tests/bot_play.rs`.
 
 ## `src/puzzle/`: the Rush battle's opponent (SPEC §17.11, #8359)

@@ -1035,6 +1035,23 @@ pub struct PlayerModifier {
     pub kind: ModifierKind,
 }
 
+/// `GameState.makers`' entry (R4672001): the card whose effect made a Created card, on the face it ran.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct MakerRecord {
+    pub card: String,
+    pub radiant: bool,
+    /// R8748000: the seats that could read the maker as it made the card; empty in a save from before.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<PlayerId>>", optional))]
+    pub readers: Vec<PlayerId>,
+}
+
 /// `DelayedEffect.at`.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
@@ -2174,13 +2191,11 @@ pub struct GameState {
     #[cfg_attr(feature = "ts", ts(as = "Option<IndexMap<String, String>>", optional))]
     pub generators: IndexMap<String, String>,
     /// R4672001: each Created card's maker and face (`generators::record_maker`), for the game record
-    /// (§9.11): unread by rules, unhashed (`replay::hash_state`), in no view, dropped by AI redaction.
+    /// (§9.11) and, R8748000, the views of the seats that could read it (`CardView.maker`): unread by rules,
+    /// unhashed (`replay::hash_state`), dropped by AI redaction.
     #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
-    #[cfg_attr(
-        feature = "ts",
-        ts(as = "Option<IndexMap<String, crate::wire::MadeBy>>", optional)
-    )]
-    pub makers: IndexMap<String, crate::wire::MadeBy>,
+    #[cfg_attr(feature = "ts", ts(as = "Option<IndexMap<String, MakerRecord>>", optional))]
+    pub makers: IndexMap<String, MakerRecord>,
     /// R7053001: each held win's card, by `win_conditions::ClaimKey`, for `gameOver`'s `wonBy`. Presentation
     /// only: unread by rules, unhashed, in no view, dropped by AI redaction.
     #[serde(default, skip_serializing_if = "IndexMap::is_empty")]

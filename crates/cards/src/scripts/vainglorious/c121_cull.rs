@@ -10,11 +10,12 @@ use jackioh_engine::prelude::*;
 pub const ID: &str = "vainglorious-121";
 
 const KILLS: &str = "cullKills";
+const GOAL: &str = "cull";
 
 fn stages() -> Vec<QuestStage> {
     json_as(json!([{
         "name": "Cull",
-        "goals": [{ "id": "cull", "text": "Destroy Units", "goal": { "kind": "byEffect" } }],
+        "goals": [{ "id": GOAL, "text": "Destroy Units", "goal": { "kind": "byEffect" } }],
         "reward": { "id": "culled", "text": "Gain Credits, then Tribute this" },
     }]))
 }
@@ -24,6 +25,11 @@ fn kills(ctx: &EffectContext<'_>) -> i32 {
         .and_then(|value| value.as_i64())
         .and_then(|value| i32::try_from(value).ok())
         .unwrap_or(0)
+}
+
+fn goal_open(me: &CardInstance) -> bool {
+    subsystems::quest_memory_of(me)
+        .is_some_and(|line| line.active.iter().any(|id| id == GOAL) && !line.met.iter().any(|id| id == GOAL))
 }
 
 fn on_kill() -> TriggerDef {
@@ -37,7 +43,9 @@ fn on_kill() -> TriggerDef {
             heal(json_as(json!({ "target": { "of": "selfHero" }, "amount": param(ctx, "heal") }))),
             remember(json_as(json!({ "key": KILLS, "value": count }))),
         ];
-        if count == param(ctx, "kills") {
+        let goal = param(ctx, "kills");
+        // Past the goal only its own open goal completes: fused, the same kill would complete another card's.
+        if count == goal || (count > goal && ctx.self_.as_ref().is_some_and(goal_open)) {
             effects.push(complete_this_quest());
         }
         effects
@@ -77,21 +85,28 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::{ID, KILLS};
     use crate::testing::*;
+    use jackioh_engine::effects::fuse_cards;
 
     const BIG: &str = "stand-in (1) 9/9";
     const HEALTH: i32 = 20;
+    /// 5 damage to each enemy Unit.
+    const FLAME_STRIKE: &str = "stinkyscape-011-3";
 
     fn cull(radiant: bool, already: i32) -> Scenario {
+        cull_against(radiant, already, json!([VANILLA]))
+    }
+
+    fn cull_against(radiant: bool, already: i32, enemies: Value) -> Scenario {
         let mut s = scenario(json!({
             "seed": "cull",
             "p1": {
-                "hand": [card_spec(ID, radiant), HIT_JOB, FILLER],
+                "hand": [card_spec(ID, radiant), HIT_JOB, FLAME_STRIKE, FILLER],
                 "field": [BIG],
                 "library": crate::filler(3),
                 "mana": 10,
                 "health": HEALTH,
             },
-            "p2": { "hand": [FILLER], "field": [VANILLA], "library": crate::filler(3) },
+            "p2": { "hand": [FILLER], "field": enemies, "library": crate::filler(3) },
         }));
         s.play(ID, json!({}));
         let cull = s.card(ID).id.clone();
@@ -150,5 +165,53 @@ mod tests {
         s.play(HIT_JOB, pick::targets(pick::id(&unit)));
         assert_eq!(market_credits_of(s.state(), P1), 0);
         s.expect_in_zone(ID, "field");
+    }
+
+    #[test]
+    fn r7775006_a_goal_lowered_to_the_count_completes_on_the_next_kill() {
+        let mut s = cull(false, 9);
+        step_param(s.card_mut(ID), "kills", -1);
+        s.play(HIT_JOB, pick::targets(pick::id(&s.unit_at(P1, 1).id)));
+        assert_eq!(market_credits_of(s.state(), P1), 0, "the lowered goal alone pays nothing");
+        s.expect_in_zone(ID, "field");
+
+        s.play(FLAME_STRIKE, json!({}));
+        assert_eq!(market_credits_of(s.state(), P1), 2 + 50);
+        s.expect_in_zone(ID, "graveyard");
+    }
+
+    #[test]
+    fn r7775006_a_sweep_past_the_goal_pays_the_reward_once() {
+        for steps in [0, -1] {
+            let mut s = cull_against(false, 9, json!([VANILLA, VANILLA, VANILLA]));
+            step_param(s.card_mut(ID), "kills", steps);
+            s.play(FLAME_STRIKE, json!({}));
+            assert!((1..=3).all(|lane| s.unit(P2, lane).is_none()), "PREMISE: all three die");
+            assert_eq!(market_credits_of(s.state(), P1), 3 * 2 + 50, "each kill pays, the reward once ({steps})");
+            s.expect_in_zone(ID, "graveyard");
+        }
+    }
+
+    #[test]
+    fn r7775006_a_fused_cull_past_its_goal_completes_no_other_cards_quest() {
+        const IN_TOO_DEEP: &str = "classic-090";
+        // The tenth kill completes the open quest, whosever it is (R1854001); a later one completes none.
+        for (already, done) in [(9, 1), (10, 0)] {
+            let up = |def: &str| json!({ "def": def, "faceUp": true });
+            let mut s = scenario(json!({
+                "seed": "cull-fused",
+                "p1": { "field": [BIG], "backrow": [up(IN_TOO_DEEP), up(ID)], "library": crate::filler(3) },
+                "p2": { "field": [VANILLA], "library": crate::filler(3) },
+            }));
+            let (kept, onto) = (s.card(IN_TOO_DEEP).id.clone(), s.card(ID).id.clone());
+            let fuse = fuse_cards(json_as(json!({ "targetInstanceId": kept, "instanceIds": [onto] })));
+            crate::run_as(&mut s, fuse, P1);
+            // R102: Cull is the fused card's first part, and counts under its own key.
+            s.card_mut(&kept).memory.insert(format!("{KILLS}@0"), json!(already));
+            strike(&mut s);
+            assert_eq!(market_credits_of(s.state(), P1), 2, "PREMISE: Cull counted the kill");
+            let line = subsystems::quest_memory_of(s.card(&kept)).expect("In Too Deep's quests");
+            assert_eq!(line.done.len(), done, "from {already} kills");
+        }
     }
 }

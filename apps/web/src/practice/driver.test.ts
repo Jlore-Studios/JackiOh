@@ -26,6 +26,7 @@ import { formatSets, newestShippedSet, opponentOf } from "@jackioh/shared";
 import type { Action, ActionBody, PlayerId } from "@jackioh/shared";
 
 import { CATALOG_VERSION } from "@jackioh/cards";
+import type { RunFightSetup } from "@jackioh/run";
 
 import { createPracticeDriver } from "./driver.ts";
 import { memorySaveStore, type PracticeSaveStore } from "./saveStore.ts";
@@ -45,6 +46,16 @@ import type {
 import { snapshotOf } from "../test/fixtures.ts";
 
 const ENV: PracticeDriverEnv = { now: () => 0, dev: true, budget: AI_GATE_BUDGET };
+
+const RUN_SETUP: RunFightSetup = {
+  seed: "R8807000",
+  humanDeck: ["classic-090"],
+  humanHandicap: { deckSize: 1, manaBonus: 0, manaCap: 4, extraOpeningCards: 0, extraDrawsPerTurn: 0, heroHealth: 17 },
+  humanMarks: [],
+  enemyDeck: ["classic-090"],
+  enemyHandicap: { deckSize: 1, manaBonus: 0, manaCap: 4, extraOpeningCards: 0, extraDrawsPerTurn: 0, heroHealth: 20 },
+  enemy: { id: "cave-troll", name: "Cave Troll", tier: 1, deck: ["classic-090"], artifacts: [] },
+};
 
 /** Most requests one walk sends before it gives up on the game ending. */
 const WALK_CAP = 200;
@@ -1327,6 +1338,76 @@ describe("R668 the practice save and resume", () => {
     expect(tampered.send({ type: "resume", config: config({ seed: "r658-other", humanSeat: "p1" }) }).type).toBe("failed");
     const forged = driver({ ...ENV, saves: memorySaveStore({ ...kept, log: [...kept.log, { type: "endTurn", playerId: "p2", nonce: "a999" } as Action] }) });
     expect(forged.send({ type: "resume", config: config({ seed: "r658-other", humanSeat: "p1" }) }).type).toBe("failed");
+  });
+
+  /** The page may forget the game only on a failure marked `refused`. */
+  function expectFailed(response: PracticeResponse, refused: boolean, why: string): void {
+    expect(response.type, why).toBe("failed");
+    expect(response.type === "failed" && response.refused === true, why).toBe(refused);
+  }
+
+  it("R8807000 a save the machine refuses is marked refused", () => {
+    const saves = memorySaveStore();
+    walked(saves, "r8807000-refused", 6);
+    const kept = saves.read();
+    if (kept === null) throw new Error("the walk kept no game");
+    const asked = config({ seed: "r8807000-refused", humanSeat: "p1" });
+    const resume = (held?: PracticeSaveStore, over: PracticeStartConfig = asked): PracticeResponse =>
+      driver(held === undefined ? { ...ENV } : { ...ENV, saves: held }).send({ type: "resume", config: over });
+
+    expect(resume(saves).type, "the save itself is good").toBe("started");
+    expectFailed(resume(memorySaveStore()), true, "no save");
+    expectFailed(resume(), true, "no store at all");
+    expectFailed(resume(saves, config({ seed: "not-this-one", humanSeat: "p1" })), true, "another game");
+    expectFailed(resume(memorySaveStore({ ...kept, catalog: "v0.0.0-not-this" })), true, "another catalog");
+    expectFailed(resume(memorySaveStore({ ...kept, hash: "00000000" })), true, "a hash it misses");
+    const forged = [...kept.log, { type: "endTurn", playerId: "p2", nonce: "a999" } as Action];
+    expectFailed(resume(memorySaveStore({ ...kept, log: forged })), true, "a log that does not fold");
+  });
+
+  it("R8807000 a save this build cannot parse is marked refused, and an engine panic is not", () => {
+    const saves = memorySaveStore();
+    walked(saves, "r8807000-parse", 4);
+    const kept = saves.read();
+    if (kept === null) throw new Error("the walk kept no game");
+    const asked = config({ seed: "r8807000-parse", humanSeat: "p1" });
+
+    const unknown = [{ type: "noSuchAction", playerId: "p1", nonce: "h0" } as unknown as Action];
+    const unparsed = driver({ ...ENV, saves: memorySaveStore({ ...kept, log: unknown }) }).send({ type: "resume", config: asked });
+    expectFailed(unparsed, true, "an action of no known shape");
+    // The boundary's parse threw: this is not the machine's own refusal.
+    expect(unparsed.type === "failed" ? unparsed.message : "").toContain("noSuchAction");
+
+    // The boundary's wrapping of a WebAssembly trap, thrown while the call is built.
+    const trapped = {
+      ...kept,
+      get config(): typeof kept.config {
+        throw new Error("the engine panicked", { cause: new WebAssembly.RuntimeError("unreachable") });
+      },
+    };
+    expectFailed(driver({ ...ENV, saves: memorySaveStore(trapped) }).send({ type: "resume", config: asked }), false, "a panic");
+  });
+
+  it("R8807000 a free resume on a store that could not be read fails unmarked", () => {
+    const unreadable = (held: PracticeSaveStore): PracticeSaveStore => ({ ...held, unread: () => true });
+    const asked = config({ seed: "r8807000-unread", humanSeat: "p1" });
+    const empty = driver({ ...ENV, saves: unreadable(memorySaveStore()) });
+    expectFailed(empty.send({ type: "resume", config: asked }), false, "the slot was never read");
+    // No game is running after it.
+    expectFailed(empty.send({ type: "aiStep" }), false, "no game");
+
+    // What this worker itself wrote is still there to resume.
+    const saves = memorySaveStore();
+    walked(saves, "r8807000-unread", 4);
+    expect(driver({ ...ENV, saves: unreadable(saves) }).send({ type: "resume", config: asked }).type).toBe("started");
+
+    // A fight's resume still gets the machine's own answer.
+    const fight = driver({ ...ENV, saves: unreadable(memorySaveStore()) }).send({
+      type: "resume",
+      config: { ...asked, run: RUN_SETUP },
+    });
+    expectFailed(fight, true, "a run fight");
+    expect(fight.type === "failed" ? fight.message : "").toBe("no practice game is saved on this device");
   });
 
   it("R668 a lesson is never kept, and a finished game clears the save", () => {

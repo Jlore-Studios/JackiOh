@@ -496,6 +496,8 @@ function PracticeScreen({
   );
   /** R765: the banner's Resume found nothing to fold, and the setup says so. */
   const [resumeLost, setResumeLost] = useState(false);
+  /** R8807000: a pickup failed without refusing the game, which the banner still offers. */
+  const [resumeUnopened, setResumeUnopened] = useState(false);
   /**
    * #7620: Try again on the failure screen, keyed by game so a stale retry never forces a
    * later game's branch. Bumping it re-runs the per-game effect on the identical config.
@@ -595,13 +597,33 @@ function PracticeScreen({
   const failedUnshown = state.phase === "failed" && state.snapshot === null && game !== null;
   /** R765: whether the resume in flight was asked for by the banner's Resume, which then says it failed. */
   const resumeAsked = useRef(false);
+  /** R765: a resume given up with no board shown: kept as saved, the setup's banner offering it back. */
+  const keepAsSaved = useCallback((resumed: PracticeStartConfig) => {
+    resumeFrom.current = null;
+    resumeAsked.current = false;
+    // R6915000: as in Save and leave, the setup says when the device could not keep the game.
+    const kept = writePracticeResume(resumed, { saved: true });
+    setSaveUnkept(!kept);
+    // R7047000: as in Save and leave, this write settles the start notice.
+    setUnkeptStart(kept ? null : resumed);
+    setSavedGame(resumed);
+    setGame(null);
+  }, []);
+  const refused = state.refused;
   useEffect(() => {
-    if (!failedUnshown || resumeFrom.current !== game) return;
+    const resumed = resumeFrom.current;
+    if (!failedUnshown || resumed === null || resumed !== game) return;
+    // R8807000: only a refusal drops the game.
+    if (!refused) {
+      keepAsSaved(resumed);
+      setResumeUnopened(true);
+      return;
+    }
     resumeFrom.current = null;
     setResumeLost(resumeAsked.current);
     resumeAsked.current = false;
     setGame(null);
-  }, [failedUnshown, game]);
+  }, [failedUnshown, game, refused, keepAsSaved]);
   const startedDefs = state.defs;
   if (startedDefs !== null && startedDefs !== gameDefs) setGameDefs(startedDefs);
   // A callback ref held in state, so the watch starts when the board first renders, not before.
@@ -649,6 +671,7 @@ function PracticeScreen({
     clearPracticeResume();
     setSavedGame(null);
     setResumeLost(false);
+    setResumeUnopened(false);
     setSaveUnkept(false);
   }, [savedGame, releaseSeedOf]);
 
@@ -743,6 +766,7 @@ function PracticeScreen({
     setRetry({ game: null, count: 0 });
     setSavedGame(null);
     setResumeLost(false);
+    setResumeUnopened(false);
     setSaveUnkept(false);
     setGame(savedGame);
   }, [savedGame]);
@@ -821,16 +845,8 @@ function PracticeScreen({
       onNewGame();
       return;
     }
-    resumeFrom.current = null;
-    resumeAsked.current = false;
-    // R6915000: as in Save and leave, the setup says when the device could not keep the game.
-    const kept = writePracticeResume(game, { saved: true });
-    setSaveUnkept(!kept);
-    // R7047000: as in Save and leave, this write settles the start notice.
-    setUnkeptStart(kept ? null : game);
-    setSavedGame(game);
-    setGame(null);
-  }, [game, onNewGame]);
+    keepAsSaved(game);
+  }, [game, onNewGame, keepAsSaved]);
 
   /** "Exit tutorial" in the middle of a lesson asks first, as "New game" does. */
   const onAskExitLesson = useCallback(() => {
@@ -1045,7 +1061,7 @@ function PracticeScreen({
       <Shell variant="lobby">
         <BackLink to={paths.play} title={pageTitle} />
         <div className="one-screen__body one-screen__stack">
-          {savedGame === null && liveGame === null && !resumeLost && !saveUnkept ? null : (
+          {savedGame === null && liveGame === null && !resumeLost && !resumeUnopened && !saveUnkept ? null : (
             <div className="practice-banners">
               {savedGame === null ? null : (
                 <GameBanner
@@ -1067,6 +1083,11 @@ function PracticeScreen({
               {resumeLost ? (
                 <p className="notice" data-testid={practiceTestid.resumeLost} role="status">
                   {t("Your saved game could not be picked up again, so it has been dropped.")}
+                </p>
+              ) : null}
+              {resumeUnopened ? (
+                <p className="notice" data-testid={practiceTestid.resumeUnopened} role="status">
+                  {t("Your saved game could not be opened just now. Try Resume again.")}
                 </p>
               ) : null}
               <LiveGameBanner game={liveGame} />

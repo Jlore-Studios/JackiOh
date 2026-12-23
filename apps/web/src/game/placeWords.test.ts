@@ -65,7 +65,8 @@ describe("place words (#8028)", () => {
 
 // The hold on the rule above: a hand-rolled lane, pile, hand or hero wording outside `placeWords.ts`
 // fails until it moves onto the helper or earns a line in ALLOW. The sources are parsed with the
-// TypeScript compiler, as `touchTitles.test.ts` parses, and a file holding no `t(` is never parsed.
+// TypeScript compiler, as `touchTitles.test.ts` parses, once for both scans, and a file that holds no
+// `t(` or no place word is never parsed.
 
 const SRC = dirname(dirname(fileURLToPath(import.meta.url)));
 
@@ -73,6 +74,11 @@ const SRC = dirname(dirname(fileURLToPath(import.meta.url)));
 type Allowed = { file: string; text: string; why: string };
 
 const ALLOW: readonly Allowed[] = [
+  { file: "puzzles/words.ts", text: "Defeat the enemy hero this turn.", why: "a puzzle's goal, said whole once and never picked on the board" },
+  { file: "puzzles/words.ts", text: "Submit with your Units matching the enemy's, lane by lane.", why: "a puzzle's goal, said whole once and never picked on the board" },
+  { file: "puzzles/words.ts", text: "Submit with your hero at {health} Health or more.", why: "a puzzle's goal, said whole once and never picked on the board" },
+  { file: "puzzles/words.ts", text: "It plays no cards: its Units attack in turn, from lane 1 to lane 5, at your hero unless Taunt stops them.", why: "a puzzle's goal, said whole once and never picked on the board" },
+  { file: "puzzles/Hub.tsx", text: "Hand-made puzzles, each with one answer.", why: "'hand-made' is how they are made, not the hand zone" },
   { file: "game/StarscapeMap.tsx", text: "Asteroids: add {amount} random Stinkyscape Resource to your hand", why: "a starscape node's reward words, the card's own text (R8566017)" },
   { file: "game/StarscapeMap.tsx", text: "Jade Comet: add an Auspicious Rock to your hand", why: "a starscape node's reward words, the card's own text (R8566017)" },
   { file: "game/StarscapeMap.tsx", text: "Spice Crate: add a Spice that costs (0) to your hand", why: "a starscape node's reward words, the card's own text (R8566017)" },
@@ -101,6 +107,7 @@ const ALLOW: readonly Allowed[] = [
   { file: "game/StarscapeMap.tsx", text: "Heal your hero by {amount}", why: "a map node's effect line, not a place the player picks" },
   { file: "game/StarscapeMap.tsx", text: "Deal {amount} damage to the enemy hero", why: "a map node's effect line, not a place the player picks" },
   { file: "game/TheirHand.tsx", text: "Their hand was empty.", why: "the empty notice's words, not a place label" },
+  { file: "game/Zone.tsx", text: "Bulwark: Units here are Vanilla until it fades", why: "a bulwark's description: Units is the card type, not the row" },
   { file: "game/Zone.tsx", text: "Sigil: hurts enemies and heals allies in this lane at each turn's end", why: "a lane sigil's description, with no lane number in it" },
   { file: "game/countWords.ts", text: "{count} card in hand", why: "the singular/plural count rule's words (#7903), not a place label" },
   { file: "game/countWords.ts", text: "{count} cards in hand", why: "the singular/plural count rule's words (#7903), not a place label" },
@@ -119,7 +126,12 @@ const ALLOW: readonly Allowed[] = [
 ];
 
 /** Every whole word that only a place label, or an entry above, may use inside a `t()` literal. */
-const PLACE_WORDS = /\b(lane|backrow|units|graveyard|exile|hero|hand)\b/i;
+const WORDS = "(lane|backrow|units|graveyard|exile|hero|hand)";
+const PLACE_WORDS = new RegExp(`\\b${WORDS}\\b`, "i");
+
+/** Whether `text` could hold a site. No `\b` before the word: in the source, an escape such as `\n` ends in a letter. */
+const WORD_END = new RegExp(`${WORDS}\\b`, "i");
+const mayHoldSite = (text: string): boolean => text.includes("t(") && WORD_END.test(text);
 
 type Site = {
   /** Relative to `src/`, with forward slashes. */
@@ -174,6 +186,17 @@ function sources(): string[] {
     .filter((path) => relative(SRC, path).split("\\").join("/") !== "game/placeWords.ts");
 }
 
+let found: Site[] | undefined;
+
+/** Every site of every source, parsed once for the two scans below. */
+function allSites(): Site[] {
+  found ??= sources().flatMap((path) => {
+    const text = readFileSync(path, "utf8");
+    return mayHoldSite(text) ? sitesIn(relative(SRC, path).split("\\").join("/"), text) : [];
+  });
+  return found;
+}
+
 /** The message a stray site fails with: its file and line, and the ALLOW line that would bless it. */
 function report(site: Site): string {
   return (
@@ -186,25 +209,17 @@ function report(site: Site): string {
 describe("the place-words scan (#8028)", () => {
   it("every place-worded t() literal lives in the helper or its allowlist", () => {
     const allowed = new Set(ALLOW.map((entry) => keyOf(entry.file, entry.text)));
-    const stray = sources().flatMap((path) => {
-      const file = relative(SRC, path).split("\\").join("/");
-      const text = readFileSync(path, "utf8");
-      if (!text.includes("t(")) return [];
-      return sitesIn(file, text).filter((site) => !allowed.has(keyOf(site.file, site.text)));
-    });
+    const stray = allSites().filter((site) => !allowed.has(keyOf(site.file, site.text)));
     expect(stray.map(report)).toEqual([]);
   });
 
   it("every allowlist entry still matches a site", () => {
-    const seen = new Set(
-      sources().flatMap((path) => {
-        const file = relative(SRC, path).split("\\").join("/");
-        const text = readFileSync(path, "utf8");
-        if (!text.includes("t(")) return [];
-        return sitesIn(file, text).map((site) => keyOf(site.file, site.text));
-      }),
-    );
+    const seen = new Set(allSites().map((site) => keyOf(site.file, site.text)));
     expect(ALLOW.filter((entry) => !seen.has(keyOf(entry.file, entry.text))).map((entry) => `${entry.file}: t(${JSON.stringify(entry.text)}) matches no site any more`)).toEqual([]);
+  });
+
+  it("parses a source whose place word follows an escape", () => {
+    expect(mayHoldSite(String.raw`t("Pick one:\nlane {lane}")`)).toBe(true);
   });
 
   it("fails a hand-rolled place literal outside the helper", () => {

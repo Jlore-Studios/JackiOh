@@ -297,6 +297,30 @@ describe("#6028 what the pipeline route reads", () => {
     for (const other of [44, 45, 46]) expect(listed).not.toContain(other);
   });
 
+  it("#8881 lists the alerts of a stopped promotion, release, patch, filing or schedule", async () => {
+    // Written out, not read from ALERT_TITLES, so a title taken off the list fails here.
+    const titles = [
+      "CI: staging promotion failed",
+      "CI: GitHub releases failed",
+      "CI: a patches promotion or log is stuck",
+      "Gather: a filing's statistics files were not written back",
+      "CI: a guarded workflow's scheduled run was skipped",
+    ];
+    const routes = canned();
+    routes.set(repo("/issues?state=open&sort=created&direction=desc&per_page=100&page=1"), {
+      body: [
+        ...titles.map((title, index) => issue(50 + index, title)),
+        ...titles.map((title, index) => issue(60 + index, title, { user: { login: "someone-else", type: "User" } })),
+      ],
+    });
+    install(routes);
+    const answer = await pipelineAnswer({ GITHUB_READ_TOKEN: SECRET }, NOW);
+
+    expect(ok<{ number: number; title: string }[]>(answer.alerts).map(({ number, title }) => [number, title])).toEqual(
+      titles.map((title, index) => [50 + index, title]),
+    );
+  });
+
   it("reads the ledger's month and the one before it", () => {
     expect(ledgerMonths(Date.UTC(2026, 11, 8))).toEqual(["2026-11", "2026-12"]);
     expect(ledgerMonths(Date.UTC(2027, 0, 1))).toEqual(["2026-12", "2027-01"]);

@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #154 Petal (R7767010, R4).
+//! SPEC §8.16 VG #154 Petal (R7767010, R4, R8906000).
 //! The Cry adds the Munion Seeds (`add_to_hand_growing_sooner`): each one burned from a full hand (R4) makes
 //! the Seeds in the hand grow once more, now. The Radiant face's Seeds are Radiant.
 
@@ -86,5 +86,25 @@ mod tests {
     #[test]
     fn r7767010_radiant_each_seed_burned_grows_its_radiant_seeds_kept_once_more() {
         each_seed_burned_grows_the_seeds_kept_once_more(true, 6);
+    }
+
+    /// One Seed fits and three burn.
+    #[test]
+    fn r8906000_a_seed_burned_grows_a_buffed_seed_by_its_own_number() {
+        let mut hand = vec![json!(ID), json!(MUNION_SEED)];
+        hand.extend((0..HAND_CAP - 2).map(|_| json!(FILLER)));
+        let mut s = scenario(json!({
+            "p1": { "hand": hand, "library": filler(6), "mana": 10 },
+            "p2": idle(),
+        }));
+        let buffed = must(seeds(&s).pop(), "the Seed held").id;
+        assert_eq!(crate::upgrade_number(&mut s, &buffed, "growth"), 3);
+        s.play(ID, json!({ "zone": 1 }));
+        let kept = seeds(&s);
+        assert_eq!(kept.len(), 2);
+        for seed in nonempty(kept, "the Seeds kept") {
+            let grown = if seed.id == buffed { 1 + 3 * 3 } else { 1 + 3 * 2 };
+            s.expect_stats(seed.id.as_str(), json!({ "attack": grown, "health": grown }));
+        }
     }
 }
