@@ -41531,6 +41531,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "8949": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -68001,13 +68004,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T10:36:36Z",
-        "number": 6197,
-        "title": "Patch: a forced-card comparison can deal the card on its Radiant face",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T09:15:27Z",
         "number": 6193,
         "title": "Patch: Cast on Discard shares the GIGA-aware room check",
@@ -69397,6 +69393,13 @@
         "at": "2026-12-23T14:01:07Z",
         "number": 8948,
         "title": "Patch: the Tower's floors are readable on a phone, its panel uses a desktop's width, and each of its screens opens at the top",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-23T14:09:53Z",
+        "number": 8949,
+        "title": "Patch: the last card names still in English read in Chinese: the sandbox, a Starship's pieces, equipped gear and Doctrines",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
