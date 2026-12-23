@@ -63,6 +63,7 @@ import { writeHapticsSettings } from "../haptics/settings.ts";
 import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
 import { cosmeticName } from "../shop/shop.ts";
 import { expectEmptyState } from "../test/empty.ts";
+import { expectLoadFailed } from "../test/failed.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
 import { refusal, stubServer, type Reply } from "../test/stubServer.ts";
 import { openedPack, packsInfo } from "./fixtures.ts";
@@ -1852,7 +1853,9 @@ describe("#1308 the card packs panel", () => {
     await setLocale("zh-CN");
     packsServer({ info: { status: 500 } });
     render(<PackOpening token={TOKEN} />);
-    expect(await screen.findByTestId(T.loadError)).toHaveTextContent("服务器返回了 500");
+    const failed = await screen.findByTestId(T.loadError);
+    expect(failed).toHaveTextContent("卡包未能加载。");
+    expect(failed).toHaveTextContent("错误 500");
   });
 
   it("#2053 a failed open says why in the reader's language", async () => {
@@ -2581,6 +2584,16 @@ describe("#1308 the card packs panel", () => {
     expect(screen.queryByTestId(T.tray), "no shelf, not even the empty one").toBeNull();
     expect(screen.queryByTestId(T.trayEntry)).toBeNull();
     expect(screen.queryByTestId(T.loading)).toBeNull();
+  });
+
+  it("R7364000 card packs that didn't load draw the failed state", async () => {
+    packsServer({ info: refusal(503, "unavailable", "the packs are not reachable") });
+    render(<PackOpening token={TOKEN} />);
+    const root = expectLoadFailed(await screen.findByTestId(T.loadError), "The card packs didn't load.");
+    expect(root).toHaveAttribute("role", "status");
+    expect(root).toHaveClass("failed-state--compact");
+    expect(within(root).getByTestId(T.retry)).toBeEnabled();
+    expect(root).toHaveTextContent("Error 503 · the packs are not reachable");
   });
 
   it("#1485 a failed read that works on the page's next revision shows the shop and drops the alert", async () => {

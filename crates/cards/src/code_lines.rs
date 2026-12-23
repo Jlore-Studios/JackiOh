@@ -1,7 +1,9 @@
 //! R1846000: a card script's code lines, counted alike by `build.rs` (which `#[path]`-includes this
 //! file) and the tools (`patches ship`, `classify`; R2173000, R5558000), plus the flags `build.rs`
 //! lists: extra turn (#3116, R846), reads win rates of record (R3882000), rewrites text (#4609,
-//! R4609000). Pure string work (CLAUDE.md rule 4).
+//! R4609000), and the code of a card of a series (R8784000). Pure string work (CLAUDE.md rule 4).
+
+use std::collections::BTreeMap;
 
 /// R2173000: what code spells when it reads the BUSTED or complicated lists (a catalog query's
 /// `busted` or `complicated` field, or the engine's readers); R5558000: or the complexity levels or
@@ -159,8 +161,87 @@ pub fn script_code(source: &str) -> impl Iterator<Item = String> {
         .filter(|code| !code.is_empty())
 }
 
+/// R8784000: the folder under `src/scripts/` whose files each hold one body several cards share.
+pub const SERIES_FOLDER: &str = "series";
+
+/// R8784000: how a card's code names its series: this path, then the series file's module.
+const SERIES_PATH: &str = "scripts::series::";
+
+/// R8784000: the series a script's code names (`use crate::scripts::series::beam;`), or `None`. An
+/// error when it names two, or the folder with no one file (`series::{beam, cannon}`).
+pub fn series_of(source: &str) -> Result<Option<String>, String> {
+    let mut named: Option<String> = None;
+    for code in script_code(source) {
+        for (at, _) in code.match_indices(SERIES_PATH) {
+            let name: String = code[at + SERIES_PATH.len()..]
+                .chars()
+                .take_while(|c| is_ident_char(*c))
+                .collect();
+            if name.is_empty() {
+                return Err(format!("`{code}` names no one series file (R8784000)"));
+            }
+            if named.as_ref().is_some_and(|first| *first != name) {
+                return Err(format!(
+                    "it names two series, {} and {name} (R8784000)",
+                    named.unwrap_or_default()
+                ));
+            }
+            named = Some(name);
+        }
+    }
+    Ok(named)
+}
+
+/// R8784000: a card's code as its count, code block and flags read it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CardCode {
+    /// What the count and the code block read: the script itself, or for a card of a series its
+    /// file's constants, then the series file.
+    pub body: String,
+    /// What the flags read: the script itself, or for a card of a series all of its own code (so a call
+    /// left there counts), then the series file.
+    pub flagged: String,
+}
+
+/// R8784000: the code of the card whose script is `source`, `series` holding each series file's text by
+/// its module name. An error when it names a series `series` lacks, or two.
+pub fn card_code(source: &str, series: &BTreeMap<String, String>) -> Result<CardCode, String> {
+    let Some(name) = series_of(source)? else {
+        return Ok(CardCode {
+            body: source.to_string(),
+            flagged: source.to_string(),
+        });
+    };
+    let shared = series
+        .get(&name)
+        .ok_or_else(|| format!("no src/scripts/{SERIES_FOLDER}/{name}.rs, the series it names (R8784000)"))?;
+    let own: Vec<String> = script_code(source).collect();
+    let constants = constant_lines(source);
+    Ok(CardCode {
+        body: format!("{}\n{shared}", constants.join("\n")),
+        flagged: format!("{}\n{shared}", own.join("\n")),
+    })
+}
+
+/// A script's top-level `const` items above its tests, each line as written, comments out.
+fn constant_lines(source: &str) -> Vec<String> {
+    let mut lines = Vec::new();
+    let mut inside = false;
+    for code in without_comments(source) {
+        if code.trim().starts_with("#[cfg(test)]") {
+            break;
+        }
+        inside = inside || code.starts_with("const ") || code.starts_with("pub const ");
+        if inside && !code.trim().is_empty() {
+            inside = !code.trim_end().ends_with(';');
+            lines.push(code);
+        }
+    }
+    lines
+}
+
 /// R1846000: a script's code lines: those above `#[cfg(test)]` that hold code once comments are out,
-/// `use` declarations included.
+/// `use` declarations included. A card of a series is counted on its `CardCode::body` (R8784000).
 pub fn code_lines(source: &str) -> usize {
     script_code(source).count()
 }

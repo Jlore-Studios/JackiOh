@@ -29,7 +29,7 @@ import { useFoundNavigation } from "../net/useFoundNavigation.ts";
 import { lobbyLinkPath } from "../net/roomLink.ts";
 import { declineChallenge, type Challenge } from "../net/social.ts";
 import { QueueFound } from "../routes/GameBanner.tsx";
-import { TryAgainButton } from "../auth/AccountError.tsx";
+import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { Toast } from "../toast/Toast.tsx";
 import {
@@ -69,7 +69,7 @@ export function ChallengeToast(): ReactElement {
   const [error, setError] = useState<string | null>(null);
   const [found, setFound] = useState<LiveGame | null>(null);
   const [saved, setSaved] = useState<SavedPicks | "failed" | null>(null);
-  /** Why the decks would not read, with any rate-limit wait: the notice's words while `saved` is `"failed"`. */
+  /** Why the decks would not read, with any rate-limit wait: the failed state's while `saved` is `"failed"`. */
   const [decksFailure, setDecksFailure] = useState<ReadFailure | null>(null);
   /** Try again: each press reads the decks once more. */
   const [deckReads, setDeckReads] = useState(0);
@@ -322,14 +322,14 @@ export function ChallengeToast(): ReactElement {
           >
             {challenge.mode !== "random" && saved === null ? <Skeleton variant="panel" label={t("Loading your decks…")} /> : null}
             {challenge.mode !== "random" && saved === "failed" && decksFailure !== null ? (
-              <>
-                <p className="notice" data-testid={challengeToastTestid.decksFailed} role="alert">
-                  {t("Your decks could not be loaded: {message}", { message: t(decksFailure.message) })}
-                </p>
-                <div className="row">
-                  <TryAgainButton retryAfterMs={decksFailure.retryAfterMs} onRetry={retryDecks} testId={challengeToastTestid.decksRetry} />
-                </div>
-              </>
+              <LoadFailed
+                compact
+                what={t("Your decks didn't load.")}
+                failure={decksFailure}
+                testId={challengeToastTestid.decksFailed}
+                retryTestId={challengeToastTestid.decksRetry}
+                onRetry={retryDecks}
+              />
             ) : null}
             {challenge.mode !== "random" && list.length > 0 && pick !== null ? (
               <label className="challenge-toast__pick">

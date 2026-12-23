@@ -81,6 +81,7 @@ fn r3575603_the_same_step_from_a_state_differing_only_in_its_nonces_is_answered_
     renamed.applied.push(AppliedAction {
         nonce: "an earlier step".to_string(),
         events: Vec::new(),
+        causes: Vec::new(),
     });
     let before = counter.used();
     let memo = simulate(&renamed, AI, &zephyrs, &counter, Prices::NONE)

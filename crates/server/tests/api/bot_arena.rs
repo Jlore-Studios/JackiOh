@@ -48,10 +48,10 @@ fn a_deck(slot: usize) -> Vec<String> {
 }
 
 /// An account with a legal saved deck and one arena token.
-struct Owner {
+pub(super) struct Owner {
     account: Account,
-    token: String,
-    token_id: String,
+    pub(super) token: String,
+    pub(super) token_id: String,
     deck_id: String,
 }
 
@@ -84,7 +84,7 @@ async fn owner(app: &Arc<App>, account: Account, n: u32) -> Owner {
     Owner { account, token, token_id, deck_id }
 }
 
-async fn bench() -> (Arc<App>, Owner) {
+pub(super) async fn bench() -> (Arc<App>, Owner) {
     let (app, first) = bot_app().await;
     let first = owner(&app, first, 1).await;
     (app, first)
@@ -115,7 +115,7 @@ async fn house(app: &App, n: u32, strength: usize) -> String {
     id
 }
 
-async fn set_standing(app: &App, token_id: &str, standing: BotStanding) {
+pub(super) async fn set_standing(app: &App, token_id: &str, standing: BotStanding) {
     let update = BotStandingUpdate {
         standing,
         strikes: 0,
@@ -136,7 +136,7 @@ async fn qualify(app: &Arc<App>, o: &Owner) -> (u16, Value) {
     (status, body)
 }
 
-async fn enqueue(app: &Arc<App>, o: &Owner) -> (u16, Value) {
+pub(super) async fn enqueue(app: &Arc<App>, o: &Owner) -> (u16, Value) {
     let (status, _, body) =
         bot_call(app, "POST", "/api/bot/v1/arena/queue", &o.token, json!({ "deckId": o.deck_id }), None)
             .await;

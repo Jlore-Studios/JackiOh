@@ -620,6 +620,19 @@ pub(crate) fn read_diff(before: &Side, after: &Side, files: &[FileChange]) -> Di
             continue;
         }
         match area {
+            // R8784000: an edit to a series' body is one to each card that names it.
+            Area::Script if card_lists::series_name(&file.path).is_some() => {
+                let named =
+                    card_lists::series_name(&file.path).and_then(|name| after.scripts.series.get(name));
+                match named {
+                    Some(ids) => diff.scripts.extend(
+                        ids.iter()
+                            .filter(|id| after.ships(id) && after.catalog.contains_key(*id))
+                            .cloned(),
+                    ),
+                    None => diff.play_code = true,
+                }
+            }
             Area::Script => {
                 let id = after_text.or(before_text).and_then(script_id);
                 match id {
@@ -1579,6 +1592,7 @@ fn print_classification(classification: &Classification) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::card_lists::Sources;
     use crate::scratch::ScratchRepo;
     use serde_json::json;
     use std::cell::{Cell, RefCell};
@@ -1855,6 +1869,51 @@ mod tests {
 
     const SCRIPT: &str = "use jackioh_engine::prelude::*;\n\npub const ID: &str = \"core-001\";\n\npub fn script() -> CardScripts {\n    CardScripts::default()\n}\n\n#[cfg(test)]\nmod tests {}\n";
 
+    /// R8784000: a series file's edit is one to each shipped card that names it, a held set's aside; one no
+    /// card names is play code.
+    #[test]
+    fn r8784000_an_edit_to_a_series_body_is_an_edit_to_each_of_its_cards() {
+        let named = |id: &str| {
+            format!(
+                "use crate::scripts::series::beam;\n\npub const ID: &str = \"{id}\";\n\npub fn script() -> CardScripts {{\n    beam::script()\n}}\n"
+            )
+        };
+        let body = "pub fn script() -> CardScripts {\n    CardScripts::default()\n}\n";
+        let ids = [
+            ("core-001", "Core"),
+            ("core-002", "Core"),
+            ("core-003", "Core"),
+            ("stinkyscape-050", "Stinkyscape"),
+        ];
+        let mut both = side_with_scripts(&ids, &[SetName::Core], &[]);
+        let sources = Sources {
+            cards: vec![
+                named("core-001"),
+                named("core-002"),
+                SCRIPT.replace("core-001", "core-003"),
+                named("stinkyscape-050"),
+            ],
+            series: [("beam".to_string(), body.to_string())].into(),
+        };
+        both.scripts = Scripts::read(&sources, &both.catalog, LEVELS_CONFIG).expect("the scripts");
+        let edited = body.replace("default()", "other()");
+        let beam = "crates/cards/src/scripts/series/beam.rs";
+        let diff = read_diff(&both, &both, &[file(beam, body, &edited)]);
+        assert_eq!(
+            diff.scripts,
+            BTreeSet::from(["core-001".to_string(), "core-002".to_string()])
+        );
+        assert!(!diff.play_code);
+        let commented = format!("// A comment.\n{body}");
+        assert_eq!(
+            read_diff(&both, &both, &[file(beam, body, &commented)]),
+            Diff::default()
+        );
+        let unnamed = "crates/cards/src/scripts/series/cannon.rs";
+        let diff = read_diff(&both, &both, &[file(unnamed, body, &edited)]);
+        assert!(diff.play_code && diff.scripts.is_empty(), "{diff:?}");
+    }
+
     fn side_with_scripts(ids: &[(&str, &str)], sets: &[SetName], scripts: &[String]) -> Side {
         let config =
             "pub const BUSTED_CODE_LINES: usize = 100;\npub const COMPLICATED_CODE_LINES: usize = 60;\n";
@@ -1863,7 +1922,8 @@ mod tests {
 
     fn side_with_config(ids: &[(&str, &str)], sets: &[SetName], scripts: &[String], config: &str) -> Side {
         let mut side = side(ids.iter().map(|(id, set)| card(id, set, 1, "x")).collect(), sets);
-        side.scripts = Scripts::read(scripts, &side.catalog, config).expect("the scripts");
+        side.scripts =
+            Scripts::read(&Sources::of_cards(scripts), &side.catalog, config).expect("the scripts");
         side
     }
 

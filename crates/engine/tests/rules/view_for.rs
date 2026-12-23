@@ -265,6 +265,7 @@ mod view_for_10_8_m3_t6 {
             events: vec![event(json!({
                 "type": "drawn", "player": "p2", "instanceId": drawn.id, "defId": drawn.def_id,
             }))],
+            causes: Vec::new(),
         }];
 
         // Taken from the state, never a literal.
@@ -792,6 +793,7 @@ mod view_for_10_8_m3_t6 {
                 events: vec![event(
                     json!({ "type": "manaChanged", "player": "p1", "current": i, "max": 4 }),
                 )],
+                causes: Vec::new(),
             })
             .collect();
 
@@ -815,6 +817,7 @@ mod view_for_10_8_m3_t6 {
         state.applied = vec![AppliedAction {
             nonce: "one".to_string(),
             events: vec![event(json!({ "type": "turnStarted", "player": "p2", "turn": 4 }))],
+            causes: Vec::new(),
         }];
         assert_eq!(
             json_of(&view_for(&state, P1).events),
@@ -845,6 +848,7 @@ mod view_for_10_8_m3_t6 {
         state.applied = vec![AppliedAction {
             nonce: "burst".to_string(),
             events: burst.clone(),
+            causes: Vec::new(),
         }];
 
         let events = view_for(&state, P1).events;
@@ -858,10 +862,12 @@ mod view_for_10_8_m3_t6 {
             AppliedAction {
                 nonce: "old".to_string(),
                 events: vec![event(json!({ "type": "turnStarted", "player": "p2", "turn": 1 }))],
+                causes: Vec::new(),
             },
             AppliedAction {
                 nonce: "burst".to_string(),
                 events: burst,
+                causes: Vec::new(),
             },
         ];
         let with_history = view_for(&state, P1).events;
@@ -905,6 +911,7 @@ mod view_for_10_8_m3_t6 {
                     json!({ "type": "drawn", "player": "p1", "instanceId": mine.id, "defId": mine.def_id }),
                 ),
             ],
+            causes: Vec::new(),
         }];
 
         assert_eq!(
@@ -953,6 +960,7 @@ mod view_for_10_8_m3_t6 {
             events: vec![event(json!({
                 "type": "bounced", "instanceId": theirs.id, "defId": theirs.def_id, "owner": "p2",
             }))],
+            causes: Vec::new(),
         }];
         assert_eq!(
             json_of(&view_for(&state, P1).events[0]),
@@ -977,6 +985,7 @@ mod view_for_10_8_m3_t6 {
                 "defId": in_library.def_id,
                 "position": 3,
             }))],
+            causes: Vec::new(),
         }];
 
         // No event reads a library card, owner included (§9.1, R310).

@@ -1,7 +1,8 @@
 //! R4808000: what `search_signature` and `unit_lanes` sign beyond the board's face (#4808): the last
 //! Spell while a copier of it is in the seat's reach (C #57 Echo), the damage chain a Blood Bonder put a
 //! Unit in (S+ #7), and the lane of a Dormant card and of an animated card's home zone. Each part only
-//! when there is one, so every other position signs as before.
+//! when there is one, so every other position signs as before. R8786000 (#8786): which Unit a containment, a
+//! granted ability or a Heroic option went on, and the tripwires, lane sigils and slash of the board.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -352,4 +353,175 @@ fn r5344008_against_no_cleave_unit_the_two_placements_stay_lane_variants() {
     );
     assert_eq!(search_signature(&apart, AI), search_signature(&beside, AI));
     assert_eq!(lane_free_signature(&apart, AI), lane_free_signature(&beside, AI));
+}
+
+const CONTAINMENT: &str = "infiniteassault-157";
+const AESTHETIST: &str = "felinorsvshumans-079";
+const VIOLA: &str = "vainglorious-054";
+const YATES: &str = "vainglorious-069";
+const SILVERNAIL: &str = "vainglorious-127";
+const LYRA: &str = "vainglorious-106";
+const SLASHED_DREAM: &str = "stinkyscapeplus-078";
+/// R8786000: the lane each Unit of the scenes below is played into.
+const CLEAR_LANE: i32 = 5;
+
+/// `def_id` in p1's hand with 10 mana, `mine` and `theirs` on the field, no turn ending itself (R345).
+fn holding(def_id: &str, mine: Value, theirs: Value) -> GameState {
+    register_cards();
+    let mut s = scenario(json!({
+        "seed": "r8786000",
+        "p1": { "hand": [def_id, VANILLA], "field": mine, "library": LIBRARY, "mana": 10 },
+        "p2": { "hand": [VANILLA], "field": theirs, "library": LIBRARY },
+    }));
+    for player in PLAYER_IDS {
+        s.state_mut().players[player].auto_end_turn = Some(false);
+    }
+    s.state().clone()
+}
+
+/// The one Unit in `player`'s `lane`.
+fn unit_in(state: &GameState, player: PlayerId, lane: i32) -> String {
+    let slot = ZoneSlot {
+        player,
+        row: Row::Units,
+        lane,
+    };
+    card_at(state, slot).expect("a Unit in the lane").id.clone()
+}
+
+/// `root` after `def_id`'s play (a Unit's into `CLEAR_LANE`) aimed at `target`.
+fn aimed_at(root: &GameState, def_id: &str, target: &str) -> GameState {
+    let action = plays(root, def_id)
+        .into_iter()
+        .find(|action| {
+            matches!(action, ActionBody::Play { zone, targets: Some(targets), .. }
+                if zone.as_ref().is_none_or(|zone| zone.lane == CLEAR_LANE)
+                    && targets.iter().any(|picked| matches!(picked,
+                        Selection::Instance { instance_id } if instance_id == target)))
+        })
+        .unwrap_or_else(|| panic!("{def_id} cannot aim at {target}"));
+    step(root, &action, 1)
+}
+
+/// `root` after `def_id`'s play into `CLEAR_LANE` in `mode`.
+fn in_mode(root: &GameState, def_id: &str, mode: &str) -> GameState {
+    let action = plays(root, def_id)
+        .into_iter()
+        .find(|action| {
+            matches!(action, ActionBody::Play { zone: Some(zone), modes: Some(modes), .. }
+                if zone.lane == CLEAR_LANE && modes.iter().any(|picked| picked == mode))
+        })
+        .unwrap_or_else(|| panic!("{def_id} has no {mode}"));
+    step(root, &action, 1)
+}
+
+/// `root` after each answer the seat's open prompt takes.
+fn answered(root: &GameState) -> Vec<GameState> {
+    legal_actions(root, AI)
+        .iter()
+        .filter(|action| matches!(action, ActionBody::Answer { .. }))
+        .map(|answer| step(root, answer, 2))
+        .collect()
+}
+
+#[track_caller]
+fn assert_all_sign_apart(children: &[GameState]) {
+    assert!(children.len() > 1, "a choice of {}", children.len());
+    for (at, one) in children.iter().enumerate() {
+        for other in &children[at + 1..] {
+            assert_ne!(search_signature(one, AI), search_signature(other, AI));
+            assert_ne!(lane_free_signature(one, AI), lane_free_signature(other, AI));
+        }
+    }
+}
+
+#[test]
+fn r8786000_containing_either_enemy_unit_signs_apart() {
+    let theirs = json!([{ "def": SEVEN, "lane": 1 }, { "def": VANILLA, "lane": 3 }]);
+    let root = holding(CONTAINMENT, json!([]), theirs);
+    assert_all_sign_apart(
+        &[1, 3].map(|lane| aimed_at(&root, CONTAINMENT, &unit_in(&root, PlayerId::P2, lane))),
+    );
+}
+
+#[test]
+fn r8786000_the_aesthetists_ability_on_either_human_signs_apart() {
+    let mine = json!([{ "def": VANILLA, "lane": 1 }, { "def": VANILLA, "lane": 2 }]);
+    let root = holding(AESTHETIST, mine, json!([{ "def": VANILLA, "lane": 1 }]));
+    let humans = [(AI, 1), (AI, 2), (PlayerId::P2, 1)];
+    assert_all_sign_apart(
+        &humans.map(|(player, lane)| aimed_at(&root, AESTHETIST, &unit_in(&root, player, lane))),
+    );
+}
+
+#[test]
+fn r8786000_violas_four_options_sign_apart() {
+    let root = holding(VIOLA, json!([]), json!([]));
+    let options = ["melodiousTune", "harmony", "discord", "powerBallad"];
+    assert_all_sign_apart(&options.map(|option| in_mode(&root, VIOLA, option)));
+}
+
+#[test]
+fn r8786000_yatess_flail_and_maw_sign_apart() {
+    let root = holding(YATES, json!([]), json!([{ "def": VANILLA, "lane": 1 }]));
+    assert_all_sign_apart(&["devastationFlail", "wolfsMaw"].map(|option| in_mode(&root, YATES, option)));
+}
+
+#[test]
+fn r8786000_silvernails_two_rows_sign_apart() {
+    let root = holding(SILVERNAIL, json!([]), json!([]));
+    assert_all_sign_apart(&["unit zones", "backrow zones"].map(|row| in_mode(&root, SILVERNAIL, row)));
+}
+
+#[test]
+fn r8786000_lyras_sigil_in_two_lanes_signs_apart() {
+    let root = holding(LYRA, json!([]), json!([]));
+    let children = answered(&in_mode(&root, LYRA, "imperialSigil"));
+    assert!(
+        children
+            .iter()
+            .all(|state| state.players[AI].lane_sigils.is_some())
+    );
+    assert_all_sign_apart(&children);
+}
+
+#[test]
+fn r8786000_two_slashed_lanes_sign_apart() {
+    let root = holding(SLASHED_DREAM, json!([]), json!([]));
+    let children = answered(&step(&root, &plays(&root, SLASHED_DREAM)[0], 1));
+    assert!(children.iter().all(|state| state.slashed_lane.is_some()));
+    assert_all_sign_apart(&children);
+}
+
+/// R8786000: with each field held on the board, the human's hidden card, and the marks it carries of the same
+/// fields, move neither the signature nor the decision.
+#[test]
+fn r8786000_what_the_seat_cannot_see_changes_no_decision() {
+    let mine = json!([{ "def": VANILLA, "lane": 1 }]);
+    let mut first = holding(CONTAINMENT, mine, json!([{ "def": SEVEN, "lane": 1 }]));
+    first.slashed_lane = Some(3);
+    let contained = json!({ "untilTurn": first.turn + 1 });
+    for (player, lane) in [(AI, 1), (PlayerId::P2, 1)] {
+        let id = unit_in(&first, player, lane);
+        let unit = find_instance_mut(&mut first, &id).expect("on the field");
+        unit.contained = Some(json_as(contained.clone()));
+        unit.granted_tags = Some(json_as(json!(["Felinor"])));
+        unit.grants = Some(json_as(json!([{ "grant": "core-001#death", "radiant": false }])));
+        let side = &mut first.players[player];
+        side.tripwires = Some(vec![Row::Backrow]);
+        side.lane_sigils = Some(json_as(
+            json!([{ "lane": 2, "damage": 4, "heal": 4, "turnsLeft": 2 }]),
+        ));
+    }
+    let mut second = first.clone();
+    let hidden = &mut second.players[PlayerId::P2].hand[0];
+    hidden.def_id = YATES.to_string();
+    hidden.heroic = Some(json_as(json!({ "unlucky": 2, "spelled": true })));
+    hidden.granted_tags = Some(json_as(json!(["Felinor"])));
+    assert_ne!(hash_state(&first), hash_state(&second));
+    assert_eq!(search_signature(&first, AI), search_signature(&second, AI));
+    let decide_on = |state: &GameState| {
+        decide(state, AI, &mut AiOptions::new(create_rng("r8786000-hidden", 0))).expect("a decision")
+    };
+    assert_eq!(decide_on(&first), decide_on(&second));
 }

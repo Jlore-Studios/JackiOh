@@ -85,6 +85,31 @@ function release(pointer: Pointer): void {
   cy.get(ts(DECK_DROP)).trigger("pointerup", { eventConstructor: "PointerEvent", pointerType: pointer, pointerId: 7, isPrimary: true, button: 0, force: true });
 }
 
+/** A finger for a pointer, with no hover, until turned off. */
+function emulateTouch(enabled: boolean): void {
+  cy.then(() => Cypress.automation("remote:debugger:protocol", { command: "Emulation.setTouchEmulationEnabled", params: { enabled, maxTouchPoints: 1 } }));
+}
+
+/** One finger event over DevTools, whose coordinates are the top window's: Cypress's own events never set `:hover`. */
+function finger(type: "touchStart" | "touchEnd", touchPoints: { x: number; y: number }[]): void {
+  cy.then(() => Cypress.automation("remote:debugger:protocol", { command: "Input.dispatchTouchEvent", params: { type, touchPoints } }));
+}
+
+/** A finger's tap on the middle of `testid`, as the browser takes one. */
+function tapFinger(testid: string): void {
+  cy.get(testid).then(($el) => {
+    const el = $el[0];
+    const frame = window.top?.document.querySelector<HTMLIFrameElement>("iframe.aut-iframe");
+    if (el === undefined || frame === null || frame === undefined) throw new Error("no element in the app's frame to tap");
+    // Cypress draws the app's frame scaled, somewhere in the top window.
+    const outer = frame.getBoundingClientRect();
+    const scale = outer.width / frame.offsetWidth;
+    const box = el.getBoundingClientRect();
+    finger("touchStart", [{ x: outer.left + (box.left + box.width / 2) * scale, y: outer.top + (box.top + box.height / 2) * scale }]);
+    finger("touchEnd", []);
+  });
+}
+
 /** The first card of the pool the deck would take. */
 function firstLegal(): Cypress.Chainable<string> {
   return cy
@@ -150,6 +175,25 @@ describe("R3734001 a deck is built by touch drag alone", () => {
       cy.get(ts(DECK_DRAG_GHOST)).should("have.attr", "data-pointer", "mouse");
       release("mouse");
       cy.get(ts(DECK_COUNT)).should("have.attr", "data-count", "1");
+    });
+  });
+
+  describe("#8772 after a tap", () => {
+    afterEach(() => {
+      emulateTouch(false);
+    });
+
+    it("#8772 a tapped pool card returns to its resting place", () => {
+      emulateTouch(true);
+      firstLegal().then((id) => {
+        const card = ts(`card-pool-${id}`);
+        tapFinger(card);
+        // The tap leaves the card matching `:hover`, which is what would hold it raised.
+        cy.get(card).should(($card) => {
+          expect($card[0]?.matches(":hover"), "the tapped card matches :hover").to.eq(true);
+        });
+        cy.get(card).should("have.css", "transform", "none").and("have.css", "filter", "none");
+      });
     });
   });
 

@@ -1,27 +1,12 @@
 //! SPEC §8.16 VG #156 Rare Trace (R7767000, R7767001, R7778003).
-//! Engine C's Trace (E13): never played as itself (`unplayable`), and at its holder's turn end a random
-//! card of its printed rarity, which keeps the Trace until it is played; the Radiant face's is Radiant.
 
+use crate::scripts::series::trace;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-156";
 
-fn trace() -> Script {
-    Script {
-        static_flags: Some(StaticFlags {
-            unplayable: Some(true),
-            ..StaticFlags::default()
-        }),
-        hand_triggers: vec![trace_trigger()],
-        ..Script::default()
-    }
-}
-
 pub fn script() -> CardScripts {
-    CardScripts {
-        base: trace(),
-        radiant: trace(),
-    }
+    trace::script()
 }
 
 #[cfg(test)]

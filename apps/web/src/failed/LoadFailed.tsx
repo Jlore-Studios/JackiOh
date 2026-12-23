@@ -1,6 +1,6 @@
 // R7364000: a menu panel's failed read: what, why, the technical words, Try again.
 
-import type { ReactElement, ReactNode } from "react";
+import { useId, type ReactElement, type ReactNode } from "react";
 
 import { formatNumber, t } from "../i18n/i18n.ts";
 import { announceAccountChange, type ReadFailure } from "../net/gate.ts";
@@ -89,6 +89,7 @@ export function LoadFailed({
   const wait = useCountdown(failure?.reason === "busy" ? failure.retryAfterMs : undefined);
   const why = whyOf(failure);
   const detail = detailWords(failure);
+  const wordsId = useId();
   const retry = (): void => {
     // R194: the gate renews the session or asks for a sign-in.
     if (failure?.reason === "signedOut") announceAccountChange();
@@ -105,7 +106,7 @@ export function LoadFailed({
         <Spilled />
       </span>
       <div className="failed-state__body">
-        <div className="failed-state__words" data-testid={testId}>
+        <div className="failed-state__words" id={wordsId} data-testid={testId}>
           <p className="failed-state__title">{what}</p>
           <p className="failed-state__reason" data-testid={loadFailedTestid.reason}>
             {reasonWords(why, wait)}
@@ -121,6 +122,7 @@ export function LoadFailed({
             type="button"
             className="button-secondary failed-state__retry"
             data-testid={retryTestId ?? loadFailedTestid.retry}
+            aria-describedby={wordsId}
             disabled={busy || wait > 0}
             onClick={retry}
           >

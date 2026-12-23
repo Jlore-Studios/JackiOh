@@ -398,7 +398,8 @@ mod signature {
     fn a_plain_position_signs_none_of_the_new_parts() {
         let signature = search_signature(&base(), AI);
         let new_parts = [
-            "Mp", "Lp", "Xp", "Tp", "Fp", "Jp", "Ep", "Cp", "Gp", "Yp", "Pp", "D", "K", "S",
+            "Mp", "Lp", "Xp", "Tp", "Fp", "Jp", "Ep", "Cp", "Gp", "Yp", "Pp", "D", "K", "S", "Ip", "Ap",
+            "Bp", "U",
         ];
         for part in signature.split('|') {
             assert!(
@@ -406,10 +407,81 @@ mod signature {
                 "{part} in {signature}"
             );
             assert!(
-                [";m", ";t", ";e"].iter().all(|rider| !part.contains(rider)),
+                [";m", ";t", ";e", ";u", ";g", ";a", ";o"]
+                    .iter()
+                    .all(|rider| !part.contains(rider)),
                 "{part} in {signature}"
             );
         }
+    }
+
+    #[test]
+    fn r8786000_a_position_with_none_of_the_fields_signs_as_before() {
+        assert_eq!(
+            search_signature(&base(), AI),
+            "h30/0|m30/0|$4|n0|q-|l1/1\
+             |c3:0:0/0:00:ATK:core-020:6/1/1/0:[Rush, FirstStrike]:None/None:0:Counters { plague: None, grade: None, burn: None, toxic: None }:None\
+             |b-,-,-,-,-\
+             |c5:0:0/0:00:ATK:core-019:9/9/9/0:[Taunt]:None/None:0:Counters { plague: None, grade: None, burn: None, toxic: None }:None\
+             |b-,-,-,-,-|Hc1=core-0080/None,c2=core-0110/None"
+        );
+    }
+
+    #[test]
+    fn r8786000_a_bulwark_is_signed() {
+        assert_signed(|state| {
+            let anchor = active_units_of(state, AI)[0].id.clone();
+            state.players[AI].bulwarks = Some(json_as(json!([{ "anchorId": anchor, "turnsLeft": 3 }])));
+        });
+    }
+
+    #[test]
+    fn r8786000_an_expired_containment_is_not_signed() {
+        let until = |turns: i32| {
+            let mut state = base();
+            let until_turn = state.turn + turns;
+            field_unit(&mut state, HUMAN).contained = Some(json_as(json!({ "untilTurn": until_turn })));
+            search_signature(&state, AI)
+        };
+        let plain = search_signature(&base(), AI);
+        assert_eq!(until(0), plain);
+        assert_ne!(until(1), plain);
+        assert_ne!(until(1), until(2));
+    }
+
+    #[test]
+    fn r8786000_two_orders_of_the_same_grants_tripwires_and_sigils_sign_alike() {
+        let held = |reversed: bool| {
+            let order = |mut items: Vec<Value>| {
+                if reversed {
+                    items.reverse();
+                }
+                Value::Array(items)
+            };
+            let mut state = base();
+            let unit = field_unit(&mut state, AI);
+            unit.grants = Some(json_as(order(vec![
+                json!({ "grant": "core-001#death", "radiant": false }),
+                json!({ "grant": "felinorsvshumans-079#endOfTurn", "radiant": true, "on": "endOfTurn" }),
+            ])));
+            unit.granted_tags = Some(json_as(order(vec![json!("CN"), json!("Felinor")])));
+            let side = &mut state.players[HUMAN];
+            side.tripwires = Some(json_as(order(vec![json!("units"), json!("backrow")])));
+            side.lane_sigils = Some(json_as(order(vec![
+                json!({ "lane": 2, "damage": 4, "heal": 4, "turnsLeft": 3 }),
+                json!({ "lane": 4, "damage": 4, "heal": 4, "turnsLeft": 1 }),
+            ])));
+            side.bulwarks = Some(json_as(order(vec![
+                json!({ "anchorId": "a", "turnsLeft": 3 }),
+                json!({ "anchorId": "b", "turnsLeft": 1 }),
+            ])));
+            state
+        };
+        assert_eq!(
+            search_signature(&held(false), AI),
+            search_signature(&held(true), AI)
+        );
+        assert_ne!(search_signature(&held(false), AI), search_signature(&base(), AI));
     }
 
     #[test]

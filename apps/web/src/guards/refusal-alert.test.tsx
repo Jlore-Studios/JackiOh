@@ -828,6 +828,8 @@ function code(text: string): string {
 /** A component that drops a refusal (`setError(null)`, `setRefusal(null)`, …) and draws an alert holds the pattern. */
 const CLEARS_A_REFUSAL = /\bset\w*(?:Error|Refus\w*|Fail\w*)\(null\)/u;
 const DRAWS_AN_ALERT = /role="alert"/u;
+/** A case's file may also hand its refusal to the board, which draws the alert (`daily/DailyBoard.tsx`, `<Game error={…}>`). */
+const HANDS_ON_A_REFUSAL = /\berror=\{/u;
 
 const FORM = "an account or sign-in form: its messages answer the field typed, not a pick of a send";
 const READ = "a read's failure (Try again), not a send's refusal about picks";
@@ -851,7 +853,6 @@ const EXEMPT: Record<string, string> = {
   "routes/login.tsx": FORM,
   "routes/reset-password.tsx": FORM,
   "duos/DuosRoute.tsx": "the co-op rematch offer reads the device's lean and has no picker of its own: Rematch pressed again clears it",
-  "daily/DailyFields.tsx": "a failed read of the saved decks (`setDecksError`), retried with Try again: no send's refusal",
   "daily/NotificationSettings.tsx": "a read's failure (`setLoadError`) and the toggles' `useAct` answer, which each press replaces: no picks beside it",
   "routes/replays.tsx": "the download and open buttons each clear their last failure when pressed, and no pick sits beside them",
   "dungeon/start/StartScreen.tsx": "the refusal is keyed to the Embers and level it was about (R6707000) and goes when either changes, with its own test",
@@ -883,7 +884,7 @@ describe("#6959 every component that shows a refusal is held by a case or exempt
   it("names every case's file, and the file still draws an alert", () => {
     for (const file of listed) {
       const text = code(readFileSync(join(SRC, file), "utf8"));
-      expect(DRAWS_AN_ALERT.test(text), `${file} no longer draws an alert: drop its case`).toBe(true);
+      expect(DRAWS_AN_ALERT.test(text) || HANDS_ON_A_REFUSAL.test(text), `${file} no longer draws an alert: drop its case`).toBe(true);
     }
   });
 

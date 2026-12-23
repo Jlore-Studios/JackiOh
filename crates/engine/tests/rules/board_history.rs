@@ -324,6 +324,7 @@ mod e29_the_restore_r419 {
         state.applied.push(AppliedAction {
             nonce: "bh-fresh".into(),
             events: events.clone(),
+            causes: Vec::new(),
         });
         let seen = json_of(events_of_type(
             &view_for(&state, P1).events,
@@ -720,12 +721,14 @@ mod r227_e29_a_restore_into_a_void_zone {
         state.applied.push(AppliedAction {
             nonce: format!("{seed}-exile"),
             events: vec![exiled],
+            causes: Vec::new(),
         });
         let mut events: Vec<GameEvent> = Vec::new();
         restore(&mut state, &mut events, P1, 1, &[P1, P2]);
         state.applied.push(AppliedAction {
             nonce: seed.into(),
             events: events.clone(),
+            causes: Vec::new(),
         });
         (state, old, events)
     }

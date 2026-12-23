@@ -83,7 +83,7 @@ export function ReportBot({ over, opponentAutomated, live = botApiLive, report }
       </button>
       {report.refusal === null ? null : (
         <p className="result-overlay__note" data-testid={reportBotTestid.error} role="alert">
-          {report.refusal}
+          {t(report.refusal)}
         </p>
       )}
     </>

@@ -2,6 +2,7 @@
 //! refused action stops the fold: a Duos log is what a server accepted.
 
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 
 use crate::replay::{canonical, fnv1a32_utf16};
 use crate::wire::{DuosAction, DuosCreateOptions};
@@ -28,10 +29,19 @@ pub struct DuosReplayResult {
 
 /// FNV-1a over the whole state's canonical JSON, both nonce logs included.
 pub fn duos_hash(state: &DuosState) -> String {
-    let value = match serde_json::to_value(state) {
+    let mut value = match serde_json::to_value(state) {
         Ok(value) => value,
         Err(error) => panic!("duos_hash: a DuosState did not serialize: {error}"),
     };
+    // R8517000: causes never move a hash.
+    if let Some(Value::Array(duels)) = value.get_mut("duels") {
+        let duels = duels.iter_mut().filter_map(|duel| duel.get_mut("applied"));
+        for entries in duels.filter_map(Value::as_array_mut) {
+            for entry in entries.iter_mut().filter_map(Value::as_object_mut) {
+                entry.remove("causes");
+            }
+        }
+    }
     fnv1a32_utf16(&canonical(&value))
 }
 

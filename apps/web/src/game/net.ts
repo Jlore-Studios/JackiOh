@@ -27,7 +27,7 @@ import { isSpectatorHand, spectatorEmoteOf } from "../sideline/wire.ts";
 import type { PostGameFrame } from "../wire/generated/PostGameFrame.ts";
 import { isRecord } from "../wire/json.ts";
 import { messageOf } from "../net/errors.ts";
-import { forecastField } from "./attackOutcome.ts";
+import { forecastField } from "./forecastField.ts";
 import { tabIdle, watchIdle } from "./idle.ts";
 
 /** BUILD M5-T3: the dev handle exists only outside a production build. */
